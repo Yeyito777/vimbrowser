@@ -8,7 +8,6 @@ include_rules = [
   "+libGLESv2",
   "+services/metrics/public",
   "+services/service_manager",
-  "+services/shape_detection",
   "+services/tracing/public/cpp",
   "+services/viz/privileged/mojom",
   "+services/viz/service",

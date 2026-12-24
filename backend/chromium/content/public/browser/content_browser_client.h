@@ -50,7 +50,6 @@
 #include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
 #include "content/public/common/page_visibility_state.h"
 #include "content/public/common/window_container_type.mojom-forward.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "media/base/picture_in_picture_events_info.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
@@ -231,7 +230,6 @@ class PrefetchServiceDelegate;
 class ProcessSelectionUserData;
 class RenderFrameHost;
 class RenderProcessHost;
-class ResponsivenessCalculatorDelegate;
 class SerialDelegate;
 class ServiceWorkerContext;
 class SiteInstance;
@@ -243,7 +241,6 @@ class VideoPictureInPictureWindowController;
 class WebContents;
 class WebContentsViewDelegate;
 class WebUIBrowserInterfaceBrokerRegistry;
-class XrIntegrationClient;
 struct GlobalRenderFrameHostId;
 struct GlobalRequestID;
 struct OpenURLParams;
@@ -2394,11 +2391,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const ClipboardPasteData& data,
       IsClipboardCopyAllowedCallback callback);
 
-#if BUILDFLAG(ENABLE_VR)
-  // Allows the embedder to provide mechanisms to integrate with WebXR
-  // functionality.
-  virtual XrIntegrationClient* GetXrIntegrationClient();
-#endif
 
   // External applications and services may launch the browser in a mode which
   // exposes browser control interfaces via Mojo. Any such interface binding
@@ -2618,11 +2610,6 @@ class CONTENT_EXPORT ContentBrowserClient {
 
   // Checks if the BeforeUnload Dialog event should be skipped.
   virtual bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh);
-
-  // Allows the embedder to return a delegate for the responsiveness calculator.
-  // The default implementation returns nullptr.
-  virtual std::unique_ptr<ResponsivenessCalculatorDelegate>
-  CreateResponsivenessCalculatorDelegate();
 
   // Callback will be called with either an error
   // (!=`FileSystemAccessStatus::kOk`) or a list of cloud file handles as

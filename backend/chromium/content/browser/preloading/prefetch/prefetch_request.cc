@@ -47,7 +47,6 @@ PrefetchRequest::PrefetchRequest(
     const PrefetchKey& key,
     const std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
     scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-    base::WeakPtr<PreloadingAttempt> attempt,
     base::WeakPtr<WebContents> referring_web_contents,
     bool is_javascript_enabled,
     const blink::mojom::Referrer& initial_referrer,
@@ -60,7 +59,6 @@ PrefetchRequest::PrefetchRequest(
       no_vary_search_hint_(std::move(no_vary_search_hint)),
       preload_pipeline_info_(base::WrapRefCounted(
           static_cast<PreloadPipelineInfoImpl*>(preload_pipeline_info.get()))),
-      attempt_(std::move(attempt)),
       is_javascript_enabled_(is_javascript_enabled),
       initial_referrer_(initial_referrer),
       referring_origin_(referring_origin),
@@ -83,13 +81,12 @@ std::unique_ptr<const PrefetchRequest> PrefetchRequest::CreateRendererInitiated(
     std::optional<SpeculationRulesTags> speculation_rules_tags,
     std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
     base::WeakPtr<PrefetchDocumentManager> prefetch_document_manager,
-    scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-    base::WeakPtr<PreloadingAttempt> attempt) {
+    scoped_refptr<PreloadPipelineInfo> preload_pipeline_info) {
   return std::make_unique<PrefetchRequest>(
       base::PassKey<PrefetchRequest>(), prefetch_type,
       PrefetchKey(referring_document_token, url),
       std::move(no_vary_search_hint), std::move(preload_pipeline_info),
-      std::move(attempt),
+
       WebContentsImpl::FromRenderFrameHostImpl(&referring_render_frame_host)
           ->GetWeakPtr(),
       WebContentsImpl::FromRenderFrameHostImpl(&referring_render_frame_host)

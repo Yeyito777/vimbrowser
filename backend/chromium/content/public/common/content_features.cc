@@ -564,10 +564,6 @@ BASE_FEATURE(kWebAppPredictableAppUpdating, base::FEATURE_ENABLED_BY_DEFAULT);
 // WebView).
 BASE_FEATURE(kWebViewAsyncDrawOnly, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enable the web lockscreen API implementation
-// (https://github.com/WICG/lock-screen) in Chrome.
-BASE_FEATURE(kWebLockScreenApi, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // When enabled, puts subframe data: URLs in a separate SiteInstance in the same
 // SiteInstanceGroup as the initiator.
 BASE_FEATURE(kSiteInstanceGroupsForDataUrls, base::FEATURE_ENABLED_BY_DEFAULT);

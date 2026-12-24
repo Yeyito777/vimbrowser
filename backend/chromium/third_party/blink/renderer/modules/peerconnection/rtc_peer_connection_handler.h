@@ -19,7 +19,6 @@
 #include "base/time/time.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom-blink.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
-#include "third_party/blink/renderer/modules/peerconnection/media_stream_track_metrics.h"
 #include "third_party/blink/renderer/modules/peerconnection/rtc_rtp_receiver_impl.h"
 #include "third_party/blink/renderer/modules/peerconnection/rtc_rtp_sender_impl.h"
 #include "third_party/blink/renderer/modules/peerconnection/thermal_resource.h"
@@ -255,8 +254,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
           current_remote_description);
   void TrackSignalingChange(
       webrtc::PeerConnectionInterface::SignalingState new_state);
-  void OnIceConnectionChange(
-      webrtc::PeerConnectionInterface::IceConnectionState new_state);
   void OnConnectionChange(
       webrtc::PeerConnectionInterface::PeerConnectionState new_state);
   void OnIceGatheringChange(
@@ -297,11 +294,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
     // video, then false).
     bool rtcp_mux = false;
   };
-
-  // Report to UMA whether an IceConnectionState has occurred. It only records
-  // the first occurrence of a given state.
-  void ReportICEState(
-      webrtc::PeerConnectionInterface::IceConnectionState new_state);
 
   void ReportFirstSessionDescriptions(const FirstSessionDescription& local,
                                       const FirstSessionDescription& remote);
@@ -406,8 +398,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
 
   WeakPersistent<PeerConnectionTracker> peer_connection_tracker_;
 
-  MediaStreamTrackMetrics track_metrics_;
-
   // To make sure the observers are released after native_peer_connection_,
   // they have to come first.
   CrossThreadPersistent<Observer> peer_connection_observer_;
@@ -433,10 +423,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
   // unit tests) are ignored.
   std::unique_ptr<FirstSessionDescription> first_local_description_;
   std::unique_ptr<FirstSessionDescription> first_remote_description_;
-
-  // Track which ICE Connection state that this PeerConnection has gone through.
-  std::array<bool, webrtc::PeerConnectionInterface::kIceConnectionMax>
-      ice_state_seen_ = {};
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
 

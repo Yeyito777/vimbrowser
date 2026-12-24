@@ -117,7 +117,6 @@ class CONTENT_EXPORT ServiceWorkerRaceNetworkRequestURLLoaderClient
   ~ServiceWorkerRaceNetworkRequestURLLoaderClient() override;
 
   void Bind(mojo::PendingRemote<network::mojom::URLLoaderClient>* remote);
-  const net::LoadTimingInfo& GetLoadTimingInfo() { return head_->load_timing; }
 
   static net::NetworkTrafficAnnotationTag NetworkTrafficAnnotationTag();
 

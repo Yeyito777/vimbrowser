@@ -84,22 +84,6 @@ import "url/mojom/url.mojom";
 [EnableIf=is_mac]
 import "ui/base/mojom/attributed_string.mojom";
 
-// Information about a subframe being saved as "complete html".
-struct SavableSubframe {
-  // Original url of the subframe (i.e. based the parent's html sources).
-  url.mojom.Url original_url;
-
-  // The unique identifier of the RenderFrameHost or RenderFrameProxy for the
-  // subframe.
-  blink.mojom.FrameToken subframe_token;
-};
-
-struct GetSavableResourceLinksReply {
-  array<url.mojom.Url> resources_list;
-  blink.mojom.Referrer referrer;
-  array<SavableSubframe> subframes;
-};
-
 struct FindInPageResultAXParams {
   // The find in page request id.
   int32 request_id;
@@ -1119,10 +1103,6 @@ interface LocalFrame {
   // frame. The frame token may be "empty" if the opener was disowned.
   UpdateOpener(blink.mojom.FrameToken? opener_frame_token);
 
-  // Request to enumerate and return links to all savable resources in the frame
-  // Note: this covers only the immediate frame / doesn't cover subframes.
-  GetSavableResourceLinks() => (GetSavableResourceLinksReply? reply);
-
   // Sent to a frame to notify about mixed content found externally.
   MixedContentFound(url.mojom.Url main_resource_url,
                     url.mojom.Url mixed_content_url,
@@ -1227,8 +1207,6 @@ interface LocalFrame {
     network.mojom.URLLoaderCompletionStatus completion_status
   );
 
-  // Retrieves the scroll position of the frame.
-  GetScrollPosition() => (gfx.mojom.Point scroll_position);
 };
 
 // Implemented in Blink, this interface defines main-frame-specific methods that

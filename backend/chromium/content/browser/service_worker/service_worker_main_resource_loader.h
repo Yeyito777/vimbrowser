@@ -76,8 +76,7 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
   ServiceWorkerMainResourceLoader(
       NavigationLoaderInterceptor::FallbackCallback fallback_callback,
       std::string fetch_event_client_id,
-      base::WeakPtr<ServiceWorkerClient> service_worker_client,
-      base::TimeTicks find_registration_start_time);
+      base::WeakPtr<ServiceWorkerClient> service_worker_client);
 
   ServiceWorkerMainResourceLoader(const ServiceWorkerMainResourceLoader&) =
       delete;
@@ -185,47 +184,6 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
 
   void Fallback(ResponseHeadUpdateParams response_header_params);
 
-  std::string_view GetInitialServiceWorkerStatusString();
-  std::string GetFrameTreeNodeTypeString();
-  bool IsEligibleForRecordingTimingMetrics();
-  void RecordFindRegistrationToCompletedTrace();
-  // Called when the fetch handler handles the request.
-  void RecordTimingMetricsForFetchHandlerHandledCase();
-  // Called when the fetch handler doesn't handle the request (i.e. network
-  // fallback case).
-  void RecordTimingMetricsForNetworkFallbackCase();
-  // Called when the response from RaceNetworkRequest is faster than the
-  // response from the fetch handler.
-  void RecordTimingMetricsForRaceNetworkRequestCase();
-  void RecordFindRegistrationToRequestStartTiming();
-  // Time between the request is made and the request is routed to this loader.
-  void RecordRequestStartToForwardServiceWorkerTiming();
-  // Time spent for service worker startup.
-  void RecordForwardServiceWorkerToWorkerReadyTiming();
-  // Browser -> Renderer IPC delay.
-  void RecordWorkerReadyToFetchHandlerStartTiming();
-  // Time spent by fetch handlers.
-  void RecordFetchHandlerStartToFetchHandlerEndTiming();
-  // Renderer -> Browser IPC delay.
-  void RecordFetchHandlerEndToResponseReceivedTiming();
-  // Time spent reading response body.
-  void RecordResponseReceivedToCompletedTiming();
-  void RecordFindRegistrationToCompletedTiming();
-  // Time between the request is made and complete reading response body.
-  void RecordRequestStartToCompletedTiming(
-      const base::TimeTicks& request_start);
-  void RecordFindRegistrationToFallbackNetworkTiming();
-  // Time between the request is made and network fallback.
-  void RecordStartToFallbackNetworkTiming();
-  // Renderer -> Browser IPC delay (network fallback case).
-  void RecordFetchHandlerEndToFallbackNetworkTiming();
-
-  // Records metrics related to the fetch event handler execution.
-  void RecordFetchEventHandlerMetrics(
-      ServiceWorkerFetchDispatcher::FetchEventResult fetch_result);
-
-  void RecordFindRegistrationTiming(bool is_fallback);
-
   void TransitionToStatus(Status new_status);
 
   // Dispatch preloading request based on the condition and feature enablement
@@ -273,11 +231,7 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
   network::mojom::URLResponseHeadPtr response_head_ =
       network::mojom::URLResponseHead::New();
 
-  bool devtools_attached_ = false;
   blink::mojom::ServiceWorkerFetchEventTimingPtr fetch_event_timing_;
-  base::TimeTicks completion_time_;
-  network::mojom::FetchResponseSource response_source_ =
-      network::mojom::FetchResponseSource::kUnspecified;
 
   // Pointer to the URLLoaderClient (i.e. NavigationURLLoader).
   mojo::Remote<network::mojom::URLLoaderClient> url_loader_client_;
@@ -287,8 +241,6 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
 
   std::optional<network::mojom::ServiceWorkerStatus>
       initial_service_worker_status_;
-  const bool is_browser_startup_completed_;
-  const std::string frame_tree_node_type_;
   bool is_detached_ = false;
 
   scoped_refptr<network::SharedURLLoaderFactory>
@@ -297,8 +249,6 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
       race_network_request_url_loader_client_;
   std::optional<ServiceWorkerForwardedRaceNetworkRequestURLLoaderFactory>
       forwarded_race_network_request_url_loader_factory_;
-
-  base::TimeTicks find_registration_start_time_;
 
   // FetchEvent.clientId
   // https://w3c.github.io/ServiceWorker/#fetch-event-clientid

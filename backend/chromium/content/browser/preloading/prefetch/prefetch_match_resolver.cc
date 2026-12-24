@@ -6,7 +6,6 @@
 
 #include "base/memory/ptr_util.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/timer/timer.h"
 #include "base/trace_event/trace_event.h"
@@ -43,13 +42,11 @@ PrefetchMatchResolver::CandidateData::CandidateData() = default;
 PrefetchMatchResolver::CandidateData::~CandidateData() = default;
 
 PrefetchMatchResolver::PrefetchMatchResolver(
-    base::WeakPtr<PrefetchService> prefetch_service,
     PrefetchKey navigated_key,
     PrefetchServiceWorkerState expected_service_worker_state,
     Callback callback,
     perfetto::Flow flow)
-    : prefetch_service_(std::move(prefetch_service)),
-      navigated_key_(std::move(navigated_key)),
+    : navigated_key_(std::move(navigated_key)),
       expected_service_worker_state_(expected_service_worker_state),
       callback_(std::move(callback)),
       flow_(std::move(flow)) {
@@ -66,23 +63,12 @@ PrefetchMatchResolver::PrefetchMatchResolver(
 
 PrefetchMatchResolver::~PrefetchMatchResolver() = default;
 
-std::optional<base::TimeDelta> PrefetchMatchResolver::GetBlockedDuration()
-    const {
-  if (wait_started_at_.has_value()) {
-    return base::TimeTicks::Now() - wait_started_at_.value();
-  } else {
-    return std::nullopt;
-  }
-}
-
 // static
 void PrefetchMatchResolver::FindPrefetch(
     FrameTreeNodeId frame_tree_node_id,
     PrefetchService& prefetch_service,
     PrefetchKey navigated_key,
     PrefetchServiceWorkerState expected_service_worker_state,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container,
     Callback callback,
     perfetto::Flow flow) {
   TRACE_EVENT_BEGIN("loading", "PrefetchMatchResolver::FindPrefetch", flow);
@@ -99,13 +85,12 @@ void PrefetchMatchResolver::FindPrefetch(
 
   // See the comment of `self_`.
   auto prefetch_match_resolver = base::WrapUnique(new PrefetchMatchResolver(
-      prefetch_service.GetWeakPtr(), std::move(navigated_key),
-      expected_service_worker_state, std::move(callback), std::move(flow)));
+      std::move(navigated_key), expected_service_worker_state,
+      std::move(callback), std::move(flow)));
   PrefetchMatchResolver& ref = *prefetch_match_resolver.get();
   ref.self_ = std::move(prefetch_match_resolver);
 
-  ref.FindPrefetchInternal(prefetch_service,
-                           std::move(serving_page_metrics_container));
+  ref.FindPrefetchInternal(prefetch_service);
 }
 
 std::ostream& operator<<(
@@ -166,14 +151,12 @@ std::ostream& operator<<(
 }
 
 void PrefetchMatchResolver::FindPrefetchInternal(
-    PrefetchService& prefetch_service,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container) {
+    PrefetchService& prefetch_service) {
   TRACE_EVENT_BEGIN("loading", "PrefetchMatchResolver::FindPrefetch", flow_,
                     perfetto::Flow::FromPointer(this));
 
-  auto [candidates, servable_states] = prefetch_service.CollectMatchCandidates(
-      navigated_key_, std::move(serving_page_metrics_container));
+  auto [candidates, servable_states] =
+      prefetch_service.CollectMatchCandidates(navigated_key_);
   // Consume `candidates`.
   for (auto& prefetch_container : candidates) {
     // Register the candidate only if `PrefetchServiceWorkerState` is matching.
@@ -241,9 +224,6 @@ void PrefetchMatchResolver::FindPrefetchInternal(
 
   // There is no matching and servable prefetch at this point. We should wait
   // remaining ones.
-
-  CHECK(!wait_started_at_.has_value());
-  wait_started_at_ = base::TimeTicks::Now();
 
   for (auto& candidate : candidates_) {
     StartWaitFor(candidate.first, servable_states.at(candidate.first));
@@ -318,7 +298,6 @@ void PrefetchMatchResolver::StartWaitFor(const PrefetchKey& prefetch_key,
 
 void PrefetchMatchResolver::UnregisterCandidate(
     const PrefetchKey& prefetch_key,
-    bool is_served,
     PrefetchPotentialCandidateServingResult serving_result) {
   // By #prefetch-key-availability
   auto it = candidates_.find(prefetch_key);
@@ -334,8 +313,6 @@ void PrefetchMatchResolver::UnregisterCandidate(
   DVLOG(1) << "Serving " << prefetch_container
            << ": Unregistered from PMR: " << serving_result;
 
-  prefetch_container.OnUnregisterCandidate(navigated_key_.url(), is_served,
-                                           serving_result, GetBlockedDuration());
   prefetch_container.RemoveObserver(this);
   candidates_.erase(it);
 }
@@ -431,18 +408,10 @@ void PrefetchMatchResolver::OnDeterminedHead(
               case PrefetchContainer::LoadState::kStarted:
               case PrefetchContainer::LoadState::kDeterminedHead:
               case PrefetchContainer::LoadState::kCompleted:
-              case PrefetchContainer::LoadState::kFailedHeldback:
                 NOTREACHED();
             }
         }
       }();
-
-      base::UmaHistogramSparse(
-          "Prefetch.PrefetchMatchResolver.OnDeterminedHeadWithUnmatch."
-          "PotentialCandidateServingResultAndServableStateAndMatcherAction",
-          GetCodeOfPotentialCandidateServingResultAndServableStateAndMatcherAction(
-              potential_candidate_serving_result, servable_state,
-              match_resolver_action));
 
       MaybeUnblockForUnmatch(prefetch_container,
                              potential_candidate_serving_result);
@@ -501,14 +470,13 @@ void PrefetchMatchResolver::UnblockForMatch(const PrefetchKey& prefetch_key) {
   CHECK_EQ(prefetch_container.service_worker_state(),
            expected_service_worker_state_);
 
-  UnregisterCandidate(prefetch_key, /*is_served=*/true,
+  UnregisterCandidate(prefetch_key,
                       PrefetchPotentialCandidateServingResult::kServed);
 
   // Unregister remaining candidates as not served.
   for (auto& key2 : Keys(candidates_)) {
-    UnregisterCandidate(key2, /*is_served=*/false,
-                        PrefetchPotentialCandidateServingResult::
-                            kNotServedOtherCandidatesAreMatched);
+    UnregisterCandidate(key2, PrefetchPotentialCandidateServingResult::
+                                  kNotServedOtherCandidatesAreMatched);
   }
 
   // Postprocess for success case.
@@ -536,16 +504,9 @@ void PrefetchMatchResolver::UnblockForMatch(const PrefetchKey& prefetch_key) {
 }
 
 void PrefetchMatchResolver::UnblockForNoCandidates() {
-  {
-    TRACE_EVENT("loading", "PrefetchMatchResolver::UnblockForNoCandidates",
-                perfetto::Flow::FromPointer(this));
-
-    if (prefetch_service_ && expected_service_worker_state_ ==
-                                 PrefetchServiceWorkerState::kDisallowed) {
-      prefetch_service_->AddRecentUnmatchedNavigatedKeysForMetrics(
-          navigated_key_);
-    }
-  }
+  TRACE_EVENT_INSTANT("loading",
+                      "PrefetchMatchResolver::UnblockForNoCandidates",
+                      perfetto::Flow::FromPointer(this));
 
   DVLOG(1) << "Serving PrefetchContainer: No candidate at PMR for "
            << navigated_key_;
@@ -560,8 +521,7 @@ void PrefetchMatchResolver::MaybeUnblockForUnmatch(
     TRACE_EVENT("loading", "PrefetchMatchResolver::MaybeUnblockForUnmatch",
                 perfetto::Flow::FromPointer(this));
 
-    UnregisterCandidate(prefetch_container.key(), /*is_served=*/false,
-                        serving_result);
+    UnregisterCandidate(prefetch_container.key(), serving_result);
   }
 
   if (candidates_.size() == 0) {
@@ -583,7 +543,7 @@ void PrefetchMatchResolver::UnblockForCookiesChanged(const PrefetchKey& key) {
     PrefetchContainer& prefetch_container = *candidate_data->prefetch_container;
 
     UnregisterCandidate(
-        prefetch_key, /*is_served=*/false,
+        prefetch_key,
         PrefetchPotentialCandidateServingResult::kNotServedCookiesChanged);
 
     prefetch_container.OnDetectedCookiesChange(

@@ -68,8 +68,6 @@ class DownloadPrefs {
   void SetDownloadPath(const base::FilePath& path);
   base::FilePath SaveFilePath() const;
   void SetSaveFilePath(const base::FilePath& path);
-  int save_file_type() const { return *save_file_type_; }
-  void SetSaveFileType(int type);
   policy::DownloadRestriction download_restriction() const {
     return static_cast<policy::DownloadRestriction>(*download_restriction_);
   }
@@ -141,7 +139,6 @@ class DownloadPrefs {
 
   FilePathPrefMember download_path_;
   FilePathPrefMember save_file_path_;
-  IntegerPrefMember save_file_type_;
   IntegerPrefMember download_restriction_;
   BooleanPrefMember safebrowsing_for_trusted_sources_enabled_;
 

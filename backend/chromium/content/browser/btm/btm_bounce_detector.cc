@@ -271,34 +271,6 @@ void BtmRedirectContext::ReportIssue(const GURL& final_url) {
   redirectors_.clear();
 }
 
-std::optional<std::pair<size_t, BtmRedirect*>>
-BtmRedirectContext::GetRedirectInfoFromChain(const std::string& site) const {
-  // Iterate in reverse order to obtain the most recent occurrence of the site.
-  for (int ind = redirects_.size() - 1; ind >= 0; ind--) {
-    if (redirects_.at(ind)->site == site) {
-      return std::make_pair(static_cast<size_t>(ind), redirects_.at(ind).get());
-    }
-  }
-  return std::nullopt;
-}
-
-bool BtmRedirectContext::SiteHadUserActivationOrAuthn(
-    const std::string& site) const {
-  if ((initial_url_had_interaction_) && site == GetSiteForBtm(initial_url_)) {
-    return true;
-  }
-
-  for (const auto& redirect : redirects_) {
-    if (redirect->site == site &&
-        (redirect->has_sticky_activation ||
-         redirect->web_authn_assertion_request_succeeded)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 std::set<std::string> BtmRedirectContext::AllSitesWithUserActivationOrAuthn()
     const {
   std::set<std::string> sites;
@@ -1144,16 +1116,6 @@ void BtmBounceDetector::OnClientBounceDetectionTimeout() {
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(RedirectChainDetector);
 WEB_CONTENTS_USER_DATA_KEY_IMPL(BtmWebContentsObserver);
-
-namespace btm {
-
-ukm::SourceId GetRedirectSourceId(NavigationHandle* navigation_handle,
-                                  size_t index) {
-  BtmNavigationHandleImpl handle(navigation_handle);
-  return handle.GetRedirectSourceId(index);
-}
-
-}  // namespace btm
 
 void RedirectChainDetector::AddObserver(Observer* observer) {
   observers_.AddObserver(observer);

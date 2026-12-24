@@ -22,7 +22,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/ipc/common/command_buffer_id.h"
-#include "gpu/ipc/common/gpu_peak_memory.h"
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager.h"
 #include "gpu/ipc/service/gpu_channel_shared_image_interface.h"
@@ -55,11 +54,9 @@ SharedImageStub::SharedImageStub(GpuChannel* channel, int32_t route_id)
           channel_->task_runner(),
           CommandBufferNamespace::GPU_IO,
           command_buffer_id_)),
-      memory_tracker_(base::MakeRefCounted<MemoryTracker>(
-          command_buffer_id_,
-          channel_->client_tracing_id(),
-          channel_->gpu_channel_manager()->peak_memory_monitor(),
-          GpuPeakMemoryAllocationSource::SHARED_IMAGE_STUB)) {
+      memory_tracker_(
+          base::MakeRefCounted<MemoryTracker>(command_buffer_id_,
+                                              channel_->client_tracing_id())) {
 }
 
 SharedImageStub::~SharedImageStub() {

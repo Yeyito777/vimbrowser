@@ -33,7 +33,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadJobFactory {
       DownloadItem* download_item,
       DownloadJob::CancelRequestCallback cancel_request_callback,
       const DownloadCreateInfo& create_info,
-      bool is_save_package_download,
       URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
           url_loader_factory_provider,
       WakeLockProviderBinder wake_lock_provider_binder);

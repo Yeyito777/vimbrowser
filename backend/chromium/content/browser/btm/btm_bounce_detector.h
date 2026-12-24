@@ -28,7 +28,6 @@
 #include "content/public/browser/cookie_access_details.h"
 #include "content/public/browser/dedicated_worker_service.h"
 #include "content/public/browser/navigation_handle.h"
-#include "content/public/browser/navigation_handle_timing.h"
 #include "content/public/browser/navigation_handle_user_data.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/shared_worker_service.h"
@@ -156,13 +155,6 @@ class CONTENT_EXPORT BtmRedirectContext {
   const BtmRedirect& operator[](size_t index) const {
     return *redirects_.at(index);
   }
-
-  std::optional<std::pair<size_t, BtmRedirect*>> GetRedirectInfoFromChain(
-      const std::string& site) const;
-
-  // Return whether `site` had a user activation or authentication interaction
-  // in the current redirect context.
-  bool SiteHadUserActivationOrAuthn(const std::string& site) const;
 
   // Return all sites that had an interaction in the current redirect context.
   std::set<std::string> AllSitesWithUserActivationOrAuthn() const;
@@ -563,9 +555,6 @@ class CONTENT_EXPORT BtmWebContentsObserver
 };
 
 namespace btm {
-
-ukm::SourceId GetRedirectSourceId(NavigationHandle* navigation_handle,
-                                  size_t index);
 
 CONTENT_EXPORT bool IsOrWasInPrimaryPage(RenderFrameHost& render_frame_host);
 

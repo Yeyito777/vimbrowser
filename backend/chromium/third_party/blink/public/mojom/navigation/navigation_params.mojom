@@ -566,9 +566,6 @@ struct CommitNavigationParams {
 
   array<url.mojom.Url> early_hints_preloaded_resources;
 
-  // The time the commit was sent from the browser.
-  mojo_base.mojom.TimeTicks commit_sent;
-
   // When URL is about:srcdoc, this carries the srcdoc attribute's value.
   string srcdoc_value;
 
@@ -693,10 +690,6 @@ struct CommitNavigationParams {
   // matters for cross-origin navigations (apart from error pages with the same
   // precursor origin).
   bool force_new_document_sequence_number = false;
-
-  // A token used for associated various events/IPCs together to a particular
-  // navigation, for the purposes of tracing and metrics collection.
-  mojo_base.mojom.UnguessableToken navigation_metrics_token;
 
   // Only set when reusing a request NavigationClient to commit a navigation
   // that does a local RenderFrame swap. The reused NavigationClient is owned

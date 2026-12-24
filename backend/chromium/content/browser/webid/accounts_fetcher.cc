@@ -11,7 +11,6 @@
 #include "content/browser/webid/flags.h"
 #include "content/browser/webid/idp_network_request_manager.h"
 #include "content/browser/webid/mappers.h"
-#include "content/browser/webid/metrics.h"
 #include "content/browser/webid/webid_utils.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/webid/federated_identity_permission_context_delegate.h"
@@ -19,8 +18,6 @@
 
 using ::blink::mojom::FederatedAuthRequestResult;
 using LoginState = content::IdentityRequestAccount::LoginState;
-using SignInStateMatchStatus = content::webid::SignInStateMatchStatus;
-using TokenStatus = content::webid::RequestIdTokenStatus;
 
 namespace content::webid {
 
@@ -110,11 +107,9 @@ void AccountsFetcher::FetchEndpointsForIdps(
     const std::vector<ConfigFetcher::FetchRequest>& idps,
     const base::flat_map<GURL, IdentityProviderGetInfo>&
         token_request_get_infos,
-    Metrics* fedcm_metrics,
     const url::Origin& embedding_origin,
     FilterAccountsCallback filter_accounts_callback) {
   request_get_infos_ = token_request_get_infos;
-  fedcm_metrics_ = fedcm_metrics;
   embedding_origin_ = embedding_origin;
   filter_accounts_callback_ = std::move(filter_accounts_callback);
 
@@ -175,8 +170,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
   // Set pending requests
   num_pending_requests_ = fetch_results.size();
 
-  well_known_and_config_fetched_time_ = base::TimeTicks::Now();
-
   for (const ConfigFetcher::FetchResult& fetch_result : fetch_results) {
     const GURL& identity_provider_config_url =
         fetch_result.identity_provider_config_url;
@@ -206,7 +199,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
       }
       result.idp_info = std::move(idp_info);
       result.error = fetch_error.result;
-      result.token_status = fetch_error.token_status;
       result.should_delay_callback = params_.rp_mode == RpMode::kPassive;
       AddResult(std::move(result));
       continue;
@@ -231,7 +223,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
       if (IsWellKnownEndpointValidationEnabled()) {
         result.idp_info = std::move(idp_info);
         result.error = FederatedAuthRequestResult::kWellKnownInvalidResponse;
-        result.token_status = TokenStatus::kWellKnownInvalidResponse;
         result.should_delay_callback = false;
         AddResult(std::move(result));
         continue;
@@ -245,7 +236,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
                 get_info_it->second.provider->config->type)) {
           result.idp_info = std::move(idp_info);
           result.error = FederatedAuthRequestResult::kTypeNotMatching;
-          result.token_status = TokenStatus::kConfigNotMatchingType;
           result.should_delay_callback = false;
           AddResult(std::move(result));
           continue;
@@ -259,7 +249,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
       // can set it at will, so keep refusing it here.
       result.idp_info = std::move(idp_info);
       result.error = FederatedAuthRequestResult::kConfigInvalidResponse;
-      result.token_status = TokenStatus::kConfigInvalidResponse;
       result.should_delay_callback = false;
       AddResult(std::move(result));
       continue;
@@ -289,7 +278,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
 
       result.idp_info = std::move(idp_info);
       result.error = FederatedAuthRequestResult::kNotSignedInWithIdp;
-      result.token_status = TokenStatus::kNotSignedInWithIdp;
       result.should_delay_callback = true;
       AddResult(std::move(result));
       continue;
@@ -303,13 +291,10 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
     std::string client_id = idp_info->provider->config->client_id;
     const GURL& config_url = idp_info->provider->config->config_url;
 
-    if (network_manager_->SendAccountsRequest(
-            url::Origin::Create(config_url), accounts_endpoint, client_id,
-            base::BindOnce(&AccountsFetcher::OnAccountsResponseReceived,
-                           weak_ptr_factory_.GetWeakPtr(),
-                           std::move(idp_info)))) {
-      fedcm_metrics_->RecordAccountsRequestSent(config_url);
-    }
+    network_manager_->SendAccountsRequest(
+        url::Origin::Create(config_url), accounts_endpoint, client_id,
+        base::BindOnce(&AccountsFetcher::OnAccountsResponseReceived,
+                       weak_ptr_factory_.GetWeakPtr(), std::move(idp_info)));
   }
 }
 
@@ -317,8 +302,6 @@ void AccountsFetcher::OnAccountsResponseReceived(
     std::unique_ptr<IdentityProviderInfo> idp_info,
     FetchStatus status,
     IdpNetworkRequestManager::AccountsResponse accounts) {
-  base::TimeTicks accounts_fetched_time = base::TimeTicks::Now();
-
   GURL idp_config_url = idp_info->provider->config->config_url;
   const std::optional<bool> old_idp_signin_status =
       permission_delegate_->GetIdpSigninStatus(
@@ -328,16 +311,12 @@ void AccountsFetcher::OnAccountsResponseReceived(
       permission_delegate_);
 
   if (status.parse_status != ParseStatus::kSuccess) {
-    std::pair<FederatedAuthRequestResult, TokenStatus> resultAndTokenStatus =
-        AccountParseStatusToRequestResultAndTokenStatus(status.parse_status);
     HandleAccountsFetchFailure(
-        std::move(idp_info), old_idp_signin_status, resultAndTokenStatus.first,
-        resultAndTokenStatus.second, status,
-        std::vector<IdentityRequestAccountPtr>(), accounts_fetched_time);
+        std::move(idp_info), old_idp_signin_status,
+        AccountParseStatusToRequestResult(status.parse_status), status,
+        std::vector<IdentityRequestAccountPtr>());
     return;
   }
-  RecordRawAccountsSize(accounts.accounts.size());
-  RecordAccountFieldsType(accounts.accounts);
   MarkAccountsWithLabel(idp_info->metadata.requested_label, accounts.accounts);
   MarkAccountsWithLoginHint(idp_info->provider->login_hint, accounts.accounts);
   MarkAccountsWithDomainHint(idp_info->provider->domain_hint,
@@ -364,26 +343,22 @@ void AccountsFetcher::OnAccountsResponseReceived(
     // ParseStatus::kEmptyListError.
     HandleAccountsFetchFailure(std::move(idp_info), old_idp_signin_status,
                                FederatedAuthRequestResult::kAccountsListEmpty,
-                               TokenStatus::kAccountsListEmpty, status,
-                               std::move(filtered_accounts),
-                               accounts_fetched_time);
+                               status, std::move(filtered_accounts));
     return;
   }
-  RecordReadyToShowAccountsSize(accounts.accounts.size());
   ComputeLoginStates(idp_info->provider->config->config_url, accounts.accounts);
   ComputeAccountFields(GetDisclosureFields(idp_info->provider->fields),
                        accounts.accounts);
 
   OnAccountsFetchSucceeded(std::move(idp_info), status, std::move(accounts),
-                           std::move(filtered_accounts), accounts_fetched_time);
+                           std::move(filtered_accounts));
 }
 
 void AccountsFetcher::OnAccountsFetchSucceeded(
     std::unique_ptr<IdentityProviderInfo> idp_info,
     FetchStatus status,
     IdpNetworkRequestManager::AccountsResponse accounts,
-    std::vector<IdentityRequestAccountPtr> filtered_accounts,
-    base::TimeTicks accounts_fetched_time) {
+    std::vector<IdentityRequestAccountPtr> filtered_accounts) {
   // For cross-site iframes, we need to fetch client metadata in case the
   // IDP sends `client_is_third_party_to_top_frame_origin: true`.
   url::Origin embedding_origin =
@@ -416,8 +391,7 @@ void AccountsFetcher::OnAccountsFetchSucceeded(
         params_.icon_minimum_size,
         base::BindOnce(&AccountsFetcher::OnClientMetadataResponseReceived,
                        weak_ptr_factory_.GetWeakPtr(), std::move(idp_info),
-                       std::move(accounts), std::move(filtered_accounts),
-                       accounts_fetched_time));
+                       std::move(accounts), std::move(filtered_accounts)));
   } else {
     GURL idp_brand_icon_url = idp_info->metadata.brand_icon_url;
     network_manager_->FetchAccountPicturesAndBrandIcons(
@@ -426,8 +400,7 @@ void AccountsFetcher::OnAccountsFetchSucceeded(
         base::BindOnce(&AccountsFetcher::OnFetchDataForIdpSucceeded,
                        weak_ptr_factory_.GetWeakPtr(),
                        IdpNetworkRequestManager::ClientMetadata(),
-                       std::move(filtered_accounts), accounts_fetched_time,
-                       base::TimeTicks()));
+                       std::move(filtered_accounts)));
   }
 }
 
@@ -435,28 +408,19 @@ void AccountsFetcher::OnClientMetadataResponseReceived(
     std::unique_ptr<IdentityProviderInfo> idp_info,
     IdpNetworkRequestManager::AccountsResponse&& accounts,
     std::vector<IdentityRequestAccountPtr> filtered_accounts,
-    base::TimeTicks accounts_fetched_time,
     FetchStatus status,
     IdpNetworkRequestManager::ClientMetadata client_metadata) {
-  base::TimeTicks client_metadata_fetched_time = base::TimeTicks::Now();
-
-  // TODO(yigu): Clean up the client metadata related errors for metrics and
-  // console logs.
-
   GURL rp_brand_icon_url = client_metadata.brand_icon_url;
   network_manager_->FetchAccountPicturesAndBrandIcons(
       std::move(accounts), std::move(idp_info), rp_brand_icon_url,
       base::BindOnce(&AccountsFetcher::OnFetchDataForIdpSucceeded,
                      weak_ptr_factory_.GetWeakPtr(), std::move(client_metadata),
-                     std::move(filtered_accounts), accounts_fetched_time,
-                     client_metadata_fetched_time));
+                     std::move(filtered_accounts)));
 }
 
 void AccountsFetcher::OnFetchDataForIdpSucceeded(
     const IdpNetworkRequestManager::ClientMetadata& client_metadata,
     std::vector<IdentityRequestAccountPtr> filtered_accounts,
-    base::TimeTicks accounts_fetched_time,
-    base::TimeTicks client_metadata_fetched_time,
     IdpNetworkRequestManager::AccountsResponse accounts,
     std::unique_ptr<IdentityProviderInfo> idp_info,
     const gfx::Image& rp_brand_icon) {
@@ -487,8 +451,6 @@ void AccountsFetcher::OnFetchDataForIdpSucceeded(
   result.idp_info = std::move(idp_info);
   result.accounts = std::move(accounts);
   result.filtered_accounts = std::move(filtered_accounts);
-  result.accounts_fetched_time = accounts_fetched_time;
-  result.client_metadata_fetched_time = client_metadata_fetched_time;
   AddResult(std::move(result));
 }
 
@@ -503,15 +465,11 @@ void AccountsFetcher::MarkAccountsWithLabel(
   // Note that it is technically possible for us to end up with more than
   // one account afterwards, in which case the multiple account chooser
   // would be shown.
-  size_t accounts_remaining = 0u;
   for (auto& account : accounts) {
     if (!std::ranges::contains(account->labels, label)) {
       account->is_filtered_out = true;
-    } else {
-      ++accounts_remaining;
     }
   }
-  fedcm_metrics_->RecordNumMatchingAccounts(accounts_remaining, "AccountLabel");
 }
 
 void AccountsFetcher::MarkAccountsWithLoginHint(
@@ -525,18 +483,14 @@ void AccountsFetcher::MarkAccountsWithLoginHint(
   // hint. Note that it is technically possible for us to end up with more
   // than one account afterwards, in which case the multiple account chooser
   // would be shown.
-  size_t accounts_remaining = 0u;
   for (auto& account : accounts) {
     if (account->is_filtered_out) {
       continue;
     }
     if (!std::ranges::contains(account->login_hints, login_hint)) {
       account->is_filtered_out = true;
-    } else {
-      ++accounts_remaining;
     }
   }
-  fedcm_metrics_->RecordNumMatchingAccounts(accounts_remaining, "LoginHint");
 }
 
 void AccountsFetcher::MarkAccountsWithDomainHint(
@@ -546,7 +500,6 @@ void AccountsFetcher::MarkAccountsWithDomainHint(
     return;
   }
 
-  size_t accounts_remaining = 0u;
   for (auto& account : accounts) {
     if (account->is_filtered_out) {
       continue;
@@ -560,9 +513,7 @@ void AccountsFetcher::MarkAccountsWithDomainHint(
       account->is_filtered_out = true;
       continue;
     }
-    ++accounts_remaining;
   }
-  fedcm_metrics_->RecordNumMatchingAccounts(accounts_remaining, "DomainHint");
 }
 
 void AccountsFetcher::ComputeLoginStates(
@@ -571,23 +522,9 @@ void AccountsFetcher::ComputeLoginStates(
   url::Origin idp_origin = url::Origin::Create(idp_config_url);
   // Populate the accounts login state.
   for (auto& account : accounts) {
-    // Record when IDP and browser have different user sign-in states.
-    bool idp_claimed_sign_in =
-        account->idp_claimed_login_state == LoginState::kSignIn;
     account->last_used_timestamp = permission_delegate_->GetLastUsedTimestamp(
         render_frame_host_->GetLastCommittedOrigin(), embedding_origin_,
         idp_origin, account->id);
-
-    if (idp_claimed_sign_in == account->last_used_timestamp.has_value()) {
-      fedcm_metrics_->RecordSignInStateMatchStatus(
-          idp_config_url, SignInStateMatchStatus::kMatch);
-    } else if (idp_claimed_sign_in) {
-      fedcm_metrics_->RecordSignInStateMatchStatus(
-          idp_config_url, SignInStateMatchStatus::kIdpClaimedSignIn);
-    } else {
-      fedcm_metrics_->RecordSignInStateMatchStatus(
-          idp_config_url, SignInStateMatchStatus::kBrowserObservedSignIn);
-    }
 
     if (webid::HasSharingPermissionOrIdpHasThirdPartyCookiesAccess(
             *render_frame_host_, /*provider_url=*/idp_config_url,
@@ -610,10 +547,8 @@ void AccountsFetcher::HandleAccountsFetchFailure(
     std::unique_ptr<IdentityProviderInfo> idp_info,
     std::optional<bool> old_idp_signin_status,
     blink::mojom::FederatedAuthRequestResult result,
-    std::optional<TokenStatus> token_status,
     const FetchStatus& status,
-    std::vector<IdentityRequestAccountPtr> filtered_accounts,
-    base::TimeTicks accounts_fetched_time) {
+    std::vector<IdentityRequestAccountPtr> filtered_accounts) {
   if (status.parse_status != ParseStatus::kSuccess) {
     webid::MaybeAddResponseCodeToConsole(
         *render_frame_host_, "accounts endpoint", status.response_code);
@@ -633,10 +568,8 @@ void AccountsFetcher::HandleAccountsFetchFailure(
     res.idp_config_url = idp_info->provider->config->config_url;
     res.idp_info = std::move(idp_info);
     res.error = result;
-    res.token_status = token_status;
     res.should_delay_callback = true;
     res.filtered_accounts = std::move(filtered_accounts);
-    res.accounts_fetched_time = accounts_fetched_time;
     AddResult(std::move(res));
     return;
   }
@@ -646,10 +579,8 @@ void AccountsFetcher::HandleAccountsFetchFailure(
     res.idp_config_url = idp_info->provider->config->config_url;
     res.idp_info = std::move(idp_info);
     res.error = FederatedAuthRequestResult::kRpPageNotVisible;
-    res.token_status = TokenStatus::kRpPageNotVisible;
     res.should_delay_callback = true;
     res.filtered_accounts = std::move(filtered_accounts);
-    res.accounts_fetched_time = accounts_fetched_time;
     AddResult(std::move(res));
     return;
   }
@@ -663,10 +594,8 @@ void AccountsFetcher::HandleAccountsFetchFailure(
     res.idp_config_url = idp_info->provider->config->config_url;
     res.idp_info = std::move(idp_info);
     res.error = FederatedAuthRequestResult::kSilentMediationFailure;
-    res.token_status = TokenStatus::kSilentMediationFailure;
     res.should_delay_callback = true;
     res.filtered_accounts = std::move(filtered_accounts);
-    res.accounts_fetched_time = accounts_fetched_time;
     AddResult(std::move(res));
     return;
   }
@@ -675,13 +604,11 @@ void AccountsFetcher::HandleAccountsFetchFailure(
   // at least for passive mode). We currently never need the RP icon for
   // mismatch UI.
   network_manager_->FetchIdpBrandIcon(
-      std::move(idp_info),
-      base::BindOnce(&AccountsFetcher::OnIdpMismatch,
-                     weak_ptr_factory_.GetWeakPtr(), accounts_fetched_time));
+      std::move(idp_info), base::BindOnce(&AccountsFetcher::OnIdpMismatch,
+                                          weak_ptr_factory_.GetWeakPtr()));
 }
 
 void AccountsFetcher::OnIdpMismatch(
-    base::TimeTicks accounts_fetched_time,
     std::unique_ptr<IdentityProviderInfo> idp_info) {
   const std::string idp_for_display =
       webid::FormatUrlToSite(idp_info->provider->config->config_url);
@@ -696,7 +623,6 @@ void AccountsFetcher::OnIdpMismatch(
   res.idp_config_url = idp_info->provider->config->config_url;
   res.idp_info = std::move(idp_info);
   res.is_mismatch = true;
-  res.accounts_fetched_time = accounts_fetched_time;
   AddResult(std::move(res));
 }
 
@@ -718,8 +644,7 @@ void AccountsFetcher::AddResult(Result&& result) {
   results_.push_back(std::move(result));
   --num_pending_requests_;
   if (num_pending_requests_ == 0) {
-    std::move(callback_).Run(well_known_and_config_fetched_time_,
-                             std::move(results_));
+    std::move(callback_).Run(std::move(results_));
   }
 }
 

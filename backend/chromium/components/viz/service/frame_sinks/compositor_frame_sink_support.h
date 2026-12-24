@@ -265,9 +265,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   void SetExternalReservedResourceDelegate(ReservedResourceDelegate* delegate);
 
-  void RegisterSurfaceAnimationManagerNotification(
-      base::OnceCallback<void()> callback);
-
  private:
   friend class AckOnSurfaceActivationWhenInteractiveTest;
   friend class CompositorFrameSinkSupportTestBase;
@@ -508,10 +505,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   // Region capture bounds associated with the last surface that was aggregated.
   RegionCaptureBounds current_capture_bounds_;
-
-  // If exists, then we need to notify this callback when we have a
-  // SurfaceAnimationManager.
-  base::OnceCallback<void()> surface_animation_manager_callback_;
 
   base::WeakPtrFactory<CompositorFrameSinkSupport> weak_factory_{this};
 };

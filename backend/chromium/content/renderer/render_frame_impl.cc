@@ -91,7 +91,6 @@
 #include "content/renderer/background_resource_fetch_assets.h"
 #include "content/renderer/content_security_policy_util.h"
 #include "content/renderer/document_state.h"
-#include "content/renderer/dom_automation_controller.h"
 #include "content/renderer/effective_connection_type_helper.h"
 #include "content/renderer/frame_owner_properties_converter.h"
 #include "content/renderer/local_resource_url_loader_factory.h"
@@ -104,11 +103,8 @@
 #include "content/renderer/render_process.h"
 #include "content/renderer/render_thread_impl.h"
 #include "content/renderer/renderer_blink_platform_impl.h"
-#include "content/renderer/renderer_navigation_metrics_manager.h"
 #include "content/renderer/service_worker/service_worker_network_provider_for_frame.h"
 #include "content/renderer/service_worker/web_service_worker_provider_impl.h"
-#include "content/renderer/skia_benchmarking_extension.h"
-#include "content/renderer/stats_collection_controller.h"
 #include "content/renderer/v8_value_converter_impl.h"
 #include "content/renderer/web_ui_extension.h"
 #include "content/renderer/web_ui_extension_data.h"
@@ -228,7 +224,6 @@
 #include "third_party/blink/public/web/web_plugin_params.h"
 #include "third_party/blink/public/web/web_range.h"
 #include "third_party/blink/public/web/web_remote_frame.h"
-#include "third_party/blink/public/web/web_savable_resources_test_support.h"
 #include "third_party/blink/public/web/web_script_source.h"
 #include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_serialized_script_value.h"
@@ -260,7 +255,6 @@ using blink::WebElementCollection;
 using blink::WebFrame;
 using blink::WebFrameLoadType;
 using blink::WebFrameSerializer;
-using blink::WebFrameSerializerClient;
 using blink::WebHistoryItem;
 using blink::WebHTTPBody;
 using blink::WebInputMethodController;
@@ -668,80 +662,6 @@ WebFrameLoadType NavigationTypeToLoadType(
 RenderFrameImpl::CreateRenderFrameImplFunction g_create_render_frame_impl =
     nullptr;
 
-WebString ConvertRelativePathToHtmlAttribute(const base::FilePath& path) {
-  DCHECK(!path.IsAbsolute());
-  return WebString::FromUTF8(
-      std::string("./") +
-      path.NormalizePathSeparatorsTo(FILE_PATH_LITERAL('/')).AsUTF8Unsafe());
-}
-
-class RenderFrameWebFrameSerializerClient
-    : public blink::WebFrameSerializerClient {
- public:
-  explicit RenderFrameWebFrameSerializerClient(
-      mojo::PendingRemote<mojom::FrameHTMLSerializerHandler> handler_remote)
-      : handler_remote_(std::move(handler_remote)) {}
-
-  // WebFrameSerializerClient implementation:
-  void DidSerializeDataForFrame(
-      const std::vector<char>& data,
-      WebFrameSerializerClient::FrameSerializationStatus status) override {
-    DCHECK(handler_remote_.is_bound());
-    handler_remote_->DidReceiveData(std::string(data.data(), data.size()));
-
-    // Make sure to report Done() to the browser process when receiving the last
-    // chunk of data, and reset the mojo remote so that the DCHECK above ensures
-    // this method won't be called anymore after this point.
-    if (status == WebFrameSerializerClient::kCurrentFrameIsFinished) {
-      handler_remote_->Done();
-      handler_remote_.reset();
-    }
-  }
-
- private:
-  mojo::Remote<mojom::FrameHTMLSerializerHandler> handler_remote_;
-};
-
-// Implementation of WebFrameSerializer::LinkRewritingDelegate that responds
-// based on the payload of mojom::Frame::GetSerializedHtmlWithLocalLinks().
-class LinkRewritingDelegate : public WebFrameSerializer::LinkRewritingDelegate {
- public:
-  LinkRewritingDelegate(
-      const base::flat_map<GURL, base::FilePath>& url_to_local_path,
-      const base::flat_map<blink::FrameToken, base::FilePath>&
-          frame_token_to_local_path)
-      : url_to_local_path_(url_to_local_path),
-        frame_token_to_local_path_(frame_token_to_local_path) {}
-
-  bool RewriteFrameSource(WebFrame* frame, WebString* rewritten_link) override {
-    const blink::FrameToken frame_token = frame->GetFrameToken();
-    auto it = frame_token_to_local_path_->find(frame_token);
-    if (it == frame_token_to_local_path_->end()) {
-      return false;  // This can happen because of https://crbug.com/541354.
-    }
-
-    const base::FilePath& local_path = it->second;
-    *rewritten_link = ConvertRelativePathToHtmlAttribute(local_path);
-    return true;
-  }
-
-  bool RewriteLink(const WebURL& url, WebString* rewritten_link) override {
-    auto it = url_to_local_path_->find(GURL(url));
-    if (it == url_to_local_path_->end()) {
-      return false;
-    }
-
-    const base::FilePath& local_path = it->second;
-    *rewritten_link = ConvertRelativePathToHtmlAttribute(local_path);
-    return true;
-  }
-
- private:
-  const raw_ref<const base::flat_map<GURL, base::FilePath>> url_to_local_path_;
-  const raw_ref<const base::flat_map<blink::FrameToken, base::FilePath>>
-      frame_token_to_local_path_;
-};
-
 bool IsHttpPost(const blink::WebURLRequest& request) {
   return request.HttpMethod().Utf8() == "POST";
 }
@@ -1077,60 +997,6 @@ perfetto::protos::pbzero::FrameDeleteIntention FrameDeleteIntentionToProto(
   }
   // All cases should've been handled by the switch case above.
   NOTREACHED();
-}
-
-void LogCommitHistograms(base::TimeTicks commit_sent,
-                         bool is_main_frame,
-                         const GURL& new_page_url) {
-  if (!base::TimeTicks::IsConsistentAcrossProcesses())
-    return;
-
-  const char* frame_type = is_main_frame ? "MainFrame" : "Subframe";
-  auto now = base::TimeTicks::Now();
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.RendererCommitDelay.", frame_type}),
-      now - commit_sent);
-  if (auto* task = base::TaskAnnotator::CurrentTaskForThread()) {
-    base::UmaHistogramTimes(
-        base::StrCat({"Navigation.RendererCommitQueueTime.", frame_type}),
-        now - task->queue_time);
-  }
-
-  // Some tests don't set the render thread.
-  if (!RenderThreadImpl::current())
-    return;
-
-  base::TimeTicks run_loop_start_time =
-      RenderThreadImpl::current()->run_loop_start_time();
-  // If the commit was sent before the run loop was started for this process,
-  // the navigation was likely delayed while waiting for the process to start.
-  if (commit_sent < run_loop_start_time) {
-    base::UmaHistogramTimes(
-        base::StrCat({"Navigation.RendererCommitProcessWaitTime.", frame_type}),
-        run_loop_start_time - commit_sent);
-  }
-
-  // We want to record the following metric just one time per process.
-  static bool is_first_commit = true;
-  if (is_first_commit) {
-    is_first_commit = false;
-    if (run_loop_start_time <= now && new_page_url.is_valid() &&
-        new_page_url.SchemeIsHTTPOrHTTPS()) {
-      const char* const name =
-          is_main_frame
-              ? "Navigation.RendererRunLoopStartToFirstCommitNavigation2."
-                "MainFrame"
-              : "Navigation.RendererRunLoopStartToFirstCommitNavigation2."
-                "Subframe";
-      const auto trace_id = perfetto::NamedTrack(
-          perfetto::StaticString(name),
-          reinterpret_cast<uintptr_t>(RenderThreadImpl::current()));
-      TRACE_EVENT_BEGIN("navigation", perfetto::StaticString(name), trace_id,
-                        run_loop_start_time, "url", new_page_url);
-      TRACE_EVENT_END("navigation", trace_id, now);
-      base::UmaHistogramLongTimes(name, now - run_loop_start_time);
-    }
-  }
 }
 
 content::mojom::WindowContainerType WindowFeaturesToContainerType(
@@ -1613,7 +1479,6 @@ void RenderFrameImpl::CreateFrame(
     base::optional_ref<const blink::FrameToken> parent_frame_token,
     base::optional_ref<const blink::FrameToken> previous_sibling_frame_token,
     const base::UnguessableToken& devtools_frame_token,
-    const std::optional<base::UnguessableToken>& navigation_metrics_token,
     blink::mojom::TreeScopeType tree_scope_type,
     blink::mojom::FrameReplicationStatePtr replicated_state,
     mojom::CreateFrameWidgetParamsPtr widget_params,
@@ -1622,8 +1487,6 @@ void RenderFrameImpl::CreateFrame(
     const blink::DocumentToken& document_token,
     blink::mojom::PolicyContainerPtr policy_container,
     bool is_for_nested_main_frame) {
-  base::ElapsedTimer timer;
-
   // TODO(danakj): Split this method into two pieces. The first block makes a
   // WebLocalFrame and collects the `blink::WebView` and RenderFrame for it. The
   // second block uses that to make a RenderWidget, if needed.
@@ -1777,10 +1640,6 @@ void RenderFrameImpl::CreateFrame(
   }
 
   render_frame->Initialize(web_frame->Parent());
-
-  RendererNavigationMetricsManager::Instance().AddCreateFrameEvent(
-      navigation_metrics_token, timer.start_time(), timer.Elapsed());
-  // Add any new code above the AddCreateFrameEvent call.
 }
 
 // static
@@ -2154,20 +2013,6 @@ void RenderFrameImpl::SnapshotAccessibilityTree(
   std::move(callback).Run(response);
 }
 
-void RenderFrameImpl::GetSerializedHtmlWithLocalLinks(
-    const base::flat_map<GURL, base::FilePath>& url_map,
-    const base::flat_map<blink::FrameToken, base::FilePath>& frame_token_map,
-    bool save_with_empty_url,
-    mojo::PendingRemote<mojom::FrameHTMLSerializerHandler> handler_remote) {
-  // Convert input to the canonical way of passing a map into a Blink API.
-  LinkRewritingDelegate delegate(url_map, frame_token_map);
-  RenderFrameWebFrameSerializerClient client(std::move(handler_remote));
-
-  // Serialize the frame (without recursing into subframes).
-  WebFrameSerializer::Serialize(GetWebFrame(), &client, &delegate,
-                                save_with_empty_url);
-}
-
 void RenderFrameImpl::SetWantErrorMessageStackTrace() {
   want_error_message_stack_trace_ = true;
   GetAgentGroupScheduler().Isolate()->SetCaptureStackTraceForUncaughtExceptions(
@@ -2443,8 +2288,6 @@ void RenderFrameImpl::CommitNavigation(
     mojom::CookieManagerInfoPtr cookie_manager_info,
     mojom::StorageInfoPtr storage_info,
     mojom::NavigationClient::CommitNavigationCallback commit_callback) {
-  RendererNavigationMetricsManager::Instance().MarkCommitStart(
-      commit_params->navigation_metrics_token);
   base::ElapsedTimer timer;
   base::ScopedUmaHistogramTimer histogram_timer(kCommitRenderFrame);
   base::ScopedUmaHistogramTimer histogram_timer_frame(base::StrCat(
@@ -2454,8 +2297,6 @@ void RenderFrameImpl::CommitNavigation(
   DCHECK(navigation_client_impl_);
   DCHECK(!blink::IsRendererDebugURL(common_params->url));
   DCHECK(!NavigationTypeUtils::IsSameDocument(common_params->navigation_type));
-  LogCommitHistograms(commit_params->commit_sent, is_main_frame_,
-                      common_params->url);
 
   // Clear the `redirects` array to ensure it is not accidentally used somewhere
   // downstream of this code.
@@ -2829,8 +2670,6 @@ void RenderFrameImpl::CommitFailedNavigation(
   TRACE_EVENT1("navigation,benchmark,rail",
                "RenderFrameImpl::CommitFailedNavigation", "frame_token",
                frame_token_);
-  RendererNavigationMetricsManager::Instance().MarkCommitStart(
-      commit_params->navigation_metrics_token);
   DCHECK(navigation_client_impl_);
   DCHECK(!NavigationTypeUtils::IsSameDocument(common_params->navigation_type));
 
@@ -3017,9 +2856,6 @@ void RenderFrameImpl::CommitSameDocumentNavigation(
     blink::mojom::CommonNavigationParamsPtr common_params,
     blink::mojom::CommitNavigationParamsPtr commit_params,
     CommitSameDocumentNavigationCallback callback) {
-  RendererNavigationMetricsManager::Instance().MarkCommitStart(
-      commit_params->navigation_metrics_token);
-
   DCHECK(!blink::IsRendererDebugURL(common_params->url));
   DCHECK(!NavigationTypeUtils::IsReload(common_params->navigation_type));
   DCHECK(!commit_params->is_view_source);
@@ -3820,29 +3656,9 @@ void RenderFrameImpl::DidCommitDocumentReplacementNavigation(
 void RenderFrameImpl::DidClearWindowObject() {
   TRACE_EVENT("navigation", "RenderFrameImpl::DidClearWindowObject",
               perfetto::Flow::FromPointer(this));
-  if (enabled_bindings_.Has(BindingsPolicyValue::kWebUi) ||
-      enabled_bindings_.Has(BindingsPolicyValue::kWebUiHistograms)) {
-    WebUIExtension::Install(frame_, enabled_bindings_);
+  if (enabled_bindings_.Has(BindingsPolicyValue::kWebUi)) {
+    WebUIExtension::Install(frame_);
   }
-
-  const base::CommandLine& command_line =
-      *base::CommandLine::ForCurrentProcess();
-
-  // DOM automation bindings that allows the JS content to send JSON-encoded
-  // data back to automation in the browser process. By default this isn't
-  // allowed unless the process has been started up with the --dom-automation
-  // switch.
-  if (command_line.HasSwitch(switches::kDomAutomationController))
-    DomAutomationController::Install(this, frame_);
-
-  // Bindings that allows the JS content to retrieve a variety of internal
-  // metrics. By default this isn't allowed unless the process has been started
-  // with the --enable-stats-collection-bindings switch.
-  if (command_line.HasSwitch(switches::kStatsCollectionController))
-    StatsCollectionController::Install(frame_);
-
-  if (command_line.HasSwitch(switches::kEnableSkiaBenchmarking))
-    SkiaBenchmarking::Install(frame_);
 
   for (auto& observer : observers_)
     observer.DidClearWindowObject();
@@ -4836,18 +4652,6 @@ void RenderFrameImpl::DidCommitNavigationInternal(
     main_frame_intersection_rect_.reset();
     main_frame_viewport_rect_.reset();
   }
-
-  // Record metrics and trace events for the navigation that was just committed.
-  // For the navigation start time, use `actual_navigation_start` from
-  // common_params() instead of `navigation_start`, since the latter might've
-  // been adjusted by beforeunload handling, and it's important to use the
-  // non-adjusted version for trace events.
-  RendererNavigationMetricsManager::Instance().ProcessNavigationCommit(
-      navigation_state->commit_params().navigation_metrics_token,
-      navigation_state->common_params().url,
-      navigation_state->common_params().actual_navigation_start,
-      navigation_state->commit_params().commit_sent, IsMainFrame());
-  // Add any new code above the ProcessNavigationCommit call.
 }
 
 void RenderFrameImpl::PrepareFrameForCommit(

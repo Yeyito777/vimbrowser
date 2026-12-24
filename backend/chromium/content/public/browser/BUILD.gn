@@ -5,7 +5,6 @@
 import("//build/config/ui.gni")
 import("//content/common/features.gni")
 import("//content/public/common/features.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//media/media_options.gni")
 import("//third_party/protobuf/proto_library.gni")
 import("//third_party/webrtc/webrtc.gni")
@@ -184,7 +183,6 @@ source_set("browser_sources") {
     "isolated_context_util.h",
     "isolated_web_apps_policy.cc",
     "isolated_web_apps_policy.h",
-    "jank_monitor.h",
     "javascript_dialog_manager.cc",
     "javascript_dialog_manager.h",
     "k_anonymity_service_delegate.h",
@@ -220,8 +218,6 @@ source_set("browser_sources") {
     "navigation_entry_restore_context.h",
     "navigation_handle.cc",
     "navigation_handle.h",
-    "navigation_handle_timing.cc",
-    "navigation_handle_timing.h",
     "navigation_handle_user_data.h",
     "navigation_throttle.cc",
     "navigation_throttle.h",
@@ -246,7 +242,6 @@ source_set("browser_sources") {
     "page_navigator.cc",
     "page_navigator.h",
     "page_user_data.h",
-    "peak_gpu_memory_tracker_factory.h",
     "peer_connection_tracker_host_observer.cc",
     "peer_connection_tracker_host_observer.h",
     "per_web_ui_browser_interface_broker.h",
@@ -267,12 +262,10 @@ source_set("browser_sources") {
     "preconnect_manager.h",
     "preconnect_request.cc",
     "preconnect_request.h",
-    "prefetch_metrics.h",
     "prefetch_service_delegate.cc",
     "prefetch_service_delegate.h",
     "preload_pipeline_info.h",
     "preloading.h",
-    "preloading_data.h",
     "preloading_trigger_type.h",
     "presentation_receiver_flags.h",
     "private_aggregation_data_model.cc",
@@ -311,13 +304,11 @@ source_set("browser_sources") {
     "renderer_preferences_util.h",
     "replaced_navigation_entry_data.h",
     "resource_coordinator_service.h",
-    "responsiveness_calculator_delegate.h",
     "restore_type.h",
     "runtime_feature_state/runtime_feature_state_document_data.cc",
     "runtime_feature_state/runtime_feature_state_document_data.h",
     "sandboxed_process_launcher_delegate.cc",
     "sandboxed_process_launcher_delegate.h",
-    "save_page_type.h",
     "scoped_accessibility_mode.h",
     "screen_orientation_delegate.h",
     "screenlock_observer.h",
@@ -363,7 +354,6 @@ source_set("browser_sources") {
     "storage_partition_config.cc",
     "storage_partition_config.h",
     "storage_usage_info.h",
-    "swap_metrics_driver.h",
     "touch_selection_controller_client_manager.h",
     "tracing_controller.h",
     "tracing_service.h",
@@ -449,7 +439,6 @@ source_set("browser_sources") {
     "//components/services/storage/public/mojom",
     "//content/public/common:buildflags",
     "//content/public/common:common_sources",
-    "//device/vr/buildflags",
     "//ipc",
     "//media/mojo/mojom",
     "//mojo/public/cpp/bindings",
@@ -518,9 +507,6 @@ source_set("browser_sources") {
 
   if (is_mac) {
     sources += [
-      "native_event_processor_mac.h",
-      "native_event_processor_observer_mac.h",
-      "native_event_processor_observer_mac.mm",
       "remote_cocoa.h",
     ]
   }
@@ -535,21 +521,6 @@ source_set("browser_sources") {
     # Some Web Authentication related targets only apply to desktop because
     # Android provides its own native implementation of that API.
   ]
-
-  if (enable_vr) {
-    sources += [
-      "browser_xr_runtime.h",
-      "xr_install_helper.h",
-      "xr_integration_client.cc",
-      "xr_integration_client.h",
-      "xr_runtime_manager.h",
-    ]
-
-    public_deps += [
-      "//device/vr/public/cpp",
-      "//device/vr/public/mojom:isolated_xr_service",
-    ]
-  }
 
   if (use_clang_profiling_inside_sandbox) {
     sources += [ "profiling_utils.h" ]

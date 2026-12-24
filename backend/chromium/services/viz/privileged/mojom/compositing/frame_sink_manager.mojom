@@ -8,10 +8,7 @@ import "gpu/ipc/common/surface_handle.mojom";
 import "mojo/public/mojom/base/time.mojom";
 import "services/viz/privileged/mojom/compositing/display_private.mojom";
 import "services/viz/privileged/mojom/compositing/external_begin_frame_controller.mojom";
-import "services/viz/privileged/mojom/compositing/features.mojom";
-import "services/viz/privileged/mojom/compositing/frame_sink_manager_test_api.mojom";
 import "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom";
-import "services/viz/privileged/mojom/compositing/frame_sinks_metrics_recorder.mojom";
 import "services/viz/privileged/mojom/compositing/renderer_settings.mojom";
 import "services/viz/public/mojom/compositing/compositor_frame_sink.mojom";
 import "services/viz/public/mojom/compositing/copy_output_request.mojom";
@@ -214,17 +211,6 @@ interface FrameSinkManager {
   // the resources were cached.
   ClearUnclaimedViewTransitionResources(
       blink.mojom.ViewTransitionToken transition_token);
-
-  // Initializes FrameSinksMetricsRecorder to enable the collection of metrics
-  // related to frame sinks.
-  [RuntimeFeature=EnableVizTestApis]
-  CreateMetricsRecorderForTest(
-      pending_receiver<FrameSinksMetricsRecorder> receiver);
-
-  // Initializes FrameSinkManagerTestApi.
-  [RuntimeFeature=EnableVizTestApis]
-  EnableFrameSinkManagerTestApi(
-      pending_receiver<FrameSinkManagerTestApi> receiver);
 };
 
 // The FrameSinkManagerClient interface is implemented by the Display

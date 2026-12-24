@@ -33,7 +33,6 @@
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/preloading_trigger_type.h"
 #include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/save_page_type.h"
 #include "content/public/browser/session_storage_namespace.h"
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents_capability_type.h"
@@ -1042,20 +1041,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   virtual void FocusThroughTabTraversal(bool reverse) = 0;
 
   // Misc state & callbacks ----------------------------------------------------
-
-  // Check whether we can do the saving page operation this page given its MIME
-  // type.
-  virtual bool IsSavable() = 0;
-
-  // Prepare for saving the current web page to disk.
-  virtual void OnSavePage() = 0;
-
-  // Save page with the main HTML file path, the directory for saving resources,
-  // and the save type: HTML only or complete web page. Returns true if the
-  // saving process has been initiated successfully.
-  virtual bool SavePage(const base::FilePath& main_file,
-                        const base::FilePath& dir_path,
-                        SavePageType save_type) = 0;
 
   // Saves the given frame's URL to the local filesystem. If `rfh` is provided,
   // the saving is performed in its context. For example, the associated

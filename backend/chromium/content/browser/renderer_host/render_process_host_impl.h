@@ -132,7 +132,6 @@ class FileSystemManagerImpl;
 class FramelessMediaInterfaceProxy;
 class InProcessChildThreadParams;
 class IsolationContext;
-class MediaStreamTrackMetricsHost;
 #if BUILDFLAG(IS_P2P_ENABLED)
 class P2PSocketDispatcherHost;
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
@@ -271,7 +270,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void RequestHistogramDeltas() override;
   const base::TimeTicks& GetLastInitTime() override;
   base::Process::Priority GetPriority() const override;
-  base::TimeTicks GetProcessLaunchedTime() const override;
   std::string GetKeepAliveDurations() const override;
   size_t GetShutdownDelayRefCount() const override;
   int GetRenderFrameHostCount() const override;
@@ -951,10 +949,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       blink::mojom::SuddenTerminationDisablerType disabler_type);
 
   // mojom::RendererHost
-  using BrowserHistogramCallback =
-      mojom::RendererHost::GetBrowserHistogramCallback;
-  void GetBrowserHistogram(const std::string& name,
-                           BrowserHistogramCallback callback) override;
   void SuddenTerminationAllowedChanged(bool enabled) override;
   void RecordUserMetricsAction(const std::string& action) override;
   void HasGpuProcess(HasGpuProcessCallback callback) override;
@@ -1263,7 +1257,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   base::TimeTicks child_process_activity_time_;
 
   // The time that this process was launched.
-  base::TimeTicks process_launched_time_;
 
   // The time that a shutdown of the renderer process was requested.
   base::TimeTicks shutdown_start_time_;
@@ -1297,9 +1290,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // Must be accessed on UI thread.
   AecDumpManagerImpl aec_dump_manager_;
-
-  std::unique_ptr<MediaStreamTrackMetricsHost, BrowserThread::DeleteOnIOThread>
-      media_stream_track_metrics_host_;
 
   std::unique_ptr<FramelessMediaInterfaceProxy> media_interface_proxy_;
 

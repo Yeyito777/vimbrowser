@@ -99,8 +99,3 @@ bool FederatedIdentityApiPermissionContext::HasThirdPartyCookiesAccess(
       host.GetCookieSettingOverrides(),
       host.GetStorageKey().ToCookiePartitionKey());
 }
-
-bool FederatedIdentityApiPermissionContext::
-    AreThirdPartyCookiesEnabledInSettings() const {
-  return !cookie_settings_->ShouldBlockThirdPartyCookies();
-}

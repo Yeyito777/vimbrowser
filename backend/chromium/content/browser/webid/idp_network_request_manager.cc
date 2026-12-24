@@ -24,7 +24,6 @@
 #include "content/browser/webid/flags.h"
 #include "content/browser/webid/identity_provider_info.h"
 #include "content/browser/webid/mappers.h"
-#include "content/browser/webid/metrics.h"
 #include "content/browser/webid/network_request_manager.h"
 #include "content/browser/webid/webid_utils.h"
 #include "content/public/browser/browser_context.h"
@@ -68,13 +67,9 @@ using TokenError = IdentityCredentialTokenError;
 
 namespace webid {
 
-using AccountsResponseInvalidReason =
-    IdpNetworkRequestManager::AccountsResponseInvalidReason;
 using ClientMetadata = IdpNetworkRequestManager::ClientMetadata;
 using Endpoints = IdpNetworkRequestManager::Endpoints;
-using ErrorDialogType = IdpNetworkRequestManager::FedCmErrorDialogType;
 using ErrorUrlType = IdpNetworkRequestManager::FedCmErrorUrlType;
-using TokenResponseType = IdpNetworkRequestManager::FedCmTokenResponseType;
 using TokenResult = IdpNetworkRequestManager::TokenResult;
 
 namespace {
@@ -143,9 +138,6 @@ constexpr char kErrorUrlKey[] = "url";
 
 // Error API codes.
 constexpr char kGenericEmpty[] = "";
-constexpr char kInvalidRequest[] = "invalid_request";
-constexpr char kUnauthorizedClient[] = "unauthorized_client";
-constexpr char kAccessDenied[] = "access_denied";
 constexpr char kTemporarilyUnavailable[] = "temporarily_unavailable";
 constexpr char kServerError[] = "server_error";
 
@@ -263,8 +255,6 @@ IdentityRequestAccountPtr ParseAccount(const base::DictValue& account,
     display_identifier = identifiers[1];
   }
 
-  webid::RecordApprovedClientsExistence(approved_clients != nullptr);
-
   std::optional<LoginState> approved_value;
   if (approved_clients) {
     for (const base::Value& entry : *approved_clients) {
@@ -279,7 +269,6 @@ IdentityRequestAccountPtr ParseAccount(const base::DictValue& account,
       // kSignUp instead of leaving as nullopt.
       approved_value = LoginState::kSignUp;
     }
-    webid::RecordApprovedClientsSize(approved_clients->size());
   }
 
   std::vector<std::string> potentially_approved_site_hashes_vector;
@@ -306,15 +295,13 @@ IdentityRequestAccountPtr ParseAccount(const base::DictValue& account,
 bool ParseAccounts(const base::ListValue& accounts,
                    std::vector<IdentityRequestAccountPtr>& account_list,
                    const std::string& client_id,
-                   bool from_accounts_push,
-                   AccountsResponseInvalidReason& parsing_error) {
+                   bool from_accounts_push) {
   DCHECK(account_list.empty());
 
   base::flat_set<std::string> account_ids;
   for (auto& account : accounts) {
     const base::DictValue* account_dict = account.GetIfDict();
     if (!account_dict) {
-      parsing_error = AccountsResponseInvalidReason::kAccountIsNotDict;
       return false;
     }
 
@@ -322,15 +309,12 @@ bool ParseAccounts(const base::ListValue& accounts,
         ParseAccount(*account_dict, client_id);
     if (parsed_account) {
       if (account_ids.count(parsed_account->id)) {
-        parsing_error = AccountsResponseInvalidReason::kAccountsShareSameId;
         return false;
       }
       parsed_account->from_accounts_push = from_accounts_push;
       account_ids.insert(parsed_account->id);
       account_list.push_back(std::move(parsed_account));
     } else {
-      parsing_error =
-          AccountsResponseInvalidReason::kAccountMissesRequiredField;
       return false;
     }
   }
@@ -564,15 +548,6 @@ void OnClientMetadataParsed(
   data.terms_of_service_url = ExtractUrl(response, kTermsOfServiceKey);
   if (is_cross_site_iframe) {
     auto value = response.FindBool(kClientIsThirdPartyToTopFrameOriginKey);
-    CrossSiteIframeType type_for_metrics;
-    if (!value) {
-      type_for_metrics = CrossSiteIframeType::kNoValueReceived;
-    } else if (*value) {
-      type_for_metrics = CrossSiteIframeType::kIframeIsThirdParty;
-    } else {
-      type_for_metrics = CrossSiteIframeType::kIframeIsSameParty;
-    }
-    RecordCrossSiteIframeType(type_for_metrics);
     data.client_is_third_party_to_top_frame_origin = value.value_or(false);
   }
 
@@ -594,8 +569,6 @@ void OnAccountsRequestParsed(
     data_decoder::DataDecoder::ValueOrError result) {
   IdpNetworkRequestManager::AccountsResponse response;
   if (fetch_status.parse_status != ParseStatus::kSuccess) {
-    webid::RecordAccountsResponseInvalidReason(
-        AccountsResponseInvalidReason::kResponseIsNotJsonOrDict);
     std::move(callback).Run(fetch_status, std::move(response));
     return;
   }
@@ -604,8 +577,6 @@ void OnAccountsRequestParsed(
   const base::ListValue* accounts = response_dict.FindList(kAccountsKey);
 
   if (!accounts) {
-    webid::RecordAccountsResponseInvalidReason(
-        AccountsResponseInvalidReason::kNoAccountsKey);
     std::move(callback).Run(
         {ParseStatus::kInvalidResponseError, fetch_status.response_code},
         std::move(response));
@@ -613,25 +584,14 @@ void OnAccountsRequestParsed(
   }
 
   if (accounts->empty()) {
-    webid::RecordAccountsResponseInvalidReason(
-        AccountsResponseInvalidReason::kAccountListIsEmpty);
     std::move(callback).Run(
         {ParseStatus::kEmptyListError, fetch_status.response_code},
         std::move(response));
     return;
   }
 
-  AccountsResponseInvalidReason parsing_error =
-      AccountsResponseInvalidReason::kResponseIsNotJsonOrDict;
-  bool accounts_valid =
-      ParseAccounts(*accounts, response.accounts, client_id,
-                    fetch_status.from_accounts_push, parsing_error);
-
-  if (!accounts_valid) {
-    CHECK_NE(parsing_error,
-             AccountsResponseInvalidReason::kResponseIsNotJsonOrDict);
-    webid::RecordAccountsResponseInvalidReason(parsing_error);
-
+  if (!ParseAccounts(*accounts, response.accounts, client_id,
+                     fetch_status.from_accounts_push)) {
     std::move(callback).Run(
         {ParseStatus::kInvalidResponseError, fetch_status.response_code},
         IdpNetworkRequestManager::AccountsResponse());
@@ -672,92 +632,27 @@ std::pair<GURL, std::optional<ErrorUrlType>> GetErrorUrlAndType(
   return std::make_pair(error_url, ErrorUrlType::kCrossOriginSameSite);
 }
 
-ErrorDialogType GetErrorDialogType(const std::string& code, const GURL& url) {
-  bool has_url = !url.is_empty();
-  if (code == kGenericEmpty) {
-    return has_url ? ErrorDialogType::kGenericEmptyWithUrl
-                   : ErrorDialogType::kGenericEmptyWithoutUrl;
-  } else if (code == kInvalidRequest) {
-    return has_url ? ErrorDialogType::kInvalidRequestWithUrl
-                   : ErrorDialogType::kInvalidRequestWithoutUrl;
-  } else if (code == kUnauthorizedClient) {
-    return has_url ? ErrorDialogType::kUnauthorizedClientWithUrl
-                   : ErrorDialogType::kUnauthorizedClientWithoutUrl;
-  } else if (code == kAccessDenied) {
-    return has_url ? ErrorDialogType::kAccessDeniedWithUrl
-                   : ErrorDialogType::kAccessDeniedWithoutUrl;
-  } else if (code == kTemporarilyUnavailable) {
-    return has_url ? ErrorDialogType::kTemporarilyUnavailableWithUrl
-                   : ErrorDialogType::kTemporarilyUnavailableWithoutUrl;
-  } else if (code == kServerError) {
-    return has_url ? ErrorDialogType::kServerErrorWithUrl
-                   : ErrorDialogType::kServerErrorWithoutUrl;
-  }
-  return has_url ? ErrorDialogType::kGenericNonEmptyWithUrl
-                 : ErrorDialogType::kGenericNonEmptyWithoutUrl;
-}
-
-TokenResponseType GetTokenResponseType(const base::Value* token,
-                                       const std::string* continue_on,
-                                       const base::Value* redirect_to,
-                                       const base::DictValue* error) {
-  // TODO(crbug.com/474120843): break down the TokenResponseType further so that
-  // we can log the distinction between the continue_on and the redirect_to
-  // cases.
-  bool has_continuation = continue_on || redirect_to;
-  if (token && error && !has_continuation) {
-    return TokenResponseType::
-        kTokenReceivedAndErrorReceivedAndContinueOnNotReceived;
-  } else if (token && !error && !has_continuation) {
-    return TokenResponseType::
-        kTokenReceivedAndErrorNotReceivedAndContinueOnNotReceived;
-  } else if (!token && error && !has_continuation) {
-    return TokenResponseType::
-        kTokenNotReceivedAndErrorReceivedAndContinueOnNotReceived;
-  } else if (token && !error && has_continuation) {
-    return TokenResponseType::
-        kTokenReceivedAndErrorNotReceivedAndContinueOnReceived;
-  } else if (token && error && has_continuation) {
-    return TokenResponseType::
-        kTokenReceivedAndErrorReceivedAndContinueOnReceived;
-  } else if (!token && !error && has_continuation) {
-    return TokenResponseType::
-        kTokenNotReceivedAndErrorNotReceivedAndContinueOnReceived;
-  } else if (!token && error && has_continuation) {
-    return TokenResponseType::
-        kTokenNotReceivedAndErrorReceivedAndContinueOnReceived;
-  }
-  DCHECK(!token);
-  DCHECK(!error);
-  DCHECK(!has_continuation);
-  return TokenResponseType::
-      kTokenNotReceivedAndErrorNotReceivedAndContinueOnNotReceived;
-}
-
 bool IsOkResponseCode(int response_code) {
   return response_code / 100 == 2;
 }
 
-ErrorDialogType GetErrorDialogTypeAndSetTokenError(int response_code,
-                                                   TokenResult& token_result) {
+void SetTokenError(int response_code, TokenResult& token_result) {
   if (response_code == net::HTTP_INTERNAL_SERVER_ERROR) {
     token_result.error = TokenError{kServerError, GURL()};
-    return ErrorDialogType::kServerErrorWithoutUrl;
+    return;
   }
   if (response_code == net::HTTP_SERVICE_UNAVAILABLE) {
     token_result.error = TokenError{kTemporarilyUnavailable, GURL()};
-    return ErrorDialogType::kTemporarilyUnavailableWithoutUrl;
+    return;
   }
   token_result.error = TokenError{kGenericEmpty, GURL()};
-  return ErrorDialogType::kGenericEmptyWithoutUrl;
 }
 
 void OnTokenRequestParsed(
     IdpNetworkRequestManager::TokenRequestCallback callback,
     IdpNetworkRequestManager::ContinueOnCallback continue_on_callback,
     IdpNetworkRequestManager::RedirectToCallback redirect_to_callback,
-    IdpNetworkRequestManager::RecordErrorMetricsCallback
-        record_error_metrics_callback,
+    IdpNetworkRequestManager::ErrorUrlTypeCallback error_url_type_callback,
     const GURL& token_url,
     FetchStatus fetch_status,
     data_decoder::DataDecoder::ValueOrError result) {
@@ -796,9 +691,6 @@ void OnTokenRequestParsed(
   const base::DictValue* response_error =
       response ? response->FindDict(kErrorKey) : nullptr;
 
-  TokenResponseType token_response_type = GetTokenResponseType(
-      token_value, continue_on, redirect_to, response_error);
-
   if (response_error) {
     std::string error_code;
     if (webid::IsErrorAttributeEnabled()) {
@@ -813,19 +705,16 @@ void OnTokenRequestParsed(
     std::optional<ErrorUrlType> error_url_type;
     std::tie(error_url, error_url_type) = GetErrorUrlAndType(url, token_url);
     token_result.error = TokenError{error_code, error_url};
-    std::move(record_error_metrics_callback)
-        .Run(token_response_type, GetErrorDialogType(error_code, error_url),
-             error_url_type);
+    if (error_url_type) {
+      std::move(error_url_type_callback).Run(*error_url_type);
+    }
     std::move(callback).Run({ParseStatus::kSuccess, fetch_status.response_code},
                             std::move(token_result));
     return;
   }
 
   if (!parse_succeeded || !IsOkResponseCode(fetch_status.response_code)) {
-    ErrorDialogType type = GetErrorDialogTypeAndSetTokenError(
-        fetch_status.response_code, token_result);
-    std::move(record_error_metrics_callback)
-        .Run(token_response_type, type, /*error_url_type=*/std::nullopt);
+    SetTokenError(fetch_status.response_code, token_result);
     if (parse_succeeded) {
       fetch_status.parse_status = ParseStatus::kInvalidResponseError;
     }
@@ -837,9 +726,6 @@ void OnTokenRequestParsed(
   if (token_value) {
     token_result.token = token_value->Clone();
 
-    std::move(record_error_metrics_callback)
-        .Run(token_response_type, /*error_dialog_type=*/std::nullopt,
-             /*error_url_type=*/std::nullopt);
     std::move(callback).Run({ParseStatus::kSuccess, fetch_status.response_code},
                             std::move(token_result));
     return;
@@ -848,9 +734,6 @@ void OnTokenRequestParsed(
   if (continue_on) {
     GURL url = token_url.Resolve(*continue_on);
     if (url.is_valid()) {
-      std::move(record_error_metrics_callback)
-          .Run(token_response_type, /*error_dialog_type=*/std::nullopt,
-               /*error_url_type=*/std::nullopt);
       std::move(continue_on_callback)
           .Run({ParseStatus::kSuccess, fetch_status.response_code},
                std::move(url));
@@ -884,9 +767,6 @@ void OnTokenRequestParsed(
       }
     }
     if (url.is_valid()) {
-      std::move(record_error_metrics_callback)
-          .Run(token_response_type, /*error_dialog_type=*/std::nullopt,
-               /*error_url_type=*/std::nullopt);
       std::move(redirect_to_callback)
           .Run({ParseStatus::kSuccess, fetch_status.response_code}, method,
                std::move(url), std::move(request_body));
@@ -894,10 +774,7 @@ void OnTokenRequestParsed(
     }
   }
 
-  ErrorDialogType type = GetErrorDialogTypeAndSetTokenError(
-      fetch_status.response_code, token_result);
-  std::move(record_error_metrics_callback)
-      .Run(token_response_type, type, /*error_url_type=*/std::nullopt);
+  SetTokenError(fetch_status.response_code, token_result);
   std::move(callback).Run(
       {ParseStatus::kInvalidResponseError, fetch_status.response_code},
       std::move(token_result));
@@ -1151,7 +1028,7 @@ void IdpNetworkRequestManager::SendTokenRequest(
     TokenRequestCallback callback,
     ContinueOnCallback continue_on,
     RedirectToCallback redirect_to,
-    RecordErrorMetricsCallback record_error_metrics_callback) {
+    ErrorUrlTypeCallback error_url_type_callback) {
   std::unique_ptr<network::ResourceRequest> resource_request =
       CreateCredentialedResourceRequest(
           token_url, CredentialedResourceRequestType::kOriginWithCORS);
@@ -1160,7 +1037,7 @@ void IdpNetworkRequestManager::SendTokenRequest(
       std::move(resource_request), url_encoded_post_data,
       base::BindOnce(&OnTokenRequestParsed, std::move(callback),
                      std::move(continue_on), std::move(redirect_to),
-                     std::move(record_error_metrics_callback), token_url),
+                     std::move(error_url_type_callback), token_url),
       // We should parse the response body for the ID assertion endpoint request
       // even if the response code is non-2xx because the server may include the
       // error details with the Error API.

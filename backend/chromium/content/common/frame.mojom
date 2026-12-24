@@ -160,10 +160,6 @@ struct CreateViewParams {
   // https://github.com/WICG/attribution-reporting-api/blob/main/app_to_web.md
   network.mojom.AttributionSupport attribution_support;
 
-  // Identifies the navigation that triggered this view creation, if any. Used
-  // for collecting metrics.
-  mojo_base.mojom.UnguessableToken? navigation_metrics_token;
-
   // A snapshot of the history information when this view was created.
   int32 history_index = -1;
   int32 history_length = 0;
@@ -350,23 +346,6 @@ struct CreateFrameParams {
   // Set if this frame corresponds to the main frame for a non top-level
   // FrameTree (GuestView, fenced frame etc.).
   bool is_for_nested_main_frame;
-
-  // Identifies the navigation that triggered this frame creation, if any. Used
-  // for collecting metrics.
-  mojo_base.mojom.UnguessableToken? navigation_metrics_token;
-};
-
-// Provided with each call to Frame::GetSerializedHtmlWithLocalLinks() so that
-// the renderer can notify the browser process each time that a chunk of HTML
-// data gets serialized, as well as when the entire process is finished.
-interface FrameHTMLSerializerHandler {
-  // Sent by the renderer as a response to GetSerializedHtmlWithLocalLinks() to
-  // indicate that HTML data has been serialized, included in |data_buffer|.
-  DidReceiveData(string data_buffer);
-
-  // Reports that the serialization process is finished. It is expected to
-  // receive this message right after the last time DidReceiveData() is called.
-  Done();
 };
 
 struct SnapshotAccessibilityTreeParams {
@@ -516,17 +495,6 @@ interface Frame {
   // accessibility if it wasn't already enabled.
   SnapshotAccessibilityTree(SnapshotAccessibilityTreeParams params)
       => (ax.mojom.AXTreeUpdate snapshot);
-
-  // Get HTML data by serializing the target frame and replacing all resource
-  // links with a path to the local copy passed in the message payload. In order
-  // to report progress to the the browser process, a pending remote is passed
-  // via |callback_remote|, so that direct communication with the SavePackage
-  // object that initiated the process can be established.
-  GetSerializedHtmlWithLocalLinks(
-      map<url.mojom.Url, mojo_base.mojom.FilePath> url_map,
-      map<blink.mojom.FrameToken, mojo_base.mojom.FilePath>
-          frame_token_map, bool save_with_empty_url,
-          pending_remote<FrameHTMLSerializerHandler> handler_remote);
 };
 
 // Implemented by the frame (e.g. renderer processes).

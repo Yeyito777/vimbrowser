@@ -173,7 +173,6 @@ class MODULES_EXPORT AudioContext final
   void RequestMute(bool mute) override {}
   void SetVolumeMultiplier(double multiplier) override;
   void SetPersistentState(bool persistent) override {}
-  void SetPowerExperimentState(bool enabled) override {}
   void SetAudioSinkId(const String&) override {}
   void SuspendForFrameClosed() override {}
   void RequestVisibility(

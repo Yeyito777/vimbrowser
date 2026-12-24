@@ -24,13 +24,12 @@ PrefetchHandleImpl::~PrefetchHandleImpl() {
   // corresponding resources by its decision with best-effort.
   if (prefetch_service_) {
     // TODO(crbug.com/390329781): Consider setting appropriate
-    // PrefetchStatus/PreloadingAttempt.
+    // PrefetchStatus.
     if (prefetch_status_on_release_started_prefetch_ && prefetch_container_) {
       switch (prefetch_container_->GetLoadState()) {
         case PrefetchContainer::LoadState::kNotStarted:
         case PrefetchContainer::LoadState::kEligible:
         case PrefetchContainer::LoadState::kFailedIneligible:
-        case PrefetchContainer::LoadState::kFailedHeldback:
           break;
         case PrefetchContainer::LoadState::kStarted:
         case PrefetchContainer::LoadState::kDeterminedHead:

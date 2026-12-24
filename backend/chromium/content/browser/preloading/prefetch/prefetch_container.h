@@ -55,30 +55,8 @@ class PrefetchRequest;
 class PrefetchResponseReader;
 class PrefetchService;
 class PrefetchServingHandle;
-class PrefetchServingPageMetricsContainer;
 class PrefetchSingleRedirectHop;
 class PrefetchStreamingURLLoader;
-enum class PrefetchPotentialCandidateServingResult;
-enum class PrefetchProbeResult;
-
-// Timing information for the per-`PrefetchContainer` histograms.
-//
-// Constraint: That earlier one is null implies that later one is null.
-// E.g. `time_prefetch_start` is null implies
-// `time_header_determined_successfully` is null.
-struct PrefetchContainerMetrics final {
-  std::optional<base::TimeTicks> time_added_to_prefetch_service;
-  std::optional<base::TimeTicks> time_initial_eligibility_got;
-  std::optional<base::TimeTicks> time_prefetch_started;
-  std::optional<base::TimeTicks> time_url_request_started;
-  std::optional<base::TimeTicks> time_domain_lookup_started;
-  std::optional<base::TimeTicks> time_header_determined_successfully;
-  std::optional<base::TimeTicks> time_prefetch_completed_successfully;
-
-  std::optional<base::TimeDelta> create_stream_delay;
-  std::optional<base::TimeDelta> connected_callback_delay;
-  std::optional<base::TimeDelta> initialize_stream_delay;
-};
 
 // Holds the relevant size information of the prefetched response. The struct is
 // installed onto `PrefetchContainer`, and gets passed into
@@ -100,12 +78,11 @@ struct PrefetchResponseSizes {
 // - `base::StateTransitions` in `PrefetchContainer::SetLoadState()` and
 // - `AssertPrefetchContainerObserver`.
 //
-// Note: there are related states like `request().attempt()`'s triggering
-// outcome and failure info, `PrefetchStatus` etc., but prefer using
+// Note: there are related states like `PrefetchStatus`, but prefer using
 // `PrefetchContainerLoadState` as long as possible.
 // These other states intentionally don't directly affect
 // `PrefetchContainerLoadState` and `PrefetchResponseReader`'s servability.
-// (e.g. it can be servable even if `request().attempt()` has a failure)
+// (e.g. it can be servable even if `PrefetchStatus` is a failure)
 //
 // TODO(https://crbug.com/432518638): Make `PrefetchContainerLoadState` and
 // `PrefetchResponseReader::LoadState` more strictly/directly correspond and
@@ -119,25 +96,20 @@ enum class PrefetchContainerLoadState {
   kNotStarted,
 
   // --- Phase 2. The eligibility check for the initial request has completed.
-  // Non-redirect `PrefetchContainer::OnEligibilityCheckComplete()` and
-  // `PreloadingAttempt::SetEligibility()` have been called.
+  // Non-redirect `PrefetchContainer::OnEligibilityCheckComplete()` has been
+  // called.
   // [Observer] `PrefetchContainer::Observer::OnGotInitialEligibility()`.
 
   kEligible,
   // [Final state]
   kFailedIneligible,
 
-  // --- Phase 3. The holdback check has completed.
-  // `PrefetchService::StartSinglePrefetch()` has been called.
-
-  // [Final state] Heldback due to `PreloadingAttempt::ShouldHoldback()`.
-  kFailedHeldback,
+  // --- Phase 3. `PrefetchService::StartSinglePrefetch()` has been called.
 
   // Prefetch is started. On or after this state:
   // - `PrefetchContainer` has corresponding `PrefetchResponseReader`(s), and
   //   `PrefetchContainerLoadState` and `PrefetchResponseReader::LoadState` are
   //   aligned.
-  // - `PreloadingAttempt::SetFailureReason()` can be called.
   kStarted,
 
   // --- Phase 4. The non-redirect prefetch response is determined.
@@ -332,16 +304,9 @@ class CONTENT_EXPORT PrefetchContainer {
     return weak_method_factory_.GetWeakPtr();
   }
 
-  // Sets the time that the latest earlier prefetch unmatch happened that this
-  // prefetch could've been served to. Please see
-  // `time_prefetch_match_missed_` for more details.
-  void SetPrefetchMatchMissedTimeForMetrics(base::TimeTicks time);
-
   // The status of the current prefetch. Note that |HasPrefetchStatus| will be
-  // initially false until |SetPrefetchStatus| is called. |SetPrefetchStatus|
-  // also sets |request().attempt()| PreloadingTriggeringOutcome and
-  // PreloadingFailureReason. It is only safe to call after
-  // `OnEligibilityCheckComplete`.
+  // initially false until |SetPrefetchStatus| is called. It is only
+  // safe to call after `OnEligibilityCheckComplete`.
   void SetPrefetchStatus(PrefetchStatus prefetch_status);
   bool HasPrefetchStatus() const { return prefetch_status_.has_value(); }
   PrefetchStatus GetPrefetchStatus() const;
@@ -481,18 +446,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
   void StartTimeoutTimerIfNeeded(base::OnceClosure on_timeout_callback);
 
-  // Returns the time between the prefetch request was sent and the time the
-  // response headers were received. Not set if the prefetch request hasn't been
-  // sent or the response headers haven't arrived.
-  std::optional<base::TimeDelta> GetPrefetchHeaderLatency() const {
-    return header_latency_;
-  }
-
-  // Allow for the serving page to metrics when changes to the prefetch occur.
-  void SetServingPageMetrics(base::WeakPtr<PrefetchServingPageMetricsContainer>
-                                 serving_page_metrics_container);
-  void UpdateServingPageMetrics();
-
   // Returns the container id used by test utilities.
   const std::string& ContainerIdForTesting() const {
     return container_id_for_testing_;
@@ -569,21 +522,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // receive NoVarySearch header.
   bool ShouldWaitForNoVarySearchHeader(const GURL& url) const;
 
-  // Records metrics when serving result is determined.
-  //
-  // This is eventually called once for every `PrefetchContainer` put in
-  // `PrefetchMatchResolver::candidates_`, i.e. those potentially matching
-  // and expected to become servable at the head of
-  // `PrefetchMatchResolver::FindPrefetch()`.
-  //
-  // This can be called multiple times, because this can be called for multiple
-  // `PrefetchMatchResolver`s.
-  void OnUnregisterCandidate(
-      const GURL& navigated_url,
-      bool is_served,
-      PrefetchPotentialCandidateServingResult serving_result,
-      std::optional<base::TimeDelta> blocked_duration);
-
   // Handles loader related events. Currently used for DevTools and metrics.
   void NotifyPrefetchRequestWillBeSent(
       const network::mojom::URLResponseHeadPtr* redirect_head);
@@ -603,8 +541,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // Methods only exposed for `PrefetchServingHandle`.
   const std::vector<std::unique_ptr<PrefetchSingleRedirectHop>>& redirect_chain(
       base::PassKey<PrefetchServingHandle>) const;
-  void SetProbeResult(base::PassKey<PrefetchServingHandle>,
-                      PrefetchProbeResult probe_result);
   static std::optional<PreloadingTriggeringOutcome>
   TriggeringOutcomeFromStatusForServingHandle(
       base::PassKey<PrefetchServingHandle>,
@@ -612,8 +548,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
  protected:
   // Updates metrics based on the result of the prefetch request.
-  void UpdatePrefetchRequestMetrics(
-      const network::mojom::URLResponseHead* head);
 
  private:
   // Update |prefetch_status_| and report prefetch status to
@@ -621,13 +555,8 @@ class CONTENT_EXPORT PrefetchContainer {
   void SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
       PrefetchStatus prefetch_status);
 
-  // Updates `request().attempt()`'s outcome and failure reason based on
-  // `new_prefetch_status`.
-  // This should only be called after the prefetch is started, because
-  // `request().attempt()` is degined to record the outcome or failure of
-  // started triggers.
-  void SetTriggeringOutcomeAndFailureReasonFromStatus(
-      PrefetchStatus new_prefetch_status);
+  // Checks that a started prefetch may move to `new_prefetch_status`.
+  void CheckStatusAfterStart(PrefetchStatus new_prefetch_status);
 
   template <typename Method, typename... Args>
   void NotifyObservers(Method method, const Args&... args) {
@@ -668,36 +597,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // redirects.
   void OnInitialPrefetchFailedIneligible(PreloadingEligibility eligibility);
 
-  std::string GetMetricsSuffix() const;
-
-  // Record `prefetch_status` to UMA if it hasn't already been recorded for this
-  // container.
-  // Note: We use a parameter instead of just `prefetch_status_` as it may not
-  // be updated to the latest value when this method is called.
-  void MaybeRecordPrefetchStatusToUMA(PrefetchStatus prefetch_status);
-
-  // Records UMAs tracking some certain durations during prefetch addition to
-  // prefetch completion (e.g. `Prefetch.PrefetchContainer.AddedTo*`).
-  void RecordPrefetchDurationHistogram();
-  // Records `Prefetch.PrefetchContainer.PrefetchMatchMissedToPrefetchStarted.*`
-  // UMA.
-  void RecordPrefetchMatchMissedToPrefetchStartedHistogram();
-  // Records `Prefetch.PrefetchMatchingBlockedNavigationWithPrefetch.*` UMAs.
-  void RecordPrefetchMatchingBlockedNavigationHistogram(
-      bool blocked_until_head);
-  // Records `Prefetch.PrefetchContainer.ServedCount`.
-  void RecordPrefetchContainerServedCountHistogram();
-
-  // Records `Prefetch.BlockUntilHeadDuration.*` UMAs.
-  void RecordBlockUntilHeadDurationHistogram(
-      const std::optional<base::TimeDelta>& blocked_duration,
-      bool served);
-  // Records
-  // `Prefetch.PrefetchPotentialCandidateServingResult.PerMatchingCandidate.*`
-  // UMAs.
-  void RecordPrefetchPotentialCandidateServingResultHistogram(
-      PrefetchPotentialCandidateServingResult matching_result);
-
   // Should be called only from `OnPrefetchComplete()`, so that
   // `OnPrefetchCompletedOrFailed()` is always called after
   // `OnPrefetchCompleteInternal()`.
@@ -730,7 +629,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // TODO(crbug.com/40075414): Use `load_state_` instead for non-metrics
   // purpose.
   std::optional<PrefetchStatus> prefetch_status_;
-  bool prefetch_status_recorded_to_uma_ = false;
 
   // True iff `PrefetchStatus` was set to `kPrefetchNotUsedCookiesChanged` once.
   //
@@ -761,25 +659,10 @@ class CONTENT_EXPORT PrefetchContainer {
   // `PrefetchStreamingURLLoader` is set here.
   base::WeakPtr<PrefetchStreamingURLLoader> streaming_loader_;
 
-  // The amount of time it took for the headers to be received.
-  std::optional<base::TimeDelta> header_latency_;
-
-  // Counts how many times this container has been served to the navigation.
-  // Only used for the metrics.
-  base::ClampedNumeric<uint32_t> served_count_ = 0;
-
-  // The result of probe when checked on navigation.
-  std::optional<PrefetchProbeResult> probe_result_;
-
   // If set, this prefetch's timing might be affected by cross-site state, so
   // further processing may need to affect how the response is processed to make
   // inferences about this logic less practical.
   bool is_cross_site_contaminated_ = false;
-
-  // Reference to metrics related to the page that considered using this
-  // prefetch.
-  base::WeakPtr<PrefetchServingPageMetricsContainer>
-      serving_page_metrics_container_;
 
   // Container id used by test utilities.
   const std::string container_id_for_testing_;
@@ -806,14 +689,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
   base::ObserverList<Observer> observers_{
       base::ObserverListPolicy::EXISTING_ONLY};
-
-  // The time that the latest earlier prefetch unmatch happened that this
-  // prefetch could've been served to.
-  // Set via `SetPrefetchMatchMissedTimeForMetrics()` which can be called during
-  // prefetch start (`PrefetchService::StartSinglePrefetch()`).
-  std::optional<base::TimeTicks> time_prefetch_match_missed_;
-
-  PrefetchContainerMetrics prefetch_container_metrics_;
 
   std::unique_ptr<AssertPrefetchContainerObserver> assert_observer_;
 

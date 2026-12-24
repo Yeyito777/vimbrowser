@@ -59,7 +59,6 @@
 #include "components/viz/service/display/null_renderer.h"
 #include "components/viz/service/display/occlusion_culler.h"
 #include "components/viz/service/display/output_surface.h"
-#include "components/viz/service/display/overdraw_tracker.h"
 #include "components/viz/service/display/renderer_utils.h"
 #include "components/viz/service/display/skia_output_surface.h"
 #include "components/viz/service/display/skia_renderer.h"
@@ -683,29 +682,6 @@ void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
 
 }  // namespace
 
-void Display::StartTrackingOverdraw(int interval_length_in_seconds) {
-  CHECK(!overdraw_tracker_);
-
-  OverdrawTracker::Settings settings;
-  settings.interval_length_in_seconds = interval_length_in_seconds;
-
-  overdraw_tracker_ = std::make_unique<OverdrawTracker>(settings);
-}
-
-OverdrawTracker::OverdrawTimeSeries Display::StopTrackingOverdraw() {
-  // Returns empty time series if `overdraw_tracker_` has no value. This could
-  // happen when gpu-process is restarted in middle of test and test scripts
-  // still calls this at the end.
-  if (!overdraw_tracker_) {
-    return OverdrawTracker::OverdrawTimeSeries();
-  }
-
-  auto overdraw_data = overdraw_tracker_->TakeDataAsTimeSeries();
-  overdraw_tracker_.reset();
-
-  return overdraw_data;
-}
-
 bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   TRACE_EVENT0("viz", "Display::DrawAndSwap");
   VIZ_HIT_PATH("DrawAndSwap");
@@ -894,16 +870,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
 
     DBG_LOG("renderer.ptr", "renderer = %p%s", this,
             renderer_.get() == software_renderer_ ? " (software)" : "");
-
-    if (overdraw_tracker_) {
-      overdraw_tracker_->EstimateAndRecordOverdraw(&frame,
-                                                   base::TimeTicks::Now());
-    }
-
-    // Estimating overdraw maps every quad of the frame, so only sample it.
-    if (base::ShouldRecordSubsampledMetric(0.001)) {
-      OverdrawTracker::EstimateAndRecordOverdrawAsUMAMetric(&frame);
-    }
 
     draw_timer.emplace();
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,

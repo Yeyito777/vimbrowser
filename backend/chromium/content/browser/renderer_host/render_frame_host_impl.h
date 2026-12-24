@@ -76,7 +76,6 @@
 #include "content/browser/storage_partition_impl.h"
 #include "content/common/buildflags.h"
 #include "content/common/content_export.h"
-#include "content/common/dom_automation_controller.mojom.h"
 #include "content/common/features.h"
 #include "content/common/frame.mojom.h"
 #include "content/common/navigation_client.mojom.h"
@@ -278,7 +277,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     : public RenderFrameHost,
       public base::SupportsUserData,
       public mojom::FrameHost,
-      public mojom::DomAutomationControllerHost,
       public ui::AXPlatformTreeManagerDelegate,
       public ui::AXNodeIdDelegate,
       public SiteInstanceGroup::Observer,
@@ -733,8 +731,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
       const std::optional<blink::FrameToken>& previous_frame_token,
       const std::optional<blink::FrameToken>& opener_frame_token,
       const std::optional<blink::FrameToken>& parent_frame_token,
-      const std::optional<blink::FrameToken>& previous_sibling_frame_token,
-      const std::optional<base::UnguessableToken>& navigation_metrics_token);
+      const std::optional<blink::FrameToken>& previous_sibling_frame_token);
 
   // Deletes the RenderFrame in the renderer process.
   // Postcondition: |IsPendingDeletion()| is true.
@@ -997,16 +994,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Allows overriding the last committed origin in tests.
   void SetLastCommittedOriginForTesting(const url::Origin& origin);
-
-  // Get HTML data for this RenderFrame by serializing contents on the renderer
-  // side and replacing all links to both same-site and cross-site resources
-  // with paths to local copies as specified by |url_map| and |frame_token_map|.
-  void GetSerializedHtmlWithLocalLinks(
-      const base::flat_map<GURL, base::FilePath>& url_map,
-      const base::flat_map<blink::FrameToken, base::FilePath>& frame_token_map,
-      bool save_with_empty_url,
-      mojo::PendingRemote<mojom::FrameHTMLSerializerHandler>
-          serializer_handler);
 
   // Returns the associated WebUI or null if none applies.
   WebUIImpl* web_ui() const { return web_ui_.get(); }
@@ -1626,14 +1613,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindAssociatedInterfaceProviderReceiver(
       mojo::PendingAssociatedReceiver<
           blink::mojom::AssociatedInterfaceProvider>);
-
-  // Binds the receiver end of the DomOperationControllerHost interface through
-  // which services provided by this RenderFrameHost are exposed to the
-  // corresponding RenderFrame. The caller is responsible for plumbing the
-  // client end to the renderer process.
-  void BindDomOperationControllerHostReceiver(
-      mojo::PendingAssociatedReceiver<mojom::DomAutomationControllerHost>
-          receiver);
 
   // Expose Mojo receivers to tests for use with
   // `mojo::test::ScopedSwapImplForTesting`.
@@ -2457,8 +2436,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
       CookieAccessDetails::Source source);
 
-  void GetSavableResourceLinksFromRenderer();
-
   // Helper for checking if a navigation to an error page should be excluded
   // from CanAccessDataForOrigin and/or CanCommitOriginAndUrl security checks.
   //
@@ -3230,9 +3207,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       uint32_t reset_token,
       mojo::ReportBadMessageCallback report_bad_message_callback);
 
-  // mojom::DomAutomationControllerHost:
-  void DomOperationResponse(const std::string& json_string) override;
-
   // Resets any waiting state of this RenderFrameHost that is no longer
   // relevant.
   void ResetWaitingState();
@@ -3353,12 +3327,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Makes a copy of an AXTreeUpdate to send to the destination.
   void CopyAXTreeUpdate(const ui::AXTreeUpdate& snapshot,
                         ui::AXTreeUpdate* snapshot_copy);
-
-  // Callback that will be called as a response to the call to the method
-  // blink::mojom::LocalFrame::GetSavableResourceLinks(). The |reply| passed
-  // will be a nullptr when the url is not the savable URLs or valid.
-  void GetSavableResourceLinksCallback(
-      blink::mojom::GetSavableResourceLinksReplyPtr reply);
 
   // Creates a NavigationRequest for synchronous navigation that have committed
   // in the renderer process. Those are:
@@ -4468,9 +4436,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   base::SequenceBound<RenderAccessibilityHost> render_accessibility_host_;
   ui::AXTreeID render_accessibility_host_ax_tree_id_;
-
-  mojo::AssociatedReceiver<mojom::DomAutomationControllerHost>
-      dom_automation_controller_receiver_{this};
 
   KeepAliveHandleFactory keep_alive_handle_factory_;
 

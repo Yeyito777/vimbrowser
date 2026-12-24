@@ -12,7 +12,6 @@
 #include "base/synchronization/lock.h"
 #include "gpu/command_buffer/common/command_buffer_id.h"
 #include "gpu/command_buffer/service/gpu_command_buffer_service_export.h"
-#include "gpu/ipc/common/gpu_peak_memory.h"
 
 namespace gpu {
 class MockMemoryTracker;
@@ -23,31 +22,7 @@ class MockMemoryTracker;
 class GPU_COMMAND_BUFFER_SERVICE_EXPORT MemoryTracker
     : public base::RefCountedThreadSafe<MemoryTracker> {
  public:
-  // Observe all changes in memory notified to this MemoryTracker.
-  // Used by GpuChannelManager::GpuPeakMemoryMonitor only.
-  class Observer : public base::RefCountedThreadSafe<Observer> {
-   public:
-    Observer() = default;
-
-    Observer(const Observer&) = delete;
-    Observer& operator=(const Observer&) = delete;
-
-    virtual void OnMemoryAllocatedChange(
-        CommandBufferId id,
-        uint64_t old_size,
-        uint64_t new_size,
-        GpuPeakMemoryAllocationSource source) = 0;
-
-   protected:
-    friend class base::RefCountedThreadSafe<Observer>;
-    virtual ~Observer() = default;
-  };
-
-
-  MemoryTracker(CommandBufferId command_buffer_id,
-                uint64_t client_tracing_id,
-                scoped_refptr<gpu::MemoryTracker::Observer> peak_memory_monitor,
-                GpuPeakMemoryAllocationSource source);
+  MemoryTracker(CommandBufferId command_buffer_id, uint64_t client_tracing_id);
 
   // For testing only.
   MemoryTracker();
@@ -75,8 +50,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT MemoryTracker
  private:
   const CommandBufferId command_buffer_id_;
   const uint64_t client_tracing_id_;
-  const scoped_refptr<gpu::MemoryTracker::Observer> peak_memory_monitor_;
-  const GpuPeakMemoryAllocationSource allocation_source_;
 
   uint64_t mem_traker_size_ GUARDED_BY(memory_tracker_lock_) = 0;
   mutable base::Lock memory_tracker_lock_;

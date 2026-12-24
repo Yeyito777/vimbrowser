@@ -25,7 +25,6 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager_delegate.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_final_status.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_origin.h"
-#include "content/public/browser/preloading_data.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
 #include "url/gurl.h"
@@ -318,18 +317,13 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
   // prefetch was started. If |bounds| is empty, then
   // NoStatePrefetchContents::StartPrerendering will instead use a default from
   // NoStatePrefetchConfig. Returns a NoStatePrefetchHandle or NULL.
-  // PreloadingAttempt helps us to log various metrics associated with
-  // particular NoStatePrefetch attempt.
-  // TODO(crbug.com/40238653): Remove nullptr as default parameter once NSP is
-  // integrated with all different predictors.
   std::unique_ptr<NoStatePrefetchHandle> StartPrefetchingWithPreconnectFallback(
       Origin origin,
       const GURL& url,
       const content::Referrer& referrer,
       const std::optional<url::Origin>& initiator_origin,
       const gfx::Rect& bounds,
-      content::SessionStorageNamespace* session_storage_namespace,
-      base::WeakPtr<content::PreloadingAttempt> attempt = nullptr);
+      content::SessionStorageNamespace* session_storage_namespace);
 
   void StartSchedulingPeriodicCleanups();
   void StopSchedulingPeriodicCleanups();

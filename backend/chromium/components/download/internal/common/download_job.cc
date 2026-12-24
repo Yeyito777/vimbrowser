@@ -99,8 +99,4 @@ bool DownloadJob::IsParallelizable() const {
   return false;
 }
 
-bool DownloadJob::IsSavePackageDownload() const {
-  return false;
-}
-
 }  // namespace download

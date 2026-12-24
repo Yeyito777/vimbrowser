@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/system/message_pipe.h"
-#include "services/device/binder_overrides.h"
 #include "services/device/fingerprint/fingerprint.h"
 #include "services/device/generic_sensor/platform_sensor_provider.h"
 #include "services/device/generic_sensor/sensor_provider_impl.h"
@@ -24,9 +23,6 @@
 #include "services/device/wake_lock/wake_lock_provider.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-#include "services/device/compute_pressure/pressure_manager_impl.h"
-#endif
 
 namespace device {
 
@@ -71,42 +67,6 @@ void DeviceService::SetSensorProviderImplForTesting(
   sensor_provider_ = std::move(sensor_provider);
 }
 
-// static
-void DeviceService::OverrideGeolocationContextBinderForTesting(
-    GeolocationContextBinder binder) {
-  internal::GetGeolocationContextBinderOverride() = std::move(binder);
-}
-
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-// static
-void DeviceService::OverridePressureManagerBinderForTesting(
-    PressureManagerBinder binder) {
-  internal::GetPressureManagerBinderOverride() = std::move(binder);
-}
-#endif
-
-// static
-void DeviceService::OverrideTimeZoneMonitorBinderForTesting(
-    TimeZoneMonitorBinder binder) {
-  internal::GetTimeZoneMonitorBinderOverride() = std::move(binder);
-}
-
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-void DeviceService::BindPressureManager(
-    mojo::PendingReceiver<mojom::PressureManager> receiver) {
-  const auto& binder_override = internal::GetPressureManagerBinderOverride();
-  if (binder_override) {
-    binder_override.Run(std::move(receiver));
-    return;
-  }
-
-  if (!pressure_manager_)
-    pressure_manager_ = PressureManagerImpl::Create();
-  pressure_manager_->Bind(std::move(receiver));
-}
-#endif
-
-
 void DeviceService::BindHidManager(
     mojo::PendingReceiver<mojom::HidManager> receiver) {
   // vimbrowser: no page reaches this (WebHID is gone); NintendoDataFetcher does.
@@ -131,12 +91,6 @@ void DeviceService::BindFingerprint(
 
 void DeviceService::BindGeolocationContext(
     mojo::PendingReceiver<mojom::GeolocationContext> receiver) {
-  const auto& binder_override = internal::GetGeolocationContextBinderOverride();
-  if (binder_override) {
-    binder_override.Run(std::move(receiver));
-    return;
-  }
-
   GeolocationContext::Create(std::move(receiver));
 }
 
@@ -174,12 +128,6 @@ void DeviceService::BindSerialPortManager(
 
 void DeviceService::BindTimeZoneMonitor(
     mojo::PendingReceiver<mojom::TimeZoneMonitor> receiver) {
-  const auto& binder_override = internal::GetTimeZoneMonitorBinderOverride();
-  if (binder_override) {
-    binder_override.Run(std::move(receiver));
-    return;
-  }
-
   if (!time_zone_monitor_)
     time_zone_monitor_ = TimeZoneMonitor::Create(file_task_runner_);
   time_zone_monitor_->Bind(std::move(receiver));

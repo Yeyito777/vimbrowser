@@ -81,23 +81,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
     kError,
   };
 
-  // Don't change the meaning or the order of these values because they are
-  // being recorded in metrics and in sync with the counterpart in enums.xml.
-  // LINT.IfChange(AccountsResponseInvalidReason)
-
-  enum class AccountsResponseInvalidReason {
-    kResponseIsNotJsonOrDict = 0,
-    kNoAccountsKey = 1,
-    kAccountListIsEmpty = 2,
-    kAccountIsNotDict = 3,
-    kAccountMissesRequiredField = 4,
-    kAccountsShareSameId = 5,
-
-    kMaxValue = kAccountsShareSameId
-  };
-
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmAccountsResponseInvalidReason)
-
   struct CONTENT_EXPORT Endpoints {
     Endpoints();
     ~Endpoints();
@@ -171,50 +154,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
     kError,
   };
 
-  // This enum describes the type of error dialog shown.
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  // LINT.IfChange(FedCmErrorDialogType)
-
-  enum class FedCmErrorDialogType {
-    kGenericEmptyWithoutUrl = 0,
-    kGenericEmptyWithUrl = 1,
-    kGenericNonEmptyWithoutUrl = 2,
-    kGenericNonEmptyWithUrl = 3,
-    kInvalidRequestWithoutUrl = 4,
-    kInvalidRequestWithUrl = 5,
-    kUnauthorizedClientWithoutUrl = 6,
-    kUnauthorizedClientWithUrl = 7,
-    kAccessDeniedWithoutUrl = 8,
-    kAccessDeniedWithUrl = 9,
-    kTemporarilyUnavailableWithoutUrl = 10,
-    kTemporarilyUnavailableWithUrl = 11,
-    kServerErrorWithoutUrl = 12,
-    kServerErrorWithUrl = 13,
-    kMaxValue = kServerErrorWithUrl
-  };
-
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmErrorDialogType)
-
-  // This enum describes the type of token response received.
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  // LINT.IfChange(FedCmTokenResponseType)
-
-  enum class FedCmTokenResponseType {
-    kTokenReceivedAndErrorNotReceivedAndContinueOnNotReceived = 0,
-    kTokenReceivedAndErrorReceivedAndContinueOnNotReceived = 1,
-    kTokenNotReceivedAndErrorNotReceivedAndContinueOnNotReceived = 2,
-    kTokenNotReceivedAndErrorReceivedAndContinueOnNotReceived = 3,
-    kTokenReceivedAndErrorNotReceivedAndContinueOnReceived = 4,
-    kTokenReceivedAndErrorReceivedAndContinueOnReceived = 5,
-    kTokenNotReceivedAndErrorNotReceivedAndContinueOnReceived = 6,
-    kTokenNotReceivedAndErrorReceivedAndContinueOnReceived = 7,
-    kMaxValue = kTokenNotReceivedAndErrorReceivedAndContinueOnReceived
-  };
-
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmTokenResponseType)
-
   // This enum describes the type of error URL compared to the IDP's config URL.
   // These values are persisted to logs. Entries should not be renumbered and
   // numeric values should never be reused.
@@ -254,10 +193,7 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
                               blink::mojom::FedCmRedirectMethod,
                               const GURL&,
                               const std::string& request_body)>;
-  using RecordErrorMetricsCallback =
-      base::OnceCallback<void(FedCmTokenResponseType,
-                              std::optional<FedCmErrorDialogType>,
-                              std::optional<FedCmErrorUrlType>)>;
+  using ErrorUrlTypeCallback = base::OnceCallback<void(FedCmErrorUrlType)>;
   using ImageCallback = base::OnceCallback<void(const gfx::Image&)>;
 
   static std::unique_ptr<IdpNetworkRequestManager> Create(
@@ -306,14 +242,13 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
                                    AccountsRequestCallback callback);
 
   // Request a new token for this user account and RP from the IDP.
-  virtual void SendTokenRequest(
-      const GURL& token_url,
-      const std::string& account,
-      const std::string& url_encoded_post_data,
-      TokenRequestCallback callback,
-      ContinueOnCallback continue_on,
-      RedirectToCallback redirect_to,
-      RecordErrorMetricsCallback record_error_metrics_callback);
+  virtual void SendTokenRequest(const GURL& token_url,
+                                const std::string& account,
+                                const std::string& url_encoded_post_data,
+                                TokenRequestCallback callback,
+                                ContinueOnCallback continue_on,
+                                RedirectToCallback redirect_to,
+                                ErrorUrlTypeCallback error_url_type_callback);
 
   // Sends metrics to metrics endpoint after a token was successfully generated.
   virtual void SendSuccessfulTokenRequestMetrics(

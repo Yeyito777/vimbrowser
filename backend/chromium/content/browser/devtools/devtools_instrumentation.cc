@@ -594,13 +594,6 @@ std::unique_ptr<protocol::Audits::InspectorIssue> BuildPartitioningBlobURLIssue(
   return issue;
 }
 
-void UpdateChildFrameTrees(FrameTreeNode* ftn, bool update_target_info) {
-  if (auto* agent_host = WebContentsDevToolsAgentHost::GetFor(
-          WebContentsImpl::FromFrameTreeNode(ftn))) {
-    agent_host->UpdateChildFrameTrees(update_target_info);
-  }
-}
-
 }  // namespace
 
 void OnResetNavigationRequest(NavigationRequest* navigation_request) {

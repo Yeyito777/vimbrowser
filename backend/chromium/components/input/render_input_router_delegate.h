@@ -8,7 +8,6 @@
 #include <memory>
 
 #include "cc/trees/render_frame_metadata.h"
-#include "components/viz/common/resources/peak_gpu_memory_tracker.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/mojom/input/input_event_result.mojom-shared.h"
 #include "third_party/blink/public/mojom/input/input_handler.mojom.h"
@@ -62,9 +61,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouterDelegate {
   // |create_if_necessary| is false. If true, calling this function will force
   // creation of a TouchEmulator.
   virtual TouchEmulator* GetTouchEmulator(bool create_if_necessary) = 0;
-
-  virtual std::unique_ptr<viz::PeakGpuMemoryTracker> MakePeakGpuMemoryTracker(
-      viz::PeakGpuMemoryTracker::Usage usage) = 0;
 
   // Called upon event ack receipt from the renderer.
   virtual void OnWheelEventAck(

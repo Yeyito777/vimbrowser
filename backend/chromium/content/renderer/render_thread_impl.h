@@ -332,14 +332,6 @@ class CONTENT_EXPORT RenderThreadImpl
 
   gfx::ColorSpace GetRenderingColorSpace();
 
-  // The time the run loop started for this thread.
-  base::TimeTicks run_loop_start_time() const { return run_loop_start_time_; }
-
-  void set_run_loop_start_time(base::TimeTicks run_loop_start_time) {
-    run_loop_start_time_ = run_loop_start_time;
-  }
-
-
  private:
   FRIEND_TEST_ALL_PREFIXES(RenderThreadImplBrowserTest,
                            TransferSharedLastForegroundTime);
@@ -539,9 +531,6 @@ class CONTENT_EXPORT RenderThreadImpl
   // this member.
   mojo::Receiver<viz::mojom::CompositingModeWatcher>
       compositing_mode_watcher_receiver_{this};
-
-  // Tracks the time the run loop started for this thread.
-  base::TimeTicks run_loop_start_time_;
 
   // A small cache of pending frame routing IDs/tokens so we do not need to make
   // a synchronous IPC call to retrieve one most of the time. If the cache is

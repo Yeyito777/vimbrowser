@@ -28,8 +28,6 @@ blink_modules_sources("peerconnection") {
     "dedicated_worker_global_scope_rtc_transform.h",
     "media_stream_remote_video_source.cc",
     "media_stream_remote_video_source.h",
-    "media_stream_track_metrics.cc",
-    "media_stream_track_metrics.h",
     "media_stream_video_webrtc_sink.cc",
     "media_stream_video_webrtc_sink.h",
     "peer_connection_dependency_factory.cc",

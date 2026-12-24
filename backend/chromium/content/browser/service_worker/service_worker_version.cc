@@ -470,27 +470,22 @@ void ServiceWorkerVersion::StartWorker(ServiceWorkerMetrics::EventType purpose,
       ServiceWorkerMetrics::EventTypeToString(purpose));
 
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  const bool is_browser_startup_complete =
-      GetContentClient()->browser()->IsBrowserStartupComplete();
   if (!context_) {
-    RecordStartWorkerResult(purpose, status_, kInvalidTraceId,
-                            is_browser_startup_complete,
+    RecordStartWorkerResult(status_, kInvalidTraceId,
                             blink::ServiceWorkerStatusCode::kErrorAbort);
     RunSoon(base::BindOnce(std::move(callback),
                            blink::ServiceWorkerStatusCode::kErrorAbort));
     return;
   }
   if (is_redundant()) {
-    RecordStartWorkerResult(purpose, status_, kInvalidTraceId,
-                            is_browser_startup_complete,
+    RecordStartWorkerResult(status_, kInvalidTraceId,
                             blink::ServiceWorkerStatusCode::kErrorRedundant);
     RunSoon(base::BindOnce(std::move(callback),
                            blink::ServiceWorkerStatusCode::kErrorRedundant));
     return;
   }
   if (!IsStartWorkerAllowed()) {
-    RecordStartWorkerResult(purpose, status_, kInvalidTraceId,
-                            is_browser_startup_complete,
+    RecordStartWorkerResult(status_, kInvalidTraceId,
                             blink::ServiceWorkerStatusCode::kErrorDisallowed);
     RunSoon(base::BindOnce(std::move(callback),
                            blink::ServiceWorkerStatusCode::kErrorDisallowed));
@@ -512,8 +507,7 @@ void ServiceWorkerVersion::StartWorker(ServiceWorkerMetrics::EventType purpose,
       registration_id_, key_,
       base::BindOnce(
           &ServiceWorkerVersion::DidEnsureLiveRegistrationForStartWorker,
-          weak_factory_.GetWeakPtr(), purpose, status_,
-          is_browser_startup_complete, std::move(callback)));
+          weak_factory_.GetWeakPtr(), purpose, status_, std::move(callback)));
 }
 
 void ServiceWorkerVersion::StopWorker(base::OnceClosure callback) {
@@ -680,9 +674,8 @@ int ServiceWorkerVersion::StartRequestWithCustomTimeout(
     }
   }
 
-  auto request = std::make_unique<InflightRequest>(
-      std::move(error_callback), clock_->Now(), tick_clock_->NowTicks(),
-      event_type);
+  auto request = std::make_unique<InflightRequest>(std::move(error_callback),
+                                                   clock_->Now());
   InflightRequest* request_rawptr = request.get();
   int request_id = inflight_requests_.Add(std::move(request));
   TRACE_EVENT_BEGIN("ServiceWorker", "ServiceWorkerVersion::Request",
@@ -749,20 +742,10 @@ ServiceWorkerExternalRequestResult ServiceWorkerVersion::StartExternalRequest(
 }
 
 bool ServiceWorkerVersion::FinishRequest(int request_id, bool was_handled) {
-  return FinishRequestWithFetchCount(request_id, was_handled,
-                                     /*fetch_count=*/0);
-}
-
-bool ServiceWorkerVersion::FinishRequestWithFetchCount(int request_id,
-                                                       bool was_handled,
-                                                       uint32_t fetch_count) {
   InflightRequest* request = inflight_requests_.Lookup(request_id);
   if (!request) {
     return false;
   }
-  ServiceWorkerMetrics::RecordEventDuration(
-      request->event_type, tick_clock_->NowTicks() - request->start_time_ticks,
-      was_handled, fetch_count);
 
   // ServiceWorkerVersion::Request
   TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(request),
@@ -847,8 +830,6 @@ ServiceWorkerVersion::CreatePushEventCallback(int request_id) {
 void ServiceWorkerVersion::RunAfterStartWorker(
     ServiceWorkerMetrics::EventType purpose,
     StatusCallback callback) {
-  ServiceWorkerMetrics::RecordRunAfterStartWorkerStatus(running_status(),
-                                                        purpose);
   if (running_status() == blink::EmbeddedWorkerStatus::kRunning) {
     DCHECK(start_callbacks_.empty());
     std::move(callback).Run(blink::ServiceWorkerStatusCode::kOk);
@@ -1255,9 +1236,7 @@ void ServiceWorkerVersion::SetDevToolsAttached(bool attached) {
     // heisenbugs; we should instead run them as normal show an educational
     // message in DevTools when they occur. crbug.com/470419
 
-    // Don't record the startup time metric once DevTools is attached.
     ClearTick(&start_time_);
-    skip_recording_startup_time_ = true;
 
     // Cancel request timeouts.
     SetAllRequestExpirations(base::TimeTicks());
@@ -1383,15 +1362,9 @@ bool ServiceWorkerVersion::InflightRequestTimeoutInfo::operator<(
   return expiration_time < other.expiration_time;
 }
 
-ServiceWorkerVersion::InflightRequest::InflightRequest(
-    StatusCallback callback,
-    base::Time time,
-    const base::TimeTicks& time_ticks,
-    ServiceWorkerMetrics::EventType event_type)
-    : error_callback(std::move(callback)),
-      start_time(time),
-      start_time_ticks(time_ticks),
-      event_type(event_type) {}
+ServiceWorkerVersion::InflightRequest::InflightRequest(StatusCallback callback,
+                                                       base::Time time)
+    : error_callback(std::move(callback)), start_time(time) {}
 
 ServiceWorkerVersion::InflightRequest::~InflightRequest() {}
 
@@ -2183,7 +2156,6 @@ void ServiceWorkerVersion::OnPongFromWorker() {
 void ServiceWorkerVersion::DidEnsureLiveRegistrationForStartWorker(
     ServiceWorkerMetrics::EventType purpose,
     Status prestart_status,
-    bool is_browser_startup_complete,
     StatusCallback callback,
     blink::ServiceWorkerStatusCode status,
     scoped_refptr<ServiceWorkerRegistration> registration) {
@@ -2200,16 +2172,14 @@ void ServiceWorkerVersion::DidEnsureLiveRegistrationForStartWorker(
     }
   }
   if (status != blink::ServiceWorkerStatusCode::kOk) {
-    RecordStartWorkerResult(purpose, prestart_status, kInvalidTraceId,
-                            is_browser_startup_complete, status);
+    RecordStartWorkerResult(prestart_status, kInvalidTraceId, status);
     RunSoon(base::BindOnce(
         std::move(callback),
         blink::ServiceWorkerStatusCode::kErrorStartWorkerFailed));
     return;
   }
   if (is_redundant()) {
-    RecordStartWorkerResult(purpose, prestart_status, kInvalidTraceId,
-                            is_browser_startup_complete,
+    RecordStartWorkerResult(prestart_status, kInvalidTraceId,
                             blink::ServiceWorkerStatusCode::kErrorRedundant);
     RunSoon(base::BindOnce(std::move(callback),
                            blink::ServiceWorkerStatusCode::kErrorRedundant));
@@ -2251,8 +2221,7 @@ void ServiceWorkerVersion::DidEnsureLiveRegistrationForStartWorker(
 
           start_callbacks_.push_back(base::BindOnce(
               &ServiceWorkerVersion::RecordStartWorkerResult,
-              weak_factory_.GetWeakPtr(), purpose, prestart_status, trace_id,
-              is_browser_startup_complete));
+              weak_factory_.GetWeakPtr(), prestart_status, trace_id));
         }
       }
       break;
@@ -2292,8 +2261,7 @@ void ServiceWorkerVersion::DidEnsureLiveRegistrationForStartWorker(
                             ServiceWorkerMetrics::EventTypeToString(purpose));
           start_callbacks_.push_back(base::BindOnce(
               &ServiceWorkerVersion::RecordStartWorkerResult,
-              weak_factory_.GetWeakPtr(), purpose, prestart_status, trace_id,
-              is_browser_startup_complete));
+              weak_factory_.GetWeakPtr(), prestart_status, trace_id));
         }
       }
       break;
@@ -2440,12 +2408,9 @@ void ServiceWorkerVersion::StartTimeoutTimer() {
   DCHECK(!timeout_timer_.IsRunning());
 
   if (embedded_worker_->devtools_attached()) {
-    // Don't record the startup time metric once DevTools is attached.
     ClearTick(&start_time_);
-    skip_recording_startup_time_ = true;
   } else {
     RestartTick(&start_time_);
-    skip_recording_startup_time_ = false;
   }
 
   // Ping will be activated in OnScriptEvaluationStart.
@@ -2615,10 +2580,8 @@ void ServiceWorkerVersion::OnPingTimeout() {
 }
 
 void ServiceWorkerVersion::RecordStartWorkerResult(
-    ServiceWorkerMetrics::EventType purpose,
     Status prestart_status,
     int trace_id,
-    bool is_browser_startup_complete,
     blink::ServiceWorkerStatusCode status) {
   if (trace_id != kInvalidTraceId) {
     // ServiceWorkerVersion::StartWorker
@@ -2627,22 +2590,10 @@ void ServiceWorkerVersion::RecordStartWorkerResult(
         perfetto::NamedTrack("ServiceWorkerVersion::StartWorker", trace_id),
         "Status", blink::ServiceWorkerStatusToString(status));
   }
-  base::TimeTicks start_time = start_time_;
   ClearTick(&start_time_);
 
   if (context_ && IsInstalled(prestart_status)) {
     context_->UpdateVersionFailureCount(version_id_, status);
-  }
-
-  if (IsInstalled(prestart_status)) {
-    ServiceWorkerMetrics::RecordStartInstalledWorkerStatus(status, purpose);
-  }
-
-  if (status == blink::ServiceWorkerStatusCode::kOk && !start_time.is_null() &&
-      !skip_recording_startup_time_) {
-    ServiceWorkerMetrics::RecordStartWorkerTime(
-        GetTickDuration(start_time), IsInstalled(prestart_status),
-        embedded_worker_->start_situation(), purpose);
   }
 
   if (status != blink::ServiceWorkerStatusCode::kErrorTimeout) {

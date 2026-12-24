@@ -131,14 +131,12 @@ class FindRequestManager;
 class JavaScriptDialogDismissNotifier;
 class MediaSession;
 class MediaWebContentsObserver;
-class NFCHost;
 class RenderFrameHost;
 class RenderFrameHostImpl;
 class RenderViewHost;
 class RenderViewHostDelegateView;
 class RenderWidgetHostImpl;
 class SafeAreaInsetsHost;
-class SavePackage;
 class ScopedAccessibilityMode;
 class ScreenChangeMonitor;
 class ScreenOrientationProvider;
@@ -224,9 +222,6 @@ class CONTENT_EXPORT WebContentsImpl
   // the opener when WebContents is created with an opener.
   virtual void Init(const WebContents::CreateParams& params,
                     blink::FramePolicy primary_main_frame_policy);
-
-  // Returns the SavePackage which manages the page saving job. May be NULL.
-  SavePackage* save_package() const { return save_package_.get(); }
 
   // Cancels modal dialogs in this WebContents.
   void CancelActiveAndPendingDialogs();
@@ -464,11 +459,6 @@ class CONTENT_EXPORT WebContentsImpl
   void StoreFocus() override;
   void RestoreFocus() override;
   void FocusThroughTabTraversal(bool reverse) override;
-  bool IsSavable() override;
-  void OnSavePage() override;
-  bool SavePage(const base::FilePath& main_file,
-                const base::FilePath& dir_path,
-                SavePageType save_type) override;
   void SaveFrame(const GURL& url,
                  const Referrer& referrer,
                  RenderFrameHost* rfh) override;
@@ -785,14 +775,6 @@ class CONTENT_EXPORT WebContentsImpl
       const std::string& mime_type,
       network::mojom::RequestDestination request_destination,
       bool include_credentials) override;
-  void DomOperationResponse(RenderFrameHost* render_frame_host,
-                            const std::string& json_string) override;
-  void SavableResourceLinksResponse(
-      RenderFrameHostImpl* source,
-      const std::vector<GURL>& resources_list,
-      blink::mojom::ReferrerPtr referrer,
-      const std::vector<blink::mojom::SavableSubframePtr>& subframes) override;
-  void SavableResourceLinksError(RenderFrameHostImpl* source) override;
   void RenderFrameHostStateChanged(
       RenderFrameHost* render_frame_host,
       RenderFrameHost::LifecycleState old_state,
@@ -900,8 +882,6 @@ class CONTENT_EXPORT WebContentsImpl
   void DidNavigateAnyFramePostCommit(
       RenderFrameHostImpl* render_frame_host,
       const LoadCommittedDetails& details) override;
-  void DidUpdateNavigationHandleTiming(
-      NavigationHandle* navigation_handle) override;
   void NotifyChangedNavigationState(InvalidateTypes changed_flags) override;
   bool ShouldAllowRendererInitiatedCrossProcessNavigation(
       bool is_outermost_main_frame_navigation) override;
@@ -1025,9 +1005,7 @@ class CONTENT_EXPORT WebContentsImpl
   bool CreateRenderViewForRenderManager(
       RenderViewHost* render_view_host,
       const std::optional<blink::FrameToken>& opener_frame_token,
-      RenderFrameProxyHost* proxy_host,
-      const std::optional<base::UnguessableToken>& navigation_metrics_token)
-      override;
+      RenderFrameProxyHost* proxy_host) override;
   void CreateRenderWidgetHostViewForRenderManager(
       RenderViewHost* render_view_host) override;
   void BeforeUnloadFiredFromRenderManager(
@@ -1874,9 +1852,6 @@ class CONTENT_EXPORT WebContentsImpl
   // The FrameTree of this WebContents instance.
   FrameTree primary_frame_tree_;
 
-  // SavePackage, lazily created.
-  scoped_refptr<SavePackage> save_package_;
-
   // Manages/coordinates multi-process find-in-page requests. Created lazily.
   std::unique_ptr<FindRequestManager> find_request_manager_;
 
@@ -2083,10 +2058,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::unique_ptr<blink::web_pref::WebPreferences> web_preferences_;
 
   bool updating_web_preferences_ = false;
-
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-  std::unique_ptr<NFCHost> nfc_host_;
-#endif
 
   mojo::ReceiverSet<blink::mojom::ColorChooserFactory>
       color_chooser_factory_receivers_;

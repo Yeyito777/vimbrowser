@@ -31,7 +31,6 @@
 #include "mojo/public/cpp/bindings/unique_receiver_set.h"
 #include "net/base/isolation_info.h"
 #include "net/storage_access_api/status.h"
-#include "services/device/public/cpp/compute_pressure/buildflags.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
@@ -54,10 +53,6 @@
 #if !BUILDFLAG(IS_ANDROID)
 #endif
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-#include "content/browser/compute_pressure/pressure_service_for_dedicated_worker.h"
-#include "third_party/blink/public/mojom/compute_pressure/web_pressure_manager.mojom.h"
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 namespace network {
 
@@ -180,10 +175,6 @@ class CONTENT_EXPORT DedicatedWorkerHost final
   void GetFileSystemAccessManager(
       mojo::PendingReceiver<blink::mojom::FileSystemAccessManager> receiver);
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  void BindPressureService(
-      mojo::PendingReceiver<blink::mojom::WebPressureManager> receiver);
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   void StartScriptLoad(
       const GURL& script_url,
@@ -224,11 +215,6 @@ class CONTENT_EXPORT DedicatedWorkerHost final
     return service_worker_handle_.get();
   }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  PressureServiceForDedicatedWorker* pressure_service() {
-    return pressure_service_.get();
-  }
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // Exposed so that tests can swap the implementation and intercept calls.
   mojo::Receiver<blink::mojom::BrowserInterfaceBroker>&
@@ -386,9 +372,6 @@ class CONTENT_EXPORT DedicatedWorkerHost final
 
   std::unique_ptr<ServiceWorkerMainResourceHandle> service_worker_handle_;
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  std::unique_ptr<PressureServiceForDedicatedWorker> pressure_service_;
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // Script request URL used, only for DevTools and tracing. Only set after
   // `StartScriptLoad()`.

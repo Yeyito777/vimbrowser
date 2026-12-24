@@ -88,15 +88,12 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
     can_use_existing_process = false;
 
   out_info->process_id = ChildProcessHost::kInvalidUniqueID;
-  out_info->start_situation = ServiceWorkerMetrics::StartSituation::UNKNOWN;
 
   if (process_id_for_test_ != ChildProcessHost::kInvalidUniqueID) {
     // Let tests specify the returned process ID.
     int result = can_use_existing_process ? process_id_for_test_
                                           : new_process_id_for_test_;
     out_info->process_id = result;
-    out_info->start_situation =
-        ServiceWorkerMetrics::StartSituation::EXISTING_READY_PROCESS;
     return blink::ServiceWorkerStatusCode::kOk;
   }
 
@@ -156,19 +153,6 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
             rph->GetDeprecatedID(), script_url);
   }
 
-  ServiceWorkerMetrics::StartSituation start_situation;
-  if (!rph->IsInitializedAndNotDead()) {
-    // IsInitializedAndNotDead() is false means that Init() has not been called
-    // or the process has been killed.
-    start_situation = ServiceWorkerMetrics::StartSituation::NEW_PROCESS;
-  } else if (!rph->IsReady()) {
-    start_situation =
-        ServiceWorkerMetrics::StartSituation::EXISTING_UNREADY_PROCESS;
-  } else {
-    start_situation =
-        ServiceWorkerMetrics::StartSituation::EXISTING_READY_PROCESS;
-  }
-
   if (!rph->Init()) {
     LOG(ERROR) << "Couldn't start a new process!";
     return blink::ServiceWorkerStatusCode::kErrorProcessNotFound;
@@ -178,7 +162,6 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
   if (!rph->AreRefCountsDisabled())
     rph->IncrementWorkerRefCount();
   out_info->process_id = rph->GetDeprecatedID();
-  out_info->start_situation = start_situation;
   return blink::ServiceWorkerStatusCode::kOk;
 }
 

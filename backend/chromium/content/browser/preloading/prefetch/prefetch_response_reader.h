@@ -16,10 +16,6 @@
 #include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 
-namespace ukm::builders {
-class PrefetchProxy_PrefetchedResource;
-}  // namespace ukm::builders
-
 namespace content {
 
 class PrefetchContainer;
@@ -121,10 +117,6 @@ class CONTENT_EXPORT PrefetchResponseReader final
   // Do not call this if |VariesOnCookieIndices()| returns false.
   bool MatchesCookieIndices(
       base::span<const std::pair<std::string, std::string>> cookies) const;
-
-  void RecordOnPrefetchContainerDestroyed(
-      base::PassKey<PrefetchContainer>,
-      ukm::builders::PrefetchProxy_PrefetchedResource& builder) const;
 
   // Valid state transitions (which imply valid event sequences) are:
   // - Redirect: `kStarted` -> `kRedirectHandled`

@@ -235,16 +235,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
                    uint32_t id,
                    const DownloadCreateInfo& info);
 
-  // Constructing for the "Save Page As..." feature:
-  // |net_log| is constructed externally for our use.
-  DownloadItemImpl(DownloadItemImplDelegate* delegate,
-                   uint32_t id,
-                   const base::FilePath& path,
-                   const base::FilePath& display_name,
-                   const GURL& url,
-                   const std::string& mime_type,
-                   DownloadJob::CancelRequestCallback cancel_request_callback);
-
   DownloadItemImpl(const DownloadItemImpl&) = delete;
   DownloadItemImpl& operator=(const DownloadItemImpl&) = delete;
 
@@ -297,7 +287,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   ui::PageTransition GetTransitionType() const override;
   const std::string& GetLastModifiedTime() const override;
   const std::string& GetETag() const override;
-  bool IsSavePackageDownload() const override;
   DownloadSource GetDownloadSource() const override;
   const base::FilePath& GetFullPath() const override;
   const base::FilePath& GetTargetFilePath() const override;
@@ -383,17 +372,10 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   virtual base::WeakPtr<DownloadDestinationObserver>
   DestinationObserverAsWeakPtr();
 
-  // DownloadItemImpl routines only needed by SavePackage ----------------------
-
-  // Called by SavePackage to set the total number of bytes on the item.
   virtual void SetTotalBytes(int64_t total_bytes);
 
   virtual void OnAllDataSaved(int64_t total_bytes,
                               std::unique_ptr<crypto::SecureHash> hash_state);
-
-  // Called by SavePackage to display progress when the DownloadItem
-  // should be considered complete.
-  virtual void MarkAsComplete();
 
   // DownloadDestinationObserver
   void DestinationUpdate(
@@ -441,22 +423,15 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   //     CANCELLED_INTERNAL:      - do -
   //     INTERRUPTED_INTERNAL:    - do -
   //
-  //     IN_PROGRESS_INTERNAL:    SavePackage downloads.
-  //
   // On debug builds, state transitions can be verified via
-  // IsValidStateTransition() and IsValidSavePackageStateTransition(). Allowed
-  // state transitions are described below, both for normal downloads and
-  // SavePackage downloads.
+  // IsValidStateTransition(). Allowed state transitions are described below.
   enum DownloadInternalState {
     // Initial state. Regular downloads are created in this state until the
     // Start() call is received.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   TARGET_PENDING_INTERNAL: After a successful Start() call.
     //   INTERRUPTED_TARGET_PENDING_INTERNAL: After a failed Start() call.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     INITIAL_INTERNAL,
 
     // Embedder is in the process of determining the target of the download.
@@ -464,27 +439,21 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
     // any DestinationError/DestinationCompleted events are deferred until
     // TARGET_RESOLVED_INTERNAL.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   TARGET_RESOLVED_INTERNAL: Once the embedder invokes the callback.
     //   INTERRUPTED_TARGET_PENDING_INTERNAL: An error occurred prior to target
     //                            determination.
     //   CANCELLED_INTERNAL:      Cancelled.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     TARGET_PENDING_INTERNAL,
 
     // Embedder is in the process of determining the target of the download, and
     // the download is in an interrupted state. The interrupted state is not
     // exposed to the embedder until target determination is complete.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   INTERRUPTED_INTERNAL:    Once the target is determined, the download
     //                            is marked as interrupted.
     //   CANCELLED_INTERNAL:      Cancelled.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     INTERRUPTED_TARGET_PENDING_INTERNAL,
 
     // Embedder has completed target determination. It is now safe to resolve
@@ -496,7 +465,7 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
     // transition out of it before yielding execution). It's only purpose in
     // life is to ensure the integrity of state transitions.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   IN_PROGRESS_INTERNAL:    Target successfully determined. The incoming
     //                            data stream can now be written to the target.
     //   INTERRUPTED_INTERNAL:    Either the target determination or one of the
@@ -504,57 +473,41 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
     //                            should be interrupted.
     //   CANCELLED_INTERNAL:      User cancelled the download or there was a
     //                            deferred Cancel() call.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     TARGET_RESOLVED_INTERNAL,
 
     // Download target is known and the data can be transferred from our source
     // to our sink.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   COMPLETING_INTERNAL:     On final rename completion.
     //   CANCELLED_INTERNAL:      On cancel.
     //   INTERRUPTED_INTERNAL:    On interrupt.
-    //
-    // Transitions to (SavePackage):
-    //   COMPLETE_INTERNAL:       On completion.
-    //   CANCELLED_INTERNAL:      On cancel.
     IN_PROGRESS_INTERNAL,
 
     // Between commit point (dispatch of download file release) and completed.
     // Embedder may be opening the file in this state.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   COMPLETE_INTERNAL:       On successful completion.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     COMPLETING_INTERNAL,
 
     // After embedder has had a chance to auto-open.  User may now open
     // or auto-open based on extension.
     //
-    // Transitions to (regular):
-    //   <none>                   Terminal state.
-    //
-    // Transitions to (SavePackage):
+    // Transitions to:
     //   <none>                   Terminal state.
     COMPLETE_INTERNAL,
 
     // An error has interrupted the download.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   RESUMING_INTERNAL:       On resumption.
     //   CANCELLED_INTERNAL:      On cancel.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     INTERRUPTED_INTERNAL,
 
     // A request to resume this interrupted download is in progress.
     //
-    // Transitions to (regular):
+    // Transitions to:
     //   TARGET_PENDING_INTERNAL: Once a server response is received from a
     //                            resumption.
     //   INTERRUPTED_TARGET_PENDING_INTERNAL: A server response was received,
@@ -564,18 +517,12 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
     //                            but it was not necessary to go through target
     //                            determination.
     //   CANCELLED_INTERNAL:      On cancel.
-    //
-    // Transitions to (SavePackage):
-    //   <n/a>                    SavePackage downloads never reach this state.
     RESUMING_INTERNAL,
 
     // User has cancelled the download.
     // TODO(asanka): Merge interrupted and cancelled states.
     //
-    // Transitions to (regular):
-    //   <none>                   Terminal state.
-    //
-    // Transitions to (SavePackage):
+    // Transitions to:
     //   <none>                   Terminal state.
     CANCELLED_INTERNAL,
 
@@ -718,8 +665,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   // Debugging routines --------------------------------------------------------
   static const char* DebugDownloadStateString(DownloadInternalState state);
   static const char* DebugResumeModeString(ResumeMode mode);
-  static bool IsValidSavePackageStateTransition(DownloadInternalState from,
-                                                DownloadInternalState to);
   static bool IsValidStateTransition(DownloadInternalState from,
                                      DownloadInternalState to);
 

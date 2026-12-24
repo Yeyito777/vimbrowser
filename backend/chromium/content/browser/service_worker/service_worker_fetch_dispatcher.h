@@ -68,7 +68,6 @@ class CONTENT_EXPORT ServiceWorkerFetchDispatcher {
 
   ~ServiceWorkerFetchDispatcher();
 
-  static const char* FetchEventResultToSuffix(FetchEventResult result);
 
   // If appropriate, starts the navigation preload request and creates
   // |preload_handle_|. Returns true if it started navigation preload.

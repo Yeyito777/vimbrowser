@@ -33,7 +33,6 @@ class CONTENT_EXPORT BlinkPlatformImpl : public blink::Platform {
   ~BlinkPlatformImpl() override;
 
   // blink::Platform implementation.
-  bool IsURLSavableForSavableResource(const blink::WebURL& url) override;
   size_t MaxDecodedImageBytes() override;
   bool IsLowEndDevice() override;
   void RecordAction(const blink::UserMetricsAction&) override;

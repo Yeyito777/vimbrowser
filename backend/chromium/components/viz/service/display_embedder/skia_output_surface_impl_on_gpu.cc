@@ -2251,7 +2251,6 @@ void SkiaOutputSurfaceImplOnGpu::PostSubmit(
   overlays_.clear();
 
   destroy_after_swap_.clear();
-  context_state_->UpdateSkiaOwnedMemorySize();
   UMA_HISTOGRAM_EXACT_LINEAR("Gpu.FenceHandle.CloneCountsPerSubmit",
                              gfx::GpuFenceHandle::GetAndClearNumberOfClones(),
                              200);

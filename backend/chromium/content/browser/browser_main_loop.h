@@ -79,15 +79,11 @@ class BrowserOnlineStateObserver;
 class BrowserThreadImpl;
 class MediaKeysListenerManagerImpl;
 class MediaStreamManager;
-class SaveFileManager;
 class ScreenlockMonitor;
 class StartupTaskRunner;
 class TracingControllerImpl;
 struct MainFunctionParams;
 
-namespace responsiveness {
-class Watcher;
-}  // namespace responsiveness
 
 
 // Implements the main browser loop stages called from BrowserMainRunner.
@@ -323,7 +319,6 @@ class CONTENT_EXPORT BrowserMainLoop {
 #endif
 
   std::unique_ptr<MediaStreamManager> media_stream_manager_;
-  scoped_refptr<SaveFileManager> save_file_manager_;
   std::unique_ptr<content::TracingControllerImpl> tracing_controller_;
   std::unique_ptr<viz::HostFrameSinkManager> host_frame_sink_manager_;
 
@@ -336,7 +331,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   // END Members initialized in |PostCreateThreads()| --------------------------
 
   // Members initialized in |PreMainMessageLoopRun()| --------------------------
-  scoped_refptr<responsiveness::Watcher> responsiveness_watcher_;
   base::CallbackListSubscription idle_callback_subscription_;
 
   // Members not associated with a specific phase.

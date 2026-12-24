@@ -403,10 +403,6 @@ void InputRouterImpl::DidOverscroll(
   client_->DidOverscroll(std::move(params));
 }
 
-void InputRouterImpl::DidStartScrollingViewport() {
-  client_->DidStartScrollingViewport();
-}
-
 void InputRouterImpl::ImeCancelComposition() {
   client_->OnImeCancelComposition();
 }

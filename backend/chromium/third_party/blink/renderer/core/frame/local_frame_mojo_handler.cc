@@ -56,7 +56,6 @@
 #include "third_party/blink/renderer/core/frame/pausable_script_executor.h"
 #include "third_party/blink/renderer/core/frame/remote_frame_owner.h"
 #include "third_party/blink/renderer/core/frame/reporting_context.h"
-#include "third_party/blink/renderer/core/frame/savable_resources.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/html/html_element.h"
@@ -1486,28 +1485,6 @@ void LocalFrameMojoHandler::UpdateOpener(
   }
 }
 
-void LocalFrameMojoHandler::GetSavableResourceLinks(
-    GetSavableResourceLinksCallback callback) {
-  Vector<KURL> resources_list;
-  Vector<mojom::blink::SavableSubframePtr> subframes;
-  SavableResources::Result result(&resources_list, &subframes);
-
-  if (!SavableResources::GetSavableResourceLinksForFrame(frame_, &result)) {
-    std::move(callback).Run(nullptr);
-    return;
-  }
-
-  auto referrer = mojom::blink::Referrer::New(GetDocument()->Url(),
-                                              DomWindow()->GetReferrerPolicy());
-
-  auto reply = mojom::blink::GetSavableResourceLinksReply::New();
-  reply->resources_list = std::move(resources_list);
-  reply->referrer = std::move(referrer);
-  reply->subframes = std::move(subframes);
-
-  std::move(callback).Run(std::move(reply));
-}
-
 void LocalFrameMojoHandler::MixedContentFound(
     const KURL& main_resource_url,
     const KURL& mixed_content_url,
@@ -1834,12 +1811,6 @@ void LocalFrameMojoHandler::AddResourceTimingEntryForFailedSubframeNavigation(
   info->is_secure_transport = is_secure_transport;
   info->timing = std::move(load_timing_info);
   subframe->Owner()->AddResourceTiming(std::move(info));
-}
-
-void LocalFrameMojoHandler::GetScrollPosition(
-    GetScrollPositionCallback callback) {
-  std::move(callback).Run(gfx::ToFlooredPoint(
-      frame_->LocalFrameRoot().View()->LayoutViewport()->ScrollPosition()));
 }
 
 #if BUILDFLAG(IS_ANDROID)

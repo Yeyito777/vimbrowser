@@ -24,6 +24,8 @@ broken ConnectionChangeObserverClient linux
 broken ConnectionChangeObserverClient mac
 broken CustomizeColorSchemeModeHandlerFactory linux
 broken CustomizeColorSchemeModeHandlerFactory mac
+broken DCOMPSurfaceRegistry linux  # never compiled here; only unbuilt files name it
+broken DCOMPSurfaceRegistry mac  # never compiled here; only unbuilt files name it
 broken DataHost linux
 broken DataHost mac
 broken DhcpWpadUrlClient linux
@@ -55,6 +57,10 @@ broken ShareTargetListener linux
 broken ShareTargetListener mac
 broken SharedStorageEntriesListener linux
 broken SharedStorageEntriesListener mac
+broken SmartCardContext linux  # never compiled here; only unbuilt files name it
+broken SmartCardContext mac  # never compiled here; only unbuilt files name it
+broken SmartCardContextFactory linux  # never compiled here; only unbuilt files name it
+broken SmartCardContextFactory mac  # never compiled here; only unbuilt files name it
 broken SocketObserver linux
 broken SocketObserver mac
 broken SystemProxyResolver linux
@@ -81,10 +87,14 @@ broken WakeLockObserver linux
 broken WakeLockObserver mac
 broken WebAppInternalsHandler linux
 broken WebAppInternalsHandler mac
+broken WebPressureManager linux  # never compiled here; only unbuilt files name it
+broken WebPressureManager mac  # never compiled here; only unbuilt files name it
 broken WebSocketAuthenticationHandler linux  # optional; websocket.cc checks for it
 broken WebSocketAuthenticationHandler mac
 broken XRPresentationClient linux
 broken XRPresentationClient mac
+broken XRRuntimeEventListener linux  # never compiled here; only unbuilt files name it
+broken XRRuntimeEventListener mac  # never compiled here; only unbuilt files name it
 broken XRSessionClient linux
 broken XRSessionClient mac
 stubbed DelegatedInkPointRenderer both

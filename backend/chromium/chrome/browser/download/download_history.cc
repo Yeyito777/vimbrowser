@@ -612,6 +612,5 @@ bool DownloadHistory::NeedToUpdateDownloadHistory(
   // When download DB is enabled, only downloads that are in terminal state
   // are added to or updated in history DB. Non-transient in-progress and
   // interrupted download will be stored in the in-progress DB.
-  return !item->IsTransient() &&
-         (item->IsSavePackageDownload() || item->IsDone());
+  return !item->IsTransient() && item->IsDone();
 }

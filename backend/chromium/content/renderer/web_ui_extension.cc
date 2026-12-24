@@ -16,7 +16,6 @@
 #include "content/public/renderer/render_thread.h"
 #include "content/public/renderer/v8_value_converter.h"
 #include "content/renderer/web_ui_extension_data.h"
-#include "content/renderer/web_ui_histograms_extension.h"
 #include "gin/arguments.h"
 #include "gin/function_template.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
@@ -79,8 +78,7 @@ v8::Local<v8::Object> GetOrCreateChildObject(v8::Local<v8::Object> parent,
 
 }  // namespace
 
-void WebUIExtension::Install(blink::WebLocalFrame* frame,
-                             BindingsPolicySet bindings) {
+void WebUIExtension::Install(blink::WebLocalFrame* frame) {
   v8::Isolate* isolate = frame->GetAgentGroupScheduler()->Isolate();
   v8::HandleScope handle_scope(isolate);
   v8::Local<v8::Context> context = frame->MainWorldScriptContext();
@@ -91,13 +89,7 @@ void WebUIExtension::Install(blink::WebLocalFrame* frame,
   v8::Context::Scope context_scope(context);
   v8::Local<v8::Object> chrome = GetOrCreateChromeObject(isolate, context);
 
-  if (bindings.Has(BindingsPolicyValue::kWebUi)) {
-    InstallDefaultWebUIExtension(isolate, context, chrome);
-  }
-
-  if (bindings.Has(BindingsPolicyValue::kWebUiHistograms)) {
-    InstallWebUIHistogramsExtension(isolate, context, chrome);
-  }
+  InstallDefaultWebUIExtension(isolate, context, chrome);
 }
 
 // static

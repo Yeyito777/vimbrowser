@@ -41,7 +41,6 @@
 #include "content/browser/renderer_host/media/in_process_video_capture_provider.h"
 #include "content/browser/renderer_host/media/media_capture_devices_impl.h"
 #include "content/browser/renderer_host/media/media_devices_manager.h"
-#include "content/browser/renderer_host/media/media_stream_metrics.h"
 #include "content/browser/renderer_host/media/media_stream_ui_proxy.h"
 #include "content/browser/renderer_host/media/preferred_audio_output_device_manager.h"
 #include "content/browser/renderer_host/media/service_video_capture_provider.h"
@@ -2906,15 +2905,6 @@ void MediaStreamManager::HandleAccessRequestResponse(
       "HandleAccessRequestResponse({label=%s}, {request=%s}, {result=%s})",
       label.c_str(), RequestTypeToString(request->request_type()),
       base::ToString(result)));
-  media_stream_metrics::RecordMediaStreamRequestResponseMetric(
-      request->video_type(), request->request_type(), result);
-
-  if (request->salt_and_origin.ukm_source_id().has_value()) {
-    media_stream_metrics::RecordMediaStreamRequestResponseUKM(
-        request->salt_and_origin.ukm_source_id().value(), request->video_type(),
-        request->request_type(), result);
-  }
-
   if (request->request_type() == blink::MEDIA_DEVICE_ACCESS) {
     FinalizeMediaAccessRequest(request_it, stream_devices_set);
     return;

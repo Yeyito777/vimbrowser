@@ -9,7 +9,6 @@ import "gpu/ipc/common/device_perf_info.mojom";
 import "gpu/ipc/common/gpu_disk_cache_type.mojom";
 import "gpu/ipc/common/gpu_feature_info.mojom";
 import "gpu/ipc/common/gpu_info.mojom";
-import "gpu/ipc/common/gpu_peak_memory.mojom";
 import "gpu/ipc/common/memory_stats.mojom";
 import "gpu/ipc/common/shared_image_capabilities.mojom";
 import "gpu/ipc/common/surface_handle.mojom";
@@ -121,18 +120,6 @@ interface GpuService {
 
   // Returns current video memory usage.
   GetVideoMemoryUsageStats() => (gpu.mojom.VideoMemoryUsageStats stats);
-
-  // Starts tracking the peak GPU memory until GetPeakMemoryUsage is called.
-  // To be associated with |sequence_num|, repeated calls with the same value
-  // are ignored.
-  StartPeakMemoryMonitor(uint32 sequence_num);
-
-  // Ends tracking the peak GPU memory for the associated |sequence_num|.
-  // Returning the value of the peak seen since StartPeakMemoryMonitorProcess.
-  GetPeakMemoryUsage(uint32 sequence_num)
-      => (uint64 memory_usage,
-          map<gpu.mojom.GpuPeakMemoryAllocationSource, uint64>
-              memory_per_allocation_source);
 
   // Requests that the GPU process query DXGI adapter and output information
   // and return it.

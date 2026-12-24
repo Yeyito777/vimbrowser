@@ -181,8 +181,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
       PrefetchService& prefetch_service,
       PrefetchKey navigated_key,
       PrefetchServiceWorkerState expected_service_worker_state,
-      base::WeakPtr<PrefetchServingPageMetricsContainer>
-          serving_page_metrics_container,
       Callback callback,
       perfetto::Flow flow);
 
@@ -195,15 +193,11 @@ class CONTENT_EXPORT PrefetchMatchResolver final
     std::unique_ptr<base::OneShotTimer> timeout_timer;
   };
 
-  explicit PrefetchMatchResolver(
-      base::WeakPtr<PrefetchService> prefetch_service,
+  PrefetchMatchResolver(
       PrefetchKey navigated_key,
       PrefetchServiceWorkerState expected_service_worker_state,
       Callback callback,
       perfetto::Flow flow);
-
-  // Returns blocked duration. Returns null iff it's not blocked yet.
-  std::optional<base::TimeDelta> GetBlockedDuration() const;
 
   // Helpers of `FindPrefetch()`.
   //
@@ -217,9 +211,7 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   // - This implementation has timeout: `CandidateData::timeout_timer`.
   // - This implementation collects candidate prefetches first. So, it doesn't
   //   handle prefetches started after this method started.
-  void FindPrefetchInternal(PrefetchService& prefetch_service,
-                            base::WeakPtr<PrefetchServingPageMetricsContainer>
-                                serving_page_metrics_container);
+  void FindPrefetchInternal(PrefetchService& prefetch_service);
   // Each candidate `PrefetchContainer` proceeds to
   //
   //    `RegisterCandidate()` (required)
@@ -231,7 +223,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
                     PrefetchServableState servable_state);
   void UnregisterCandidate(
       const PrefetchKey& prefetch_key,
-      bool is_served,
       PrefetchPotentialCandidateServingResult serving_result);
   void OnTimeout(PrefetchKey prefetch_key);
   void UnblockForMatch(const PrefetchKey& prefetch_key);
@@ -267,8 +258,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   // A would be enough.
   std::unique_ptr<PrefetchMatchResolver> self_;
 
-  base::WeakPtr<PrefetchService> prefetch_service_;
-
   // The key representing a navigation to try match.
   const PrefetchKey navigated_key_;
   const PrefetchServiceWorkerState expected_service_worker_state_;
@@ -282,9 +271,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   //
   // The count is non-increasing, greater than or equal to zero.
   std::map<PrefetchKey, std::unique_ptr<CandidateData>> candidates_;
-
-  std::optional<base::TimeTicks> wait_started_at_ = std::nullopt;
-
 };
 
 // Abstracts required operations for `PrefetchContainer` that is used to collect
@@ -295,8 +281,6 @@ concept MatchCandidate =
     requires(T& t,
              const GURL& url,
              base::TimeDelta cacheable_duration,
-             base::WeakPtr<PrefetchServingPageMetricsContainer>
-                 serving_page_metrics_container,
              std::ostream& ostream) {
       t.key();
       t.request();
@@ -308,8 +292,6 @@ concept MatchCandidate =
       t.HasPrefetchStatus();
       t.GetPrefetchStatus();
       t.IsDecoy();
-      t.SetServingPageMetrics(serving_page_metrics_container);
-      t.UpdateServingPageMetrics();
       ostream << t;
     };
 
@@ -407,16 +389,9 @@ template <class T>
 std::pair<std::vector<T*>, base::flat_map<PrefetchKey, PrefetchServableState>>
 CollectMatchCandidatesGeneric(
     const std::map<PrefetchKey, std::unique_ptr<T>>& prefetches,
-    const PrefetchKey& navigated_key,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container) {
+    const PrefetchKey& navigated_key) {
   std::vector<T*> candidates =
       CollectPotentialMatchPrefetchContainers(prefetches, navigated_key);
-
-  for (T* candidate : candidates) {
-    candidate->SetServingPageMetrics(serving_page_metrics_container);
-    candidate->UpdateServingPageMetrics();
-  }
 
   std::vector<T*> candidates_available;
   // See the comment of `PrefetchService::CollectMatchCandidates()`.

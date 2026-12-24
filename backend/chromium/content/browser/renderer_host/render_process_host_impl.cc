@@ -43,7 +43,6 @@
 #include "base/metrics/histogram_delta_serialization.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/statistics_recorder.h"
 #include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
@@ -110,7 +109,6 @@
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/embedded_frame_sink_provider_impl.h"
 #include "content/browser/renderer_host/indexed_db_client_state_checker_factory.h"
-#include "content/browser/renderer_host/media/media_stream_track_metrics_host.h"
 #include "content/browser/renderer_host/recently_destroyed_hosts.h"
 #include "content/browser/renderer_host/render_frame_host_delegate.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
@@ -2506,10 +2504,6 @@ int RenderProcessHostImpl::GetPendingReuseRefCountForTesting() const {
   return pending_reuse_ref_count_;
 }
 
-base::TimeTicks RenderProcessHostImpl::GetProcessLaunchedTime() const {
-  return process_launched_time_;
-}
-
 std::string RenderProcessHostImpl::GetKeepAliveDurations() const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   std::stringstream result;
@@ -3204,7 +3198,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableThreadedCompositing,
       switches::kDisableV8IdleTasks,
       switches::kDisableVideoCaptureUseGpuMemoryBuffer,
-      switches::kDomAutomationController,
       switches::kEnableAutomation,
       switches::kEnableExperimentalAccessibilityLabelsDebugging,
       switches::kEnableExperimentalWebPlatformFeatures,
@@ -3216,7 +3209,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kEnableNetworkInformationDownlinkMax,
       switches::kEnablePluginPlaceholderTesting,
       switches::kEnablePreciseMemoryInfo,
-      switches::kEnableSkiaBenchmarking,
       switches::kEnableUnsafeWebGPU,
       switches::kEnableViewport,
       switches::kEnableVtune,
@@ -3247,7 +3239,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kRemoteDebuggingPort,
       switches::kRendererStartupDialog,
       switches::kReportVp9AsAnUnsupportedMimeType,
-      switches::kStatsCollectionController,
       switches::kSkiaFontCacheLimitMb,
       switches::kSkiaResourceCacheLimitMb,
       switches::kTargetDeviceScaleForTesting,
@@ -5110,8 +5101,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
   if (deleting_soon_)
     return;
 
-  process_launched_time_ = base::TimeTicks::Now();
-
   if (child_process_launcher_) {
     DCHECK(child_process_launcher_->GetProcess().IsValid());
     // TODO(crbug.com/40590142): This should be based on
@@ -5299,29 +5288,6 @@ void RenderProcessHostImpl::OnMojoError(ChildProcessId render_process_id,
   mojo::debug::ScopedMessageErrorCrashKey error_key_value(error);
   bad_message::ReceivedBadMessage(render_process_id,
                                   bad_message::RPH_MOJO_PROCESS_ERROR);
-}
-
-void RenderProcessHostImpl::GetBrowserHistogram(
-    const std::string& name,
-    BrowserHistogramCallback callback) {
-  // Security: Only allow access to browser histograms when running in the
-  // context of a test.
-  bool using_stats_collection_controller =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kStatsCollectionController);
-  if (!using_stats_collection_controller) {
-    std::move(callback).Run(std::string());
-    return;
-  }
-  base::HistogramBase* histogram =
-      base::StatisticsRecorder::FindHistogram(name);
-  std::string histogram_json;
-  if (!histogram) {
-    histogram_json = "{}";
-  } else {
-    histogram->WriteJSON(&histogram_json, base::JSON_VERBOSITY_LEVEL_FULL);
-  }
-  std::move(callback).Run(histogram_json);
 }
 
 void RenderProcessHostImpl::CancelProcessShutdownDelay(

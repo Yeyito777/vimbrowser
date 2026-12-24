@@ -2,11 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("preloading") {
-  public = [ "chrome_preloading.h" ]
-  public_deps = [ "//content/public/browser" ]
-}
-
 source_set("prefs") {
   sources = [
     "preloading_prefs.cc",

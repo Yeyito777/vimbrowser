@@ -16,8 +16,7 @@ namespace ui {
 class EnableMojoWebUI {
  public:
   explicit EnableMojoWebUI(content::WebUI* contents,
-                           bool enable_chrome_send,
-                           bool enable_chrome_histograms);
+                           bool enable_chrome_send);
 
   EnableMojoWebUI(const EnableMojoWebUI&) = delete;
   EnableMojoWebUI& operator=(const EnableMojoWebUI&) = delete;
@@ -44,8 +43,7 @@ class MojoWebUIController : public content::WebUIController,
   // By default MojoWebUIControllers do not have normal WebUI bindings. Pass
   // |enable_chrome_send| as true if these are needed.
   explicit MojoWebUIController(content::WebUI* contents,
-                               bool enable_chrome_send = false,
-                               bool enable_chrome_histograms = false);
+                               bool enable_chrome_send = false);
 
   MojoWebUIController(const MojoWebUIController&) = delete;
   MojoWebUIController& operator=(const MojoWebUIController&) = delete;

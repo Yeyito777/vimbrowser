@@ -204,7 +204,6 @@ class LocalFrameMojoHandler
       mojo::PendingReceiver<mojom::blink::ReportingObserver> receiver) final;
   void UpdateOpener(
       const std::optional<blink::FrameToken>& opener_routing_id) final;
-  void GetSavableResourceLinks(GetSavableResourceLinksCallback callback) final;
   void MixedContentFound(
       const KURL& main_resource_url,
       const KURL& mixed_content_url,
@@ -255,7 +254,6 @@ class LocalFrameMojoHandler
       bool is_validated,
       const String& normalized_server_timing,
       const ::network::URLLoaderCompletionStatus& completion_status) final;
-  void GetScrollPosition(GetScrollPositionCallback callback) final;
 
   // blink::mojom::LocalMainFrame overrides:
   void AnimateDoubleTapZoom(const gfx::Point& point,

@@ -46,6 +46,7 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/service_worker_client_info.h"
+#include "content/public/browser/service_worker_context.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -379,12 +380,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // TODO(mek): Use something other than a bool for event status.
   bool FinishRequest(int request_id, bool was_handled);
 
-  // Like FinishRequest(), but includes a count of how many fetches were
-  // performed by the script while handling the event.
-  bool FinishRequestWithFetchCount(int request_id,
-                                   bool was_handled,
-                                   uint32_t fetch_count);
-
   // Finishes an external request that was started by StartExternalRequest().
   ServiceWorkerExternalRequestResult FinishExternalRequest(
       const base::Uuid& request_uuid);
@@ -501,10 +496,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
 
   bool skip_waiting() const { return skip_waiting_; }
   void set_skip_waiting(bool skip_waiting) { skip_waiting_ = skip_waiting; }
-
-  bool skip_recording_startup_time() const {
-    return skip_recording_startup_time_;
-  }
 
   bool force_bypass_cache_for_scripts() const {
     return force_bypass_cache_for_scripts_;
@@ -855,16 +846,11 @@ class CONTENT_EXPORT ServiceWorkerVersion
     ADVANCED_MEMORY_SAFETY_CHECKS();
 
    public:
-    InflightRequest(StatusCallback error_callback,
-                    base::Time time,
-                    const base::TimeTicks& time_ticks,
-                    ServiceWorkerMetrics::EventType event_type);
+    InflightRequest(StatusCallback error_callback, base::Time time);
     ~InflightRequest();
 
     StatusCallback error_callback;
     base::Time start_time;
-    base::TimeTicks start_time_ticks;
-    ServiceWorkerMetrics::EventType event_type;
     // Points to this request's entry in |request_timeouts_|.
     std::set<InflightRequestTimeoutInfo>::iterator timeout_iter;
   };
@@ -951,7 +937,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   void DidEnsureLiveRegistrationForStartWorker(
       ServiceWorkerMetrics::EventType purpose,
       Status prestart_status,
-      bool is_browser_startup_complete,
       StatusCallback callback,
       blink::ServiceWorkerStatusCode status,
       scoped_refptr<ServiceWorkerRegistration> registration);
@@ -992,12 +977,10 @@ class CONTENT_EXPORT ServiceWorkerVersion
   void PingWorker();
   void OnPingTimeout();
 
-  // RecordStartWorkerResult is added as a start callback by StartTimeoutTimer
-  // and records metrics about startup.
-  void RecordStartWorkerResult(ServiceWorkerMetrics::EventType purpose,
-                               Status prestart_status,
+  // RecordStartWorkerResult is added as a start callback. It counts failed
+  // starts and reports a start that timed out.
+  void RecordStartWorkerResult(Status prestart_status,
                                int trace_id,
-                               bool is_browser_startup_complete,
                                blink::ServiceWorkerStatusCode status);
 
   // The caller of MaybeTimeoutRequest must increase reference count of |this|
@@ -1217,7 +1200,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   base::TimeTicks max_request_expiration_time_;
 
   bool skip_waiting_ = false;
-  bool skip_recording_startup_time_ = false;
   bool force_bypass_cache_for_scripts_ = false;
   bool is_update_scheduled_ = false;
   bool in_dtor_ = false;

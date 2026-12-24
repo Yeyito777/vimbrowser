@@ -4,6 +4,7 @@
 
 #include "content/browser/btm/btm_storage.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "base/files/file_path.h"
@@ -59,28 +60,6 @@ void BtmStorage::Write(const BtmState& state) {
 
   db_->Write(state.site(), state.user_activation_times(), state.bounce_times(),
              state.web_authn_assertion_times());
-}
-
-std::optional<PopupsStateValue> BtmStorage::ReadPopup(
-    const std::string& first_party_site,
-    const std::string& tracking_site) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(db_);
-
-  return db_->ReadPopup(first_party_site, tracking_site);
-}
-
-bool BtmStorage::WritePopup(const std::string& first_party_site,
-                            const std::string& tracking_site,
-                            const uint64_t access_id,
-                            const base::Time& popup_time,
-                            bool is_current_interaction,
-                            bool is_authentication_interaction) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(db_);
-
-  return db_->WritePopup(first_party_site, tracking_site, access_id, popup_time,
-                         is_current_interaction, is_authentication_interaction);
 }
 
 void BtmStorage::RemoveEvents(base::Time delete_begin,
@@ -247,26 +226,8 @@ std::optional<base::Time> BtmStorage::LastWebAuthnAssertionTime(
 
 std::optional<base::Time> BtmStorage::LastUserActivationOrAuthnAssertionTime(
     const GURL& url) {
-  return LastInteractionTimeAndType(url).first;
-}
-
-std::pair<std::optional<base::Time>, BtmInteractionType>
-BtmStorage::LastInteractionTimeAndType(const GURL& url) {
-  base::Time last_user_activation_time =
-      LastUserActivationTime(url).value_or(base::Time::Min());
-  base::Time last_web_authn_assertion_time =
-      LastWebAuthnAssertionTime(url).value_or(base::Time::Min());
-
-  if ((last_user_activation_time == last_web_authn_assertion_time) &&
-      (last_user_activation_time == base::Time::Min())) {
-    return std::make_pair(std::nullopt, BtmInteractionType::NoInteraction);
-  }
-  if (last_user_activation_time >= last_web_authn_assertion_time) {
-    return std::make_pair(last_user_activation_time,
-                          BtmInteractionType::UserActivation);
-  }
-  return std::make_pair(last_web_authn_assertion_time,
-                        BtmInteractionType::Authentication);
+  // An empty optional compares less than any time.
+  return std::max(LastUserActivationTime(url), LastWebAuthnAssertionTime(url));
 }
 
 /* static */

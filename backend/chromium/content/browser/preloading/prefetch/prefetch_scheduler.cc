@@ -332,11 +332,9 @@ void PrefetchScheduler::ProgressOne(
     }
   }();
 
-  const bool is_started = prefetch_service_->StartSinglePrefetch(
-      base::PassKey<PrefetchScheduler>(), *prefetch_container);
-  if (is_started) {
-    active_set_.push_back(prefetch_container);
-  }
+  prefetch_service_->StartSinglePrefetch(base::PassKey<PrefetchScheduler>(),
+                                         *prefetch_container);
+  active_set_.push_back(prefetch_container);
 }
 
 void PrefetchScheduler::SetCalculatePriorityForTesting(

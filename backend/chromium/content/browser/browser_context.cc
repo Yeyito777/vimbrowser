@@ -36,7 +36,6 @@
 #include "content/browser/browsing_data/browsing_data_remover_impl.h"
 #include "content/browser/child_process_host_impl.h"
 #include "content/browser/child_process_security_policy_impl.h"
-#include "content/browser/in_memory_federated_permission_context.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/site_info.h"
 #include "content/browser/storage_partition_impl_map.h"
@@ -331,21 +330,6 @@ BrowserContext::CreateVideoDecodePerfHistory() {
   }
 
   return std::make_unique<media::VideoDecodePerfHistory>(std::move(stats_db));
-}
-
-FederatedIdentityApiPermissionContextDelegate*
-BrowserContext::GetFederatedIdentityApiPermissionContext() {
-  return impl()->GetFederatedPermissionContext();
-}
-
-FederatedIdentityAutoReauthnPermissionContextDelegate*
-BrowserContext::GetFederatedIdentityAutoReauthnPermissionContext() {
-  return impl()->GetFederatedPermissionContext();
-}
-
-FederatedIdentityPermissionContextDelegate*
-BrowserContext::GetFederatedIdentityPermissionContext() {
-  return impl()->GetFederatedPermissionContext();
 }
 
 KAnonymityServiceDelegate* BrowserContext::GetKAnonymityServiceDelegate() {

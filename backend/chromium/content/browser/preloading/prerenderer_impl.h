@@ -10,9 +10,7 @@
 #include <vector>
 
 #include "base/memory/raw_ref.h"
-#include "content/browser/preloading/preloading_confidence.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/preloading.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom.h"
 #include "url/gurl.h"
@@ -38,8 +36,7 @@ class CONTENT_EXPORT PrerendererImpl : public WebContentsObserver {
 
   // Returns true if `candidate` counts as handled, in which case the caller
   // doesn't try a less eager action (prefetch or preconnect) for it.
-  bool MaybePrerender(const blink::mojom::SpeculationCandidatePtr& candidate,
-                      const PreloadingPredictor& enacting_predictor);
+  bool MaybePrerender(const blink::mojom::SpeculationCandidatePtr& candidate);
 
  private:
   // The URL, and whether the rule's target hint is "_blank".

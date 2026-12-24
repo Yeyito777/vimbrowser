@@ -14,7 +14,6 @@
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "components/embedder_support/user_agent_utils.h"
 #include "content/browser/browser_context_impl.h"
@@ -39,7 +38,6 @@
 #include "content/browser/preloading/prefetch/prefetch_status.h"
 #include "content/browser/preloading/prefetch/prefetch_streaming_url_loader.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
-#include "content/browser/preloading/preloading_attempt_impl.h"
 #include "content/browser/preloading/proxy_lookup_client_impl.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/browser_context.h"
@@ -141,88 +139,6 @@ bool ShouldStartSpareRenderer() {
     }
   }
   return true;
-}
-
-void RecordPrefetchProxyPrefetchMainframeTotalTime(
-    network::mojom::URLResponseHead* head) {
-  DCHECK(head);
-
-  base::Time start = head->request_time;
-  base::Time end = head->response_time;
-
-  if (start.is_null() || end.is_null()) {
-    return;
-  }
-
-  UMA_HISTOGRAM_CUSTOM_TIMES("PrefetchProxy.Prefetch.Mainframe.TotalTime",
-                             end - start, base::Milliseconds(10),
-                             base::Seconds(30), 100);
-}
-
-void RecordPrefetchProxyPrefetchMainframeConnectTime(
-    network::mojom::URLResponseHead* head) {
-  DCHECK(head);
-
-  base::TimeTicks start = head->load_timing.connect_timing.connect_start;
-  base::TimeTicks end = head->load_timing.connect_timing.connect_end;
-
-  if (start.is_null() || end.is_null()) {
-    return;
-  }
-
-  UMA_HISTOGRAM_TIMES("PrefetchProxy.Prefetch.Mainframe.ConnectTime",
-                      end - start);
-}
-
-void RecordPrefetchProxyPrefetchMainframeRespCode(int response_code) {
-  base::UmaHistogramSparse("PrefetchProxy.Prefetch.Mainframe.RespCode",
-                           response_code);
-}
-
-// Returns true if the prefetch is heldback, and set the holdback status
-// correspondingly.
-bool CheckAndSetPrefetchHoldbackStatus(PrefetchContainer& prefetch_container) {
-  if (!prefetch_container.request().attempt()) {
-    return false;
-  }
-
-  bool devtools_client_exist = [&] {
-    // Currently DevTools only supports when the prefetch is initiated by
-    // renderer.
-    auto* renderer_initiator_info =
-        prefetch_container.request().GetRendererInitiatorInfo();
-    if (!renderer_initiator_info) {
-      return false;
-    }
-    RenderFrameHostImpl* initiator_rfh =
-        renderer_initiator_info->GetRenderFrameHost();
-    return initiator_rfh &&
-           RenderFrameDevToolsAgentHost::GetFor(initiator_rfh) != nullptr;
-  }();
-
-  // Normally PreloadingAttemptImpl::ShouldHoldback() eventually computes its
-  // `holdback_status_`, but we forcely set the status in some special cases
-  // below, by calling PreloadingAttemptImpl::SetHoldbackStatus().
-  // As its comment describes, this is expected to be called only once.
-  //
-  // Note that, alternatively, determining holdback status can be done in
-  // triggers, e.g. in `PreloadingAttemptImpl::ctor()`. For more details, see
-  // https://crbug.com/406123867
-
-  if (devtools_client_exist) {
-    // When developers debug Speculation Rules Prefetch using DevTools,
-    // always set status to kAllowed for developer experience.
-    prefetch_container.request().attempt()->SetHoldbackStatus(
-        PreloadingHoldbackStatus::kAllowed);
-  }
-
-  if (prefetch_container.request().attempt()->ShouldHoldback()) {
-    prefetch_container.SetLoadState(
-        PrefetchContainer::LoadState::kFailedHeldback);
-    prefetch_container.SetPrefetchStatus(PrefetchStatus::kPrefetchHeldback);
-    return true;
-  }
-  return false;
 }
 
 BrowserContext* BrowserContextFromFrameTreeNodeId(
@@ -745,13 +661,6 @@ void PrefetchService::CheckHasServiceWorker(CheckEligibilityParams params) {
   // calling `CheckHasServiceWorker`.
   auto has_registration_for_storage_key =
       service_worker_context->MaybeHasRegistrationForStorageKey(key);
-  if (auto* preloading_attempt =
-          static_cast<PreloadingAttemptImpl*>(params.request().attempt())) {
-    preloading_attempt->SetServiceWorkerRegisteredCheck(
-        has_registration_for_storage_key
-            ? PreloadingAttemptImpl::ServiceWorkerRegisteredCheck::kPath
-            : PreloadingAttemptImpl::ServiceWorkerRegisteredCheck::kOriginOnly);
-  }
   if (!has_registration_for_storage_key) {
     OnGotServiceWorkerResult(std::move(params), base::Time::Now(),
                              ServiceWorkerCapability::NO_SERVICE_WORKER);
@@ -785,12 +694,6 @@ void PrefetchService::OnGotServiceWorkerResult(
   TRACE_EVENT_BEGIN("loading", "PrefetchService::OnGotServiceWorkerResult",
                     params.request().preload_pipeline_info().GetTrack());
 
-  if (auto* preloading_attempt =
-          static_cast<PreloadingAttemptImpl*>(params.request().attempt())) {
-    const auto duration =
-        base::Time::Now() - check_has_service_worker_start_time;
-    preloading_attempt->SetServiceWorkerRegisteredCheckDuration(duration);
-  }
   // Note that after ServiceWorker+Prefetch support is implemented,
   // - For ServiceWorker-eligible prefetches,
   //   `ServiceWorkerCapability::NO_SERVICE_WORKER` is passed here and thus the
@@ -1215,12 +1118,6 @@ void PrefetchService::OnCandidatesUpdated() {
   scheduler_->Progress();
 }
 
-void PrefetchService::AddRecentUnmatchedNavigatedKeysForMetrics(
-    const PrefetchKey& navigated_key) {
-  recent_unmatched_navigated_keys_for_metrics_.Put(navigated_key,
-                                                   base::TimeTicks::Now());
-}
-
 void PrefetchService::PrepareProgress(base::PassKey<PrefetchScheduler>) {
   // For necessity, see
   // https://docs.google.com/document/d/1U1J8VvvVhhLL2YQSRDPH2x4tH-Vl38UjJvojMmENK0I
@@ -1241,18 +1138,13 @@ void PrefetchService::EvictPrefetch(base::PassKey<PrefetchScheduler>,
   ResetPrefetchContainer(prefetch_container.GetWeakPtr());
 }
 
-bool PrefetchService::StartSinglePrefetch(
+void PrefetchService::StartSinglePrefetch(
     base::PassKey<PrefetchScheduler>,
     PrefetchContainer& prefetch_container) {
-  return StartSinglePrefetch(prefetch_container);
+  StartSinglePrefetch(prefetch_container);
 }
 
-bool PrefetchService::StartSinglePrefetchForTesting(
-    PrefetchContainer& prefetch_container) {
-  return StartSinglePrefetch(prefetch_container);
-}
-
-bool PrefetchService::StartSinglePrefetch(
+void PrefetchService::StartSinglePrefetch(
     PrefetchContainer& prefetch_container) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK_EQ(prefetch_container.GetLoadState(),
@@ -1263,12 +1155,6 @@ bool PrefetchService::StartSinglePrefetch(
   // Do not prefetch for a Holdback control group. Called after the checks in
   // `PopNextPrefetchContainer` because we want to compare against the
   // prefetches that would have been dispatched.
-  if (CheckAndSetPrefetchHoldbackStatus(prefetch_container)) {
-    DVLOG(1) << prefetch_container
-             << ": not prefetched (holdback control group)";
-    return false;
-  }
-
   prefetch_container.OnPrefetchStarted();
 
   // Checks if the `PrefetchContainer` has a specific TTL (Time-to-Live)
@@ -1320,10 +1206,6 @@ bool PrefetchService::StartSinglePrefetch(
   if (ShouldStartSpareRenderer()) {
     SpareRenderProcessHostManager::Get().WarmupSpare(browser_context_);
   }
-
-  MaybeSetPrefetchMatchMissedTimeForMetrics(prefetch_container);
-
-  return true;
 }
 
 void PrefetchService::SendPrefetchRequest(
@@ -1350,24 +1232,6 @@ void PrefetchService::SendPrefetchRequest(
   prefetch_container.SetStreamingURLLoader(std::move(streaming_loader));
 
   DVLOG(1) << prefetch_container << ": PrefetchStreamingURLLoader is created.";
-}
-
-void PrefetchService::MaybeSetPrefetchMatchMissedTimeForMetrics(
-    PrefetchContainer& prefetch_container) const {
-  // Check if the prefetch could've been matched to a recently navigated URL.
-  // We will log the event to UMA in order to understand if a potential race
-  // condition has occurred.
-  // TODO(crbug.com/433478563): Introduce another variant of
-  // `no_vary_search::MatchUrl` that doesn't require a map.
-  std::map<PrefetchKey, base::WeakPtr<PrefetchContainer>> candidates;
-  candidates[prefetch_container.key()] = prefetch_container.GetWeakPtr();
-  for (auto& it : recent_unmatched_navigated_keys_for_metrics_) {
-    bool urls_match = !!no_vary_search::MatchUrl(it.first, candidates);
-    if (urls_match) {
-      prefetch_container.SetPrefetchMatchMissedTimeForMetrics(it.second);
-      break;
-    }
-  }
 }
 
 namespace {
@@ -1603,11 +1467,7 @@ PrefetchService::OnPrefetchResponseStarted(
     return PrefetchErrorOnResponseReceived::kFailedInvalidHeaders;
   }
 
-  RecordPrefetchProxyPrefetchMainframeTotalTime(head);
-  RecordPrefetchProxyPrefetchMainframeConnectTime(head);
-
   int response_code = head->headers->response_code();
-  RecordPrefetchProxyPrefetchMainframeRespCode(response_code);
   if (response_code < 200 || response_code >= 300) {
     prefetch_container->SetPrefetchStatus(
         PrefetchStatus::kPrefetchFailedNon2XX);
@@ -1679,12 +1539,8 @@ void PrefetchService::DumpPrefetchesForDebug() const {
 
 std::pair<std::vector<PrefetchContainer*>,
           base::flat_map<PrefetchKey, PrefetchServableState>>
-PrefetchService::CollectMatchCandidates(
-    const PrefetchKey& key,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container) {
-  return CollectMatchCandidatesGeneric(
-      owned_prefetches(), key, std::move(serving_page_metrics_container));
+PrefetchService::CollectMatchCandidates(const PrefetchKey& key) {
+  return CollectMatchCandidatesGeneric(owned_prefetches(), key);
 }
 
 base::WeakPtr<PrefetchContainer> PrefetchService::MatchUrl(

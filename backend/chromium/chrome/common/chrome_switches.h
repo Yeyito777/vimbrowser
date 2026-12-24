@@ -182,8 +182,6 @@ extern const char kWinJumplistAction[];
 
 
 
-extern const char kSavePageAsMHTML[];
-
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
 extern const char kHelp[];
 extern const char kHelpShort[];

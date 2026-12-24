@@ -1408,28 +1408,6 @@ void FrameSerializer::SerializeFrame(
   }
 }
 
-// Returns MOTW (Mark of the Web) declaration before html tag which is in
-// HTML comment, e.g. "<!-- saved from url=(%04d)%s -->"
-// See http://msdn2.microsoft.com/en-us/library/ms537628(VS.85).aspx.
-// static
-String FrameSerializer::MarkOfTheWebDeclaration(const KURL& url) {
-  StringBuilder builder;
-  bool emits_minus = false;
-  for (const char ch : url.GetString().Ascii()) {
-    if (ch == '-' && emits_minus) {
-      builder.Append("%2D");
-      emits_minus = false;
-      continue;
-    }
-    emits_minus = ch == '-';
-    builder.Append(ch);
-  }
-  std::string escaped_url = builder.ToString().Ascii();
-  return String::Format("saved from url=(%04d)%s",
-                        static_cast<int>(escaped_url.length()),
-                        escaped_url.c_str());
-}
-
 // static
 String FrameSerializer::GetContentID(Frame* frame) {
   DCHECK(frame);

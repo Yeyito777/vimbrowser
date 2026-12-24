@@ -256,9 +256,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
       base::trace_event::MemoryDumpManager::GetInstance()
           ->GetTracingProcessId();
   auto memory_tracker = base::MakeRefCounted<MemoryTracker>(
-      GetCommandBufferID(), client_tracing_id,
-      /*peak_memory_monitor=*/nullptr,
-      GpuPeakMemoryAllocationSource::COMMAND_BUFFER);
+      GetCommandBufferID(), client_tracing_id);
 
   auto feature_info = base::MakeRefCounted<gles2::FeatureInfo>(
       workarounds, task_executor_->gpu_feature_info());

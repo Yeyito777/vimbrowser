@@ -659,10 +659,8 @@ scoped_refptr<MemoryTracker> CommandBufferStub::CreateMemoryTracker() const {
   if (current_factory)
     return current_factory.Run();
 
-  return base::MakeRefCounted<MemoryTracker>(
-      command_buffer_id_, channel_->client_tracing_id(),
-      channel_->gpu_channel_manager()->peak_memory_monitor(),
-      GpuPeakMemoryAllocationSource::COMMAND_BUFFER);
+  return base::MakeRefCounted<MemoryTracker>(command_buffer_id_,
+                                             channel_->client_tracing_id());
 }
 
 // static

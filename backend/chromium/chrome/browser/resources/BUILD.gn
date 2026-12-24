@@ -79,10 +79,6 @@ group("dev_ui_resources") {
     "//content/browser/webrtc/resources",
   ]
 
-  if (enable_vr) {
-    public_deps += [ "//content/browser/resources/webxr_internals:resources" ]
-  }
-
   if (is_linux || is_chromeos || is_win) {
     public_deps += [ "//chrome/browser/resources/sandbox_internals:resources" ]
   }
@@ -105,10 +101,6 @@ repack("dev_ui_paks") {
     "$root_gen_dir/content/process_resources.pak",
     "$root_gen_dir/content/service_worker_resources.pak",
   ]
-
-  if (enable_vr) {
-    sources += [ "$root_gen_dir/content/webxr_internals_resources.pak" ]
-  }
 
   if (is_linux || is_chromeos || is_win) {
     sources += [ "$root_gen_dir/chrome/sandbox_internals_resources.pak" ]

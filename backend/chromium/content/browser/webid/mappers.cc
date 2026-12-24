@@ -9,16 +9,13 @@
 
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/webid/flags.h"
-#include "content/browser/webid/metrics.h"
 #include "content/public/browser/webid/identity_credential_source.h"
 #include "content/public/browser/webid/identity_request_dialog_controller.h"
-#include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-forward.h"
-#include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-forward.h"
+#include "third_party/blink/public/mojom/devtools/inspector_issue.mojom.h"
+#include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"
 
 using blink::mojom::FederatedAuthRequestResult;
 using blink::mojom::RequestTokenStatus;
-using ErrorDialogResult = content::webid::ErrorDialogResult;
-using LifecycleStateImpl = content::RenderFrameHostImpl::LifecycleStateImpl;
 using FederatedApiPermissionStatus =
     content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus;
 
@@ -169,108 +166,54 @@ MetricsEndpointErrorCode FederatedAuthRequestResultToMetricsEndpointErrorCode(
   }
 }
 
-std::pair<FederatedAuthRequestResult, webid::RequestIdTokenStatus>
-AccountParseStatusToRequestResultAndTokenStatus(ParseStatus parse_status) {
+FederatedAuthRequestResult AccountParseStatusToRequestResult(
+    ParseStatus parse_status) {
   switch (parse_status) {
     case ParseStatus::kHttpNotFoundError:
-      return {FederatedAuthRequestResult::kAccountsHttpNotFound,
-              webid::RequestIdTokenStatus::kAccountsHttpNotFound};
+      return FederatedAuthRequestResult::kAccountsHttpNotFound;
     case ParseStatus::kNoResponseError:
-      return {FederatedAuthRequestResult::kAccountsNoResponse,
-              webid::RequestIdTokenStatus::kAccountsNoResponse};
+      return FederatedAuthRequestResult::kAccountsNoResponse;
     case ParseStatus::kInvalidResponseError:
-      return {FederatedAuthRequestResult::kAccountsInvalidResponse,
-              webid::RequestIdTokenStatus::kAccountsInvalidResponse};
+      return FederatedAuthRequestResult::kAccountsInvalidResponse;
     case ParseStatus::kEmptyListError:
-      return {FederatedAuthRequestResult::kAccountsListEmpty,
-              webid::RequestIdTokenStatus::kAccountsListEmpty};
+      return FederatedAuthRequestResult::kAccountsListEmpty;
     case ParseStatus::kInvalidContentTypeError:
-      return {FederatedAuthRequestResult::kAccountsInvalidContentType,
-              webid::RequestIdTokenStatus::kAccountsInvalidContentType};
+      return FederatedAuthRequestResult::kAccountsInvalidContentType;
     case ParseStatus::kSuccess:
       NOTREACHED() << "Should not be invoked on success";
   }
 }
 
-webid::LifecycleStateFailureReason
-LifecycleStateImplLifecycleStateImplToFedCmLifecycleStateFailureReason(
-    LifecycleStateImpl lifecycle_state) {
-  switch (lifecycle_state) {
-    case LifecycleStateImpl::kSpeculative:
-      return webid::LifecycleStateFailureReason::kSpeculative;
-    case LifecycleStateImpl::kPendingCommit:
-      return webid::LifecycleStateFailureReason::kPendingCommit;
-    case LifecycleStateImpl::kInBackForwardCache:
-      return webid::LifecycleStateFailureReason::kInBackForwardCache;
-    case LifecycleStateImpl::kRunningUnloadHandlers:
-      return webid::LifecycleStateFailureReason::kRunningUnloadHandlers;
-    case LifecycleStateImpl::kReadyToBeDeleted:
-      return webid::LifecycleStateFailureReason::kReadyToBeDeleted;
-    default:
-      return webid::LifecycleStateFailureReason::kOther;
-  }
-}
-
-std::pair<FederatedAuthRequestResult, webid::RequestIdTokenStatus>
-PermissionStatusToRequestResultAndTokenStatus(
+FederatedAuthRequestResult PermissionStatusToRequestResult(
     content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus
         permission_status) {
   switch (permission_status) {
     case FederatedApiPermissionStatus::BLOCKED_VARIATIONS:
-      return {FederatedAuthRequestResult::kDisabledInFlags,
-              webid::RequestIdTokenStatus::kDisabledInFlags};
+      return FederatedAuthRequestResult::kDisabledInFlags;
     case FederatedApiPermissionStatus::BLOCKED_SETTINGS:
-      return {FederatedAuthRequestResult::kDisabledInSettings,
-              webid::RequestIdTokenStatus::kDisabledInSettings};
+      return FederatedAuthRequestResult::kDisabledInSettings;
     case FederatedApiPermissionStatus::BLOCKED_EMBARGO:
-      return {FederatedAuthRequestResult::kDisabledInSettings,
-              webid::RequestIdTokenStatus::kDisabledEmbargo};
+      return FederatedAuthRequestResult::kDisabledInSettings;
     case FederatedApiPermissionStatus::GRANTED:
       NOTREACHED() << "Should not be invoked with GRANTED";
   }
 }
 
-webid::ErrorDialogResult DismissReasonToErrorDialogResult(
-    IdentityRequestDialogController::DismissReason dismiss_reason,
-    bool has_url) {
-  switch (dismiss_reason) {
-    case IdentityRequestDialogController::DismissReason::kCloseButton:
-      return has_url ? ErrorDialogResult::kCloseWithMoreDetails
-                     : ErrorDialogResult::kCloseWithoutMoreDetails;
-    case IdentityRequestDialogController::DismissReason::kSwipe:
-      return has_url ? ErrorDialogResult::kSwipeWithMoreDetails
-                     : ErrorDialogResult::kSwipeWithoutMoreDetails;
-    case IdentityRequestDialogController::DismissReason::kGotItButton:
-      return has_url ? ErrorDialogResult::kGotItWithMoreDetails
-                     : ErrorDialogResult::kGotItWithoutMoreDetails;
-    case IdentityRequestDialogController::DismissReason::kMoreDetailsButton:
-      return ErrorDialogResult::kMoreDetails;
-    default:
-      return has_url ? ErrorDialogResult::kOtherWithMoreDetails
-                     : ErrorDialogResult::kOtherWithoutMoreDetails;
-  }
-}
-
-std::pair<FederatedAuthRequestResult, webid::RequestIdTokenStatus>
-IdAssertionFetchStatusToRequestResultAndTokenStatus(FetchStatus status) {
+FederatedAuthRequestResult IdAssertionFetchStatusToRequestResult(
+    FetchStatus status) {
   switch (status.parse_status) {
     case ParseStatus::kHttpNotFoundError:
-      return {FederatedAuthRequestResult::kIdTokenHttpNotFound,
-              webid::RequestIdTokenStatus::kIdTokenHttpNotFound};
+      return FederatedAuthRequestResult::kIdTokenHttpNotFound;
     case ParseStatus::kNoResponseError: {
       if (status.cors_error) {
-        return {FederatedAuthRequestResult::kCorsError,
-                webid::RequestIdTokenStatus::kIdTokenNoResponse};
+        return FederatedAuthRequestResult::kCorsError;
       }
-      return {FederatedAuthRequestResult::kIdTokenNoResponse,
-              webid::RequestIdTokenStatus::kIdTokenNoResponse};
+      return FederatedAuthRequestResult::kIdTokenNoResponse;
     }
     case ParseStatus::kInvalidResponseError:
-      return {FederatedAuthRequestResult::kIdTokenInvalidResponse,
-              webid::RequestIdTokenStatus::kIdTokenInvalidResponse};
+      return FederatedAuthRequestResult::kIdTokenInvalidResponse;
     case ParseStatus::kInvalidContentTypeError:
-      return {FederatedAuthRequestResult::kIdTokenInvalidContentType,
-              webid::RequestIdTokenStatus::kIdTokenInvalidContentType};
+      return FederatedAuthRequestResult::kIdTokenInvalidContentType;
     case ParseStatus::kEmptyListError:
       NOTREACHED() << "EmptyListError is not an option for this fetch";
     case ParseStatus::kSuccess:

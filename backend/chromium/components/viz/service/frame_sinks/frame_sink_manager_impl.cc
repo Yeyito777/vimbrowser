@@ -29,7 +29,6 @@
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "components/viz/common/surfaces/video_capture_target.h"
-#include "components/viz/service/display/overdraw_tracker.h"
 #include "components/viz/service/display_embedder/output_surface_provider.h"
 #include "components/viz/service/frame_sinks/compositor_frame_sink_support.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
@@ -195,9 +194,6 @@ void FrameSinkManagerImpl::SetFrameSinkDebugLabel(
       base::FindOrNull(frame_sink_data_, frame_sink_id);
   if (frame_sink_data) {
     frame_sink_data->debug_label = debug_label;
-    if (frame_counter_) {
-      frame_counter_->SetFrameSinkDebugLabel(frame_sink_id, debug_label);
-    }
   }
 }
 
@@ -584,11 +580,6 @@ void FrameSinkManagerImpl::RegisterCompositorFrameSinkSupport(
   }
 
   UpdateThrottlingRecursively(frame_sink_id);
-
-  if (frame_counter_) {
-    frame_counter_->AddFrameSink(frame_sink_id, support->is_root(),
-                                 GetFrameSinkDebugLabel(frame_sink_id));
-  }
 }
 
 void FrameSinkManagerImpl::UnregisterCompositorFrameSinkSupport(
@@ -1131,99 +1122,9 @@ FrameSinkManagerImpl::GetViewTransitionResourcesCapturedCallback() {
       weak_factory_.GetWeakPtr());
 }
 
-void FrameSinkManagerImpl::StartFrameCounting(base::TimeTicks start_time,
-                                              base::TimeDelta bucket_size) {
-  DCHECK(!frame_counter_.has_value());
-  frame_counter_.emplace(start_time, bucket_size);
-
-  for (auto& [sink_id, support] : support_map_) {
-    DCHECK_EQ(sink_id, support->frame_sink_id());
-    frame_counter_->AddFrameSink(sink_id, support->is_root(),
-                                 GetFrameSinkDebugLabel(sink_id));
-  }
-}
-
-void FrameSinkManagerImpl::StopFrameCounting(
-    StopFrameCountingCallback callback) {
-  // Returns empty data if `frame_counter_` has no value. This could happen
-  // when gpu-process is restarted in middle of test and test scripts still
-  // calls this at the end.
-  if (!frame_counter_.has_value()) {
-    std::move(callback).Run(nullptr);
-    return;
-  }
-
-  std::move(callback).Run(frame_counter_->TakeData());
-  frame_counter_.reset();
-}
-
-void FrameSinkManagerImpl::StartOverdrawTracking(
-    const FrameSinkId& root_frame_sink_id,
-    base::TimeDelta bucket_size) {
-  RootCompositorFrameSinkImpl* root_frame_sink =
-      base::FindPtrOrNull(root_sink_map_, root_frame_sink_id);
-  if (!root_frame_sink) {
-    LOG(ERROR) << "No RootCompositorFrameSink for root_frame_sink_id:"
-               << root_frame_sink_id;
-    return;
-  }
-
-  root_frame_sink->StartOverdrawTracking(bucket_size.InSeconds());
-}
-
-void FrameSinkManagerImpl::StopOverdrawTracking(
-    const FrameSinkId& root_frame_sink_id,
-    StopOverdrawTrackingCallback callback) {
-  RootCompositorFrameSinkImpl* root_frame_sink =
-      base::FindPtrOrNull(root_sink_map_, root_frame_sink_id);
-  if (!root_frame_sink) {
-    LOG(ERROR) << "No RootCompositorFrameSink for root_frame_sink_id:"
-               << root_frame_sink_id;
-    std::move(callback).Run(std::move(nullptr));
-    return;
-  }
-
-  mojom::OverdrawDataPtr data = mojom::OverdrawData::New();
-  data->average_overdraws = root_frame_sink->StopOverdrawTracking();
-  std::move(callback).Run(std::move(data));
-}
-
-void FrameSinkManagerImpl::HasUnclaimedViewTransitionResources(
-    HasUnclaimedViewTransitionResourcesCallback callback) {
-  std::move(callback).Run(!transition_token_to_animation_manager_.empty());
-}
-
-void FrameSinkManagerImpl::SetSameDocNavigationScreenshotSize(
-    const gfx::Size& result_size,
-    SetSameDocNavigationScreenshotSizeCallback callback) {
-  copy_output_request_result_size_for_testing_ = result_size;
-  std::move(callback).Run();
-}
-
-void FrameSinkManagerImpl::WaitForSurfaceAnimationManager(
-    const FrameSinkId& frame_sink_id,
-    WaitForSurfaceAnimationManagerCallback callback) {
-  auto* support = FrameSinkManagerImpl::GetFrameSinkForId(frame_sink_id);
-  CHECK(support);
-
-  support->RegisterSurfaceAnimationManagerNotification(std::move(callback));
-}
-
 void FrameSinkManagerImpl::ClearUnclaimedViewTransitionResources(
     const blink::ViewTransitionToken& transition_token) {
   transition_token_to_animation_manager_.erase(transition_token);
-}
-
-void FrameSinkManagerImpl::CreateMetricsRecorderForTest(
-    mojo::PendingReceiver<mojom::FrameSinksMetricsRecorder> receiver) {
-  CHECK(!metrics_receiver_.is_bound());
-  metrics_receiver_.Bind(std::move(receiver));
-}
-
-void FrameSinkManagerImpl::EnableFrameSinkManagerTestApi(
-    mojo::PendingReceiver<mojom::FrameSinkManagerTestApi> receiver) {
-  CHECK(!test_api_receiver_.is_bound());
-  test_api_receiver_.Bind(std::move(receiver));
 }
 
 void FrameSinkManagerImpl::RequestBeginFrameForGpuService(bool toggle) {

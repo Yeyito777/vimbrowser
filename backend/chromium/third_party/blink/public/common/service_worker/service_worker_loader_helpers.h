@@ -47,9 +47,6 @@ class BLINK_COMMON_EXPORT ServiceWorkerLoaderHelpers {
 
   static bool IsMainRequestDestination(
       network::mojom::RequestDestination destination);
-
-  static const char* FetchResponseSourceToSuffix(
-      network::mojom::FetchResponseSource source);
 };
 
 }  // namespace blink

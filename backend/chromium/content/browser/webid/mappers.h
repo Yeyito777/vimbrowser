@@ -10,7 +10,6 @@
 
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/webid/idp_network_request_manager.h"
-#include "content/browser/webid/metrics.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/webid/federated_identity_api_permission_context_delegate.h"
 #include "content/public/browser/webid/identity_request_dialog_controller.h"
@@ -18,8 +17,6 @@
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-forward.h"
 
 namespace content {
-
-enum class FedCmLifecycleStateFailureReason;
 
 namespace webid {
 
@@ -71,35 +68,23 @@ blink::mojom::RequestTokenStatus FederatedAuthRequestResultToRequestTokenStatus(
 MetricsEndpointErrorCode FederatedAuthRequestResultToMetricsEndpointErrorCode(
     blink::mojom::FederatedAuthRequestResult result);
 
-// Converts an error ParseStatus from the accounts response to a pair. The first
-// member of the pair is a FederatedAuthRequestResult, which is a browser type
-// for the result. The second member of the pair is a FedCmRequestIdTokenStatus,
-// which is a type used in metrics recording. Should not be invoked with
-// ParseStatus::kSuccess.
-std::pair<blink::mojom::FederatedAuthRequestResult, RequestIdTokenStatus>
-AccountParseStatusToRequestResultAndTokenStatus(ParseStatus status);
+// Converts an error ParseStatus from the accounts response to a
+// FederatedAuthRequestResult, which is a browser type for the result. Should
+// not be invoked with ParseStatus::kSuccess.
+blink::mojom::FederatedAuthRequestResult AccountParseStatusToRequestResult(
+    ParseStatus status);
 
-LifecycleStateFailureReason
-LifecycleStateImplLifecycleStateImplToFedCmLifecycleStateFailureReason(
-    RenderFrameHostImpl::LifecycleStateImpl lifecycle_state);
-
-// Converts a FederatedApiPermissionStatus to a (FederatedAuthRequestResult,
-// FedCmRequestIdTokenStatus) pair. Should not be invoked with
-// FederatedApiPermissionStatus::GRANTED.
-std::pair<blink::mojom::FederatedAuthRequestResult, RequestIdTokenStatus>
-PermissionStatusToRequestResultAndTokenStatus(
+// Converts a FederatedApiPermissionStatus to a FederatedAuthRequestResult.
+// Should not be invoked with FederatedApiPermissionStatus::GRANTED.
+blink::mojom::FederatedAuthRequestResult PermissionStatusToRequestResult(
     content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus
         permission_status);
 
-ErrorDialogResult DismissReasonToErrorDialogResult(
-    IdentityRequestDialogController::DismissReason dismiss_reason,
-    bool has_url);
-
 // Converts a FetchStatus from the ID assertion endpoint to a
-// (FederatedAuthRequestResult, FedCmRequestIdTokenStatus) pair. Should not be
-// invoked when the parse_status is ParseStatus::kSuccess.
-std::pair<blink::mojom::FederatedAuthRequestResult, RequestIdTokenStatus>
-IdAssertionFetchStatusToRequestResultAndTokenStatus(FetchStatus status);
+// FederatedAuthRequestResult. Should not be invoked when the parse_status is
+// ParseStatus::kSuccess.
+blink::mojom::FederatedAuthRequestResult IdAssertionFetchStatusToRequestResult(
+    FetchStatus status);
 
 // Returns a list of fields that we should mediate authorization for. If
 // empty, we should not show a permission request dialog.

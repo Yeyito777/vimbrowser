@@ -383,42 +383,6 @@ bool BtmDatabase::Write(const std::string& site,
   return true;
 }
 
-bool BtmDatabase::WritePopup(const std::string& opener_site,
-                             const std::string& popup_site,
-                             const uint64_t access_id,
-                             const base::Time& popup_time,
-                             bool is_current_interaction,
-                             bool is_authentication_interaction) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CheckDBInit()) {
-    return false;
-  }
-
-  static constexpr char kWriteSql[] =  // clang-format off
-    "INSERT OR REPLACE INTO popups("
-      "opener_site,"
-      "popup_site,"
-      "access_id,"
-      "last_popup_time,"
-      "is_current_interaction,"
-      "is_authentication_interaction"
-    ") VALUES(?,?,?,?,?,?)";
-  // clang-format on
-  DCHECK(db_->IsSQLValid(kWriteSql));
-
-  SCOPED_UMA_HISTOGRAM_TIMER("Privacy.DIPS.Database.Operation.WritePopupTime");
-
-  sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kWriteSql));
-  statement.BindString(0, opener_site);
-  statement.BindString(1, popup_site);
-  statement.BindInt64(2, access_id);
-  statement.BindTime(3, popup_time);
-  statement.BindBool(4, is_current_interaction);
-  statement.BindBool(5, is_authentication_interaction);
-
-  return statement.Run();
-}
-
 std::optional<StateValue> BtmDatabase::Read(const std::string& site) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (!CheckDBInit()) {
@@ -493,49 +457,6 @@ std::optional<StateValue> BtmDatabase::Read(const std::string& site) {
 
   return StateValue{user_activation_times, bounce_times,
                     web_authn_assertion_times};
-}
-
-std::optional<PopupsStateValue> BtmDatabase::ReadPopup(
-    const std::string& opener_site,
-    const std::string& popup_site) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CheckDBInit()) {
-    return std::nullopt;
-  }
-
-  static constexpr char kReadSql[] =  // clang-format off
-      "SELECT opener_site,"
-        "popup_site,"
-        "access_id,"
-        "last_popup_time, "
-        "is_current_interaction, "
-        "is_authentication_interaction "
-        "FROM popups "
-        "WHERE opener_site=? AND popup_site=?";
-  // clang-format on
-  DCHECK(db_->IsSQLValid(kReadSql));
-
-  SCOPED_UMA_HISTOGRAM_TIMER("Privacy.DIPS.Database.Operation.ReadPopupTime");
-
-  sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kReadSql));
-  statement.BindString(0, opener_site);
-  statement.BindString(1, popup_site);
-
-  if (!statement.Step()) {
-    return std::nullopt;
-  }
-
-  uint64_t access_id = statement.ColumnInt64(2);
-  std::optional<base::Time> popup_time = ColumnOptionalTime(statement, 3);
-  if (!popup_time.has_value()) {
-    return std::nullopt;
-  }
-  bool is_current_interaction = statement.ColumnBool(4);
-
-  bool is_authentication_interaction = statement.ColumnBool(5);
-
-  return PopupsStateValue{access_id, popup_time.value(), is_current_interaction,
-                          is_authentication_interaction};
 }
 
 std::vector<std::string> BtmDatabase::GetAllSitesForTesting(

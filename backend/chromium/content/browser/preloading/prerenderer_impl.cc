@@ -11,13 +11,11 @@
 #include "base/strings/stringprintf.h"
 #include "base/unguessable_token.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
-#include "content/browser/preloading/preloading.h"
-#include "content/browser/preloading/preloading_attempt_impl.h"
-#include "content/browser/preloading/preloading_data_impl.h"
 #include "content/browser/preloading/preloading_trigger_type_impl.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
+#include "content/public/browser/preloading.h"
 #include "content/public/browser/preloading_trigger_type.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
@@ -70,17 +68,12 @@ void PrerendererImpl::ProcessCandidatesForPrerender(
         !seen.emplace(candidate->url, IsTargetBlank(*candidate)).second) {
       continue;
     }
-    // Immediate candidates are enacted by the same predictor that creates them.
-    MaybePrerender(candidate,
-                   GetPredictorForPreloadingTriggerType(
-                       PreloadingTriggerTypeFromSpeculationInjectionType(
-                           candidate->injection_type)));
+    MaybePrerender(candidate);
   }
 }
 
 bool PrerendererImpl::MaybePrerender(
-    const blink::mojom::SpeculationCandidatePtr& candidate,
-    const PreloadingPredictor& enacting_predictor) {
+    const blink::mojom::SpeculationCandidatePtr& candidate) {
   CHECK(IsPrerenderAction(candidate->action));
 
   auto& rfhi = static_cast<RenderFrameHostImpl&>(render_frame_host_.get());
@@ -116,37 +109,20 @@ bool PrerendererImpl::MaybePrerender(
     return true;
   }
 
-  const PreloadingTriggerType trigger_type =
-      PreloadingTriggerTypeFromSpeculationInjectionType(
-          candidate->injection_type);
-  const bool disabled =
-      !base::FeatureList::IsEnabled(blink::features::kPrerender2) ||
-      delegate->IsPrerender2Supported(*web_contents, trigger_type) ==
-          PreloadingEligibility::kPreloadingDisabled;
-  const PreloadingEligibility eligibility =
-      disabled ? PreloadingEligibility::kPreloadingDisabled
-               : PreloadingEligibility::kPreloadingUnsupportedByWebContents;
-
-  auto* attempt = static_cast<PreloadingAttemptImpl*>(
-      PreloadingDataImpl::GetOrCreateForWebContents(web_contents)
-          ->AddPreloadingAttempt(
-              GetPredictorForPreloadingTriggerType(trigger_type),
-              enacting_predictor,
-              candidate->action == blink::mojom::SpeculationAction::kPrerender
-                  ? PreloadingType::kPrerender
-                  : PreloadingType::kPrerenderUntilScript,
-              PreloadingData::GetSameURLMatcher(candidate->url),
-              web_contents->GetPrimaryMainFrame()->GetPageUkmSourceId()));
-  attempt->SetSpeculationEagerness(candidate->eagerness);
-  attempt->SetEligibility(eligibility);
-
   if (const std::optional<base::UnguessableToken>& navigation_token =
           rfhi.GetDevToolsNavigationToken()) {
+    const bool disabled =
+        !base::FeatureList::IsEnabled(blink::features::kPrerender2) ||
+        delegate->IsPrerender2Supported(
+            *web_contents, PreloadingTriggerTypeFromSpeculationInjectionType(
+                               candidate->injection_type)) ==
+            PreloadingEligibility::kPreloadingDisabled;
     devtools_instrumentation::DidUpdatePrerenderStatus(
         rfhi.GetFrameTreeNodeId(), *navigation_token, candidate->action,
         candidate->url, candidate->target_browsing_context_name_hint,
         /*preload_pipeline_id=*/base::UnguessableToken::Create(),
-        eligibility);
+        disabled ? PreloadingEligibility::kPreloadingDisabled
+                 : PreloadingEligibility::kPreloadingUnsupportedByWebContents);
   }
   return true;
 }

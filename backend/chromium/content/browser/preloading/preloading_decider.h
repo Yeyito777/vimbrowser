@@ -9,7 +9,6 @@
 #include "base/gtest_prod_util.h"
 #include "content/browser/preloading/preconnector.h"
 #include "content/browser/preloading/prefetcher.h"
-#include "content/browser/preloading/preloading_confidence.h"
 #include "content/browser/preloading/prerenderer_impl.h"
 #include "content/public/browser/document_user_data.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-forward.h"
@@ -18,7 +17,6 @@
 namespace content {
 
 class RenderFrameHost;
-class PreloadingPredictor;
 
 class PreloadingDeciderObserverForTesting {
  public:
@@ -78,17 +76,19 @@ class CONTENT_EXPORT PreloadingDecider
   void OnPreloadDiscarded(const SpeculationCandidateKey key);
 
  private:
+  // What the user did with a link, which decides the eagerness that is enough.
+  enum class PointerTrigger { kDown, kHover };
+
   explicit PreloadingDecider(RenderFrameHost* rfh);
   friend class DocumentUserData<PreloadingDecider>;
   DOCUMENT_USER_DATA_KEY_DECL();
 
   // Attempts preloading actions starting from the most advanced (prerendering)
-  // to least (preconnect), in response to `enacting_predictor` predicting a
+  // to least (preconnect), in response to `trigger` predicting a
   // navigation to `url`. If `fallback_to_preconnect` is true, we preconnect if
   // no other action is taken.
   void MaybeEnactCandidate(const GURL& url,
-                           const PreloadingPredictor& enacting_predictor,
-                           PreloadingConfidence confidence,
+                           PointerTrigger trigger,
                            bool fallback_to_preconnect,
                            EagernessSet eagerness_to_exclude);
 
@@ -100,15 +100,15 @@ class CONTENT_EXPORT PreloadingDecider
   std::vector<std::optional<std::string>>
   GetMergedSpeculationTagsFromSuitableCandidates(
       const PreloadingDecider::SpeculationCandidateKey& lookup_key,
-      const PreloadingPredictor& enacting_predictor,
+      PointerTrigger trigger,
       EagernessSet eagerness_to_exclude);
 
   // Prefetches the |url| if it is safe and eligible to be prefetched.
-  // Returns false if no suitable (given |enacting_predictor|) on-standby
+  // Returns false if no suitable (given |trigger|) on-standby
   // candidate is found for the given |url|, or the Prefetcher does not
   // accept the candidate.
   bool MaybePrefetch(const GURL& url,
-                     const PreloadingPredictor& enacting_predictor,
+                     PointerTrigger trigger,
                      EagernessSet eagerness_to_exclude);
 
   // Returns true if a prefetch was attempted for the |url| and is not failed or
@@ -116,24 +116,18 @@ class CONTENT_EXPORT PreloadingDecider
   bool ShouldWaitForPrefetchResult(const GURL& url);
 
   // Answers a "prerender" or "prerender-until-script" `action` for the `url`.
-  // Returns false if no suitable (given `enacting_predictor`) on-standby
+  // Returns false if no suitable (given `trigger`) on-standby
   // candidate is found for the given `url`, or it was already answered.
-  bool MaybePrerenderForAction(
-      const GURL& url,
-      blink::mojom::SpeculationAction action,
-      const PreloadingPredictor& enacting_predictor,
-      EagernessSet eagerness_to_exclude);
-
-  // Helper function to add a preloading prediction for the |url|
-  void AddPreloadingPrediction(const GURL& url,
-                               PreloadingPredictor predictor,
-                               PreloadingConfidence confidence);
+  bool MaybePrerenderForAction(const GURL& url,
+                               blink::mojom::SpeculationAction action,
+                               PointerTrigger trigger,
+                               EagernessSet eagerness_to_exclude);
 
   // Return true if |candidate| can be selected in response to a prediction by
-  // |predictor|.
+  // |trigger|.
   bool IsSuitableCandidate(
       const blink::mojom::SpeculationCandidatePtr& candidate,
-      const PreloadingPredictor& predictor,
+      PointerTrigger trigger,
       EagernessSet eagerness_to_exclude) const;
 
   // Helper functions to add/remove a preloading candidate to
@@ -150,7 +144,7 @@ class CONTENT_EXPORT PreloadingDecider
   std::optional<
       std::pair<SpeculationCandidateKey, blink::mojom::SpeculationCandidatePtr>>
   GetMatchedPreloadingCandidate(const SpeculationCandidateKey& lookup_key,
-                                const PreloadingPredictor& enacting_predictor,
+                                PointerTrigger trigger,
                                 EagernessSet eagerness_to_exclude) const;
 
  private:
@@ -165,7 +159,7 @@ class CONTENT_EXPORT PreloadingDecider
   std::vector<
       std::pair<SpeculationCandidateKey, blink::mojom::SpeculationCandidatePtr>>
   FindSuitableCandidates(const SpeculationCandidateKey& lookup_key,
-                         const PreloadingPredictor& enacting_predictor,
+                         PointerTrigger trigger,
                          EagernessSet eagerness_to_exclude) const;
 
   // Enumerates all candidates that match the given `lookup_key` based on
@@ -175,7 +169,7 @@ class CONTENT_EXPORT PreloadingDecider
   template <typename Visitor>
   void EnumerateNoVarySearchMatchedCandidates(
       const SpeculationCandidateKey& lookup_key,
-      const PreloadingPredictor& enacting_predictor,
+      PointerTrigger trigger,
       EagernessSet eagerness_to_exclude,
       Visitor&& visitor) const;
 

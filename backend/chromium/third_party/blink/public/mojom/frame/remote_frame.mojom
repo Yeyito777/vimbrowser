@@ -475,11 +475,7 @@ interface RemoteFrame {
   // at the root (see https://crbug.com/1393697).
   //
   // `params`: An array of the root's immediate children.
-  // `navigation_metrics_token`: Identifies the navigation responsible for
-  //    creating these RemoteFrames, if any, for tracing/metrics purposes.
-  CreateRemoteChildren(
-      array<CreateRemoteChildParams> params,
-      mojo_base.mojom.UnguessableToken? navigation_metrics_token);
+  CreateRemoteChildren(array<CreateRemoteChildParams> params);
 };
 
 // Implemented in Blink, this interface defines remote main-frame-specific

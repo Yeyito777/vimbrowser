@@ -25,9 +25,6 @@ import "services/device/public/mojom/mtp_manager.mojom";
 [EnableIf=is_android]
 import "services/device/public/mojom/nfc_provider.mojom";
 
-[EnableIf=enable_compute_pressure]
-import "services/device/public/mojom/pressure_manager.mojom";
-
 // The main interface to the Device Service. This is bound only by the browser
 // process and is used to broker connections to more specific device APIs.
 interface DeviceService {
@@ -44,10 +41,6 @@ interface DeviceService {
   [EnableIf=enable_input_device_manager]
   BindInputDeviceManager(pending_receiver<InputDeviceManager> receiver);
 
-
-  // Binds a PressureManager endpoint.
-  [EnableIf=enable_compute_pressure]
-  BindPressureManager(pending_receiver<PressureManager> receiver);
 
   // Binds a NFCProvider endpoint.
   [EnableIf=is_android]

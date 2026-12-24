@@ -4,13 +4,10 @@
 
 #include "content/browser/tpcd_heuristics/redirect_heuristic_tab_helper.h"
 
-#include "base/barrier_callback.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/rand_util.h"
 #include "components/content_settings/core/common/features.h"
 #include "content/browser/btm/btm_service_impl.h"
-#include "content/browser/tpcd_heuristics/opener_heuristic_metrics.h"
 #include "content/browser/tpcd_heuristics/opener_heuristic_utils.h"
 #include "content/common/features.h"
 #include "content/public/browser/content_browser_client.h"
@@ -19,7 +16,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/common/content_client.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 
 namespace content {
 
@@ -36,147 +32,11 @@ RedirectHeuristicTabHelper::RedirectHeuristicTabHelper(
 
 RedirectHeuristicTabHelper::~RedirectHeuristicTabHelper() = default;
 
-void RedirectHeuristicTabHelper::OnCookiesAccessed(
-    RenderFrameHost* render_frame_host,
-    const CookieAccessDetails& details) {
-  // Record a RedirectHeuristic UKM event if applicable.
-  MaybeRecordRedirectHeuristic(render_frame_host->GetPageUkmSourceId(),
-                               details);
-}
-
-void RedirectHeuristicTabHelper::PrimaryPageChanged(Page& page) {
-  last_commit_timestamp_ = clock_->Now();
-}
-
 void RedirectHeuristicTabHelper::OnNavigationCommitted(
     NavigationHandle* navigation_handle) {
   // Use the redirects just added to the BtmRedirectContext in order to
   // create new storage access grants when the Redirect heuristic applies.
   CreateAllRedirectHeuristicGrants(web_contents()->GetLastCommittedURL());
-}
-
-void RedirectHeuristicTabHelper::MaybeRecordRedirectHeuristic(
-    const ukm::SourceId& first_party_source_id,
-    const CookieAccessDetails& details) {
-  if (!dips_service_) {
-    // If there's no DIPS service, we can't check for past interactions.
-    return;
-  }
-
-  const std::string first_party_site = GetSiteForBtm(details.first_party_url);
-  const std::string third_party_site = GetSiteForBtm(details.url);
-  if (first_party_site == third_party_site) {
-    // The redirect heuristic does not apply for first-party cookie access.
-    return;
-  }
-
-  auto third_party_site_info =
-      detector_->CommittedRedirectContext().GetRedirectInfoFromChain(
-          third_party_site);
-  if (!third_party_site_info.has_value()) {
-    // The redirect heuristic doesn't apply if the third party is not in the
-    // current redirect chain.
-    return;
-  }
-  size_t third_party_site_index = third_party_site_info->first;
-  ukm::SourceId third_party_source_id =
-      third_party_site_info->second->redirector_source_id;
-  bool is_current_interaction =
-      detector_->CommittedRedirectContext().SiteHadUserActivationOrAuthn(
-          third_party_site);
-
-  auto first_party_site_info =
-      detector_->CommittedRedirectContext().GetRedirectInfoFromChain(
-          first_party_site);
-  size_t first_party_site_index;
-  if (!first_party_site_info.has_value() ||
-      first_party_site_info->first < third_party_site_index) {
-    // If the first-party site does not appear in the list of committed
-    // redirects after the third-party site, that must mean it's in an ongoing
-    // navigation.
-    first_party_site_index = detector_->CommittedRedirectContext().size();
-  } else {
-    first_party_site_index = first_party_site_info->first;
-  }
-  const size_t sites_passed_count =
-      first_party_site_index - third_party_site_index;
-
-  CHECK(dips_service_);
-  CHECK(!dips_service_->storage()->is_null());
-
-  auto callback = base::BindOnce(
-      [](base::WeakPtr<RedirectHeuristicTabHelper> service,
-         const ukm::SourceId& first_party_source_id,
-         const ukm::SourceId& third_party_source_id,
-         const CookieAccessDetails& details, const size_t sites_passed_count,
-         bool is_current_interaction,
-         std::pair<std::optional<base::Time>, BtmInteractionType> range) {
-        if (!service) {
-          return;
-        }
-        return service->RecordRedirectHeuristic(
-            first_party_source_id, third_party_source_id, details,
-            sites_passed_count, is_current_interaction, range.second,
-            range.first);
-      },
-      weak_factory_.GetWeakPtr(), first_party_source_id, third_party_source_id,
-      details, sites_passed_count, is_current_interaction);
-
-  dips_service_->storage()
-      ->AsyncCall(&BtmStorage::LastInteractionTimeAndType)
-      .WithArgs(details.url)
-      .Then(std::move(callback));
-}
-
-void RedirectHeuristicTabHelper::RecordRedirectHeuristic(
-    const ukm::SourceId& first_party_source_id,
-    const ukm::SourceId& third_party_source_id,
-    const CookieAccessDetails& details,
-    const size_t sites_passed_count,
-    bool is_current_interaction,
-    BtmInteractionType interaction_type,
-    std::optional<base::Time> last_user_interaction_time) {
-  // This function can only be reached if the redirect heuristic is satisfied
-  // for the previous recorded redirect.
-  DCHECK(last_commit_timestamp_.has_value());
-  int32_t milliseconds_since_redirect = Bucketize3PCDHeuristicSample(
-      (clock_->Now() - last_commit_timestamp_.value()).InMilliseconds(),
-      base::Minutes(15).InMilliseconds());
-
-  int32_t hours_since_last_interaction = -1;
-  if (last_user_interaction_time.has_value()) {
-    hours_since_last_interaction = Bucketize3PCDHeuristicSample(
-        (clock_->Now() - last_user_interaction_time.value()).InHours(),
-        base::Days(60).InHours());
-  }
-
-  OptionalBool has_same_site_iframe =
-      ToOptionalBool(HasSameSiteIframe(web_contents(), details.url));
-  OptionalBool is_ad_tagged_cookie = IsAdTaggedCookieForHeuristics(details);
-
-  const bool first_party_precedes_third_party =
-      AllSitesFollowingFirstParty(web_contents(), details.first_party_url)
-          .contains(GetSiteForBtm(details.url));
-
-  int32_t access_id = base::RandUint64();
-
-  ukm::builders::RedirectHeuristic_CookieAccess2(first_party_source_id)
-      .SetAccessId(access_id)
-      .SetAccessAllowed(!details.blocked_by_policy)
-      .SetIsAdTagged(static_cast<int64_t>(is_ad_tagged_cookie))
-      .SetHoursSinceLastInteraction(hours_since_last_interaction)
-      .SetMillisecondsSinceRedirect(milliseconds_since_redirect)
-      .SetOpenerHasSameSiteIframe(static_cast<int64_t>(has_same_site_iframe))
-      .SetSitesPassedCount(sites_passed_count)
-      .SetDoesFirstPartyPrecedeThirdParty(first_party_precedes_third_party)
-      .SetIsCurrentInteraction(is_current_interaction)
-      .SetInteractionType(static_cast<int64_t>(interaction_type))
-      .Record(ukm::UkmRecorder::Get());
-
-  ukm::builders::RedirectHeuristic_CookieAccessThirdParty2(
-      third_party_source_id)
-      .SetAccessId(access_id)
-      .Record(ukm::UkmRecorder::Get());
 }
 
 void RedirectHeuristicTabHelper::CreateAllRedirectHeuristicGrants(

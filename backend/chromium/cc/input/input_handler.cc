@@ -800,23 +800,6 @@ void InputHandler::SetNeedsAnimateInput() {
   compositor_delegate_->SetNeedsAnimateInput();
 }
 
-bool InputHandler::IsCurrentlyScrollingViewport() const {
-  auto* node = CurrentlyScrollingNode();
-  if (node && GetViewport().ShouldScroll(*node)) {
-    return true;
-  } else {
-    // In the snap phase of a scroll gesture, InputHandler will de-latch from
-    // from the snapping ScrollNode (which, for viewport scrolls, is recorded as
-    // outer viewport scrolls). While this animation is ongoing, we consider
-    // InputHandler to still be scrolling the viewport, despite having
-    // de-latched from it.
-    if (auto* outer_viewport_node = OuterViewportScrollNode()) {
-      return IsAnimatingForSnap(outer_viewport_node->element_id);
-    }
-  }
-  return false;
-}
-
 EventListenerProperties InputHandler::GetEventListenerProperties(
     EventListenerClass event_class) const {
   return ActiveTree().event_listener_properties(event_class);

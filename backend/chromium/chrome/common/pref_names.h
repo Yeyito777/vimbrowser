@@ -847,13 +847,9 @@ inline constexpr char kOpenPdfDownloadInSystemReader[] =
 #endif
 
 
-// String which specifies where to save html files to by default.
+// String which specifies the directory the last "Save as" used.
 inline constexpr char kSaveFileDefaultDirectory[] =
     "savefile.default_directory";
-
-// The type used to save the page. See the enum SavePackage::SavePackageType in
-// the chrome/browser/download/save_package.h for the possible values.
-inline constexpr char kSaveFileType[] = "savefile.type";
 
 // String which specifies the last directory that was chosen for uploading
 // or opening a file.

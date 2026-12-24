@@ -19,7 +19,6 @@ import("//chrome/chrome_paks.gni")
 import("//chrome/common/features.gni")
 import("//chrome/process_version_rc_template.gni")
 import("//media/media_options.gni")
-import("//services/shape_detection/features.gni")
 import("//third_party/angle/gni/angle.gni")
 import("//third_party/blink/public/public_features.gni")
 import("//third_party/widevine/cdm/widevine.gni")
@@ -1275,9 +1274,6 @@ if (is_linux || is_chromeos) {
         deps += [ ":angle_libvulkan_symbols" ]
       }
 
-      if (build_with_internal_shape_detection) {
-        deps += [ ":shape_detection_symbols" ]
-      }
       if (!use_static_angle) {
         deps += [
           ":angle_egl_symbols",
@@ -1359,22 +1355,6 @@ if (is_linux || is_chromeos) {
         }
 
         deps = [ "//third_party/vulkan-loader/src:libvulkan" ]
-      }
-    }
-
-    if (build_with_internal_shape_detection) {
-      extract_symbols("shape_detection_symbols") {
-        binary = "$root_out_dir/libshape_detection_internal.so"
-        if (current_cpu == "x86") {
-          # GYP used "ia32" so keep that naming for back-compat.
-          symbol_file = "$root_out_dir/shape_detection_internal.breakpad.ia32"
-        } else {
-          symbol_file =
-              "$root_out_dir/shape_detection_internal.breakpad.$current_cpu"
-        }
-
-        deps =
-            [ "//services/shape_detection/internal:shape_detection_internal" ]
       }
     }
   }

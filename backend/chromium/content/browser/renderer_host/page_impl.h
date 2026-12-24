@@ -38,10 +38,6 @@ namespace cc {
 struct BrowserControlsOffsetTagModifications;
 }  // namespace cc
 
-namespace viz {
-class PeakGpuMemoryTracker;
-}  // namespace viz
-
 namespace content {
 
 class NavigationRequest;
@@ -200,17 +196,6 @@ class CONTENT_EXPORT PageImpl : public Page {
     return credentialless_iframes_nonce_;
   }
 
-  // Take ownership of the loading memory tracker from the NavigationRequest
-  // that navigated to this page.
-  void TakeLoadingMemoryTracker(NavigationRequest* request);
-  // If we have a loading memory tracker, close it as loading has stopped. It
-  // will asynchronously receive the statistics from the GPU process, and update
-  // UMA stats.
-  void ResetLoadingMemoryTracker();
-  // If we have a loading memory tracker, cancel it as loading hasn't stopped
-  // and the page is being navigated away from. UMA stats will not be recorded.
-  void CancelLoadingMemoryTracker();
-
   bool is_overriding_user_agent() { return is_overriding_user_agent_; }
   void set_is_overriding_user_agent(bool is_overriding_user_agent) {
     is_overriding_user_agent_ = is_overriding_user_agent;
@@ -324,12 +309,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // document.
   const base::UnguessableToken credentialless_iframes_nonce_ =
       base::UnguessableToken::Create();
-
-  // This is only set for primary pages.
-  // Created by NavigationRequest; ownership is maintained until the frame has
-  // stopped loading, or we navigate away from the page before it finishes
-  // loading.
-  std::unique_ptr<viz::PeakGpuMemoryTracker> loading_memory_tracker_;
 
   // Whether the page is overriding the user agent or not.
   bool is_overriding_user_agent_ = false;

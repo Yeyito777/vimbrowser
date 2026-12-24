@@ -269,7 +269,6 @@ source_set("common_sources") {
     # needed because of allow_circular_includes_from.
     "//content/common:mojo_bindings",
     "//content/public/common:buildflags",
-    "//device/vr/buildflags",
     "//media",
     "//media/mojo/mojom",
     "//services/network/public/cpp",

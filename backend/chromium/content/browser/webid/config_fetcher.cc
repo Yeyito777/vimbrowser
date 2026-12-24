@@ -21,25 +21,21 @@ static constexpr size_t kMaxProvidersInWellKnownFile = 1ul;
 
 void SetError(ConfigFetcher::FetchResult& fetch_result,
               blink::mojom::FederatedAuthRequestResult result,
-              RequestIdTokenStatus token_status,
               std::optional<std::string> additional_console_error_message) {
-  fetch_result.error = ConfigFetcher::FetchError(
-      result, token_status, additional_console_error_message);
+  fetch_result.error =
+      ConfigFetcher::FetchError(result, additional_console_error_message);
 }
 
 }  // namespace
 
 using blink::mojom::FederatedAuthRequestResult;
-using TokenStatus = RequestIdTokenStatus;
 
 ConfigFetcher::FetchError::FetchError(const FetchError&) = default;
 
 ConfigFetcher::FetchError::FetchError(
     blink::mojom::FederatedAuthRequestResult result,
-    RequestIdTokenStatus token_status,
     std::optional<std::string> additional_console_error_message)
     : result(result),
-      token_status(token_status),
       additional_console_error_message(
           std::move(additional_console_error_message)) {}
 
@@ -107,33 +103,28 @@ void ConfigFetcher::OnWellKnownFetched(
       case ParseStatus::kHttpNotFoundError: {
         OnError(fetch_result,
                 FederatedAuthRequestResult::kWellKnownHttpNotFound,
-                TokenStatus::kWellKnownHttpNotFound,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kNoResponseError: {
         OnError(fetch_result, FederatedAuthRequestResult::kWellKnownNoResponse,
-                TokenStatus::kWellKnownNoResponse,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kInvalidResponseError: {
         OnError(fetch_result,
                 FederatedAuthRequestResult::kWellKnownInvalidResponse,
-                TokenStatus::kWellKnownInvalidResponse,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kEmptyListError: {
         OnError(fetch_result, FederatedAuthRequestResult::kWellKnownListEmpty,
-                TokenStatus::kWellKnownListEmpty,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kInvalidContentTypeError: {
         OnError(fetch_result,
                 FederatedAuthRequestResult::kWellKnownInvalidContentType,
-                TokenStatus::kWellKnownInvalidContentType,
                 additional_console_error_message);
         return;
       }
@@ -165,27 +156,23 @@ void ConfigFetcher::OnConfigFetched(
     switch (status.parse_status) {
       case ParseStatus::kHttpNotFoundError: {
         OnError(fetch_result, FederatedAuthRequestResult::kConfigHttpNotFound,
-                TokenStatus::kConfigHttpNotFound,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kNoResponseError: {
         OnError(fetch_result, FederatedAuthRequestResult::kConfigNoResponse,
-                TokenStatus::kConfigNoResponse,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kInvalidResponseError: {
         OnError(fetch_result,
                 FederatedAuthRequestResult::kConfigInvalidResponse,
-                TokenStatus::kConfigInvalidResponse,
                 additional_console_error_message);
         return;
       }
       case ParseStatus::kInvalidContentTypeError: {
         OnError(fetch_result,
                 FederatedAuthRequestResult::kConfigInvalidContentType,
-                TokenStatus::kConfigInvalidContentType,
                 additional_console_error_message);
         return;
       }
@@ -226,10 +213,8 @@ void ConfigFetcher::OnConfigFetched(
 void ConfigFetcher::OnError(
     FetchResult& fetch_result,
     blink::mojom::FederatedAuthRequestResult result,
-    RequestIdTokenStatus token_status,
     std::optional<std::string> additional_console_error_message) {
-  SetError(fetch_result, result, token_status,
-           additional_console_error_message);
+  SetError(fetch_result, result, additional_console_error_message);
   RunCallbackIfDone();
 }
 
@@ -279,7 +264,7 @@ void ConfigFetcher::ValidateAndMaybeSetError(FetchResult& result) {
     }
 
     SetError(result, FederatedAuthRequestResult::kConfigInvalidResponse,
-             TokenStatus::kConfigInvalidResponse, console_message);
+             console_message);
     return;
   }
 
@@ -314,7 +299,6 @@ void ConfigFetcher::ValidateAndMaybeSetError(FetchResult& result) {
     if (result.endpoints.accounts != result.wellknown.accounts ||
         result.metadata->idp_login_url != result.wellknown.login_url) {
       SetError(result, FederatedAuthRequestResult::kConfigInvalidResponse,
-               TokenStatus::kConfigInvalidResponse,
                "The well-known file contains an accounts endpoint or login_url "
                "that doesn't match the one in the configURL");
     }
@@ -343,7 +327,6 @@ void ConfigFetcher::ValidateAndMaybeSetError(FetchResult& result) {
 
   if (result.wellknown.provider_urls.size() > kMaxProvidersInWellKnownFile) {
     SetError(result, FederatedAuthRequestResult::kWellKnownTooBig,
-             TokenStatus::kWellKnownTooBig,
              /*additional_console_error_message=*/std::nullopt);
     return;
   }
@@ -353,7 +336,6 @@ void ConfigFetcher::ValidateAndMaybeSetError(FetchResult& result) {
 
   if (!provider_url_is_valid) {
     SetError(result, FederatedAuthRequestResult::kConfigNotInWellKnown,
-             TokenStatus::kConfigNotInWellKnown,
              /*additional_console_error_message=*/std::nullopt);
     return;
   }

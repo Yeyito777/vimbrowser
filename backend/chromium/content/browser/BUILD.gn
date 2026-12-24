@@ -16,13 +16,11 @@ import("//content/common/features.gni")
 import("//content/public/common/features.gni")
 import("//content/public/common/zygote/features.gni")
 import("//device/bluetooth/emulation/buildflags.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//gpu/vulkan/features.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//net/features.gni")
 import("//printing/buildflags/buildflags.gni")
-import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 import("//services/network/public/cpp/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/public/public_features.gni")
@@ -192,7 +190,6 @@ source_set("browser") {
     "//services/data_decoder/public/mojom",
     "//services/device:lib",
     "//services/device/public/cpp:device_features",
-    "//services/device/public/cpp/compute_pressure:buildflags",
     "//services/device/public/cpp/generic_sensor",
     "//services/device/public/cpp/geolocation",
     "//services/device/public/mojom",
@@ -208,7 +205,6 @@ source_set("browser") {
     "//services/resource_coordinator:lib",
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
     "//services/resource_coordinator/public/cpp/memory_instrumentation:browser",
-    "//services/screen_ai/buildflags",
     "//services/service_manager/public/cpp",
     "//services/service_manager/public/mojom",
     "//services/tracing:lib",
@@ -704,18 +700,6 @@ source_set("browser") {
     "download/mhtml_extra_parts_impl.h",
     "download/mhtml_generation_manager.cc",
     "download/mhtml_generation_manager.h",
-    "download/save_file.cc",
-    "download/save_file.h",
-    "download/save_file_manager.cc",
-    "download/save_file_manager.h",
-    "download/save_item.cc",
-    "download/save_item.h",
-    "download/save_package.cc",
-    "download/save_package.h",
-    "download/save_package_serialization_handler.cc",
-    "download/save_package_serialization_handler.h",
-    "download/save_types.cc",
-    "download/save_types.h",
     "eye_dropper_chooser_impl.cc",
     "eye_dropper_chooser_impl.h",
     "fenced_frame/fenced_frame_config.cc",
@@ -832,16 +816,12 @@ source_set("browser") {
     "gpu/gpu_main_thread_factory.h",
     "gpu/gpu_process_host.cc",
     "gpu/gpu_process_host.h",
-    "gpu/peak_gpu_memory_tracker_impl.cc",
-    "gpu/peak_gpu_memory_tracker_impl.h",
     "host_zoom_level_context.cc",
     "host_zoom_level_context.h",
     "host_zoom_map_impl.cc",
     "host_zoom_map_impl.h",
     "image_capture/image_capture_impl.cc",
     "image_capture/image_capture_impl.h",
-    "in_memory_federated_permission_context.cc",
-    "in_memory_federated_permission_context.h",
     "indexed_db/indexed_db_internals_ui.cc",
     "indexed_db/indexed_db_internals_ui.h",
     "isolated_origin_util.cc",
@@ -907,8 +887,6 @@ source_set("browser") {
     "manifest/manifest_manager_host.h",
     "media/active_media_session_controller.cc",
     "media/active_media_session_controller.h",
-    "media/audible_metrics.cc",
-    "media/audible_metrics.h",
     "media/audio_input_stream_broker.cc",
     "media/audio_input_stream_broker.h",
     "media/audio_log_factory.cc",
@@ -975,8 +953,6 @@ source_set("browser") {
     "media/media_internals_ui.h",
     "media/media_keys_listener_manager_impl.cc",
     "media/media_keys_listener_manager_impl.h",
-    "media/media_power_experiment_manager.cc",
-    "media/media_power_experiment_manager.h",
     "media/media_service.cc",
     "media/media_stream_web_contents_observer.cc",
     "media/media_stream_web_contents_observer.h",
@@ -996,8 +972,6 @@ source_set("browser") {
     "media/session/media_session_player_observer.h",
     "media/session/media_session_service_impl.cc",
     "media/session/media_session_service_impl.h",
-    "media/session/media_session_uma_helper.cc",
-    "media/session/media_session_uma_helper.h",
     "media/system_media_controls/system_media_controls_notifier.cc",
     "media/system_media_controls/system_media_controls_notifier.h",
     "media/url_provision_fetcher.cc",
@@ -1007,7 +981,6 @@ source_set("browser") {
     "media_session/media_session_service.cc",
     "memory/scheduler_loop_quarantine_web_contents_observer.cc",
     "memory/scheduler_loop_quarantine_web_contents_observer.h",
-    "memory/swap_metrics_driver_impl.h",
     "memory_coordinator/browser_memory_coordinator.cc",
     "memory_coordinator/browser_memory_coordinator.h",
     "memory_coordinator/child_memory_consumer_registry_host.cc",
@@ -1124,7 +1097,6 @@ source_set("browser") {
     "preloading/prefetch/prefetch_key.h",
     "preloading/prefetch/prefetch_match_resolver.cc",
     "preloading/prefetch/prefetch_match_resolver.h",
-    "preloading/prefetch/prefetch_metrics.cc",
     "preloading/prefetch/prefetch_network_context_client.cc",
     "preloading/prefetch/prefetch_network_context_client.h",
     "preloading/prefetch/prefetch_origin_prober.cc",
@@ -1149,8 +1121,6 @@ source_set("browser") {
     "preloading/prefetch/prefetch_service.h",
     "preloading/prefetch/prefetch_serving_handle.cc",
     "preloading/prefetch/prefetch_serving_handle.h",
-    "preloading/prefetch/prefetch_serving_page_metrics_container.cc",
-    "preloading/prefetch/prefetch_serving_page_metrics_container.h",
     "preloading/prefetch/prefetch_single_redirect_hop.cc",
     "preloading/prefetch/prefetch_single_redirect_hop.h",
     "preloading/prefetch/prefetch_status.h",
@@ -1168,19 +1138,8 @@ source_set("browser") {
     "preloading/prefetcher.h",
     "preloading/preload_pipeline_info_impl.cc",
     "preloading/preload_pipeline_info_impl.h",
-    "preloading/preloading.cc",
-    "preloading/preloading.h",
-    "preloading/preloading_attempt_impl.cc",
-    "preloading/preloading_attempt_impl.h",
-    "preloading/preloading_confidence.h",
-    "preloading/preloading_config.cc",
-    "preloading/preloading_config.h",
-    "preloading/preloading_data_impl.cc",
-    "preloading/preloading_data_impl.h",
     "preloading/preloading_decider.cc",
     "preloading/preloading_decider.h",
-    "preloading/preloading_prediction.cc",
-    "preloading/preloading_prediction.h",
     "preloading/preloading_trigger_type_impl.cc",
     "preloading/preloading_trigger_type_impl.h",
     "preloading/prerenderer_impl.cc",
@@ -1329,13 +1288,9 @@ source_set("browser") {
     "renderer_host/media/media_stream_dispatcher_host.h",
     "renderer_host/media/media_stream_manager.cc",
     "renderer_host/media/media_stream_manager.h",
-    "renderer_host/media/media_stream_metrics.cc",
-    "renderer_host/media/media_stream_metrics.h",
     "renderer_host/media/media_stream_power_logger.cc",
     "renderer_host/media/media_stream_power_logger.h",
     "renderer_host/media/media_stream_provider.h",
-    "renderer_host/media/media_stream_track_metrics_host.cc",
-    "renderer_host/media/media_stream_track_metrics_host.h",
     "renderer_host/media/media_stream_ui_proxy.cc",
     "renderer_host/media/media_stream_ui_proxy.h",
     "renderer_host/media/peer_connection_tracker_host.cc",
@@ -1509,17 +1464,6 @@ source_set("browser") {
     "scheduler/browser_task_queues.h",
     "scheduler/browser_ui_thread_scheduler.cc",
     "scheduler/browser_ui_thread_scheduler.h",
-    "scheduler/responsiveness/calculator.cc",
-    "scheduler/responsiveness/calculator.h",
-    "scheduler/responsiveness/jank_monitor_impl.h",
-    "scheduler/responsiveness/message_loop_observer.cc",
-    "scheduler/responsiveness/message_loop_observer.h",
-    "scheduler/responsiveness/metric_source.cc",
-    "scheduler/responsiveness/metric_source.h",
-    "scheduler/responsiveness/native_event_observer.cc",
-    "scheduler/responsiveness/native_event_observer.h",
-    "scheduler/responsiveness/watcher.cc",
-    "scheduler/responsiveness/watcher.h",
     "scoped_active_url.cc",
     "scoped_active_url.h",
     "screen_details/screen_change_monitor.cc",
@@ -1674,8 +1618,6 @@ source_set("browser") {
     "storage_partition_impl_map.h",
     "theme_helper.cc",
     "theme_helper.h",
-    "tpcd_heuristics/opener_heuristic_metrics.cc",
-    "tpcd_heuristics/opener_heuristic_metrics.h",
     "tpcd_heuristics/opener_heuristic_tab_helper.cc",
     "tpcd_heuristics/opener_heuristic_tab_helper.h",
     "tpcd_heuristics/opener_heuristic_utils.cc",
@@ -1776,7 +1718,6 @@ source_set("browser") {
     "webid/federated_embedder_login_request.cc",
     "webid/flags.cc",
     "webid/flags.h",
-    "webid/identity_credential_source_impl.h",
     "webid/identity_provider_info.cc",
     "webid/identity_provider_info.h",
     "webid/identity_registry.cc",
@@ -1788,8 +1729,6 @@ source_set("browser") {
     "webid/idp_registration_handler.h",
     "webid/mappers.cc",
     "webid/mappers.h",
-    "webid/metrics.cc",
-    "webid/metrics.h",
     "webid/navigation_interceptor.cc",
     "webid/navigation_interceptor.h",
     "webid/network_request_manager.cc",
@@ -1891,25 +1830,6 @@ source_set("browser") {
     "permissions/permission_util.h",
   ]
 
-  if (enable_compute_pressure) {
-    sources += [
-      "compute_pressure/pressure_client_impl.cc",
-      "compute_pressure/pressure_client_impl.h",
-      "compute_pressure/pressure_service_base.cc",
-      "compute_pressure/pressure_service_base.h",
-      "compute_pressure/pressure_service_for_dedicated_worker.cc",
-      "compute_pressure/pressure_service_for_dedicated_worker.h",
-      "compute_pressure/pressure_service_for_frame.cc",
-      "compute_pressure/pressure_service_for_frame.h",
-      "compute_pressure/pressure_service_for_shared_worker.cc",
-      "compute_pressure/pressure_service_for_shared_worker.h",
-      "compute_pressure/web_contents_pressure_manager_proxy.cc",
-      "compute_pressure/web_contents_pressure_manager_proxy.h",
-    ]
-
-    deps += [ "//services/device/public/cpp/compute_pressure" ]
-  }
-
   if (use_viz_debugger) {
     sources += [
       "$target_gen_dir/devtools/protocol/visual_debugger.cc",
@@ -1943,7 +1863,6 @@ source_set("browser") {
       "font_access/font_enumeration_data_source_linux.h",
       "font_service.cc",
       "font_service.h",
-      "memory/swap_metrics_driver_impl_linux.h",
       "sandbox_host_linux.cc",
       "sandbox_host_linux.h",
       "sandbox_ipc_linux.cc",
@@ -1969,33 +1888,6 @@ source_set("browser") {
       "renderer_host/p2p/socket_dispatcher_host.h",
     ]
     deps += [ "//services/network/public/cpp:cpp_p2p" ]
-  }
-
-  if (enable_smart_card) {
-    # TODO(crbug.com/470349523): Migrate more smart card files to use this flag.
-    defines += [ "ENABLE_SMART_CARD" ]
-    sources += [
-      "$target_gen_dir/devtools/protocol/smart_card_emulation.cc",
-      "$target_gen_dir/devtools/protocol/smart_card_emulation.h",
-      "devtools/protocol/smart_card_emulation_handler.cc",
-      "devtools/protocol/smart_card_emulation_handler.h",
-      "lock_screen/lock_screen_service_impl.cc",
-      "lock_screen/lock_screen_service_impl.h",
-      "lock_screen/lock_screen_storage_impl.cc",
-      "lock_screen/lock_screen_storage_impl.h",
-      "smart_card/smart_card_histograms.cc",
-      "smart_card/smart_card_histograms.h",
-      "smart_card/smart_card_service.cc",
-      "smart_card/smart_card_service.h",
-    ]
-    deps += [
-      "//chromeos/components/firewall_hole",
-      "//chromeos/crosapi/mojom",
-      "//chromeos/services/machine_learning/public/cpp",
-      "//chromeos/services/machine_learning/public/mojom",
-      "//components/value_store",
-      "//content/browser/smart_card/emulation",
-    ]
   }
 
   if (is_linux) {
@@ -2037,15 +1929,6 @@ source_set("browser") {
         "child_process_task_port_provider_mac.h",
       ]
     }
-  }
-
-  if (is_ios && target_platform == "iphoneos") {
-    sources += [
-      "ios/nfc_host.h",
-      "ios/nfc_host.mm",
-    ]
-    frameworks += [ "CoreNFC.framework" ]
-    deps += [ "//services/device/public/cpp/nfc" ]
   }
 
   if (is_mac) {
@@ -2092,8 +1975,6 @@ source_set("browser") {
       "gpu/ca_transaction_gpu_coordinator.cc",
       "gpu/ca_transaction_gpu_coordinator.h",
       "media/desktop_media_window_registry_mac.mm",
-      "memory/swap_metrics_driver_impl_mac.cc",
-      "memory/swap_metrics_driver_impl_mac.h",
       "renderer_host/browser_compositor_view_mac.h",
       "renderer_host/browser_compositor_view_mac.mm",
       "renderer_host/clipboard_host_impl_mac.mm",
@@ -2117,7 +1998,6 @@ source_set("browser") {
       "sandbox_parameters_mac.mm",
       "sandbox_support_impl.h",
       "sandbox_support_mac_impl.mm",
-      "scheduler/responsiveness/native_event_observer_mac.mm",
       "screenlock_monitor/screenlock_monitor_device_source_mac.mm",
       "theme_helper_mac.h",
       "theme_helper_mac.mm",
@@ -2388,54 +2268,6 @@ source_set("browser") {
     sources += [
       "hyphenation/hyphenation_impl.cc",
       "hyphenation/hyphenation_impl.h",
-    ]
-  }
-
-  if (enable_vr) {
-    sources += [
-      "xr/service/isolated_device_provider.cc",
-      "xr/service/isolated_device_provider.h",
-    ]
-
-    sources += [
-      "xr/metrics/session_metrics_helper.cc",
-      "xr/metrics/session_metrics_helper.h",
-      "xr/metrics/session_timer.cc",
-      "xr/metrics/session_timer.h",
-      "xr/metrics/session_tracker.h",
-      "xr/metrics/webxr_session_tracker.cc",
-      "xr/metrics/webxr_session_tracker.h",
-      "xr/service/browser_xr_runtime_impl.cc",
-      "xr/service/browser_xr_runtime_impl.h",
-      "xr/service/vr_service_impl.cc",
-      "xr/service/vr_service_impl.h",
-      "xr/service/xr_device_service.cc",
-      "xr/service/xr_device_service.h",
-      "xr/service/xr_frame_sink_client_impl.cc",
-      "xr/service/xr_frame_sink_client_impl.h",
-      "xr/service/xr_permission_results.cc",
-      "xr/service/xr_permission_results.h",
-      "xr/service/xr_runtime_manager_impl.cc",
-      "xr/service/xr_runtime_manager_impl.h",
-      "xr/webxr_internals/webxr_internals_handler_impl.cc",
-      "xr/webxr_internals/webxr_internals_handler_impl.h",
-      "xr/webxr_internals/webxr_internals_ui.cc",
-      "xr/webxr_internals/webxr_internals_ui.h",
-      "xr/webxr_internals/webxr_logger_manager.cc",
-      "xr/webxr_internals/webxr_logger_manager.h",
-      "xr/xr_utils.cc",
-      "xr/xr_utils.h",
-    ]
-
-    deps += [
-      "//content/browser/xr/webxr_internals/mojom:mojo_bindings",
-      # Only the XR service implementation uses the isolated XR mojoms (which
-      # also pull in device/vr's test-hook mojom); keep them out of
-      # enable_vr=false builds entirely.
-      "//device/vr/public/mojom:isolated_xr_service",
-      "//device/vr/buildflags",
-      "//device/vr/orientation",
-      "//services/metrics/public/cpp:ukm_builders",
     ]
   }
 

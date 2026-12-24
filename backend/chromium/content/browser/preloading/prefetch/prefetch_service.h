@@ -8,7 +8,6 @@
 #include <map>
 #include <optional>
 
-#include "base/containers/lru_cache.h"
 #include "base/dcheck_is_on.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
@@ -139,12 +138,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // update of speculation candidates.
   void OnCandidatesUpdated();
 
-  // Records recent non-SW-controlled unmatched `PrefetchMatchResolver`'s
-  // `PrefetchKey`. Please see
-  // `recent_unmatched_navigated_keys_for_metrics_` for more details.
-  void AddRecentUnmatchedNavigatedKeysForMetrics(
-      const PrefetchKey& navigated_key);
-
   // Helper functions to control the behavior of the eligibility check when
   // testing.
   static void SetServiceWorkerContextForTesting(ServiceWorkerContext* context);
@@ -209,22 +202,15 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // matching process and refer to it.
   std::pair<std::vector<PrefetchContainer*>,
             base::flat_map<PrefetchKey, PrefetchServableState>>
-  CollectMatchCandidates(const PrefetchKey& key,
-                         base::WeakPtr<PrefetchServingPageMetricsContainer>
-                             serving_page_metrics_container);
+  CollectMatchCandidates(const PrefetchKey& key);
 
   void PrepareProgress(base::PassKey<PrefetchScheduler>);
   // Evict `prefetch_container` before starting a new prefetch.
   void EvictPrefetch(base::PassKey<PrefetchScheduler>,
                      PrefetchContainer& prefetch_container);
   // Starts the loading of `prefetch_container`.
-  //
-  // Returns true iff a prefetch is started and the caller should regard this is
-  // active.
-  bool StartSinglePrefetch(base::PassKey<PrefetchScheduler>,
+  void StartSinglePrefetch(base::PassKey<PrefetchScheduler>,
                            PrefetchContainer& prefetch_container);
-
-  bool StartSinglePrefetchForTesting(PrefetchContainer& prefetch_container);
 
   PrefetchScheduler& GetPrefetchSchedulerForTesting() { return *scheduler_; }
 
@@ -310,7 +296,7 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // or equal to zero, the prefetch is kept indefinitely.
   void OnPrefetchTimeout(base::WeakPtr<PrefetchContainer> prefetch);
 
-  bool StartSinglePrefetch(PrefetchContainer& prefetch_container);
+  void StartSinglePrefetch(PrefetchContainer& prefetch_container);
 
   // Creates a new URL loader and starts a network request for
   // |prefetch_container|. |MakePrefetchRequest| must have been previously
@@ -418,13 +404,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   void RemoveFromSchedulerAndProgressAsync(
       const PrefetchContainer& prefetch_container);
 
-  // If we have a recent unmatch stored in
-  // `recent_unmatched_navigated_keys_for_metrics_` that this given prefetch
-  // could've been served to, sets the time that the latest unmatch happened to
-  // this prefetch for metrics.
-  void MaybeSetPrefetchMatchMissedTimeForMetrics(
-      PrefetchContainer& prefetch_container) const;
-
   void DumpPrefetchesForDebug() const;
 
   // Wrappers for `owned_prefetches_`. Use these wrappers and do not directly
@@ -463,24 +442,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // destroyed elsewhere even if it has a relevant `PrefetchService` (e.g. in
   // `PrefetchContainer::MigrateNewlyAdded()`).
   std::map<PrefetchKey, std::unique_ptr<PrefetchContainer>> owned_prefetches_;
-
-  // Stores recent `PrefetchKey` that non-SW-controlled `PrefetchMatchResolver`
-  // eventually judged that a `PrefetchContainer` candidate having that key was
-  // not matched to a navigation.
-  // Will be updated by `AddRecentUnmatchedNavigatedKeysForMetrics()` and will
-  // be used to log prefetches that occurred shortly after a navigation where
-  // the prefetch could've been served. This LRU size of 10 should be big enough
-  // to calculate this.
-  //
-  // Note that this is recorded per non-SW-controlled `PrefetchMatchResolver`
-  // right now, i.e.
-  // - If the navigation has redirects, this will be recorded per its redirect
-  // hops.
-  // - This won't catch the case where a SW-controlled `PrefetchMatchResolver`
-  //   misses prefetches, and non-SW-controlled `PrefetchMatchResolver` gets a
-  //   `PrefetchContainer` to be served.
-  base::LRUCache<PrefetchKey, base::TimeTicks>
-      recent_unmatched_navigated_keys_for_metrics_{10};
 
   // Manages queue of prefetches, active set, and scheduling.
   std::unique_ptr<PrefetchScheduler> scheduler_;

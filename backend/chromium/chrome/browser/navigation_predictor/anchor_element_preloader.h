@@ -8,35 +8,7 @@
 #include "base/memory/raw_ref.h"
 #include "content/public/browser/anchor_element_preconnect_delegate.h"
 #include "content/public/browser/document_service.h"
-#include "content/public/browser/preloading.h"
 #include "url/scheme_host_port.h"
-
-// If you change this, please follow the process in
-// go/preloading-dashboard-updates to update the mapping reflected in dashboard,
-// or if you are not a Googler, please file an FYI bug on https://crbug.new with
-// component Internals>Preload.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange
-enum class AnchorPreloadingFailureReason {
-  // Numbering starts from `kPreloadingFailureReasonContentEnd` defined in
-  // //content/public/preloading.h . Advance numbering by +1 when adding a new
-  // element.
-
-  // The number of allowed anchor element preloading attempts has been exceeded.
-  // Obsolete (crbug.com/356624837).
-  //
-  // kLimitExceeded = static_cast<int>(
-  //    content::PreloadingFailureReason::kPreloadingFailureReasonContentEnd),
-};
-// LINT.ThenChange()
-
-// Helper function to convert AnchorPreloadingFailureReason to
-// content::PreloadingFailureReason without casting.
-content::PreloadingFailureReason ToFailureReason(
-    AnchorPreloadingFailureReason reason);
 
 class AnchorElementPreloader : public content::AnchorElementPreconnectDelegate {
  public:

@@ -22,7 +22,6 @@
 #include "content/browser/webid/identity_registry_delegate.h"
 #include "content/browser/webid/idp_network_request_manager.h"
 #include "content/browser/webid/idp_registration_handler.h"
-#include "content/browser/webid/metrics.h"
 #include "content/browser/webid/url_computations.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/document_user_data.h"
@@ -257,10 +256,6 @@ class CONTENT_EXPORT RequestService
     return idps_user_tried_to_signin_to_.contains(idp_config_url);
   }
 
-  UseOtherAccountResult ComputeUseOtherAccountResult(
-      blink::mojom::FederatedAuthRequestResult result,
-      const std::optional<GURL>& selected_idp_config_url);
-
   void FilterAccounts(const GURL& idp_config_url,
                       const GURL& idp_login_url,
                       std::vector<IdentityRequestAccountPtr>& accounts);
@@ -268,18 +263,15 @@ class CONTENT_EXPORT RequestService
   void SetIdpLoginInfo(const GURL& idp_login_url,
                        const std::string& login_hint,
                        const std::string& domain_hint);
-  void SetWellKnownAndConfigFetchedTime(base::TimeTicks time);
 
   // Called when there is an error in fetching information to show the prompt
   // for a given IDP - `idp_info`, but we do not need to show failure UI for the
   // IDP.
   void OnAccountsResultsReceived(
-      base::TimeTicks well_known_and_config_fetched_time,
       std::vector<AccountsFetcher::Result> results);
 
   void OnFetchDataForIdpFailed(std::unique_ptr<IdentityProviderInfo> idp_info,
                                blink::mojom::FederatedAuthRequestResult result,
-                               std::optional<RequestIdTokenStatus> token_status,
                                bool should_delay_callback);
 
   // Called when all of the data needed to display the FedCM prompt has been
@@ -291,13 +283,6 @@ class CONTENT_EXPORT RequestService
 
   void MaybeShowActiveModeModalDialog(const GURL& idp_config_url,
                                       const GURL& idp_login_url);
-
-  void SetAccountsFetchedTime(base::TimeTicks time) {
-    accounts_fetched_time_ = time;
-  }
-  void SetClientMetadataFetchedTime(base::TimeTicks time) {
-    client_metadata_fetched_time_ = time;
-  }
 
   url::Origin GetEmbeddingOrigin() const;
 
@@ -313,13 +298,11 @@ class CONTENT_EXPORT RequestService
 
   void CompleteRequestWithError(
       blink::mojom::FederatedAuthRequestResult result,
-      std::optional<RequestIdTokenStatus> token_status,
       bool should_delay_callback);
 
   // Completes request. Displays a dialog if there is an error and the error is
   // during a fetch triggered by an IdP sign-in status change.
   void CompleteRequest(blink::mojom::FederatedAuthRequestResult result,
-                       std::optional<RequestIdTokenStatus> token_status,
                        std::optional<TokenError> token_error,
                        const std::optional<GURL>& selected_idp_config_url,
                        std::optional<base::Value> token_data,
@@ -359,7 +342,6 @@ class CONTENT_EXPORT RequestService
   // integration and metrics reporting.
   // `did_succeed_for_at_least_one_idp` needs to be passed as a parameter
   // because `fetch_data_` has been cleared at this point.
-  void AfterAccountsDialogShown(bool did_succeed_for_at_least_one_idp);
   void ShowModalDialog(DialogType dialog_type,
                        const GURL& idp_config_url,
                        const GURL& url_to_show);
@@ -430,16 +412,13 @@ class CONTENT_EXPORT RequestService
   // cancelled.
   bool HandlePendingRequestAndCancelNewRequest(
       const std::vector<GURL>& old_idp_order,
-      const std::vector<IdentityProviderGetParametersPtr>& idps,
-      const MediationRequirement& requirement);
+      const std::vector<IdentityProviderGetParametersPtr>& idps);
 
   void CleanUp();
 
-  // Records metrics and console errors.
-  void RecordMetricsAndConsoleError(
-      blink::mojom::FederatedAuthRequestResult result,
-      std::optional<RequestIdTokenStatus> token_status,
-      const std::optional<GURL>& selected_idp_config_url);
+  // Reports the result to the IdP's metrics endpoint, the console and DevTools.
+  void ReportResult(blink::mojom::FederatedAuthRequestResult result,
+                    const std::optional<GURL>& selected_idp_config_url);
 
   void CompleteRequestInternal(
       blink::mojom::FederatedAuthRequestResult result,
@@ -486,13 +465,8 @@ class CONTENT_EXPORT RequestService
   void CompleteDisconnectRequest(DisconnectCallback callback,
                                  blink::mojom::DisconnectStatus status);
 
-  void RecordErrorMetrics(
-      blink::mojom::IdentityProviderRequestOptionsPtr idp,
-      IdpNetworkRequestManager::FedCmTokenResponseType token_response_type,
-      std::optional<IdpNetworkRequestManager::FedCmErrorDialogType>
-          error_dialog_type,
-      std::optional<IdpNetworkRequestManager::FedCmErrorUrlType>
-          error_url_type);
+  void OnErrorUrlType(
+      IdpNetworkRequestManager::FedCmErrorUrlType error_url_type);
 
   void OnIdpRegistrationConfigFetched(
       RegisterIdPCallback callback,
@@ -501,7 +475,6 @@ class CONTENT_EXPORT RequestService
   void OnRegisterIdPPermissionResponse(RegisterIdPCallback callback,
                                        const GURL& idp,
                                        bool accepted);
-  std::unique_ptr<Metrics> CreateFedCmMetrics();
 
   bool IsNewlyLoggedIn(const IdentityRequestAccount& account);
 
@@ -517,10 +490,6 @@ class CONTENT_EXPORT RequestService
   // Replacements for testing.
   std::unique_ptr<IdpNetworkRequestManager> mock_network_manager_;
   std::unique_ptr<IdentityRequestDialogController> mock_dialog_controller_;
-
-  // Helper that records FedCM UMA and UKM metrics. Initialized in the
-  // RequestToken() method, so all metrics must be recorded after that.
-  std::unique_ptr<Metrics> fedcm_metrics_;
 
   // Populated by OnFetchDataForIdpSucceeded() and OnIdpMismatch().
   base::flat_map<GURL, std::unique_ptr<IdentityProviderInfo>> idp_infos_;
@@ -559,9 +528,6 @@ class CONTENT_EXPORT RequestService
   // mediation flow.
   std::string account_id_;
   base::TimeTicks start_time_;
-  base::TimeTicks well_known_and_config_fetched_time_;
-  base::TimeTicks accounts_fetched_time_;
-  base::TimeTicks client_metadata_fetched_time_;
   base::TimeTicks ready_to_display_accounts_dialog_time_;
   base::TimeTicks accounts_dialog_display_time_;
   base::TimeTicks select_account_time_;
@@ -634,21 +600,8 @@ class CONTENT_EXPORT RequestService
   IdentitySelectionType identity_selection_type_ = kExplicit;
   RpMode rp_mode_{RpMode::kPassive};
 
-  // Time when the accounts dialog is last shown for metrics purposes.
-  std::optional<base::TimeTicks> accounts_dialog_shown_time_;
-
-  // Time when the mismatch dialog is last shown for metrics purposes.
-  std::optional<base::TimeTicks> mismatch_dialog_shown_time_;
-  // Whether a mismatch dialog has been shown for the current request.
-  bool has_shown_mismatch_{false};
-
-  // Type of error URL for metrics and devtools issue purposes.
+  // Type of error URL for devtools issue purposes.
   std::optional<IdpNetworkRequestManager::FedCmErrorUrlType> error_url_type_;
-
-  // Number of navigator.credentials.get() requests made for metrics purposes.
-  // Requests made when there is a pending FedCM request or for the purpose of
-  // Wallets or multi-IDP are not counted.
-  int num_requests_{0};
 
   // The active flow requires user activation to be kicked off. We'd also need
   // this information along the way. e.g. showing pop-up window when accounts
@@ -657,17 +610,6 @@ class CONTENT_EXPORT RequestService
   // such that the previous user gesture is expired. Therefore we store the
   // information to use it during the entire the active flow.
   bool had_transient_user_activation_{false};
-
-  // Keeps track of the state of the use other account flow. Is std::nullopt
-  // when the flow is not active.
-  std::optional<UseOtherAccountResult> use_other_account_account_result_;
-
-  // Whether a token request has been sent.
-  bool has_sent_token_request_{false};
-
-  // Keeps track of the state of the verifying dialog. Is std::nullopt when the
-  // verifying dialog has not been shown.
-  std::optional<VerifyingDialogResult> verifying_dialog_result_;
 
   perfetto::NamedTrack perfetto_track_;
 

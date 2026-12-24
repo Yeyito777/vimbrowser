@@ -22,7 +22,6 @@
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
-#include "base/trace_event/traced_value.h"
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/context_creation_attribs.h"
@@ -100,25 +99,6 @@ void GL_APIENTRY CrashReportOnGLErrorDebugCallback(GLenum source,
   }
 }
 
-void FormatAllocationSourcesForTracing(
-    base::trace_event::TracedValue* dict,
-    base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>&
-        allocation_sources) {
-  dict->SetInteger("UNKNOWN",
-                   allocation_sources[GpuPeakMemoryAllocationSource::UNKNOWN]);
-  dict->SetInteger(
-      "COMMAND_BUFFER",
-      allocation_sources[GpuPeakMemoryAllocationSource::COMMAND_BUFFER]);
-  dict->SetInteger(
-      "SHARED_CONTEXT_STATE",
-      allocation_sources[GpuPeakMemoryAllocationSource::SHARED_CONTEXT_STATE]);
-  dict->SetInteger(
-      "SHARED_IMAGE_STUB",
-      allocation_sources[GpuPeakMemoryAllocationSource::SHARED_IMAGE_STUB]);
-  dict->SetInteger("SKIA",
-                   allocation_sources[GpuPeakMemoryAllocationSource::SKIA]);
-}
-
 void SetCrashKeyTimeDelta(base::debug::CrashKeyString* key,
                           base::TimeDelta time_delta) {
   auto str = base::StringPrintf(
@@ -129,152 +109,6 @@ void SetCrashKeyTimeDelta(base::debug::CrashKeyString* key,
 }
 
 }  // namespace
-
-GpuChannelManager::GpuPeakMemoryMonitor::GpuPeakMemoryMonitor() = default;
-
-GpuChannelManager::GpuPeakMemoryMonitor::~GpuPeakMemoryMonitor() = default;
-
-base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-GpuChannelManager::GpuPeakMemoryMonitor::GetPeakMemoryUsage(
-    uint32_t sequence_num,
-    uint64_t* out_peak_memory) {
-  base::AutoLock auto_lock(peak_mem_lock_);
-
-  auto sequence = sequence_trackers_.find(sequence_num);
-  base::flat_map<GpuPeakMemoryAllocationSource, uint64_t> allocation_per_source;
-  *out_peak_memory = 0u;
-  if (sequence != sequence_trackers_.end()) {
-    *out_peak_memory = sequence->second.total_memory_;
-    allocation_per_source = sequence->second.peak_memory_per_source_;
-  }
-  return allocation_per_source;
-}
-
-// Runs on GpuMain thread, called from GpuServiceImpl
-void GpuChannelManager::GpuPeakMemoryMonitor::StartGpuMemoryTracking(
-    uint32_t sequence_num) {
-  base::AutoLock auto_lock(peak_mem_lock_);
-  sequence_trackers_.emplace(
-      sequence_num,
-      SequenceTracker(current_memory_, current_memory_per_source_));
-  TRACE_EVENT_BEGIN("gpu", "PeakMemoryTracking", perfetto::Track(sequence_num),
-                    "start", current_memory_, "start_sources",
-                    StartTrackingTracedValue());
-}
-
-// Runs on GpuMain thread, called from GpuServiceImpl
-void GpuChannelManager::GpuPeakMemoryMonitor::StopGpuMemoryTracking(
-    uint32_t sequence_num) {
-  base::AutoLock auto_lock(peak_mem_lock_);
-  auto sequence = sequence_trackers_.find(sequence_num);
-  if (sequence != sequence_trackers_.end()) {
-    TRACE_EVENT_END("gpu", perfetto::Track(sequence_num), "peak",
-                    sequence->second.total_memory_, "end_sources",
-                    StopTrackingTracedValue(sequence->second));
-    sequence_trackers_.erase(sequence);
-  }
-}
-
-GpuChannelManager::GpuPeakMemoryMonitor::SequenceTracker::SequenceTracker(
-    uint64_t current_memory,
-    base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-        current_memory_per_source)
-    : initial_memory_(current_memory),
-      total_memory_(current_memory),
-      initial_memory_per_source_(current_memory_per_source),
-      peak_memory_per_source_(std::move(current_memory_per_source)) {}
-
-GpuChannelManager::GpuPeakMemoryMonitor::SequenceTracker::SequenceTracker(
-    const SequenceTracker& other) = default;
-
-GpuChannelManager::GpuPeakMemoryMonitor::SequenceTracker::~SequenceTracker() =
-    default;
-
-std::unique_ptr<base::trace_event::TracedValue>
-GpuChannelManager::GpuPeakMemoryMonitor::StartTrackingTracedValue() {
-  peak_mem_lock_.AssertAcquired();
-
-  auto dict = std::make_unique<base::trace_event::TracedValue>();
-  FormatAllocationSourcesForTracing(dict.get(), current_memory_per_source_);
-  return dict;
-}
-
-std::unique_ptr<base::trace_event::TracedValue>
-GpuChannelManager::GpuPeakMemoryMonitor::StopTrackingTracedValue(
-    SequenceTracker& sequence) {
-  peak_mem_lock_.AssertAcquired();
-
-  auto dict = std::make_unique<base::trace_event::TracedValue>();
-  dict->BeginDictionary("source_totals");
-  FormatAllocationSourcesForTracing(dict.get(),
-                                    sequence.peak_memory_per_source_);
-  dict->EndDictionary();
-  dict->BeginDictionary("difference");
-  int total_diff = sequence.total_memory_ - sequence.initial_memory_;
-  dict->SetInteger("TOTAL", total_diff);
-  dict->EndDictionary();
-  dict->BeginDictionary("source_difference");
-
-  for (auto it : sequence.peak_memory_per_source_) {
-    int diff = (it.second - sequence.initial_memory_per_source_[it.first]);
-    switch (it.first) {
-      case GpuPeakMemoryAllocationSource::UNKNOWN:
-        dict->SetInteger("UNKNOWN", diff);
-        break;
-      case GpuPeakMemoryAllocationSource::COMMAND_BUFFER:
-        dict->SetInteger("COMMAND_BUFFER", diff);
-        break;
-      case GpuPeakMemoryAllocationSource::SHARED_CONTEXT_STATE:
-        dict->SetInteger("SHARED_CONTEXT_STATE", diff);
-        break;
-      case GpuPeakMemoryAllocationSource::SHARED_IMAGE_STUB:
-        dict->SetInteger("SHARED_IMAGE_STUB", diff);
-        break;
-      case GpuPeakMemoryAllocationSource::SKIA:
-        dict->SetInteger("SKIA", diff);
-        break;
-    }
-  }
-
-  dict->EndDictionary();
-  return dict;
-}
-
-void GpuChannelManager::GpuPeakMemoryMonitor::OnMemoryAllocatedChange(
-    CommandBufferId id,
-    uint64_t old_size,
-    uint64_t new_size,
-    GpuPeakMemoryAllocationSource source) {
-  base::AutoLock auto_lock(peak_mem_lock_);
-
-  uint64_t diff = new_size - old_size;
-  current_memory_ += diff;
-  current_memory_per_source_[source] += diff;
-
-  if (old_size < new_size) {
-    // When memory has increased, iterate over the sequences to update their
-    // peak.
-    // TODO(jonross): This should be fine if we typically have 1-2 sequences.
-    // However if that grows we may end up iterating many times are memory
-    // approaches peak. If that is the case we should track a
-    // |peak_since_last_sequence_update_| on the the memory changes. Then only
-    // update the sequences with a new one is added, or the peak is requested.
-    for (auto& seq : sequence_trackers_) {
-      if (current_memory_ > seq.second.total_memory_) {
-        seq.second.total_memory_ = current_memory_;
-        for (auto& sequence : sequence_trackers_) {
-          TRACE_EVENT_INSTANT("gpu", "PeakMemoryTracking",
-                              perfetto::Track(sequence.first), "peak",
-                              current_memory_);
-        }
-        for (auto& memory_per_source : current_memory_per_source_) {
-          seq.second.peak_memory_per_source_[memory_per_source.first] =
-              memory_per_source.second;
-        }
-      }
-    }
-  }
-}
 
 GpuChannelManager::GpuChannelManager(
     const GpuPreferences& gpu_preferences,
@@ -318,7 +152,6 @@ GpuChannelManager::GpuChannelManager(
       use_persistent_cache_for_ganesh_(
           base::FeatureList::IsEnabled(features::kGpuPersistentCache)),
       persistent_caches_(persistent_caches),
-      peak_memory_monitor_(base::MakeRefCounted<GpuPeakMemoryMonitor>()),
       gr_context_options_provider_(gr_context_options_provider) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(task_runner->BelongsToCurrentThread());
@@ -617,19 +450,6 @@ void GpuChannelManager::GetVideoMemoryUsageStats(
   video_memory_usage_stats->bytes_allocated = total_size;
 }
 
-void GpuChannelManager::StartPeakMemoryMonitor(uint32_t sequence_num) {
-  peak_memory_monitor_->StartGpuMemoryTracking(sequence_num);
-}
-
-base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-GpuChannelManager::GetPeakMemoryUsage(uint32_t sequence_num,
-                                      uint64_t* out_peak_memory) {
-  auto allocation_per_source =
-      peak_memory_monitor_->GetPeakMemoryUsage(sequence_num, out_peak_memory);
-  peak_memory_monitor_->StopGpuMemoryTracking(sequence_num);
-  return allocation_per_source;
-}
-
 
 void GpuChannelManager::OnApplicationBackgrounded() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -804,8 +624,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
       base::BindOnce(&GpuChannelManager::OnContextLost, base::Unretained(this),
                      context_lost_count_ + 1),
       gpu_preferences_.gr_context_type, vulkan_context_provider_,
-      dawn_context_provider_, peak_memory_monitor_,
-      features::IsDrDcEnabled(gpu_feature_info_),
+      dawn_context_provider_, features::IsDrDcEnabled(gpu_feature_info_),
       /*created_on_compositor_gpu_thread=*/false, gr_context_options_provider_);
 
   // Initialize GL context, so Vulkan and GL interop can work properly.

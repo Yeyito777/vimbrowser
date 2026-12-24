@@ -74,8 +74,7 @@ class CONTENT_EXPORT UserInfoRequest {
 
   void Complete(
       blink::mojom::RequestUserInfoStatus status,
-      std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info,
-      UserInfoRequestResult request_status);
+      std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info);
 
   void CompleteWithError(UserInfoRequestResult error);
 
@@ -97,8 +96,6 @@ class CONTENT_EXPORT UserInfoRequest {
   url::Origin origin_;
   url::Origin embedding_origin_;
   url::Origin parent_frame_origin_;
-
-  base::TimeTicks request_start_time_;
 
   blink::mojom::FederatedAuthRequest::RequestUserInfoCallback callback_;
 

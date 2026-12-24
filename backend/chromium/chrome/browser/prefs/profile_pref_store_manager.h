@@ -23,10 +23,6 @@
 class PersistentPrefStore;
 class PrefService;
 
-namespace service_manager {
-class Connector;
-}
-
 namespace user_prefs {
 class PrefRegistrySyncable;
 }  // namespace user_prefs
@@ -97,17 +93,6 @@ class ProfilePrefStoreManager {
       os_crypt_async::OSCryptAsync* os_crypt);
 
  private:
-  // Connects to the pref service over mojo and configures it.
-  void ConfigurePrefService(
-      std::vector<prefs::mojom::TrackedPreferenceMetadataPtr>
-          tracking_configuration,
-      size_t reporting_ids_count,
-      mojo::PendingRemote<prefs::mojom::ResetOnLoadObserver>
-          reset_on_load_observer,
-      mojo::PendingRemote<prefs::mojom::TrackedPreferenceValidationDelegate>
-          validation_delegate,
-      service_manager::Connector* connector);
-
   prefs::mojom::TrackedPersistentPrefStoreConfigurationPtr
   CreateTrackedPrefStoreConfiguration(
       std::vector<prefs::mojom::TrackedPreferenceMetadataPtr>

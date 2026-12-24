@@ -12,14 +12,12 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/threading/sequence_bound.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/types/pass_key.h"
 #include "content/common/agent_scheduling_group.mojom.h"
 #include "content/public/common/content_client.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/renderer/render_frame_impl.h"
 #include "content/renderer/render_thread_impl.h"
-#include "content/renderer/renderer_navigation_metrics_manager.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/page/page.mojom.h"
@@ -140,19 +138,13 @@ void AgentSchedulingGroup::DidUnloadRenderFrame(
 }
 
 void AgentSchedulingGroup::CreateView(mojom::CreateViewParamsPtr params) {
-  base::ElapsedTimer timer;
   RenderThreadImpl& renderer = ToImpl(*render_thread_);
   renderer.SetScrollAnimatorEnabled(
       params->web_preferences.enable_scroll_animator, PassKey());
 
-  const auto navigation_metrics_token = params->navigation_metrics_token;
   CreateWebView(std::move(params),
                 /*was_created_by_renderer=*/false,
                 /*base_url=*/blink::WebURL());
-
-  RendererNavigationMetricsManager::Instance().AddCreateViewEvent(
-      navigation_metrics_token, timer.start_time(), timer.Elapsed());
-  // Add any new code above the AddCreateViewEvent call.
 }
 
 blink::WebView* AgentSchedulingGroup::CreateWebView(
@@ -283,7 +275,7 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
           params->opener_frame_token,
           /*parent_frame_token=*/std::nullopt,
           /*previous_sibling_frame_token=*/std::nullopt,
-          params->devtools_main_frame_token, params->navigation_metrics_token,
+          params->devtools_main_frame_token,
           blink::mojom::TreeScopeType::kDocument,
           std::move(params->replication_state),
           std::move(local_params->widget_params),
@@ -316,8 +308,8 @@ void AgentSchedulingGroup::CreateFrame(mojom::CreateFrameParamsPtr params) {
       /*web_view=*/nullptr, params->previous_frame_token,
       params->opener_frame_token, params->parent_frame_token,
       params->previous_sibling_frame_token, params->devtools_frame_token,
-      params->navigation_metrics_token, params->tree_scope_type,
-      std::move(params->replication_state), std::move(params->widget_params),
+      params->tree_scope_type, std::move(params->replication_state),
+      std::move(params->widget_params),
       std::move(params->frame_owner_properties),
       params->is_on_initial_empty_document, params->document_token,
       std::move(params->policy_container), params->is_for_nested_main_frame);

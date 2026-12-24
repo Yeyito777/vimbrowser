@@ -9,7 +9,6 @@ import("//content/common/features.gni")
 import("//media/media_options.gni")
 import("//printing/buildflags/buildflags.gni")
 import("//sandbox/features.gni")
-import("//services/screen_ai/buildflags/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/webrtc/webrtc.gni")
 import("//tools/ipc_fuzzer/ipc_fuzzer.gni")
@@ -58,8 +57,6 @@ target(link_target_type, "renderer") {
     "discardable_memory_utils.h",
     "document_state.cc",
     "document_state.h",
-    "dom_automation_controller.cc",
-    "dom_automation_controller.h",
     "effective_connection_type_helper.cc",
     "effective_connection_type_helper.h",
     "frame_owner_properties_converter.cc",
@@ -116,8 +113,6 @@ target(link_target_type, "renderer") {
     "renderer_blink_platform_impl.h",
     "renderer_main.cc",
     "renderer_main_platform_delegate.h",
-    "renderer_navigation_metrics_manager.cc",
-    "renderer_navigation_metrics_manager.h",
     "service_worker/controller_service_worker_connector.cc",
     "service_worker/controller_service_worker_connector.h",
     "service_worker/embedded_worker_instance_client_impl.cc",
@@ -134,20 +129,14 @@ target(link_target_type, "renderer") {
     "service_worker/service_worker_type_converters.h",
     "service_worker/web_service_worker_provider_impl.cc",
     "service_worker/web_service_worker_provider_impl.h",
-    "skia_benchmarking_extension.cc",
-    "skia_benchmarking_extension.h",
     "skia_graphics_pressure_listener.cc",
     "skia_graphics_pressure_listener.h",
-    "stats_collection_controller.cc",
-    "stats_collection_controller.h",
     "v8_value_converter_impl.cc",
     "v8_value_converter_impl.h",
     "web_ui_extension.cc",
     "web_ui_extension.h",
     "web_ui_extension_data.cc",
     "web_ui_extension_data.h",
-    "web_ui_histograms_extension.cc",
-    "web_ui_histograms_extension.h",
     "webgraphicscontext3d_provider_impl.cc",
     "webgraphicscontext3d_provider_impl.h",
     "worker/dedicated_worker_host_factory_client.cc",
@@ -236,7 +225,6 @@ target(link_target_type, "renderer") {
     "//services/metrics/public/cpp:ukm_builders",
     "//services/network:network_service",
     "//services/network/public/mojom",
-    "//services/screen_ai/buildflags",
     "//services/service_manager/public/cpp",
     "//services/service_manager/public/mojom",
     "//services/tracing/public/cpp",
@@ -272,9 +260,6 @@ target(link_target_type, "renderer") {
 
   if (use_dawn) {
     deps += [ "//gpu/command_buffer/client:webgpu_interface" ]
-  }
-  if (enable_screen_ai_service) {
-    deps += [ "//services/screen_ai/public/mojom" ]
   }
 
   if (is_linux || is_chromeos) {

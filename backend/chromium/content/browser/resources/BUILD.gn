@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//chrome/browser/buildflags.gni")
-import("//device/vr/buildflags/buildflags.gni")
 
 group("resources") {
   public_deps = [
@@ -14,8 +13,4 @@ group("resources") {
     "process:resources",
     "service_worker:resources",
   ]
-
-  if (enable_vr) {
-    public_deps += [ "webxr_internals:resources" ]
-  }
 }

@@ -211,48 +211,6 @@ base::TimeDelta PrefetchBlockUntilHeadTimeout(
   return base::Milliseconds(timeout_in_milliseconds);
 }
 
-// These strings are persisted to logs.
-// LINT.IfChange(GetMetricsSuffixTriggerTypeAndEagerness)
-std::string GetMetricsSuffixTriggerTypeAndEagerness(
-    const PrefetchType prefetch_type) {
-  switch (prefetch_type.trigger_type()) {
-    case PreloadingTriggerType::kSpeculationRule:
-      switch (prefetch_type.GetEagerness()) {
-        case blink::mojom::SpeculationEagerness::kImmediate:
-          return "SpeculationRule_Immediate2";
-        case blink::mojom::SpeculationEagerness::kEager:
-          return "SpeculationRule_Eager2";
-        case blink::mojom::SpeculationEagerness::kModerate:
-          return "SpeculationRule_Moderate";
-        case blink::mojom::SpeculationEagerness::kConservative:
-          return "SpeculationRule_Conservative";
-      }
-    case PreloadingTriggerType::kSpeculationRuleFromIsolatedWorld:
-      switch (prefetch_type.GetEagerness()) {
-        case blink::mojom::SpeculationEagerness::kImmediate:
-          return "SpeculationRule_Immediate2";
-        case blink::mojom::SpeculationEagerness::kEager:
-          return "SpeculationRule_Eager2";
-        case blink::mojom::SpeculationEagerness::kModerate:
-          return "SpeculationRuleFromIsolatedWorld_Moderate";
-        case blink::mojom::SpeculationEagerness::kConservative:
-          return "SpeculationRuleFromIsolatedWorld_Conservative";
-      }
-    case PreloadingTriggerType::kSpeculationRuleFromAutoSpeculationRules:
-      switch (prefetch_type.GetEagerness()) {
-        case blink::mojom::SpeculationEagerness::kImmediate:
-          return "SpeculationRule_Immediate2";
-        case blink::mojom::SpeculationEagerness::kEager:
-          return "SpeculationRule_Eager2";
-        case blink::mojom::SpeculationEagerness::kModerate:
-          return "SpeculationRuleFromAutoSpeculationRules_Moderate";
-        case blink::mojom::SpeculationEagerness::kConservative:
-          return "SpeculationRuleFromAutoSpeculationRules_Conservative";
-      }
-  }
-}
-// LINT.ThenChange(//tools/metrics/histograms/metadata/prefetch/histograms.xml:TriggerTypeAndEagerness)
-
 bool PrefetchNIKScopeEnabled() {
   return base::FeatureList::IsEnabled(features::kPrefetchNIKScope);
 }

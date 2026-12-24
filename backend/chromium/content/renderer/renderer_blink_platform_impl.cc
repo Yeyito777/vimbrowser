@@ -55,7 +55,6 @@
 #include "content/renderer/memory_coordinator/renderer_memory_coordinator_policy.h"
 #include "content/renderer/render_frame_impl.h"
 #include "content/renderer/render_thread_impl.h"
-#include "content/renderer/renderer_navigation_metrics_manager.h"
 #include "content/renderer/service_worker/controller_service_worker_connector.h"
 #include "content/renderer/service_worker/service_worker_subresource_loader.h"
 #include "content/renderer/v8_value_converter_impl.h"
@@ -942,16 +941,6 @@ std::unique_ptr<media::MediaLog> RendererBlinkPlatformImpl::GetMediaLog(
 
   return std::make_unique<BatchingMediaLog>(owner_task_runner,
                                             std::move(handlers));
-}
-
-//------------------------------------------------------------------------------
-
-void RendererBlinkPlatformImpl::AddCreateRemoteChildrenEvent(
-    const std::optional<base::UnguessableToken>& navigation_metrics_token,
-    const base::TimeTicks& start_time,
-    const base::TimeDelta& elapsed_time) {
-  RendererNavigationMetricsManager::Instance().AddCreateRemoteChildrenEvent(
-      navigation_metrics_token, start_time, elapsed_time);
 }
 
 //------------------------------------------------------------------------------

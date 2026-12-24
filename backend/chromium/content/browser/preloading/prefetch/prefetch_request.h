@@ -26,7 +26,6 @@ class BrowserContext;
 class PrefetchDocumentManager;
 class PreloadPipelineInfo;
 class PreloadPipelineInfoImpl;
-class PreloadingAttempt;
 class RenderFrameHostImpl;
 class WebContents;
 
@@ -90,8 +89,7 @@ class CONTENT_EXPORT PrefetchRequest final {
       std::optional<SpeculationRulesTags> speculation_rules_tags,
       std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
       base::WeakPtr<PrefetchDocumentManager> prefetch_document_manager,
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      base::WeakPtr<PreloadingAttempt> attempt = nullptr);
+      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info);
 
   // Use `CreateRendererInitiated()` above instead.
   PrefetchRequest(
@@ -100,7 +98,6 @@ class CONTENT_EXPORT PrefetchRequest final {
       const PrefetchKey& key,
       const std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
       scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      base::WeakPtr<PreloadingAttempt> attempt,
       base::WeakPtr<WebContents> referring_web_contents,
       bool is_javascript_enabled,
       const blink::mojom::Referrer& initial_referrer,
@@ -119,7 +116,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   PreloadPipelineInfoImpl& preload_pipeline_info() const {
     return *preload_pipeline_info_;
   }
-  PreloadingAttempt* attempt() const { return attempt_.get(); }
   bool is_javascript_enabled() const { return is_javascript_enabled_; }
   const blink::mojom::Referrer& initial_referrer() const {
     return initial_referrer_;
@@ -171,14 +167,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   const std::optional<net::HttpNoVarySearchData> no_vary_search_hint_;
 
   const scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info_;
-
-  // `PreloadingAttempt` is used to track the lifecycle of the preloading event,
-  // and reports various statuses to UKM dashboard. It is initialised along with
-  // `this`, and destroyed when `WCO::DidFinishNavigation` is fired.
-  // `attempt_`'s eligibility is set in `OnEligibilityCheckComplete`, and its
-  // holdback status, triggering outcome and failure reason are set in
-  // `SetPrefetchStatus`.
-  const base::WeakPtr<PreloadingAttempt> attempt_;
 
   // Whether JavaScript is on in this contents (or was, when this prefetch
   // started). This affects Client Hints behavior. Per-origin settings are

@@ -78,8 +78,6 @@ class CORE_EXPORT FrameSerializer {
       WebFrameSerializer::MHTMLPartsGenerationDelegate& web_delegate,
       LocalFrame& frame,
       base::OnceCallback<void(Deque<SerializedResource>)> done_callback);
-
-  static String MarkOfTheWebDeclaration(const KURL&);
 };
 
 }  // namespace blink

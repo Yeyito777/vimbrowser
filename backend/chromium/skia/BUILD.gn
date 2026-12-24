@@ -181,7 +181,6 @@ source_set("skia_core_public_headers") {
 component("skia") {
   deps = []
   public = [
-    "ext/benchmarking_canvas.h",
     "ext/cicp.h",
     "ext/codec_utils.h",
     "ext/convolver.h",
@@ -210,7 +209,6 @@ component("skia") {
     "ext/SkDiscardableMemory_chrome.cc",
     "ext/SkDiscardableMemory_chrome.h",
     "ext/SkMemory_new_handler.cpp",
-    "ext/benchmarking_canvas.cc",
     "ext/cicp.cc",
     "ext/codec_utils.cc",
     "ext/convolver.cc",

@@ -2192,8 +2192,6 @@ void WebMediaPlayerImpl::SetPersistentState(bool value) {
   MaybeSendOverlayInfoToDecoder();
 }
 
-void WebMediaPlayerImpl::SetPowerExperimentState(bool state) {}
-
 void WebMediaPlayerImpl::SetPoster(const WebURL& poster) {
   has_poster_ = !poster.IsEmpty();
 }

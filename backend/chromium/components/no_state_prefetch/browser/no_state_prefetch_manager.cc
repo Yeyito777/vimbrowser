@@ -41,8 +41,6 @@
 #include "components/no_state_prefetch/common/no_state_prefetch_final_status.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_controller.h"
-#include "content/public/browser/preloading.h"
-#include "content/public/browser/preloading_data.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
@@ -58,11 +56,6 @@
 #include "ui/gfx/geometry/rect.h"
 
 using content::BrowserThread;
-using content::PreloadingAttempt;
-using content::PreloadingEligibility;
-using content::PreloadingFailureReason;
-using content::PreloadingHoldbackStatus;
-using content::PreloadingTriggeringOutcome;
 using content::RenderViewHost;
 using content::SessionStorageNamespace;
 using content::WebContents;
@@ -80,32 +73,6 @@ constexpr base::TimeDelta kDeleteWithExtremePrejudice = base::Seconds(3);
 
 // Length of NoStatePrefetch history, for display in chrome://net-internals.
 constexpr int kHistoryLength = 100;
-
-// Helper methods to set PrelodingAttempt fields.
-PreloadingFailureReason ToPreloadingFailureReason(FinalStatus status) {
-  return static_cast<PreloadingFailureReason>(
-      static_cast<int>(status) +
-      static_cast<int>(
-          PreloadingFailureReason::kPreloadingFailureReasonContentEnd));
-}
-
-void SetPreloadingTriggeringOutcome(PreloadingAttempt* attempt,
-                                    PreloadingTriggeringOutcome outcome) {
-  if (!attempt) {
-    return;
-  }
-
-  attempt->SetTriggeringOutcome(outcome);
-}
-
-void SetPreloadingEligibility(PreloadingAttempt* attempt,
-                              PreloadingEligibility eligibility) {
-  if (!attempt) {
-    return;
-  }
-
-  attempt->SetEligibility(eligibility);
-}
 
 }  // namespace
 
@@ -215,7 +182,6 @@ NoStatePrefetchManager::StartPrefetchingFromLinkRelPrerender(
   }
 
   SessionStorageNamespace* session_storage_namespace = nullptr;
-  PreloadingAttempt* attempt = nullptr;
 
   // Unit tests pass in a process_id == -1.
   if (process_id != -1) {
@@ -236,30 +202,10 @@ NoStatePrefetchManager::StartPrefetchingFromLinkRelPrerender(
     // TODO(ajwong): This does not correctly handle storage for isolated apps.
     session_storage_namespace = source_web_contents->GetController()
                                     .GetDefaultSessionStorageNamespace();
-    // Create new PreloadingPrediction class and pass all the fields.
-    content::PreloadingURLMatchCallback same_url_matcher =
-        content::PreloadingData::GetSameURLMatcher(url);
-
-    auto* preloading_data =
-        content::PreloadingData::GetOrCreateForWebContents(source_web_contents);
-    // In case of link-rel, the confidence is set as 100 as the URL
-    // was not predicted and confidence in this case is not defined.
-    int confidence = 100;
-
-    // Create PreloadingPrediction and PreloadingAttempt for NoStatePrefetch.
-    ukm::SourceId triggered_primary_page_source_id =
-        source_web_contents->GetPrimaryMainFrame()->GetPageUkmSourceId();
-    preloading_data->AddPreloadingPrediction(
-        content::preloading_predictor::kLinkRel, confidence, same_url_matcher,
-        triggered_primary_page_source_id);
-    attempt = preloading_data->AddPreloadingAttempt(
-        content::preloading_predictor::kLinkRel,
-        content::PreloadingType::kNoStatePrefetch, same_url_matcher,
-        triggered_primary_page_source_id);
   }
   return StartPrefetchingWithPreconnectFallback(
       origin, url, referrer, initiator_origin, gfx::Rect(size),
-      session_storage_namespace, attempt ? attempt->GetWeakPtr() : nullptr);
+      session_storage_namespace);
 }
 
 void NoStatePrefetchManager::CancelAllPrerenders() {
@@ -499,16 +445,13 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
     const content::Referrer& referrer,
     const std::optional<url::Origin>& initiator_origin,
     const gfx::Rect& bounds,
-    SessionStorageNamespace* session_storage_namespace,
-    base::WeakPtr<content::PreloadingAttempt> attempt) {
+    SessionStorageNamespace* session_storage_namespace) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line && command_line->HasSwitch(switches::kSingleProcess)) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(url_arg, origin,
                                                   FINAL_STATUS_SINGLE_PROCESS);
-    SetPreloadingEligibility(attempt.get(),
-                             PreloadingEligibility::kSingleProcess);
     return nullptr;
   }
 
@@ -517,8 +460,6 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
   if (origin == ORIGIN_LINK_REL_NEXT) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(
         url_arg, origin, FINAL_STATUS_LINK_REL_NEXT_NOT_ALLOWED);
-    SetPreloadingEligibility(attempt.get(),
-                             PreloadingEligibility::kLinkRelNext);
     return nullptr;
   }
 
@@ -526,7 +467,6 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
   if (IsLowEndDevice()) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(url_arg, origin,
                                                   FINAL_STATUS_LOW_END_DEVICE);
-    SetPreloadingEligibility(attempt.get(), PreloadingEligibility::kLowMemory);
     return nullptr;
   }
 
@@ -535,16 +475,12 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
   if (delegate_->GetCookieSettings()->ShouldBlockThirdPartyCookies()) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(
         url, origin, FINAL_STATUS_BLOCK_THIRD_PARTY_COOKIES);
-    SetPreloadingEligibility(attempt.get(),
-                             PreloadingEligibility::kThirdPartyCookies);
     return nullptr;
   }
 
   if (!IsPredictionEnabled(origin)) {
     FinalStatus final_status = FINAL_STATUS_PRERENDERING_DISABLED;
     SkipNoStatePrefetchContentsAndMaybePreconnect(url, origin, final_status);
-    SetPreloadingEligibility(attempt.get(),
-                             PreloadingEligibility::kPreloadingDisabled);
     return nullptr;
   }
 
@@ -555,24 +491,10 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
     // by a navigation and is unlikely to be the same site.
     SkipNoStatePrefetchContentsAndMaybePreconnect(
         url, origin, FINAL_STATUS_RATE_LIMIT_EXCEEDED);
-    SetPreloadingEligibility(
-        attempt.get(),
-        PreloadingEligibility::kPreloadingInvokedWithinTimelimit);
     return nullptr;
   }
 
-  // NoStatePrefetch is now eligible to be triggered.
-  SetPreloadingEligibility(attempt.get(), PreloadingEligibility::kEligible);
-
-  // In addition to the globally-controlled preloading config, check for the
-  // feature-specific holdback. We disable the feature if the user is in either
-  // of those holdbacks.
   if (base::FeatureList::IsEnabled(features::kNoStatePrefetchHoldback)) {
-    if (attempt) {
-      attempt->SetHoldbackStatus(PreloadingHoldbackStatus::kHoldback);
-    }
-  }
-  if (attempt && attempt->ShouldHoldback()) {
     SetPrefetchFinalStatusForUrl(url, FINAL_STATUS_PREFETCH_HOLDBACK);
     SkipNoStatePrefetchContentsAndMaybePreconnect(
         url, origin, FINAL_STATUS_PREFETCH_HOLDBACK);
@@ -583,8 +505,6 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
           FindNoStatePrefetchData(url, session_storage_namespace)) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(url, origin,
                                                   FINAL_STATUS_DUPLICATE);
-    SetPreloadingTriggeringOutcome(attempt.get(),
-                                   PreloadingTriggeringOutcome::kDuplicate);
     return base::WrapUnique(
         new NoStatePrefetchHandle(preexisting_prefetch_data));
   }
@@ -596,8 +516,6 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
       prefetch_age < base::Minutes(net::HttpCache::kPrefetchReuseMins)) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(url, origin,
                                                   FINAL_STATUS_DUPLICATE);
-    SetPreloadingTriggeringOutcome(attempt.get(),
-                                   PreloadingTriggeringOutcome::kDuplicate);
     return nullptr;
   }
 
@@ -616,14 +534,6 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
       !content::RenderProcessHost::run_renderer_in_process()) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(
         url, origin, FINAL_STATUS_TOO_MANY_PROCESSES);
-    // Since it is possible that the NSP enabled group uses more processes, we
-    // don't see a similar behavior in our holdback and enabled group for
-    // counterfactual logging. Setting this as a failure reason to capture this
-    // behavior consistently.
-    if (attempt) {
-      attempt->SetFailureReason(
-          ToPreloadingFailureReason(FINAL_STATUS_TOO_MANY_PROCESSES));
-    }
     return nullptr;
   }
 
@@ -657,8 +567,8 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
   gfx::Rect contents_bounds =
       bounds.IsEmpty() ? config_.default_tab_bounds : bounds;
 
-  no_state_prefetch_contents_ptr->StartPrerendering(
-      contents_bounds, session_storage_namespace, attempt);
+  no_state_prefetch_contents_ptr->StartPrerendering(contents_bounds,
+                                                    session_storage_namespace);
 
   DCHECK(no_state_prefetch_contents_ptr->prefetching_has_started());
 

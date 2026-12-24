@@ -219,9 +219,7 @@ component("fido") {
       "//components/sync/protocol",
       "//device/fido/enclave/proto",
       "//services/device/public/cpp/hid",
-      "//services/device/public/cpp/usb",
       "//services/device/public/mojom",
-      "//services/device/public/mojom:usb",
       "//services/network/public/mojom",
     ]
 

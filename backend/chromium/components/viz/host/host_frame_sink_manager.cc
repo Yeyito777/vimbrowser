@@ -21,8 +21,6 @@
 #include "components/viz/common/surfaces/surface_info.h"
 #include "components/viz/host/renderer_settings_creation.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
-#include "services/viz/privileged/mojom/compositing/frame_sink_manager_test_api.mojom-forward.h"
-#include "services/viz/privileged/mojom/compositing/frame_sinks_metrics_recorder.mojom.h"
 #include "services/viz/privileged/mojom/compositing/renderer_settings.mojom.h"
 
 namespace viz {
@@ -402,7 +400,6 @@ void HostFrameSinkManager::OnConnectionLost() {
   frame_sink_manager_ = nullptr;
   frame_sink_manager_remote_.reset();
 
-  metrics_recorder_remote_.reset();
 
 #if BUILDFLAG(IS_ANDROID)
   // Any cached back buffers are invalid once the connection to the
@@ -551,36 +548,6 @@ void HostFrameSinkManager::UpdateDebugRendererSettings(
     const DebugRendererSettings& debug_settings) {
   debug_renderer_settings_ = debug_settings;
   frame_sink_manager_->UpdateDebugRendererSettings(debug_settings);
-}
-
-mojom::FrameSinksMetricsRecorder&
-HostFrameSinkManager::GetFrameSinksMetricsRecorderForTest() {
-  if (metrics_recorder_remote_) {
-    return *metrics_recorder_remote_.get();
-  }
-
-  CHECK(frame_sink_manager_);
-  mojo::PendingRemote<mojom::FrameSinksMetricsRecorder> metric_recorder;
-  frame_sink_manager_->CreateMetricsRecorderForTest(  // IN-TEST
-      metric_recorder.InitWithNewPipeAndPassReceiver());
-  metrics_recorder_remote_.Bind(std::move(metric_recorder));
-
-  return *metrics_recorder_remote_.get();
-}
-
-mojom::FrameSinkManagerTestApi&
-HostFrameSinkManager::GetFrameSinkManagerTestApi() {
-  if (test_api_remote_) {
-    return *test_api_remote_.get();
-  }
-
-  CHECK(frame_sink_manager_);
-  mojo::PendingRemote<mojom::FrameSinkManagerTestApi> test_api_recorder;
-  frame_sink_manager_->EnableFrameSinkManagerTestApi(  // IN-TEST
-      test_api_recorder.InitWithNewPipeAndPassReceiver());
-  test_api_remote_.Bind(std::move(test_api_recorder));
-
-  return *test_api_remote_.get();
 }
 
 void HostFrameSinkManager::ClearUnclaimedViewTransitionResources(

@@ -203,23 +203,6 @@ class EmbeddedWorkerInstance::WorkerProcessHandle {
   const int process_id_;
 };
 
-// Info that is recorded as UMA on OnStarted().
-struct EmbeddedWorkerInstance::StartInfo {
-  StartInfo(bool is_installed,
-            bool skip_recording_startup_time,
-            base::TimeTicks start_time)
-      : is_installed(is_installed),
-        skip_recording_startup_time(skip_recording_startup_time),
-        start_time(start_time) {}
-  ~StartInfo() = default;
-
-  // Used for UMA.
-  const bool is_installed;
-  bool skip_recording_startup_time;
-  const base::TimeTicks start_time;
-  base::TimeTicks start_worker_sent_time;
-};
-
 EmbeddedWorkerInstance::~EmbeddedWorkerInstance() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   in_dtor_ = true;
@@ -240,7 +223,6 @@ void EmbeddedWorkerInstance::Start(
   DCHECK_NE(blink::mojom::kInvalidServiceWorkerVersionId,
             params->service_worker_version_id);
 
-  auto start_time = base::TimeTicks::Now();
   status_ = blink::EmbeddedWorkerStatus::kStarting;
   starting_phase_ = ALLOCATING_PROCESS;
   network_accessed_for_script_ = false;
@@ -431,13 +413,8 @@ void EmbeddedWorkerInstance::Start(
       process_manager->GetWeakPtr(), embedded_worker_id(),
       process_info->process_id);
 
-  ServiceWorkerMetrics::StartSituation start_situation =
-      process_info->start_situation;
-  if (!GetContentClient()->browser()->IsBrowserStartupComplete())
-    start_situation = ServiceWorkerMetrics::StartSituation::DURING_STARTUP;
-
   // Notify the instance that a process is allocated.
-  OnProcessAllocated(std::move(process_handle), start_situation);
+  OnProcessAllocated(std::move(process_handle));
 
   // Notify the instance that it is registered to the DevTools manager.
   OnRegisteredToDevToolsManager(std::move(devtools_proxy));
@@ -468,8 +445,7 @@ void EmbeddedWorkerInstance::Start(
         storage::BucketLocator::ForDefaultBucket(owner_version_->key()));
   }
 
-  inflight_start_info_ = std::make_unique<StartInfo>(
-      params->is_installed, params->wait_for_debugger, start_time);
+  start_in_flight_ = true;
 
   // Send receivers for COEP and DocumentIsolationPolicy ReportObserver events.
   params->coep_reporting_observer =
@@ -489,7 +465,7 @@ void EmbeddedWorkerInstance::Stop() {
 
   // Discard the info for starting a worker because this worker is going to be
   // stopped.
-  inflight_start_info_.reset();
+  start_in_flight_ = false;
 
   // Don't send the StopWorker message if the StartWorker message hasn't
   // been sent.
@@ -548,8 +524,7 @@ EmbeddedWorkerInstance::EmbeddedWorkerInstance(
 }
 
 void EmbeddedWorkerInstance::OnProcessAllocated(
-    std::unique_ptr<WorkerProcessHandle> handle,
-    ServiceWorkerMetrics::StartSituation start_situation) {
+    std::unique_ptr<WorkerProcessHandle> handle) {
   DCHECK_EQ(blink::EmbeddedWorkerStatus::kStarting, status_);
   DCHECK(!process_handle_);
 
@@ -557,7 +532,6 @@ void EmbeddedWorkerInstance::OnProcessAllocated(
 
   UpdateForegroundPriority();
 
-  start_situation_ = start_situation;
   for (auto& observer : listener_list_)
     observer.OnProcessAllocated();
 }
@@ -588,7 +562,6 @@ void EmbeddedWorkerInstance::SendStartWorker(
       params->storage_key);
 
   const bool is_script_streaming = !params->installed_scripts_info.is_null();
-  inflight_start_info_->start_worker_sent_time = base::TimeTicks::Now();
 
   // The host must be alive as long as |params->provider_info| is alive.
   owner_version_->worker_host()->CompleteStartWorkerPreparation(
@@ -650,8 +623,9 @@ void EmbeddedWorkerInstance::OnReadyForInspection(
 }
 
 void EmbeddedWorkerInstance::OnScriptLoaded() {
-  if (!inflight_start_info_)
+  if (!start_in_flight_) {
     return;
+  }
 
   // Renderer side has started to launch the worker thread.
   starting_phase_ = SCRIPT_LOADED;
@@ -676,8 +650,9 @@ void EmbeddedWorkerInstance::OnWorkerVersionDoomed() {
 }
 
 void EmbeddedWorkerInstance::OnScriptEvaluationStart() {
-  if (!inflight_start_info_)
+  if (!start_in_flight_) {
     return;
+  }
 
   starting_phase_ = SCRIPT_EVALUATION;
   for (auto& observer : listener_list_)
@@ -707,28 +682,13 @@ void EmbeddedWorkerInstance::OnStarted(
     return;
   }
 
-  if (inflight_start_info_->is_installed &&
-      !inflight_start_info_->skip_recording_startup_time) {
-    ServiceWorkerMetrics::StartTimes times;
-    times.local_start = inflight_start_info_->start_time;
-    times.local_start_worker_sent =
-        inflight_start_info_->start_worker_sent_time;
-    times.remote_start_worker_received =
-        start_timing->start_worker_received_time;
-    times.remote_script_evaluation_start =
-        start_timing->script_evaluation_start_time;
-    times.remote_script_evaluation_end =
-        start_timing->script_evaluation_end_time;
-    times.local_end = base::TimeTicks::Now();
-
-    ServiceWorkerMetrics::RecordStartWorkerTiming(times, start_situation_);
-  }
-
+  // A renderer may only report a start that is in progress.
+  CHECK(start_in_flight_);
   DCHECK_EQ(blink::EmbeddedWorkerStatus::kStarting, status_);
   status_ = blink::EmbeddedWorkerStatus::kRunning;
   pause_initializing_global_scope_ = false;
   thread_id_ = thread_id;
-  inflight_start_info_.reset();
+  start_in_flight_ = false;
   for (auto& observer : listener_list_) {
     observer.OnStarted(start_status, fetch_handler_type, has_hid_event_handlers,
                        has_usb_event_handlers);
@@ -1004,10 +964,6 @@ void EmbeddedWorkerInstance::RemoveObserver(Listener* listener) {
 
 void EmbeddedWorkerInstance::SetDevToolsAttached(bool attached) {
   devtools_attached_ = attached;
-  if (!attached)
-    return;
-  if (inflight_start_info_)
-    inflight_start_info_->skip_recording_startup_time = true;
 }
 
 void EmbeddedWorkerInstance::OnNetworkAccessedForScriptLoad() {
@@ -1024,7 +980,7 @@ void EmbeddedWorkerInstance::ReleaseProcess() {
       !in_dtor_ ? owner_version_.get() : nullptr;
 
   // Abort an inflight start task.
-  inflight_start_info_.reset();
+  start_in_flight_ = false;
   // NotifyForegroundServiceWorkerRemoved() may trigger a call to
   // UpdateForegroundPriority(). By setting status_ to kStopping we
   // prevent NotifyForegroundServiceWorkerAdded() from being called

@@ -395,13 +395,6 @@ void WidgetInputHandlerManager::FindScrollTargetOnMainThread(
       ->PostTask(FROM_HERE, base::BindOnce(std::move(callback), element_id));
 }
 
-void WidgetInputHandlerManager::DidStartScrollingViewport() {
-  if (mojom::blink::WidgetInputHandlerHost* host =
-          GetWidgetInputHandlerHost()) {
-    host->DidStartScrollingViewport();
-  }
-}
-
 void WidgetInputHandlerManager::SetAllowedTouchAction(
     cc::TouchAction touch_action) {
   compositor_allowed_touch_action_ = touch_action;

@@ -75,7 +75,6 @@
 #include "content/browser/dom_storage/dom_storage_context_wrapper.h"
 #include "content/browser/dom_storage/session_storage_namespace_impl.h"
 #include "content/browser/download/mhtml_generation_manager.h"
-#include "content/browser/download/save_package.h"
 #include "content/browser/find_request_manager.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/host_zoom_map_impl.h"
@@ -85,7 +84,6 @@
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/permissions/permission_util.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
-#include "content/browser/preloading/preloading.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/cross_process_frame_connector.h"
 #include "content/browser/renderer_host/frame_token_message_queue.h"
@@ -176,7 +174,6 @@
 #include "third_party/blink/public/common/custom_handlers/protocol_handler_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
-#include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
 #include "third_party/blink/public/common/page_state/page_state.h"
 #include "third_party/blink/public/common/permissions/permission_utils.h"
@@ -215,17 +212,10 @@
 #include "ui/accessibility/accessibility_features.h"
 
 
-#if BUILDFLAG(ENABLE_VR)
-#include "content/browser/xr/service/xr_runtime_manager_impl.h"
-#endif
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
 #include "ui/wm/core/window_util.h"
-#endif
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-#include "content/browser/ios/nfc_host.h"
 #endif
 
 namespace content {
@@ -1075,12 +1065,6 @@ WebContentsImpl::~WebContentsImpl() {
     is_currently_audible_ = false;
     observers_.NotifyObservers(&WebContentsObserver::OnAudioStateChanged,
                                false);
-  }
-
-  // |save_package_| is refcounted so make sure we clear the page before
-  // we toss out our reference.
-  if (save_package_) {
-    save_package_->ClearPage();
   }
 
   observers_.NotifyObservers(&WebContentsObserver::WebContentsDestroyed);
@@ -2830,8 +2814,7 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
       CreateParams::kInitializeAndWarmupRendererProcess) {
     if (!GetRenderManager()->current_frame_host()->IsRenderFrameLive()) {
       GetRenderManager()->InitRenderView(
-          site_instance->group(), GetRenderViewHost(), /*proxy=*/nullptr,
-          /*navigation_metrics_token=*/std::nullopt);
+          site_instance->group(), GetRenderViewHost(), /*proxy=*/nullptr);
     }
   }
 
@@ -3433,10 +3416,6 @@ PageVisibilityState WebContentsImpl::CalculatePageVisibilityState(
   // or video (e.g. mirroring or WebXR). If there are, apply the correct state
   // of kHidden or kHiddenButPainting.
   bool web_contents_visible_in_vr = false;
-#if BUILDFLAG(ENABLE_VR)
-  web_contents_visible_in_vr =
-      XRRuntimeManagerImpl::GetImmersiveSessionWebContents() == this;
-#endif
 
   // If there are entities in Picture-in-Picture mode, don't activate the
   // "disable rendering" optimization, since it still needs to drive the video,
@@ -4392,17 +4371,6 @@ device::mojom::WakeLockContext* WebContentsImpl::GetWakeLockContext() {
   return wake_lock_context_host_->GetWakeLockContext();
 }
 
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-void WebContentsImpl::GetNFC(
-    RenderFrameHostImpl* render_frame_host,
-    mojo::PendingReceiver<device::mojom::NFC> receiver) {
-  if (!nfc_host_) {
-    nfc_host_ = std::make_unique<NFCHost>(this);
-  }
-  nfc_host_->GetNFC(render_frame_host, std::move(receiver));
-}
-#endif
-
 void WebContentsImpl::SendScreenRects() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SendScreenRects");
 
@@ -4919,49 +4887,6 @@ void WebContentsImpl::FocusThroughTabTraversal(bool reverse) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::FocusThroughTabTraversal",
                         "reverse", reverse);
   view_->FocusThroughTabTraversal(reverse);
-}
-
-bool WebContentsImpl::IsSavable() {
-  // WebKit creates Document object when MIME type is application/xhtml+xml,
-  // so we also support this MIME type.
-  std::string mime_type = GetContentsMimeType();
-  return mime_type == "text/html" || mime_type == "text/xml" ||
-         mime_type == "application/xhtml+xml" || mime_type == "text/plain" ||
-         mime_type == "text/css" ||
-         blink::IsSupportedJavascriptMimeType(mime_type);
-}
-
-void WebContentsImpl::OnSavePage() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::OnSavePage");
-  // If we can not save the page, try to download it.
-  if (!IsSavable()) {
-    SaveFrame(GetLastCommittedURL(), Referrer(), GetPrimaryMainFrame());
-    return;
-  }
-
-  Stop();
-
-  // Create the save package and possibly prompt the user for the name to save
-  // the page as. The user prompt is an asynchronous operation that runs on
-  // another thread.
-  save_package_ = new SavePackage(GetPrimaryPage());
-  save_package_->GetSaveInfo();
-}
-
-// Used in automated testing to bypass prompting the user for file names.
-// Instead, the names and paths are hard coded rather than running them through
-// file name sanitation and extension / mime checking.
-bool WebContentsImpl::SavePage(const base::FilePath& main_file,
-                               const base::FilePath& dir_path,
-                               SavePageType save_type) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SavePage", "main_file",
-                        main_file, "dir_path", dir_path);
-  // Stop the page from navigating.
-  Stop();
-
-  save_package_ =
-      new SavePackage(GetPrimaryPage(), save_type, main_file, dir_path);
-  return save_package_->Init(SavePackageDownloadCreatedCallback());
 }
 
 void WebContentsImpl::SaveFrame(const GURL& url,
@@ -5960,14 +5885,6 @@ void WebContentsImpl::DidNavigateAnyFramePostCommit(
   }
 }
 
-void WebContentsImpl::DidUpdateNavigationHandleTiming(
-    NavigationHandle* navigation_handle) {
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "WebContentsObserver.DidUpdateNavigationHandleTiming");
-  observers_.NotifyObservers(
-      &WebContentsObserver::DidUpdateNavigationHandleTiming, navigation_handle);
-}
-
 bool WebContentsImpl::CanOverscrollContent() const {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::CanOverscrollContent");
   // Disable overscroll when touch emulation is on. See crbug.com/369938.
@@ -6412,38 +6329,6 @@ base::ScopedClosureRunner WebContentsImpl::MarkAudible() {
       GetPrimaryMainFrame()->GetGlobalId());
   return base::ScopedClosureRunner(
       base::DoNothingWithBoundArgs(std::move(audible_client)));
-}
-
-void WebContentsImpl::DomOperationResponse(RenderFrameHost* render_frame_host,
-                                           const std::string& json_string) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::DomOperationResponse",
-                        "render_frame_host", render_frame_host, "json_string",
-                        json_string);
-
-  observers_.NotifyObservers(&WebContentsObserver::DomOperationResponse,
-                             render_frame_host, json_string);
-}
-
-void WebContentsImpl::SavableResourceLinksResponse(
-    RenderFrameHostImpl* source,
-    const std::vector<GURL>& resources_list,
-    blink::mojom::ReferrerPtr referrer,
-    const std::vector<blink::mojom::SavableSubframePtr>& subframes) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::SavableResourceLinksResponse",
-                        "render_frame_host", source);
-  if (save_package_) {
-    save_package_->SavableResourceLinksResponse(source, resources_list,
-                                                std::move(referrer), subframes);
-  }
-}
-
-void WebContentsImpl::SavableResourceLinksError(RenderFrameHostImpl* source) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SavableResourceLinksError",
-                        "render_frame_host", source);
-  if (save_package_) {
-    save_package_->SavableResourceLinksError(source);
-  }
 }
 
 void WebContentsImpl::OnServiceWorkerAccessed(
@@ -8204,8 +8089,7 @@ void WebContentsImpl::CreateRenderWidgetHostViewForRenderManager(
 bool WebContentsImpl::CreateRenderViewForRenderManager(
     RenderViewHost* render_view_host,
     const std::optional<blink::FrameToken>& opener_frame_token,
-    RenderFrameProxyHost* proxy_host,
-    const std::optional<base::UnguessableToken>& navigation_metrics_token) {
+    RenderFrameProxyHost* proxy_host) {
   TRACE_EVENT1("browser,navigation",
                "WebContentsImpl::CreateRenderViewForRenderManager",
                "render_view_host", render_view_host);
@@ -8223,8 +8107,7 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
   // TODO(crbug.com/40166243): Given MPArch, should we pass
   // opened_by_another_window_ for non primary FrameTrees?
   if (!rvh_impl->CreateRenderView(opener_frame_token, proxy_routing_id,
-                                  opened_by_another_window_,
-                                  navigation_metrics_token)) {
+                                  opened_by_another_window_)) {
     return false;
   }
 
@@ -8255,7 +8138,6 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
 
   return true;
 }
-
 
 bool WebContentsImpl::CompletedFirstVisuallyNonEmptyPaint() {
   return GetPrimaryPage().did_first_visually_non_empty_paint();
@@ -9302,12 +9184,6 @@ void WebContentsImpl::NotifyPageBecamePrimary(PageImpl& page) {
 
   DCHECK_EQ(&page, &GetPrimaryPage());
 
-
-  // Clear |save_package_| since the primary page changed.
-  if (save_package_) {
-    save_package_->ClearPage();
-    save_package_.reset();
-  }
 
   // Sync draggable regions.
   SetSupportsDraggableRegions(supports_draggable_regions_);

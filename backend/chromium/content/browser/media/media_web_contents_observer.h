@@ -7,7 +7,6 @@
 
 #include <stdint.h>
 
-#include <map>
 #include <memory>
 #include <optional>
 
@@ -16,7 +15,6 @@
 #include "base/memory/weak_ptr.h"
 #include "build/build_config.h"
 #include "content/browser/media/media_devices_util.h"
-#include "content/browser/media/media_power_experiment_manager.h"
 #include "content/browser/media/session/media_session_controllers_manager.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/global_routing_id.h"
@@ -55,7 +53,6 @@ class Size;
 
 namespace content {
 
-class AudibleMetrics;
 class WebContentsImpl;
 
 // This class manages all RenderFrame based media related managers at the
@@ -121,10 +118,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
 
   bool has_audio_wake_lock_for_testing() const {
     return has_audio_wake_lock_for_testing_;
-  }
-
-  void SetAudibleMetricsForTest(AudibleMetrics* audible_metrics) {
-    audible_metrics_ = audible_metrics;
   }
 
   // Returns whether or not to be able to use the MediaPlayer mojo interface.
@@ -287,19 +280,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   // Convenience method that casts web_contents() to a WebContentsImpl*.
   WebContentsImpl* web_contents_impl() const;
 
-  // Notify |id| about |is_starting|.  Note that |id| might no longer be in the
-  // active players list, which is fine.
-  void OnExperimentStateChanged(MediaPlayerId id, bool is_starting);
-
-  // Return a weak pointer to |this| that's local to |render_frame_host|, in the
-  // sense that we can cancel all of the ptrs to one frame without cancelling
-  // pointers for any of the others.
-  base::WeakPtr<MediaWebContentsObserver> GetWeakPtrForFrame(
-      RenderFrameHost* render_frame_host);
-
-  // Helper class for recording audible metrics.
-  raw_ptr<AudibleMetrics> audible_metrics_;
-
   // A boolean indicating whether media has played before.
   bool has_played_before_ = false;
 
@@ -313,11 +293,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   bool has_audio_wake_lock_for_testing_ = false;
 
   std::unique_ptr<MediaSessionControllersManager> session_controllers_manager_;
-  raw_ptr<MediaPowerExperimentManager> power_experiment_manager_ = nullptr;
-
-  std::map<RenderFrameHost*,
-           std::unique_ptr<base::WeakPtrFactory<MediaWebContentsObserver>>>
-      per_frame_factory_;
 
   media::UseAfterFreeChecker use_after_free_checker_;
 

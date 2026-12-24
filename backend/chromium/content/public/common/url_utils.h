@@ -19,9 +19,6 @@ CONTENT_EXPORT bool HasWebUIScheme(const GURL& url);
 // Returns true if the origin is a WebUI.
 CONTENT_EXPORT bool HasWebUIOrigin(const url::Origin& origin);
 
-// Check whether we can do the saving page operation for the specified URL.
-CONTENT_EXPORT bool IsSavableURL(const GURL& url);
-
 // Helper function to determine if the navigation to |url| should make a request
 // to the network stack. A request should not be sent for JavaScript URLs, or
 // about:srcdoc, or chrome://crash. In these cases, no request needs to be sent.

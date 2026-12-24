@@ -49,8 +49,8 @@ class CONTENT_EXPORT BtmDatabase {
   // The length of time that will be waited between emitting db health metrics.
   static constexpr base::TimeDelta kMetricsInterval = base::Hours(24);
 
-  // How long DIPS maintains popups in storage (for recording Popup Heuristic
-  // storage accesses).
+  // How long popups stay in storage. Nothing writes or reads them any more;
+  // rows from earlier versions still expire and can be cleared.
   static constexpr base::TimeDelta kPopupTtl = base::Days(60);
 
   // Passing in an std::nullopt `db_path` causes the db to be created in
@@ -71,17 +71,7 @@ class CONTENT_EXPORT BtmDatabase {
              const TimestampRange& bounce_times,
              const TimestampRange& web_authn_assertion_times);
 
-  bool WritePopup(const std::string& opener_site,
-                  const std::string& popup_site,
-                  const uint64_t access_id,
-                  const base::Time& popup_time,
-                  bool is_current_interaction,
-                  bool is_authentication_interaction);
-
   std::optional<StateValue> Read(const std::string& site);
-
-  std::optional<PopupsStateValue> ReadPopup(const std::string& opener_site,
-                                            const std::string& popup_site);
 
   // Note: this doesn't clear expired interactions from the database unlike
   // the other database querying methods.

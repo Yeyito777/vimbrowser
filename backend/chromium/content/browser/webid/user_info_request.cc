@@ -5,7 +5,6 @@
 #include "content/browser/webid/user_info_request.h"
 
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/webid/flags.h"
@@ -115,8 +114,6 @@ void UserInfoRequest::SetCallbackAndStart(
   TRACE_EVENT_BEGIN("content.fedcm", "FedCM getUserInfo", perfetto_track_);
   callback_ = std::move(callback);
 
-  request_start_time_ = base::TimeTicks::Now();
-
   // Renderer also checks that the origin is same origin with `idp_config_url_`.
   // The check is duplicated in case that the renderer is compromised.
   if (!origin_.IsSameOriginWith(idp_config_url_)) {
@@ -220,10 +217,6 @@ void UserInfoRequest::OnAccountsResponseReceived(
     return;
   }
 
-  GetPageData(render_frame_host_->GetPage())
-      ->SetUserInfoAccountsResponseTime(idp_config_url_,
-                                        base::TimeTicks::Now());
-
   // Populate the accounts' login state based on browser stored permission
   // grants.
   for (auto& account : accounts.accounts) {
@@ -252,16 +245,6 @@ void UserInfoRequest::MaybeReturnAccounts(
     }
   }
 
-  webid::Metrics::NumAccounts num_accounts = webid::Metrics::NumAccounts::kZero;
-  if (has_returning_accounts) {
-    num_accounts = accounts.size() == 1u
-                       ? webid::Metrics::NumAccounts::kOne
-                       : webid::Metrics::NumAccounts::kMultiple;
-  }
-  base::UmaHistogramEnumeration("Blink.FedCm.UserInfo.NumAccounts",
-                                num_accounts);
-  base::UmaHistogramMediumTimes("Blink.FedCm.UserInfo.TimeToRequestCompleted",
-                                base::TimeTicks::Now() - request_start_time_);
   if (!has_returning_accounts) {
     CompleteWithError(
         UserInfoRequestResult::kNoReturningUserFromFetchedAccounts);
@@ -286,8 +269,7 @@ void UserInfoRequest::MaybeReturnAccounts(
   user_info.insert(user_info.end(),
                    std::make_move_iterator(not_returning_accounts.begin()),
                    std::make_move_iterator(not_returning_accounts.end()));
-  Complete(blink::mojom::RequestUserInfoStatus::kSuccess, std::move(user_info),
-           UserInfoRequestResult::kSuccess);
+  Complete(blink::mojom::RequestUserInfoStatus::kSuccess, std::move(user_info));
 }
 
 bool UserInfoRequest::IsReturningAccount(
@@ -314,15 +296,12 @@ bool UserInfoRequest::IsReturningAccount(
 
 void UserInfoRequest::Complete(
     blink::mojom::RequestUserInfoStatus status,
-    std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info,
-    UserInfoRequestResult request_status) {
+    std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info) {
   if (!callback_) {
     return;
   }
 
   TRACE_EVENT_END("content.fedcm", perfetto_track_);
-
-  base::UmaHistogramEnumeration("Blink.FedCm.UserInfo.Status", request_status);
 
   std::move(callback_).Run(status, std::move(user_info));
 }
@@ -336,7 +315,7 @@ void UserInfoRequest::CompleteWithError(UserInfoRequestResult error) {
         GetConsoleErrorMessage(error));
     AddDevToolsIssue(error);
   }
-  Complete(blink::mojom::RequestUserInfoStatus::kError, std::nullopt, error);
+  Complete(blink::mojom::RequestUserInfoStatus::kError, std::nullopt);
 }
 
 void UserInfoRequest::AddDevToolsIssue(UserInfoRequestResult error) {

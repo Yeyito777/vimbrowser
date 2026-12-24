@@ -380,16 +380,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // DocumentUserData for more details).
   virtual void DidFinishNavigation(NavigationHandle* navigation_handle) {}
 
-  // Called when the NavigationHandleTiming associated with `navigation_handle`
-  // has been updated, which can be triggered by any of these events:
-  // - The URLLoader for the network request had started (if the navigation
-  //   needs a URLLoader)
-  // - A network response has been received (including redirect responses)
-  // - The navigation got blocked, and will commit an error page.
-  // - The Commit IPC has been sent
-  virtual void DidUpdateNavigationHandleTiming(
-      NavigationHandle* navigation_handle) {}
-
   // Document load events ------------------------------------------------------
 
   // These three methods correspond to the points in time when any document in
@@ -448,15 +438,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // however, that some web pages might still be loading (i.e. if they
   // dynamically inject content).
   virtual void DocumentOnLoadCompletedInPrimaryMainFrame() {}
-
-  // This method is invoked when we have received a response from the
-  // renderer in response to a dom automation controller action.
-  // For example, `window.domAutomationController.send(foo())` sends the
-  // result of foo() here.
-  // |json_string| is a string with the response which came from a specific
-  // |render_frame_host|.
-  virtual void DomOperationResponse(RenderFrameHost* render_frame_host,
-                                    const std::string& json_string) {}
 
   // This method is invoked when the document in the given frame finished
   // loading. At this point, scripts marked as defer were executed, and

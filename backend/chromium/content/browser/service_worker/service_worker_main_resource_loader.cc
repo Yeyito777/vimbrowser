@@ -52,9 +52,6 @@ namespace content {
 
 namespace {
 
-const char kHistogramLoadTiming[] =
-    "ServiceWorker.LoadTiming.MainFrame.MainResource";
-
 std::string ComposeFetchEventResultString(
     ServiceWorkerFetchDispatcher::FetchEventResult result,
     const blink::mojom::FetchAPIResponse& response) {
@@ -64,15 +61,6 @@ std::string ComposeFetchEventResultString(
   stream << "Got response (status_code: " << response.status_code
          << " status_text: '" << response.status_text << "')";
   return stream.str();
-}
-
-const std::string_view ComposeNavigationTypeString(
-    const network::ResourceRequest& resource_request) {
-  return (resource_request.request_initiator &&
-          resource_request.request_initiator->IsSameOriginWith(
-              resource_request.url))
-             ? "SameOriginNavigation"
-             : "CrossOriginNavigation";
 }
 
 void MaybeSetHeaderReceivedTiming(net::LoadTimingInfo& timing) {
@@ -119,15 +107,9 @@ class ServiceWorkerMainResourceLoader::StreamWaiter
 ServiceWorkerMainResourceLoader::ServiceWorkerMainResourceLoader(
     NavigationLoaderInterceptor::FallbackCallback fallback_callback,
     std::string fetch_event_client_id,
-    base::WeakPtr<ServiceWorkerClient> service_worker_client,
-    base::TimeTicks find_registration_start_time)
+    base::WeakPtr<ServiceWorkerClient> service_worker_client)
     : fallback_callback_(std::move(fallback_callback)),
       service_worker_client_(std::move(service_worker_client)),
-      is_browser_startup_completed_(
-          GetContentClient()->browser()->IsBrowserStartupComplete()),
-      frame_tree_node_type_(
-          service_worker_client_->GetFrameTreeNodeTypeStringBeforeCommit()),
-      find_registration_start_time_(std::move(find_registration_start_time)),
       fetch_event_client_id_(std::move(fetch_event_client_id)) {
   TRACE_EVENT(
       "ServiceWorker",
@@ -143,13 +125,6 @@ ServiceWorkerMainResourceLoader::ServiceWorkerMainResourceLoader(
         active_worker->IsWarmedUp());
     response_head_->initial_service_worker_status =
         initial_service_worker_status_;
-    base::WeakPtr<ServiceWorkerContextCore> core = active_worker->context();
-    if (running_status == blink::EmbeddedWorkerStatus::kStopping && core) {
-      base::UmaHistogramBoolean(
-          "ServiceWorker.LoadTiming.MainFrame.MainResource."
-          "ServiceWorkerIsStopped.WaitingForWarmUp",
-          core->IsWaitingForWarmUp(active_worker->key()));
-    }
   }
 
   response_head_->load_timing.request_start = base::TimeTicks::Now();
@@ -561,20 +536,8 @@ void ServiceWorkerMainResourceLoader::CommitCompleted(int error_code,
   DCHECK(url_loader_client_.is_bound());
   TransitionToStatus(Status::kCompleted);
   if (error_code == net::OK) {
-    switch (commit_responsibility()) {
-      case FetchResponseFrom::kNoResponseYet:
-      case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
-        NOTREACHED();
-      case FetchResponseFrom::kServiceWorker:
-        RecordTimingMetricsForFetchHandlerHandledCase();
-        break;
-      case FetchResponseFrom::kWithoutServiceWorker:
-        if (dispatched_preload_type() ==
-            DispatchedPreloadType::kRaceNetworkRequest) {
-          RecordTimingMetricsForRaceNetworkRequestCase();
-        }
-        break;
-    }
+    CHECK(commit_responsibility() == FetchResponseFrom::kServiceWorker ||
+          commit_responsibility() == FetchResponseFrom::kWithoutServiceWorker);
   }
 
   // |stream_waiter_| calls this when done.
@@ -591,8 +554,6 @@ void ServiceWorkerMainResourceLoader::DidPrepareFetchEvent(
               "ServiceWorkerMainResourceLoader::DidPrepareFetchEvent",
               perfetto::Flow::FromPointer(this), "initial_worker_status",
               EmbeddedWorkerInstance::StatusToString(initial_worker_status));
-
-  devtools_attached_ = version->embedded_worker()->devtools_attached();
 }
 
 void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
@@ -699,8 +660,6 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
 
   DCHECK_EQ(status_, Status::kStarted);
 
-  ServiceWorkerMetrics::RecordFetchEventStatus(true /* is_main_resource */,
-                                               status);
   if (!service_worker_client_) {
     // The navigation or shared worker startup is cancelled. Just abort.
     CommitCompleted(net::ERR_ABORTED, "No container host");
@@ -752,13 +711,8 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
         fetch_event_timing_->dispatch_event_time;
   }
 
-  // Records the metrics only if the code has been executed successfully in
-  // the service workers because we aim to see the fallback ratio and timing.
-  RecordFetchEventHandlerMetrics(fetch_result);
-
   if (is_fallback) {
     TransitionToStatus(Status::kCompleted);
-    RecordTimingMetricsForNetworkFallbackCase();
 
     CHECK(initial_service_worker_status_.has_value());
     ResponseHeadUpdateParams head_update_params;
@@ -850,7 +804,6 @@ void ServiceWorkerMainResourceLoader::StartResponse(
   response_head_->did_service_worker_navigation_preload =
       dispatched_preload_type() == DispatchedPreloadType::kNavigationPreload;
   MaybeSetHeaderReceivedTiming(response_head_->load_timing);
-  response_source_ = response->response_source;
   if (ShouldRecordServiceWorkerFetchStart()) {
     response_head_->load_timing.service_worker_fetch_start =
         fetch_event_timing_->dispatch_event_time;
@@ -1094,408 +1047,6 @@ ServiceWorkerMainResourceLoader::ConvertToServiceWorkerStatus(
   }
 }
 
-std::string_view
-ServiceWorkerMainResourceLoader::GetInitialServiceWorkerStatusString() {
-  CHECK(initial_service_worker_status_);
-  switch (*initial_service_worker_status_) {
-    case network::mojom::ServiceWorkerStatus::kRunning:
-      return "RUNNING";
-    case network::mojom::ServiceWorkerStatus::kStarting:
-      return "STARTING";
-    case network::mojom::ServiceWorkerStatus::kStopping:
-      return "STOPPING";
-    case network::mojom::ServiceWorkerStatus::kStopped:
-      return "STOPPED";
-    case network::mojom::ServiceWorkerStatus::kWarmingUp:
-      return "WARMING_UP";
-    case network::mojom::ServiceWorkerStatus::kWarmedUp:
-      return "WARMED_UP";
-  }
-}
-
-std::string ServiceWorkerMainResourceLoader::GetFrameTreeNodeTypeString() {
-  return frame_tree_node_type_;
-}
-
-void ServiceWorkerMainResourceLoader::RecordFindRegistrationTiming(
-    bool is_fallback) {
-  RecordFindRegistrationToCompletedTrace();
-  RecordFindRegistrationToRequestStartTiming();
-  if (is_fallback) {
-    RecordFindRegistrationToFallbackNetworkTiming();
-  } else {
-    RecordFindRegistrationToCompletedTiming();
-  }
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordTimingMetricsForFetchHandlerHandledCase() {
-  if (!IsEligibleForRecordingTimingMetrics()) {
-    return;
-  }
-  CHECK(initial_service_worker_status_);
-  RecordFindRegistrationTiming(/*is_fallback=*/false);
-  RecordRequestStartToForwardServiceWorkerTiming();
-  RecordForwardServiceWorkerToWorkerReadyTiming();
-  RecordWorkerReadyToFetchHandlerStartTiming();
-  RecordFetchHandlerStartToFetchHandlerEndTiming();
-  RecordFetchHandlerEndToResponseReceivedTiming();
-  RecordResponseReceivedToCompletedTiming();
-  RecordRequestStartToCompletedTiming(
-      response_head_->load_timing.request_start);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordTimingMetricsForNetworkFallbackCase() {
-  if (!IsEligibleForRecordingTimingMetrics()) {
-    return;
-  }
-  CHECK(initial_service_worker_status_);
-  RecordFindRegistrationTiming(/*is_fallback=*/true);
-  RecordRequestStartToForwardServiceWorkerTiming();
-  RecordForwardServiceWorkerToWorkerReadyTiming();
-  RecordWorkerReadyToFetchHandlerStartTiming();
-  RecordFetchHandlerStartToFetchHandlerEndTiming();
-  RecordStartToFallbackNetworkTiming();
-  RecordFetchHandlerEndToFallbackNetworkTiming();
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordTimingMetricsForRaceNetworkRequestCase() {
-  DCHECK(race_network_request_url_loader_client_);
-  if (!IsEligibleForRecordingTimingMetrics()) {
-    return;
-  }
-  CHECK(initial_service_worker_status_);
-  RecordFindRegistrationTiming(/*is_fallback=*/false);
-  RecordResponseReceivedToCompletedTiming();
-  RecordRequestStartToCompletedTiming(
-      race_network_request_url_loader_client_->GetLoadTimingInfo()
-          .request_start);
-}
-
-bool ServiceWorkerMainResourceLoader::IsEligibleForRecordingTimingMetrics() {
-  // We only record these metrics for top-level navigation.
-  if (resource_request_.destination !=
-      network::mojom::RequestDestination::kDocument) {
-    return false;
-  }
-
-  // |fetch_event_timing_| is recorded in renderer so we can get reasonable
-  // metrics only when TimeTicks are consistent across processes.
-  if (!base::TimeTicks::IsHighResolution() ||
-      !base::TimeTicks::IsConsistentAcrossProcesses()) {
-    return false;
-  }
-
-  // Don't record metrics when DevTools is attached to reduce noise.
-  if (devtools_attached_) {
-    return false;
-  }
-
-  // Don't record metrics when DevTools specify force_update_on_page_load to
-  // reduce noise.
-  if (find_registration_start_time_.is_null()) {
-    return false;
-  }
-
-  if (!ShouldRecordServiceWorkerFetchStart()) {
-    return false;
-  }
-
-  DCHECK(!completion_time_.is_null());
-
-  return true;
-}
-
-void ServiceWorkerMainResourceLoader::RecordFindRegistrationToCompletedTrace() {
-  TRACE_EVENT_BEGIN(
-      "ServiceWorker", kHistogramLoadTiming, perfetto::Track::FromPointer(this),
-      find_registration_start_time_, "url", resource_request_.url);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  completion_time_);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordFindRegistrationToRequestStartTiming() {
-  const base::TimeTicks request_start =
-      response_head_->load_timing.request_start;
-  TRACE_EVENT_BEGIN("ServiceWorker", "FindRegistrationToRequestStart",
-                    perfetto::Track::FromPointer(this),
-                    find_registration_start_time_, "url",
-                    resource_request_.url);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  request_start);
-
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".FindRegistrationToRequestStart"}),
-      request_start - find_registration_start_time_);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".FindRegistrationToRequestStart.",
-                    GetInitialServiceWorkerStatusString()}),
-      request_start - find_registration_start_time_);
-  base::UmaHistogramEnumeration(
-      "ServiceWorker.LoadTiming.MainFrame.MainResource."
-      "InitialServiceWorkerStatus",
-      *initial_service_worker_status_);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ServiceWorker.LoadTiming.MainFrame.MainResource."
-                    "InitialServiceWorkerStatus.",
-                    ComposeNavigationTypeString(resource_request_)}),
-      *initial_service_worker_status_);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ServiceWorker.LoadTiming.MainFrame.MainResource."
-                    "InitialServiceWorkerStatus.",
-                    ComposeNavigationTypeString(resource_request_), ".",
-                    GetFrameTreeNodeTypeString()}),
-      *initial_service_worker_status_);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ServiceWorker.LoadTiming.MainFrame.MainResource."
-                    "InitialServiceWorkerStatus.",
-                    "AnyOriginNavigation.", GetFrameTreeNodeTypeString()}),
-      *initial_service_worker_status_);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ServiceWorker.LoadTiming.MainFrame.MainResource."
-                    "InitialServiceWorkerStatus.",
-                    ComposeNavigationTypeString(resource_request_), ".",
-                    GetFrameTreeNodeTypeString(),
-                    is_browser_startup_completed_
-                        ? ".BrowserStartupCompleted"
-                        : ".BrowserStartupNotCompleted"}),
-      *initial_service_worker_status_);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordRequestStartToForwardServiceWorkerTiming() {
-  const net::LoadTimingInfo& load_timing = response_head_->load_timing;
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".StartToForwardServiceWorker"}),
-      load_timing.service_worker_start_time - load_timing.request_start);
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".StartToForwardServiceWorker.",
-                    GetInitialServiceWorkerStatusString()}),
-      load_timing.service_worker_start_time - load_timing.request_start);
-  TRACE_EVENT_BEGIN("ServiceWorker", "RequestStartToForwardServiceWorker",
-                    perfetto::Track::FromPointer(this),
-                    load_timing.request_start);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  load_timing.service_worker_start_time);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordForwardServiceWorkerToWorkerReadyTiming() {
-  const net::LoadTimingInfo& load_timing = response_head_->load_timing;
-  const std::string_view navigation_type_string =
-      ComposeNavigationTypeString(resource_request_);
-  const std::string_view is_browser_startup_completed_str =
-      is_browser_startup_completed_ ? "BrowserStartupCompleted"
-                                    : "BrowserStartupNotCompleted";
-  base::TimeDelta time = load_timing.service_worker_ready_time -
-                         load_timing.service_worker_start_time;
-  base::UmaHistogramMediumTimes(
-      base::StrCat(
-          {kHistogramLoadTiming, ".ForwardServiceWorkerToWorkerReady2"}),
-      time);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming,
-                    ".ForwardServiceWorkerToWorkerReady2.",
-                    GetInitialServiceWorkerStatusString()}),
-      time);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming,
-                    ".ForwardServiceWorkerToWorkerReady2.",
-                    navigation_type_string}),
-      time);
-  base::UmaHistogramMediumTimes(
-      base::StrCat(
-          {kHistogramLoadTiming, ".ForwardServiceWorkerToWorkerReady2.",
-           GetInitialServiceWorkerStatusString(), ".", navigation_type_string}),
-      time);
-  TRACE_EVENT_BEGIN(
-      "ServiceWorker",
-      perfetto::StaticString(
-          base::StrCat({"ForwardServiceWorkerToWorkerReady.",
-                        GetInitialServiceWorkerStatusString(), ".",
-                        navigation_type_string, ".",
-                        is_browser_startup_completed_str})
-              .c_str()),
-      perfetto::Track::FromPointer(this), load_timing.service_worker_start_time,
-      "initial_service_worker_status", GetInitialServiceWorkerStatusString());
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  load_timing.service_worker_ready_time);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordWorkerReadyToFetchHandlerStartTiming() {
-  DCHECK(fetch_event_timing_);
-  const net::LoadTimingInfo& load_timing = response_head_->load_timing;
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".WorkerReadyToFetchHandlerStart"}),
-      fetch_event_timing_->dispatch_event_time -
-          load_timing.service_worker_ready_time);
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".WorkerReadyToFetchHandlerStart.",
-                    GetInitialServiceWorkerStatusString()}),
-      fetch_event_timing_->dispatch_event_time -
-          load_timing.service_worker_ready_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "WorkerReadyToFetchHandlerStart",
-                    perfetto::Track::FromPointer(this),
-                    load_timing.service_worker_ready_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  fetch_event_timing_->dispatch_event_time);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordFetchHandlerStartToFetchHandlerEndTiming() {
-  DCHECK(fetch_event_timing_);
-  base::UmaHistogramTimes(base::StrCat({kHistogramLoadTiming,
-                                        ".FetchHandlerStartToFetchHandlerEnd"}),
-                          fetch_event_timing_->respond_with_settled_time -
-                              fetch_event_timing_->dispatch_event_time);
-  base::UmaHistogramTimes(base::StrCat({kHistogramLoadTiming,
-                                        ".FetchHandlerStartToFetchHandlerEnd.",
-                                        GetInitialServiceWorkerStatusString()}),
-                          fetch_event_timing_->respond_with_settled_time -
-                              fetch_event_timing_->dispatch_event_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "FetchHandlerStartToFetchHandlerEnd",
-                    perfetto::Track::FromPointer(this),
-                    fetch_event_timing_->dispatch_event_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  fetch_event_timing_->respond_with_settled_time);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordFetchHandlerEndToResponseReceivedTiming() {
-  DCHECK(fetch_event_timing_);
-  const net::LoadTimingInfo& load_timing = response_head_->load_timing;
-  base::UmaHistogramTimes(base::StrCat({kHistogramLoadTiming,
-                                        ".FetchHandlerEndToResponseReceived"}),
-                          load_timing.receive_headers_end -
-                              fetch_event_timing_->respond_with_settled_time);
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".FetchHandlerEndToResponseReceived.",
-                    GetInitialServiceWorkerStatusString()}),
-      load_timing.receive_headers_end -
-          fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "FetchHandlerEndToResponseReceived",
-                    perfetto::Track::FromPointer(this),
-                    fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  load_timing.receive_headers_end);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordResponseReceivedToCompletedTiming() {
-  const net::LoadTimingInfo& load_timing = response_head_->load_timing;
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".ResponseReceivedToCompleted2"}),
-      completion_time_ - load_timing.receive_headers_end);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".ResponseReceivedToCompleted2.",
-                    GetInitialServiceWorkerStatusString()}),
-      completion_time_ - load_timing.receive_headers_end);
-  TRACE_EVENT_BEGIN(
-      "ServiceWorker", "ResponseReceivedToCompleted",
-      perfetto::Track::FromPointer(this), load_timing.receive_headers_end,
-      "fetch_response_source",
-      blink::ServiceWorkerLoaderHelpers::FetchResponseSourceToSuffix(
-          response_source_));
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  completion_time_);
-  // Same as above, breakdown by response source.
-  base::UmaHistogramMediumTimes(
-      base::StrCat(
-          {kHistogramLoadTiming, ".ResponseReceivedToCompleted2.",
-           blink::ServiceWorkerLoaderHelpers::FetchResponseSourceToSuffix(
-               response_source_)}),
-      completion_time_ - load_timing.receive_headers_end);
-  base::UmaHistogramMediumTimes(
-      base::StrCat(
-          {kHistogramLoadTiming, ".ResponseReceivedToCompleted2.",
-           blink::ServiceWorkerLoaderHelpers::FetchResponseSourceToSuffix(
-               response_source_),
-           ".", GetInitialServiceWorkerStatusString()}),
-      completion_time_ - load_timing.receive_headers_end);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordFindRegistrationToCompletedTiming() {
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".FindRegistrationToCompleted"}),
-      completion_time_ - find_registration_start_time_);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".FindRegistrationToCompleted.",
-                    GetInitialServiceWorkerStatusString()}),
-      completion_time_ - find_registration_start_time_);
-}
-
-void ServiceWorkerMainResourceLoader::RecordRequestStartToCompletedTiming(
-    const base::TimeTicks& request_start) {
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".StartToCompleted"}),
-      completion_time_ - request_start);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".StartToCompleted.",
-                    GetInitialServiceWorkerStatusString()}),
-      completion_time_ - request_start);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordFindRegistrationToFallbackNetworkTiming() {
-  base::UmaHistogramMediumTimes(
-      base::StrCat(
-          {kHistogramLoadTiming, ".FindRegistrationToFallbackNetwork"}),
-      completion_time_ - find_registration_start_time_);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".FindRegistrationToFallbackNetwork.",
-                    GetInitialServiceWorkerStatusString()}),
-      completion_time_ - find_registration_start_time_);
-}
-
-void ServiceWorkerMainResourceLoader::RecordStartToFallbackNetworkTiming() {
-  const net::LoadTimingInfo& load_timing = response_head_->load_timing;
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".StartToFallbackNetwork"}),
-      completion_time_ - load_timing.request_start);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({kHistogramLoadTiming, ".StartToFallbackNetwork.",
-                    GetInitialServiceWorkerStatusString()}),
-      completion_time_ - load_timing.request_start);
-}
-
-void ServiceWorkerMainResourceLoader::
-    RecordFetchHandlerEndToFallbackNetworkTiming() {
-  DCHECK(fetch_event_timing_);
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".FetchHandlerEndToFallbackNetwork"}),
-      completion_time_ - fetch_event_timing_->respond_with_settled_time);
-  base::UmaHistogramTimes(
-      base::StrCat({kHistogramLoadTiming, ".FetchHandlerEndToFallbackNetwork.",
-                    GetInitialServiceWorkerStatusString()}),
-      completion_time_ - fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "FetchHandlerEndToFallbackNetwork",
-                    perfetto::Track::FromPointer(this),
-                    fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  completion_time_);
-}
-
-void ServiceWorkerMainResourceLoader::RecordFetchEventHandlerMetrics(
-    ServiceWorkerFetchDispatcher::FetchEventResult fetch_result) {
-  base::UmaHistogramEnumeration(
-      "ServiceWorker.MainFrame.MainResource.FetchResult", fetch_result);
-
-  // Time spent by fetch handlers per |fetch_result|.
-  base::UmaHistogramTimes(
-      base::StrCat({
-          kHistogramLoadTiming,
-          ".FetchHandlerStartToFetchHandlerEndByFetchResult",
-          ServiceWorkerFetchDispatcher::FetchEventResultToSuffix(fetch_result),
-      }),
-      fetch_event_timing_->respond_with_settled_time -
-          fetch_event_timing_->dispatch_event_time);
-}
-
 void ServiceWorkerMainResourceLoader::TransitionToStatus(Status new_status) {
 #if DCHECK_IS_ON()
   switch (new_status) {
@@ -1521,8 +1072,6 @@ void ServiceWorkerMainResourceLoader::TransitionToStatus(Status new_status) {
 #endif  // DCHECK_IS_ON()
 
   status_ = new_status;
-  if (new_status == Status::kCompleted)
-    completion_time_ = base::TimeTicks::Now();
 }
 
 bool ServiceWorkerMainResourceLoader::IsMainResourceLoader() {

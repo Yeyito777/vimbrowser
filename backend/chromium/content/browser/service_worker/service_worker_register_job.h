@@ -179,8 +179,7 @@ class ServiceWorkerRegisterJob : public ServiceWorkerRegisterJobBase {
   void OnInstallFinished(int request_id,
                          blink::mojom::ServiceWorkerEventStatus event_status,
                          uint32_t fetch_count);
-  void OnInstallFailed(uint32_t fetch_count,
-                       blink::ServiceWorkerStatusCode status);
+  void OnInstallFailed(blink::ServiceWorkerStatusCode status);
   void Complete(blink::ServiceWorkerStatusCode status);
   void Complete(blink::ServiceWorkerStatusCode status,
                 const std::string& status_message);

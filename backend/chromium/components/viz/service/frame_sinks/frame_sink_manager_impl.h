@@ -29,9 +29,7 @@
 #include "components/viz/common/constants.h"
 #include "components/viz/common/surfaces/frame_sink_bundle_id.h"
 #include "components/viz/common/surfaces/frame_sink_id.h"
-#include "components/viz/service/display/overdraw_tracker.h"
 #include "components/viz/service/frame_sinks/compositor_frame_sink_impl.h"
-#include "components/viz/service/frame_sinks/frame_counter.h"
 #include "components/viz/service/frame_sinks/frame_sink_observer.h"
 #include "components/viz/service/frame_sinks/root_compositor_frame_sink_impl.h"
 #include "components/viz/service/frame_sinks/video_capture/frame_sink_video_capturer_manager.h"
@@ -49,9 +47,7 @@
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom.h"
-#include "services/viz/privileged/mojom/compositing/frame_sink_manager_test_api.mojom.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
-#include "services/viz/privileged/mojom/compositing/frame_sinks_metrics_recorder.mojom.h"
 #include "services/viz/public/mojom/compositing/video_detector_observer.mojom.h"
 
 namespace viz {
@@ -73,8 +69,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     : public SurfaceObserver,
       public FrameSinkVideoCapturerManager,
       public mojom::FrameSinkManager,
-      public mojom::FrameSinksMetricsRecorder,
-      public mojom::FrameSinkManagerTestApi,
       public HitTestAggregatorDelegate,
       public SurfaceManagerDelegate {
  public:
@@ -182,31 +176,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void StopThrottlingAllFrameSinks() override;
   void ClearUnclaimedViewTransitionResources(
       const blink::ViewTransitionToken& transition_token) override;
-  void CreateMetricsRecorderForTest(
-      mojo::PendingReceiver<mojom::FrameSinksMetricsRecorder> receiver)
-      override;
-  void EnableFrameSinkManagerTestApi(
-      mojo::PendingReceiver<mojom::FrameSinkManagerTestApi> receiver) override;
-
-  // mojom::FrameSinksMetricsTracker implementation:
-  void StartFrameCounting(base::TimeTicks start_time,
-                          base::TimeDelta bucket_size) override;
-  void StopFrameCounting(StopFrameCountingCallback callback) override;
-  void StartOverdrawTracking(const FrameSinkId& root_frame_sink_id,
-                             base::TimeDelta bucket_size) override;
-  void StopOverdrawTracking(const FrameSinkId& root_frame_sink_id,
-                            StopOverdrawTrackingCallback callback) override;
-
-  // mojom::FrameSinkManagerTestApi implementation:
-  void HasUnclaimedViewTransitionResources(
-      HasUnclaimedViewTransitionResourcesCallback callback) override;
-  void SetSameDocNavigationScreenshotSize(
-      const gfx::Size& result_size,
-      SetSameDocNavigationScreenshotSizeCallback callback) override;
-  void WaitForSurfaceAnimationManager(
-      const FrameSinkId& frame_sink_id,
-      WaitForSurfaceAnimationManagerCallback callback) override;
-
   void DestroyFrameSinkBundle(const FrameSinkBundleId& id);
 
   // SurfaceObserver implementation.
@@ -342,10 +311,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   bool ClearSurfaceAnimationManager(
       const blink::ViewTransitionToken& transition_token);
 
-  FrameCounter* frame_counter() {
-    return frame_counter_ ? &frame_counter_.value() : nullptr;
-  }
-
   // Sends `copy_output_result` tagged by `destination_token` back to
   // `mojom::FrameSinkManagerClient`.
   void OnScreenshotCaptured(
@@ -373,10 +338,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   ReservedResourceIdTracker* reserved_resource_id_tracker() {
     return &reserved_resource_id_tracker_;
-  }
-
-  const gfx::Size& copy_output_request_result_size_for_testing() const {
-    return copy_output_request_result_size_for_testing_;
   }
 
   void RequestBeginFrameForGpuService(bool toggle);
@@ -596,8 +557,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   raw_ptr<mojom::FrameSinkManagerClient, DanglingUntriaged> client_ = nullptr;
 
   mojo::Receiver<mojom::FrameSinkManager> frame_sink_manager_receiver_;
-  mojo::Receiver<mojom::FrameSinksMetricsRecorder> metrics_receiver_{this};
-  mojo::Receiver<mojom::FrameSinkManagerTestApi> test_api_receiver_{this};
 
   base::ObserverList<FrameSinkObserver>::Unchecked observer_list_;
 
@@ -607,15 +566,10 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   std::unique_ptr<ExternalBeginFrameSourceMojoMac> external_begin_frame_source_;
 #endif
 
-  // Counts frames for test.
-  std::optional<FrameCounter> frame_counter_;
-
   raw_ptr<SharedImageInterfaceProvider> shared_image_interface_provider_ =
       nullptr;
 
   ReservedResourceIdTracker reserved_resource_id_tracker_;
-
-  gfx::Size copy_output_request_result_size_for_testing_;
 
   base::WeakPtrFactory<FrameSinkManagerImpl> weak_factory_{this};
 };
