@@ -17,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/byte_count.h"
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/containers/span.h"
@@ -72,10 +71,8 @@
 #include "content/browser/indexed_db/indexed_db_reporting.h"
 #include "content/browser/indexed_db/indexed_db_value.h"
 #include "content/browser/indexed_db/instance/backing_store.h"
-#include "content/browser/indexed_db/instance/backing_store_util.h"
 #include "content/browser/indexed_db/instance/bucket_context.h"
 #include "content/browser/indexed_db/instance/leveldb/active_blob_registry.h"
-#include "content/browser/indexed_db/instance/leveldb/cleanup_scheduler.h"
 #include "content/browser/indexed_db/instance/leveldb/compaction_task.h"
 #include "content/browser/indexed_db/instance/leveldb/tombstone_sweeper.h"
 #include "content/browser/indexed_db/mock_browsertest_indexed_db_class_factory.h"
@@ -129,12 +126,6 @@ std::string ComputeOriginIdentifier(
     const storage::BucketLocator& bucket_locator) {
   return storage::GetIdentifierFromOrigin(bucket_locator.storage_key.origin()) +
          "@1";
-}
-
-void LogVerificationEvent(
-    BackingStore::InSessionCleanupVerificationEvent event) {
-  base::UmaHistogramEnumeration(
-      "IndexedDB.LevelDB.InSessionCleanupVerificationEvent", event);
 }
 
 std::string WriteBlobToFileResultToString(
@@ -1145,8 +1136,7 @@ BackingStore::BackingStore(
                                                        : blob_path),
       origin_identifier_(ComputeOriginIdentifier(bucket_locator)),
       db_(std::move(db)),
-      blob_files_cleaned_(std::move(blob_files_cleaned)),
-      level_db_cleanup_scheduler_(db_->db(), this) {
+      blob_files_cleaned_(std::move(blob_files_cleaned)) {
   active_blob_registry_ = std::make_unique<ActiveBlobRegistry>(
       std::move(report_outstanding_blobs),
       base::BindRepeating(&BackingStore::ReportBlobUnused,
@@ -1452,9 +1442,6 @@ std::unique_ptr<indexed_db::BackingStore::Transaction>
 BackingStore::Database::CreateTransaction(
     blink::mojom::IDBTransactionDurability durability,
     blink::mojom::IDBTransactionMode mode) {
-  if (backing_store_) {
-    backing_store_->level_db_cleanup_scheduler_.OnTransactionStart();
-  }
   return std::make_unique<Transaction>(weak_factory_.GetWeakPtr(), durability,
                                        mode);
 }
@@ -1470,13 +1457,6 @@ bool BackingStore::ShouldSyncOnCommit(
     case blink::mojom::IDBTransactionDurability::Relaxed:
       return false;
   }
-}
-
-void BackingStore::OnTransactionComplete(bool tombstone_threshold_exceeded) {
-  if (tombstone_threshold_exceeded) {
-    level_db_cleanup_scheduler_.Initialize();
-  }
-  level_db_cleanup_scheduler_.OnTransactionComplete();
 }
 
 // static
@@ -2901,85 +2881,6 @@ bool BackingStore::UpdateEarliestCompactionTime() {
          txn->Commit().ok();
 }
 
-void BackingStore::OnCleanupStarted() {
-  static int cleanup_count = 0;
-  // Verification is a potentially expensive operation which is meant to catch
-  // errors in cleanup (particularly tombstone sweeping) before the in-session
-  // sweeper is launched to a broader audience. To limit the performance impact,
-  // it's only performed on databases under a certain size limit and only at
-  // most once per 100 cleanups (per restart).
-  if (!in_memory() &&
-      base::FeatureList::IsEnabled(kIdbVerifyInSessionDbCleanup) &&
-      (cleanup_count++ % 100 == 0) &&
-      base::ComputeDirectorySize(database_path_) < base::MiB(25).InBytes()) {
-    CHECK(!dbs_snapshot_.has_value());
-    LogVerificationEvent(InSessionCleanupVerificationEvent::kCleanupStarted);
-    StatusOr<base::ListValue> dbs_snapshot =
-        SnapshotAllDatabases(/*before_cleanup=*/true);
-    if (dbs_snapshot.has_value()) {
-      dbs_snapshot_ = *std::move(dbs_snapshot);
-    }
-  }
-}
-
-void BackingStore::OnCleanupStopped(bool completed) {
-  if (dbs_snapshot_.has_value()) {
-    base::ListValue dbs_snapshot_before = *std::move(dbs_snapshot_);
-    dbs_snapshot_.reset();
-    StatusOr<base::ListValue> dbs_snapshot_after =
-        SnapshotAllDatabases(/*before_cleanup=*/false);
-    if (!dbs_snapshot_after.has_value()) {
-      return;
-    }
-    if (*dbs_snapshot_after == dbs_snapshot_before) {
-      LogVerificationEvent(InSessionCleanupVerificationEvent::kMatchedSnapshot);
-    } else {
-      LogVerificationEvent(
-          InSessionCleanupVerificationEvent::kMismatchedSnapshot);
-    }
-  }
-
-  if (completed) {
-    // Update the timers for traditional sweeper.
-    UpdateEarliestSweepTime();
-    UpdateEarliestCompactionTime();
-  }
-}
-
-StatusOr<base::ListValue> BackingStore::SnapshotAllDatabases(
-    bool before_cleanup) {
-  auto start = base::TimeTicks::Now();
-
-  base::ListValue dbs_snapshot;
-  StatusOr<std::vector<std::u16string>> names = GetDatabaseNames();
-  if (!names.has_value()) {
-    return base::unexpected(names.error());
-  }
-  for (const std::u16string& name : *names) {
-    StatusOr<std::unique_ptr<indexed_db::BackingStore::Database>> database =
-        CreateOrOpenDatabase(name);
-    if (!database.has_value()) {
-      LogVerificationEvent(
-          before_cleanup
-              ? InSessionCleanupVerificationEvent::kErrorOpeningBefore
-              : InSessionCleanupVerificationEvent::kErrorOpeningAfter);
-      return base::unexpected(database.error());
-    }
-    StatusOr<base::DictValue> snapshot = SnapshotDatabase(**database);
-    if (!snapshot.has_value()) {
-      LogVerificationEvent(
-          before_cleanup
-              ? InSessionCleanupVerificationEvent::kErrorSnapshottingBefore
-              : InSessionCleanupVerificationEvent::kErrorSnapshottingAfter);
-      return base::unexpected(snapshot.error());
-    }
-    dbs_snapshot.Append(*std::move(snapshot));
-  }
-  base::UmaHistogramTimes("IndexedDB.LevelDB.InSessionCleanupSnapshotTime",
-                          base::TimeTicks::Now() - start);
-  return dbs_snapshot;
-}
-
 Status BackingStore::Transaction::PutIndexDataForRecord(
     int64_t object_store_id,
     int64_t index_id,
@@ -3278,11 +3179,7 @@ BackingStore::Cursor::Cursor(base::WeakPtr<Transaction> transaction,
   DCHECK(transaction_);
 }
 
-BackingStore::Cursor::~Cursor() {
-  if (tombstones_count_ > LevelDBCleanupScheduler::kTombstoneThreshold) {
-    transaction_->SetTombstoneThresholdExceeded(true);
-  }
-}
+BackingStore::Cursor::~Cursor() = default;
 
 const blink::IndexedDBKey& BackingStore::Cursor::GetKey() const {
   return current_key_;
@@ -3600,11 +3497,9 @@ bool BackingStore::Cursor::IsPastBounds() const {
   return compare < 0;
 }
 
-void BackingStore::Cursor::RemoveTombstoneOrIncrementCount(Status* s) {
+void BackingStore::Cursor::MaybeRemoveTombstone(Status* s) {
   if (cursor_options_.mode != blink::mojom::IDBTransactionMode::ReadOnly) {
     *s = transaction_->transaction()->Remove(iterator_->Key());
-  } else {
-    tombstones_count_++;
   }
 }
 
@@ -3827,7 +3722,7 @@ bool IndexKeyCursorImpl::LoadCurrentRow(Status* s) {
     return false;
   }
   if (!found) {
-    RemoveTombstoneOrIncrementCount(s);
+    MaybeRemoveTombstone(s);
     return false;
   }
   if (result.empty()) {
@@ -3844,7 +3739,7 @@ bool IndexKeyCursorImpl::LoadCurrentRow(Status* s) {
   }
 
   if (object_store_data_version != index_data_version) {
-    RemoveTombstoneOrIncrementCount(s);
+    MaybeRemoveTombstone(s);
     return false;
   }
 
@@ -3946,7 +3841,7 @@ bool IndexCursorImpl::LoadCurrentRow(Status* s) {
     return false;
   }
   if (!found) {
-    RemoveTombstoneOrIncrementCount(s);
+    MaybeRemoveTombstone(s);
     return false;
   }
   if (result.empty()) {
@@ -3963,7 +3858,7 @@ bool IndexCursorImpl::LoadCurrentRow(Status* s) {
   }
 
   if (object_store_data_version != index_data_version) {
-    RemoveTombstoneOrIncrementCount(s);
+    MaybeRemoveTombstone(s);
     return false;
   }
 
@@ -4151,7 +4046,6 @@ BackingStore::Transaction::Transaction(
 
 BackingStore::Transaction::~Transaction() {
   DCHECK(!committing_);
-  backing_store_->OnTransactionComplete(tombstone_threshold_exceeded_);
 }
 
 Status BackingStore::Transaction::Begin(std::vector<PartitionedLock> locks) {
