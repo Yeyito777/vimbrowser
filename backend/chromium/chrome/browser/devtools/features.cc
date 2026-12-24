@@ -16,8 +16,6 @@ const base::FeatureParam<std::string> kDevToolsConsoleInsightsModelId{
     &kDevToolsConsoleInsights, "aida_model_id", /*default_value=*/""};
 const base::FeatureParam<double> kDevToolsConsoleInsightsTemperature{
     &kDevToolsConsoleInsights, "aida_temperature", /*default_value=*/-1};
-const base::FeatureParam<bool> kDevToolsConsoleInsightsOptIn{
-    &kDevToolsConsoleInsights, "opt_in", /*default_value=*/false};
 
 const base::FeatureParam<DevToolsFreestylerUserTier>::Option
     devtools_freestyler_user_tier_options[] = {
@@ -149,9 +147,6 @@ const base::FeatureParam<DevToolsFreestylerUserTier>
         /*default_value=*/DevToolsFreestylerUserTier::kPublic,
         &devtools_freestyler_user_tier_options};
 
-// Whether an infobar is shown when the process is shared.
-BASE_FEATURE(kDevToolsSharedProcessInfobar, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Whether showing animation styles in the styles tab is enabled.
 BASE_FEATURE(kDevToolsAnimationStylesInStylesTab,
              base::FEATURE_ENABLED_BY_DEFAULT);
@@ -198,11 +193,6 @@ BASE_FEATURE(kDevToolsEnableDurableMessages, base::FEATURE_DISABLED_BY_DEFAULT);
 // If enabled, allows starting remote debugging in a running Chrome instance.
 BASE_FEATURE(kDevToolsAcceptDebuggingConnections,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Whether the policy dialog should be shown instead of greying out the
-// Developer Tools toggle.
-// TODO(crbug.com/442892562): Remove this flag once the feature is launched.
-BASE_FEATURE(kDevToolsShowPolicyDialog, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kDevToolsAiAssistanceContextSelectionAgent,
              base::FEATURE_ENABLED_BY_DEFAULT);

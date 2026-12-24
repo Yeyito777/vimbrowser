@@ -28,7 +28,6 @@ namespace features {
 // All features in alphabetical order. The features should be documented
 // alongside the definition of their values in the .cc file.
 
-BASE_DECLARE_FEATURE(kBookmarksTreeView);
 BASE_DECLARE_FEATURE(kCertificateTransparencyAskBeforeEnabling);
 BASE_DECLARE_FEATURE(kCertVerificationNetworkTime);
 BASE_DECLARE_FEATURE(kClearUserDataUponProfileDestruction);
@@ -39,21 +38,6 @@ BASE_DECLARE_FEATURE(kDbusSecretPortal);
 
 BASE_DECLARE_FEATURE(kDestroyProfileOnBrowserClose);
 
-BASE_DECLARE_FEATURE(kFlexOrgManagementDisclosure);
-BASE_DECLARE_FEATURE(kIncomingCallNotifications);
-
-BASE_DECLARE_FEATURE(kMuteNotificationSnoozeAction);
-
-BASE_DECLARE_FEATURE(kNetworkAnnotationMonitoring);
-BASE_DECLARE_FEATURE(kNotificationOneTapUnsubscribeOnDesktop);
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-BASE_DECLARE_FEATURE(kRegisterOsUpdateHandlerWin);
-BASE_DECLARE_FEATURE(kInstallPlatformExperienceHelperWin);
-#endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-BASE_DECLARE_FEATURE(kReportUnsafeSite);
-
 BASE_DECLARE_FEATURE(kRestartNetworkServiceUnsandboxedForFailedLaunch);
 
 #if BUILDFLAG(IS_LINUX)
@@ -61,10 +45,6 @@ BASE_DECLARE_FEATURE(kSecretPortalKeyProviderUseForEncryption);
 #endif
 
 BASE_DECLARE_FEATURE(kTriggerNetworkDataMigration);
-
-BASE_DECLARE_FEATURE(kWebUsbDeviceDetection);
-
-BASE_DECLARE_FEATURE(kRemovalOfIWAsFromTabCapture);
 
 // WARNING: do not add new entries here. If a feature is only used in one
 // translation unit it should be inlined in that translation unit. If a

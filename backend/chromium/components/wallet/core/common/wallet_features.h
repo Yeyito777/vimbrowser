@@ -12,16 +12,6 @@ namespace wallet::features {
 
 BASE_DECLARE_FEATURE(kWalletApiPrivatePassesEnabled);
 
-BASE_DECLARE_FEATURE_PARAM(std::string, kWalletSaveUrl);
-
-BASE_DECLARE_FEATURE(kWalletablePassDetection);
-
-BASE_DECLARE_FEATURE_PARAM(std::string,
-                           kWalletablePassDetectionCountryAllowlist);
-
-// This is a test only flag, and should be removed before starting the rollout.
-BASE_DECLARE_FEATURE(kWalletablePassSave);
-
 }  // namespace wallet::features
 
 #endif  // COMPONENTS_WALLET_CORE_COMMON_WALLET_FEATURES_H_

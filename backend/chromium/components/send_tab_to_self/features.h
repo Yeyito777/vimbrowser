@@ -15,20 +15,6 @@ class TimeDelta;
 
 namespace send_tab_to_self {
 
-// If this feature is enabled, the notification shown to users will disapear
-// after a fixed timeout. When disabled, instead it will remain until the
-// user interacts with it either by dismissing or openning it.
-BASE_DECLARE_FEATURE(kSendTabToSelfEnableNotificationTimeOut);
-
-// If this feature is enabled, form fields will be extracted from the outgoing
-// tab and propagated to the target device.
-BASE_DECLARE_FEATURE(kSendTabToSelfPropagateFormFields);
-
-// If this feature is enabled, the scroll position will be captured and
-// propagated to the target device using a text fragment selector.
-BASE_DECLARE_FEATURE(kSendTabToSelfPropagateScrollPosition);
-
-
 }  // namespace send_tab_to_self
 
 #endif  // COMPONENTS_SEND_TAB_TO_SELF_FEATURES_H_

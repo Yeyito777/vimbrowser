@@ -12,9 +12,6 @@ namespace features {
 // Enable to make the fullscreen bubble use an opaque background.
 BASE_DECLARE_FEATURE(kFullscreenBubbleShowOpaque);
 
-// Enable to show the origin domain when entering HTML fullscreen.
-BASE_DECLARE_FEATURE(kFullscreenBubbleShowOrigin);
-
 }  // namespace features
 
 #endif  // COMPONENTS_FULLSCREEN_CONTROL_FULLSCREEN_FEATURES_H_

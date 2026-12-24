@@ -29,12 +29,3 @@ source_set("safety_check") {
     "//net",
   ]
 }
-
-source_set("features") {
-  sources = [
-    "features.cc",
-    "features.h",
-  ]
-
-  deps = [ "//base" ]
-}

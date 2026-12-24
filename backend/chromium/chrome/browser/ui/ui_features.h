@@ -20,32 +20,7 @@ namespace features {
 
 BASE_DECLARE_FEATURE(kAllowEyeDropperWGCScreenCapture);
 
-BASE_DECLARE_FEATURE(kCreateNewTabGroupAppMenuTopLevel);
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-BASE_DECLARE_FEATURE(kDseIntegrity);
-BASE_DECLARE_FEATURE(kFewerUpdateConfirmations);
-#endif
-
-BASE_DECLARE_FEATURE(kTabStripDeclutter);
-BASE_DECLARE_FEATURE(kGlassToolbar);
-
-BASE_DECLARE_FEATURE(kDetachedTabs);
-
 // Controls whether the refreshed infobar is enabled.
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-BASE_DECLARE_FEATURE(kOfferPinToTaskbarInfoBar);
-BASE_DECLARE_FEATURE(kSeparateDefaultAndPinPrompt);
-BASE_DECLARE_FEATURE_PARAM(int, kSeparateDefaultAndPinPromptRandSeed);
-BASE_DECLARE_FEATURE_PARAM(int, kSeparateDefaultAndPinPromptPinMaxCount);
-BASE_DECLARE_FEATURE_PARAM(int, kSeparateDefaultAndPinPromptPinCooldownDays);
-BASE_DECLARE_FEATURE_PARAM(int, kSeparateDefaultAndPinPromptDefaultMaxCount);
-BASE_DECLARE_FEATURE_PARAM(int,
-                           kSeparateDefaultAndPinPromptDefaultCooldownDays);
-BASE_DECLARE_FEATURE_PARAM(int, kSeparateDefaultAndPinPromptMessageVersion);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
 // When enabled, user may see the session restore UI flow.
@@ -56,230 +31,18 @@ BASE_DECLARE_FEATURE(kSessionRestoreInfobar);
 BASE_DECLARE_FEATURE_PARAM(bool, kSetDefaultToContinueSession);
 #endif
 
-BASE_DECLARE_FEATURE(kPreloadTopChromeWebUI);
-// This enum entry values must be in sync with
-// WebUIContentsPreloadManager::PreloadMode.
-enum class PreloadTopChromeWebUIMode {
-  kPreloadOnWarmup = 0,
-  kPreloadOnMakeContents = 1
-};
-
-inline constexpr char kPreloadTopChromeWebUIModeName[] = "preload-mode";
-
-inline constexpr char kPreloadTopChromeWebUIModePreloadOnWarmupName[] =
-    "preload-on-warmup";
-
-inline constexpr char kPreloadTopChromeWebUIModePreloadOnMakeContentsName[] =
-    "preload-on-make-contents";
-
-inline constexpr base::FeatureParam<PreloadTopChromeWebUIMode>::Option
-    kPreloadTopChromeWebUIModeOptions[] = {
-        {PreloadTopChromeWebUIMode::kPreloadOnWarmup,
-         kPreloadTopChromeWebUIModePreloadOnWarmupName},
-        {PreloadTopChromeWebUIMode::kPreloadOnMakeContents,
-         kPreloadTopChromeWebUIModePreloadOnMakeContentsName}};
-
-inline constexpr base::FeatureParam<PreloadTopChromeWebUIMode>
-    kPreloadTopChromeWebUIMode(&kPreloadTopChromeWebUI,
-                               kPreloadTopChromeWebUIModeName,
-                               PreloadTopChromeWebUIMode::kPreloadOnWarmup,
-                               &kPreloadTopChromeWebUIModeOptions);
-
-// If smart preload is enabled, the preload WebUI is determined by historical
-// engagement scores and whether a WebUI is currently being shown.
-// If disabled, always preload Tab Search.
-inline constexpr char kPreloadTopChromeWebUISmartPreloadName[] =
-    "smart-preload";
-
-inline constexpr base::FeatureParam<bool> kPreloadTopChromeWebUISmartPreload(
-    &kPreloadTopChromeWebUI,
-    kPreloadTopChromeWebUISmartPreloadName,
-    true);
-
-// If delay preload is enabled, the preloading is delayed until the first
-// non empty paint of an observed web contents.
-//
-// In case of browser startup, the observed web contents is the active web
-// contents of the last created browser.
-//
-// In case of Request() is called, the requested web contents is observed.
-//
-// In case of web contents destroy, the preloading simply waits for a fixed
-// amount of time.
-inline constexpr char kPreloadTopChromeWebUIDelayPreloadName[] =
-    "delay-preload";
-
-inline constexpr base::FeatureParam<bool> kPreloadTopChromeWebUIDelayPreload(
-    &kPreloadTopChromeWebUI,
-    kPreloadTopChromeWebUIDelayPreloadName,
-    true);
-
-// An list of exclude origins for WebUIs that don't participate in preloading.
-// The list is a string of format "<origin>,<origin2>,...,<origin-n>", where
-// each <origin> is a WebUI origin, e.g. "chrome://tab-search.top-chrome". This
-// is used for emergency preloading shutoff for problematic WebUIs.
-inline constexpr char kPreloadTopChromeWebUIExcludeOriginsName[] =
-    "exclude-origins";
-
-inline constexpr base::FeatureParam<std::string>
-    kPreloadTopChromeWebUIExcludeOrigins(
-        &kPreloadTopChromeWebUI,
-        kPreloadTopChromeWebUIExcludeOriginsName,
-        "");
-
-BASE_DECLARE_FEATURE(kPreloadTopChromeWebUILessNavigations);
-
-BASE_DECLARE_FEATURE(kPressAndHoldEscToExitBrowserFullscreen);
-
-BASE_DECLARE_FEATURE(kScrimForBrowserWindowModal);
-
-BASE_DECLARE_FEATURE(kSideBySide);
-
-BASE_DECLARE_FEATURE(kSideBySideLinkMenuNewBadge);
-
-BASE_DECLARE_FEATURE(kSplitViewTabDraggingUpdates);
-BASE_DECLARE_FEATURE_PARAM(base::TimeDelta, kShowDropTargetForTabDelay);
-
-// Overrides the `kSplitViewTabDraggingUpdates` feature flag if set.
-// The drop target is only shown if the mouse hasn't moved a certain distance
-// over a period of time. The timer and distance used scales linearly with the
-// size of the drop target.
-BASE_DECLARE_FEATURE(kSplitViewDragAndDropVelocity);
-BASE_DECLARE_FEATURE_PARAM(base::TimeDelta, kSplitViewDragAndDropMinDelay);
-BASE_DECLARE_FEATURE_PARAM(base::TimeDelta, kSplitViewDragAndDropMaxDelay);
-BASE_DECLARE_FEATURE_PARAM(int, kSplitViewDragAndDropMinDistanceThreshold);
-BASE_DECLARE_FEATURE_PARAM(int, kSplitViewDragAndDropMaxDistanceThreshold);
-
-BASE_DECLARE_FEATURE(kTabDuplicateMetrics);
-
-BASE_DECLARE_FEATURE(kTabGroupsCollapseFreezing);
-BASE_DECLARE_FEATURE(kTabGroupHoverCards);
-
 // General improvements to tab group menus
 
-BASE_DECLARE_FEATURE(kTabGroupMenuMoreEntryPoints);
-bool IsTabGroupMenuMoreEntryPointsEnabled();
-
-
-BASE_DECLARE_FEATURE(kTabHoverCardImages);
-
-// These parameters control how long the hover card system waits before
-// requesting a preview image from a tab where no preview image is available.
-// Values are in ms.
-inline constexpr char kTabHoverCardImagesNotReadyDelayParameterName[] =
-    "page_not_ready_delay";
-
-inline constexpr char kTabHoverCardImagesLoadingDelayParameterName[] =
-    "page_loading_delay";
-
-inline constexpr char kTabHoverCardImagesLoadedDelayParameterName[] =
-    "page_loaded_delay";
-
-// Determines how long to wait during a hover card slide transition before a
-// placeholder image is displayed via crossfade.
-// -1: disable crossfade entirely
-//  0: show placeholder immediately
-//  1: show placeholder when the card lands on the new tab
-//  between 0 and 1: show at a percentage of transition
-//
-// Note: crossfade is automatically disabled if animations are disabled at the
-// OS level (e.g. for accessibility).
-inline constexpr char kTabHoverCardImagesCrossfadePreviewAtParameterName[] =
-    "crossfade_preview_at";
-
-// Adds an amount of time (in ms) to the show delay when tabs are max width -
-// typically when there are less than 5 or 6 tabs in a browser window.
-inline constexpr char kTabHoverCardAdditionalMaxWidthDelay[] =
-    "additional_max_width_delay";
-
-// If enabled, use desktop widget to show tab modal dialogs.
-BASE_DECLARE_FEATURE(kTabModalUsesDesktopWidget);
-
-BASE_DECLARE_FEATURE(kTabOrganization);
-bool IsTabOrganization();
-
-// The target (and minimum) interval between proactive nudge triggers. Measured
-// against a clock that only runs while Chrome is in the foreground.
-BASE_DECLARE_FEATURE_PARAM(base::TimeDelta, kTabOrganizationTriggerPeriod);
-
-// The base to use for the trigger logic's exponential backoff.
-BASE_DECLARE_FEATURE_PARAM(double, kTabOrganizationTriggerBackoffBase);
-
-// The minimum score threshold for proactive nudge triggering to occur.
-BASE_DECLARE_FEATURE_PARAM(double, kTabOrganizationTriggerThreshold);
-
-// The maximum sensitivity score for a tab to contribute to trigger scoring.
-BASE_DECLARE_FEATURE_PARAM(double, kTabOrganizationTriggerSensitivityThreshold);
-
-// Enable 'demo mode' for Tab Organization triggering, which triggers much more
-// predictably and frequently.
-BASE_DECLARE_FEATURE_PARAM(bool, KTabOrganizationTriggerDemoMode);
-
-BASE_DECLARE_FEATURE(kTabOrganizationAppMenuItem);
-
-BASE_DECLARE_FEATURE(kTabOrganizationModelStrategy);
-
-BASE_DECLARE_FEATURE(kTabOrganizationEnableNudgeForEnterprise);
-
-BASE_DECLARE_FEATURE(kTabOrganizationUserInstruction);
-
-BASE_DECLARE_FEATURE(kTearOffWebAppTabOpensWebAppWindow);
-
-// Enables a three-button password save dialog variant (essentially adding a
-// "not now" button alongside "never").
-BASE_DECLARE_FEATURE(kThreeButtonPasswordSaveDialog);
-
-// Enables a side panel that occupies the vertical space from the top of the
-// toolbar to the bottom of the browser. This is taller than the default side
-// panel, which occupies the space from the top of the WebContents to the bottom
-// of the browser.
-BASE_DECLARE_FEATURE(kToolbarHeightSidePanel);
-
-// Feature which uses a flyover animation for animating side panels (and
-// expansion/contraction of the Vertical Tab Strip).
-//
-// Call `UseSidePanelFlyoverAnimation()` instead of checking this feature
-// directly.
-BASE_DECLARE_FEATURE(kSidePanelFlyoverAnimation);
-bool UseSidePanelFlyoverAnimation();
-
-// TODO(crbug.com/460764864): Cleanup all the enterprise badging feature flags.
-BASE_DECLARE_FEATURE(kEnterpriseProfileBadgingForMenu);
-BASE_DECLARE_FEATURE(kNTPFooterBadgingPolicies);
-
 BASE_DECLARE_FEATURE(kEnterpriseManagementDisclaimerUsesCustomLabel);
-BASE_DECLARE_FEATURE(kManagedProfileRequiredInterstitial);
-
-BASE_DECLARE_FEATURE(kWebUITabStrip);
-
-// Controls whether the context menu is shown on a touch press or a touch
-// tap gesture on the WebUI Tab Strip.
-BASE_DECLARE_FEATURE(kWebUITabStripContextMenuAfterTap);
 
 // Cocoa to views migration.
 #if BUILDFLAG(IS_MAC)
-BASE_DECLARE_FEATURE(kViewsFirstRunDialog);
 BASE_DECLARE_FEATURE(kViewsJSAppModalDialog);
 #endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 BASE_DECLARE_FEATURE(kUsePortalAccentColor);
 #endif
-
-// Controls whether the site-specific data dialog shows a related installed
-// applications section.
-BASE_DECLARE_FEATURE(kPageSpecificDataDialogRelatedInstalledAppsSection);
-
-// Feature for the promotion banner on the top of chrome://management page
-BASE_DECLARE_FEATURE(kEnableManagementPromotionBanner);
-
-// Enable display for the Chrome Enterprise Core promotion banner on
-// the chrome://policy page.
-BASE_DECLARE_FEATURE(kEnablePolicyPromotionBanner);
-
-// Controls whether a performance improvement in browser feature support
-// checking is enabled.
-BASE_DECLARE_FEATURE(kInlineFullscreenPerfExperiment);
 
 // Controls whether the new page actions framework should be displaying page
 // actions.
@@ -308,47 +71,6 @@ BASE_DECLARE_FEATURE_PARAM(bool, kPageActionsMigrationReadingMode);
 BASE_DECLARE_FEATURE_PARAM(bool, kPageActionsMigrationSavePayments);
 BASE_DECLARE_FEATURE_PARAM(bool, kPageActionsMigrationLensOverlayHomework);
 BASE_DECLARE_FEATURE_PARAM(bool, kPageActionsMigrationBookmarkStar);
-
-// Determines whether the "save password" page action displays different UI if
-// the user has said to never save passwords for that site.
-BASE_DECLARE_FEATURE(kSavePasswordsContextualUi);
-
-#if BUILDFLAG(IS_MAC)
-// Add tab group colours when viewing tab groups using the top mac OS menu bar.
-BASE_DECLARE_FEATURE(kShowTabGroupsMacSystemMenu);
-#endif  // BUILDFLAG(IS_MAC)
-
-// If enabled, the by date history will show in the side panel.
-BASE_DECLARE_FEATURE(kByDateHistoryInSidePanel);
-
-// Controls whether to use the TabStrip browser api's controller.
-BASE_DECLARE_FEATURE(kTabStripBrowserApi);
-
-// Controls whether to add new tabs to active tab group or to the end of the
-// tab strip.
-BASE_DECLARE_FEATURE(kNewTabAddsToActiveGroup);
-
-bool IsNewTabAddsToActiveGroupEnabled();
-
-// Controls whether to show a toast for Chrome non milestone update.
-BASE_DECLARE_FEATURE(kNonMilestoneUpdateToast);
-
-// Controls whether the updated bookmark and tab group conversion is enabled.
-BASE_DECLARE_FEATURE(kBookmarkTabGroupConversion);
-
-bool IsBookmarkTabGroupConversionEnabled();
-
-
-// Controls whether the updated What's New page is enabled.
-BASE_DECLARE_FEATURE(kWhatsNewDesktopRefresh);
-
-BASE_DECLARE_FEATURE(kTabGroupsFocusing);
-BASE_DECLARE_FEATURE_PARAM(bool, kTabGroupsFocusingPinnedTabs);
-BASE_DECLARE_FEATURE_PARAM(bool, kTabGroupsFocusingDefaultToFocused);
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-BASE_DECLARE_FEATURE(kUpdaterUI);
-#endif
 
 }  // namespace features
 

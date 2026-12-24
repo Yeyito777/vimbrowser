@@ -8,8 +8,6 @@ assert(use_blink)
 
 source_set("browser") {
   sources = [
-    "features.cc",
-    "features.h",
     "installable/installable_data.cc",
     "installable/installable_data.h",
     "installable/installable_data_fetcher.cc",

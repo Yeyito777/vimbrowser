@@ -8,6 +8,4 @@ namespace features {
 
 BASE_FEATURE(kFullscreenBubbleShowOpaque, base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kFullscreenBubbleShowOrigin, base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace features

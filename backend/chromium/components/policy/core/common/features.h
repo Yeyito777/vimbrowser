@@ -15,11 +15,6 @@ namespace policy::features {
 // This is launched, but the feature flag will be kept in 2025 for monitoring.
 POLICY_EXPORT BASE_DECLARE_FEATURE(kPolicyBlocklistProceedUntilResponse);
 
-// Enables the fact that the ProfileSeparationDomainExceptionList retroactively
-// signs out accounts that require a new profile. This is used as a kill switch.
-POLICY_EXPORT BASE_DECLARE_FEATURE(
-    kProfileSeparationDomainExceptionListRetroactive);
-
 // Used to add a captive portal check in SafeSitesNavigationThrottle.
 POLICY_EXPORT BASE_DECLARE_FEATURE(kSafeSitesCaptivePortalCheck);
 

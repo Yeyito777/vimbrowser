@@ -10,8 +10,6 @@ component("dom_distiller_features") {
   defines = [ "IS_DOM_DISTILLER_FEATURES_IMPL" ]
 
   sources = [
-    "dom_distiller_features.cc",
-    "dom_distiller_features.h",
     "dom_distiller_switches.cc",
     "dom_distiller_switches.h",
   ]

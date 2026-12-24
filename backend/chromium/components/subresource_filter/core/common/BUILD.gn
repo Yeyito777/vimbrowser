@@ -11,8 +11,6 @@ static_library("common") {
     "activation_list.h",
     "activation_scope.cc",
     "activation_scope.h",
-    "common_features.cc",
-    "common_features.h",
     "constants.cc",
     "constants.h",
     "copying_file_stream.cc",
