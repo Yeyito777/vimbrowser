@@ -33,6 +33,7 @@
 #include "third_party/blink/renderer/core/html/parser/html_parser_idioms.h"
 #include "third_party/blink/renderer/core/html/parser/html_tree_builder.h"
 #include "third_party/blink/renderer/core/html/parser/markup_tokenizer_inlines.h"
+#include "third_party/blink/renderer/core/html/parser/plain_run.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/html_tokenizer_names.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
@@ -150,6 +151,22 @@ static inline bool VectorEqualsString(
 #define HTML_CONSUME_NON_NEWLINE(stateName) \
   CONSUME_NON_NEWLINE(HTMLTokenizer, stateName)
 #define HTML_SWITCH_TO(stateName) SWITCH_TO(HTMLTokenizer, stateName)
+
+// Moves the characters after the current one, which was already added to
+// `buffer`, to `buffer` as well: up to `kStop1`, `kStop2` or a character that
+// the input stream preprocessor has to see. The last one becomes the current
+// character, so that the usual macros go on from there.
+template <LChar kStop1, LChar kStop2, wtf_size_t kInlineSize>
+ALWAYS_INLINE void BufferPlainRun(SegmentedString& source,
+                                  UCharLiteralBuffer<kInlineSize>& buffer) {
+  // A line break has to be counted, or may be the first half of "\r\n".
+  if (source.CurrentChar() == '\n' || source.CurrentChar() == '\r') {
+    return;
+  }
+  source.AdvanceOver([&buffer](auto rest) {
+    return AppendPlainRun<kStop1, kStop2>(rest, buffer);
+  });
+}
 
 HTMLTokenizer::HTMLTokenizer(const HTMLParserOptions& options)
     : track_attributes_ranges_(options.track_attributes_ranges),
@@ -331,6 +348,7 @@ bool HTMLTokenizer::NextTokenImpl(SegmentedString& source) {
         return EmitEndOfFile(source);
       else {
         BufferCharacter(cc);
+        BufferPlainRun<'<', '<'>(source, token_.MutableCharacterBuffer());
         HTML_CONSUME(kRAWTEXTState);
       }
     }
@@ -343,6 +361,7 @@ bool HTMLTokenizer::NextTokenImpl(SegmentedString& source) {
         return EmitEndOfFile(source);
       else {
         BufferCharacter(cc);
+        BufferPlainRun<'<', '<'>(source, token_.MutableCharacterBuffer());
         HTML_CONSUME(kScriptDataState);
       }
     }
@@ -978,6 +997,7 @@ bool HTMLTokenizer::NextTokenImpl(SegmentedString& source) {
         HTML_RECONSUME_IN(kDataState);
       } else {
         token_.AppendToAttributeValue(cc);
+        BufferPlainRun<'"', '&'>(source, token_.MutableAttributeValueBuffer());
         HTML_CONSUME(kAttributeValueDoubleQuotedState);
       }
     }
@@ -1003,6 +1023,7 @@ bool HTMLTokenizer::NextTokenImpl(SegmentedString& source) {
         HTML_RECONSUME_IN(kDataState);
       } else {
         token_.AppendToAttributeValue(cc);
+        BufferPlainRun<'\'', '&'>(source, token_.MutableAttributeValueBuffer());
         HTML_CONSUME(kAttributeValueSingleQuotedState);
       }
     }
@@ -1785,6 +1806,7 @@ bool HTMLTokenizer::EmitData(SegmentedString& source, UChar cc) {
   while (true) {
     while (!CheckScanFlag(cc, ScanFlags::kCharacterTokenSpecial)) {
       token_.AppendToCharacter(cc);
+      BufferPlainRun<'<', '&'>(source, token_.MutableCharacterBuffer());
       cc = source.AdvancePastNonNewline();
     }
     switch (cc) {

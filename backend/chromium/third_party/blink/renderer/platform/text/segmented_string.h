@@ -22,6 +22,7 @@
 
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
@@ -142,6 +143,31 @@ class PLATFORM_EXPORT SegmentedSubstring {
     return UNSAFE_TODO(is_8bit_ ? *++data_.string8_ptr : *++data_.string16_ptr);
   }
 
+  // Passes the characters after the current one to `consume`, which returns how
+  // many of them to move over. The last of those becomes the current character.
+  template <typename Consumer>
+  ALWAYS_INLINE bool AdvanceOver(Consumer consume) {
+    if (!CanAdvance()) {
+      return false;
+    }
+    const size_t count_after = static_cast<size_t>(length()) - 1;
+    size_t count;
+    // SAFETY: there are `count_after` characters after the current one, and
+    // `consume` returns at most as many as it was given.
+    if (is_8bit_) {
+      count = consume(UNSAFE_BUFFERS(
+          base::span<const LChar>(data_.string8_ptr + 1, count_after)));
+      CHECK_LE(count, count_after);
+      UNSAFE_BUFFERS(data_.string8_ptr += count);
+    } else {
+      count = consume(UNSAFE_BUFFERS(
+          base::span<const UChar>(data_.string16_ptr + 1, count_after)));
+      CHECK_LE(count, count_after);
+      UNSAFE_BUFFERS(data_.string16_ptr += count);
+    }
+    return count;
+  }
+
   StringView CurrentSubString(unsigned len) const {
     return StringView(string_, offset(), len);
   }
@@ -254,6 +280,17 @@ class PLATFORM_EXPORT SegmentedString {
       return current_char_;
     }
     return AdvanceSubstring();
+  }
+
+  // See SegmentedSubstring::AdvanceOver(). Only the current piece of input is
+  // passed on. Neither the current character nor those moved over may be line
+  // breaks, since this doesn't count lines.
+  template <typename Consumer>
+  ALWAYS_INLINE void AdvanceOver(Consumer consume) {
+    DCHECK_NE(CurrentChar(), '\n');
+    if (current_string_.AdvanceOver(consume)) {
+      current_char_ = current_string_.GetCurrentChar();
+    }
   }
 
   ALWAYS_INLINE void UpdateLineNumber() {
