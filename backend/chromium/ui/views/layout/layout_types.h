@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "ui/base/metadata/base_type_conversion.h"
 #include "ui/gfx/geometry/insets.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/views/views_export.h"
@@ -171,8 +170,5 @@ void PrintTo(const SizeBounds& size_bounds, ::std::ostream* os);
 void PrintTo(LayoutOrientation layout_orientation, ::std::ostream* os);
 
 }  // namespace views
-
-EXPORT_ENUM_CONVERTERS(views::LayoutAlignment, VIEWS_EXPORT)
-EXPORT_ENUM_CONVERTERS(views::LayoutOrientation, VIEWS_EXPORT)
 
 #endif  // UI_VIEWS_LAYOUT_LAYOUT_TYPES_H_

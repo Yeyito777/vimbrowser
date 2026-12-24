@@ -143,14 +143,6 @@ void BoxLayoutView::ClearFlexForView(const View* view) {
 }
 
 BEGIN_METADATA(BoxLayoutView)
-ADD_PROPERTY_METADATA(BoxLayout::Orientation, Orientation)
-ADD_PROPERTY_METADATA(BoxLayout::MainAxisAlignment, MainAxisAlignment)
-ADD_PROPERTY_METADATA(BoxLayout::CrossAxisAlignment, CrossAxisAlignment)
-ADD_PROPERTY_METADATA(gfx::Insets, InsideBorderInsets)
-ADD_PROPERTY_METADATA(int, MinimumCrossAxisSize)
-ADD_PROPERTY_METADATA(int, BetweenChildSpacing)
-ADD_PROPERTY_METADATA(int, CollapseMarginsSpacing)
-ADD_PROPERTY_METADATA(int, DefaultFlex)
 END_METADATA
 
 }  // namespace views

@@ -5,33 +5,32 @@
 #ifndef UI_BASE_METADATA_METADATA_IMPL_MACROS_H_
 #define UI_BASE_METADATA_METADATA_IMPL_MACROS_H_
 
-#include <memory>
-#include <utility>
+#include "ui/base/metadata/metadata_types.h"
 
-#include "ui/base/metadata/metadata_cache.h"
-#include "ui/base/metadata/metadata_macros_internal.h"
-#include "ui/base/metadata/property_metadata.h"
+// Generate the implementation of the metadata accessors and the class' record.
 
-// Generate the implementation of the metadata accessors and internal class with
-// additional macros for defining the class' properties.
+#define METADATA_IMPL_INTERNAL(qualified_class_name, parent_meta_data)  \
+  constinit const ui::metadata::ClassMetaData                           \
+      qualified_class_name::kClassMetaData(#qualified_class_name,       \
+                                           parent_meta_data);           \
+                                                                        \
+  const ui::metadata::ClassMetaData*                                    \
+  qualified_class_name::GetClassMetaData() const {                      \
+    return MetaData();                                                  \
+  }
 
-#define BEGIN_METADATA_BASE(class_name)                     \
-  METADATA_REINTERPRET_BASE_CLASS_INTERNAL(                 \
-      class_name, METADATA_CLASS_NAME_INTERNAL(class_name)) \
-  BEGIN_METADATA_INTERNAL_BASE(                             \
-      class_name, METADATA_CLASS_NAME_INTERNAL(class_name), class_name)
+#define BEGIN_METADATA_BASE(class_name)                    \
+  METADATA_IMPL_INTERNAL(class_name, nullptr)              \
+                                                           \
+  std::string_view class_name::GetClassName() const {      \
+    return GetClassMetaData()->type_name();                \
+  }
 
-#define _BEGIN_NESTED_METADATA(outer_class, class_name)             \
-  BEGIN_METADATA_INTERNAL(outer_class::class_name,                  \
-                          METADATA_CLASS_NAME_INTERNAL(class_name), \
-                          class_name::kAncestorClass)               \
-  METADATA_PARENT_CLASS_INTERNAL(class_name::kAncestorClass)
+#define _BEGIN_NESTED_METADATA(outer_class, class_name) \
+  METADATA_IMPL_INTERNAL(outer_class::class_name, kAncestorClass::MetaData())
 
-#define _BEGIN_METADATA_SIMPLE(class_name)                          \
-  BEGIN_METADATA_INTERNAL(class_name,                               \
-                          METADATA_CLASS_NAME_INTERNAL(class_name), \
-                          class_name::kAncestorClass)               \
-  METADATA_PARENT_CLASS_INTERNAL(class_name::kAncestorClass)
+#define _BEGIN_METADATA_SIMPLE(class_name) \
+  METADATA_IMPL_INTERNAL(class_name, kAncestorClass::MetaData())
 
 #define _GET_MD_MACRO_NAME(_1, _2, NAME, ...) NAME
 
@@ -45,49 +44,6 @@
                      _BEGIN_METADATA_SIMPLE)                            \
   (class_name, ##__VA_ARGS__)
 
-// This macro is used for defining template specializations for a templated view
-// class. `class_name_alias` is as the name indicates; it's an alias of the
-// instantiated template type. This is typically in the form of: `using foo =
-// bar<baz>;`. `template_name` is the base name of the templated class such as
-// `bar` from the previous alias. END_METADATA works the same as the non-
-// templated versions.
-#define BEGIN_TEMPLATE_METADATA(class_name_alias, template_name) \
-  BEGIN_TEMPLATE_METADATA_INTERNAL(                              \
-      class_name_alias, METADATA_CLASS_NAME_INTERNAL(template_name))
-
-#define END_METADATA }
-
-// This will fail to compile if the property accessors aren't in the form of
-// SetXXXX and GetXXXX. If an explicit type converter is specified, it must have
-// already been specialized. See the comments in type_converter.h for further
-// information.
-#define ADD_PROPERTY_METADATA(property_type, property_name, ...)         \
-  auto property_name##_prop =                                            \
-      std::make_unique<METADATA_PROPERTY_TYPE_INTERNAL(                  \
-          property_type, property_name, ##__VA_ARGS__)>(#property_name,  \
-                                                        #property_type); \
-  AddMemberData(std::move(property_name##_prop));
-
-// This will fail to compile if the property accessor isn't in the form of
-// GetXXXX. If an explicit type converter is specified, it must have already
-// been specialized. See the comments in type_converter.h for further
-// information.
-#define ADD_READONLY_PROPERTY_METADATA(property_type, property_name, ...) \
-  auto property_name##_prop =                                             \
-      std::make_unique<METADATA_READONLY_PROPERTY_TYPE_INTERNAL(          \
-          property_type, property_name, ##__VA_ARGS__)>(#property_name,   \
-                                                        #property_type);  \
-  AddMemberData(std::move(property_name##_prop));
-
-// Adds a ui::ClassProperty of key |property_key| to metadata.
-// If the property value is an pointer of type |TValue*|, specify
-// |property_type| as |TValue| to allow inspecting the actually value.
-// Otherwise the metadata will treat the pointer as it is.
-#define ADD_CLASS_PROPERTY_METADATA(property_type, property_key, ...)   \
-  auto property_key##_prop =                                            \
-      std::make_unique<METADATA_CLASS_PROPERTY_TYPE_INTERNAL(           \
-          property_type, property_key, ##__VA_ARGS__)>(property_key,    \
-                                                       #property_type); \
-  AddMemberData(std::move(property_key##_prop));
+#define END_METADATA
 
 #endif  // UI_BASE_METADATA_METADATA_IMPL_MACROS_H_

@@ -52,7 +52,6 @@
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
 #include "ui/base/dragdrop/os_exchange_data.h"
 #include "ui/base/interaction/element_identifier.h"
-#include "ui/base/metadata/base_type_conversion.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/base/ui_base_features.h"
@@ -4024,42 +4023,7 @@ void BaseActionViewInterface::ActionItemChangedImpl(
 // This block requires the existence of METADATA_HEADER_BASE(View) in the class
 // declaration for View.
 BEGIN_METADATA_BASE(View)
-ADD_PROPERTY_METADATA(std::unique_ptr<Background>, Background)
-ADD_PROPERTY_METADATA(std::unique_ptr<Border>, Border)
-ADD_READONLY_PROPERTY_METADATA(std::string_view, ClassName)
-ADD_PROPERTY_METADATA(bool, Enabled)
-ADD_READONLY_PROPERTY_METADATA(bool, EnabledInViewsSubtree)
-ADD_PROPERTY_METADATA(View::FocusBehavior, FocusBehavior)
-ADD_PROPERTY_METADATA(bool, FlipCanvasOnPaintForRTLUI)
-ADD_PROPERTY_METADATA(int, Group)
-ADD_PROPERTY_METADATA(int, OwnedGroup)
-ADD_PROPERTY_METADATA(int, Height)
-ADD_PROPERTY_METADATA(int, ID)
-ADD_READONLY_PROPERTY_METADATA(bool, IsDrawn);
-ADD_READONLY_PROPERTY_METADATA(gfx::Size, MaximumSize)
-ADD_READONLY_PROPERTY_METADATA(gfx::Size, MinimumSize)
-ADD_PROPERTY_METADATA(bool, Mirrored)
-ADD_PROPERTY_METADATA(bool, NotifyEnterExitOnChild)
-ADD_READONLY_PROPERTY_METADATA(std::string, ObjectName)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, Tooltip)
-ADD_PROPERTY_METADATA(bool, Visible)
-ADD_PROPERTY_METADATA(bool, CanProcessEventsWithinSubtree)
-ADD_PROPERTY_METADATA(bool, UseDefaultFillLayout)
-ADD_PROPERTY_METADATA(int, Width)
-ADD_PROPERTY_METADATA(int, X)
-ADD_PROPERTY_METADATA(int, Y)
-ADD_PROPERTY_METADATA(std::u16string, TooltipText)
-ADD_PROPERTY_METADATA(bool, ClipLayerToVisibleBounds)
-ADD_CLASS_PROPERTY_METADATA(gfx::Insets, kMarginsKey)
-ADD_CLASS_PROPERTY_METADATA(gfx::Insets, kInternalPaddingKey)
-ADD_CLASS_PROPERTY_METADATA(LayoutAlignment, kCrossAxisAlignmentKey)
-ADD_CLASS_PROPERTY_METADATA(bool, kViewIgnoredByLayoutKey)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::View::FocusBehavior,
-                       {views::View::FocusBehavior::ACCESSIBLE_ONLY,
-                        u"ACCESSIBLE_ONLY"},
-                       {views::View::FocusBehavior::ALWAYS, u"ALWAYS"},
-                       {views::View::FocusBehavior::NEVER, u"NEVER"})

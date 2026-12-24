@@ -22,8 +22,6 @@
 #include "ui/accessibility/platform/ax_mode_observer.h"
 #include "ui/base/class_property.h"
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom-forward.h"
-#include "ui/base/metadata/metadata_header_macros.h"
-#include "ui/base/metadata/metadata_types.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 #include "ui/base/ui_base_types.h"
 #include "ui/color/color_id.h"
@@ -150,8 +148,7 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
                             public ui::NativeThemeObserver,
                             public ui::ColorProviderSource,
                             public ui::PropertyHandler,
-                            public ui::AXModeObserver,
-                            public ui::metadata::MetaDataProvider {
+                            public ui::AXModeObserver {
   // Do not remove this macro!
   // The macro is maintained by the memory safety team.
   // `Widget` is used extensively and has a complicated lifetime. This macro
@@ -159,7 +156,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   ADVANCED_MEMORY_SAFETY_CHECKS();
 
  public:
-  METADATA_HEADER_BASE(Widget);
   using Widgets = std::set<raw_ptr<Widget, SetExperimental>>;
   using ShapeRects = std::vector<gfx::Rect>;
   using PaintAsActiveCallbackList = base::RepeatingClosureList;
@@ -1476,10 +1472,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // Set the native theme from which this widget gets color from.
   void SetNativeTheme(ui::NativeTheme* native_theme);
 
-  // The following methods are used by the property access system described in
-  // the comments on views::View. They follow the required naming convention in
-  // order to allow them to be visible via the metadata.
-  // TODO(kylixrd): Refactor code to use these methods directly.
   int GetX() const;
   int GetY() const;
   int GetWidth() const;

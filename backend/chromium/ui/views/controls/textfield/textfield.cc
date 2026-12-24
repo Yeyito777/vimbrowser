@@ -3053,24 +3053,6 @@ void Textfield::UpdateAccessibleDefaultActionVerb() {
 }
 
 BEGIN_METADATA(Textfield)
-ADD_PROPERTY_METADATA(bool, ReadOnly)
-ADD_PROPERTY_METADATA(std::u16string_view, Text)
-ADD_PROPERTY_METADATA(ui::TextInputType, TextInputType)
-ADD_PROPERTY_METADATA(int, TextInputFlags)
-ADD_PROPERTY_METADATA(SkColor, TextColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor,
-                      SelectionTextColor,
-                      ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(bool, BackgroundEnabled)
-ADD_PROPERTY_METADATA(SkColor,
-                      SelectionBackgroundColor,
-                      ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(bool, CursorEnabled)
-ADD_PROPERTY_METADATA(std::u16string_view, PlaceholderText)
-ADD_PROPERTY_METADATA(bool, Invalid)
-ADD_PROPERTY_METADATA(gfx::HorizontalAlignment, HorizontalAlignment)
-ADD_PROPERTY_METADATA(gfx::Range, SelectedRange)
 END_METADATA
 
 }  // namespace views

@@ -352,13 +352,6 @@ void ProgressBar::MaybeNotifyAccessibilityValueChanged() {
 }
 
 BEGIN_METADATA(ProgressBar)
-ADD_PROPERTY_METADATA(int, PreferredHeight)
-ADD_PROPERTY_METADATA(std::optional<gfx::RoundedCornersF>, PreferredCornerRadii)
-ADD_PROPERTY_METADATA(SkColor, ForegroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, ForegroundColorId);
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, BackgroundColorId);
-ADD_PROPERTY_METADATA(bool, Paused)
 END_METADATA
 
 }  // namespace views

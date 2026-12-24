@@ -5,16 +5,22 @@
 #ifndef UI_BASE_METADATA_METADATA_HEADER_MACROS_H_
 #define UI_BASE_METADATA_METADATA_HEADER_MACROS_H_
 
-#include "ui/base/metadata/metadata_macros_internal.h"
+#include "ui/base/metadata/metadata_types.h"
 #include "ui/base/metadata/metadata_utils.h"
 
-// Generate Metadata's accessor functions and internal class declaration.
-// This should be used in a header file of the View class or its subclasses.
-#define _METADATA_HEADER1(class_name)     \
-  METADATA_ACCESSORS_INTERNAL(class_name) \
-  METADATA_CLASS_INTERNAL(class_name, __FILE__, __LINE__)
+// Declares a class' metadata record and its accessors. MetaData() can run
+// while the records of derived classes are constant initialized.
+#define METADATA_ACCESSORS_INTERNAL(class_name)                    \
+  using kMetadataTag = class_name;                                 \
+  static const ui::metadata::ClassMetaData kClassMetaData;         \
+  static constexpr const ui::metadata::ClassMetaData* MetaData() { \
+    return &kClassMetaData;                                        \
+  }                                                                \
+  const ui::metadata::ClassMetaData* GetClassMetaData() const override;
 
-#define _METADATA_HEADER2(new_class_name, ancestor_class_name)        \
+// Generate Metadata's accessor functions.
+// This should be used in a header file of the View class or its subclasses.
+#define METADATA_HEADER(new_class_name, ancestor_class_name)          \
   static_assert(ui::metadata::kHasClassMetadata<ancestor_class_name>, \
                 #ancestor_class_name                                  \
                 " doesn't implement metadata. Make "                  \
@@ -23,39 +29,13 @@
                                                                       \
  public:                                                              \
   using kAncestorClass = ancestor_class_name;                         \
-  _METADATA_HEADER1(new_class_name);                                  \
+  METADATA_ACCESSORS_INTERNAL(new_class_name)                         \
                                                                       \
  private:  // NOLINTNEXTLINE
 
-#define METADATA_HEADER(class_name, ancestor_class_name) \
-  _METADATA_HEADER2(class_name, ancestor_class_name)
-
-// When adding metadata to a templated class, use this macro. `class_name` is
-// the base name of the template class. If the `ancestor_class_name` is also a
-// templated class, define a type alias with a `using foo = bar<baz>'`
-// statement. Then use that alias for the parameter.
-#define METADATA_TEMPLATE_HEADER(class_name, ancestor_class_name)     \
-  static_assert(ui::metadata::kHasClassMetadata<ancestor_class_name>, \
-                #ancestor_class_name                                  \
-                " doesn't implement metadata. Make "                  \
-                "sure class publicly calls METADATA_HEADER in the "   \
-                "declaration.");                                      \
-                                                                      \
- public:                                                              \
-  using kAncestorClass = ancestor_class_name;                         \
-  METADATA_ACCESSORS_INTERNAL_TEMPLATE(class_name)                    \
-  METADATA_CLASS_INTERNAL_TEMPLATE(class_name, __FILE__, __LINE__);   \
-                                                                      \
- private:
-
-// A version of METADATA_HEADER for View, the root of the metadata hierarchy.
-// Here METADATA_ACCESSORS_INTERNAL_BASE is called.
-#define METADATA_HEADER_BASE(class_name)       \
-  METADATA_ACCESSORS_INTERNAL_BASE(class_name) \
-  METADATA_CLASS_INTERNAL(class_name, __FILE__, __LINE__)
-
-#define DECLARE_TEMPLATE_METADATA(class_name_alias, template_name) \
-  DECLARE_TEMPLATE_METADATA_INTERNAL(                              \
-      class_name_alias, METADATA_CLASS_NAME_INTERNAL(template_name))
+// A version of METADATA_HEADER for View, the root of the class hierarchy.
+#define METADATA_HEADER_BASE(class_name)  \
+  METADATA_ACCESSORS_INTERNAL(class_name) \
+  std::string_view GetClassName() const
 
 #endif  // UI_BASE_METADATA_METADATA_HEADER_MACROS_H_

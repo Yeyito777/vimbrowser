@@ -28,7 +28,6 @@
 #include "ui/base/hit_test.h"
 #include "ui/base/ime/input_method.h"
 #include "ui/base/l10n/l10n_font_util.h"
-#include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/mojom/ui_base_types.mojom-shared.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
@@ -2807,22 +2806,6 @@ ui::ColorId Widget::GetBackgroundColorId() const {
   return background_color_.value_or(ui::kColorWindowBackground);
 }
 
-BEGIN_METADATA_BASE(Widget)
-ADD_READONLY_PROPERTY_METADATA(std::string_view, ClassName)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, ClientAreaBoundsInScreen)
-ADD_READONLY_PROPERTY_METADATA(std::string, Name)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, RestoredBounds)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, WindowBoundsInScreen)
-ADD_READONLY_PROPERTY_METADATA(bool, IsDesktopWidget)
-ADD_PROPERTY_METADATA(int, X)
-ADD_PROPERTY_METADATA(int, Y)
-ADD_PROPERTY_METADATA(int, Width)
-ADD_PROPERTY_METADATA(int, Height)
-ADD_PROPERTY_METADATA(bool, Visible)
-ADD_PROPERTY_METADATA(ui::ZOrderLevel, ZOrderLevel)
-ADD_PROPERTY_METADATA(gfx::Size, Size)
-END_METADATA
-
 namespace internal {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2835,9 +2818,3 @@ internal::NativeWidgetPrivate* NativeWidgetPrivate::AsNativeWidgetPrivate() {
 }  // namespace internal
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(ui::ZOrderLevel,
-                       {ui::ZOrderLevel::kNormal, u"kNormal"},
-                       {ui::ZOrderLevel::kFloatingWindow, u"kFloatingWindow"},
-                       {ui::ZOrderLevel::kFloatingUIElement,
-                        u"kFloatingUIElement"},
-                       {ui::ZOrderLevel::kSecuritySurface, u"kSecuritySurface"})

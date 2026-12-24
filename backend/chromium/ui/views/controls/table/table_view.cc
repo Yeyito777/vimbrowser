@@ -2679,21 +2679,7 @@ AXVirtualView* TableView::GetVirtualAccessibilityCellImpl(
 }
 
 BEGIN_METADATA(TableView)
-ADD_READONLY_PROPERTY_METADATA(size_t, RowCount)
-ADD_READONLY_PROPERTY_METADATA(std::optional<size_t>, FirstSelectedRow)
-ADD_READONLY_PROPERTY_METADATA(bool, HasFocusIndicator)
-ADD_PROPERTY_METADATA(std::optional<size_t>, ActiveVisibleColumnIndex)
-ADD_READONLY_PROPERTY_METADATA(bool, IsSorted)
-ADD_PROPERTY_METADATA(TableViewObserver*, Observer)
-ADD_READONLY_PROPERTY_METADATA(int, RowHeight)
-ADD_PROPERTY_METADATA(bool, SingleSelection)
-ADD_PROPERTY_METADATA(bool, SelectOnRemove)
-ADD_PROPERTY_METADATA(TableType, TableType)
-ADD_PROPERTY_METADATA(bool, SortOnPaint)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::TableType,
-                       {views::TableType::kTextOnly, u"TEXT_ONLY"},
-                       {views::TableType::kIconAndText, u"ICON_AND_TEXT"})

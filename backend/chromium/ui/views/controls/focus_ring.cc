@@ -429,10 +429,6 @@ SkPath GetHighlightPath(const View* view, float halo_thickness) {
 }
 
 BEGIN_METADATA(FocusRing)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, ColorId)
-ADD_PROPERTY_METADATA(float, HaloInset)
-ADD_PROPERTY_METADATA(float, HaloThickness)
-ADD_PROPERTY_METADATA(bool, OutsetFocusRingDisabled)
 END_METADATA
 
 }  // namespace views
