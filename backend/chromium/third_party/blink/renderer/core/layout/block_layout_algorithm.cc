@@ -3498,6 +3498,14 @@ ConstraintSpace BlockLayoutAlgorithm::CreateConstraintSpaceForChild(
           builder.SetOptimisticBfcBlockOffset(
               *prev_space.OptimisticBfcBlockOffset() + bfc_block_delta);
         }
+      } else if (constraint_space.IsInitialColumnBalancingPass()) {
+        // Inside block fragmentation a block has to know its exact offset, and
+        // lays itself out again if the hint was wrong. Without a hint that is
+        // every block with a block-start margin. The columns would then miss
+        // the result as well, since it was made with a "forced" offset.
+        builder.SetOptimisticBfcBlockOffset(
+            child_data.bfc_offset_estimate.block_offset +
+            child_data.margin_strut.Sum());
       }
     }
   } else if (constraint_space.OptimisticBfcBlockOffset()) {
