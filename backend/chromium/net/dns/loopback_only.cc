@@ -18,10 +18,8 @@
 #include "net/base/network_interfaces.h"
 #include "net/base/sys_addrinfo.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <net/if.h>
 #include <ifaddrs.h>
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 #if BUILDFLAG(IS_LINUX)
 #include <linux/rtnetlink.h>
@@ -34,7 +32,6 @@ namespace net {
 
 namespace {
 
-#if (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)) || BUILDFLAG(IS_FUCHSIA)
 bool HaveOnlyLoopbackAddressesUsingGetifaddrs() {
   base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
                                                 base::BlockingType::MAY_BLOCK);
@@ -78,14 +75,11 @@ bool HaveOnlyLoopbackAddressesUsingGetifaddrs() {
   freeifaddrs(interface_addr);
   return result;
 }
-#endif  // (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)) ||
         // BUILDFLAG(IS_FUCHSIA)
 
 // This implementation will always be posted to a thread pool.
 bool HaveOnlyLoopbackAddressesSlow() {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return HaveOnlyLoopbackAddressesUsingGetifaddrs();
-#endif  // defined(various platforms)
 }
 
 #if BUILDFLAG(IS_LINUX)

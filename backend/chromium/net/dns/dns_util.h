@@ -26,10 +26,6 @@ NET_EXPORT_PRIVATE std::string GetURLFromTemplateWithoutParameters(
     const std::string& server_template);
 
 NET_EXPORT_PRIVATE
-base::TimeDelta GetTimeDeltaForConnectionTypeFromFieldTrialOrDefault(
-    const char* field_trial_name,
-    base::TimeDelta default_delta,
-    NetworkChangeNotifier::ConnectionType connection_type);
 
 // Creates a 2-byte array that represents the name pointer defined in Section
 // 4.1.1 of RFC 1035 for the given offset. The first two bits in the first byte
@@ -46,15 +42,8 @@ NET_EXPORT DnsQueryType
 AddressFamilyToDnsQueryType(AddressFamily address_family);
 
 // Uses the hardcoded upgrade mapping to discover DoH service(s) associated with
-// a DoT hostname. Providers with a disabled `base::Feature` are not eligible
-// for upgrade.
-NET_EXPORT_PRIVATE std::vector<DnsOverHttpsServerConfig>
-GetDohUpgradeServersFromDotHostname(const std::string& dot_server);
-
-// Uses the hardcoded upgrade mapping to discover DoH service(s) associated with
 // a list of insecure DNS servers. Server ordering is preserved across the
-// mapping. Providers with a disabled `base::Feature` are not eligible for
-// upgrade.
+// mapping.
 NET_EXPORT_PRIVATE std::vector<DnsOverHttpsServerConfig>
 GetDohUpgradeServersFromNameservers(const std::vector<IPEndPoint>& dns_servers);
 

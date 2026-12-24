@@ -19,7 +19,6 @@
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
-#include "base/time/time_delta_from_string.h"
 #include "base/values.h"
 #include "mapped_host_resolver.h"
 #include "net/base/address_list.h"
@@ -41,17 +40,6 @@
 namespace net {
 
 namespace {
-
-// The experiment settings of features::kUseDnsHttpsSvcb. See the comments in
-// net/base/features.h for more details.
-const char kUseDnsHttpsSvcbInsecureExtraTimeMax[] = "insecure_extra_time_max";
-const char kUseDnsHttpsSvcbInsecureExtraTimePercent[] =
-    "insecure_extra_time_percent";
-const char kUseDnsHttpsSvcbInsecureExtraTimeMin[] = "insecure_extra_time_min";
-const char kUseDnsHttpsSvcbSecureExtraTimeMax[] = "secure_extra_time_max";
-const char kUseDnsHttpsSvcbSecureExtraTimePercent[] =
-    "secure_extra_time_percent";
-const char kUseDnsHttpsSvcbSecureExtraTimeMin[] = "secure_extra_time_min";
 
 // An implementation of HostResolver::{ResolveHost,Probe}Request that always
 // fails immediately.
@@ -102,15 +90,6 @@ class FailingRequestImpl : public HostResolver::ResolveHostRequest,
  private:
   const int error_;
 };
-
-void GetTimeDeltaFromDictString(const base::DictValue& args,
-                                std::string_view key,
-                                base::TimeDelta* out) {
-  const std::string* value_string = args.FindString(key);
-  if (!value_string)
-    return;
-  *out = base::TimeDeltaFromString(*value_string).value_or(*out);
-}
 
 }  // namespace
 
@@ -198,58 +177,6 @@ const HostPortPair& HostResolver::Host::AsHostPortPair() const {
   const HostPortPair* host_port_pair = std::get_if<HostPortPair>(&host_);
   DCHECK(host_port_pair);
   return *host_port_pair;
-}
-
-HostResolver::HttpsSvcbOptions::HttpsSvcbOptions() = default;
-
-HostResolver::HttpsSvcbOptions::HttpsSvcbOptions(
-    const HttpsSvcbOptions& other) = default;
-HostResolver::HttpsSvcbOptions::HttpsSvcbOptions(HttpsSvcbOptions&& other) =
-    default;
-
-HostResolver::HttpsSvcbOptions::~HttpsSvcbOptions() = default;
-
-// static
-HostResolver::HttpsSvcbOptions HostResolver::HttpsSvcbOptions::FromDict(
-    const base::DictValue& dict) {
-  net::HostResolver::HttpsSvcbOptions options;
-  GetTimeDeltaFromDictString(dict, kUseDnsHttpsSvcbInsecureExtraTimeMax,
-                             &options.insecure_extra_time_max);
-
-  options.insecure_extra_time_percent =
-      dict.FindInt(kUseDnsHttpsSvcbInsecureExtraTimePercent)
-          .value_or(options.insecure_extra_time_percent);
-  GetTimeDeltaFromDictString(dict, kUseDnsHttpsSvcbInsecureExtraTimeMin,
-                             &options.insecure_extra_time_min);
-
-  GetTimeDeltaFromDictString(dict, kUseDnsHttpsSvcbSecureExtraTimeMax,
-                             &options.secure_extra_time_max);
-
-  options.secure_extra_time_percent =
-      dict.FindInt(kUseDnsHttpsSvcbSecureExtraTimePercent)
-          .value_or(options.secure_extra_time_percent);
-  GetTimeDeltaFromDictString(dict, kUseDnsHttpsSvcbSecureExtraTimeMin,
-                             &options.secure_extra_time_min);
-
-  return options;
-}
-
-// static
-HostResolver::HttpsSvcbOptions HostResolver::HttpsSvcbOptions::FromFeatures() {
-  net::HostResolver::HttpsSvcbOptions options;
-  options.insecure_extra_time_max =
-      features::kUseDnsHttpsSvcbInsecureExtraTimeMax.Get();
-  options.insecure_extra_time_percent =
-      features::kUseDnsHttpsSvcbInsecureExtraTimePercent.Get();
-  options.insecure_extra_time_min =
-      features::kUseDnsHttpsSvcbInsecureExtraTimeMin.Get();
-  options.secure_extra_time_max =
-      features::kUseDnsHttpsSvcbSecureExtraTimeMax.Get();
-  options.secure_extra_time_percent =
-      features::kUseDnsHttpsSvcbSecureExtraTimePercent.Get();
-  options.secure_extra_time_min =
-      features::kUseDnsHttpsSvcbSecureExtraTimeMin.Get();
-  return options;
 }
 
 HostResolver::ManagerOptions::ManagerOptions() = default;

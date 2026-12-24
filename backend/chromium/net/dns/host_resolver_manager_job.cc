@@ -149,8 +149,7 @@ HostResolverManager::Job::Job(
     std::deque<TaskType> tasks,
     RequestPriority priority,
     const NetLogWithSource& source_net_log,
-    const base::TickClock* tick_clock,
-    const HostResolver::HttpsSvcbOptions& https_svcb_options)
+    const base::TickClock* tick_clock)
     : resolver_(resolver),
       key_(std::move(key)),
       cache_usage_(cache_usage),
@@ -158,7 +157,6 @@ HostResolverManager::Job::Job(
       tasks_(tasks),
       priority_tracker_(priority),
       tick_clock_(tick_clock),
-      https_svcb_options_(https_svcb_options),
       net_log_(
           NetLogWithSource::Make(source_net_log.net_log(),
                                  NetLogSourceType::HOST_RESOLVER_IMPL_JOB)) {
@@ -655,8 +653,7 @@ void HostResolverManager::Job::StartDnsTask(bool secure) {
   dns_task_ = std::make_unique<HostResolverDnsTask>(
       resolver_->dns_client_.get(), key_.host, key_.query_types,
       &*key_.resolve_context, secure, key_.secure_dns_mode, this, net_log_,
-      tick_clock_, !tasks_.empty() /* fallback_available */,
-      https_svcb_options_);
+      tick_clock_, !tasks_.empty() /* fallback_available */);
   dns_task_executed_ = true;
   dns_task_->StartNextTransaction();
   // Schedule a second transaction, if needed. DoH queries can bypass the
@@ -941,12 +938,6 @@ void HostResolverManager::Job::RecordJobHttpsHistograms() {
 
   if (!https_attempted) {
     auto calculate_reason = [&]() {
-      if (!base::FeatureList::IsEnabled(features::kUseDnsHttpsSvcb)) {
-        return HttpsNotAttemptedReason::kQueryingHttpsDisabled;
-      }
-      if (!base::FeatureList::IsEnabled(features::kAsyncDns)) {
-        return HttpsNotAttemptedReason::kBuiltInResolverDisabled;
-      }
       if (!resolver_->dns_client_) {
         return HttpsNotAttemptedReason::kNoDnsClient;
       }

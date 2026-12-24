@@ -48,8 +48,6 @@ struct NET_EXPORT DnsConfigOverrides {
 
   // Overriding values. See same-named fields in DnsConfig for explanations.
   std::optional<std::vector<IPEndPoint>> nameservers;
-  std::optional<bool> dns_over_tls_active;
-  std::optional<std::string> dns_over_tls_hostname;
   std::optional<std::vector<std::string>> search;
   std::optional<bool> append_to_multi_label_name;
   std::optional<int> ndots;
@@ -61,7 +59,6 @@ struct NET_EXPORT DnsConfigOverrides {
   std::optional<DnsOverHttpsConfig> dns_over_https_config;
   std::optional<SecureDnsMode> secure_dns_mode;
   std::optional<bool> allow_dns_over_https_upgrade;
-  std::optional<std::vector<IPEndPoint>> fallback_doh_nameservers;
 
   // |hosts| is not supported for overriding except to clear it.
   bool clear_hosts = false;

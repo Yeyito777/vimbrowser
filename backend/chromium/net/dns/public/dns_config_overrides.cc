@@ -30,8 +30,6 @@ DnsConfigOverrides::CreateOverridingEverythingWithDefaults() {
 
   DnsConfigOverrides overrides;
   overrides.nameservers = defaults.nameservers;
-  overrides.dns_over_tls_active = defaults.dns_over_tls_active;
-  overrides.dns_over_tls_hostname = defaults.dns_over_tls_hostname;
   overrides.search = defaults.search;
   overrides.append_to_multi_label_name = defaults.append_to_multi_label_name;
   overrides.ndots = defaults.ndots;
@@ -44,19 +42,16 @@ DnsConfigOverrides::CreateOverridingEverythingWithDefaults() {
   overrides.secure_dns_mode = defaults.secure_dns_mode;
   overrides.allow_dns_over_https_upgrade =
       defaults.allow_dns_over_https_upgrade;
-  overrides.fallback_doh_nameservers = defaults.fallback_doh_nameservers;
   overrides.clear_hosts = true;
 
   return overrides;
 }
 
 bool DnsConfigOverrides::OverridesEverything() const {
-  return nameservers && dns_over_tls_active && dns_over_tls_hostname &&
-         search && append_to_multi_label_name && ndots && fallback_period &&
+  return nameservers && search && append_to_multi_label_name && ndots && fallback_period &&
          attempts && doh_attempts && rotate && use_local_ipv6 &&
          dns_over_https_config && secure_dns_mode &&
-         allow_dns_over_https_upgrade && fallback_doh_nameservers &&
-         clear_hosts;
+         allow_dns_over_https_upgrade && clear_hosts;
 }
 
 DnsConfig DnsConfigOverrides::ApplyOverrides(const DnsConfig& config) const {
@@ -67,10 +62,6 @@ DnsConfig DnsConfigOverrides::ApplyOverrides(const DnsConfig& config) const {
 
   if (nameservers)
     overridden.nameservers = nameservers.value();
-  if (dns_over_tls_active)
-    overridden.dns_over_tls_active = dns_over_tls_active.value();
-  if (dns_over_tls_hostname)
-    overridden.dns_over_tls_hostname = dns_over_tls_hostname.value();
   if (search)
     overridden.search = search.value();
   if (append_to_multi_label_name)
@@ -94,9 +85,6 @@ DnsConfig DnsConfigOverrides::ApplyOverrides(const DnsConfig& config) const {
   if (allow_dns_over_https_upgrade) {
     overridden.allow_dns_over_https_upgrade =
         allow_dns_over_https_upgrade.value();
-  }
-  if (fallback_doh_nameservers) {
-    overridden.fallback_doh_nameservers = fallback_doh_nameservers.value();
   }
   if (clear_hosts)
     overridden.hosts.clear();
