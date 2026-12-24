@@ -836,8 +836,6 @@ component("base") {
     "trace_event/histogram_scope.h",
     "trace_event/memory_allocator_dump_guid.cc",
     "trace_event/memory_allocator_dump_guid.h",
-    "trace_event/named_trigger.cc",
-    "trace_event/named_trigger.h",
     "trace_event/trace_id_helper.cc",
     "trace_event/trace_id_helper.h",
     "trace_event/trace_session_observer.cc",

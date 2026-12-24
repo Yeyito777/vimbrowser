@@ -242,7 +242,6 @@ class SerialDelegate;
 class ServiceWorkerContext;
 class SiteInstance;
 class StoragePartition;
-class TracingDelegate;
 class URLLoaderRequestInterceptor;
 class UsbDelegate;
 class VideoOverlayWindow;
@@ -1427,9 +1426,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns the path to the First-Party Sets directory.
   virtual base::FilePath GetFirstPartySetsDirectory();
 
-  // Returns the path to Local Traces directory.
-  virtual std::optional<base::FilePath> GetLocalTracesDirectory();
-
   // Returns an implementation of a file selecition policy. Can return null.
   virtual std::unique_ptr<ui::SelectFilePolicy> CreateSelectFilePolicy(
       WebContents* web_contents);
@@ -1483,9 +1479,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // If `delay` is nullopt, the spare renderer will be created immediately.
   virtual std::optional<base::TimeDelta> GetSpareRendererDelayForSiteURL(
       const GURL& site_url);
-
-  // Creates a new TracingDelegate. The caller owns the returned value.
-  virtual std::unique_ptr<TracingDelegate> CreateTracingDelegate();
 
   // Whether system-wide performance trace collection using the external system
   // tracing service is enabled.

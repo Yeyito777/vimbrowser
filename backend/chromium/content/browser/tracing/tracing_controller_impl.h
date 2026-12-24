@@ -25,6 +25,7 @@
 #include "third_party/perfetto/protos/perfetto/trace/chrome/chrome_metadata.pbzero.h"
 
 namespace perfetto::protos::pbzero {
+class ChromeEventBundle;
 class TracePacket;
 }  // namespace perfetto::protos::pbzero
 
@@ -33,8 +34,6 @@ class TraceConfig;
 }  // namespace base::trace_event
 
 namespace content {
-
-class TracingDelegate;
 
 class TracingControllerImpl : public TracingController,
                               public mojo::DataPipeDrainer::Client,
@@ -55,9 +54,6 @@ class TracingControllerImpl : public TracingController,
 
   TracingControllerImpl(const TracingControllerImpl&) = delete;
   TracingControllerImpl& operator=(const TracingControllerImpl&) = delete;
-
-  // Returns the embedder's tracing delegate.
-  TracingDelegate* tracing_delegate() { return delegate_.get(); }
 
   // TracingController implementation.
   bool GetCategories(GetCategoriesDoneCallback callback) override;
@@ -110,9 +106,6 @@ class TracingControllerImpl : public TracingController,
   scoped_refptr<TraceDataEndpoint> trace_data_endpoint_;
   bool is_data_complete_ = false;
   bool read_buffers_complete_ = false;
-
-  std::unique_ptr<TracingDelegate> delegate_;
-
 };
 
 }  // namespace content

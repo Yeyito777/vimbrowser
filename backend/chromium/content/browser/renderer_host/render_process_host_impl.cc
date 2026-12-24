@@ -122,7 +122,6 @@
 #include "content/browser/site_info.h"
 #include "content/browser/site_instance_impl.h"
 #include "content/browser/theme_helper.h"
-#include "content/browser/tracing/background_tracing_manager_impl.h"
 #include "content/browser/websockets/websocket_connector_impl.h"
 #include "content/browser/webui/web_ui_controller_factory_registry.h"
 #include "content/common/child_process.mojom.h"
@@ -1845,11 +1844,6 @@ bool RenderProcessHostImpl::Init() {
       pause_channel_on_process_launch_time_ = base::TimeTicks::Now();
       channel_->Pause();
     }
-
-    // In single process mode, browser-side tracing and memory will cover the
-    // whole process including renderers.
-    BackgroundTracingManagerImpl::ActivateForProcess(GetDeprecatedID(),
-                                                     child_process_.get());
 
     fast_shutdown_started_ = false;
     shutdown_requested_ = false;

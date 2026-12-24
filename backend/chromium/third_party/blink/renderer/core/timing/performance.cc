@@ -67,7 +67,6 @@
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/timing/back_forward_cache_restoration.h"
-#include "third_party/blink/renderer/core/timing/background_tracing_helper.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
 #include "third_party/blink/renderer/core/timing/interaction_contentful_paint.h"
 #include "third_party/blink/renderer/core/timing/largest_contentful_paint.h"
@@ -271,11 +270,6 @@ Performance::Performance(
           &Performance::FireResourceTimingBufferFull) {
   unix_at_zero_monotonic_ =
       GetUnixAtZeroMonotonic(base::DefaultClock::GetInstance(), tick_clock_);
-  // |context| may be null in tests.
-  if (context) {
-    background_tracing_helper_ =
-        MakeGarbageCollected<BackgroundTracingHelper>(context);
-  }
   // Initialize the map of dropped entry types only with those which could be
   // dropped (saves some unnecessary 0s).
   for (const auto type : kDroppableEntryTypes) {
@@ -829,8 +823,6 @@ PerformanceMark* Performance::mark(ScriptState* script_state,
   PerformanceMark* performance_mark = PerformanceMark::Create(
       script_state, mark_name, mark_options, exception_state);
   if (performance_mark) {
-    background_tracing_helper_->MaybeEmitBackgroundTracingPerformanceMarkEvent(
-        *performance_mark);
     GetUserTiming().AddMarkToPerformanceTimeline(*performance_mark,
                                                  mark_options);
     if (mark_name == mark_fully_loaded) {
@@ -1341,7 +1333,6 @@ void Performance::Trace(Visitor* visitor) const {
   visitor->Trace(suspended_observers_);
   visitor->Trace(deliver_observations_timer_);
   visitor->Trace(resource_timing_buffer_full_timer_);
-  visitor->Trace(background_tracing_helper_);
   EventTarget::Trace(visitor);
 }
 

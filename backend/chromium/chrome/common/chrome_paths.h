@@ -25,7 +25,6 @@ enum {
   DIR_USER_DATA,          // Directory where user data can be written.
   DIR_CRASH_METRICS,      // Directory where crash metrics are written.
   DIR_CRASH_DUMPS,        // Directory where crash dumps are written.
-  DIR_LOCAL_TRACES,       // Directory where local traces are written.
   DIR_RESOURCES,               // Directory containing separate file resources
                                // used by Chrome at runtime.
   DIR_APP_DICTIONARIES,        // Directory where the global dictionaries are.

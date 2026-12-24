@@ -453,7 +453,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   base::FilePath GetGPUPersistentCacheDirectory() override;
   base::FilePath GetNetLogDefaultDirectory() override;
   base::FilePath GetFirstPartySetsDirectory() override;
-  std::optional<base::FilePath> GetLocalTracesDirectory() override;
   std::unique_ptr<ui::SelectFilePolicy> CreateSelectFilePolicy(
       content::WebContents* web_contents) override;
   void GetAdditionalAllowedSchemesForFileSystem(
@@ -477,8 +476,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
   std::optional<base::TimeDelta> GetSpareRendererDelayForSiteURL(
       const GURL& site_url) override;
-  std::unique_ptr<content::TracingDelegate> CreateTracingDelegate() override;
-  bool IsSystemWideTracingEnabled() override;
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
   void GetAdditionalMappedFilesForChildProcess(
       const base::CommandLine& command_line,

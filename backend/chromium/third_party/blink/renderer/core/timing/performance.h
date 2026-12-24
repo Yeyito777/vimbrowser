@@ -64,7 +64,6 @@ class TickClock;
 
 namespace blink {
 
-class BackgroundTracingHelper;
 class EventCounts;
 class ExceptionState;
 class ExecutionContext;
@@ -447,7 +446,6 @@ class CORE_EXPORT Performance : public EventTarget {
   HashMap<PerformanceEntry::EntryType, int> dropped_entries_count_map_;
 
   // See crbug.com/1181774.
-  Member<BackgroundTracingHelper> background_tracing_helper_;
 
   // Telling a document to pause/resume the parser for more optimized task
   // scheduling to priroitize key loading milestones. To explore this idea, the

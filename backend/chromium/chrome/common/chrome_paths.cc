@@ -180,13 +180,6 @@ bool PathProvider(int key, base::FilePath* result) {
 #endif
       create_dir = true;
       break;
-    case chrome::DIR_LOCAL_TRACES:
-      if (!base::PathService::Get(chrome::DIR_USER_DATA, &cur)) {
-        return false;
-      }
-      cur = cur.Append(FILE_PATH_LITERAL("Local Traces"));
-      create_dir = true;
-      break;
     case chrome::DIR_RESOURCES:
 #if BUILDFLAG(IS_MAC)
       cur = base::apple::FrameworkBundlePath();

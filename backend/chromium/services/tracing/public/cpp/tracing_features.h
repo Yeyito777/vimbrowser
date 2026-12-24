@@ -22,9 +22,6 @@ extern const COMPONENT_EXPORT(TRACING_CPP) base::Feature
 extern const COMPONENT_EXPORT(TRACING_CPP) base::Feature
     kEnablePerfettoSystemTracing;
 
-extern const COMPONENT_EXPORT(TRACING_CPP) base::Feature
-    kEnablePerfettoSystemBackgroundTracing;
-
 COMPONENT_EXPORT(TRACING_CPP)
 BASE_DECLARE_FEATURE_PARAM(int, kPerfettoSMBPageSizeBytes);
 
@@ -49,8 +46,6 @@ bool COMPONENT_EXPORT(TRACING_CPP) ShouldSetupSystemTracing();
 
 // Returns true if the system tracing backend is available for background
 // tracing scenarios.
-bool COMPONENT_EXPORT(TRACING_CPP) SystemBackgroundTracingEnabled();
-
 }  // namespace tracing
 
 #endif  // SERVICES_TRACING_PUBLIC_CPP_TRACING_FEATURES_H_

@@ -621,11 +621,6 @@ base::FilePath ShellContentBrowserClient::GetFirstPartySetsDirectory() {
   return browser_context()->GetPath();
 }
 
-std::optional<base::FilePath>
-ShellContentBrowserClient::GetLocalTracesDirectory() {
-  return browser_context()->GetPath();
-}
-
 std::string ShellContentBrowserClient::GetUserAgent() {
   const auto custom_ua = embedder_support::GetUserAgentFromCommandLine();
   if (custom_ua.has_value()) {

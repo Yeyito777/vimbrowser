@@ -6,18 +6,6 @@
 
 namespace switches {
 
-// Enables background tracing by passing a scenarios config as an argument. The
-// config is a serialized proto `perfetto.protos.ChromeFieldTracingConfig`
-// defined in
-// third_party/perfetto/protos/perfetto/config/chrome/scenario_config.proto.
-// protoc can be used to generate a serialized proto config with
-// protoc
-//   --encode=perfetto.protos.ChromeFieldTracingConfig
-//   --proto_path=third_party/perfetto/
-//     third_party/perfetto/protos/perfetto/config/chrome/scenario_config.proto
-//  < {input txt config}.pbtxt > {output proto config}.pb
-const char kEnableBackgroundTracing[] = "enable-background-tracing";
-
 // Enables startup tracing by passing a file path containing the chrome Json
 // tracing config as an argument. This flag will be ignored if --trace-startup
 // is provided.
@@ -119,10 +107,6 @@ const char kTraceStartupOwner[] = "trace-startup-owner";
 
 // Repeat internable data for each TraceEvent in the perfetto proto format.
 const char kPerfettoDisableInterning[] = "perfetto-disable-interning";
-
-// Sets a local folder destination for tracing data. This is only used if
-// kEnableBackgroundTracing is also specified.
-const char kBackgroundTracingOutputPath[] = "background-tracing-output-path";
 
 // Configures the size of the shared memory buffer used for tracing. Value is
 // provided in kB. Defaults to 4096. Should be a multiple of the SMB page size

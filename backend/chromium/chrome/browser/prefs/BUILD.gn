@@ -70,7 +70,6 @@ source_set("impl") {
     "//chrome/browser/signin",
     "//chrome/browser/signin:signin_promo",
     "//chrome/browser/subscription_eligibility",
-    "//chrome/browser/tracing",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/profiles",
     "//chrome/browser/ui/side_search",

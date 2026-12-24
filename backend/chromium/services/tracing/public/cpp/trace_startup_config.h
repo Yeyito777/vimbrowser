@@ -19,7 +19,6 @@ class NoDestructor;
 
 namespace content {
 class CommandlineStartupTracingTest;
-class BackgroundStartupTracingTest;
 }
 
 namespace tracing {
@@ -90,9 +89,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TraceStartupConfig {
   enum class SessionOwner {
     kTracingController,
     kDevToolsTracingHandler,
-    // The background tracing config set in application preferences on the
-    // previous session, for current session.
-    kBackgroundTracing,
     // We expect the System tracing to take over.
     kSystemTracing
   };
@@ -108,9 +104,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TraceStartupConfig {
 
   TraceStartupConfig(const TraceStartupConfig&) = delete;
   TraceStartupConfig& operator=(const TraceStartupConfig&) = delete;
-
-  // Default minimum startup trace config with enough events to debug issues.
-  static perfetto::TraceConfig GetDefaultBackgroundStartupConfig();
 
   // IsEnabled() returns true if
   // - valid trace config file or trace startup flags are specified,
@@ -129,9 +122,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TraceStartupConfig {
   // Returns the name of the file to write the trace result into.
   base::FilePath GetResultFile() const;
 
-  // Set the background tracing config in preferences for the next session.
-  void SetBackgroundStartupTracingEnabled(bool enabled);
-
   SessionOwner GetSessionOwner() const;
 
   OutputFormat GetOutputFormat() const;
@@ -146,7 +136,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TraceStartupConfig {
   // by the NoDestructor class.
   friend class base::NoDestructor<TraceStartupConfig>;
   friend class content::CommandlineStartupTracingTest;
-  friend class content::BackgroundStartupTracingTest;
   friend class ::tracing::TraceStartupConfigTest;
   friend class ::tracing::TraceStartupSharedMemoryTest;
 
@@ -158,7 +147,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TraceStartupConfig {
   bool EnableFromJsonConfigFile();
   bool EnableFromPerfettoConfigFile();
   bool EnableFromConfigHandle();
-  bool EnableFromBackgroundTracing();
 
   std::optional<perfetto::TraceConfig> ParseTraceJsonConfigFileContent(
       const std::string& content);

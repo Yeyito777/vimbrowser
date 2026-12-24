@@ -127,11 +127,9 @@ TracingController* TracingController::GetInstance() {
   return TracingControllerImpl::GetInstance();
 }
 
-TracingControllerImpl::TracingControllerImpl()
-    : delegate_(GetContentClient()->browser()->CreateTracingDelegate()) {
+TracingControllerImpl::TracingControllerImpl() {
   DCHECK(!g_tracing_controller);
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(delegate_);
   // Deliberately leaked, like this class.
   base::FileTracing::SetProvider(new FileTracingProviderImpl);
   InitializeDataSources();
@@ -151,7 +149,8 @@ void TracingControllerImpl::InitializeDataSources() {
   // Metadata only needs to be installed in the browser process.
   tracing::MetadataDataSource::Register(
       base::SequencedTaskRunner::GetCurrentDefault(),
-      {tracing_delegate()->CreateSystemProfileMetadataRecorder(),
+      {base::BindRepeating(
+           &tracing::MetadataDataSource::RecordDefaultBundleMetadata),
        base::BindRepeating(&TracingControllerImpl::RecorderMetadataToBundle)},
       {base::BindRepeating(&TracingControllerImpl::GenerateMetadataPacket)});
 

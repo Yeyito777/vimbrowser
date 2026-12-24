@@ -58,7 +58,6 @@
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
 #include "chrome/browser/themes/theme_service.h"
-#include "chrome/browser/tracing/chrome_tracing_delegate.h"
 #include "chrome/browser/ui/browser_ui_prefs.h"
 #include "chrome/browser/ui/network_profile_bubble.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
@@ -127,7 +126,6 @@
 #include "components/sync/service/sync_prefs.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_registry.h"
 #include "components/tpcd/metadata/browser/prefs.h"
-#include "components/tracing/common/pref_names.h"
 #include "components/unified_consent/pref_names.h"
 #include "components/update_client/update_client.h"
 #include "components/variations/service/country_codes.h"
@@ -788,7 +786,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   SSLConfigServiceManager::RegisterPrefs(registry);
   SystemNetworkContextManager::RegisterPrefs(registry);
   tpcd::metadata::RegisterLocalStatePrefs(registry);
-  tracing::RegisterPrefs(registry);
   update_client::RegisterPrefs(registry);
   variations::CountryCodes::RegisterPrefs(registry);
 

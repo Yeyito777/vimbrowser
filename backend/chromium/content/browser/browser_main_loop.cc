@@ -92,7 +92,6 @@
 #include "content/browser/service_host/utility_process_host.h"
 #include "content/browser/startup_data_impl.h"
 #include "content/browser/startup_task_runner.h"
-#include "content/browser/tracing/background_tracing_manager_impl.h"
 #include "content/browser/tracing/startup_tracing_controller.h"
 #include "content/browser/tracing/tracing_controller_impl.h"
 #include "content/browser/webrtc/webrtc_internals.h"
@@ -104,7 +103,6 @@
 #include "content/common/skia_utils.h"
 #include "content/common/thread_pool_util.h"
 #include "content/public/browser/audio_service.h"
-#include "content/public/browser/background_tracing_manager.h"
 #include "content/public/browser/browser_main_parts.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -652,12 +650,7 @@ void BrowserMainLoop::CreateMessageLoopForEarlyShutdown() {
 int BrowserMainLoop::PreCreateThreads() {
   TRACE_EVENT0("startup", "BrowserMainLoop::PreCreateThreads");
 
-  // This must occur before metrics recording initialization in
-  // ChromeBrowserMainParts::PreCreateThreads() because it's used in
-  // BackgroundTracingMetricsProvider.
   tracing_controller_ = std::make_unique<TracingControllerImpl>();
-  background_tracing_manager_ = BackgroundTracingManagerImpl::CreateInstance(
-      tracing_controller_->tracing_delegate());
 
   // Make sure no accidental call to initialize GpuDataManager earlier.
   DCHECK(!GpuDataManagerImpl::Initialized());
@@ -1025,13 +1018,6 @@ void BrowserMainLoop::ShutdownThreadsAndCleanUp() {
   {
     TRACE_EVENT0("shutdown", "BrowserMainLoop::Subsystem:IOThread");
     ResetThread_IO(std::move(io_thread_));
-  }
-
-  // Must be done before ThreadPool shutdown since the trace report database
-  // lives on the ThreadPool.
-  {
-    TRACE_EVENT0("shutdown", "BrowserMainLoop::Subsystem::TracingManager");
-    background_tracing_manager_.reset();
   }
 
   {

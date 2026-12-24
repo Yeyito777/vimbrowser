@@ -7,12 +7,6 @@ import("//testing/test.gni")
 
 component("tracing_config") {
   sources = [
-    "common/background_tracing_state_manager.cc",
-    "common/background_tracing_state_manager.h",
-    "common/pref_names.cc",
-    "common/pref_names.h",
-    "common/tracing_scenarios_config.cc",
-    "common/tracing_scenarios_config.h",
     "common/tracing_switches.cc",
     "common/tracing_switches.h",
     "tracing_export.h",
@@ -20,25 +14,5 @@ component("tracing_config") {
 
   defines = [ "TRACING_IMPLEMENTATION" ]
 
-  deps = [
-    "//base",
-    "//components/prefs",
-    "//third_party/perfetto:libperfetto",
-    "//third_party/snappy",
-  ]
-}
-
-component("background_tracing_utils") {
-  sources = [
-    "common/background_tracing_utils.cc",
-    "common/background_tracing_utils.h",
-  ]
-
-  defines = [ "IS_BACKGROUND_TRACING_UTILS_IMPL" ]
-
-  deps = [
-    ":tracing_config",
-    "//base",
-    "//content/public/browser",
-  ]
+  deps = [ "//base" ]
 }

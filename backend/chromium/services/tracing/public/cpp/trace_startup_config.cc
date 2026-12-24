@@ -25,7 +25,6 @@
 #include "components/tracing/common/tracing_switches.h"
 #include "services/tracing/public/cpp/perfetto/perfetto_config.h"
 #include "services/tracing/public/mojom/perfetto_service.mojom.h"
-#include "third_party/perfetto/protos/perfetto/config/track_event/track_event_config.gen.h"
 #include "third_party/snappy/src/snappy.h"
 
 
@@ -46,12 +45,6 @@ const char kStartupDurationParam[] = "startup_duration";
 const char kResultFileParam[] = "result_file";
 const char kResultDirectoryParam[] = "result_directory";
 
-constexpr std::string_view kDefaultStartupCategories[] = {
-    "__metadata",
-    "benchmark",     "toplevel",         "startup", "disabled-by-default-file",
-    "toplevel.flow", "download_service",
-};
-
 }  // namespace
 
 // static
@@ -61,40 +54,6 @@ TraceStartupConfig& TraceStartupConfig::GetInstance() {
 }
 
 // static
-perfetto::TraceConfig TraceStartupConfig::GetDefaultBackgroundStartupConfig() {
-  perfetto::TraceConfig config;
-
-  {
-    auto* buffer_config = config.add_buffers();
-    buffer_config->set_size_kb(tracing::GetDefaultTraceBufferSize().InKiB());
-    buffer_config->set_fill_policy(
-        perfetto::TraceConfig::BufferConfig::RING_BUFFER);
-  }
-  {
-    auto* buffer_config = config.add_buffers();
-    buffer_config->set_size_kb(kMetadataBufferSize.InKiB());
-    buffer_config->set_fill_policy(
-        perfetto::TraceConfig::BufferConfig::DISCARD);
-  }
-
-  auto* track_event_data_source = config.add_data_sources()->mutable_config();
-  perfetto::protos::gen::TrackEventConfig track_event_config;
-  for (auto category : kDefaultStartupCategories) {
-    track_event_config.add_enabled_categories(std::string(category));
-  }
-  track_event_data_source->set_track_event_config_raw(
-      track_event_config.SerializeAsString());
-  track_event_data_source->set_name("track_event");
-  {
-    auto* source_config = config.add_data_sources()->mutable_config();
-    source_config->set_name(tracing::mojom::kMetaData2SourceName);
-    source_config->set_target_buffer(1);
-  }
-
-  tracing::AdaptPerfettoConfigForChrome(&config, true, true);
-  return config;
-}
-
 TraceStartupConfig::TraceStartupConfig() {
   auto* command_line = base::CommandLine::ForCurrentProcess();
   const std::string value =
@@ -113,10 +72,6 @@ TraceStartupConfig::TraceStartupConfig() {
     DCHECK(IsEnabled());
   } else if (EnableFromPerfettoConfigFile()) {
     DCHECK(IsEnabled());
-  } else if (EnableFromBackgroundTracing()) {
-    DCHECK(IsEnabled());
-    DCHECK_EQ(SessionOwner::kBackgroundTracing, session_owner_);
-    CHECK(GetResultFile().empty());
   }
 }
 
@@ -143,9 +98,6 @@ TraceStartupConfig::OutputFormat TraceStartupConfig::GetOutputFormat() const {
 base::FilePath TraceStartupConfig::GetResultFile() const {
   DCHECK(IsEnabled());
   return result_file_;
-}
-
-void TraceStartupConfig::SetBackgroundStartupTracingEnabled(bool enabled) {
 }
 
 TraceStartupConfig::SessionOwner TraceStartupConfig::GetSessionOwner() const {
@@ -350,21 +302,6 @@ bool TraceStartupConfig::EnableFromPerfettoConfigFile() {
   }
   perfetto_config_ = *config;
   is_enabled_ = true;
-  return true;
-}
-
-bool TraceStartupConfig::EnableFromBackgroundTracing() {
-  bool enabled = false;
-  // TODO(ssid): Implement saving setting to preference for next startup.
-  // Do not set the flag to false if it's not enabled unnecessarily.
-  if (!enabled) {
-    return false;
-  }
-
-  perfetto_config_ = GetDefaultBackgroundStartupConfig();
-
-  is_enabled_ = true;
-  session_owner_ = SessionOwner::kBackgroundTracing;
   return true;
 }
 

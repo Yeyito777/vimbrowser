@@ -40,7 +40,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/responsiveness_calculator_delegate.h"
 #include "content/public/browser/sms_fetcher.h"
-#include "content/public/browser/tracing_delegate.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_view_delegate.h"
@@ -839,10 +838,6 @@ base::FilePath ContentBrowserClient::GetFirstPartySetsDirectory() {
   return base::FilePath();
 }
 
-std::optional<base::FilePath> ContentBrowserClient::GetLocalTracesDirectory() {
-  return std::nullopt;
-}
-
 std::unique_ptr<ui::SelectFilePolicy>
 ContentBrowserClient::CreateSelectFilePolicy(WebContents* web_contents) {
   return nullptr;
@@ -862,10 +857,6 @@ base::flat_map<int, base::Time>
 ContentBrowserClient::GetDevToolsBackgroundServiceExpirations(
     BrowserContext* browser_context) {
   return {};
-}
-
-std::unique_ptr<TracingDelegate> ContentBrowserClient::CreateTracingDelegate() {
-  return std::make_unique<TracingDelegate>();
 }
 
 bool ContentBrowserClient::IsSystemWideTracingEnabled() {

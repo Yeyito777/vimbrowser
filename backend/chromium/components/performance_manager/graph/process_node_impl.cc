@@ -10,7 +10,6 @@
 
 #include "base/check_op.h"
 #include "base/memory/raw_ptr.h"
-#include "base/trace_event/named_trigger.h"
 #include "components/performance_manager/graph/frame_node_impl.h"
 #include "components/performance_manager/graph/graph_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"

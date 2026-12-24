@@ -132,7 +132,6 @@
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
 #include "chrome/browser/ssl/sct_reporting_service.h"
 #include "chrome/browser/ssl/ssl_client_certificate_selector.h"
-#include "chrome/browser/tracing/chrome_tracing_delegate.h"
 #include "chrome/browser/ui/blocked_content/blocked_window_params.h"
 #include "chrome/browser/ui/blocked_content/chrome_popup_navigation_delegate.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
@@ -3191,16 +3190,6 @@ base::FilePath ChromeContentBrowserClient::GetFirstPartySetsDirectory() {
   return user_data_dir;
 }
 
-std::optional<base::FilePath>
-ChromeContentBrowserClient::GetLocalTracesDirectory() {
-  base::FilePath user_data_dir;
-  if (!base::PathService::Get(chrome::DIR_LOCAL_TRACES, &user_data_dir)) {
-    return std::nullopt;
-  }
-  DCHECK(!user_data_dir.empty());
-  return user_data_dir;
-}
-
 std::unique_ptr<ui::SelectFilePolicy>
 ChromeContentBrowserClient::CreateSelectFilePolicy(WebContents* web_contents) {
   return std::make_unique<ChromeSelectFilePolicy>(web_contents);
@@ -3399,15 +3388,6 @@ ChromeContentBrowserClient::GetSpareRendererDelayForSiteURL(
   }
 
   return std::nullopt;
-}
-
-std::unique_ptr<content::TracingDelegate>
-ChromeContentBrowserClient::CreateTracingDelegate() {
-  return std::make_unique<ChromeTracingDelegate>();
-}
-
-bool ChromeContentBrowserClient::IsSystemWideTracingEnabled() {
-  return ChromeTracingDelegate::IsSystemWideTracingEnabled();
 }
 
 void ChromeContentBrowserClient::InitOnUIThread() {

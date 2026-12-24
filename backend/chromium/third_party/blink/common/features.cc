@@ -165,16 +165,6 @@ BASE_FEATURE_PARAM(bool,
 // https://crbug.com/1508329
 BASE_FEATURE(kBakedGamutMapping, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Used to configure a per-origin allowlist of performance.mark events that are
-// permitted to be included in slow reports traces. See crbug.com/1181774.
-BASE_FEATURE(kBackgroundTracingPerformanceMark,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(std::string,
-                   kBackgroundTracingPerformanceMark_AllowList,
-                   &kBackgroundTracingPerformanceMark,
-                   "allow_list",
-                   "");
-
 // Boost the priority of certain loading tasks (https://crbug.com/1470003).
 BASE_FEATURE(kBoostImageSetLoadingTaskPriority,
              base::FEATURE_ENABLED_BY_DEFAULT);

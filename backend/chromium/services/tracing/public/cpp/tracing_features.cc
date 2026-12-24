@@ -41,9 +41,6 @@ BASE_FEATURE(kEnablePerfettoSystemTracing,
 #endif
 );
 
-BASE_FEATURE(kEnablePerfettoSystemBackgroundTracing,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Controls the preferred size of each page in the shmem buffer.
 BASE_FEATURE_PARAM(int,
                    kPerfettoSMBPageSizeBytes,
@@ -69,12 +66,6 @@ bool ShouldSetupSystemTracing() {
   }
   return features::kEnablePerfettoSystemTracing.default_state ==
          base::FEATURE_ENABLED_BY_DEFAULT;
-}
-
-bool SystemBackgroundTracingEnabled() {
-  return ShouldSetupSystemTracing() &&
-         base::FeatureList::IsEnabled(
-             features::kEnablePerfettoSystemBackgroundTracing);
 }
 
 }  // namespace tracing

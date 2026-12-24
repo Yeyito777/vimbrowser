@@ -28,7 +28,6 @@
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "mojo/public/cpp/system/message_pipe.h"
-#include "services/tracing/public/mojom/background_tracing_agent.mojom.h"
 #include "third_party/blink/public/mojom/associated_interfaces/associated_interfaces.mojom.h"
 
 
@@ -44,10 +43,6 @@ namespace core {
 class ScopedIPCSupport;
 }  // namespace core
 }  // namespace mojo
-
-namespace tracing {
-class BackgroundTracingAgentProviderImpl;
-}  // namespace tracing
 
 namespace content {
 
@@ -91,10 +86,6 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
 
   // Returns the one child thread. Can only be called on the main thread.
   static ChildThreadImpl* current();
-
-  void GetBackgroundTracingAgentProvider(
-      mojo::PendingReceiver<tracing::mojom::BackgroundTracingAgentProvider>
-          receiver);
 
   // Returns a reference to the thread-safe SharedRemote<ChildProcessHost>
   // interface endpoint.
@@ -165,9 +156,6 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
 
   // Used to quit the main thread.
   base::RepeatingClosure quit_closure_;
-
-  std::unique_ptr<tracing::BackgroundTracingAgentProviderImpl>
-      background_tracing_agent_provider_;
 
   scoped_refptr<base::SingleThreadTaskRunner> browser_process_io_runner_;
 

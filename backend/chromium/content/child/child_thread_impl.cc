@@ -76,8 +76,6 @@
 #include "services/device/public/cpp/power_monitor/power_monitor_broadcast_source.h"
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/client_process_impl.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
-#include "services/tracing/public/cpp/background_tracing/background_tracing_agent_impl.h"
-#include "services/tracing/public/cpp/background_tracing/background_tracing_agent_provider_impl.h"
 #include "services/tracing/public/cpp/system_tracing_service.h"
 #include "services/tracing/public/cpp/traced_process.h"
 
@@ -307,15 +305,6 @@ class ChildThreadImpl::IOThreadState
     std::move(callback).Run(std::move(task_port));
   }
 #endif
-
-  void GetBackgroundTracingAgentProvider(
-      mojo::PendingReceiver<tracing::mojom::BackgroundTracingAgentProvider>
-          receiver) override {
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ChildThreadImpl::GetBackgroundTracingAgentProvider,
-                       weak_main_thread_, std::move(receiver)));
-  }
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   void EnableSystemTracingService(
@@ -752,16 +741,6 @@ void ChildThreadImpl::ExposeInterfacesToBrowser(mojo::BinderMap binders) {
   ChildThreadImpl::GetIOTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&IOThreadState::ExposeInterfacesToBrowser,
                                 io_thread_state_, std::move(binders)));
-}
-
-void ChildThreadImpl::GetBackgroundTracingAgentProvider(
-    mojo::PendingReceiver<tracing::mojom::BackgroundTracingAgentProvider>
-        receiver) {
-  if (!background_tracing_agent_provider_) {
-    background_tracing_agent_provider_ =
-        std::make_unique<tracing::BackgroundTracingAgentProviderImpl>();
-  }
-  background_tracing_agent_provider_->AddBinding(std::move(receiver));
 }
 
 void ChildThreadImpl::DisconnectChildProcessHost() {
