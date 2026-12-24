@@ -8,7 +8,7 @@
 #include "ipc/param_traits_macros.h"
 #include "media/base/bitstream_buffer.h"
 #include "media/base/ipc/media_param_traits.h"
-#include "media/video/video_decode_accelerator.h"
+#include "media/base/bitstream_buffer.h"
 
 namespace IPC {
 

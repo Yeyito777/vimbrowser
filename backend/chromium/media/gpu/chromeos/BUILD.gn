@@ -83,8 +83,6 @@ source_set("common") {
     "registered_frame_converter.cc",
     "registered_frame_converter.h",
     "shaders/shaders.h",
-    "vd_video_decode_accelerator.h",
-    "vda_video_frame_pool.h",
     "video_decoder_pipeline.h",
   ]
 

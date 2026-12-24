@@ -29,7 +29,6 @@
 #include "media/gpu/chromeos/dmabuf_video_frame_pool.h"
 #include "media/gpu/chromeos/native_pixmap_frame_resource.h"
 #include "media/gpu/chromeos/platform_video_frame_utils.h"
-#include "media/gpu/gpu_video_decode_accelerator_helpers.h"
 #include "media/gpu/macros.h"
 #include "media/gpu/vaapi/av1_vaapi_video_decoder_delegate.h"
 #include "media/gpu/vaapi/h264_vaapi_video_decoder_delegate.h"
@@ -101,13 +100,7 @@ std::unique_ptr<VideoDecoderMixin> VaapiVideoDecoder::Create(
 // static
 std::optional<SupportedVideoDecoderConfigs>
 VaapiVideoDecoder::GetSupportedConfigs() {
-  return ConvertFromSupportedProfiles(
-      VaapiWrapper::GetSupportedDecodeProfiles(),
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-      true /* allow_encrypted */);
-#else
-      false /* allow_encrypted */);
-#endif
+  return VaapiWrapper::GetSupportedDecoderConfigs();
 }
 
 VaapiVideoDecoder::VaapiVideoDecoder(

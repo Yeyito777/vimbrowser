@@ -54,61 +54,6 @@ STATIC_ASSERT_ENUM_MATCH(AV1PROFILE_PROFILE_PRO);
 STATIC_ASSERT_ENUM_MATCH(VIDEO_CODEC_PROFILE_MAX);
 
 // static
-VideoDecodeAccelerator::Capabilities
-GpuVideoAcceleratorUtil::ConvertGpuToMediaDecodeCapabilities(
-    const gpu::VideoDecodeAcceleratorCapabilities& gpu_capabilities) {
-  VideoDecodeAccelerator::Capabilities capabilities;
-  capabilities.supported_profiles =
-      ConvertGpuToMediaDecodeProfiles(gpu_capabilities.supported_profiles);
-  capabilities.flags = gpu_capabilities.flags;
-  return capabilities;
-}
-
-// static
-VideoDecodeAccelerator::SupportedProfiles
-GpuVideoAcceleratorUtil::ConvertGpuToMediaDecodeProfiles(
-    const gpu::VideoDecodeAcceleratorSupportedProfiles& gpu_profiles) {
-  VideoDecodeAccelerator::SupportedProfiles profiles;
-  for (const auto& gpu_profile : gpu_profiles) {
-    VideoDecodeAccelerator::SupportedProfile profile;
-    profile.profile = static_cast<VideoCodecProfile>(gpu_profile.profile);
-    profile.max_resolution = gpu_profile.max_resolution;
-    profile.min_resolution = gpu_profile.min_resolution;
-    profile.encrypted_only = gpu_profile.encrypted_only;
-    profiles.push_back(profile);
-  }
-  return profiles;
-}
-
-// static
-gpu::VideoDecodeAcceleratorCapabilities
-GpuVideoAcceleratorUtil::ConvertMediaToGpuDecodeCapabilities(
-    const VideoDecodeAccelerator::Capabilities& media_capabilities) {
-  gpu::VideoDecodeAcceleratorCapabilities capabilities;
-  capabilities.supported_profiles =
-      ConvertMediaToGpuDecodeProfiles(media_capabilities.supported_profiles);
-  capabilities.flags = media_capabilities.flags;
-  return capabilities;
-}
-
-// static
-gpu::VideoDecodeAcceleratorSupportedProfiles
-GpuVideoAcceleratorUtil::ConvertMediaToGpuDecodeProfiles(
-    const VideoDecodeAccelerator::SupportedProfiles& media_profiles) {
-  gpu::VideoDecodeAcceleratorSupportedProfiles profiles;
-  for (const auto& media_profile : media_profiles) {
-    gpu::VideoDecodeAcceleratorSupportedProfile profile;
-    profile.profile =
-        static_cast<gpu::VideoCodecProfile>(media_profile.profile);
-    profile.max_resolution = media_profile.max_resolution;
-    profile.min_resolution = media_profile.min_resolution;
-    profile.encrypted_only = media_profile.encrypted_only;
-    profiles.push_back(profile);
-  }
-  return profiles;
-}
-
-// static
 gpu::VideoDecodeAcceleratorSupportedProfiles
 GpuVideoAcceleratorUtil::ConvertMediaConfigsToGpuDecodeProfiles(
     const SupportedVideoDecoderConfigs& configs) {
@@ -126,26 +71,7 @@ GpuVideoAcceleratorUtil::ConvertMediaConfigsToGpuDecodeProfiles(
   return profiles;
 }
 
-// static
-VideoEncodeAccelerator::SupportedProfiles
-GpuVideoAcceleratorUtil::ConvertGpuToMediaEncodeProfiles(
-    const gpu::VideoEncodeAcceleratorSupportedProfiles& gpu_profiles) {
-  VideoEncodeAccelerator::SupportedProfiles profiles;
-  for (const auto& gpu_profile : gpu_profiles) {
-    VideoEncodeAccelerator::SupportedProfile profile;
-    profile.profile = static_cast<VideoCodecProfile>(gpu_profile.profile);
-    profile.min_resolution = gpu_profile.min_resolution;
-    profile.max_resolution = gpu_profile.max_resolution;
-    profile.max_framerate_numerator = gpu_profile.max_framerate_numerator;
-    profile.max_framerate_denominator = gpu_profile.max_framerate_denominator;
-    // If VBR is supported in the future, remove this hard-coding of CBR.
-    profile.rate_control_modes = media::VideoEncodeAccelerator::kConstantMode;
-    profile.is_software_codec = gpu_profile.is_software_codec;
-    profiles.push_back(profile);
-  }
-  return profiles;
-}
-
+#if BUILDFLAG(IS_MAC)
 // static
 gpu::VideoEncodeAcceleratorSupportedProfiles
 GpuVideoAcceleratorUtil::ConvertMediaToGpuEncodeProfiles(
@@ -166,23 +92,6 @@ GpuVideoAcceleratorUtil::ConvertMediaToGpuEncodeProfiles(
 }
 
 // static
-void GpuVideoAcceleratorUtil::InsertUniqueDecodeProfiles(
-    const VideoDecodeAccelerator::SupportedProfiles& new_profiles,
-    VideoDecodeAccelerator::SupportedProfiles* media_profiles) {
-  for (const auto& profile : new_profiles) {
-    bool duplicate = false;
-    for (const auto& media_profile : *media_profiles) {
-      if (media_profile.profile == profile.profile) {
-        duplicate = true;
-        break;
-      }
-    }
-    if (!duplicate)
-      media_profiles->push_back(profile);
-  }
-}
-
-// static
 void GpuVideoAcceleratorUtil::InsertUniqueEncodeProfiles(
     const VideoEncodeAccelerator::SupportedProfiles& new_profiles,
     VideoEncodeAccelerator::SupportedProfiles* media_profiles) {
@@ -198,5 +107,6 @@ void GpuVideoAcceleratorUtil::InsertUniqueEncodeProfiles(
       media_profiles->push_back(profile);
   }
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 }  // namespace media
