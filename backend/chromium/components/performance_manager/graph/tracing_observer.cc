@@ -21,17 +21,23 @@ TracingObserverList::~TracingObserverList() {
 
 void TracingObserverList::AddObserver(TracingObserver* observer) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  observers_.AddObserver(observer);
+  observers_.Append(observer);
 }
 
 void TracingObserverList::RemoveObserver(TracingObserver* observer) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  observers_.RemoveObserver(observer);
+  // An observer from before this list existed was never added to it.
+  if (observer->next()) {
+    observer->RemoveFromList();
+  }
 }
 
 void TracingObserverList::NotifyObservers() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  observers_.Notify(&TracingObserver::OnTraceSessionStart);
+  for (base::LinkNode<TracingObserver>* node = observers_.head();
+       node != observers_.end(); node = node->next()) {
+    node->value()->OnTraceSessionStart();
+  }
 }
 
 void TracingObserverList::OnStart(const perfetto::DataSourceBase::StartArgs&) {
