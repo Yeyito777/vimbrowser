@@ -975,9 +975,9 @@ class Internals {
 
   static const uint32_t kNumIsolateDataSlots = 4;
   static const int kStackGuardSize = 8 * kApiSystemPointerSize;
-  static const int kNumberOfBooleanFlags = 6;
+  static const int kNumberOfBooleanFlags = 5;
   static const int kErrorMessageParamSize = 1;
-  static const int kTablesAlignmentPaddingSize = 1;
+  static const int kTablesAlignmentPaddingSize = 2;
   static const int kRegExpStaticResultOffsetsVectorSize = kApiSystemPointerSize;
   static const int kBuiltinTier0EntryTableSize = 7 * kApiSystemPointerSize;
   static const int kBuiltinTier0TableSize = 7 * kApiSystemPointerSize;

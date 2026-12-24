@@ -136,9 +136,6 @@ class FreeList {
  public:
   // Creates a Freelist of the default class.
   V8_EXPORT_PRIVATE static std::unique_ptr<FreeList> CreateFreeList();
-  // Creates a Freelist for new space.
-  V8_EXPORT_PRIVATE static std::unique_ptr<FreeList>
-  CreateFreeListForNewSpace();
 
   FreeList(int number_of_categories, size_t min_block_size);
   virtual ~FreeList() = default;
@@ -435,21 +432,9 @@ class V8_EXPORT_PRIVATE FreeListManyCached : public FreeListMany {
 // FreeListMany), which makes its fast path less fast in the Scavenger. This is
 // done on purpose, since this class's only purpose is to be used by
 // FreeListManyCachedOrigin, which is precise for the scavenger.
-class V8_EXPORT_PRIVATE FreeListManyCachedFastPathBase
+class V8_EXPORT_PRIVATE FreeListManyCachedFastPath
     : public FreeListManyCached {
  public:
-  enum class SmallBlocksMode { kAllow, kProhibit };
-
-  explicit FreeListManyCachedFastPathBase(SmallBlocksMode small_blocks_mode)
-      : small_blocks_mode_(small_blocks_mode) {
-    if (small_blocks_mode_ == SmallBlocksMode::kProhibit) {
-      min_block_size_ =
-          (v8_flags.minor_ms && (v8_flags.minor_ms_min_lab_size_kb > 0))
-              ? (v8_flags.minor_ms_min_lab_size_kb * KB)
-              : kFastPathStart;
-    }
-  }
-
   V8_WARN_UNUSED_RESULT Tagged<FreeSpace> Allocate(
       const Heap* heap, size_t size_in_bytes, size_t* node_size,
       AllocationOrigin origin) override;
@@ -483,24 +468,9 @@ class V8_EXPORT_PRIVATE FreeListManyCachedFastPathBase
   }
 
  private:
-  SmallBlocksMode small_blocks_mode_;
-
   FRIEND_TEST(
       SpacesTest,
       FreeListManyCachedFastPathSelectFastAllocationFreeListCategoryType);
-};
-
-class FreeListManyCachedFastPath : public FreeListManyCachedFastPathBase {
- public:
-  FreeListManyCachedFastPath()
-      : FreeListManyCachedFastPathBase(SmallBlocksMode::kAllow) {}
-};
-
-class FreeListManyCachedFastPathForNewSpace
-    : public FreeListManyCachedFastPathBase {
- public:
-  FreeListManyCachedFastPathForNewSpace()
-      : FreeListManyCachedFastPathBase(SmallBlocksMode::kProhibit) {}
 };
 
 // Uses FreeListManyCached if in the GC; FreeListManyCachedFastPath otherwise.

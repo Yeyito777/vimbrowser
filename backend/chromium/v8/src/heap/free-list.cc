@@ -139,10 +139,6 @@ std::unique_ptr<FreeList> FreeList::CreateFreeList() {
   return std::make_unique<FreeListManyCachedOrigin>();
 }
 
-std::unique_ptr<FreeList> FreeList::CreateFreeListForNewSpace() {
-  return std::make_unique<FreeListManyCachedFastPathForNewSpace>();
-}
-
 Tagged<FreeSpace> FreeList::TryFindNodeIn(FreeListCategoryType type,
                                           size_t minimum_size,
                                           size_t* node_size) {
@@ -369,9 +365,9 @@ Tagged<FreeSpace> FreeListManyCached::Allocate(const Heap* heap,
 }
 
 // ------------------------------------------------
-// FreeListManyCachedFastPathBase implementation
+// FreeListManyCachedFastPath implementation
 
-Tagged<FreeSpace> FreeListManyCachedFastPathBase::Allocate(
+Tagged<FreeSpace> FreeListManyCachedFastPath::Allocate(
     const Heap* heap, size_t size_in_bytes, size_t* node_size,
     AllocationOrigin origin) {
   USE(origin);
@@ -389,18 +385,16 @@ Tagged<FreeSpace> FreeListManyCachedFastPathBase::Allocate(
   }
 
   // Fast path part 2: searching the medium categories for tiny objects
-  if (small_blocks_mode_ == SmallBlocksMode::kAllow) {
-    if (node.is_null()) {
-      if (size_in_bytes <= kTinyObjectMaxSize) {
-        DCHECK_EQ(kFastPathFirstCategory, first_category);
-        for (type = next_nonempty_category[kFastPathFallBackTiny];
-             type < kFastPathFirstCategory;
-             type = next_nonempty_category[type + 1]) {
-          node = TryFindNodeIn(type, size_in_bytes, node_size);
-          if (!node.is_null()) break;
-        }
-        first_category = kFastPathFallBackTiny;
+  if (node.is_null()) {
+    if (size_in_bytes <= kTinyObjectMaxSize) {
+      DCHECK_EQ(kFastPathFirstCategory, first_category);
+      for (type = next_nonempty_category[kFastPathFallBackTiny];
+           type < kFastPathFirstCategory;
+           type = next_nonempty_category[type + 1]) {
+        node = TryFindNodeIn(type, size_in_bytes, node_size);
+        if (!node.is_null()) break;
       }
+      first_category = kFastPathFallBackTiny;
     }
   }
 
@@ -463,7 +457,6 @@ void FreeList::Reset() {
 }
 
 void FreeList::ResetForNonBlackAllocatedPages() {
-  DCHECK(v8_flags.black_allocated_pages);
   ForAllFreeListCategories([this](FreeListCategory* category) {
     if (!category->is_empty()) {
       auto* chunk = MemoryChunk::FromHeapObject(category->top());

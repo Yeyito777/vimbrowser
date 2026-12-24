@@ -9,19 +9,6 @@
 
 namespace v8::internal {
 
-// TODO(333906585): Due to cyclic dependency, we cannot pull in marking-inl.h
-// here. Fix it and make the call inlined.
-//
-// static
-bool HeapLayout::InYoungGenerationForStickyMarkbits(const MemoryChunk* chunk,
-                                                    Tagged<HeapObject> object) {
-  CHECK(v8_flags.sticky_mark_bits.value());
-  return !chunk->IsOnlyOldOrMajorMarkingOn() &&
-         !MarkingBitmap::MarkBitFromAddress(Isolate::Current(),
-                                            object.address())
-              .template Get<AccessMode::ATOMIC>();
-}
-
 // static
 void HeapLayout::CheckYoungGenerationConsistency(const MemoryChunk* chunk) {
   // Young generation objects should only be found in to space when the GC is

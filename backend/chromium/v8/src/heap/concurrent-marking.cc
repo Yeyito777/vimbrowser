@@ -34,13 +34,10 @@
 #include "src/heap/memory-chunk.h"
 #include "src/heap/memory-measurement-inl.h"
 #include "src/heap/memory-measurement.h"
-#include "src/heap/minor-mark-sweep-inl.h"
-#include "src/heap/minor-mark-sweep.h"
 #include "src/heap/mutable-page.h"
 #include "src/heap/object-lock.h"
 #include "src/heap/pretenuring-handler.h"
 #include "src/heap/weak-object-worklists.h"
-#include "src/heap/young-generation-marking-visitor.h"
 #include "src/init/v8.h"
 #include "src/objects/data-handler-inl.h"
 #include "src/objects/embedder-data-array-inl.h"
@@ -258,66 +255,6 @@ class ConcurrentMarking::JobTaskMajor : public v8::JobTask {
   const uint64_t trace_id_;
 };
 
-class ConcurrentMarking::JobTaskMinor : public v8::JobTask {
- public:
-  explicit JobTaskMinor(ConcurrentMarking* concurrent_marking)
-      : concurrent_marking_(concurrent_marking),
-        trace_id_(reinterpret_cast<uint64_t>(concurrent_marking) ^
-                  concurrent_marking->heap_->tracer()->CurrentEpoch()) {}
-
-  ~JobTaskMinor() override = default;
-  JobTaskMinor(const JobTaskMinor&) = delete;
-  JobTaskMinor& operator=(const JobTaskMinor&) = delete;
-
-  // v8::JobTask overrides.
-  void Run(JobDelegate* delegate) override {
-    // Set the current isolate such that trusted pointer tables etc are
-    // available and the cage base is set correctly for multi-cage mode.
-    SetCurrentIsolateScope isolate_scope(concurrent_marking_->heap_->isolate());
-
-    if (delegate->IsJoiningThread()) {
-      TRACE_GC_WITH_FLOW(concurrent_marking_->heap_->tracer(),
-                         GCTracer::Scope::MINOR_MS_MARK_PARALLEL, trace_id_,
-                         TRACE_EVENT_FLAG_FLOW_IN);
-      // TRACE_GC is not needed here because the caller opens the right scope.
-      concurrent_marking_->RunMinor(delegate);
-    } else {
-      TRACE_GC_EPOCH_WITH_FLOW(concurrent_marking_->heap_->tracer(),
-                               GCTracer::Scope::MINOR_MS_BACKGROUND_MARKING,
-                               ThreadKind::kBackground, trace_id_,
-                               TRACE_EVENT_FLAG_FLOW_IN);
-      concurrent_marking_->RunMinor(delegate);
-    }
-  }
-
-  size_t GetMaxConcurrency(size_t worker_count) const override {
-    return concurrent_marking_->GetMinorMaxConcurrency(worker_count);
-  }
-
-  uint64_t trace_id() const { return trace_id_; }
-
- private:
-  ConcurrentMarking* concurrent_marking_;
-  const uint64_t trace_id_;
-};
-
-class ConcurrentMarking::MinorMarkingState {
- public:
-  ~MinorMarkingState() { DCHECK_EQ(0, active_markers_); }
-
-  V8_INLINE void MarkerStarted() {
-    active_markers_.fetch_add(1, std::memory_order_relaxed);
-  }
-
-  // Returns true if all markers are done.
-  V8_INLINE bool MarkerDone() {
-    return active_markers_.fetch_sub(1, std::memory_order_relaxed) == 1;
-  }
-
- private:
-  std::atomic<int> active_markers_{0};
-};
-
 ConcurrentMarking::ConcurrentMarking(Heap* heap, WeakObjects* weak_objects)
     : heap_(heap),
       weak_objects_(weak_objects),
@@ -342,7 +279,6 @@ void ConcurrentMarking::RunMajor(JobDelegate* delegate,
   const uint8_t task_id = delegate->GetTaskId();
   CHECK_LT(task_id, tasks_.size());
   TaskState& task = tasks_[task_id];
-  DCHECK_NULL(task.minor);
   if (!task.major) task.major = std::make_unique<TaskState::MajorData>();
   auto* task_state = task.major.get();
   auto* cpp_heap = CppHeap::From(heap_->cpp_heap());
@@ -471,130 +407,6 @@ void ConcurrentMarking::RunMajor(JobDelegate* delegate,
   }
 }
 
-namespace {
-
-V8_INLINE bool IsYoungObjectInLab(MainAllocator* new_space_allocator,
-                                  NewLargeObjectSpace* new_lo_space,
-                                  Tagged<HeapObject> heap_object) {
-  // The order of the two loads is important.
-  auto [new_space_top, new_space_limit] =
-      new_space_allocator->GetOriginalTopAndLimit();
-  Address new_large_object = new_lo_space->pending_object();
-
-  Address addr = heap_object.address();
-
-  return (new_space_top <= addr && addr < new_space_limit) ||
-         addr == new_large_object;
-}
-
-}  // namespace
-
-template <YoungGenerationMarkingVisitationMode marking_mode>
-V8_INLINE size_t ConcurrentMarking::RunMinorImpl(JobDelegate* delegate,
-                                                 TaskState* task_state) {
-  static constexpr size_t kBytesUntilInterruptCheck = 64 * KB;
-  static constexpr int kObjectsUntilInterruptCheck = 1000;
-  size_t marked_bytes = 0;
-  size_t current_marked_bytes = 0;
-  int objects_processed = 0;
-  YoungGenerationMarkingVisitor<marking_mode> visitor(heap_,
-                                                      task_state->minor.get());
-  YoungGenerationRememberedSetsMarkingWorklist::Local remembered_sets(
-      heap_->minor_mark_sweep_collector()->remembered_sets_marking_handler());
-  auto& marking_worklists_local = visitor.marking_worklists_local();
-  Isolate* isolate = heap_->isolate();
-  minor_marking_state_->MarkerStarted();
-  MainAllocator* const new_space_allocator =
-      heap_->allocator()->new_space_allocator();
-  NewLargeObjectSpace* const new_lo_space = heap_->new_lo_space();
-
-  do {
-    if (delegate->IsJoiningThread()) {
-      marking_worklists_local.MergeOnHold();
-    }
-    Tagged<HeapObject> heap_object;
-    TRACE_GC_EPOCH(heap_->tracer(),
-                   GCTracer::Scope::MINOR_MS_BACKGROUND_MARKING_CLOSURE,
-                   ThreadKind::kBackground);
-    while (marking_worklists_local.Pop(&heap_object)) {
-      if (IsYoungObjectInLab(new_space_allocator, new_lo_space, heap_object)) {
-        visitor.marking_worklists_local().PushOnHold(heap_object);
-      } else {
-        Tagged<Map> map = heap_object->map(isolate);
-        const auto visited_size = visitor.Visit(map, heap_object);
-        if (visited_size) {
-          current_marked_bytes += visited_size;
-          visitor.IncrementLiveBytesCached(
-              MutablePage::FromHeapObject(isolate, heap_object),
-              ALIGN_TO_ALLOCATION_ALIGNMENT(visited_size));
-        }
-      }
-
-      if (current_marked_bytes >= kBytesUntilInterruptCheck ||
-          ++objects_processed >= kObjectsUntilInterruptCheck) {
-        marked_bytes += current_marked_bytes;
-        if (delegate->ShouldYield()) {
-          TRACE_GC_NOTE("ConcurrentMarking::RunMinor Preempted");
-          minor_marking_state_->MarkerDone();
-          return marked_bytes;
-        }
-        objects_processed = 0;
-        current_marked_bytes = 0;
-      }
-    }
-  } while (remembered_sets.ProcessNextItem(&visitor));
-  TRACE_GC_NOTE("ConcurrentMarking::RunMinor Finished");
-  if (minor_marking_state_->MarkerDone()) {
-    // This is the last active marker and it ran out of work. Request GC
-    // finalization.
-    heap_->minor_mark_sweep_collector()->RequestGC();
-  }
-  return marked_bytes + current_marked_bytes;
-}
-
-void ConcurrentMarking::RunMinor(JobDelegate* delegate) {
-  DCHECK(heap_->use_new_space());
-  DCHECK_NOT_NULL(heap_->new_lo_space());
-  const uint8_t task_id = delegate->GetTaskId();
-  CHECK_LT(task_id, tasks_.size());
-  TaskState* task_state = &tasks_[task_id];
-  DCHECK_NULL(task_state->major);
-  if (!task_state->minor) {
-    task_state->minor =
-        std::make_unique<PretenuringHandler::PretenuringFeedbackMap>();
-  }
-  double time_ms;
-  size_t marked_bytes = 0;
-  Isolate* isolate = heap_->isolate();
-  if (v8_flags.trace_concurrent_marking) {
-    isolate->PrintWithTimestamp("Starting minor concurrent marking task %d\n",
-                                task_id);
-  }
-
-  {
-    TimedScope scope(&time_ms);
-    if (heap_->minor_mark_sweep_collector()->is_in_atomic_pause()) {
-      // This gets a lower bound for estimated concurrency as we may have marked
-      // most of the graph concurrently already and may not be using parallism
-      // as much.
-      estimate_concurrency_.fetch_add(1, std::memory_order_relaxed);
-      marked_bytes =
-          RunMinorImpl<YoungGenerationMarkingVisitationMode::kParallel>(
-              delegate, task_state);
-    } else {
-      marked_bytes =
-          RunMinorImpl<YoungGenerationMarkingVisitationMode::kConcurrent>(
-              delegate, task_state);
-    }
-  }
-
-  if (v8_flags.trace_concurrent_marking) {
-    heap_->isolate()->PrintWithTimestamp(
-        "Minor task %d concurrently marked %dKB in %.2fms\n", task_id,
-        static_cast<int>(marked_bytes / KB), time_ms);
-  }
-}
-
 size_t ConcurrentMarking::GetMajorMaxConcurrency(size_t worker_count) {
   size_t marking_items = marking_worklists_->default_worklist()->Size();
   for (auto& worklist : marking_worklists_->context_worklists()) {
@@ -610,169 +422,77 @@ size_t ConcurrentMarking::GetMajorMaxConcurrency(size_t worker_count) {
   return jobs;
 }
 
-size_t ConcurrentMarking::GetMinorMaxConcurrency(size_t worker_count) {
-  const size_t marking_items = marking_worklists_->default_worklist()->Size() +
-                               heap_->minor_mark_sweep_collector()
-                                   ->remembered_sets_marking_handler()
-                                   ->RemainingRememberedSetsMarkingIteams();
-  DCHECK(!marking_worklists_->IsPerContextMode());
-  size_t jobs = worker_count + marking_items;
-  jobs = std::min<size_t>(tasks_.size(), jobs);
-  if (heap_->ShouldOptimizeForBattery()) {
-    return std::min<size_t>(jobs, 1);
-  }
-  return jobs;
-}
-
-void ConcurrentMarking::TryScheduleJob(GarbageCollector garbage_collector,
-                                       TaskPriority priority) {
-  DCHECK(v8_flags.parallel_marking || v8_flags.concurrent_marking ||
-         v8_flags.concurrent_minor_ms_marking);
+void ConcurrentMarking::TryScheduleJob(TaskPriority priority) {
+  DCHECK(v8_flags.parallel_marking || v8_flags.concurrent_marking);
   DCHECK(!heap_->IsTearingDown());
   DCHECK(IsStopped());
 
-  DCHECK_NE(garbage_collector, GarbageCollector::SCAVENGER);
-  if (garbage_collector == GarbageCollector::MARK_COMPACTOR &&
-      !heap_->mark_compact_collector()->UseBackgroundThreadsInCycle()) {
-    return;
-  }
-  if (garbage_collector == GarbageCollector::MINOR_MARK_SWEEPER &&
-      !heap_->minor_mark_sweep_collector()->UseBackgroundThreadsInCycle()) {
-    return;
-  }
+  if (!heap_->mark_compact_collector()->UseBackgroundThreadsInCycle()) return;
 
   if (v8_flags.concurrent_marking_high_priority_threads) {
     priority = TaskPriority::kUserBlocking;
   }
 
 #if DEBUG
-  if (garbage_collector_.has_value()) {
-    // Concurrent marking resumes. In this case the used collectors need to
-    // match.
-    DCHECK_EQ(*garbage_collector_, garbage_collector);
-  } else {
+  // Concurrent marking resumes when there is a trace id already.
+  if (!current_job_trace_id_.has_value()) {
     for (const auto& task : tasks_) {
       DCHECK_NULL(task.major);
-      DCHECK_NULL(task.minor);
       DCHECK_EQ(0, task.marked_bytes.load());
     }
     DCHECK_EQ(0, total_marked_bytes_.load());
   }
-
-  if (minor_marking_state_) {
-    // Minor marking state can only be alive if the concurrent marker was
-    // previously paused.
-    DCHECK(garbage_collector_.has_value());
-    DCHECK_EQ(*garbage_collector_, GarbageCollector::MINOR_MARK_SWEEPER);
-    DCHECK_EQ(garbage_collector, GarbageCollector::MINOR_MARK_SWEEPER);
-  }
 #endif  // DEBUG
 
-  garbage_collector_ = garbage_collector;
-  if (garbage_collector == GarbageCollector::MARK_COMPACTOR) {
-    heap_->mark_compact_collector()->local_marking_worklists()->Publish();
-    marking_worklists_ = heap_->mark_compact_collector()->marking_worklists();
-    auto job = std::make_unique<JobTaskMajor>(
-        this, heap_->mark_compact_collector()->epoch(),
-        heap_->mark_compact_collector()->code_flush_mode(),
-        heap_->ShouldCurrentGCKeepAgesUnchanged());
-    current_job_trace_id_.emplace(job->trace_id());
-    TRACE_GC_NOTE_WITH_FLOW("Major concurrent marking started", job->trace_id(),
-                            TRACE_EVENT_FLAG_FLOW_OUT);
-    job_handle_ = V8::GetCurrentPlatform()->PostJob(priority, std::move(job));
-  } else {
-    DCHECK(garbage_collector == GarbageCollector::MINOR_MARK_SWEEPER);
-    minor_marking_state_ = std::make_unique<MinorMarkingState>();
-    heap_->minor_mark_sweep_collector()->local_marking_worklists()->Publish();
-    marking_worklists_ =
-        heap_->minor_mark_sweep_collector()->marking_worklists();
-    auto job = std::make_unique<JobTaskMinor>(this);
-    current_job_trace_id_.emplace(job->trace_id());
-    TRACE_GC_NOTE_WITH_FLOW("Minor concurrent marking started", job->trace_id(),
-                            TRACE_EVENT_FLAG_FLOW_OUT);
-    job_handle_ = V8::GetCurrentPlatform()->PostJob(priority, std::move(job));
-  }
+  heap_->mark_compact_collector()->local_marking_worklists()->Publish();
+  marking_worklists_ = heap_->mark_compact_collector()->marking_worklists();
+  auto job = std::make_unique<JobTaskMajor>(
+      this, heap_->mark_compact_collector()->epoch(),
+      heap_->mark_compact_collector()->code_flush_mode(),
+      heap_->ShouldCurrentGCKeepAgesUnchanged());
+  current_job_trace_id_.emplace(job->trace_id());
+  TRACE_GC_NOTE_WITH_FLOW("Major concurrent marking started", job->trace_id(),
+                          TRACE_EVENT_FLAG_FLOW_OUT);
+  job_handle_ = V8::GetCurrentPlatform()->PostJob(priority, std::move(job));
   DCHECK(job_handle_->IsValid());
 }
 
 bool ConcurrentMarking::IsWorkLeft() const {
-  DCHECK(garbage_collector_.has_value());
-  if (garbage_collector_ == GarbageCollector::MARK_COMPACTOR) {
-    return !marking_worklists_->IsEmpty() ||
-           !weak_objects_->current_ephemerons.IsEmpty();
-  }
-  DCHECK_EQ(GarbageCollector::MINOR_MARK_SWEEPER, garbage_collector_);
-  return !marking_worklists_->default_worklist()->IsEmpty() ||
-         (heap_->minor_mark_sweep_collector()
-              ->remembered_sets_marking_handler()
-              ->RemainingRememberedSetsMarkingIteams() > 0);
+  DCHECK(current_job_trace_id_.has_value());
+  return !marking_worklists_->IsEmpty() ||
+         !weak_objects_->current_ephemerons.IsEmpty();
 }
 
-void ConcurrentMarking::RescheduleJobIfNeeded(
-    GarbageCollector garbage_collector, TaskPriority priority) {
-  DCHECK(v8_flags.parallel_marking || v8_flags.concurrent_marking ||
-         v8_flags.concurrent_minor_ms_marking);
+void ConcurrentMarking::RescheduleJobIfNeeded(TaskPriority priority) {
+  DCHECK(v8_flags.parallel_marking || v8_flags.concurrent_marking);
 
-  if (garbage_collector == GarbageCollector::MARK_COMPACTOR &&
-      !heap_->mark_compact_collector()->UseBackgroundThreadsInCycle()) {
-    return;
-  }
-
-  if (garbage_collector == GarbageCollector::MINOR_MARK_SWEEPER &&
-      !heap_->minor_mark_sweep_collector()->UseBackgroundThreadsInCycle()) {
-    return;
-  }
+  if (!heap_->mark_compact_collector()->UseBackgroundThreadsInCycle()) return;
 
   if (heap_->IsTearingDown()) return;
 
   if (IsStopped()) {
-    // This DCHECK is for the case that concurrent marking was paused.
-    DCHECK_IMPLIES(garbage_collector_.has_value(),
-                   garbage_collector == garbage_collector_);
-    TryScheduleJob(garbage_collector, priority);
+    TryScheduleJob(priority);
   } else {
-    DCHECK(garbage_collector_.has_value());
-    DCHECK_EQ(garbage_collector, garbage_collector_.value());
-    if (garbage_collector == GarbageCollector::MARK_COMPACTOR) {
-      heap_->mark_compact_collector()->local_marking_worklists()->Publish();
-    } else {
-      heap_->minor_mark_sweep_collector()->local_marking_worklists()->Publish();
-    }
+    heap_->mark_compact_collector()->local_marking_worklists()->Publish();
     if (!IsWorkLeft()) return;
     if (priority != TaskPriority::kUserVisible)
       job_handle_->UpdatePriority(priority);
     DCHECK(current_job_trace_id_.has_value());
     TRACE_GC_NOTE_WITH_FLOW(
-        garbage_collector_ == GarbageCollector::MARK_COMPACTOR
-            ? "Major concurrent marking rescheduled"
-            : "Minor concurrent marking rescheduled",
-        current_job_trace_id_.value(),
+        "Major concurrent marking rescheduled", current_job_trace_id_.value(),
         TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
     job_handle_->NotifyConcurrencyIncrease();
   }
 }
 
-void ConcurrentMarking::FlushPretenuringFeedback() {
-  DCHECK(!job_handle_ || !job_handle_->IsValid());
-  PretenuringHandler* pretenuring_handler = heap_->pretenuring_handler();
-  for (auto& task : tasks_) {
-    if (!task.minor) continue;
-    pretenuring_handler->MergeAllocationSitePretenuringFeedback(*task.minor);
-    task.minor.reset();
-  }
-}
-
 void ConcurrentMarking::Join() {
-  DCHECK(v8_flags.parallel_marking || v8_flags.concurrent_marking ||
-         v8_flags.concurrent_minor_ms_marking);
+  DCHECK(v8_flags.parallel_marking || v8_flags.concurrent_marking);
   DCHECK_IMPLIES(
-      garbage_collector_ == GarbageCollector::MARK_COMPACTOR,
+      current_job_trace_id_.has_value(),
       heap_->mark_compact_collector()->UseBackgroundThreadsInCycle());
   if (!job_handle_ || !job_handle_->IsValid()) return;
   job_handle_->Join();
   current_job_trace_id_.reset();
-  garbage_collector_.reset();
-  minor_marking_state_.reset();
 }
 
 void ConcurrentMarking::JoinJobForTesting() {
@@ -786,9 +506,7 @@ bool ConcurrentMarking::Pause() {
 
   job_handle_->Cancel();
   DCHECK(current_job_trace_id_.has_value());
-  TRACE_GC_NOTE_WITH_FLOW(garbage_collector_ == GarbageCollector::MARK_COMPACTOR
-                              ? "Major concurrent marking paused"
-                              : "Minor concurrent marking paused",
+  TRACE_GC_NOTE_WITH_FLOW("Major concurrent marking paused",
                           current_job_trace_id_.value(),
                           TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
   return true;
@@ -801,14 +519,11 @@ bool ConcurrentMarking::IsStopped() {
 }
 
 void ConcurrentMarking::Resume() {
-  DCHECK(garbage_collector_.has_value());
   DCHECK(current_job_trace_id_.has_value());
-  TRACE_GC_NOTE_WITH_FLOW(garbage_collector_ == GarbageCollector::MARK_COMPACTOR
-                              ? "Major concurrent marking resumed"
-                              : "Minor concurrent marking resumed",
+  TRACE_GC_NOTE_WITH_FLOW("Major concurrent marking resumed",
                           current_job_trace_id_.value(),
                           TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
-  RescheduleJobIfNeeded(garbage_collector_.value());
+  RescheduleJobIfNeeded();
 }
 
 void ConcurrentMarking::FlushMajorData(NativeContextStats* main_stats) {

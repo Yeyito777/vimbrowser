@@ -28,7 +28,7 @@ class MarkingBarrier {
   explicit MarkingBarrier(LocalHeap*);
   ~MarkingBarrier();
 
-  void Activate(bool is_compacting, MarkingMode marking_mode);
+  void Activate(bool is_compacting);
   void Deactivate();
   void PublishIfNeeded();
 
@@ -39,10 +39,6 @@ class MarkingBarrier {
   static void ActivateAll(Heap* heap, bool is_compacting);
   static void DeactivateAll(Heap* heap);
   V8_EXPORT_PRIVATE static void PublishAll(Heap* heap);
-
-  static void ActivateYoung(Heap* heap);
-  static void DeactivateYoung(Heap* heap);
-  V8_EXPORT_PRIVATE static void PublishYoung(Heap* heap);
 
   template <typename TSlot, RecordYoungSlot kRecordYoung = RecordYoungSlot::kNo>
   void Write(Tagged<HeapObject> host, TSlot slot, Tagged<HeapObject> value);
@@ -57,17 +53,7 @@ class MarkingBarrier {
 
   inline void MarkValue(Tagged<HeapObject> host, Tagged<HeapObject> value);
 
-  bool is_minor() const { return marking_mode_ == MarkingMode::kMinorMarking; }
-
-  bool is_not_major() const {
-    switch (marking_mode_) {
-      case MarkingMode::kMajorMarking:
-        return false;
-      case MarkingMode::kNoMarking:
-      case MarkingMode::kMinorMarking:
-        return true;
-    }
-  }
+  bool is_activated() const { return is_activated_; }
 
   Heap* heap() const { return heap_; }
 
@@ -94,13 +80,10 @@ class MarkingBarrier {
 
   inline bool IsCompacting(Tagged<HeapObject> object) const;
 
-  bool is_major() const { return marking_mode_ == MarkingMode::kMajorMarking; }
-
   Isolate* isolate() const;
 
   Heap* heap_;
   MarkCompactCollector* major_collector_;
-  MinorMarkSweepCollector* minor_collector_;
   IncrementalMarking* incremental_marking_;
   std::unique_ptr<MarkingWorklists::Local> current_worklists_;
   std::optional<MarkingWorklists::Local> shared_heap_worklists_;
@@ -113,7 +96,6 @@ class MarkingBarrier {
   const bool is_main_thread_barrier_;
   const bool uses_shared_heap_;
   const bool is_shared_space_isolate_;
-  MarkingMode marking_mode_ = MarkingMode::kNoMarking;
 };
 
 }  // namespace internal

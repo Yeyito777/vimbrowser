@@ -216,14 +216,8 @@ static_assert(sizeof(ExternalPointerTableEntry) == 8);
  * -----------------------------------
  * Young-generation objects with external pointer slots allocate their
  * ExternalPointerTable entries in a spatially partitioned young external
- * pointer space.  There are two different mechanisms:
- *  - When using the semi-space nursery, promoting an object evacuates its EPT
- *    entries to the old external pointer space.
- *  - For the in-place MinorMS nursery, possibly-concurrent marking populates
- *    the SURVIVOR_TO_EXTERNAL_POINTER remembered sets.  In the pause, promoted
- *    objects use this remembered set to evacuate their EPT entries to the old
- *    external pointer space.  Survivors have their EPT entries are left in
- *    place.
+ * pointer space.  Promoting an object evacuates its EPT entries to the old
+ * external pointer space.
  * In a full collection, segments from the young EPT space are eagerly promoted
  * during the pause, leaving the young generation empty.
  *

@@ -32,15 +32,13 @@ void HeapAllocator::Setup() {
     spaces_[i] = heap_->space(i);
   }
 
-  if ((heap_->new_space() || v8_flags.sticky_mark_bits) &&
+  if ((heap_->new_space()) &&
       local_heap_->is_main_thread()) {
     LinearAllocationArea* const new_allocation_info =
         &heap_->isolate()->isolate_data()->new_allocation_info();
     new_space_allocator_.emplace(
         local_heap_,
-        v8_flags.sticky_mark_bits
-            ? static_cast<SpaceWithLinearArea*>(heap_->sticky_space())
-            : static_cast<SpaceWithLinearArea*>(heap_->new_space()),
+        static_cast<SpaceWithLinearArea*>(heap_->new_space()),
         MainAllocator::IsNewGeneration::kYes, new_allocation_info);
   }
 
@@ -294,34 +292,15 @@ void HeapAllocator::VerifyLinearAllocationAreas() const {
 }
 #endif  // DEBUG
 
-void HeapAllocator::MarkLinearAllocationAreasBlack() {
-  DCHECK(!v8_flags.black_allocated_pages);
-  old_space_allocator_->MarkLinearAllocationAreaBlack();
-  trusted_space_allocator_->MarkLinearAllocationAreaBlack();
-  code_space_allocator_->MarkLinearAllocationAreaBlack();
-}
-
-
-void HeapAllocator::MarkSharedLinearAllocationAreasBlack() {
-  DCHECK(!v8_flags.black_allocated_pages);
-  if (shared_space_allocator_) {
-    shared_space_allocator_->MarkLinearAllocationAreaBlack();
-  }
-  if (shared_trusted_space_allocator_) {
-    shared_trusted_space_allocator_->MarkLinearAllocationAreaBlack();
-  }
-}
 
 
 void HeapAllocator::FreeLinearAllocationAreasAndResetFreeLists() {
-  DCHECK(v8_flags.black_allocated_pages);
   old_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
   trusted_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
   code_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
 }
 
 void HeapAllocator::FreeSharedLinearAllocationAreasAndResetFreeLists() {
-  DCHECK(v8_flags.black_allocated_pages);
   if (shared_space_allocator_) {
     shared_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
   }

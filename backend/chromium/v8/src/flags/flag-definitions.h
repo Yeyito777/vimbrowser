@@ -1009,15 +1009,6 @@ DEFINE_BOOL(page_promotion, true, "promote pages based on utilization")
 DEFINE_INT(page_promotion_threshold, 70,
            "min percentage of live bytes on a page to enable fast evacuation "
            "in full GCs")
-DEFINE_INT(minor_ms_page_promotion_threshold, 50,
-           "min percentage of live bytes on a page to enable fast evacuation "
-           "in MinorMS")
-DEFINE_INT(minor_ms_page_promotion_max_lab_threshold, 30,
-           "max percentage of labs out of a page to still be considered for "
-           "page promotion")
-DEFINE_UINT(minor_ms_max_page_age, 4,
-            "max age for a page after which it is force promoted to old space")
-
 DEFINE_BOOL(trace_page_promotions, false, "trace page promotion decisions")
 DEFINE_BOOL(trace_pretenuring, false,
             "trace pretenuring decisions of HAllocate instructions")
@@ -1040,16 +1031,6 @@ DEFINE_BOOL(high_end_android, false,
 DEFINE_UINT(high_end_android_physical_memory_threshold, 8,
             "Enables high-end mode for devices with more than X GB of physical "
             "memory (if X greater than 0).")
-
-#ifdef V8_MINORMS_STRING_SHORTCUTTING
-DEFINE_BOOL(minor_ms_shortcut_strings, false,
-            "short cut strings during marking")
-// String shortcutting currently doesn't work with concurrent marking.
-DEFINE_NEG_IMPLICATION(minor_ms_shortcut_strings, concurrent_minor_ms_marking)
-#else
-DEFINE_BOOL_READONLY(minor_ms_shortcut_strings, false,
-                     "short cut strings during marking")
-#endif
 
 DEFINE_EXPERIMENTAL_FEATURE(feedback_normalization,
                             "feed back normalization to constructors")
@@ -2348,8 +2329,6 @@ DEFINE_INT(trace_duplicate_threshold_kb, 0,
 DEFINE_BOOL(trace_fragmentation, false, "report fragmentation for old space")
 DEFINE_BOOL(trace_fragmentation_verbose, false,
             "report fragmentation for old space (detailed)")
-DEFINE_BOOL(minor_ms_trace_fragmentation, false,
-            "trace fragmentation after marking")
 DEFINE_BOOL(trace_evacuation, false, "report evacuation statistics")
 DEFINE_BOOL(trace_mutator_utilization, false,
             "print mutator utilization, allocation speed, gc speed")
@@ -3474,64 +3453,9 @@ DEFINE_BOOL(text_is_readable, true,
             "Whether the .text section of binary can be read")
 DEFINE_NEG_NEG_IMPLICATION(text_is_readable, partial_constant_pool)
 
-//
-// Minor mark sweep collector flags.
-//
-DEFINE_BOOL(trace_minor_ms_parallel_marking, false,
-            "trace parallel marking for the young generation")
-DEFINE_BOOL(minor_ms, false, "perform young generation mark sweep GCs")
-DEFINE_IMPLICATION(minor_ms, page_promotion)
-
-DEFINE_BOOL(concurrent_minor_ms_marking, true,
-            "perform young generation marking concurrently")
-DEFINE_NEG_NEG_IMPLICATION(concurrent_marking, concurrent_minor_ms_marking)
-
-#ifdef V8_ENABLE_BLACK_ALLOCATED_PAGES
-#define V8_ENABLE_BLACK_ALLOCATED_PAGES_BOOL true
-#else
-#define V8_ENABLE_BLACK_ALLOCATED_PAGES_BOOL false
-#endif
-DEFINE_BOOL_READONLY(
-    black_allocated_pages, V8_ENABLE_BLACK_ALLOCATED_PAGES_BOOL,
-    "allocate non-young objects during incremental marking on separate pages")
-
-#ifdef V8_ENABLE_STICKY_MARK_BITS
-#define V8_ENABLE_STICKY_MARK_BITS_BOOL true
-#if V8_ENABLE_BLACK_ALLOCATED_PAGES_BOOL
-#error "Black allocated pages are not supported with sticky mark bits"
-#endif  // V8_ENABLE_BLACK_ALLOCATED_PAGES_BOOL
-#else
-#define V8_ENABLE_STICKY_MARK_BITS_BOOL false
-#endif
-DEFINE_BOOL_READONLY(sticky_mark_bits, V8_ENABLE_STICKY_MARK_BITS_BOOL,
-                     "use sticky mark bits for separation of generations")
-DEFINE_IMPLICATION(sticky_mark_bits, minor_ms)
-// TODO(333906585): Copy mark bits and live bytes on compaction.
-DEFINE_NEG_IMPLICATION(sticky_mark_bits, compact)
-
-#ifndef DEBUG
-#define V8_MINOR_MS_CONCURRENT_MARKING_MIN_CAPACITY_DEFAULT 8
-#else
-#define V8_MINOR_MS_CONCURRENT_MARKING_MIN_CAPACITY_DEFAULT 0
-#endif
-
-DEFINE_UINT(minor_ms_min_new_space_capacity_for_concurrent_marking_mb,
-            V8_MINOR_MS_CONCURRENT_MARKING_MIN_CAPACITY_DEFAULT,
-            "min new space capacity in MBs for using young generation "
-            "concurrent marking.")
-
-DEFINE_UINT(minor_ms_concurrent_marking_trigger, 90,
-            "minor ms concurrent marking trigger in percent of the current new "
-            "space capacity")
-
-DEFINE_SIZE_T(minor_ms_min_lab_size_kb, 0,
-              "override for the minimum lab size in KB to be used for new "
-              "space allocations with minor ms. ")
-
 DEFINE_BOOL(
     handle_weak_ref_weakly_in_minor_gc, true,
     "Enables weak handling of WeakRef and FinalizationRegistry in minor GCs.")
-DEFINE_NEG_IMPLICATION(minor_ms, handle_weak_ref_weakly_in_minor_gc)
 DEFINE_NEG_IMPLICATION(scavenger_precise_object_pinning,
                        handle_weak_ref_weakly_in_minor_gc)
 DEFINE_NEG_IMPLICATION(scavenger_conservative_object_pinning,

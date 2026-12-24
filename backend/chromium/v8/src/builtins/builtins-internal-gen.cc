@@ -130,13 +130,6 @@ class WriteBarrierCodeStubAssembler : public CodeStubAssembler {
     return Word32NotEqual(Load<Uint8T>(is_marking_addr), Int32Constant(0));
   }
 
-  TNode<BoolT> IsMinorMarking() {
-    TNode<ExternalReference> is_minor_marking_addr = ExternalConstant(
-        ExternalReference::heap_is_minor_marking_flag_address(this->isolate()));
-    return Word32NotEqual(Load<Uint8T>(is_minor_marking_addr),
-                          Int32Constant(0));
-  }
-
   TNode<BoolT> IsSharedSpaceIsolate() {
     TNode<ExternalReference> is_shared_space_isolate_addr = ExternalConstant(
         ExternalReference::is_shared_space_isolate_flag_address(
@@ -292,15 +285,10 @@ class WriteBarrierCodeStubAssembler : public CodeStubAssembler {
     InYoungGeneration(value, &generational_barrier, &shared_barrier);
 
     BIND(&generational_barrier);
-    if (!v8_flags.sticky_mark_bits) {
-      CSA_DCHECK(this,
-                 IsPageFlagSet(value, MemoryChunk::kIsInYoungGenerationMask));
-    }
+    CSA_DCHECK(this,
+               IsPageFlagSet(value, MemoryChunk::kIsInYoungGenerationMask));
     GenerationalBarrierSlow(slot, next, fp_mode);
 
-    // TODO(333906585): With sticky-mark bits and without the shared barrier
-    // support, we actually never jump here. Don't put it under the flag though,
-    // since the assert below has been useful.
     BIND(&shared_barrier);
     CSA_DCHECK(this, IsPageFlagSet(value, MemoryChunk::kInSharedHeap));
     SharedBarrierSlow(slot, next, fp_mode);
@@ -352,27 +340,19 @@ class WriteBarrierCodeStubAssembler : public CodeStubAssembler {
     TNode<IntPtrT> object = BitcastTaggedToWord(
         UncheckedParameter<Object>(WriteBarrierDescriptor::kObject));
 
-    if (!v8_flags.sticky_mark_bits) {
-      // With sticky markbits we know everything will be old after the GC so no
-      // need to check the age.
-      InYoungGeneration(object, next, &generational_barrier_check);
+    InYoungGeneration(object, next, &generational_barrier_check);
 
-      BIND(&generational_barrier_check);
-    }
+    BIND(&generational_barrier_check);
 
     TNode<IntPtrT> value = BitcastTaggedToWord(Load<HeapObject>(slot));
 
-    if (!v8_flags.sticky_mark_bits) {
-      // With sticky markbits we know everything will be old after the GC so no
-      // need to track old-to-new references.
-      InYoungGeneration(value, &generational_barrier_slow,
-                        &shared_barrier_check);
+    InYoungGeneration(value, &generational_barrier_slow,
+                      &shared_barrier_check);
 
-      BIND(&generational_barrier_slow);
-      GenerationalBarrierSlow(slot, next, fp_mode);
+    BIND(&generational_barrier_slow);
+    GenerationalBarrierSlow(slot, next, fp_mode);
 
-      BIND(&shared_barrier_check);
-    }
+    BIND(&shared_barrier_check);
 
     InSharedHeap(value, &shared_barrier_slow, next);
 
@@ -383,26 +363,9 @@ class WriteBarrierCodeStubAssembler : public CodeStubAssembler {
 
   void InYoungGeneration(TNode<IntPtrT> object, Label* true_label,
                          Label* false_label) {
-    if constexpr (v8_flags.sticky_mark_bits.value()) {
-#if V8_ENABLE_STICKY_MARK_BITS_BOOL
-      // This method is currently only used when marking is disabled. Checking
-      // markbits while marking is active may result in unexpected results.
-      CSA_DCHECK(this, Word32Equal(IsMarking(), BoolConstant(false)));
-
-      Label not_read_only(this);
-
-      TNode<BoolT> is_read_only_page =
-          IsPageFlagSet(object, MemoryChunk::kIsOnlyOldOrMajorGCInProgressMask);
-      Branch(is_read_only_page, false_label, &not_read_only);
-
-      BIND(&not_read_only);
-      Branch(IsUnmarked(object), true_label, false_label);
-#endif
-    } else {
-      TNode<BoolT> object_is_young =
-          IsPageFlagSet(object, MemoryChunk::kIsInYoungGenerationMask);
-      Branch(object_is_young, true_label, false_label);
-    }
+    TNode<BoolT> object_is_young =
+        IsPageFlagSet(object, MemoryChunk::kIsInYoungGenerationMask);
+    Branch(object_is_young, true_label, false_label);
   }
 
   void InSharedHeap(TNode<IntPtrT> object, Label* true_label,
@@ -413,34 +376,7 @@ class WriteBarrierCodeStubAssembler : public CodeStubAssembler {
     Branch(object_is_young, true_label, false_label);
   }
 
-  void IncrementalWriteBarrierMinor(TNode<IntPtrT> slot, TNode<IntPtrT> value,
-                                    SaveFPRegsMode fp_mode, Label* next) {
-    Label check_is_unmarked(this, Label::kDeferred);
-
-    if (!v8_flags.sticky_mark_bits) {
-      // With sticky markbits, InYoungGeneration and IsUnmarked below are
-      // equivalent.
-      InYoungGeneration(value, &check_is_unmarked, next);
-
-      BIND(&check_is_unmarked);
-    }
-
-    GotoIfNot(IsUnmarked(value), next);
-
-    {
-      TNode<ExternalReference> function = ExternalConstant(
-          ExternalReference::write_barrier_marking_from_code_function());
-      TNode<IntPtrT> object = BitcastTaggedToWord(
-          UncheckedParameter<Object>(WriteBarrierDescriptor::kObject));
-      CallCFunctionWithCallerSavedRegisters(
-          function, MachineTypeOf<Int32T>::value, fp_mode,
-          std::make_pair(MachineTypeOf<IntPtrT>::value, object),
-          std::make_pair(MachineTypeOf<IntPtrT>::value, slot));
-      Goto(next);
-    }
-  }
-
-  void IncrementalWriteBarrierMajor(TNode<IntPtrT> slot, TNode<IntPtrT> value,
+  void IncrementalWriteBarrierLocal(TNode<IntPtrT> slot, TNode<IntPtrT> value,
                                     SaveFPRegsMode fp_mode, Label* next) {
     Label marking_cpp_slow_path(this);
 
@@ -548,18 +484,6 @@ class WriteBarrierCodeStubAssembler : public CodeStubAssembler {
 
       Goto(next);
     }
-  }
-
-  void IncrementalWriteBarrierLocal(TNode<IntPtrT> slot, TNode<IntPtrT> value,
-                                    SaveFPRegsMode fp_mode, Label* next) {
-    Label is_minor(this), is_major(this);
-    Branch(IsMinorMarking(), &is_minor, &is_major);
-
-    BIND(&is_minor);
-    IncrementalWriteBarrierMinor(slot, value, fp_mode, next);
-
-    BIND(&is_major);
-    IncrementalWriteBarrierMajor(slot, value, fp_mode, next);
   }
 
   void GenerateRecordWrite(SaveFPRegsMode fp_mode) {

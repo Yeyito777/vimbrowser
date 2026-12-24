@@ -112,14 +112,12 @@ class MemoryBalancer;
 class MutablePage;
 class MemoryMeasurement;
 class MemoryReducer;
-class MinorMarkSweepCollector;
 class NativeContext;
 class NopRwxMemoryWriteScope;
 class NormalPage;
 class ObjectIterator;
 class ObjectStats;
 class PagedSpace;
-class PagedNewSpace;
 class ReadOnlyHeap;
 class RootVisitor;
 class RwxMemoryWriteScope;
@@ -133,7 +131,6 @@ class SharedSpace;
 class SharedTrustedLargeObjectSpace;
 class SharedTrustedSpace;
 class Space;
-class StickySpace;
 class StressScavengeObserver;
 class TimedHistogram;
 class TrustedLargeObjectSpace;
@@ -223,7 +220,6 @@ DEFINE_OPERATORS_FOR_FLAGS(GCFlags)
 enum class CompleteSweepingReason {
   kCollectCodeStatistics,
   kHeapObjectIterator,
-  kStartMinorMarking,
   kStartMajorMarking,
   kMinorGC,
   kMajorGC,
@@ -242,8 +238,6 @@ constexpr const char* ToString(CompleteSweepingReason reason) {
       return "heap object iterator";
     case CompleteSweepingReason::kStartMajorMarking:
       return "start major marking";
-    case CompleteSweepingReason::kStartMinorMarking:
-      return "start minor marking";
     case CompleteSweepingReason::kMinorGC:
       return "minor gc";
     case CompleteSweepingReason::kMajorGC:
@@ -272,7 +266,6 @@ class Heap final {
     NOT_IN_GC,
     SCAVENGE,
     MARK_COMPACT,
-    MINOR_MARK_SWEEP,
     TEAR_DOWN
   };
 
@@ -350,15 +343,13 @@ class Heap final {
   }
 
   static inline bool IsYoungGenerationCollector(GarbageCollector collector) {
-    return collector == GarbageCollector::SCAVENGER ||
-           collector == GarbageCollector::MINOR_MARK_SWEEPER;
+    return collector == GarbageCollector::SCAVENGER;
   }
 
   V8_EXPORT_PRIVATE bool IsFreeSpaceValid(const FreeSpace* object) const;
 
   static inline GarbageCollector YoungGenerationCollector() {
-    return (v8_flags.minor_ms) ? GarbageCollector::MINOR_MARK_SWEEPER
-                               : GarbageCollector::SCAVENGER;
+    return GarbageCollector::SCAVENGER;
   }
 
   // Copy block of memory from src to dst. Size of block should be aligned
@@ -747,10 +738,8 @@ class Heap final {
   V8_INLINE Address NewSpaceLimit();
 
   NewSpace* new_space() const { return new_space_; }
-  inline PagedNewSpace* paged_new_space() const;
   inline SemiSpaceNewSpace* semi_space_new_space() const;
   OldSpace* old_space() const { return old_space_; }
-  inline StickySpace* sticky_space() const;
   CodeSpace* code_space() const { return code_space_; }
   SharedSpace* shared_space() const { return shared_space_; }
   OldLargeObjectSpace* lo_space() const { return lo_space_; }
@@ -837,10 +826,6 @@ class Heap final {
 
   MarkCompactCollector* mark_compact_collector() {
     return mark_compact_collector_.get();
-  }
-
-  MinorMarkSweepCollector* minor_mark_sweep_collector() {
-    return minor_mark_sweep_collector_.get();
   }
 
   Sweeper* sweeper() { return sweeper_.get(); }
@@ -1053,7 +1038,6 @@ class Heap final {
 
   // Used for query incremental marking status in generated code.
   uint8_t* IsMarkingFlagAddress();
-  uint8_t* IsMinorMarkingFlagAddress();
 
   void ClearRecordedSlotRange(Address start, Address end);
   static int InsertIntoRememberedSetFromCode(MutablePage* chunk,
@@ -1080,7 +1064,6 @@ class Heap final {
   V8_EXPORT_PRIVATE void StartIncrementalMarking(
       GCFlags gc_flags, GarbageCollectionReason gc_reason,
       GCCallbackFlags gc_callback_flags = GCCallbackFlags::kNoGCCallbackFlags,
-      GarbageCollector collector = GarbageCollector::MARK_COMPACTOR,
       const char* reason = "missing reason");
 
   V8_EXPORT_PRIVATE void StartIncrementalMarkingOnInterrupt();
@@ -1433,9 +1416,6 @@ class Heap final {
   // Excludes external memory held by those objects.
   V8_EXPORT_PRIVATE size_t YoungGenerationSizeOfObjects() const;
 
-  // Returns the amount of wasted bytes in new spaces.
-  V8_EXPORT_PRIVATE size_t YoungGenerationWastedBytes() const;
-
   // Returns the amount of bytes in new space not available for allocation,
   // including bytes allocated and wasted.
   V8_EXPORT_PRIVATE size_t YoungGenerationConsumedBytes() const;
@@ -1591,15 +1571,8 @@ class Heap final {
   // Sweeping. =================================================================
   // ===========================================================================
 
-  bool sweeping_in_progress() const { return sweeper_->sweeping_in_progress(); }
-  bool sweeping_in_progress_for_space(AllocationSpace space) const {
-    return sweeper_->sweeping_in_progress_for_space(space);
-  }
-  bool minor_sweeping_in_progress() const {
-    return sweeper_->minor_sweeping_in_progress();
-  }
-  bool major_sweeping_in_progress() const {
-    return sweeper_->major_sweeping_in_progress();
+  bool sweeping_in_progress() const {
+    return sweeper_->sweeping_in_progress();
   }
 
   // Used on Minor GCs to finish sweeping for Major GCs if the sweeper tasks
@@ -1615,7 +1588,6 @@ class Heap final {
   // Note: Can only be called safely from main thread.
   V8_EXPORT_PRIVATE void EnsureSweepingCompleted(
       SweepingForcedFinalizationMode mode, CompleteSweepingReason reason);
-  void EnsureYoungSweepingCompleted();
   void EnsureQuarantinedPagesSweepingCompleted();
 
   // =============================================================================
@@ -1656,9 +1628,6 @@ class Heap final {
   // Ensure that we have swept all spaces in such a way that we can iterate
   // over all objects.
   V8_EXPORT_PRIVATE void MakeHeapIterable(CompleteSweepingReason reason);
-
-  V8_EXPORT_PRIVATE void Unmark();
-  V8_EXPORT_PRIVATE void DeactivateMajorGCInProgressFlag();
 
   // Free all LABs in the heap.
   V8_EXPORT_PRIVATE void FreeLinearAllocationAreas();
@@ -1711,8 +1680,7 @@ class Heap final {
   const HeapAllocator* allocator() const { return heap_allocator_; }
 
   bool use_new_space() const {
-    DCHECK_IMPLIES(new_space(), !v8_flags.sticky_mark_bits);
-    return new_space() || v8_flags.sticky_mark_bits;
+    return new_space();
   }
 
   bool IsNewSpaceAllowedToGrowAboveTargetCapacity() const;
@@ -1804,10 +1772,6 @@ class Heap final {
   // Make all LABs of all threads iterable.
   void MakeLinearAllocationAreasIterable();
 
-  // Enables/Disables black allocation in shared LABs when not using black
-  // allocated pages.
-  void MarkSharedLinearAllocationAreasBlack();
-
   // Free shared LABs and reset freelists.
   void FreeSharedLinearAllocationAreasAndResetFreeLists();
 
@@ -1817,8 +1781,7 @@ class Heap final {
                                 const char* collector_reason);
 
   void PerformHeapVerification();
-  std::vector<Isolate*> PauseConcurrentThreadsInClients(
-      GarbageCollector collector);
+  std::vector<Isolate*> PauseConcurrentThreadsInClients();
   void ResumeConcurrentThreadsInClients(std::vector<Isolate*> paused_clients);
 
   // For static-roots builds, pads the object to the required size.
@@ -1869,7 +1832,6 @@ class Heap final {
   enum class ResizeNewSpaceMode { kShrink, kGrow, kNone };
   ResizeNewSpaceMode ShouldResizeNewSpace();
 
-  void StartResizeNewSpace();
   void ResizeNewSpace();
   void ExpandNewSpaceSize();
   void ReduceNewSpaceSize();
@@ -1917,8 +1879,6 @@ class Heap final {
 
   // Performs a major collection in the whole heap.
   void MarkCompact();
-  // Performs a minor collection of just the young generation.
-  void MinorMarkSweep();
 
   // Code to be run before and after mark-compact.
   void MarkCompactPrologue();
@@ -2026,8 +1986,6 @@ class Heap final {
   // GC Tasks. =================================================================
   // ===========================================================================
 
-  V8_EXPORT_PRIVATE void StartMinorMSConcurrentMarkingIfNeeded();
-  bool MinorMSSizeTaskTriggerReached() const;
 
   MinorGCJob* minor_gc_job() { return minor_gc_job_.get(); }
 
@@ -2099,7 +2057,6 @@ class Heap final {
   bool IsStressingScavenge();
 
   void SetIsMarkingFlag(bool value);
-  V8_EXPORT_PRIVATE void SetIsMinorMarkingFlag(bool value);
 
   V8_EXPORT_PRIVATE size_t PromotedSinceLastGC();
 
@@ -2274,7 +2231,6 @@ class Heap final {
   std::unique_ptr<GCTracer> tracer_;
   std::unique_ptr<Sweeper> sweeper_;
   std::unique_ptr<MarkCompactCollector> mark_compact_collector_;
-  std::unique_ptr<MinorMarkSweepCollector> minor_mark_sweep_collector_;
   std::unique_ptr<ScavengerCollector> scavenger_collector_;
   std::unique_ptr<ArrayBufferSweeper> array_buffer_sweeper_;
 
@@ -2395,9 +2351,6 @@ class Heap final {
 
   PretenuringHandler pretenuring_handler_;
 
-  // This field is used only when not running with MinorMS.
-  ResizeNewSpaceMode resize_new_space_mode_ = ResizeNewSpaceMode::kNone;
-
   std::unique_ptr<MemoryBalancer> mb_;
 
   class GCHintState {
@@ -2480,16 +2433,12 @@ class Heap final {
   friend class MemoryBalancer;
   friend class MinorGCJob;
   friend class MinorGCTaskObserver;
-  friend class MinorMarkSweepCollector;
-  friend class MinorMSIncrementalMarkingTaskObserver;
   friend class NewLargeObjectSpace;
   friend class NewSpace;
   friend class NormalPage;
   friend class ObjectStatsCollector;
-  friend class PagedNewSpaceAllocatorPolicy;
   friend class PagedSpaceAllocatorPolicy;
   friend class PagedSpaceBase;
-  friend class PagedSpaceForNewSpace;
   friend class PauseAllocationObserversScope;
   friend class PretenuringHandler;
   friend class ReadOnlyRoots;

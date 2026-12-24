@@ -27,7 +27,7 @@ class Space;
 
 using ActiveSystemPages = ::heap::base::ActiveSystemPages;
 
-enum class MarkingMode { kNoMarking, kMinorMarking, kMajorMarking };
+enum class MarkingMode { kNoMarking, kMajorMarking };
 
 enum RememberedSetType {
   OLD_TO_NEW,
@@ -37,7 +37,6 @@ enum RememberedSetType {
   TRUSTED_TO_CODE,
   TRUSTED_TO_TRUSTED,
   TRUSTED_TO_SHARED_TRUSTED,
-  SURVIVOR_TO_EXTERNAL_POINTER,
   NUMBER_OF_REMEMBERED_SET_TYPES
 };
 
@@ -51,8 +50,6 @@ class MutablePage : public BasePage {
     kDone,
     // This page is ready for parallel sweeping.
     kPendingSweeping,
-    // This page is ready for parallel promoted page.
-    kPendingIteration,
     // This page is currently swept by a sweeper thread.
     kInProgress,
   };
@@ -79,8 +76,6 @@ class MutablePage : public BasePage {
 
   void SetOldGenerationPageFlags(MarkingMode marking_mode);
   void SetYoungGenerationPageFlags(MarkingMode marking_mode);
-  V8_INLINE void SetMajorGCInProgress();
-  V8_INLINE void ResetMajorGCInProgress();
   V8_INLINE void ClearFlagsNonExecutable(MemoryChunk::MainThreadFlags flags);
   V8_INLINE void SetFlagsNonExecutable(
       MemoryChunk::MainThreadFlags flags,
@@ -198,27 +193,14 @@ class MutablePage : public BasePage {
   // read-only space chunks.
   void ReleaseAllocatedMemoryNeededForWritableChunk();
 
-  void IncreaseAllocatedLabSize(size_t bytes) { allocated_lab_size_ += bytes; }
-  void DecreaseAllocatedLabSize(size_t bytes) {
-    DCHECK_GE(allocated_lab_size_, bytes);
-    allocated_lab_size_ -= bytes;
-  }
-  size_t AllocatedLabSize() const { return allocated_lab_size_; }
-
-  void IncrementAgeInNewSpace() { age_in_new_space_++; }
-  void ResetAgeInNewSpace() { age_in_new_space_ = 0; }
-  size_t AgeInNewSpace() const { return age_in_new_space_; }
-
   void ResetAllocationStatistics() {
     BasePage::ResetAllocationStatistics();
-    allocated_lab_size_ = 0;
   }
 
   void ResetAllocationStatisticsForPromotedPage() {
     DCHECK_NE(0, live_bytes());
     allocated_bytes_ = live_bytes();
     wasted_memory_ = area_size() - allocated_bytes_;
-    allocated_lab_size_ = 0;
   }
 
   MarkingBitmap* marking_bitmap() {
@@ -297,11 +279,7 @@ class MutablePage : public BasePage {
   // concurrently.
   MarkingProgressTracker marking_progress_tracker_;
 
-  // Count of bytes marked black on page. With sticky mark-bits, the counter
-  // represents the size of the old objects allocated on the page. This is
-  // handy, since this counter is then used when starting sweeping to set the
-  // approximate allocated size on the space (before it gets refined due to
-  // right/left-trimming or slack tracking).
+  // Count of bytes marked black on page.
   std::atomic<intptr_t> live_byte_count_{0};
 
   std::atomic<ConcurrentSweepingState> concurrent_sweeping_{
@@ -318,7 +296,6 @@ class MutablePage : public BasePage {
 
   // Counts overall allocated LAB size on the page since the last GC. Used
   // only for new space pages.
-  size_t allocated_lab_size_ = 0;
 
   // Counts the number of young gen GCs that a page survived in new space. This
   // counter is reset to 0 whenever the page is empty.

@@ -32,7 +32,6 @@
 #include "src/heap/marking-visitor-inl.h"
 #include "src/heap/marking-visitor.h"
 #include "src/heap/memory-chunk-layout.h"
-#include "src/heap/minor-mark-sweep.h"
 #include "src/heap/mutable-page.h"
 #include "src/heap/safepoint.h"
 #include "src/init/v8.h"
@@ -96,7 +95,6 @@ void IncrementalMarking::Observer::Step(int, Address, size_t) {
 IncrementalMarking::IncrementalMarking(Heap* heap, WeakObjects* weak_objects)
     : heap_(heap),
       major_collector_(heap->mark_compact_collector()),
-      minor_collector_(heap->minor_mark_sweep_collector()),
       weak_objects_(weak_objects),
       marking_state_(heap->marking_state()),
       incremental_marking_job_(
@@ -135,14 +133,10 @@ bool IncrementalMarking::IsBelowActivationThresholds() const {
          heap_->GlobalConsumedBytes() <= kGlobalActivationThreshold;
 }
 
-void IncrementalMarking::Start(GarbageCollector garbage_collector,
-                               GarbageCollectionReason gc_reason,
+void IncrementalMarking::Start(GarbageCollectionReason gc_reason,
                                const char* reason) {
   CHECK(IsStopped());
-  CHECK_IMPLIES(garbage_collector == GarbageCollector::MARK_COMPACTOR,
-                !heap_->sweeping_in_progress());
-  CHECK_IMPLIES(garbage_collector == GarbageCollector::MINOR_MARK_SWEEPER,
-                !heap_->minor_sweeping_in_progress());
+  CHECK(!heap_->sweeping_in_progress());
   // Do not invoke CanAndShouldBeStarted() here again because its return value
   // might change across multiple invocations (its internal state could be
   // updated concurrently from another thread between invocations).
@@ -182,23 +176,17 @@ void IncrementalMarking::Start(GarbageCollector garbage_collector,
   }
 
   Counters* counters = isolate()->counters();
-  const bool is_major = garbage_collector == GarbageCollector::MARK_COMPACTOR;
-  if (is_major) {
-    // Reasons are only reported for major GCs
-    counters->incremental_marking_reason()->AddSample(
-        static_cast<int>(gc_reason));
-  }
+  counters->incremental_marking_reason()->AddSample(
+      static_cast<int>(gc_reason));
   NestedTimedHistogramScope incremental_marking_scope(
-      is_major ? counters->gc_incremental_marking_start()
-               : counters->gc_minor_incremental_marking_start());
-  const auto scope_id = is_major ? GCTracer::Scope::MC_INCREMENTAL_START
-                                 : GCTracer::Scope::MINOR_MS_INCREMENTAL_START;
+      counters->gc_incremental_marking_start());
   DCHECK(!current_trace_id_.has_value());
   current_trace_id_.emplace(reinterpret_cast<uint64_t>(this) ^
                             heap_->tracer()->CurrentEpoch());
 
-  TRACE_GC_EPOCH_WITH_FLOW(heap()->tracer(), scope_id, ThreadKind::kMain,
-                           current_trace_id_.value(),
+  TRACE_GC_EPOCH_WITH_FLOW(heap()->tracer(),
+                           GCTracer::Scope::MC_INCREMENTAL_START,
+                           ThreadKind::kMain, current_trace_id_.value(),
                            TRACE_EVENT_FLAG_FLOW_OUT);
   heap_->tracer()->NotifyIncrementalMarkingStart();
 
@@ -208,38 +196,18 @@ void IncrementalMarking::Start(GarbageCollector garbage_collector,
   main_thread_marked_bytes_ = 0;
   bytes_marked_concurrently_ = 0;
 
-  if (is_major) {
-    StartMarkingMajor();
-  } else {
-    StartMarkingMinor();
-  }
+  StartMarkingMajor();
 }
 
 void IncrementalMarking::MarkRoots() {
-  if (IsMajorMarking()) {
-    RootMarkingVisitor root_visitor(heap_->mark_compact_collector());
-    heap_->IterateRoots(
-        &root_visitor,
-        base::EnumSet<SkipRoot>{SkipRoot::kStack, SkipRoot::kMainThreadHandles,
-                                SkipRoot::kTracedHandles, SkipRoot::kWeak,
-                                SkipRoot::kReadOnlyBuiltins});
-  } else {
-    DCHECK(IsMinorMarking());
-    YoungGenerationRootMarkingVisitor root_visitor(
-        heap_->minor_mark_sweep_collector());
-    heap_->IterateRoots(
-        &root_visitor,
-        base::EnumSet<SkipRoot>{
-            SkipRoot::kStack, SkipRoot::kMainThreadHandles, SkipRoot::kWeak,
-            SkipRoot::kExternalStringTable, SkipRoot::kGlobalHandles,
-            SkipRoot::kTracedHandles, SkipRoot::kOldGeneration,
-            SkipRoot::kReadOnlyBuiltins});
-    isolate()->global_handles()->IterateYoungStrongAndDependentRoots(
-        &root_visitor);
-  }
+  DCHECK(IsMajorMarking());
+  RootMarkingVisitor root_visitor(heap_->mark_compact_collector());
+  heap_->IterateRoots(
+      &root_visitor,
+      base::EnumSet<SkipRoot>{SkipRoot::kStack, SkipRoot::kMainThreadHandles,
+                              SkipRoot::kTracedHandles, SkipRoot::kWeak,
+                              SkipRoot::kReadOnlyBuiltins});
 }
-
-void IncrementalMarking::MarkRootsForTesting() { MarkRoots(); }
 
 void IncrementalMarking::StartMarkingMajor() {
   if (isolate()->serializer_enabled()) {
@@ -294,8 +262,7 @@ void IncrementalMarking::StartMarkingMajor() {
   }
 
   if (v8_flags.concurrent_marking && !heap_->IsTearingDown()) {
-    heap_->concurrent_marking()->TryScheduleJob(
-        GarbageCollector::MARK_COMPACTOR);
+    heap_->concurrent_marking()->TryScheduleJob();
   }
 
   // Ready to start incremental marking.
@@ -319,79 +286,23 @@ void IncrementalMarking::StartMarkingMajor() {
   }
 }
 
-void IncrementalMarking::StartMarkingMinor() {
-  // Removed serializer_enabled() check because we don't do black allocation.
-
-  if (v8_flags.trace_incremental_marking) {
-    isolate()->PrintWithTimestamp(
-        "[IncrementalMarking] (MinorMS) Start marking\n");
-  }
-
-  // We only reach this code if Heap::ShouldUseBackgroundThreads() returned
-  // true. So we can force the use of background threads here.
-  minor_collector_->StartMarking(true);
-  current_local_marking_worklists_ =
-      minor_collector_->local_marking_worklists();
-
-  marking_mode_ = MarkingMode::kMinorMarking;
-  heap_->SetIsMarkingFlag(true);
-  heap_->SetIsMinorMarkingFlag(true);
-
-  {
-    Sweeper::PauseMajorSweepingScope pause_sweeping_scope(heap_->sweeper());
-    MarkingBarrier::ActivateYoung(heap());
-  }
-
-  {
-    TRACE_GC(heap()->tracer(), GCTracer::Scope::MINOR_MS_MARK_INCREMENTAL_SEED);
-    MarkRoots();
-  }
-
-  if (v8_flags.concurrent_minor_ms_marking && !heap_->IsTearingDown()) {
-    local_marking_worklists()->PublishWork();
-    heap_->concurrent_marking()->TryScheduleJob(
-        GarbageCollector::MINOR_MARK_SWEEPER);
-  }
-
-  if (v8_flags.trace_incremental_marking) {
-    isolate()->PrintWithTimestamp("[IncrementalMarking] (MinorMS) Running\n");
-  }
-
-  DCHECK(!is_compacting_);
-
-  // Allocation observers are not currently used by MinorMS because we don't
-  // do incremental marking.
-}
-
 void IncrementalMarking::StartBlackAllocation() {
   DCHECK(!black_allocation_);
   DCHECK(IsMajorMarking());
   black_allocation_ = true;
-  if (v8_flags.black_allocated_pages) {
-    heap()->allocator()->FreeLinearAllocationAreasAndResetFreeLists();
-  } else {
-    heap()->allocator()->MarkLinearAllocationAreasBlack();
-  }
+  heap()->allocator()->FreeLinearAllocationAreasAndResetFreeLists();
   if (isolate()->is_shared_space_isolate()) {
     isolate()->global_safepoint()->IterateSharedSpaceAndClientIsolates(
         [](Isolate* client) {
-          if (v8_flags.black_allocated_pages) {
-            client->heap()->FreeSharedLinearAllocationAreasAndResetFreeLists();
-          } else {
-            client->heap()->MarkSharedLinearAllocationAreasBlack();
-          }
+          client->heap()->FreeSharedLinearAllocationAreasAndResetFreeLists();
         });
   }
   heap()->safepoint()->IterateLocalHeaps([](LocalHeap* local_heap) {
-    if (v8_flags.black_allocated_pages) {
-      // The freelists of the underlying spaces must anyway be empty after the
-      // first call to FreeLinearAllocationAreasAndResetFreeLists(). However,
-      // don't call FreeLinearAllocationAreas(), since it also frees the
-      // shared-space areas.
-      local_heap->FreeLinearAllocationAreasAndResetFreeLists();
-    } else {
-      local_heap->MarkLinearAllocationAreasBlack();
-    }
+    // The freelists of the underlying spaces must anyway be empty after the
+    // first call to FreeLinearAllocationAreasAndResetFreeLists(). However,
+    // don't call FreeLinearAllocationAreas(), since it also frees the
+    // shared-space areas.
+    local_heap->FreeLinearAllocationAreasAndResetFreeLists();
   });
   StartPointerTableBlackAllocation();
   if (v8_flags.trace_incremental_marking) {
@@ -399,7 +310,6 @@ void IncrementalMarking::StartBlackAllocation() {
         "[IncrementalMarking] Black allocation started\n");
   }
 }
-
 
 void IncrementalMarking::FinishBlackAllocation() {
   if (!black_allocation_) {
@@ -498,12 +408,10 @@ bool IncrementalMarking::Stop() {
                         old_generation_limit_mb));
   }
 
-  if (IsMajorMarking()) {
-    heap()->allocator()->RemoveAllocationObserver(&old_generation_observer_,
-                                                  &new_generation_observer_);
-    major_collection_requested_via_stack_guard_ = false;
-    isolate()->stack_guard()->ClearGC();
-  }
+  heap()->allocator()->RemoveAllocationObserver(&old_generation_observer_,
+                                                &new_generation_observer_);
+  major_collection_requested_via_stack_guard_ = false;
+  isolate()->stack_guard()->ClearGC();
 
   marking_mode_ = MarkingMode::kNoMarking;
   current_local_marking_worklists_ = nullptr;
@@ -523,7 +431,6 @@ bool IncrementalMarking::Stop() {
     heap_->SetIsMarkingFlag(false);
   }
 
-  heap_->SetIsMinorMarkingFlag(false);
   is_compacting_ = false;
   FinishBlackAllocation();
 
@@ -876,8 +783,7 @@ void IncrementalMarking::Step(v8::base::TimeDelta max_duration,
 
   if (V8_LIKELY(v8_flags.concurrent_marking)) {
     local_marking_worklists()->ShareWork();
-    heap_->concurrent_marking()->RescheduleJobIfNeeded(
-        GarbageCollector::MARK_COMPACTOR);
+    heap_->concurrent_marking()->RescheduleJobIfNeeded();
   }
 
   if (V8_UNLIKELY(v8_flags.trace_incremental_marking)) {

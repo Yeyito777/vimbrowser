@@ -302,7 +302,6 @@ class IsolateData final {
   // These flags are regularly checked by write barriers.
   // Only valid values are 0 or 1.
   uint8_t is_marking_flag_ = false;
-  uint8_t is_minor_marking_flag_ = false;
   uint8_t is_shared_space_isolate_flag_ = false;
   uint8_t uses_shared_heap_flag_ = false;
 

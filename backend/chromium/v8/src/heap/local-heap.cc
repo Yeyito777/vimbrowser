@@ -75,8 +75,7 @@ LocalHeap::LocalHeap(Heap* heap, ThreadKind kind,
           WriteBarrier::SetForThread(marking_barrier_.get());
       if (heap_->incremental_marking()->IsMarking()) {
         marking_barrier_->Activate(
-            heap_->incremental_marking()->IsCompacting(),
-            heap_->incremental_marking()->marking_mode());
+            heap_->incremental_marking()->IsCompacting());
       }
 
       SetUpSharedMarking();
@@ -429,16 +428,6 @@ void LocalHeap::MakeLinearAllocationAreasIterable() {
   heap_allocator_.MakeLinearAllocationAreasIterable();
 }
 
-void LocalHeap::MarkLinearAllocationAreasBlack() {
-  heap_allocator_.MarkLinearAllocationAreasBlack();
-}
-
-
-void LocalHeap::MarkSharedLinearAllocationAreasBlack() {
-  if (heap_allocator_.shared_space_allocator()) {
-    heap_allocator_.shared_space_allocator()->MarkLinearAllocationAreaBlack();
-  }
-}
 
 
 void LocalHeap::FreeLinearAllocationAreasAndResetFreeLists() {

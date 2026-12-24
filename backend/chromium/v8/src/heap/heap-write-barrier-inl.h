@@ -25,40 +25,11 @@
 namespace v8::internal {
 
 // static
-void WriteBarrier::CombinedWriteBarrierInternalForStickyMarkbits(
-    Tagged<HeapObject> host, HeapObjectSlot slot, Tagged<HeapObject> value,
-    WriteBarrierMode mode) {
-  DCHECK(v8_flags.sticky_mark_bits.value());
-
-  MemoryChunk* host_chunk = MemoryChunk::FromHeapObject(host);
-  MemoryChunk* value_chunk = MemoryChunk::FromHeapObject(value);
-
-  const bool is_marking = host_chunk->IsMarking();
-
-  // TODO(333906585): Support shared barrier.
-  if (!HeapLayout::InYoungGeneration(host_chunk, host) &&
-      HeapLayout::InYoungGeneration(value_chunk, value)) {
-    // Generational or shared heap write barrier (old-to-new or
-    // old-to-shared).
-    CombinedGenerationalAndSharedBarrierSlow(host, slot.address(), value);
-  }
-  // Marking barrier: mark value & record slots when marking is on.
-  if (V8_UNLIKELY(is_marking)) {
-    MarkingSlow(host, HeapObjectSlot(slot), value);
-  }
-}
-
-// static
 void WriteBarrier::CombinedWriteBarrierInternal(Tagged<HeapObject> host,
                                                 HeapObjectSlot slot,
                                                 Tagged<HeapObject> value,
                                                 WriteBarrierMode mode) {
   DCHECK_EQ(mode, UPDATE_WRITE_BARRIER);
-
-  if constexpr (v8_flags.sticky_mark_bits.value()) {
-    CombinedWriteBarrierInternalForStickyMarkbits(host, slot, value, mode);
-    return;
-  }
 
   MemoryChunk* host_chunk = MemoryChunk::FromHeapObject(host);
   // Fast path: Marking is off and the host objects is either in the young
@@ -245,9 +216,7 @@ void WriteBarrier::ForIndirectPointer(Tagged<HeapObject> host,
   }
   // Objects referenced via indirect pointers are currently never allocated in
   // the young generation.
-  if (!v8_flags.sticky_mark_bits) {
-    DCHECK(!MemoryChunk::FromHeapObject(value)->InYoungGeneration());
-  }
+  DCHECK(!MemoryChunk::FromHeapObject(value)->InYoungGeneration());
   Marking(host, slot);
 #else
   UNREACHABLE();
@@ -301,8 +270,7 @@ void WriteBarrier::ForProtectedPointer(Tagged<TrustedObject> host,
     return;
   }
   // Protected pointers are only used within trusted and shared trusted space.
-  DCHECK_IMPLIES(!v8_flags.sticky_mark_bits,
-                 !MemoryChunk::FromHeapObject(value)->InYoungGeneration());
+  DCHECK(!MemoryChunk::FromHeapObject(value)->InYoungGeneration());
   if (MemoryChunk::FromHeapObject(value)->InWritableSharedSpace()) {
     SharedSlow(host, slot, value);
   }
@@ -439,13 +407,6 @@ void WriteBarrier::ForCppHeapPointer(Tagged<CppHeapPointerWrapperObjectT> host,
     return;
   }
   MarkingBarrier* marking_barrier = CurrentMarkingBarrier(host);
-  if (marking_barrier->is_minor()) {
-    // TODO(v8:13012): We do not currently mark Oilpan objects while MinorMS is
-    // active. Once Oilpan uses a generational GC with incremental marking and
-    // unified heap, this barrier will be needed again.
-    return;
-  }
-
   MarkingSlowFromCppHeapWrappable(marking_barrier->heap(), host, slot, value);
 }
 

@@ -22,8 +22,6 @@ constexpr const char* TypeToCollectorName(v8::GCType gc_type) {
       return "Scavenger";
     case kGCTypeMarkSweepCompact:
       return "Mark-Compact";
-    case kGCTypeMinorMarkSweep:
-      return "Minor Mark-Sweep";
     default:
       break;
   }
@@ -67,20 +65,14 @@ void HeapLayoutTracer::PrintMemoryChunk(std::ostream& os, const BasePage& chunk,
 
 // static
 void HeapLayoutTracer::PrintHeapLayout(std::ostream& os, Heap* heap) {
-  if (v8_flags.minor_ms) {
-    for (const NormalPage* page : *heap->paged_new_space()) {
-      PrintMemoryChunk(os, *page, "new_space");
-    }
-  } else {
-    const SemiSpaceNewSpace* semi_space_new_space =
-        SemiSpaceNewSpace::From(heap->new_space());
-    for (const NormalPage* page : semi_space_new_space->to_space()) {
-      PrintMemoryChunk(os, *page, "to_space");
-    }
+  const SemiSpaceNewSpace* semi_space_new_space =
+      SemiSpaceNewSpace::From(heap->new_space());
+  for (const NormalPage* page : semi_space_new_space->to_space()) {
+    PrintMemoryChunk(os, *page, "to_space");
+  }
 
-    for (const NormalPage* page : semi_space_new_space->from_space()) {
-      PrintMemoryChunk(os, *page, "from_space");
-    }
+  for (const NormalPage* page : semi_space_new_space->from_space()) {
+    PrintMemoryChunk(os, *page, "from_space");
   }
 
   OldGenerationMemoryChunkIterator it(heap);

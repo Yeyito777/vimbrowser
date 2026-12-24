@@ -443,17 +443,9 @@ declare_args() {
   v8_enable_builtin_jump_table_switch =
       v8_current_cpu == "x64" || v8_current_cpu == "arm64"
 
-  v8_shortcut_strings_in_minor_ms = false
-
   # Whether custom embedder snapshots may extend (= allocate new objects in)
   # ReadOnlySpace.
   v8_enable_extensible_ro_snapshot = true
-
-  # Black allocate objects on separate pages.
-  v8_enable_black_allocated_pages = ""
-
-  # Use sticky mark-bits for separating object generations.
-  v8_enable_sticky_mark_bits = false
 
   # Use the experimental TSA-based definition for some builtins.
   v8_enable_experimental_tsa_builtins = false
@@ -563,9 +555,6 @@ if (v8_enable_drumbrake && v8_enable_webassembly) {
   assert(
       is_drumbrake_supported,
       "DrumBrake is only available on x64, arm64 on Windows, Linux and MacOS.")
-}
-if (v8_enable_black_allocated_pages == "") {
-  v8_enable_black_allocated_pages = !v8_enable_sticky_mark_bits
 }
 
 # Toggle certain build flags for correctness fuzzing when building the
@@ -825,14 +814,6 @@ assert(!v8_enable_cet_shadow_stack ||
            (v8_target_cpu == "x64" && target_os == "win"),
        "CET shadow stack is supported only on x64 Windows")
 
-if (v8_enable_sticky_mark_bits) {
-  # To support sticky mark bits, pretenured allocations must be allocated from
-  # a separate free-list and the atomic pause (or the sweeper) must fix up the
-  # mark bits.
-  assert(!v8_enable_black_allocated_pages,
-         "Black allocated pages are not yet supported with sticky mark bits")
-}
-
 if (v8_expose_public_symbols == "") {
   v8_expose_public_symbols = v8_expose_symbols
 }
@@ -1002,7 +983,6 @@ external_v8_defines = [
   "V8_MAP_PACKING",
   "V8_IS_TSAN",
   "V8_ENABLE_DIRECT_HANDLE",
-  "V8_MINORMS_STRING_SHORTCUTTING",
   "V8_HAVE_TARGET_OS",
   "V8_TARGET_OS_ANDROID",
   "V8_TARGET_OS_FUCHSIA",
@@ -1065,9 +1045,6 @@ if (is_tsan) {
 }
 if (v8_enable_direct_handle) {
   enabled_external_v8_defines += [ "V8_ENABLE_DIRECT_HANDLE" ]
-}
-if (v8_shortcut_strings_in_minor_ms) {
-  enabled_external_v8_defines += [ "V8_MINORMS_STRING_SHORTCUTTING" ]
 }
 
 # V8_TARGET_OS_ defines. The target OS may differ from host OS e.g. in
@@ -1494,12 +1471,6 @@ config("features") {
   }
   if (v8_enable_local_off_stack_check) {
     defines += [ "V8_ENABLE_LOCAL_OFF_STACK_CHECK" ]
-  }
-  if (v8_enable_black_allocated_pages) {
-    defines += [ "V8_ENABLE_BLACK_ALLOCATED_PAGES" ]
-  }
-  if (v8_enable_sticky_mark_bits) {
-    defines += [ "V8_ENABLE_STICKY_MARK_BITS" ]
   }
   if (v8_enable_experimental_tsa_builtins) {
     defines += [ "V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS" ]
@@ -4101,8 +4072,6 @@ v8_header_set("v8_internal_headers") {
     "src/heap/memory-pool.h",
     "src/heap/memory-reducer.h",
     "src/heap/minor-gc-job.h",
-    "src/heap/minor-mark-sweep-inl.h",
-    "src/heap/minor-mark-sweep.h",
     "src/heap/mutable-page-inl.h",
     "src/heap/mutable-page.h",
     "src/heap/new-spaces-inl.h",
@@ -4135,8 +4104,6 @@ v8_header_set("v8_internal_headers") {
     "src/heap/trusted-range.h",
     "src/heap/visit-object.h",
     "src/heap/weak-object-worklists.h",
-    "src/heap/young-generation-marking-visitor-inl.h",
-    "src/heap/young-generation-marking-visitor.h",
     "src/heap/zapping.h",
     "src/ic/call-optimization.h",
     "src/ic/handler-configuration-inl.h",
@@ -5912,7 +5879,6 @@ v8_cluster_source_set("v8_base_without_compiler") {
     "src/heap/memory-pool.cc",
     "src/heap/memory-reducer.cc",
     "src/heap/minor-gc-job.cc",
-    "src/heap/minor-mark-sweep.cc",
     "src/heap/mutable-page.cc",
     "src/heap/new-spaces.cc",
     "src/heap/normal-page.cc",

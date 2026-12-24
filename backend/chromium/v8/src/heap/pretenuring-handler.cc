@@ -26,29 +26,17 @@ namespace {
 
 static constexpr int kMinMementoCount = 100;
 
-double GetPretenuringRatioThreshold(size_t new_space_capacity) {
-  static constexpr double kScavengerPretenureRatio = 0.80;
-  // MinorMS allows for a much larger new space, thus we require a lower
-  // survival rate for pretenuring.
-  static constexpr double kMinorMSPretenureMaxRatio = 0.8;
-  static constexpr double kMinorMSMinCapacity = 16 * MB;
-  if (!v8_flags.minor_ms) return kScavengerPretenureRatio;
-  if (new_space_capacity <= kMinorMSMinCapacity)
-    return kMinorMSPretenureMaxRatio;
-  // When capacity is 64MB, the pretenuring ratio would be 0.2.
-  return kMinorMSPretenureMaxRatio * kMinorMSMinCapacity / new_space_capacity;
-}
+static constexpr double kPretenureRatio = 0.80;
 
 inline bool MakePretenureDecision(
     Tagged<AllocationSite> site,
     AllocationSite::PretenureDecision current_decision, double ratio,
-    bool new_space_capacity_was_above_pretenuring_threshold,
-    size_t new_space_capacity) {
+    bool new_space_capacity_was_above_pretenuring_threshold) {
   // Here we just allow state transitions from undecided or maybe tenure
   // to don't tenure, maybe tenure, or tenure.
   if ((current_decision == AllocationSite::kUndecided ||
        current_decision == AllocationSite::kMaybeTenure)) {
-    if (ratio >= GetPretenuringRatioThreshold(new_space_capacity)) {
+    if (ratio >= kPretenureRatio) {
       // We just transition into tenure state when the semi-space was at
       // maximum capacity.
       if (new_space_capacity_was_above_pretenuring_threshold) {
@@ -74,8 +62,7 @@ inline void ResetPretenuringFeedback(Tagged<AllocationSite> site) {
 
 inline bool DigestPretenuringFeedback(
     Isolate* isolate, Tagged<AllocationSite> site,
-    bool new_space_capacity_was_above_pretenuring_threshold,
-    size_t new_space_capacity) {
+    bool new_space_capacity_was_above_pretenuring_threshold) {
   bool deopt = false;
   int create_count = site->memento_create_count();
   int found_count = site->memento_found_count();
@@ -91,7 +78,7 @@ inline bool DigestPretenuringFeedback(
   if (minimum_mementos_created) {
     deopt = MakePretenureDecision(
         site, current_decision, ratio,
-        new_space_capacity_was_above_pretenuring_threshold, new_space_capacity);
+        new_space_capacity_was_above_pretenuring_threshold);
   }
 
   if (V8_UNLIKELY(v8_flags.trace_pretenuring_statistics)) {
@@ -209,10 +196,7 @@ void PretenuringHandler::ProcessPretenuringFeedback(
 
   if (!v8_flags.allocation_site_pretenuring) return;
 
-  // TODO(333906585): Adjust capacity for sticky bits.
-  const size_t max_capacity = v8_flags.sticky_mark_bits
-                                  ? heap_->sticky_space()->Capacity()
-                                  : heap_->new_space()->MaximumCapacity();
+  const size_t max_capacity = heap_->new_space()->MaximumCapacity();
   const size_t min_new_space_capacity_for_pretenuring =
       std::min(max_capacity, kDefaultMinNewSpaceCapacityForPretenuring);
 
@@ -243,8 +227,7 @@ void PretenuringHandler::ProcessPretenuringFeedback(
       active_allocation_sites++;
       allocation_mementos_found += found_count;
       if (DigestPretenuringFeedback(heap_->isolate(), site,
-                                    new_space_was_above_pretenuring_threshold,
-                                    new_space_capacity_target_capacity)) {
+                                    new_space_was_above_pretenuring_threshold)) {
         trigger_deoptimization = true;
       }
       if (site->GetAllocationType() == AllocationType::kOld) {
@@ -297,8 +280,8 @@ void PretenuringHandler::ProcessPretenuringFeedback(
         "pretenuring: threshold=%.2f deopt_maybe_tenured=%d visited_sites=%d "
         "active_sites=%d "
         "mementos=%d tenured=%d not_tenured=%d\n",
-        GetPretenuringRatioThreshold(new_space_capacity_target_capacity),
-        deopt_maybe_tenured ? 1 : 0, allocation_sites, active_allocation_sites,
+        kPretenureRatio, deopt_maybe_tenured ? 1 : 0, allocation_sites,
+        active_allocation_sites,
         allocation_mementos_found, tenure_decisions, dont_tenure_decisions);
   }
 
@@ -309,8 +292,7 @@ void PretenuringHandler::ProcessPretenuringFeedback(
         TRACE_DISABLED_BY_DEFAULT("v8.gc"), "V8.GCPretenuringSummary", "value",
         [&](perfetto::TracedValue ctx) {
           auto dict = std::move(ctx).WriteDictionary();
-          dict.Add("threshold", GetPretenuringRatioThreshold(
-                                    new_space_capacity_target_capacity));
+          dict.Add("threshold", kPretenureRatio);
           dict.Add("deopt_maybe_tenured", deopt_maybe_tenured);
           dict.Add("visited_sites", allocation_sites);
           dict.Add("active_sites", active_allocation_sites);

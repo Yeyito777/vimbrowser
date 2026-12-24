@@ -1222,19 +1222,10 @@ RUNTIME_FUNCTION(Runtime_SimulateNewspaceFull) {
   Heap* heap = isolate->heap();
   heap->FreeMainThreadLinearAllocationAreas();
   AlwaysAllocateScopeForTesting always_allocate(heap);
-  if (v8_flags.minor_ms) {
-    if (heap->minor_sweeping_in_progress()) {
-      heap->EnsureYoungSweepingCompleted();
-    }
-    auto* space = heap->paged_new_space()->paged_space();
-    space->AllocatePageUpToCapacityForTesting();
-    space->ResetFreeList();
-  } else {
-    SemiSpaceNewSpace* space = heap->semi_space_new_space();
-    do {
-      FillUpOneNewSpacePage(isolate, heap, space);
-    } while (space->AddFreshPage());
-  }
+  SemiSpaceNewSpace* space = heap->semi_space_new_space();
+  do {
+    FillUpOneNewSpacePage(isolate, heap, space);
+  } while (space->AddFreshPage());
   return ReadOnlyRoots(isolate).undefined_value();
 }
 
@@ -1764,7 +1755,7 @@ RUNTIME_FUNCTION(Runtime_PretenureAllocationSite) {
   CHECK_UNLESS_FUZZING(IsJSObject(arg));
   Tagged<JSObject> object = Cast<JSObject>(arg);
 
-  if (!v8_flags.sticky_mark_bits && !HeapLayout::InYoungGeneration(object)) {
+  if (!HeapLayout::InYoungGeneration(object)) {
     // Object is not in new space, thus there is no memento and nothing to do.
     return ReturnFuzzSafe(ReadOnlyRoots(isolate).false_value(), isolate);
   }

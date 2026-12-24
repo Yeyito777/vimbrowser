@@ -520,7 +520,6 @@ uint32_t ComputeFlagListHash() {
 #endif
         flag.PointsTo(&v8_flags.parallel_scavenge) ||
         flag.PointsTo(&v8_flags.concurrent_marking) ||
-        flag.PointsTo(&v8_flags.concurrent_minor_ms_marking) ||
         flag.PointsTo(&v8_flags.concurrent_array_buffer_sweeping) ||
         flag.PointsTo(&v8_flags.parallel_marking) ||
         flag.PointsTo(&v8_flags.concurrent_sweeping) ||
@@ -1231,7 +1230,6 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
 #endif  // V8_ENABLE_DEBUG_CODE
       CONTRADICTION(turboshaft, stress_concurrent_inlining),
       CONTRADICTION(turboshaft, stress_concurrent_inlining_attach_code),
-      CONTRADICTION(minor_ms, handle_weak_ref_weakly_in_minor_gc),
 
       // List of flags that shouldn't be used when --fuzzing or
       // --correctness-fuzzer-suppressions is passed. These flags will be reset

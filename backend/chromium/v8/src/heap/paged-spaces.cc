@@ -96,11 +96,10 @@ void PagedSpaceBase::TearDown() {
   while (!memory_chunk_list_.Empty()) {
     MutablePage* chunk = memory_chunk_list_.front();
     memory_chunk_list_.Remove(chunk);
-    const auto mode = (id_ == NEW_SPACE || id_ == OLD_SPACE)
+    const auto mode = id_ == OLD_SPACE
                           ? MemoryAllocator::FreeMode::kPool
                           : MemoryAllocator::FreeMode::kImmediately;
-    if (mode == MemoryAllocator::FreeMode::kPool &&
-        (is_marking || V8_ENABLE_STICKY_MARK_BITS_BOOL)) {
+    if (mode == MemoryAllocator::FreeMode::kPool && is_marking) {
       chunk->ClearLiveness();
     }
     heap()->memory_allocator()->Free(mode, chunk);
@@ -203,15 +202,10 @@ void PagedSpaceBase::RefineAllocatedBytesAfterSweeping(NormalPage* page) {
   DCHECK_GE(old_counter, new_counter);
   if (old_counter > new_counter) {
     size_t counter_diff = old_counter - new_counter;
-    if (identity() == NEW_SPACE) size_at_last_gc_ -= counter_diff;
     DecreaseAllocatedBytes(counter_diff, page);
     DCHECK_EQ(new_counter, accounting_stats_.AllocatedOnPage(page));
-    AdjustDifferenceInAllocatedBytes(counter_diff);
   }
-  if (!v8_flags.sticky_mark_bits) {
-    // With sticky mark-bits the counter is reset on unmarking.
-    page->SetLiveBytes(0);
-  }
+  page->SetLiveBytes(0);
 }
 
 NormalPage* PagedSpaceBase::RemovePageSafe(int size_in_bytes) {
@@ -226,10 +220,7 @@ void PagedSpaceBase::AddPageImpl(NormalPage* page) {
   DCHECK_NOT_NULL(page);
   CHECK(page->SweepingDone());
   page->set_owner(this);
-#ifndef V8_ENABLE_STICKY_MARK_BITS_BOOL
-  DCHECK_IMPLIES(identity() == NEW_SPACE, page->Chunk()->IsToPage());
-  DCHECK_IMPLIES(identity() != NEW_SPACE, !page->Chunk()->IsToPage());
-#endif
+  DCHECK(!page->Chunk()->IsToPage());
   memory_chunk_list_.PushBack(page);
   AccountCommitted(page->size());
   IncreaseCapacity(page->area_size());
@@ -244,22 +235,10 @@ size_t PagedSpaceBase::AddPage(NormalPage* page) {
 
 void PagedSpaceBase::RemovePage(NormalPage* page) {
   CHECK(page->SweepingDone());
-#ifndef V8_ENABLE_STICKY_MARK_BITS_BOOL
-  DCHECK_IMPLIES(identity() == NEW_SPACE, page->Chunk()->IsToPage());
-#endif
   memory_chunk_list_.Remove(page);
   UnlinkFreeListCategories(page);
-  // Pages are only removed from new space when they are promoted to old space
-  // during a GC. This happens after sweeping as started and the allocation
-  // counters have been reset.
-  DCHECK_IMPLIES(identity() == NEW_SPACE,
-                 heap()->gc_state() != Heap::NOT_IN_GC);
-  if (identity() == NEW_SPACE) {
-    page->ReleaseFreeListCategories();
-  } else {
-    DecreaseAllocatedBytes(page->allocated_bytes(), page);
-    free_list()->decrease_wasted_bytes(page->wasted_memory());
-  }
+  DecreaseAllocatedBytes(page->allocated_bytes(), page);
+  free_list()->decrease_wasted_bytes(page->wasted_memory());
   DecreaseCapacity(page->area_size());
   AccountUncommitted(page->size());
   DecrementCommittedPhysicalMemory(page->CommittedPhysicalMemory());
@@ -277,7 +256,7 @@ bool PagedSpaceBase::TryExpand(LocalHeap* local_heap, AllocationOrigin origin) {
   DCHECK_EQ(!local_heap, origin == AllocationOrigin::kGC);
   const size_t accounted_size =
       MemoryChunkLayout::AllocatableMemoryInMemoryChunk(identity());
-  if (origin != AllocationOrigin::kGC && identity() != NEW_SPACE) {
+  if (origin != AllocationOrigin::kGC) {
     base::MutexGuard expansion_guard(heap_->heap_expansion_mutex());
     if (!heap()->IsOldGenerationExpansionAllowed(accounted_size,
                                                  expansion_guard)) {
@@ -285,7 +264,7 @@ bool PagedSpaceBase::TryExpand(LocalHeap* local_heap, AllocationOrigin origin) {
     }
   }
   const MemoryAllocator::AllocationMode allocation_mode =
-      (identity() == NEW_SPACE || identity() == OLD_SPACE)
+      identity() == OLD_SPACE
           ? MemoryAllocator::AllocationMode::kTryDelayedAndPooled
           : MemoryAllocator::AllocationMode::kRegular;
   NormalPage* page = heap()->memory_allocator()->AllocatePage(
@@ -294,7 +273,7 @@ bool PagedSpaceBase::TryExpand(LocalHeap* local_heap, AllocationOrigin origin) {
   DCHECK_EQ(page->area_size(), accounted_size);
   ConcurrentAllocationMutex guard(this);
   AddPage(page);
-  if (origin != AllocationOrigin::kGC && identity() != NEW_SPACE) {
+  if (origin != AllocationOrigin::kGC) {
     heap()->NotifyOldGenerationExpansion(local_heap, identity(), page);
   }
   Free(page->area_start(), page->area_size());
@@ -324,8 +303,6 @@ void PagedSpaceBase::RemovePageFromSpaceImpl(NormalPage* page) {
   DCHECK_EQ(0, page->live_bytes());
   DCHECK_EQ(page->owner(), this);
 
-  DCHECK_IMPLIES(identity() == NEW_SPACE, page->Chunk()->IsToPage());
-
   memory_chunk_list_.Remove(page);
 
   free_list_->EvictFreeListItems(page);
@@ -351,12 +328,9 @@ void PagedSpaceBase::Print() {}
 #ifdef VERIFY_HEAP
 void PagedSpaceBase::Verify(Isolate* isolate,
                             SpaceVerificationVisitor* visitor) const {
-  CHECK_IMPLIES(identity() != NEW_SPACE, size_at_last_gc_ == 0);
-
   PtrComprCageBase cage_base(isolate);
   for (const NormalPage* page : *this) {
     CHECK_EQ(page->owner(), this);
-    CHECK_IMPLIES(identity() != NEW_SPACE, page->AllocatedLabSize() == 0);
     visitor->VerifyPage(page);
 
     CHECK(page->SweepingDone());
@@ -579,11 +553,6 @@ CompactionSpaceCollection::CompactionSpaceCollection(
 
 void OldSpace::AddPromotedPage(NormalPage* page, FreeMode free_mode) {
   DCHECK_EQ(page->area_size(), page->allocated_bytes());
-  if (v8_flags.minor_ms) {
-    // Reset the page's allocated bytes. The page will be swept and the
-    // allocated bytes will be updated to match the live bytes.
-    page->DecreaseAllocatedBytes(page->area_size());
-  }
   AddPageImpl(page);
   if (free_mode == FreeMode::kLinkCategory) {
     RelinkFreeListCategories(page);
@@ -600,14 +569,6 @@ void OldSpace::RelinkQuarantinedPageFreeList(NormalPage* page,
             MemoryChunkLayout::AllocatableMemoryInMemoryChunk(OLD_SPACE));
   DecreaseAllocatedBytes(filler_size_on_page, page);
   RelinkFreeListCategories(page);
-}
-
-// -----------------------------------------------------------------------------
-// StickySpace implementation
-
-void StickySpace::AdjustDifferenceInAllocatedBytes(size_t diff) {
-  DCHECK_GE(allocated_old_size_, diff);
-  allocated_old_size_ -= diff;
 }
 
 }  // namespace internal
