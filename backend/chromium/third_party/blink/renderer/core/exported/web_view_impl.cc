@@ -1490,8 +1490,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetSmartInsertDeleteEnabled(prefs.smart_insert_delete_enabled);
 
-  settings->SetSpatialNavigationEnabled(prefs.spatial_navigation_enabled);
-
   settings->SetV8CacheOptions(prefs.v8_cache_options);
 
   settings->SetTextTrackBackgroundColor(

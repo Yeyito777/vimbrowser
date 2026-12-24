@@ -288,9 +288,6 @@ const char kV8CacheOptions[] = "v8-cache-options";
 // On platforms that support it, enables smooth scroll animation.
 const char kEnableSmoothScrolling[]         = "enable-smooth-scrolling";
 
-// Enable spatial navigation
-const char kEnableSpatialNavigation[]       = "enable-spatial-navigation";
-
 // Blocks all insecure requests from secure contexts, and prevents the user
 // from overriding that decision.
 const char kEnableStrictMixedContentChecking[] =

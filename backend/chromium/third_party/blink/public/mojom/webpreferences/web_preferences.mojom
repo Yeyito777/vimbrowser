@@ -124,7 +124,6 @@ struct WebPreferences {
   ViewportStyle viewport_style;
   bool main_frame_resizes_are_orientation_changes;
   bool smart_insert_delete_enabled;
-  bool spatial_navigation_enabled;
   V8CacheOptions v8_cache_options;
   bool record_whole_document;
 

@@ -112,7 +112,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
                           UScriptCode = USCRIPT_COMMON) override;
   void SetShrinksViewportContentToFit(bool) override;
   void SetSmartInsertDeleteEnabled(bool) override;
-  void SetSpatialNavigationEnabled(bool) override;
   void SetStandardFontFamily(const WebString&,
                              UScriptCode = USCRIPT_COMMON) override;
   void SetStrictMixedContentChecking(bool) override;

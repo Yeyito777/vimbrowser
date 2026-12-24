@@ -596,13 +596,6 @@ void HTMLOptionElement::RemovedFrom(ContainerNode& insertion_point) {
   }
 }
 
-bool HTMLOptionElement::SpatialNavigationFocused() const {
-  HTMLSelectElement* select = OwnerSelectElement();
-  if (!select || !select->IsFocused())
-    return false;
-  return select->SpatialNavigationFocusedOption() == this;
-}
-
 bool HTMLOptionElement::IsDisplayNone(bool ensure_style) {
   const ComputedStyle* style = GetComputedStyle();
   if (!style && ensure_style) {

@@ -45,7 +45,6 @@ enum class DocumentUpdateReason {
   kScroll,
   kSelection,
   kSizeChange,
-  kSpatialNavigation,
   kSpellCheck,
   kSMILAnimation,
   kSVGImage,

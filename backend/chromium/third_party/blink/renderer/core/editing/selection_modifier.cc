@@ -42,7 +42,6 @@
 #include "third_party/blink/renderer/core/layout/inline/offset_mapping.h"
 #include "third_party/blink/renderer/core/layout/layout_block.h"
 #include "third_party/blink/renderer/core/layout/physical_fragment.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 
 namespace blink {
 
@@ -756,18 +755,10 @@ bool SelectionModifier::Modify(SelectionModifyAlteration alter,
   if (selection_.IsNone())
     return false;
 
-  bool was_range = selection_.IsRange();
-  VisiblePositionInFlatTree original_start_position = selection_.VisibleStart();
   VisiblePositionInFlatTree position =
       ComputeModifyPosition(alter, direction, granularity);
   if (position.IsNull())
     return false;
-
-  if (IsSpatialNavigationEnabled(&GetFrame())) {
-    if (!was_range && alter == SelectionModifyAlteration::kMove &&
-        position.DeepEquivalent() == original_start_position.DeepEquivalent())
-      return false;
-  }
 
   // Some of the above operations set an xPosForVerticalArrowNavigation.
   // Setting a selection will clear it, so save it to possibly restore later.
