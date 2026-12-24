@@ -64,13 +64,6 @@ inline CPDF_AnnotContext* CPDFAnnotContextFromFPDFAnnotation(
   return reinterpret_cast<CPDF_AnnotContext*>(annot);
 }
 
-inline FPDF_ATTACHMENT FPDFAttachmentFromCPDFObject(CPDF_Object* attachment) {
-  return reinterpret_cast<FPDF_ATTACHMENT>(attachment);
-}
-inline CPDF_Object* CPDFObjectFromFPDFAttachment(FPDF_ATTACHMENT attachment) {
-  return reinterpret_cast<CPDF_Object*>(attachment);
-}
-
 inline FPDF_BITMAP FPDFBitmapFromCFXDIBitmap(CFX_DIBitmap* bitmap) {
   return reinterpret_cast<FPDF_BITMAP>(bitmap);
 }
@@ -280,14 +273,6 @@ unsigned long Utf16EncodeMaybeCopyAndReturnLength(
     const WideString& text,
     pdfium::span<char> result_span);
 
-// Return the length of the decoded stream data of |stream|. The decoded data is
-// the uncompressed stream data, i.e. the raw stream data after having all
-// filters applied. If |buffer| is non-empty and its length is large enough to
-// contain the decoded data, then the decoded data is copied into |buffer|.
-unsigned long DecodeStreamMaybeCopyAndReturnLength(
-    RetainPtr<const CPDF_Stream> stream,
-    pdfium::span<uint8_t> buffer);
-
 FPDF_BOOL IsPDFSandboxPolicyEnabled(FPDF_DWORD policy);
 
 void SetPDFUnsupportInfo(UNSUPPORT_INFO* unsp_info);
@@ -295,7 +280,5 @@ void ReportUnsupportedFeatures(const CPDF_Document* doc);
 void ReportUnsupportedXFA(const CPDF_Document* doc);
 void CheckForUnsupportedAnnot(const CPDF_Annot* pAnnot);
 void ProcessParseError(CPDF_Parser::Error err);
-void SetColorFromScheme(const FPDF_COLORSCHEME* pColorScheme,
-                        CPDF_RenderOptions* pRenderOptions);
 
 #endif  // FPDFSDK_CPDFSDK_HELPERS_H_

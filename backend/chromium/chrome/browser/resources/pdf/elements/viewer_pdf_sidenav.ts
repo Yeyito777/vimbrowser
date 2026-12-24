@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import './icons.html.js';
-import './viewer_attachment_bar.js';
 import './viewer_document_outline.js';
 import './viewer_thumbnail_bar.js';
 import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
@@ -14,7 +13,6 @@ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
 import type {Bookmark} from '../bookmark_type.js';
-import type {Attachment} from '../constants.js';
 
 import {getCss} from './viewer_pdf_sidenav.css.js';
 import {getHtml} from './viewer_pdf_sidenav.html.js';
@@ -22,7 +20,6 @@ import {getHtml} from './viewer_pdf_sidenav.html.js';
 enum TabId {
   THUMBNAIL = 0,
   OUTLINE = 1,
-  ATTACHMENT = 2,
 }
 
 interface Tab {
@@ -53,7 +50,6 @@ export class ViewerPdfSidenavElement extends CrLitElement {
   static override get properties() {
     return {
       activePage: {type: Number},
-      attachments: {type: Array},
       bookmarks: {type: Array},
       clockwiseRotations: {type: Number},
       docLength: {type: Number},
@@ -64,7 +60,6 @@ export class ViewerPdfSidenavElement extends CrLitElement {
   }
 
   accessor activePage: number = 0;
-  accessor attachments: Attachment[] = [];
   accessor bookmarks: Bookmark[] = [];
   accessor clockwiseRotations: number = 0;
   accessor docLength: number = 0;
@@ -75,8 +70,7 @@ export class ViewerPdfSidenavElement extends CrLitElement {
   override willUpdate(changedProperties: PropertyValues<this>) {
     super.willUpdate(changedProperties);
 
-    if (changedProperties.has('bookmarks') ||
-        changedProperties.has('attachments')) {
+    if (changedProperties.has('bookmarks')) {
       this.tabs_ = this.computeTabs_();
     }
   }
@@ -99,13 +93,6 @@ export class ViewerPdfSidenavElement extends CrLitElement {
       });
     }
 
-    if (this.attachments.length > 0) {
-      tabs.push({
-        id: TabId.ATTACHMENT,
-        icon: 'pdf:attach-file',
-        title: this.strings ? loadTimeData.getString('tooltipAttachments') : '',
-      });
-    }
     return tabs;
   }
 
@@ -139,10 +126,6 @@ export class ViewerPdfSidenavElement extends CrLitElement {
         this.selectedTab_ = 1;
         break;
 
-      case TabId.ATTACHMENT:
-        this.selectedTab_ = this.tabs_.length - 1;
-        break;
-
       default:
         assertNotReachedCase(tabIdNumber);
     }
@@ -154,10 +137,6 @@ export class ViewerPdfSidenavElement extends CrLitElement {
 
   protected hideOutlineView_(): boolean {
     return this.tabs_[this.selectedTab_]!.id !== TabId.OUTLINE;
-  }
-
-  protected hideAttachmentView_(): boolean {
-    return this.tabs_[this.selectedTab_]!.id !== TabId.ATTACHMENT;
   }
 
   protected onKeydown_(e: KeyboardEvent) {

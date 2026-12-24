@@ -27,11 +27,6 @@ class BasicModule {
       int nComps,
       int bpc);
 
-  static DataVector<uint8_t> RunLengthEncode(
-      pdfium::span<const uint8_t> src_span);
-
-  static DataVector<uint8_t> A85Encode(pdfium::span<const uint8_t> src_span);
-
   BasicModule() = delete;
   BasicModule(const BasicModule&) = delete;
   BasicModule& operator=(const BasicModule&) = delete;

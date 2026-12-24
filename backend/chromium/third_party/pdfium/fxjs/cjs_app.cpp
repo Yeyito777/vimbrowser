@@ -163,13 +163,6 @@ CJS_Result CJS_App::set_viewer_version(CJS_Runtime* pRuntime,
 }
 
 CJS_Result CJS_App::get_platform(CJS_Runtime* pRuntime) {
-  CPDFSDK_FormFillEnvironment* pFormFillEnv = pRuntime->GetFormFillEnv();
-  if (pFormFillEnv) {
-    WideString platform = pFormFillEnv->GetPlatform();
-    if (!platform.IsEmpty()) {
-      return CJS_Result::Success(pRuntime->NewString(platform.AsStringView()));
-    }
-  }
   return CJS_Result::Success(pRuntime->NewString(kStrPlatform));
 }
 
@@ -179,13 +172,6 @@ CJS_Result CJS_App::set_platform(CJS_Runtime* pRuntime,
 }
 
 CJS_Result CJS_App::get_language(CJS_Runtime* pRuntime) {
-  CPDFSDK_FormFillEnvironment* pFormFillEnv = pRuntime->GetFormFillEnv();
-  if (pFormFillEnv) {
-    WideString language = pFormFillEnv->GetLanguage();
-    if (!language.IsEmpty()) {
-      return CJS_Result::Success(pRuntime->NewString(language.AsStringView()));
-    }
-  }
   return CJS_Result::Success(pRuntime->NewString(kStrLanguage));
 }
 

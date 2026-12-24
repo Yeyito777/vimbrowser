@@ -19,7 +19,7 @@ IJS_Runtime::ScopedEventContext::~ScopedEventContext() {
 }
 
 // static
-void IJS_Runtime::Initialize(unsigned int slot, void* isolate, void* platform) {
+void IJS_Runtime::Initialize(unsigned int slot, void* isolate) {
   GlobalTimer::InitializeGlobals();
   FXJS_Initialize(slot, static_cast<v8::Isolate*>(isolate));
 }

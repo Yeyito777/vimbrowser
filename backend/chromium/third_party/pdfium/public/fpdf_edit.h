@@ -138,15 +138,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFPage_HasTransparency(FPDF_PAGE page);
 // error.
 FPDF_EXPORT int FPDF_CALLCONV FPDFPageObj_GetType(FPDF_PAGEOBJECT page_object);
 
-// Experimental API.
-// Get the marked content ID for the object.
-//
-//   page_object - handle to a page object.
-//
-// Returns the page object's marked content ID, or -1 on error.
-FPDF_EXPORT int FPDF_CALLCONV
-FPDFPageObj_GetMarkedContentID(FPDF_PAGEOBJECT page_object);
-
 // Get the image metadata of |image_object|, including dimension, DPI, bits per
 // pixel, and colorspace. If the |image_object| is not an image object or if it
 // does not have an image, then the return value will be false. Otherwise,

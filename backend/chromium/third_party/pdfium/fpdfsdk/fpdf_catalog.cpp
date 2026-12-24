@@ -28,23 +28,3 @@ FPDFCatalog_IsTagged(FPDF_DOCUMENT document) {
   return pMarkInfo && pMarkInfo->GetIntegerFor("Marked") != 0;
 }
 
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDFCatalog_GetLanguage(FPDF_DOCUMENT document,
-                        FPDF_WCHAR* buffer,
-                        unsigned long buflen) {
-  CPDF_Document* doc = CPDFDocumentFromFPDFDocument(document);
-  if (!doc) {
-    return 0;
-  }
-
-  const CPDF_Dictionary* catalog = doc->GetRoot();
-  if (!catalog) {
-    return 0;
-  }
-
-  // SAFETY: required from caller.
-  return Utf16EncodeMaybeCopyAndReturnLength(
-      catalog->GetUnicodeTextFor("Lang"),
-      UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
-}
-

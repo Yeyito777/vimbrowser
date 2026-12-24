@@ -116,16 +116,6 @@ pdfium::span<const uint8_t> CFX_DIBitmap::GetScanline(int line) const {
   return buffer_span.subspan(line * GetPitch(), GetPitch());
 }
 
-size_t CFX_DIBitmap::GetEstimatedImageMemoryBurden() const {
-  size_t result = CFX_DIBBase::GetEstimatedImageMemoryBurden();
-  if (!GetBuffer().empty()) {
-    int height = GetHeight();
-    CHECK(pdfium::IsValueInRangeForNumericType<size_t>(height));
-    result += static_cast<size_t>(height) * GetPitch();
-  }
-  return result;
-}
-
 void CFX_DIBitmap::Clear(uint32_t color) {
   auto buffer = GetWritableBuffer();
   if (buffer.empty()) {
@@ -160,12 +150,6 @@ void CFX_DIBitmap::Clear(uint32_t color) {
       break;
     }
     case FXDIB_Format::kBgrx:
-      if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-        // TODO(crbug.com/42271025): This is not reliable because alpha may
-        // be modified outside of this operation.
-        color |= 0xFF000000;
-      }
-      [[fallthrough]];
     case FXDIB_Format::kBgra:
       for (int row = 0; row < GetHeight(); row++) {
         std::ranges::fill(GetWritableScanlineAs<uint32_t>(row), color);
@@ -383,67 +367,6 @@ bool CFX_DIBitmap::MultiplyAlpha(float alpha) {
     }
   }
   return true;
-}
-
-void CFX_DIBitmap::ConvertBGRColorScale(uint32_t forecolor,
-                                        uint32_t backcolor) {
-  int fr = FXSYS_GetRValue(forecolor);
-  int fg = FXSYS_GetGValue(forecolor);
-  int fb = FXSYS_GetBValue(forecolor);
-  int br = FXSYS_GetRValue(backcolor);
-  int bg = FXSYS_GetGValue(backcolor);
-  int bb = FXSYS_GetBValue(backcolor);
-  if (GetBPP() <= 8) {
-    if (forecolor == 0 && backcolor == 0xffffff && !HasPalette()) {
-      return;
-    }
-
-    BuildPalette();
-    int size = 1 << GetBPP();
-    for (int i = 0; i < size; ++i) {
-      int gray = FXRGB2GRAY(FXARGB_R(palette_[i]), FXARGB_G(palette_[i]),
-                            FXARGB_B(palette_[i]));
-      palette_[i] =
-          ArgbEncode(0xff, br + (fr - br) * gray / 255,
-                     bg + (fg - bg) * gray / 255, bb + (fb - bb) * gray / 255);
-    }
-    return;
-  }
-  if (forecolor == 0 && backcolor == 0xffffff) {
-    for (int row = 0; row < GetHeight(); ++row) {
-      UNSAFE_TODO({
-        uint8_t* scanline = buffer_.Get() + row * GetPitch();
-        const int gap = GetBPP() / 8 - 2;
-        for (int col = 0; col < GetWidth(); ++col) {
-          int gray = FXRGB2GRAY(scanline[2], scanline[1], scanline[0]);
-          *scanline++ = gray;
-          *scanline++ = gray;
-          *scanline = gray;
-          scanline += gap;
-        }
-      });
-    }
-    return;
-  }
-  for (int row = 0; row < GetHeight(); ++row) {
-    UNSAFE_TODO({
-      uint8_t* scanline = buffer_.Get() + row * GetPitch();
-      const int gap = GetBPP() / 8 - 2;
-      for (int col = 0; col < GetWidth(); ++col) {
-        int gray = FXRGB2GRAY(scanline[2], scanline[1], scanline[0]);
-        *scanline++ = bb + (fb - bb) * gray / 255;
-        *scanline++ = bg + (fg - bg) * gray / 255;
-        *scanline = br + (fr - br) * gray / 255;
-        scanline += gap;
-      }
-    });
-  }
-}
-
-void CFX_DIBitmap::ConvertColorScale(uint32_t forecolor, uint32_t backcolor) {
-  if (buffer_ && !IsMaskFormat()) {
-    ConvertBGRColorScale(forecolor, backcolor);
-  }
 }
 
 // static

@@ -97,52 +97,6 @@ FPDF_StructElement_GetAltText(FPDF_STRUCTELEMENT struct_element,
   return UNSAFE_BUFFERS(WideStringToBuffer(elem->GetAltText(), buffer, buflen));
 }
 
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_StructElement_GetActualText(FPDF_STRUCTELEMENT struct_element,
-                                 void* buffer,
-                                 unsigned long buflen) {
-  CPDF_StructElement* elem =
-      CPDFStructElementFromFPDFStructElement(struct_element);
-  if (!elem) {
-    return 0;
-  }
-  // SAFETY: required from caller.
-  return UNSAFE_BUFFERS(
-      WideStringToBuffer(elem->GetActualText(), buffer, buflen));
-}
-
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_StructElement_GetLang(FPDF_STRUCTELEMENT struct_element,
-                           void* buffer,
-                           unsigned long buflen) {
-  CPDF_StructElement* elem =
-      CPDFStructElementFromFPDFStructElement(struct_element);
-  if (!elem) {
-    return 0;
-  }
-  std::optional<WideString> lang = elem->GetLang();
-  if (!lang.has_value()) {
-    return 0;
-  }
-  // SAFETY: required from caller.
-  return Utf16EncodeMaybeCopyAndReturnLength(
-      lang.value(), UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
-}
-
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_StructElement_GetType(FPDF_STRUCTELEMENT struct_element,
-                           void* buffer,
-                           unsigned long buflen) {
-  CPDF_StructElement* elem =
-      CPDFStructElementFromFPDFStructElement(struct_element);
-  if (!elem) {
-    return 0;
-  }
-  // SAFETY: required from caller.
-  return UNSAFE_BUFFERS(WideStringToBuffer(
-      WideString::FromUTF8(elem->GetType().AsStringView()), buffer, buflen));
-}
-
 FPDF_EXPORT int FPDF_CALLCONV
 FPDF_StructElement_CountChildren(FPDF_STRUCTELEMENT struct_element) {
   CPDF_StructElement* elem =

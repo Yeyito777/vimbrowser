@@ -8,8 +8,6 @@
 namespace prefs {
 
 extern const char kPdfLocalFileAccessAllowedForDomains[];
-extern const char kPdfXfaFormsEnabled[];
-extern const char kRestrictPdfSaveToGoogleDriveAccountsToPattern[];
 
 }  // namespace prefs
 

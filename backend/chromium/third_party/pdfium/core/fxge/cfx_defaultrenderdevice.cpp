@@ -10,18 +10,6 @@
 
 #include "core/fxge/agg/cfx_agg_devicedriver.h"
 
-namespace {
-
-// When build variant is Skia then it is assumed as the default, but might be
-// overridden at runtime.
-
-}  // namespace
-
-// static
-bool CFX_DefaultRenderDevice::UseSkiaRenderer() {
-  return false;
-}
-
 CFX_DefaultRenderDevice::CFX_DefaultRenderDevice() = default;
 
 CFX_DefaultRenderDevice::~CFX_DefaultRenderDevice() = default;

@@ -57,8 +57,7 @@ class CFX_FontMapper {
   }
 
   void SetSystemFontInfo(std::unique_ptr<SystemFontInfoIface> font_info);
-  std::unique_ptr<SystemFontInfoIface> TakeSystemFontInfo();
-  void SetSkipFontEnumeration(bool skip) { skip_font_enumeration_ = skip; }
+  void SetSkipFontEnumeration() { skip_font_enumeration_ = true; }
   void AddInstalledFont(const ByteString& name, FX_Charset charset);
   void LoadInstalledFonts();
 

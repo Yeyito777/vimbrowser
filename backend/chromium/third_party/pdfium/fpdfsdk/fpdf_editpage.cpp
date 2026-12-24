@@ -112,16 +112,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFPage_HasTransparency(FPDF_PAGE page) {
   return pPage && pPage->BackgroundAlphaNeeded();
 }
 
-FPDF_EXPORT int FPDF_CALLCONV
-FPDFPageObj_GetMarkedContentID(FPDF_PAGEOBJECT page_object) {
-  CPDF_PageObject* cpage_object = CPDFPageObjectFromFPDFPageObject(page_object);
-  if (!cpage_object) {
-    return -1;
-  }
-
-  return cpage_object->GetContentMarks()->GetMarkedContentID();
-}
-
 FPDF_EXPORT int FPDF_CALLCONV FPDFPageObj_GetType(FPDF_PAGEOBJECT page_object) {
   CPDF_PageObject* pPageObj = CPDFPageObjectFromFPDFPageObject(page_object);
   return pPageObj ? static_cast<int>(pPageObj->GetType())

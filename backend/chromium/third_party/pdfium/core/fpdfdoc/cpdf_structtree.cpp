@@ -40,20 +40,9 @@ std::unique_ptr<CPDF_StructTree> CPDF_StructTree::LoadPage(
 }
 
 CPDF_StructTree::CPDF_StructTree(const CPDF_Document* doc)
-    : tree_root_(doc->GetRoot()->GetDictFor("StructTreeRoot")),
-      role_map_(tree_root_ ? tree_root_->GetDictFor("RoleMap") : nullptr) {}
+    : tree_root_(doc->GetRoot()->GetDictFor("StructTreeRoot")) {}
 
 CPDF_StructTree::~CPDF_StructTree() = default;
-
-ByteString CPDF_StructTree::GetRoleMapNameFor(ByteStringView type) const {
-  if (role_map_) {
-    ByteString mapped = role_map_->GetNameFor(type);
-    if (!mapped.IsEmpty()) {
-      return mapped;
-    }
-  }
-  return ByteString(type);
-}
 
 void CPDF_StructTree::LoadPageTree(RetainPtr<const CPDF_Dictionary> pPageDict) {
   page_ = std::move(pPageDict);

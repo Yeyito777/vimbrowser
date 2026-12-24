@@ -29,7 +29,6 @@ static_library("renderer") {
     "//net",
     "//pdf:accessibility",
     "//pdf:buildflags",
-    "//pdf:features",
     "//pdf:pdf_view_web_plugin",
     "//services/strings",
     "//skia",

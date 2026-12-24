@@ -113,40 +113,6 @@ WideString CPDF_FileSpec::GetFileName() const {
   return DecodeFileName(csFileName);
 }
 
-RetainPtr<const CPDF_Stream> CPDF_FileSpec::GetFileStream() const {
-  const CPDF_Dictionary* dict = obj_->AsDictionary();
-  if (!dict) {
-    return nullptr;
-  }
-
-  // Get the embedded files dictionary.
-  RetainPtr<const CPDF_Dictionary> pFiles = dict->GetDictFor("EF");
-  if (!pFiles) {
-    return nullptr;
-  }
-
-  // List of keys to check for the file specification string.
-  // Follows the same precedence order as GetFileName().
-  static constexpr std::array<const char*, 5> kKeys = {
-      {"UF", "F", "DOS", "Mac", "Unix"}};
-  size_t end = dict->GetByteStringFor("FS") == "URL" ? 2 : std::size(kKeys);
-  for (size_t i = 0; i < end; ++i) {
-    ByteStringView key = kKeys[i];
-    if (!dict->GetUnicodeTextFor(key).IsEmpty()) {
-      RetainPtr<const CPDF_Stream> pStream = pFiles->GetStreamFor(key);
-      if (pStream) {
-        return pStream;
-      }
-    }
-  }
-  return nullptr;
-}
-
-RetainPtr<const CPDF_Dictionary> CPDF_FileSpec::GetParamsDict() const {
-  RetainPtr<const CPDF_Stream> pStream = GetFileStream();
-  return pStream ? pStream->GetDict()->GetDictFor("Params") : nullptr;
-}
-
 WideString CPDF_FileSpec::EncodeFileName(const WideString& filepath) {
   if (filepath.IsEmpty()) {
     return WideString();

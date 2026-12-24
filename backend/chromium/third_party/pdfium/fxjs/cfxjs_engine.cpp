@@ -13,7 +13,6 @@
 #include "core/fxcrt/check_op.h"
 #include "core/fxcrt/stl_util.h"
 #include "core/fxcrt/unowned_ptr.h"
-#include "fxjs/cfx_v8_array_buffer_allocator.h"
 #include "fxjs/cjs_object.h"
 #include "fxjs/fxv8.h"
 #include "v8/include/v8-context.h"
@@ -29,7 +28,6 @@ namespace {
 unsigned int g_embedderDataSlot = 1u;
 v8::Isolate* g_isolate = nullptr;
 size_t g_isolate_ref_count = 0;
-CFX_V8ArrayBufferAllocator* g_arrayBufferAllocator = nullptr;
 v8::Global<v8::ObjectTemplate>* g_DefaultGlobalObjectTemplate = nullptr;
 
 // TODO(pdfium): Define and use type-specific type tags for aligned pointers
@@ -336,24 +334,10 @@ void FXJS_Release() {
   delete g_DefaultGlobalObjectTemplate;
   g_DefaultGlobalObjectTemplate = nullptr;
   g_isolate = nullptr;
-
-  delete g_arrayBufferAllocator;
-  g_arrayBufferAllocator = nullptr;
 }
 
-bool FXJS_GetIsolate(v8::Isolate** pResultIsolate) {
-  if (g_isolate) {
-    *pResultIsolate = g_isolate;
-    return false;
-  }
-  // Provide backwards compatibility when no external isolate.
-  if (!g_arrayBufferAllocator) {
-    g_arrayBufferAllocator = new CFX_V8ArrayBufferAllocator();
-  }
-  v8::Isolate::CreateParams params;
-  params.array_buffer_allocator = g_arrayBufferAllocator;
-  *pResultIsolate = v8::Isolate::New(params);
-  return true;
+v8::Isolate* FXJS_GetIsolate() {
+  return g_isolate;
 }
 
 size_t FXJS_GlobalIsolateRefCount() {

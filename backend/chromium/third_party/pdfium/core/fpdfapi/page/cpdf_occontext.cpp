@@ -70,30 +70,15 @@ RetainPtr<const CPDF_Dictionary> GetConfig(CPDF_Document* doc,
   return pConfig;
 }
 
-ByteStringView GetUsageTypeString(CPDF_OCContext::UsageType eType) {
-  switch (eType) {
-    case CPDF_OCContext::kDesign:
-      return "Design";
-    case CPDF_OCContext::kPrint:
-      return "Print";
-    case CPDF_OCContext::kExport:
-      return "Export";
-    default:
-      return "View";
-  }
-}
-
 }  // namespace
 
-CPDF_OCContext::CPDF_OCContext(CPDF_Document* doc, UsageType eUsageType)
-    : document_(doc), usage_type_(eUsageType) {
+CPDF_OCContext::CPDF_OCContext(CPDF_Document* doc) : document_(doc) {
   DCHECK(doc);
 }
 
 CPDF_OCContext::~CPDF_OCContext() = default;
 
 bool CPDF_OCContext::LoadOCGStateFromConfig(
-    ByteStringView config,
     const CPDF_Dictionary* pOCGDict) const {
   RetainPtr<const CPDF_Dictionary> pConfig = GetConfig(document_, pOCGDict);
   if (!pConfig) {
@@ -116,14 +101,13 @@ bool CPDF_OCContext::LoadOCGStateFromConfig(
     return bState;
   }
 
-  ByteString csFind({config, "State"});
   for (size_t i = 0; i < pArray->size(); i++) {
     RetainPtr<const CPDF_Dictionary> pUsage = pArray->GetDictAt(i);
     if (!pUsage) {
       continue;
     }
 
-    if (pUsage->GetByteStringFor("Event", "View") != config) {
+    if (pUsage->GetByteStringFor("Event", "View") != "View") {
       continue;
     }
 
@@ -136,12 +120,12 @@ bool CPDF_OCContext::LoadOCGStateFromConfig(
       continue;
     }
 
-    RetainPtr<const CPDF_Dictionary> pState = pUsage->GetDictFor(config);
+    RetainPtr<const CPDF_Dictionary> pState = pUsage->GetDictFor("View");
     if (!pState) {
       continue;
     }
 
-    bState = pState->GetByteStringFor(csFind.AsStringView()) != "OFF";
+    bState = pState->GetByteStringFor("ViewState") != "OFF";
   }
   return bState;
 }
@@ -151,24 +135,14 @@ bool CPDF_OCContext::LoadOCGState(const CPDF_Dictionary* pOCGDict) const {
     return true;
   }
 
-  ByteStringView state = GetUsageTypeString(usage_type_);
   RetainPtr<const CPDF_Dictionary> pUsage = pOCGDict->GetDictFor("Usage");
   if (pUsage) {
-    RetainPtr<const CPDF_Dictionary> pState = pUsage->GetDictFor(state);
-    if (pState) {
-      ByteString csFind({state, "State"});
-      if (pState->KeyExist(csFind.AsStringView())) {
-        return pState->GetByteStringFor(csFind.AsStringView()) != "OFF";
-      }
-    }
-    if (state != "View") {
-      pState = pUsage->GetDictFor("View");
-      if (pState && pState->KeyExist("ViewState")) {
-        return pState->GetByteStringFor("ViewState") != "OFF";
-      }
+    RetainPtr<const CPDF_Dictionary> pState = pUsage->GetDictFor("View");
+    if (pState && pState->KeyExist("ViewState")) {
+      return pState->GetByteStringFor("ViewState") != "OFF";
     }
   }
-  return LoadOCGStateFromConfig(state, pOCGDict);
+  return LoadOCGStateFromConfig(pOCGDict);
 }
 
 bool CPDF_OCContext::GetOCGVisible(const CPDF_Dictionary* pOCGDict) const {

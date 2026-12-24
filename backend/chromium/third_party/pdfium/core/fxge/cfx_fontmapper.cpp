@@ -425,10 +425,6 @@ void CFX_FontMapper::SetSystemFontInfo(
   font_info_ = std::move(font_info);
 }
 
-std::unique_ptr<SystemFontInfoIface> CFX_FontMapper::TakeSystemFontInfo() {
-  return std::move(font_info_);
-}
-
 uint32_t CFX_FontMapper::GetChecksumFromTT(void* font_handle) {
   uint32_t buffer[256];
   font_info_->GetFontData(font_handle, kTableTTCF,
@@ -711,7 +707,7 @@ RetainPtr<CFX_Face> CFX_FontMapper::FindSubstFace(const ByteString& name,
     if (!is_cjk) {
       if (!CheckSupportThirdPartFont(family, &pitch_family)) {
         is_italic = italic_angle != 0;
-        // When `skip_font_enumeration_` is true (version 2), CFX_FontMapper
+        // When `skip_font_enumeration_` is true, CFX_FontMapper
         // relies on `MapFont()` to handle font matching with the correct
         // weight. Don't reset weight here as it would break bold/light font
         // variants.

@@ -31,7 +31,6 @@ source_set("fpdfsdk") {
     "cpdfsdk_widget.cpp",
     "cpdfsdk_widget.h",
     "fpdf_annot.cpp",
-    "fpdf_attachment.cpp",
     "fpdf_catalog.cpp",
     "fpdf_dataavail.cpp",
     "fpdf_doc.cpp",

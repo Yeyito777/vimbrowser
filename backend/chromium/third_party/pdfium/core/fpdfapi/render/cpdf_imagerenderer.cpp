@@ -111,23 +111,13 @@ bool CPDF_ImageRenderer::StartRenderDIBBase() {
       }
     }
     fill_argb_ = render_status_->GetFillArgb(image_object_);
-  } else if (GetRenderOptions().ColorModeIs(CPDF_RenderOptions::kGray)) {
-    RetainPtr<CFX_DIBitmap> pClone = dibbase_->Realize();
-    if (!pClone) {
-      return false;
-    }
-
-    pClone->ConvertColorScale(0xffffff, 0);
-    dibbase_ = pClone;
   }
   resample_options_ = FXDIB_ResampleOptions();
   if (GetRenderOptions().GetOptions().bForceHalftone) {
     resample_options_.bHalftone = true;
   }
 
-  if (GetRenderOptions().GetOptions().bNoImageSmooth) {
-    resample_options_.bNoSmoothing = true;
-  } else if (image_object_->GetImage()->IsInterpol()) {
+  if (image_object_->GetImage()->IsInterpol()) {
     resample_options_.bInterpolateBilinear = true;
   }
 

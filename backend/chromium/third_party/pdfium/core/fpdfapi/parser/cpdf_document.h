@@ -125,13 +125,9 @@ class CPDF_Document : public Observable,
   }
 
   void LoadPages();
-  void CreateNewDoc();
-  RetainPtr<CPDF_Dictionary> CreateNewPage(int iPage);
 
   void IncrementParsedPageCount() { ++parsed_page_count_; }
   uint32_t GetParsedPageCountForTesting() { return parsed_page_count_; }
-
-  void SetRootForTesting(RetainPtr<CPDF_Dictionary> root);
 
  protected:
   void SetParser(std::unique_ptr<CPDF_Parser> pParser);
@@ -159,13 +155,6 @@ class CPDF_Document : public Observable,
   RetainPtr<const CPDF_Dictionary> GetPagesDict() const;
   RetainPtr<CPDF_Dictionary> GetMutablePagesDict();
 
-  bool InsertDeletePDFPage(RetainPtr<CPDF_Dictionary> pages_dict,
-                           int pages_to_go,
-                           RetainPtr<CPDF_Dictionary> page_dict,
-                           bool is_insert,
-                           std::set<RetainPtr<CPDF_Dictionary>>* visited);
-
-  bool InsertNewPage(int iPage, RetainPtr<CPDF_Dictionary> pPageDict);
   void ResetTraversal();
   CPDF_Parser::Error HandleLoadResult(CPDF_Parser::Error error);
 

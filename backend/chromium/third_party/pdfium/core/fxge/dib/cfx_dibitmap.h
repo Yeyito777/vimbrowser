@@ -41,7 +41,6 @@ class CFX_DIBitmap final : public CFX_DIBBase {
 
   // CFX_DIBBase
   pdfium::span<const uint8_t> GetScanline(int line) const override;
-  size_t GetEstimatedImageMemoryBurden() const override;
 
   pdfium::span<const uint8_t> GetBuffer() const;
   pdfium::span<uint8_t> GetWritableBuffer() {
@@ -144,8 +143,6 @@ class CFX_DIBitmap final : public CFX_DIBBase {
                      int height,
                      uint32_t color);
 
-  void ConvertColorScale(uint32_t forecolor, uint32_t backcolor);
-
   // |width| and |height| must be greater than 0.
   // |format| must have a valid bits per pixel count.
   // If |pitch| is zero, then the actual pitch will be calculated based on
@@ -165,7 +162,6 @@ class CFX_DIBitmap final : public CFX_DIBBase {
   CFX_DIBitmap(const CFX_DIBitmap& src);
   ~CFX_DIBitmap() override;
 
-  void ConvertBGRColorScale(uint32_t forecolor, uint32_t backcolor);
   bool TransferWithUnequalFormats(FXDIB_Format dest_format,
                                   int dest_left,
                                   int dest_top,

@@ -504,14 +504,6 @@ CFX_RenderDevice::~CFX_RenderDevice() {
   RestoreState(false);
 }
 
-// static
-CFX_Matrix CFX_RenderDevice::GetFlipMatrix(float width,
-                                           float height,
-                                           float left,
-                                           float top) {
-  return CFX_Matrix(width, 0, 0, -height, left, top + height);
-}
-
 void CFX_RenderDevice::SetDeviceDriver(
     std::unique_ptr<RenderDeviceDriverIface> pDriver) {
   DCHECK(pDriver);
@@ -1052,13 +1044,6 @@ bool CFX_RenderDevice::DrawNormalText(pdfium::span<const TextCharPos> pCharPos,
         // one expires 10/7/19.  This makes LCD anti-aliasing very ugly, so we
         // instead fall back on NORMAL anti-aliasing.
         anti_alias = FontAntiAliasingMode::kNormal;
-        if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-          // Since |anti_alias| doesn't affect Skia rendering, and Skia only
-          // follows strictly to the options provided by |text_options|, we need
-          // to update |text_options| so that Skia falls back on normal
-          // anti-aliasing as well.
-          text_options.aliasing_type = CFX_TextRenderOptions::kAntiAliasing;
-        }
       } else if ((render_caps_ & FXRC_ALPHA_OUTPUT)) {
         // Whether Skia uses LCD optimization should strictly follow the
         // rendering options provided by |text_options|. No change needs to be

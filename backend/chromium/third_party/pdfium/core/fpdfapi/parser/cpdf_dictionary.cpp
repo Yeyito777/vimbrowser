@@ -80,12 +80,6 @@ RetainPtr<const CPDF_Object> CPDF_Dictionary::GetObjectFor(
   return pdfium::WrapRetain(GetObjectForInternal(key));
 }
 
-RetainPtr<CPDF_Object> CPDF_Dictionary::GetMutableObjectFor(
-    ByteStringView key) {
-  return pdfium::WrapRetain(
-      const_cast<CPDF_Object*>(GetObjectForInternal(key)));
-}
-
 const CPDF_Object* CPDF_Dictionary::GetDirectObjectForInternal(
     ByteStringView key) const {
   const CPDF_Object* p = GetObjectForInternal(key);

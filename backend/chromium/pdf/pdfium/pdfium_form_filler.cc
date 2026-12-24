@@ -42,18 +42,14 @@ PDFiumFormFiller::PDFiumFormFiller(PDFiumEngine* engine,
   // allows the static callbacks to be able to cast the FPDF_FORMFILLINFO in
   // callbacks to ourself instead of maintaining a map of them to
   // PDFiumEngine.
-  FPDF_FORMFILLINFO::version = 2;
-  FPDF_FORMFILLINFO::Release = nullptr;
   FPDF_FORMFILLINFO::FFI_Invalidate = Form_Invalidate;
   FPDF_FORMFILLINFO::FFI_OutputSelectedRect = Form_OutputSelectedRect;
   FPDF_FORMFILLINFO::FFI_SetCursor = Form_SetCursor;
   FPDF_FORMFILLINFO::FFI_SetTimer = Form_SetTimer;
   FPDF_FORMFILLINFO::FFI_KillTimer = Form_KillTimer;
-  FPDF_FORMFILLINFO::FFI_GetLocalTime = Form_GetLocalTime;
   FPDF_FORMFILLINFO::FFI_OnChange = Form_OnChange;
   FPDF_FORMFILLINFO::FFI_GetPage = Form_GetPage;
   FPDF_FORMFILLINFO::FFI_GetCurrentPage = Form_GetCurrentPage;
-  FPDF_FORMFILLINFO::FFI_GetRotation = Form_GetRotation;
   FPDF_FORMFILLINFO::FFI_ExecuteNamedAction = Form_ExecuteNamedAction;
   FPDF_FORMFILLINFO::FFI_SetTextFieldFocus = Form_SetTextFieldFocus;
   FPDF_FORMFILLINFO::FFI_DoURIAction = Form_DoURIAction;
@@ -61,36 +57,17 @@ PDFiumFormFiller::PDFiumFormFiller(PDFiumEngine* engine,
   FPDF_FORMFILLINFO::FFI_OnFocusChange = Form_OnFocusChange;
   FPDF_FORMFILLINFO::FFI_DoURIActionWithKeyboardModifier =
       Form_DoURIActionWithKeyboardModifier;
-  FPDF_FORMFILLINFO::xfa_disabled = true;
-  FPDF_FORMFILLINFO::FFI_EmailTo = nullptr;
-  FPDF_FORMFILLINFO::FFI_DisplayCaret = nullptr;
-  FPDF_FORMFILLINFO::FFI_SetCurrentPage = nullptr;
-  FPDF_FORMFILLINFO::FFI_GetCurrentPageIndex = nullptr;
-  FPDF_FORMFILLINFO::FFI_GetPageViewRect = nullptr;
-  FPDF_FORMFILLINFO::FFI_GetPlatform = nullptr;
-  FPDF_FORMFILLINFO::FFI_PageEvent = nullptr;
-  FPDF_FORMFILLINFO::FFI_PopupMenu = nullptr;
-  FPDF_FORMFILLINFO::FFI_PostRequestURL = nullptr;
-  FPDF_FORMFILLINFO::FFI_PutRequestURL = nullptr;
-  FPDF_FORMFILLINFO::FFI_UploadTo = nullptr;
-  FPDF_FORMFILLINFO::FFI_DownloadFromURL = nullptr;
-  FPDF_FORMFILLINFO::FFI_OpenFile = nullptr;
-  FPDF_FORMFILLINFO::FFI_GotoURL = nullptr;
-  FPDF_FORMFILLINFO::FFI_GetLanguage = nullptr;
   FPDF_FORMFILLINFO::m_pJsPlatform = nullptr;
 
   if (script_option != ScriptOption::kNoJavaScript) {
     FPDF_FORMFILLINFO::m_pJsPlatform = this;
-    IPDF_JSPLATFORM::version = 3;
     IPDF_JSPLATFORM::app_alert = Form_Alert;
     IPDF_JSPLATFORM::app_beep = Form_Beep;
     IPDF_JSPLATFORM::app_response = Form_Response;
     IPDF_JSPLATFORM::Doc_getFilePath = Form_GetFilePath;
     IPDF_JSPLATFORM::Doc_mail = Form_Mail;
-    IPDF_JSPLATFORM::Doc_print = Form_Print;
     IPDF_JSPLATFORM::Doc_submitForm = Form_SubmitForm;
     IPDF_JSPLATFORM::Doc_gotoPage = Form_GotoPage;
-    IPDF_JSPLATFORM::Field_browse = nullptr;
   }
 }
 
@@ -162,22 +139,6 @@ void PDFiumFormFiller::Form_KillTimer(FPDF_FORMFILLINFO* param, int timer_id) {
 }
 
 // static
-FPDF_SYSTEMTIME PDFiumFormFiller::Form_GetLocalTime(FPDF_FORMFILLINFO* param) {
-  base::Time time = base::Time::Now();
-  base::Time::Exploded exploded;
-  time.LocalExplode(&exploded);
-  return FPDF_SYSTEMTIME{
-      .wYear = static_cast<unsigned short>(exploded.year),
-      .wMonth = static_cast<unsigned short>(exploded.month),
-      .wDayOfWeek = static_cast<unsigned short>(exploded.day_of_week),
-      .wDay = static_cast<unsigned short>(exploded.day_of_month),
-      .wHour = static_cast<unsigned short>(exploded.hour),
-      .wMinute = static_cast<unsigned short>(exploded.minute),
-      .wSecond = static_cast<unsigned short>(exploded.second),
-      .wMilliseconds = static_cast<unsigned short>(exploded.millisecond)};
-}
-
-// static
 void PDFiumFormFiller::Form_OnChange(FPDF_FORMFILLINFO* param) {
   EngineInIsolateScope engine_scope = GetEngineInIsolateScope(param);
   PDFiumEngine* engine = engine_scope.engine();
@@ -209,12 +170,6 @@ FPDF_PAGE PDFiumFormFiller::Form_GetCurrentPage(FPDF_FORMFILLINFO* param,
 
   DCHECK_NE(index, -1);
   return engine->pages_[index]->GetPage();
-}
-
-// static
-int PDFiumFormFiller::Form_GetRotation(FPDF_FORMFILLINFO* param,
-                                       FPDF_PAGE page) {
-  return 0;
 }
 
 // static
@@ -423,17 +378,6 @@ void PDFiumFormFiller::Form_Mail(IPDF_JSPLATFORM* param,
   PDFiumEngine* engine = engine_scope.engine();
   engine->client_->Email(to_str, cc_str, bcc_str, subject_str, message_str);
 }
-
-// static
-void PDFiumFormFiller::Form_Print(IPDF_JSPLATFORM*,
-                                  FPDF_BOOL,
-                                  int,
-                                  int,
-                                  FPDF_BOOL,
-                                  FPDF_BOOL,
-                                  FPDF_BOOL,
-                                  FPDF_BOOL,
-                                  FPDF_BOOL) {}
 
 // static
 void PDFiumFormFiller::Form_SubmitForm(IPDF_JSPLATFORM* param,

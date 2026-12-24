@@ -160,8 +160,7 @@ const CFX_GlyphBitmap* CFX_GlyphCache::LoadGlyphBitmap(
   auto FaceGlyphsKey = ByteString(ByteStringView(keygen.span()));
 
 #if BUILDFLAG(IS_APPLE)
-  const bool bDoLookUp =
-      !text_options->native_text || CFX_DefaultRenderDevice::UseSkiaRenderer();
+  const bool bDoLookUp = !text_options->native_text;
 #else
   const bool bDoLookUp = true;
 #endif
@@ -171,8 +170,6 @@ const CFX_GlyphBitmap* CFX_GlyphCache::LoadGlyphBitmap(
   }
 
 #if BUILDFLAG(IS_APPLE)
-  DCHECK(!CFX_DefaultRenderDevice::UseSkiaRenderer());
-
   auto it = size_map_.find(FaceGlyphsKey);
   if (it != size_map_.end()) {
     SizeGlyphCache& size_glyph_cache = it->second;

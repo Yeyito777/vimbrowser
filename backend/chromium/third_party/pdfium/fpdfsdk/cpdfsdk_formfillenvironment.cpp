@@ -80,10 +80,6 @@ CPDFSDK_FormFillEnvironment::~CPDFSDK_FormFillEnvironment() {
   // because any created form widgets hold a pointer to the environment.
   // Those widgets may call things like KillTimer() as they are shutdown.
   interactive_form_filler_.reset();
-
-  if (info_ && info_->Release) {
-    info_->Release(info_);
-  }
 }
 
 void CPDFSDK_FormFillEnvironment::InvalidateRect(CPDFSDK_Widget* widget,
@@ -137,14 +133,6 @@ CPDF_Page* CPDFSDK_FormFillEnvironment::GetCurrentPage() const {
   return nullptr;
 }
 
-WideString CPDFSDK_FormFillEnvironment::GetLanguage() {
-  return WideString();
-}
-
-WideString CPDFSDK_FormFillEnvironment::GetPlatform() {
-  return WideString();
-}
-
 int CPDFSDK_FormFillEnvironment::JS_appAlert(const WideString& Msg,
                                              const WideString& Title,
                                              int Type,
@@ -191,31 +179,6 @@ void CPDFSDK_FormFillEnvironment::JS_appBeep(int nType) {
   js_platform->app_beep(js_platform, nType);
 }
 
-WideString CPDFSDK_FormFillEnvironment::JS_fieldBrowse() {
-  IPDF_JSPLATFORM* js_platform = GetJSPlatform();
-  if (!js_platform || !js_platform->Field_browse) {
-    return WideString();
-  }
-
-  const int nRequiredLen = js_platform->Field_browse(js_platform, nullptr, 0);
-  if (nRequiredLen <= 0) {
-    return WideString();
-  }
-
-  DataVector<uint8_t> pBuff(nRequiredLen);
-  const int nActualLen =
-      js_platform->Field_browse(js_platform, pBuff.data(), nRequiredLen);
-  if (nActualLen <= 0 || nActualLen > nRequiredLen) {
-    return WideString();
-  }
-
-  // Don't include trailing NUL.
-  pBuff.resize(nActualLen - 1);
-
-  // Use FromDefANSI() per "local encoding" comment in fpdf_formfill.h.
-  return WideString::FromDefANSI(ByteStringView(pBuff));
-}
-
 void CPDFSDK_FormFillEnvironment::JS_docmailForm(
     pdfium::span<const uint8_t> mailData,
     FPDF_BOOL bUI,
@@ -239,23 +202,6 @@ void CPDFSDK_FormFillEnvironment::JS_docmailForm(
                         AsFPDFWideString(&bsTo), AsFPDFWideString(&bsSubject),
                         AsFPDFWideString(&bsCC), AsFPDFWideString(&bsBcc),
                         AsFPDFWideString(&bsMsg));
-}
-
-void CPDFSDK_FormFillEnvironment::JS_docprint(FPDF_BOOL bUI,
-                                              int nStart,
-                                              int nEnd,
-                                              FPDF_BOOL bSilent,
-                                              FPDF_BOOL bShrinkToFit,
-                                              FPDF_BOOL bPrintAsImage,
-                                              FPDF_BOOL bReverse,
-                                              FPDF_BOOL bAnnotations) {
-  IPDF_JSPLATFORM* js_platform = GetJSPlatform();
-  if (!js_platform || !js_platform->Doc_print) {
-    return;
-  }
-
-  js_platform->Doc_print(js_platform, bUI, nStart, nEnd, bSilent, bShrinkToFit,
-                         bPrintAsImage, bReverse, bAnnotations);
 }
 
 void CPDFSDK_FormFillEnvironment::JS_docgotoPage(int nPageNum) {
@@ -403,7 +349,7 @@ void CPDFSDK_FormFillEnvironment::DoURIAction(const ByteString& bsURI,
     return;
   }
 
-  if (info_->version >= 2 && info_->FFI_DoURIActionWithKeyboardModifier) {
+  if (info_->FFI_DoURIActionWithKeyboardModifier) {
     info_->FFI_DoURIActionWithKeyboardModifier(info_, bsURI.c_str(),
                                                modifiers.UncheckedValue());
     return;
@@ -642,7 +588,7 @@ bool CPDFSDK_FormFillEnvironment::HasPermissions(uint32_t flags) const {
 
 void CPDFSDK_FormFillEnvironment::SendOnFocusChange(
     ObservedPtr<CPDFSDK_Annot>& pAnnot) {
-  if (!info_ || info_->version < 2 || !info_->FFI_OnFocusChange) {
+  if (!info_ || !info_->FFI_OnFocusChange) {
     return;
   }
 

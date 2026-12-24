@@ -32,12 +32,6 @@ void CFX_V8::PutObjectProperty(v8::Local<v8::Object> pObj,
                                          pPut);
 }
 
-void CFX_V8::DisposeIsolate() {
-  if (isolate_) {
-    isolate_.ExtractAsDangling()->Dispose();
-  }
-}
-
 v8::Local<v8::Array> CFX_V8::NewArray() {
   return fxv8::NewArrayHelper(GetIsolate());
 }

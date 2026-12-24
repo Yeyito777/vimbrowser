@@ -144,9 +144,6 @@ class CPDFSDK_FormFillEnvironment final
   CPDFSDK_PageView* GetCurrentView();
   CPDF_Page* GetCurrentPage() const;
 
-  WideString GetLanguage();
-  WideString GetPlatform();
-
   int JS_appAlert(const WideString& Msg,
                   const WideString& Title,
                   int Type,
@@ -158,7 +155,6 @@ class CPDFSDK_FormFillEnvironment final
                      FPDF_BOOL bPassword,
                      pdfium::span<uint8_t> response);
   void JS_appBeep(int nType);
-  WideString JS_fieldBrowse();
   void JS_docmailForm(pdfium::span<const uint8_t> mailData,
                       FPDF_BOOL bUI,
                       const WideString& To,
@@ -166,14 +162,6 @@ class CPDFSDK_FormFillEnvironment final
                       const WideString& CC,
                       const WideString& BCC,
                       const WideString& Msg);
-  void JS_docprint(FPDF_BOOL bUI,
-                   int nStart,
-                   int nEnd,
-                   FPDF_BOOL bSilent,
-                   FPDF_BOOL bShrinkToFit,
-                   FPDF_BOOL bPrintAsImage,
-                   FPDF_BOOL bReverse,
-                   FPDF_BOOL bAnnotations);
   void JS_docgotoPage(int nPageNum);
   WideString JS_docGetFilePath();
 

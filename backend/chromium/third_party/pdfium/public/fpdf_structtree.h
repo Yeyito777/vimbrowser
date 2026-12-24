@@ -94,15 +94,6 @@ FPDF_StructElement_GetAltText(FPDF_STRUCTELEMENT struct_element,
 //          NUL character. The number of bytes is returned regardless of the
 //          |buffer| and |buflen| parameters.
 // Comments:
-//          Regardless of the platform, the |buffer| is always in UTF-16LE
-//          encoding. The string is terminated by a UTF16 NUL character. If
-//          |buflen| is less than the required length, or |buffer| is NULL,
-//          |buffer| will not be modified.
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_StructElement_GetActualText(FPDF_STRUCTELEMENT struct_element,
-                                 void* buffer,
-                                 unsigned long buflen);
-
 // Experimental API.
 // Function: FPDF_StructElement_GetExpansion
 //          Get the expansion of an abbreviation or acronym for a given element.
@@ -139,15 +130,6 @@ FPDF_StructElement_GetActualText(FPDF_STRUCTELEMENT struct_element,
 //          character. The number of bytes is returned regardless of the
 //          |buffer| and |buflen| parameters.
 // Comments:
-//          Regardless of the platform, the |buffer| is always in UTF-16LE
-//          encoding. The string is terminated by a UTF16 NUL character. If
-//          |buflen| is less than the required length, or |buffer| is NULL,
-//          |buffer| will not be modified.
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_StructElement_GetLang(FPDF_STRUCTELEMENT struct_element,
-                           void* buffer,
-                           unsigned long buflen);
-
 // Experimental API.
 // Function: FPDF_StructElement_GetStringAttribute
 //          Get a struct element attribute of type "name" or "string".
@@ -180,15 +162,6 @@ FPDF_StructElement_GetLang(FPDF_STRUCTELEMENT struct_element,
 //           character. The number of bytes is returned regardless of the
 //           |buffer| and |buflen| parameters.
 // Comments:
-//           Regardless of the platform, the |buffer| is always in UTF-16LE
-//           encoding. The string is terminated by a UTF16 NUL character. If
-//           |buflen| is less than the required length, or |buffer| is NULL,
-//           |buffer| will not be modified.
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_StructElement_GetType(FPDF_STRUCTELEMENT struct_element,
-                           void* buffer,
-                           unsigned long buflen);
-
 // Experimental API.
 // Function: FPDF_StructElement_GetObjType
 //           Get the object type (/Type) for a given element.

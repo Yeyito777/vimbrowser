@@ -88,10 +88,8 @@ class CFXJS_PerObjectData {
 void FXJS_Initialize(unsigned int embedderDataSlot, v8::Isolate* pIsolate);
 void FXJS_Release();
 
-// Gets the global isolate set by FXJS_Initialize(), or makes a new one each
-// time if there is no such isolate. Returns true if a new isolate had to be
-// created.
-bool FXJS_GetIsolate(v8::Isolate** pResultIsolate);
+// Gets the global isolate set by FXJS_Initialize().
+v8::Isolate* FXJS_GetIsolate();
 
 // Get the global isolate's ref count.
 size_t FXJS_GlobalIsolateRefCount();

@@ -462,10 +462,6 @@ bool CFX_DIBBase::SkipToScanline(int line, PauseIndicatorIface* pPause) const {
   return false;
 }
 
-size_t CFX_DIBBase::GetEstimatedImageMemoryBurden() const {
-  return GetRequiredPaletteSize() * sizeof(uint32_t);
-}
-
 RetainPtr<CFX_DIBitmap> CFX_DIBBase::Realize() const {
   return ClipToInternal(nullptr);
 }

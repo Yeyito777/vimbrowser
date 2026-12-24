@@ -28,20 +28,13 @@ class CPDF_AnnotList final : public CPDF_PageRenderContext::AnnotListIface {
   ~CPDF_AnnotList() override;
 
   void DisplayAnnots(CPDF_RenderContext* context,
-                     bool bPrinting,
-                     const CFX_Matrix& mtUser2Device,
-                     bool bShowWidget);
+                     const CFX_Matrix& mtUser2Device);
 
   size_t Count() const { return annot_list_.size(); }
   CPDF_Annot* GetAt(size_t index) const { return annot_list_[index].get(); }
   bool Contains(const CPDF_Annot* pAnnot) const;
 
  private:
-  void DisplayPass(CPDF_RenderContext* context,
-                   bool bPrinting,
-                   const CFX_Matrix& mtMatrix,
-                   bool bWidget);
-
   UnownedPtr<CPDF_Page> const page_;
   UnownedPtr<CPDF_Document> const document_;
 
