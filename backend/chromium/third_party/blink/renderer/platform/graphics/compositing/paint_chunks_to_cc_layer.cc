@@ -1310,15 +1310,7 @@ void LayerPropertiesUpdater::UpdateScrollHitTestData(const PaintChunk& chunk) {
   // - the scroll node is not composited.
   if (const auto scroll_translation = hit_test_data.scroll_translation) {
     const auto* scroll_node = scroll_translation->ScrollNode();
-    if (RuntimeEnabledFeatures::RemoveScrollNodeWorkaroundEnabled()) {
-      CHECK(scroll_node);
-    } else {
-      DCHECK(scroll_node);
-      // TODO(crbug.com/40779139): Remove this when we fix the root cause.
-      if (!scroll_node) {
-        return;
-      }
-    }
+    CHECK(scroll_node);
 
     auto scroll_element_id = scroll_node->GetCompositorElementId();
     auto& scroll_tree =
@@ -1565,13 +1557,11 @@ LayerPropertiesUpdater::PaintedSelectionBoundToLayerSelectionBound(
   // moved 1 pixel towards the start point and expanded by 1 as the sample
   // rect to check visibility.
   gfx::Rect sample(bound.edge_end, gfx::Size());
-  if (RuntimeEnabledFeatures::SelectionHandleWithBottomClippedEnabled()) {
-    auto offset = [](int start, int end) {
-      return start < end ? -1 : start > end ? 1 : 0;
-    };
-    sample.Offset(offset(bound.edge_start.x(), bound.edge_end.x()),
-                  offset(bound.edge_start.y(), bound.edge_end.y()));
-  }
+  auto offset = [](int start, int end) {
+    return start < end ? -1 : start > end ? 1 : 0;
+  };
+  sample.Offset(offset(bound.edge_start.x(), bound.edge_end.x()),
+                offset(bound.edge_start.y(), bound.edge_end.y()));
   sample.Outset(1);
   // The bound is treated as visible if the sample rect mapped to layer is
   // not empty.

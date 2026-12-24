@@ -1335,7 +1335,6 @@ void AXRelationCache::UpdateCSSAnchorFor(Node* positioned_node) {
   AXID positioned_id = positioned_node->GetDomNodeId();
   if (positioned_obj_to_anchor_mapping_.Contains(positioned_id)) {
     AXID prev_anchor = positioned_obj_to_anchor_mapping_.at(positioned_id);
-    anchor_to_positioned_obj_mapping_.erase(prev_anchor);
     positioned_obj_to_anchor_mapping_.erase(positioned_id);
     object_cache_->MarkAXObjectDirtyWithCleanLayout(
         ObjectFromAXID(prev_anchor));
@@ -1356,20 +1355,8 @@ void AXRelationCache::UpdateCSSAnchorFor(Node* positioned_node) {
   // the map is only updated when there is a 1:1 anchor to positioned element
   // mapping.
   AXID anchor_id = anchor->GetDomNodeId();
-  anchor_to_positioned_obj_mapping_.Set(anchor_id, positioned_id);
   positioned_obj_to_anchor_mapping_.Set(positioned_id, anchor_id);
   object_cache_->MarkElementDirtyWithCleanLayout(anchor);
-}
-
-AXObject* AXRelationCache::GetPositionedObjectForAnchor(
-    const AXObject* anchor) {
-  CHECK(!RuntimeEnabledFeatures::NoAriaDetailsForAnchorPosEnabled());
-  HashMap<AXID, AXID>::const_iterator iter =
-      anchor_to_positioned_obj_mapping_.find(anchor->AXObjectID());
-  if (iter == anchor_to_positioned_obj_mapping_.end()) {
-    return nullptr;
-  }
-  return ObjectFromAXID(iter->value);
 }
 
 AXObject* AXRelationCache::GetAnchorForPositionedObject(

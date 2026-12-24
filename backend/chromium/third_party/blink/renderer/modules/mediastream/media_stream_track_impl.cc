@@ -505,13 +505,11 @@ MediaTrackCapabilities* MediaStreamTrackImpl::getCapabilities() const {
       voice_isolation.push_back(value);
     }
     capabilities->setVoiceIsolation(voice_isolation);
-    if (RuntimeEnabledFeatures::RestrictOwnAudioEnabled()) {
-      if (platform_capabilities.restrict_own_audio) {
-        for (bool value : *(platform_capabilities.restrict_own_audio)) {
-          restrict_own_audio.push_back(value);
-        }
-        capabilities->setRestrictOwnAudio(restrict_own_audio);
+    if (platform_capabilities.restrict_own_audio) {
+      for (bool value : *(platform_capabilities.restrict_own_audio)) {
+        restrict_own_audio.push_back(value);
       }
+      capabilities->setRestrictOwnAudio(restrict_own_audio);
     }
 
     // Sample size.
@@ -835,8 +833,7 @@ void MediaStreamTrackImpl::SetConstraintsInternal(
         constraints_.Basic().suppress_local_audio_playback.Ideal();
   }
 
-  if (RuntimeEnabledFeatures::RestrictOwnAudioEnabled() &&
-      device().has_value() &&
+  if (device().has_value() &&
       device()->type == mojom::blink::MediaStreamType::DISPLAY_AUDIO_CAPTURE) {
     restrict_own_audio_setting_ = false;
     if (!constraints_.IsNull() &&

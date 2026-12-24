@@ -32,8 +32,7 @@ class PLATFORM_EXPORT BufferingBytesConsumer final
  public:
   // Once `total_buffer_size_` reaches this, we will stop reading until it drops
   // below it again. For most users the simple cache won't store any file larger
-  // than 55MB, so there's no point in buffering more than that. This limit is
-  // only applied when the BufferedBytesConsumerLimitSize feature is enabled.
+  // than 55MB, so there's no point in buffering more than that.
   static constexpr size_t kMaxBufferSize = 55 * 1024 * 1024;
 
   // Creates a BufferingBytesConsumer that waits some delay before beginning
@@ -109,7 +108,6 @@ class PLATFORM_EXPORT BufferingBytesConsumer final
 
   bool has_seen_end_of_data_ = false;
   bool has_seen_error_ = false;
-  bool is_limiting_total_buffer_size_;
   Member<BytesConsumer::Client> client_;
   SEQUENCE_CHECKER(sequence_checker_);
 };

@@ -203,8 +203,7 @@ void Resource::CheckResourceIntegrity() {
   // Otherwise, fall through to validating SRI.
   const FeatureContext* feature_context =
       loader_ ? loader_->GetFeatureContext() : nullptr;
-  if (RuntimeEnabledFeatures::UnencodedDigestEnabled(feature_context) &&
-      !SubresourceIntegrity::CheckUnencodedDigests(
+  if (!SubresourceIntegrity::CheckUnencodedDigests(
           GetResponse().GetUnencodedDigests(), Data())) {
     integrity_disposition_ =
         ResourceIntegrityDisposition::kFailedUnencodedDigest;

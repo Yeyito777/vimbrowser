@@ -144,10 +144,7 @@ const ShapeResult* StretchyOperatorShaper::Shape(const Font* font,
 
   Glyph glyph_variant;
   float glyph_variant_stretch_size;
-  TextDirection direction =
-      RuntimeEnabledFeatures::MathMLOperatorRTLMirroringEnabled()
-          ? direction_
-          : TextDirection::kLtr;
+  TextDirection direction = direction_;
 
   // Try different glyph variants.
   for (auto& variant : OpenTypeMathSupport::GetGlyphVariantRecords(

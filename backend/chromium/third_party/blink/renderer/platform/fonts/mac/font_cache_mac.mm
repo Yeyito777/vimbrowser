@@ -151,8 +151,7 @@ ScopedCFTypeRef<CTFontRef> GetSubstituteFont(CTFontRef ct_font,
   // presentation of emoji. To do that we will replace colored emoji font with
   // the "Apple Symbols" monochromatic emoji font with "Apple Color Emoji"
   // cascade list since it has better glyph coverage.
-  if (RuntimeEnabledFeatures::SystemFallbackEmojiVSSupportEnabled() &&
-      substitute_font_name &&
+  if (substitute_font_name &&
       CFStringCompare(substitute_font_name.get(), CFSTR("Apple Color Emoji"),
                       kCFCompareCaseInsensitive) == kCFCompareEqualTo &&
       Character::IsEmoji(character)) {
@@ -342,8 +341,7 @@ const SimpleFontData* FontCache::PlatformFallbackFontForCharacter(
   // selectors right. To minimize risk of context sensitivity, perform
   // caching only for ideographic codepoints, Unicode property
   // [:Ideographic=Yes:].
-  if (Character::IsIdeographic(character) &&
-      RuntimeEnabledFeatures::MacCharacterFallbackCacheEnabled()) {
+  if (Character::IsIdeographic(character)) {
     key = CharacterFallbackKey::Make(
         platform_data.CtFont(), font_description.Weight().RawValue(),
         font_description.Style().RawValue(),

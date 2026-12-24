@@ -1805,9 +1805,8 @@ DrawingBuffer::GetRGBAUnacceleratedStaticBitmapImage(
     SourceDrawingBuffer source_buffer) {
   // Readback in native GL byte order (RGBA).
   viz::SharedImageFormat format = viz::SinglePlaneFormat::kRGBA_8888;
-  if (RuntimeEnabledFeatures::WebGLDrawingBufferStorageEnabled() &&
-      back_color_buffer_->shared_image->format() ==
-          viz::SinglePlaneFormat::kRGBA_F16) {
+  if (back_color_buffer_->shared_image->format() ==
+      viz::SinglePlaneFormat::kRGBA_F16) {
     format = viz::SinglePlaneFormat::kRGBA_F16;
   }
 

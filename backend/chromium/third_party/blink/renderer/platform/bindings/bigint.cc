@@ -49,10 +49,6 @@ BigInt ToBigIntSlow(v8::Isolate* isolate,
                     v8::Local<v8::Value> value,
                     ExceptionState& exception_state) {
   DCHECK(!value->IsBigInt());
-  if (!RuntimeEnabledFeatures::WebIDLBigIntUsesToBigIntEnabled()) {
-    exception_state.ThrowTypeError("The provided value is not a BigInt.");
-    return BigInt();
-  }
 
   TryRethrowScope rethrow_scope(isolate, exception_state);
   v8::Local<v8::BigInt> bigint_value;

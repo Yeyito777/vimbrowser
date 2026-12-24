@@ -209,22 +209,18 @@ RTCEncodedVideoFrameMetadata* RTCEncodedVideoFrame::getMetadata(
   metadata->setTemporalIndex(webrtc_metadata->GetTemporalIndex());
   metadata->setRtpTimestamp(delegate_->RtpTimestamp());
 
-  if (RuntimeEnabledFeatures::RTCEncodedFrameTimestampsEnabled()) {
-    if (std::optional<base::TimeTicks> receive_time =
-            delegate_->ReceiveTime()) {
-      metadata->setReceiveTime(
-          RTCTimeStampFromTimeTicks(context, *receive_time));
-    }
-    if (std::optional<CaptureTimeInfo> capture_time_info =
-            delegate_->CaptureTime()) {
-      metadata->setCaptureTime(RTCEncodedFrameTimestampFromCaptureTimeInfo(
-          context, *capture_time_info));
-    }
-    if (std::optional<base::TimeDelta> sender_capture_time_offset =
-            delegate_->SenderCaptureTimeOffset()) {
-      metadata->setSenderCaptureTimeOffset(CalculateRTCEncodedFrameTimeDelta(
-          context, *sender_capture_time_offset));
-    }
+  if (std::optional<base::TimeTicks> receive_time = delegate_->ReceiveTime()) {
+    metadata->setReceiveTime(RTCTimeStampFromTimeTicks(context, *receive_time));
+  }
+  if (std::optional<CaptureTimeInfo> capture_time_info =
+          delegate_->CaptureTime()) {
+    metadata->setCaptureTime(RTCEncodedFrameTimestampFromCaptureTimeInfo(
+        context, *capture_time_info));
+  }
+  if (std::optional<base::TimeDelta> sender_capture_time_offset =
+          delegate_->SenderCaptureTimeOffset()) {
+    metadata->setSenderCaptureTimeOffset(CalculateRTCEncodedFrameTimeDelta(
+        context, *sender_capture_time_offset));
   }
 
   return metadata;
