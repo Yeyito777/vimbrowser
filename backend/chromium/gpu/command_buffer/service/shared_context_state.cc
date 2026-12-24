@@ -919,7 +919,7 @@ gl::GLSurface* SharedContextState::surface() const {
   return context_->default_surface();
 }
 
-gl::GLDisplay* SharedContextState::display() {
+gl::GLDisplayEGL* SharedContextState::display() {
   auto* gl_surface = surface();
   DCHECK(gl_surface);
   return gl_surface->GetGLDisplay();

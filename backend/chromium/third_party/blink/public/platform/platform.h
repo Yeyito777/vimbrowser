@@ -474,8 +474,7 @@ class BLINK_PLATFORM_EXPORT Platform {
   // backed by an independent context. Returns null if the context cannot be
   // created or initialized.
   virtual std::unique_ptr<WebGraphicsContext3DProvider>
-  CreateWebGLGraphicsContextProvider(bool prefer_low_power_gpu,
-                                     bool fail_if_major_performance_caveat,
+  CreateWebGLGraphicsContextProvider(bool fail_if_major_performance_caveat,
                                      WebGLContextType context_type,
                                      const WebURL& document_url,
                                      WebGLContextInfo*);

@@ -90,7 +90,7 @@ void* GLSurface::GetShareHandle() {
   return NULL;
 }
 
-GLDisplay* GLSurface::GetGLDisplay() {
+GLDisplayEGL* GLSurface::GetGLDisplay() {
   NOTIMPLEMENTED();
   return NULL;
 }

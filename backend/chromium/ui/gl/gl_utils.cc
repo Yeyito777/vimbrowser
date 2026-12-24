@@ -9,12 +9,13 @@
 #include "base/command_line.h"
 #include "base/debug/alias.h"
 #include "base/logging.h"
+#include "base/no_destructor.h"
 #include "build/build_config.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_display_manager.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_features.h"
-#include "ui/gl/gl_switches.h"
 #include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_switches.h"
 
 namespace gl {
 namespace {
@@ -54,41 +55,9 @@ void Hang() {
   }
 }
 
-GLDisplay* GetDisplay(GpuPreference gpu_preference) {
-  return GetDisplay(gpu_preference, gl::DisplayKey::kDefault);
-}
-
-GL_EXPORT GLDisplay* GetDisplay(GpuPreference gpu_preference,
-                                gl::DisplayKey display_key) {
-  // TODO(344606399): Consider making callers directly create the EGL display.
-  return GLDisplayManagerEGL::GetInstance()->GetDisplay(gpu_preference,
-                                                        display_key);
-}
-
-GLDisplay* GetDefaultDisplay() {
-  return GetDisplay(GpuPreference::kDefault);
-}
-
-void SetGpuPreferenceEGL(GpuPreference preference, uint64_t system_device_id) {
-  GLDisplayManagerEGL::GetInstance()->SetGpuPreference(preference,
-                                                       system_device_id);
-}
-
-uint64_t GetSystemDeviceIdEGLForTesting(GpuPreference preference) {
-  return GLDisplayManagerEGL::GetInstance()->GetSystemDeviceId(preference);
-}
-
-void RemoveGpuPreferenceEGL(GpuPreference preference) {
-  GLDisplayManagerEGL::GetInstance()->RemoveGpuPreference(preference);
-}
-
 GLDisplayEGL* GetDefaultDisplayEGL() {
-  return GLDisplayManagerEGL::GetInstance()->GetDisplay(
-      GpuPreference::kDefault);
-}
-
-GLDisplayEGL* GetDisplayEGL(GpuPreference gpu_preference) {
-  return GLDisplayManagerEGL::GetInstance()->GetDisplay(gpu_preference);
+  static base::NoDestructor<GLDisplayEGL> display;
+  return display.get();
 }
 
 #if BUILDFLAG(IS_MAC)

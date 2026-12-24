@@ -154,7 +154,7 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
 
   // Get the platform specific display on which this surface resides, if
   // available.
-  virtual GLDisplay* GetGLDisplay();
+  virtual GLDisplayEGL* GetGLDisplay();
 
   // Get the platfrom specific configuration for this surface, if available.
   virtual void* GetConfig();

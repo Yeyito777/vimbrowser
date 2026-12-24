@@ -11,49 +11,17 @@
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
 #include "ui/gl/gl_export.h"
-#include "ui/gl/gpu_preference.h"
 
 namespace gl {
 class GLApi;
 class GLDisplayEGL;
-class GLDisplay;
 
 GL_EXPORT void Crash();
 GL_EXPORT void Hang();
 
-// The following functions expose functionalities from GLDisplayManagerEGL
-// and GLDisplayManagerX11 for access outside the ui/gl module. This is because
-// the two GLDisplayManager classes are singletons and in component build,
-// calling GetInstance() directly returns different instances in different
-// components.
-// Add an entry <preference, system_device_id> to GLDisplayManagerEGL.
-GL_EXPORT void SetGpuPreferenceEGL(GpuPreference preference,
-                                   uint64_t system_device_id);
-
-// Return the value for the entry at <preference> from GLDisplayManagerEGL.
-GL_EXPORT uint64_t GetSystemDeviceIdEGLForTesting(GpuPreference preference);
-
-// Remove the entry at <preference> from GLDisplayManagerEGL.
-GL_EXPORT void RemoveGpuPreferenceEGL(GpuPreference preference);
-
-// Query the default GLDisplay. May return either a GLDisplayEGL or
-// GLDisplayX11.
-GL_EXPORT GLDisplay* GetDefaultDisplay();
-
-// Query the GLDisplay by |gpu_preference|. May return either a GLDisplayEGL or
-// GLDisplayX11.
-GL_EXPORT GLDisplay* GetDisplay(GpuPreference gpu_preference);
-
-// Query the GLDisplay by |gpu_preference| and |display_key|. May return either
-// a GLDisplayEGL or GLDisplayX11.
-GL_EXPORT GLDisplay* GetDisplay(GpuPreference gpu_preference,
-                                gl::DisplayKey display_key);
-
-// Query the default GLDisplayEGL.
+// The EGL display of this process. It is created on first use, but only
+// initialized by gl::init.
 GL_EXPORT GLDisplayEGL* GetDefaultDisplayEGL();
-
-// Query the GLDisplayEGL by |gpu_preference|.
-GL_EXPORT GLDisplayEGL* GetDisplayEGL(GpuPreference gpu_preference);
 
 // Temporarily allows compilation of shaders that use the
 // ARB_texture_rectangle/ANGLE_texture_rectangle extension. We don't want to

@@ -83,30 +83,26 @@ class GLOzoneEGLX11 : public GLOzoneEGL {
   }
 
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     if (is_swiftshader_) {
       return gl::InitializeGLSurface(
-          base::MakeRefCounted<GLSurfaceEglReadbackX11>(
-              display->GetAs<gl::GLDisplayEGL>(), window));
+          base::MakeRefCounted<GLSurfaceEglReadbackX11>(display, window));
     } else {
       DCHECK(window != gfx::kNullAcceleratedWidget);
-      return gl::InitializeGLSurface(
-          new gl::NativeViewGLSurfaceEGLX11(display->GetAs<gl::GLDisplayEGL>(),
-                                            static_cast<x11::Window>(window)));
+      return gl::InitializeGLSurface(new gl::NativeViewGLSurfaceEGLX11(
+          display, static_cast<x11::Window>(window)));
     }
   }
 
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override {
-    gl::GLDisplayEGL* egl_display = display->GetAs<gl::GLDisplayEGL>();
-    if (egl_display->IsEGLSurfacelessContextSupported() && size.width() == 0 &&
+    if (display->IsEGLSurfacelessContextSupported() && size.width() == 0 &&
         size.height() == 0) {
-      return InitializeGLSurface(new gl::SurfacelessEGL(egl_display, size));
+      return InitializeGLSurface(new gl::SurfacelessEGL(display, size));
     } else {
-      return InitializeGLSurface(
-          new gl::PbufferGLSurfaceEGL(egl_display, size));
+      return InitializeGLSurface(new gl::PbufferGLSurfaceEGL(display, size));
     }
   }
 

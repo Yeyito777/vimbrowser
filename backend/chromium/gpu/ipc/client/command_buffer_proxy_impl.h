@@ -42,7 +42,6 @@
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/shared_associated_remote.h"
 #include "ui/gfx/swap_result.h"
-#include "ui/gl/gpu_preference.h"
 
 class GURL;
 

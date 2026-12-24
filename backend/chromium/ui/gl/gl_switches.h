@@ -54,10 +54,4 @@ GL_EXPORT extern const base::span<const char* const>
 
 }  // namespace switches
 
-namespace features {
-
-GL_EXPORT bool SupportsEGLDualGPURendering();
-
-}  // namespace features
-
 #endif  // UI_GL_GL_SWITCHES_H_

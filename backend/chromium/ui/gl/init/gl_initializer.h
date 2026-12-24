@@ -14,12 +14,9 @@ namespace init {
 
 // Performs platform dependent one-off GL initialization, calling into the
 // appropriate GLSurface code to initialize it. To perform one-off GL
-// initialization you should use InitializeGLOneOff() or
-// InitializeStaticGLBindingsOneOff() +
+// initialization you should use InitializeStaticGLBindingsOneOff() +
 // InitializeGLNoExtensionsOneOff().
-// |gpu_preference| specifies which GPU to use on a multi-GPU system.
-// If its value is kDefault, use the default GPU of the system.
-GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference);
+GLDisplayEGL* InitializeGLOneOffPlatform();
 
 // Initializes a particular GL implementation.
 bool InitializeStaticGLBindings(GLImplementationParts implementation);
@@ -30,7 +27,7 @@ bool InitializeStaticANGLEEGL();
 
 // Clears GL bindings for all implementations supported by platform.
 // Calling this function a second time on the same |display| is a no-op.
-void ShutdownGLPlatform(GLDisplay* display);
+void ShutdownGLPlatform(GLDisplayEGL* display);
 
 }  // namespace init
 }  // namespace gl

@@ -16,7 +16,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/gl/gpu_preference.h"
 #include "ui/ozone/public/native_pixmap_gl_binding.h"
 
 namespace gl {
@@ -47,10 +46,9 @@ class COMPONENT_EXPORT(OZONE_BASE) GLOzone {
       const gl::GLImplementationParts& implementation) = 0;
 
   // Performs any one off initialization for GL implementation.
-  virtual gl::GLDisplay* InitializeGLOneOffPlatform(
+  virtual gl::GLDisplayEGL* InitializeGLOneOffPlatform(
       bool supports_angle,
-      std::vector<gl::DisplayType> init_displays,
-      gl::GpuPreference gpu_preference) = 0;
+      std::vector<gl::DisplayType> init_displays) = 0;
 
   // Disables the specified extensions in the window system bindings,
   // e.g., GLX, EGL, etc. This is part of the GPU driver bug workarounds
@@ -62,10 +60,10 @@ class COMPONENT_EXPORT(OZONE_BASE) GLOzone {
   // will be affected by SetDisabledExtensionsPlatform(). This function is
   // called after SetDisabledExtensionsPlatform() to finalize the bindings.
   virtual bool InitializeExtensionSettingsOneOffPlatform(
-      gl::GLDisplay* display) = 0;
+      gl::GLDisplayEGL* display) = 0;
 
   // Clears static GL bindings.
-  virtual void ShutdownGL(gl::GLDisplay* display) = 0;
+  virtual void ShutdownGL(gl::GLDisplayEGL* display) = 0;
 
   // Returns true if the NativePixmap of the specified type and format can be
   // imported into GL using ImportNativePixmap().
@@ -101,7 +99,7 @@ class COMPONENT_EXPORT(OZONE_BASE) GLOzone {
 
   // Creates a GL surface that renders directly to a view.
   virtual scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) = 0;
 
   // Creates a GL surface that renders directly into a window with surfaceless
@@ -110,12 +108,12 @@ class COMPONENT_EXPORT(OZONE_BASE) GLOzone {
   // unsupported.
   // TODO(spang): Consider deprecating this and using OverlaySurface for GL.
   virtual scoped_refptr<gl::Presenter> CreateSurfacelessViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) = 0;
 
   // Creates a GL surface used for offscreen rendering.
   virtual scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) = 0;
 };
 

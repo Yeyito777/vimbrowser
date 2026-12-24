@@ -260,10 +260,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Enable native CPU-mappable GPU memory buffer support on Linux.
   bool enable_native_gpu_memory_buffers = false;
 
-  // Forces the use of a separate EGL display for WebGL contexts even when one
-  // GPU is used.
-  bool force_separate_egl_display_for_webgl_testing = false;
-
   // Please update gpu_preferences_unittest.cc when making additions or
   // changes to this struct.
 };

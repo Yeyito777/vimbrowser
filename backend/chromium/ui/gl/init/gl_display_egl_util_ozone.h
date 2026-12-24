@@ -24,8 +24,6 @@ class GLDisplayEglUtilOzone : public GLDisplayEglUtil {
       std::vector<EGLAttrib>* attributes) override;
   void ChoosePlatformCustomAlphaAndBufferSize(EGLint* alpha_size,
                                               EGLint* buffer_size) override;
-  std::optional<base::ScopedEnvironmentVariableOverride>
-  MaybeGetScopedDisplayUnsetForVulkan() override;
 
  private:
   friend base::NoDestructor<GLDisplayEglUtilOzone>;

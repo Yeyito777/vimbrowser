@@ -177,51 +177,6 @@ bool MatchGLInfo(const std::string& field, const std::string& patterns) {
 }
 #endif  // BUILDFLAG(ENABLE_VULKAN)
 
-#if BUILDFLAG(IS_MAC)
-
-// GPU picking is only effective with ANGLE/Metal backend on Mac and
-// on Windows with EGL.
-// Returns the default GPU's system_device_id.
-void SetupGLDisplayManagerEGL(const GPUInfo& gpu_info,
-                              const GpuFeatureInfo& gpu_feature_info) {
-  TRACE_EVENT("gpu,startup", "gpu_init::SetupGLDisplayManagerEGL");
-  const GPUInfo::GPUDevice* gpu_high_perf =
-      gpu_info.GetGpuByPreference(gl::GpuPreference::kHighPerformance);
-  const GPUInfo::GPUDevice* gpu_low_power =
-      gpu_info.GetGpuByPreference(gl::GpuPreference::kLowPower);
-  const GPUInfo::GPUDevice* gpu_default =
-      gpu_low_power ? gpu_low_power : &gpu_info.gpu;
-  uint64_t system_device_id_high_perf =
-      gpu_high_perf ? gpu_high_perf->system_device_id : 0;
-  uint64_t system_device_id_default = gpu_default->system_device_id;
-
-  if (gpu_info.GpuCount() <= 1) {
-    gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
-                            system_device_id_default);
-    return;
-  }
-  if (gpu_default == gpu_high_perf) {
-    // If the default GPU is already the high performance GPU, then it's better
-    // for Chrome to always use this GPU.
-    gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
-                            system_device_id_high_perf);
-    return;
-  }
-
-  // Chrome uses the default GPU for internal rendering and the high
-  // performance GPU for WebGL/WebGPU contexts that prefer high performance.
-  // At this moment, a low power GPU different from the default GPU is not
-  // supported.
-  gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
-                          system_device_id_default);
-  if (system_device_id_high_perf) {
-    gl::SetGpuPreferenceEGL(gl::GpuPreference::kHighPerformance,
-                            system_device_id_high_perf);
-  }
-  return;
-}
-#endif
-
 }  // namespace
 
 GpuInit::GpuInit() = default;
@@ -257,7 +212,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
                                             command_line, &needs_more_info);
 
 #if BUILDFLAG(IS_MAC)
-  SetupGLDisplayManagerEGL(gpu_info_, gpu_feature_info_);
+  gl::GetDefaultDisplayEGL()->SetSystemDeviceId(gpu_info_.gpu.system_device_id);
 #endif
 
   gpu_info_.in_process_gpu = false;
@@ -336,7 +291,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   ui::OzonePlatform::InitializeForGPU(params);
 #endif  // BUILDFLAG(IS_OZONE)
 
-  gl::GLDisplay* gl_display = nullptr;
+  gl::GLDisplayEGL* gl_display = nullptr;
 
   // Pause watchdog. LoadLibrary in GLBindings may take long time.
   PauseGpuWatchdog(watchdog_thread_.get());
@@ -347,7 +302,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   }
   if (gl::GetGLImplementation() != gl::kGLImplementationDisabled) {
     gl_display = gl::init::InitializeGLNoExtensionsOneOff(
-        /*init_bindings*/ false, gl::GpuPreference::kDefault);
+        /*init_bindings*/ false);
     if (!gl_display) {
       // If GL initialization failed, GPU process will be teardown later, sp set
       // gpu_preferences_.gr_context_type to kGL to avoid initializing
@@ -447,7 +402,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
           watchdog_init.SetGpuWatchdogPtr(watchdog_thread_.get());
         }
         gl_display = gl::init::InitializeGLNoExtensionsOneOff(
-            /*init_bindings=*/true, gl::GpuPreference::kDefault);
+            /*init_bindings=*/true);
         if (!gl_display) {
           VLOG(1)
               << "gl::init::InitializeGLNoExtensionsOneOff with SwiftShader "
@@ -723,14 +678,13 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
   gpu_feature_info_ = ComputeGpuFeatureInfo(gpu_info_, gpu_preferences_,
                                             command_line, &needs_more_info);
 
-  gl::GLDisplay* gl_display = nullptr;
+  gl::GLDisplayEGL* gl_display = nullptr;
 
   gl_use_swiftshader_ = EnableSwiftShaderIfNeeded(
       command_line, gpu_feature_info_,
       gpu_preferences_.disable_software_rasterizer, needs_more_info);
   gl_display = gl::init::InitializeGLNoExtensionsOneOff(
-      /*init_bindings=*/true,
-      /*gpu_preference=*/gl::GpuPreference::kDefault);
+      /*init_bindings=*/true);
   if (!gl_display) {
     VLOG(1) << "gl::init::InitializeGLNoExtensionsOneOff failed";
     return;
@@ -759,8 +713,7 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
       SaveHardwareGpuInfoAndGpuFeatureInfo();
       gl::init::ShutdownGL(gl_display, true);
       gl_display = gl::init::InitializeGLNoExtensionsOneOff(
-          /*init_bindings=*/true,
-          /*gpu_preference=*/gl::GpuPreference::kDefault);
+          /*init_bindings=*/true);
       if (!gl_display) {
         VLOG(1) << "gl::init::InitializeGLNoExtensionsOneOff failed "
                 << "with SwiftShader";
@@ -807,8 +760,7 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
       SaveHardwareGpuInfoAndGpuFeatureInfo();
       gl::init::ShutdownGL(gl_display, true);
       gl_display = gl::init::InitializeGLNoExtensionsOneOff(
-          /*init_bindings=*/true,
-          /*gpu_preference=*/gl::GpuPreference::kDefault);
+          /*init_bindings=*/true);
       if (!gl_display) {
         VLOG(1) << "gl::init::InitializeGLNoExtensionsOneOff failed "
                 << "with SwiftShader";

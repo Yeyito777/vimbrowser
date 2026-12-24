@@ -50,7 +50,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_surface.h"
-#include "ui/gl/gpu_preference.h"
 
 namespace gl {
 class GLContext;

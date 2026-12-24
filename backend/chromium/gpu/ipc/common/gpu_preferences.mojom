@@ -97,6 +97,4 @@ struct GpuPreferences {
   mojo_base.mojom.MessagePumpType message_pump_type;
 
   bool enable_native_gpu_memory_buffers;
-
-  bool force_separate_egl_display_for_webgl_testing;
 };

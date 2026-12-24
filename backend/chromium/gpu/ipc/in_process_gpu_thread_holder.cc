@@ -62,8 +62,8 @@ void InProcessGpuThreadHolder::InitializeOnGpuThread(
   shared_image_manager_ = std::make_unique<SharedImageManager>();
 
   share_group_ = new gl::GLShareGroup();
-  surface_ =
-      gl::init::CreateOffscreenGLSurface(gl::GetDefaultDisplay(), gfx::Size());
+  surface_ = gl::init::CreateOffscreenGLSurface(gl::GetDefaultDisplayEGL(),
+                                                gfx::Size());
   gl::GLContextAttribs attribs = gles2::GenerateGLContextAttribsForCompositor();
   context_ =
       gl::init::CreateGLContext(share_group_.get(), surface_.get(), attribs);

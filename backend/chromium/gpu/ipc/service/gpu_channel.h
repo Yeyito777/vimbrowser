@@ -32,7 +32,6 @@
 #include "mojo/public/cpp/bindings/generic_pending_associated_receiver.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/gl/gpu_preference.h"
 
 namespace base {
 class WaitableEvent;

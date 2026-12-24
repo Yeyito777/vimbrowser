@@ -110,8 +110,8 @@ bool InitializeStaticEGLInternal(GLImplementationParts implementation) {
 
 }  // namespace
 
-GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
-  GLDisplayEGL* display = GetDisplayEGL(gpu_preference);
+GLDisplayEGL* InitializeGLOneOffPlatform() {
+  GLDisplayEGL* display = GetDefaultDisplayEGL();
   switch (GetGLImplementation()) {
     case kGLImplementationEGLANGLE:
       if (!InitializeDisplay(display, EGLDisplayPlatform(0))) {
@@ -145,7 +145,7 @@ bool InitializeStaticGLBindings(GLImplementationParts implementation) {
   }
 }
 
-void ShutdownGLPlatform(GLDisplay* display) {
+void ShutdownGLPlatform(GLDisplayEGL* display) {
   ClearBindingsGL();
 
   if (display)

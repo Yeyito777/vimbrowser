@@ -107,31 +107,9 @@ GLImplementationParts GetRequestedGLImplementation() {
   return GLImplementationParts(kGLImplementationNone);
 }
 
-GLDisplay* InitializeGLOneOffPlatformHelper(bool init_extensions,
-                                            gl::GpuPreference gpu_preference) {
-  TRACE_EVENT1("gpu,startup", "gl::init::InitializeGLOneOffPlatformHelper",
-               "init_extensions", init_extensions);
-
-  return InitializeGLOneOffPlatformImplementation(init_extensions,
-                                                  gpu_preference);
-}
-
 }  // namespace
 
-GLDisplay* InitializeGLOneOff(gl::GpuPreference gpu_preference) {
-  TRACE_EVENT("gpu,startup", "gl::init::InitializeOneOff");
-
-  if (!InitializeStaticGLBindingsOneOff())
-    return nullptr;
-  if (GetGLImplementation() == kGLImplementationDisabled) {
-    return GetDefaultDisplayEGL();
-  }
-
-  return InitializeGLOneOffPlatformHelper(true, gpu_preference);
-}
-
-GLDisplay* InitializeGLNoExtensionsOneOff(bool init_bindings,
-                                          gl::GpuPreference gpu_preference) {
+GLDisplayEGL* InitializeGLNoExtensionsOneOff(bool init_bindings) {
   TRACE_EVENT1("gpu,startup", "gl::init::InitializeNoExtensionsOneOff",
                "init_bindings", init_bindings);
   if (init_bindings) {
@@ -142,7 +120,19 @@ GLDisplay* InitializeGLNoExtensionsOneOff(bool init_bindings,
     }
   }
 
-  return InitializeGLOneOffPlatformHelper(false, gpu_preference);
+  GLDisplayEGL* display = InitializeGLOneOffPlatform();
+  if (!display) {
+    DVLOG(1) << "Initialization failed. Trying once more.";
+    display = InitializeGLOneOffPlatform();
+  }
+  if (!display) {
+    ShutdownGL(nullptr, false);
+    return nullptr;
+  }
+
+  DVLOG(1) << "Using " << GetGLImplementationGLName(GetGLImplementationParts())
+           << " GL implementation.";
+  return display;
 }
 
 bool InitializeStaticGLBindingsOneOff() {
@@ -164,50 +154,7 @@ bool InitializeStaticGLBindingsOneOff() {
   return true;
 }
 
-GLDisplay* InitializeGLOneOffPlatformImplementation(
-    bool init_extensions,
-    gl::GpuPreference gpu_preference) {
-  GLDisplay* display = InitializeGLOneOffPlatform(gpu_preference);
-  bool initialized = !!display;
-
-  if (!initialized) {
-    DVLOG(1) << "Initialization failed. Attempting to initialize default "
-                "GLDisplayEGL.";
-    RemoveGpuPreferenceEGL(gpu_preference);
-    display = InitializeGLOneOffPlatform(gl::GpuPreference::kDefault);
-    initialized = !!display;
-  }
-
-  if (initialized && init_extensions) {
-    initialized = InitializeExtensionSettingsOneOffPlatform(display);
-  }
-
-  if (!initialized) {
-    ShutdownGL(display, false);
-    return nullptr;
-  }
-
-  DVLOG(1) << "Using " << GetGLImplementationGLName(GetGLImplementationParts())
-           << " GL implementation.";
-  return display;
-}
-
-GLDisplay* GetOrInitializeGLOneOffPlatformImplementation(
-    gl::GpuPreference gpu_preference) {
-  gl::GLDisplay* display = gl::GetDisplay(gpu_preference);
-  DCHECK(display);
-
-  if (display->IsInitialized()) {
-    return display;
-  }
-
-  display = gl::init::InitializeGLOneOffPlatformImplementation(
-      /*init_extensions=*/true, gpu_preference);
-
-  return display;
-}
-
-void ShutdownGL(GLDisplay* display, bool due_to_fallback) {
+void ShutdownGL(GLDisplayEGL* display, bool due_to_fallback) {
   ShutdownGLPlatform(display);
 
   UnloadGLNativeLibraries(due_to_fallback);

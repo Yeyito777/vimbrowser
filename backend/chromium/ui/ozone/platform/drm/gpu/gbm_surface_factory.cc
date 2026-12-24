@@ -108,26 +108,25 @@ class GLOzoneEGLGbm : public GLOzoneEGL {
   }
 
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     return nullptr;
   }
 
   scoped_refptr<gl::Presenter> CreateSurfacelessViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     return base::MakeRefCounted<GbmSurfaceless>(
-        surface_factory_, display->GetAs<gl::GLDisplayEGL>(),
+        surface_factory_, display,
         drm_thread_proxy_->CreateDrmWindowProxy(window), window);
   }
 
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override {
     DCHECK_EQ(size.width(), 0);
     DCHECK_EQ(size.height(), 0);
-    return gl::InitializeGLSurface(
-        new gl::SurfacelessEGL(display->GetAs<gl::GLDisplayEGL>(), size));
+    return gl::InitializeGLSurface(new gl::SurfacelessEGL(display, size));
   }
 
  protected:

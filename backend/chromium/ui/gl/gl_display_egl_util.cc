@@ -4,10 +4,7 @@
 
 #include "ui/gl/gl_display_egl_util.h"
 
-#include <optional>
-
 #include "base/no_destructor.h"
-#include "base/scoped_environment_variable_override.h"
 
 namespace gl {
 
@@ -27,10 +24,6 @@ class GLDisplayEglUtilStub : public GLDisplayEglUtil {
 
   void ChoosePlatformCustomAlphaAndBufferSize(EGLint* alpha_size,
                                               EGLint* buffer_size) override {}
-  std::optional<base::ScopedEnvironmentVariableOverride>
-  MaybeGetScopedDisplayUnsetForVulkan() override {
-    return std::nullopt;
-  }
 
  private:
   friend base::NoDestructor<GLDisplayEglUtilStub>;

@@ -638,7 +638,6 @@ void RendererBlinkPlatformImpl::CollectWebGLContextInfo(
 
 std::unique_ptr<blink::WebGraphicsContext3DProvider>
 RendererBlinkPlatformImpl::CreateWebGLGraphicsContextProvider(
-    bool prefer_low_power_gpu,
     bool fail_if_major_performance_caveat,
     blink::Platform::WebGLContextType context_type,
     const blink::WebURL& document_url,
@@ -665,8 +664,7 @@ RendererBlinkPlatformImpl::CreateWebGLGraphicsContextProvider(
   return std::make_unique<WebGraphicsContext3DProviderImpl>(
       viz::ContextProviderCommandBuffer::CreateForWebGL(
           std::move(gpu_channel_host), GURL(document_url),
-          ToGpuContextType(context_type), prefer_low_power_gpu,
-          fail_if_major_performance_caveat));
+          ToGpuContextType(context_type), fail_if_major_performance_caveat));
 }
 
 std::unique_ptr<blink::WebGraphicsContext3DProvider>

@@ -5,7 +5,6 @@
 #include "ui/ozone/platform/x11/gl_egl_utility_x11.h"
 
 #include "ui/base/x/x11_gl_egl_utility.h"
-#include "ui/base/x/x11_util.h"
 
 namespace ui {
 
@@ -21,15 +20,6 @@ void GLEGLUtilityX11::GetAdditionalEGLAttributes(
 void GLEGLUtilityX11::ChooseEGLAlphaAndBufferSize(EGLint* alpha_size,
                                                   EGLint* buffer_size) {
   ChoosePlatformCustomAlphaAndBufferSize(alpha_size, buffer_size);
-}
-
-std::optional<base::ScopedEnvironmentVariableOverride>
-GLEGLUtilityX11::MaybeGetScopedDisplayUnsetForVulkan() {
-  // Unset DISPLAY env, so the vulkan can be initialized successfully, if the
-  // X server doesn't support Vulkan surface.
-  if (!ui::IsVulkanSurfaceSupported())
-    return std::optional<base::ScopedEnvironmentVariableOverride>("DISPLAY");
-  return std::nullopt;
 }
 
 }  // namespace ui

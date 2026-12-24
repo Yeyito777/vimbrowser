@@ -155,20 +155,6 @@ unsigned int GPUInfo::GpuCount() const {
   return gpu_count;
 }
 
-const GPUInfo::GPUDevice* GPUInfo::GetGpuByPreference(
-    gl::GpuPreference preference) const {
-  DCHECK(preference == gl::GpuPreference::kHighPerformance ||
-         preference == gl::GpuPreference::kLowPower);
-  if (gpu.gpu_preference == preference)
-    return &gpu;
-  for (auto& device : secondary_gpus) {
-    if (device.gpu_preference == preference)
-      return &device;
-  }
-  return nullptr;
-}
-
-
 #if BUILDFLAG(ENABLE_VULKAN)
 std::vector<uint8_t> GPUInfo::SerializeVulkanInfo() const {
   return gpu::mojom::VulkanInfo::Serialize(&vulkan_info.value());

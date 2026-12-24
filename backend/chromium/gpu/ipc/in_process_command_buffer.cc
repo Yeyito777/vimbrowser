@@ -266,7 +266,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
   } else {
     // TODO(crbug.com/40196979): Is creating an offscreen GL surface needed
     // still?
-    surface = gl::init::CreateOffscreenGLSurface(gl::GetDefaultDisplay(),
+    surface = gl::init::CreateOffscreenGLSurface(gl::GetDefaultDisplayEGL(),
                                                  gfx::Size());
     if (!surface) {
       DestroyOnGpuThread();
@@ -341,7 +341,6 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
       context_ = gl::init::CreateGLContext(
           gl_share_group.get(), surface.get(),
           GenerateGLContextAttribsForDecoder(attribs->context_type,
-                                             attribs->gpu_preference,
                                              context_group_.get()));
       if (!context_) {
         // TODO(piman): This might not be fatal, we could recurse into

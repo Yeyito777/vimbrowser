@@ -185,19 +185,17 @@ class GLOzoneEGLHeadless : public GLOzoneEGL {
 
   // GLOzone:
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     return gl::InitializeGLSurface(base::MakeRefCounted<FileGLSurface>(
-        display->GetAs<gl::GLDisplayEGL>(),
-        GetPathForWidget(base_path_, window)));
+        display, GetPathForWidget(base_path_, window)));
   }
 
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override {
     return gl::InitializeGLSurface(
-        base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(
-            display->GetAs<gl::GLDisplayEGL>(), size));
+        base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(display, size));
   }
 
  protected:

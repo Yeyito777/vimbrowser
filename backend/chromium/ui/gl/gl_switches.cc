@@ -9,7 +9,6 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "ui/gl/buildflags.h"
-#include "ui/gl/gl_display_manager.h"
 
 #if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
 #include <vulkan/vulkan_core.h>
@@ -91,12 +90,3 @@ const base::span<const char* const> kGLSwitchesCopiedFromGpuProcessHost =
 
 }  // namespace switches
 
-namespace features {
-
-// A WebGL or WebGPU context can be on the high performance GPU if preferred
-// while internal rendering is on the low power GPU.
-bool SupportsEGLDualGPURendering() {
-  return BUILDFLAG(IS_MAC);
-}
-
-}  // namespace features

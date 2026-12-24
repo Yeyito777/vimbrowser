@@ -4,18 +4,10 @@
 
 #include "ui/ozone/public/platform_gl_egl_utility.h"
 
-#include "base/logging.h"
-#include "base/notreached.h"
-
 namespace ui {
 
 PlatformGLEGLUtility::PlatformGLEGLUtility() = default;
 
 PlatformGLEGLUtility::~PlatformGLEGLUtility() = default;
-
-std::optional<base::ScopedEnvironmentVariableOverride>
-PlatformGLEGLUtility::MaybeGetScopedDisplayUnsetForVulkan() {
-  return std::nullopt;
-}
 
 }  // namespace ui

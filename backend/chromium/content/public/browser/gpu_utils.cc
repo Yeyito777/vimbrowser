@@ -88,10 +88,6 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
     gpu_preferences.vulkan_sync_cpu_memory_limit *= 1024 * 1024;
   }
 
-  gpu_preferences.force_separate_egl_display_for_webgl_testing =
-      command_line->HasSwitch(
-          switches::kForceSeparateEGLDisplayForWebGLTesting);
-
   gpu_preferences.enable_webgpu_experimental_features =
       command_line->HasSwitch(
           switches::kEnableExperimentalWebPlatformFeatures);

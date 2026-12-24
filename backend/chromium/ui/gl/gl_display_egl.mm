@@ -30,8 +30,7 @@ struct GLDisplayEGL::ObjCStorage {
 // that is defined in this file, the constructor/destructor also have to be
 // here. If making changes to this copy, be sure to adjust the other copy in
 // gl_display.cc.
-GLDisplayEGL::GLDisplayEGL(uint64_t system_device_id, DisplayKey display_key)
-    : GLDisplay(system_device_id, display_key, EGL) {
+GLDisplayEGL::GLDisplayEGL() {
   ext = std::make_unique<DisplayExtensionsEGL>();
 }
 

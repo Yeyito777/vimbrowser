@@ -254,7 +254,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
 
   unsigned int GpuCount() const;
 
-  const GPUDevice* GetGpuByPreference(gl::GpuPreference preference) const;
 
 
 #if BUILDFLAG(ENABLE_VULKAN)
