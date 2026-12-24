@@ -119,8 +119,6 @@ namespace blink {
 namespace mojom {
 class RendererPreferenceWatcher;
 class WindowFeatures;
-enum class WebFeature : int32_t;
-enum class WebDXFeature : int32_t;
 }  // namespace mojom
 namespace web_pref {
 struct WebPreferences;
@@ -2231,15 +2229,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // service. This is useful if the network service is sandboxed but system DNS
   // resolution cannot run sandboxed.
   virtual bool ShouldRunOutOfProcessSystemDnsResolution();
-
-  // Browser-side API to log blink UseCounters for events that don't occur in
-  // the renderer.
-  virtual void LogWebFeatureForCurrentPage(
-      content::RenderFrameHost* render_frame_host,
-      blink::mojom::WebFeature feature) {}
-  virtual void LogWebDXFeatureForCurrentPage(
-      content::RenderFrameHost* render_frame_host,
-      blink::mojom::WebDXFeature feature) {}
 
   // Returns a string describing the embedder product name and version,
   // of the form "productname/version", with no other slashes.

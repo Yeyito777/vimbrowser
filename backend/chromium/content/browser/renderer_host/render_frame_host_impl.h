@@ -3806,11 +3806,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingAssociatedReceiver<blink::mojom::BroadcastChannelProvider>
           receiver);
 
-  void LogWebFeatureForCurrentPage(blink::mojom::WebFeature feature);
-
   // This runs when the storage_key check fails
-  // in `BlobURLStoreImpl::ResolveAsURLLoaderFactory` and increments the use
-  // counter.
+  // in `BlobURLStoreImpl::ResolveAsURLLoaderFactory`.
   void ReportBlockingCrossPartitionBlobURL(
       const GURL& blocked_url,
       std::optional<blink::mojom::PartitioningBlobURLInfo> info);

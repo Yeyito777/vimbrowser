@@ -200,15 +200,6 @@ LocalNetworkAccessCheckResult LocalNetworkAccessUrlLoaderInterceptor::DoCheck(
         .Set("result", LocalNetworkAccessCheckResultToStringPiece(result));
   });
 
-  if (url_loader_network_observer) {
-    if (response_address_space == mojom::IPAddressSpace::kLoopback ||
-        response_address_space == mojom::IPAddressSpace::kLocal) {
-      url_loader_network_observer->OnUrlLoaderConnectedToLocalNetwork(
-          url, response_address_space, client_address_space,
-          checker_.RequiredAddressSpace());
-    }
-  }
-
   bool is_warning = false;
   switch (result) {
     case LocalNetworkAccessCheckResult::kLNAAllowedByPolicyWarn:

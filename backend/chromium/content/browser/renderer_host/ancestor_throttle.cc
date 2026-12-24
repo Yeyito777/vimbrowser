@@ -31,7 +31,6 @@
 #include "services/network/public/cpp/content_security_policy/content_security_policy.h"
 #include "services/network/public/cpp/content_security_policy/csp_context.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 
 namespace content {
 
@@ -320,10 +319,6 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateEmbeddingOptIn(
     while (parent) {
       if (!parent->GetLastCommittedOrigin().IsSameOriginWith(
               navigation_handle()->GetURL())) {
-        GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-            parent, blink::mojom::WebFeature::
-                        kEmbeddedCrossOriginFrameWithoutFrameAncestorsOrXFO);
-
         if (!base::FeatureList::IsEnabled(features::kEmbeddingRequiresOptIn))
           return CheckResult::PROCEED;
 
@@ -369,11 +364,6 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateFrameAncestors(
             navigation_handle()->WasServerRedirect(), empty_source_location,
             network::CSPContext::CheckCSPDisposition::CHECK_ALL_CSP,
             /*is_opaque_fenced_frame=*/false);
-    if (result.WouldBlockIfWildcardDoesNotMatchWs()) {
-      GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-          parent,
-          blink::mojom::WebFeature::kCspWouldBlockIfWildcardDoesNotMatchWs);
-    }
     if (!result) {
       return CheckResult::BLOCK;
     }

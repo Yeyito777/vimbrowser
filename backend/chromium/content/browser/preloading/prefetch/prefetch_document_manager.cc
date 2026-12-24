@@ -181,12 +181,6 @@ void PrefetchDocumentManager::PrefetchUrl(
     return;
   }
 
-  // Log that a prefetch is occurring. Paths that reach this point go through
-  // speculation rules in some form or another.
-  GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-      &render_frame_host(),
-      blink::mojom::WebFeature::kSpeculationRulesPrefetch);
-
   std::optional<net::HttpNoVarySearchData> no_vary_search_hint;
   if (mojo_no_vary_search_hint) {
     no_vary_search_hint = no_vary_search::ParseHttpNoVarySearchDataFromMojom(

@@ -6,9 +6,6 @@
 
 #include "base/metrics/histogram_macros.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
-#include "content/public/browser/content_browser_client.h"
-#include "content/public/common/content_client.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 
 namespace content {
 
@@ -21,9 +18,6 @@ void MaybeRecordAdClickMainFrameNavigationMetrics(
   }
 
   if (started_with_transient_activation && started_by_ad) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        initiator_frame, blink::mojom::WebFeature::kAdClickMainFrameNavigation);
-
     UMA_HISTOGRAM_BOOLEAN("Navigation.MainFrame.FromAdClick", true);
   }
 }

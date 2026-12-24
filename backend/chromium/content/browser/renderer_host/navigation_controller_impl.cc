@@ -3407,15 +3407,6 @@ NavigationControllerImpl::NavigateToExistingPendingEntry(
                                      initiator_rfh, same_document_loads) &&
                                  DoesSandboxNavigationStayWithinSubtree(
                                      initiator_rfh, different_document_loads);
-    // Count the navigations as web use counters so we can determine
-    // the number of pages that trigger this.
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        initiator_rfh,
-        navigates_inside_tree
-            ? blink::mojom::WebFeature::kSandboxBackForwardStaysWithinSubtree
-            : blink::mojom::WebFeature::
-                  kSandboxBackForwardAffectsFramesOutsideSubtree);
-
     // If the navigation occurred outside the tree discard it because
     // the sandboxed frame didn't have permission to navigate outside
     // its tree. If it is possible that the navigation is both inside and

@@ -1761,9 +1761,6 @@ void RequestService::OnContinueOnResponseReceived(
     const GURL& continue_on) {
   id_assertion_response_time_ = base::TimeTicks::Now();
 
-  GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-      &render_frame_host(), blink::mojom::WebFeature::kFedCmContinueOnResponse);
-
   url::Origin idp_origin = url::Origin::Create(idp->config->config_url);
   // We only allow loading continue_on urls that are same-origin
   // with the IdP.

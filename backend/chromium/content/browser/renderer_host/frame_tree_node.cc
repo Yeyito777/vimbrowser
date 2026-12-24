@@ -388,11 +388,6 @@ void FrameTreeNode::SetPendingFramePolicy(blink::FramePolicy frame_policy) {
 
 void FrameTreeNode::SetAttributes(
     blink::mojom::IframeAttributesPtr attributes) {
-  if (!Credentialless() && attributes->credentialless) {
-    // Log this only when credentialless is changed to true.
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        parent_, blink::mojom::WebFeature::kAnonymousIframe);
-  }
   attributes_ = std::move(attributes);
 }
 

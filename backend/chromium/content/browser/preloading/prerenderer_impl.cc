@@ -24,7 +24,6 @@
 #include "content/public/common/content_client.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 #include "url/origin.h"
 
 namespace content {
@@ -100,17 +99,6 @@ bool PrerendererImpl::MaybePrerender(
     return false;
   }
 
-  ContentBrowserClient* client = GetContentClient()->browser();
-  client->LogWebFeatureForCurrentPage(
-      &rfhi,
-      candidate->action == blink::mojom::SpeculationAction::kPrerender
-          ? blink::mojom::WebFeature::kSpeculationRulesPrerender
-          : blink::mojom::WebFeature::kSpeculationRulesPrerenderUntilScript);
-  if (candidate->form_submission) {
-    client->LogWebFeatureForCurrentPage(
-        &rfhi, blink::mojom::WebFeature::kPrerenderActivationByFormSubmission);
-  }
-
   if (!IsSameSite(candidate->url, rfhi.GetLastCommittedOrigin())) {
     rfhi.AddMessageToConsole(
         blink::mojom::ConsoleMessageLevel::kWarning,
@@ -120,11 +108,6 @@ bool PrerendererImpl::MaybePrerender(
             "https://crbug.com/1176054 tracks cross-site support.",
             rfhi.GetLastCommittedOrigin().Serialize().c_str(),
             url::Origin::Create(candidate->url).Serialize().c_str()));
-  }
-
-  if (is_target_blank) {
-    client->LogWebFeatureForCurrentPage(
-        &rfhi, blink::mojom::WebFeature::kSpeculationRulesTargetHintBlank);
   }
 
   WebContents* web_contents = WebContents::FromRenderFrameHost(&rfhi);

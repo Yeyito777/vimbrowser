@@ -259,12 +259,14 @@ void CrossOriginOpenerPolicyStatus::EnforceCOOP(
           is_navigation_from_initial_empty_document_, response_coop.value,
           response_origin);
 
-  bool has_other_window_in_browsing_context_group =
-      frame_tree_node_->current_frame_host()
-          ->delegate()
-          ->GetActiveTopLevelDocumentsInBrowsingContextGroup(
-              frame_tree_node_->current_frame_host())
-          .size() > 1;
+  // This goes through every tab, and only the reports need it.
+  auto has_other_window_in_browsing_context_group = [&] {
+    return frame_tree_node_->current_frame_host()
+               ->delegate()
+               ->GetActiveTopLevelDocumentsInBrowsingContextGroup(
+                   frame_tree_node_->current_frame_host())
+               .size() > 1;
+  };
 
   // If this response's COOP causes a BrowsingInstance swap, report this to the
   // previous COOP reporter and/or the COOP reporter of the response if they
@@ -273,7 +275,7 @@ void CrossOriginOpenerPolicyStatus::EnforceCOOP(
     // Using current_origin_ instead of current_coop_.origin here because
     // we only care about whether the actual origin has changed when determining
     // whether to show previous URL.
-    if (has_other_window_in_browsing_context_group) {
+    if (has_other_window_in_browsing_context_group()) {
       if (response_origin.IsSameOriginWith(response_origin)) {
         response_reporter->QueueNavigationToCOOPReport(
             current_url_, current_origin_.IsSameOriginWith(response_origin),
@@ -301,7 +303,7 @@ void CrossOriginOpenerPolicyStatus::EnforceCOOP(
   // report this to the previous COOP reporter and/or the COOP reporter of the
   // response if they exist.
   if (virtual_browsing_instance_swap) {
-    if (has_other_window_in_browsing_context_group) {
+    if (has_other_window_in_browsing_context_group()) {
       if (response_origin.IsSameOriginWith(response_origin)) {
         response_reporter->QueueNavigationToCOOPReport(
             current_url_, current_origin_.IsSameOriginWith(response_origin),

@@ -209,12 +209,6 @@ int WebSocket::WebSocketEventHandler::OnURLRequestConnected(
     net::URLRequest* request,
     const net::TransportInfo& info,
     net::CompletionOnceCallback callback) {
-  // Grab Metrics first, then do actual LNA checks.
-  if (impl_->url_loader_network_observer_) {
-    impl_->url_loader_network_observer_->OnWebSocketConnectedToLocalNetwork(
-        request->url(), TransportInfoToIPAddressSpace(info));
-  }
-
   // Currently this function only does LNA checks, so if those are not enabled,
   // return net::OK and skip the rest.
   if (!base::FeatureList::IsEnabled(

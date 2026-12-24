@@ -200,7 +200,6 @@
 #include "third_party/blink/public/common/permissions_policy/policy_helper_public.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
 #include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
-#include "third_party/blink/public/common/security/address_space_feature.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom.h"
@@ -213,7 +212,6 @@
 #include "third_party/blink/public/mojom/service_worker/service_worker_provider.mojom.h"
 #include "third_party/blink/public/mojom/storage_key/ancestor_chain_bit.mojom.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-forward.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 #include "third_party/blink/public/platform/resource_request_blocked_reason.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
@@ -2029,23 +2027,6 @@ NavigationRequest::NavigationRequest(
     CHECK(commit_params_->not_restored_reasons.is_null());
   }
 
-  // Record `SameDocumentCrossOriginInitiator` metric. It happens in the
-  // NavigationRequest constructor, to catch every kind of same-document
-  // navigation: the one initiated from the navigating frame's process, and the
-  // others.
-  if (common_params_->navigation_type ==
-          blink::mojom::NavigationType::SAME_DOCUMENT &&
-      GetInitiatorOrigin() &&
-      !GetInitiatorOrigin()->IsSameOriginWith(
-          GetTentativeOriginAtRequestTime())) {
-    // This is reported to navigating frame's current document, because this is
-    // the document that behave differently if this navigation was turned into a
-    // cross-document one.
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        frame_tree_node_->current_frame_host(),
-        blink::mojom::WebFeature::kSameDocumentCrossOriginInitiator);
-  }
-
   if (!GetContentClient()->browser()->IsBrowserStartupComplete()) {
     confidence_level_ = blink::mojom::ConfidenceLevel::kLow;
   }
@@ -3027,10 +3008,6 @@ void NavigationRequest::OnRequestRedirected(
   // Reset the tentative origin_to_commit, as the redirected one is different.
   tentative_data_origin_to_commit_ = std::nullopt;
 
-  // A request was made. Record it before we decide to block this response for
-  // a reason or another.
-  RecordAddressSpaceFeature();
-
   if (!ChildProcessSecurityPolicyImpl::GetInstance()->CanRedirectToURL(
           redirect_info.new_url)) {
     DVLOG(1) << "Denied redirect for "
@@ -3563,19 +3540,6 @@ void NavigationRequest::ProcessOriginAgentClusterEndResult() {
   if (!HasCommitted() || IsErrorPage() || IsSameDocument())
     return;
 
-  if (origin_agent_cluster_end_result_ ==
-          OriginAgentClusterEndResult::kRequestedAndOriginKeyed ||
-      origin_agent_cluster_end_result_ ==
-          OriginAgentClusterEndResult::kRequestedButNotOriginKeyed ||
-      origin_agent_cluster_end_result_ ==
-          OriginAgentClusterEndResult::kExplicitlyRequestedAndOriginKeyed ||
-      origin_agent_cluster_end_result_ ==
-          OriginAgentClusterEndResult::kExplicitlyRequestedButNotOriginKeyed) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        GetRenderFrameHost(),
-        blink::mojom::WebFeature::kOriginAgentClusterHeader);
-  }
-
   const url::Origin origin = url::Origin::Create(GetURL());
 
   if (origin_agent_cluster_end_result_ ==
@@ -4001,10 +3965,8 @@ void NavigationRequest::OnResponseStarted(
   // anymore from now.
   loader_.reset();
   if (is_download)
-    RecordDownloadUseCountersPrePolicyCheck();
+    WarnAboutOpenerDownload();
   is_download_ = is_download && download_policy().IsDownloadAllowed();
-  if (is_download_)
-    RecordDownloadUseCountersPostPolicyCheck();
   request_id_ = request_id;
 
   DCHECK(IsNavigationStarted());
@@ -4032,10 +3994,6 @@ void NavigationRequest::OnResponseStarted(
         base::TimeTicks::Now() -
             *early_hints_manager_->first_early_hints_receive_time());
   }
-
-  // A request was made. Record it before we decide to block this response for
-  // a reason or another.
-  RecordAddressSpaceFeature();
 
   const bool is_mhtml_archive = IsMhtmlMimeType(response_head_->mime_type);
   if (is_mhtml_archive)
@@ -5590,9 +5548,6 @@ void NavigationRequest::InheritServiceWorkerControllerFromParentIfNeeded() {
       network::mojom::WebSandboxFlags::kOrigin) {
     return;
   }
-  GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-      frame_tree_node_->current_frame_host(),
-      blink::mojom::WebFeature::kAboutSrcdocToBeControlledByServiceWorker);
   if (!base::FeatureList::IsEnabled(features::kServiceWorkerSrcdocSupport) ||
       !GetContentClient()->browser()->AllowServiceWorkerToControlSrcdocIframe(
           frame_tree_node_->navigator().controller().GetBrowserContext())) {
@@ -6542,16 +6497,11 @@ bool NavigationRequest::IsAllowedByCSPDirective(
   } else {
     url = common_params_->url;
   }
-  network::CSPCheckResult result = context->IsAllowedByCsp(
-      policies, directive, url, commit_params_->original_url,
-      has_followed_redirect, common_params_->source_location, disposition,
-      is_opaque_fenced_frame);
-  if (result.WouldBlockIfWildcardDoesNotMatchWs()) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        GetParentFrame(),
-        blink::mojom::WebFeature::kCspWouldBlockIfWildcardDoesNotMatchWs);
-  }
-  return result.IsAllowed();
+  return context
+      ->IsAllowedByCsp(policies, directive, url, commit_params_->original_url,
+                       has_followed_redirect, common_params_->source_location,
+                       disposition, is_opaque_fenced_frame)
+      .IsAllowed();
 }
 
 net::Error NavigationRequest::CheckCSPDirectives(
@@ -7081,56 +7031,17 @@ bool NavigationRequest::IsReload() const {
   return NavigationTypeUtils::IsReload(common_params_->navigation_type);
 }
 
-void NavigationRequest::RecordDownloadUseCountersPrePolicyCheck() {
-  RenderFrameHost* rfh = frame_tree_node_->current_frame_host();
-  GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-      rfh, blink::mojom::WebFeature::kDownloadPrePolicyCheck);
-
-  // Log UseCounters for opener navigations.
+void NavigationRequest::WarnAboutOpenerDownload() {
   if (download_policy().IsType(
           blink::NavigationDownloadType::kOpenerCrossOrigin)) {
-    rfh->AddMessageToConsole(
+    frame_tree_node_->current_frame_host()->AddMessageToConsole(
         blink::mojom::ConsoleMessageLevel::kError,
         base::StringPrintf(
             "Navigating a cross-origin opener to a download (%s) is "
             "deprecated, see "
             "https://www.chromestatus.com/feature/5742188281462784.",
             common_params_->url.spec().c_str()));
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        rfh, blink::mojom::WebFeature::kOpenerNavigationDownloadCrossOrigin);
   }
-
-  // Log UseCounters for download in sandbox.
-  if (download_policy().IsType(blink::NavigationDownloadType::kSandbox)) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        rfh, blink::mojom::WebFeature::kDownloadInSandbox);
-  }
-
-  // Log UseCounters for download without user activation.
-  if (download_policy().IsType(blink::NavigationDownloadType::kNoGesture)) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        rfh, blink::mojom::WebFeature::kDownloadWithoutUserGesture);
-  }
-
-  // Log UseCounters for download in ad frame without user activation.
-  if (download_policy().IsType(
-          blink::NavigationDownloadType::kAdFrameNoGesture)) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        rfh, blink::mojom::WebFeature::kDownloadInAdFrameWithoutUserGesture);
-  }
-
-  // Log UseCounters for download in ad frame.
-  if (download_policy().IsType(blink::NavigationDownloadType::kAdFrame)) {
-    GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-        rfh, blink::mojom::WebFeature::kDownloadInAdFrame);
-  }
-}
-
-void NavigationRequest::RecordDownloadUseCountersPostPolicyCheck() {
-  DCHECK(is_download_);
-  RenderFrameHost* rfh = frame_tree_node_->current_frame_host();
-  GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-      rfh, blink::mojom::WebFeature::kDownloadPostPolicyCheck);
 }
 
 void NavigationRequest::OnNavigationEventProcessed(
@@ -7821,12 +7732,6 @@ void NavigationRequest::UpdateLocalNetworkAccessRequestPolicy() {
   // as pages served from the back-forward cache or prerendered pages.
   DCHECK(!IsSameDocument());
   DCHECK(!IsPageActivation());
-  if (GetSocketAddress().address().IsValid() &&
-      GetSocketAddress().address().IsZero()) {
-    web_features_to_log_.push_back(
-        blink::mojom::WebFeature::kPrivateNetworkAccessNullIpAddress);
-  }
-
   ContentBrowserClient* client = GetContentClient()->browser();
   BrowserContext* context =
       frame_tree_node_->navigator().controller().GetBrowserContext();
@@ -7848,21 +7753,6 @@ void NavigationRequest::UpdateLocalNetworkAccessRequestPolicy() {
   const PolicyContainerPolicies& policies =
       policy_container_builder_->FinalPolicies();
 
-  // Deprecation trial is to allow http sites to run LNA requests assuming the
-  // user grants the permission to the web site.
-  //
-  // Support for origin trial tokens in <meta> tags or programmatically are not
-  // supported, for the same reasons as in the previous PNA trial:
-  // https://developer.chrome.com/blog/private-network-access-update#register-deprecation-trial
-  if (!policies.is_web_secure_context &&
-      policies.allow_non_secure_local_network_access &&
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    web_features_to_log_.push_back(
-        blink::mojom::WebFeature::
-            kLocalNetworkAccessNonSecureContextAllowedDeprecationTrial);
-  }
-
   // TODO(crbug.com/433300380): The lna_secure_context_overide check needs to be
   // done in all other policy derivation points. This boolean should probably be
   // put into PolicyContainerPolicies.
@@ -7882,13 +7772,6 @@ void NavigationRequest::UpdateLocalNetworkAccessRequestPolicy() {
     local_network_access_request_policy_ =
         OverrideToWarnInsteadOfBlock(local_network_access_request_policy_);
   }
-}
-
-std::vector<blink::mojom::WebFeature>
-NavigationRequest::TakeWebFeaturesToLog() {
-  std::vector<blink::mojom::WebFeature> result;
-  result.swap(web_features_to_log_);
-  return result;
 }
 
 void NavigationRequest::set_keep_alive_url_loader_factory_context(
@@ -9392,7 +9275,7 @@ void NavigationRequest::NotifyCookiesAccessed(
     // TODO(crbug.com/40520047): We should not send information to the current
     // frame about (potentially unrelated) ongoing navigation, but at the moment
     // we don't have another way to add messages to DevTools console.
-    EmitCookieWarningsAndMetrics(frame_tree_node()->current_frame_host(),
+    ReportCookieIssues(frame_tree_node()->current_frame_host(),
                                  details);
 
     CookieAccessDetails allowed;
@@ -9447,49 +9330,6 @@ RenderFrameHostImpl* NavigationRequest::GetInitiatorDocumentRenderFrameHost() {
              : nullptr;
 }
 
-void NavigationRequest::RecordAddressSpaceFeature() {
-  DCHECK(response_head_);
-  DCHECK(policy_container_builder_);
-
-  RenderFrameHostImpl* initiator_render_frame_host =
-      GetInitiatorDocumentRenderFrameHost();
-  if (!initiator_render_frame_host) {
-    // The initiator document is no longer available, so we cannot log a feature
-    // use against it. This case may result in a slight undercounting, but is
-    // expected to be rare enough that it should not matter for compat risk
-    // evaluation.
-    return;
-  }
-
-  // If there is an initiator document, then `initiator_frame_token_` should
-  // have a value, and thus there should be initiator policies.
-  const PolicyContainerPolicies* initiator_policies =
-      policy_container_builder_->InitiatorPolicies();
-  DCHECK(initiator_policies);
-  if (!initiator_policies) {
-    base::debug::DumpWithoutCrashing();  // Just in case.
-    return;
-  }
-
-  std::optional<blink::mojom::WebFeature> optional_feature =
-      blink::AddressSpaceFeature(blink::FetchType::kNavigation,
-                                 initiator_policies->ip_address_space,
-                                 initiator_policies->is_web_secure_context,
-                                 response_head_->response_address_space);
-  if (!optional_feature.has_value()) {
-    return;
-  }
-
-  ContentBrowserClient* client = GetContentClient()->browser();
-  client->LogWebFeatureForCurrentPage(initiator_render_frame_host,
-                                      *optional_feature);
-  client->LogWebFeatureForCurrentPage(
-      initiator_render_frame_host,
-      IsInOutermostMainFrame()
-          ? blink::mojom::WebFeature::kPrivateNetworkAccessFetchedTopFrame
-          : blink::mojom::WebFeature::kPrivateNetworkAccessFetchedSubFrame);
-}
-
 void NavigationRequest::ComputePoliciesToCommit() {
   const auto& url = common_params_->url;
 
@@ -9501,9 +9341,9 @@ void NavigationRequest::ComputePoliciesToCommit() {
   // Deprecation trial is to allow http sites to run LNA requests assuming the
   // user grants the permission to the web site.
   //
-  // We don't set the use counter here yet because we only want to count the
-  // number of times this is actually included on a non-secure context, and
-  // whether a context is secure or not is computed later.
+  // Support for origin trial tokens in <meta> tags or programmatically are not
+  // supported, for the same reasons as in the previous PNA trial:
+  // https://developer.chrome.com/blog/private-network-access-update#register-deprecation-trial
   if (base::FeatureList::IsEnabled(
           network::features::kLocalNetworkAccessChecks) &&
       // If there is no response or no headers in the response, there are

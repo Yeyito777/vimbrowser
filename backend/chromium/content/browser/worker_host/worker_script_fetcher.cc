@@ -49,7 +49,6 @@
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/constants.h"
-#include "services/network/public/cpp/ip_address_space_util.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy.h"
 #include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -62,7 +61,6 @@
 #include "third_party/blink/public/common/loader/url_loader_throttle.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 
 namespace content {
 
@@ -125,8 +123,6 @@ void DidCreateScriptLoader(
     WorkerScriptFetcher::CompletionCallback callback,
     std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
         subresource_loader_factories,
-    const network::mojom::ClientSecurityStatePtr& client_security_state,
-    std::optional<GlobalRenderFrameHostId> ancestor_render_frame_host_id,
     const GURL& initial_request_url,
     std::optional<PolicyContainerPolicies> creator_policies,
     blink::mojom::WorkerMainScriptLoadParamsPtr main_script_load_params,
@@ -135,40 +131,12 @@ void DidCreateScriptLoader(
   DCHECK_NE(main_script_load_params.is_null(), completion_status == nullptr);
   TRACE_EVENT("loading", "DidCreateScriptLoader");
 
-  // Figure out the final response URL.
-  GURL final_response_url;
-  network::mojom::IPAddressSpace response_address_space =
-      network::mojom::IPAddressSpace::kUnknown;
-
   // The load succeeded iff `main_script_load_params` is not nullptr.
   if (main_script_load_params) {
-    final_response_url = WorkerScriptFetcher::DetermineFinalResponseUrl(
-        initial_request_url, main_script_load_params.get());
+    const GURL final_response_url =
+        WorkerScriptFetcher::DetermineFinalResponseUrl(
+            initial_request_url, main_script_load_params.get());
 
-    response_address_space = network::CalculateResourceAddressSpace(
-        final_response_url,
-        main_script_load_params->response_head->remote_endpoint);
-  } else if (completion_status->cors_error_status) {
-    response_address_space =
-        completion_status->cors_error_status->resource_address_space;
-  }
-
-  if (client_security_state && ancestor_render_frame_host_id) {
-    // Attempt to log the private network access on the ancestor RFHI, if still
-    // alive. There is no content/ API to log a `WebFeature` use for a worker.
-    auto* ancestor_render_frame_host =
-        RenderFrameHostImpl::FromID(*ancestor_render_frame_host_id);
-    if (ancestor_render_frame_host &&
-        network::IsLessPublicAddressSpace(
-            response_address_space, client_security_state->ip_address_space)) {
-      GetContentClient()->browser()->LogWebFeatureForCurrentPage(
-          ancestor_render_frame_host,
-          blink::mojom::WebFeature::kPrivateNetworkAccessFetchedWorkerScript);
-    }
-  }
-
-  // The load succeeded iff `main_script_load_params` is not nullptr.
-  if (main_script_load_params) {
     // TODO(crbug.com/41478971): Pass the PolicyContainerPolicies. It can
     // be built from the
     // `main_script_load_params.response_head->parsed_headers`.
@@ -555,8 +523,6 @@ void WorkerScriptFetcher::CreateScriptLoader(
       std::move(resource_request),
       base::BindOnce(DidCreateScriptLoader, std::move(callback),
                      std::move(subresource_loader_factories),
-                     std::move(client_security_state),
-                     ancestor_render_frame_host.GetGlobalId(),
                      initial_request_url, std::move(creator_policies)));
   script_fetcher->Start(std::move(throttles));
 }

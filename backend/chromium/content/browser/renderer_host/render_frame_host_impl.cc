@@ -11513,18 +11513,9 @@ void RenderFrameHostImpl::CreateBroadcastChannelProvider(
       std::move(receiver));
 }
 
-void RenderFrameHostImpl::LogWebFeatureForCurrentPage(
-    blink::mojom::WebFeature feature) {
-  GetContentClient()->browser()->LogWebFeatureForCurrentPage(this, feature);
-}
-
 void RenderFrameHostImpl::ReportBlockingCrossPartitionBlobURL(
     const GURL& blocked_url,
     std::optional<blink::mojom::PartitioningBlobURLInfo> info) {
-  // Log the use of the web feature (increment the use counter).
-  LogWebFeatureForCurrentPage(
-      blink::mojom::WebFeature::kCrossPartitionSameOriginBlobURLFetch);
-
   if (!info) {
     return;
   }
@@ -16476,7 +16467,7 @@ void RenderFrameHostImpl::NotifyCookiesAccessed(
   size_t access_sum = 0;
   for (auto& details : details_vector) {
     access_sum += details->cookie_list.size();
-    EmitCookieWarningsAndMetrics(/*rfh=*/this, details);
+    ReportCookieIssues(/*rfh=*/this, details);
 
     CookieAccessDetails allowed;
     CookieAccessDetails blocked;

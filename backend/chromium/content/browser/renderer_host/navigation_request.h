@@ -1094,12 +1094,6 @@ class CONTENT_EXPORT NavigationRequest
 
   void RenderFallbackContentForObjectTag();
 
-  // Returns the vector of web features used during the navigation, whose
-  // recording was delayed until the new document that used them commits.
-  //
-  // Empties this instance's vector.
-  std::vector<blink::mojom::WebFeature> TakeWebFeaturesToLog();
-
   void set_same_document_metrics_token(base::UnguessableToken token) {
     DCHECK(!same_document_metrics_token_);
     same_document_metrics_token_ = token;
@@ -2001,13 +1995,8 @@ class CONTENT_EXPORT NavigationRequest
   // when we commit the new page.
   void AddOldPageInfoToCommitParamsIfNeeded();
 
-  // Record download related UseCounters when navigation is a download before
-  // filtered by download_policy.
-  void RecordDownloadUseCountersPrePolicyCheck();
-
-  // Record download related UseCounters when navigation is a download after
-  // filtered by download_policy.
-  void RecordDownloadUseCountersPostPolicyCheck();
+  // Warns in the console about a download that a cross-origin opener started.
+  void WarnAboutOpenerDownload();
 
   void OnWillStartRequestProcessed(
       NavigationThrottle::ThrottleCheckResult result);
@@ -2186,10 +2175,6 @@ class CONTENT_EXPORT NavigationRequest
   // a document and its RenderFrameHost has not committed a different document
   // since this navigation started. Otherwise returns nullptr.
   RenderFrameHostImpl* GetInitiatorDocumentRenderFrameHost();
-
-  // Records the appropriate kAddressSpace* WebFeature for the response we just
-  // received on the initiator document, if possible.
-  void RecordAddressSpaceFeature();
 
   // Computes the PolicyContainerPolicies and the sandbox flags to use for
   // committing a regular document.
@@ -2912,11 +2897,6 @@ class CONTENT_EXPORT NavigationRequest
   network::mojom::LocalNetworkAccessRequestPolicy
       local_network_access_request_policy_ =
           network::mojom::LocalNetworkAccessRequestPolicy::kWarn;
-
-  // The list of web features that were used by the new document during
-  // navigation. These can only be logged once the document commits, so they are
-  // held in this vector until then.
-  std::vector<blink::mojom::WebFeature> web_features_to_log_;
 
   // Messages to be printed on the console in the target RenderFrameHost of this
   // NavigationRequest.
