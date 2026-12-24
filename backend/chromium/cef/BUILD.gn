@@ -1182,6 +1182,15 @@ if (is_mac) {
       cef_dylib_version,
     ]
 
+    if (!is_component_build) {
+      # Rust and V8 would otherwise export about a thousand symbols of their own
+      # and keep the linker from dropping code that only they reach.
+      _exports_file = "//cef/libcef_dll/libcef.exports"
+      inputs = [ _exports_file ]
+      ldflags += [ "-Wl,-exported_symbols_list," +
+                   rebase_path(_exports_file, root_build_dir) ]
+    }
+
     if (is_component_build) {
       # Set up the rpath for the framework so that it can find dylibs in the
       # root output directory. The framework is at
