@@ -1235,50 +1235,6 @@ bool AXTree::Unserialize(const AXTreeUpdate& update) {
     }
   }
 
-  // Notify observers of nodes that are about to change their ignored state or
-  // their data. This must be done before applying any updates to the tree. This
-  // is iterating in reverse order so that we only notify once per node id, and
-  // so that we only notify the initial node data against the final node data,
-  // unless the node is a new root.
-  absl::flat_hash_set<AXNodeID> notified_node_attributes_will_change;
-  for (const auto& new_data : update_state.pending_tree_update->nodes) {
-    const bool is_new_root =
-        update_state.root_will_be_created && new_data.id == update.root_id;
-    if (is_new_root) {
-      continue;
-    }
-
-    AXNode* node = GetFromId(new_data.id);
-
-    // For performance, skip text deletion/insertion events on ignored nodes.
-    if (node && !new_data.IsIgnored() && !node->data().IsIgnored() &&
-        notified_node_attributes_will_change.insert(new_data.id).second) {
-      if (new_data.HasIntListAttribute(
-              ax::mojom::IntListAttribute::kTextOperationStartOffsets)) {
-        DCHECK(new_data.HasIntListAttribute(
-            ax::mojom::IntListAttribute::kTextOperationStartOffsets));
-        DCHECK(new_data.HasIntListAttribute(
-            ax::mojom::IntListAttribute::kTextOperationEndOffsets));
-        DCHECK(new_data.HasIntListAttribute(
-            ax::mojom::IntListAttribute::kTextOperationStartAnchorIds));
-        DCHECK(new_data.HasIntListAttribute(
-            ax::mojom::IntListAttribute::kTextOperationEndAnchorIds));
-        DCHECK(new_data.HasIntListAttribute(
-            ax::mojom::IntListAttribute::kTextOperations));
-        observers_.Notify(&AXTreeObserver::OnTextDeletionOrInsertion, *node,
-                          new_data);
-      }
-      NotifyNodeAttributesWillChange(
-          node, update_state,
-          update_state.old_tree_data ? &update_state.old_tree_data.value()
-                                     : nullptr,
-          node->data(),
-          update_state.new_tree_data ? &update_state.new_tree_data.value()
-                                     : nullptr,
-          new_data);
-    }
-  }
-
   // Notify observers of nodes about to change their ignored state.
   for (AXNodeID id : update_state.ignored_state_changed_ids) {
     AXNode* node = GetFromId(id);
@@ -1554,9 +1510,6 @@ bool AXTree::Unserialize(const AXTreeUpdate& update) {
             node->data());
       }
     }
-
-    // |OnNodeChanged| should be fired for all nodes that have been updated.
-    observers_.Notify(&AXTreeObserver::OnNodeChanged, this, node);
   }
 
   observers_.Notify(&AXTreeObserver::OnAtomicUpdateFinished, this,
@@ -2126,27 +2079,6 @@ void AXTree::NotifyNodeHasBeenReparentedOrCreated(
   }
 }
 
-void AXTree::NotifyChildTreeConnectionChanged(AXNode* node,
-                                              AXTree* child_tree) {
-  DCHECK(node->tree() == this);
-  observers_.Notify(&AXTreeObserver::OnChildTreeConnectionChanged, node);
-}
-
-void AXTree::NotifyNodeAttributesWillChange(
-    AXNode* node,
-    AXTreeUpdateState& update_state,
-    const AXTreeData* optional_old_tree_data,
-    const AXNodeData& old_data,
-    const AXTreeData* optional_new_tree_data,
-    const AXNodeData& new_data) {
-  DCHECK(!GetTreeUpdateInProgressState());
-  if (new_data.id == kInvalidAXNodeID)
-    return;
-
-  observers_.Notify(&AXTreeObserver::OnNodeDataWillChange, this, old_data,
-                    new_data);
-}
-
 #if BUILDFLAG(IS_LINUX)
 void AXTree::ClearExtraAnnouncementNodes() {
   if (!extra_announcement_nodes_) {
@@ -2318,17 +2250,6 @@ void AXTree::NotifyNodeAttributesHaveBeenChanged(
   CallIfAttributeValuesChanged(old_data.intlist_attributes,
                                new_data.intlist_attributes,
                                std::vector<int32_t>(), intlist_callback);
-
-  auto stringlist_callback =
-      [this, node](ax::mojom::StringListAttribute attr,
-                   const std::vector<std::string>& old_stringlist,
-                   const std::vector<std::string>& new_stringlist) {
-        observers_.Notify(&AXTreeObserver::OnStringListAttributeChanged, this,
-                          node, attr, old_stringlist, new_stringlist);
-      };
-  CallIfAttributeValuesChanged(old_data.stringlist_attributes,
-                               new_data.stringlist_attributes,
-                               std::vector<std::string>(), stringlist_callback);
 }
 
 void AXTree::UpdateReverseRelations(AXNode* node,
@@ -3058,14 +2979,6 @@ bool AXTree::GetTreeUpdateInProgressState() const {
 
 void AXTree::SetTreeUpdateInProgressState(bool set_tree_update_value) {
   tree_update_in_progress_ = set_tree_update_value;
-}
-
-void AXTree::NotifyTreeManagerWillBeRemoved(AXTreeID previous_tree_id) {
-  if (previous_tree_id == AXTreeIDUnknown())
-    return;
-
-  observers_.Notify(&AXTreeObserver::OnTreeManagerWillBeRemoved,
-                    previous_tree_id);
 }
 
 void AXTree::RecordError(const AXTreeUpdateState& update_state,

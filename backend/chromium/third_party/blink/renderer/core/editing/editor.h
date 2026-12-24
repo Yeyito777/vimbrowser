@@ -95,9 +95,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
                  const scoped_refptr<Image>& image);
 
   void RespondToChangedContents(const Position&);
-  void NotifyAccessibilityOfDeletionOrInsertionInTextField(
-      const SelectionForUndoStep&,
-      bool is_deletion);
 
   void RegisterCommandGroup(CompositeEditCommand* command_group_wrapper);
 

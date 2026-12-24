@@ -46,9 +46,6 @@ class AX_EXPORT AXTreeObserver : public base::CheckedObserver {
       AXNode* node,
       bool is_ignored_new_value,
       bool is_changing_unignored_parents_children) {}
-  virtual void OnNodeDataWillChange(AXTree* tree,
-                                    const AXNodeData& old_node_data,
-                                    const AXNodeData& new_node_data) {}
 
   // Called after all tree modifications have occurred, notifying that a single
   // node has changed its data. Its id, data, and links to parent and children
@@ -97,12 +94,6 @@ class AX_EXPORT AXTreeObserver : public base::CheckedObserver {
       ax::mojom::IntListAttribute attr,
       const std::vector<int32_t>& old_value,
       const std::vector<int32_t>& new_value) {}
-  virtual void OnStringListAttributeChanged(
-      AXTree* tree,
-      AXNode* node,
-      ax::mojom::StringListAttribute attr,
-      const std::vector<std::string>& old_value,
-      const std::vector<std::string>& new_value) {}
 
   // Called when tree data changes, after all nodes have been updated.
   virtual void OnTreeDataChanged(AXTree* tree,
@@ -139,28 +130,6 @@ class AX_EXPORT AXTreeObserver : public base::CheckedObserver {
 
   // Same as |OnNodeCreated|, but called for nodes that have been reparented.
   virtual void OnNodeReparented(AXTree* tree, AXNode* node) {}
-
-  // Called after all tree mutations have occurred, notifying that a single node
-  // has updated its data or children. Its id, data, and links to parent and
-  // children will all be valid, since the tree is in a stable state after
-  // updating.
-  virtual void OnNodeChanged(AXTree* tree, AXNode* node) {}
-
-  // Called when a child tree hosted by `host_node` is connected or
-  // disconnected.
-  virtual void OnChildTreeConnectionChanged(AXNode* host_node) {}
-
-  // Called just before a tree manager is removed from the AXTreeManagerMap.
-  //
-  // Why is this needed?
-  // In some cases, we update the tree id of an AXTree and need to update the
-  // map entry that corresponds to that tree. The observers maintained in the
-  // observers list of that AXTree might need to be notified of that change to
-  // remove themselves from the list, if needed.
-  virtual void OnTreeManagerWillBeRemoved(AXTreeID previous_tree_id) {}
-
-  virtual void OnTextDeletionOrInsertion(const AXNode& node,
-                                         const AXNodeData& new_data) {}
 
   enum ChangeType {
     NODE_CREATED,

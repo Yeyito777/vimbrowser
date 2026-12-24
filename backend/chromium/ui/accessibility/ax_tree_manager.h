@@ -109,10 +109,6 @@ class AX_EXPORT AXTreeManager : public AXTreeObserver {
 
   void Initialize(const AXTreeUpdate& initial_tree);
 
-  // Called when the tree manager is about to be removed from the tree map,
-  // `AXTreeManagerMap`.
-  void WillBeRemovedFromMap();
-
   // Returns a pointer to the managed tree, if any.
   AXTree* ax_tree() const { return ax_tree_.get(); }
 
