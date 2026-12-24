@@ -146,7 +146,7 @@ SimplifiedLayoutAlgorithm::SimplifiedLayoutAlgorithm(
     }
   }
 
-  if (physical_fragment.IsGrid() || physical_fragment.IsGridLanes()) {
+  if (physical_fragment.IsGrid()) {
     container_builder_.TransferGridLayoutData(
         std::make_unique<GridLayoutData>(*result.GetGridLayoutData()));
   } else if (physical_fragment.IsFrameSet()) {
@@ -158,12 +158,9 @@ SimplifiedLayoutAlgorithm::SimplifiedLayoutAlgorithm(
   if (physical_fragment.IsHiddenForPaint())
     container_builder_.SetIsHiddenForPaint(true);
 
-  if (auto* gap_geometry = physical_fragment.GetGapGeometry()) {
-    container_builder_.SetGapGeometry(gap_geometry);
-  }
-
-  if (auto first_baseline = physical_fragment.FirstBaseline())
+  if (auto first_baseline = physical_fragment.FirstBaseline()) {
     container_builder_.SetFirstBaseline(*first_baseline);
+  }
   if (auto last_baseline = physical_fragment.LastBaseline())
     container_builder_.SetLastBaseline(*last_baseline);
   if (physical_fragment.UseLastBaselineForInlineBaseline())

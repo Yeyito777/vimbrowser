@@ -116,10 +116,6 @@ struct ViewTransitionState {
   // subframe navigation, i.e., a navigation in an in-process iframe.
   viz.mojom.ViewTransitionElementResourceId subframe_snapshot_id;
 
-  // A map from element id to a unique string for view-transition-name: auto
-  // matching.
-  map<string, string> id_to_auto_name_map;
-
   // Whether we should delay deleting the old LayerTreeView on the compositor
   // thread until the new one is activated. This is needed to ensure a smooth
   // transition.

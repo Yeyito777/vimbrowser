@@ -83,12 +83,6 @@ class CORE_EXPORT LineBreaker {
   // Specify to break at the `offset` rather than the available width.
   void SetBreakAt(const LineBreakPoint& offset);
 
-  void SetLineClampEllipsisWidth(LayoutUnit width) {
-    DCHECK(RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled());
-    line_clamp_ellipsis_width_ = width;
-    UpdateAvailableWidth();
-  }
-
   // Computing |LineBreakerMode::kMinContent| with |MaxSizeCache| caches
   // information that can help computing |kMaxContent|. It is recommended to set
   // this when computing both |kMinContent| and |kMaxContent|.
@@ -508,8 +502,6 @@ class CORE_EXPORT LineBreaker {
 
   // This has a valid object if is_svg_text_.
   std::unique_ptr<ResolvedTextLayoutAttributesIterator> svg_resolved_iterator_;
-
-  LayoutUnit line_clamp_ellipsis_width_;
 
   // This member is available after calling SetInputRange().
   const LineBreaker* parent_breaker_ = nullptr;

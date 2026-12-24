@@ -1031,9 +1031,6 @@ void ApplyLengthConversionFlags(StyleResolverState& state) {
   if (flags & static_cast<Flags>(Flag::kSiblingRelative)) {
     builder.SetHasSiblingFunctions();
   }
-  if (flags & static_cast<Flags>(Flag::kElementDependentRandom)) {
-    builder.SetHasElementDependentRandomFunctions();
-  }
 }
 
 void ApplyInertness(StyleResolverState& state) {
@@ -1358,7 +1355,7 @@ void MatchVTTRules(const Element& element,
     RuleSetGroup rule_set_group{rule_set_group_index++};
 
     for (CSSStyleSheet* style : styles) {
-      RuleSet* rule_set = style_engine.RuleSetForSheet(*style, /*mixins=*/{});
+      RuleSet* rule_set = style_engine.RuleSetForSheet(*style);
       if (!rule_set) {
         continue;
       }
@@ -2329,7 +2326,6 @@ void StyleResolver::ApplyBaseStyleNoCache(
     if (IsForcedColorsModeEnabled()) {
       cascade.MutableMatchResult().AddMatchedProperties(
           ForcedColorsUserAgentDeclarations(),
-          /*mixin_parameter_bindings=*/nullptr,
           {.origin = CascadeOrigin::kUserAgent});
     }
 
@@ -2343,7 +2339,6 @@ void StyleResolver::ApplyBaseStyleNoCache(
     if (element == state.GetDocument().documentElement()) {
       cascade.MutableMatchResult().AddMatchedProperties(
           DocumentElementUserAgentDeclarations(),
-          /*mixin_parameter_bindings=*/nullptr,
           {.origin = CascadeOrigin::kUserAgent});
     }
   }
@@ -2674,8 +2669,7 @@ CompositorKeyframeValue* StyleResolver::CreateCompositorKeyframeValueSnapshot(
     cascade.MutableMatchResult().BeginAddingAuthorRulesForTreeScope(
         element.GetTreeScope());
     cascade.MutableMatchResult().AddMatchedProperties(
-        set, /*mixin_parameter_bindings=*/nullptr,
-        {.origin = CascadeOrigin::kAuthor});
+        set, {.origin = CascadeOrigin::kAuthor});
     cascade.Apply();
   }
   const ComputedStyle* style = state.TakeStyle();
@@ -2732,13 +2726,6 @@ ComputedStyleBuilder StyleResolver::InitialStyleBuilderForElement() const {
 
   if (StyleInitialData* initial_data = engine.MaybeCreateAndGetInitialData()) {
     builder.SetInitialData(initial_data);
-  }
-
-  if (RuntimeEnabledFeatures::PreferDefaultScrollbarStylesEnabled()) {
-    Settings* settings = GetDocument().GetSettings();
-    if (settings && settings->GetPrefersDefaultScrollbarStyles()) {
-      builder.SetPrefersDefaultScrollbarStyles(true);
-    }
   }
 
   return builder;
@@ -3311,8 +3298,7 @@ const CSSValue* StyleResolver::ComputeValue(
   cascade.MutableMatchResult().BeginAddingAuthorRulesForTreeScope(
       element->GetTreeScope());
   cascade.MutableMatchResult().AddMatchedProperties(
-      set, /*mixin_parameter_bindings=*/nullptr,
-      {.origin = CascadeOrigin::kAuthor});
+      set, {.origin = CascadeOrigin::kAuthor});
   cascade.Apply();
 
   if (state.HasUnsupportedGuaranteedInvalid()) {
@@ -3335,8 +3321,7 @@ const CSSValue* StyleResolver::ResolveValue(
   StyleResolverState state(document, element);
   state.CreateNewClonedStyle(style);
   return StyleCascade::Resolve(state, property_name, value,
-                               /*tree_scope=*/&document,
-                               /*mixin_parameter_bindings=*/nullptr);
+                               /*tree_scope=*/&document);
 }
 
 FilterOperations StyleResolver::ComputeFilterOperations(

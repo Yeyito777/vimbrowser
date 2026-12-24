@@ -86,28 +86,8 @@ SVGLayoutResult LayoutSVGViewportContainer::UpdateSVGLayout(
         ValueForLength(parent_style.Height(), viewport_resolver, parent_style,
                        SVGLengthMode::kHeight);
 
-    if (RuntimeEnabledFeatures::
-            WidthAndHeightAsPresentationAttributesOnNestedSvgEnabled()) {
-      resolved_width = resolved_width_from_style;
-      resolved_height = resolved_height_from_style;
-
-      if (RuntimeEnabledFeatures::
-              WidthAndHeightStylePropertiesOnUseAndSymbolEnabled() &&
-          svg->InUseShadowTree() && IsAtShadowBoundary(svg)) {
-
-        if (!parent_style.Width().IsAuto()) {
-          resolved_width = resolved_width_from_parent_style;
-        }
-
-        if (!parent_style.Height().IsAuto()) {
-          resolved_height = resolved_height_from_parent_style;
-        }
-      }
-
-    } else {
-      resolved_width = svg->GetWidth()->CurrentValue()->Value(length_context);
-      resolved_height = svg->GetHeight()->CurrentValue()->Value(length_context);
-    }
+    resolved_width = svg->GetWidth()->CurrentValue()->Value(length_context);
+    resolved_height = svg->GetHeight()->CurrentValue()->Value(length_context);
 
     if (resolved_height_from_style != resolved_height ||
         resolved_width_from_style != resolved_width) {

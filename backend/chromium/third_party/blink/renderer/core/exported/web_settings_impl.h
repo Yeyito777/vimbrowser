@@ -91,7 +91,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetEnableScrollAnimator(bool) override;
   void SetPrefersReducedMotion(bool) override;
   void SetPrefersReducedTransparency(bool) override;
-  void SetInvertedColors(bool) override;
   void SetWebGL1Enabled(bool) override;
   void SetWebGL2Enabled(bool) override;
   void SetFantasyFontFamily(const WebString&,
@@ -225,7 +224,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
       mojom::blink::PreferredColorScheme) override;
   void SetPreferredColorScheme(mojom::blink::PreferredColorScheme) override;
   void SetPreferredContrast(mojom::blink::PreferredContrast) override;
-  void SetNavigationControls(NavigationControls) override;
 
   void SetAriaModalPrunesAXTree(bool) override;
   void SetSelectionClipboardBufferAvailable(bool) override;

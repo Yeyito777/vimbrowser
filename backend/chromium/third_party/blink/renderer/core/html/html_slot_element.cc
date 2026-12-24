@@ -717,9 +717,9 @@ void HTMLSlotElement::SetShadowRootNeedsAssignmentRecalc() {
 
 void HTMLSlotElement::DidSlotChange(SlotChangeType slot_change_type) {
   DCHECK(SupportsAssignment());
-  PseudoStateChanged(CSSSelector::kPseudoHasSlotted);
-  if (slot_change_type == SlotChangeType::kSignalSlotChangeEvent)
+  if (slot_change_type == SlotChangeType::kSignalSlotChangeEvent) {
     EnqueueSlotChangeEvent();
+  }
   SetShadowRootNeedsAssignmentRecalc();
   // Check slotchange recursively since this slotchange may cause another
   // slotchange.

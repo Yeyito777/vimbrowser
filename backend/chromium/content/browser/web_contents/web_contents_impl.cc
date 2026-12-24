@@ -1700,14 +1700,6 @@ void WebContentsImpl::NotifyViewportFitChanged(
   observers_.NotifyObservers(&WebContentsObserver::ViewportFitChanged, value);
 }
 
-void WebContentsImpl::NotifySafeAreaConstraintChanged(bool has_constraint) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::NotifySafeAreaConstraintChanged",
-                        "has_constraint", has_constraint);
-  observers_.NotifyObservers(&WebContentsObserver::SafeAreaConstraintChanged,
-                             has_constraint);
-}
-
 FindRequestManager* WebContentsImpl::GetFindRequestManagerForTesting() {
   return GetOrCreateFindRequestManager();
 }
@@ -2514,9 +2506,7 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
 
   const auto* const theme = ui::NativeTheme::GetInstanceForWeb();
   prefers_reduced_transparency_ = theme->prefers_reduced_transparency();
-  inverted_colors_ = theme->inverted_colors();
   prefs.prefers_reduced_transparency = prefers_reduced_transparency_;
-  prefs.inverted_colors = inverted_colors_;
 
   if (ChildProcessSecurityPolicyImpl::GetInstance()->HasWebUIBindings(
           GetRenderViewHost()->GetProcess()->GetDeprecatedID())) {
@@ -8966,7 +8956,6 @@ void WebContentsImpl::SetVisibilityForChildViews(bool visible) {
 void WebContentsImpl::HandleColorRelatedStateChanges() {
   if (const auto* const theme = ui::NativeTheme::GetInstanceForWeb();
       prefers_reduced_transparency_ != theme->prefers_reduced_transparency() ||
-      inverted_colors_ != theme->inverted_colors() ||
       GetContentClient()
           ->browser()
           ->WebPreferencesNeedUpdateForColorRelatedStateChanges(

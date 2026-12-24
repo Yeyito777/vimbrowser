@@ -36,25 +36,14 @@ class HTMLOListElement final : public HTMLElement {
   explicit HTMLOListElement(Document&);
 
   int64_t InitialCounter() const {
-    if (!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-      return HasExplicitStart()
-                 ? ExplicitStart()
-                 : (IsReversed() ? InitialCounterForReversed() : 1);
-    }
-    if (HasExplicitStart()) {
-      return ExplicitStart();
-    }
-    return IsReversed() ? InitialCounterForReversed() : 0;
+    return HasExplicitStart()
+               ? ExplicitStart()
+               : (IsReversed() ? InitialCounterForReversed() : 1);
   }
   int start() const { return has_explicit_start_ ? start_ : 1; }
   void setStart(int);
 
-  bool IsReversed() const {
-    if (RuntimeEnabledFeatures::CSSCounterResetReversedEnabled()) {
-      return ListItemCounterDirectives().IsResetReversed();
-    }
-    return is_reversed_;
-  }
+  bool IsReversed() const { return is_reversed_; }
 
   // Returns whether the initial counter follows from the number of items and
   // has been used since the last change.
@@ -68,8 +57,6 @@ class HTMLOListElement final : public HTMLElement {
   void InvalidateItemValues();
 
   int InitialCounterForReversed() const {
-    DCHECK(!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() ||
-           IsReversed());
     if (should_recalculate_initial_counter_) {
       const_cast<HTMLOListElement*>(this)
           ->RecalculateInitialCounterForReversed();
@@ -86,25 +73,8 @@ class HTMLOListElement final : public HTMLElement {
       const AtomicString&,
       HeapVector<CSSPropertyValue, 8>&) override;
 
-  const CounterDirectives ListItemCounterDirectives() const {
-    if (const ComputedStyle* style = GetComputedStyle()) {
-      return style->GetCounterDirectives(AtomicString("list-item"));
-    }
-    return CounterDirectives();
-  }
-  bool HasExplicitStart() const {
-    if (RuntimeEnabledFeatures::CSSCounterResetReversedEnabled()) {
-      return ListItemCounterDirectives().ResetValueInt64().has_value();
-    }
-    return has_explicit_start_;
-  }
-  int64_t ExplicitStart() const {
-    if (RuntimeEnabledFeatures::CSSCounterResetReversedEnabled()) {
-      DCHECK(HasExplicitStart());
-      return ListItemCounterDirectives().ResetValueInt64().value();
-    }
-    return start_;
-  }
+  bool HasExplicitStart() const { return has_explicit_start_; }
+  int64_t ExplicitStart() const { return start_; }
 
   // These values are used only for DOM reflection of start attribution, not
   // used for the calculation of initial counter.

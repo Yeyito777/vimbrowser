@@ -106,9 +106,7 @@ void CSSScopeRule::SetPreludeText(const ExecutionContext* execution_context,
   new_child_rules.ReserveInitialCapacity(
       GetStyleRuleScope().ChildRules().size());
   for (StyleRuleBase* child_rule : GetStyleRuleScope().ChildRules()) {
-    new_child_rules.push_back(
-        child_rule->Clone(/*new_parent=*/nullptr,
-                          /*mixin_parameter_bindings=*/nullptr));
+    new_child_rules.push_back(child_rule->Clone(/*new_parent=*/nullptr));
   }
   StyleRuleScope* new_group_rule = MakeGarbageCollected<StyleRuleScope>(
       *new_style_scope, std::move(new_child_rules));

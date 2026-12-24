@@ -127,7 +127,7 @@ void InspectorGhostRules::ActivateTreeScope(TreeScope& tree_scope) {
     if (affected_stylesheets_.Contains(sheet)) {
       // TODO(sesse): Collect mixins from here.
       alternative_stylesheets.push_back(ActiveStyleSheet{
-          sheet, style_engine.CreateUnconnectedRuleSet(*sheet, /*mixins=*/{})});
+          sheet, style_engine.CreateUnconnectedRuleSet(*sheet)});
       any_affected = true;
     } else {
       alternative_stylesheets.push_back(active_stylesheet);

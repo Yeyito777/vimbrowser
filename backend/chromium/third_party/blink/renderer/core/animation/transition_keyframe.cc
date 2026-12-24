@@ -65,7 +65,7 @@ void TransitionKeyframe::AddKeyframePropertiesToV8Object(
   StyleResolverState state(document, *element);
   state.CreateNewClonedStyle(document.GetStyleResolver().InitialStyle());
   state.EnsureParentStyle();
-  InterpolationTypesMap map(document.GetPropertyRegistry(), document);
+  InterpolationTypesMap map(document.GetPropertyRegistry());
   CSSInterpolationEnvironment environment(map, state);
   value_->GetType()->Apply(value_->GetInterpolableValue(),
                            value_->GetNonInterpolableValue(), environment);
@@ -104,8 +104,7 @@ TransitionKeyframe::CreatePropertySpecificKeyframe(
 Interpolation*
 TransitionKeyframe::PropertySpecificKeyframe::CreateInterpolation(
     const PropertyHandle& property,
-    const Keyframe::PropertySpecificKeyframe& other_super_class,
-    const Keyframe::PropertySpecificKeyframe* /*final_keyframe*/) const {
+    const Keyframe::PropertySpecificKeyframe& other_super_class) const {
   const auto& other = To<TransitionPropertySpecificKeyframe>(other_super_class);
   DCHECK(value_->GetType() == other.value_->GetType());
   return MakeGarbageCollected<TransitionInterpolation>(

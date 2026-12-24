@@ -37,9 +37,6 @@ class CORE_EXPORT GridLineResolver {
         column_auto_repetitions_(column_auto_repetitions),
         row_auto_repetitions_(row_auto_repetitions) {}
 
-  GridLineResolver(const ComputedStyle& parent_style,
-                   wtf_size_t auto_repetitions);
-
   // Subgrids need to map named lines from every parent grid. This constructor
   // should be used exclusively by subgrids to differentiate such scenario.
   GridLineResolver(const ComputedStyle& grid_style,

@@ -182,8 +182,7 @@ void FragmentItems::FinalizeAfterLayout(
         continue;
       } else if (item.IsEllipsis() &&
                  item.GetLayoutObject() == fragment.GetLayoutObject()) {
-        DCHECK(
-            RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled());
+        DCHECK(false);
         // Line-clamp ellipsis
         continue;
       } else if (!found_inflow_content) {

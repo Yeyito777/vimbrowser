@@ -23,26 +23,6 @@ void DeferredTimeline::AttachTimeline(ScrollTimeline* timeline) {
 
   wtf_size_t insertion_point = attached_timelines_.size();
 
-  if (RuntimeEnabledFeatures::CSSTimelineScopeGlobalEnabled()) {
-    Element* reference_element = timeline->GetReferenceElement();
-    // Only named ScrollTimelines and ViewTimelines produced by CSS
-    // should be attached, and such timelines always have a reference element.
-    CHECK(reference_element);
-
-    while (insertion_point > 0) {
-      // We can insert at `insertion_point` only if `reference_element`
-      // comes after the preceding element in flat tree order.
-      Element* preceding =
-          attached_timelines_[insertion_point - 1]->GetReferenceElement();
-      if (LayoutTreeBuilderTraversal::ComparePreorderTreePosition(
-              *preceding, *reference_element) > 0) {
-        --insertion_point;
-        continue;
-      }
-      break;
-    }
-  }
-
   attached_timelines_.insert(insertion_point, timeline);
 
   if (original_timeline != EffectiveScrollTimeline()) {
@@ -83,8 +63,7 @@ DeferredTimeline::TimelineState DeferredTimeline::ComputeTimelineState() const {
 }
 
 ScrollTimeline* DeferredTimeline::EffectiveScrollTimeline() {
-  if (!RuntimeEnabledFeatures::CSSTimelineScopeGlobalEnabled() &&
-      attached_timelines_.size() != 1u) {
+  if (attached_timelines_.size() != 1u) {
     return nullptr;
   }
   // The item at back() is the last attached timeline in flat tree order.

@@ -551,7 +551,6 @@ void InlineBoxFragmentPainter::PaintAllFragments(
 
   ScopedPaintState paint_state(layout_inline, paint_info, &fragment_data);
   PhysicalOffset paint_offset = paint_state.PaintOffset();
-  const PaintInfo& local_paint_info = paint_state.GetPaintInfo();
 
   ScopedPaintTimingDetectorBlockPaintHook
       scoped_paint_timing_detector_block_paint_hook;

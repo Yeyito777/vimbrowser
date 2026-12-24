@@ -28,16 +28,6 @@ static inline String ImplicitNamedGridLineForSide(const String& line_name,
                                  : "-end")});
 }
 
-GridLineResolver::GridLineResolver(const ComputedStyle& parent_style,
-                                   wtf_size_t auto_repetitions)
-    : style_(&parent_style) {
-  DCHECK(parent_style.IsDisplayGridLanesBox());
-
-  (parent_style.GridLanesTrackSizingDirection() == kForColumns)
-      ? column_auto_repetitions_ = auto_repetitions
-      : row_auto_repetitions_ = auto_repetitions;
-}
-
 GridLineResolver::SubgridNames::SubgridNames(const ComputedStyle& style)
     : explicit_columns(style.TemplateTracks(kForColumns).GetNamedGridLines()),
       explicit_rows(style.TemplateTracks(kForRows).GetNamedGridLines()) {}

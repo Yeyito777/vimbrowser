@@ -32,7 +32,6 @@
 
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/active_style_sheets.h"
-#include "third_party/blink/renderer/core/css/mixin_map.h"
 #include "third_party/blink/renderer/core/dom/tree_ordered_list.h"
 #include "third_party/blink/renderer/platform/bindings/name_client.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
@@ -104,13 +103,11 @@ class CORE_EXPORT StyleSheetCollection
   bool IsShadowTreeStyleSheetCollection() const { return is_shadow_tree_; }
   void UpdateStyleSheetList();
 
-  const MixinMap& Mixins() const { return mixins_; }
-
-  // Updates mixins_ but not active_style_sheets_.
+  // Updates pending_active_style_sheets_ but not active_style_sheets_.
   void PrepareUpdateActiveStyleSheets(const MediaQueryEvaluator&);
 
   // Must be called once, after all PrepareUpdateActiveStyleSheets().
-  void FinishUpdateActiveStyleSheets(const MixinMap& effective_mixins);
+  void FinishUpdateActiveStyleSheets();
 
  private:
   friend class StyleCascadeTest;
@@ -125,18 +122,6 @@ class CORE_EXPORT StyleSheetCollection
   TreeOrderedList<Node> style_sheet_candidate_nodes_;
   ActiveStyleSheetVector active_style_sheets_;
   ActiveStyleSheetVector pending_active_style_sheets_;
-  MixinMap mixins_;
-
-  // Every time a stylesheet regenerates its list of mixins (and it is
-  // nonempty), we increment this counter. This allows us to know when
-  // we must regenerate mixin-dependent RuleSets. The special value of
-  // zero is the initial state, where the MixinMap is empty.
-  //
-  // We do not have fine-grained invalidation of mixins at this time;
-  // if any mixin changes, or if the MixinMap for any mixin-defining
-  // stylesheet is generated for another reason, all mixin-dependent
-  // RuleSets are regenerated.
-  uint64_t mixin_generation_ = 0;
 
   bool sheet_list_dirty_ = true;
   const bool is_shadow_tree_;

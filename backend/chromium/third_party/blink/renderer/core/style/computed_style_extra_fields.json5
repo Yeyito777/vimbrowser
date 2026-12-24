@@ -51,9 +51,7 @@
         "inline-flex", "grid", "inline-grid", "contents", "flow-root", "none",
         "math", "block math",
         "inline list-item", "flow-root list-item", "inline flow-root list-item",
-        "ruby", "block ruby", "ruby-text",
-        // Available only if CSSGridLanesLayout is enabled:
-        "grid-lanes", "inline-grid-lanes"
+        "ruby", "block ruby", "ruby-text"
       ],
       default_value: "inline",
     },
@@ -341,13 +339,6 @@
     {
       name: "HasClipPath",
       field_template: "primitive",
-      type_name: "bool",
-      default_value: "false",
-      field_group: "visual",
-    },
-    {
-      name: "MaybeHasGapDecorations",
-      field_template: "monotonic_flag",
       type_name: "bool",
       default_value: "false",
       field_group: "visual",
@@ -1329,13 +1320,6 @@
       name: "HasAnchorEvaluator",
       field_template: "monotonic_flag",
       field_group: "surround",
-      default_value: "false",
-      custom_compare: true,
-    },
-    {
-      name: "HasElementDependentRandomFunctions",
-      field_template: "monotonic_flag",
-      field_group: "*",
       default_value: "false",
       custom_compare: true,
     },

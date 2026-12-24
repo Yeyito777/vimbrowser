@@ -30,7 +30,7 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
   STACK_ALLOCATED();
 
  public:
-  enum class Type { kNormal, kTextIntercepts, kTextInterceptsAll };
+  enum class Type { kNormal, kTextIntercepts };
 
   struct FillGlyphsNG;
   struct FillTextEmphasisGlyphsNG;

@@ -46,7 +46,6 @@
 #include "third_party/blink/renderer/platform/geometry/path_builder.h"
 #include "third_party/blink/renderer/platform/geometry/stroke_data.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/transforms/affine_transform.h"
 
 namespace blink {
@@ -54,13 +53,10 @@ namespace blink {
 class SVGAnimatedPathLength final : public SVGAnimatedNumber {
  public:
   explicit SVGAnimatedPathLength(SVGGeometryElement* context_element)
-      : SVGAnimatedNumber(
-            context_element,
-            svg_names::kPathLengthAttr,
-            MakeGarbageCollected<SVGNumber>(),
-            RuntimeEnabledFeatures::SvgPathLengthCssPropertyEnabled()
-                ? CSSPropertyID::kPathLength
-                : CSSPropertyID::kInvalid) {}
+      : SVGAnimatedNumber(context_element,
+                          svg_names::kPathLengthAttr,
+                          MakeGarbageCollected<SVGNumber>(),
+                          CSSPropertyID::kInvalid) {}
 
   const CSSValue* CssValue() const final;
 
@@ -94,10 +90,6 @@ void SVGGeometryElement::SvgAttributeChanged(
     const SvgAttributeChangedParams& params) {
   const QualifiedName& attr_name = params.name;
   if (attr_name == svg_names::kPathLengthAttr) {
-    if (RuntimeEnabledFeatures::SvgPathLengthCssPropertyEnabled()) {
-      UpdatePresentationAttributeStyle(*path_length_);
-      return;
-    }
     if (LayoutObject* layout_object = GetLayoutObject()) {
       MarkForLayoutAndParentResourceInvalidation(*layout_object);
     }
@@ -252,20 +244,11 @@ float SVGGeometryElement::ComputePathLength() const {
 
 float SVGGeometryElement::AuthorPathLength() const {
   float author_path_length;
-  if (RuntimeEnabledFeatures::SvgPathLengthCssPropertyEnabled()) {
-    const ComputedStyle* style =
-        const_cast<SVGGeometryElement*>(this)->EnsureComputedStyle();
-    if (!style || style->PathLength() < 0) {
-      return std::numeric_limits<float>::quiet_NaN();
-    }
-    author_path_length = style->PathLength();
-  } else {
-    // Read from the animated SVG attribute directly.
-    if (!path_length_->IsSpecified()) {
-      return std::numeric_limits<float>::quiet_NaN();
-    }
-    author_path_length = path_length_->CurrentValue()->Value();
+  // Read from the animated SVG attribute directly.
+  if (!path_length_->IsSpecified()) {
+    return std::numeric_limits<float>::quiet_NaN();
   }
+  author_path_length = path_length_->CurrentValue()->Value();
   // https://svgwg.org/svg2-draft/paths.html#PathLengthAttribute
   // "A negative value is an error"
   if (author_path_length < 0) {
@@ -341,9 +324,6 @@ void SVGGeometryElement::SynchronizeAllSVGAttributes() const {
 
 void SVGGeometryElement::CollectExtraStyleForPresentationAttribute(
     HeapVector<CSSPropertyValue, 8>& style) {
-  if (RuntimeEnabledFeatures::SvgPathLengthCssPropertyEnabled()) {
-    AddAnimatedPropertyToPresentationAttributeStyle(*path_length_, style);
-  }
   SVGGraphicsElement::CollectExtraStyleForPresentationAttribute(style);
 }
 

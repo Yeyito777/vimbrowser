@@ -40,7 +40,7 @@ bool ValidateAndConvertColorSpace(const V8PredefinedColorSpace& v8_color_space,
 
     case V8PredefinedColorSpace::Enum::kRec2100Linear:
       color_space = PredefinedColorSpace::kRec2100Linear;
-      supported = RuntimeEnabledFeatures::ColorSpaceRec2100LinearEnabled();
+      supported = false;
       break;
 
     // Speculative CanvasHDR color spaces.

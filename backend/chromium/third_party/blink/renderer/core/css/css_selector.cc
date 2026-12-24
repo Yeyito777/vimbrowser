@@ -35,7 +35,6 @@
 #include "style_rule.h"
 #include "third_party/blink/renderer/core/css/css_markup.h"
 #include "third_party/blink/renderer/core/css/css_selector_list.h"
-#include "third_party/blink/renderer/core/css/link_condition.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_context.h"
 #include "third_party/blink/renderer/core/css/parser/css_selector_parser.h"
 #include "third_party/blink/renderer/core/css/parser/css_tokenizer.h"
@@ -110,8 +109,7 @@ CSSSelector::CSSSelector(MatchType match_type,
           IsCoveredByBucketingField::encode(false) |
           AttributeMatchField::encode(static_cast<unsigned>(case_sensitivity)) |
           LegacyCaseInsensitiveMatchField::encode(
-              !HTMLDocument::IsCaseSensitiveAttribute(attribute) &&
-              case_sensitivity != AttributeMatchType::kCaseSensitiveAlways) |
+              !HTMLDocument::IsCaseSensitiveAttribute(attribute)) |
           IsScopeContainingField::encode(false)),
       data_(attribute) {
   DCHECK_EQ(match_type, kAttributeSet);
@@ -132,8 +130,7 @@ CSSSelector::CSSSelector(MatchType match_type,
           IsCoveredByBucketingField::encode(false) |
           AttributeMatchField::encode(static_cast<unsigned>(case_sensitivity)) |
           LegacyCaseInsensitiveMatchField::encode(
-              !HTMLDocument::IsCaseSensitiveAttribute(attribute) &&
-              case_sensitivity != AttributeMatchType::kCaseSensitiveAlways) |
+              !HTMLDocument::IsCaseSensitiveAttribute(attribute)) |
           IsScopeContainingField::encode(false)),
       data_(MakeGarbageCollected<RareData>(value)) {
   DCHECK(IsAttributeSelector());
@@ -405,7 +402,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
       return kPseudoIdViewTransitionNew;
     case kPseudoOverscrollAreaParent:
       return kPseudoIdOverscrollAreaParent;
-    case kPseudoAnimatedImage:
     case kPseudoActive:
     case kPseudoActiveOption:
     case kPseudoActiveViewTransition:
@@ -444,7 +440,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoFullscreen:
     case kPseudoFutureCue:
     case kPseudoHas:
-    case kPseudoHasSlotted:
     case kPseudoHasDatalist:
     case kPseudoHorizontal:
     case kPseudoHost:
@@ -464,7 +459,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoLastOfType:
     case kPseudoLeftPage:
     case kPseudoLink:
-    case kPseudoLinkTo:
     case kPseudoListBox:
     case kPseudoMenulistPopoverWithMenubarAnchor:
     case kPseudoMenulistPopoverWithMenulistAnchor:
@@ -485,11 +479,9 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoParent:
     case kPseudoPart:
     case kPseudoPastCue:
-    case kPseudoPaused:
     case kPseudoPermissionGranted:
     case kPseudoPictureInPicture:
     case kPseudoPlaceholderShown:
-    case kPseudoPlaying:
     case kPseudoPopoverInTopLayer:
     case kPseudoPopoverOpen:
     case kPseudoReadOnly:
@@ -609,7 +601,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"active-option", CSSSelector::kPseudoActiveOption},
     {"active-view-transition", CSSSelector::kPseudoActiveViewTransition},
     {"after", CSSSelector::kPseudoAfter},
-    {"animated-image", CSSSelector::kPseudoAnimatedImage},
     {"any-link", CSSSelector::kPseudoAnyLink},
     {"autofill", CSSSelector::kPseudoAutofill},
     {"backdrop", CSSSelector::kPseudoBackdrop},
@@ -643,7 +634,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"future", CSSSelector::kPseudoFutureCue},
     {"grammar-error", CSSSelector::kPseudoGrammarError},
     {"granted", CSSSelector::kPseudoPermissionGranted},
-    {"has-slotted", CSSSelector::kPseudoHasSlotted},
     {"horizontal", CSSSelector::kPseudoHorizontal},
     {"host", CSSSelector::kPseudoHost},
     {"hover", CSSSelector::kPseudoHover},
@@ -667,13 +657,11 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"optional", CSSSelector::kPseudoOptional},
     {"out-of-range", CSSSelector::kPseudoOutOfRange},
     {"past", CSSSelector::kPseudoPastCue},
-    {"paused", CSSSelector::kPseudoPaused},
     {"permission-icon", CSSSelector::kPseudoPermissionIcon},
     {"picker-icon", CSSSelector::kPseudoPickerIcon},
     {"picture-in-picture", CSSSelector::kPseudoPictureInPicture},
     {"placeholder", CSSSelector::kPseudoPlaceholder},
     {"placeholder-shown", CSSSelector::kPseudoPlaceholderShown},
-    {"playing", CSSSelector::kPseudoPlaying},
     {"popover-open", CSSSelector::kPseudoPopoverOpen},
     {"read-only", CSSSelector::kPseudoReadOnly},
     {"read-write", CSSSelector::kPseudoReadWrite},
@@ -716,7 +704,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithArgumentsMap[] = {
     {"host-context", CSSSelector::kPseudoHostContext},
     {"is", CSSSelector::kPseudoIs},
     {"lang", CSSSelector::kPseudoLang},
-    {"link-to", CSSSelector::kPseudoLinkTo},
     {"not", CSSSelector::kPseudoNot},
     {"nth-child", CSSSelector::kPseudoNthChild},
     {"nth-last-child", CSSSelector::kPseudoNthLastChild},
@@ -779,26 +766,11 @@ CSSSelector::PseudoType CSSSelector::NameToPseudoType(
     return CSSSelector::kPseudoUnknown;
   }
 
-  if (match->type == CSSSelector::kPseudoPaused &&
-      !RuntimeEnabledFeatures::CSSPseudoPlayingPausedEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if (match->type == CSSSelector::kPseudoPlaying &&
-      !RuntimeEnabledFeatures::CSSPseudoPlayingPausedEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
   if (match->type == CSSSelector::kPseudoPermissionGranted &&
       !RuntimeEnabledFeatures::GeolocationElementEnabled(
           document ? document->GetExecutionContext() : nullptr) &&
       !RuntimeEnabledFeatures::UserMediaElementEnabled(
           document ? document->GetExecutionContext() : nullptr)) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if (match->type == CSSSelector::kPseudoHasSlotted &&
-      !RuntimeEnabledFeatures::CSSPseudoHasSlottedEnabled()) {
     return CSSSelector::kPseudoUnknown;
   }
 
@@ -813,11 +785,6 @@ CSSSelector::PseudoType CSSSelector::NameToPseudoType(
       !RuntimeEnabledFeatures::FilterableSelectEnabled()) {
     return CSSSelector::kPseudoUnknown;
   }
-  if (match->type == CSSSelector::kPseudoAnimatedImage &&
-      !RuntimeEnabledFeatures::CSSImageAnimationEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
   return static_cast<CSSSelector::PseudoType>(match->type);
 }
 
@@ -961,7 +928,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoActiveOption:
     case kPseudoActiveViewTransition:
     case kPseudoActiveViewTransitionType:
-    case kPseudoAnimatedImage:
     case kPseudoAny:
     case kPseudoAnyLink:
     case kPseudoAutofill:
@@ -993,7 +959,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoFullscreen:
     case kPseudoFutureCue:
     case kPseudoHas:
-    case kPseudoHasSlotted:
     case kPseudoHorizontal:
     case kPseudoHost:
     case kPseudoHostContext:
@@ -1009,7 +974,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoLastChild:
     case kPseudoLastOfType:
     case kPseudoLink:
-    case kPseudoLinkTo:
     case kPseudoMenulistPopoverWithMenubarAnchor:
     case kPseudoMenulistPopoverWithMenulistAnchor:
     case kPseudoModal:
@@ -1027,11 +991,9 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoOverscrollTarget:
     case kPseudoParent:
     case kPseudoPastCue:
-    case kPseudoPaused:
     case kPseudoPermissionGranted:
     case kPseudoPictureInPicture:
     case kPseudoPlaceholderShown:
-    case kPseudoPlaying:
     case kPseudoPopoverInTopLayer:
     case kPseudoPopoverOpen:
     case kPseudoReadOnly:
@@ -1280,13 +1242,6 @@ void CSSSelector::SerializeSimpleSelector(StringBuilder& builder,
         builder.Append(')');
         break;
       }
-      case kPseudoLinkTo: {
-        DCHECK(GetLinkCondition());
-        builder.Append("(");
-        GetLinkCondition()->SerializeTo(builder);
-        builder.Append(")");
-        break;
-      }
       default:
         break;
     }
@@ -1383,9 +1338,6 @@ void CSSSelector::SerializeSimpleSelector(StringBuilder& builder,
       SerializeString(SerializingValue(), builder);
       if (AttributeMatch() == AttributeMatchType::kCaseInsensitive) {
         builder.Append(" i");
-      } else if (AttributeMatch() == AttributeMatchType::kCaseSensitiveAlways) {
-        DCHECK(RuntimeEnabledFeatures::CSSCaseSensitiveSelectorEnabled());
-        builder.Append(" s");
       }
       builder.Append(']');
     }
@@ -1496,11 +1448,6 @@ void CSSSelector::SetArgumentList(
 void CSSSelector::SetSelectorList(CSSSelectorList* selector_list) {
   CreateRareData();
   data_.rare_data_->selector_list_ = selector_list;
-}
-
-void CSSSelector::SetLinkCondition(LinkCondition* condition) {
-  CreateRareData();
-  data_.rare_data_->link_condition_ = condition;
 }
 
 void CSSSelector::SetContainsPseudoInsideHasPseudoClass() {
@@ -1742,11 +1689,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoPart:
       return false;
 
-    // Pseudo-classes
-    //
-    // All non-structural pseudo-classes should be allowed, and structural
-    // pseudo-classes should be forbidden.
-    case kPseudoAnimatedImage:
     case kPseudoAutofill:
     case kPseudoAutofillPreviewed:
     case kPseudoAutofillSelected:
@@ -1767,7 +1709,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoFocusVisible:
     case kPseudoFocusWithin:
     case kPseudoFullPageMedia:
-    case kPseudoHasSlotted:
     case kPseudoHover:
     case kPseudoIndeterminate:
     case kPseudoInterestSource:
@@ -1775,7 +1716,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoInvalid:
     case kPseudoLang:
     case kPseudoLink:
-    case kPseudoLinkTo:
     case kPseudoMenulistPopoverWithMenubarAnchor:
     case kPseudoMenulistPopoverWithMenulistAnchor:
     case kPseudoModal:
@@ -1801,9 +1741,7 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoFullscreen:
     case kPseudoInRange:
     case kPseudoOutOfRange:
-    case kPseudoPaused:
     case kPseudoPictureInPicture:
-    case kPseudoPlaying:
     case kPseudoDefined:
     case kPseudoDir:
     case kPseudoFutureCue:
@@ -2045,7 +1983,6 @@ void CSSSelector::Trace(Visitor* visitor) const {
 
 void CSSSelector::RareData::Trace(Visitor* visitor) const {
   visitor->Trace(selector_list_);
-  visitor->Trace(link_condition_);
 }
 
 const CSSSelector* CSSSelector::SelectorListOrParent() const {
@@ -2100,7 +2037,6 @@ CSSSelector::RelationType ConvertRelationToRelative(
 // static
 bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
   switch (type) {
-    case CSSSelector::kPseudoAnimatedImage:
     case CSSSelector::kPseudoActive:
     case CSSSelector::kPseudoActiveOption:
     case CSSSelector::kPseudoActiveViewTransition:
@@ -2128,7 +2064,6 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoFullscreen:
     case CSSSelector::kPseudoHas:
     case CSSSelector::kPseudoHasDatalist:
-    case CSSSelector::kPseudoHasSlotted:
     case CSSSelector::kPseudoHover:
     case CSSSelector::kPseudoInRange:
     case CSSSelector::kPseudoIndeterminate:
@@ -2139,7 +2074,6 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoLastChild:
     case CSSSelector::kPseudoLastOfType:
     case CSSSelector::kPseudoLink:
-    case CSSSelector::kPseudoLinkTo:
     case CSSSelector::kPseudoListBox:
     case CSSSelector::kPseudoModal:
     case CSSSelector::kPseudoMultiSelectFocus:
@@ -2153,11 +2087,9 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoOptional:
     case CSSSelector::kPseudoOutOfRange:
     case CSSSelector::kPseudoOverscrollTarget:
-    case CSSSelector::kPseudoPaused:
     case CSSSelector::kPseudoPermissionGranted:
     case CSSSelector::kPseudoPictureInPicture:
     case CSSSelector::kPseudoPlaceholderShown:
-    case CSSSelector::kPseudoPlaying:
     case CSSSelector::kPseudoPopoverOpen:
     case CSSSelector::kPseudoReadOnly:
     case CSSSelector::kPseudoReadWrite:

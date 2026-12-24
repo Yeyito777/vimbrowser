@@ -655,23 +655,6 @@ CounterStyleSystem CounterStyle::ToCounterStyleSystemEnum(
   }
 }
 
-// static
-CounterStyleSpeakAs ToCounterStyleSpeakAsEnum(
-    const CSSIdentifierValue& keyword) {
-  switch (keyword.GetValueID()) {
-    case CSSValueID::kAuto:
-      return CounterStyleSpeakAs::kAuto;
-    case CSSValueID::kBullets:
-      return CounterStyleSpeakAs::kBullets;
-    case CSSValueID::kNumbers:
-      return CounterStyleSpeakAs::kNumbers;
-    case CSSValueID::kWords:
-      return CounterStyleSpeakAs::kWords;
-    default:
-      NOTREACHED();
-  }
-}
-
 CounterStyle::~CounterStyle() = default;
 
 AtomicString CounterStyle::GetName() const {
@@ -770,18 +753,6 @@ CounterStyle::CounterStyle(
   if (const CSSValue* suffix = style_rule_->GetSuffix()) {
     suffix_ = SymbolToString(*suffix);
   }
-
-  if (RuntimeEnabledFeatures::CSSAtRuleCounterStyleSpeakAsDescriptorEnabled()) {
-    if (const CSSValue* speak_as = style_rule_->GetSpeakAs()) {
-      if (const auto* keyword = DynamicTo<CSSIdentifierValue>(speak_as)) {
-        speak_as_ = ToCounterStyleSpeakAsEnum(*keyword);
-      } else {
-        DCHECK(speak_as->IsCustomIdentValue());
-        speak_as_ = CounterStyleSpeakAs::kReference;
-        speak_as_name_ = To<CSSCustomIdentValue>(speak_as)->Value();
-      }
-    }
-  }
 }
 
 void CounterStyle::ResolveExtends(CounterStyle& extended) {
@@ -823,14 +794,6 @@ void CounterStyle::ResolveExtends(CounterStyle& extended) {
   }
   if (!style_rule_->GetSuffix()) {
     suffix_ = extended.suffix_;
-  }
-
-  if (RuntimeEnabledFeatures::CSSAtRuleCounterStyleSpeakAsDescriptorEnabled()) {
-    if (!style_rule_->GetSpeakAs()) {
-      speak_as_ = extended.speak_as_;
-      speak_as_name_ = extended.speak_as_name_;
-      speak_as_style_ = nullptr;
-    }
   }
 }
 
@@ -1046,91 +1009,11 @@ void CounterStyle::TraverseAndMarkDirtyIfNeeded(
   }
 }
 
-CounterStyleSpeakAs CounterStyle::EffectiveSpeakAs() const {
-  switch (speak_as_) {
-    case CounterStyleSpeakAs::kBullets:
-    case CounterStyleSpeakAs::kNumbers:
-    case CounterStyleSpeakAs::kWords:
-      return speak_as_;
-    case CounterStyleSpeakAs::kReference:
-      return GetSpeakAsStyle().EffectiveSpeakAs();
-    case CounterStyleSpeakAs::kAuto:
-      switch (system_) {
-        case CounterStyleSystem::kCyclic:
-          return CounterStyleSpeakAs::kBullets;
-        case CounterStyleSystem::kAlphabetic:
-          // Spec requires 'spell-out', which we don't support. Use 'words'
-          // instead as the best effort, and also to align with Firefox.
-          return CounterStyleSpeakAs::kWords;
-        case CounterStyleSystem::kFixed:
-        case CounterStyleSystem::kSymbolic:
-        case CounterStyleSystem::kNumeric:
-        case CounterStyleSystem::kAdditive:
-        case CounterStyleSystem::kHebrew:
-        case CounterStyleSystem::kLowerArmenian:
-        case CounterStyleSystem::kUpperArmenian:
-        case CounterStyleSystem::kSimpChineseInformal:
-        case CounterStyleSystem::kSimpChineseFormal:
-        case CounterStyleSystem::kTradChineseInformal:
-        case CounterStyleSystem::kTradChineseFormal:
-        case CounterStyleSystem::kKoreanHangulFormal:
-        case CounterStyleSystem::kKoreanHanjaInformal:
-        case CounterStyleSystem::kKoreanHanjaFormal:
-        case CounterStyleSystem::kEthiopicNumeric:
-          return CounterStyleSpeakAs::kNumbers;
-        case CounterStyleSystem::kUnresolvedExtends:
-          NOTREACHED();
-      }
-  }
-}
-
-String CounterStyle::GenerateTextAlternative(int value) const {
-  if (!RuntimeEnabledFeatures::
-          CSSAtRuleCounterStyleSpeakAsDescriptorEnabled()) {
-    return GenerateRepresentationWithPrefixAndSuffix(value);
-  }
-
-  String text_without_prefix_suffix =
-      GenerateTextAlternativeWithoutPrefixSuffix(value);
-
-  // 'bullets' requires "a UA-defined phrase or audio cue", so we cannot use
-  // custom prefix or suffix. Use the suffix of the predefined symbolic
-  // styles instead.
-  if (EffectiveSpeakAs() == CounterStyleSpeakAs::kBullets) {
-    return StrCat({text_without_prefix_suffix, " "});
-  }
-
-  return StrCat({prefix_, text_without_prefix_suffix, suffix_});
-}
-
-String CounterStyle::GenerateTextAlternativeWithoutPrefixSuffix(
-    int value) const {
-  if (speak_as_ == CounterStyleSpeakAs::kReference) {
-    return GetSpeakAsStyle().GenerateTextAlternativeWithoutPrefixSuffix(value);
-  }
-
-  switch (EffectiveSpeakAs()) {
-    case CounterStyleSpeakAs::kNumbers:
-      return GetDecimal().GenerateRepresentation(value);
-    case CounterStyleSpeakAs::kBullets:
-      if (IsPredefinedSymbolMarker()) {
-        return GenerateRepresentation(value);
-      }
-      return GetDisc().GenerateRepresentation(value);
-    case CounterStyleSpeakAs::kWords:
-      return GenerateRepresentation(value);
-    case CounterStyleSpeakAs::kAuto:
-    case CounterStyleSpeakAs::kReference:
-      NOTREACHED();
-  }
-}
-
 void CounterStyle::Trace(Visitor* visitor) const {
   visitor->Trace(style_rule_);
   visitor->Trace(cascade_layer_);
   visitor->Trace(extended_style_);
   visitor->Trace(fallback_style_);
-  visitor->Trace(speak_as_style_);
 }
 
 }  // namespace blink

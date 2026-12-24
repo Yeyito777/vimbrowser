@@ -78,7 +78,6 @@ class CORE_EXPORT ListMarker {
   enum MarkerTextFormat {
     kWithPrefixSuffix,
     kWithoutPrefixSuffix,
-    kAlternativeText
   };
   enum MarkerTextType {
     kNotText,  // The marker doesn't have a LayoutText, either because it has

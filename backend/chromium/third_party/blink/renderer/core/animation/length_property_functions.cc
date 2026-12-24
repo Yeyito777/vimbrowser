@@ -103,7 +103,6 @@ bool LengthPropertyFunctions::GetPixelsForKeyword(const CSSProperty& property,
     case CSSPropertyID::kBorderRightWidth:
     case CSSPropertyID::kBorderTopWidth:
     case CSSPropertyID::kColumnRuleWidth:
-    case CSSPropertyID::kRowRuleWidth:
     case CSSPropertyID::kOutlineWidth:
       if (value_id == CSSValueID::kThin) {
         result = 1;
@@ -156,12 +155,7 @@ bool LengthPropertyFunctions::GetInitialLength(
       return true;
     case CSSPropertyID::kColumnRuleWidth:
       result =
-          Length::Fixed(ComputedStyleInitialValues::InitialColumnRuleWidth()
-                            .GetLegacyValue());
-      return true;
-    case CSSPropertyID::kRowRuleWidth:
-      result = Length::Fixed(
-          ComputedStyleInitialValues::InitialRowRuleWidth().GetLegacyValue());
+          Length::Fixed(ComputedStyleInitialValues::InitialColumnRuleWidth());
       return true;
     default:
       return GetLength(property, initial_style, result);
@@ -378,53 +372,9 @@ bool LengthPropertyFunctions::GetLength(const CSSProperty& property,
         success = true;
       }
       break;
-    case CSSPropertyID::kColumnRuleEdgeInsetEnd:
-      result = style.ColumnRuleEdgeInsetEnd();
-      success = true;
-      break;
-    case CSSPropertyID::kRowRuleEdgeInsetEnd:
-      result = style.RowRuleEdgeInsetEnd();
-      success = true;
-      break;
-    case CSSPropertyID::kColumnRuleEdgeInsetStart:
-      result = style.ColumnRuleEdgeInsetStart();
-      success = true;
-      break;
-    case CSSPropertyID::kRowRuleEdgeInsetStart:
-      result = style.RowRuleEdgeInsetStart();
-      success = true;
-      break;
-    case CSSPropertyID::kColumnRuleInteriorInsetEnd:
-      result = style.ColumnRuleInteriorInsetEnd();
-      success = true;
-      break;
-    case CSSPropertyID::kRowRuleInteriorInsetEnd:
-      result = style.RowRuleInteriorInsetEnd();
-      success = true;
-      break;
-    case CSSPropertyID::kColumnRuleInteriorInsetStart:
-      result = style.ColumnRuleInteriorInsetStart();
-      success = true;
-      break;
-    case CSSPropertyID::kRowRuleInteriorInsetStart:
-      result = style.RowRuleInteriorInsetStart();
-      success = true;
-      break;
     case CSSPropertyID::kColumnRuleWidth:
-      // TODO(crbug.com/357648037): Investigate whether we'll need a new way of
-      // handling multiple lengths.
-      if (style.ColumnRuleWidth().HasSingleValue()) {
-        result = Length::Fixed(style.ColumnRuleWidth().GetLegacyValue());
-        success = true;
-      }
-      break;
-    case CSSPropertyID::kRowRuleWidth:
-      // TODO(crbug.com/357648037): Investigate whether we'll need a new way of
-      // handling multiple lengths.
-      if (style.RowRuleWidth().HasSingleValue()) {
-        result = Length::Fixed(style.RowRuleWidth().GetLegacyValue());
-        success = true;
-      }
+      result = Length::Fixed(style.ColumnRuleWidth());
+      success = true;
       break;
     case CSSPropertyID::kWebkitTransformOriginZ:
       result = Length::Fixed(style.GetTransformOrigin().Z());

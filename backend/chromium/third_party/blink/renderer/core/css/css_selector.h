@@ -46,7 +46,6 @@ namespace blink {
 class CSSParserContext;
 class CSSSelectorList;
 class Document;
-class LinkCondition;
 class StyleRule;
 
 // This class represents a simple selector for a StyleRule.
@@ -239,7 +238,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoActiveViewTransition,
     kPseudoActiveViewTransitionType,
     kPseudoAfter,
-    kPseudoAnimatedImage,
     kPseudoAny,
     kPseudoAnyLink,
     kPseudoAutofill,
@@ -272,7 +270,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoFocusVisible,
     kPseudoFocusWithin,
     kPseudoFullPageMedia,
-    kPseudoHasSlotted,
     kPseudoHorizontal,
     kPseudoHover,
     kPseudoIncrement,
@@ -350,9 +347,7 @@ class CORE_EXPORT CSSSelector {
     kPseudoFullscreen,
     kPseudoInRange,
     kPseudoOutOfRange,
-    kPseudoPaused,
     kPseudoPictureInPicture,
-    kPseudoPlaying,
     // Pseudo-elements in UA ShadowRoots. Available in any stylesheets.
     kPseudoWebKitCustomElement,
     // Pseudo-elements in UA ShadowRoots. Available only in UA stylesheets.
@@ -415,14 +410,12 @@ class CORE_EXPORT CSSSelector {
     kPseudoOverscrollAreaParent,
 
     // :link-to(<link-condition>)
-    kPseudoLinkTo,
 
   };
 
   enum class AttributeMatchType : int {
     kCaseSensitive,
     kCaseInsensitive,
-    kCaseSensitiveAlways,
   };
 
   PseudoType GetPseudoType() const {
@@ -518,12 +511,6 @@ class CORE_EXPORT CSSSelector {
   const CSSSelectorList* SelectorList() const {
     return HasRareData() ? data_.rare_data_->selector_list_.Get() : nullptr;
   }
-  const LinkCondition* GetLinkCondition() const {
-    if (!HasRareData()) {
-      return nullptr;
-    }
-    return data_.rare_data_->link_condition_.Get();
-  }
   // Similar to SelectorList(), but also works for kPseudoParent
   // (i.e., nested selectors); on &, will give the parent's selector list.
   // Will return nullptr if no such list exists (e.g. if we are not a
@@ -556,7 +543,6 @@ class CORE_EXPORT CSSSelector {
   void SetArgument(const AtomicString&);
   void SetArgumentList(std::unique_ptr<Vector<AtomicString>>);
   void SetSelectorList(CSSSelectorList*);
-  void SetLinkCondition(LinkCondition*);
   void SetIdentList(std::unique_ptr<Vector<AtomicString>>);
   void SetContainsPseudoInsideHasPseudoClass();
   void SetContainsComplexLogicalCombinationsInsideHasPseudoClass();
@@ -815,7 +801,6 @@ class CORE_EXPORT CSSSelector {
     std::unique_ptr<Vector<AtomicString>> argument_list_;  // Used for :lang
     Member<CSSSelectorList>
         selector_list_;  // Used :is, :not, :-webkit-any, etc.
-    Member<LinkCondition> link_condition_;  // Used for :link-to().
     std::unique_ptr<Vector<AtomicString>>
         ident_list_;  // Used for ::part(), :active-view-transition-type().
 

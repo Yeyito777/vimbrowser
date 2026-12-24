@@ -11,7 +11,6 @@
 #include "base/dcheck_is_on.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/layout/block_break_token.h"
-#include "third_party/blink/renderer/core/layout/gap/gap_geometry.h"
 #include "third_party/blink/renderer/core/layout/geometry/box_sides.h"
 #include "third_party/blink/renderer/core/layout/geometry/box_strut.h"
 #include "third_party/blink/renderer/core/layout/geometry/physical_rect.h"
@@ -170,10 +169,6 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   bool ForceInlineBaselineSynthesis() const {
     return use_last_baseline_for_inline_baseline_ && IsScrollContainer() &&
            !Style().ShouldIgnoreOverflowPropertyForInlineBlockBaseline();
-  }
-
-  const GapGeometry* GetGapGeometry() const {
-    return rare_data_ ? rare_data_->gap_geometry_.Get() : nullptr;
   }
 
   LogicalRect TableGridRect() const {

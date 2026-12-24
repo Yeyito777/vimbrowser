@@ -119,30 +119,6 @@ void ApplyOverflowClip(OverflowClipAxes overflow_clip_axes,
   }
 }
 
-int MaxGapDecorationsWidth(const GapDataList<int>& width_value) {
-  const auto widths = width_value.GetGapDataList();
-  CHECK(!widths.empty());
-
-  const auto& first_width = widths[0];
-  int max_width =
-      !first_width.IsRepeaterData()
-          ? first_width.GetValue()
-          : first_width.GetValueRepeater()->RepeatedValues().front();
-
-  for (const auto& width : widths) {
-    if (!width.IsRepeaterData()) {
-      max_width = std::max(max_width, width.GetValue());
-    } else {
-      const auto& repeated_values = width.GetValueRepeater()->RepeatedValues();
-      for (const auto& value : repeated_values) {
-        max_width = std::max(max_width, value);
-      }
-    }
-  }
-
-  return max_width;
-}
-
 }  // namespace
 
 // static
@@ -377,7 +353,7 @@ PhysicalBoxFragment::PhysicalBoxFragment(
       (builder->table_section_row_offsets_.empty() ? 0 : 2);
 
   if (rare_fields_size > 0 || !builder->table_column_geometries_.empty() ||
-      !builder->reading_flow_nodes_.empty() || builder->gap_geometry_) {
+      !builder->reading_flow_nodes_.empty()) {
     rare_data_ = MakeGarbageCollected<PhysicalFragmentRareData>(
         scrollable_overflow, *builder, rare_fields_size);
   }
@@ -1146,17 +1122,6 @@ PhysicalRect PhysicalBoxFragment::ComputeSelfInkOverflow() const {
                         collector, &info);
     PhysicalRect rect = collector.Rect();
     rect.Inflate(LayoutUnit(OutlinePainter::OutlineOutsetExtent(style, info)));
-    ink_overflow.Unite(rect);
-  }
-
-  if (const GapGeometry* gap_geometry = GetGapGeometry()) {
-    LayoutUnit inline_thickness =
-        LayoutUnit(MaxGapDecorationsWidth(style.ColumnRuleWidth()));
-    LayoutUnit block_thickness =
-        LayoutUnit(MaxGapDecorationsWidth(style.RowRuleWidth()));
-    PhysicalRect rect = gap_geometry->ComputeInkOverflowForGaps(
-        Style().GetWritingDirection(), Size(), inline_thickness,
-        block_thickness);
     ink_overflow.Unite(rect);
   }
 

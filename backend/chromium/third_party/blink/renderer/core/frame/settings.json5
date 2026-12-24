@@ -1143,27 +1143,9 @@
       invalidate: ["MediaQuery"],
     },
 
-    // inverted-colors setting from the OS/application passed to the
-    // renderer for evaluating the inverted-colors media query.
-    {
-      name: "invertedColors",
-      initial: false,
-      invalidate: ["MediaQuery"],
-    },
     {
       name: "DontSendKeyEventsToJavascript",
       initial: false,
-    },
-    // Navigation controls from the application passed to the renderer for
-    // evaluating the navigation-controls media query.
-    {
-      name: "navigationControls",
-      initial: "NavigationControls::kNone",
-      invalidate: ["MediaQuery"],
-      type: "NavigationControls",
-      include_paths: [
-        "third_party/blink/public/common/css/navigation_controls.h"
-      ],
     },
     {
       name: "accessibilityAlwaysShowFocus",

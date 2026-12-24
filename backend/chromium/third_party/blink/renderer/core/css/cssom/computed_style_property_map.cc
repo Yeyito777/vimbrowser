@@ -261,11 +261,8 @@ void ComputedStylePropertyMap::RecordUseCounterForWidthStyleValues(
         out_style_value = style.OutlineStyle();
         break;
       case CSSPropertyID::kColumnRuleWidth:
-        if (!style.ColumnRuleWidthInternal().HasSingleValue()) {
-          break;
-        }
-        out_width_value = style.ColumnRuleWidthInternal().GetLegacyValue();
-        out_style_value = style.ColumnRuleStyle().GetLegacyValue();
+        out_width_value = style.ColumnRuleWidthInternal();
+        out_style_value = style.ColumnRuleStyle();
         break;
       default:
         // Not a width/style longhand property, so return false.

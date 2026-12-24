@@ -296,8 +296,7 @@ CompositingReasons CompositingReasonsForScrollDependentPosition(
         y_data ? y_data->containing_scroll_container_layer.Get() : nullptr;
 
     bool has_multiple_scrollers = x_layer && y_layer && x_layer != y_layer;
-    CHECK(RuntimeEnabledFeatures::SingleAxisScrollContainersEnabled() ||
-          !has_multiple_scrollers);
+    CHECK(!has_multiple_scrollers);
 
     if (!has_multiple_scrollers) {
       // TODO(crbug.com/481019005): Implement compositor support for multiple

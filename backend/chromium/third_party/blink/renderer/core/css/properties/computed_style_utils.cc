@@ -20,7 +20,6 @@
 #include "third_party/blink/renderer/core/css/css_font_style_range_value.h"
 #include "third_party/blink/renderer/core/css/css_font_variation_value.h"
 #include "third_party/blink/renderer/core/css/css_function_value.h"
-#include "third_party/blink/renderer/core/css/css_gap_decoration_property_utils.h"
 #include "third_party/blink/renderer/core/css/css_grid_auto_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_grid_integer_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_grid_template_areas_value.h"
@@ -32,7 +31,6 @@
 #include "third_party/blink/renderer/core/css/css_primitive_value.h"
 #include "third_party/blink/renderer/core/css/css_quad_value.h"
 #include "third_party/blink/renderer/core/css/css_reflect_value.h"
-#include "third_party/blink/renderer/core/css/css_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_scroll_value.h"
 #include "third_party/blink/renderer/core/css/css_shadow_value.h"
 #include "third_party/blink/renderer/core/css/css_string_value.h"
@@ -60,7 +58,6 @@
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/layout/grid/layout_grid.h"
-#include "third_party/blink/renderer/core/layout/grid_lanes/layout_grid_lanes.h"
 #include "third_party/blink/renderer/core/layout/layout_block.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_viewport_container.h"
@@ -405,9 +402,9 @@ void AppendValuesForMaskClipAndOrigin(CSSValueList* result_list,
 // [ <line-width> || <line-style> || <color> ]. The computed value serialization
 // should follow the shortest serialization principle, making it consistent with
 // the specified serialization.
-CSSValueList* GetValueListForGapRule(const CSSValue& width_value,
-                                     const CSSValue& style_value,
-                                     const CSSValue& color_value) {
+CSSValueList* GetValueListForColumnRule(const CSSValue& width_value,
+                                        const CSSValue& style_value,
+                                        const CSSValue& color_value) {
   CSSValueList* result_list = CSSValueList::CreateSpaceSeparated();
 
   if (const auto* ident_value = DynamicTo<CSSIdentifierValue>(width_value);
@@ -2073,9 +2070,7 @@ void PopulateGridTrackListComputedValues(CSSValueList* list,
 }
 
 template <typename T>
-typename std::enable_if<std::is_same<T, LayoutGrid>::value ||
-                            std::is_same<T, LayoutGridLanes>::value,
-                        CSSValue*>::type
+typename std::enable_if<std::is_same<T, LayoutGrid>::value, CSSValue*>::type
 ValueForGridTrackList(GridTrackSizingDirection direction,
                       const LayoutObject* layout_object,
                       const ComputedStyle& style,
@@ -2083,7 +2078,6 @@ ValueForGridTrackList(GridTrackSizingDirection direction,
   const bool is_for_columns = direction == kForColumns;
   const ComputedGridTrackList& computed_grid_track_list =
       is_for_columns ? style.GridTemplateColumns() : style.GridTemplateRows();
-  const bool is_grid_lanes = style.IsDisplayGridLanesBox();
   auto* container = DynamicTo<T>(layout_object);
 
   // Handle the 'none' case.
@@ -2124,7 +2118,7 @@ ValueForGridTrackList(GridTrackSizingDirection direction,
   const GridTrackList& track_list = computed_grid_track_list.GetTrackList();
 
   // Treat repeat(auto-fill, <intrinsic-track-size>) as none in Grid.
-  if (!is_grid_lanes && track_list.HasIntrinsicSizedRepeater()) {
+  if (track_list.HasIntrinsicSizedRepeater()) {
     return CSSIdentifierValue::Create(CSSValueID::kNone);
   }
 
@@ -2201,10 +2195,6 @@ CSSValue* ComputedStyleUtils::ValueForGridTrackList(
     const LayoutObject* layout_object,
     const ComputedStyle& style,
     bool force_computed_value) {
-  if (style.IsDisplayGridLanesBox()) {
-    return blink::ValueForGridTrackList<LayoutGridLanes>(
-        direction, layout_object, style, force_computed_value);
-  }
   return blink::ValueForGridTrackList<LayoutGrid>(direction, layout_object,
                                                   style, force_computed_value);
 }
@@ -2241,43 +2231,9 @@ CSSValue* ComputedStyleUtils::ValueForGridPosition(
   return list;
 }
 
-CSSValue* ComputedStyleUtils::ValueForFlowTolerance(
-    const FlowTolerance& flow_tolerance,
-    const ComputedStyle& style) {
-  if (flow_tolerance.IsNormal()) {
-    return CSSIdentifierValue::Create(CSSValueID::kNormal);
-  } else if (flow_tolerance.IsInfinite()) {
-    return CSSIdentifierValue::Create(CSSValueID::kInfinite);
-  }
-  return ZoomAdjustedPixelValueForLength(flow_tolerance.GetLength(), style);
-}
-
-CSSValue* ComputedStyleUtils::ValueForGridLanesDirection(
-    const GridLanesDirection& type,
-    const ComputedStyle& style) {
-  // The 'normal' keyword is not allowed alongside either reverse keyword.
-  if (type.orientation == kNormal) {
-    CHECK(!type.is_fill_reverse);
-    CHECK(!type.is_track_reverse);
-    return CSSIdentifierValue::Create(CSSValueID::kNormal);
-  }
-  CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-  list->Append(*CSSIdentifierValue::Create(type.orientation));
-  if (type.is_fill_reverse) {
-    list->Append(*CSSIdentifierValue::Create(CSSValueID::kFillReverse));
-  }
-  if (type.is_track_reverse) {
-    list->Append(*CSSIdentifierValue::Create(CSSValueID::kTrackReverse));
-  }
-  return list;
-}
-
 static bool IsSVGObjectWithWidthAndHeight(const LayoutObject& layout_object) {
   DCHECK(layout_object.IsSVGChild());
   return layout_object.IsSVGImage() || layout_object.IsSVGForeignObject() ||
-         (layout_object.IsSVGViewportContainer() &&
-          RuntimeEnabledFeatures::
-              WidthAndHeightAsPresentationAttributesOnNestedSvgEnabled()) ||
          (layout_object.IsSVGShape() &&
           IsA<SVGRectElement>(layout_object.GetNode()));
 }
@@ -2300,12 +2256,7 @@ std::optional<gfx::SizeF> ComputedStyleUtils::UsedBoxSize(
     }
     auto* viewport_container =
         DynamicTo<LayoutSVGViewportContainer>(layout_object);
-    gfx::SizeF size =
-        viewport_container &&
-                RuntimeEnabledFeatures::
-                    WidthAndHeightAsPresentationAttributesOnNestedSvgEnabled()
-            ? viewport_container->Viewport().size()
-            : layout_object.ObjectBoundingBox().size();
+    gfx::SizeF size = layout_object.ObjectBoundingBox().size();
     // The object bounding box does not have zoom applied. Multiply with zoom
     // here since we'll divide by it when we produce the CSS value.
     size.Scale(layout_object.StyleRef().EffectiveZoom());
@@ -2378,9 +2329,6 @@ CSSValue* ComputedStyleUtils::ValueForTextDecorationSkipInk(
     case ETextDecorationSkipInk::kAuto:
       return CSSIdentifierValue::Create(CSSValueID::kAuto);
     case ETextDecorationSkipInk::kAll:
-      if (RuntimeEnabledFeatures::CSSTextDecorationSkipInkAllEnabled()) {
-        return CSSIdentifierValue::Create(CSSValueID::kAll);
-      }
       // Fall back to auto if the feature is not enabled.
       return CSSIdentifierValue::Create(CSSValueID::kAuto);
   }
@@ -3501,35 +3449,23 @@ CSSValue* ComputedStyleUtils::ValueForCounterDirectives(
       continue;
     }
 
-    bool is_reversed = false;
-    std::optional<int32_t> number;
+    int32_t number;
     switch (type) {
       case CountersAttachmentContext::Type::kIncrementType:
         number = item.value.IncrementValue();
         break;
-      case CountersAttachmentContext::Type::kResetType: {
-        if (item.value.IsResetReversed()) {
-          is_reversed = true;
-        }
-        const std::optional<int> reset_value = item.value.ResetValue();
-        if (reset_value.has_value()) {
-          number = reset_value.value();
-        }
+      case CountersAttachmentContext::Type::kResetType:
+        number = *item.value.ResetValue();
         break;
-      }
       case CountersAttachmentContext::Type::kSetType:
         number = item.value.SetValue();
         break;
     }
-    const CSSNumericLiteralValue* counter_value = nullptr;
-    if (number.has_value()) {
-      counter_value =
-          CSSNumericLiteralValue::Create(static_cast<double>(number.value()),
-                                         CSSPrimitiveValue::UnitType::kInteger);
-    }
+    const CSSNumericLiteralValue* counter_value =
+        CSSNumericLiteralValue::Create(number,
+                                       CSSPrimitiveValue::UnitType::kInteger);
     list->Append(*MakeGarbageCollected<cssvalue::CSSCounterValue>(
-        *MakeGarbageCollected<CSSCustomIdentValue>(item.key), counter_value,
-        is_reversed));
+        *MakeGarbageCollected<CSSCustomIdentValue>(item.key), counter_value));
   }
 
   if (!list->length()) {
@@ -3687,123 +3623,7 @@ CSSValue* ComputedStyleUtils::ValueForSVGResource(
   return CSSIdentifierValue::Create(CSSValueID::kNone);
 }
 
-namespace {
-
-template <typename T>
-const CSSValue* GetGapDecorationPropertyValue(const T& value,
-                                              const ComputedStyle& style,
-                                              CSSValuePhase value_phase);
-
-template <>
-const CSSValue* GetGapDecorationPropertyValue(const StyleColor& value,
-                                              const ComputedStyle& style,
-                                              CSSValuePhase value_phase) {
-  return ComputedStyleUtils::CurrentColorOrValidColor(style, value,
-                                                      value_phase);
-}
-
-template <>
-const CSSValue* GetGapDecorationPropertyValue(const int& value,
-                                              const ComputedStyle& style,
-                                              CSSValuePhase value_phase) {
-  return ZoomAdjustedPixelValue(value, style);
-}
-
-template <>
-const CSSValue* GetGapDecorationPropertyValue(const EBorderStyle& value,
-                                              const ComputedStyle& style,
-                                              CSSValuePhase value_phase) {
-  return CSSIdentifierValue::Create(value);
-}
-
-template <typename T>
-void PopulateNonRepeaterGapData(CSSValueList* list,
-                                const GapData<T>& gap_data,
-                                const ComputedStyle& style,
-                                CSSValuePhase value_phase) {
-  const CSSValue* value =
-      GetGapDecorationPropertyValue(gap_data.GetValue(), style, value_phase);
-  list->Append(*value);
-}
-
-template <typename T>
-void PopulateRepeaterGapData(CSSValueList* list,
-                             const GapData<T>& gap_data,
-                             const ComputedStyle& style,
-                             CSSValuePhase value_phase) {
-  CSSPrimitiveValue* repetitions = nullptr;
-
-  if (!gap_data.GetValueRepeater()->IsAutoRepeater()) {
-    repetitions = CSSNumericLiteralValue::Create(
-        gap_data.GetValueRepeater()->RepeatCount(),
-        CSSPrimitiveValue::UnitType::kNumber);
-  }
-
-  CSSValueList* repeated_values = CSSValueList::CreateCommaSeparated();
-
-  for (const auto& value : gap_data.GetValueRepeater()->RepeatedValues()) {
-    const CSSValue* css_value =
-        GetGapDecorationPropertyValue(value, style, value_phase);
-    repeated_values->Append(*css_value);
-  }
-
-  CSSValue* repeater_value = MakeGarbageCollected<cssvalue::CSSRepeatValue>(
-      repetitions, *repeated_values);
-
-  list->Append(*repeater_value);
-}
-
-template <typename T>
-const CSSValue* ValueForGapDecorationPropertyDataList(
-    const GapDataList<T>& gap_color_list,
-    const ComputedStyle& style,
-    CSSValuePhase value_phase) {
-  // The CSS Gap Decorations API [1] can take more than one value. When
-  // that feature is enabled, create a space separated list to hold the
-  // values. Otherwise, return a single value, as is supported in
-  // the legacy `column-rule-*` property.
-  // [1]: https://chromestatus.com/feature/5157805733183488
-  if (!RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    return GetGapDecorationPropertyValue(gap_color_list.GetLegacyValue(), style,
-                                         value_phase);
-  }
-
-  CSSValueList* list = CSSValueList::CreateCommaSeparated();
-
-  for (const auto& gap_data : gap_color_list.GetGapDataList()) {
-    if (gap_data.IsRepeaterData()) {
-      PopulateRepeaterGapData(list, gap_data, style, value_phase);
-    } else {
-      PopulateNonRepeaterGapData(list, gap_data, style, value_phase);
-    }
-  }
-  return list;
-}
-}  // namespace
-
-const CSSValue* ComputedStyleUtils::ValueForGapDecorationColorDataList(
-    const GapDataList<StyleColor>& gap_color_list,
-    const ComputedStyle& style,
-    CSSValuePhase value_phase) {
-  return ValueForGapDecorationPropertyDataList(gap_color_list, style,
-                                               value_phase);
-}
-
-const CSSValue* ComputedStyleUtils::ValueForGapDecorationWidthDataList(
-    const GapDataList<int>& gap_width_list,
-    const ComputedStyle& style,
-    CSSValuePhase value_phase) {
-  return ValueForGapDecorationPropertyDataList(gap_width_list, style,
-                                               value_phase);
-}
-
-const CSSValue* ComputedStyleUtils::ValueForGapDecorationStyleDataList(
-    const GapDataList<EBorderStyle>& gap_style_list,
-    const ComputedStyle& style,
-    CSSValuePhase value_phase) {
-  return ValueForGapDecorationPropertyDataList(gap_style_list, style,
-                                               value_phase);
-}
+namespace {}  // namespace
 
 CSSValue* ComputedStyleUtils::ValueForShadowData(const ShadowData& shadow,
                                                  const ComputedStyle& style,
@@ -4056,262 +3876,23 @@ CSSValueList* ComputedStyleUtils::ValuesForShorthandProperty(
   return list;
 }
 
-CSSValueList*
-ComputedStyleUtils::ValuesForGapDecorationRuleEdgeInteriorInsetShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    bool is_edge,
-    CSSValuePhase value_phase,
-    CSSGapDecorationPropertyDirection direction) {
-  CHECK_EQ(shorthand.length(), 2u);
-
-  CSSGapDecorationPropertyType start_type =
-      is_edge ? CSSGapDecorationPropertyType::kEdgeInsetStart
-              : CSSGapDecorationPropertyType::kInteriorInsetStart;
-  CSSGapDecorationPropertyType end_type =
-      is_edge ? CSSGapDecorationPropertyType::kEdgeInsetEnd
-              : CSSGapDecorationPropertyType::kInteriorInsetEnd;
-
-  CHECK(shorthand.properties()[0]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(direction, start_type)));
-  CHECK(shorthand.properties()[1]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(direction, end_type)));
-
-  const CSSValue* rule_inset_start_value =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* rule_inset_end_value =
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-
-  // Both properties must be specified.
-  if (!rule_inset_start_value || !rule_inset_end_value) {
-    return nullptr;
-  }
-
-  CSSValueList* full_list = CSSValueList::CreateSpaceSeparated();
-
-  full_list->Append(*rule_inset_start_value);
-  if (*rule_inset_start_value != *rule_inset_end_value) {
-    full_list->Append(*rule_inset_end_value);
-  }
-
-  return full_list;
-}
-
-const CSSValue*
-ComputedStyleUtils::ValuesForGapDecorationRuleInsetStartEndShorthand(
+CSSValueList* ComputedStyleUtils::ValuesForColumnRuleShorthand(
     const StylePropertyShorthand& shorthand,
     const ComputedStyle& style,
     const LayoutObject* layout_object,
     bool allow_visited_style,
     CSSValuePhase value_phase) {
-  CHECK_EQ(shorthand.length(), 2u);
-
-  const CSSValue* edge_inset_value =
+  const CSSValue* width_value =
       shorthand.properties()[0]->CSSValueFromComputedStyle(
           style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* interior_inset_value =
+  const CSSValue* style_value =
       shorthand.properties()[1]->CSSValueFromComputedStyle(
           style, layout_object, allow_visited_style, value_phase);
-
-  // Both properties must be specified.
-  if (!edge_inset_value || !interior_inset_value) {
-    return nullptr;
-  }
-
-  // The shorthand can only be serialized if both values are equal.
-  if (*edge_inset_value != *interior_inset_value) {
-    return nullptr;
-  }
-
-  return edge_inset_value;
-}
-
-CSSValueList* ComputedStyleUtils::ValuesForGapDecorationRuleInsetShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase,
-    CSSGapDecorationPropertyDirection direction) {
-  CHECK_EQ(shorthand.length(), 4u);
-  CHECK(shorthand.properties()[0]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kEdgeInsetStart)));
-  CHECK(shorthand.properties()[1]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kEdgeInsetEnd)));
-  CHECK(shorthand.properties()[2]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kInteriorInsetStart)));
-  CHECK(shorthand.properties()[3]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kInteriorInsetEnd)));
-
-  const CSSValue* rule_edge_start_inset_value =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* rule_edge_end_inset_value =
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* rule_interior_start_inset_value =
+  const CSSValue* color_value =
       shorthand.properties()[2]->CSSValueFromComputedStyle(
           style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* rule_interior_end_inset_value =
-      shorthand.properties()[3]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
 
-  // All 4 properties must be specified.
-  if (!rule_edge_start_inset_value || !rule_edge_end_inset_value ||
-      !rule_interior_start_inset_value || !rule_interior_end_inset_value) {
-    return nullptr;
-  }
-
-  CSSValueList* edge_values_list = CSSValueList::CreateSpaceSeparated();
-  CSSValueList* interior_values_list = CSSValueList::CreateSpaceSeparated();
-  CSSValueList* full_list = CSSValueList::CreateSlashSeparated();
-
-  edge_values_list->Append(*rule_edge_start_inset_value);
-  edge_values_list->Append(*rule_edge_end_inset_value);
-
-  interior_values_list->Append(*rule_interior_start_inset_value);
-  interior_values_list->Append(*rule_interior_end_inset_value);
-
-  full_list->Append(*edge_values_list);
-  full_list->Append(*interior_values_list);
-
-  return full_list;
-}
-
-CSSValueList* ComputedStyleUtils::ValueForGapDecorationRuleShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase,
-    CSSGapDecorationPropertyDirection direction) {
-  // If the CSSGapDecorations feature is not enabled, fallback to legacy
-  // behavior of handling the shorthand since values are stored as single
-  // values and not lists.
-  if (!RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    const CSSValue* width_value =
-        shorthand.properties()[0]->CSSValueFromComputedStyle(
-            style, layout_object, allow_visited_style, value_phase);
-    const CSSValue* style_value =
-        shorthand.properties()[1]->CSSValueFromComputedStyle(
-            style, layout_object, allow_visited_style, value_phase);
-    const CSSValue* color_value =
-        shorthand.properties()[2]->CSSValueFromComputedStyle(
-            style, layout_object, allow_visited_style, value_phase);
-
-    return GetValueListForGapRule(*width_value, *style_value, *color_value);
-  }
-
-  CHECK_EQ(shorthand.length(), 3u);
-  CHECK(shorthand.properties()[0]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kWidth)));
-  CHECK(shorthand.properties()[1]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kStyle)));
-  CHECK(shorthand.properties()[2]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kColor)));
-
-  const CSSValueList* width_values = DynamicTo<CSSValueList>(
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase));
-  const CSSValueList* style_values = DynamicTo<CSSValueList>(
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase));
-  const CSSValueList* color_values = DynamicTo<CSSValueList>(
-      shorthand.properties()[2]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase));
-
-  const size_t count = width_values->length();
-
-  // If the longhands differ in length, return nullptr.
-  if (count != style_values->length() || count != color_values->length()) {
-    return nullptr;
-  }
-
-  CSSValueList* result = CSSValueList::CreateCommaSeparated();
-
-  for (size_t i = 0; i < count; ++i) {
-    const auto* style_repeat_value =
-        DynamicTo<cssvalue::CSSRepeatValue>(style_values->Item(i));
-    const auto* color_repeat_value =
-        DynamicTo<cssvalue::CSSRepeatValue>(color_values->Item(i));
-    // If this segment was a repeat() value originally, we need to unpack
-    // its sub-values and rebuild the original repeat(<integer>|auto,
-    // <gap-rule>#). For example: repeat(2, 3px) repeat(2, solid) repeat(2, red)
-    // should return repeat(2, 3px solid red).
-    if (const auto* width_repeat_value =
-            DynamicTo<cssvalue::CSSRepeatValue>(width_values->Item(i))) {
-      // Return nullptr if values don't align.
-      if (!style_repeat_value || !color_repeat_value) {
-        return nullptr;
-      }
-
-      const bool is_auto_repeat_value = width_repeat_value->IsAutoRepeatValue();
-      // Return nullptr if values don't align.
-      if (is_auto_repeat_value != style_repeat_value->IsAutoRepeatValue() ||
-          is_auto_repeat_value != color_repeat_value->IsAutoRepeatValue()) {
-        return nullptr;
-      }
-
-      const CSSPrimitiveValue* repetitions = nullptr;
-      if (!is_auto_repeat_value) {
-        repetitions = width_repeat_value->Repetitions();
-        // Return nullptr if values don't align.
-        if (!base::ValuesEquivalent(repetitions,
-                                    style_repeat_value->Repetitions()) ||
-            !base::ValuesEquivalent(repetitions,
-                                    color_repeat_value->Repetitions())) {
-          return nullptr;
-        }
-      }
-
-      // Reconstruct each <gap-rule> as "width style color" triplets.
-      CSSValueList* repeated_gap_rules = CSSValueList::CreateCommaSeparated();
-      wtf_size_t rules_count = width_repeat_value->Values().length();
-
-      // Return nullptr if values don't align.
-      if (rules_count != style_repeat_value->Values().length() ||
-          rules_count != color_repeat_value->Values().length()) {
-        return nullptr;
-      }
-
-      for (size_t j = 0; j < rules_count; ++j) {
-        CSSValueList* gap_rule =
-            GetValueListForGapRule(width_repeat_value->Values().Item(j),
-                                   style_repeat_value->Values().Item(j),
-                                   color_repeat_value->Values().Item(j));
-        repeated_gap_rules->Append(*gap_rule);
-      }
-
-      CSSValue* repeater_gap_rule =
-          MakeGarbageCollected<cssvalue::CSSRepeatValue>(repetitions,
-                                                         *repeated_gap_rules);
-      result->Append(*repeater_gap_rule);
-    } else {
-      // A simple gap rule, just append width, style and color values.
-
-      // Return nullptr if values don't align.
-      if (style_repeat_value || color_repeat_value) {
-        return nullptr;
-      }
-
-      CSSValueList* gap_rule = GetValueListForGapRule(
-          width_values->Item(i), style_values->Item(i), color_values->Item(i));
-      result->Append(*gap_rule);
-    }
-  }
-
-  return result;
+  return GetValueListForColumnRule(*width_value, *style_value, *color_value);
 }
 
 CSSValuePair* ComputedStyleUtils::ValuesForGapShorthand(
@@ -4489,163 +4070,6 @@ CSSValueList* ComputedStyleUtils::ValuesForGridTemplateShorthand(
           ? template_column_values
           : template_columns_computed,
       template_area_values);
-}
-
-const CSSValue* ComputedStyleUtils::ValuesForBidirectionalGapRuleInsetShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) {
-  DCHECK_EQ(shorthand.length(), 8u);
-  const CSSValue* column_rule_edge_start =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* column_rule_edge_end =
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* column_rule_interior_start =
-      shorthand.properties()[2]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* column_rule_interior_end =
-      shorthand.properties()[3]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_edge_start =
-      shorthand.properties()[4]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_edge_end =
-      shorthand.properties()[5]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_interior_start =
-      shorthand.properties()[6]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_interior_end =
-      shorthand.properties()[7]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-
-  // The `rule-inset` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#outset
-  if (!base::ValuesEquivalent(column_rule_edge_start, row_rule_edge_start) ||
-      !base::ValuesEquivalent(column_rule_edge_end, row_rule_edge_end) ||
-      !base::ValuesEquivalent(column_rule_interior_start,
-                              row_rule_interior_start) ||
-      !base::ValuesEquivalent(column_rule_interior_end,
-                              row_rule_interior_end)) {
-    return nullptr;
-  }
-
-  CSSValueList* edge_values = CSSValueList::CreateSpaceSeparated();
-  CSSValueList* interior_values = CSSValueList::CreateSpaceSeparated();
-  CSSValueList* result = CSSValueList::CreateSlashSeparated();
-
-  edge_values->Append(*column_rule_edge_start);
-  edge_values->Append(*column_rule_edge_end);
-  interior_values->Append(*column_rule_interior_start);
-  interior_values->Append(*column_rule_interior_end);
-  result->Append(*edge_values);
-  result->Append(*interior_values);
-
-  return result;
-}
-
-const CSSValue*
-ComputedStyleUtils::ValuesForBidirectionalGapRuleEdgeInteriorInsetShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) {
-  DCHECK_EQ(shorthand.length(), 4u);
-  const CSSValue* column_rule_edge_start =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* column_rule_edge_end =
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_edge_start =
-      shorthand.properties()[2]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_edge_end =
-      shorthand.properties()[3]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-
-  // The `rule-inset` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#inset
-  if (!base::ValuesEquivalent(column_rule_edge_start, row_rule_edge_start) ||
-      !base::ValuesEquivalent(column_rule_edge_end, row_rule_edge_end)) {
-    return nullptr;
-  }
-
-  CSSValueList* result = CSSValueList::CreateSpaceSeparated();
-
-  result->Append(*column_rule_edge_start);
-  if (*column_rule_edge_start != *column_rule_edge_end) {
-    result->Append(*column_rule_edge_end);
-  }
-
-  return result;
-}
-
-const CSSValue*
-ComputedStyleUtils::ValuesForBidirectionalGapRuleInsetStartEndShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) {
-  DCHECK_EQ(shorthand.length(), 4u);
-  const CSSValue* column_edge_inset =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* column_interior_inset =
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_edge_inset =
-      shorthand.properties()[2]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_interior_inset =
-      shorthand.properties()[3]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-
-  // The shorthand is bi-directional and all four longhands must be equal.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#inset
-  if (!base::ValuesEquivalent(column_edge_inset, column_interior_inset) ||
-      !base::ValuesEquivalent(column_edge_inset, row_edge_inset) ||
-      !base::ValuesEquivalent(column_edge_inset, row_interior_inset)) {
-    return nullptr;
-  }
-
-  return column_edge_inset;
-}
-
-const CSSValue* ComputedStyleUtils::ValuesForBidirectionalGapRuleShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) {
-  DCHECK_EQ(shorthand.length(), 2u);
-  const CSSValue* column_rule_property =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  const CSSValue* row_rule_property =
-      shorthand.properties()[1]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-
-  // The `rule-*` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#rule-bi-directional
-  if (!base::ValuesEquivalent(column_rule_property, row_rule_property)) {
-    return nullptr;
-  }
-
-  return column_rule_property;
 }
 
 CSSValueList* ComputedStyleUtils::ValuesForSidesShorthand(
@@ -5227,77 +4651,6 @@ CSSValue* ComputedStyleUtils::ValueForPositionTryFallbacks(
     fallback_list->Append(*fallback_value);
   }
   return fallback_list;
-}
-
-CSSValue* ComputedStyleUtils::ValueForFitText(const ComputedStyle& style,
-                                              const FitText& fit_text) {
-  CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-  CSSValueID type_id;
-  switch (fit_text.Type()) {
-    case FitTextType::kNone:
-      type_id = CSSValueID::kNone;
-      break;
-    case FitTextType::kGrow:
-      type_id = CSSValueID::kGrow;
-      break;
-    case FitTextType::kShrink:
-      type_id = CSSValueID::kShrink;
-      break;
-  }
-  list->Append(*CSSIdentifierValue::Create(type_id));
-  if (type_id == CSSValueID::kNone) {
-    return list;
-  }
-
-  switch (fit_text.Target()) {
-    case FitTextTarget::kConsistent:
-      // It's a default value.
-      break;
-    case FitTextTarget::kPerLine:
-      list->Append(*CSSIdentifierValue::Create(CSSValueID::kPerLine));
-      break;
-    case FitTextTarget::kPerLineAll:
-      list->Append(*CSSIdentifierValue::Create(CSSValueID::kPerLineAll));
-      break;
-  }
-
-  if (auto limit = fit_text.ScaleFactorLimit()) {
-    list->Append(*CSSNumericLiteralValue::Create(
-        *limit * 100, CSSPrimitiveValue::UnitType::kPercentage));
-  }
-  return list;
-}
-
-// TODO(almaher): Update grid-lanes based on new shorthand proposal in
-// https://github.com/w3c/csswg-drafts/issues/12023#issuecomment-3666148876
-CSSValueList* ComputedStyleUtils::ValuesForGridLanesShorthand(
-    const StylePropertyShorthand& shorthand,
-    const ComputedStyle& style,
-    const LayoutObject* layout_object,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) {
-  const CSSValue* template_area_values =
-      shorthand.properties()[0]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  DCHECK(template_area_values);
-  const CSSValue* grid_lanes_direction_values =
-      shorthand.properties()[3]->CSSValueFromComputedStyle(
-          style, layout_object, allow_visited_style, value_phase);
-  DCHECK(grid_lanes_direction_values);
-  const CSSValue* grid_lanes_template_tracks_values =
-      CSSOMUtils::IsGridLanesNormalDirectionValue(
-          grid_lanes_direction_values) ||
-              CSSOMUtils::IsGridLanesColumnDirectionValue(
-                  grid_lanes_direction_values)
-          ? shorthand.properties()[1]->CSSValueFromComputedStyle(
-                style, layout_object, allow_visited_style, value_phase)
-          : shorthand.properties()[2]->CSSValueFromComputedStyle(
-                style, layout_object, allow_visited_style, value_phase);
-  DCHECK(grid_lanes_template_tracks_values);
-
-  return CSSOMUtils::ComputedValueForGridLanesShorthand(
-      grid_lanes_template_tracks_values, template_area_values,
-      grid_lanes_direction_values);
 }
 
 CSSValue* ComputedStyleUtils::ValueForNameScope(

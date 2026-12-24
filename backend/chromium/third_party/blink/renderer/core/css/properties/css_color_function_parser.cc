@@ -74,11 +74,7 @@ Color::ColorSpace ColorSpaceFromColorSpaceArgument(CSSValueID id) {
     case CSSValueID::kRec2020:
       return Color::ColorSpace::kRec2020;
     case CSSValueID::kRec2100Linear:
-      if (RuntimeEnabledFeatures::ColorSpaceRec2100LinearEnabled()) {
-        return Color::ColorSpace::kRec2100Linear;
-      } else {
-        return Color::ColorSpace::kNone;
-      }
+      return Color::ColorSpace::kNone;
     case CSSValueID::kSRGBLinear:
       return Color::ColorSpace::kSRGBLinear;
     case CSSValueID::kDisplayP3:
@@ -224,9 +220,7 @@ bool IsAllowedValueInParserContext(
     const css_parsing_utils::ColorParserContext& color_parser_context) {
   if (auto* primitive_value = DynamicTo<CSSPrimitiveValue>(value)) {
     return (color_parser_context.InElementContext() ||
-            !primitive_value->IsElementDependent()) &&
-           (color_parser_context.InPropertyContext() ||
-            !primitive_value->HasRandomFunctions());
+            !primitive_value->IsElementDependent());
   }
   return true;
 }
@@ -514,9 +508,6 @@ CSSValue* ColorFunctionParser::ConsumeFunctionalSyntaxColor(
   if (!IsValidColorFunction(function_id)) {
     return nullptr;
   }
-
-  CSSParserLocalContext::FunctionLocalContext function_context(function_id,
-                                                               local_context);
 
   if (function_id == CSSValueID::kColor) {
     context.Count(WebFeature::kCSSColorFunction);

@@ -53,9 +53,8 @@ void CSSPaintImageGeneratorImpl::NotifyGeneratorReady() {
 
 scoped_refptr<Image> CSSPaintImageGeneratorImpl::Paint(
     const ImageResourceObserver& observer,
-    const gfx::SizeF& container_size,
-    const GCedCSSStyleValueVector* data) {
-  return paint_worklet_->Paint(name_, observer, container_size, data);
+    const gfx::SizeF& container_size) {
+  return paint_worklet_->Paint(name_, observer, container_size);
 }
 
 bool CSSPaintImageGeneratorImpl::HasDocumentDefinition() const {
@@ -116,15 +115,6 @@ bool CSSPaintImageGeneratorImpl::HasAlpha() const {
   if (!GetValidDocumentDefinition(definition))
     return false;
   return definition->alpha();
-}
-
-const Vector<CSSSyntaxDefinition>&
-CSSPaintImageGeneratorImpl::InputArgumentTypes() const {
-  DEFINE_STATIC_LOCAL(Vector<CSSSyntaxDefinition>, empty_vector, ());
-  DocumentPaintDefinition* definition;
-  if (!GetValidDocumentDefinition(definition))
-    return empty_vector;
-  return definition->InputArgumentTypes();
 }
 
 bool CSSPaintImageGeneratorImpl::IsImageGeneratorReady() const {

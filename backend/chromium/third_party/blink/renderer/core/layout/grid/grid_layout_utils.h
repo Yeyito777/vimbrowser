@@ -36,24 +36,6 @@ struct LogicalSize;
 struct LogicalStaticPosition;
 struct MinMaxSizesResult;
 
-// Base class for accumulating baseline information across grid and grid-lanes
-// layouts. Provides a unified interface for handling baselines in both grid
-// axis and stacking axis.
-class BaselineAccumulator {
- public:
-  virtual ~BaselineAccumulator() = default;
-
-  // Accumulates baseline information for a given item.
-  virtual void Accumulate(const GridItemData& item,
-                          const LogicalBoxFragment& fragment,
-                          const LayoutUnit block_offset,
-                          LayoutUnit item_stacking_position,
-                          bool item_moved_to_earlier_opening) = 0;
-
-  virtual std::optional<LayoutUnit> FirstBaseline() const = 0;
-  virtual std::optional<LayoutUnit> LastBaseline() const = 0;
-};
-
 // Update the provided `available_size`, `min_available_size`, and
 // `max_available_size` to their appropriate values.
 void ComputeAvailableSizes(const BoxStrut& border_scrollbar_padding,
@@ -78,21 +60,15 @@ wtf_size_t CalculateAutomaticRepetitions(
     const HashMap<GridTrackSize, LayoutUnit>* intrinsic_repeat_track_sizes =
         nullptr);
 
-// Common out-of-flow positioning utilities shared between grid and grid-lanes.
-
 // Computes the start offset and size for an out-of-flow item in a single
 // direction (either inline or block).
-//
-// `is_grid_lanes_axis` indicates whether this is for gid lane's stacking axis,
-// which ignores grid placement and uses the full container size.
 void ComputeOutOfFlowOffsetAndSize(
     const GridItemData& out_of_flow_item,
     const GridLayoutTrackCollection& track_collection,
     const BoxStrut& borders,
     const LogicalSize& border_box_size,
     LayoutUnit* start_offset,
-    LayoutUnit* size,
-    bool is_grid_lanes_axis = false);
+    LayoutUnit* size);
 
 // Computes alignment offset for out-of-flow items.
 void AlignmentOffsetForOutOfFlow(AxisEdge inline_axis_edge,
@@ -107,10 +83,6 @@ void AlignmentOffsetForOutOfFlow(AxisEdge inline_axis_edge,
 // When `special_spanning_criteria` is true, always use the automatic minimum
 // size - this usually happens when an item spans at least one track with a min
 // track size of 'auto' or if an item spans more than one non-flexible track.
-// However, in grid-lanes, we don't have this information when initially
-// calculating the virtual item contributions, so grid-lanes needs this var to
-// force this to both true and false to get both potential contributions for use
-// later when more information is known about the tracks a virtual item spans.
 //
 // `min_content_contribution` and `max_content_contribution` are the content
 // based min and maximums for the provided `grid_item` respectively. If the item
@@ -230,8 +202,6 @@ void ForEachSubgrid(const GridSizingSubtree& sizing_subtree,
         should_compute_min_max_sizes ? next_subgrid_subtree
                                      : kNoGridSizingSubtree);
 
-    // TODO(almaher): This should use GridLanesLayoutAlgorithm when the subgrid
-    // is a grid-lanes container.
     const GridLayoutAlgorithm subgrid_algorithm(
         {grid_item.node, fragment_geometry, space});
 

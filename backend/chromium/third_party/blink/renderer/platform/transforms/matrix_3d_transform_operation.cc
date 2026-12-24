@@ -80,20 +80,6 @@ std::optional<gfx::Transform> Matrix3DTransformOperation::AccumulateTransforms(
   return gfx::Transform::Compose(out);
 }
 
-TransformOperation* Matrix3DTransformOperation::AccumulateN(
-    const TransformOperation& other_op,
-    int n) {
-  DCHECK(other_op.IsSameType(*this));
-  const auto& other = To<Matrix3DTransformOperation>(other_op);
-
-  std::optional<gfx::Transform> result =
-      AccumulateTransforms(matrix_, other.matrix_, n);
-  if (!result) {
-    return nullptr;
-  }
-  return MakeGarbageCollected<Matrix3DTransformOperation>(*result);
-}
-
 TransformOperation* Matrix3DTransformOperation::Blend(
     const TransformOperation* from,
     double progress,

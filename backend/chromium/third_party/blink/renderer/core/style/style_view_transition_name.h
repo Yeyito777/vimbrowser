@@ -15,18 +15,12 @@ namespace blink {
 class StyleViewTransitionName
     : public GarbageCollected<StyleViewTransitionName> {
  public:
-  enum class Type { kAuto, kCustom, kMatchElement };
+  enum class Type { kCustom, kMatchElement };
 
-  bool IsAuto() const { return type_ == Type::kAuto; }
   bool IsMatchElement() const { return type_ == Type::kMatchElement; }
   bool IsCustom() const { return type_ == Type::kCustom; }
 
   Type GetType() const { return type_; }
-
-  static StyleViewTransitionName* Auto(const TreeScope* tree_scope) {
-    return MakeGarbageCollected<StyleViewTransitionName>(Type::kAuto,
-                                                         tree_scope);
-  }
 
   static StyleViewTransitionName* MatchElement(const TreeScope* tree_scope) {
     return MakeGarbageCollected<StyleViewTransitionName>(Type::kMatchElement,

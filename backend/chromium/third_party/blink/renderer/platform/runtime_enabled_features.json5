@@ -721,12 +721,6 @@
       name: "ColorSpacePredefinedLinearSpaces",
       status: "experimental",
     },
-    // Enable the rec2100-linear color space in CSS and PredefinedColorSpace.
-    // https://chromestatus.com/feature/5204024772788224
-    {
-      name: "ColorSpaceRec2100Linear",
-      status: "experimental",
-    },
     {
       name: "CompositeBGColorAnimation",
       public: true,
@@ -789,10 +783,6 @@
         "Android": "",
         "default": "experimental",
       }
-    },
-    {
-      name: "ContainerNameOnly",
-      status: "experimental",
     },
     {
       name: "ContainerTiming",
@@ -860,209 +850,7 @@
       public: true,
     },
     {
-      // The AccentColor And AccentColorText CSS system color keywords
-      name: "CSSAccentColorKeyword",
-      status: "experimental",
-    },
-    {
-      // https://drafts.csswg.org/web-animations-2/#iteration-composite-operation
-      name: "CSSAnimationIterationComposite",
-      status: "experimental",
-    },
-    {
-      // Whether <image> values are allowed as counter style <symbol>
-      name: "CSSAtRuleCounterStyleImageSymbols",
-    },
-    {
-      // https://drafts.csswg.org/css-counter-styles/#counter-style-speak-as
-      name: "CSSAtRuleCounterStyleSpeakAsDescriptor",
-      status: "test",
-    },
-    {
-      // Support case-sensitive attribute selector modifier
-      // https://drafts.csswg.org/selectors-4/#attribute-case
-      name: "CSSCaseSensitiveSelector",
-      status: "test",
-    },
-    {
-      name: "CSSColorTypedOM",
-      status: "experimental",
-    },
-    // https://drafts.csswg.org/css-values-5/#progress
-    // container-progress()
-    {
-      name: "CSSContainerProgressNotation",
-      status: "experimental",
-    },
-    {
-      // https://drafts.csswg.org/css-borders-4/#corner-shaping
-      name: "CSSCornersShorthand",
-      status: "experimental",
-    },
-    {
-      // https://drafts.csswg.org/css-lists-3/#counter-reset
-      // https://crbug.com/40760770
-      name: "CSSCounterResetReversed",
-      status: "experimental",
-    },
-    {
-      // Unprefixed cross-fade() (in addition to the existing -webkit-cross-fade()).
-      // https://drafts.csswg.org/css-images-4/#cross-fade-function
-      name: "CSSCrossFade",
-      status: "experimental",
-    },
-    {
-      name: "CSSCustomMedia",
-      status: "test",
-    },
-    {
-      // crbug.com/417306102
-      name: "CssFitWidthText",
-      status: "experimental",
-    },
-    {
-      // crbug.com/417306102
-      name: "CssFitWidthTextReshaping",
-    },
-    {
-      // https://chromestatus.com/feature/5157805733183488
-      name: "CSSGapDecoration",
-      status: "experimental",
-    },
-    {
-      name: "CSSGridLanesLayout",
-      status: "experimental",
-      public: true,
-    },
-    {
-      // https://drafts.csswg.org/css-values-5/#ident
-      name: "CSSIdentFunction",
-      status: "test",
-    },
-    {
-      // https://chromestatus.com/feature/5078177326170112
-      name: "CSSImageAnimation",
-      status: "test",
-    },
-    {
-      // The inherit() function works like var(), except that it grabs
-      // the computed value of the specified property from the parent style
-      // instead of the current style.
-      //
-      // https://drafts.csswg.org/css-values-5/#inherit-notation
-      name: "CSSInheritFunction",
-      status: "experimental",
-    },
-    {
-      // Support for extended language ranges in :lang()
-      // https://chromestatus.com/feature/5071058079055872
-      name: "CSSLangExtendedRanges",
-      status: "experimental",
-    },
-    {
-      name: "CSSLineClamp",
-      status: "experimental",
-    },
-    {
-      name: "CSSLineClampLineBreakingEllipsis",
-      depends_on: ["CSSLineClamp"],
-    },
-    {
-      // This flag makes `(-webkit-)line-clamp: <integer>` clamp by both lines
-      // and height if there's also `(max-)height` set on the element.
-      //
-      // In https://github.com/w3c/csswg-drafts/issues/12041 the CSSWG resolved
-      // that the `line-clamp: <integer>` syntax couldn't have that behavior due
-      // to web compat, but we haven't decided on a new syntax for it yet.
-      // Therefore we keep the behavior under this flag for now.
-      name: "CSSLineClampLinesAndHeight",
-      depends_on: ["CSSLineClamp"],
-    },
-    {
-      // Implements `counter-increment` and `counter-set` for the non-<li>
-      // elements and the reversed ordered lists.
-      //
-      // https://crbug.com/40682542
-      name: "CSSListCounterAccounting",
-      status: "experimental",
-    },
-    {
-      // Allows pseudo-element selectors within logical combination pseudo-
-      // classes, e.g. :is(div::before).
-      //
-      // https://crbug.com/444386484
-      name: "CSSLogicalCombinationPseudo",
-    },
-    // https://drafts.csswg.org/css-values-5/#progress
-    // media-progress()
-    {
-      name: "CSSMediaProgressNotation",
-      status: "experimental",
-    },
-    {
-      name: "CSSMixins",
-      status: "experimental",
-    },
-    {
-      // https://drafts.csswg.org/cssom/#dom-window-getcomputedstyle
-      name: "CSSOMGetComputedStylePseudoElementRequiresColon",
-      status: "experimental",
-    },
-    {
-      name: "CSSPaintAPIArguments",
-      status: "experimental",
-    },
-    {
-      // Ignore the stylesheet encoding when parsing URLs, always using UTF-8.
-      // See crbug.com/1485525.
-      name: "CSSParserIgnoreCharsetForURLs",
-    },
-    {
-      name: "CSSPositionStickyStaticScrollPosition",
-      status: "test",
-    },
-    {
       name: "CSSPseudoElementInterface",
-      status: "experimental",
-    },
-    {
-      // Enables the :has-slotted pseudo-selector.
-      // https://chromestatus.com/feature/5134941143433216
-      name: "CSSPseudoHasSlotted",
-      status: "experimental",
-    },
-    {
-      // When an audio, video, or similar resource is "playing"
-      // or "paused".
-      // https://www.w3.org/TR/selectors-4/#video-state
-      name: "CSSPseudoPlayingPaused",
-      status: "test",
-    },
-    {
-      name: "CSSRandomFunction",
-      status: "test",
-    },
-    {
-      name: "CSSRandomFunctionTypedOM",
-      status: "test",
-      depends_on: ["CSSRandomFunction"],
-    },
-    {
-      name: "CSSRevertRule",
-      status: "experimental",
-    },
-    {
-      name: "CSSRubyOverhang",
-      status: "experimental",
-    },
-    {
-      name: "CSSSafePrintableInset",
-      status: "experimental",
-    },
-    {
-      // The "@import scope(...)" syntax.
-      // https://github.com/w3c/csswg-drafts/issues/7348
-      name: "CSSScopeImport",
       status: "experimental",
     },
     {
@@ -1071,36 +859,8 @@
       status: "experimental",
     },
     {
-      // https://drafts.csswg.org/css-scroll-snap-2/#snapevent-interface
-      name: "CSSScrollSnapEventConstructorExposed",
-      status: "experimental",
-    },
-    {
       // scroll-target-group property sets aria-current=true on :target-current html scroll marker.
       name: "CSSScrollTargetGroupAriaCurrent",
-      status: "experimental",
-    },
-    {
-      name: "CSSSelectorFragmentAnchor",
-      status: "experimental",
-      base_feature: "CssSelectorFragmentAnchor",
-    },
-    {
-      // https://drafts.csswg.org/cssom-1/#dom-cssstylesheetinit-baseurl
-      name: "CSSStyleSheetInitBaseURL",
-      status: "experimental",
-    },
-    {
-      name: "CSSSupportsAtRuleFunction",
-      status: "experimental",
-    },
-    {
-      // https://chromestatus.com/feature/5153932394102784
-      name: "CSSSupportsNamedFeatureFunction",
-      // TODO(https://crbug.com/353715317): Before shipping this feature, we
-      // should decide whether to remove the "align-content-on-display-block"
-      // named feature (which is so far the only CSSWG-resolved feature name)
-      // since it's probably too late for it to be useful.
       status: "experimental",
     },
     {
@@ -1112,64 +872,6 @@
         "Win": "stable",
         "default": "experimental",
       },
-    },
-    {
-      // https://issues.chromium.org/40787216: CSS `text-align: match-parent` value
-      name: "CSSTextAlignMatchParent",
-      status: "experimental",
-    },
-    {
-      // https://issues.chromium.org/40675832: CSS `text-decoration-skip-ink: all` value
-      name: "CSSTextDecorationSkipInkAll",
-      status: "experimental",
-    },
-    {
-      // crbug.com/1463890, crbug.com/1463891: CSS `text-spacing` shorthand
-      name: "CSSTextSpacing",
-      status: "test",
-    },
-    {
-      // https://crbug.com/40928177: Support of `text-transform: full-size-kana`
-      name: "CSSTextTransformFullSizeKana",
-      status: "experimental",
-    },
-    {
-      // https://issues.chromium.org/41297237: CSS `text-transform: full-width` value
-      name: "CSSTextTransformFullWidth",
-      status: "experimental",
-    },
-    {
-      // crbug.com/41297237: Support multi-keyword values in CSS `text-transform`.
-      name: "CSSTextTransformMultiKeyword",
-      depends_on: ["CSSTextTransformFullWidth", "CSSTextTransformFullSizeKana"],
-      status: "experimental",
-    },
-    {
-      // Support for the 'all' keyword of the 'timeline-scope' property.
-      //
-      // https://drafts.csswg.org/scroll-animations-1/#timeline-scope
-      name: "CSSTimelineScopeAll",
-      status: "experimental",
-    },
-    {
-      // Makes timeline names global by default.
-      //
-      // https://github.com/w3c/csswg-drafts/issues/12581
-      name: "CSSTimelineScopeGlobal",
-    },
-    // Support for `user-select:contain`.
-    {
-      name: "CSSUserSelectContain",
-      status: "test",
-    },
-    {
-      name: "CSSVideoDynamicRangeMediaQueries",
-      status: "experimental",
-    },
-    {
-      // https://chromestatus.com/feature/4850737974345728
-      name: "CSSViewTransitionAutoName",
-      status: "experimental",
     },
     {
       // appearance:base for the <datalist> element when it is invoked as a
@@ -1188,16 +890,6 @@
     {
       // https://chromestatus.com/feature/5134293578285056
       name: "Database",
-    },
-    // https://crbug.com/448174611
-    {
-      name: "DeclarativeCSSModules",
-      status: "experimental",
-    },
-    // https://crbug.com/448174611
-    {
-      name: "DeclarativeCSSModulesStyleTag",
-      implied_by: ["DeclarativeCSSModules"],
     },
     {
       // https://chromestatus.com/feature/5133099851317248
@@ -1719,10 +1411,6 @@
       status: "stable",
     },
     {
-      name: "FlexWrapBalance",
-      status: "experimental",
-    },
-    {
       // https://open-ui.org/components/scoped-focusgroup.explainer/
       name: "Focusgroup",
       status: "experimental",
@@ -1766,10 +1454,6 @@
       // This is used in tests to perform memory measurement without
       // waiting for GC.
       name:"ForceEagerMeasureMemory",
-    },
-    {
-      // https://github.com/flackr/reduce-motion/blob/main/explainer.md
-      name: "ForceReduceMotion",
     },
     {
       // TODO(crbug.com/1419161): Remove this feature after M113 has been stable
@@ -1936,10 +1620,6 @@
       status: "experimental",
     },
     {
-      name: "ICUCapitalization",
-      status: "experimental",
-    },
-    {
       name: "ImplicitRootScroller",
       public: true,
       status: {"Android": "stable"},
@@ -1985,10 +1665,6 @@
       status: "stable",
       base_feature: "none",
       public: true,
-    },
-    {
-      name: "InvertedColors",
-      status: "experimental",
     },
     {
       name: "JavaScriptCompileHintsPerFunctionMagicRuntime",
@@ -2121,11 +1797,6 @@
       base_feature: "none",
     },
     {
-      // CSS margin-trim property: https://drafts.csswg.org/css-box-4/#margin-trim
-      name: "MarginTrim",
-      status: "experimental",
-    },
-    {
       name:"MeasureMemory",
       switchable: true,
       status:"stable",
@@ -2188,9 +1859,6 @@
       name: "MediaPlaybackWhileNotVisiblePermissionPolicy",
       status: "test",
       origin_trial_feature_name: "MediaPlaybackWhileNotVisiblePermissionPolicy",
-    },
-    {
-      name: "MediaQueryNavigationControls",
     },
     {
       name: "MediaSession",
@@ -2511,21 +2179,9 @@
       status: "stable",
     },
     {
-      // Kill switch for removing *x-self*, *y-self* as valid values.
-      // Enabling this flag will make *x-self* and *y-self* aliases of
-      // *self-x* and *self-y* at parse time.
-      // https://crbug.com/448642325
-      name: "PositionAreaXYSelf",
-    },
-    {
       name: "PreciseMemoryInfo",
       base_feature: "none",
       public: true,
-    },
-    // Adds a web setting to disable CSS ScrollbarColor, ScrollbarWidth, and
-    // legacy ::-webkit-scrollbar* pseudo-element styling.
-    {
-      name: "PreferDefaultScrollbarStyles",
     },
     // Prefer not using composited scrolling. Composited scrolling will still
     // be used if there are other reasons forcing compositing. For consistency,
@@ -2542,10 +2198,6 @@
       origin_trial_allows_third_party: true,
       status: "experimental",
       public: true,
-    },
-    {
-      name: "PrefersReducedData",
-      status: "experimental",
     },
     {
       // Used to allow chrome://flags to turn off prerendering. (Without using
@@ -2638,12 +2290,6 @@
       // Support hit-testing for ::after, ::before, ::marker
       // (e.g. for CSSPseudoElement).
       name: "PseudoElementsHitTestable",
-      status: "experimental",
-    },
-    {
-      // Support :hover on ::after, ::before, ::marker.
-      name: "PseudoElementsHoverable",
-      depends_on: ["PseudoElementsHitTestable"],
       status: "experimental",
     },
     {
@@ -2743,12 +2389,6 @@
       // browser
       name: "RootScrollbarFollowsBrowserTheme",
       status: {"Linux": "test", "Win": "test"},
-    },
-    // Route matching, @route CSS rule, script type="routemap".
-    // https://chromestatus.com/feature/4771962874363904
-    {
-      name: "RouteMatching",
-      status: "experimental",
     },
     {
       name: "RtcAudioJitterBufferMaxPackets",
@@ -2965,9 +2605,6 @@
       status: "experimental",
     },
     {
-      name: "SingleAxisScrollContainers",
-    },
-    {
       name: "SkipAd",
       depends_on: ["MediaSession"],
       status: "stable",
@@ -3084,26 +2721,8 @@
       status: "experimental",
     },
     {
-      // Treat SVG documents in <object>/<embed> as replaced elements
-      // https://issues.chromium.org/41302806
-      name: "SVGEmbeddedAsReplacedElement",
-      status: "experimental",
-    },
-    {
-      name: "SvgEnableTextDecorationCssStyling",
-      status: "experimental",
-    },
-    {
       name: "SvgInlineRootPixelSnappingScaleAdjustment",
       status: "test",
-    },
-    {
-      name: "SvgPathLengthCssProperty",
-      status: "experimental",
-    },
-    {
-      name: "SvgSizingWithPreserveAspectRatioNone",
-      status: "experimental",
     },
     {
       name: "SynthesizedKeyboardEventsForAccessibilityActions",
@@ -3121,10 +2740,6 @@
     {
       name: "SystemWakeLock",
       status: "experimental",
-    },
-    {
-      name: "TableIsAutoFixedLayout",
-      status: "test",
     },
     // For unit tests.
     {
@@ -3181,11 +2796,6 @@
       is_protected_feature: true,
     },
     {
-      // crbug.com/368657256
-      name: "TextEmphasisPositionAuto",
-      status: "experimental",
-    },
-    {
       name: "TextFragmentAPI",
       status: "experimental",
     },
@@ -3205,11 +2815,6 @@
       // selection focus is inside the element, revealing the full text content.
       // See https://crbug.com/40731275
       name: "TextOverflowClipWithSelection",
-      status: "test",
-    },
-    {
-      // https://crbug.com/41492459
-      name: "TextOverflowString",
       status: "test",
     },
     {
@@ -3355,16 +2960,6 @@
       name: "UnrestrictedUsb",
       status: "stable",
       depends_on: ["WebUSB"],
-    },
-    // If enabled, notify the associated DisplayCutoutHost of changes in
-    // complex safe area constraint usage on the page.
-    // Only Android may make use of this feature currently.
-    {
-      name: "UpdateComplexSafaAreaConstraints",
-      status: {
-        "Android": "stable",
-        "default": "",
-      }
     },
     // Fix for https://crbug.com/41329214.
     {
@@ -3708,15 +3303,6 @@
     },
     {
       name: "WebVTTRegions",
-      status: "experimental",
-    },
-    {
-      name: "WidthAndHeightAsPresentationAttributesOnNestedSvg",
-      // Disabled due to web compat issues, see https://crbug.com/449170647.
-      status: "experimental",
-    },
-    {
-      name: "WidthAndHeightStylePropertiesOnUseAndSymbol",
       status: "experimental",
     },
     {

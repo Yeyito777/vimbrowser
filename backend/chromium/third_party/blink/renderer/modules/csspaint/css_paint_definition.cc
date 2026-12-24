@@ -42,7 +42,6 @@ CSSPaintDefinition::CSSPaintDefinition(
     V8PaintCallback* paint,
     const Vector<CSSPropertyID>& native_invalidation_properties,
     const Vector<AtomicString>& custom_invalidation_properties,
-    const Vector<CSSSyntaxDefinition>& input_argument_types,
     const PaintRenderingContext2DSettings* context_settings,
     PaintWorkletGlobalScope* global_scope)
     : script_state_(script_state),
@@ -53,7 +52,6 @@ CSSPaintDefinition::CSSPaintDefinition(
       global_scope_(global_scope) {
   native_invalidation_properties_ = native_invalidation_properties;
   custom_invalidation_properties_ = custom_invalidation_properties;
-  input_argument_types_ = input_argument_types;
 }
 
 CSSPaintDefinition::~CSSPaintDefinition() = default;
@@ -67,23 +65,15 @@ PaintRecord CSSPaintDefinition::Paint(
       To<CSSPaintWorkletInput>(compositor_input);
   PaintWorkletStylePropertyMap* style_map =
       MakeGarbageCollected<PaintWorkletStylePropertyMap>(input->StyleMapData());
-  GCedCSSStyleValueVector* paint_arguments =
-      MakeGarbageCollected<GCedCSSStyleValueVector>();
-  for (const auto& style_value : input->ParsedInputArguments()) {
-    paint_arguments->push_back(style_value->ToCSSStyleValue());
-  }
 
   ApplyAnimatedPropertyOverrides(style_map, animated_property_values);
 
-  return Paint(input->GetSize(), input->EffectiveZoom(), style_map,
-               paint_arguments);
+  return Paint(input->GetSize(), input->EffectiveZoom(), style_map);
 }
 
-PaintRecord CSSPaintDefinition::Paint(
-    const gfx::SizeF& container_size,
-    float zoom,
-    StylePropertyMapReadOnly* style_map,
-    const GCedCSSStyleValueVector* paint_arguments) {
+PaintRecord CSSPaintDefinition::Paint(const gfx::SizeF& container_size,
+                                      float zoom,
+                                      StylePropertyMapReadOnly* style_map) {
   const gfx::SizeF specified_size = GetSpecifiedSize(container_size, zoom);
   ScriptState::Scope scope(script_state_);
 
@@ -100,19 +90,6 @@ PaintRecord CSSPaintDefinition::Paint(
       ToRoundedSize(container_size), context_settings_, zoom, global_scope_);
   PaintSize* paint_size = MakeGarbageCollected<PaintSize>(specified_size);
 
-  if (!paint_arguments) {
-    DEFINE_THREAD_SAFE_STATIC_LOCAL(
-        ThreadSpecific<Persistent<GCedCSSStyleValueVector>>,
-        static_empty_arguments, {});
-    Persistent<GCedCSSStyleValueVector>& empty_arguments =
-        *static_empty_arguments;
-    if (!empty_arguments) [[unlikely]] {
-      empty_arguments = MakeGarbageCollected<GCedCSSStyleValueVector>();
-      LEAK_SANITIZER_IGNORE_OBJECT(&empty_arguments);
-    }
-    paint_arguments = empty_arguments.Get();
-  }
-
   v8::TryCatch try_catch(isolate);
   try_catch.SetVerbose(true);
 
@@ -120,7 +97,7 @@ PaintRecord CSSPaintDefinition::Paint(
   // invalid image.
   if (paint_
           ->Invoke(instance_.Get(isolate), rendering_context, paint_size,
-                   style_map, CSSStyleValueVector(std::move(*paint_arguments)))
+                   style_map, CSSStyleValueVector())
           .IsNothing()) {
     return PaintRecord();
   }

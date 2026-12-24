@@ -345,8 +345,7 @@ StyleTimeline CSSToStyleMap::MapAnimationTimeline(StyleResolverState& state,
     return StyleTimeline(ident->GetValueID());
   }
   if (auto* custom_ident = DynamicTo<CSSCustomIdentValue>(value)) {
-    return StyleTimeline(
-        custom_ident->ComputeIdent(state.CssToLengthConversionData()));
+    return StyleTimeline(custom_ident->Value());
   }
   if (value.IsViewValue()) {
     const auto& view_value = To<cssvalue::CSSViewValue>(value);
@@ -737,9 +736,8 @@ const ScopedCSSName* CSSToStyleMap::MapAnimationTimelineTriggerName(
     return nullptr;
   }
   if (auto* custom_ident = DynamicTo<CSSCustomIdentValue>(value)) {
-    return MakeGarbageCollected<ScopedCSSName>(
-        custom_ident->ComputeIdent(state.CssToLengthConversionData()),
-        custom_ident->GetTreeScope());
+    return MakeGarbageCollected<ScopedCSSName>(custom_ident->Value(),
+                                               custom_ident->GetTreeScope());
   }
   return nullptr;
 }

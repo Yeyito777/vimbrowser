@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/platform/animation/compositor_animation.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 
 namespace blink {
@@ -185,8 +184,6 @@ KeyframeEffect* KeyframeEffect::Create(
     return nullptr;
 
   EffectModel::CompositeOperation composite = EffectModel::kCompositeReplace;
-  EffectModel::IterationCompositeOperation iteration_composite =
-      EffectModel::kIterationCompositeReplace;
   String pseudo = String();
   if (options->IsKeyframeEffectOptions()) {
     auto* effect_options = options->GetAsKeyframeEffectOptions();
@@ -198,11 +195,6 @@ KeyframeEffect* KeyframeEffect::Create(
         return nullptr;
       }
     }
-    if (RuntimeEnabledFeatures::CSSAnimationIterationCompositeEnabled() &&
-        effect_options->hasIterationComposite()) {
-      iteration_composite = EffectModel::EnumToIterationCompositeOperation(
-          effect_options->iterationComposite().AsEnum());
-    }
   }
 
   KeyframeEffectModelBase* model = EffectInput::Convert(
@@ -210,7 +202,6 @@ KeyframeEffect* KeyframeEffect::Create(
   if (exception_state.HadException())
     return nullptr;
 
-  model->SetIterationComposite(iteration_composite);
   KeyframeEffect* effect =
       MakeGarbageCollected<KeyframeEffect>(element, model, timing);
 
@@ -349,21 +340,6 @@ V8CompositeOperation KeyframeEffect::composite() const {
 void KeyframeEffect::setComposite(const V8CompositeOperation& composite) {
   Model()->SetComposite(
       EffectModel::EnumToCompositeOperation(composite.AsEnum()));
-
-  ClearEffects();
-  InvalidateAndNotifyOwner();
-}
-
-V8IterationCompositeOperation KeyframeEffect::iterationComposite() const {
-  return V8IterationCompositeOperation(
-      EffectModel::IterationCompositeOperationToEnum(
-          Model()->IterationComposite()));
-}
-
-void KeyframeEffect::setIterationComposite(
-    const V8IterationCompositeOperation& iteration_composite) {
-  Model()->SetIterationComposite(EffectModel::EnumToIterationCompositeOperation(
-      iteration_composite.AsEnum()));
 
   ClearEffects();
   InvalidateAndNotifyOwner();

@@ -33,8 +33,7 @@ struct CORE_EXPORT UnpositionedFloat final {
                     const ConstraintSpace& parent_space,
                     const ComputedStyle& parent_style,
                     LayoutUnit fragmentainer_block_size,
-                    LayoutUnit fragmentainer_block_offset,
-                    bool is_hidden_for_paint)
+                    LayoutUnit fragmentainer_block_offset)
       : node(node),
         token(token),
         available_size(available_size),
@@ -43,8 +42,7 @@ struct CORE_EXPORT UnpositionedFloat final {
         parent_space(parent_space),
         parent_style(parent_style),
         fragmentainer_block_size(fragmentainer_block_size),
-        fragmentainer_block_offset(fragmentainer_block_offset),
-        is_hidden_for_paint(is_hidden_for_paint) {}
+        fragmentainer_block_offset(fragmentainer_block_offset) {}
 
   BlockNode node;
   const BlockBreakToken* token = nullptr;
@@ -56,7 +54,6 @@ struct CORE_EXPORT UnpositionedFloat final {
   const ComputedStyle& parent_style;
   LayoutUnit fragmentainer_block_size;
   LayoutUnit fragmentainer_block_offset;
-  bool is_hidden_for_paint;
 
   // layout_result and margins are used as a cache when measuring the
   // inline_size of a float in an inline context.

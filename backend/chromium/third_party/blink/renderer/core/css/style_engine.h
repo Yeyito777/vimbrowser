@@ -50,7 +50,6 @@
 #include "third_party/blink/renderer/core/css/invalidation/style_invalidator.h"
 #include "third_party/blink/renderer/core/css/layout_tree_rebuild_root.h"
 #include "third_party/blink/renderer/core/css/pending_sheet_type.h"
-#include "third_party/blink/renderer/core/css/random_caching_key.h"
 #include "third_party/blink/renderer/core/css/resolver/match_request.h"
 #include "third_party/blink/renderer/core/css/resolver/style_resolver_utils.h"
 #include "third_party/blink/renderer/core/css/rule_feature_set.h"
@@ -115,7 +114,6 @@ class StyleSheetCollection;
 class ViewportStyleResolver;
 class SelectorFilter;
 struct LogicalSize;
-struct MixinMap;
 
 template <typename T>
 class OrderedScopeTree;
@@ -304,14 +302,13 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
     return global_rule_set_->DocumentRulesSelectorsRuleSet();
   }
 
-  RuleSet* RuleSetForSheet(CSSStyleSheet&, const MixinMap& mixins) const;
+  RuleSet* RuleSetForSheet(CSSStyleSheet&) const;
 
   // See StyleSheetContents::CreateUnconnectedRuleSet.
   //
   // Note that this can return nullptr when the associated media query
   // does not match.
-  RuleSet* CreateUnconnectedRuleSet(CSSStyleSheet&,
-                                    const MixinMap& mixins) const;
+  RuleSet* CreateUnconnectedRuleSet(CSSStyleSheet&) const;
 
   // A functional @media query is evaluated as a part of some function
   // during value resolution. This is different from regular media queries,
@@ -594,9 +591,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   void EnvironmentVariableChanged();
   void InvalidateEnvDependentStylesIfNeeded();
 
-  bool HasComplexSafeAreaConstraints();
-  void SetNeedsToUpdateComplexSafeAreaConstraints();
-
   void MarkAllElementsForStyleRecalc(const StyleChangeReasonForTracing& reason);
   void MarkViewportStyleDirty();
   bool IsViewportStyleDirty() const { return viewport_style_dirty_; }
@@ -792,26 +786,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   void RevisitStyleSheetForInspector(StyleSheetContents* contents,
                                      const RuleFeatureSet* features) const;
 
-  // Call when @navigation rules may need to be re-evaluated, because the
-  // current URL has changed.
-  void NavigationsMayHaveChanged();
-
-  // Returns a random base value for CSS random() function.
-  // @param random_value_sharing <random-value-sharing> parameter of CSS
-  // random() function.
-  // https://drafts.csswg.org/css-values-5/#typedef-random-value-sharing
-  // @param element Pointer to the Element on which CSS random() function is
-  // used. Only used if RandomValueSharing is not element shared.
-  // @param property_name Name of the property CSS random() function is used.
-  // Only used if RandomValueSharing::isAuto() returns true.
-  // @param property_value_index Index of the random function among other random
-  // functions in the same property value. Only used if
-  // RandomValueSharing::isAuto() returns true.
-  // https://drafts.csswg.org/css-values-5/#random-caching
-  double GetCachedRandomBaseValue(
-      const RandomValueSharing& random_value_sharing,
-      const Element* element);
-
  private:
   void UpdateCounters(const Element& element,
                       CountersAttachmentContext& context);
@@ -994,8 +968,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   // See EvaluateFunctionalMediaQuery
   void InvalidateFunctionalMediaDependentStylesIfNeeded();
 
-  MixinMap EffectiveMixinsForTreeScope(TreeScope& tree_scope);
-
   Member<Document> document_;
 
   // Tree of style containment scopes. Is in charge of the document's quotes.
@@ -1094,15 +1066,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
 
   // Flags collected from all calls to EvaluateFunctionalMediaQuery.
   MediaQueryResultFlags functional_media_query_result_flags_;
-
-  // True if the document has elements referencing env(safe-area-inset-bottom)
-  bool has_complex_safe_area_constraints_{false};
-
-  // True if |has_complex_safe_area_constraints_| should be recomputed.
-  // This is set to true during style cascade when an element references
-  // env(safe-area-inset-bottom), and remains true as long as there are
-  // elements in the document with complex safe area constraints.
-  bool needs_to_update_complex_safe_area_constraints_{false};
 
   VisionDeficiency vision_deficiency_{VisionDeficiency::kNoVisionDeficiency};
   Member<ReferenceFilterOperation> vision_deficiency_filter_;
@@ -1261,23 +1224,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   // [1] CSSParserImpl::ConsumeMediaRule
   HeapHashMap<Member<const MediaQuerySet>, bool>
       functional_media_query_results_;
-
-  // Caches for random base values which are used for generating random values
-  // for the CSS random() function. For element-shared values, that are not
-  // dependent on Element, we use `element_shared_random_base_value_cache_`. For
-  // values depending on Element, we use the `random_base_value_cache_`.
-  // To ensure that random base values associated with a removed element will
-  // also be removed, we use WeakMember keys and keep strong references to the
-  // keys in `element_keeps_random_cache_key_alive_`.
-  // https://drafts.csswg.org/css-values-5/#random-caching
-  using RandomCachingKeyLifetimeCache =
-      HeapHashMap<WeakMember<const Element>,
-                  Member<GCedHeapHashSet<Member<RandomCachingKey>>>>;
-  RandomCachingKeyLifetimeCache element_keeps_random_caching_key_alive_;
-  using RandomValueCache = HeapHashMap<WeakMember<RandomCachingKey>, double>;
-  RandomValueCache random_base_value_cache_;
-  using ElementSharedRandomValueCache = HashMap<AtomicString, double>;
-  ElementSharedRandomValueCache element_shared_random_base_value_cache_;
 };
 
 void PossiblyScheduleNthPseudoInvalidations(Node& node);

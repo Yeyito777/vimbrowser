@@ -29,54 +29,6 @@ bool CounterRulesEqual(const CounterDirectiveMap* a_map,
     return false;
   }
 
-  if (RuntimeEnabledFeatures::CSSCounterResetReversedEnabled()) {
-    if (a_map->size() != b_map->size()) {
-      return false;
-    }
-
-    for (const auto& a_entry : *a_map) {
-      const auto b_iterator = b_map->find(a_entry.key);
-      if (b_iterator == b_map->end()) {
-        return false;
-      }
-
-      const CounterDirectives& a_value = a_entry.value;
-      const CounterDirectives& b_value = b_iterator->value;
-      switch (property) {
-        case CSSPropertyID::kCounterIncrement:
-          if (a_value.HasIncrement() != b_value.HasIncrement()) {
-            return false;
-          }
-          if (a_value.HasIncrement() &&
-              a_value.IncrementValue() != b_value.IncrementValue()) {
-            return false;
-          }
-          break;
-        case CSSPropertyID::kCounterReset:
-          if (a_value.IsReset() != b_value.IsReset()) {
-            return false;
-          }
-          if (a_value.IsReset() &&
-              (a_value.ResetValue() != b_value.ResetValue() ||
-               a_value.IsResetReversed() != b_value.IsResetReversed())) {
-            return false;
-          }
-          break;
-        case CSSPropertyID::kCounterSet:
-          if (a_value.HasSet() != b_value.HasSet()) {
-            return false;
-          }
-          if (a_value.HasSet() && a_value.SetValue() != b_value.SetValue()) {
-            return false;
-          }
-          break;
-        default:
-          NOTREACHED();
-      }
-    }
-    return true;
-  }
-
   return std::ranges::equal(*a_map, *b_map, [](const auto& a, const auto& b) {
     switch (property) {
       case CSSPropertyID::kCounterIncrement:
@@ -263,8 +215,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.BaselineShift() == b.BaselineShift();
     case CSSPropertyID::kBaselineSource:
       return a.BaselineSource() == b.BaselineSource();
-    case CSSPropertyID::kBlockEllipsis:
-      return a.BlockEllipsis() == b.BlockEllipsis();
     case CSSPropertyID::kBorderBottomColor:
       return a.BorderBottomColor() == b.BorderBottomColor() &&
              a.InternalVisitedBorderBottomColor() ==
@@ -386,10 +336,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.GetColumnFill() == b.GetColumnFill();
     case CSSPropertyID::kColumnRuleStyle:
       return a.ColumnRuleStyle() == b.ColumnRuleStyle();
-    case CSSPropertyID::kContinue:
-      return a.Continue() == b.Continue();
-    case CSSPropertyID::kRowRuleStyle:
-      return a.RowRuleStyle() == b.RowRuleStyle();
     case CSSPropertyID::kColumnSpan:
       return a.GetColumnSpan() == b.GetColumnSpan();
     case CSSPropertyID::kContent:
@@ -516,8 +462,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.ForcedColorAdjust() == b.ForcedColorAdjust();
     case CSSPropertyID::kFieldSizing:
       return a.FieldSizing() == b.FieldSizing();
-    case CSSPropertyID::kFlowTolerance:
-      return a.GetFlowTolerance() == b.GetFlowTolerance();
     case CSSPropertyID::kFrameSizing:
       return a.FrameSizing() == b.FrameSizing();
     case CSSPropertyID::kGridAutoColumns:
@@ -530,10 +474,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.GridColumnEnd() == b.GridColumnEnd();
     case CSSPropertyID::kGridColumnStart:
       return a.GridColumnStart() == b.GridColumnStart();
-    case CSSPropertyID::kGridLanesDirection:
-      return a.GetGridLanesDirection() == b.GetGridLanesDirection();
-    case CSSPropertyID::kGridLanesPack:
-      return a.GridLanesPack() == b.GridLanesPack();
     case CSSPropertyID::kGridRowEnd:
       return a.GridRowEnd() == b.GridRowEnd();
     case CSSPropertyID::kGridRowStart:
@@ -557,8 +497,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.HyphenateLimitChars() == b.HyphenateLimitChars();
     case CSSPropertyID::kHyphens:
       return a.GetHyphens() == b.GetHyphens();
-    case CSSPropertyID::kImageAnimation:
-      return a.ImageAnimation() == b.ImageAnimation();
     case CSSPropertyID::kImageOrientation:
       return a.ImageOrientation() == b.ImageOrientation();
     case CSSPropertyID::kImageRendering:
@@ -605,8 +543,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.MarginRight() == b.MarginRight();
     case CSSPropertyID::kMarginTop:
       return a.MarginTop() == b.MarginTop();
-    case CSSPropertyID::kMarginTrim:
-      return a.MarginTrim() == b.MarginTrim();
     case CSSPropertyID::kMarkerEnd:
       return a.MarkerEndResource() == b.MarkerEndResource();
     case CSSPropertyID::kMarkerMid:
@@ -615,8 +551,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.MarkerStartResource() == b.MarkerStartResource();
     case CSSPropertyID::kMaskType:
       return a.MaskType() == b.MaskType();
-    case CSSPropertyID::kMaxLines:
-      return a.MaxLines() == b.MaxLines();
     case CSSPropertyID::kMathShift:
       return a.MathShift() == b.MathShift();
     case CSSPropertyID::kMathStyle:
@@ -688,8 +622,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.PaddingTop() == b.PaddingTop();
     case CSSPropertyID::kPage:
       return a.Page() == b.Page();
-    case CSSPropertyID::kPageMarginSafety:
-      return a.GetPageMarginSafety() == b.GetPageMarginSafety();
     case CSSPropertyID::kPageOrientation:
       return a.GetPageOrientation() == b.GetPageOrientation();
     case CSSPropertyID::kPaintOrder:
@@ -710,8 +642,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.Right() == b.Right();
     case CSSPropertyID::kRubyAlign:
       return a.RubyAlign() == b.RubyAlign();
-    case CSSPropertyID::kRubyOverhang:
-      return a.RubyOverhang() == b.RubyOverhang();
     case CSSPropertyID::kRubyPosition:
       return a.GetRubyPosition() == b.GetRubyPosition();
     case CSSPropertyID::kScrollTargetGroup:
@@ -818,8 +748,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return (a.GetTextEmphasisFill() == b.GetTextEmphasisFill()) &&
              (a.GetTextEmphasisMark() == b.GetTextEmphasisMark()) &&
              (a.TextEmphasisCustomMark() == b.TextEmphasisCustomMark());
-    case CSSPropertyID::kTextFit:
-      return a.TextFit() == b.TextFit();
     case CSSPropertyID::kTextIndent:
       return a.TextIndent() == b.TextIndent() &&
              a.GetTextIndentFlags() == b.GetTextIndentFlags();
@@ -889,43 +817,12 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.ColumnGap() == b.ColumnGap();
     case CSSPropertyID::kRowGap:
       return a.RowGap() == b.RowGap();
-    case CSSPropertyID::kRuleOverlap:
-      return a.RuleOverlap() == b.RuleOverlap();
-    case CSSPropertyID::kColumnRuleBreak:
-      return a.ColumnRuleBreak() == b.ColumnRuleBreak();
-    case CSSPropertyID::kRowRuleBreak:
-      return a.RowRuleBreak() == b.RowRuleBreak();
-    case CSSPropertyID::kColumnRuleEdgeInsetEnd:
-      return a.ColumnRuleEdgeInsetEnd() == b.ColumnRuleEdgeInsetEnd();
-    case CSSPropertyID::kRowRuleEdgeInsetEnd:
-      return a.RowRuleEdgeInsetEnd() == b.RowRuleEdgeInsetEnd();
-    case CSSPropertyID::kColumnRuleEdgeInsetStart:
-      return a.ColumnRuleEdgeInsetStart() == b.ColumnRuleEdgeInsetStart();
-    case CSSPropertyID::kRowRuleEdgeInsetStart:
-      return a.RowRuleEdgeInsetStart() == b.RowRuleEdgeInsetStart();
-    case CSSPropertyID::kColumnRuleInteriorInsetEnd:
-      return a.ColumnRuleInteriorInsetEnd() == b.ColumnRuleInteriorInsetEnd();
-    case CSSPropertyID::kRowRuleInteriorInsetEnd:
-      return a.RowRuleInteriorInsetEnd() == b.RowRuleInteriorInsetEnd();
-    case CSSPropertyID::kColumnRuleInteriorInsetStart:
-      return a.ColumnRuleInteriorInsetStart() ==
-             b.ColumnRuleInteriorInsetStart();
-    case CSSPropertyID::kRowRuleInteriorInsetStart:
-      return a.RowRuleInteriorInsetStart() == b.RowRuleInteriorInsetStart();
     case CSSPropertyID::kColumnRuleColor:
       return a.ColumnRuleColor() == b.ColumnRuleColor() &&
              a.InternalVisitedColumnRuleColor() ==
                  b.InternalVisitedColumnRuleColor();
-    case CSSPropertyID::kRowRuleColor:
-      return a.RowRuleColor() == b.RowRuleColor();
-    case CSSPropertyID::kColumnRuleVisibilityItems:
-      return a.ColumnRuleVisibilityItems() == b.ColumnRuleVisibilityItems();
-    case CSSPropertyID::kRowRuleVisibilityItems:
-      return a.RowRuleVisibilityItems() == b.RowRuleVisibilityItems();
     case CSSPropertyID::kColumnRuleWidth:
       return a.ColumnRuleWidth() == b.ColumnRuleWidth();
-    case CSSPropertyID::kRowRuleWidth:
-      return a.RowRuleWidth() == b.RowRuleWidth();
     case CSSPropertyID::kColumnWidth:
       return a.ColumnWidth() == b.ColumnWidth();
     case CSSPropertyID::kColumnHeight:
@@ -1029,8 +926,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.ComputedWordSpacing() == b.ComputedWordSpacing();
     case CSSPropertyID::kD:
       return base::ValuesEquivalent(a.D(), b.D());
-    case CSSPropertyID::kPathLength:
-      return a.PathLength() == b.PathLength();
     case CSSPropertyID::kCx:
       return a.Cx() == b.Cx();
     case CSSPropertyID::kCy:
@@ -1363,15 +1258,9 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
     case CSSPropertyID::kBorderTop:
     case CSSPropertyID::kBorderWidth:
     case CSSPropertyID::kColumnRule:
-    case CSSPropertyID::kColumnRuleEdgeInset:
-    case CSSPropertyID::kColumnRuleInset:
-    case CSSPropertyID::kColumnRuleInsetEnd:
-    case CSSPropertyID::kColumnRuleInsetStart:
-    case CSSPropertyID::kColumnRuleInteriorInset:
     case CSSPropertyID::kColumns:
     case CSSPropertyID::kContainIntrinsicSize:
     case CSSPropertyID::kContainer:
-    case CSSPropertyID::kCorners:
     case CSSPropertyID::kCornerShape:
     case CSSPropertyID::kCornerTopShape:
     case CSSPropertyID::kCornerRightShape:
@@ -1392,10 +1281,8 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
     case CSSPropertyID::kGrid:
     case CSSPropertyID::kGridArea:
     case CSSPropertyID::kGridColumn:
-    case CSSPropertyID::kGridLanes:
     case CSSPropertyID::kGridRow:
     case CSSPropertyID::kGridTemplate:
-    case CSSPropertyID::kLineClamp:
     case CSSPropertyID::kListStyle:
     case CSSPropertyID::kMargin:
     case CSSPropertyID::kMarker:
@@ -1412,30 +1299,12 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
     case CSSPropertyID::kPlaceItems:
     case CSSPropertyID::kPlaceSelf:
     case CSSPropertyID::kPositionTry:
-    case CSSPropertyID::kRowRule:
-    case CSSPropertyID::kRowRuleEdgeInset:
-    case CSSPropertyID::kRowRuleInset:
-    case CSSPropertyID::kRowRuleInsetEnd:
-    case CSSPropertyID::kRowRuleInsetStart:
-    case CSSPropertyID::kRowRuleInteriorInset:
-    case CSSPropertyID::kRuleEdgeInset:
-    case CSSPropertyID::kRuleInsetEnd:
-    case CSSPropertyID::kRuleInsetStart:
-    case CSSPropertyID::kRuleInteriorInset:
-    case CSSPropertyID::kRule:
-    case CSSPropertyID::kRuleBreak:
-    case CSSPropertyID::kRuleColor:
-    case CSSPropertyID::kRuleInset:
-    case CSSPropertyID::kRuleVisibilityItems:
-    case CSSPropertyID::kRuleWidth:
-    case CSSPropertyID::kRuleStyle:
     case CSSPropertyID::kScrollMargin:
     case CSSPropertyID::kScrollPadding:
     case CSSPropertyID::kScrollTimeline:
     case CSSPropertyID::kTextBox:
     case CSSPropertyID::kTextDecoration:
     case CSSPropertyID::kTextEmphasis:
-    case CSSPropertyID::kTextSpacing:
     case CSSPropertyID::kTextWrap:
     case CSSPropertyID::kTimelineTrigger:
     case CSSPropertyID::kTimelineTriggerActivationRange:
@@ -1445,7 +1314,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
     case CSSPropertyID::kWebkitColumnBreakAfter:
     case CSSPropertyID::kWebkitColumnBreakBefore:
     case CSSPropertyID::kWebkitColumnBreakInside:
-    case CSSPropertyID::kAlternativeWebkitLineClamp:
     case CSSPropertyID::kWebkitMaskBoxImage:
     case CSSPropertyID::kMaskPosition:
     case CSSPropertyID::kWebkitTextStroke:
@@ -1489,12 +1357,9 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
     case CSSPropertyID::kAdditiveSymbols:
     case CSSPropertyID::kAscentOverride:
     case CSSPropertyID::kBasePalette:
-    case CSSPropertyID::kBaseUrl:
     case CSSPropertyID::kDescentOverride:
     case CSSPropertyID::kFallback:
     case CSSPropertyID::kFontDisplay:
-    case CSSPropertyID::kHash:
-    case CSSPropertyID::kHostname:
     case CSSPropertyID::kInherits:
     case CSSPropertyID::kInitialValue:
     case CSSPropertyID::kLineGapOverride:
@@ -1502,14 +1367,9 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
     case CSSPropertyID::kNegative:
     case CSSPropertyID::kOverrideColors:
     case CSSPropertyID::kPad:
-    case CSSPropertyID::kPathname:
-    case CSSPropertyID::kPattern:
-    case CSSPropertyID::kPort:
     case CSSPropertyID::kPrefix:
-    case CSSPropertyID::kProtocol:
     case CSSPropertyID::kRange:
     case CSSPropertyID::kResult:
-    case CSSPropertyID::kSearch:
     case CSSPropertyID::kSpeakAs:
     case CSSPropertyID::kSrc:
     case CSSPropertyID::kSuffix:

@@ -248,7 +248,6 @@ static inline bool IsColorPropertyID(CSSPropertyID property_id) {
       CSSPropertyID::kBorderInlineEndColor,
       CSSPropertyID::kBorderInlineStartColor,
       CSSPropertyID::kColumnRuleColor,
-      CSSPropertyID::kRowRuleColor,
       CSSPropertyID::kTextEmphasisColor,
       CSSPropertyID::kWebkitTextFillColor,
       CSSPropertyID::kWebkitTextStrokeColor,
@@ -1100,8 +1099,7 @@ static ParseColorResult ParseColor(CSSPropertyID property_id,
   DCHECK(IsColorPropertyID(property_id));
   CSSValueID value_id = CssValueKeywordID(string);
   if ((value_id == CSSValueID::kAccentcolor ||
-       value_id == CSSValueID::kAccentcolortext) &&
-      !RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled()) {
+       value_id == CSSValueID::kAccentcolortext)) {
     return ParseColorResult::kFailure;
   }
   if (StyleColor::IsColorKeyword(value_id)) {
@@ -1175,7 +1173,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
     case CSSPropertyID::kBorderInlineEndStyle:
     case CSSPropertyID::kBorderInlineStartStyle:
     case CSSPropertyID::kColumnRuleStyle:
-    case CSSPropertyID::kRowRuleStyle:
       return IsBorderStyleValue(value_id);
     case CSSPropertyID::kBoxSizing:
       return value_id == CSSValueID::kBorderBox ||
@@ -1209,16 +1206,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
       return value_id == CSSValueID::kAuto ||
              value_id == CSSValueID::kOptimizespeed ||
              value_id == CSSValueID::kOptimizequality;
-    case CSSPropertyID::kColumnRuleBreak:
-    case CSSPropertyID::kRowRuleBreak:
-      return value_id == CSSValueID::kNone ||
-             value_id == CSSValueID::kNormal ||
-             value_id == CSSValueID::kIntersection;
-    case CSSPropertyID::kColumnRuleVisibilityItems:
-    case CSSPropertyID::kRowRuleVisibilityItems:
-      return value_id == CSSValueID::kAuto || value_id == CSSValueID::kAll ||
-             value_id == CSSValueID::kAround ||
-             value_id == CSSValueID::kBetween;
     case CSSPropertyID::kColumnSpan:
       return value_id == CSSValueID::kAll || value_id == CSSValueID::kNone;
     case CSSPropertyID::kContentVisibility:
@@ -1245,14 +1232,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
     case CSSPropertyID::kForcedColorAdjust:
       return value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto ||
              value_id == CSSValueID::kPreserveParentColor;
-    case CSSPropertyID::kRuleOverlap:
-      return value_id == CSSValueID::kRowOverColumn ||
-             value_id == CSSValueID::kColumnOverRow;
-    case CSSPropertyID::kGridLanesPack:
-      return value_id == CSSValueID::kNormal || value_id == CSSValueID::kDense;
-    case CSSPropertyID::kImageAnimation:
-      return value_id == CSSValueID::kRunning ||
-             value_id == CSSValueID::kPaused || value_id == CSSValueID::kNormal;
     case CSSPropertyID::kImageRendering:
       return value_id == CSSValueID::kAuto ||
              value_id == CSSValueID::kWebkitOptimizeContrast ||
@@ -1311,9 +1290,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kAvoid ||
              value_id == CSSValueID::kAvoidPage ||
              value_id == CSSValueID::kAvoidColumn;
-    case CSSPropertyID::kPageMarginSafety:
-      return value_id == CSSValueID::kNone || value_id == CSSValueID::kClamp ||
-             value_id == CSSValueID::kAdd;
     case CSSPropertyID::kPageOrientation:
       return value_id == CSSValueID::kUpright ||
              value_id == CSSValueID::kRotateLeft ||
@@ -1377,22 +1353,11 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
     case CSSPropertyID::kTableLayout:
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kFixed;
     case CSSPropertyID::kTextAlign:
-      if (RuntimeEnabledFeatures::CSSTextAlignMatchParentEnabled()) {
-        return (value_id >= CSSValueID::kWebkitAuto &&
-                value_id <= CSSValueID::kInternalCenter) ||
-               value_id == CSSValueID::kStart || value_id == CSSValueID::kEnd;
-      }
       return (value_id >= CSSValueID::kWebkitAuto &&
               value_id <= CSSValueID::kInternalCenter &&
               value_id != CSSValueID::kMatchParent) ||
              value_id == CSSValueID::kStart || value_id == CSSValueID::kEnd;
     case CSSPropertyID::kTextAlignLast:
-      if (RuntimeEnabledFeatures::CSSTextAlignMatchParentEnabled()) {
-        return (value_id >= CSSValueID::kLeft &&
-                value_id <= CSSValueID::kMatchParent) ||
-               value_id == CSSValueID::kStart || value_id == CSSValueID::kEnd ||
-               value_id == CSSValueID::kAuto;
-      }
       return (value_id >= CSSValueID::kLeft &&
               value_id <= CSSValueID::kJustify) ||
              value_id == CSSValueID::kStart || value_id == CSSValueID::kEnd ||
@@ -1408,9 +1373,7 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kDotted ||
              value_id == CSSValueID::kDashed || value_id == CSSValueID::kWavy;
     case CSSPropertyID::kTextDecorationSkipInk:
-      return value_id == CSSValueID::kAuto || value_id == CSSValueID::kNone ||
-             (RuntimeEnabledFeatures::CSSTextDecorationSkipInkAllEnabled() &&
-              value_id == CSSValueID::kAll);
+      return value_id == CSSValueID::kAuto || value_id == CSSValueID::kNone;
     case CSSPropertyID::kTextOrientation:
       return value_id == CSSValueID::kMixed ||
              value_id == CSSValueID::kUpright ||
@@ -1614,8 +1577,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kStart ||
              value_id == CSSValueID::kCenter ||
              value_id == CSSValueID::kSpaceBetween;
-    case CSSPropertyID::kRubyOverhang:
-      return value_id == CSSValueID::kAuto || value_id == CSSValueID::kNone;
     case CSSPropertyID::kWebkitRubyPosition:
       return value_id == CSSValueID::kBefore || value_id == CSSValueID::kAfter;
     case CSSPropertyID::kRubyPosition:
@@ -1657,13 +1618,8 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kReadWrite ||
              value_id == CSSValueID::kReadWritePlaintextOnly;
     case CSSPropertyID::kUserSelect:
-      if (!RuntimeEnabledFeatures::CSSUserSelectContainEnabled()) {
-        return value_id == CSSValueID::kAuto || value_id == CSSValueID::kNone ||
-               value_id == CSSValueID::kText || value_id == CSSValueID::kAll;
-      }
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kNone ||
-             value_id == CSSValueID::kText || value_id == CSSValueID::kAll ||
-             value_id == CSSValueID::kContain;
+             value_id == CSSValueID::kText || value_id == CSSValueID::kAll;
     case CSSPropertyID::kWebkitWritingMode:
       return value_id >= CSSValueID::kHorizontalTb &&
              value_id <= CSSValueID::kVerticalLr;
@@ -1707,13 +1663,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kTrimBoth;
     case CSSPropertyID::kInteractivity:
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kInert;
-    case CSSPropertyID::kContinue:
-      return value_id == CSSValueID::kAuto ||
-             value_id == CSSValueID::kCollapse ||
-             value_id == CSSValueID::kWebkitLegacy;
-    case CSSPropertyID::kBlockEllipsis:
-      return value_id == CSSValueID::kAuto ||
-             value_id == CSSValueID::kNoEllipsis;
     case CSSPropertyID::kInternalOverscrollArea:
     case CSSPropertyID::kInternalOverscrollPosition:
       return value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto;
@@ -1731,7 +1680,6 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kMixBlendMode,
     CSSPropertyID::kIsolation,
     CSSPropertyID::kBaselineSource,
-    CSSPropertyID::kBlockEllipsis,
     CSSPropertyID::kBorderBottomStyle,
     CSSPropertyID::kBorderCollapse,
     CSSPropertyID::kBorderLeftStyle,
@@ -1748,11 +1696,8 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kColorInterpolation,
     CSSPropertyID::kColorInterpolationFilters,
     CSSPropertyID::kColorRendering,
-    CSSPropertyID::kColumnRuleBreak,
-    CSSPropertyID::kColumnRuleVisibilityItems,
     CSSPropertyID::kColumnSpan,
     CSSPropertyID::kContentVisibility,
-    CSSPropertyID::kContinue,
     CSSPropertyID::kDirection,
     CSSPropertyID::kDominantBaseline,
     CSSPropertyID::kEmptyCells,
@@ -1761,10 +1706,7 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kFieldSizing,
     CSSPropertyID::kFrameSizing,
     CSSPropertyID::kForcedColorAdjust,
-    CSSPropertyID::kRuleOverlap,
-    CSSPropertyID::kGridLanesPack,
     CSSPropertyID::kHyphens,
-    CSSPropertyID::kImageAnimation,
     CSSPropertyID::kImageRendering,
     CSSPropertyID::kInterpolateSize,
     CSSPropertyID::kListStylePosition,
@@ -1782,15 +1724,12 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kBreakAfter,
     CSSPropertyID::kBreakBefore,
     CSSPropertyID::kBreakInside,
-    CSSPropertyID::kPageMarginSafety,
     CSSPropertyID::kPageOrientation,
     CSSPropertyID::kPointerEvents,
     CSSPropertyID::kPosition,
     CSSPropertyID::kPositionTryOrder,
     CSSPropertyID::kReadingFlow,
     CSSPropertyID::kResize,
-    CSSPropertyID::kRowRuleBreak,
-    CSSPropertyID::kRowRuleVisibilityItems,
     CSSPropertyID::kScrollTargetGroup,
     CSSPropertyID::kScrollBehavior,
     CSSPropertyID::kOverscrollBehaviorInline,
@@ -1798,7 +1737,6 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kOverscrollBehaviorX,
     CSSPropertyID::kOverscrollBehaviorY,
     CSSPropertyID::kRubyAlign,
-    CSSPropertyID::kRubyOverhang,
     CSSPropertyID::kShapeRendering,
     CSSPropertyID::kSpeak,
     CSSPropertyID::kStrokeLinecap,
@@ -1831,6 +1769,7 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kWebkitBoxOrient,
     CSSPropertyID::kWebkitBoxPack,
     CSSPropertyID::kColumnFill,
+    CSSPropertyID::kColumnRuleStyle,
     CSSPropertyID::kColumnWrap,
     CSSPropertyID::kFlexDirection,
     CSSPropertyID::kFontKerning,
@@ -1903,9 +1842,6 @@ static inline CSSValue* ParseCSSWideKeywordValue(
       MatchesCaseInsensitiveLiteral4(UNSAFE_BUFFERS(ptr + 4), "rt-r") &&
       MatchesCaseInsensitiveLiteral2(UNSAFE_BUFFERS(ptr + 8), "ul") &&
       IsASCIIAlphaCaselessEqual(UNSAFE_BUFFERS(ptr[10]), 'e')) {
-    if (RuntimeEnabledFeatures::CSSRevertRuleEnabled()) {
-      return cssvalue::CSSRevertRuleValue::Create();
-    }
   }
   return nullptr;
 }
@@ -1950,8 +1886,7 @@ static CSSValue* ParseKeywordValue(CSSPropertyID property_id,
   if (!IsValidCSSValueID(value_id)) {
     return nullptr;
   }
-  if (value_id == CSSValueID::kRevertRule &&
-      !RuntimeEnabledFeatures::CSSRevertRuleEnabled()) {
+  if (value_id == CSSValueID::kRevertRule) {
     return nullptr;
   }
 

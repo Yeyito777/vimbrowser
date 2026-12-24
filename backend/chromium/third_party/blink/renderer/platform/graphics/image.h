@@ -364,8 +364,7 @@ class PLATFORM_EXPORT Image : public ThreadSafeRefCounted<Image> {
 
   // Creates and initializes a PaintImageBuilder with the metadata flags for the
   // PaintImage.
-  PaintImageBuilder CreatePaintImageBuilder(
-      std::optional<PaintImage::Id> = std::optional<PaintImage::Id>());
+  PaintImageBuilder CreatePaintImageBuilder();
 
   // Whether or not size is available yet.
   virtual bool IsSizeAvailable() { return true; }

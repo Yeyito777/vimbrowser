@@ -10,7 +10,6 @@
 #include "third_party/blink/renderer/core/css/css_unicode_range_value.h"
 #include "third_party/blink/renderer/core/css/css_unparsed_declaration_value.h"
 #include "third_party/blink/renderer/core/css/css_unset_value.h"
-#include "third_party/blink/renderer/core/css/css_url_pattern_value.h"
 #include "third_party/blink/renderer/core/css/css_value.h"
 #include "third_party/blink/renderer/core/css/css_value_pair.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_context.h"
@@ -290,11 +289,7 @@ CSSValue* ConsumeDescriptor(StyleRule::RuleType rule_type,
     case StyleRule::kViewTransition:
       return Parser::ParseAtViewTransitionDescriptor(id, stream, context);
     case StyleRule::kFunction:
-    case StyleRule::kMixin:
-      return Parser::ParseAtFunctionOrMixinDescriptor(rule_type, id, stream,
-                                                      context);
-    case StyleRule::kRoute:
-      return Parser::ParseAtRouteDescriptor(id, stream, context);
+      return Parser::ParseAtFunctionDescriptor(id, stream, context);
     case StyleRule::kCharset:
     case StyleRule::kContainer:
     case StyleRule::kStyle:
@@ -302,7 +297,6 @@ CSSValue* ConsumeDescriptor(StyleRule::RuleType rule_type,
     case StyleRule::kMedia:
     case StyleRule::kPage:
     case StyleRule::kPageMargin:
-    case StyleRule::kNavigation:
     case StyleRule::kKeyframes:
     case StyleRule::kKeyframe:
     case StyleRule::kFontFeatureValues:
@@ -315,11 +309,7 @@ CSSValue* ConsumeDescriptor(StyleRule::RuleType rule_type,
     case StyleRule::kScope:
     case StyleRule::kSupports:
     case StyleRule::kStartingStyle:
-    case StyleRule::kResult:
-    case StyleRule::kApplyMixin:
-    case StyleRule::kContents:
     case StyleRule::kPositionTry:
-    case StyleRule::kCustomMedia:
       // TODO(andruud): Handle other descriptor types here.
       // Note that we can reach this path through @supports at-rule(...).
       return nullptr;
@@ -348,8 +338,6 @@ CSSValue* AtRuleDescriptorParser::ParseFontFaceDescriptor(
   stream.ConsumeWhitespace();
   CSSParserContext::ParserModeOverridingScope scope(context,
                                                     kCSSFontFaceRuleMode);
-  // TODO(crbug.com/475808971): Store correct property name in
-  // CSSParserLocalContext for random().
   CSSParserLocalContext local_context =
       CSSParserLocalContext::CreateWithoutPropertyForAtRules();
   switch (id) {
@@ -543,15 +531,11 @@ CSSValue* AtRuleDescriptorParser::ParseAtViewTransitionDescriptor(
   return parsed_value;
 }
 
-CSSValue* AtRuleDescriptorParser::ParseAtFunctionOrMixinDescriptor(
-    StyleRule::RuleType rule_type,
+CSSValue* AtRuleDescriptorParser::ParseAtFunctionDescriptor(
     AtRuleDescriptorID id,
     CSSParserTokenStream& stream,
     const CSSParserContext& context) {
   if (id != AtRuleDescriptorID::Result && id != AtRuleDescriptorID::Variable) {
-    return nullptr;
-  }
-  if (id == AtRuleDescriptorID::Result && rule_type == StyleRule::kMixin) {
     return nullptr;
   }
 
@@ -567,33 +551,6 @@ CSSValue* AtRuleDescriptorParser::ParseAtFunctionOrMixinDescriptor(
   }
   return MakeGarbageCollected<CSSUnparsedDeclarationValue>(variable_data,
                                                            &context);
-}
-
-CSSValue* AtRuleDescriptorParser::ParseAtRouteDescriptor(
-    AtRuleDescriptorID id,
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context) {
-  switch (id) {
-    case AtRuleDescriptorID::Pattern:
-      return css_parsing_utils::ConsumeUrlPattern(stream, context);
-    case AtRuleDescriptorID::Protocol:
-    case AtRuleDescriptorID::Hostname:
-    case AtRuleDescriptorID::Port:
-    case AtRuleDescriptorID::Pathname:
-    case AtRuleDescriptorID::Search:
-    case AtRuleDescriptorID::Hash:
-    case AtRuleDescriptorID::BaseUrl:
-      break;
-    default:
-      return nullptr;
-  }
-
-  CSSValue* value = css_parsing_utils::ConsumeString(stream);
-  stream.ConsumeWhitespace();
-  if (!stream.AtEnd()) {
-    return nullptr;
-  }
-  return value;
 }
 
 bool AtRuleDescriptorParser::ParseDescriptorValue(

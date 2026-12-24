@@ -81,10 +81,6 @@ void LayoutFieldset::InsertedIntoTree() {
     case EDisplay::kInlineGrid:
       display = EDisplay::kGrid;
       break;
-    case EDisplay::kGridLanes:
-    case EDisplay::kInlineGridLanes:
-      display = EDisplay::kGridLanes;
-      break;
     default:
       break;
   }
@@ -143,13 +139,8 @@ void LayoutFieldset::UpdateAnonymousChildStyle(
   child_style_builder.SetColumnGap(StyleRef().ColumnGap());
   child_style_builder.SetColumnFill(StyleRef().GetColumnFill());
   child_style_builder.SetColumnRuleColor(StyleRef().ColumnRuleColor());
-  child_style_builder.SetRowRuleColor(StyleRef().RowRuleColor());
   child_style_builder.SetColumnRuleStyle(StyleRef().ColumnRuleStyle());
-  child_style_builder.SetRowRuleStyle(StyleRef().RowRuleStyle());
-  child_style_builder.SetColumnRuleWidth(
-      GapDataList<int>(StyleRef().ColumnRuleWidth()));
-  child_style_builder.SetRowRuleWidth(
-      GapDataList<int>(StyleRef().RowRuleWidth()));
+  child_style_builder.SetColumnRuleWidth(StyleRef().ColumnRuleWidth());
 
   child_style_builder.SetFlexDirection(StyleRef().FlexDirection());
   child_style_builder.SetFlexWrap(StyleRef().FlexWrap());

@@ -21,7 +21,7 @@ namespace blink {
 // opposed to DOM order). The baseline of the grid is determined by the first
 // grid item with baseline alignment in the first row. If no items have
 // baseline alignment, fall back to the first item in row-major order.
-class GridBaselineAccumulator : public BaselineAccumulator {
+class GridBaselineAccumulator {
   STACK_ALLOCATED();
 
  public:
@@ -30,18 +30,8 @@ class GridBaselineAccumulator : public BaselineAccumulator {
 
   void Accumulate(const GridItemData& grid_item,
                   const LogicalBoxFragment& fragment,
-                  const LayoutUnit block_offset,
-                  LayoutUnit item_stacking_position,
-                  bool item_moved_to_earlier_opening) override {
-    Accumulate(grid_item, fragment, block_offset);
-  }
-
-  void Accumulate(const GridItemData& grid_item,
-                  const LogicalBoxFragment& fragment,
                   const LayoutUnit block_offset) {
     auto StartsBefore = [](const GridArea& a, const GridArea& b) -> bool {
-      // Me need to check for `IsTranslatedDefinite` everywhere because this is
-      // also used with grid-lanes which only has one grid axis.
       if (a.rows.IsTranslatedDefinite() && b.rows.IsTranslatedDefinite()) {
         if (a.rows.StartLine() < b.rows.StartLine()) {
           return true;
@@ -124,7 +114,7 @@ class GridBaselineAccumulator : public BaselineAccumulator {
     }
   }
 
-  std::optional<LayoutUnit> FirstBaseline() const override {
+  std::optional<LayoutUnit> FirstBaseline() const {
     if (first_major_baseline_ &&
         first_major_baseline_->set_index == first_set_index_) {
       return first_major_baseline_->baseline;
@@ -139,7 +129,7 @@ class GridBaselineAccumulator : public BaselineAccumulator {
     return std::nullopt;
   }
 
-  std::optional<LayoutUnit> LastBaseline() const override {
+  std::optional<LayoutUnit> LastBaseline() const {
     if (last_minor_baseline_ &&
         last_minor_baseline_->set_index == last_set_index_) {
       return last_minor_baseline_->baseline;

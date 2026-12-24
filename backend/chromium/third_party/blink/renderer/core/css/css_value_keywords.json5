@@ -522,7 +522,6 @@
     "table",
     "flex",
     "grid",
-    "grid-lanes",
     //"math",
     //"ruby",
     // The order must match the order found in IsDisplayBox().
@@ -543,7 +542,6 @@
     "inline-table",
     "inline-flex",
     "inline-grid",
-    "inline-grid-lanes",
     "-webkit-box",
     "-webkit-inline-box",
     "-webkit-flex",
@@ -1234,17 +1232,6 @@
     // grid-{column|row}-{start|end}
     "span",
 
-    // grid-lanes-direction
-    // normal
-    // row
-    // column
-    "fill-reverse",
-    "track-reverse",
-
-    // grid-lanes-pack
-    // normal
-    // dense
-
     // grid-template-{columns|rows}
     "minmax",
     "subgrid",
@@ -1624,8 +1611,6 @@
     "log",
     "exp",
 
-    // Random functions
-    "random",
 
     //<calc-constant>
     //https://drafts.csswg.org/css-values/#calc-syntax
@@ -2017,11 +2002,7 @@
     "per-line-all",
     "consistent",
 
-    // media-progress()
-    "media-progress",
 
-    // container-progress()
-    "container-progress",
     "of",
 
     // @supports blink-feature(RuntimeEnabledFeatureName)
@@ -2040,7 +2021,6 @@
     "sibling-index",
 
     // https://drafts.csswg.org/css-values-5/#ident
-    "ident",
 
     // @function
     "returns",
@@ -2095,7 +2075,6 @@
     // "none",
 
     // counter-reset
-    "reversed",
 
     // https://drafts.csswg.org/css-conditional-5/#typedef-supports-named-feature-fn
     "named-feature",

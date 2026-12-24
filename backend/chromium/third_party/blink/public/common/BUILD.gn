@@ -129,7 +129,6 @@ source_set("headers") {
     "context_menu_data/menu_item_info.h",
     "context_menu_data/untrustworthy_context_menu_params.h",
     "css/forced_colors.h",
-    "css/navigation_controls.h",
     "css/page_orientation.h",
     "css/page_size_type.h",
     "css/scripting.h",

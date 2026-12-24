@@ -159,8 +159,7 @@ StyleRuleBase* ParseRuleForInsert(const ExecutionContext* execution_context,
   }
 
   if (!new_rule->IsConditionRule() && !new_rule->IsScopeRule() &&
-      !new_rule->IsStyleRule() && !new_rule->IsNestedDeclarationsRule() &&
-      !new_rule->IsApplyMixinRule()) {
+      !new_rule->IsStyleRule() && !new_rule->IsNestedDeclarationsRule()) {
     for (const CSSRule* current = &parent_rule; current != nullptr;
          current = current->parentRule()) {
       if (IsA<CSSStyleRule>(current)) {

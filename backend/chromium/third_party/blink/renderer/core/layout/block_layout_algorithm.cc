@@ -20,8 +20,6 @@
 #include "third_party/blink/renderer/core/layout/early_break.h"
 #include "third_party/blink/renderer/core/layout/floats_utils.h"
 #include "third_party/blink/renderer/core/layout/fragmentation_utils.h"
-#include "third_party/blink/renderer/core/layout/inline/fit_text_scale.h"
-#include "third_party/blink/renderer/core/layout/inline/fit_text_utils.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_cursor.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_node.h"
 #include "third_party/blink/renderer/core/layout/inline/physical_line_box_fragment.h"
@@ -342,19 +340,10 @@ void BlockLayoutAlgorithm::SetupRelayoutData(
   column_spanner_path_ = previous.column_spanner_path_;
 
   if (relayout_type == kRelayoutIgnoringLineClamp) {
-    line_clamp_data_.data.state = LineClampData::kDisabled;
+    line_clamp_data_.data.clamps_by_lines = false;
     line_clamp_data_.ignore_line_clamp = true;
-  } else if (relayout_type == kRelayoutClampingByLines) {
-    line_clamp_data_.data.state = LineClampData::kClampByLines;
-    line_clamp_data_.data.lines_until_clamp =
-        line_clamp_data_.initial_lines_until_clamp =
-            previous.line_clamp_data_.data.lines_until_clamp;
-  } else if (relayout_type == kRelayoutClampingAfterLayoutObject) {
-    line_clamp_data_.data.state = LineClampData::kClampAfterLayoutObject;
-    line_clamp_data_.data.clamp_after_layout_object =
-        previous.line_clamp_data_.last_layout_object;
-  } else if (previous.line_clamp_data_.data.IsClampByLines()) {
-    line_clamp_data_.data.state = LineClampData::kClampByLines;
+  } else if (previous.line_clamp_data_.data.clamps_by_lines) {
+    line_clamp_data_.data.clamps_by_lines = true;
     line_clamp_data_.data.lines_until_clamp =
         line_clamp_data_.initial_lines_until_clamp =
             previous.line_clamp_data_.initial_lines_until_clamp;
@@ -386,11 +375,6 @@ void BlockLayoutAlgorithm::SetupRelayoutData(
   }
 
   last_non_self_collapsing_child_ = previous.last_non_self_collapsing_child_;
-  is_last_non_self_collapsing_child_determined_ = true;
-  if (relayout_type == kRelayoutForMarginTrim) {
-    pending_margin_end_trim_child_ = last_non_self_collapsing_child_;
-    is_relayout_for_margin_end_trim_ = true;
-  }
 }
 
 void BlockLayoutAlgorithm::SetBoxType(PhysicalFragment::BoxType type) {
@@ -624,99 +608,33 @@ BlockLayoutAlgorithm::HandleNonsuccessfulLayoutResult(
           *result->GetEarlyBreak());
     }
     case LayoutResult::kNeedsLineClampRelayout:
-      if (!line_clamp_data_.data.IsMeasureUntilBfcOffset()) {
-        DCHECK(line_clamp_data_.data.IsClampByLines());
-        DCHECK_EQ(result->LinesUntilClamp(), 0);
-        return RelayoutIgnoringLineClamp();
-      }
-      if (GetConstraintSpace().IsNewFormattingContext()) {
-        if (result->LineClampAfterLayoutObject()) {
-          return RelayoutClampingAfterLayoutObject(
-              result->LineClampAfterLayoutObject());
-        }
-        int lines_to_relayout;
-        if (!line_clamp_data_.data.IsClampByLines()) {
-          lines_to_relayout = result->LinesUntilClamp();
-        } else {
-          // If we're clamping by both lines and height, result->LinesUntilClamp
-          // is the last line number before clamp, counting down from
-          // Style().LineClamp().
-          DCHECK_GT(Style().LineClamp(), 0);
-          lines_to_relayout = Style().LineClamp() - result->LinesUntilClamp();
-        }
-        return RelayoutClampingByLines(lines_to_relayout);
-      }
-      // Propagate the error upwards until we reach the BFC root.
-      return result;
+      DCHECK(line_clamp_data_.data.clamps_by_lines);
+      DCHECK_EQ(result->LinesUntilClamp(), 0);
+      return RelayoutIgnoringLineClamp();
     case LayoutResult::kDisableFragmentation:
       DCHECK(GetConstraintSpace().HasBlockFragmentation());
       return RelayoutWithoutFragmentation<BlockLayoutAlgorithm>();
     case LayoutResult::kTextBoxTrimEndDidNotApply:
       return RelayoutForTextBoxTrimEnd();
-    case LayoutResult::kMarginTrimEndDidNotApply:
-      return RelayoutForMarginTrimEnd();
     default:
       return result;
   }
 }
 
-const LayoutResult* BlockLayoutAlgorithm::LayoutInlineChild(
-    const InlineNode& node) {
-  ParagraphScale paragraph_scale;
-  if (RuntimeEnabledFeatures::CssFitWidthTextEnabled()) {
-    const FitText& fit_text = Style().TextFit();
-    const bool grow_consistent =
-        fit_text.Type() == FitTextType::kGrow &&
-        fit_text.Target() == FitTextTarget::kConsistent;
-    const bool shrink_consistent =
-        fit_text.Type() == FitTextType::kShrink &&
-        fit_text.Target() == FitTextTarget::kConsistent;
-    if (grow_consistent || shrink_consistent) {
-      // Compute the paragraph scaling factor with a cloned
-      // BlockLayoutAlgorithm.
-      // TODO(crbug.com/417306102): This approach is an inefficient because it
-      // handles all layout processes, and is a temporary hack until we can
-      // implement a production-ready solution. Ideally we should introduce a
-      // new phase separate from minmax and layout to skip unnecessary
-      // processing.
-      // Additionally, this feature is not currently intended to be used with
-      // multi-column layouts.
-      LayoutAlgorithmParams cloned_param(
-          Node(), container_builder_.InitialFragmentGeometry(),
-          GetConstraintSpace(), GetBreakToken(), early_break_,
-          additional_early_breaks_);
-      cloned_param.column_spanner_path = column_spanner_path_;
-      cloned_param.previous_result = previous_result_;
-      BlockLayoutAlgorithm cloned_algorithm(cloned_param);
-      const LayoutResult* result =
-          cloned_algorithm.LayoutInlineChild(node, nullptr);
-      paragraph_scale = MeasurePerBlockScale(
-          InlineNode(To<LayoutBlockFlow>(Node().GetLayoutBox())),
-          result->GetPhysicalFragment(), ChildAvailableSize().inline_size);
-      if ((paragraph_scale.scale < 1.0f && !shrink_consistent) ||
-          (paragraph_scale.scale > 1.0f && !grow_consistent)) {
-        paragraph_scale = ParagraphScale();
-      }
-    }
-  }
-  return LayoutInlineChild(node, &paragraph_scale);
-}
-
 NOINLINE const LayoutResult* BlockLayoutAlgorithm::LayoutInlineChild(
-    const InlineNode& node,
-    const ParagraphScale* paragraph_scale) {
+    const InlineNode& node) {
   const TextWrapStyle wrap = node.Style().GetTextWrapStyle();
   if (wrap == TextWrapStyle::kPretty) [[unlikely]] {
     UseCounter::Count(node.GetDocument(), WebFeature::kTextWrapPretty);
     if (!node.IsScoreLineBreakDisabled()) {
       return LayoutWithOptimalInlineChildLayoutContext<kMaxLinesForOptimal>(
-          node, paragraph_scale);
+          node);
     }
   } else if (wrap == TextWrapStyle::kBalance) [[unlikely]] {
     UseCounter::Count(node.GetDocument(), WebFeature::kTextWrapBalance);
     if (!node.IsScoreLineBreakDisabled()) {
       return LayoutWithOptimalInlineChildLayoutContext<kMaxLinesForBalance>(
-          node, paragraph_scale);
+          node);
     }
   } else {
     DCHECK(ShouldWrapLineGreedy(wrap));
@@ -725,48 +643,25 @@ NOINLINE const LayoutResult* BlockLayoutAlgorithm::LayoutInlineChild(
   // For performance avoid stack initialization on this large object.
   STACK_UNINITIALIZED SimpleInlineChildLayoutContext context(
       node, &container_builder_);
-  context.EnableMeasuringModeIfNecessary(paragraph_scale);
   return Layout(&context);
 }
 
 template <wtf_size_t capacity>
 NOINLINE const LayoutResult*
 BlockLayoutAlgorithm::LayoutWithOptimalInlineChildLayoutContext(
-    const InlineNode& child,
-    const ParagraphScale* paragraph_scale) {
+    const InlineNode& child) {
   OptimalInlineChildLayoutContext<capacity> context(child, &container_builder_);
-  context.EnableMeasuringModeIfNecessary(paragraph_scale);
   return Layout(&context);
 }
 
 NOINLINE const LayoutResult* BlockLayoutAlgorithm::RelayoutIgnoringLineClamp() {
-  DCHECK(line_clamp_data_.data.IsClampByLines());
+  DCHECK(line_clamp_data_.data.clamps_by_lines);
   return Relayout<BlockLayoutAlgorithm>(kRelayoutIgnoringLineClamp);
-}
-
-NOINLINE const LayoutResult* BlockLayoutAlgorithm::RelayoutClampingByLines(
-    int lines_until_clamp) {
-  DCHECK(line_clamp_data_.data.IsMeasureUntilBfcOffset());
-  line_clamp_data_.data.lines_until_clamp = std::max(0, lines_until_clamp);
-  return Relayout<BlockLayoutAlgorithm>(kRelayoutClampingByLines);
-}
-
-NOINLINE const LayoutResult*
-BlockLayoutAlgorithm::RelayoutClampingAfterLayoutObject(
-    const LayoutObject* layout_object) {
-  DCHECK(line_clamp_data_.data.IsMeasureUntilBfcOffset());
-  DCHECK(layout_object);
-  line_clamp_data_.last_layout_object = layout_object;
-  return Relayout<BlockLayoutAlgorithm>(kRelayoutClampingAfterLayoutObject);
 }
 
 NOINLINE const LayoutResult* BlockLayoutAlgorithm::RelayoutForTextBoxTrimEnd() {
   DCHECK(last_non_empty_inflow_child_);
   return Relayout<BlockLayoutAlgorithm>(kRelayoutForTextBoxTrim);
-}
-
-NOINLINE const LayoutResult* BlockLayoutAlgorithm::RelayoutForMarginTrimEnd() {
-  return Relayout<BlockLayoutAlgorithm>(kRelayoutForMarginTrim);
 }
 
 inline const LayoutResult* BlockLayoutAlgorithm::Layout(
@@ -807,59 +702,15 @@ inline const LayoutResult* BlockLayoutAlgorithm::Layout(
   }
 
   if (Style().HasLineClamp()) {
-    if (!line_clamp_data_.data.IsLineClampContext()) {
-      LayoutUnit clamp_bfc_offset = kIndefiniteSize;
-      if (!Style().LineClamp() ||
-          RuntimeEnabledFeatures::CSSLineClampLinesAndHeightEnabled()) {
-        clamp_bfc_offset = ChildAvailableSize().block_size;
-        if (clamp_bfc_offset == kIndefiniteSize) {
-          const MinMaxSizes sizes = ComputeInitialMinMaxBlockSizes(
-              constraint_space, Node(), BorderPadding());
-          if (sizes.max_size != LayoutUnit::Max()) {
-            clamp_bfc_offset = sizes.max_size;
-          }
-        } else {
-          clamp_bfc_offset += BorderScrollbarPadding().BlockSum();
-        }
-      }
-
-      line_clamp_data_.UpdateFromStyle(Style().LineClamp(), clamp_bfc_offset,
-                                       BorderPadding().block_end);
+    if (!line_clamp_data_.data.clamps_by_lines &&
+        !line_clamp_data_.ignore_line_clamp) {
+      line_clamp_data_.data.clamps_by_lines = true;
+      line_clamp_data_.data.lines_until_clamp = Style().LineClamp();
+      DCHECK_GT(line_clamp_data_.data.lines_until_clamp, 0);
     }
-  } else {
-    if (Style().WebkitLineClamp() != 0) {
-      UseCounter::Count(Node().GetDocument(),
-                        WebFeature::kWebkitLineClampWithoutWebkitBox);
-    }
-
-    // If we're clamping by BFC offset, we need to add this box to the ancestor
-    // chain so we can properly compute the line-clamp container block size if
-    // we clamp inside it.
-    if (line_clamp_data_.data.IsMeasureUntilBfcOffset()) {
-      MinMaxSizes block_min_max_sizes = ComputeInitialMinMaxBlockSizes(
-          constraint_space, Node(), BorderPadding());
-
-      const bool is_fixed_block_size =
-          ChildAvailableSize().block_size != kIndefiniteSize ||
-          Node().ShouldApplyBlockSizeContainment() ||
-          block_min_max_sizes.min_size == block_min_max_sizes.max_size;
-
-      if (is_fixed_block_size) {
-        // If the block size is fixed, we won't ever clamp inside this box,
-        // since that couldnt possibly reduce the line-clamp container's height.
-        // But our ancestors still need to know the number of lines in the box.
-        line_clamp_data_.data.state = LineClampData::kCountLines;
-      } else {
-        DCHECK(constraint_space.GetLineClampAncestorChain());
-        LayoutUnit end_margin =
-            ComputeMarginsForSelf(constraint_space, Style()).block_end;
-        line_clamp_data_.ancestor_chain =
-            MakeGarbageCollected<LineClampAncestorChain>(
-                container_builder_.BfcBlockOffset(), BorderPadding().block_end,
-                end_margin, block_min_max_sizes,
-                constraint_space.GetLineClampAncestorChain());
-      }
-    }
+  } else if (Style().WebkitLineClamp() != 0) {
+    UseCounter::Count(Node().GetDocument(),
+                      WebFeature::kWebkitLineClampWithoutWebkitBox);
   }
 
   LayoutUnit content_edge = BorderScrollbarPadding().block_start;
@@ -910,15 +761,6 @@ inline const LayoutResult* BlockLayoutAlgorithm::Layout(
       previous_inflow_position.margin_strut.discard_margins = true;
   }
 
-  if (Style().MarginTrim() & kMarginTrimBlock) {
-    // Keep a copy of the incoming margin strut. Margins on the inside may be
-    // trimmed, but that should not affect margins from the outside.
-    incoming_margin_strut_ = previous_inflow_position.margin_strut;
-    if (Style().MarginTrim() & kMarginTrimBlockStart) {
-      previous_inflow_position.margin_strut.trim_leading_margins = true;
-    }
-  }
-
 #if DCHECK_IS_ON()
   // If this is a new formatting context, we should definitely be at the origin
   // here. If we're resuming from a break token (for a block that doesn't
@@ -942,10 +784,8 @@ inline const LayoutResult* BlockLayoutAlgorithm::Layout(
 #endif
 
   // Clamping at the start of a line-clamp container.
-  // This can only happen when clamping by a height (e.g. line-clamp: auto;
-  // max-height: 0).
   if (constraint_space.IsNewFormattingContext() &&
-      line_clamp_data_.IsPastClampPoint()) {
+      line_clamp_data_.data.IsPastClampPoint()) {
     line_clamp_data_.previous_inflow_position_when_clamped =
         previous_inflow_position;
   }
@@ -1179,17 +1019,6 @@ const LayoutResult* BlockLayoutAlgorithm::FinishLayout(
     return container_builder_.Abort(LayoutResult::kTextBoxTrimEndDidNotApply);
   }
 
-  // With CSSLineClamp enabled, if we line-clamped inside this box, its size
-  // must be set exactly as if there were no layout boxes after the clamp point.
-  // We therefore use the previous inflow position that we saved at the clamp
-  // point.
-  if (RuntimeEnabledFeatures::CSSLineClampEnabled() &&
-      line_clamp_data_.previous_inflow_position_when_clamped.has_value())
-      [[unlikely]] {
-    previous_inflow_position =
-        &*line_clamp_data_.previous_inflow_position_when_clamped;
-  }
-
   LogicalSize border_box_size = container_builder_.InitialBorderBoxSize();
   MarginStrut end_margin_strut = previous_inflow_position->margin_strut;
 
@@ -1226,42 +1055,10 @@ const LayoutResult* BlockLayoutAlgorithm::FinishLayout(
         std::min(container_builder_.Padding().block_end, annotation_overflow);
   }
 
-  // Trim the trailing margin strut now, if applicable. It should not be applied
-  // inside the container, nor be propagated to siblings / ancestors. If this
-  // container doesn't capture the margin, but rather wants to propagate it, we
-  // need to lay out again, since this may affect the positioning of
-  // self-collapsing children, since they may have margins specified, which
-  // should have been trimmed.
-  if (Style().MarginTrim() & kMarginTrimBlock) {
-    bool is_self_collapsing = !last_non_self_collapsing_child_;
-    MarginStrut trimmed_margin_strut;
-    if (is_self_collapsing) {
-      // Self-collapsing container. Discard whatever happened to margins inside
-      // this container, but keep the incoming strut.
-      trimmed_margin_strut = incoming_margin_strut_;
-    }
-    if (Style().MarginTrim() & kMarginTrimBlockEnd) {
-      if (!is_relayout_for_margin_end_trim_ && !end_margin_strut.IsEmpty()) {
-        // This container should trim its end margins, and there's a non-empty
-        // margin strut here, that shouldn't have been applied. Everything that
-        // took place after the last non-self-collapsing child may have been
-        // done wrong.
-        return container_builder_.Abort(
-            LayoutResult::kMarginTrimEndDidNotApply);
-      }
-      end_margin_strut = trimmed_margin_strut;
-    } else if (is_self_collapsing) {
-      // Self-collapsing container with trimmed block-start margins.
-      DCHECK(Style().MarginTrim() & kMarginTrimBlockStart);
-      end_margin_strut = trimmed_margin_strut;
-    }
-  }
-
   // If line clamping occurred, and we're using the legacy behavior, the
   // intrinsic block-size comes from the intrinsic block-size at the time of the
   // clamp, without taking margins, clearance, etc. into account.
-  if (!RuntimeEnabledFeatures::CSSLineClampEnabled() &&
-      line_clamp_data_.previous_inflow_position_when_clamped) {
+  if (line_clamp_data_.previous_inflow_position_when_clamped) {
     DCHECK(container_builder_.BfcBlockOffset());
     intrinsic_block_size_ =
         line_clamp_data_.previous_inflow_position_when_clamped
@@ -1285,12 +1082,9 @@ const LayoutResult* BlockLayoutAlgorithm::FinishLayout(
       LayoutUnit clearance =
           GetExclusionSpace().NonHiddenClearanceOffsetIncludingInitialLetter();
 #ifdef DCHECK_ALWAYS_ON
-      if (!RuntimeEnabledFeatures::CSSLineClampEnabled() ||
-          !line_clamp_data_.previous_inflow_position_when_clamped) {
-        DCHECK_EQ(clearance,
-                  GetExclusionSpace().ClearanceOffsetIncludingInitialLetter(
-                      EClear::kBoth));
-      }
+      DCHECK_EQ(clearance,
+                GetExclusionSpace().ClearanceOffsetIncludingInitialLetter(
+                    EClear::kBoth));
 #endif
       intrinsic_block_size_ = std::max(intrinsic_block_size_, clearance);
     }
@@ -1353,16 +1147,6 @@ const LayoutResult* BlockLayoutAlgorithm::FinishLayout(
     // container, so ignore it.
     intrinsic_block_size_ = std::max(
         intrinsic_block_size_, previous_inflow_position->logical_block_offset);
-
-    if (GetConstraintSpace().ShouldForceMarginTrimEnd() &&
-        !is_relayout_for_margin_end_trim_ && !end_margin_strut.IsEmpty()) {
-      // There's an ancestor that trims end margins, and the end margin of this
-      // child is affected. Since there's a non-empty margin strut here that
-      // shouldn't have been applied, preventing it from propagating isn't
-      // enough. Anything that took place inside after the last
-      // non-self-collapsing child may be wrong. So we need to re-layout.
-      return container_builder_.Abort(LayoutResult::kMarginTrimEndDidNotApply);
-    }
   }
 
   LayoutUnit unconstrained_intrinsic_block_size = intrinsic_block_size_;
@@ -1508,9 +1292,7 @@ const LayoutResult* BlockLayoutAlgorithm::FinishLayout(
     container_builder_.SetExclusionSpace(ExclusionSpace());
   } else {
     container_builder_.SetLinesUntilClamp(
-        line_clamp_data_.data.LinesUntilClamp(/*show_measured_lines*/ true));
-    container_builder_.SetLineClampAfterLayoutObject(
-        line_clamp_data_.last_layout_object);
+        line_clamp_data_.data.LinesUntilClamp());
   }
 
   if (constraint_space.UseFirstLineStyle()) {
@@ -1549,7 +1331,7 @@ bool BlockLayoutAlgorithm::TryReuseFragmentsFromCache(
 
   wtf_size_t max_lines = 0;
   if (std::optional<int> lines_until_clamp =
-          line_clamp_data_.LinesUntilClamp()) {
+          line_clamp_data_.data.LinesUntilClamp()) {
     // There is an additional logic for the last clamped line. Reuse only up to
     // before that to use the same logic.
     if (*lines_until_clamp <= 1) {
@@ -1583,10 +1365,8 @@ bool BlockLayoutAlgorithm::TryReuseFragmentsFromCache(
   DCHECK_GT(result.line_count, 0u);
   if (max_lines) {
     DCHECK(result.line_count <= max_lines);
-    DCHECK(line_clamp_data_.data.IsClampByLines());
+    DCHECK(line_clamp_data_.data.clamps_by_lines);
     line_clamp_data_.data.lines_until_clamp -= result.line_count;
-  } else if (line_clamp_data_.data.IsCountLines()) {
-    line_clamp_data_.data.lines_until_clamp += result.line_count;
   }
 
   // |AddPreviousItems| may have added more than one lines. Propagate baselines
@@ -1745,7 +1525,7 @@ void BlockLayoutAlgorithm::HandleFloat(
       child, child_break_token, ChildAvailableSize(),
       PercentageSizeForChild(child), origin_bfc_offset, constraint_space,
       Style(), FragmentainerCapacityForChildren(),
-      FragmentainerOffsetForChildren(), line_clamp_data_.ShouldHideForPaint());
+      FragmentainerOffsetForChildren());
 
   if (!container_builder_.BfcBlockOffset()) {
     container_builder_.AddAdjoiningObjectTypes(
@@ -2017,15 +1797,8 @@ LayoutResult::EStatus BlockLayoutAlgorithm::HandleNewFormattingContext(
         /* self_collapsing_child_had_clearance */ false);
   }
 
-  // Update line-clamp data, and abort if needed
-  if (!line_clamp_data_.UpdateAfterLayout(
-          layout_result, *previous_inflow_position, container_builder_)) {
-    container_builder_.SetLinesUntilClamp(
-        line_clamp_data_.LinesUntilClamp(/*show_measured_lines*/ true));
-    container_builder_.SetLineClampAfterLayoutObject(
-        line_clamp_data_.last_layout_object);
-    return LayoutResult::kNeedsLineClampRelayout;
-  }
+  // Update line-clamp data.
+  line_clamp_data_.UpdateAfterLayout(layout_result, *previous_inflow_position);
 
   if (container_builder_.ShouldTextBoxTrim()) {
     UpdateTextBoxTrim(child, child_break_token,
@@ -2354,17 +2127,6 @@ LayoutResult::EStatus BlockLayoutAlgorithm::FinishInflow(
     PreviousInflowPosition* previous_inflow_position,
     InlineChildLayoutContext* inline_child_layout_context,
     const InlineBreakToken** previous_inline_break_token) {
-  // If a kNeedsLineClampRelayout layout result was not handled in
-  // HandleNonSuccessfulLayoutResult, it needs to be propagated upwards until
-  // the BFC root.
-  if (layout_result->Status() == LayoutResult::kNeedsLineClampRelayout) {
-    DCHECK(line_clamp_data_.data.IsMeasureUntilBfcOffset());
-    container_builder_.SetLinesUntilClamp(layout_result->LinesUntilClamp());
-    container_builder_.SetLineClampAfterLayoutObject(
-        line_clamp_data_.PropagateClampAfterLayoutObject(layout_result));
-    return LayoutResult::kNeedsLineClampRelayout;
-  }
-
   std::optional<LayoutUnit> child_bfc_block_offset =
       layout_result->BfcBlockOffset();
 
@@ -2560,17 +2322,6 @@ LayoutResult::EStatus BlockLayoutAlgorithm::FinishInflow(
                                    inline_child_layout_context);
     }
 
-    // If a kNeedsLineClampRelayout layout result was not handled in
-    // HandleNonSuccessfulLayoutResult, it needs to be propagated upwards until
-    // the BFC root.
-    if (layout_result->Status() == LayoutResult::kNeedsLineClampRelayout) {
-      DCHECK(line_clamp_data_.data.IsMeasureUntilBfcOffset());
-      container_builder_.SetLinesUntilClamp(layout_result->LinesUntilClamp());
-      container_builder_.SetLineClampAfterLayoutObject(
-          line_clamp_data_.PropagateClampAfterLayoutObject(layout_result));
-      return LayoutResult::kNeedsLineClampRelayout;
-    }
-
     DCHECK_EQ(layout_result->Status(), LayoutResult::kSuccess);
 
     // We stored this in a local variable, so it better not have changed.
@@ -2733,15 +2484,8 @@ LayoutResult::EStatus BlockLayoutAlgorithm::FinishInflow(
   }
   *previous_inline_break_token = outgoing_inline_break_token;
 
-  // Update |line_clamp_data_| from the LayoutResult, and abort if needed.
-  if (!line_clamp_data_.UpdateAfterLayout(
-          layout_result, *previous_inflow_position, container_builder_)) {
-    container_builder_.SetLinesUntilClamp(
-        line_clamp_data_.LinesUntilClamp(/*show_measured_lines*/ true));
-    container_builder_.SetLineClampAfterLayoutObject(
-        line_clamp_data_.last_layout_object);
-    return LayoutResult::kNeedsLineClampRelayout;
-  }
+  // Update |line_clamp_data_| from the LayoutResult.
+  line_clamp_data_.UpdateAfterLayout(layout_result, *previous_inflow_position);
 
   if (container_builder_.ShouldTextBoxTrim()) [[unlikely]] {
     UpdateTextBoxTrim(child, child_break_token, outgoing_inline_break_token,
@@ -2774,17 +2518,8 @@ void BlockLayoutAlgorithm::UpdateTextBoxTrim(
     }
   }
   if (container_builder_.ShouldTextBoxTrimNodeEnd()) {
-    if (line_clamp_data_.data.IsMeasureUntilBfcOffset() &&
-        layout_result->TrimBlockEndBy() &&
-        layout_result->GetPhysicalFragment().GetBreakToken()) {
-      // If we trimmed the end only because we're in the first layout of a
-      // line-clamp: auto context, and we might not trim in the relayout, then
-      // we don't clear ShouldTextBoxTrimNodeEnd, and we add the trim length to
-      // the logical block offset so next lines are set in the right position.
-      previous_inflow_position->logical_block_offset +=
-          *layout_result->TrimBlockEndBy();
-    } else if (layout_result->IsBlockEndTrimmableLine() ||
-               (child.IsBlock() && IsLastInflowChild(*child.GetLayoutBox()))) {
+    if (layout_result->IsBlockEndTrimmableLine() ||
+        (child.IsBlock() && IsLastInflowChild(*child.GetLayoutBox()))) {
       container_builder_.ClearShouldTextBoxTrimEnd();
     } else if (!layout_result->IsSelfCollapsing() && child.IsInline() &&
                !override_text_box_trim_end_child_) {
@@ -2832,14 +2567,9 @@ InflowChildData BlockLayoutAlgorithm::ComputeChildData(
   margin_strut.Append(margins.block_start,
                       child.Style().HasMarginBlockStartQuirk());
 
-  if (is_relayout_for_margin_end_trim_ && !pending_margin_end_trim_child_) {
-    // We are in the part of the container whose child margins are adjoining
-    // with the block-end of this container, and they are all to be trimmed.
-    margin_strut = MarginStrut();
-  }
-
-  if (child.IsBlock())
+  if (child.IsBlock()) {
     SetSubtreeModifiedMarginStrutIfNeeded(&child.Style().MarginBlockStart());
+  }
 
   TextDirection direction = GetConstraintSpace().Direction();
   BfcOffset child_bfc_offset = {
@@ -2965,25 +2695,6 @@ PreviousInflowPosition BlockLayoutAlgorithm::ComputeInflowPosition(
   margin_strut.Append(child_data.margins.block_end, is_quirky);
   if (child.IsBlock())
     SetSubtreeModifiedMarginStrutIfNeeded(&child.Style().MarginBlockEnd());
-
-  if (is_relayout_for_margin_end_trim_) {
-    if (!pending_margin_end_trim_child_ ||
-        (child == pending_margin_end_trim_child_ && !is_self_collapsing)) {
-      // We have entered the area (after the last non-self-collapsing child, if
-      // any) where all margins are to be trimmed. The `is_self_collapsing`
-      // check above is needed in case this is an inline formatting context with
-      // a block-in-inline, in which case there may be an empty self-collapsing
-      // line preceding the line with the block(s) inside.
-      margin_strut = MarginStrut();
-      pending_margin_end_trim_child_ = nullptr;
-    }
-  } else if (!is_self_collapsing &&
-             !is_last_non_self_collapsing_child_determined_) {
-    // Keep track of the last non-self-collapsing child. If end margins on this
-    // container are to be trimmed, the last such child is where we need to
-    // start trimming.
-    last_non_self_collapsing_child_ = child;
-  }
 
   if (GetConstraintSpace().HasBlockFragmentation()) [[unlikely]] {
     // If the child broke inside, don't apply any trailing margin, since it's
@@ -3424,10 +3135,6 @@ ConstraintSpace BlockLayoutAlgorithm::CreateConstraintSpaceForChild(
     }
   }
 
-  if (line_clamp_data_.ShouldHideForPaint()) [[unlikely]] {
-    builder.SetIsHiddenForPaint(true);
-  }
-
   builder.SetAvailableSize(child_available_size);
   builder.SetPercentageResolutionSize(PercentageSizeForChild(child));
 
@@ -3554,16 +3261,8 @@ ConstraintSpace BlockLayoutAlgorithm::CreateConstraintSpaceForChild(
           container_builder_.GetAdjoiningObjectTypes());
     }
     builder.SetLineClampData(line_clamp_data_.data);
-    if (container_builder_.BfcBlockOffset() &&
-        line_clamp_data_.ancestor_chain &&
-        !line_clamp_data_.ancestor_chain->HasBfcOffset()) {
-      line_clamp_data_.ancestor_chain =
-          line_clamp_data_.ancestor_chain->WithResolvedBfcOffset(
-              *container_builder_.BfcBlockOffset());
-    }
-    builder.SetLineClampAncestorChain(line_clamp_data_.ancestor_chain);
     builder.SetShouldTextBoxTrimInsideWhenLineClamp(
-        line_clamp_data_.data.IsLineClampContext() &&
+        line_clamp_data_.data.clamps_by_lines &&
         (constraint_space.ShouldTextBoxTrimInsideWhenLineClamp() ||
          container_builder_.ShouldTextBoxTrimNodeEnd()));
   }
@@ -3589,15 +3288,6 @@ ConstraintSpace BlockLayoutAlgorithm::CreateConstraintSpaceForChild(
               To<InlineBreakToken>(child_break_token))) {
         builder.SetShouldForceTextBoxTrimEnd();
       }
-    }
-  }
-
-  if (is_relayout_for_margin_end_trim_) {
-    if (!pending_margin_end_trim_child_ ||
-        child == pending_margin_end_trim_child_) {
-      // This container, or an ancestor, truncates end margins. This affects
-      // margins after last non-self-collapsing descendants.
-      builder.SetShouldForceMarginTrimEnd();
     }
   }
 
@@ -3666,7 +3356,7 @@ void BlockLayoutAlgorithm::PropagateBaselineFromLineBox(
     return;
 
   // Skip over the line-box if we are past our clamp point.
-  if (line_clamp_data_.IsPastClampPoint()) {
+  if (line_clamp_data_.data.IsPastClampPoint()) {
     return;
   }
 
@@ -3709,7 +3399,7 @@ void BlockLayoutAlgorithm::PropagateBaselineFromBlockChild(
   }
 
   // Skip over the block if we are past our clamp point.
-  if (line_clamp_data_.IsPastClampPoint()) {
+  if (line_clamp_data_.data.IsPastClampPoint()) {
     return;
   }
 
@@ -4038,144 +3728,34 @@ LogicalOffset BlockLayoutAlgorithm::AdjustSliderThumbInlineOffset(
   return {logical_offset.inline_offset + offset, logical_offset.block_offset};
 }
 
-void BlockLineClampData::UpdateFromStyle(int lines_until_clamp,
-                                         LayoutUnit clamp_bfc_offset,
-                                         LayoutUnit end_border_padding) {
-  if (ignore_line_clamp) {
-    DCHECK_EQ(data.state, LineClampData::kDisabled);
+void BlockLineClampData::UpdateAfterLayout(
+    const LayoutResult* layout_result,
+    const PreviousInflowPosition& previous_inflow_position) {
+  if (!data.clamps_by_lines) {
     return;
   }
-
-  DCHECK_EQ(data.state, LineClampData::kDisabled);
-  DCHECK_GE(lines_until_clamp, 0);
-  if (!lines_until_clamp) {
-    if (clamp_bfc_offset == kIndefiniteSize) {
-      data.state = LineClampData::kDisabled;
-    } else {
-      data.state = LineClampData::kMeasureLinesUntilBfcOffset;
-      data.lines_until_clamp = 0;
-      data.clamp_bfc_offset = clamp_bfc_offset;
-    }
-  } else {
-    if (clamp_bfc_offset == kIndefiniteSize) {
-      data.state = LineClampData::kClampByLines;
-      data.lines_until_clamp = lines_until_clamp;
-    } else {
-      DCHECK(RuntimeEnabledFeatures::CSSLineClampLinesAndHeightEnabled());
-      data.state = LineClampData::kClampByLinesWithBfcOffset;
-      data.lines_until_clamp = lines_until_clamp;
-      data.clamp_bfc_offset = clamp_bfc_offset;
-    }
-  }
-
-  if (data.IsMeasureUntilBfcOffset()) {
-    ancestor_chain =
-        MakeGarbageCollected<LineClampAncestorChain>(end_border_padding);
-  }
-}
-
-bool BlockLineClampData::UpdateAfterLayout(
-    const LayoutResult* layout_result,
-    const PreviousInflowPosition& previous_inflow_position,
-    const BoxFragmentBuilder& container_builder) {
   const PhysicalFragment& fragment = layout_result->GetPhysicalFragment();
 
-  int old_lines_until_clamp = 0;
-  if (data.IsClampByLines() || data.IsCountLines()) {
-    old_lines_until_clamp = data.lines_until_clamp;
-    if (!fragment.IsFormattingContextRoot() && !ignore_further_lines) {
-      data.lines_until_clamp = layout_result->LinesUntilClamp();
-    }
-
-    // If data.lines_until_clamp is 0 (rather than negative) after clamping at
-    // the end of the line-clamp container, we relayout without clamping.
-    // However, if we have only lineless boxes and IFCs, we shouldn't relayout
-    // (since there *is* content after clamp), but data.lines_until_clamp would
-    // still be zero. Therefore, if there's a lineless block immediately after
-    // the clamp point, we explicitly decrease data.lines_until_clamp.
-    if (data.IsClampByLines() && !fragment.IsLineBox() &&
-        !ignore_further_lines && old_lines_until_clamp == 0 &&
-        data.lines_until_clamp == 0) {
-      data.lines_until_clamp = -1;
-    }
+  const int old_lines_until_clamp = data.lines_until_clamp;
+  if (!fragment.IsFormattingContextRoot()) {
+    data.lines_until_clamp = layout_result->LinesUntilClamp();
   }
 
-  if (data.IsMeasureUntilBfcOffset() &&
-      !previous_inflow_position_when_clamped.has_value()) {
-    // If the BFC block offset hasn't been resolved, the child we just laid out
-    // must be empty (no lines and zero block size), so we can skip the update.
-    if (!container_builder.BfcBlockOffset().has_value()) {
-      DCHECK_EQ(old_lines_until_clamp, data.lines_until_clamp);
-      DCHECK(fragment.Size().IsEmpty());
-      return true;
-    }
-
-    // The extra space after the current box that would be added by ruby
-    // annotations, considering that the annotations eat into the following
-    // padding if it exists, and that we have already subtracted the block end
-    // padding from the clamp BFC offset.
-    LayoutUnit padding_annotation_overflow;
-    if (previous_inflow_position.block_end_annotation_space < LayoutUnit()) {
-      padding_annotation_overflow =
-          std::max(previous_inflow_position.block_end_annotation_space,
-                   -container_builder.Padding().block_end);
-    }
-
-    DCHECK(ancestor_chain);
-    if (!ancestor_chain->HasBfcOffset()) {
-      ancestor_chain = ancestor_chain->WithResolvedBfcOffset(
-          *container_builder.BfcBlockOffset());
-    }
-    LayoutUnit bfc_offset = ancestor_chain->FinalLineClampBlockSize(
-        previous_inflow_position.logical_block_offset +
-            padding_annotation_overflow,
-        previous_inflow_position.margin_strut);
-
-    if (bfc_offset > data.clamp_bfc_offset) {
-      data.lines_until_clamp = old_lines_until_clamp;
-      return false;
-    }
-
-    if (old_lines_until_clamp == data.lines_until_clamp ||
-        layout_result->LineClampAfterLayoutObject()) {
-      // Empty line boxes should be ignored, they shouldn't even set
-      // last_layout_object to null. Other fragments shouldn't have a null
-      // layout object.
-      if (!fragment.IsLineBox()) {
-        last_layout_object = fragment.GetLayoutObject();
-        DCHECK(last_layout_object);
-      }
-    } else {
-      last_layout_object = nullptr;
-    }
-  }
-
-  if (data.IsClampByLines()) {
-    if (layout_result->WouldBeLastLineIfNotForEllipsis()) {
-      DCHECK(fragment.IsLineBox());
-      DCHECK_EQ(data.lines_until_clamp, 0);
-      ignore_further_lines = true;
-    }
-
-    if (IsPastClampPoint() &&
-        !previous_inflow_position_when_clamped.has_value()) {
-      previous_inflow_position_when_clamped = previous_inflow_position;
-    }
-  }
-
-  // With kClampAfterLayoutObject, if we've found the layout object, then we
-  // switch states to kClampByLines with negative lines. If the child layout
-  // result has negative lines, then the layout object was found there.
-  if (data.state == LineClampData::kClampAfterLayoutObject &&
-      (layout_result->LinesUntilClamp() < 0 ||
-       data.clamp_after_layout_object == fragment.GetLayoutObject())) {
-    DCHECK(!previous_inflow_position_when_clamped);
-    data.state = LineClampData::kClampByLines;
+  // If data.lines_until_clamp is 0 (rather than negative) after clamping at
+  // the end of the line-clamp container, we relayout without clamping.
+  // However, if we have only lineless boxes and IFCs, we shouldn't relayout
+  // (since there *is* content after clamp), but data.lines_until_clamp would
+  // still be zero. Therefore, if there's a lineless block immediately after
+  // the clamp point, we explicitly decrease data.lines_until_clamp.
+  if (!fragment.IsLineBox() && old_lines_until_clamp == 0 &&
+      data.lines_until_clamp == 0) {
     data.lines_until_clamp = -1;
+  }
+
+  if (data.IsPastClampPoint() &&
+      !previous_inflow_position_when_clamped.has_value()) {
     previous_inflow_position_when_clamped = previous_inflow_position;
   }
-
-  return true;
 }
 
 }  // namespace blink

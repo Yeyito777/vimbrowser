@@ -102,11 +102,9 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
   Vector<GridItemPlacementData> grid_items_placement_data;
   Vector<LayoutUnit> row_offset_adjustments;
   Vector<EBreakBetween> row_break_between;
-  // Holds the gap geometry for the unfragmented grid pass before fragmentation
-  // is applied, if applicable.
-  const GapGeometry* full_gap_geometry = nullptr;
+  // The row gaps of the unfragmented grid pass before fragmentation is applied.
+  GridRowGaps row_gaps;
   Vector<wtf_size_t> track_idx_to_set_idx;
-  Vector<wtf_size_t> column_gaps_segment_ranges_start_indices;
   LayoutUnit cumulative_gap_offset_adjustment = LayoutUnit();
   wtf_size_t first_unprocessed_row_gap_idx = 0;
   GridRowExpansions row_expansions;
@@ -124,10 +122,8 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
       row_offset_adjustments = grid_data->row_offset_adjustments;
       row_break_between = grid_data->row_break_between;
       oof_children = grid_data->oof_children;
-      full_gap_geometry = grid_data->full_gap_geometry;
+      row_gaps = grid_data->row_gaps;
       track_idx_to_set_idx = grid_data->track_idx_to_set_idx;
-      column_gaps_segment_ranges_start_indices =
-          grid_data->column_gaps_segment_ranges_start_indices;
       cumulative_gap_offset_adjustment =
           grid_data->cumulative_gap_offset_adjustment;
       first_unprocessed_row_gap_idx = grid_data->first_unprocessed_row_gap_idx;
@@ -135,27 +131,17 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
     } else {
       row_offset_adjustments =
           Vector<LayoutUnit>(layout_data.Rows().GetSetCount() + 1);
-      // `EndLineOfImplicitGrid()` is equivalent to the total track count.
-      // TODO(samomekarajr): Add this and number of gaps to the
-      // `GridTrackCollection` API.
-      const wtf_size_t total_column_track_count =
-          layout_data.Columns().EndLineOfImplicitGrid();
-      if (total_column_track_count > 1) {
-        column_gaps_segment_ranges_start_indices =
-            Vector<wtf_size_t>(total_column_track_count - 1, 0);
-      }
       PlaceGridItems(grid_items, layout_subtree, &row_break_between,
-                     &grid_items_placement_data, &full_gap_geometry,
+                     &grid_items_placement_data, &row_gaps,
                      &track_idx_to_set_idx);
     }
 
     PlaceGridItemsForFragmentation(
-        grid_items, layout_subtree, row_break_between, full_gap_geometry,
-        &track_idx_to_set_idx, &column_gaps_segment_ranges_start_indices,
-        &grid_items_placement_data, &row_offset_adjustments,
-        &intrinsic_block_size, &offset_in_stitched_container,
-        &cumulative_gap_offset_adjustment, &first_unprocessed_row_gap_idx,
-        &row_expansions);
+        grid_items, layout_subtree, row_break_between, row_gaps,
+        &track_idx_to_set_idx, &grid_items_placement_data,
+        &row_offset_adjustments, &intrinsic_block_size,
+        &offset_in_stitched_container, &cumulative_gap_offset_adjustment,
+        &first_unprocessed_row_gap_idx, &row_expansions);
   } else {
     PlaceGridItems(grid_items, layout_subtree, &row_break_between);
   }
@@ -248,8 +234,7 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
             std::move(grid_items), std::move(layout_subtree),
             intrinsic_block_size, offset_in_stitched_container,
             grid_items_placement_data, row_offset_adjustments,
-            row_break_between, oof_children, full_gap_geometry,
-            track_idx_to_set_idx, column_gaps_segment_ranges_start_indices,
+            row_break_between, oof_children, row_gaps, track_idx_to_set_idx,
             cumulative_gap_offset_adjustment, first_unprocessed_row_gap_idx,
             row_expansions));
   }
@@ -1645,251 +1630,87 @@ ConstraintSpace GridLayoutAlgorithm::CreateConstraintSpaceForMeasure(
 
 namespace {
 
-class GapAccumulator {
-  STACK_ALLOCATED();
+// The block-offsets of the middle of each row gap, and the size of the gaps.
+// Block fragmentation needs them to suppress gaps at fragmentainer boundaries.
+GridRowGaps ComputeRowGaps(const GridLayoutData& layout_data) {
+  const auto& rows = layout_data.Rows();
+  const Vector<LayoutUnit> row_tracks =
+      LayoutGrid::ComputeExpandedPositions(rows);
+  const wtf_size_t row_track_count = row_tracks.size();
+  GridRowGaps gaps;
+  gaps.size = rows.GutterSize();
 
- public:
-  GapAccumulator() = default;
-
-  // Builds the list of "main" gaps for Grid. In the MC (Main-Cross)
-  // gap geometry model, we pick rows as the main axis (an arbitrary but
-  // consistent choice) and columns as cross axis. This approach avoids
-  // duplication and keeps storage minimal since intersections are computed
-  // on-demand during paint.
-  //
-  // See third_party/blink/renderer/core/layout/gap/README.md for more.
-  void BuildMainGaps(const GridLayoutData& layout_data) {
-    const auto& rows = layout_data.Rows();
-    const Vector<LayoutUnit> row_tracks =
-        LayoutGrid::ComputeExpandedPositions(rows);
-    row_gutter_size_ = rows.GutterSize();
-    wtf_size_t row_track_count = row_tracks.size();
-
-    // Initialize `cross_gaps_aggregator_` to track cell states along the cross
-    // axis (columns). We pass in the number of row tracks because when we
-    // aggregate column cell states, they are aggregated along the column for
-    // each row in the grid.
-    cross_gaps_aggregator_ =
-        GapSegmentStateAggregator(/*cell_count=*/row_track_count - 1);
-
-    // CSS Gaps[1] defines an intersection point to exist in the center of gaps.
-    // Hence, we get the midpoint for each row gap for the derivation of
-    // intersection points. The first gap ends at the second track, and the last
-    // gap ends at the second-to-last track. So gaps are defined in the track
-    // range [1, `row_track_count` - 1).
-    //
-    // [1] https://www.w3.org/TR/css-gaps-1/#gap-intersection-point
-    // TODO(samomekarajr): This is currently O(nlogn) but can be optimized to
-    // be O(n) if we find the first range index and increment it as we go.
-    wtf_size_t row_line_index = rows.FirstNonCollapsedLineIndex();
-    if (row_line_index == kNotFound) {
-      return;
+  // The first gap ends at the second track, and the last gap ends at the
+  // second-to-last track.
+  wtf_size_t row_line_index = rows.FirstNonCollapsedLineIndex();
+  if (row_line_index == kNotFound) {
+    return gaps;
+  }
+  // Start from the next line index since gaps are between tracks.
+  ++row_line_index;
+  for (; row_line_index < row_track_count - 1; ++row_line_index) {
+    const wtf_size_t range_index = rows.RangeIndexFromGridLine(row_line_index);
+    if (rows.RangeProperties(range_index)
+            .HasProperty(TrackSpanProperties::kIsCollapsed)) {
+      continue;
     }
-    // Start from the next line index since gaps are between tracks.
-    ++row_line_index;
-    for (; row_line_index < row_track_count - 1; ++row_line_index) {
-      const wtf_size_t range_index =
-          rows.RangeIndexFromGridLine(row_line_index);
-      if (rows.RangeProperties(range_index)
-              .HasProperty(TrackSpanProperties::kIsCollapsed)) {
-        continue;
+
+    LayoutUnit row_midpoint =
+        LayoutUnit(row_tracks[row_line_index] - (gaps.size / 2.0f));
+    gaps.midpoints.push_back(row_midpoint);
+  }
+  return gaps;
+}
+
+// Returns a mapping from row gap indices to their corresponding set indices.
+// The returned vector represents the mapping where the index in the vector
+// corresponds to the row gap index, and the value at that index is the
+// corresponding set index. This follows a similar implementation as
+// `LayoutGrid::ComputeExpandedPositions` and
+// `LayoutGrid::CollectTrackSizesForComputedStyle` but adapted to row gaps.
+Vector<wtf_size_t> GetRowGapToSetIndicesMap(const GridLayoutData& layout_data) {
+  const auto& rows = layout_data.Rows();
+
+  const wtf_size_t range_count = rows.RangeCount();
+  Vector<wtf_size_t> gap_idx_to_set_idx;
+
+  for (wtf_size_t range_idx = 0; range_idx < range_count; ++range_idx) {
+    const wtf_size_t range_set_count = rows.RangeSetCount(range_idx);
+    const wtf_size_t begin_set_index = rows.RangeBeginSetIndex(range_idx);
+    const wtf_size_t tracks_in_range = rows.RangeTrackCount(range_idx);
+
+    for (wtf_size_t track_idx_in_range = 0;
+         track_idx_in_range < tracks_in_range; ++track_idx_in_range) {
+      // Skip the last track in the last range since there's no gap after
+      // the final track.
+      if (range_idx == range_count - 1 &&
+          track_idx_in_range == tracks_in_range - 1) {
+        break;
       }
 
-      LayoutUnit row_midpoint =
-          LayoutUnit(row_tracks[row_line_index] - (row_gutter_size_ / 2.0f));
-      MainGap main_gap = MainGap(row_midpoint);
-      main_gaps_.push_back(main_gap);
-    }
-
-    content_block_start_ = row_tracks[0];
-    content_block_end_ = row_tracks[row_track_count - 1];
-  }
-
-  void BuildCrossGaps(const GridLayoutData& layout_data) {
-    const auto& columns = layout_data.Columns();
-    const Vector<LayoutUnit> col_tracks =
-        LayoutGrid::ComputeExpandedPositions(columns);
-    col_gutter_size_ = columns.GutterSize();
-    wtf_size_t col_track_count = col_tracks.size();
-
-    // Initialize `main_gaps_aggregator_` to track cell states along the main
-    // axis (rows). We pass in the number of column tracks because when we
-    // aggregate row cell states, they are aggregated along the row for
-    // each column in the grid.
-    main_gaps_aggregator_ =
-        GapSegmentStateAggregator(/*cell_count=*/col_track_count - 1);
-
-    // CSS Gaps defines an intersection point to exist in the center
-    // of gaps. Hence, we get the midpoint for each column gap for the
-    // derivation of intersection points. The first gap ends at the second
-    // track, and the last gap ends at the second-to-last track. So gaps are
-    // defined in the track range [1, `col_track_count` - 1).
-    // See: https://www.w3.org/TR/css-gaps-1/#gap-intersection-point
-    // TODO(samomekarajr): This is currently O(nlogn) but can be optimized to
-    // be O(n) if we find the first range index and increment it as we go.
-    wtf_size_t col_line_index = columns.FirstNonCollapsedLineIndex();
-    if (col_line_index == kNotFound) {
-      return;
-    }
-    // Start from the next line index since gaps are between tracks.
-    ++col_line_index;
-    for (; col_line_index < col_track_count - 1; ++col_line_index) {
-      const wtf_size_t range_index =
-          columns.RangeIndexFromGridLine(col_line_index);
-      if (columns.RangeProperties(range_index)
-              .HasProperty(TrackSpanProperties::kIsCollapsed)) {
-        continue;
+      // Determine which set this track belongs to by using the
+      // `begin_set_index` plus the track's set position within this range.
+      // The set position is determined using the modulo operator since sets
+      // preserve the order in which track definitions appear in their range.
+      // If a range has no sets, we exclude it from the list because gaps
+      // are not emitted for collapsed tracks.
+      if (range_set_count) {
+        wtf_size_t set_idx =
+            begin_set_index + (track_idx_in_range % range_set_count);
+        gap_idx_to_set_idx.emplace_back(set_idx);
       }
-      LayoutUnit col_midpoint =
-          LayoutUnit(col_tracks[col_line_index] - (col_gutter_size_ / 2.0f));
-      LogicalOffset cross_gap_offset =
-          LogicalOffset(col_midpoint, LayoutUnit());
-      CrossGap cross_gap = CrossGap(cross_gap_offset);
-      cross_gaps_.push_back(cross_gap);
-    }
-
-    content_inline_start_ = col_tracks[0];
-    content_inline_end_ = col_tracks[col_track_count - 1];
-  }
-
-  void BuildGapGeometry(const GridLayoutData& layout_data) {
-    BuildMainGaps(layout_data);
-    BuildCrossGaps(layout_data);
-  }
-
-  // Aggregates the intervals of gaps blocked by a `grid_item`. This identifies
-  // which gaps are intersected by a spanning item and records the track ranges
-  // within those gaps that are blocked.
-  //
-  // For example:
-  // - If a grid item spans columns [0, 3] and rows [3, 5]:
-  //     - It crosses column gaps at indices [0, 1]. For each of these column
-  //     gaps, the blocked row range is [3, 5].
-  //     - It crosses row gaps at index [3]. For this row gap, the blocked
-  //     column range is [0, 3].
-  //
-  // For an item spanning tracks [start_line, end_line], the gap indices it
-  // crosses are [start_line, end_line - 1).
-  void AggregateCellStates(const GridItemData& grid_item) {
-    main_gaps_aggregator_.ProcessItem(grid_item.Span(kForRows),
-                                      grid_item.Span(kForColumns));
-    cross_gaps_aggregator_.ProcessItem(grid_item.Span(kForColumns),
-                                       grid_item.Span(kForRows));
-  }
-
-  // Returns a mapping from row gap indices to their corresponding set indices.
-  // The returned vector represents the mapping where the index in the vector
-  // corresponds to the row gap index, and the value at that index is the
-  // corresponding set index. This follows a similar implementation as
-  // `LayoutGrid::ComputeExpandedPositions` and
-  // `LayoutGrid::CollectTrackSizesForComputedStyle` but adapted to row gaps.
-  Vector<wtf_size_t> GetRowGapToSetIndicesMap(
-      const GridLayoutData& layout_data) {
-    const auto& rows = layout_data.Rows();
-
-    const wtf_size_t range_count = rows.RangeCount();
-    Vector<wtf_size_t> gap_idx_to_set_idx;
-
-    for (wtf_size_t range_idx = 0; range_idx < range_count; ++range_idx) {
-      const wtf_size_t range_set_count = rows.RangeSetCount(range_idx);
-      const wtf_size_t begin_set_index = rows.RangeBeginSetIndex(range_idx);
-      const wtf_size_t tracks_in_range = rows.RangeTrackCount(range_idx);
-
-      for (wtf_size_t track_idx_in_range = 0;
-           track_idx_in_range < tracks_in_range; ++track_idx_in_range) {
-        // Skip the last track in the last range since there's no gap after
-        // the final track.
-        if (range_idx == range_count - 1 &&
-            track_idx_in_range == tracks_in_range - 1) {
-          break;
-        }
-
-        // Determine which set this track belongs to by using the
-        // `begin_set_index` plus the track's set position within this range.
-        // The set position is determined using the modulo operator since sets
-        // preserve the order in which track definitions appear in their range.
-        // If a range has no sets, we exclude it from the list because gaps
-        // are not emitted for collapsed tracks.
-        if (range_set_count) {
-          wtf_size_t set_idx =
-              begin_set_index + (track_idx_in_range % range_set_count);
-          gap_idx_to_set_idx.emplace_back(set_idx);
-        }
-        CHECK_LE(gap_idx_to_set_idx.size(),
-                 static_cast<wtf_size_t>(kGridMaxTracks));
-        if (gap_idx_to_set_idx.size() == kGridMaxTracks) {
-          // Return early to prevent exceeding the maximum allowed grid tracks
-          // limit.
-          return gap_idx_to_set_idx;
-        }
+      CHECK_LE(gap_idx_to_set_idx.size(),
+               static_cast<wtf_size_t>(kGridMaxTracks));
+      if (gap_idx_to_set_idx.size() == kGridMaxTracks) {
+        // Return early to prevent exceeding the maximum allowed grid tracks
+        // limit.
+        return gap_idx_to_set_idx;
       }
     }
-
-    return gap_idx_to_set_idx;
   }
 
-  const GapGeometry* FinalizeGapGeometry() {
-    // `GapGeometry` requires both row(main) and column(cross) gaps to be valid.
-    if (main_gaps_.empty() && cross_gaps_.empty()) {
-      return nullptr;
-    }
-
-    GapGeometry* gap_geometry =
-        MakeGarbageCollected<GapGeometry>(GapGeometry::ContainerType::kGrid);
-
-    gap_geometry->SetInlineGapSize(col_gutter_size_);
-    gap_geometry->SetBlockGapSize(row_gutter_size_);
-
-    // Finalize the `GapSegmentStateRanges` for each gap using the aggregated
-    // cell states collected during `AggregateCellStates`. Only finalize if there
-    // were any cells for that axis.
-    if (main_gaps_aggregator_.GetCellCount() > 0) {
-      for (wtf_size_t gap_index = 0; gap_index < main_gaps_.size();
-           ++gap_index) {
-        main_gaps_aggregator_.FinalizeGapSegmentStateRangesFor(
-            main_gaps_[gap_index], gap_index);
-      }
-    }
-
-    if (cross_gaps_aggregator_.GetCellCount() > 0) {
-      for (wtf_size_t gap_index = 0; gap_index < cross_gaps_.size();
-           ++gap_index) {
-        cross_gaps_aggregator_.FinalizeGapSegmentStateRangesFor(
-            cross_gaps_[gap_index], gap_index);
-      }
-    }
-
-    if (!main_gaps_.empty()) {
-      gap_geometry->SetMainGaps(std::move(main_gaps_));
-    }
-
-    if (!cross_gaps_.empty()) {
-      gap_geometry->SetCrossGaps(std::move(cross_gaps_));
-    }
-
-    gap_geometry->SetContentInlineOffsets(content_inline_start_,
-                                          content_inline_end_);
-    gap_geometry->SetContentBlockOffsets(content_block_start_,
-                                         content_block_end_);
-
-    return gap_geometry;
-  }
-
- private:
-  MainGaps main_gaps_;
-  CrossGaps cross_gaps_;
-
-  LayoutUnit content_block_start_;
-  LayoutUnit content_block_end_;
-  LayoutUnit content_inline_start_;
-  LayoutUnit content_inline_end_;
-
-  LayoutUnit col_gutter_size_;
-  LayoutUnit row_gutter_size_;
-
-  GapSegmentStateAggregator main_gaps_aggregator_;
-  GapSegmentStateAggregator cross_gaps_aggregator_;
-};
+  return gap_idx_to_set_idx;
+}
 
 }  // namespace
 
@@ -1898,7 +1719,7 @@ void GridLayoutAlgorithm::PlaceGridItems(
     const GridLayoutSubtree& layout_subtree,
     Vector<EBreakBetween>* out_row_break_between,
     Vector<GridItemPlacementData>* out_grid_items_placement_data,
-    const GapGeometry** out_unfragmented_gap_geometry,
+    GridRowGaps* out_row_gaps,
     Vector<wtf_size_t>* out_track_idx_to_set_idx) {
   DCHECK(out_row_break_between);
 
@@ -1917,24 +1738,10 @@ void GridLayoutAlgorithm::PlaceGridItems(
       container_space.GetWritingDirection();
   auto next_subgrid_subtree = layout_subtree.FirstChild();
 
-  std::optional<GapAccumulator> gap_accumulator;
-
-  // Construct gap geometry if we have gap decoration rules or if we are in a
-  // fragmentation context, because the gap geometry is needed to suppress gaps,
-  // regardless of the presence of decorations.
-  //
-  // TODO(samomekarajr): This can be optimized to avoid building gap geometry
-  // fully for different scenarios (e.g. if there are no gaps but there are
-  // decorations).
-  if ((RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-       Style().HasGapRule()) ||
-      out_unfragmented_gap_geometry) {
-    gap_accumulator = GapAccumulator();
-    gap_accumulator->BuildGapGeometry(layout_data);
-
+  if (out_row_gaps) {
+    *out_row_gaps = ComputeRowGaps(layout_data);
     if (out_track_idx_to_set_idx) {
-      *out_track_idx_to_set_idx =
-          gap_accumulator->GetRowGapToSetIndicesMap(layout_data);
+      *out_track_idx_to_set_idx = GetRowGapToSetIndicesMap(layout_data);
     }
   }
 
@@ -2023,23 +1830,6 @@ void GridLayoutAlgorithm::PlaceGridItems(
       (*out_row_break_between)[set_indices.end] = JoinFragmentainerBreakValues(
           (*out_row_break_between)[set_indices.end], item_break_after);
     }
-
-    if (gap_accumulator) {
-      gap_accumulator->AggregateCellStates(grid_item);
-    }
-  }
-
-  if (gap_accumulator) {
-    if (const auto* gap_geometry = gap_accumulator->FinalizeGapGeometry()) {
-      // If `out_unfragmented_gap_geometry` is present we just want to record
-      // the initial position of all gaps for the purposes of fragmentation.
-      // Don't add these to the builder.
-      if (out_unfragmented_gap_geometry) {
-        *out_unfragmented_gap_geometry = gap_geometry;
-      } else {
-        container_builder_.SetGapGeometry(gap_geometry);
-      }
-    }
   }
 
   // Propagate the baselines.
@@ -2074,9 +1864,8 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
     const GridItems& grid_items,
     const GridLayoutSubtree& layout_subtree,
     const Vector<EBreakBetween>& row_break_between,
-    const GapGeometry* full_gap_geometry,
+    const GridRowGaps& row_gaps,
     const Vector<wtf_size_t>* track_idx_to_set_idx,
-    Vector<wtf_size_t>* column_gaps_segment_ranges_start_indices,
     Vector<GridItemPlacementData>* grid_items_placement_data,
     Vector<LayoutUnit>* row_offset_adjustments,
     LayoutUnit* intrinsic_block_size,
@@ -2530,24 +2319,18 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
   // space as part of the gutters. This needs to be investigated further to
   // determine what. the right behavior should be in these cases.
   auto PlaceGaps = [&]() {
-    if (!full_gap_geometry || fragmentainer_space == kIndefiniteSize) {
+    if (row_gaps.midpoints.empty() || fragmentainer_space == kIndefiniteSize) {
       return;
     }
 
-    const MainGaps& main_gaps = full_gap_geometry->GetMainGaps();
-    if (main_gaps.empty()) {
-      return;
-    }
-
-    MainGaps fragment_main_gaps;
-    LayoutUnit half_row_gap_size = full_gap_geometry->GetBlockGapSize() / 2;
+    // The middle of the last gap placed in this fragmentainer, if any.
+    std::optional<LayoutUnit> last_gap_midpoint;
+    LayoutUnit half_row_gap_size = row_gaps.size / 2;
 
     // Determines whether the last placed gap needs to be suppressed because it
     // crosses the fragmentainer boundary or is the last content.
     auto MaybeSuppressLastGap = [&](wtf_size_t row_set_idx_for_gap) {
-      CHECK(!fragment_main_gaps.empty());
-      LayoutUnit last_gap_end_offset =
-          fragment_main_gaps.back().GetGapOffset() + half_row_gap_size;
+      LayoutUnit last_gap_end_offset = *last_gap_midpoint + half_row_gap_size;
 
       LayoutUnit next_row_offset =
           layout_data.Rows().GetSetOffset(row_set_idx_for_gap + 1) +
@@ -2568,7 +2351,6 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
       // the fragmentainer space.
       if (next_row_offset >= fragmentainer_space ||
           last_gap_end_offset >= fragmentainer_space) {
-        fragment_main_gaps.pop_back();
         LayoutUnit spillover_delta =
             (last_gap_end_offset - fragmentainer_space).ClampNegativeToZero();
         if (spillover_delta > LayoutUnit()) {
@@ -2580,12 +2362,10 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
     };
 
     wtf_size_t current_processed_gap_set_idx = kNotFound;
-    const wtf_size_t initial_unprocessed_row_gap_idx =
-        *first_unprocessed_row_gap_idx;
     for (wtf_size_t gap_index = *first_unprocessed_row_gap_idx;
-         gap_index < main_gaps.size(); ++gap_index) {
-      LayoutUnit row_gap_midpoint = main_gaps[gap_index].GetGapOffset() +
-                                    *cumulative_gap_offset_adjustment;
+         gap_index < row_gaps.midpoints.size(); ++gap_index) {
+      LayoutUnit row_gap_midpoint =
+          row_gaps.midpoints[gap_index] + *cumulative_gap_offset_adjustment;
       CHECK_LT(gap_index, track_idx_to_set_idx->size());
       current_processed_gap_set_idx = (*track_idx_to_set_idx)[gap_index];
       row_gap_midpoint +=
@@ -2601,56 +2381,21 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
         // placed gap needs to be suppressed. Hence, we get the set index for
         // the previous gap since that will be the gap to consider for
         // suppression.
-        if (fragment_main_gaps.size() > 0) {
+        if (last_gap_midpoint) {
           current_processed_gap_set_idx =
               (*track_idx_to_set_idx)[gap_index - 1];
         }
         break;
       }
 
-      fragment_main_gaps.push_back(
-          MainGap(main_gaps[gap_index], row_gap_midpoint));
+      last_gap_midpoint = row_gap_midpoint;
       *first_unprocessed_row_gap_idx = gap_index + 1;
     }
 
     // We need to check the last placed gap to determine if it needs to be
     // suppressed.
-    if (!fragment_main_gaps.empty()) {
+    if (last_gap_midpoint) {
       MaybeSuppressLastGap(current_processed_gap_set_idx);
-    }
-
-    // Create gap geometry for this fragmentainer if we have gaps.
-    if ((RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-         Style().HasGapRule()) &&
-        (!fragment_main_gaps.empty() ||
-         !full_gap_geometry->GetCrossGaps().empty())) {
-      // Update content block offsets for this fragmentainer.
-      // - Block start: Use the original gap geometry's start for the first
-      // fragment and zero for subsequent fragments.
-      // - Block end: Use the smaller of the fragmentainer space and the grid's
-      // remaining block size.
-      LayoutUnit fragment_block_start =
-          *offset_in_stitched_container > LayoutUnit()
-              ? full_gap_geometry->GetContentBlockStart()
-              : LayoutUnit();
-      LayoutUnit fragment_block_end =
-          std::min(fragmentainer_space,
-                   *intrinsic_block_size - *offset_in_stitched_container);
-
-      if (max_item_block_end > fragmentainer_space) {
-        // If we have monolithic content that overflowed the fragmentainer,
-        // ensure that we encompass it in the block-end offset.
-        fragment_block_end = max_item_block_end;
-      }
-
-      GapGeometry* fragment_gap_geometry = MakeGarbageCollected<GapGeometry>(
-          *full_gap_geometry, std::move(fragment_main_gaps),
-          fragment_block_start, fragment_block_end);
-
-      fragment_gap_geometry->AdjustCrossGapsRangesForFragmentation(
-          initial_unprocessed_row_gap_idx, *first_unprocessed_row_gap_idx,
-          *column_gaps_segment_ranges_start_indices);
-      container_builder_.SetGapGeometry(fragment_gap_geometry);
     }
   };
 

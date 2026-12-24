@@ -39,14 +39,10 @@ class CSSParserTokenStream;
 class CSSPropertyValue;
 class CSSShadowValue;
 class CSSStringValue;
-class CSSURLPatternValue;
 class CSSValue;
 class CSSValueList;
 class CSSValuePair;
 class StylePropertyShorthand;
-
-enum class CSSGapDecorationPropertyDirection : int;
-enum class CSSGapDecorationPropertyType : int;
 
 // "Consume" functions, when successful, should consume all the relevant tokens
 // as well as any trailing whitespace. When the start of the stream doesn't
@@ -211,9 +207,6 @@ template <CSSValueID... allowedIdents>
 cssvalue::CSSScopedKeywordValue* ConsumeScopedKeywordValue(
     CSSParserTokenStream&);
 
-// https://drafts.csswg.org/css-values-5/#ident
-CSSFunctionValue* ConsumeIdentFunction(CSSParserTokenStream&,
-                                       const CSSParserContext&);
 CSSCustomIdentValue* ConsumeCustomIdent(CSSParserTokenStream&,
                                         const CSSParserContext&,
                                         CSSParserLocalContext&);
@@ -225,8 +218,6 @@ cssvalue::CSSScopedKeywordValue* ConsumeScopedKeywordValue(
 CSSStringValue* ConsumeString(CSSParserTokenStream&);
 cssvalue::CSSURIValue* ConsumeUrl(CSSParserTokenStream&,
                                   const CSSParserContext&);
-CORE_EXPORT CSSURLPatternValue* ConsumeUrlPattern(CSSParserTokenStream&,
-                                                  const CSSParserContext&);
 
 // Some properties accept non-standard colors, like rgb values without a
 // preceding hash, in quirks mode.
@@ -553,11 +544,6 @@ bool ConsumeCorner(CSSParserTokenStream&,
                    CSSValue*& radius,
                    CSSValue*& shape);
 
-CSSValue* ConsumeGapDecorationPropertyList(CSSParserTokenStream&,
-                                           const CSSParserContext&,
-                                           CSSParserLocalContext&,
-                                           const CSSGapDecorationPropertyType);
-
 CSSValue* ConsumeShadow(CSSParserTokenStream&,
                         const CSSParserContext&,
                         CSSParserLocalContext&,
@@ -585,13 +571,11 @@ CSSValue* ConsumeGapLength(CSSParserTokenStream&,
 cssvalue::CSSCounterValue* ConsumeCounter(CSSParserTokenStream& stream,
                                           const CSSParserContext& context,
                                           CSSParserLocalContext&,
-                                          int default_value,
-                                          bool accept_reversed_function);
+                                          int default_value);
 CSSValue* ConsumeCounters(CSSParserTokenStream&,
                           const CSSParserContext&,
                           CSSParserLocalContext&,
-                          int,
-                          bool accept_reversed_function = false);
+                          int);
 
 CSSValue* ConsumeFontSize(CSSParserTokenStream&,
                           const CSSParserContext&,
@@ -650,17 +634,14 @@ CSSValue* ConsumeGridLine(CSSParserTokenStream&,
 CSSValue* ConsumeGridTrackList(CSSParserTokenStream&,
                                const CSSParserContext&,
                                CSSParserLocalContext&,
-                               TrackListType,
-                               bool is_grid_lanes_shorthand = false);
+                               TrackListType);
 bool ParseGridTemplateAreasRow(const String& grid_row_names,
                                NamedGridAreaMap&,
                                const wtf_size_t row_count,
                                wtf_size_t& column_count);
-CSSValue* ConsumeGridTemplatesRowsOrColumns(
-    CSSParserTokenStream&,
-    const CSSParserContext&,
-    CSSParserLocalContext&,
-    bool is_grid_lanes_shorthand = false);
+CSSValue* ConsumeGridTemplatesRowsOrColumns(CSSParserTokenStream&,
+                                            const CSSParserContext&,
+                                            CSSParserLocalContext&);
 bool ConsumeGridItemPositionShorthand(bool important,
                                       CSSParserTokenStream&,
                                       const CSSParserContext&,
@@ -674,57 +655,6 @@ bool ConsumeGridTemplateShorthand(bool important,
                                   const CSSValue*& template_rows,
                                   const CSSValue*& template_columns,
                                   const CSSValue*& template_areas);
-
-bool ConsumeGridLanesShorthand(bool important,
-                               CSSParserTokenStream&,
-                               const CSSParserContext&,
-                               CSSParserLocalContext&,
-                               const CSSValue*& grid_lanes_direction,
-                               const CSSValue*& template_columns,
-                               const CSSValue*& template_rows,
-                               const CSSValue*& template_areas);
-
-CSSValue* ParseGridLanesTemplateAreasValue(
-    const String& grid_lanes_template_areas,
-    bool is_for_columns);
-CSSValue* ParseGridLanesDirection(CSSParserTokenStream&);
-
-CSSValue* ConsumeFlowTolerance(CSSParserTokenStream&,
-                               const CSSParserContext&,
-                               CSSParserLocalContext&);
-
-bool ConsumeGapDecorationsRuleEdgeInteriorInsetShorthand(
-    bool important,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSParserTokenStream& stream,
-    CSSValue*& rule_edge_inset,
-    CSSValue*& rule_interior_inset);
-
-bool ConsumeGapDecorationsRuleInsetStartEndShorthand(
-    bool important,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSParserTokenStream& stream,
-    CSSValue*& rule_inset_value);
-
-bool ConsumeGapDecorationsRuleInsetShorthand(
-    bool important,
-    const CSSParserContext& context,
-    CSSParserLocalContext&,
-    CSSParserTokenStream& stream,
-    CSSValue*& rule_edge_start_inset,
-    CSSValue*& rule_edge_end_inset,
-    CSSValue*& rule_interior_start_inset,
-    CSSValue*& rule_interior_end_inset);
-
-bool ConsumeGapDecorationsRuleShorthand(bool important,
-                                        const CSSParserContext& context,
-                                        CSSParserLocalContext& local_context,
-                                        CSSParserTokenStream& stream,
-                                        CSSValueList*& rule_widths,
-                                        CSSValueList*& rule_styles,
-                                        CSSValueList*& rule_colors);
 
 CSSValue* ConsumeHyphenateLimitChars(CSSParserTokenStream&,
                                      const CSSParserContext&,
@@ -1037,10 +967,6 @@ CORE_EXPORT CSSValue* ConsumeSinglePositionTryFallback(CSSParserTokenStream&,
 CORE_EXPORT CSSValue* ConsumePositionTryFallbacks(CSSParserTokenStream&,
                                                   const CSSParserContext&,
                                                   CSSParserLocalContext&);
-
-CSSValue* ConsumeFitText(CSSParserTokenStream&,
-                         const CSSParserContext&,
-                         CSSParserLocalContext&);
 
 CSSValue* ConsumeTextOverflow(CSSParserTokenStream&);
 

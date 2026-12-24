@@ -24,8 +24,7 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
           builder.reading_flow_nodes_.size()
               ? MakeGarbageCollected<GCedHeapVector<Member<Node>>>(
                     builder.reading_flow_nodes_)
-              : nullptr),
-      gap_geometry_(builder.gap_geometry_) {
+              : nullptr) {
   field_list_.ReserveInitialCapacity(num_fields);
 
   // Each field should be processed in order of FieldId to avoid vector
@@ -80,8 +79,7 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
 PhysicalFragmentRareData::PhysicalFragmentRareData(
     const PhysicalFragmentRareData& other)
     : table_collapsed_borders_(other.table_collapsed_borders_),
-      table_column_geometries_(other.table_column_geometries_),
-      gap_geometry_(other.gap_geometry_) {
+      table_column_geometries_(other.table_column_geometries_) {
   field_list_.ReserveInitialCapacity(other.field_list_.capacity());
 
   // Each field should be processed in order of FieldId to avoid vector

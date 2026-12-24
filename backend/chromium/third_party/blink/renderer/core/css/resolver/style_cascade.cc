@@ -35,7 +35,6 @@
 #include "third_party/blink/renderer/core/css/kleene_value.h"
 #include "third_party/blink/renderer/core/css/media_list.h"
 #include "third_party/blink/renderer/core/css/media_query_exp.h"
-#include "third_party/blink/renderer/core/css/navigation_query.h"
 #include "third_party/blink/renderer/core/css/parser/css_if_parser.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_fast_paths.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_local_context.h"
@@ -89,28 +88,6 @@ AtomicString ConsumeVariableName(CSSParserTokenStream& stream) {
   return ident_token.Value().ToAtomicString();
 }
 
-AtomicString ConsumeAndComputeVariableName(CSSParserTokenStream& stream,
-                                           const CSSParserContext& context,
-                                           StyleResolverState& state) {
-  stream.ConsumeWhitespace();
-  if (stream.Peek().GetType() == kIdentToken) {
-    // Note that CSSVariableParser has previously checked that the ident
-    // has a valid form.
-    return stream.ConsumeIncludingWhitespaceRaw().Value().ToAtomicString();
-  }
-  // ident()
-  DCHECK_EQ(stream.Peek().FunctionId(), CSSValueID::kIdent);
-  CSSFunctionValue* ident_function =
-      css_parsing_utils::ConsumeIdentFunction(stream, context);
-  DCHECK(ident_function);
-  AtomicString computed_ident = CSSCustomIdentValue::ComputeIdent(
-      *ident_function, state.CssToLengthConversionData());
-  if (!CSSVariableParser::IsValidVariableName(computed_ident)) {
-    return AtomicString("unknown");
-  }
-  return computed_ident;
-}
-
 bool ConsumeComma(CSSParserTokenStream& stream) {
   if (stream.Peek().GetType() == kCommaToken) {
     stream.ConsumeRaw();
@@ -147,14 +124,6 @@ const TreeScope& TreeScopeAt(const MatchResult& result, wtf_size_t rule_index) {
       result.GetMatchedProperties()[rule_index];
   DCHECK_EQ(properties.data_.origin, CascadeOrigin::kAuthor);
   return result.ScopeFromTreeOrder(properties.data_.tree_order);
-}
-
-const MixinParameterBindings* MixinParameterBindingsAt(
-    const MatchResult& result,
-    wtf_size_t rule_index) {
-  const MatchedProperties& properties =
-      result.GetMatchedProperties()[rule_index];
-  return properties.mixin_parameter_bindings;
 }
 
 PropertyHandle ToPropertyHandle(const CSSProperty& property,
@@ -331,18 +300,16 @@ void StyleCascade::Reset() {
   depends_on_cascade_affecting_property_ = false;
 }
 
-const CSSValue* StyleCascade::Resolve(
-    const CSSPropertyName& name,
-    const CSSValue& value,
-    const TreeScope* tree_scope,
-    const MixinParameterBindings* mixin_parameter_bindings,
-    CascadeOrigin origin,
-    CascadeResolver& resolver) {
+const CSSValue* StyleCascade::Resolve(const CSSPropertyName& name,
+                                      const CSSValue& value,
+                                      const TreeScope* tree_scope,
+                                      CascadeOrigin origin,
+                                      CascadeResolver& resolver) {
   CSSPropertyRef ref(name, state_.GetDocument());
 
-  const CSSValue* resolved = Resolve(ResolveSurrogate(ref.GetProperty()), value,
-                                     tree_scope, mixin_parameter_bindings,
-                                     CascadePriority(origin), origin, resolver);
+  const CSSValue* resolved =
+      Resolve(ResolveSurrogate(ref.GetProperty()), value, tree_scope,
+              CascadePriority(origin), origin, resolver);
 
   DCHECK(resolved);
 
@@ -401,12 +368,10 @@ StyleCascade::GetCascadedValues() const {
   return result;
 }
 
-const CSSValue* StyleCascade::Resolve(
-    StyleResolverState& state,
-    const CSSPropertyName& name,
-    const CSSValue& value,
-    const TreeScope* tree_scope,
-    const MixinParameterBindings* mixin_parameter_bindings) {
+const CSSValue* StyleCascade::Resolve(StyleResolverState& state,
+                                      const CSSPropertyName& name,
+                                      const CSSValue& value,
+                                      const TreeScope* tree_scope) {
   STACK_UNINITIALIZED StyleCascade cascade(state);
 
   // Since the cascade map is empty, the CascadeResolver isn't important,
@@ -420,15 +385,13 @@ const CSSValue* StyleCascade::Resolve(
   // from a location on the `MatchResult`, which is not the case.
   CascadeOrigin origin = CascadeOrigin::kNone;
 
-  return cascade.Resolve(name, value, tree_scope, mixin_parameter_bindings,
-                         origin, resolver);
+  return cascade.Resolve(name, value, tree_scope, origin, resolver);
 }
 
 const CSSUnparsedDeclarationValue* StyleCascade::ResolveSubstitutions(
     StyleResolverState& state,
     const CSSUnparsedDeclarationValue& value,
-    const TreeScope* tree_scope,
-    const MixinParameterBindings* mixin_parameter_bindings) {
+    const TreeScope* tree_scope) {
   STACK_UNINITIALIZED StyleCascade cascade(state);
   CascadeResolver resolver{CascadeFilter()};
   const CSSParserContext* context = cascade.GetParserContext(value);
@@ -853,8 +816,7 @@ void StyleCascade::ApplyInterpolation(
     CascadeResolver& resolver) {
   DCHECK(!property.IsSurrogate());
 
-  InterpolationTypesMap map(state_.GetDocument().GetPropertyRegistry(),
-                            state_.GetDocument());
+  InterpolationTypesMap map(state_.GetDocument().GetPropertyRegistry());
   CSSInterpolationEnvironment environment(map, state_, this, &resolver);
 
   const Interpolation& interpolation = *interpolations.front();
@@ -941,10 +903,7 @@ void StyleCascade::LookupAndApplyDeclaration(const CSSProperty& property,
                                         priority->GetDeclarationIndex());
   DCHECK(value);
   const TreeScope* tree_scope = GetTreeScope(*priority);
-  const MixinParameterBindings* mixin_parameter_bindings =
-      GetMixinParameterBindings(*priority);
-  value = Resolve(property, *value, tree_scope, mixin_parameter_bindings,
-                  *priority, origin, resolver);
+  value = Resolve(property, *value, tree_scope, *priority, origin, resolver);
   DCHECK(IsA<CustomProperty>(property) || !value->IsUnparsedDeclaration());
   DCHECK(!value->IsPendingSubstitutionValue());
   value = &value->EnsureScopedValue(tree_scope);
@@ -1136,18 +1095,16 @@ CSSVariableData* StyleCascade::TokenSequence::BuildVariableData() {
       has_root_font_units_, has_line_height_units_, has_dashed_functions_);
 }
 
-const CSSValue* StyleCascade::Resolve(
-    const CSSProperty& property,
-    const CSSValue& value,
-    const TreeScope* tree_scope,
-    const MixinParameterBindings* mixin_parameter_bindings,
-    CascadePriority priority,
-    CascadeOrigin& origin,
-    CascadeResolver& resolver) {
+const CSSValue* StyleCascade::Resolve(const CSSProperty& property,
+                                      const CSSValue& value,
+                                      const TreeScope* tree_scope,
+                                      CascadePriority priority,
+                                      CascadeOrigin& origin,
+                                      CascadeResolver& resolver) {
   DCHECK(!property.IsSurrogate());
 
-  const CSSValue* result = ResolveSubstitutions(
-      property, value, tree_scope, mixin_parameter_bindings, resolver);
+  const CSSValue* result =
+      ResolveSubstitutions(property, value, tree_scope, resolver);
   DCHECK(result);
 
   if (result->IsRevertValue()) {
@@ -1171,151 +1128,26 @@ const CSSValue* StyleCascade::Resolve(
   return result;
 }
 
-const CSSValue*
-StyleCascade::MakeFunctionContextFromMixinAndResolveSubstitutions(
-    const CSSProperty& property,
-    const CSSValue& value,
-    const TreeScope* tree_scope,
-    const HeapVector<Member<const MixinParameterBindings>, 4>& binding_chain,
-    unsigned binding_index,
-    FunctionContext* function_context,
-    CascadeResolver& resolver) {
-  if (binding_index == binding_chain.size()) {
-    // We have all the mixin context that we need, so we can now do the actual
-    // resolution.
-    if (const auto* v = DynamicTo<CSSUnparsedDeclarationValue>(value)) {
-      if (property.GetCSSPropertyName().IsCustomProperty()) {
-        return ResolveCustomProperty(property, *v, tree_scope, function_context,
-                                     resolver);
-      } else {
-        return ResolveVariableReference(property, *v, tree_scope,
-                                        function_context, resolver);
-      }
-    }
-    if (const auto* v =
-            DynamicTo<cssvalue::CSSPendingSubstitutionValue>(value)) {
-      return ResolvePendingSubstitution(property, *v, tree_scope,
-                                        function_context, resolver);
-    }
-
-    return &value;
-  }
-
-  const CSSParserContext* context;
+const CSSValue* StyleCascade::ResolveSubstitutions(const CSSProperty& property,
+                                                   const CSSValue& value,
+                                                   const TreeScope* tree_scope,
+                                                   CascadeResolver& resolver) {
   if (const auto* v = DynamicTo<CSSUnparsedDeclarationValue>(value)) {
-    context = GetParserContext(*v);
-  } else {
-    // The caller will never send us down this path unless we have
-    // either a CSSUnparsedDeclarationValue or a CSSPendingSubstitutionValue.
-    context = GetParserContext(
-        *To<cssvalue::CSSPendingSubstitutionValue>(value).ShorthandValue());
-  }
-
-  HeapHashMap<String, Member<CSSVariableData>> function_arguments;
-  HeapHashMap<String, Member<CSSVariableData>> unresolved_defaults;
-  HashMap<String, const CSSSyntaxDefinition*> local_types;
-
-  const MixinParameterBindings* mixin_parameter_bindings =
-      binding_chain[binding_index];
-  for (const auto& binding : mixin_parameter_bindings->GetBindings()) {
-    local_types.insert(binding.key, &binding.value.syntax);
-    ResolveFunctionParameter(binding.key, binding.value.value,
-                             binding.value.default_value, binding.value.syntax,
-                             tree_scope, resolver, *context, function_context,
-                             function_arguments, unresolved_defaults);
-  }
-
-  if (!ResolveUnresolvedFunctionDefaults(
-          unresolved_defaults, local_types, /*function=*/nullptr,
-          /*tree_scope=*/nullptr, function_context, resolver, context,
-          function_arguments)) {
-    return nullptr;
-  }
-
-  // TODO(sesse): Can we avoid taking a copy here if there are no CQ-dependent
-  // locals?
-  HeapHashMap<String, Member<CSSVariableData>> locals_after_cq =
-      mixin_parameter_bindings->GetBaseLocals();
-  for (const auto& [name, candidates] :
-       mixin_parameter_bindings->GetConditionalOverrideLocals()) {
-    // Mark this as uncacheable in the MPC.
-    // TODO(sesse): Loosen this restriction, by including the CQ evaluation
-    // results in the MPC key (and also update operator== and GetHash() to
-    // include CQ-dependent locals).
-    state_.StyleBuilder().SetHasContainerRelativeValue();
-
-    // Find the last-declared value with a matching container query (if any),
-    // and apply it.
-    for (const MixinParameterBindings::CQDependentValue& candidate :
-         base::Reversed(candidates)) {
-      if (EvaluateContainerQuery(state_.GetElement(), state_.GetPseudoId(),
-                                 *candidate.container_query, tree_scope,
-                                 state_.NearestSizeContainer(),
-                                 match_result_)) {
-        locals_after_cq.Set(name, candidate.data);
-        break;
-      }
+    if (property.GetCSSPropertyName().IsCustomProperty()) {
+      return ResolveCustomProperty(property, *v, tree_scope, resolver);
     }
+    return ResolveVariableReference(property, *v, tree_scope, resolver);
   }
-
-  FunctionContext ctx = {
-      .arguments = function_arguments,
-      .locals = {},  // Populated by ApplyLocalVariables.
-      .unresolved_locals = std::move(locals_after_cq),
-      .local_types = local_types,
-      .parent = function_context,
-  };
-  ApplyLocalVariables(resolver, *context, ctx);
-
-  return MakeFunctionContextFromMixinAndResolveSubstitutions(
-      property, value, tree_scope, binding_chain, binding_index + 1, &ctx,
-      resolver);
-}
-
-const CSSValue* StyleCascade::ResolveSubstitutions(
-    const CSSProperty& property,
-    const CSSValue& value,
-    const TreeScope* tree_scope,
-    const MixinParameterBindings* mixin_parameter_bindings,
-    CascadeResolver& resolver) {
-  HeapVector<Member<const MixinParameterBindings>, 4> binding_chain;
-  if (mixin_parameter_bindings) {
-    // Even though we are within a mixin, it's not given that we
-    // actually need the mixin bindings to compute a value;
-    // there's no need to use CPU cycles to set up the entire stack
-    // just to resolve “color: red”. Furthermore, without
-    // a CSSUnparsedDeclarationValue, we don't have a parser context
-    // to resolve all of these values against. So in these cases,
-    // we just ignore the entire mixin context.
-    if (const auto* v1 = DynamicTo<CSSUnparsedDeclarationValue>(value)) {
-      if (!v1->VariableDataValue()->NeedsVariableResolution()) {
-        mixin_parameter_bindings = nullptr;
-      }
-    } else if (const auto* v2 =
-                   DynamicTo<cssvalue::CSSPendingSubstitutionValue>(value)) {
-      DCHECK(
-          v2->ShorthandValue()->VariableDataValue()->NeedsVariableResolution());
-    } else {
-      mixin_parameter_bindings = nullptr;
-    }
+  if (const auto* v = DynamicTo<cssvalue::CSSPendingSubstitutionValue>(value)) {
+    return ResolvePendingSubstitution(property, *v, tree_scope, resolver);
   }
-
-  for (const MixinParameterBindings* cur_bindings = mixin_parameter_bindings;
-       cur_bindings; cur_bindings = cur_bindings->GetParentMixin()) {
-    binding_chain.push_back(cur_bindings);
-  }
-  std::ranges::reverse(binding_chain);
-
-  return MakeFunctionContextFromMixinAndResolveSubstitutions(
-      property, value, tree_scope, binding_chain, 0,
-      /*function_context=*/nullptr, resolver);
+  return &value;
 }
 
 const CSSValue* StyleCascade::ResolveCustomProperty(
     const CSSProperty& property,
     const CSSUnparsedDeclarationValue& decl,
     const TreeScope* tree_scope,
-    FunctionContext* function_context_from_mixins,
     CascadeResolver& resolver) {
   DCHECK(!property.IsSurrogate());
 
@@ -1326,7 +1158,7 @@ const CSSValue* StyleCascade::ResolveCustomProperty(
 
   if (data->NeedsVariableResolution()) {
     data = ResolveVariableData(data, tree_scope, *GetParserContext(decl),
-                               function_context_from_mixins, resolver);
+                               /*function_context=*/nullptr, resolver);
   }
 
   if (HasFontSizeDependency(To<CustomProperty>(property), data)) {
@@ -1372,7 +1204,6 @@ const CSSValue* StyleCascade::ResolveVariableReference(
     const CSSProperty& property,
     const CSSUnparsedDeclarationValue& value,
     const TreeScope* tree_scope,
-    FunctionContext* function_context_from_mixins,
     CascadeResolver& resolver) {
   DCHECK(!property.IsSurrogate());
   DCHECK(!resolver.IsLocked(property));
@@ -1390,7 +1221,7 @@ const CSSValue* StyleCascade::ResolveVariableReference(
 
   CSSParserTokenStream stream(data->OriginalText());
   if (ResolveTokensInto(stream, tree_scope, resolver, *context,
-                        function_context_from_mixins,
+                        /*function_context=*/nullptr,
                         /* stop_type */ kEOFToken, sequence)) {
     // TODO(sesse): It would be nice if we had some way of combining
     // ResolveTokensInto() and the re-tokenization. This is basically
@@ -1410,7 +1241,6 @@ const CSSValue* StyleCascade::ResolvePendingSubstitution(
     const CSSProperty& property,
     const cssvalue::CSSPendingSubstitutionValue& value,
     const TreeScope* tree_scope,
-    FunctionContext* function_context_from_mixins,
     CascadeResolver& resolver) {
   DCHECK(!property.IsSurrogate());
   DCHECK(!resolver.IsLocked(property));
@@ -1434,7 +1264,7 @@ const CSSValue* StyleCascade::ResolvePendingSubstitution(
     CSSParserTokenStream stream(shorthand_data->OriginalText());
     if (!ResolveTokensInto(stream, tree_scope, resolver,
                            *GetParserContext(*shorthand_value),
-                           function_context_from_mixins,
+                           /*function_context=*/nullptr,
                            /* stop_type */ kEOFToken, sequence)) {
       return cssvalue::CSSUnsetValue::Create();
     }
@@ -1513,8 +1343,7 @@ const CSSValue* StyleCascade::ResolveRevert(const CSSProperty& property,
       return Resolve(
           property,
           *ValueAt(match_result_, p->GetRuleIndex(), p->GetDeclarationIndex()),
-          GetTreeScope(*p), GetMixinParameterBindings(*p), *p, origin,
-          resolver);
+          GetTreeScope(*p), *p, origin, resolver);
     }
   }
 }
@@ -1534,7 +1363,7 @@ const CSSValue* StyleCascade::ResolveRevertLayer(const CSSProperty& property,
   return Resolve(
       property,
       *ValueAt(match_result_, p->GetRuleIndex(), p->GetDeclarationIndex()),
-      GetTreeScope(*p), GetMixinParameterBindings(*p), *p, origin, resolver);
+      GetTreeScope(*p), *p, origin, resolver);
 }
 
 const CSSValue* StyleCascade::ResolveRevertRule(const CSSProperty& property,
@@ -1552,7 +1381,7 @@ const CSSValue* StyleCascade::ResolveRevertRule(const CSSProperty& property,
   return Resolve(
       property,
       *ValueAt(match_result_, p->GetRuleIndex(), p->GetDeclarationIndex()),
-      GetTreeScope(*p), GetMixinParameterBindings(*p), *p, origin, resolver);
+      GetTreeScope(*p), *p, origin, resolver);
 }
 
 const CSSValue* StyleCascade::ResolveFlipRevert(const CSSProperty& property,
@@ -1569,9 +1398,7 @@ const CSSValue* StyleCascade::ResolveFlipRevert(const CSSProperty& property,
   const CSSValue* flipped = TryValueFlips::FlipValue(
       /* from_property */ to_property.PropertyID(), unflipped,
       value.Transform(), state_.GetAnchoredContainerWritingDirection());
-  return Resolve(property, *flipped, tree_scope,
-                 /*mixin_parameter_bindings=*/nullptr, priority, origin,
-                 resolver);
+  return Resolve(property, *flipped, tree_scope, priority, origin, resolver);
 }
 
 // Math functions can become invalid at computed-value time. Currently, this
@@ -1703,8 +1530,7 @@ bool StyleCascade::ResolveVarInto(CSSParserTokenStream& stream,
                                   const CSSParserContext& context,
                                   FunctionContext* function_context,
                                   TokenSequence& out) {
-  AtomicString var_name =
-      ConsumeAndComputeVariableName(stream, context, state_);
+  AtomicString var_name = ConsumeVariableName(stream);
   // Note that `var_name` may be "unknown" when an ident() function
   // didn't produce a valid variable name. Looking up this custom property
   // name (which is unreachable for authors, and therefore never set)
@@ -1799,8 +1625,7 @@ bool StyleCascade::ResolveInheritInto(CSSParserTokenStream& stream,
   // then we need to explicitly find the inherited value. Note that since
   // we're depending on the already-finished ComputedStyle of the parent
   // element, cycles with properties on *this* element cannot happen.
-  AtomicString var_name =
-      ConsumeAndComputeVariableName(stream, context, state_);
+  AtomicString var_name = ConsumeVariableName(stream);
   if (!stream.AtEnd()) {
     DCHECK_EQ(stream.Peek().GetType(), kCommaToken);
   }
@@ -2071,23 +1896,11 @@ bool StyleCascade::AppendDataWithFallback(CSSVariableData* data,
 }
 
 CSSParserLocalContext StyleCascade::GetCSSParserLocalContext(
-    FunctionContext* function_context,
     const CSSPropertyName* property_name) {
-  // TODO(crbug.com/475808971): Ideally we should always have some parser
-  // context, but since we currently disallow random() inside if() style()
-  // condition, we are using nullptr property_name for that case.
   if (!property_name) {
     return CSSParserLocalContext::CreateWithoutPropertyForAtRules();
   }
-  // TODO(crbug.com/489688671): We might have the same function name between
-  // different tree scopes, then we need to make CSSParserLocalContext aware of
-  // tree scope name.
-  const AtomicString& function_name =
-      function_context && function_context->function
-          ? function_context->function->Name()
-          : g_null_atom;
-  return CSSParserLocalContext(*property_name, CSSPropertyID::kInvalid,
-                               function_name);
+  return CSSParserLocalContext(*property_name, CSSPropertyID::kInvalid);
 }
 
 // Resolves a typed expression; in practice, either a function
@@ -2121,7 +1934,7 @@ CSSVariableData* StyleCascade::ResolveTypedExpression(
     return data;
   }
   CSSParserLocalContext parser_local_context =
-      GetCSSParserLocalContext(function_context, property_name);
+      GetCSSParserLocalContext(property_name);
   const CSSValue* value =
       type->Parse(data->OriginalText(), context, parser_local_context,
                   /*is_animation_tainted=*/false);
@@ -2214,7 +2027,6 @@ CSSVariableData* StyleCascade::ResolveLocalVariable(
   }
   CascadeResolver::AutoLock lock(cycle_node, resolver);
   CSSPropertyName context_property_name((AtomicString(name)));
-  // See comment about mixin_parameter_bindings in ResolveFunctionInto().
   CSSVariableData* resolved = ResolveTypedExpression(
       unresolved, function_context.tree_scope, type, resolver, context,
       &function_context, &context_property_name);
@@ -2282,11 +2094,6 @@ void StyleCascade::FlattenFunctionBody(
         FlattenFunctionBody(*container_rule, function_tree_scope, result,
                             locals);
       }
-    } else if (auto* navigation_rule =
-                   DynamicTo<StyleRuleNavigation>(child.Get())) {
-      // TODO(crbug.com/431374376): Implement
-      (void)navigation_rule;
-      NOTREACHED() << "Not yet implemented.";
     }
   }
 }
@@ -2301,9 +2108,6 @@ bool StyleCascade::ResolveEnvInto(CSSParserTokenStream& stream,
 
   if (variable_name == "safe-area-inset-bottom") {
     state_.StyleBuilder().SetHasEnvSafeAreaInsetBottom();
-    state_.GetDocument()
-        .GetStyleEngine()
-        .SetNeedsToUpdateComplexSafeAreaConstraints();
   }
 
   // Normal env().
@@ -2397,9 +2201,7 @@ bool StyleCascade::ResolveAttrInto(CSSParserTokenStream& stream,
   // We only use this `local_context` to parse attribute value against attr()
   // type, we don't actually compute attribute_value here. The computation is
   // done later on the property where attr() is used and we already have the
-  // right property context there. Hence we don't need to use the property in
-  // the CSSParserLocalContext here, since it's only needed for computing
-  // random() values, not during parsing.
+  // right property context there.
   CSSParserLocalContext local_context =
       CSSParserLocalContext::CreateWithoutPropertyForSyntaxParsing();
   // Parse value according to the attribute type.
@@ -2580,12 +2382,6 @@ const CSSValue* StyleCascade::CoerceIntoNumericValueInternal(
 
   CSSSyntaxDefinition syntax_definition =
       CSSSyntaxDefinition::CreateNumericSyntax();
-  // TODO(crbug.com/475808971): We call this function only for evaluating
-  // style() inside @container query or if() function. Since random() is
-  // disallowed outside of an element context (including all at-rules), we use
-  // CSSParserLocalContext without a property name for now. Ideally, this
-  // constructor should be removed once random() is supported within style()
-  // queries.
   CSSParserLocalContext local_context =
       CSSParserLocalContext::CreateWithoutPropertyForAtRules();
   const CSSValue* parsed_value = syntax_definition.Parse(
@@ -2593,9 +2389,7 @@ const CSSValue* StyleCascade::CoerceIntoNumericValueInternal(
       /* is_animation_tainted= */ data->IsAnimationTainted(),
       /* is_attr_tainted= */ data->IsAttrTainted());
 
-  // TODO(crbug.com/475808971): We use this function only when evaluating
-  // style() query in @container or if(). We disallow random() there for now.
-  if (!parsed_value || parsed_value->HasRandomFunctions()) {
+  if (!parsed_value) {
     return nullptr;
   }
 
@@ -2732,8 +2526,6 @@ KleeneValue StyleCascade::EvalIfStyleFeature(
     const auto& decl_value = To<CSSUnparsedDeclarationValue>(query_specified);
     const CSSSyntaxDefinition* type =
         FindVariableType(property_name, function_context);
-    // TODO(crbug.com/475808971): We don't allow random() in if() condition for
-    // now, so we don't need property_name to resolve values in the condition.
     computed_query_data = ResolveTypedExpression(
         *decl_value.VariableDataValue(), tree_scope, type, resolver, context,
         function_context, /*property_name=*/nullptr);
@@ -2778,14 +2570,6 @@ bool StyleCascade::EvalIfCondition(CSSParserTokenStream& stream,
             StyleResolverState& resolver_state)
         : evaluate_style_func_(evaluate_style_func),
           resolver_state_(resolver_state) {}
-
-    KleeneValue EvaluateNavigationExpNode(
-        const NavigationExpNode& node) override {
-      // Evaluate navigation() function
-      bool result =
-          node.NavigationTest().Matches(resolver_state_.GetDocument());
-      return result ? KleeneValue::kTrue : KleeneValue::kFalse;
-    }
 
     KleeneValue EvaluateMediaQueryFeatureExpNode(
         const MediaQueryFeatureExpNode& node) override {
@@ -3013,15 +2797,6 @@ const TreeScope* StyleCascade::GetTreeScope(CascadePriority priority) const {
   }
   if (origin == CascadeOrigin::kAuthorPresentationalHint) {
     return &GetDocument();
-  }
-  return nullptr;
-}
-
-const MixinParameterBindings* StyleCascade::GetMixinParameterBindings(
-    CascadePriority priority) const {
-  CascadeOrigin origin = priority.GetOrigin();
-  if (origin == CascadeOrigin::kAuthor) {
-    return MixinParameterBindingsAt(match_result_, priority.GetRuleIndex());
   }
   return nullptr;
 }

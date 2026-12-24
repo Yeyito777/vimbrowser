@@ -124,10 +124,6 @@ class CORE_EXPORT DocumentAnimations final
   void UpdateCompositorAnimationTriggers(
       const PaintArtifactCompositor* paint_artifact_compositor);
 
-  DeferredTimeline& GetGlobalDeferredTimeline(const AtomicString& name) {
-    return *global_deferred_timelines_.Find(*document_, name);
-  }
-
   uint64_t current_transition_generation_;
   void Trace(Visitor*) const;
 
@@ -157,8 +153,6 @@ class CORE_EXPORT DocumentAnimations final
   // as a last resort.
   //
   // Only used when the CSSTimelineScopeGlobal flag is enabled.
-  CSSDeferredTimelineMap global_deferred_timelines_{StyleTimelineScope{
-      StyleTimelineScope::Type::kAll, /*names=*/Vector<AtomicString>()}};
 };
 
 }  // namespace blink

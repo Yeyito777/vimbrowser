@@ -944,9 +944,6 @@ void Canvas2DRecorderContext::setStrokeStyle(v8::Isolate* isolate,
   }
 
   switch (v8_style.type) {
-    case V8CanvasStyleType::kCSSColorValue:
-      state.SetStrokeColor(v8_style.css_color_value);
-      break;
     case V8CanvasStyleType::kGradient:
       state.SetStrokeGradient(v8_style.gradient);
       break;
@@ -1063,9 +1060,6 @@ void Canvas2DRecorderContext::setFillStyle(v8::Isolate* isolate,
   }
 
   switch (v8_style.type) {
-    case V8CanvasStyleType::kCSSColorValue:
-      state.SetFillColor(v8_style.css_color_value);
-      break;
     case V8CanvasStyleType::kGradient:
       state.SetFillGradient(v8_style.gradient);
       break;

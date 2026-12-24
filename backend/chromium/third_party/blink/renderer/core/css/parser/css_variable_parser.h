@@ -108,14 +108,6 @@ class CORE_EXPORT CSSVariableParser {
   static HeapVector<String> ConsumeFunctionArguments(
       CSSParserTokenStream& stream,
       unsigned max_num_arguments);
-
-  // Similar, except that it also does syntax verification and enters
-  // the BlockGuard for you, and returns CSSVariableData instead of
-  // just string (so that you do not have to re-tokenize to get one).
-  static bool ConsumeMixinArguments(
-      CSSParserTokenStream& stream,
-      const CSSParserContext& context,
-      HeapVector<Member<CSSVariableData>>& result);
 };
 
 }  // namespace blink

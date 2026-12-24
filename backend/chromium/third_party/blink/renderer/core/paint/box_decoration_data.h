@@ -61,9 +61,6 @@ class BoxDecorationData {
   bool ShouldPaintBackground() const { return should_paint_background_; }
   bool ShouldPaintBorder() const { return should_paint_border_; }
   bool ShouldPaintShadow() const { return should_paint_shadow_; }
-  bool ShouldPaintGapDecorations() const {
-    return should_paint_gap_decorations_;
-  }
 
   BackgroundBleedAvoidance GetBackgroundBleedAvoidance() const {
     if (!bleed_avoidance_)
@@ -73,7 +70,7 @@ class BoxDecorationData {
 
   bool ShouldPaint() const {
     return HasAppearance() || ShouldPaintBackground() || ShouldPaintBorder() ||
-           ShouldPaintShadow() || ShouldPaintGapDecorations();
+           ShouldPaintShadow();
   }
 
   // This is not cached because the caller is unlikely to call this repeatedly.
@@ -93,8 +90,7 @@ class BoxDecorationData {
         should_paint_background_(ComputeShouldPaintBackground()),
         should_paint_border_(
             ComputeShouldPaintBorder(has_non_collapsed_border_decoration)),
-        should_paint_shadow_(ComputeShouldPaintShadow()),
-        should_paint_gap_decorations_(ComputeShouldPaintGapDecorations()) {}
+        should_paint_shadow_(ComputeShouldPaintShadow()) {}
 
   // For BackgroundOnly() and BorderOnly().
   BoxDecorationData(const BoxDecorationData& data,
@@ -106,11 +102,9 @@ class BoxDecorationData {
         has_appearance_(false),
         should_paint_background_(should_paint_background),
         should_paint_border_(should_paint_border),
-        should_paint_shadow_(false),
-        should_paint_gap_decorations_(false) {
+        should_paint_shadow_(false) {
     DCHECK(!data.has_appearance_);
     DCHECK(!data.should_paint_shadow_);
-    DCHECK(!data.should_paint_gap_decorations_);
   }
 
   bool ComputeShouldPaintBackground() const {
@@ -139,8 +133,6 @@ class BoxDecorationData {
            style_.BoxShadow();
   }
 
-  bool ComputeShouldPaintGapDecorations() const { return style_.HasGapRule(); }
-
   bool BorderObscuresBackgroundEdge() const;
   BackgroundBleedAvoidance ComputeBleedAvoidance() const;
 
@@ -154,7 +146,6 @@ class BoxDecorationData {
   const bool should_paint_background_;
   const bool should_paint_border_;
   const bool should_paint_shadow_;
-  const bool should_paint_gap_decorations_;
   // This is lazily initialized.
   mutable std::optional<BackgroundBleedAvoidance> bleed_avoidance_;
 };

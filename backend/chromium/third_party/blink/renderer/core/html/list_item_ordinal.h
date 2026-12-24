@@ -9,7 +9,6 @@
 
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -39,10 +38,7 @@ class CORE_EXPORT ListItemOrdinal {
   // element.
   std::optional<int> ExplicitValue() const;
   void SetExplicitValue(int, const Element&);
-  bool UseExplicitValue() const {
-    DCHECK(!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled());
-    return type_ == kExplicit;
-  }
+  bool UseExplicitValue() const { return type_ == kExplicit; }
   void ClearExplicitValue(const Node&);
   // Works out the value again. Returns whether it may differ from the one the
   // marker shows.

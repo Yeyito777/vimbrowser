@@ -562,8 +562,6 @@ void HTMLMetaElement::NameRemoved(const AtomicString& name_value) {
         /*update_theme_color_cache=*/true);
   } else if (EqualIgnoringAsciiCase(name_value, keywords::kColorScheme)) {
     GetDocument().ColorSchemeMetaChanged();
-  } else if (EqualIgnoringAsciiCase(name_value, "supports-reduced-motion")) {
-    GetDocument().SupportsReducedMotionMetaChanged();
   } else if (RuntimeEnabledFeatures::AppTitleEnabled(GetExecutionContext()) &&
              EqualIgnoringAsciiCase(name_value, "application-title")) {
     GetDocument().UpdateApplicationTitle();
@@ -705,11 +703,6 @@ void HTMLMetaElement::ProcessContent() {
   }
   if (EqualIgnoringAsciiCase(name_value, keywords::kColorScheme)) {
     GetDocument().ColorSchemeMetaChanged();
-    return;
-  }
-
-  if (EqualIgnoringAsciiCase(name_value, "supports-reduced-motion")) {
-    GetDocument().SupportsReducedMotionMetaChanged();
     return;
   }
 

@@ -47,17 +47,6 @@ bool ListItemOrdinal::IsInReversedOrderedList(const Node& node) {
   if (olist && olist->IsReversed()) {
     return true;
   }
-  if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-    if (const Element* element = DynamicTo<Element>(list)) {
-      if (const ComputedStyle* style = element->GetComputedStyle()) {
-        const CounterDirectives directives =
-            style->GetCounterDirectives(AtomicString("list-item"));
-        if (directives.IsResetReversed()) {
-          return true;
-        }
-      }
-    }
-  }
   return false;
 }
 
@@ -91,19 +80,9 @@ Node* ListItemOrdinal::EnclosingList(const Node* list_item_node) {
     if (IsListOwner(*parent)) {
       return parent;
     }
-    if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-      if (const Element* element = DynamicTo<Element>(parent)) {
-        if (const ComputedStyle* style = element->GetComputedStyle()) {
-          const CounterDirectives directives =
-              style->GetCounterDirectives(list_item_identifier);
-          if (directives.IsReset()) {
-            return parent;
-          }
-        }
-      }
-    }
-    if (!first_node)
+    if (!first_node) {
       first_node = parent;
+    }
   }
 
   // If there is no actual list element such as <ul>, <ol>, or <menu>, then the
@@ -167,21 +146,6 @@ ListItemOrdinal::PreviousListItem(const Node* list_node, const Node* item) {
         continue;
       }
     }
-
-    if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() &&
-        !counter_set_seen && current->IsElementNode()) {
-      if (const ComputedStyle* style =
-              To<Element>(current)->GetComputedStyle()) {
-        const CounterDirectives directives =
-            style->GetCounterDirectives(list_item_identifier);
-        if (directives.HasSet()) {
-          intermediate_sum += directives.SetValue();
-          counter_set_seen = true;
-        } else if (directives.HasIncrement()) {
-          intermediate_sum += directives.IncrementValue();
-        }
-      }
-    }
   }
   return {/*NodeAndOrdinal=*/{}, intermediate_sum, counter_set_seen};
 }
@@ -199,21 +163,6 @@ int ListItemOrdinal::CalcValue(const Node& item_node) const {
   if (const auto* o_list_element = DynamicTo<HTMLOListElement>(list)) {
     initial_counter = o_list_element->InitialCounter();
     is_reversed = o_list_element->IsReversed();
-  } else if (RuntimeEnabledFeatures::CSSCounterResetReversedEnabled()) {
-    if (const Element* element = DynamicTo<Element>(list)) {
-      if (const ComputedStyle* style = element->GetComputedStyle()) {
-        const CounterDirectives directives =
-            style->GetCounterDirectives(list_item_identifier);
-        if (directives.IsReset()) {
-          initial_counter =
-              directives.IsContentBasedReset()
-                  ? CountersAttachmentContext::CalculateInitialValueForReversed(
-                        *list, list_item_identifier, directives)
-                  : directives.ResetValueInt64();
-          is_reversed = directives.IsResetReversed();
-        }
-      }
-    }
   }
   int value_step = is_reversed ? -1 : 1;
   if (const auto* style = To<Element>(item_node).GetComputedStyle()) {
@@ -228,30 +177,16 @@ int ListItemOrdinal::CalcValue(const Node& item_node) const {
 
   // If the element does not have the `counter-set` CSS property set, return
   // `explicit_value_`.
-  if (!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() &&
-      ExplicitValue().has_value()) {
+  if (ExplicitValue().has_value()) {
     return explicit_value_.value();
   }
 
   int64_t base_value = 0;
-  if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-    NodeAndOrdinalWithIntermediateSum previous =
-        PreviousListItem(list, &item_node);
-    base_value = previous.intermediate_sum;
-    if (previous.node) {
-      if (!previous.counter_set_seen) {
-        base_value += previous.ordinal->Value(*previous.node);
-      }
-    } else if (initial_counter.has_value()) {
-      base_value += initial_counter.value();
-    }
-  } else {
-    if (NodeAndOrdinal previous = PreviousListItem(list, &item_node)) {
-      base_value = previous.ordinal->Value(*previous.node);
-    } else if (initial_counter.has_value()) {
-      base_value = initial_counter.value();
-      base_value += (is_reversed ? 1 : -1);
-    }
+  if (NodeAndOrdinal previous = PreviousListItem(list, &item_node)) {
+    base_value = previous.ordinal->Value(*previous.node);
+  } else if (initial_counter.has_value()) {
+    base_value = initial_counter.value();
+    base_value += (is_reversed ? 1 : -1);
   }
   return base::saturated_cast<int>(base_value + value_step);
 }
@@ -265,8 +200,7 @@ int ListItemOrdinal::Value(const Node& item_node) const {
 }
 
 bool ListItemOrdinal::Refresh(const Node& item_node) {
-  if (Type() == kExplicit &&
-      !RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
+  if (Type() == kExplicit) {
     // `counter-set` overrides the `value` attribute, see SetExplicitValue().
     const auto* style = To<Element>(item_node).GetComputedStyle();
     if (!style ||
@@ -327,7 +261,6 @@ void ListItemOrdinal::InvalidateOrdinalsAfter(const Node* list_node,
 }
 
 void ListItemOrdinal::SetExplicitValue(int value, const Element& element) {
-  DCHECK(!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled());
   if (UseExplicitValue() && value_ == value) {
     return;
   }
@@ -353,7 +286,6 @@ void ListItemOrdinal::SetExplicitValue(int value, const Element& element) {
 }
 
 void ListItemOrdinal::ClearExplicitValue(const Node& item_node) {
-  DCHECK(!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled());
   // The type isn't always kExplicit, see SetExplicitValue().
   if (!explicit_value_.has_value()) {
     return;
@@ -367,67 +299,10 @@ int ListItemOrdinal::InitialCounterForReversedOrderedList(
     const HTMLOListElement* list_node) {
   DCHECK(list_node);
   int initial_counter = 0;
-  if (!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-    for (NodeAndOrdinal list_item = NextListItem(list_node); list_item;
-         list_item = NextListItem(list_node, list_item.node)) {
-      initial_counter++;
-    }
-    return initial_counter;
+  for (NodeAndOrdinal list_item = NextListItem(list_node); list_item;
+       list_item = NextListItem(list_node, list_item.node)) {
+    initial_counter++;
   }
-
-  DCHECK(list_node->IsReversed());
-  const AtomicString list_item_identifier("list-item");
-  const Node* current = LayoutTreeBuilderTraversal::FirstChild(*list_node);
-  int last_non_zero_increment_negated = 0;
-  while (current) {
-    if (IsListOwner(*current)) {
-      // We've found a nested, independent list: nothing to do here.
-      current =
-          LayoutTreeBuilderTraversal::NextSkippingChildren(*current, list_node);
-      continue;
-    }
-    if (!current->IsElementNode()) {
-      current = LayoutTreeBuilderTraversal::Next(*current, list_node);
-      continue;
-    }
-
-    // https://drafts.csswg.org/css-lists/#instantiating-counters
-    //
-    // 1. Let |increment_negated| to el’s counter-increment integer value for
-    // this counter, multiplied by -1.
-    int increment_negated = 0;
-    if (IsListItem(*current)) {
-      // The reversed list has `counter-increment: -1`, so value which
-      // multiplied by -1 is 1.
-      increment_negated = 1;
-    }
-    CounterDirectives directives;
-    if (const ComputedStyle* style = To<Element>(current)->GetComputedStyle()) {
-      directives = style->GetCounterDirectives(list_item_identifier);
-    }
-    if (directives.HasIncrement()) {
-      increment_negated = -directives.IncrementValue();
-    }
-
-    // 2. If |increment_negated| is not zero, set
-    // |last_non_zero_increment_negated| to |increment_negated|.
-    if (increment_negated != 0) {
-      last_non_zero_increment_negated = increment_negated;
-    }
-
-    // 3. If el sets this counter with counter-set, then add that integer
-    // value to |initial_counter| and break this loop.
-    if (directives.HasSet()) {
-      initial_counter += directives.SetValue();
-      break;
-    }
-
-    // 4. Add |increment_negated| to |initial_counter|.
-    initial_counter += increment_negated;
-    current = LayoutTreeBuilderTraversal::Next(*current, list_node);
-  }
-  initial_counter += last_non_zero_increment_negated;
-
   return initial_counter;
 }
 

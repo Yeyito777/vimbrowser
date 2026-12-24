@@ -166,8 +166,6 @@ CSSMathOperator CSSValueIDToCSSMathOperator(CSSValueID id) {
     return CSSMathOperator::value_id;
 
     CONVERSION_CASE(kProgress)
-    CONVERSION_CASE(kMediaProgress)
-    CONVERSION_CASE(kContainerProgress)
 
 #undef CONVERSION_CASE
     default:
@@ -632,16 +630,6 @@ std::optional<PixelsAndPercent> EvaluateValueIfNaNorInfinity(
   return std::nullopt;
 }
 
-bool IsAllowedMediaFeature(const CSSValueID& id) {
-  return id == CSSValueID::kWidth || id == CSSValueID::kHeight;
-}
-
-// TODO(crbug.com/40944203): For now we only support width and height
-// size features.
-bool IsAllowedContainerFeature(const CSSValueID& id) {
-  return id == CSSValueID::kWidth || id == CSSValueID::kHeight;
-}
-
 bool CheckProgressFunctionTypes(
     CSSValueID function_id,
     const CSSMathExpressionOperation::Operands& nodes) {
@@ -658,30 +646,6 @@ bool CheckProgressFunctionTypes(
       }
       if (first_category != nodes[1]->Category() ||
           first_category != nodes[2]->Category()) {
-        return false;
-      }
-      break;
-    }
-    // TODO(crbug.com/40944203): For now we only support kCalcLength media
-    // features
-    case CSSValueID::kMediaProgress: {
-      if (!IsAllowedMediaFeature(
-              To<CSSMathExpressionKeywordLiteral>(*nodes[0]).GetValue())) {
-        return false;
-      }
-      if (nodes[1]->Category() != CalculationResultCategory::kCalcLength ||
-          nodes[2]->Category() != CalculationResultCategory::kCalcLength) {
-        return false;
-      }
-      break;
-    }
-    case CSSValueID::kContainerProgress: {
-      if (!IsAllowedContainerFeature(
-              To<CSSMathExpressionContainerFeature>(*nodes[0]).GetValue())) {
-        return false;
-      }
-      if (nodes[1]->Category() != CalculationResultCategory::kCalcLength ||
-          nodes[2]->Category() != CalculationResultCategory::kCalcLength) {
         return false;
       }
       break;
@@ -1510,21 +1474,6 @@ static CalculationResultCategory DetermineCalcSizeCategory(
   return kCalcOther;
 }
 
-// ------ Start of CSSMathExpressionIdentifierLiteral member functions -
-
-CSSMathExpressionIdentifierLiteral::CSSMathExpressionIdentifierLiteral(
-    AtomicString identifier)
-    : CSSMathExpressionNode(UnitCategory(CSSPrimitiveValue::UnitType::kIdent)),
-      identifier_(std::move(identifier)) {}
-
-const CalculationExpressionNode*
-CSSMathExpressionIdentifierLiteral::ToCalculationExpression(
-    const CSSLengthResolver&) const {
-  return MakeGarbageCollected<CalculationExpressionIdentifierNode>(identifier_);
-}
-
-// ------ End of CSSMathExpressionIdentifierLiteral member functions ----
-
 // ------ Start of CSSMathExpressionKeywordLiteral member functions -
 
 namespace {
@@ -1593,8 +1542,6 @@ CalculationResultCategory DetermineKeywordCategory(
     CSSValueID keyword,
     CSSMathExpressionKeywordLiteral::Context context) {
   switch (context) {
-    case CSSMathExpressionKeywordLiteral::Context::kMediaProgress:
-      return kCalcLength;
     case CSSMathExpressionKeywordLiteral::Context::kCalcSize:
       return kCalcLengthFunction;
     case CSSMathExpressionKeywordLiteral::Context::kColorChannel:
@@ -1621,20 +1568,6 @@ const CalculationExpressionNode*
 CSSMathExpressionKeywordLiteral::ToCalculationExpression(
     const CSSLengthResolver& length_resolver) const {
   switch (context_) {
-    case CSSMathExpressionKeywordLiteral::Context::kMediaProgress: {
-      switch (keyword_) {
-        case CSSValueID::kWidth:
-          return MakeGarbageCollected<
-              CalculationExpressionPixelsAndPercentNode>(
-              PixelsAndPercent(length_resolver.ViewportWidth()));
-        case CSSValueID::kHeight:
-          return MakeGarbageCollected<
-              CalculationExpressionPixelsAndPercentNode>(
-              PixelsAndPercent(length_resolver.ViewportHeight()));
-        default:
-          NOTREACHED();
-      }
-    }
     case CSSMathExpressionKeywordLiteral::Context::kCalcSize:
       return MakeGarbageCollected<CalculationExpressionSizingKeywordNode>(
           CSSValueIDToSizingKeyword(keyword_));
@@ -1649,16 +1582,6 @@ CSSMathExpressionKeywordLiteral::ToCalculationExpression(
 double CSSMathExpressionKeywordLiteral::ComputeDouble(
     const CSSLengthResolver& length_resolver) const {
   switch (context_) {
-    case CSSMathExpressionKeywordLiteral::Context::kMediaProgress: {
-      switch (keyword_) {
-        case CSSValueID::kWidth:
-          return length_resolver.ViewportWidth();
-        case CSSValueID::kHeight:
-          return length_resolver.ViewportHeight();
-        default:
-          NOTREACHED();
-      }
-    }
     case CSSMathExpressionKeywordLiteral::Context::kCalcSize:
     case CSSMathExpressionKeywordLiteral::Context::kColorChannel:
       NOTREACHED();
@@ -1671,15 +1594,6 @@ std::optional<PixelsAndPercent>
 CSSMathExpressionKeywordLiteral::ToPixelsAndPercent(
     const CSSLengthResolver& length_resolver) const {
   switch (context_) {
-    case CSSMathExpressionKeywordLiteral::Context::kMediaProgress:
-      switch (keyword_) {
-        case CSSValueID::kWidth:
-          return PixelsAndPercent(length_resolver.ViewportWidth());
-        case CSSValueID::kHeight:
-          return PixelsAndPercent(length_resolver.ViewportHeight());
-        default:
-          NOTREACHED();
-      }
     case CSSMathExpressionKeywordLiteral::Context::kCalcSize:
     case CSSMathExpressionKeywordLiteral::Context::kColorChannel:
       return std::nullopt;
@@ -2614,9 +2528,6 @@ CSSMathExpressionOperation::CSSMathExpressionOperation(
   if (left_side->HasAnchorFunctions() || right_side->HasAnchorFunctions()) {
     value_feature_flags_ |= kHasAnchorFunctions;
   }
-  if (left_side->HasRandomFunctions() || right_side->HasRandomFunctions()) {
-    value_feature_flags_ |= kHasRandomFunctions;
-  }
   if (!left_side->IsScopedValue() || !right_side->IsScopedValue()) {
     value_feature_flags_ |= kNeedsTreeScopePopulation;
   }
@@ -2686,16 +2597,6 @@ static bool AnyOperandHasAnchorFunctions(
   return false;
 }
 
-static bool AnyOperandHasRandom(
-    CSSMathExpressionOperation::Operands& operands) {
-  for (const CSSMathExpressionNode* operand : operands) {
-    if (operand->HasRandomFunctions()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 static bool AnyOperandHasUnresolvablePercentages(
     CSSMathExpressionOperation::Operands& operands) {
   for (const CSSMathExpressionNode* operand : operands) {
@@ -2731,9 +2632,6 @@ CSSMathExpressionOperation::CSSMathExpressionOperation(
   }
   if (AnyOperandHasAnchorFunctions(operands_)) {
     value_feature_flags_ |= kHasAnchorFunctions;
-  }
-  if (AnyOperandHasRandom(operands_)) {
-    value_feature_flags_ |= kHasRandomFunctions;
   }
   if (AnyOperandNeedsTreeScopePopulation(operands_)) {
     value_feature_flags_ |= kNeedsTreeScopePopulation;
@@ -2832,8 +2730,6 @@ std::optional<PixelsAndPercent> CSSMathExpressionOperation::ToPixelsAndPercent(
     case CSSMathOperator::kAbs:
     case CSSMathOperator::kSign:
     case CSSMathOperator::kProgress:
-    case CSSMathOperator::kMediaProgress:
-    case CSSMathOperator::kContainerProgress:
     case CSSMathOperator::kPow:
     case CSSMathOperator::kSin:
     case CSSMathOperator::kCos:
@@ -2894,10 +2790,6 @@ CalculationOperator ConvertOperator(CSSMathOperator op) {
       return CalculationOperator::kSign;
     case CSSMathOperator::kProgress:
       return CalculationOperator::kProgress;
-    case CSSMathOperator::kMediaProgress:
-      return CalculationOperator::kMediaProgress;
-    case CSSMathOperator::kContainerProgress:
-      return CalculationOperator::kContainerProgress;
     case CSSMathOperator::kCalcSize:
       return CalculationOperator::kCalcSize;
     case CSSMathOperator::kSin:
@@ -3091,8 +2983,6 @@ bool CSSMathExpressionOperation::AccumulateLengthArray(
       // expression into a length array.
     case CSSMathOperator::kProgress:
     case CSSMathOperator::kCalcSize:
-    case CSSMathOperator::kMediaProgress:
-    case CSSMathOperator::kContainerProgress:
     case CSSMathOperator::kPow:
     case CSSMathOperator::kSin:
     case CSSMathOperator::kCos:
@@ -3270,9 +3160,7 @@ String CSSMathExpressionOperation::CustomCSSText() const {
 
       return result.ReleaseString();
     }
-    case CSSMathOperator::kProgress:
-    case CSSMathOperator::kMediaProgress:
-    case CSSMathOperator::kContainerProgress: {
+    case CSSMathOperator::kProgress: {
       CHECK_EQ(operands_.size(), 3u);
       StringBuilder result;
       result.Append(ToString(operator_));
@@ -3375,8 +3263,6 @@ CSSPrimitiveValue::UnitType CSSMathExpressionOperation::ResolvedUnitType()
         }
         case CSSMathOperator::kSign:
         case CSSMathOperator::kProgress:
-        case CSSMathOperator::kMediaProgress:
-        case CSSMathOperator::kContainerProgress:
         case CSSMathOperator::kPow:
         case CSSMathOperator::kSin:
         case CSSMathOperator::kCos:
@@ -3565,9 +3451,7 @@ double CSSMathExpressionOperation::EvaluateOperator(
       DCHECK_EQ(operands.size(), 1u);
       return EvaluateSignFunction(operands.front());
     }
-    case CSSMathOperator::kProgress:
-    case CSSMathOperator::kMediaProgress:
-    case CSSMathOperator::kContainerProgress: {
+    case CSSMathOperator::kProgress: {
       CHECK_EQ(operands.size(), 3u);
       double progress_value =
           (operands[0] - operands[1]) / (operands[2] - operands[1]);
@@ -3640,82 +3524,6 @@ bool CSSMathExpressionOperation::HasInvalidAnchorFunctions(
 }
 
 // ------ End of CSSMathExpressionOperation member functions ------
-
-// ------ Start of CSSMathExpressionContainerProgress member functions ----
-
-namespace {
-
-double EvaluateContainerSize(const CSSIdentifierValue* size_feature,
-                             const CSSCustomIdentValue* container_name,
-                             const CSSLengthResolver& length_resolver) {
-  if (container_name) {
-    ScopedCSSName* name = MakeGarbageCollected<ScopedCSSName>(
-        container_name->Value(), container_name->GetTreeScope());
-    switch (size_feature->GetValueID()) {
-      case CSSValueID::kWidth:
-        return length_resolver.ContainerWidth(*name);
-      case CSSValueID::kHeight:
-        return length_resolver.ContainerHeight(*name);
-      default:
-        NOTREACHED();
-    }
-  } else {
-    switch (size_feature->GetValueID()) {
-      case CSSValueID::kWidth:
-        return length_resolver.ContainerWidth();
-      case CSSValueID::kHeight:
-        return length_resolver.ContainerHeight();
-      default:
-        NOTREACHED();
-    }
-  }
-}
-
-}  // namespace
-
-CSSMathExpressionContainerFeature::CSSMathExpressionContainerFeature(
-    const CSSIdentifierValue* size_feature,
-    const CSSCustomIdentValue* container_name)
-    : CSSMathExpressionNode(CalculationResultCategory::kCalcLength),
-      size_feature_(size_feature),
-      container_name_(container_name) {
-  CHECK(size_feature);
-  if (container_name_ && !container_name_->IsScopedValue()) {
-    value_feature_flags_ = kNeedsTreeScopePopulation;
-  }
-}
-
-String CSSMathExpressionContainerFeature::CustomCSSText() const {
-  StringBuilder builder;
-  builder.Append(size_feature_->CustomCSSText());
-  if (container_name_ && !container_name_->Value().empty()) {
-    builder.Append(" of ");
-    builder.Append(container_name_->CustomCSSText());
-  }
-  return builder.ToString();
-}
-
-const CalculationExpressionNode*
-CSSMathExpressionContainerFeature::ToCalculationExpression(
-    const CSSLengthResolver& length_resolver) const {
-  double progress =
-      EvaluateContainerSize(size_feature_, container_name_, length_resolver);
-  return MakeGarbageCollected<CalculationExpressionPixelsAndPercentNode>(
-      PixelsAndPercent(progress));
-}
-
-std::optional<PixelsAndPercent>
-CSSMathExpressionContainerFeature::ToPixelsAndPercent(
-    const CSSLengthResolver& length_resolver) const {
-  return PixelsAndPercent(ComputeDouble(length_resolver));
-}
-
-double CSSMathExpressionContainerFeature::ComputeDouble(
-    const CSSLengthResolver& length_resolver) const {
-  return EvaluateContainerSize(size_feature_, container_name_, length_resolver);
-}
-
-// ------ End of CSSMathExpressionContainerProgress member functions ------
 
 // ------ Start of CSSMathExpressionAnchorQuery member functions ------
 
@@ -4166,12 +3974,6 @@ class CSSMathExpressionNodeParser {
         return true;
       case CSSValueID::kProgress:
         return true;
-      case CSSValueID::kMediaProgress:
-        return RuntimeEnabledFeatures::CSSMediaProgressNotationEnabled();
-      case CSSValueID::kContainerProgress:
-        return RuntimeEnabledFeatures::CSSContainerProgressNotationEnabled();
-      case CSSValueID::kRandom:
-        return RuntimeEnabledFeatures::CSSRandomFunctionEnabled();
       // TODO(crbug.com/1284199): Support other math functions.
       default:
         return false;
@@ -4274,50 +4076,15 @@ class CSSMathExpressionNodeParser {
   }
 
   // https://drafts.csswg.org/css-values-5/#progress-func
-  // https://drafts.csswg.org/css-values-5/#media-progress-func
-  // https://drafts.csswg.org/css-values-5/#container-progress-func
   CSSMathExpressionNode* ParseProgressNotation(CSSValueID function_id,
                                                CSSParserTokenStream& stream,
                                                State state) {
-    if (function_id != CSSValueID::kProgress &&
-        function_id != CSSValueID::kMediaProgress &&
-        function_id != CSSValueID::kContainerProgress) {
+    if (function_id != CSSValueID::kProgress) {
       return nullptr;
     }
-    // <media-progress()> = media-progress(<media-feature>, <calc-sum>,
-    // <calc-sum>)
     CSSMathExpressionOperation::Operands nodes;
     stream.ConsumeWhitespace();
-    if (function_id == CSSValueID::kMediaProgress) {
-      if (CSSMathExpressionKeywordLiteral* node = ParseKeywordLiteral(
-              stream,
-              CSSMathExpressionKeywordLiteral::Context::kMediaProgress)) {
-        nodes.push_back(node);
-      }
-    } else if (function_id == CSSValueID::kContainerProgress) {
-      // <container-progress()> = container-progress(<size-feature> [ of
-      // <container-name> ]?, <calc-sum>, <calc-sum>)
-      const CSSIdentifierValue* size_feature =
-          css_parsing_utils::ConsumeIdent(stream);
-      if (!size_feature) {
-        return nullptr;
-      }
-      if (stream.Peek().Id() == CSSValueID::kOf) {
-        stream.ConsumeIncludingWhitespace();
-        const CSSCustomIdentValue* container_name =
-            css_parsing_utils::ConsumeCustomIdent(stream, context_,
-                                                  local_context_);
-        if (!container_name) {
-          return nullptr;
-        }
-        nodes.push_back(MakeGarbageCollected<CSSMathExpressionContainerFeature>(
-            size_feature, container_name));
-      } else {
-        nodes.push_back(MakeGarbageCollected<CSSMathExpressionContainerFeature>(
-            size_feature, nullptr));
-      }
-    } else if (CSSMathExpressionNode* node =
-                   ParseValueExpression(stream, state)) {
+    if (CSSMathExpressionNode* node = ParseValueExpression(stream, state)) {
       // <progress()> = progress(<calc-sum>, <calc-sum>, <calc-sum>)
       nodes.push_back(node);
     }
@@ -4331,11 +4098,9 @@ class CSSMathExpressionNodeParser {
     // Note: we don't need to resolve percents in such case,
     // as all the operands are numeric literals,
     // so p% / (t% - f%) will lose %.
-    // Note: we can not simplify media-progress.
     ProgressArgsSimplificationStatus status =
         CanEagerlySimplifyProgressArgs(nodes);
-    if (function_id == CSSValueID::kProgress &&
-        status != ProgressArgsSimplificationStatus::kCanNotSimplify) {
+    if (status != ProgressArgsSimplificationStatus::kCanNotSimplify) {
       Vector<double> double_values;
       double_values.reserve(nodes.size());
       for (const CSSMathExpressionNode* operand : nodes) {
@@ -4522,11 +4287,6 @@ class CSSMathExpressionNodeParser {
         max_argument_count = 1;
         min_argument_count = 1;
         break;
-      case CSSValueID::kRandom:
-        DCHECK(RuntimeEnabledFeatures::CSSRandomFunctionEnabled());
-        max_argument_count = 3;
-        min_argument_count = 2;
-        break;
       // TODO(crbug.com/1284199): Support other math functions.
       default:
         break;
@@ -4535,7 +4295,7 @@ class CSSMathExpressionNodeParser {
     HeapVector<Member<const CSSMathExpressionNode>> nodes;
 
     // Parse any non-expression argument(s).
-    std::variant<CSSMathOperator, const RandomValueSharing*> non_expr_argument;
+    CSSMathOperator non_expr_argument = CSSMathOperator::kInvalid;
     switch (function_id) {
       case CSSValueID::kRound: {
         // Parse the initial (optional) <rounding-strategy> argument to the
@@ -4550,22 +4310,6 @@ class CSSMathExpressionNodeParser {
         // If no rounding strategy, was specified operation, use "nearest".
         non_expr_argument =
             rounding_strategy.value_or(CSSMathOperator::kRoundNearest);
-        break;
-      }
-      case CSSValueID::kRandom: {
-        DCHECK(RuntimeEnabledFeatures::CSSRandomFunctionEnabled());
-        // Parse the (optional) <random-value-sharing> argument of the random()
-        // function.
-        const RandomValueSharing* random_value_sharing =
-            RandomValueSharing::Parse(stream, context_, local_context_);
-        if (random_value_sharing) {
-          if (!css_parsing_utils::ConsumeCommaIncludingWhitespace(stream)) {
-            return nullptr;
-          }
-          non_expr_argument = random_value_sharing;
-        } else {
-          non_expr_argument = RandomValueSharing::Auto(local_context_);
-        }
         break;
       }
       default:
@@ -4654,8 +4398,7 @@ class CSSMathExpressionNodeParser {
         if (function_id == CSSValueID::kRound) {
           DCHECK_GE(nodes.size(), 1u);
           DCHECK_LE(nodes.size(), 2u);
-          const auto& rounding_strategy =
-              std::get<CSSMathOperator>(non_expr_argument);
+          const auto& rounding_strategy = non_expr_argument;
           op = rounding_strategy;
           if (!CanonicalizeRoundArguments(nodes)) {
             return nullptr;
@@ -4679,20 +4422,6 @@ class CSSMathExpressionNodeParser {
       case CSSValueID::kSiblingCount:
         // Handled above.
         return nullptr;
-      case CSSValueID::kRandom: {
-        DCHECK(RuntimeEnabledFeatures::CSSRandomFunctionEnabled());
-        DCHECK_GE(nodes.size(), 2u);
-        DCHECK_LE(nodes.size(), 3u);
-        if (!context_.InElementContext()) {
-          return nullptr;
-        }
-        local_context_.IncrementRandomValueCount();
-        const auto& random_value_sharing =
-            std::get<const RandomValueSharing*>(non_expr_argument);
-        return CSSMathExpressionRandomFunction::Create(
-            random_value_sharing, std::move(nodes),
-            local_context_.PercentagesDependOnUsedValue());
-      }
       // TODO(crbug.com/1284199): Support other math functions.
       default:
         return nullptr;
@@ -5047,11 +4776,6 @@ CSSMathExpressionNode* CSSMathExpressionNode::Create(
     return Create(pixels_and_percent->GetPixelsAndPercent());
   }
 
-  if (const auto* identifier =
-          DynamicTo<CalculationExpressionIdentifierNode>(node)) {
-    return CSSMathExpressionIdentifierLiteral::Create(identifier->Value());
-  }
-
   if (const auto* sizing_keyword =
           DynamicTo<CalculationExpressionSizingKeywordNode>(node)) {
     return CSSMathExpressionKeywordLiteral::Create(
@@ -5192,20 +4916,15 @@ CSSMathExpressionNode* CSSMathExpressionNode::Create(
       return CSSMathExpressionOperation::CreateSignRelatedFunction(
           std::move(operands), op);
     }
-    case CalculationOperator::kProgress:
-    case CalculationOperator::kMediaProgress:
-    case CalculationOperator::kContainerProgress: {
+    case CalculationOperator::kProgress: {
       CHECK_EQ(children.size(), 3u);
       CSSMathExpressionOperation::Operands operands;
       operands.push_back(Create(*children.front()));
       operands.push_back(Create(*children[1]));
       operands.push_back(Create(*children.back()));
-      CSSMathOperator op = calc_op == CalculationOperator::kProgress
-                               ? CSSMathOperator::kProgress
-                               : CSSMathOperator::kMediaProgress;
       return MakeGarbageCollected<CSSMathExpressionOperation>(
-          CalculationResultCategory::kCalcNumber, std::move(operands), op,
-          CSSMathType());
+          CalculationResultCategory::kCalcNumber, std::move(operands),
+          CSSMathOperator::kProgress, CSSMathType());
     }
     case CalculationOperator::kCalcSize: {
       CHECK_EQ(children.size(), 2u);
@@ -5241,22 +4960,6 @@ CSSMathExpressionNode* CSSMathExpressionNode::Create(
       operands.push_back(Create(*children.back()));
       return CSSMathExpressionOperation::CreateSignRelatedFunction(
           std::move(operands), CSSValueID::kAtan2);
-    }
-    case CalculationOperator::kRandom: {
-      DCHECK_GE(children.size(), 3u);
-      DCHECK_LE(children.size(), 4u);
-      const RandomValueSharing* random_value_sharing =
-          RandomValueSharing::Fixed(
-              DynamicTo<CalculationExpressionNumberNode>(*children[0])
-                  ->Value());
-      CSSMathExpressionOperation::Operands operands;
-      for (wtf_size_t i = 1; i < children.size(); ++i) {
-        operands.push_back(Create(*children[i]));
-        DCHECK_NE(operands.back()->Category(), kCalcLengthFunction);
-      }
-      // We shouldn't have unresolvable percentages by this point.
-      return CSSMathExpressionRandomFunction::Create(
-          random_value_sharing, std::move(operands), false);
     }
   }
 }
@@ -5349,411 +5052,7 @@ void CSSMathExpressionSiblingFunction::Trace(Visitor* visitor) const {
   CSSMathExpressionNode::Trace(visitor);
 }
 
-bool RandomValueSharing::IsFixed() const {
-  return std::holds_alternative<Member<const CSSPrimitiveValue>>(value_);
-}
-const CSSPrimitiveValue* RandomValueSharing::GetFixed() const {
-  DCHECK(std::holds_alternative<Member<const CSSPrimitiveValue>>(value_));
-  return std::get<Member<const CSSPrimitiveValue>>(value_);
-}
-bool RandomValueSharing::IsAuto() const {
-  return !std::holds_alternative<NameAndElementShared>(value_) ||
-         !std::get<NameAndElementShared>(value_).name.starts_with("--");
-}
-const AtomicString& RandomValueSharing::Name() const {
-  if (!std::holds_alternative<NameAndElementShared>(value_)) {
-    return g_null_atom;
-  }
-  return std::get<NameAndElementShared>(value_).name;
-}
-bool RandomValueSharing::IsElementShared() const {
-  return std::holds_alternative<NameAndElementShared>(value_) &&
-         std::get<NameAndElementShared>(value_).is_element_shared;
-}
-
-const RandomValueSharing* RandomValueSharing::Parse(
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context) {
-  if (stream.Peek().GetType() != kIdentToken) {
-    return nullptr;
-  }
-
-  CSSParserToken token = stream.Peek();
-  if (token.Value() == "fixed") {
-    CSSParserTokenStream::State savepoint = stream.Save();
-    stream.ConsumeIncludingWhitespace();
-
-    CSSPrimitiveValue* fixed_value = css_parsing_utils::ConsumeNumber(
-        stream, context, local_context, CSSPrimitiveValue::ValueRange::kAll);
-    if (!fixed_value) {
-      stream.Restore(savepoint);
-      return nullptr;
-    }
-    if (const CSSNumericLiteralValue* numeric_value =
-            DynamicTo<CSSNumericLiteralValue>(fixed_value)) {
-      DCHECK(numeric_value->IsNumber());
-      double double_value = numeric_value->DoubleValue();
-      if (double_value < 0.0 || double_value > 1.0) {
-        stream.Restore(savepoint);
-        return nullptr;
-      }
-      if (double_value == 1.0) {
-        fixed_value = CSSNumericLiteralValue::Create(
-            std::nextafter(1.0f, 0.0f), CSSPrimitiveValue::UnitType::kNumber);
-      }
-    }
-    return MakeGarbageCollected<RandomValueSharing>(fixed_value);
-  }
-
-  wtf_size_t offset = stream.Offset();
-
-  ElementShared element_shared(false);
-  if (token.Value() == "element-shared") {
-    element_shared = ElementShared(true);
-    stream.ConsumeIncludingWhitespace();
-  }
-
-  token = stream.Peek();
-  AtomicString name = local_context.PropertyNameAndRandomCount();
-  if (stream.Peek().GetType() != kIdentToken) {
-    return MakeGarbageCollected<RandomValueSharing>(name, element_shared);
-  }
-
-  if (token.Value() == "auto") {
-    stream.ConsumeIncludingWhitespace();
-  }
-
-  if (token.Value().starts_with("--")) {
-    name = stream.ConsumeIncludingWhitespace().Value().ToAtomicString();
-  }
-
-  token = stream.Peek();
-  if (!element_shared && stream.Peek().GetType() == kIdentToken &&
-      token.Value() == "element-shared") {
-    element_shared = ElementShared(true);
-    stream.ConsumeIncludingWhitespace();
-  }
-
-  if (stream.Offset() == offset) {
-    return nullptr;
-  }
-  return MakeGarbageCollected<RandomValueSharing>(name, element_shared);
-}
-
-const RandomValueSharing* RandomValueSharing::Fixed(double fixed_value) {
-  return MakeGarbageCollected<RandomValueSharing>(
-      CSSNumericLiteralValue::Create(fixed_value,
-                                     CSSPrimitiveValue::UnitType::kNumber));
-}
-
-const RandomValueSharing* RandomValueSharing::Auto(
-    const CSSParserLocalContext& local_context) {
-  return MakeGarbageCollected<RandomValueSharing>(
-      local_context.PropertyNameAndRandomCount(), ElementShared(false));
-}
-
-void RandomValueSharing::Trace(Visitor* visitor) const {
-  if (IsFixed()) {
-    visitor->Trace(std::get<Member<const CSSPrimitiveValue>>(value_));
-  }
-}
-
-String RandomValueSharing::CssText() const {
-  StringBuilder result;
-  if (IsFixed()) {
-    result.Append("fixed ");
-    result.Append(GetFixed()->CustomCSSText());
-  }
-  if (!IsAuto()) {
-    result.Append(Name());
-  }
-  if (IsElementShared()) {
-    if (!result.empty()) {
-      result.Append(" ");
-    }
-    result.Append("element-shared");
-  }
-  return result.ToString();
-}
-
-bool RandomValueSharing::operator==(const RandomValueSharing& other) const {
-  if (std::holds_alternative<NameAndElementShared>(value_) &&
-      std::holds_alternative<NameAndElementShared>(other.value_)) {
-    return std::get<NameAndElementShared>(value_) ==
-           std::get<NameAndElementShared>(other.value_);
-  }
-  if (std::holds_alternative<Member<const CSSPrimitiveValue>>(value_) &&
-      std::holds_alternative<Member<const CSSPrimitiveValue>>(other.value_)) {
-    return base::ValuesEquivalent(
-        std::get<Member<const CSSPrimitiveValue>>(value_),
-        std::get<Member<const CSSPrimitiveValue>>(other.value_));
-  }
-  return false;
-}
-
-CSSMathExpressionRandomFunction::CSSMathExpressionRandomFunction(
-    base::PassKey<CSSMathExpressionRandomFunction>,
-    CalculationResultCategory category,
-    const RandomValueSharing* random_value_sharing,
-    const CSSMathExpressionNode* min,
-    const CSSMathExpressionNode* max,
-    const CSSMathExpressionNode* step,
-    bool percentages_depend_on_used_value)
-    : CSSMathExpressionNode(category),
-      random_value_sharing_(random_value_sharing),
-      min_(min),
-      max_(max),
-      step_(step) {
-  value_feature_flags_ = kHasRandomFunctions;
-  if (category == kCalcPercent && percentages_depend_on_used_value) {
-    value_feature_flags_ |= kHasUnresolvablePercentages;
-  }
-}
-
-CSSMathExpressionRandomFunction* CSSMathExpressionRandomFunction::Create(
-    const RandomValueSharing* random_value_sharing,
-    HeapVector<Member<const CSSMathExpressionNode>>&& nodes,
-    bool percentages_depend_on_used_value) {
-  CalculationResultCategory category = DetermineComparisonCategory(nodes);
-  if (category == CalculationResultCategory::kCalcOther) {
-    return nullptr;
-  }
-  const CSSMathExpressionNode* step = (nodes.size() == 3) ? nodes[2] : nullptr;
-  return MakeGarbageCollected<CSSMathExpressionRandomFunction>(
-      base::PassKey<CSSMathExpressionRandomFunction>(), category,
-      random_value_sharing,
-      /* min= */ nodes[0], /* max= */ nodes[1], /* step= */ step,
-      percentages_depend_on_used_value);
-}
-
-CSSMathExpressionNode* CSSMathExpressionRandomFunction::Copy() const {
-  return MakeGarbageCollected<CSSMathExpressionRandomFunction>(
-      base::PassKey<CSSMathExpressionRandomFunction>(), category_,
-      random_value_sharing_, min_, max_, step_, HasUnresolvablePercentages());
-}
-
-bool CSSMathExpressionRandomFunction::IsComputationallyIndependent() const {
-  return min_->IsComputationallyIndependent() &&
-         max_->IsComputationallyIndependent() &&
-         (step_ && step_->IsComputationallyIndependent());
-}
-
-bool CSSMathExpressionRandomFunction::IsElementDependent() const {
-  return true;
-}
-
-bool CSSMathExpressionRandomFunction::HasInvalidAnchorFunctions(
-    const CSSLengthResolver& length_resolver) const {
-  return min_->HasInvalidAnchorFunctions(length_resolver) ||
-         max_->HasInvalidAnchorFunctions(length_resolver) ||
-         (step_ && step_->HasInvalidAnchorFunctions(length_resolver));
-}
-
-bool CSSMathExpressionRandomFunction::MayHaveRelativeUnit() const {
-  return min_->MayHaveRelativeUnit() || max_->MayHaveRelativeUnit() ||
-         (step_ && step_->MayHaveRelativeUnit());
-}
-
-void CSSMathExpressionRandomFunction::AccumulateLengthUnitTypes(
-    CSSPrimitiveValue::LengthTypeFlags& types) const {
-  min_->AccumulateLengthUnitTypes(types);
-  max_->AccumulateLengthUnitTypes(types);
-  if (step_) {
-    step_->AccumulateLengthUnitTypes(types);
-  }
-}
-
-namespace {
-
-double GetRandomBaseValue(const RandomValueSharing* random_value_sharing,
-                          const CSSLengthResolver& length_resolver) {
-  DCHECK(random_value_sharing);
-  const Element* element = length_resolver.GetElement();
-  CHECK(element);
-  if (random_value_sharing->IsFixed()) {
-    double random_base_value = std::clamp(
-        random_value_sharing->GetFixed()->ComputeNumber(length_resolver), 0.,
-        1.);
-    if (random_base_value == 1.0) {
-      random_base_value = std::nextafter(1.0f, 0.0f);
-    }
-    return random_base_value;
-  }
-  return element->GetDocument().GetStyleEngine().GetCachedRandomBaseValue(
-      *random_value_sharing, element);
-}
-
-}  // namespace
-
-const CalculationExpressionNode*
-CSSMathExpressionRandomFunction::ToCalculationExpression(
-    const CSSLengthResolver& length_resolver) const {
-  double random_base_value =
-      GetRandomBaseValue(random_value_sharing_, length_resolver);
-
-  HeapVector<Member<const CalculationExpressionNode>> operands;
-  operands.push_back(
-      MakeGarbageCollected<CalculationExpressionNumberNode>(random_base_value));
-  operands.push_back(min_->ToCalculationExpression(length_resolver));
-  operands.push_back(max_->ToCalculationExpression(length_resolver));
-  if (step_) {
-    operands.push_back(step_->ToCalculationExpression(length_resolver));
-  }
-  return CalculationExpressionOperationNode::CreateSimplified(
-      std::move(operands), CalculationOperator::kRandom);
-}
-
-double CSSMathExpressionRandomFunction::ComputeDouble(
-    const CSSLengthResolver& length_resolver) const {
-  if (!random_value_sharing_->IsElementShared()) {
-    length_resolver.ReferenceElementDependentRandom();
-  }
-  double random_base_value =
-      GetRandomBaseValue(random_value_sharing_, length_resolver);
-  double min = min_->ComputeNumber(length_resolver);
-  double max = max_->ComputeNumber(length_resolver);
-  std::optional<double> step = std::nullopt;
-  if (step_) {
-    step = step_->ComputeNumber(length_resolver);
-  }
-  return ComputeCSSRandomValue(random_base_value, min, max, step);
-}
-
-std::optional<double>
-CSSMathExpressionRandomFunction::ComputeValueInCanonicalUnit() const {
-  if (category_ != kCalcIntermediate && !HasCanonicalUnit(category_)) {
-    return std::nullopt;
-  }
-  if (!random_value_sharing_->IsFixed()) {
-    // We can only resolve fixed random() values without having access to an
-    // element or a document.
-    return std::nullopt;
-  }
-  std::optional<double> fixed_value =
-      random_value_sharing_->GetFixed()->GetValueIfKnown();
-  if (!fixed_value.has_value()) {
-    return std::nullopt;
-  }
-  double random_base_value = std::clamp(*fixed_value, 0., 1.);
-  if (random_base_value == 1.0) {
-    random_base_value = std::nextafter(1.0f, 0.0f);
-  }
-
-  std::optional<double> min = min_->ComputeValueInCanonicalUnit();
-  if (!min.has_value()) {
-    return std::nullopt;
-  }
-  std::optional<double> max = max_->ComputeValueInCanonicalUnit();
-  if (!max.has_value()) {
-    return std::nullopt;
-  }
-  std::optional<double> step = std::nullopt;
-  if (step_) {
-    step = step_->ComputeValueInCanonicalUnit();
-    if (!step.has_value()) {
-      return std::nullopt;
-    }
-  }
-  return ComputeCSSRandomValue(random_base_value, *min, *max, step);
-}
-
-std::optional<double>
-CSSMathExpressionRandomFunction::ComputeValueInCanonicalUnit(
-    const CSSLengthResolver& length_resolver) const {
-  if (category_ != kCalcIntermediate && !HasCanonicalUnit(category_)) {
-    return std::nullopt;
-  }
-  if (!random_value_sharing_->IsElementShared()) {
-    length_resolver.ReferenceElementDependentRandom();
-  }
-  double random_base_value =
-      GetRandomBaseValue(random_value_sharing_, length_resolver);
-  std::optional<double> min =
-      min_->ComputeValueInCanonicalUnit(length_resolver);
-  if (!min.has_value()) {
-    return std::nullopt;
-  }
-  std::optional<double> max =
-      max_->ComputeValueInCanonicalUnit(length_resolver);
-  if (!max.has_value()) {
-    return std::nullopt;
-  }
-  std::optional<double> step = std::nullopt;
-  if (step_) {
-    step = step_->ComputeValueInCanonicalUnit(length_resolver);
-    if (!step.has_value()) {
-      return std::nullopt;
-    }
-  }
-  return ComputeCSSRandomValue(random_base_value, *min, *max, step);
-}
-
-CSSPrimitiveValue::UnitType CSSMathExpressionRandomFunction::ResolvedUnitType()
-    const {
-  CSSPrimitiveValue::UnitType min_type = min_->ResolvedUnitType();
-  CSSPrimitiveValue::UnitType max_type = max_->ResolvedUnitType();
-  if (min_type == CSSPrimitiveValue::UnitType::kUnknown ||
-      max_type == CSSPrimitiveValue::UnitType::kUnknown ||
-      min_type != max_type) {
-    return CSSPrimitiveValue::UnitType::kUnknown;
-  }
-  if (!step_) {
-    return min_type;
-  }
-  CSSPrimitiveValue::UnitType step_type = step_->ResolvedUnitType();
-
-  if (step_type == CSSPrimitiveValue::UnitType::kUnknown ||
-      min_type != step_type) {
-    return CSSPrimitiveValue::UnitType::kUnknown;
-  }
-  return min_type;
-}
-
-double CSSMathExpressionRandomFunction::ComputeLengthPx(
-    const CSSLengthResolver& length_resolver) const {
-  DCHECK(!HasPercentage());
-  DCHECK_EQ(Category(), kCalcLength);
-  return ComputeDouble(length_resolver);
-}
-
-String CSSMathExpressionRandomFunction::CustomCSSText() const {
-  StringBuilder result;
-  result.Append("random(");
-  String random_value_sharing_str = random_value_sharing_->CssText();
-  if (!random_value_sharing_str.empty()) {
-    result.Append(random_value_sharing_str);
-    result.Append(", ");
-  }
-  result.Append(min_->CustomCSSText());
-  result.Append(", ");
-  result.Append(max_->CustomCSSText());
-  if (step_) {
-    result.Append(", ");
-    result.Append(step_->CustomCSSText());
-  }
-  result.Append(')');
-  return result.ToString();
-}
-
-bool CSSMathExpressionRandomFunction::operator==(
-    const CSSMathExpressionNode& exp) const {
-  if (!exp.IsRandomFunction()) {
-    return false;
-  }
-  const CSSMathExpressionRandomFunction& other =
-      To<CSSMathExpressionRandomFunction>(exp);
-  return random_value_sharing_ == other.random_value_sharing_ &&
-         min_ == other.min_ && max_ == other.max_ && step_ == other.step_;
-}
-
-void CSSMathExpressionRandomFunction::Trace(Visitor* visitor) const {
-  visitor->Trace(random_value_sharing_);
-  visitor->Trace(min_);
-  visitor->Trace(max_);
-  visitor->Trace(step_);
-  CSSMathExpressionNode::Trace(visitor);
-}
+namespace {}  // namespace
 
 }  // namespace blink
 

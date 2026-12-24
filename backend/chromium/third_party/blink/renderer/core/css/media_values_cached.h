@@ -6,7 +6,6 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_CSS_MEDIA_VALUES_CACHED_H_
 
 #include "third_party/blink/public/common/css/forced_colors.h"
-#include "third_party/blink/public/common/css/navigation_controls.h"
 #include "third_party/blink/public/common/css/scripting.h"
 #include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom-blink.h"
 #include "third_party/blink/public/mojom/css/preferred_contrast.mojom-blink.h"
@@ -43,7 +42,6 @@ class CORE_EXPORT MediaValuesCached final : public MediaValues {
     bool device_supports_hdr = false;
     int color_bits_per_component = 24;
     int monochrome_bits_per_component = 0;
-    bool inverted_colors = false;
     mojom::blink::PointerType primary_pointer_type =
         mojom::blink::PointerType::kPointerNone;
     // Bitmask of |ui::PointerType|
@@ -78,7 +76,6 @@ class CORE_EXPORT MediaValuesCached final : public MediaValues {
     bool prefers_reduced_data = false;
     bool prefers_reduced_transparency = false;
     ForcedColors forced_colors = ForcedColors::kNone;
-    NavigationControls navigation_controls = NavigationControls::kNone;
     int horizontal_viewport_segments = 0;
     int vertical_viewport_segments = 0;
     mojom::blink::DevicePostureType device_posture =
@@ -101,7 +98,6 @@ class CORE_EXPORT MediaValuesCached final : public MediaValues {
   bool DeviceSupportsHDR() const override;
   int ColorBitsPerComponent() const override;
   int MonochromeBitsPerComponent() const override;
-  bool InvertedColors() const override;
   mojom::blink::PointerType PrimaryPointerType() const override;
   int AvailablePointerTypes() const override;
   mojom::blink::HoverType PrimaryHoverType() const override;
@@ -123,7 +119,6 @@ class CORE_EXPORT MediaValuesCached final : public MediaValues {
   bool PrefersReducedData() const override;
   bool PrefersReducedTransparency() const override;
   ForcedColors GetForcedColors() const override;
-  NavigationControls GetNavigationControls() const override;
   int GetHorizontalViewportSegments() const override;
   int GetVerticalViewportSegments() const override;
   mojom::blink::DevicePostureType GetDevicePosture() const override;

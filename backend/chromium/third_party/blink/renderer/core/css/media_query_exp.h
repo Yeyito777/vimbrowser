@@ -295,10 +295,9 @@ class CORE_EXPORT MediaQueryExp {
   bool IsValid() const { return type_ != Type::kInvalid; }
   bool HasMediaFeature() const { return type_ == Type::kMediaFeature; }
   bool HasStyleRange() const { return type_ == Type::kStyleRange; }
-  bool IsCustomMedia() const { return type_ == Type::kCustomMedia; }
 
   const AtomicString& MediaFeature() const {
-    DCHECK(HasMediaFeature() || IsCustomMedia());
+    DCHECK(HasMediaFeature());
     return media_feature_;
   }
 
@@ -326,7 +325,7 @@ class CORE_EXPORT MediaQueryExp {
   unsigned GetUnitFlags() const;
 
  private:
-  enum class Type { kMediaFeature, kCustomMedia, kStyleRange, kInvalid };
+  enum class Type { kMediaFeature, kStyleRange, kInvalid };
 
   MediaQueryExp() = default;
   MediaQueryExp(const String& media_feature, const MediaQueryExpValue&);
@@ -352,7 +351,7 @@ class CORE_EXPORT MediaQueryFeatureExpNode : public ConditionalExpNode {
   void Trace(Visitor*) const override;
 
   const String& Name() const {
-    DCHECK(HasMediaFeature() || IsCustomMedia());
+    DCHECK(HasMediaFeature());
     return exp_.MediaFeature();
   }
 
@@ -363,7 +362,6 @@ class CORE_EXPORT MediaQueryFeatureExpNode : public ConditionalExpNode {
 
   bool HasMediaFeature() const { return exp_.HasMediaFeature(); }
   bool HasStyleRange() const { return exp_.HasStyleRange(); }
-  bool IsCustomMedia() const { return exp_.IsCustomMedia(); }
 
   const MediaQueryExpBounds& Bounds() const { return exp_.Bounds(); }
 

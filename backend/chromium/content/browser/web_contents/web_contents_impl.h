@@ -1229,7 +1229,6 @@ class CONTENT_EXPORT WebContentsImpl
   void NotifyViewportFitChanged(blink::mojom::ViewportFit value);
   // Notify observers that safe area constraint has changed. This is called by
   // |SafeAreaInsetsHost|.
-  void NotifySafeAreaConstraintChanged(bool has_constraint);
 
   // Returns the current FindRequestManager associated with the WebContents;
   // this won't create one if none exists.
@@ -2161,7 +2160,6 @@ class CONTENT_EXPORT WebContentsImpl
       slow_web_preference_cache_observation_{this};
 
   bool prefers_reduced_transparency_ = false;
-  bool inverted_colors_ = false;
   blink::ColorProviderColorMaps color_maps_;
 
   // Tracks clients who want to be notified when a JavaScript dialog is

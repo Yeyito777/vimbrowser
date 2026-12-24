@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/core/layout/natural_sizing_info.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/paint/embedded_object_painter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
 
 namespace blink {
@@ -117,18 +116,6 @@ PhysicalNaturalSizingInfo LayoutEmbeddedObject::GetNaturalDimensions() const {
 PhysicalRect LayoutEmbeddedObject::ReplacedContentRectFrom(
     const PhysicalRect& base_content_rect) const {
   NOT_DESTROYED();
-
-  // SVG documents in <object>/<embed> elements should behave like images,
-  // respecting CSS properties like object-fit and object-position.
-  // To achieve this, we apply the base class' replaced element sizing logic
-  // with pixel snapping.
-  // TODO(crbug.com/41302806): Only works for same-origin content (LocalFrame).
-  if (RuntimeEnabledFeatures::SVGEmbeddedAsReplacedElementEnabled() &&
-      GetFrameOwnerElement() && GetFrameOwnerElement()->contentDocument() &&
-      GetFrameOwnerElement()->contentDocument()->IsSVGDocument()) {
-    return PreSnappedRectForPersistentSizing(
-        LayoutReplaced::ReplacedContentRectFrom(base_content_rect));
-  }
 
   return LayoutEmbeddedContent::ReplacedContentRectFrom(base_content_rect);
 }

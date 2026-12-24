@@ -34,12 +34,10 @@ class MODULES_EXPORT CSSPaintImageGeneratorImpl final
 
   // The |container_size| is without subpixel snapping.
   scoped_refptr<Image> Paint(const ImageResourceObserver&,
-                             const gfx::SizeF& container_size,
-                             const GCedCSSStyleValueVector*) final;
+                             const gfx::SizeF& container_size) final;
   const Vector<CSSPropertyID>& NativeInvalidationProperties() const final;
   const Vector<AtomicString>& CustomInvalidationProperties() const final;
   bool HasAlpha() const final;
-  const Vector<CSSSyntaxDefinition>& InputArgumentTypes() const final;
   bool IsImageGeneratorReady() const final;
   int WorkletId() const final;
 

@@ -64,12 +64,7 @@ std::optional<std::pair<unsigned, int>> DetermineCounterTypeAndValue(
 
   if (directives.IsDefined()) {
     unsigned type_mask = 0;
-    int value =
-        RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() &&
-                directives.IsContentBasedReset()
-            ? CountersAttachmentContext::CalculateInitialValueForReversed(
-                  *layout_object.GetNode(), counter_name, directives)
-            : directives.CombinedValue();
+    int value = directives.CombinedValue();
     type_mask |= directives.HasIncrement()
                      ? static_cast<unsigned>(
                            CountersAttachmentContext::Type::kIncrementType)
@@ -124,66 +119,6 @@ bool CountersAttachmentContext::ElementGeneratesListItemCounter(
   return IsA<HTMLOListElement>(element) || IsA<HTMLUListElement>(element) ||
          IsA<HTMLLIElement>(element) || IsA<HTMLMenuElement>(element) ||
          IsA<HTMLDirectoryElement>(element);
-}
-
-// Algorithm: https://drafts.csswg.org/css-lists/#instantiating-counters
-int CountersAttachmentContext::CalculateInitialValueForReversed(
-    const Node& node,
-    const AtomicString& counter_name,
-    const CounterDirectives& directives) {
-  DCHECK(directives.IsContentBasedReset());
-  const AtomicString list_item_name("list-item");
-  const Node* current = &node;
-  const Node* parent = LayoutTreeBuilderTraversal::Parent(*current);
-  int64_t initial_value = 0;
-  int last_non_zero_increment_negated = 0;
-  current = LayoutTreeBuilderTraversal::Next(*current, parent);
-  while (current) {
-    const Element* element = DynamicTo<Element>(current);
-    if (!element) {
-      current = LayoutTreeBuilderTraversal::Next(*current, parent);
-      continue;
-    }
-    const ComputedStyle* style = element->GetComputedStyle();
-    if (!style ||
-        (counter_name != list_item_name && !style->GetCounterDirectives()) ||
-        IsForbiddenForCounter(style->StyleType())) {
-      current = LayoutTreeBuilderTraversal::Next(*current, parent);
-      continue;
-    }
-    const CounterDirectives current_directives =
-        style->GetCounterDirectives(counter_name);
-
-    if (current_directives.IsReset()) {
-      if (parent == LayoutTreeBuilderTraversal::Parent(*current)) {
-        // It does not include any elements in the scope of a counter with the
-        // same name created by a counter-reset on a later sibling of the
-        // element.
-        break;
-      }
-      current =
-          LayoutTreeBuilderTraversal::NextSkippingChildren(*current, parent);
-      continue;
-    }
-
-    int increment_negated = 0;
-    if (current_directives.HasIncrement()) {
-      increment_negated = -current_directives.IncrementValue();
-    } else if (counter_name == list_item_name && IsA<HTMLLIElement>(current)) {
-      increment_negated = 1;
-    }
-    if (increment_negated != 0) {
-      last_non_zero_increment_negated = increment_negated;
-    }
-    if (current_directives.HasSet()) {
-      initial_value += current_directives.SetValue();
-      break;
-    }
-    initial_value += increment_negated;
-    current = LayoutTreeBuilderTraversal::Next(*current, parent);
-  }
-  initial_value += last_non_zero_increment_negated;
-  return base::saturated_cast<int>(initial_value);
 }
 
 CountersAttachmentContext CountersAttachmentContext::DeepClone() const {
@@ -285,11 +220,9 @@ void CountersAttachmentContext::MaybeCreateListItemCounter(
   DCHECK(layout_object);
   RemoveStaleCounters(*layout_object, list_item_);
   if (ListItemOrdinal* ordinal = ListItemOrdinal::Get(element)) {
-    if (!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-      if (const auto& explicit_value = ordinal->ExplicitValue()) {
-        CreateCounter(*layout_object, list_item_, explicit_value.value());
-        return;
-      }
+    if (const auto& explicit_value = ordinal->ExplicitValue()) {
+      CreateCounter(*layout_object, list_item_, explicit_value.value());
+      return;
     }
     int value = ListItemOrdinal::IsInReversedOrderedList(element) ? -1 : 1;
     unsigned type_mask =
@@ -299,12 +232,8 @@ void CountersAttachmentContext::MaybeCreateListItemCounter(
   }
   if (auto* olist = DynamicTo<HTMLOListElement>(element)) {
     int value;
-    if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-      value = base::saturated_cast<int>(olist->InitialCounter());
-    } else {
-      value =
-          base::ClampAdd(olist->InitialCounter(), olist->IsReversed() ? 1 : -1);
-    }
+    value =
+        base::ClampAdd(olist->InitialCounter(), olist->IsReversed() ? 1 : -1);
     CreateCounter(*layout_object, list_item_, value);
     return;
   }
