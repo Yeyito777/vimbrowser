@@ -24,23 +24,11 @@
           <include name="IDR_PRODUCT_LOGO_256" file="${branding_path_component}/product_logo_256.png" type="BINDATA" />
         </else>
       </if>
-      <if expr="is_macosx">
-        <if expr="_is_chrome_for_testing_branded">
-          <then>
-          </then>
-          <else>
-          </else>
-        </if> <!-- _is_chrome_for_testing_branded -->
-      </if>
       <if expr="_google_chrome">
-        <then>
-          <if expr="is_linux">
-            <include name="IDR_PRODUCT_LOGO_128_BETA" file="${branding_path_component}/linux/product_logo_128_beta.png" type="BINDATA" />
-            <include name="IDR_PRODUCT_LOGO_128_DEV" file="${branding_path_component}/linux/product_logo_128_dev.png" type="BINDATA" />
-          </if>
-        </then>
-        <else> <!-- not _google_chrome -->
-        </else>
+        <if expr="is_linux">
+          <include name="IDR_PRODUCT_LOGO_128_BETA" file="${branding_path_component}/linux/product_logo_128_beta.png" type="BINDATA" />
+          <include name="IDR_PRODUCT_LOGO_128_DEV" file="${branding_path_component}/linux/product_logo_128_dev.png" type="BINDATA" />
+        </if>
       </if> <!-- _google_chrome -->
       <!-- NOTE: product_logo_*.* files beyond what's listed above are
           referenced by installer code; don't remove them unless you know

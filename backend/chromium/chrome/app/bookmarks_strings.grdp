@@ -37,15 +37,6 @@
   </message>
   <!-- End of Bookmarks Bar Context Menu strings. -->
 
-  <!-- End of Bookmarks Bubble strings. -->
-
-  <!-- End of Bookmarks Promo strings for Desktop Identity Consistency. -->
-
-  <!-- Begin of Desktop to iOS Promo strings. -->
-  <!-- End of Desktop to iOS Promo strings. -->
-
-  <!-- End of UNO Promo strings for bookmarks -->
-
   <message name="IDS_BOOKMARK_EDITOR_CONFIRM_DELETE" desc="The message shown in the dialog asking the user to confirm deleting a folder. [ICU Syntax]">
     {NUM_BOOKMARKS, plural,
      =1 {This folder contains a bookmark. Are you sure you want to delete it?}
@@ -118,9 +109,4 @@
     </message>
   </if>
   <!-- End of Bookmarks Menu (in the Main Menu) strings. -->
-
-  <!-- End of Bookmark Star button strings. -->
-
-  <!-- End of screen reader message strings. -->
-
 </grit-part>

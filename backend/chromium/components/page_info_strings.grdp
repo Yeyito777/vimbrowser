@@ -158,8 +158,6 @@
       EU Qualified Status
     </message>
 
-    <!-- Certificate Info strings -->
-
     <!-- Cookies -->
       <message name="IDS_PAGE_INFO_COOKIES" desc="The label for the Cookies setting in the Page Information Window.">
         Cookies

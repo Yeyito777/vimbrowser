@@ -11,11 +11,4 @@
   <message name="IDS_GLIC_SCREEN_PICKER_CTA" desc="Text for call to action button on Gemini screen picker dialog.">
     Take a screenshot
   </message>
-
-  <!-- Multi-Page -->
-
-  <!-- Content area context menu. -->
-
-  <!-- IPH -->
-
 </grit-part>

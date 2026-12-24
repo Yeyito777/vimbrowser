@@ -225,8 +225,6 @@
         </message>
       </if>
 
-      <!-- About Flags UI -->
-
       <!-- Version UI -->
       <message name="IDS_SHORT_PRODUCT_LOGO_ALT_TEXT" desc="Alt text for the Chromium logo image.">
         Chromium logo

@@ -247,7 +247,6 @@ If you update this file, be sure also to update google_chrome_strings.grd. -->
       <message name="IDS_ACCNAME_APP" desc="The accessible name for the app menu." translateable="false">
         Chromium
       </message>
-      <!-- Hung Browser Detector -->
       <!-- General app failure messages -->
       <message name="IDS_PROFILE_TOO_NEW_ERROR" desc="Error displayed on startup when the profile is from a newer version of the product and can not be read">
 Your profile can not be used because it is from a newer version of Chromium.
@@ -270,10 +269,6 @@ Chromium is unable to recover your settings.
           Open <ph name="URL">$1<ex>https://www.example-url.com/</ex></ph> in a new tab in Chromium.
         </message>
       </if>
-
-      <!-- Options Dialog -->
-
-      <!-- Abandon in-progress downloads confirmation dialog -->
 
       <!-- Quit all apps confirmation dialog -->
       <if expr="is_macosx">
@@ -325,8 +320,6 @@ Chromium is unable to recover your settings.
         </message>
       </if>
 
-      <!-- Page menu. Android has separate strings for its menu -->
-
       <!-- Chrome sign-in page -->
       <message name="IDS_CHROME_SIGNIN_TITLE" desc="Title on the about:chrome-signin page" translateable="false">
         Chromium
@@ -342,18 +335,6 @@ Chromium is unable to recover your settings.
         </message>
       </if>
 
-      <!-- Signin Search AI Mode promo -->
-
-      <!-- Extension requests sign in to Chrome through chrome.identity API -->
-
-      <!-- about:browser-switch strings -->
-
-      <!-- Signin Email Confirmation tab modal dialog -->
-
-      <!-- Dice Web Signin Interception Bubble-->
-
-      <!-- Sync/sign-in error messages -->
-
       <!-- Profile Menu -->
       <message name="IDS_PROFILE_MENU_PLACEHOLDER_PROFILE_NAME" desc="Placeholder profile name, used when the user did not enter a name for their profile.">
         Your Chromium
@@ -366,8 +347,6 @@ Chromium is unable to recover your settings.
       <message name="IDS_APP_SHORTCUTS_SUBDIR_NAME_CANARY" desc="Name for the Chrome Apps Start Menu folder name.">
         Chromium Apps
       </message>
-
-      <!-- ChromeOS OOBE Terms of Service screen-->
 
       <!-- MediaStream capture status tray icon -->
       <message name="IDS_MEDIA_STREAM_STATUS_TRAY_TEXT_AUDIO_AND_VIDEO" desc="Tool tip for the capture status tray icon when microphone and camera are being used">
@@ -386,10 +365,6 @@ Chromium is unable to recover your settings.
           The profile appears to be in use by another Chromium process (<ph name="PROCESS_ID">$1<ex>12345</ex></ph>) on another computer (<ph name="HOST_NAME">$2<ex>example.com</ex></ph>). Chromium has locked the profile so that it doesn't get corrupted. If you are sure no other processes are using this profile, you can unlock the profile and relaunch Chromium.
         </message>
       </if>
-
-      <!-- Mac First-run dialog messages -->
-
-      <!-- Material Design User Manager -->
 
       <!-- Webstore strings -->
       <message name="IDS_WEBSTORE_APP_DESCRIPTION" desc="Description for the WebStore app.">
@@ -412,10 +387,6 @@ Chromium is unable to recover your settings.
             Open Link in Chromium Inco&amp;gnito Window
           </message>
         </if>
-
-        <!-- Sign-in Promo Avatar Button Label Desktop -->
-
-      <!-- Update Recommended dialog -->
 
       <!-- Desktop Capture -->
       <message name="IDS_DESKTOP_MEDIA_PICKER_SOURCE_TYPE_TAB" desc="Text for the button on the window picker dialog, clicking which takes one to tab sharing">
@@ -451,34 +422,16 @@ Chromium is unable to recover your settings.
         </message>
       </if>
 
-        <!-- Title Case Dependent -->
-
-      <!-- OOBE -->
-
-      <!-- Native notifications for Windows 10 -->
-      <!-- Relaunch notification bubble and dialog. -->
-      <!-- Chromium launch blocking dialog. -->
       <message name="IDS_DESKTOP_MEDIA_PICKER_TITLE_WEB_CONTENTS_ONLY" desc="Title for the window picker dialog shown when desktop capture of a tab is requested by an app.">
         Share a Chromium tab
       </message>
-      <!-- Idle timeout bubble. -->
-      <!-- Idle timeout dialog. -->
-
-      <!-- HaTS invitations on Android -->
-
-      <!-- Chrome parent extension/app install blocking dialog. -->
 
       <if expr="not is_chromeos">
         <!-- Profile Picker -->
         <message name="IDS_PROFILE_PICKER_FORCE_SIGN_IN_ERROR_DIALOG_NOT_SUPPORTED_BY_GLIC_FLOW_BODY" desc="Body of the force sign in error dialog, the dialog is shown when the user attempts to reauth a profile while in the Glic version. This flow is not supported in this version of the picker. The overall purpose of the dialog is to redirect the user to the regular picker to finalize the reauth." translateable="false">
           To use this profile with Glic, open Chromium and sign in
         </message>
-
       </if>
-
-      <!--Launch On Startup-->
-
-      <!-- ChromiumUpdater Strings -->
 
       <!-- New Create Shortcut View Strings -->
       <if expr="is_macosx">
@@ -494,11 +447,6 @@ Chromium is unable to recover your settings.
       <message name="IDS_PROFILE_PICKER_ADD_PROFILE_HELPER_GLIC" desc="Text shown in the Profile Picker Glic version below the profiles list container that helps the user to create a new profile and sign in to it." translateable="false">
         To add a new profile and use it with Glic, sign in to Chromium with a different Google Account. <ph name="BEGIN_LINK">&lt;a class="learn-more-link" href="#" target=&quot;_blank&quot;&gt;</ph>Learn how to add a new Chromium profile<ph name="END_LINK">&lt;/a&gt;</ph>
       </message>
-
-      <!-- UNO Promo strings for extensions -->
-
-      <!-- Profile menu strings -->
-
     </messages>
   </release>
 </grit>

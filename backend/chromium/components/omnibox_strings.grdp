@@ -6,8 +6,6 @@
     <ph name="ENGINE">$1<ex>Google</ex></ph> Search
   </message>
 
-  <!-- Accessibility prefix for suggestions where the tab switch button is focused. Commas are important as they add pauses. -->
-
   <message name="IDS_OMNIBOX_KEYWORD_TEXT_MD" desc="Text shown in the search button at the front of the omnibox when the user has selected a keyword, in MD (no final colon)">
     Search <ph name="SITE_NAME">$1<ex>google.com</ex></ph>
   </message>
