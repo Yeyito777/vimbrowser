@@ -62,8 +62,11 @@ build() {
     ./scripts/build-chromium-cef.sh
 
   cef_dist=$(latest_cef_dist || true)
-  if [[ -z "${cef_dist}" ]]; then
-    echo "[+] Creating the worker's initial minimal CEF distribution."
+  # A package from before an API change has the wrong headers and wrapper.
+  if [[ -z "${cef_dist}" ]] ||
+      ! cmp -s "backend/chromium/out/${chromium_build_dir}/gen/cef/include/cef_api_versions.h" \
+        "${cef_dist}/include/cef_api_versions.h"; then
+    echo "[+] Creating the worker's minimal CEF distribution."
     PATH="${repo_dir}/backend/depot_tools:${PATH}" \
       autoninja -C "backend/chromium/out/${chromium_build_dir}" \
         --fast_nop -j "${jobs}" chrome_sandbox
@@ -87,6 +90,8 @@ build() {
   cmake -S . -B "${shell_build}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCEF_ROOT="${cef_dist}"
   cmake --build "${shell_build}" -j "${jobs}"
+  ./scripts/check-cef-exports.py "${shell_build}/Release/libcef.so" \
+    "${shell_build}/Release/vimbrowser" "${shell_build}/Release/vimbrowser-helper"
   ./scripts/slim-cef-runtime.sh "${shell_build}/Release"
   ctest --test-dir "${shell_build}" --output-on-failure
 
