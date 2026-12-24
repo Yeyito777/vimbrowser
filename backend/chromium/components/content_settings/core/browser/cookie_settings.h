@@ -17,7 +17,6 @@
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/host_indexed_content_settings.h"
 #include "components/keyed_service/core/refcounted_keyed_service.h"
 #include "components/prefs/pref_change_registrar.h"
@@ -228,9 +227,6 @@ class CookieSettings
   bool MitigationsEnabledFor3pcdInternal() const;
 
   void OnCookiePreferencesChanged();
-
-  // Updates the status of cookies deprecation mitigations.
-  void OnMitigationsEnabledChanged();
 
   // content_settings::CookieSettingsBase:
   bool ShouldAlwaysAllowCookies(const GURL& url,

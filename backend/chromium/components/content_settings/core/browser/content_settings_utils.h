@@ -118,11 +118,6 @@ const std::vector<ContentSettingsType>& GetTypesWithTemporaryGrants();
 // in the provider have their own custom grant expiry logic.
 const std::vector<ContentSettingsType>& GetTypesWithTemporaryGrantsInHcsm();
 
-// Returns the list of ContentSettingsTypes which should be actively expired
-// upon their expiration. All other expired content settings will only be
-// expired upon the first reload after the expiration date.
-bool ShouldTypeExpireActively(ContentSettingsType type);
-
 // Convert a base::Value to a permission setting for a permission represented by
 // |info|. Expects that the value represents a valid setting.
 PermissionSetting ValueToPermissionSetting(const PermissionSettingsInfo* info,

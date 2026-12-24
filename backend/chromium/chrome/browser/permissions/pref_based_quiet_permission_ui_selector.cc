@@ -10,7 +10,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_request.h"
 #include "components/permissions/permission_util.h"
@@ -37,8 +36,7 @@ void PrefBasedQuietPermissionUiSelector::SelectUiToUse(
                                                  Decision::ShowNoWarning()));
     return;
   }
-  if ((content_settings_type ==
-       permissions::PermissionUtil::GetGeolocationType()) &&
+  if ((content_settings_type == ContentSettingsType::GEOLOCATION) &&
       profile_->GetPrefs()->GetBoolean(
           prefs::kEnableQuietGeolocationPermissionUi)) {
     std::move(callback).Run(Decision::UseQuietUi(QuietUiReason::kEnabledInPrefs,

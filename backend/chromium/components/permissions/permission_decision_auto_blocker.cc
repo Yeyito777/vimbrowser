@@ -15,7 +15,6 @@
 #include "base/values.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_util.h"
 #include "url/gurl.h"
 
@@ -432,7 +431,7 @@ bool PermissionDecisionAutoBlocker::RecordIgnoreAndEmbargo(
   if (current_ignore_count_with_quiet_ui >=
       kDefaultIgnoresBeforeBlockWithQuietUi) {
     DCHECK(permission == ContentSettingsType::NOTIFICATIONS ||
-           permission == permissions::PermissionUtil::GetGeolocationType());
+           permission == ContentSettingsType::GEOLOCATION);
     PlaceUnderEmbargo(url, permission, kPermissionIgnoreEmbargoKey);
     return true;
   }

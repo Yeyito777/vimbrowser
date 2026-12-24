@@ -17,8 +17,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_request.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permissions_client.h"
@@ -228,21 +226,10 @@ bool PermissionUtil::GetPermissionType(ContentSettingsType type,
                                        PermissionType* out) {
   switch (type) {
     case ContentSettingsType::GEOLOCATION:
-      if (!base::FeatureList::IsEnabled(
-              content_settings::features::kApproximateGeolocationPermission)) {
-        *out = PermissionType::GEOLOCATION;
-        break;
-      } else {
-        return false;
-      }
+      *out = PermissionType::GEOLOCATION;
+      break;
     case ContentSettingsType::GEOLOCATION_WITH_OPTIONS:
-      if (base::FeatureList::IsEnabled(
-              content_settings::features::kApproximateGeolocationPermission)) {
-        *out = PermissionType::GEOLOCATION;
-        break;
-      } else {
-        return false;
-      }
+      return false;
     case ContentSettingsType::NOTIFICATIONS:
       *out = PermissionType::NOTIFICATIONS;
       break;
@@ -452,7 +439,7 @@ ContentSettingsType PermissionUtil::PermissionTypeToContentSettingsTypeSafe(
       return ContentSettingsType::NOTIFICATIONS;
     case PermissionType::GEOLOCATION:
     case PermissionType::GEOLOCATION_APPROXIMATE:
-      return content_settings::GeolocationContentSettingsType();
+      return ContentSettingsType::GEOLOCATION;
     case PermissionType::PROTECTED_MEDIA_IDENTIFIER:
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_FUCHSIA)
@@ -699,11 +686,6 @@ bool PermissionUtil::DoesPlatformSupportChip() {
 #else
   return true;
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-}
-
-// static
-ContentSettingsType PermissionUtil::GetGeolocationType() {
-  return content_settings::GeolocationContentSettingsType();
 }
 
 }  // namespace permissions

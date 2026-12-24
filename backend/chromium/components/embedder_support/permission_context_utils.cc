@@ -7,7 +7,6 @@
 #include "build/build_config.h"
 #include "components/background_sync/background_sync_permission_context.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/permissions/contexts/camera_pan_tilt_zoom_permission_context.h"
 #include "components/permissions/contexts/clipboard_read_write_permission_context.h"
 #include "components/permissions/contexts/clipboard_sanitized_write_permission_context.h"
@@ -56,8 +55,7 @@ CreateDefaultPermissionContexts(
       std::make_unique<permissions::ClipboardSanitizedWritePermissionContext>(
           browser_context);
 
-  ContentSettingsType location_context_key =
-      content_settings::GeolocationContentSettingsType();
+  ContentSettingsType location_context_key = ContentSettingsType::GEOLOCATION;
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
   if (features::IsOsLevelGeolocationPermissionSupportEnabled()) {
     permission_contexts[location_context_key] =

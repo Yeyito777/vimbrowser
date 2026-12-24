@@ -77,10 +77,6 @@ class OneTimePermissionProvider
       std::optional<ContentSetting> setting_to_match) override;
   void SetClockForTesting(const base::Clock* clock) override;
 
-  void ExpireWebsiteSetting(const ContentSettingsPattern& primary_pattern,
-                            const ContentSettingsPattern& secondary_pattern,
-                            ContentSettingsType content_settings_type) override;
-
   // PowerSuspendObserver:
   void OnSuspend() override;
 

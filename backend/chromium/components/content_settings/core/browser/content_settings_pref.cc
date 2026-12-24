@@ -33,7 +33,6 @@
 #include "components/content_settings/core/common/content_settings_constraints.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/scoped_user_pref_update.h"
@@ -436,8 +435,7 @@ bool ContentSettingsPref::ShouldRemoveSetting(
   if (!session_model) {
     return true;
   }
-  if (!content_settings::ShouldTypeExpireActively(content_type_) &&
-      !expiration.is_null() && expiration < clock_->Now()) {
+  if (!expiration.is_null() && expiration < clock_->Now()) {
     // Delete if an expiration date is set and in the past.
     return true;
   }

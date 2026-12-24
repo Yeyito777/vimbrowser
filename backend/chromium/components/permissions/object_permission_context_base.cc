@@ -15,7 +15,6 @@
 #include "base/values.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
-#include "components/permissions/features.h"
 #include "url/origin.h"
 
 namespace permissions {
@@ -307,12 +306,6 @@ void ObjectPermissionContextBase::SaveWebsiteSetting(
 
   content_settings::ContentSettingConstraints constraints;
 #if !BUILDFLAG(IS_ANDROID)
-  if (base::FeatureList::IsEnabled(
-          features::kRecordChooserPermissionLastVisitedTimestamps)) {
-    if (content_settings::CanTrackLastVisit(data_content_settings_type_)) {
-      constraints.set_track_last_visit_for_autoexpiration(true);
-    }
-  }
 #endif  // !BUILDFLAG(IS_ANDROID)
 
   host_content_settings_map_->SetWebsiteSettingDefaultScope(

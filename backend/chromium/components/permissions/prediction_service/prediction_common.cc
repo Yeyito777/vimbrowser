@@ -9,7 +9,6 @@
 #include "base/notreached.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "components/permissions/features.h"
 
 namespace permissions {
 
@@ -136,11 +135,6 @@ std::unique_ptr<GeneratePredictionsRequest> GetPredictionRequestProto(
       proto_request->mutable_permission_features()->Add();
   FillInStatsFeatures(entity.requested_permission_counts,
                       permission_features->mutable_permission_stats());
-  // LINT.IfChange(PermissionsAiSetRelevance)
-  if (base::FeatureList::IsEnabled(permissions::features::kPermissionsAIv4)) {
-    permission_features->set_permission_relevance(
-        ConvertToProtoRelevance(entity.permission_relevance));
-  }
   // LINT.ThenChange(//components/permissions/permission_request_enums.h:PermissionAiRelevanceModel)
   switch (entity.type) {
     case RequestType::kNotifications:

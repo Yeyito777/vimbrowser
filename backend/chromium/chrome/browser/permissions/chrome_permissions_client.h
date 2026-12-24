@@ -12,7 +12,6 @@
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_request_enums.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permissions_client.h"
@@ -70,15 +69,8 @@ class ChromePermissionsClient : public permissions::PermissionsClient {
   void OnPromptResolved(
       const permissions::PermissionRequest* request,
       permissions::PermissionAction action,
-      const PromptOptions& prompt_options,
       permissions::PermissionPromptDisposition prompt_disposition,
-      permissions::PermissionPromptDispositionReason prompt_disposition_reason,
       std::optional<QuietUiReason> quiet_ui_reason,
-      base::TimeDelta prompt_display_duration,
-      std::optional<
-          permissions::feature_params::PermissionElementPromptPosition>
-          pepc_prompt_position,
-      ContentSetting initial_permission_status,
       content::WebContents* web_contents) override;
   std::optional<url::Origin> GetAutoApprovalOrigin(
       content::BrowserContext* browser_context) override;

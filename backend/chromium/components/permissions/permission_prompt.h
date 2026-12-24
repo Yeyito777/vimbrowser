@@ -11,7 +11,6 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/prediction_service/permission_ui_selector.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
@@ -76,9 +75,6 @@ class PermissionPrompt {
     virtual void Ignore(const PromptOptions& prompt_options) = 0;
     virtual void SwitchToLoudPrompt() = 0;
 
-    virtual GeolocationAccuracy GetInitialGeolocationAccuracySelection()
-        const = 0;
-
     // Called to explicitly finalize the request, if
     // |ShouldFinalizeRequestAfterDecided| returns false.
     virtual void FinalizeCurrentRequests() = 0;
@@ -126,12 +122,6 @@ class PermissionPrompt {
 
     // Set when the user made any decision for clicking on learn more link.
     virtual void SetLearnMoreClicked() = 0;
-
-    // HaTS surveys may display at an inconvenient time, such as when a chip
-    // shown collapses after a certain timeout. To prevent affecting
-    // usability, this setter sets a callback that is be called when a HaTS
-    // survey is triggered to take appropriate actions.
-    virtual void SetHatsShownCallback(base::OnceCallback<void()> callback) = 0;
 
     virtual content::WebContents* GetAssociatedWebContents() = 0;
 
@@ -183,9 +173,6 @@ class PermissionPrompt {
   // Permission Element.
   virtual std::vector<permissions::ElementAnchoredBubbleVariant>
   GetPromptVariants() const = 0;
-
-  virtual std::optional<feature_params::PermissionElementPromptPosition>
-  GetPromptPosition() const = 0;
 };
 }  // namespace permissions
 

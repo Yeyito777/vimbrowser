@@ -30,7 +30,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
@@ -516,19 +515,6 @@ void PolicyProvider::GetContentSettingsFromPreferences() {
       // Don't set a timestamp for policy settings.
       value_map_.SetValue(pattern_pair.first, secondary_pattern,
                           entry.content_type, base::Value(entry.setting), {});
-
-      if (entry.content_type == ContentSettingsType::GEOLOCATION &&
-          base::FeatureList::IsEnabled(
-              features::kApproximateGeolocationPermission)) {
-        auto* info = PermissionSettingsRegistry::GetInstance()->Get(
-            ContentSettingsType::GEOLOCATION_WITH_OPTIONS);
-        value_map_.SetValue(pattern_pair.first, secondary_pattern,
-                            ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
-                            info->delegate().ToValue(GeolocationSetting{
-                                ToPermissionOption(entry.setting),
-                                ToPermissionOption(entry.setting)}),
-                            {});
-      }
     }
   }
 }
@@ -648,16 +634,6 @@ void PolicyProvider::UpdateManagedDefaultSetting(
                   content_setting == CONTENT_SETTING_DEFAULT
                       ? std::nullopt
                       : std::make_optional(content_setting));
-  if (entry.content_type == ContentSettingsType::GEOLOCATION &&
-      base::FeatureList::IsEnabled(
-          features::kApproximateGeolocationPermission)) {
-    SetDefaultValue(ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
-                    content_setting == CONTENT_SETTING_DEFAULT
-                        ? std::nullopt
-                        : std::make_optional(GeolocationSetting{
-                              ToPermissionOption(content_setting),
-                              ToPermissionOption(content_setting)}));
-  }
 }
 
 void PolicyProvider::SetDefaultValue(ContentSettingsType type,

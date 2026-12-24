@@ -22,10 +22,6 @@ ContentSetting KeyboardLockPermissionContext::GetContentSettingStatusInternal(
     content::RenderFrameHost* render_frame_host,
     const GURL& requesting_origin,
     const GURL& embedding_origin) const {
-  if (base::FeatureList::IsEnabled(features::kKeyboardLockPrompt)) {
-    return ContentSettingPermissionContextBase::GetContentSettingStatusInternal(
-        render_frame_host, requesting_origin, embedding_origin);
-  }
   return CONTENT_SETTING_ALLOW;
 }
 #endif

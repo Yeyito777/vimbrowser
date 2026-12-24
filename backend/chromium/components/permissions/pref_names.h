@@ -22,8 +22,6 @@ extern const char kLocationSettingsNextShowDSE[];
 extern const char kLocationSettingsNextShowDefault[];
 #endif
 
-extern const char kOneTimePermissionPromptsDecidedCount[];
-
 }  // namespace prefs
 
 // Registers user preferences related to permissions.

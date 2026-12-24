@@ -48,9 +48,6 @@ ContentSetting ToContentSetting(PermissionOption option);
 // Converts a ContentSetting enum to a PermissionOption.
 PermissionOption ToPermissionOption(ContentSetting setting);
 
-// Returns the ContentSettingsType for geolocation permission.
-ContentSettingsType GeolocationContentSettingsType();
-
 }  // namespace content_settings
 
 #endif  // COMPONENTS_CONTENT_SETTINGS_CORE_COMMON_CONTENT_SETTINGS_UTILS_H_

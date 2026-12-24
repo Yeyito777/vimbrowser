@@ -21,7 +21,6 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_prompt.h"
 #include "components/permissions/permission_request_queue.h"
 #include "components/permissions/permission_uma_util.h"
@@ -201,7 +200,6 @@ class PermissionRequestManager
       const override;
   void SetDismissOnTabClose() override;
   void SetPromptShown() override;
-  GeolocationAccuracy GetInitialGeolocationAccuracySelection() const override;
   void SetDecisionTime() override;
   void SetManageClicked() override;
   void SetLearnMoreClicked() override;
@@ -313,8 +311,6 @@ class PermissionRequestManager
   bool has_pending_requests() {
     return !pending_permission_requests_.IsEmpty();
   }
-
-  void SetHatsShownCallback(base::OnceCallback<void()> callback) override;
 
   // For permissions that have visible views, we should only record
   // PromptResolved metrics, for ask prompts.
@@ -497,14 +493,6 @@ class PermissionRequestManager
       PermissionRequest* request,
       PermissionAction permission_action);
 
-  // Take a snapshot of the content setting status for the current requests,
-  // which can change based on the user's decision. Used in HaTS as a filter.
-  // This defaults to "DEFAULT" if there's no ContentSettingsType associated
-  // with the PermissionType.
-  void SetCurrentRequestsInitialStatuses();
-
-  ContentSetting GetRequestInitialStatus(PermissionRequest* request);
-
   void RegisterTabSubscriptions(tabs::TabInterface* tab_interface);
   void OnTabActiveStatusChanged(bool is_active,
                                 tabs::TabInterface* tab_interface);
@@ -669,18 +657,6 @@ class PermissionRequestManager
   // A timer is used to pre-ignore the permission request if it's been displayed
   // as a quiet chip.
   base::OneShotTimer preignore_timer_;
-
-  std::optional<base::OnceCallback<void()>> hats_shown_callback_;
-
-  // Holds the position of the current prompt, only relevant for permission
-  // element prompts.
-  std::optional<feature_params::PermissionElementPromptPosition>
-      current_request_pepc_prompt_position_;
-
-  // Holds the initial statuses of the current requests, one for each request in
-  // |requests_|.
-  std::map<PermissionRequest*, ContentSetting>
-      current_requests_initial_statuses_;
 
   base::WeakPtrFactory<PermissionRequestManager> weak_factory_{this};
   WEB_CONTENTS_USER_DATA_KEY_DECL();

@@ -56,12 +56,6 @@ void ContentSettingPermissionContextBase::UpdateContentSetting(
     constraints.set_track_last_visit_for_autoexpiration(true);
   }
 
-  if (is_one_time) {
-    if (content_settings::ShouldTypeExpireActively(content_settings_type())) {
-      constraints.set_lifetime(kOneTimePermissionMaximumLifetime);
-    }
-  }
-
   PermissionsClient::Get()
       ->GetSettingsMap(browser_context())
       ->SetContentSettingDefaultScope(
