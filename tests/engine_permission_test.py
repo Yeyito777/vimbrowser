@@ -22,9 +22,7 @@ import tempfile
 import time
 import traceback
 
-from Xlib import X, XK, display
-from Xlib.ext import xtest
-
+from engine_dialog import Input, active_page
 from engine_frames_test import click_button, encode, site, wait_page
 from engine_harness import BrowserExited, launch, until
 from engine_popup_test import native_windows
@@ -183,31 +181,6 @@ SAVE = STORE % ("readwrite", "t.objectStore('h').put(window.handle, 'file')")
 LOAD = STORE % ("readonly", "t.objectStore('h').get('file')")
 
 
-class Keys:
-    """Native keys for the dialog, which no browser command can reach."""
-
-    def __init__(self, browser, windows, initial):
-        self.x = display.Display(browser.display)
-        self.windows, self.initial = windows, initial
-
-    def dialog(self):
-        """The dialog's own window, or the browser window if it is drawn inside."""
-        extra = self.windows() - self.initial
-        return next(iter(extra or self.initial))
-
-    def press(self, *names):
-        self.x.create_resource_object("window", self.dialog()).set_input_focus(
-            X.RevertToParent, X.CurrentTime)
-        self.x.sync()
-        time.sleep(0.3)
-        for name in names:
-            code = self.x.keysym_to_keycode(XK.string_to_keysym(name))
-            xtest.fake_input(self.x, X.KeyPress, code)
-            xtest.fake_input(self.x, X.KeyRelease, code)
-            self.x.sync()
-            time.sleep(0.2)
-
-
 def saved_file(binary, port):
     page = f"http://127.0.0.1:{port}/files"
     with tempfile.TemporaryDirectory(prefix="vb-permission-") as scratch:
@@ -234,11 +207,13 @@ def saved_file(binary, port):
             assert until(lambda: b.js(tab, "window.out"), "stored handle") == "saved"
             b.close_window()
 
-        with launch(binary, fixture=str(fixture), url=page) as b, native_windows(b) as windows:
-            tab = b.json("tabs")["active_tabid"]
-            tree = wait_page(b, tab, "/files")
+        # Another address than the tab the start restores.
+        with launch(binary, fixture=str(fixture), url=page + "?again") as b, \
+                native_windows(b) as windows, Input(b) as native:
+            tab, tree = active_page(b, "/files?again")
             initial = until(windows, "native window")
-            keys = Keys(b, windows, initial)
+            window, = initial
+            plain = native.shot()
             assert b.js(tab, f"""window.state = null; {LOAD}.then(async h => {{
                   window.handle = h; window.state = await h.queryPermission(); }},
                   e => window.state = e.name); true""")
@@ -250,17 +225,21 @@ def saved_file(binary, port):
             # Refused, asked again, then accepted. The first answer used to
             # never arrive, which also held back every later request.
             ask(b, tab, tree, "handle.requestPermission()")
-            still_waiting(b, tab, "a saved file must be asked for")
-            keys.press("Escape")
+            native.prompt(plain)
+            assert answer(b, tab) is None, answer(b, tab)
+            native.press(window, "Escape")
             refused = settled(b, tab, "refused file")
             assert refused in ({"value": "prompt"}, {"value": "denied"}), refused
-            until(lambda: windows() == initial, "refused dialog closed")
+            native.prompt_gone(plain)
 
             ask(b, tab, tree, "handle.requestPermission()")
-            still_waiting(b, tab, "a refused file must be asked for again")
-            keys.press("Tab", "space")  # From the initially focused Cancel to Allow.
-            assert settled(b, tab, "accepted file") == {"value": "granted"}
-            until(lambda: windows() == initial, "accepted dialog closed")
+            _, (left, top, right, bottom) = native.prompt(plain)  # Refuse, Allow.
+            assert answer(b, tab) is None, answer(b, tab)
+            native.click(window, (left + right) // 2, (top + bottom) // 2)
+            accepted = settled(b, tab, "accepted file")
+            assert accepted == {"value": "granted"}, accepted
+            native.prompt_gone(plain)
+            assert windows() == initial, "the file prompt is part of the browser window"
             assert b.js(tab, """window.read = null; handle.getFile().then(f => f.text()).then(
                 t => window.read = t, e => window.read = e.name); true""")
             assert until(lambda: b.js(tab, "window.read"), "file text") == "chosen by hand"

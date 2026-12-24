@@ -31,10 +31,8 @@ import time
 import urllib.parse
 import uuid
 
-from Xlib import X, XK, display
-from Xlib.ext import xtest
-
-from engine_frames_test import click_button, wait_page
+from engine_dialog import Input, active_page
+from engine_frames_test import click_button
 from engine_harness import launch, until
 from engine_popup_test import native_windows
 
@@ -134,11 +132,12 @@ class Profile:
 
 
 @contextmanager
-def browser(binary, profile, port):
-    with launch(binary, fixture=str(profile.root), url=f"http://127.0.0.1:{port}/page",
+def browser(binary, profile, port, path="/page"):
+    # The save dialog is taller than the harness's usual screen.
+    with launch(binary, fixture=str(profile.root), url=f"http://127.0.0.1:{port}{path}",
+                screen="1600x1200x24",
                 switches=["--host-resolver-rules=MAP * 127.0.0.1"]) as b:
-        tab = b.json("tabs")["active_tabid"]
-        tree = wait_page(b, tab, "/page")
+        tab, tree = active_page(b, path)
 
         def get(url):
             # A real click, so one page may start several downloads.
@@ -197,14 +196,15 @@ def ordinary(binary, scratch, port, opened):
     # download starts, so without one the row stays as it was.
     seed_unanswered(profile, "warned.exe")
     opened.write_text("")
-    with browser(binary, profile, port) as (b, get):
+    # Another address than the tab the start restores.
+    with browser(binary, profile, port, "/page?again") as (b, get):
         get(here + "/get/later.bin")
         saved(profile, "later.bin")
         time.sleep(2)
         b.close_window()
     rows = profile.rows()
-    for name in ("plain.bin", "later.bin"):
-        recorded(rows, name, here)
+    recorded(rows, "plain.bin", here)
+    recorded(rows, "later.bin", here, "/page?again")
     for name in ("warned.exe", "setup.bin"):
         # Loading the history may also have dropped the row.
         row = rows.get(name)
@@ -234,10 +234,10 @@ def pages(binary, scratch, port, opened):
     print("PASS web pages and PDFs saved, not opened elsewhere", flush=True)
 
 
-def recorded(rows, name, here):
+def recorded(rows, name, here, path="/page"):
     size = len(body(name))
     assert rows.get(name) == dict(state=COMPLETE, danger=NOT_DANGEROUS, reason=0, got=size,
-                                  total=size, page=here + "/page"), (name, rows.get(name))
+                                  total=size, page=here + path), (name, rows.get(name))
 
 
 def seed_unanswered(profile, name):
@@ -278,36 +278,37 @@ def blocked(binary, scratch, port, opened):
     print("PASS restricted download blocked:", row, flush=True)
 
 
-def press(b, window, key):
-    x = display.Display(b.display)
-    try:
-        x.create_resource_object("window", window).set_input_focus(
-            X.RevertToParent, X.CurrentTime)
-        x.sync()
-        time.sleep(0.5)
-        code = x.keysym_to_keycode(XK.string_to_keysym(key))
-        xtest.fake_input(x, X.KeyPress, code)
-        xtest.fake_input(x, X.KeyRelease, code)
-        x.sync()
-    finally:
-        x.close()
-
-
 def asks_first(b, windows, initial, folder, name, start):
-    """The save dialog comes up, nothing is saved before it, then answer it."""
-    for key, expected in (("Escape", False), ("Return", True)):
-        start()
-        dialog = next(iter(until(lambda: windows() - initial, "save dialog")))
-        time.sleep(1.5)
-        assert not (folder / name).exists(), "saved before the dialog was answered"
-        press(b, dialog, key)
-        until(lambda: windows() == initial, "save dialog closed")
-        if expected:
-            until((folder / name).exists, "confirmed file saved")
-            until(lambda: (folder / name).read_text() == body(name), "confirmed file written")
-        else:
+    """The save dialog comes up and nothing is saved before Save is clicked."""
+    with Input(b) as native:
+        def dialog():
+            start()
+            window, = until(lambda: windows() - initial, "save dialog")
             time.sleep(1.5)
-            assert not (folder / name).exists(), "a cancelled download was saved"
+            assert not (folder / name).exists(), "saved before the dialog was answered"
+            return window
+
+        native.press(dialog(), "Escape")
+        until(lambda: windows() == initial, "cancelled save dialog closed")
+        time.sleep(1.5)
+        assert not (folder / name).exists(), "a cancelled download was saved"
+
+        window = dialog()
+        # Chromium gives this dialog no default button, so that holding Return
+        # as it comes up saves nothing.
+        native.press(window, "Return")
+        time.sleep(1)
+        assert window in windows() and not (folder / name).exists(), "Return saved the file"
+
+        _, _, right, bottom = native.bounds(window)
+        screen = native.root.get_geometry()
+        assert right <= screen.width and bottom <= screen.height, (
+            "the save dialog does not fit the screen", native.bounds(window))
+        # Save is the last button, 86 by 34 pixels and 6 from the corner.
+        native.click(window, right - 49, bottom - 23)
+        until(lambda: windows() == initial, "accepted save dialog closed")
+        until((folder / name).exists, "confirmed file saved")
+        until(lambda: (folder / name).read_text() == body(name), "confirmed file written")
 
 
 def prompted(binary, scratch, port, _opened):
@@ -337,7 +338,7 @@ def private(binary, scratch, port, _opened):
         tab = until(lambda: next((t["id"] for t in b.json("tabs")["tabs"]
                                   if t["id"] != main), None), "private tab")
         b.ipc("tab-focus", tab)
-        tree = wait_page(b, tab, "/page")
+        tab, tree = active_page(b, "/page")
         initial = until(windows, "native window")
 
         def start():
