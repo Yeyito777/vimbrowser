@@ -42,8 +42,9 @@ if [[ ! -d "${out_dir}" ]]; then
 fi
 
 # This script refreshes binaries, not the headers and wrapper the shell compiles.
-if ! cmp -s "${out_dir}/gen/cef/include/cef_api_versions.h" \
-    "${dist_dir}/include/cef_api_versions.h"; then
+api_header="${out_dir}/gen/cef/include/cef_api_versions.h"
+if [[ -f "${api_header}" ]] &&
+    ! cmp -s "${api_header}" "${dist_dir}/include/cef_api_versions.h"; then
   echo "error: libcef's API differs from the headers in ${dist_dir}" >&2
   echo "       Run 'make source-distrib' ('make mac-source-distrib' on macOS)." >&2
   exit 1
