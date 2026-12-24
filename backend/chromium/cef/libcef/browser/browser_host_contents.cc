@@ -903,6 +903,11 @@ void CefBrowserHostBase::DidFailLoad(
   // The navigation failed after commit. OnLoadStart was called so we also
   // call OnLoadEnd.
   auto frame = browser_info_->GetFrameForHost(render_frame_host);
+  if (!frame) {
+    // The PDF process's frame is never tracked, but its load can be stopped.
+    return;
+  }
+
   frame->RefreshAttributes();
   OnLoadError(frame, validated_url, error_code);
   OnLoadEnd(frame, validated_url, error_code);
