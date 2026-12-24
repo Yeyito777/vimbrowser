@@ -19,10 +19,6 @@
 #include "services/data_decoder/public/mojom/data_decoder_service.mojom.h"
 #include "services/data_decoder/public/mojom/xml_parser.mojom.h"
 
-namespace mojo_base {
-class BigBuffer;
-}
-
 namespace data_decoder {
 
 // IMPORTANT: Before adding something, please consider if there is a viable
@@ -71,7 +67,6 @@ class DataDecoder {
   using StructuredHeaderParseDictionaryCallback =
       ResultCallback<net::structured_headers::Dictionary>;
   using ValueParseCallback = ResultCallback<base::Value>;
-  using GzipperCallback = ResultCallback<mojo_base::BigBuffer>;
   using CancellationFlag = base::RefCountedData<bool>;
 
   // Returns a raw interface to the service instance. This launches an instance
@@ -162,49 +157,6 @@ class DataDecoder {
       const std::string& xml,
       mojom::XmlParser::WhitespaceBehavior whitespace_behavior,
       ValueParseCallback callback);
-
-  // Deflates potentially unsafe |data| using this DataDecoder's service
-  // instance. This will use raw DEFLATE, i.e. no headers are outputted.
-  //
-  // Note that |callback| will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void Deflate(base::span<const uint8_t> data, GzipperCallback callback);
-
-  // Inflates potentially unsafe |data| using this DataDecoder's service
-  // instance. |data| must have been deflated raw, i.e. with no headers. If the
-  // uncompressed data exceeds |max_uncompressed_size|, returns empty.
-  //
-  // Note that |callback| will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void Inflate(base::span<const uint8_t> data,
-               uint64_t max_uncompressed_size,
-               GzipperCallback callback);
-
-  // Compresses potentially unsafe |data| using this DataDecoder's service
-  // instance.
-  //
-  // Note that |callback| will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void GzipCompress(base::span<const uint8_t> data, GzipperCallback callback);
-
-  // Uncompresses potentially unsafe |data| using this DataDecoder's service
-  // instance.
-  //
-  // Note that |callback| will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void GzipUncompress(base::span<const uint8_t> data, GzipperCallback callback);
-
-  // Parses the potentially unsafe CBOR bytes in |cbor| using this
-  // DataDecoder's service instance or some other platform-specific decoding
-  // facility. The parser conforms to RFC 7049, except a few limitations:
-  // - Does not support null or undefined values.
-  // - Integers must fit in the 'int' type.
-  // - The keys in Maps must be a string or byte-string.
-  // - If at least one Map key is invalid, an error will be returned.
-  //
-  // Note that |callback| will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void ParseCbor(base::span<const uint8_t> cbor, ValueParseCallback callback);
 
  private:
   // The amount of idle time to tolerate on a DataDecoder instance. If the

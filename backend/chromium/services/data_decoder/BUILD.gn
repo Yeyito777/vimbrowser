@@ -17,12 +17,8 @@ source_set("lib") {
   ]
 
   sources = [
-    "cbor_parser_impl.cc",
-    "cbor_parser_impl.h",
     "data_decoder_service.cc",
     "data_decoder_service.h",
-    "gzipper.cc",
-    "gzipper.h",
     "structured_headers_parser_impl.cc",
     "structured_headers_parser_impl.h",
     "xml_parser.cc",
@@ -34,14 +30,11 @@ source_set("lib") {
   deps = [
     "//base",
     "//build:blink_buildflags",
-    "//components/cbor",
-    "//components/web_package",
     "//mojo/public/cpp/bindings",
     "//net",
     "//skia",
     "//third_party/libxml:libxml_utils",
     "//third_party/libxml:xml_reader",
-    "//third_party/zlib/google:compression_utils",
     "//ui/gfx",
     "//ui/gfx/geometry",
   ]

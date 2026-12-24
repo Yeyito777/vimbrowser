@@ -1,6 +1,4 @@
 include_rules = [
-  "+components/cbor",
-  "+components/web_package",
   "+device/bluetooth/public",
   "+gin",
   "+net",
@@ -9,7 +7,6 @@ include_rules = [
   "+third_party/libxml/chromium",
   "+third_party/blink/public",
   "+third_party/skia",
-  "+third_party/zlib",
   "+tools/v8_context_snapshot/buildflags.h",
   "+ui/gfx",
 ]

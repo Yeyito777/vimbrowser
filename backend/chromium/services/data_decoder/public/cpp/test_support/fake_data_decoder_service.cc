@@ -28,20 +28,4 @@ void FakeDataDecoderService::BindXmlParser(
   FAIL();
 }
 
-void FakeDataDecoderService::BindWebBundleParserFactory(
-    mojo::PendingReceiver<web_package::mojom::WebBundleParserFactory>
-        receiver) {
-  FAIL();
-}
-
-void FakeDataDecoderService::BindGzipper(
-    mojo::PendingReceiver<data_decoder::mojom::Gzipper> receiver) {
-  FAIL();
-}
-
-void FakeDataDecoderService::BindCborParser(
-    mojo::PendingReceiver<data_decoder::mojom::CborParser> receiver) {
-  FAIL();
-}
-
 }  // namespace data_decoder
