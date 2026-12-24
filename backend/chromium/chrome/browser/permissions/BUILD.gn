@@ -20,18 +20,10 @@ source_set("permissions") {
     "one_time_permissions_tracker_helper.cc",
     "one_time_permissions_tracker_helper.h",
     "one_time_permissions_tracker_observer.h",
-    "origin_keyed_permission_action_service_factory.cc",
-    "origin_keyed_permission_action_service_factory.h",
-    "permission_actions_history_factory.cc",
-    "permission_actions_history_factory.h",
     "permission_decision_auto_blocker_factory.cc",
     "permission_decision_auto_blocker_factory.h",
     "permission_manager_factory.cc",
     "permission_manager_factory.h",
-    "pref_based_quiet_permission_ui_selector.cc",
-    "pref_based_quiet_permission_ui_selector.h",
-    "quiet_notification_permission_ui_state.cc",
-    "quiet_notification_permission_ui_state.h",
   ]
 
   public_deps = [
@@ -64,7 +56,6 @@ source_set("permissions") {
     "//components/google/core/common",
     "//components/keyed_service/content",
     "//components/permissions",
-    "//components/permissions/prediction_service",
     "//components/pref_registry",
     "//components/prefs",
     "//components/safe_browsing/core/browser:safe_browsing_metrics_collector",

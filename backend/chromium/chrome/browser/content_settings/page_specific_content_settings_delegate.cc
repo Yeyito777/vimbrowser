@@ -20,7 +20,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/navigation_handle.h"
@@ -160,31 +159,6 @@ content::WebContents* PageSpecificContentSettingsDelegate::
     return child_web_contents;
   }
   return nullptr;
-}
-
-void PageSpecificContentSettingsDelegate::OnContentAllowed(
-    ContentSettingsType type) {
-  if (!(type == ContentSettingsType::GEOLOCATION ||
-        type == ContentSettingsType::MEDIASTREAM_CAMERA ||
-        type == ContentSettingsType::MEDIASTREAM_MIC)) {
-    return;
-  }
-  content_settings::SettingInfo setting_info;
-  GetSettingsMap()->GetWebsiteSetting(web_contents()->GetLastCommittedURL(),
-                                      web_contents()->GetLastCommittedURL(),
-                                      type, &setting_info);
-  const base::Time grant_time = setting_info.metadata.last_modified();
-  if (grant_time.is_null()) {
-    return;
-  }
-  permissions::PermissionUmaUtil::RecordTimeElapsedBetweenGrantAndUse(
-      type, base::Time::Now() - grant_time, setting_info.source);
-  permissions::PermissionUmaUtil::RecordPermissionUsage(
-      type, web_contents()->GetBrowserContext(),
-      // TODO: This RenderFrameHost and origin might be wrong if there was a
-      // concurrent navigation.
-      web_contents()->GetPrimaryMainFrame(),
-      web_contents()->GetLastCommittedURL());
 }
 
 void PageSpecificContentSettingsDelegate::OnContentBlocked(

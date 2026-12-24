@@ -475,10 +475,6 @@ void PermissionRequest::Cancelled(bool is_final_decision) {
   }
 }
 
-PermissionRequestGestureType PermissionRequest::GetGestureType() const {
-  return PermissionUtil::GetGestureType(data_->user_gesture);
-}
-
 const std::vector<std::string>&
 PermissionRequest::GetRequestedAudioCaptureDeviceIds() const {
   return data_->requested_audio_capture_device_ids;
@@ -522,23 +518,6 @@ void PermissionRequest::SetEmbeddedPermissionElementInitiatedForTesting(
     data_->embedded_permission_request_descriptor =
         blink::mojom::EmbeddedPermissionRequestDescriptor::New();
   }
-}
-
-bool PermissionRequest::IsSourceSubscribedToPermissionChangeEvent(
-    content::PermissionController* controller) const {
-  DCHECK(controller);
-  content::RenderFrameHost* rfh =
-      content::RenderFrameHost::FromID(get_requesting_frame_id());
-
-  if (rfh == nullptr) {
-    return false;
-  }
-
-  blink::PermissionType permission_type =
-      permissions::PermissionUtil::ContentSettingsTypeToPermissionType(
-          GetContentSettingsType());
-
-  return controller->IsSubscribedToPermissionChangeEvent(permission_type, rfh);
 }
 
 }  // namespace permissions
