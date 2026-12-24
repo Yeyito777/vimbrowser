@@ -12,7 +12,6 @@ class ChromeFeatureListCreator;
 // Loads the local state, and returns the application locale. An empty return
 // value indicates the ResouceBundle couldn't be loaded.
 std::string LoadLocalState(
-    ChromeFeatureListCreator* chrome_feature_list_creator,
-    bool is_running_tests);
+    ChromeFeatureListCreator* chrome_feature_list_creator);
 
 #endif  // CHROME_BROWSER_CHROME_RESOURCE_BUNDLE_HELPER_H_

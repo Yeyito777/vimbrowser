@@ -43,7 +43,6 @@
 #include "base/process/kill.h"
 #include "base/rand_util.h"
 #include "base/state_transitions.h"
-#include "base/strings/escape.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -214,7 +213,6 @@
 #include "mojo/public/cpp/bindings/urgent_message_scope.h"
 #include "mojo/public/cpp/system/data_pipe.h"
 #include "net/base/isolation_info.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/schemeful_site.h"
 #include "net/cert/cert_status_flags.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -858,36 +856,6 @@ bool IsDocumentLoadedWithoutUrlLoaderClient(
          url.SchemeIs(url::kDataScheme) || !IsURLHandledByNetworkStack(url);
 }
 
-std::vector<GURL> GetTargetUrlsOfBoostRenderProcessForLoading() {
-  std::optional<base::Value> json_value = base::JSONReader::Read(
-      base::UnescapeURLComponent(
-          blink::features::kBoostRenderProcessForLoadingTargetUrls.Get(),
-          base::UnescapeRule::SPACES),
-      base::JSON_PARSE_CHROMIUM_EXTENSIONS);
-
-  if (!json_value) {
-    return {};
-  }
-
-  base::ListValue* entries = json_value->GetIfList();
-  if (!entries) {
-    return {};
-  }
-
-  std::vector<GURL> result;
-  result.reserve(entries->size());
-  for (const base::Value& entry : *entries) {
-    const std::string* target_url = entry.GetIfString();
-    if (target_url) {
-      GURL url(*target_url);
-      if (url.is_valid()) {
-        result.emplace_back(std::move(url));
-      }
-    }
-  }
-  return result;
-}
-
 bool ShouldBoostRenderProcessForLoading(
     RenderFrameHostImpl::LifecycleStateImpl lifecycle_state) {
   switch (lifecycle_state) {
@@ -900,66 +868,6 @@ bool ShouldBoostRenderProcessForLoading(
     case RenderFrameHostImpl::LifecycleStateImpl::kReadyToBeDeleted:
       return false;
   }
-}
-
-bool BoostRendererInitiatedNavigation() {
-  // If this is set to true, then the renderer initiated navigation is boosted
-  // in addition to the browser initiated navigation.
-  static const bool boost_renderer_initiated_navigation =
-      base::GetFieldTrialParamByFeatureAsBool(
-          blink::features::kBoostRenderProcessForLoading,
-          "prioritize_renderer_initiated", true);
-  return boost_renderer_initiated_navigation;
-}
-
-std::optional<std::string_view> GetHostnameMinusRegistry(const GURL& url) {
-  const size_t registry_length =
-      net::registry_controlled_domains::GetRegistryLength(
-          url, net::registry_controlled_domains::EXCLUDE_UNKNOWN_REGISTRIES,
-          net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
-
-  const std::string_view hostname = url.host();
-  if (registry_length == 0 || registry_length == std::string::npos ||
-      registry_length >= hostname.length()) {
-    return std::nullopt;
-  }
-
-  // Removes the tld and the preceding dot.
-  return hostname.substr(0, hostname.length() - (registry_length + 1));
-}
-
-bool IsSameHostnameMinusRegistry(const GURL& url1, const GURL& url2) {
-  auto hostname_minus_registry1 = GetHostnameMinusRegistry(url1);
-  auto hostname_minus_registry2 = GetHostnameMinusRegistry(url2);
-  if (!hostname_minus_registry1 || !hostname_minus_registry2) {
-    return false;
-  }
-  return *hostname_minus_registry1 == *hostname_minus_registry2;
-}
-
-bool IsTargetUrlOfBoostRenderProcessForLoading(const GURL& url) {
-  static const bool kIsEnabled = base::FeatureList::IsEnabled(
-      blink::features::kBoostRenderProcessForLoading);
-
-  if (!kIsEnabled) {
-    return false;
-  }
-
-  static const base::NoDestructor<std::vector<GURL>> kTargetUrls(
-      GetTargetUrlsOfBoostRenderProcessForLoading());
-
-  if (kTargetUrls->empty()) {
-    return true;
-  }
-
-  for (GURL target_url : *kTargetUrls) {
-    if (IsSameHostnameMinusRegistry(url, target_url) &&
-        url.path() == target_url.path()) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 void RecordIsProcessBackgrounded(const char* timing_string,
@@ -10084,13 +9992,8 @@ void RenderFrameHostImpl::CommitNavigation(
         navigation_request->CreatePolicyContainerForBlink();
 
     if (common_params->url.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame() &&
-        (!navigation_request->IsRestore() ||
-         blink::features::kBoostRenderProcessForLoadingPrioritizeRestore
-             .Get()) &&
-        ShouldBoostRenderProcessForLoading(lifecycle_state_) &&
-        (!navigation_request->IsRendererInitiated() ||
-         BoostRendererInitiatedNavigation()) &&
-        IsTargetUrlOfBoostRenderProcessForLoading(common_params->url)) {
+        !navigation_request->IsRestore() &&
+        ShouldBoostRenderProcessForLoading(lifecycle_state_)) {
       BoostRenderProcessForLoading();
     }
     if (common_params->url.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame()) {
@@ -11669,14 +11572,6 @@ bool RenderFrameHostImpl::ShouldBypassSecurityChecksForErrorPage(
   }
 
   return false;
-}
-
-std::unique_ptr<mojo::MessageFilter>
-RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiver(
-    const char* interface_name) {
-  return CreateMessageFilterForAssociatedReceiverInternal(
-      interface_name,
-      BackForwardCacheImpl::GetChannelAssociatedMessageHandlingPolicy());
 }
 
 network::mojom::ClientSecurityStatePtr

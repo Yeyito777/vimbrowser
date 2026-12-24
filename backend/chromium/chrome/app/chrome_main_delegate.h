@@ -65,8 +65,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
   // Initialization that happens in all process types.
   void CommonEarlyInitialization();
 
-  bool IsInitFeatureListEarly() override;
-
   std::unique_ptr<ChromeContentBrowserClient> chrome_content_browser_client_;
   std::unique_ptr<ChromeContentUtilityClient> chrome_content_utility_client_;
 

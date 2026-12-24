@@ -1405,13 +1405,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // BEGIN IPC REVIEW BOUNDARY: to enforce security review for IPC, these
   // methods are defined in render_frame_host_impl_interface_bindings.cc.
 
-  // Similar to the public `CreateMessageFilterForAssociatedReceiver()` but
-  // allows a specific message handling policy to be specified.
-  std::unique_ptr<mojo::MessageFilter>
-  CreateMessageFilterForAssociatedReceiverInternal(
-      const char* interface_name,
-      BackForwardCacheImpl::MessageHandlingPolicyWhenCached policy);
-
   // Sets up the Mojo connection between this instance and its associated render
   // frame.
   void SetUpMojoConnection();

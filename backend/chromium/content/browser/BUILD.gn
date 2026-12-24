@@ -380,8 +380,6 @@ source_set("browser") {
     "browser_interface_binders.cc",
     "browser_interface_binders.h",
     "browser_interface_broker_impl.h",
-    "browser_main.cc",
-    "browser_main.h",
     "browser_main_loop.cc",
     "browser_main_loop.h",
     "browser_main_runner_impl.cc",

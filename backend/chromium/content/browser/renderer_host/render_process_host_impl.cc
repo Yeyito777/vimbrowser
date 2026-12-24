@@ -4091,13 +4091,7 @@ size_t RenderProcessHostImpl::GetLiveCount() {
 
 // static
 size_t RenderProcessHostImpl::GetProcessCountForLimit() {
-  // Let the embedder specify a number of processes to ignore when checking
-  // against the process limit, to avoid forcing normal pages to reuse processes
-  // too soon.
-  size_t process_count_to_ignore =
-      GetContentClient()->browser()->GetProcessCountToIgnoreForLimit();
-  CHECK_LE(process_count_to_ignore, RenderProcessHostImpl::GetCount());
-  return RenderProcessHostImpl::GetCount() - process_count_to_ignore;
+  return RenderProcessHostImpl::GetCount();
 }
 
 // static

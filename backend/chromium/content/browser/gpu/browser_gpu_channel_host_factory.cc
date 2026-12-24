@@ -166,10 +166,7 @@ void BrowserGpuChannelHostFactory::EstablishRequest::OnEstablished(
     const gpu::SharedImageCapabilities& shared_image_capabilities,
     viz::GpuHostImpl::EstablishChannelStatus status) {
   if (!channel_handle.is_valid() &&
-      status == viz::GpuHostImpl::EstablishChannelStatus::kGpuHostInvalid &&
-      // Ask client every time instead of passing this down from UI thread to
-      // avoid having the value be stale.
-      GetContentClient()->browser()->AllowGpuLaunchRetryOnIOThread()) {
+      status == viz::GpuHostImpl::EstablishChannelStatus::kGpuHostInvalid) {
     DVLOG(1) << "Failed to create channel on existing GPU process. Trying to "
                 "restart GPU process.";
     main_task_runner_->PostTask(

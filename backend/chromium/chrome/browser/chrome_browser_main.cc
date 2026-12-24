@@ -49,7 +49,6 @@
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
 #include "chrome/browser/ui/color/chrome_color_mixers.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
-#include "chrome/browser/ui/webui/chrome_untrusted_web_ui_configs.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_controller_factory.h"
 #include "chrome/common/chrome_features.h"
@@ -546,7 +545,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   content::WebUIControllerFactory::RegisterFactory(
       ChromeWebUIControllerFactory::GetInstance());
   RegisterChromeWebUIConfigs();
-  RegisterChromeUntrustedWebUIConfigs();
   g_browser_process->CreateDevToolsProtocolHandler();
 
   if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
@@ -576,12 +574,8 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   browser_process_->local_state()->SetBoolean(prefs::kWasRestarted, false);
   PostBrowserStart();
 
+  // main loop.
   return result_code_;
-}
-
-bool ChromeBrowserMainParts::ShouldInterceptMainMessageLoopRun() {
-  // CefMainRunner owns the UI loop, including its exit and shutdown.
-  return false;
 }
 
 void ChromeBrowserMainParts::PostMainMessageLoopRun() {

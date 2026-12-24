@@ -13,9 +13,7 @@
 namespace features {
 
 // Please keep features in alphabetical order.
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kAllowContentInitiatedDataUrlNavigations);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAndroidDownloadableFontsMatching);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCriticalClientHint);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kDocumentPolicyNegotiation);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmErrorAttribute);
 
@@ -25,7 +23,6 @@ bool IsFontDataServiceEnabled();
 
 
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kMediaDevicesSystemMonitorCache);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kPrefetchCookieIndices);
 
 // Please keep features in alphabetical order.
 

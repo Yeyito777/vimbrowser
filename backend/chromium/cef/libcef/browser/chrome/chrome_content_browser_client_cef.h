@@ -29,8 +29,7 @@ class ChromeContentBrowserClientCef : public ChromeContentBrowserClient {
   void CleanupOnUIThread() override;
 
   // ChromeContentBrowserClient overrides.
-  std::unique_ptr<content::BrowserMainParts> CreateBrowserMainParts(
-      bool is_integration_test) override;
+  std::unique_ptr<content::BrowserMainParts> CreateBrowserMainParts() override;
   void AppendExtraCommandLineSwitches(base::CommandLine* command_line,
                                       int child_process_id) override;
   void AllowCertificateError(

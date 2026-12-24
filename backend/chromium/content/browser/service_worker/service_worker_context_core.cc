@@ -698,10 +698,7 @@ void ServiceWorkerContextCore::AddWarmUpRequest(
     ServiceWorkerContext::WarmUpServiceWorkerCallback callback) {
   // kSpeculativeServiceWorkerWarmUp enqueues navigation candidate URLs. This is
   // the queue length of the candidate URLs.
-  static const size_t kRequestQueueLength =
-      base::GetFieldTrialParamByFeatureAsInt(
-          blink::features::kSpeculativeServiceWorkerWarmUp,
-          "sw_warm_up_request_queue_length", 100);
+  constexpr size_t kRequestQueueLength = 100;
 
   // Erase redundant warm-up requests.
   std::vector<ServiceWorkerContext::WarmUpServiceWorkerCallback>

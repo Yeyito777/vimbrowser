@@ -110,8 +110,6 @@ class ChromeDownloadManagerDelegate
       content::CheckDownloadAllowedCallback check_download_allowed_cb) override;
   download::QuarantineConnectionCallback GetQuarantineConnectionCallback()
       override;
-  std::unique_ptr<download::DownloadItemRenameHandler>
-  GetRenameHandlerForDownload(download::DownloadItem* download_item) override;
 
   DownloadPrefs* download_prefs() { return download_prefs_.get(); }
 

@@ -7,13 +7,8 @@
 #include <string>
 
 #include "base/feature_list.h"
-#include "base/time/time.h"
 #include "build/build_config.h"
 #include "build/config/chromebox_for_meetings/buildflags.h"
-#include "content/common/buildflags.h"
-#include "content/public/common/buildflags.h"
-#include "media/base/media_switches.h"
-
 
 namespace features {
 
@@ -41,47 +36,19 @@ BASE_FEATURE(kAudioServiceSandbox,
 #endif
 );
 
-// Enable using the BackForwardCache.
-BASE_FEATURE(kBackForwardCache, base::FEATURE_ENABLED_BY_DEFAULT);
-
-
 // Controls whether the Digital Goods API is enabled.
 // https://github.com/WICG/digital-goods/
 BASE_FEATURE(kDigitalGoodsApi,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
 
-
-// Enables RPs to enhance autofill with federated accounts fetched by the FedCM
-// API.
-BASE_FEATURE(kFedCmAutofill, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables the spec-compliant 'error' attribute in IdentityCredentialError while
 // deprecating the legacy 'code' attribute.
 BASE_FEATURE(kFedCmErrorAttribute, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables usage of the FedCM IdP Registration API.
-BASE_FEATURE(kFedCmIdPRegistration, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables Lightweight FedCM Mode
-BASE_FEATURE(kFedCmLightweightMode, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables usage of the FedCM IdP-Initiation API.
-BASE_FEATURE(kFedCmNavigationInterception, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables the Digital Credentials Creation API.
 BASE_FEATURE(kWebIdentityDigitalCredentialsCreation,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// RenderDocument:
-//
-// Currently, a RenderFrameHost represents neither a frame nor a document, but a
-// frame in a given process. A new one is created after a different-process
-// navigation. The goal of RenderDocument is to get a new one for each document
-// instead.
-//
-// Design doc: https://bit.ly/renderdocument
-// Main bug tracker: https://crbug.com/936696
 
 // Enables retrying to obtain list of available cameras after restarting the
 // video capture service if a previous attempt failed, which could be caused
@@ -108,34 +75,6 @@ BASE_FEATURE(
     base::FEATURE_DISABLED_BY_DEFAULT
 #endif
 );
-
-// Controls whether to isolate sites of documents that specify an eligible
-// Cross-Origin-Opener-Policy header.  Note that this is only intended to be
-// used on Android, which does not use strict site isolation. See
-// https://crbug.com/1018656.
-BASE_FEATURE(kSiteIsolationForCrossOriginOpenerPolicy,
-// Enabled by default on Android only; see https://crbug.com/1206770.
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-// This feature param controls the maximum size of stored sites.  Only used
-// when persistence is also enabled.
-const base::FeatureParam<int>
-    kSiteIsolationForCrossOriginOpenerPolicyMaxSitesParam{
-        &kSiteIsolationForCrossOriginOpenerPolicy, "stored_sites_max_size",
-        100};
-// This feature param controls the period of time for which the stored sites
-// should remain valid. Only used when persistence is also enabled.
-const base::FeatureParam<base::TimeDelta>
-    kSiteIsolationForCrossOriginOpenerPolicyExpirationTimeoutParam{
-        &kSiteIsolationForCrossOriginOpenerPolicy, "expiration_timeout",
-        base::Days(7)};
-
-// Disallows window.{alert, prompt, confirm} if triggered inside a subframe that
-// is not same origin with the main frame.
-BASE_FEATURE(kSuppressDifferentOriginSubframeJSDialogs,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-
 
 // Enables per PWA System Media Controls. Only supported on Windows and macOS.
 BASE_FEATURE(kWebAppSystemMediaControls,

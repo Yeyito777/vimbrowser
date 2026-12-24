@@ -134,9 +134,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   // method on non-Android platforms.
   void CreateStartupTasks();
 
-  // Performs the default message loop run logic.
-  void RunMainMessageLoop();
-
   // Performs the pre-shutdown steps.
   void PreShutdown();
 
@@ -196,13 +193,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   void PostCreateThreadsImpl();
 
   int PreMainMessageLoopRun();
-
-  // One last opportunity to intercept the upcoming MainMessageLoopRun (or
-  // before yielding to the native loop on Android). Returns false iff the run
-  // should proceed after this call.
-  using ProceedWithMainMessageLoopRun =
-      base::StrongAlias<class ProceedWithMainMessageLoopRunTag, bool>;
-  ProceedWithMainMessageLoopRun InterceptMainMessageLoopRun();
 
   void InitializeMojo();
 

@@ -20,7 +20,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/media/webrtc/desktop_media_list.h"
 #include "chrome/browser/media/webrtc/desktop_media_picker_controller.h"
-#include "chrome/browser/media/webrtc/desktop_media_picker_manager.h"
 #include "chrome/browser/media/webrtc/desktop_media_picker_utils.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/layout_constants.h"
@@ -1341,8 +1340,6 @@ void DesktopMediaPickerImpl::Show(
     const DesktopMediaPicker::Params& params,
     std::vector<std::unique_ptr<DesktopMediaList>> source_lists,
     DoneCallback done_callback) {
-  DesktopMediaPickerManager::Get()->OnShowDialog(params);
-
   request_source_ = params.request_source;
   callback_ = std::move(done_callback);
   dialog_ =
@@ -1356,8 +1353,6 @@ void DesktopMediaPickerImpl::NotifyDialogResult(
   // Once this method is called the |dialog_| will close and destroy itself.
   dialog_->DetachParent();
   dialog_ = nullptr;
-
-  DesktopMediaPickerManager::Get()->OnHideDialog();
 
   if (callback_.is_null()) {
     return;

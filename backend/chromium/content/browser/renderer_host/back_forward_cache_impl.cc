@@ -16,7 +16,6 @@
 #include "base/containers/enum_set.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
 #include "base/strings/strcat.h"
@@ -73,52 +72,6 @@ using blink::scheduler::WebSchedulerTrackedFeatures;
 // See also crbug.com/1305878.
 static constexpr int kDefaultTimeToLiveInBackForwardCacheInSeconds = 600;
 
-#if BUILDFLAG(IS_ANDROID)
-bool IsProcessBindingEnabled() {
-  // Avoid activating BackForwardCache trial for checking the parameters
-  // associated with it.
-  if (!IsBackForwardCacheEnabled()) {
-    return false;
-  }
-  const std::string process_binding_param =
-      base::GetFieldTrialParamValueByFeature(features::kBackForwardCache,
-                                             "process_binding_strength");
-  return process_binding_param.empty() || process_binding_param == "DISABLE";
-}
-
-// Association of ChildProcessImportance to corresponding string names.
-const base::FeatureParam<ChildProcessImportance>::Option
-    child_process_importance_options[] = {
-        {ChildProcessImportance::IMPORTANT, "IMPORTANT"},
-        {ChildProcessImportance::MODERATE, "MODERATE"},
-        {ChildProcessImportance::PERCEPTIBLE, "PERCEPTIBLE"},
-        {ChildProcessImportance::NORMAL, "NORMAL"}};
-
-#endif
-
-bool IgnoresOutstandingNetworkRequestForTesting() {
-  if (!IsBackForwardCacheEnabled()) {
-    return false;
-  }
-  static constexpr base::FeatureParam<bool>
-      outstanding_network_request_supported(
-          &features::kBackForwardCache,
-          "ignore_outstanding_network_request_for_testing", false);
-  return outstanding_network_request_supported.Get();
-}
-
-// Ignore all features that the page is using and all DisableForRenderFrameHost
-// calls and force all pages to be cached. Should be used only for local testing
-// and debugging -- things will break when this param is used.
-bool ShouldIgnoreBlocklists() {
-  if (!IsBackForwardCacheEnabled()) {
-    return false;
-  }
-  static constexpr base::FeatureParam<bool> should_ignore_blocklists(
-      &features::kBackForwardCache, "should_ignore_blocklists", false);
-  return should_ignore_blocklists.Get();
-}
-
 // A list of WebSchedulerTrackedFeatures that always block back/forward
 // cache. Some of these features are listed as blocking back/forward cache
 // when actually the blocking is flag controlled and they are not registered
@@ -170,56 +123,6 @@ WebSchedulerTrackedFeatures GetDisallowedForCacheControlNoStoreFeatures() {
           WebSchedulerTrackedFeature::kWebTransportSticky,
           WebSchedulerTrackedFeature::
               kJsNetworkRequestReceivedCacheControlNoStoreResource};
-}
-
-// The BackForwardCache feature is controlled via an experiment. This function
-// returns the allowed URL list where it is enabled.
-std::string GetAllowedURLList() {
-  // Avoid activating BackForwardCache trial for checking the parameters
-  // associated with it.
-  if (!IsBackForwardCacheEnabled()) {
-    return "";
-  }
-
-  return base::GetFieldTrialParamValueByFeature(features::kBackForwardCache,
-                                                "allowed_websites");
-}
-
-// This function returns the blocked URL list.
-std::string GetBlockedURLList() {
-  return IsBackForwardCacheEnabled()
-             ? base::GetFieldTrialParamValueByFeature(
-                   features::kBackForwardCache, "blocked_websites")
-             : "";
-}
-
-// Returns the list of blocked CGI params
-std::string GetBlockedCgiParams() {
-  return IsBackForwardCacheEnabled()
-             ? base::GetFieldTrialParamValueByFeature(
-                   features::kBackForwardCache, "blocked_cgi_params")
-             : "";
-}
-
-// Parses the “allowed_websites” and "blocked_websites" field trial parameters
-// and creates a map to represent hosts and corresponding path prefixes.
-base::flat_map<std::string, std::vector<std::string>> ParseCommaSeparatedURLs(
-    std::string_view comma_separated_urls) {
-  base::flat_map<std::string, std::vector<std::string>> urls;
-  for (auto& it :
-       base::SplitString(comma_separated_urls, ",", base::TRIM_WHITESPACE,
-                         base::SPLIT_WANT_ALL)) {
-    GURL url = GURL(it);
-    urls[url.GetHost()].push_back(url.GetPath());
-  }
-  return urls;
-}
-
-// Parses the "cgi_params" field trial parameter into a set by splitting on "|".
-base::flat_set<std::string> ParseBlockedCgiParams(
-    std::string_view cgi_params_string) {
-  return base::SplitString(cgi_params_string, "|", base::TRIM_WHITESPACE,
-                           base::SplitResult::SPLIT_WANT_NONEMPTY);
 }
 
 void RestoreBrowserControlsState(RenderFrameHostImpl* cached_rfh) {
@@ -322,9 +225,7 @@ BlockListedFeatures BackForwardCacheImpl::GetDisallowedFeatures(
     CacheControlNoStoreContext ccns_context) {
   WebSchedulerTrackedFeatures result =
       GetDisallowedWebSchedulerTrackedFeatures();
-  if (!IgnoresOutstandingNetworkRequestForTesting()) {
-    result.PutAll(GetNetworkWebSchedulerTrackedFeatures());
-  }
+  result.PutAll(GetNetworkWebSchedulerTrackedFeatures());
   if (requested_features == RequestedFeatures::kOnlySticky) {
     // Remove all non-sticky features from |result|.
     result = Intersection(result, blink::scheduler::StickyFeatures());
@@ -336,33 +237,6 @@ BlockListedFeatures BackForwardCacheImpl::GetDisallowedFeatures(
     result.PutAll(GetDisallowedForCacheControlNoStoreFeatures());
   }
   return result;
-}
-
-// static
-BackForwardCacheImpl::MessageHandlingPolicyWhenCached
-BackForwardCacheImpl::GetChannelAssociatedMessageHandlingPolicy() {
-  // Avoid activating BackForwardCache trial for checking the parameters
-  // associated with it.
-  if (!IsBackForwardCacheEnabled()) {
-    return kMessagePolicyNone;
-  }
-
-  static constexpr char kFieldTrialParam[] = "message_handling_when_cached";
-  auto param = base::GetFieldTrialParamValueByFeature(
-      features::kBackForwardCache, kFieldTrialParam);
-  if (param.empty() || param == "log") {
-    return kMessagePolicyLog;
-  } else if (param == "none") {
-    return kMessagePolicyNone;
-  } else if (param == "dump") {
-    return kMessagePolicyDump;
-  } else {
-    DLOG(WARNING) << "Failed to parse field trial param " << kFieldTrialParam
-                  << " with string value " << param
-                  << " under feature kBackForwardCache"
-                  << features::kBackForwardCache.name;
-    return kMessagePolicyLog;
-  }
 }
 
 BackForwardCacheImpl::Entry::Entry(std::unique_ptr<StoredPage> stored_page)
@@ -377,10 +251,7 @@ void BackForwardCacheImpl::Entry::WriteIntoTrace(
 }
 
 BackForwardCacheImpl::BackForwardCacheImpl(BrowserContext* browser_context)
-    : allowed_urls_(ParseCommaSeparatedURLs(GetAllowedURLList())),
-      blocked_urls_(ParseCommaSeparatedURLs(GetBlockedURLList())),
-      blocked_cgi_params_(ParseBlockedCgiParams(GetBlockedCgiParams())),
-      weak_factory_(this) {
+    : weak_factory_(this) {
   should_allow_storing_pages_with_cache_control_no_store_ =
       browser_context &&
       GetContentClient()
@@ -726,11 +597,6 @@ void BackForwardCacheImpl::PopulateReasonsForMainDocument(
     }
   }
 
-  // Only store documents that have URLs allowed through experiment.
-  if (!IsAllowed(rfh->GetLastCommittedURL())) {
-    result.No(BackForwardCacheMetrics::NotRestoredReason::kDomainNotAllowed);
-  }
-
   // Do not store forward entries if they are not allowed.
   if (!IsCachingForwardEntriesAllowed() && is_becoming_forward_entry) {
     result.No(
@@ -742,7 +608,7 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
     PopulateStickyReasonsForDocument(
         BackForwardCacheCanStoreDocumentResult& result,
         RenderFrameHostImpl* rfh) {
-  if (rfh->IsBackForwardCacheDisabled() && !ShouldIgnoreBlocklists()) {
+  if (rfh->IsBackForwardCacheDisabled()) {
     result.NoDueToDisableForRenderFrameHostCalled(
         rfh->back_forward_cache_disabled_reasons());
   }
@@ -793,9 +659,7 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
         WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoStore);
   }
   if (!banned_features.empty()) {
-    if (!ShouldIgnoreBlocklists()) {
-      MarkNoWithMultipleFeatures(&result, rfh, banned_features);
-    }
+    MarkNoWithMultipleFeatures(&result, rfh, banned_features);
   }
 }
 
@@ -816,7 +680,7 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
   WebSchedulerTrackedFeatures banned_features = Intersection(
       GetDisallowedFeatures(RequestedFeatures::kAll, kNotInCCNSContext),
       rfh->GetBackForwardCacheDisablingFeatures());
-  if (!banned_features.empty() && !ShouldIgnoreBlocklists()) {
+  if (!banned_features.empty()) {
     if (requested_features == RequestedFeatures::kAll ||
         (requested_features == RequestedFeatures::kAllIfAcked &&
          rfh->render_view_host()->DidReceiveBackForwardCacheAck())) {
@@ -979,22 +843,6 @@ void BackForwardCacheImpl::StoreEntry(
       GetCurrentBackForwardCacheEligibility(entry->render_frame_host(),
                                             /*is_becoming_forward_entry=*/false)
           .CanStore());
-
-#if BUILDFLAG(IS_ANDROID)
-  if (!IsProcessBindingEnabled()) {
-    // Set the priority of the main frame on entering the back-forward cache to
-    // make sure the page gets evicted instead of foreground tab. This might not
-    // become the effective priority of the process if it owns other higher
-    // priority RenderWidgetHost. We don't need to reset the priority in
-    // RestoreEntry as it is taken care by WebContentsImpl::NotifyFrameSwapped
-    // on restoration.
-    RenderWidgetHostImpl* rwh =
-        entry->render_frame_host()->GetRenderWidgetHost();
-    ChildProcessImportance current_importance = rwh->importance();
-    rwh->SetImportance(
-        std::min(current_importance, ChildProcessImportance::MODERATE));
-  }
-#endif
 
   entry->render_frame_host()->DidEnterBackForwardCache();
   entries_.push_front(std::move(entry));
@@ -1444,55 +1292,6 @@ void BackForwardCacheImpl::DestroyEvictedFrames() {
   });
 }
 
-bool BackForwardCacheImpl::IsAllowed(const GURL& current_url) {
-  return IsHostPathAllowed(current_url) && IsQueryAllowed(current_url);
-}
-
-bool BackForwardCacheImpl::IsHostPathAllowed(const GURL& current_url) {
-  // If the current_url matches the blocked host and path, current_url is
-  // not allowed to be cached.
-  const auto& it = blocked_urls_.find(current_url.GetHost());
-  if (it != blocked_urls_.end()) {
-    for (const std::string& blocked_path : it->second) {
-      if (base::StartsWith(current_url.path(), blocked_path)) {
-        return false;
-      }
-    }
-  }
-
-  // By convention, when |allowed_urls_| is empty, it means there are no
-  // restrictions about what RenderFrameHost can enter the BackForwardCache.
-  if (allowed_urls_.empty()) {
-    return true;
-  }
-
-  // Checking for each url in the |allowed_urls_|, if the current_url matches
-  // the corresponding host and path is the prefix of the allowed url path. We
-  // only check for host and path and not any other components including url
-  // scheme here.
-  const auto& entry = allowed_urls_.find(current_url.GetHost());
-  if (entry != allowed_urls_.end()) {
-    for (const std::string& allowed_path : entry->second) {
-      if (base::StartsWith(current_url.path(), allowed_path)) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-bool BackForwardCacheImpl::IsQueryAllowed(const GURL& current_url) {
-  std::vector<std::string> cgi_params =
-      base::SplitString(current_url.query(), "&", base::TRIM_WHITESPACE,
-                        base::SplitResult::SPLIT_WANT_NONEMPTY);
-  for (const std::string& cgi_param : cgi_params) {
-    if (blocked_cgi_params_.contains(cgi_param)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 void BackForwardCacheImpl::WillCommitNavigationToCachedEntry(
     Entry& bfcache_entry,
     base::OnceClosure done_callback) {
@@ -1568,23 +1367,6 @@ bool BackForwardCacheImpl::
     }
   }
   return false;
-}
-
-// static
-void BackForwardCacheImpl::VlogUnexpectedRendererToBrowserMessage(
-    const char* interface_name,
-    uint32_t message_name,
-    RenderFrameHostImpl* rfh) {
-  VLOG(1) << "BackForwardCacheMessageFilter::WillDispatch bad_message "
-          << "interface_name " << interface_name << " message_name "
-          << message_name;
-  // TODO(crbug.com/40244391): Remove these when bug is fixed.
-  PageLifecycleStateManager* page_lifecycle_state_manager =
-      rfh->render_view_host()->GetPageLifecycleStateManager();
-  VLOG(1) << "URL: " << rfh->GetLastCommittedURL() << " current "
-          << page_lifecycle_state_manager->IsInBackForwardCache() << " acked "
-          << page_lifecycle_state_manager->last_acknowledged_state()
-                 .is_in_back_forward_cache;
 }
 
 BackForwardCache::DisabledReason::DisabledReason(

@@ -321,7 +321,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   virtual FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() = 0;
 
-
  private:
   // Please don't add more fields to BrowserContext.
   //

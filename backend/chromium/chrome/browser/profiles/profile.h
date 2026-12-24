@@ -26,7 +26,6 @@ class GURL;
 class PrefService;
 class ProfileDestroyer;
 class ProfileKey;
-class TestingProfile;
 
 namespace base {
 class FilePath;
@@ -181,9 +180,6 @@ class Profile : public content::BrowserContext {
   // time of the profile directory or, for ephemeral off-the-record profiles,
   // the creation time of the profile object instance.
   virtual base::Time GetCreationTime() const = 0;
-
-  // Typesafe downcast.
-  virtual TestingProfile* AsTestingProfile();
 
   // Returns sequenced task runner where browser context dependent I/O
   // operations should be performed.

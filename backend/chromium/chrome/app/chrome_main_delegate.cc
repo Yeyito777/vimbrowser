@@ -390,9 +390,7 @@ ChromeMainDelegate::~ChromeMainDelegate() {
 std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
     InvokedIn invoked_in) {
   DUMP_WILL_BE_CHECK(base::ThreadPoolInstance::Get());
-  const auto* invoked_in_browser =
-      std::get_if<InvokedInBrowserProcess>(&invoked_in);
-  if (!invoked_in_browser) {
+  if (!std::holds_alternative<InvokedInBrowserProcess>(invoked_in)) {
     CommonEarlyInitialization();
     return std::nullopt;
   }
@@ -419,11 +417,9 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
 
   auto* chrome_feature_list_creator = ChromeFeatureListCreator::GetInstance();
 
-  if (!IsInitFeatureListEarly()) {
-    // The DBus initialization above is needed for FeatureList creation here;
-    // and features are needed for Mojo initialization.
-    chrome_feature_list_creator->CreateFeatureList();
-  }
+  // The DBus initialization above is needed for FeatureList creation here;
+  // and features are needed for Mojo initialization.
+  chrome_feature_list_creator->CreateFeatureList();
 
 #if BUILDFLAG(IS_OZONE)
   // Initialize Ozone platform and add required feature flags as per platform's
@@ -441,8 +437,7 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   CommonEarlyInitialization();
 
   // Initializes the resource bundle and determines the locale.
-  std::string actual_locale = LoadLocalState(
-      chrome_feature_list_creator, invoked_in_browser->is_running_test);
+  std::string actual_locale = LoadLocalState(chrome_feature_list_creator);
   chrome_feature_list_creator->SetApplicationLocale(actual_locale);
 
 #if BUILDFLAG(IS_MAC)
@@ -471,9 +466,7 @@ bool ChromeMainDelegate::ShouldInitializeMojo(InvokedIn invoked_in) {
 }
 
 void ChromeMainDelegate::CreateThreadPool(std::string_view name) {
-  if (!IsInitFeatureListEarly()) {
-    base::ThreadPoolInstance::Create(name);
-  }
+  base::ThreadPoolInstance::Create(name);
 }
 
 void ChromeMainDelegate::CommonEarlyInitialization() {
@@ -550,11 +543,7 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
   HandleHelpSwitches(command_line);
 #endif
 
-
-  if (!IsInitFeatureListEarly()) {
-    chrome::RegisterPathProvider();
-  }
-
+  chrome::RegisterPathProvider();
 
   ContentSettingsPattern::SetNonWildcardDomainNonPortSchemes(
       kNonWildcardDomainNonPortSchemes, kNonWildcardDomainNonPortSchemesSize);
@@ -711,6 +700,3 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
   return std::nullopt;
 }
 
-bool ChromeMainDelegate::IsInitFeatureListEarly() {
-  return false;
-}
