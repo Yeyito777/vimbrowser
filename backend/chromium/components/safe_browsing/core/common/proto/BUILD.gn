@@ -63,12 +63,3 @@ proto_extras("realtimeapi_proto_extras") {
 }
 
 
-proto_library("safebrowsingv5_proto") {
-  sources = [ "safebrowsingv5.proto" ]
-}
-
-proto_extras("safebrowsingv5_proto_extras") {
-  sources = [ "safebrowsingv5.proto" ]
-  deps = [ ":safebrowsingv5_proto" ]
-}
-

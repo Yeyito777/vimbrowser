@@ -40,7 +40,6 @@ static_library("site_protection") {
     "//chrome/browser/engagement",
     "//chrome/browser/history",
     "//chrome/browser/profiles",
-    "//chrome/browser/safe_browsing",
     "//components/content_settings/browser/ui",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/common",

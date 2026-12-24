@@ -5,16 +5,3 @@
 import("//components/safe_browsing/buildflags.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 
-mojom("interfaces") {
-  sources = [ "safe_browsing.mojom" ]
-
-  public_deps = [
-    "//components/safe_browsing/core/common:interfaces",
-    "//mojo/public/mojom/base:protobuf_support",
-    "//services/network/public/mojom",
-    "//third_party/blink/public/mojom/tokens",
-    "//url/mojom:url_mojom_gurl",
-  ]
-
-  enabled_features = []
-}

@@ -2,21 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("utils") {
-  sources = [
-    "safe_browsing_web_app_utils.cc",
-    "safe_browsing_web_app_utils.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//base",
-    "//components/safe_browsing/core/common/proto:csd_proto",
-    "//url",
-  ]
-}
-
 source_set("url_loader_factory_params") {
   sources = [
   ]
