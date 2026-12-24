@@ -60,17 +60,6 @@ enum class StorageFileForUma {
 };
 // LINT.ThenChange(/tools/metrics/histograms/metadata/bookmarks/enums.xml:StorageFileForUma)
 
-// LINT.IfChange(EncryptionType)
-
-// An enum class representing the encryption type of the bookmarks file.
-enum class EncryptionTypeForUma {
-  // Clear text, no encryption.
-  kClearText,
-  // Encryption is used.
-  kEncrypted,
-};
-// LINT.ThenChange(/tools/metrics/histograms/metadata/bookmarks/enums.xml:EncryptionType)
-
 // Records when a bookmark is added by the user.
 // `ancestor_user_folder_depth` is the count of user-generated folders which
 // are ancestors of this bookmark.
@@ -108,8 +97,7 @@ void RecordTimeSinceLastScheduledSave(base::TimeDelta delta);
 void RecordTimeToLoadAtStartup(base::TimeDelta delta);
 
 // Records size of the bookmark file at startup.
-void RecordFileSizeAtStartup(EncryptionTypeForUma encryption_type,
-                             int64_t total_bytes);
+void RecordFileSizeAtStartup(int64_t total_bytes);
 
 // Records a bookmark URL edit.
 void RecordURLEdit(BookmarkEditSource source);
@@ -153,14 +141,9 @@ enum class BookmarksFileLoadResult {
 // LINT.ThenChange(/tools/metrics/histograms/metadata/bookmarks/enums.xml:BookmarksFileLoadResult)
 
 void RecordBookmarksFileLoadResult(StorageFileForUma storage_file,
-                                   EncryptionTypeForUma encryption_type,
                                    BookmarksFileLoadResult result);
 
-void RecordEncryptedBookmarksFileMatchesResult(StorageFileForUma storage_file,
-                                               bool file_matches);
-
 void RecordTimeToReadFile(StorageFileForUma storage_file,
-                          EncryptionTypeForUma encryption_type,
                           base::TimeDelta delta);
 
 }  // namespace metrics

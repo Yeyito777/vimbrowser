@@ -18,7 +18,6 @@
 #include "base/uuid.h"
 #include "build/build_config.h"
 #include "components/bookmarks/browser/bookmark_uuids.h"
-#include "components/bookmarks/common/bookmark_features.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/base/l10n/l10n_util.h"
 
@@ -169,8 +168,7 @@ bool BookmarkPermanentNode::IsTypeVisibleWhenEmpty(Type type) {
     case BookmarkNode::BOOKMARK_BAR:
       return is_desktop;
     case BookmarkNode::OTHER_NODE:
-      return is_desktop || base::FeatureList::IsEnabled(
-                               kAllBookmarksBaselineFolderVisibility);
+      return is_desktop;
     case BookmarkNode::MOBILE:
       // Either MOBILE or OTHER_NODE is visible when empty, but never both.
       return !IsTypeVisibleWhenEmpty(BookmarkNode::OTHER_NODE);

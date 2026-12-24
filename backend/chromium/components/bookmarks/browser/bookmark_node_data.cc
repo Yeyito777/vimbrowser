@@ -15,7 +15,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 #include "components/bookmarks/browser/bookmark_utils.h"
-#include "components/bookmarks/common/bookmark_features.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 
 namespace bookmarks {
@@ -173,28 +172,6 @@ bool BookmarkNodeData::Element::ReadFromLegacyPickle(
     }
   }
   return true;
-}
-
-base::Pickle BookmarkNodeData::Element::ToPickle() const {
-  base::Pickle pickle;
-  pickle.WriteBool(is_url);
-  pickle.WriteString(url.spec());
-  pickle.WriteString16(title);
-  pickle.WriteInt64(id_);
-  pickle.WriteUInt32(static_cast<uint32_t>(meta_info_map.size()));
-
-  for (const auto& [key, value] : meta_info_map) {
-    pickle.WriteString(key);
-    pickle.WriteString(value);
-  }
-
-  if (!is_url) {
-    pickle.WriteUInt32(static_cast<uint32_t>(children.size()));
-    for (const auto& child : children) {
-      pickle.WriteData(child.ToPickle());
-    }
-  }
-  return pickle;
 }
 
 bool BookmarkNodeData::Element::FromPickle(base::PickleIterator iterator) {
@@ -380,19 +357,9 @@ void BookmarkNodeData::ReadFromClipboard(
 void BookmarkNodeData::WriteToPickle(const base::FilePath& profile_path,
                                      base::Pickle* pickle) const {
   profile_path.WriteToPickle(pickle);
-  if (base::FeatureList::IsEnabled(kEnableBookmarkNodeDataNewPickleFormat)) {
-    // Backward-compatibility safeguard (as old versions cannot read the new
-    // format).
-    pickle->WriteUInt32(0);
-    pickle->WriteUInt32(static_cast<uint32_t>(size()));
-    for (const auto& element : elements) {
-      pickle->WriteData(element.ToPickle());
-    }
-  } else {
-    pickle->WriteUInt32(static_cast<uint32_t>(size()));
-    for (const auto& element : elements) {
-      element.WriteToLegacyPickle(pickle);
-    }
+  pickle->WriteUInt32(static_cast<uint32_t>(size()));
+  for (const auto& element : elements) {
+    element.WriteToLegacyPickle(pickle);
   }
 }
 

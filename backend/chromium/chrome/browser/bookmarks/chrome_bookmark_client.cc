@@ -27,7 +27,6 @@
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/power_bookmarks/core/suggested_save_location_provider.h"
 #include "components/prefs/pref_service.h"
-#include "components/sync/base/features.h"
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_bookmark_observer.h"
@@ -158,11 +157,4 @@ void ChromeBookmarkClient::OnBookmarkNodeRemovedUndoable(
     size_t index,
     std::unique_ptr<bookmarks::BookmarkNode> node) {
   // vimbrowser: no bookmark undo. The removed node is freed here.
-}
-
-void ChromeBookmarkClient::GetEncryptor(
-    base::OnceCallback<void(os_crypt_async::Encryptor encryptor)> callback) {
-  CHECK(g_browser_process);
-  CHECK(g_browser_process->os_crypt_async());
-  g_browser_process->os_crypt_async()->GetInstance(std::move(callback));
 }
