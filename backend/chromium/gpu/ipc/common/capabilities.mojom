@@ -4,7 +4,6 @@
 
 module gpu.mojom;
 
-import "services/viz/public/mojom/compositing/shared_image_format.mojom";
 
 // See gpu/command_buffer/common/capabilities.h.
 struct Capabilities {

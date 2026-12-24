@@ -45,11 +45,9 @@ namespace gpu {
 
 namespace {
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_ANDROID)
 bool GMBIsNative(gfx::GpuMemoryBufferType gmb_type) {
   return gmb_type != gfx::EMPTY_BUFFER && gmb_type != gfx::SHARED_MEMORY_BUFFER;
 }
-#endif
 
 // Computes the texture target to use for a SharedImage that was created with
 // `metadata` and the given type of GpuMemoryBuffer(Handle) supplied by the
@@ -73,9 +71,7 @@ uint32_t ComputeTextureTargetForSharedImage(
     gfx::GpuMemoryBufferType client_gmb_type,
     scoped_refptr<SharedImageInterface> sii) {
   CHECK(sii);
-#if !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_OZONE) && !BUILDFLAG(IS_ANDROID)
-  return GL_TEXTURE_2D;
-#elif BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   // Check for IOSurfaces being used. We infer IOSurface based on scanout or
   // WebGPU usage, but that's not strictly correct e.g. with Graphite, WebGL
   // canvas back buffers will also use IOSurfaces always regardless of scanout.
@@ -92,7 +88,7 @@ uint32_t ComputeTextureTargetForSharedImage(
   return uses_native_buffer
              ? sii->GetCapabilities().texture_target_for_io_surfaces
              : GL_TEXTURE_2D;
-#else  // Ozone or Android
+#else
   // Check for external sampling being used.
   if (!metadata.format.PrefersExternalSampler()) {
     return GL_TEXTURE_2D;
@@ -102,7 +98,7 @@ uint32_t ComputeTextureTargetForSharedImage(
   CHECK(GMBIsNative(client_gmb_type));
   // See the note at the top of this function wrt Fuchsia.
   return GL_TEXTURE_EXTERNAL_OES;
-#endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_OZONE) && !BUILDFLAG(IS_ANDROID)
+#endif
 }
 
 }  // namespace

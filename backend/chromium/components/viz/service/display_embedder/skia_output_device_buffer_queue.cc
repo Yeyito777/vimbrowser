@@ -408,13 +408,9 @@ void SkiaOutputDeviceBufferQueue::ReleaseOverlays() {
 
     // SkiaRenderer wants to unlock resources for these released overlays as
     // well, so store their mailboxes here.
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE)
     // The root render pass buffers are managed by SkiaRenderer so we don't need
     // to explicitly return them via callback.
     released_overlays.push_back(overlay.mailbox());
-#else
-    (void)released_overlays;
-#endif
     return true;
   });
 

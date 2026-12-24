@@ -50,9 +50,6 @@ SK_API std::unique_ptr<SkCanvas> CreatePlatformCanvasWithSharedSection(
     HANDLE shared_section,
     OnFailureType failure_type);
 
-// Returns the NativeDrawingContext to use for native platform drawing calls.
-SK_API HDC GetNativeDrawingContext(SkCanvas* canvas);
-
 #endif
 // Construct a canvas from the given memory region. The memory is not cleared
 // first. `data` must be, at least, `height` * StrideForWidth(`width`) bytes if

@@ -245,7 +245,6 @@ static const char* const kSwitchNames[] = {
     switches::kSkiaGraphiteDawnBackend,
     switches::kSkiaResourceCacheLimitMb,
     switches::kTestGLLib,
-    switches::kUseAdapterLuid,
     switches::kUseGpuInTests,
     switches::kWebViewDrawFunctorUsesVulkan,
     switches::kSuppressPerformanceLogs,

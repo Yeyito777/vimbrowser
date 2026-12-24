@@ -16,17 +16,6 @@ class CommandLine;
 
 namespace gl::init {
 
-GL_INIT_EXPORT void GetEGLInitDisplaysForTesting(
-    bool supports_angle_d3d,
-    bool supports_angle_opengl,
-    bool supports_angle_null,
-    bool supports_angle_vulkan,
-    bool supports_angle_swiftshader,
-    bool supports_angle_opengl_egl,
-    bool supports_angle_metal,
-    const base::CommandLine* command_line,
-    std::vector<DisplayType>* init_displays);
-
 GL_INIT_EXPORT void GetDisplayInitializationParams(
     bool* supports_angle,
     std::vector<DisplayType>* init_displays);

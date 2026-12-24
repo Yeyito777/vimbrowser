@@ -19,24 +19,14 @@
 #include "ui/gfx/vsync_provider.h"
 #include "ui/gl/vsync_provider_win.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "gpu/ipc/common/gpu_surface_lookup.h"
-#endif
-
 namespace viz {
 namespace {
 
 // TODO(crbug.com/dawn/286): Dawn requires that surface format is BGRA8Unorm for
 // desktop and RGBA8Unorm for Android. Use GetPreferredSurfaceFormat when ready.
-#if BUILDFLAG(IS_ANDROID)
-constexpr SkColorType kSurfaceColorType = kRGBA_8888_SkColorType;
-constexpr wgpu::TextureFormat kSwapChainFormat =
-    wgpu::TextureFormat::RGBA8Unorm;
-#else
 constexpr SkColorType kSurfaceColorType = kBGRA_8888_SkColorType;
 constexpr wgpu::TextureFormat kSwapChainFormat =
     wgpu::TextureFormat::BGRA8Unorm;
-#endif
 
 constexpr wgpu::TextureUsage kUsage =
     wgpu::TextureUsage::RenderAttachment | wgpu::TextureUsage::TextureBinding |
@@ -90,48 +80,6 @@ SkiaOutputDeviceDawn::SkiaOutputDeviceDawn(
 bool SkiaOutputDeviceDawn::Initialize(gpu::SurfaceHandle surface_handle) {
   wgpu::SurfaceDescriptor surface_desc;
 
-#if BUILDFLAG(IS_WIN)
-  gpu::SurfaceHandle window_handle_to_draw_to;
-
-  // Only D3D swapchain requires that the rendering windows are owned by the
-  // process that's currently doing the rendering.
-  switch (context_state_->dawn_context_provider()->backend_type()) {
-    case wgpu::BackendType::D3D11:
-    case wgpu::BackendType::D3D12:
-      child_window_.Initialize();
-      window_handle_to_draw_to = child_window_.window();
-      break;
-    default:
-      window_handle_to_draw_to = surface_handle;
-  }
-
-  vsync_provider_ =
-      std::make_unique<gl::VSyncProviderWin>(window_handle_to_draw_to);
-
-  // Create the wgpu::Surface from our HWND.
-  wgpu::SurfaceSourceWindowsHWND hwnd_desc;
-  hwnd_desc.hwnd = window_handle_to_draw_to;
-  hwnd_desc.hinstance = GetModuleHandle(nullptr);
-
-  surface_desc.nextInChain = &hwnd_desc;
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-  auto surface_record =
-      gpu::GpuSurfaceLookup::GetInstance()->AcquireJavaSurface(surface_handle);
-  // Should only reach here if surface control is disabled. In which case
-  // browser should not be sending ScopedJavaSurfaceControl variant.
-  CHECK(std::holds_alternative<gl::ScopedJavaSurface>(
-      surface_record.surface_variant));
-  auto& scoped_java_surface =
-      std::get<gl::ScopedJavaSurface>(surface_record.surface_variant);
-  android_native_window_ = gl::ScopedANativeWindow(scoped_java_surface);
-
-  wgpu::SurfaceSourceAndroidNativeWindow android_native_window_desc;
-  android_native_window_desc.window = android_native_window_.a_native_window();
-  surface_desc.nextInChain = &android_native_window_desc;
-#endif
-
   auto* context_provider = context_state_->dawn_context_provider();
   CHECK(context_provider && context_provider->GetDevice());
 
@@ -160,12 +108,6 @@ bool SkiaOutputDeviceDawn::Reshape(const ReshapeParams& params) {
 
   size_ = params.GfxSize();
   sk_color_space_ = params.image_info.refColorSpace();
-
-#if BUILDFLAG(IS_WIN)
-  if (child_window_.window()) {
-    child_window_.Resize(size_);
-  }
-#endif
 
   wgpu::SurfaceConfiguration config;
   config.device = context_state_->dawn_context_provider()->GetDevice();

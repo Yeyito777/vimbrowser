@@ -404,13 +404,6 @@ GLTextureImageBacking::ProduceSkiaGraphite(
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-std::unique_ptr<VideoImageRepresentation> GLTextureImageBacking::ProduceVideo(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    VideoDevice device) {
-  return nullptr;
-}
-
 void GLTextureImageBacking::InitializeGLTexture(
     const std::vector<GLCommonImageBackingFactory::FormatInfo>& format_info,
     base::span<const uint8_t> pixel_data,

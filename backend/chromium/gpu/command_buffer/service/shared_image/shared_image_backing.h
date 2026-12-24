@@ -70,7 +70,6 @@ class LegacyOverlayImageRepresentation;
 class OverlayImageRepresentation;
 class MemoryImageRepresentation;
 class MemoryTracker;
-class VideoImageRepresentation;
 class MemoryTypeTracker;
 
 // Forward declaration for SharedImageAccessStream, which is defined in
@@ -119,9 +118,6 @@ enum class SharedImageBackingType {
   kDawn = 19,
   kMaxValue = kDawn
 };
-
-// This parameter is only used on Windows so null is expected.
-using VideoDevice = void*;
 
 // Represents the actual storage (GL texture, VkImage, GMB) for a SharedImage.
 // Should not be accessed directly, instead is accessed through a
@@ -319,12 +315,6 @@ class GPU_GLES2_EXPORT SharedImageBacking {
   virtual std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker);
-  // Take void* device for resource generated from different devices. E.g  video
-  // decoder starts using its own device on a separate thread.
-  virtual std::unique_ptr<VideoImageRepresentation> ProduceVideo(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      VideoDevice device);
 
 #if BUILDFLAG(ENABLE_VULKAN)
   virtual std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(

@@ -5,7 +5,6 @@
 module viz.mojom;
 
 import "gpu/ipc/common/exported_shared_image.mojom";
-import "gpu/ipc/common/sync_token.mojom";
 import "services/viz/public/mojom/compositing/resource_id.mojom";
 import "ui/gfx/mojom/gpu_fence_handle.mojom";
 

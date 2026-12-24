@@ -61,10 +61,6 @@ class GPU_GLES2_EXPORT D3DImageBackingFactory
       viz::SharedImageFormat format,
       gfx::BufferUsage usage);
 
-  static bool CopyNativeBufferToSharedMemoryAsync(
-      gfx::GpuMemoryBufferHandle buffer_handle,
-      base::UnsafeSharedMemoryRegion shared_memory);
-
   // Clears the current back buffer to |color| on the immediate context.
   static bool ClearBackBufferToColor(IDXGISwapChain1* swap_chain,
                                      const SkColor4f& color);

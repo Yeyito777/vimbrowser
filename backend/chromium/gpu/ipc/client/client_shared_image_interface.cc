@@ -23,11 +23,7 @@ ClientSharedImageInterface::ClientSharedImageInterface(
     : gpu_channel_(std::move(channel)),
       proxy_(proxy),
       shared_memory_pool_(
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-          base::MakeRefCounted<base::UnsafeSharedMemoryPool>()
-#else
           nullptr
-#endif
       ) {
 }
 
@@ -151,7 +147,7 @@ scoped_refptr<ClientSharedImage> ClientSharedImageInterface::CreateSharedImage(
     gfx::GpuMemoryBufferHandle buffer_handle) {
   DCHECK(gpu::IsValidClientUsage(si_info.meta.usage))
       << uint32_t(si_info.meta.usage);
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   CHECK(!si_info.meta.format.PrefersExternalSampler())
       << si_info.meta.format.ToString();
 #endif
@@ -173,7 +169,7 @@ scoped_refptr<ClientSharedImage> ClientSharedImageInterface::CreateSharedImage(
     gfx::GpuMemoryBufferHandle buffer_handle) {
   DCHECK(gpu::IsValidClientUsage(si_info.meta.usage))
       << uint32_t(si_info.meta.usage);
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   CHECK(!si_info.meta.format.PrefersExternalSampler())
       << si_info.meta.format.ToString();
 #endif
@@ -204,17 +200,6 @@ void ClientSharedImageInterface::CopyToGpuMemoryBuffer(
   proxy_->CopyToGpuMemoryBuffer(sync_token, mailbox);
 }
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-void ClientSharedImageInterface::CopyNativeGmbToSharedMemoryAsync(
-    gfx::GpuMemoryBufferHandle buffer_handle,
-    base::UnsafeSharedMemoryRegion memory_region,
-    base::OnceCallback<void(bool)> callback) {
-  CHECK(memory_region.IsValid());
-  proxy_->CopyNativeGmbToSharedMemoryAsync(
-      std::move(buffer_handle), std::move(memory_region), std::move(callback));
-}
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 
 void ClientSharedImageInterface::DestroySharedImage(const SyncToken& sync_token,
                                                     const Mailbox& mailbox) {

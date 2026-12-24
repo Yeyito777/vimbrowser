@@ -21,12 +21,7 @@
 namespace gpu {
 
 // The size to set for the program cache for default and low-end device cases.
-#if !BUILDFLAG(IS_ANDROID)
 const size_t kDefaultMaxProgramCacheMemoryBytes = 6 * 1024 * 1024;
-#else
-const size_t kDefaultMaxProgramCacheMemoryBytes = 2 * 1024 * 1024;
-const size_t kLowEndMaxProgramCacheMemoryBytes = 128 * 1024;
-#endif
 
 GPU_CONFIG_EXPORT size_t GetDefaultGpuDiskCacheSize();
 
@@ -40,7 +35,6 @@ enum class VulkanImplementationName : uint32_t {
 
 enum class WebGPUAdapterName : uint32_t {
   kDefault = 0,
-  kD3D11 = 1,
   kOpenGLES = 2,
   kSwiftShader = 3,
 };
@@ -80,8 +74,6 @@ enum class SkiaBackendType {
   kGaneshVulkan = 3,
   kGraphiteDawnVulkan = 4,
   kGraphiteDawnMetal = 5,
-  kGraphiteDawnD3D11 = 6,
-  kGraphiteDawnD3D12 = 7,
   //  kDeprecatedGraphiteMetal = 8,
   kGraphiteDawnOpenGLES = 9,
   kMaxValue = kGraphiteDawnOpenGLES

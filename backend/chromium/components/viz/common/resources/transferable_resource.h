@@ -235,11 +235,6 @@ struct VIZ_COMMON_EXPORT TransferableResource {
   SynchronizationType synchronization_type = SynchronizationType::kSyncToken;
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  // Indicates that this resource would like a promotion hint.
-  bool wants_promotion_hint = false;
-#endif
-
   // If true, we need to run a detiling image processor on the quad before we
   // can scan it out.
   bool needs_detiling = false;

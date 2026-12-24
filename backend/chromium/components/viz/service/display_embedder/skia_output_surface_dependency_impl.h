@@ -49,10 +49,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl
 #if BUILDFLAG(IS_APPLE)
   scoped_refptr<gl::Presenter> CreatePresenter() override;
 #endif
-#if BUILDFLAG(IS_ANDROID)
-  base::ScopedClosureRunner CachePresenter(gl::Presenter* presenter) override;
-  base::ScopedClosureRunner CacheGLSurface(gl::GLSurface* surface) override;
-#endif
   scoped_refptr<base::SingleThreadTaskRunner> GetClientTaskRunner() override;
   void ScheduleGrContextCleanup() override;
   void ScheduleDelayedGPUTaskFromGPUThread(base::OnceClosure task) override;

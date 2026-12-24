@@ -422,27 +422,6 @@ gfx::GpuMemoryBufferHandle D3DImageBackingFactory::CreateGpuMemoryBufferHandle(
 }
 
 // static
-bool D3DImageBackingFactory::CopyNativeBufferToSharedMemoryAsync(
-    gfx::GpuMemoryBufferHandle buffer_handle,
-    base::UnsafeSharedMemoryRegion shared_memory) {
-  DCHECK_EQ(buffer_handle.type, gfx::GpuMemoryBufferType::DXGI_SHARED_HANDLE);
-  auto d3d11_device = GetD3D11DeviceForGMBHandles();
-  if (!d3d11_device) {
-    return false;
-  }
-
-  base::WritableSharedMemoryMapping mapping = shared_memory.Map();
-  if (!mapping.IsValid()) {
-    return false;
-  }
-
-  return CopyDXGIBufferToShMem(buffer_handle.dxgi_handle().buffer_handle(),
-                               mapping.GetMemoryAsSpan<uint8_t>(),
-                               d3d11_device.Get(),
-                               &GetStagingTextureForGMBHandleCopies());
-}
-
-// static
 bool D3DImageBackingFactory::ClearBackBufferToColor(IDXGISwapChain1* swap_chain,
                                                     const SkColor4f& color) {
   Microsoft::WRL::ComPtr<ID3D11Texture2D> d3d11_texture;
