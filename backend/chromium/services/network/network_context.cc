@@ -57,7 +57,6 @@
 #include "components/prefs/pref_service_factory.h"
 #include "components/url_matcher/url_matcher.h"
 #include "components/url_matcher/url_util.h"
-#include "components/url_pattern/simple_url_pattern_matcher.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/features.h"
 #include "net/base/isolation_info.h"
@@ -1166,13 +1165,6 @@ void NetworkContext::QueueReport(
     return;
   }
 
-  // Reporting is disallowed if network access is disabled for the nonce.
-  if (network_anonymization_key.GetNonce().has_value() &&
-      !IsNetworkForNonceAndUrlAllowed(
-          network_anonymization_key.GetNonce().value(), url)) {
-    return;
-  }
-
   std::string reported_user_agent = "";
   if (request_context->http_user_agent_settings() != nullptr) {
     reported_user_agent =
@@ -1197,13 +1189,6 @@ void NetworkContext::QueueSignedExchangeReport(
   net::NetworkErrorLoggingService* logging_service =
       url_request_context_->network_error_logging_service();
   if (!logging_service) {
-    return;
-  }
-
-  // Reporting is disallowed if network access is disabled for the nonce.
-  if (network_anonymization_key.GetNonce().has_value() &&
-      !IsNetworkForNonceAndUrlAllowed(
-          network_anonymization_key.GetNonce().value(), report->outer_url)) {
     return;
   }
 
@@ -1456,14 +1441,6 @@ void NetworkContext::CreateWebTransport(
     mojo::PendingRemote<mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojom::ClientSecurityStatePtr client_security_state) {
-  if (!IsNetworkForNonceAndUrlAllowed(
-          key.GetNonce().value_or(base::UnguessableToken::Null()), url)) {
-    mojo::Remote<mojom::WebTransportHandshakeClient> remote_handshake_client(
-        std::move(pending_handshake_client));
-    remote_handshake_client->OnHandshakeFailed(
-        net::WebTransportError(net::ERR_NETWORK_ACCESS_REVOKED));
-    return;
-  }
   web_transports_.insert(std::make_unique<WebTransport>(
       url, origin, key, fingerprints, application_protocols, this,
       std::move(pending_handshake_client),
@@ -1482,37 +1459,6 @@ void NetworkContext::ResolveHost(
     const net::NetworkAnonymizationKey& network_anonymization_key,
     mojom::ResolveHostParametersPtr optional_parameters,
     mojo::PendingRemote<mojom::ResolveHostClient> response_client) {
-  // Dns request is disallowed if network access is disabled for the partition
-  // nonce or the network_restrictions_id.
-  // TODO(crbug.com/447954811): For Connection Allowlist DNS lookups, define a
-  // less-strict mechanism that matches against the host portion of the URL.
-  GURL url = host->is_host_port_pair()
-                 ? url::SchemeHostPort(url::kHttpsScheme,
-                                       host->get_host_port_pair().host(),
-                                       host->get_host_port_pair().port())
-                       .GetURL()
-                 : host->get_scheme_host_port().GetURL();
-  bool is_network_disallowed_for_nonce =
-      network_anonymization_key.GetNonce().has_value() &&
-      !IsNetworkForNonceAndUrlAllowed(
-          network_anonymization_key.GetNonce().value(), url);
-  bool is_network_disallowed_for_restrictions_id =
-      (optional_parameters &&
-       optional_parameters->network_restrictions_id.has_value() &&
-       !IsHostResolutionForNonceAndHostAllowed(
-           optional_parameters->network_restrictions_id.value(), *host));
-  if (is_network_disallowed_for_nonce ||
-      is_network_disallowed_for_restrictions_id) {
-    mojo::Remote<mojom::ResolveHostClient> remote_response_client(
-        std::move(response_client));
-    remote_response_client->OnComplete(
-        net::ERR_NETWORK_ACCESS_REVOKED,
-        net::ResolveErrorInfo(net::ERR_NETWORK_ACCESS_REVOKED),
-        /*resolved_addresses=*/{},
-        /*alternative_endpoints=*/{});
-    return;
-  }
-
   if (!internal_host_resolver_) {
     internal_host_resolver_ = std::make_unique<HostResolver>(
         url_request_context_->host_resolver(), url_request_context_->net_log());
@@ -1779,7 +1725,6 @@ void NetworkContext::PreconnectSockets(
     const GURL& original_url,
     mojom::CredentialsMode credentials_mode,
     const net::NetworkAnonymizationKey& network_anonymization_key,
-    const std::optional<base::UnguessableToken>& network_restrictions_id,
     const net::MutableNetworkTrafficAnnotationTag& traffic_annotation) {
   DCHECK(!require_network_anonymization_key_ ||
          !network_anonymization_key.IsEmpty());
@@ -1789,17 +1734,6 @@ void NetworkContext::PreconnectSockets(
   // |PreconnectSockets| may receive arguments from the renderer, which is not
   // guaranteed to validate them.
   if (num_streams == 0) {
-    return;
-  }
-
-  // Preconnect is disallowed if network access is disabled for the nonce.
-  if (network_anonymization_key.GetNonce().has_value() &&
-      !IsNetworkForNonceAndUrlAllowed(
-          network_anonymization_key.GetNonce().value(), url)) {
-    return;
-  }
-  if (network_restrictions_id.has_value() &&
-      !IsNetworkForNonceAndUrlAllowed(*network_restrictions_id, url)) {
     return;
   }
 
@@ -2663,124 +2597,9 @@ void NetworkContext::FlushClientCertCache() {
   }
 }
 
-void NetworkContext::RevokeNetworkForNonces(
-    std::vector<mojom::NonceAndAllowlistedPatternsPtr> nonces_to_patterns,
-    RevokeNetworkForNoncesCallback callback) {
-  for (auto& entry : nonces_to_patterns) {
-    const base::UnguessableToken& nonce = entry->nonce;
-
-    // Accessing `network_revocation_nonces_[nonce]` here ensures that if it's
-    // not already present in the set, it's default-constructed. This is
-    // important, as an empty `entry->allowlisted_patterns` represents complete
-    // network revocation.
-    auto& revocation_set = network_revocation_nonces_[nonce];
-    for (const std::string& pattern : entry->allowlisted_patterns) {
-      // TODO(crbug.com/447954811): We can safely DCHECK here, as we've done
-      // pattern validation already while validating the header's syntax. That
-      // said, parsing the pattern twice has performance overhead, and it would
-      // be ideal to change our infrastructure to allow passing a
-      // SimpleUrlPatternMatcher directly rather than creating it anew here.
-      auto matcher = url_pattern::SimpleUrlPatternMatcher::Create(
-          pattern, /*base_url=*/nullptr);
-      DCHECK(matcher.has_value());
-      revocation_set.insert(std::move(matcher.value()));
-    }
-
-    // CancelRequestsIfNonceMatches is not needed for connection allowlist since
-    // there should not be any ongoing requests.
-    for (const auto& factory : url_loader_factories_) {
-      factory->CancelRequestsIfNonceMatches(nonce);
-    }
-#if BUILDFLAG(ENABLE_WEBSOCKETS)
-    if (websocket_factory_) {
-      websocket_factory_->RemoveIfNonceMatches(nonce);
-    }
-#endif  // BUILDFLAG(ENABLE_WEBSOCKETS)
-    for (const auto& transport : web_transports_) {
-      transport->CloseIfNonceMatches(nonce);
-    }
-  }
-
-  if (callback) {
-    std::move(callback).Run();
-  }
-}
-
-void NetworkContext::ClearNonces(
-    const std::vector<base::UnguessableToken>& nonces) {
-  for (const auto& nonce : nonces) {
-    network_revocation_nonces_.erase(nonce);
-  }
-}
-
 void NetworkContext::GetBoundNetworkForTesting(
     GetBoundNetworkForTestingCallback callback) {
   std::move(callback).Run(url_request_context()->bound_network());
-}
-
-bool NetworkContext::IsNetworkForNonceAndUrlAllowed(
-    const base::UnguessableToken& nonce,
-    const GURL& url,
-    bool is_redirect) const {
-  // If network hasn't been revoked for the nonce, it's allowed.
-  if (!network_revocation_nonces_.contains(nonce)) {
-    return true;
-  }
-
-  // For connection allowlist feature, network_revocation_nonces_ map contains
-  // the allowed URL Patterns.
-  // If there are no allowlisted URLs then it is assumed that all network URLs
-  // are restricted.
-  if (base::FeatureList::IsEnabled(network::features::kConnectionAllowlists)) {
-    const std::set<std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>>&
-        allowlisted_patterns = network_revocation_nonces_.find(nonce)->second;
-    for (const std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>& pattern :
-         allowlisted_patterns) {
-      if (pattern->Match(url)) {
-        // Redirects are blocked for URLs allowed through connection allowlists.
-        return !is_redirect;
-      }
-    }
-  }
-
-  return false;
-}
-
-bool NetworkContext::IsHostResolutionForNonceAndHostAllowed(
-    const base::UnguessableToken& nonce,
-    const mojom::HostResolverHost& host) const {
-  if (!base::FeatureList::IsEnabled(network::features::kConnectionAllowlists)) {
-    return true;
-  }
-
-  auto it = network_revocation_nonces_.find(nonce);
-  if (it == network_revocation_nonces_.end()) {
-    return true;
-  }
-
-  std::string host_fragment = host.is_host_port_pair()
-                                  ? host.get_host_port_pair().host()
-                                  : host.get_scheme_host_port().host();
-  GURL synthetic_url = GURL(base::StrCat(
-      {url::kHttpsScheme, url::kStandardSchemeSeparator, host_fragment}));
-  if (!synthetic_url.is_valid()) {
-    return false;
-  }
-
-  // Per
-  // https://wicg.github.io/connection-allowlists/#abstract-opdef-match-a-host-to-a-connection-allowlist,
-  // we need to match `synthetic_url` against a host-only variant against each
-  // URLPattern corresponding to `nonce`.
-  const std::set<std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>>&
-      allowlisted_patterns = it->second;
-  for (const std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>& pattern :
-       allowlisted_patterns) {
-    if (pattern->HostOnlyMatch(synthetic_url)) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 }  // namespace network

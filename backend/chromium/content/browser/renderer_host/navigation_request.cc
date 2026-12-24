@@ -1598,8 +1598,7 @@ NavigationRequest::NavigationRequest(
               ? std::make_optional(FencedFrameProperties(common_params_->url))
               : std::nullopt),
       has_ad_auction_headers_attribute_(frame_tree_node->ad_auction_headers()),
-      request_method_(common_params_->method),
-      network_restrictions_id_(std::nullopt) {
+      request_method_(common_params_->method) {
   TRACE_EVENT("navigation", "NavigationRequest::NavigationRequest",
               perfetto::Flow::FromPointer(this), "navigation_request", this);
   CHECK(!common_params_->initiator_base_url ||
@@ -1903,18 +1902,12 @@ NavigationRequest::NavigationRequest(
 
   if (NeedsUrlLoader() && common_params_->url.SchemeIsHTTPOrHTTPS()) {
     if (GetContentClient()->browser()->ShouldPreconnectNavigation(
-            frame_tree_node_->current_frame_host()) &&
-        IsAllowedByConnectionAllowlist(/*is_redirect=*/false)) {
+            frame_tree_node_->current_frame_host())) {
       auto* storage_partition =
           frame_tree_node_->current_frame_host()->GetStoragePartition();
-
-      // Initiator frame's `network_restriction_id` is not passed because the
-      // preconnection has already been checked against the connection-allowlist
-      // by the `IsAllowedByConnectionAllowlist(false)` call above.
       storage_partition->GetNetworkContext()->PreconnectSockets(
           1, common_params_->url, network::mojom::CredentialsMode::kInclude,
           GetIsolationInfo().network_anonymization_key(),
-          /*network_restrictions_id=*/std::nullopt,
           net::MutableNetworkTrafficAnnotationTag());
     }
   }
@@ -2314,22 +2307,6 @@ void NavigationRequest::BeginNavigationImpl() {
         network::URLLoaderCompletionStatus(net::ERR_ABORTED);
     error_navigation_trigger_ =
         ErrorNavigationTrigger::kCredentialedSubresourceBlocked;
-    OnRequestFailedInternal(completion_status, false /* skip_throttles  */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
-
-    // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
-    // has destroyed the NavigationRequest.
-    return;
-  }
-
-  // Connection Allowlist: check whether navigation to the url is allowed.
-  if (!IsAllowedByConnectionAllowlist(/*is_redirect=*/false)) {
-    // Create a navigation handle so that the correct error code can be set on
-    // it by OnRequestFailedInternal().
-    StartNavigation();
-    auto completion_status =
-        network::URLLoaderCompletionStatus(net::ERR_NETWORK_ACCESS_REVOKED);
     OnRequestFailedInternal(completion_status, false /* skip_throttles  */,
                             std::nullopt /* error_page_content */,
                             false /* collapse_frame */);
@@ -2922,19 +2899,6 @@ void NavigationRequest::OnRequestRedirected(
   TRACE_EVENT("navigation", "NavigationRequest::OnRequestRedirected",
               perfetto::Flow::FromPointer(this));
   ScopedCrashKeys crash_keys(*this);
-
-  if (!was_redirected_ &&
-      !IsAllowedByConnectionAllowlist(/*is_redirect=*/true)) {
-    auto completion_status =
-        network::URLLoaderCompletionStatus(net::ERR_UNSAFE_REDIRECT);
-    error_navigation_trigger_ = ErrorNavigationTrigger::kRedirectNotAllowed;
-    OnRequestFailedInternal(completion_status, false /* skip_throttles */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
-    // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
-    // has destroyed the NavigationRequest.
-    return;
-  }
 
   // Sanity check - this can only be set at commit time.
   DCHECK(!auth_challenge_info_);
@@ -6229,84 +6193,6 @@ void NavigationRequest::UpdateSiteInfo(
   SetExpectedProcess(post_redirect_process);
 }
 
-bool NavigationRequest::IsAllowedByConnectionAllowlist(bool is_redirect) {
-  if (!base::FeatureList::IsEnabled(network::features::kConnectionAllowlists)) {
-    return true;
-  }
-
-  if (is_redirect && connection_allowlists_blocks_redirect_) {
-    // TODO(crbug.com/447954811): Implement reporting.
-    return false;
-  }
-
-  // If it is renderer-initiated, initiator_frame_token_ will be set and
-  // connection allowlist should be checked unless it is a same-document
-  // navigation or a local navigation. For local navigation, the connection
-  // allowlist will be inherited as part of the PolicyContainerHost and
-  // applied in the network service in
-  // NetworkRestrictionsNavigationThrottle::WillCommitWithoutUrlLoader().
-  if (!initiator_frame_token_ || IsSameDocument() ||
-      !IsURLHandledByNetworkStack(common_params_->url)) {
-    return true;
-  }
-
-  // If it is renderer-initiated and a history navigation, it should be
-  // checked against connection allowlist unless it is served from the BFcache.
-  // https://github.com/WICG/connection-allowlists/issues/4
-  if (IsServedFromBackForwardCache()) {
-    return true;
-  }
-
-  RenderFrameHostImpl* initiator_rfh = RenderFrameHostImpl::FromFrameToken(
-      initiator_process_id_, *initiator_frame_token_);
-
-  // The feature currently does not impact fenced frames.
-  // TODO(crbug.com/447954811): Revisit this if the feature needs to be
-  // enabled and fenced frames need to be supported.
-  if (initiator_rfh && initiator_rfh->IsNestedWithinFencedFrame()) {
-    return true;
-  }
-
-  PolicyContainerHost* initiator_policy_container_host = nullptr;
-  if (initiator_rfh) {
-    // Get policy from the initiator_rfh
-    initiator_policy_container_host = initiator_rfh->policy_container_host();
-  } else {
-    // Get policy from the NavigationStateKeepAlive
-    auto* storage_partition =
-        frame_tree_node_->current_frame_host()->GetStoragePartition();
-    NavigationStateKeepAlive* navigation_state =
-        storage_partition->GetNavigationStateKeepAlive(*initiator_frame_token_);
-    if (navigation_state) {
-      initiator_policy_container_host =
-          navigation_state->policy_container_host();
-    }
-  }
-
-  // Determine the PolicyContainerPolicies to use based on navigation type.
-  const PolicyContainerPolicies* policies = nullptr;
-  if (initiator_policy_container_host) {
-    policies = &initiator_policy_container_host->policies();
-  }
-
-  if (!policies || !policies->connection_allowlists.enforced) {
-    return true;
-  }
-
-  if (network::ConnectionAllowlistMatchesUrl(
-          policies->connection_allowlists.enforced.value(),
-          common_params_->url)) {
-    // Default-block any server-side redirects.
-    // TODO(crbug.com/447954811): Implement allowing server-side redirects
-    // based on an attribute. Consider not having a bool on the
-    // NavigationRequest as part of that change.
-    connection_allowlists_blocks_redirect_ = true;
-    return true;
-  }
-
-  return false;
-}
-
 bool NavigationRequest::IsAllowedByCSPDirective(
     const std::vector<network::mojom::ContentSecurityPolicyPtr>& policies,
     network::CSPContext* context,
@@ -9159,17 +9045,6 @@ void NavigationRequest::ComputePoliciesToCommit() {
           "LocalNetworkAccessNonSecureContextAllowed", base::Time::Now())) {
     policy_container_builder_->SetLocalNetworkAccessNonSecureContextAllowed(
         true);
-  }
-
-  if (response_head_) {
-    CHECK(base::FeatureList::IsEnabled(
-              network::features::kConnectionAllowlists) ||
-          (!response_head_->parsed_headers->connection_allowlists.enforced
-                .has_value() &&
-           !response_head_->parsed_headers->connection_allowlists.report_only
-                .has_value()));
-    policy_container_builder_->SetConnectionAllowlists(
-        std::move(response_head_->parsed_headers->connection_allowlists));
   }
 
   if (!devtools_instrumentation::ShouldBypassCSP(*this)) {

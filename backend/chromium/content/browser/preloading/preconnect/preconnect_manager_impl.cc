@@ -45,8 +45,7 @@ PreresolveJob::PreresolveJob(
     net::NetworkAnonymizationKey network_anonymization_key,
     net::NetworkTrafficAnnotationTag traffic_annotation_tag,
     std::optional<content::StoragePartitionConfig> storage_partition_config,
-    PreresolveInfo* info,
-    base::optional_ref<base::UnguessableToken> network_restrictions_id)
+    PreresolveInfo* info)
     : url(url),
       num_sockets(num_sockets),
       allow_credentials(allow_credentials),
@@ -54,8 +53,7 @@ PreresolveJob::PreresolveJob(
       traffic_annotation_tag(std::move(traffic_annotation_tag)),
       storage_partition_config(std::move(storage_partition_config)),
       info(info),
-      creation_time(base::TimeTicks::Now()),
-      network_restrictions_id(network_restrictions_id.CopyAsOptional()) {
+      creation_time(base::TimeTicks::Now()) {
   CHECK_GE(num_sockets, 0);
 
   CHECK(!this->network_anonymization_key.IsEmpty() ||
@@ -72,8 +70,7 @@ PreresolveJob::PreresolveJob(
                     std::move(preconnect_request.network_anonymization_key),
                     traffic_annotation_tag,
                     /*storage_partition_config=*/std::nullopt,
-                    info,
-                    preconnect_request.network_restrictions_id) {}
+                    info) {}
 
 PreresolveJob::PreresolveJob(PreresolveJob&& other) = default;
 PreresolveJob::~PreresolveJob() = default;
@@ -138,8 +135,7 @@ void PreconnectManagerImpl::StartPreresolveHost(
     const GURL& url,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     net::NetworkTrafficAnnotationTag traffic_annotation,
-    const content::StoragePartitionConfig* storage_partition_config,
-    base::optional_ref<base::UnguessableToken> network_restrictions_id) {
+    const content::StoragePartitionConfig* storage_partition_config) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (!delegate_ || !delegate_->IsPreconnectEnabled()) {
     return;
@@ -150,8 +146,7 @@ void PreconnectManagerImpl::StartPreresolveHost(
   PreresolveJobId job_id = preresolve_jobs_.Add(std::make_unique<PreresolveJob>(
       url.DeprecatedGetOriginAsURL(), 0, kAllowCredentialsOnPreconnectByDefault,
       network_anonymization_key, traffic_annotation,
-      base::OptionalFromPtr(storage_partition_config), nullptr,
-      network_restrictions_id));
+      base::OptionalFromPtr(storage_partition_config), nullptr));
   queued_jobs_.push_front(job_id);
 
   TryToLaunchPreresolveJobs();
@@ -161,8 +156,7 @@ void PreconnectManagerImpl::StartPreresolveHosts(
     const std::vector<GURL>& urls,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     net::NetworkTrafficAnnotationTag traffic_annotation,
-    const content::StoragePartitionConfig* storage_partition_config,
-    base::optional_ref<base::UnguessableToken> network_restrictions_id) {
+    const content::StoragePartitionConfig* storage_partition_config) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (!delegate_ || !delegate_->IsPreconnectEnabled()) {
     return;
@@ -177,7 +171,7 @@ void PreconnectManagerImpl::StartPreresolveHosts(
             url.DeprecatedGetOriginAsURL(), 0,
             kAllowCredentialsOnPreconnectByDefault, network_anonymization_key,
             traffic_annotation, base::OptionalFromPtr(storage_partition_config),
-            nullptr, network_restrictions_id));
+            nullptr));
     queued_jobs_.push_front(job_id);
   }
 
@@ -189,8 +183,7 @@ void PreconnectManagerImpl::StartPreconnectUrl(
     bool allow_credentials,
     net::NetworkAnonymizationKey network_anonymization_key,
     net::NetworkTrafficAnnotationTag traffic_annotation,
-    const content::StoragePartitionConfig* storage_partition_config,
-    base::optional_ref<base::UnguessableToken> network_restrictions_id) {
+    const content::StoragePartitionConfig* storage_partition_config) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (!delegate_ || !delegate_->IsPreconnectEnabled()) {
     return;
@@ -202,8 +195,7 @@ void PreconnectManagerImpl::StartPreconnectUrl(
   PreresolveJobId job_id = preresolve_jobs_.Add(std::make_unique<PreresolveJob>(
       url.DeprecatedGetOriginAsURL(), 1, allow_credentials,
       std::move(network_anonymization_key), traffic_annotation,
-      base::OptionalFromPtr(storage_partition_config), nullptr,
-      network_restrictions_id));
+      base::OptionalFromPtr(storage_partition_config), nullptr));
   queued_jobs_.push_front(job_id);
 
   TryToLaunchPreresolveJobs();
@@ -242,13 +234,11 @@ void PreconnectManagerImpl::PreconnectUrl(
     num_sockets = 1;
   }
 
-  // TODO(crbug.com/447954811): pass the `network_restrictions_id` from the
-  // caller.
   network_context->PreconnectSockets(
       num_sockets, url,
       allow_credentials ? network::mojom::CredentialsMode::kInclude
                         : network::mojom::CredentialsMode::kOmit,
-      network_anonymization_key, /*network_restrictions_id=*/std::nullopt,
+      network_anonymization_key,
       net::MutableNetworkTrafficAnnotationTag(traffic_annotation));
 }
 
@@ -256,7 +246,6 @@ std::unique_ptr<ResolveHostClientImpl> PreconnectManagerImpl::PreresolveUrl(
     const GURL& url,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     const content::StoragePartitionConfig* storage_partition_config,
-    base::optional_ref<base::UnguessableToken> network_restrictions_id,
     ResolveHostCallback callback) const {
   DCHECK(url.DeprecatedGetOriginAsURL() == url);
   DCHECK(url.SchemeIsHTTPOrHTTPS());
@@ -264,8 +253,7 @@ std::unique_ptr<ResolveHostClientImpl> PreconnectManagerImpl::PreresolveUrl(
   auto* network_context = GetNetworkContext(storage_partition_config);
 
   return std::make_unique<ResolveHostClientImpl>(
-      url, network_anonymization_key, network_restrictions_id,
-      std::move(callback), network_context);
+      url, network_anonymization_key, std::move(callback), network_context);
 }
 
 void PreconnectManagerImpl::LookupProxyForUrl(
@@ -363,7 +351,6 @@ void PreconnectManagerImpl::OnProxyLookupFinished(PreresolveJobId job_id,
     job->resolve_host_client = PreresolveUrl(
         job->url, job->network_anonymization_key,
         base::OptionalToPtr(job->storage_partition_config),
-        job->network_restrictions_id,
         base::BindOnce(&PreconnectManagerImpl::OnPreresolveFinished,
                        weak_factory_.GetWeakPtr(), job_id));
   }

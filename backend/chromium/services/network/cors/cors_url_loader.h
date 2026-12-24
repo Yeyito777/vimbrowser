@@ -86,7 +86,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
       const CrossOriginEmbedderPolicy& cross_origin_embedder_policy,
       scoped_refptr<SharedDictionaryStorage> shared_dictionary_storage,
       NetworkContext* context,
-      std::optional<base::UnguessableToken> network_restrictions_id,
       net::CookieSettingOverrides factory_cookie_setting_overrides,
       net::CookieSettingOverrides devtools_cookie_setting_overrides,
       bool block_trackers);
@@ -122,10 +121,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
                         base::OnceCallback<void()> callback) override;
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override;
   void OnComplete(const URLLoaderCompletionStatus& status) override;
-
-  // Cancel the request because network revocation was triggered.
-  void CancelRequestIfNonceMatches(
-      const base::UnguessableToken& nonce);
 
   static network::mojom::FetchResponseType CalculateResponseTaintingForTesting(
       const GURL& url,
@@ -331,8 +326,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
   net::NetLogWithSource net_log_;
 
   const raw_ptr<NetworkContext> context_;
-
-  const std::optional<base::UnguessableToken> network_restrictions_id_;
 
   scoped_refptr<SharedDictionaryStorage> shared_dictionary_storage_;
   scoped_refptr<net::SharedDictionary> shared_dictionary_;

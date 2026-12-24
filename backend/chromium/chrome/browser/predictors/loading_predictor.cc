@@ -253,11 +253,9 @@ void LoadingPredictor::PreconnectURLIfAllowed(
     return;
   }
 
-  // TODO(crbug.com/447954811): pass the `network_restrictions_id` from the
-  // caller.
   preconnect_manager()->StartPreconnectUrl(
       url, allow_credentials, network_anonymization_key, traffic_annotation,
-      storage_partition_config, /*network_restrictions_id=*/std::nullopt);
+      storage_partition_config);
 }
 
 }  // namespace predictors

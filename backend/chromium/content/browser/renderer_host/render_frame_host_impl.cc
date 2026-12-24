@@ -1389,9 +1389,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
     result.ukm_source_id_ =
         ukm::SourceIdObj::FromInt64(frame.GetPageUkmSourceId());
 
-    result.network_restrictions_id_ =
-        frame.document_associated_data_->network_restrictions_id();
-
     result.cookie_setting_overrides_ =
         frame.document_associated_data_->cookie_setting_overrides();
 
@@ -1418,8 +1415,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
         navigation_request.BuildClientSecurityStateForCommittedDocument();
     result.ukm_source_id_ = ukm::SourceIdObj::FromInt64(
         navigation_request.GetNextPageUkmSourceId());
-    result.network_restrictions_id_ =
-        navigation_request.network_restrictions_id();
 
     // TODO(lukasza): Consider pushing the ok-vs-error differentiation into
     // NavigationRequest methods (e.g. into |isolation_info_for_subresources|
@@ -1530,10 +1525,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
     return cookie_setting_overrides_;
   }
 
-  const std::optional<base::UnguessableToken>& network_restrictions_id() const {
-    return network_restrictions_id_;
-  }
-
  private:
   // Private constructor - please go through the static For... methods.
   SubresourceLoaderFactoriesConfig() = default;
@@ -1546,7 +1537,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
   mojo::Remote<network::mojom::DocumentIsolationPolicyReporter> dip_reporter_;
   ukm::SourceIdObj ukm_source_id_;
   net::CookieSettingOverrides cookie_setting_overrides_;
-  std::optional<base::UnguessableToken> network_restrictions_id_;
 };
 
 class PendingNavigation {
@@ -2838,17 +2828,6 @@ RenderFrameHostImpl::GetPendingIsolationInfoForSubresources() {
   return config.isolation_info();
 }
 
-std::optional<base::UnguessableToken>
-RenderFrameHostImpl::GetNetworkRestrictionsID() {
-  // TODO(crbug.com/447954811): Consider refactoring this method after
-  // RenderDocument launches, because we may not need to consider pending
-  // navigations anymore.
-  auto config =
-      SubresourceLoaderFactoriesConfig::ForPendingOrLastCommittedNavigation(
-          *this);
-  return config.network_restrictions_id();
-}
-
 void RenderFrameHostImpl::GetCanonicalUrl(
     base::OnceCallback<void(const std::optional<GURL>&)> callback) {
   if (IsRenderFrameLive()) {
@@ -3522,7 +3501,6 @@ void RenderFrameHostImpl::InitializePolicyContainerHost(
                                 : network::mojom::IPAddressSpace::kUnknown,
             /*allow_non_secure_local_network_access=*/false,
             /*is_web_secure_context=*/false,
-            parent_policies.connection_allowlists,
             std::vector<network::mojom::ContentSecurityPolicyPtr>(),
             parent_policies.cross_origin_opener_policy,
             parent_policies.cross_origin_embedder_policy,
@@ -11692,8 +11670,7 @@ RenderFrameHostImpl::CreateURLLoaderFactoryParamsForMainWorld(
       this, config.origin(), config.isolation_info(),
       config.GetClientSecurityState(), config.GetCoepReporter(),
       config.GetDipReporter(), GetProcess(),
-      config.cookie_setting_overrides(),
-      config.network_restrictions_id(), debug_tag);
+      config.cookie_setting_overrides(), debug_tag);
 }
 
 bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
@@ -12157,8 +12134,7 @@ void RenderFrameHostImpl::CreateDedicatedWorkerHostFactory(
           /*creator=*/GetGlobalId(),
           /*ancestor_render_frame_host_id=*/GetGlobalId(), GetStorageKey(),
           isolation_info_, BuildClientSecurityState(),
-          policy_container_host()->policies(),
-          /*creator_coep_reporter=*/coep_reporter, GetNetworkRestrictionsID()),
+          /*creator_coep_reporter=*/coep_reporter),
       std::move(receiver));
 }
 
@@ -13358,8 +13334,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
         navigation_request->navigation_confidence());
     document_associated_data_->set_devtools_navigation_token(
         navigation_request->devtools_navigation_token());
-    document_associated_data_->set_network_restrictions_id(
-        navigation_request->network_restrictions_id());
     // UpdateSubresourceLoaderFactories() refreshes these later.
     document_associated_data_->set_proxying_factories(
         navigation_request->subresource_proxying_factory_bundle(),

@@ -15,7 +15,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
-#include "base/types/optional_ref.h"
 #include "content/browser/preloading/proxy_lookup_client_impl.h"
 #include "content/browser/preloading/resolve_host_client_impl.h"
 #include "content/public/browser/preconnect_manager.h"
@@ -59,8 +58,7 @@ struct CONTENT_EXPORT PreresolveJob {
       net::NetworkAnonymizationKey network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation_tag,
       std::optional<content::StoragePartitionConfig> storage_partition_config,
-      PreresolveInfo* info,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id);
+      PreresolveInfo* info);
 
   PreresolveJob(const PreresolveJob&) = delete;
   PreresolveJob& operator=(const PreresolveJob&) = delete;
@@ -91,7 +89,6 @@ struct CONTENT_EXPORT PreresolveJob {
   raw_ptr<PreresolveInfo, DanglingUntriaged> info;
   std::unique_ptr<ResolveHostClientImpl> resolve_host_client;
   base::TimeTicks creation_time;
-  std::optional<base::UnguessableToken> network_restrictions_id;
 };
 
 class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
@@ -114,24 +111,18 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
       const GURL& url,
       const net::NetworkAnonymizationKey& network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation,
-      const content::StoragePartitionConfig* storage_partition_config,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id)
-      override;
+      const content::StoragePartitionConfig* storage_partition_config) override;
   void StartPreresolveHosts(
       const std::vector<GURL>& urls,
       const net::NetworkAnonymizationKey& network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation,
-      const content::StoragePartitionConfig* storage_partition_config,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id)
-      override;
+      const content::StoragePartitionConfig* storage_partition_config) override;
   void StartPreconnectUrl(
       const GURL& url,
       bool allow_credentials,
       net::NetworkAnonymizationKey network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation,
-      const content::StoragePartitionConfig* storage_partition_config,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id)
-      override;
+      const content::StoragePartitionConfig* storage_partition_config) override;
 
   void Stop(const GURL& url) override;
 
@@ -157,7 +148,6 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
       const GURL& url,
       const net::NetworkAnonymizationKey& network_anonymization_key,
       const content::StoragePartitionConfig* storage_partition_config,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id,
       ResolveHostCallback callback) const;
   void LookupProxyForUrl(
       const GURL& url,

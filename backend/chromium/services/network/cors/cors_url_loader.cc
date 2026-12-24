@@ -298,7 +298,6 @@ CorsURLLoader::CorsURLLoader(
     const CrossOriginEmbedderPolicy& cross_origin_embedder_policy,
     scoped_refptr<SharedDictionaryStorage> shared_dictionary_storage,
     NetworkContext* context,
-    std::optional<base::UnguessableToken> network_restrictions_id,
     net::CookieSettingOverrides factory_cookie_setting_overrides,
     net::CookieSettingOverrides devtools_cookie_setting_overrides,
     bool block_trackers)
@@ -325,7 +324,6 @@ CorsURLLoader::CorsURLLoader(
       net_log_(net::NetLogWithSource::Make(net::NetLog::Get(),
                                            net::NetLogSourceType::URL_REQUEST)),
       context_(context),
-      network_restrictions_id_(network_restrictions_id),
       shared_dictionary_storage_(std::move(shared_dictionary_storage)),
       factory_cookie_setting_overrides_(factory_cookie_setting_overrides),
       devtools_cookie_setting_overrides_(devtools_cookie_setting_overrides),
@@ -660,15 +658,6 @@ void CorsURLLoader::OnReceiveRedirect(const net::RedirectInfo& redirect_info,
   DCHECK(forwarding_client_);
   DCHECK(!deferred_redirect_url_);
 
-  if (redirect_count_ == 0 && network_restrictions_id_) {
-    if (!context_->IsNetworkForNonceAndUrlAllowed(*network_restrictions_id_,
-                                                  request_.url,
-                                                  /*is_redirect=*/true)) {
-      HandleComplete(URLLoaderCompletionStatus(net::ERR_UNSAFE_REDIRECT));
-      return;
-    }
-  }
-
   // If `CORS flag` is set and a CORS check for `request` and `response` returns
   // failure, then return a network error.
   if (fetch_cors_flag_ && IsCorsEnabledRequestMode(request_.mode)) {
@@ -833,13 +822,6 @@ void CorsURLLoader::OnComplete(const URLLoaderCompletionStatus& status) {
                                                     net::OK);
   } else {
     HandleComplete(status);
-  }
-}
-
-void CorsURLLoader::CancelRequestIfNonceMatches(
-    const base::UnguessableToken& nonce) {
-  if (isolation_info_.nonce() == nonce) {
-    HandleComplete(URLLoaderCompletionStatus(net::ERR_NETWORK_ACCESS_REVOKED));
   }
 }
 

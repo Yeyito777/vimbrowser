@@ -1582,15 +1582,6 @@ class CONTENT_EXPORT NavigationRequest
       NavigationThrottleEvent event,
       NavigationThrottle::ThrottleCheckResult result);
 
-  const std::optional<base::UnguessableToken>& network_restrictions_id() const {
-    return network_restrictions_id_;
-  }
-
-  void set_network_restrictions_id(
-      const base::UnguessableToken& network_restrictions_id) {
-    network_restrictions_id_ = network_restrictions_id;
-  }
-
   bool HasResumeAfterDeferredCommitListener() const {
     return resume_after_deferred_commit_listener_.is_valid();
   }
@@ -1788,14 +1779,6 @@ class CONTENT_EXPORT NavigationRequest
   // Commits the navigation to an existing page (back-forward cache
   // navigation). NavigationRequest will be destroyed after this call.
   void CommitPageActivation();
-
-  // Checks whether this navigation is allowed based on the connection
-  // allowlist header, if present. This method can have two side effects:
-  // - If a CA is configured to send reports and the request violates the CA,
-  //   a report will be sent.
-  // - If CA is checked, the navigation request's
-  //  connection_allowlists_blocks_redirect_ will be set accordingly.
-  bool IsAllowedByConnectionAllowlist(bool is_redirect);
 
   // Checks if the specified CSP context's relevant CSP directive
   // allows the navigation. This is called to perform the frame-src check.
@@ -3061,11 +3044,6 @@ class CONTENT_EXPORT NavigationRequest
   // request.
   bool did_encounter_cross_origin_redirect_ = false;
 
-  // This field is checked to see if server-side redirects should be blocked.
-  // It is only used if Connection allowlists were consulted when this
-  // navigation started.
-  bool connection_allowlists_blocks_redirect_ = false;
-
   // A scoped reference on the ViewTransition resources generated for this
   // navigation. This is set after we received the cached results from the old
   // Document's renderer. If the navigation commits, the resources are
@@ -3108,12 +3086,6 @@ class CONTENT_EXPORT NavigationRequest
   // (so we can't use item sequence number). The token is used for attributing
   // soft navigation metrics to the correct UKM Source ID.
   std::optional<base::UnguessableToken> same_document_metrics_token_;
-
-  // Connection-Allowlist feature: Id used to identify restrictions associated
-  // with this navigation. This is also passed to the network service and
-  // stored in the DocumentAssociatedData at commit. Only used for
-  // cross-document navigations.
-  std::optional<base::UnguessableToken> network_restrictions_id_;
 
   // If true, any extra headers provided will be removed on a cross-origin
   // redirect.

@@ -25,7 +25,6 @@ std::unique_ptr<blink::WebPolicyContainer> ToWebPolicyContainer(
 blink::WebPolicyContainerPolicies ToWebPolicyContainerPolicies(
     const blink::mojom::PolicyContainerPoliciesPtr& policies) {
   return blink::WebPolicyContainerPolicies{
-      policies->connection_allowlists,
       policies->cross_origin_embedder_policy.value,
       policies->integrity_policy,
       policies->integrity_policy_report_only,
@@ -44,7 +43,7 @@ blink::mojom::PolicyContainerPoliciesPtr FromWebPolicyContainerPolicies(
   network::CrossOriginEmbedderPolicy cross_origin_embedder_policy;
   cross_origin_embedder_policy.value = policies.cross_origin_embedder_policy;
   return blink::mojom::PolicyContainerPolicies::New(
-      policies.connection_allowlists, cross_origin_embedder_policy,
+      cross_origin_embedder_policy,
       policies.integrity_policy, policies.integrity_policy_report_only,
       policies.referrer_policy,
       base::ToVector(policies.content_security_policies,

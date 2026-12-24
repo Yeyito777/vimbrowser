@@ -59,12 +59,9 @@ void NetworkHintsHandlerImpl::PrefetchDNS(
   for (const auto& url : urls) {
     gurls.emplace_back(url.GetURL());
   }
-  std::optional<base::UnguessableToken> network_restrictions_id =
-      render_frame_host->GetNetworkRestrictionsID();
   preconnect_manager_->StartPreresolveHosts(
       gurls, GetPendingNetworkAnonymizationKey(render_frame_host),
-      kNetworkHintsTrafficAnnotation, /*storage_partition_config=*/nullptr,
-      network_restrictions_id);
+      kNetworkHintsTrafficAnnotation, /*storage_partition_config=*/nullptr);
 }
 
 void NetworkHintsHandlerImpl::Preconnect(const url::SchemeHostPort& url,
@@ -84,13 +81,10 @@ void NetworkHintsHandlerImpl::Preconnect(const url::SchemeHostPort& url,
   if (!render_frame_host)
     return;
 
-  std::optional<base::UnguessableToken> network_restrictions_id =
-      render_frame_host->GetNetworkRestrictionsID();
   preconnect_manager_->StartPreconnectUrl(
       url.GetURL(), allow_credentials,
       GetPendingNetworkAnonymizationKey(render_frame_host),
-      kNetworkHintsTrafficAnnotation, /*storage_partition_config=*/nullptr,
-      network_restrictions_id);
+      kNetworkHintsTrafficAnnotation, /*storage_partition_config=*/nullptr);
 }
 
 NetworkHintsHandlerImpl::NetworkHintsHandlerImpl(

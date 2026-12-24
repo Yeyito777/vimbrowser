@@ -230,10 +230,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   void ContinueWithoutCertificate() override;
   void CancelRequest() override;
 
-  // Cancel the request because network revocation was triggered.
-  void CancelRequestIfNonceMatches(
-      const base::UnguessableToken& nonce);
-
   net::LoadState GetLoadState() const;
   net::UploadProgress GetUploadProgress() const;
 

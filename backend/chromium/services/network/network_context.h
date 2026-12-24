@@ -101,10 +101,6 @@ namespace url_matcher {
 class URLMatcher;
 }
 
-namespace url_pattern {
-class SimpleUrlPatternMatcher;
-}
-
 namespace network {
 namespace cors {
 class CorsURLLoaderFactory;
@@ -370,7 +366,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const GURL& url,
       mojom::CredentialsMode credentials_mode,
       const net::NetworkAnonymizationKey& network_anonymization_key,
-      const std::optional<base::UnguessableToken>& network_restrictions_id,
       const net::MutableNetworkTrafficAnnotationTag& traffic_annotation)
       override;
 #if BUILDFLAG(IS_P2P_ENABLED)
@@ -435,10 +430,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const net::HostPortPair& host,
       const scoped_refptr<net::X509Certificate>& certificate) override;
   void FlushClientCertCache() override;
-  void RevokeNetworkForNonces(
-      std::vector<mojom::NonceAndAllowlistedPatternsPtr> nonces_to_patterns,
-      RevokeNetworkForNoncesCallback callback) override;
-  void ClearNonces(const std::vector<base::UnguessableToken>& nonces) override;
 
   void GetBoundNetworkForTesting(
       GetBoundNetworkForTestingCallback callback) override;
@@ -560,17 +551,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void OnEndpointsUpdatedForOrigin(
       const std::vector<net::ReportingEndpoint>& endpoints) override;
 #endif  // BUILDFLAG(ENABLE_REPORTING)
-
-  // Checks whether network access for the partition nonce `nonce` and url
-  // `url` is allowed. See `network_revocation_nonces_`.
-  bool IsNetworkForNonceAndUrlAllowed(const base::UnguessableToken& nonce,
-                                      const GURL& url,
-                                      bool is_redirect = false) const;
-  // Checks whether host resolution is allowed for `host` given the network
-  // restrictions ID `nonce`.
-  bool IsHostResolutionForNonceAndHostAllowed(
-      const base::UnguessableToken& nonce,
-      const mojom::HostResolverHost& host) const;
 
  private:
   class NetworkContextHttpAuthPreferences : public net::HttpAuthPreferences {
@@ -839,14 +819,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       url_loader_factories_;
 
   std::unique_ptr<url_matcher::URLMatcher> url_matcher_;
-
-  // New nonces are inserted by `RevokeNetworkForNonce`,
-  // and membership is checked with `IsNetworkForNonceAndUrlAllowed`.
-  // For details on use cases, please see RevokeNetworkForNonces in
-  // `interface NetworkContext` in network_context.mojom.
-  std::map<base::UnguessableToken,
-           std::set<std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>>>
-      network_revocation_nonces_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

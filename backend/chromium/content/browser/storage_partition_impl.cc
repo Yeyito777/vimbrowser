@@ -1013,51 +1013,6 @@ void StoragePartitionImpl::RegisterKeepAliveHandle(
   keep_alive_handles_receiver_set_.Add(std::move(handle), std::move(receiver));
 }
 
-void StoragePartitionImpl::RevokeNetworkForNoncesInNetworkContext(
-    const std::map<base::UnguessableToken, std::set<std::string>>&
-        nonces_to_patterns,
-    base::OnceClosure callback) {
-  std::vector<network::mojom::NonceAndAllowlistedPatternsPtr> dest_vector;
-  for (const auto& pair : nonces_to_patterns) {
-    // Create a new Mojo struct pointer for each map entry.
-    auto nonce_and_patterns =
-        network::mojom::NonceAndAllowlistedPatterns::New();
-    nonce_and_patterns->nonce = pair.first;
-    nonce_and_patterns->allowlisted_patterns.assign(pair.second.begin(),
-                                                    pair.second.end());
-    dest_vector.push_back(std::move(nonce_and_patterns));
-  }
-  GetNetworkContext()->RevokeNetworkForNonces(std::move(dest_vector),
-                                              std::move(callback));
-
-  // Save nonces and allowlisted URLs in `StoragePartitionImpl`. When there is a
-  // crash of `NetworkService`, the network revocation nonces of
-  // `NetworkContext` will be restored using this.
-  network_revocation_nonces_.insert(nonces_to_patterns.begin(),
-                                    nonces_to_patterns.end());
-}
-
-void StoragePartitionImpl::ClearNoncesInNetworkContextAfterDelay(
-    const std::vector<base::UnguessableToken>& nonces) {
-  GetUIThreadTaskRunner({})->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(
-          &StoragePartitionImpl::ClearNoncesInNetworkContextAfterDelayCallback,
-          weak_factory_.GetWeakPtr(), nonces),
-      clear_nonces_in_network_context_delay_);
-}
-
-void StoragePartitionImpl::ClearNoncesInNetworkContextAfterDelayCallback(
-    const std::vector<base::UnguessableToken>& nonces) {
-  GetNetworkContext()->ClearNonces(nonces);
-
-  for (const auto& nonce : nonces) {
-    network_revocation_nonces_.erase(nonce);
-  }
-
-  clear_nonces_in_network_context_callback_for_testing_.Run();
-}
-
 void StoragePartitionImpl::RemoveKeepAliveHandleFromMap(
     blink::LocalFrameToken frame_token,
     NavigationStateKeepAlive* keep_alive) {
@@ -2758,13 +2713,6 @@ void StoragePartitionImpl::OverrideDeleteStaleSessionOnlyCookiesDelayForTesting(
   delete_stale_session_only_cookies_delay_ = delay;
 }
 
-void StoragePartitionImpl::SetClearNoncesInNetworkContextParamsForTesting(
-    const base::TimeDelta& delay,
-    base::RepeatingClosure callback) {
-  clear_nonces_in_network_context_delay_ = delay;
-  clear_nonces_in_network_context_callback_for_testing_ = callback;
-}
-
 base::WeakPtr<StoragePartitionImpl> StoragePartitionImpl::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
@@ -2955,30 +2903,13 @@ void StoragePartitionImpl::InitNetworkContext() {
       std::move(context_params));
   DCHECK(network_context_owner_->network_context);
 
-  // Restore the saved network revocation nonces. This allows network access
-  // states to be persisted in case of a `NetworkService` crash.
-  std::vector<network::mojom::NonceAndAllowlistedPatternsPtr> dest_vector;
-  for (const auto& pair : network_revocation_nonces_) {
-    // Create a new Mojo struct pointer for each map entry.
-    auto nonce_and_patterns =
-        network::mojom::NonceAndAllowlistedPatterns::New();
-    nonce_and_patterns->nonce = pair.first;
-    nonce_and_patterns->allowlisted_patterns.assign(pair.second.begin(),
-                                                    pair.second.end());
-    dest_vector.push_back(std::move(nonce_and_patterns));
-  }
-
-  network_context_owner_->network_context->RevokeNetworkForNonces(
-      std::move(dest_vector), base::NullCallback());
-
   network_context_client_receiver_.reset();
   network_context_owner_->network_context->SetClient(
       network_context_client_receiver_.BindNewPipeAndPassRemote());
   network_context_owner_->network_context.set_disconnect_handler(base::BindOnce(
       &StoragePartitionImpl::InitNetworkContext, weak_factory_.GetWeakPtr()));
 
-  // Notify only after restoring network restrictions and attaching the
-  // client. A failed reconstruction during shutdown returns above.
+  // Notify only after attaching the client. A failed reconstruction during shutdown returns above.
   if (replacing_context) {
     network_context_owner_->factory_reset_callbacks.Notify();
   }

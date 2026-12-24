@@ -8,7 +8,6 @@
 #include <optional>
 
 #include "base/functional/callback.h"
-#include "content/browser/renderer_host/policy_container_host.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/service_worker_client_info.h"
 #include "net/storage_access_api/status.h"
@@ -52,7 +51,6 @@ struct CONTENT_EXPORT WorkerScriptFetcherResult final {
       std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
           subresource_loader_factories,
       blink::mojom::WorkerMainScriptLoadParamsPtr main_script_load_params,
-      PolicyContainerPolicies policy_container_policies,
       const GURL& final_response_url);
   ~WorkerScriptFetcherResult();
 
@@ -71,8 +69,6 @@ struct CONTENT_EXPORT WorkerScriptFetcherResult final {
   // Always non-null and contains `response_head` and
   // `response_head->parsed_headers`.
   blink::mojom::WorkerMainScriptLoadParamsPtr main_script_load_params;
-
-  PolicyContainerPolicies policy_container_policies;
 
   // The script response URL.
   // https://fetch.spec.whatwg.org/#concept-response-url
@@ -146,11 +142,6 @@ class WorkerScriptFetcher : public network::mojom::URLLoaderClient {
       const base::UnguessableToken& devtools_worker_token,
       bool require_cross_site_request_for_cookies,
       net::StorageAccessApiStatus storage_access_api_status,
-      const std::optional<base::UnguessableToken>&
-          worker_network_restrictions_id,
-      const std::optional<base::UnguessableToken>&
-          creator_network_restrictions_id,
-      std::optional<PolicyContainerPolicies> creator_policies,
       CompletionCallback callback);
 
   // Creates a loader factory bundle. Must be called on the UI thread. For
@@ -219,11 +210,6 @@ class WorkerScriptFetcher : public network::mojom::URLLoaderClient {
       DevToolsAgentHostImpl* devtools_agent_host,
       const base::UnguessableToken& devtools_worker_token,
       bool require_cross_site_request_for_cookies,
-      const std::optional<base::UnguessableToken>&
-          worker_network_restrictions_id,
-      const std::optional<base::UnguessableToken>&
-          creator_network_restrictions_id,
-      std::optional<PolicyContainerPolicies> creator_policies,
       WorkerScriptFetcher::CompletionCallback callback);
 
   void Start(std::vector<std::unique_ptr<blink::URLLoaderThrottle>> throttles);

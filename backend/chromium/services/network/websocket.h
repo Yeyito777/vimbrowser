@@ -96,10 +96,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) WebSocket : public mojom::WebSocket {
   // WebSocket was created with.
   bool AllowCookies(const GURL& url) const;
 
-  // Returns if the nonce from |isolation_info_| matches |nonce|, which
-  // originates from a fenced frame whose network access is being revoked.
-  bool RevokeIfNonceMatches(const base::UnguessableToken& nonce);
-
   // These methods are called by the network delegate to forward these events to
   // the |header_client_|.
   int OnBeforeStartTransaction(
@@ -234,8 +230,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) WebSocket : public mojom::WebSocket {
 
   const network::mojom::ClientSecurityStatePtr client_security_state_;
 
-  // For 3rd-party cookie permission checking. Also used by
-  // RevokeIfNonceMatches() for handling network revocation.
+  // For 3rd-party cookie permission checking.
   const net::IsolationInfo isolation_info_;
 
   bool handshake_succeeded_ = false;

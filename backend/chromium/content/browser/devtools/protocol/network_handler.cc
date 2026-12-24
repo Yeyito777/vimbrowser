@@ -3797,7 +3797,6 @@ void NetworkHandler::LoadNetworkResource(
         /*coep_reporter=*/mojo::NullRemote(),
         /*dip_reporter=*/mojo::NullRemote(), frame->GetProcess(),
         frame->GetCookieSettingOverrides(),
-        /*network_restrictions_id=*/std::nullopt,
         "NetworkHandler::LoadNetworkResource");
 
     auto factory = CreateNetworkFactoryForDevTools(
