@@ -177,42 +177,7 @@ void CheckBlocklistEntry(
   }
 }
 
-// Returns true if the passed string is exactly |digits| digits long and only
-// contains valid hexadecimal characters (no leading 0x).
-bool IsHexComponent(std::string_view string, size_t digits) {
-  if (string.length() != digits)
-    return false;
-
-  // This is necessary because base::HexStringToUInt allows whitespace and the
-  // "0x" prefix in its input.
-  for (char c : string) {
-    if (c >= '0' && c <= '9')
-      continue;
-    if (c >= 'a' && c <= 'f')
-      continue;
-    if (c >= 'A' && c <= 'F')
-      continue;
-    return false;
-  }
-  return true;
-}
-
-// Returns true if the passed string is "I" (input report), "O" (output report),
-// "F" (feature report), or "" (any report type).
-bool IsReportTypeComponent(std::string_view string) {
-  return string.empty() ||
-         (string.length() == 1 &&
-          (string[0] == 'I' || string[0] == 'O' || string[0] == 'F'));
-}
-
 }  // namespace
-
-BASE_FEATURE(kWebHidBlocklist,
-             "WebHIDBlocklist",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-constexpr base::FeatureParam<std::string> kWebHidBlocklistAdditions{
-    &kWebHidBlocklist, "blocklist_additions", /*default_value=*/""};
 
 // static
 HidBlocklist& HidBlocklist::Get() {
@@ -228,10 +193,6 @@ bool HidBlocklist::IsVendorProductBlocked(uint16_t vendor_id,
   }
 
   for (const auto& entry : kStaticEntries) {
-    if (IsVendorProductBlockedByEntry(entry, vendor_id, product_id))
-      return true;
-  }
-  for (const auto& entry : dynamic_entries_) {
     if (IsVendorProductBlockedByEntry(entry, vendor_id, product_id))
       return true;
   }
@@ -271,19 +232,11 @@ std::vector<uint8_t> HidBlocklist::GetProtectedReportIds(
     CheckBlocklistEntry(entry, report_type, vendor_id, product_id, collections,
                         protected_ids);
   }
-  for (const auto& entry : dynamic_entries_) {
-    CheckBlocklistEntry(entry, report_type, vendor_id, product_id, collections,
-                        protected_ids);
-  }
   return std::vector<uint8_t>(protected_ids.begin(), protected_ids.end());
 }
 
 // static
 bool HidBlocklist::IsKnownSecurityKey(uint16_t vendor_id, uint16_t product_id) {
-  if (!base::FeatureList::IsEnabled(
-          features::kSecurityKeyHidInterfacesAreFido)) {
-    return false;
-  }
   // HidDelegate::IsFidoAllowedForOrigin decides whether an origin is allowed to
   // bypass the blocklist to access FIDO HID capabilities. Devices in
   // kKnownSecurityKeys are considered FIDO for the purpose of this bypass, even
@@ -296,95 +249,6 @@ bool HidBlocklist::IsKnownSecurityKey(uint16_t vendor_id, uint16_t product_id) {
 base::span<const HidBlocklist::VendorProduct>
 HidBlocklist::GetKnownSecurityKeysForTesting() {
   return kKnownSecurityKeys;
-}
-
-void HidBlocklist::PopulateWithServerProvidedValues() {
-  std::string blocklist_string = kWebHidBlocklistAdditions.Get();
-  DLOG(WARNING) << "HID blocklist additions: " << blocklist_string;
-  for (const auto& blocklist_rule :
-       base::SplitStringPiece(blocklist_string, ",", base::TRIM_WHITESPACE,
-                              base::SPLIT_WANT_NONEMPTY)) {
-    std::vector<std::string_view> components = base::SplitStringPiece(
-        blocklist_rule, ":", base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL);
-    if (components.size() != 6) {
-      DLOG(WARNING) << "Wrong number of components in HID blocklist rule: "
-                    << blocklist_rule;
-      continue;
-    }
-
-    // The vendor ID, product ID, usage page, and usage must be specified as
-    // either an empty string or a 16-bit hexadecimal value.
-    if ((!components[0].empty() && !IsHexComponent(components[0], 4)) ||
-        (!components[1].empty() && !IsHexComponent(components[1], 4)) ||
-        (!components[2].empty() && !IsHexComponent(components[2], 4)) ||
-        (!components[3].empty() && !IsHexComponent(components[3], 4))) {
-      DLOG(WARNING) << "Bad component format in HID blocklist rule: "
-                    << blocklist_rule;
-      continue;
-    }
-
-    // The report ID must be specified as either an empty string or an 8-bit
-    // hexadecimal value.
-    if (!components[4].empty() && !IsHexComponent(components[4], 2)) {
-      DLOG(WARNING) << "Bad component format in HID blocklist rule: "
-                    << blocklist_rule;
-      continue;
-    }
-
-    // The report type must be specified as either an empty string or a single
-    // character 'I', 'O', or 'F'.
-    if (!components[5].empty() && !IsReportTypeComponent(components[5])) {
-      DLOG(WARNING) << "Bad component format in HID blocklist rule: "
-                    << blocklist_rule;
-      continue;
-    }
-
-    Entry entry = {};
-    uint32_t int_value;
-    if (!components[0].empty()) {
-      base::HexStringToUInt(components[0], &int_value);
-      entry.has_vendor_id = true;
-      entry.vendor_id = static_cast<uint16_t>(int_value);
-    }
-    if (!components[1].empty()) {
-      base::HexStringToUInt(components[1], &int_value);
-      entry.has_product_id = true;
-      entry.product_id = static_cast<uint16_t>(int_value);
-    }
-    if (!components[2].empty()) {
-      base::HexStringToUInt(components[2], &int_value);
-      entry.has_usage_page = true;
-      entry.usage_page = static_cast<uint16_t>(int_value);
-    }
-    if (!components[3].empty()) {
-      base::HexStringToUInt(components[3], &int_value);
-      entry.has_usage = true;
-      entry.usage = static_cast<uint16_t>(int_value);
-    }
-    if (!components[4].empty()) {
-      base::HexStringToUInt(components[4], &int_value);
-      entry.has_report_id = true;
-      entry.report_id = static_cast<uint16_t>(int_value);
-    }
-    if (components[5] == "I")
-      entry.report_type = HidBlocklist::kReportTypeInput;
-    else if (components[5] == "O")
-      entry.report_type = HidBlocklist::kReportTypeOutput;
-    else if (components[5] == "F")
-      entry.report_type = HidBlocklist::kReportTypeFeature;
-
-    if (!IsValidBlocklistEntry(entry)) {
-      DLOG(WARNING) << "Ivalid HID blocklist rule: " << blocklist_rule;
-      continue;
-    }
-
-    dynamic_entries_.push_back(entry);
-  }
-}
-
-void HidBlocklist::ResetToDefaultValuesForTest() {
-  dynamic_entries_.clear();
-  PopulateWithServerProvidedValues();
 }
 
 HidBlocklist::HidBlocklist() {

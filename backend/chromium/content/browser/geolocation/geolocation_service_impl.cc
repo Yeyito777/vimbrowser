@@ -9,7 +9,6 @@
 #include "base/check.h"
 #include "base/functional/bind.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/content_settings/core/common/features.h"
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/browser_context.h"
@@ -32,24 +31,6 @@ using GeolocationPermissionLevel = device::mojom::GeolocationPermissionLevel;
 
 GeolocationPermissionLevel GetPermissionLevel(
     const PermissionResult& permission_result) {
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kApproximateGeolocationPermission)) {
-    if (permission_result.status == blink::mojom::PermissionStatus::GRANTED) {
-      // A GRANTED permission must have an associated setting. The setting is
-      // assumed to be the `GeolocationSetting` variant, which is then
-      // extracted.
-      CHECK(permission_result.retrieved_permission_setting.has_value());
-      GeolocationSetting geo_setting = std::get<GeolocationSetting>(
-          *(permission_result.retrieved_permission_setting));
-      if (geo_setting.precise == PermissionOption::kAllowed) {
-        return GeolocationPermissionLevel::kPrecise;
-      } else if (geo_setting.approximate == PermissionOption::kAllowed) {
-        return GeolocationPermissionLevel::kApproximate;
-      }
-    }
-    // Otherwise, the permission is considered denied.
-    return GeolocationPermissionLevel::kDenied;
-  }
   // With the feature disabled, the result is either granted for precise or
   // denied.
   return permission_result.status == blink::mojom::PermissionStatus::GRANTED

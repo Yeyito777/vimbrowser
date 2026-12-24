@@ -13,7 +13,6 @@
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "services/device/wake_lock/wake_lock.h"
 #include "services/device/wake_lock/wake_lock_context.h"
-#include "services/device/wake_lock/wake_lock_features.h"
 
 namespace device {
 
@@ -61,10 +60,8 @@ WakeLockProvider::~WakeLockProvider() {
   // this code defensively on all platforms.
   // TODO(crbug.com/352093447): Resolve the issue(s) that
   // necessitate this code being here and remove this code.
-  if (base::FeatureList::IsEnabled(features::kRemoveWakeLockInDestructor)) {
-    for (auto& wake_lock_data : wake_lock_store_) {
-      GetWakeLockDataPerType(wake_lock_data.first).wake_locks.clear();
-    }
+  for (auto& wake_lock_data : wake_lock_store_) {
+    GetWakeLockDataPerType(wake_lock_data.first).wake_locks.clear();
   }
 }
 

@@ -23,7 +23,6 @@
 #include "device/gamepad/gamepad_uma.h"
 #include "device/gamepad/hid_haptic_gamepad.h"
 #include "device/gamepad/nintendo_controller.h"
-#include "device/gamepad/public/cpp/gamepad_features.h"
 #include "device/gamepad/xbox_hid_controller.h"
 #include "device/udev_linux/scoped_udev.h"
 #include "device/udev_linux/udev.h"
@@ -334,16 +333,14 @@ void GamepadPlatformDataFetcherLinux::RefreshEvdevDevice(
 void GamepadPlatformDataFetcherLinux::RefreshHidrawDevice(
     udev_device* dev,
     const UdevGamepadLinux& pad_info) {
-  if (base::FeatureList::IsEnabled(features::kAllowlistHidrawGamepads)) {
-    if (auto vendor_product = GetVendorProduct(dev)) {
-      const auto& [vendor_id, product_id] = vendor_product.value();
-      GamepadId gamepad_id = GamepadIdList::Get().GetGamepadId(
-          /*product_name=*/"", vendor_id, product_id);
-      if (!Dualshock4Controller::IsDualshock4(gamepad_id) &&
-          !XboxHidController::IsXboxHid(gamepad_id) &&
-          !HidHapticGamepad::IsHidHaptic(vendor_id, product_id)) {
-        return;
-      }
+  if (auto vendor_product = GetVendorProduct(dev)) {
+    const auto& [vendor_id, product_id] = vendor_product.value();
+    GamepadId gamepad_id = GamepadIdList::Get().GetGamepadId(
+        /*product_name=*/"", vendor_id, product_id);
+    if (!Dualshock4Controller::IsDualshock4(gamepad_id) &&
+        !XboxHidController::IsXboxHid(gamepad_id) &&
+        !HidHapticGamepad::IsHidHaptic(vendor_id, product_id)) {
+      return;
     }
   }
 

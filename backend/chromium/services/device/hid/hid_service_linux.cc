@@ -304,22 +304,20 @@ class HidServiceLinux::BlockingTaskRunnerHelper : public UdevWatcher::Observer {
     // manufacturer and product strings (e.g., "Manufacturer Product"). To
     // provide a cleaner product name consistent with other platforms, we
     // prefer the USB "product" sysattr if available. See crbug.com/40742501.
-    if (base::FeatureList::IsEnabled(features::kProductNameOverHidName)) {
-      std::optional<std::string> name_property = std::nullopt;
+    std::optional<std::string> name_property = std::nullopt;
 
-      // Read the product name from the USB property.
-      udev_device* usb_dev = udev_device_get_parent_with_subsystem_devtype(
-          parent, kSubsystemUsb, kDevtypeUsbDevice);
-      if (usb_dev) {
-        const char* value = udev_device_get_sysattr_value(usb_dev, "product");
-        if (value) {
-          name_property = value;
-        }
+    // Read the product name from the USB property.
+    udev_device* usb_dev = udev_device_get_parent_with_subsystem_devtype(
+        parent, kSubsystemUsb, kDevtypeUsbDevice);
+    if (usb_dev) {
+      const char* value = udev_device_get_sysattr_value(usb_dev, "product");
+      if (value) {
+        name_property = value;
       }
+    }
 
-      if (name_property) {
-        product_name = std::move(*name_property);
-      }
+    if (name_property) {
+      product_name = std::move(*name_property);
     }
 
     const char* parent_sysfs_path = udev_device_get_syspath(parent);

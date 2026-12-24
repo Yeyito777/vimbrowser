@@ -14,7 +14,6 @@ component("device_features") {
   deps = [
     "//build:blink_buildflags",
     "//services/device/public/cpp/geolocation:buildflags",
-    "//services/device/public/mojom:geolocation_internals",
   ]
   public_deps = [ "//base" ]
 
