@@ -33,8 +33,6 @@ source_set("x11") {
     "x11_canvas_surface.h",
     "x11_clipboard_ozone.cc",
     "x11_clipboard_ozone.h",
-    "x11_global_shortcut_listener_ozone.cc",
-    "x11_global_shortcut_listener_ozone.h",
     "x11_keyboard_hook.cc",
     "x11_keyboard_hook.h",
     "x11_menu_utils.cc",
