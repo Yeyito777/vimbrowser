@@ -5,3 +5,9 @@ mojom("probe") {
   testonly = true
   sources = [ "probe.test-mojom" ]
 }
+
+# Reachable only from the standalone Mojo benchmark.
+mojom("bench") {
+  testonly = true
+  sources = [ "bench.test-mojom" ]
+}
