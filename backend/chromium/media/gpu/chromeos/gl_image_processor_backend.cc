@@ -283,7 +283,6 @@ void GLImageProcessorBackend::InitializeTask(base::WaitableEvent* done,
   }
   gl::GLContextAttribs attribs{};
   attribs.can_skip_validation = true;
-  attribs.context_priority = gl::ContextPriorityMedium;
   attribs.angle_context_virtualization_group_number =
       gl::AngleContextVirtualizationGroup::kGLImageProcessor;
   gl_context_ = gl::init::CreateGLContext(nullptr, gl_surface_.get(), attribs);

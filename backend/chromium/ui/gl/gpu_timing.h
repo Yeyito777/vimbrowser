@@ -7,9 +7,10 @@
 
 #include <stdint.h>
 
+#include <algorithm>
 #include <memory>
 
-#include "base/functional/callback.h"
+#include "base/containers/circular_deque.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "ui/gl/gl_export.h"
@@ -21,7 +22,7 @@
 //
 // Explanation of Classes:
 //   GPUTiming - GPU Timing is a private class which is only owned by the
-//     underlying GLContextReal class. This class handles any GL Context level
+//     underlying GLContext class. This class handles any GL Context level
 //     states which may need to be redistributed to users of GPUTiming. For
 //     example, there exists only a single disjoint flag for each real GL
 //     Context. Once the disjoint flag is checked, internally it is reset to
@@ -29,7 +30,7 @@
 //     disjoint flag seperately, GPUTiming is in charge of checking the
 //     disjoint flag and broadcasting out the disjoint state to all the
 //     various users of GPUTiming (GPUTimingClient below).
-//   GPUTimingClient - The GLContextReal holds the GPUTiming class and is the
+//   GPUTimingClient - The GLContext holds the GPUTiming class and is the
 //     factory that creates GPUTimingClient objects. If a user would like to
 //     obtain various GPU times they would access CreateGPUTimingClient() from
 //     their GLContext and use the returned object for their timing calls.
@@ -45,10 +46,11 @@
 
 namespace gl {
 
-class GLContextReal;
+class GLContext;
 class GPUTimingClient;
-class GPUTimingImpl;
 class QueryResult;
+class TimeElapsedTimerQuery;
+class TimerQuery;
 
 class GPUTiming {
  public:
@@ -58,19 +60,64 @@ class GPUTiming {
     kTimerTypeDisjoint  // EXT_disjoint_timer_query
   };
 
+  explicit GPUTiming(GLContext* context);
+
   GPUTiming(const GPUTiming&) = delete;
   GPUTiming& operator=(const GPUTiming&) = delete;
 
- protected:
-  friend std::default_delete<GPUTiming>;
-  friend class GLContextReal;
+  ~GPUTiming();
 
-  static GPUTiming* CreateGPUTiming(GLContextReal* context);
+  scoped_refptr<GPUTimingClient> CreateGPUTimingClient();
 
-  GPUTiming();
-  virtual ~GPUTiming();
+  bool IsForceTimeElapsedQuery() { return force_time_elapsed_query_; }
 
-  virtual scoped_refptr<GPUTimingClient> CreateGPUTimingClient() = 0;
+  TimerType GetTimerType() const { return timer_type_; }
+
+  uint32_t GetDisjointCount();
+  int64_t CalculateTimerOffset();
+
+  scoped_refptr<QueryResult> BeginElapsedTimeQuery();
+  void EndElapsedTimeQuery(scoped_refptr<QueryResult> result);
+
+  scoped_refptr<QueryResult> DoTimeStampQuery();
+
+  int64_t GetCurrentCPUTime();
+
+  void UpdateQueryResults();
+
+  int64_t GetMaxTimeStamp() { return max_time_stamp_; }
+  void UpdateMaxTimeStamp(int64_t value) {
+    max_time_stamp_ = std::max(max_time_stamp_, value);
+  }
+
+  uint32_t GetElapsedQueryCount() { return elapsed_query_count_; }
+  void IncElapsedQueryCount() { elapsed_query_count_++; }
+  void DecElapsedQueryCount() { elapsed_query_count_--; }
+
+  void SetLastElapsedQuery(scoped_refptr<TimeElapsedTimerQuery> query);
+  scoped_refptr<TimeElapsedTimerQuery> GetLastElapsedQuery();
+
+  void HandleBadQuery();
+  bool IsGoodQueryID(uint32_t query_id);
+
+ private:
+  TimerType timer_type_ = kTimerTypeInvalid;
+  uint32_t disjoint_counter_ = 0;
+  int64_t offset_ = 0;  // offset cache when timer_type_ == kTimerTypeARB
+  bool offset_valid_ = false;
+  bool force_time_elapsed_query_ = false;
+  int32_t timestamp_bit_count_gl_ = -1;  // gl implementation timestamp bits
+
+  uint32_t next_timer_query_id_ = 0;
+  uint32_t next_good_timer_query_id_ = 0;  // identify bad ids for disjoints.
+  uint32_t query_disjoint_count_ = 0;
+
+  // Extra state tracking data for elapsed timer queries.
+  int64_t max_time_stamp_ = 0;
+  uint32_t elapsed_query_count_ = 0;
+  scoped_refptr<TimeElapsedTimerQuery> last_elapsed_query_;
+
+  base::circular_deque<scoped_refptr<TimerQuery>> queries_;
 };
 
 // Class to compute the amount of time it takes to fully
@@ -123,7 +170,7 @@ class GL_EXPORT GPUTimer {
 class GL_EXPORT GPUTimingClient
     : public base::RefCounted<GPUTimingClient> {
  public:
-  explicit GPUTimingClient(GPUTimingImpl* gpu_timing = nullptr);
+  explicit GPUTimingClient(GPUTiming* gpu_timing = nullptr);
 
   GPUTimingClient(const GPUTimingClient&) = delete;
   GPUTimingClient& operator=(const GPUTimingClient&) = delete;
@@ -139,10 +186,6 @@ class GL_EXPORT GPUTimingClient
   bool CheckAndResetTimerErrors();
 
   int64_t GetCurrentCPUTime();
-  void SetCpuTimeForTesting(base::RepeatingCallback<int64_t(void)> cpu_time);
-
-  bool IsForceTimeElapsedQuery();
-  void ForceTimeElapsedQuery();
 
  private:
   friend class base::RefCounted<GPUTimingClient>;
@@ -150,7 +193,7 @@ class GL_EXPORT GPUTimingClient
 
   virtual ~GPUTimingClient();
 
-  raw_ptr<GPUTimingImpl> gpu_timing_;
+  raw_ptr<GPUTiming> gpu_timing_;
   GPUTiming::TimerType timer_type_ = GPUTiming::kTimerTypeInvalid;
   uint32_t disjoint_counter_ = 0;
 };

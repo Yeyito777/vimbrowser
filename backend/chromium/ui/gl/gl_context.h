@@ -22,40 +22,17 @@
 #include "ui/gl/gl_share_group.h"
 
 namespace gl {
-class GLContextEGL;
-class GLDisplayEGL;
-}  // namespace gl
-
-namespace gl {
 
 struct CurrentGL;
 struct DriverGL;
 class GLApi;
+class GLDisplayEGL;
 class GLFence;
 class GLSurface;
 class GPUTiming;
 class GPUTimingClient;
 struct GLVersionInfo;
 class RealGLApi;
-
-// Where available, choose a GL context priority for devices that support it.
-// Currently this requires the EGL_IMG_context_priority extension that is
-// present on Daydream ready Android devices. Default is Medium, and the
-// attribute is ignored if the extension is missing.
-//
-// "High" priority must only be used for special cases with strong realtime
-// requirements, it is incompatible with other critical system GL work such as
-// the GVR library's asynchronous reprojection for VR viewing. Please avoid
-// using it for any GL contexts that may be used during VR presentation,
-// see crbug.com/727800.
-//
-// Instead, consider using "Low" priority for possibly-slow GL work such as
-// user WebGL content.
-enum ContextPriority {
-  ContextPriorityLow,
-  ContextPriorityMedium,
-  ContextPriorityHigh
-};
 
 // Angle allows selecting context virtualization group at context creation time.
 // This enum is used to specify the group number to use for a given context.
@@ -65,8 +42,6 @@ enum ContextPriority {
 enum class AngleContextVirtualizationGroup {
   kDefault = -1,
   kGLImageProcessor = 2,
-  kWebViewRenderThread = 3,
-  kAndroidVideoEncoder = 4,
 };
 
 struct GL_EXPORT GLContextAttribs {
@@ -84,19 +59,12 @@ struct GL_EXPORT GLContextAttribs {
   bool robust_resource_initialization = false;
   bool robust_buffer_access = false;
   int client_major_es_version = 3;
-  int client_minor_es_version = 0;
   bool allow_es_version_fallback = true;
   bool can_skip_validation = false;
 
   // Use EXT_ANGLE_create_context_passthrough_shaders if it is available to tell
   // ANGLE to not translate shaders and pass them unaltered to the driver.
   bool passthrough_shaders = false;
-
-  // If true, and if supported (for EGL, this requires the robustness
-  // extension), set the reset notification strategy to lose context on reset.
-  // This setting can be changed independently of robust_buffer_access.
-  // (True by default to match previous behavior.)
-  bool lose_context_on_reset = true;
 
   // Allow the usage of client arrays in the created context
   bool allow_client_arrays = true;
@@ -107,12 +75,9 @@ struct GL_EXPORT GLContextAttribs {
 
   AngleContextVirtualizationGroup angle_context_virtualization_group_number =
       AngleContextVirtualizationGroup::kDefault;
-
-  ContextPriority context_priority = ContextPriorityMedium;
 };
 
-// Encapsulates an OpenGL context, hiding platform specific management.
-// TODO(344606399): Consider folding GLContextEGL into this class.
+// Encapsulates an EGL OpenGL ES context.
 class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
  public:
   class GL_EXPORT GLContextObserver : public base::CheckedObserver {
@@ -155,22 +120,22 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   base::WeakPtr<GLContext> AsWeakPtr();
 
   // Releases this GL context and surface as current on the current thread.
-  virtual void ReleaseCurrent(GLSurface* surface) = 0;
+  void ReleaseCurrent(GLSurface* surface);
 
   // Returns true if this context and surface is current. Pass a null surface
   // if the current surface is not important.
-  virtual bool IsCurrent(GLSurface* surface) = 0;
+  bool IsCurrent(GLSurface* surface);
 
-  // Get the underlying platform specific GL context "handle".
-  virtual void* GetHandle() = 0;
+  // Returns the EGLContext.
+  void* GetHandle();
 
   // Creates a GPUTimingClient class which abstracts various GPU Timing exts.
-  virtual scoped_refptr<GPUTimingClient> CreateGPUTimingClient() = 0;
+  scoped_refptr<GPUTimingClient> CreateGPUTimingClient();
 
   void SetDisabledGLExtensions(const std::string& disabled_gl_extensions);
 
   // Returns set of extensions. The context must be current.
-  virtual const gfx::ExtensionSet& GetExtensions() = 0;
+  const gfx::ExtensionSet& GetExtensions();
 
   // Returns whether the current context supports the named extension. The
   // context must be current.
@@ -193,10 +158,10 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   unsigned int CheckStickyGraphicsResetStatus();
 
   // Returns the GL version string. The context must be current.
-  virtual std::string GetGLVersion();
+  std::string GetGLVersion();
 
   // Returns the GL renderer string. The context must be current.
-  virtual std::string GetGLRenderer();
+  std::string GetGLRenderer();
 
   // Get the CurrentGL object for this context containing the driver, version
   // and API.
@@ -208,17 +173,8 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // extension entry points.
   void ReinitializeDynamicBindings();
 
-  // Returns GLDisplayEGL this context belongs to if this context is a
-  // GLContextEGL; returns nullptr otherwise.
-  virtual GLDisplayEGL* GetGLDisplayEGL();
-
-  virtual GLContextEGL* AsGLContextEGL();
-
-#if BUILDFLAG(IS_MAC)
-  // Flush the underlying context to avoid crashes due to driver bugs on macOS.
-  // https://crbug.com/863817
-  virtual void FlushForDriverCrashWorkaround();
-#endif
+  // Returns the display this context belongs to.
+  GLDisplayEGL* GetGLDisplayEGL();
 
   gl::GLSurface* default_surface() const { return default_surface_.get(); }
 
@@ -228,14 +184,12 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // Returns true if |other_context| is compatible with |this| context, and a
   // client can reuse already allocated textures in |this| context when
   // |other_context| is made current.
-  virtual bool CanShareTexturesWithContext(GLContext* other_context);
+  bool CanShareTexturesWithContext(GLContext* other_context);
 
- protected:
-  virtual ~GLContext();
+ private:
+  friend class base::RefCounted<GLContext>;
 
-  // Create the GLApi for this context using the provided driver. Creates a
-  // RealGLApi by default.
-  virtual GLApi* CreateGLApi(DriverGL* driver);
+  ~GLContext();
 
   // Will release the current context when going out of scope, unless canceled.
   class ScopedReleaseCurrent {
@@ -251,32 +205,18 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
 
   // Sets the GL api to the real hardware API
   void BindGLApi();
-  virtual void SetCurrent(GLSurface* surface);
+  void SetCurrent(GLSurface* surface);
 
   // Initialize function pointers to functions where the bound version depends
   // on GL version or supported extensions. Should be called immediately after
   // this context is made current.
   void InitializeDynamicBindings();
 
-  virtual bool MakeCurrentImpl(GLSurface* surface) = 0;
-  virtual unsigned int CheckStickyGraphicsResetStatusImpl();
-  virtual void ResetExtensions() = 0;
-  virtual bool InitializeImpl(GLSurface* compatible_surface,
-                              const GLContextAttribs& attribs) = 0;
-
-  GLApi* gl_api() { return gl_api_.get(); }
-
-  void OnContextWillDestroy();
-
- private:
-  friend class base::RefCounted<GLContext>;
-
   std::unique_ptr<GLVersionInfo> GenerateGLVersionInfo();
 
   void MarkContextLost();
 
   static std::atomic<int32_t> total_gl_contexts_;
-
 
   std::string disabled_gl_extensions_;
 
@@ -296,37 +236,26 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // The offscreen surface that has been used to initialize this context.
   scoped_refptr<gl::GLSurface> default_surface_;
 
-  // Implementations of this must call OnContextWillDestroy so that observers
-  // are notified.
-  bool has_called_on_destroy_ = false;
+  void* context_ = nullptr;
+  raw_ptr<GLDisplayEGL> gl_display_ = nullptr;
+  void* config_ = nullptr;
+  unsigned int graphics_reset_status_ = 0;  // GL_NO_ERROR;
+  // Set when EGL failed to release this context.
+  bool lost_ = false;
 
-  base::ObserverList<GLContextObserver> observer_list_;
-  base::WeakPtrFactory<GLContext> weak_ptr_factory_{this};
-};
+  // Cached values used by |CanShareTexturesWithContext|.
+  bool global_texture_share_group_ = false;
+  AngleContextVirtualizationGroup angle_context_virtualization_group_number_ =
+      AngleContextVirtualizationGroup::kDefault;
 
-class GL_EXPORT GLContextReal : public GLContext {
- public:
-  explicit GLContextReal(GLShareGroup* share_group);
-
-  GLContextReal(const GLContextReal&) = delete;
-  GLContextReal& operator=(const GLContextReal&) = delete;
-
-  scoped_refptr<GPUTimingClient> CreateGPUTimingClient() override;
-  const gfx::ExtensionSet& GetExtensions() override;
-
- protected:
-  ~GLContextReal() override;
-
-  void ResetExtensions() override;
-
-  void SetExtensionsFromString(std::string extensions);
-  const std::string& extension_string() { return extensions_string_; }
-
- private:
   std::unique_ptr<GPUTiming> gpu_timing_;
+  // |extensions_| points into |extensions_string_|.
   std::string extensions_string_;
   gfx::ExtensionSet extensions_;
   bool extensions_initialized_ = false;
+
+  base::ObserverList<GLContextObserver> observer_list_;
+  base::WeakPtrFactory<GLContext> weak_ptr_factory_{this};
 };
 
 // Wraps GLContext in scoped_refptr and tries to initializes it. Returns a

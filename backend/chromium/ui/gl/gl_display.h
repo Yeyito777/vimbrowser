@@ -74,7 +74,6 @@ class GL_EXPORT GLDisplayEGL {
   DisplayType GetDisplayType() const;
 
   bool IsEGLSurfacelessContextSupported();
-  bool IsEGLContextPrioritySupported();
   bool IsAndroidNativeFenceSyncSupported();
 
   bool Initialize(bool supports_angle,
@@ -113,7 +112,6 @@ class GL_EXPORT GLDisplayEGL {
   DisplayType display_type_ = DisplayType::DEFAULT;
 
   bool egl_surfaceless_context_supported_ = false;
-  bool egl_context_priority_supported_ = false;
   bool egl_android_native_fence_sync_supported_ = false;
 
 #if BUILDFLAG(IS_APPLE)

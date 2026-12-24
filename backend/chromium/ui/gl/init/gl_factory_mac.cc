@@ -11,7 +11,7 @@
 #include "base/trace_event/trace_event.h"
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_context_egl.h"
+#include "ui/gl/gl_context.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_surface.h"
@@ -40,8 +40,8 @@ scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
   TRACE_EVENT0("gpu", "gl::init::CreateGLContext");
   switch (GetGLImplementation()) {
     case kGLImplementationEGLANGLE:
-      return InitializeGLContext(new GLContextEGL(share_group),
-                                 compatible_surface, attribs);
+      return InitializeGLContext(new GLContext(share_group), compatible_surface,
+                                 attribs);
     default:
       NOTREACHED();
   }
