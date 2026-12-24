@@ -5,6 +5,7 @@
 #include "chrome/browser/webid/federated_identity_permission_context.h"
 
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_refptr.h"
 #include "chrome/browser/webid/federated_identity_account_keyed_permission_context.h"
 #include "chrome/browser/webid/federated_identity_identity_provider_registration_context.h"
