@@ -37,7 +37,6 @@
 #include "services/network/public/mojom/devtools_observer.mojom-forward.h"
 #include "services/network/public/mojom/fetch_retry_options.mojom.h"
 #include "services/network/public/mojom/ip_address_space.mojom-forward.h"
-#include "services/network/public/mojom/trust_token_access_observer.mojom-forward.h"
 #include "services/network/public/mojom/trust_tokens.mojom-forward.h"
 #include "services/network/public/mojom/url_loader.mojom-forward.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom-forward.h"
@@ -124,16 +123,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
         const_cast<network::ResourceRequest::TrustedParams&>(trusted_params)
             .cookie_observer);
   }
-  static mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-  trust_token_observer(
-      const network::ResourceRequest::TrustedParams& trusted_params) {
-    if (!trusted_params.trust_token_observer) {
-      return mojo::NullRemote();
-    }
-    return std::move(
-        const_cast<network::ResourceRequest::TrustedParams&>(trusted_params)
-            .trust_token_observer);
-  }
   static mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
   url_loader_network_observer(
       const network::ResourceRequest::TrustedParams& trusted_params) {
@@ -167,16 +156,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
     return std::move(
         const_cast<network::ResourceRequest::TrustedParams&>(trusted_params)
             .accept_ch_frame_observer);
-  }
-  static mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-  shared_dictionary_observer(
-      const network::ResourceRequest::TrustedParams& trusted_params) {
-    if (!trusted_params.shared_dictionary_observer) {
-      return mojo::NullRemote();
-    }
-    return std::move(
-        const_cast<network::ResourceRequest::TrustedParams&>(trusted_params)
-            .shared_dictionary_observer);
   }
 
   static bool Read(network::mojom::TrustedUrlRequestParamsDataView data,

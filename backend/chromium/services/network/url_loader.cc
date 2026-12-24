@@ -337,7 +337,6 @@ URLLoader::URLLoader(
     SharedDictionaryManager* shared_dictionary_manager,
     std::unique_ptr<SharedDictionaryAccessChecker> shared_dictionary_checker,
     ObserverWrapper<mojom::CookieAccessObserver> cookie_observer,
-    ObserverWrapper<mojom::TrustTokenAccessObserver> trust_token_observer,
     ObserverWrapper<mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     ObserverWrapper<mojom::DevToolsObserver> devtools_observer,
@@ -390,7 +389,6 @@ URLLoader::URLLoader(
       shared_dictionary_checker_(std::move(shared_dictionary_checker)),
       origin_access_list_(context.GetOriginAccessList()),
       cookie_observer_(std::move(cookie_observer)),
-      trust_token_observer_(std::move(trust_token_observer)),
       url_loader_network_observer_(std::move(url_loader_network_observer)),
       devtools_observer_(std::move(devtools_observer)),
       has_fetch_streaming_upload_body_(
@@ -652,13 +650,6 @@ void URLLoader::ProcessOutboundTrustTokenInterceptor(
       url_request_->isolation_info().top_frame_origin().value_or(url::Origin()),
       url_request_->extra_request_headers(), request.trust_token_params.value(),
       url_request_->net_log(),
-      // Provide a getter for the TrustTokenAccessObserver.
-      base::BindOnce(
-          [](base::WeakPtr<URLLoader> weak_ptr)
-              -> mojom::TrustTokenAccessObserver* {
-            return weak_ptr ? weak_ptr->trust_token_observer_.get() : nullptr;
-          },
-          weak_ptr_factory_.GetWeakPtr()),
       // Provide a getter for the DevTools reporting callback.
       base::BindOnce(
           [](base::WeakPtr<URLLoader> weak_ptr)
@@ -1858,7 +1849,7 @@ void URLLoader::SetRawRequestHeadersAndNotify(
 
 bool URLLoader::IsSharedDictionaryReadAllowed() {
   shared_dictionary_allowed_check_passed_ =
-      shared_dictionary_checker_->CheckAllowedToReadAndReport(
+      shared_dictionary_checker_->CheckAllowedToRead(
           url_request_->url(), url_request_->site_for_cookies(),
           url_request_->isolation_info(), url_request_->cookie_partition_key());
   return shared_dictionary_allowed_check_passed_;

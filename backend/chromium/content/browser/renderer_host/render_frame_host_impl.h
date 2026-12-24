@@ -122,8 +122,6 @@
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/fetch_api.mojom-forward.h"
 #include "services/network/public/mojom/mdns_responder.mojom.h"
-#include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
-#include "services/network/public/mojom/trust_token_access_observer.mojom.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom-forward.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
@@ -293,8 +291,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       public blink::mojom::NonAssociatedLocalFrameHost,
       public blink::mojom::LocalMainFrameHost,
       public ui::AXActionHandlerBase,
-      public network::mojom::TrustTokenAccessObserver,
-      public network::mojom::SharedDictionaryAccessObserver,
       public LockManager<storage::BucketId>::Observer,
       public BucketContext,
       public base::MemoryPressureListener {
@@ -2463,12 +2459,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   mojo::PendingRemote<network::mojom::CookieAccessObserver>
   CreateCookieAccessObserver(CookieAccessDetails::Source source);
 
-  mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-  CreateTrustTokenAccessObserver();
-
-  mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-  CreateSharedDictionaryAccessObserver();
-
   // Emits cookie warnings/metrics and calls OnCookiesAccessed() on the
   // RenderFrameHostDelegate, for all cookies in `details_vector`. Every
   // `CookieAccessDetails` passed to `OnCookiesAccessed()` will have its source
@@ -2476,14 +2466,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void NotifyCookiesAccessed(
       std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
       CookieAccessDetails::Source source);
-
-  // network::mojom::TrustTokenAccessObserver:
-  void OnTrustTokensAccessed(
-      network::mojom::TrustTokenAccessDetailsPtr details) override;
-
-  // network::mojom::SharedDictionaryAccessObserver:
-  void OnSharedDictionaryAccessed(
-      network::mojom::SharedDictionaryAccessDetailsPtr details) override;
 
   void GetSavableResourceLinksFromRenderer();
 
@@ -3260,15 +3242,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // mojom::DomAutomationControllerHost:
   void DomOperationResponse(const std::string& json_string) override;
-
-  // network::mojom::TrustTokenAccessObserver
-  void Clone(mojo::PendingReceiver<network::mojom::TrustTokenAccessObserver>
-                 observer) override;
-
-  // network::mojom::SharedDictionaryAccessObserver
-  void Clone(
-      mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
-          observer) override;
 
   // Resets any waiting state of this RenderFrameHost that is no longer
   // relevant.
@@ -4732,26 +4705,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // well. This problem should go away with RenderDocument in any case.
   // TODO(crbug.com/40615943): Remove this warning after the RD ships.
   CookieAccessObservers cookie_observers_;
-
-  // Observers listening to Trust Token access notifications for the current
-  // document in this RenderFrameHost. Note: at the moment this set is not
-  // cleared when a new document is created in this RenderFrameHost. This is
-  // done because the first observer is created before the navigation actually
-  // commits and because the old routing-id based behaved in the same way as
-  // well. This problem should go away with RenderDocument in any case.
-  // TODO(crbug.com/40615943): Remove this warning after the RD ships.
-  mojo::ReceiverSet<network::mojom::TrustTokenAccessObserver>
-      trust_token_observers_;
-
-  // Observers listening to shared dictionary access notifications for the
-  // current document in this RenderFrameHost. Note: at the moment this set is
-  // not cleared when a new document is created in this RenderFrameHost. This is
-  // done because the first observer is created before the navigation actually
-  // commits and because the old routing-id based behaved in the same way as
-  // well. This problem should go away with RenderDocument in any case.
-  // TODO(crbug.com/40615943): Remove this warning after the RD ships.
-  mojo::ReceiverSet<network::mojom::SharedDictionaryAccessObserver>
-      shared_dictionary_observers_;
 
 
   // Indicates whether navigator.credentials.get({otp: {transport:"sms"}}) has

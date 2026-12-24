@@ -29,7 +29,6 @@ class Origin;
 
 namespace network {
 namespace mojom {
-class TrustTokenAccessObserver;
 enum class TrustTokenOperationType;
 class TrustTokenParams;
 }  // namespace mojom
@@ -67,8 +66,8 @@ class TrustTokenUrlLoaderInterceptor {
 
   // Starts the first phase of the Trust Token operation.
   // This attempts to create and run the `Begin` step of the appropriate
-  // TrustTokenRequestHelper. `observer_getter` and
-  // `dev_tools_report_callback_getter` provide callbacks for reporting.
+  // TrustTokenRequestHelper. `dev_tools_report_callback_getter` provides the
+  // callback for reporting.
   // `callback` is run with either the modified headers (on success) or a
   // net::Error code (on failure or the operation succeeded without needing to
   // send the request).
@@ -79,7 +78,6 @@ class TrustTokenUrlLoaderInterceptor {
       const net::HttpRequestHeaders& headers,
       const mojom::TrustTokenParams& params,
       const net::NetLogWithSource& net_log,
-      base::OnceCallback<mojom::TrustTokenAccessObserver*()> observer_getter,
       base::OnceCallback<
           base::OnceCallback<void(mojom::TrustTokenOperationResultPtr)>()>
           dev_tools_report_callback_getter,
@@ -107,11 +105,9 @@ class TrustTokenUrlLoaderInterceptor {
 
   // Called after the TrustTokenRequestHelper is (or fails to be) created.
   void OnHelperCreated(
-      base::OnceCallback<mojom::TrustTokenAccessObserver*()> observer_getter,
       base::OnceCallback<
           void(base::expected<net::HttpRequestHeaders, net::Error>)> callback,
       const GURL& request_url,
-      const url::Origin& top_frame_origin,
       TrustTokenStatusOrRequestHelper status_or_helper);
 
   // Called after the TrustTokenRequestHelper's Begin operation completes.

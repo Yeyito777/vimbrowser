@@ -388,7 +388,6 @@ class PageSpecificContentSettings
   void OnTopicAccessed(const url::Origin& api_origin,
                        bool blocked_by_policy,
                        privacy_sandbox::CanonicalTopic topic);
-  void OnTrustTokenAccessed(const url::Origin& api_origin, bool blocked);
   void OnBrowsingDataAccessed(BrowsingDataModel::DataKey data_key,
                               BrowsingDataModel::StorageType storage_type,
                               bool blocked,

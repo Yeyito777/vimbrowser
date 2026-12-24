@@ -132,7 +132,6 @@
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
-#include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
 #include "services/network/public/mojom/trust_tokens.mojom.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "storage/browser/blob/blob_url_registry.h"
@@ -930,85 +929,6 @@ class StoragePartitionImpl::ServiceWorkerCookieAccessObserver
 
   // `storage_partition_` owns this object via UniqueReceiverSet
   // (service_worker_cookie_observers_).
-  raw_ptr<StoragePartitionImpl> storage_partition_;
-};
-
-class StoragePartitionImpl::ServiceWorkerTrustTokenAccessObserver
-    : public network::mojom::TrustTokenAccessObserver {
- public:
-  explicit ServiceWorkerTrustTokenAccessObserver(
-      StoragePartitionImpl* storage_partition)
-      : storage_partition_(storage_partition) {}
-
- private:
-  void Clone(mojo::PendingReceiver<network::mojom::TrustTokenAccessObserver>
-                 observer) override {
-    storage_partition_->service_worker_trust_token_observers_.Add(
-        std::make_unique<ServiceWorkerTrustTokenAccessObserver>(
-            storage_partition_),
-        std::move(observer));
-  }
-
-  void OnTrustTokensAccessed(
-      network::mojom::TrustTokenAccessDetailsPtr details) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-    url::Origin origin;
-    switch (details->which()) {
-      case network::mojom::TrustTokenAccessDetails::Tag::kIssuance:
-        origin = details->get_issuance()->origin;
-        break;
-      case network::mojom::TrustTokenAccessDetails::Tag::kRedemption:
-        origin = details->get_redemption()->origin;
-        break;
-      case network::mojom::TrustTokenAccessDetails::Tag::kSigning:
-        origin = details->get_signing()->origin;
-        break;
-    }
-
-    for (GlobalRenderFrameHostId frame_id :
-         GetRoutingIdsForOrigin(storage_partition_, origin)) {
-      if (RenderFrameHostImpl* rfh = RenderFrameHostImpl::FromID(frame_id)) {
-        rfh->OnTrustTokensAccessed(mojo::Clone(details));
-      }
-    }
-  }
-
-  // `storage_partition_` owns this object via UniqueReceiverSet
-  // (service_worker_trust_token_observers_).
-  raw_ptr<StoragePartitionImpl> storage_partition_;
-};
-
-class StoragePartitionImpl::ServiceWorkerSharedDictionaryAccessObserver
-    : public network::mojom::SharedDictionaryAccessObserver {
- public:
-  explicit ServiceWorkerSharedDictionaryAccessObserver(
-      StoragePartitionImpl* storage_partition)
-      : storage_partition_(storage_partition) {}
-
- private:
-  void Clone(
-      mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
-          observer) override {
-    storage_partition_->service_worker_shared_dictionary_observers_.Add(
-        std::make_unique<ServiceWorkerSharedDictionaryAccessObserver>(
-            storage_partition_),
-        std::move(observer));
-  }
-
-  void OnSharedDictionaryAccessed(
-      network::mojom::SharedDictionaryAccessDetailsPtr details) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::UI);
-    for (GlobalRenderFrameHostId frame_id : GetRoutingIdsForOrigin(
-             storage_partition_, details->isolation_key.frame_origin())) {
-      if (RenderFrameHostImpl* rfh = RenderFrameHostImpl::FromID(frame_id)) {
-        rfh->OnSharedDictionaryAccessed(mojo::Clone(details));
-      }
-    }
-  }
-
-  // `storage_partition_` owns this object via UniqueReceiverSet
-  // (service_worker_shared_dictionary_observers_).
   raw_ptr<StoragePartitionImpl> storage_partition_;
 };
 
@@ -3229,24 +3149,6 @@ StoragePartitionImpl::CreateCookieAccessObserverForServiceWorker() {
   mojo::PendingRemote<network::mojom::CookieAccessObserver> remote;
   service_worker_cookie_observers_.Add(
       std::make_unique<ServiceWorkerCookieAccessObserver>(this),
-      remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
-mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-StoragePartitionImpl::CreateTrustTokenAccessObserverForServiceWorker() {
-  mojo::PendingRemote<network::mojom::TrustTokenAccessObserver> remote;
-  service_worker_trust_token_observers_.Add(
-      std::make_unique<ServiceWorkerTrustTokenAccessObserver>(this),
-      remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
-mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-StoragePartitionImpl::CreateSharedDictionaryAccessObserverForServiceWorker() {
-  mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver> remote;
-  service_worker_shared_dictionary_observers_.Add(
-      std::make_unique<ServiceWorkerSharedDictionaryAccessObserver>(this),
       remote.InitWithNewPipeAndPassReceiver());
   return remote;
 }

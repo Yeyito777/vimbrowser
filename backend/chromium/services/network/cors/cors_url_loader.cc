@@ -298,7 +298,6 @@ CorsURLLoader::CorsURLLoader(
         url_loader_network_service_observer,
     const CrossOriginEmbedderPolicy& cross_origin_embedder_policy,
     scoped_refptr<SharedDictionaryStorage> shared_dictionary_storage,
-    raw_ptr<mojom::SharedDictionaryAccessObserver> shared_dictionary_observer,
     NetworkContext* context,
     std::optional<base::UnguessableToken> network_restrictions_id,
     net::CookieSettingOverrides factory_cookie_setting_overrides,
@@ -329,7 +328,6 @@ CorsURLLoader::CorsURLLoader(
       context_(context),
       network_restrictions_id_(network_restrictions_id),
       shared_dictionary_storage_(std::move(shared_dictionary_storage)),
-      shared_dictionary_observer_(shared_dictionary_observer),
       factory_cookie_setting_overrides_(factory_cookie_setting_overrides),
       devtools_cookie_setting_overrides_(devtools_cookie_setting_overrides),
       block_trackers_(block_trackers) {
@@ -598,9 +596,8 @@ void CorsURLLoader::OnReceiveResponse(
             response_head->response_time, *response_head->headers,
             response_head->was_fetched_via_cache,
             base::BindOnce(
-                &SharedDictionaryAccessChecker::CheckAllowedToWriteAndReport,
-                std::make_unique<SharedDictionaryAccessChecker>(
-                    *context_, shared_dictionary_observer_),
+                &SharedDictionaryAccessChecker::CheckAllowedToWrite,
+                std::make_unique<SharedDictionaryAccessChecker>(*context_),
                 request_.url, request_.site_for_cookies, isolation_info_));
     if (writer_or_error.has_value()) {
       CHECK(writer_or_error.value());

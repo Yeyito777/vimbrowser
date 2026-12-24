@@ -24,7 +24,6 @@
 #include "services/network/public/cpp/initiator_lock_compatibility.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
-#include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 
 namespace network {
@@ -116,9 +115,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
 
   const net::IsolationInfo& isolation_info() const { return isolation_info_; }
 
-  mojom::SharedDictionaryAccessObserver* GetSharedDictionaryAccessObserver()
-      const;
-
   // Returns the network that URLLoaders, created out of this factory, will
   // target. If == net::handles::kInvalidNetworkHandle, then no network is being
   // targeted and the system default network will be used (see
@@ -208,8 +204,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   const mojom::ClientSecurityStatePtr client_security_state_;
   mojo::Remote<mojom::URLLoaderNetworkServiceObserver>
       url_loader_network_service_observer_;
-  mojo::Remote<mojom::SharedDictionaryAccessObserver>
-      shared_dictionary_observer_;
   const bool require_cross_site_request_for_cookies_;
   const net::CookieSettingOverrides factory_cookie_setting_overrides_;
   const net::CookieSettingOverrides devtools_cookie_setting_overrides_;

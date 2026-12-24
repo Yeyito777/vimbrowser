@@ -93,7 +93,6 @@ URLLoaderFactory::URLLoaderFactory(
       header_client_(std::move(params_->header_client)),
       cors_url_loader_factory_(cors_url_loader_factory),
       cookie_observer_(std::move(params_->cookie_observer)),
-      trust_token_observer_(std::move(params_->trust_token_observer)),
       devtools_observer_(std::move(params_->devtools_observer)) {
   DCHECK(context);
   DCHECK(params_->process_id);
@@ -316,30 +315,13 @@ void URLLoaderFactory::CreateLoaderAndStartWithSyncClient(
 
   std::unique_ptr<SharedDictionaryAccessChecker> shared_dictionary_checker;
   if (context_->GetSharedDictionaryManager()) {
-    if (resource_request.trusted_params &&
-        resource_request.trusted_params->shared_dictionary_observer) {
-      shared_dictionary_checker =
-          std::make_unique<SharedDictionaryAccessChecker>(
-              *context_, std::move(const_cast<mojo::PendingRemote<
-                                       mojom::SharedDictionaryAccessObserver>&>(
-                             resource_request.trusted_params
-                                 ->shared_dictionary_observer)));
-    } else {
-      shared_dictionary_checker =
-          std::make_unique<SharedDictionaryAccessChecker>(
-              *context_,
-              cors_url_loader_factory_->GetSharedDictionaryAccessObserver());
-    }
+    shared_dictionary_checker =
+        std::make_unique<SharedDictionaryAccessChecker>(*context_);
   }
 
   auto cookie_observer = CreateObserverWrapper<mojom::CookieAccessObserver>(
       resource_request.trusted_params,
       &ResourceRequest::TrustedParams::cookie_observer, cookie_observer_);
-  auto trust_token_observer =
-      CreateObserverWrapper<mojom::TrustTokenAccessObserver>(
-          resource_request.trusted_params,
-          &ResourceRequest::TrustedParams::trust_token_observer,
-          trust_token_observer_);
   auto url_loader_network_observer =
       CreateObserverWrapper<mojom::URLLoaderNetworkServiceObserver>(
           resource_request.trusted_params,
@@ -378,8 +360,7 @@ void URLLoaderFactory::CreateLoaderAndStartWithSyncClient(
       std::move(keepalive_statistics_recorder), std::move(trust_token_factory),
       context_->GetSharedDictionaryManager(),
       std::move(shared_dictionary_checker), std::move(cookie_observer),
-      std::move(trust_token_observer), std::move(url_loader_network_observer),
-      std::move(devtools_observer),
+      std::move(url_loader_network_observer), std::move(devtools_observer),
       std::move(accept_ch_frame_observer),
       std::move(maybe_durable_message_writer));
 

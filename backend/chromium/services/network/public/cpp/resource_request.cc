@@ -16,7 +16,6 @@
 #include "services/network/public/cpp/permissions_policy/permissions_policy.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/devtools_observer.mojom.h"
-#include "services/network/public/mojom/trust_token_access_observer.mojom.h"
 #include "services/network/public/mojom/url_request.mojom.h"
 #include "services/network/public/mojom/web_bundle_handle.mojom.h"
 
@@ -49,19 +48,6 @@ mojo::PendingRemote<mojom::CookieAccessObserver> Clone(
   TRACE_EVENT("loading", "CookieAccessObserver.copy");
   mojo::Remote<mojom::CookieAccessObserver> remote(std::move(*observer));
   mojo::PendingRemote<mojom::CookieAccessObserver> new_remote;
-  remote->Clone(new_remote.InitWithNewPipeAndPassReceiver());
-  *observer = remote.Unbind();
-  return new_remote;
-}
-
-mojo::PendingRemote<mojom::TrustTokenAccessObserver> Clone(
-    mojo::PendingRemote<mojom::TrustTokenAccessObserver>* observer) {
-  if (!*observer) {
-    return mojo::NullRemote();
-  }
-  TRACE_EVENT("loading", "TrustTokenAccessObserver.copy");
-  mojo::Remote<mojom::TrustTokenAccessObserver> remote(std::move(*observer));
-  mojo::PendingRemote<mojom::TrustTokenAccessObserver> new_remote;
   remote->Clone(new_remote.InitWithNewPipeAndPassReceiver());
   *observer = remote.Unbind();
   return new_remote;
@@ -102,20 +88,6 @@ mojo::PendingRemote<mojom::AcceptCHFrameObserver> Clone(
   TRACE_EVENT("loading", "AcceptCHFrameObserver.copy");
   mojo::Remote<mojom::AcceptCHFrameObserver> remote(std::move(observer));
   mojo::PendingRemote<mojom::AcceptCHFrameObserver> new_remote;
-  remote->Clone(new_remote.InitWithNewPipeAndPassReceiver());
-  observer = remote.Unbind();
-  return new_remote;
-}
-
-mojo::PendingRemote<mojom::SharedDictionaryAccessObserver> Clone(
-    mojo::PendingRemote<mojom::SharedDictionaryAccessObserver>& observer) {
-  if (!observer) {
-    return mojo::NullRemote();
-  }
-  TRACE_EVENT("loading", "SharedDictionaryAccessObserver.copy");
-  mojo::Remote<mojom::SharedDictionaryAccessObserver> remote(
-      std::move(observer));
-  mojo::PendingRemote<mojom::SharedDictionaryAccessObserver> new_remote;
   remote->Clone(new_remote.InitWithNewPipeAndPassReceiver());
   observer = remote.Unbind();
   return new_remote;
@@ -186,9 +158,6 @@ ResourceRequest::TrustedParams& ResourceRequest::TrustedParams::operator=(
   cookie_observer =
       Clone(&const_cast<mojo::PendingRemote<mojom::CookieAccessObserver>&>(
           other.cookie_observer));
-  trust_token_observer =
-      Clone(&const_cast<mojo::PendingRemote<mojom::TrustTokenAccessObserver>&>(
-          other.trust_token_observer));
   url_loader_network_observer = Clone(
       &const_cast<mojo::PendingRemote<mojom::URLLoaderNetworkServiceObserver>&>(
           other.url_loader_network_observer));
@@ -199,9 +168,6 @@ ResourceRequest::TrustedParams& ResourceRequest::TrustedParams::operator=(
   accept_ch_frame_observer =
       Clone(const_cast<mojo::PendingRemote<mojom::AcceptCHFrameObserver>&>(
           other.accept_ch_frame_observer));
-  shared_dictionary_observer = Clone(
-      const_cast<mojo::PendingRemote<mojom::SharedDictionaryAccessObserver>&>(
-          other.shared_dictionary_observer));
   return *this;
 }
 

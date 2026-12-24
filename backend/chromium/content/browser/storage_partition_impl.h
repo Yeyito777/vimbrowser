@@ -63,12 +63,6 @@ namespace net {
 class IsolationInfo;
 }  // namespace net
 
-namespace network {
-namespace mojom {
-class SharedDictionaryAccessObserver;
-}  // namespace mojom
-}  // namespace network
-
 namespace storage {
 class BlobUrlRegistry;
 struct BucketClientInfo;
@@ -409,12 +403,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   mojo::PendingRemote<network::mojom::CookieAccessObserver>
   CreateCookieAccessObserverForServiceWorker();
 
-  mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-  CreateTrustTokenAccessObserverForServiceWorker();
-
-  mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-  CreateSharedDictionaryAccessObserverForServiceWorker();
-
   mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
   CreateURLLoaderNetworkObserverForServiceOrSharedWorker(
       const network::OriginatingProcessId& process_id,
@@ -506,8 +494,6 @@ class CONTENT_EXPORT StoragePartitionImpl
  private:
   class DataDeletionHelper;
   class ServiceWorkerCookieAccessObserver;
-  class ServiceWorkerTrustTokenAccessObserver;
-  class ServiceWorkerSharedDictionaryAccessObserver;
   struct NetworkContextOwner;
 
   friend class BackgroundSyncManagerTest;
@@ -799,16 +785,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // about cookie reads and writes made by a service worker in this process.
   mojo::UniqueReceiverSet<network::mojom::CookieAccessObserver>
       service_worker_cookie_observers_;
-
-  // A set of connections to the network service used to notify browser process
-  // about Trust Token accesses made by a service worker in this process.
-  mojo::UniqueReceiverSet<network::mojom::TrustTokenAccessObserver>
-      service_worker_trust_token_observers_;
-
-  // A set of connections to the network service used to notify browser process
-  // about shared dictionary accesses made by a service worker in this process.
-  mojo::UniqueReceiverSet<network::mojom::SharedDictionaryAccessObserver>
-      service_worker_shared_dictionary_observers_;
 
   mojo::ReceiverSet<network::mojom::URLLoaderNetworkServiceObserver,
                     URLLoaderNetworkContext>

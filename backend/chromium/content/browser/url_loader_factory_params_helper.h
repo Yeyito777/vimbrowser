@@ -21,12 +21,6 @@ namespace net {
 class IsolationInfo;
 }  // namespace net
 
-namespace network {
-namespace mojom {
-class SharedDictionaryAccessObserver;
-}  // namespace mojom
-}  // namespace network
-
 namespace content {
 class NavigationRequest;
 class RenderFrameHostImpl;
@@ -122,11 +116,7 @@ class URLLoaderFactoryParamsHelper {
       const url::Origin& tentative_origin,
       NavigationRequest& navigation_request,
       const network::mojom::EarlyHints& early_hints,
-      mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer,
-      mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-          trust_token_observer,
-      mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-          shared_dictionary_observer);
+      mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer);
 
   // Called when the main frame navigation finishes, this should update the
   // recently accessed origin set.

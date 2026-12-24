@@ -114,7 +114,6 @@ struct ResourceRequest;
 }  // namespace network
 
 namespace network::mojom {
-class SharedDictionaryAccessDetails;
 }  // namespace network::mojom
 
 namespace service_manager {
@@ -725,11 +724,6 @@ class CONTENT_EXPORT WebContentsImpl
       blink::mojom::ResourceLoadInfoPtr resource_load_information) override;
   void OnCookiesAccessed(RenderFrameHostImpl*,
                          const CookieAccessDetails& details) override;
-  void OnTrustTokensAccessed(RenderFrameHostImpl*,
-                             const TrustTokenAccessDetails& details) override;
-  void OnSharedDictionaryAccessed(
-      RenderFrameHostImpl*,
-      const network::mojom::SharedDictionaryAccessDetails& details) override;
   void NotifyStorageAccessed(RenderFrameHostImpl*,
                              blink::mojom::StorageTypeAccessed storage_type,
                              bool blocked) override;
@@ -934,11 +928,6 @@ class CONTENT_EXPORT WebContentsImpl
                                AllowServiceWorkerResult allowed) override;
   void OnCookiesAccessed(NavigationHandle*,
                          const CookieAccessDetails& details) override;
-  void OnTrustTokensAccessed(NavigationHandle*,
-                             const TrustTokenAccessDetails& details) override;
-  void OnSharedDictionaryAccessed(
-      NavigationHandle*,
-      const network::mojom::SharedDictionaryAccessDetails& details) override;
   void RegisterExistingOriginAsHavingDefaultIsolation(
       const url::Origin& origin,
       NavigationRequest* navigation_request_to_exclude) override;

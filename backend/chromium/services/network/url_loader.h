@@ -55,7 +55,6 @@
 #include "services/network/public/mojom/ip_address_space.mojom-shared.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
-#include "services/network/public/mojom/trust_token_access_observer.mojom.h"
 #include "services/network/public/mojom/trust_tokens.mojom-shared.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom-forward.h"
@@ -168,7 +167,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
       SharedDictionaryManager* shared_dictionary_manager,
       std::unique_ptr<SharedDictionaryAccessChecker> shared_dictionary_checker,
       ObserverWrapper<mojom::CookieAccessObserver> cookie_observer,
-      ObserverWrapper<mojom::TrustTokenAccessObserver> trust_token_observer,
       ObserverWrapper<mojom::URLLoaderNetworkServiceObserver>
           url_loader_network_observer,
       ObserverWrapper<mojom::DevToolsObserver> devtools_observer,
@@ -601,7 +599,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   // pointer (usually pointing to a shared observer implementation held by the
   // URLLoaderFactory/URLLoaderContext).
   ObserverWrapper<mojom::CookieAccessObserver> cookie_observer_;
-  ObserverWrapper<mojom::TrustTokenAccessObserver> trust_token_observer_;
   ObserverWrapper<mojom::URLLoaderNetworkServiceObserver>
       url_loader_network_observer_;
   ObserverWrapper<mojom::DevToolsObserver> devtools_observer_;

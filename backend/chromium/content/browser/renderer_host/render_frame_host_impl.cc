@@ -13954,13 +13954,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     for (auto& [receiver, source] : navigation_request->TakeCookieObservers()) {
       cookie_observers_.Add(std::move(receiver), source);
     }
-    for (auto& receiver : navigation_request->TakeTrustTokenObservers()) {
-      trust_token_observers_.Add(this, std::move(receiver));
-    }
-    for (auto& receiver :
-         navigation_request->TakeSharedDictionaryAccessObservers()) {
-      shared_dictionary_observers_.Add(this, std::move(receiver));
-    }
 
     // Resets when navigating to a new document. This is needed because
     // RenderFrameHost might be reused for a new document
@@ -16462,21 +16455,6 @@ RenderFrameHostImpl::CreateCookieAccessObserver(
   return remote;
 }
 
-mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-RenderFrameHostImpl::CreateTrustTokenAccessObserver() {
-  mojo::PendingRemote<network::mojom::TrustTokenAccessObserver> remote;
-  trust_token_observers_.Add(this, remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
-mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-RenderFrameHostImpl::CreateSharedDictionaryAccessObserver() {
-  mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver> remote;
-  shared_dictionary_observers_.Add(this,
-                                   remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
 #if BUILDFLAG(ENABLE_MDNS)
 void RenderFrameHostImpl::CreateMdnsResponder(
     mojo::PendingReceiver<network::mojom::MdnsResponder> receiver) {
@@ -16484,17 +16462,6 @@ void RenderFrameHostImpl::CreateMdnsResponder(
       std::move(receiver));
 }
 #endif  // BUILDFLAG(ENABLE_MDNS)
-
-void RenderFrameHostImpl::Clone(
-    mojo::PendingReceiver<network::mojom::TrustTokenAccessObserver> observer) {
-  trust_token_observers_.Add(this, std::move(observer));
-}
-
-void RenderFrameHostImpl::Clone(
-    mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
-        observer) {
-  shared_dictionary_observers_.Add(this, std::move(observer));
-}
 
 void RenderFrameHostImpl::NotifyCookiesAccessed(
     std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
@@ -16527,16 +16494,6 @@ void RenderFrameHostImpl::NotifyCookiesAccessed(
         "Browser.CookieAccessObserver.RenderFrameHost.Duration.Subsampled",
         timer->Elapsed(), base::Microseconds(1), base::Seconds(1), 100);
   }
-}
-
-void RenderFrameHostImpl::OnTrustTokensAccessed(
-    network::mojom::TrustTokenAccessDetailsPtr details) {
-  delegate_->OnTrustTokensAccessed(this, TrustTokenAccessDetails(details));
-}
-
-void RenderFrameHostImpl::OnSharedDictionaryAccessed(
-    network::mojom::SharedDictionaryAccessDetailsPtr details) {
-  delegate_->OnSharedDictionaryAccessed(this, *details);
 }
 
 void RenderFrameHostImpl::SetEmbeddingToken(

@@ -91,7 +91,6 @@ struct ResourceRequest;
 }  // namespace network
 
 namespace network::mojom {
-class SharedDictionaryAccessDetails;
 }  // namespace network::mojom
 
 namespace ui {
@@ -108,7 +107,6 @@ class SiteInstanceGroup;
 struct ContextMenuParams;
 struct CookieAccessDetails;
 struct GlobalRequestID;
-struct TrustTokenAccessDetails;
 
 namespace mojom {
 class CreateNewWindowParams;
@@ -626,12 +624,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
 
   virtual void OnCookiesAccessed(RenderFrameHostImpl* render_frame_host,
                                  const CookieAccessDetails& details) {}
-
-  virtual void OnTrustTokensAccessed(RenderFrameHostImpl* render_frame_host,
-                                     const TrustTokenAccessDetails& details) {}
-  virtual void OnSharedDictionaryAccessed(
-      RenderFrameHostImpl* render_frame_host,
-      const network::mojom::SharedDictionaryAccessDetails& details) {}
 
   virtual void NotifyStorageAccessed(
       RenderFrameHostImpl* render_frame_host,

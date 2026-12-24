@@ -13,82 +13,37 @@
 namespace network {
 
 SharedDictionaryAccessChecker::SharedDictionaryAccessChecker(
-    NetworkContext& context,
-    mojo::PendingRemote<mojom::SharedDictionaryAccessObserver>
-        shared_dictionary_observer_remote)
-    : context_(context),
-      shared_dictionary_observer_remote_(
-          std::move(shared_dictionary_observer_remote)),
-      shared_dictionary_observer_(shared_dictionary_observer_remote_.get()) {}
-
-SharedDictionaryAccessChecker::SharedDictionaryAccessChecker(
-    NetworkContext& context,
-    mojom::SharedDictionaryAccessObserver* shared_dictionary_observer)
-    : context_(context),
-      shared_dictionary_observer_(shared_dictionary_observer) {}
+    NetworkContext& context)
+    : context_(context) {}
 
 SharedDictionaryAccessChecker::~SharedDictionaryAccessChecker() = default;
 
-bool SharedDictionaryAccessChecker::CheckAllowedToWriteAndReport(
+bool SharedDictionaryAccessChecker::CheckAllowedToWrite(
     const GURL& dictionary_url,
     const net::SiteForCookies& site_for_cookies,
     const net::IsolationInfo& isolation_info) {
-  std::optional<net::SharedDictionaryIsolationKey> isolation_key =
-      net::SharedDictionaryIsolationKey::MaybeCreate(isolation_info);
-  CHECK(isolation_key);
-
   std::optional<net::CookiePartitionKey> cookie_partition_key =
       net::CookiePartitionKey::FromNetworkIsolationKey(
           isolation_info.network_isolation_key(),
           isolation_info.site_for_cookies(), net::SchemefulSite(dictionary_url),
           isolation_info.IsMainFrameRequest());
 
-  bool allowed = IsAllowedToUseSharedDictionary(
-      dictionary_url, site_for_cookies, isolation_info, cookie_partition_key);
-  if (shared_dictionary_observer_) {
-    // Asynchronously reports the usage to the browser process to show a UI that
-    // indicates that site data was used or blocked.
-    shared_dictionary_observer_->OnSharedDictionaryAccessed(
-        mojom::SharedDictionaryAccessDetails::New(
-            mojom::SharedDictionaryAccessDetails::Type::kWrite, dictionary_url,
-            *isolation_key, !allowed));
-  }
-  return allowed;
+  return CheckAllowedToRead(dictionary_url, site_for_cookies, isolation_info,
+                            cookie_partition_key);
 }
 
-bool SharedDictionaryAccessChecker::CheckAllowedToReadAndReport(
+bool SharedDictionaryAccessChecker::CheckAllowedToRead(
     const GURL& target_resource_url,
     const net::SiteForCookies& site_for_cookies,
     const net::IsolationInfo& isolation_info,
     base::optional_ref<const net::CookiePartitionKey> cookie_partition_key) {
-  std::optional<net::SharedDictionaryIsolationKey> isolation_key =
-      net::SharedDictionaryIsolationKey::MaybeCreate(isolation_info);
-  CHECK(isolation_key);
-
-  bool allowed =
-      IsAllowedToUseSharedDictionary(target_resource_url, site_for_cookies,
-                                     isolation_info, cookie_partition_key);
-  if (shared_dictionary_observer_) {
-    // Asynchronously reports the usage to the browser process to show a UI that
-    // indicates that site data was used or blocked.
-    shared_dictionary_observer_->OnSharedDictionaryAccessed(
-        mojom::SharedDictionaryAccessDetails::New(
-            mojom::SharedDictionaryAccessDetails::Type::kRead,
-            target_resource_url, *isolation_key, !allowed));
-  }
-  return allowed;
-}
-
-bool SharedDictionaryAccessChecker::IsAllowedToUseSharedDictionary(
-    const GURL& url,
-    const net::SiteForCookies& site_for_cookies,
-    const net::IsolationInfo& isolation_info,
-    base::optional_ref<const net::CookiePartitionKey> cookie_partition_key) {
+  CHECK(net::SharedDictionaryIsolationKey::MaybeCreate(isolation_info));
   return context_->cookie_manager()
       ->cookie_settings()
       .IsFullCookieAccessAllowed(
-          url, site_for_cookies, isolation_info.top_frame_origin(),
-          net::CookieSettingOverrides(), cookie_partition_key);
+          target_resource_url, site_for_cookies,
+          isolation_info.top_frame_origin(), net::CookieSettingOverrides(),
+          cookie_partition_key);
 }
 
 }  // namespace network

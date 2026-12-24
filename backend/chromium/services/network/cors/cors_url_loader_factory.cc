@@ -239,8 +239,6 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
       client_security_state_(params->client_security_state.Clone()),
       url_loader_network_service_observer_(
           std::move(params->url_loader_network_observer)),
-      shared_dictionary_observer_(
-          std::move(params->shared_dictionary_observer)),
       require_cross_site_request_for_cookies_(
           params->require_cross_site_request_for_cookies),
       factory_cookie_setting_overrides_(params->cookie_setting_overrides),
@@ -500,8 +498,6 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
         origin_access_list_, *isolation_info_ptr, std::move(devtools_observer),
         client_security_state_.get(), &url_loader_network_service_observer_,
         cross_origin_embedder_policy_, shared_dictionary_storage,
-        shared_dictionary_observer_ ? shared_dictionary_observer_.get()
-                                    : nullptr,
         context_, network_restrictions_id_, factory_cookie_setting_overrides_,
         devtools_cookie_setting_overrides_, block_trackers_);
     auto* raw_loader = loader.get();
@@ -986,12 +982,6 @@ CorsURLLoaderFactory::GetDevToolsObserver(
     }
   }
   return devtools_observer;
-}
-
-mojom::SharedDictionaryAccessObserver*
-CorsURLLoaderFactory::GetSharedDictionaryAccessObserver() const {
-  return shared_dictionary_observer_ ? shared_dictionary_observer_.get()
-                                     : nullptr;
 }
 
 net::handles::NetworkHandle CorsURLLoaderFactory::GetBoundNetworkForTesting()

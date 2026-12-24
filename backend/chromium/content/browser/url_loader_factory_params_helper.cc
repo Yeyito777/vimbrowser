@@ -30,7 +30,6 @@
 #include "services/network/public/mojom/cross_origin_embedder_policy.mojom.h"
 #include "services/network/public/mojom/early_hints.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
-#include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
 #include "services/network/public/mojom/url_loader.mojom-shared.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -61,10 +60,6 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
     bool allow_universal_access_from_file_urls,
     bool is_for_isolated_world,
     mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer,
-    mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-        trust_token_observer,
-    mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-        shared_dictionary_observer,
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
@@ -121,8 +116,6 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
       is_for_service_worker, params.get());
 
   params->cookie_observer = std::move(cookie_observer);
-  params->trust_token_observer = std::move(trust_token_observer);
-  params->shared_dictionary_observer = std::move(shared_dictionary_observer);
   params->url_loader_network_observer = std::move(url_loader_network_observer);
   params->devtools_observer = std::move(devtools_observer);
 
@@ -180,8 +173,6 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
       false,  // is_for_isolated_world
       frame->CreateCookieAccessObserver(
           CookieAccessDetails::Source::kNonNavigation),
-      frame->CreateTrustTokenAccessObserver(),
-      frame->CreateSharedDictionaryAccessObserver(),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       trust_token_issuance_policy, trust_token_redemption_policy,
@@ -219,8 +210,6 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
       true,  // is_for_isolated_world
       frame->CreateCookieAccessObserver(
           CookieAccessDetails::Source::kNonNavigation),
-      frame->CreateTrustTokenAccessObserver(),
-      frame->CreateSharedDictionaryAccessObserver(),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       trust_token_issuance_policy, trust_token_redemption_policy,
@@ -257,8 +246,6 @@ URLLoaderFactoryParamsHelper::CreateForPrefetch(
       false,  // is_for_isolated_world
       frame->CreateCookieAccessObserver(
           CookieAccessDetails::Source::kNonNavigation),
-      frame->CreateTrustTokenAccessObserver(),
-      frame->CreateSharedDictionaryAccessObserver(),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
@@ -306,10 +293,6 @@ URLLoaderFactoryParamsHelper::CreateForWorker(
       false,  // is_for_isolated_world
       static_cast<StoragePartitionImpl*>(process->GetStoragePartition())
           ->CreateCookieAccessObserverForServiceWorker(),
-      static_cast<StoragePartitionImpl*>(process->GetStoragePartition())
-          ->CreateTrustTokenAccessObserverForServiceWorker(),
-      static_cast<StoragePartitionImpl*>(process->GetStoragePartition())
-          ->CreateSharedDictionaryAccessObserverForServiceWorker(),
       std::move(url_loader_network_observer), std::move(devtools_observer),
       // Trust Token redemption and signing operations require the Permissions
       // Policy. It seems Permissions Policy in worker contexts
@@ -331,11 +314,7 @@ URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
     const url::Origin& tentative_origin,
     NavigationRequest& navigation_request,
     const network::mojom::EarlyHints& early_hints,
-    mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer,
-    mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-        trust_token_observer,
-    mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-        shared_dictionary_observer) {
+    mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer) {
   // TODO(crbug.com/40188470): Consider not using the speculative
   // RenderFrameHostImpl to create URLLoaderNetworkServiceObserver.
   // In general we should avoid using speculative RenderFrameHostImpl
@@ -373,7 +352,6 @@ URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
       /*dip_reporter=*/mojo::NullRemote(),
       /*allow_universal_access_from_file_urls=*/false,
       /*is_for_isolated_world=*/false, std::move(cookie_observer),
-      std::move(trust_token_observer), std::move(shared_dictionary_observer),
       std::move(url_loader_network_observer),
       /*devtools_observer=*/mojo::NullRemote(),
       network::mojom::TrustTokenOperationPolicyVerdict::kForbid,

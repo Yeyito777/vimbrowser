@@ -62,7 +62,6 @@ struct ResourceRequest;
 }  // namespace network
 
 namespace network::mojom {
-class SharedDictionaryAccessDetails;
 }  // namespace network::mojom
 
 namespace content {
@@ -83,7 +82,6 @@ struct LoadCommittedDetails;
 struct MediaPlayerId;
 struct PrunedDetails;
 struct Referrer;
-struct TrustTokenAccessDetails;
 class WebContents;
 
 // Note: before adding a new `WebContentsObserver` subclass, consider if simpler
@@ -517,26 +515,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // by the navigation e.g. early hints requests.
   virtual void OnCookiesAccessed(NavigationHandle* navigation_handle,
                                  const CookieAccessDetails& details) {}
-
-  // Called when document accesses a Trust Token (via document.hasTrustToken or
-  // issuing a network request).
-  // Trust Token accesses for a dedicated worker are attributed to the
-  // RenderFrameHost which created it.
-  virtual void OnTrustTokensAccessed(RenderFrameHost* render_frame_host,
-                                     const TrustTokenAccessDetails& details) {}
-
-  // Called when a network request issued by the navigation accesses a Trust
-  // Token. If a notification is received after the navigation has committed, it
-  // will be attributed to the RenderFrameHost created by the navigation.
-  virtual void OnTrustTokensAccessed(NavigationHandle* navigation_handle,
-                                     const TrustTokenAccessDetails& details) {}
-
-  virtual void OnSharedDictionaryAccessed(
-      RenderFrameHost* render_frame_host,
-      const network::mojom::SharedDictionaryAccessDetails& details) {}
-  virtual void OnSharedDictionaryAccessed(
-      NavigationHandle* navigation_handle,
-      const network::mojom::SharedDictionaryAccessDetails& details) {}
 
   // Called when the renderer requests access to storage.
   // Observers will be notified about the type of storage access requested

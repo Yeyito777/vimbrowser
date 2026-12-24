@@ -4623,19 +4623,10 @@ NavigationRequest::CreateNavigationEarlyHintsManagerParams(
   cookie_observers_->Add(cookie_observer.InitWithNewPipeAndPassReceiver(),
                          CookieAccessDetails::Source::kNonNavigation);
 
-  mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-      trust_token_observer;
-  Clone(trust_token_observer.InitWithNewPipeAndPassReceiver());
-
-  mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-      shared_dictionary_observer;
-  Clone(shared_dictionary_observer.InitWithNewPipeAndPassReceiver());
-
   network::mojom::URLLoaderFactoryParamsPtr url_loader_factory_params =
       URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
           process, tentative_origin, *this, early_hints,
-          std::move(cookie_observer), std::move(trust_token_observer),
-          std::move(shared_dictionary_observer));
+          std::move(cookie_observer));
 
   net::IsolationInfo isolation_info = url_loader_factory_params->isolation_info;
 
@@ -5082,8 +5073,7 @@ void NavigationRequest::OnStartChecksComplete(
           is_ad_tagged_, force_no_https_upgrade_),
       std::move(navigation_ui_data), service_worker_handle_.get(),
       std::move(prefetched_signed_exchange_cache_), this, loader_type,
-      CreateCookieAccessObserver(), CreateTrustTokenAccessObserver(),
-      CreateSharedDictionaryAccessObserver(),
+      CreateCookieAccessObserver(),
       static_cast<StoragePartitionImpl*>(partition)
           ->CreateURLLoaderNetworkObserverForNavigationRequest(*this),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame_tree_node_),
@@ -9389,21 +9379,6 @@ NavigationRequest::CreateCookieAccessObserver() {
   return remote;
 }
 
-mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-NavigationRequest::CreateTrustTokenAccessObserver() {
-  mojo::PendingRemote<network::mojom::TrustTokenAccessObserver> remote;
-  trust_token_observers_.Add(this, remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
-mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-NavigationRequest::CreateSharedDictionaryAccessObserver() {
-  mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver> remote;
-  shared_dictionary_observers_.Add(this,
-                                   remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
 void NavigationRequest::NotifyCookiesAccessed(
     std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
     CookieAccessDetails::Source source) {
@@ -9463,38 +9438,6 @@ std::vector<
               CookieAccessDetails::Source>>
 NavigationRequest::TakeCookieObservers() {
   return cookie_observers_->TakeReceiversWithContext();
-}
-
-void NavigationRequest::OnTrustTokensAccessed(
-    network::mojom::TrustTokenAccessDetailsPtr details) {
-  GetDelegate()->OnTrustTokensAccessed(this, TrustTokenAccessDetails(details));
-}
-
-void NavigationRequest::Clone(
-    mojo::PendingReceiver<network::mojom::TrustTokenAccessObserver> observer) {
-  trust_token_observers_.Add(this, std::move(observer));
-}
-
-std::vector<mojo::PendingReceiver<network::mojom::TrustTokenAccessObserver>>
-NavigationRequest::TakeTrustTokenObservers() {
-  return trust_token_observers_.TakeReceivers();
-}
-
-void NavigationRequest::OnSharedDictionaryAccessed(
-    network::mojom::SharedDictionaryAccessDetailsPtr details) {
-  GetDelegate()->OnSharedDictionaryAccessed(this, *details);
-}
-
-void NavigationRequest::Clone(
-    mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
-        observer) {
-  shared_dictionary_observers_.Add(this, std::move(observer));
-}
-
-std::vector<
-    mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>>
-NavigationRequest::TakeSharedDictionaryAccessObservers() {
-  return shared_dictionary_observers_.TakeReceivers();
 }
 
 RenderFrameHostImpl* NavigationRequest::GetInitiatorDocumentRenderFrameHost() {

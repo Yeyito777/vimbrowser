@@ -12,38 +12,9 @@
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "net/base/load_flags.h"
-#include "services/network/public/mojom/trust_token_access_observer.mojom.h"
 #include "url/gurl.h"
 
 namespace network {
-
-namespace {
-
-network::mojom::TrustTokenAccessDetailsPtr GetAccessDetails(
-    mojom::TrustTokenOperationType operation,
-    const GURL& request_url,
-    const url::Origin& top_frame_origin,
-    bool token_operation_unauthorized) {
-  switch (operation) {
-    case mojom::TrustTokenOperationType::kIssuance:
-      return mojom::TrustTokenAccessDetails::NewIssuance(
-          mojom::TrustTokenIssuanceDetails::New(
-              top_frame_origin, url::Origin::Create(request_url),
-              token_operation_unauthorized));
-    case mojom::TrustTokenOperationType::kRedemption:
-      return mojom::TrustTokenAccessDetails::NewRedemption(
-          mojom::TrustTokenRedemptionDetails::New(
-              top_frame_origin, url::Origin::Create(request_url),
-              token_operation_unauthorized));
-    case mojom::TrustTokenOperationType::kSigning:
-      return mojom::TrustTokenAccessDetails::NewSigning(
-          mojom::TrustTokenSigningDetails::New(top_frame_origin,
-                                               token_operation_unauthorized));
-  }
-  NOTREACHED();
-}
-
-}  // namespace
 
 // static
 std::unique_ptr<TrustTokenUrlLoaderInterceptor>
@@ -84,7 +55,6 @@ void TrustTokenUrlLoaderInterceptor::BeginOperation(
     const net::HttpRequestHeaders& headers,
     const mojom::TrustTokenParams& params,
     const net::NetLogWithSource& net_log,
-    base::OnceCallback<mojom::TrustTokenAccessObserver*()> observer_getter,
     base::OnceCallback<
         base::OnceCallback<void(mojom::TrustTokenOperationResultPtr)>()>
         dev_tools_report_callback_getter,
@@ -100,29 +70,19 @@ void TrustTokenUrlLoaderInterceptor::BeginOperation(
   factory_->CreateTrustTokenHelperForRequest(
       top_frame_origin, headers, params, net_log,
       base::BindOnce(&TrustTokenUrlLoaderInterceptor::OnHelperCreated,
-                     weak_ptr_factory_.GetWeakPtr(), std::move(observer_getter),
-                     std::move(callback), std::cref(request_url),
-                     top_frame_origin));
+                     weak_ptr_factory_.GetWeakPtr(), std::move(callback),
+                     std::cref(request_url)));
 }
 
 // Internal callback for when TrustTokenRequestHelperFactory finishes attempting
 // to create the TrustTokenRequestHelper.
 void TrustTokenUrlLoaderInterceptor::OnHelperCreated(
-    base::OnceCallback<mojom::TrustTokenAccessObserver*()> observer_getter,
     base::OnceCallback<
         void(base::expected<net::HttpRequestHeaders, net::Error>)> callback,
     const GURL& request_url,
-    const url::Origin& top_frame_origin,
     TrustTokenStatusOrRequestHelper status_or_helper) {
   // `operation_` must be set in BeginOperation().
   CHECK(operation_.has_value());
-  // Notify the observer about the access attempt.
-  if (auto* observer = std::move(observer_getter).Run()) {
-    observer->OnTrustTokensAccessed(
-        GetAccessDetails(*operation_, request_url, top_frame_origin,
-                         status_or_helper.status() ==
-                             mojom::TrustTokenOperationStatus::kUnauthorized));
-  }
 
   // Handle failure to create the helper.
   if (!status_or_helper.ok()) {

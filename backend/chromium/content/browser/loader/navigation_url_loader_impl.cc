@@ -237,10 +237,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
     FrameTreeNode* frame_tree_node,
     ClientHintsControllerDelegate* client_hints_controller_delegate,
     mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer,
-    mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-        trust_token_observer,
-    mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-        shared_dictionary_observer,
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
@@ -254,10 +250,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
       request_info.is_main_frame);
 
   new_request->trusted_params->cookie_observer = std::move(cookie_observer);
-  new_request->trusted_params->trust_token_observer =
-      std::move(trust_token_observer);
-  new_request->trusted_params->shared_dictionary_observer =
-      std::move(shared_dictionary_observer);
   new_request->trusted_params->url_loader_network_observer =
       std::move(url_loader_network_observer);
   new_request->trusted_params->client_security_state =
@@ -2045,10 +2037,6 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
         prefetched_signed_exchange_cache,
     NavigationURLLoaderDelegate* delegate,
     mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer,
-    mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
-        trust_token_observer,
-    mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-        shared_dictionary_observer,
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
@@ -2099,10 +2087,8 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
   resource_request_ = CreateResourceRequest(
       *request_info_, frame_tree_node,
       browser_context_->GetClientHintsControllerDelegate(),
-      std::move(cookie_observer), std::move(trust_token_observer),
-      std::move(shared_dictionary_observer),
-      std::move(url_loader_network_observer), std::move(devtools_observer),
-      std::move(accept_ch_frame_observer));
+      std::move(cookie_observer), std::move(url_loader_network_observer),
+      std::move(devtools_observer), std::move(accept_ch_frame_observer));
 
   network_loader_factory_ = CreateNetworkLoaderFactory(
       browser_context_, storage_partition_, frame_tree_node,
