@@ -335,7 +335,6 @@ class DawnSharedContext : public base::RefCountedThreadSafe<DawnSharedContext>,
   wgpu::Adapter GetAdapter() const { return adapter_; }
   wgpu::Instance GetInstance() const { return instance_->Get(); }
 
-  webgpu::DawnPlatform* GetDawnPlatform() { return &platform_; }
 
 
   std::optional<error::ContextLostReason> GetResetStatus() const;
@@ -488,10 +487,7 @@ class DawnSharedContext : public base::RefCountedThreadSafe<DawnSharedContext>,
 };
 
 DawnSharedContext::DawnSharedContext(gl::ProgressReporter* progress_reporter)
-    : platform_(/*dawn_caching_interface=*/nullptr,
-                progress_reporter,
-                /*uma_prefix=*/"GPU.GraphiteDawn.",
-                /*record_cache_count_uma=*/true) {
+    : platform_(/*dawn_caching_interface=*/nullptr, progress_reporter) {
   DCHECK_CALLED_ON_VALID_THREAD(main_thread_checker_);
 }
 
@@ -512,36 +508,6 @@ DawnSharedContext::~DawnSharedContext() {
     instance_->DisconnectDawnPlatform();
   }
 }
-
-namespace {
-// Dawn Graphite adapter feature level for metrics.
-//
-// See also: webgpu.h:WGPUFeatureLevel
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(DawnAdapterFeatureLevel)
-enum class DawnAdapterFeatureLevel {
-  kUnknown = 0,
-  kCompatibility = 1,
-  kCore = 2,
-  kMaxValue = kCore,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:DawnAdapterFeatureLevel)
-
-DawnAdapterFeatureLevel DawnAdapterFeatureLevelFromWGPU(
-    wgpu::FeatureLevel level) {
-  switch (level) {
-    case wgpu::FeatureLevel::Compatibility:
-      return DawnAdapterFeatureLevel::kCompatibility;
-    case wgpu::FeatureLevel::Core:
-      return DawnAdapterFeatureLevel::kCore;
-    default:
-      return DawnAdapterFeatureLevel::kUnknown;
-  }
-}
-}  // namespace
 
 bool DawnSharedContext::Initialize(
     wgpu::BackendType backend_type,
@@ -738,9 +704,6 @@ bool DawnSharedContext::Initialize(
     registered_memory_dump_provider_ = true;
   }
 
-  base::UmaHistogramEnumeration(
-      "GPU.Dawn.AdapterFeatureLevel",
-      DawnAdapterFeatureLevelFromWGPU(adapter_options.featureLevel));
   return true;
 }
 
@@ -982,10 +945,6 @@ std::optional<error::ContextLostReason> DawnContextProvider::GetResetStatus()
 
 GraphiteSharedContext* DawnContextProvider::GetGraphiteSharedContext() const {
   return graphite_shared_context_.get();
-}
-
-webgpu::DawnPlatform* DawnContextProvider::GetDawnPlatform() {
-  return dawn_shared_context_->GetDawnPlatform();
 }
 
 }  // namespace gpu

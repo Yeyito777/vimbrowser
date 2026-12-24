@@ -12,7 +12,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "base/trace_event/trace_event.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
@@ -432,11 +431,6 @@ void SyncPointManager::EnsureFenceSyncReleased(const SyncToken& release,
   scoped_refptr<SyncPointClientState> client_state;
   {
     base::AutoLock lock(lock_);
-
-    if (metrics_subsampler_.ShouldSample(0.01)) {
-      UMA_HISTOGRAM_ENUMERATION("GPU.FenceSyncRelease.OrderValidation.Cause",
-                                cause);
-    }
 
     client_state = GetSyncPointClientState(release.namespace_id(),
                                            release.command_buffer_id());

@@ -12,7 +12,6 @@
 #include "base/debug/crash_logging.h"
 #include "base/export_template.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
@@ -642,9 +641,6 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
           "egl-display-type", base::debug::CrashKeySize::Size32);
       base::debug::SetCrashKeyString(egl_display_type_key,
                                      display_type_string.str());
-
-      UMA_HISTOGRAM_ENUMERATION("GPU.EGLDisplayType", display_type,
-                                DISPLAY_TYPE_MAX);
     }
     display_ = display;
     display_type_ = display_type;

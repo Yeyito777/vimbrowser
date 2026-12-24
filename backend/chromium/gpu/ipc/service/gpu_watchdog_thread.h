@@ -25,51 +25,6 @@
 
 namespace gpu {
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GpuWatchdogThreadEvent {
-  kGpuWatchdogStart,
-  kGpuWatchdogKill,
-  kGpuWatchdogEnd,
-  kMaxValue = kGpuWatchdogEnd,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GpuWatchdogTimeoutEvent {
-  // Recorded each time OnWatchdogTimeout() is called.
-  kTimeout = 0,
-  // Recorded when a GPU main thread is killed for a detected hang.
-  kKill = 1,
-  // Window only: Recorded when a hang is detected but we allow the GPU main
-  // thread to continue until it spent the full
-  // thread time doing the work.
-  kMoreThreadTime = 2,
-  // Windows only: The GPU makes progress after givenmore thread time. The GPU
-  // main thread is not killed.
-  kProgressAfterMoreThreadTime = 3,
-  // Deprecated. A gpu hang is detected but watchdog waits for 60 seconds before
-  // taking action.
-  // kTimeoutWait = 4,
-  // Deprecated. The GPU makes progress within 60 sec in OnWatchdogTimeout().
-  // The GPU main thread is not killed.
-  // kProgressAfterWait = 5,
-  // Just continue if it's not on the TTY of our host X11 server.
-  kContinueOnNonHostServerTty = 6,
-  // Windows only: After detecting GPU hang and continuing running through
-  // OnGpuWatchdogTimeout for the max cycles, the GPU main thread still cannot
-  // get the full thread time.
-  kLessThanFullThreadTimeAfterCapped = 7,
-  // Windows only: The GPU main thread went through the
-  // kLessThanFullThreadTimeAfterCapped stage before the process is killed.
-  kKillOnLessThreadTime = 8,
-  // OnWatchdogTimeout() is called long after the expected time. The GPU is not
-  // killed this time because of the slow system.
-  kSlowWatchdogThread = 9,
-  kNoKillForGpuProgressDuringCrashDumping = 10,
-  kMaxValue = kNoKillForGpuProgressDuringCrashDumping,
-};
-
 constexpr int kMaxExtraCyclesBeforeKill = 0;
 
 // If the scheduled timeout function is delayed by more than
@@ -180,17 +135,8 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   void DeliberatelyTerminateToRecoverFromHang();
   void ContinueWithNextWatchdogTimeoutTask();
 
-  // Records "GPU.WatchdogThread.Event".
-  void GpuWatchdogThreadEventHistogram(GpuWatchdogThreadEvent thread_event);
-
-  // Histogram recorded in OnWatchdogTimeout()
-  // Records "GPU.WatchdogThread.Timeout"
-  void GpuWatchdogTimeoutHistogram(GpuWatchdogTimeoutEvent timeout_event);
-
-
-  // Used for metrics. It's 1 minute after the event.
+  // It's 1 minute after the event.
   bool WithinOneMinFromPowerResumed();
-  bool WithinOneMinFromForegrounded();
 
 #if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
   void UpdateActiveTTY();
@@ -264,9 +210,6 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
 
   // The GPU watchdog is paused. The timeout task is temporarily stopped.
   bool is_paused_ = false;
-
-  // whether GpuWatchdogThreadEvent::kGpuWatchdogStart has been recorded.
-  bool is_watchdog_start_histogram_recorded_ = false;
 
   // Read/Write by the watchdog thread only after initialized in the
   // constructor.

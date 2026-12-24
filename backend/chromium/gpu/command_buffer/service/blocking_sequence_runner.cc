@@ -37,20 +37,18 @@ bool BlockingSequenceRunner::HasTasks() const {
 
 uint32_t BlockingSequenceRunner::AddTask(TaskCallback task_callback,
                                          std::vector<SyncToken> wait_fences,
-                                         const SyncToken& release,
-                                         ReportingCallback report_callback) {
+                                         const SyncToken& release) {
   base::AutoLock auto_lock(lock());
   return sequence_->AddTask(std::move(task_callback), std::move(wait_fences),
-                            release, std::move(report_callback));
+                            release);
 }
 
 uint32_t BlockingSequenceRunner::AddTask(base::OnceClosure task_closure,
                                          std::vector<SyncToken> wait_fences,
-                                         const SyncToken& release,
-                                         ReportingCallback report_callback) {
+                                         const SyncToken& release) {
   base::AutoLock auto_lock(lock());
   return sequence_->AddTask(std::move(task_closure), std::move(wait_fences),
-                            release, std::move(report_callback));
+                            release);
 }
 
 ScopedSyncPointClientState BlockingSequenceRunner::CreateSyncPointClientState(

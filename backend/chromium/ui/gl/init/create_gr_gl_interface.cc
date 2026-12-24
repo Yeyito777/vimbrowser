@@ -5,7 +5,6 @@
 #include "ui/gl/init/create_gr_gl_interface.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/threading/platform_thread.h"
 #include "base/trace_event/trace_event.h"
@@ -179,7 +178,6 @@ bind_timed_compile_function(R(GL_BINDING_CALL* func)(GLuint shader, Args...),
   return [func, get_shader_iv, progress_reporter](GLuint shader,
                                                   Args... args) -> R {
     gl::ScopedProgressReporter scoped_reporter(progress_reporter);
-    SCOPED_UMA_HISTOGRAM_TIMER_MICROS("Gpu.GrCompileShaderUs");
 
     func(shader, args...);
 
@@ -201,7 +199,6 @@ GrGLFunction<R GR_GL_FUNCTION_TYPE(GLuint, Args...)> bind_timed_link_function(
   return [func, get_program_iv, progress_reporter](GLuint program,
                                                    Args... args) -> R {
     gl::ScopedProgressReporter scoped_reporter(progress_reporter);
-    SCOPED_UMA_HISTOGRAM_TIMER_MICROS("Gpu.GrLinkProgramUs");
 
     func(program, args...);
 

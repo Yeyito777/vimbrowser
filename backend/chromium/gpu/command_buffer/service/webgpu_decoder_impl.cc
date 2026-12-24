@@ -968,9 +968,7 @@ WebGPUDecoderImpl::WebGPUDecoderImpl(
               shared_image_manager,
               std::move(memory_tracker))),
       dawn_platform_(new DawnPlatform(std::move(dawn_caching_interface),
-                                      /*progress_reporter=*/nullptr,
-                                      /*uma_prefix=*/"GPU.WebGPU.",
-                                      /*record_cache_count_uma=*/false)),
+                                      /*progress_reporter=*/nullptr)),
       memory_transfer_service_(new DawnServiceMemoryTransferService(this)),
       wire_serializer_(new DawnServiceSerializer(client)),
       isolation_key_provider_(isolation_key_provider) {

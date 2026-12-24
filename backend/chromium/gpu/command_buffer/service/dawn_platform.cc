@@ -143,54 +143,13 @@ class AsyncWorkerTaskPool : public dawn::platform::WorkerTaskPool {
   const raw_ptr<gl::ProgressReporter> progress_reporter_;
 };
 
-void RecordDelayedUMA(scoped_refptr<DawnPlatform::CacheCountsMap> cache_map,
-                      std::string uma_prefix) {
-  base::AutoLock autolock(cache_map->lock);
-  for (auto const& [base_name, cache_counts] : cache_map->counts) {
-    // Report Hit counts
-    base::UmaHistogramCounts10000(
-        uma_prefix + base_name + "CacheHit.Counts.90SecondsPostStartup",
-        cache_counts.cache_hit_count);
-
-    // Report Miss counts
-    base::UmaHistogramCounts10000(
-        uma_prefix + base_name + "CacheMiss.Counts.90SecondsPostStartup",
-        cache_counts.cache_miss_count);
-
-    // Report Percentage
-    int total_counts =
-        cache_counts.cache_hit_count + cache_counts.cache_miss_count;
-    if (total_counts > 0) {
-      int hit_percentage = (cache_counts.cache_hit_count * 100) / total_counts;
-
-      base::UmaHistogramPercentage(
-          uma_prefix + base_name + "CacheHit.Percentage.90SecondsPostStartup",
-          hit_percentage);
-    }
-  }
-}
-
 }  // anonymous namespace
-
-DawnPlatform::CacheCountsMap::CacheCountsMap() = default;
-DawnPlatform::CacheCountsMap::~CacheCountsMap() = default;
 
 DawnPlatform::DawnPlatform(
     std::unique_ptr<DawnCachingInterface> dawn_caching_interface,
-    gl::ProgressReporter* progress_reporter,
-    const char* uma_prefix,
-    bool record_cache_count_uma)
+    gl::ProgressReporter* progress_reporter)
     : dawn_caching_interface_(std::move(dawn_caching_interface)),
-      progress_reporter_(progress_reporter),
-      uma_prefix_(uma_prefix),
-      cache_map_(base::MakeRefCounted<CacheCountsMap>()),
-      startup_time_(base::TimeTicks::Now()) {
-  if (record_cache_count_uma) {
-    base::ThreadPool::PostDelayedTask(
-        FROM_HERE, base::BindOnce(&RecordDelayedUMA, cache_map_, uma_prefix_),
-        base::Seconds(90));
-  }
-}
+      progress_reporter_(progress_reporter) {}
 
 DawnPlatform::~DawnPlatform() = default;
 
@@ -228,77 +187,6 @@ uint64_t DawnPlatform::AddTraceEvent(
       return 0;
 }
 
-void DawnPlatform::HistogramCacheCountHelper(std::string name,
-                                             int sample,
-                                             int min,
-                                             int max,
-                                             int bucketCount) {
-  if (name.find("Cache") != std::string::npos) {
-    base::AutoLock autolock(cache_map_->lock);
-    std::string base_name = name;
-    bool is_hit = false;
-    size_t pos = base_name.find("CacheHit");
-    if (pos != std::string::npos) {
-      base_name.erase(pos);
-      is_hit = true;
-    } else {
-      pos = base_name.find("CacheMiss");
-      if (pos != std::string::npos) {
-        base_name.erase(pos);
-      }
-    }
-
-    auto& cache_counts = cache_map_->counts[base_name];
-    if (is_hit) {
-      ++cache_counts.cache_hit_count;
-    } else {
-      ++cache_counts.cache_miss_count;
-    }
-
-    if (base::TimeTicks::Now() - startup_time_ <= base::Seconds(90)) {
-      base::UmaHistogramCustomCounts(
-          uma_prefix_ + name + ".90SecondsPostStartup", sample, min, max,
-          bucketCount);
-    }
-  }
-}
-
-void DawnPlatform::HistogramCustomCounts(const char* name,
-                                         int sample,
-                                         int min,
-                                         int max,
-                                         int bucketCount) {
-  base::UmaHistogramCustomCounts(uma_prefix_ + name, sample, min, max,
-                                 bucketCount);
-  HistogramCacheCountHelper(name, sample, min, max, bucketCount);
-}
-
-void DawnPlatform::HistogramCustomCountsHPC(const char* name,
-                                            int sample,
-                                            int min,
-                                            int max,
-                                            int bucketCount) {
-  if (base::TimeTicks::IsHighResolution()) {
-    base::UmaHistogramCustomCounts(uma_prefix_ + name, sample, min, max,
-                                   bucketCount);
-    HistogramCacheCountHelper(name, sample, min, max, bucketCount);
-  }
-}
-
-void DawnPlatform::HistogramEnumeration(const char* name,
-                                        int sample,
-                                        int boundaryValue) {
-  base::UmaHistogramExactLinear(uma_prefix_ + name, sample, boundaryValue);
-}
-
-void DawnPlatform::HistogramSparse(const char* name, int sample) {
-  base::UmaHistogramSparse(uma_prefix_ + name, sample);
-}
-
-void DawnPlatform::HistogramBoolean(const char* name, bool sample) {
-  base::UmaHistogramBoolean(uma_prefix_ + name, sample);
-}
-
 dawn::platform::CachingInterface* DawnPlatform::GetCachingInterface() {
   return dawn_caching_interface_.get();
 }
@@ -321,33 +209,6 @@ bool DawnPlatform::IsFeatureEnabled(dawn::platform::Features feature) {
       return true;
     default:
       return false;
-  }
-}
-
-void DawnPlatform::OnFramePresented() {
-  // Report cache hits' stats but only for first presentation.
-  base::AutoLock autolock(cache_map_->lock);
-  if (did_report_1st_present_cache_stats_) {
-    return;
-  }
-  did_report_1st_present_cache_stats_ = true;
-
-  for (auto const& [base_name, cache_counts] : cache_map_->counts) {
-    // Report Hit counts
-    base::UmaHistogramCounts10000(
-        uma_prefix_ + base_name + "CacheHit.Counts.1stPresent",
-        cache_counts.cache_hit_count);
-
-    // Report Percentage
-    int total_counts =
-        cache_counts.cache_hit_count + cache_counts.cache_miss_count;
-    if (total_counts > 0) {
-      int hit_percentage = (cache_counts.cache_hit_count * 100) / total_counts;
-
-      base::UmaHistogramPercentage(
-          uma_prefix_ + base_name + "CacheHit.Percentage.1stPresent",
-          hit_percentage);
-    }
   }
 }
 

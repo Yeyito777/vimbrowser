@@ -47,8 +47,6 @@ sk_sp<SkImage> GraphiteImageProvider::findOrCreate(
   // Check whether this image has an entry in the cache and return it if so.
   auto it = cache_.Get(key);
   bool hit_in_cache = it != cache_.end();
-  UMA_HISTOGRAM_BOOLEAN("Gpu.Graphite.GraphiteImageProviderAccessHitInCache",
-                        hit_in_cache);
 
   if (hit_in_cache) {
     it->second.last_use_time = base::TimeTicks::Now();

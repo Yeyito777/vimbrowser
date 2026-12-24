@@ -19,40 +19,36 @@ namespace {
 
 constexpr size_t kMaxPendingRecordings = 100;
 
-// This is emitted to UMA - values should not be reordered, only appended!
-// LINT.IfChange(InsertRecordingStatusUma)
-enum class InsertRecordingStatusUma {
+enum class InsertRecordingStatus {
   kSuccess,
   kInvalidRecording,
   kPromiseImageInstantiationFailed,
   kAddCommandsFailed,
   kAsyncShaderCompilesFailed,
   kOutOfOrderRecording,
-  kMaxValue = kOutOfOrderRecording
 };
-// LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:GraphiteInsertRecordingStatus)
 
-InsertRecordingStatusUma InsertRecordingStatusUma(
+InsertRecordingStatus InsertRecordingStatus(
     skgpu::graphite::InsertStatus insert_status) {
   // InsertStatus almost behaves like an enum class, but not quite since it can
   // convert to both bool and integer types and can't be used in a switch.
   if (insert_status == skgpu::graphite::InsertStatus::kSuccess) {
-    return InsertRecordingStatusUma::kSuccess;
+    return InsertRecordingStatus::kSuccess;
   } else if (insert_status ==
              skgpu::graphite::InsertStatus::kInvalidRecording) {
-    return InsertRecordingStatusUma::kInvalidRecording;
+    return InsertRecordingStatus::kInvalidRecording;
   } else if (insert_status ==
              skgpu::graphite::InsertStatus::kPromiseImageInstantiationFailed) {
-    return InsertRecordingStatusUma::kPromiseImageInstantiationFailed;
+    return InsertRecordingStatus::kPromiseImageInstantiationFailed;
   } else if (insert_status ==
              skgpu::graphite::InsertStatus::kAddCommandsFailed) {
-    return InsertRecordingStatusUma::kAddCommandsFailed;
+    return InsertRecordingStatus::kAddCommandsFailed;
   } else if (insert_status ==
              skgpu::graphite::InsertStatus::kAsyncShaderCompilesFailed) {
-    return InsertRecordingStatusUma::kAsyncShaderCompilesFailed;
+    return InsertRecordingStatus::kAsyncShaderCompilesFailed;
   } else if (insert_status ==
              skgpu::graphite::InsertStatus::kOutOfOrderRecording) {
-    return InsertRecordingStatusUma::kOutOfOrderRecording;
+    return InsertRecordingStatus::kOutOfOrderRecording;
   }
   NOTREACHED();
 }
@@ -128,17 +124,13 @@ bool GraphiteSharedContext::InsertRecordingImpl(
   const bool simulating_insert_failure =
       info.fSimulatedStatus != skgpu::graphite::InsertStatus::kSuccess;
 
-  // Crash, log, or emit UMA only if we're not simulating a failure for testing.
+  // Log only if we're not simulating a failure for testing.
   if (!simulating_insert_failure) {
-    if (base::ShouldRecordSubsampledMetric(0.01)) {
-      UMA_HISTOGRAM_ENUMERATION("GPU.Graphite.InsertRecordingStatus",
-                                InsertRecordingStatusUma(insert_status));
-    }
     if (insert_status != skgpu::graphite::InsertStatus::kSuccess) {
       // skgpu::graphite::InsertStatus almost behaves like an enum class, but
       // not quite - it can't be static_cast to an int.
       LOG(ERROR) << "Graphite insertRecording failed with status "
-                 << static_cast<int>(InsertRecordingStatusUma(insert_status));
+                 << static_cast<int>(InsertRecordingStatus(insert_status));
     }
   }
 

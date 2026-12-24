@@ -58,32 +58,26 @@ bool SchedulerSequence::ShouldYield() {
 
 void SchedulerSequence::ScheduleTask(gpu::TaskCallback task,
                                      std::vector<SyncToken> sync_token_fences,
-                                     const SyncToken& release,
-                                     ReportingCallback report_callback) {
+                                     const SyncToken& release) {
   Scheduler::Task task_info(sequence_id_, std::move(task),
-                            std::move(sync_token_fences), release,
-                            std::move(report_callback));
+                            std::move(sync_token_fences), release);
   ScheduleTaskImpl(std::move(task_info));
 }
 
 void SchedulerSequence::ScheduleTask(base::OnceClosure task,
                                      std::vector<SyncToken> sync_token_fences,
-                                     const SyncToken& release,
-                                     ReportingCallback report_callback) {
+                                     const SyncToken& release) {
   Scheduler::Task task_info(sequence_id_, std::move(task),
-                            std::move(sync_token_fences), release,
-                            std::move(report_callback));
+                            std::move(sync_token_fences), release);
   ScheduleTaskImpl(std::move(task_info));
 }
 
 void SchedulerSequence::ScheduleOrRetainTask(
     base::OnceClosure task,
     std::vector<gpu::SyncToken> sync_token_fences,
-    const SyncToken& release,
-    ReportingCallback report_callback) {
+    const SyncToken& release) {
   scheduler_->ScheduleTask(Scheduler::Task(
-      sequence_id_, std::move(task), std::move(sync_token_fences), release,
-      std::move(report_callback)));
+      sequence_id_, std::move(task), std::move(sync_token_fences), release));
 }
 
 void SchedulerSequence::ContinueTask(gpu::TaskCallback task) {

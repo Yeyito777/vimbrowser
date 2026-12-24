@@ -14,8 +14,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/lazy_instance.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/task/thread_pool.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
@@ -81,44 +79,6 @@ void ANGLEPlatformImpl_updateTraceEventDuration(
   TRACE_EVENT_API_UPDATE_TRACE_EVENT_DURATION(category_group_enabled, name);
 }
 
-void ANGLEPlatformImpl_histogramCustomCounts(PlatformMethods* platform,
-                                             const char* name,
-                                             int sample,
-                                             int min,
-                                             int max,
-                                             int bucket_count) {
-  // Copied from histogram macro, but without the static variable caching
-  // the histogram because name is dynamic.
-  base::HistogramBase* counter = base::Histogram::FactoryGet(
-      name, min, max, bucket_count,
-      base::HistogramBase::kUmaTargetedHistogramFlag);
-  counter->Add(sample);
-}
-
-void ANGLEPlatformImpl_histogramEnumeration(PlatformMethods* platform,
-                                            const char* name,
-                                            int sample,
-                                            int boundary_value) {
-  // Copied from histogram macro, but without the static variable caching
-  // the histogram because name is dynamic.
-  base::HistogramBase* counter = base::LinearHistogram::FactoryGet(
-      name, 1, boundary_value, boundary_value + 1,
-      base::HistogramBase::kUmaTargetedHistogramFlag);
-  counter->Add(sample);
-}
-
-void ANGLEPlatformImpl_histogramSparse(PlatformMethods* platform,
-                                       const char* name,
-                                       int sample) {
-  base::UmaHistogramSparse(name, sample);
-}
-
-void ANGLEPlatformImpl_histogramBoolean(PlatformMethods* platform,
-                                        const char* name,
-                                        bool sample) {
-  ANGLEPlatformImpl_histogramEnumeration(platform, name, sample ? 1 : 0, 2);
-}
-
 NO_SANITIZE("cfi-icall")
 void AnglePlatformImpl_runWorkerTask(PostWorkerTaskCallback callback, void* user_data) {
   TRACE_EVENT0("toplevel", "ANGLEPlatformImpl::RunWorkerTask");
@@ -131,11 +91,6 @@ void ANGLEPlatformImpl_postWorkerTask(PlatformMethods* platform,
   base::ThreadPool::PostTask(
       FROM_HERE, {base::TaskPriority::USER_BLOCKING},
       base::BindOnce(&AnglePlatformImpl_runWorkerTask, callback, user_data));
-}
-
-void ANGLEPlatformImpl_recordShaderCacheUse(bool in_cache) {
-  // Metrics were no longer required, we can remove once Angle no longer
-  // requires the method.
 }
 
 }  // anonymous namespace
@@ -158,20 +113,12 @@ bool InitializePlatform(EGLDisplay display,
   platformMethods->addTraceEvent = ANGLEPlatformImpl_addTraceEvent;
   platformMethods->getTraceCategoryEnabledFlag =
       ANGLEPlatformImpl_getTraceCategoryEnabledFlag;
-  platformMethods->histogramBoolean = ANGLEPlatformImpl_histogramBoolean;
-  platformMethods->histogramCustomCounts =
-      ANGLEPlatformImpl_histogramCustomCounts;
-  platformMethods->histogramEnumeration =
-      ANGLEPlatformImpl_histogramEnumeration;
-  platformMethods->histogramSparse = ANGLEPlatformImpl_histogramSparse;
   platformMethods->logError = ANGLEPlatformImpl_logError;
   platformMethods->logWarning = ANGLEPlatformImpl_logWarning;
   platformMethods->monotonicallyIncreasingTime =
       ANGLEPlatformImpl_monotonicallyIncreasingTime;
   platformMethods->updateTraceEventDuration =
       ANGLEPlatformImpl_updateTraceEventDuration;
-  platformMethods->recordShaderCacheUse =
-      ANGLEPlatformImpl_recordShaderCacheUse;
 
   // Initialize the delegate to allow posting tasks in the Chromium thread pool.
   // The thread pool is not available in some unittests.
