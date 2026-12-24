@@ -119,7 +119,6 @@ TimelineRange::ScrollOffsets TimelineRange::ConvertNamedRange(
       return {align_subject_start_view_start, align_subject_end_view_start};
 
     case TimelineOffset::NamedRange::kScroll:
-      DCHECK(RuntimeEnabledFeatures::ScrollTimelineNamedRangeScrollEnabled());
       // Represents the full scroll range of the viewport.
       return scroll_limits_;
   }

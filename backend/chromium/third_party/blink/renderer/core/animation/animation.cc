@@ -318,24 +318,19 @@ class ScopedCommitStylesTiming {
   STACK_ALLOCATED();
 
  public:
-  ScopedCommitStylesTiming(Animation* animation, bool endpoint_inclusive)
-      : animation_(animation), endpoint_inclusive_(endpoint_inclusive) {
-    if (endpoint_inclusive_) {
-      animation_->InvalidateEffect();
-      animation_->Update(kTimingUpdateCommitStyles);
-    }
+  explicit ScopedCommitStylesTiming(Animation* animation)
+      : animation_(animation) {
+    animation_->InvalidateEffect();
+    animation_->Update(kTimingUpdateCommitStyles);
   }
 
   ~ScopedCommitStylesTiming() {
-    if (endpoint_inclusive_) {
-      animation_->InvalidateEffect();
-      animation_->Update(kTimingUpdateOnDemand);
-    }
+    animation_->InvalidateEffect();
+    animation_->Update(kTimingUpdateOnDemand);
   }
 
  private:
   Animation* animation_;
-  const bool endpoint_inclusive_;
 };
 
 // Consider boundaries aligned if they round to the same integer pixel value.
@@ -2658,25 +2653,10 @@ void Animation::SetCompositorPending(CompositorPendingReason reason) {
     UpdateCompositedPaintStatus();
   }
 
-  if (RuntimeEnabledFeatures::
-          CompositedAnimationsCancelledAsynchronouslyEnabled()) {
-    if (compositor_state_ &&
-        (reason == CompositorPendingReason::kPendingCancel ||
-         reason == CompositorPendingReason::kPendingRestart)) {
-      compositor_state_->pending_action = CompositorAction::kCancel;
-    }
-  } else {
-    if (reason == CompositorPendingReason::kPendingCancel) {
-      CancelAnimationOnCompositor();
-      return;
-    }
-    if (reason == CompositorPendingReason::kPendingRestart) {
-      CancelAnimationOnCompositor();
-    }
-    if (!HasActiveAnimationsOnCompositor()) {
-      DestroyCompositorAnimation();
-      compositor_state_.reset();
-    }
+  if (compositor_state_ &&
+      (reason == CompositorPendingReason::kPendingCancel ||
+       reason == CompositorPendingReason::kPendingRestart)) {
+    compositor_state_->pending_action = CompositorAction::kCancel;
   }
 
   if (compositor_state_) {
@@ -3704,11 +3684,9 @@ void Animation::commitStyles(ExceptionState& exception_state) {
   //    rendered, throw an "InvalidStateError" DOMException and abort these
   //    steps.
 
-  // If endpoint-inclusive feature is enabled, update animations' phases in an
-  // endpoint-inclusive way (See the spec 5.4). This is done before style update
-  // for efficiency.
-  ScopedCommitStylesTiming timing_update(
-      this, RuntimeEnabledFeatures::EndpointInclusiveCommitStylesEnabled());
+  // Update animations' phases in an endpoint-inclusive way (See the spec 5.4).
+  // This is done before style update for efficiency.
+  ScopedCommitStylesTiming timing_update(this);
 
   target->GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kJavaScript);
   if (!target->GetLayoutObject()) {

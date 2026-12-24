@@ -1952,10 +1952,8 @@ void CSSAnimations::CalculateAnimationUpdate(
 
         const Member<const StyleTriggerAttachmentVector>
             existing_trigger_attachments = animation->GetTriggerAttachments();
-        Member<const StyleTriggerAttachmentVector> trigger_attachments;
-        if (RuntimeEnabledFeatures::AnimationTriggerEnabled()) {
-          trigger_attachments = animation_data->GetTriggerAttachments(i);
-        }
+        Member<const StyleTriggerAttachmentVector> trigger_attachments =
+            animation_data->GetTriggerAttachments(i);
         DCHECK(!trigger_attachments || !trigger_attachments->empty());
         if (keyframes_rule != existing_animation->style_rule ||
             keyframes_rule->Version() !=
@@ -1989,9 +1987,7 @@ void CSSAnimations::CalculateAnimationUpdate(
             ComputeTimeline(&animating_element, style_timeline, update,
                             /* existing_timeline */ nullptr);
         const Member<const StyleTriggerAttachmentVector> trigger_attachments =
-            RuntimeEnabledFeatures::AnimationTriggerEnabled()
-                ? animation_data->GetTriggerAttachments(i)
-                : nullptr;
+            animation_data->GetTriggerAttachments(i);
         DCHECK(!trigger_attachments || !trigger_attachments->empty());
         CSSAnimationProxy animation_proxy(timeline, trigger_attachments,
                                           /* animation */ nullptr, is_paused,
@@ -2130,8 +2126,7 @@ void UpdateAnimationFlagsForInertEffect(
     const InertEffect& effect,
     ComputedStyleBuilder& builder,
     std::optional<size_t> animation_index = std::nullopt) {
-  bool has_triggers = RuntimeEnabledFeatures::AnimationTriggerEnabled() &&
-                      animation_index.has_value() &&
+  bool has_triggers = animation_index.has_value() &&
                       HasAnimationTrigger(*animation_index, builder);
 
   if (!effect.IsCurrent() && !has_triggers) {
@@ -2150,7 +2145,7 @@ void UpdateAnimationFlagsForAnimation(const Animation& animation,
 
   const CSSAnimation* css_animation = DynamicTo<CSSAnimation>(&animation);
   bool has_triggers =
-      RuntimeEnabledFeatures::AnimationTriggerEnabled() && css_animation &&
+      css_animation &&
       HasAnimationTrigger(css_animation->AnimationIndex(), builder);
 
   if (!effect.IsCurrent() && !effect.IsInEffect() && !has_triggers) {

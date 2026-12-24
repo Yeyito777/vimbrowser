@@ -67,8 +67,7 @@ SVGParsingError SVGLengthList::SetValueAsString(const String& value) {
 
   SVGParsingError status =
       VisitCharacters(value, [&](auto chars) { return ParseInternal(chars); });
-  if (status != SVGParseStatus::kNoError &&
-      RuntimeEnabledFeatures::SvgLengthListClearOnParsingFailureEnabled()) {
+  if (status != SVGParseStatus::kNoError) {
     Clear();
   }
   return status;

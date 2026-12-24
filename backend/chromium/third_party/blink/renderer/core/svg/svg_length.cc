@@ -230,37 +230,33 @@ SVGParsingError SVGLength::SetValueAsString(
       CSSPropertyID::kX, string, GetSVGAttributeParserContext());
   const auto* new_value = DynamicTo<CSSPrimitiveValue>(parsed);
   if (!new_value) {
-    if (RuntimeEnabledFeatures::SvgLengthResolveUnparsedValueEnabled()) {
-      CSSParserTokenStream stream(string);
-      stream.EnsureLookAhead();
-      bool important = false;
-      CSSVariableData* variable_data =
-          CSSVariableParser::ConsumeUnparsedDeclaration(
-              stream,
-              /*allow_important_annotation=*/true,
-              /*is_animation_tainted=*/false,
-              /*must_contain_variable_reference=*/true,
-              /*restricted_value=*/true, /*comma_ends_declaration=*/false,
-              important, *GetSVGAttributeParserContext());
-      if (!variable_data || important) {
-        return SVGParseStatus::kExpectedLength;
-      }
-      // The SVG parser context allows unitless lengths, but CSS variable
-      // resolution occurs during the cascade phase where unitless lengths
-      // are forbidden. To maintain consistent CSS behavior and avoid SVG-
-      // specific quirks, we pass the document's parser context here, when
-      // available.
-      //
-      // https://github.com/web-platform-tests/wpt/pull/56390#issuecomment-3656298717
-      auto* unparsed_value = MakeGarbageCollected<CSSUnparsedDeclarationValue>(
-          variable_data,
-          parser_context ? parser_context : GetSVGAttributeParserContext());
-
-      value_ = unparsed_value;
-      return SVGParseStatus::kNoError;
-    } else {
+    CSSParserTokenStream stream(string);
+    stream.EnsureLookAhead();
+    bool important = false;
+    CSSVariableData* variable_data =
+        CSSVariableParser::ConsumeUnparsedDeclaration(
+            stream,
+            /*allow_important_annotation=*/true,
+            /*is_animation_tainted=*/false,
+            /*must_contain_variable_reference=*/true,
+            /*restricted_value=*/true, /*comma_ends_declaration=*/false,
+            important, *GetSVGAttributeParserContext());
+    if (!variable_data || important) {
       return SVGParseStatus::kExpectedLength;
     }
+    // The SVG parser context allows unitless lengths, but CSS variable
+    // resolution occurs during the cascade phase where unitless lengths
+    // are forbidden. To maintain consistent CSS behavior and avoid SVG-
+    // specific quirks, we pass the document's parser context here, when
+    // available.
+    //
+    // https://github.com/web-platform-tests/wpt/pull/56390#issuecomment-3656298717
+    auto* unparsed_value = MakeGarbageCollected<CSSUnparsedDeclarationValue>(
+        variable_data,
+        parser_context ? parser_context : GetSVGAttributeParserContext());
+
+    value_ = unparsed_value;
+    return SVGParseStatus::kNoError;
   }
 
   if (const auto* math_value = DynamicTo<CSSMathFunctionValue>(new_value)) {

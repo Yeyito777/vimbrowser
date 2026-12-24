@@ -35,8 +35,7 @@ bool TreatAsAuto(const Length& dimension, float resolved_value) {
   if (dimension.IsAuto()) {
     return true;
   }
-  if (resolved_value < 0 &&
-      RuntimeEnabledFeatures::SvgIgnoreNegativeEllipseRadiiEnabled()) {
+  if (resolved_value < 0) {
     return true;
   }
   return false;
@@ -97,14 +96,10 @@ PathBuilder SVGEllipseElement::AsMutablePath() const {
     radii.set_y(radii.x());
   }
 
-  if (RuntimeEnabledFeatures::SvgIgnoreNegativeEllipseRadiiEnabled()) {
-    // Clamp any remaining negative values to zero to disable rendering. This
-    // shouldn't happen, but we still allow negative values to be parsed.
-    radii.set_x(std::max(radii.x(), 0.f));
-    radii.set_y(std::max(radii.y(), 0.f));
-  } else if (radii.x() < 0 || radii.y() < 0) {
-    return builder;
-  }
+  // Clamp any remaining negative values to zero to disable rendering. This
+  // shouldn't happen, but we still allow negative values to be parsed.
+  radii.set_x(std::max(radii.x(), 0.f));
+  radii.set_y(std::max(radii.y(), 0.f));
 
   if (!radii.x() && !radii.y()) {
     return builder;

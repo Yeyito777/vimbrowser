@@ -563,8 +563,7 @@ float SVGAnimationElement::CurrentValuesForPathAnimation(
   }
 
   CalcMode calc_mode = GetCalcMode();
-  if (RuntimeEnabledFeatures::SvgAnimateMotionDiscreteCalcModeEnabled() &&
-      calc_mode == kCalcModeDiscrete) {
+  if (calc_mode == kCalcModeDiscrete) {
     wtf_size_t keyframe_count = DiscretePathKeyframeCount();
     if (percent == 1 || keyframe_count == 1) {
       keyframe = {keyframe_count - 1, keyframe_count - 1};
@@ -650,8 +649,7 @@ bool SVGAnimationElement::CheckAnimationParameters() const {
       return false;
     }
   }
-  if (RuntimeEnabledFeatures::SvgAnimateMotionDiscreteCalcModeEnabled() &&
-      animation_mode_ == kPathAnimation && GetCalcMode() == kCalcModeDiscrete &&
+  if (animation_mode_ == kPathAnimation && GetCalcMode() == kCalcModeDiscrete &&
       !has_key_points) {
     const wtf_size_t path_keyframe_count = DiscretePathKeyframeCount();
     if (path_keyframe_count == 0) {
@@ -746,9 +744,7 @@ void SVGAnimationElement::ApplyAnimation(SMILAnimationValue& animation_value) {
       UpdateKeyframeValues(keyframe);
       last_keyframe_ = keyframe;
     }
-  } else if (RuntimeEnabledFeatures::
-                 SvgAnimateMotionDiscreteCalcModeEnabled() &&
-             animation_mode == kPathAnimation) {
+  } else if (animation_mode == kPathAnimation) {
     Keyframe keyframe;
     effective_percent = CurrentValuesForPathAnimation(percent, keyframe);
     if (keyframe != last_keyframe_) {
