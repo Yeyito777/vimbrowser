@@ -31,7 +31,6 @@
 #include "base/no_destructor.h"
 #include "base/not_fatal_until.h"
 #include "base/notreached.h"
-#include "base/rand_util.h"
 #include "base/state_transitions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
@@ -152,8 +151,6 @@
 #include "net/http/http_status_code.h"
 #include "net/storage_access_api/status.h"
 #include "net/url_request/redirect_info.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "services/network/public/cpp/content_security_policy/content_security_policy.h"
@@ -1089,9 +1086,6 @@ net::StorageAccessApiStatus ShouldLoadWithStorageAccess(
                  : net::StorageAccessApiStatus::kNone;
   }
 }
-
-// The sampling rate for UKM.
-constexpr double kUkmSamplingRate = 0.001;
 
 }  // namespace
 
@@ -2132,9 +2126,7 @@ NavigationRequest::~NavigationRequest() {
                                            reinterpret_cast<uintptr_t>(this)),
                       "URL", common_params_->url.spec(), "Net Error Code",
                       net_error_);
-      MaybeRecordTraceEventsAndHistograms();
     }
-    MaybeRecordNavigationStartAdjustments();
 
     if (!HasCommitted()) {
       ResetViewTransitionState();
@@ -2265,9 +2257,8 @@ void NavigationRequest::BeginNavigation() {
 }
 
 void NavigationRequest::UpdateNavigationStartTime(const base::TimeTicks& time,
-                                                  bool for_legacy,
-                                                  bool showed_dialog) {
-  // Track the adjustment details for https://crbug.com/385170155.
+                                                  bool for_legacy) {
+  // Keep the original start for the trace of the navigation timeline.
   // Note: It is possible to get here more than once for a single request, which
   // might happen if a beforeunload ack for a different navigation is received
   // at the wrong time (see https://crbug.com/402545469). In that case, preserve
@@ -2277,8 +2268,6 @@ void NavigationRequest::UpdateNavigationStartTime(const base::TimeTicks& time,
   if (original_navigation_start_.is_null()) {
     original_navigation_start_ = common_params_->navigation_start;
   }
-  navigation_start_adjustment_for_legacy_ = for_legacy;
-  beforeunload_dialog_shown_ = showed_dialog;
 
   common_params_->navigation_start = time;
 
@@ -2790,7 +2779,8 @@ void NavigationRequest::ResetForCrossDocumentRestart() {
       ConvertToCrossDocumentType(common_params_->navigation_type);
 
   // Reset navigation handle timings.
-  navigation_handle_timing_ = NavigationHandleTiming();
+  loader_start_time_ = base::TimeTicks();
+  commit_sent_time_ = base::TimeTicks();
 
   policy_container_builder_->ResetForCrossDocumentRestart();
   commit_params_->soft_navigation_heuristics_task_id = std::nullopt;
@@ -3077,9 +3067,7 @@ void NavigationRequest::OnRequestRedirected(
   if (redirect_info.new_method != "POST")
     common_params_->post_data.reset();
 
-  const bool is_first_response = commit_params_->redirects.empty();
-  UpdateNavigationHandleTimingsOnResponseReceived(/*is_redirect=*/true,
-                                                  is_first_response);
+  UpdateLoadTimes();
 
   // Mark time for the Navigation Timing API.
   if (commit_params_->navigation_timing->redirect_start.is_null()) {
@@ -4038,9 +4026,7 @@ void NavigationRequest::OnResponseStarted(
   // origin-isolation opt-ins appropriately.
   CheckForIsolationOptIn(GetURL());
 
-  const bool is_first_response = commit_params_->redirects.empty();
-  UpdateNavigationHandleTimingsOnResponseReceived(/*is_redirect=*/false,
-                                                  is_first_response);
+  UpdateLoadTimes();
 
   commit_params_->http_response_code = http_response_code;
 
@@ -4642,14 +4628,9 @@ void NavigationRequest::OnRequestFailedInternal(
   net_error_ = static_cast<net::Error>(status.error_code);
   extended_error_code_ = status.extended_error_code;
   resolve_error_info_ = status.resolve_error_info;
-  navigation_handle_timing_.request_failed_time = base::TimeTicks::Now();
 
   if (MaybeCancelFailedNavigation())
     return;
-
-  // Only notify the NavigationHandleTiming update if the navigation will commit
-  // an error page (instead of getting ignored and deleted above).
-  GetDelegate()->DidUpdateNavigationHandleTiming(this);
 
   if (collapse_frame) {
     DCHECK_EQ(net::ERR_BLOCKED_BY_CLIENT, status.error_code);
@@ -5031,10 +5012,7 @@ void NavigationRequest::OnStartChecksComplete(
   absl::Cleanup scoped_set_now = [navigation_request =
                                       weak_factory_.GetWeakPtr()] {
     if (navigation_request) {
-      navigation_request->navigation_handle_timing_.loader_start_time =
-          base::TimeTicks::Now();
-      navigation_request->GetDelegate()->DidUpdateNavigationHandleTiming(
-          navigation_request.get());
+      navigation_request->loader_start_time_ = base::TimeTicks::Now();
     }
   };
 
@@ -5642,7 +5620,7 @@ void NavigationRequest::CommitErrorPage(
   GetRenderFrameHost()->FailedNavigation(
       this, *common_params_, *commit_params_, has_stale_copy_in_cache_,
       net_error_, extended_error_code_, error_page_content, *document_token_);
-  UpdateNavigationHandleTimingsOnCommitSent();
+  commit_sent_time_ = base::TimeTicks::Now();
 
   SendDeferredConsoleMessages();
 }
@@ -6083,7 +6061,7 @@ void NavigationRequest::CommitNavigation() {
       IsInMainFrame()) {
     URLLoaderFactoryParamsHelper::OnMainFrameNavigation(origin_to_commit);
   }
-  UpdateNavigationHandleTimingsOnCommitSent();
+  commit_sent_time_ = base::TimeTicks::Now();
 
   // Give SpareRenderProcessHostManager a heads-up about the most recently used
   // BrowserContext.  This is mostly needed to make sure the spare is warmed-up
@@ -6250,102 +6228,12 @@ void NavigationRequest::RenderProcessExited(
     RenderProcessHost* host,
     const ChildProcessTerminationInfo& info) {}
 
-void NavigationRequest::UpdateNavigationHandleTimingsOnResponseReceived(
-    bool is_redirect,
-    bool is_first_response) {
-  base::TimeTicks loader_callback_time = base::TimeTicks::Now();
-
-  const base::TimeDelta domain_lookup_delay =
-      response_head_->load_timing.connect_timing.domain_lookup_end -
-      response_head_->load_timing.connect_timing.domain_lookup_start;
-  const base::TimeDelta connect_delay =
-      response_head_->load_timing.connect_timing.connect_end -
-      response_head_->load_timing.connect_timing.connect_start;
-  const base::TimeDelta ssl_delay =
-      response_head_->load_timing.connect_timing.ssl_end -
-      response_head_->load_timing.connect_timing.ssl_start;
-
-  if (is_first_response) {
-    CHECK(!navigation_handle_timing_.first_fetch_start_time.has_value());
-    DCHECK(navigation_handle_timing_.first_request_start_time.is_null());
-    DCHECK(navigation_handle_timing_.first_response_start_time.is_null());
-    DCHECK(navigation_handle_timing_.first_loader_callback_time.is_null());
-
-    if (!response_head_->request_start.is_null()) {
-      navigation_handle_timing_.first_fetch_start_time =
-          response_head_->request_start;
-    }
-    navigation_handle_timing_.first_request_start_time =
-        response_head_->load_timing.send_start;
-    navigation_handle_timing_.first_response_start_time =
-        response_head_->load_timing.receive_headers_start;
-    navigation_handle_timing_.first_loader_callback_time = loader_callback_time;
-
-    navigation_handle_timing_.first_request_domain_lookup_delay =
-        domain_lookup_delay;
-    navigation_handle_timing_.first_request_connect_delay = connect_delay;
-    navigation_handle_timing_.first_request_ssl_delay = ssl_delay;
-
+void NavigationRequest::UpdateLoadTimes() {
+  if (commit_params_->redirects.empty()) {
     first_fetch_start_time_ = response_head_->request_start;
   }
-
-  if (!is_redirect) {
-    navigation_handle_timing_.non_redirected_request_start_time =
-        response_head_->load_timing.send_start;
-    navigation_handle_timing_.non_redirect_response_start_time =
-        response_head_->load_timing.receive_headers_start;
-    navigation_handle_timing_.non_redirect_response_loader_callback_time =
-        loader_callback_time;
-  }
-
-  navigation_handle_timing_.final_request_start_time =
-      response_head_->load_timing.send_start;
-  navigation_handle_timing_.final_response_start_time =
-      response_head_->load_timing.receive_headers_start;
-  navigation_handle_timing_.final_non_informational_response_start_time =
-      response_head_->load_timing.receive_non_informational_headers_start;
-  navigation_handle_timing_.final_loader_callback_time = loader_callback_time;
-  navigation_handle_timing_.final_request_domain_lookup_delay =
-      domain_lookup_delay;
-  navigation_handle_timing_.final_request_connect_delay = connect_delay;
-  navigation_handle_timing_.final_request_ssl_delay = ssl_delay;
-
-  if (response_head_->load_timing_internal_info) {
-    navigation_handle_timing_.create_stream_delay =
-        response_head_->load_timing_internal_info->create_stream_delay;
-    navigation_handle_timing_.connected_callback_delay =
-        response_head_->load_timing_internal_info->connected_callback_delay;
-    navigation_handle_timing_.accept_ch_frame_received =
-        response_head_->load_timing_internal_info->accept_ch_frame_received;
-    navigation_handle_timing_.initialize_stream_delay =
-        response_head_->load_timing_internal_info->initialize_stream_delay;
-    navigation_handle_timing_.session_details = {
-        .session_source =
-            response_head_->load_timing_internal_info->session_source,
-        .advertised_alt_svc_state =
-            response_head_->load_timing_internal_info->advertised_alt_svc_state,
-        .http_network_session_quic_enabled =
-            response_head_->load_timing_internal_info
-                ->http_network_session_quic_enabled,
-    };
-  }
-
   final_receive_headers_end_time_ =
       response_head_->load_timing.receive_headers_end;
-
-  // |navigation_commit_sent_time| will be updated by
-  // UpdateNavigationHandleTimingsOnCommitSent() later.
-  DCHECK(navigation_handle_timing_.navigation_commit_sent_time.is_null());
-
-  GetDelegate()->DidUpdateNavigationHandleTiming(this);
-}
-
-void NavigationRequest::UpdateNavigationHandleTimingsOnCommitSent() {
-  DCHECK(navigation_handle_timing_.navigation_commit_sent_time.is_null());
-  navigation_handle_timing_.navigation_commit_sent_time =
-      base::TimeTicks::Now();
-
-  GetDelegate()->DidUpdateNavigationHandleTiming(this);
 }
 
 void NavigationRequest::UpdateSiteInfo(
@@ -7471,11 +7359,6 @@ void NavigationRequest::DidCommitNavigation(
   common_params_->url = params.url;
   did_replace_entry_ = did_replace_entry;
   should_update_history_ = params.should_update_history;
-  navigation_handle_timing_.navigation_commit_received_time =
-      params.commit_navigation_start;
-  navigation_handle_timing_.navigation_commit_reply_sent_time =
-      params.commit_reply_sent;
-  navigation_handle_timing_.navigation_did_commit_time = base::TimeTicks::Now();
   // A same document navigation with the same url, and no user-gesture is
   // typically the result of 'history.replaceState().' As the page is
   // controlling this, the user doesn't really think of this as a navigation
@@ -8448,10 +8331,6 @@ base::TimeTicks NavigationRequest::NavigationStart() {
 
 base::TimeTicks NavigationRequest::NavigationInputStart() {
   return common_params().input_start;
-}
-
-const NavigationHandleTiming& NavigationRequest::GetNavigationHandleTiming() {
-  return navigation_handle_timing_;
 }
 
 bool NavigationRequest::IsPost() {
@@ -10472,238 +10351,6 @@ NavigationDiscardReason NavigationRequest::GetTypeForNavigationDiscardReason() {
   return NavigationDiscardReason::kNewOtherNavigationBrowserInitiated;
 }
 
-std::optional<ukm::builders::NavigationTimeline>
-NavigationRequest::GetNavigationTimelineUkmBuilder() {
-  if (ShouldRecordNavigationTimelineUkm() && IsInMainFrame() &&
-      // UKM data is sampled at a frequency of `kUkmSamplingRate`.
-      base::RandDouble() < kUkmSamplingRate) {
-    return ukm::builders::NavigationTimeline(GetNextPageUkmSourceId());
-  }
-  return std::nullopt;
-}
-
-bool NavigationRequest::ShouldRecordNavigationTimelineUkm() const {
-  return !IsSameDocument() && !IsRestore() &&
-         !NavigationTypeUtils::IsHistory(common_params_->navigation_type) &&
-         !NavigationTypeUtils::IsReload(common_params_->navigation_type) &&
-         (common_params_->url.SchemeIsHTTPOrHTTPS() ||
-          common_params_->url.SchemeIs(content::kChromeUIScheme));
-}
-
-void NavigationRequest::MaybeRecordTraceEventsAndHistograms() {
-  if (navigation_handle_timing_.navigation_commit_sent_time.is_null()) {
-    return;
-  }
-
-  bool record_metrics = ShouldRecordNavigationTimelineUkm();
-
-  DCHECK(!blink::IsRendererDebugURL(common_params_->url));
-  base::TimeTicks navigation_start_time = common_params_->navigation_start;
-  DCHECK(!navigation_start_time.is_null());
-  const auto trace_id =
-      perfetto::NamedTrack("NavigationBreakdown", navigation_id_);
-  const base::TimeTicks loader_start_time =
-      navigation_handle_timing_.loader_start_time;
-  const base::TimeTicks first_request_start_time =
-      navigation_handle_timing_.first_request_start_time;
-  const base::TimeTicks navigation_commit_sent_time =
-      navigation_handle_timing_.navigation_commit_sent_time;
-
-#define MAYBE_RECORD_TRACE_AND_HISTOGRAM0(name, begin_time, end_time) \
-  do {                                                                \
-    if (!begin_time.is_null() && !end_time.is_null() &&               \
-        navigation_start_time <= begin_time &&                        \
-        end_time <= navigation_commit_sent_time) {                    \
-      TRACE_EVENT_BEGIN("navigation", name, trace_id, begin_time);    \
-      TRACE_EVENT_END("navigation", trace_id, end_time);              \
-      if (record_metrics) {                                           \
-        base::UmaHistogramTimes(                                      \
-            "Navigation.MainFrame.NewNavigation.IgnoreRestore."       \
-            "IsHTTPOrHTTPS." name ".Time2",                           \
-            end_time - begin_time);                                   \
-      }                                                               \
-    }                                                                 \
-  } while (0)
-
-#define MAYBE_RECORD_TRACE_AND_HISTOGRAM1(name, begin_time, end_time,        \
-                                          arg1_name, arg1_val)               \
-  do {                                                                       \
-    if (!begin_time.is_null() && !end_time.is_null() &&                      \
-        navigation_start_time <= begin_time &&                               \
-        end_time <= navigation_commit_sent_time) {                           \
-      TRACE_EVENT_BEGIN("navigation", name, trace_id, begin_time, arg1_name, \
-                        arg1_val);                                           \
-      TRACE_EVENT_END("navigation", trace_id, end_time);                     \
-      if (record_metrics) {                                                  \
-        base::UmaHistogramTimes(                                             \
-            "Navigation.MainFrame.NewNavigation.IgnoreRestore."              \
-            "IsHTTPOrHTTPS." name ".Time2",                                  \
-            end_time - begin_time);                                          \
-      }                                                                      \
-    }                                                                        \
-  } while (0)
-
-  MAYBE_RECORD_TRACE_AND_HISTOGRAM0("NavigationStartToBeginNavigation",
-                                    navigation_start_time,
-                                    begin_navigation_time_);
-  MAYBE_RECORD_TRACE_AND_HISTOGRAM0("BeginNavigationToLoaderStart",
-                                    begin_navigation_time_, loader_start_time);
-  MAYBE_RECORD_TRACE_AND_HISTOGRAM1("LoaderStartToReceiveResponse",
-                                    loader_start_time, receive_response_time_,
-                                    "URL", common_params_->url.spec());
-
-  // `first_fetch_start_time_` can be earlier than
-  // `loader_start_time` when Prefetch or Prerendering
-  // is enabled. The following UMAs are not recorded in such cases because it
-  // will skew the data. Also the following trace events are not recorded in
-  // such cases because such traces will not be rendered correctly.
-  if (loader_start_time <= first_fetch_start_time_) {
-    MAYBE_RECORD_TRACE_AND_HISTOGRAM0(
-        "LoaderStartToFetchStart", loader_start_time, first_fetch_start_time_);
-    MAYBE_RECORD_TRACE_AND_HISTOGRAM0("FetchStart", first_fetch_start_time_,
-                                      first_request_start_time);
-    MAYBE_RECORD_TRACE_AND_HISTOGRAM0("ReceiveHeaders",
-                                      first_request_start_time,
-                                      final_receive_headers_end_time_);
-    MAYBE_RECORD_TRACE_AND_HISTOGRAM0("ReceiveHeadersToReceiveResponse",
-                                      final_receive_headers_end_time_,
-                                      receive_response_time_);
-  }
-
-  MAYBE_RECORD_TRACE_AND_HISTOGRAM0("ReceiveResponseToCommitNavigation",
-                                    receive_response_time_,
-                                    navigation_commit_sent_time);
-
-  // UKM data is sampled at a frequency of `kUkmSamplingRate`.
-  if (record_metrics && base::RandDouble() < kUkmSamplingRate &&
-      !navigation_start_time.is_null() && !begin_navigation_time_.is_null() &&
-      !loader_start_time.is_null() && !receive_response_time_.is_null() &&
-      navigation_start_time <= begin_navigation_time_ &&
-      begin_navigation_time_ <= loader_start_time &&
-      loader_start_time <= receive_response_time_ &&
-      receive_response_time_ <= navigation_commit_sent_time) {
-    ukm::builders::NavigationRequestBreakDown ukm(GetNextPageUkmSourceId());
-    ukm.SetNavigationStartToBeginNavigation(
-           (begin_navigation_time_ - navigation_start_time).InMilliseconds())
-        .SetBeginNavigationToLoaderStart(
-            (loader_start_time - begin_navigation_time_).InMilliseconds())
-        .SetLoaderStartToReceiveResponse(
-            (receive_response_time_ - loader_start_time).InMilliseconds())
-        .SetReceiveResponseToCommitNavigation(
-            (navigation_commit_sent_time - receive_response_time_)
-                .InMilliseconds());
-
-    // To avoid affecting other metrics, we check the following conditions
-    // separately. These conditions should usually be true, but there can be
-    // uncommon error cases.
-    if (!first_fetch_start_time_.is_null() &&
-        !first_request_start_time.is_null() &&
-        loader_start_time <= first_fetch_start_time_ &&
-        first_fetch_start_time_ <= first_request_start_time) {
-      ukm.SetLoaderStartToFetchStart(
-             (first_fetch_start_time_ - loader_start_time).InMilliseconds())
-          .SetFetchStartToRequestStart(
-              (first_request_start_time - first_fetch_start_time_)
-                  .InMilliseconds());
-    }
-
-    ukm.Record(ukm::UkmRecorder::Get());
-  }
-
-#undef MAYBE_RECORD_TRACE_AND_HISTOGRAM0
-#undef MAYBE_RECORD_TRACE_AND_HISTOGRAM1
-}
-
-void NavigationRequest::MaybeRecordNavigationStartAdjustments() {
-  // Only record metrics if we have a navigation start time.
-  if (common_params().navigation_start.is_null()) {
-    return;
-  }
-
-  if (IsSameDocument()) {
-    // No adjustments are made for same-document navigations.
-    CHECK(original_navigation_start_.is_null());
-    return;
-  }
-
-  // Some navigations do not adjust the start time, in which case
-  // `original_navigation_start_` is left as null.
-  if (original_navigation_start_.is_null()) {
-    base::UmaHistogramEnumeration("Navigation.StartAdjustment.AllFrames",
-                                  NavigationStartAdjustmentType::kNone);
-    if (IsInPrimaryMainFrame()) {
-      base::UmaHistogramEnumeration("Navigation.StartAdjustment.MainFrameOnly",
-                                    NavigationStartAdjustmentType::kNone);
-    }
-    return;
-  }
-
-  // Compute the adjustment made and what percentage of the total navigation
-  // time it includes (approximating now as the end of the navigation).
-  base::TimeDelta adjustment =
-      common_params().navigation_start - original_navigation_start_;
-  base::TimeDelta original_start_to_finish =
-      base::TimeTicks::Now() - original_navigation_start_;
-  // Note that in unit tests, all timestamps can be the same. Skip recording
-  // duration metrics if no time has elapsed during the navigation.
-  if (original_start_to_finish.is_zero()) {
-    return;
-  }
-
-  // Report the adjustment in UMA metrics specific to the case that occurred.
-  NavigationStartAdjustmentType adjustment_type =
-      NavigationStartAdjustmentType::kNone;
-  std::string histogram_name = "Navigation.StartAdjustment";
-  if (navigation_start_adjustment_for_legacy_) {
-    // No beforeunload handlers actually run in legacy mode.
-    CHECK(!beforeunload_dialog_shown_);
-    adjustment_type = NavigationStartAdjustmentType::kLegacyPostTask;
-    histogram_name += ".LegacyPostTask";
-  } else if (!beforeunload_dialog_shown_) {
-    adjustment_type = NavigationStartAdjustmentType::kBeforeUnloadHandlers;
-    histogram_name += ".BeforeUnloadHandlers";
-  } else {
-    adjustment_type = NavigationStartAdjustmentType::kBeforeUnloadDialog;
-    histogram_name += ".BeforeUnloadDialog";
-  }
-  base::UmaHistogramEnumeration("Navigation.StartAdjustment.AllFrames",
-                                adjustment_type);
-  if (IsInPrimaryMainFrame()) {
-    base::UmaHistogramEnumeration("Navigation.StartAdjustment.MainFrameOnly",
-                                  adjustment_type);
-  }
-
-  // It is currently possible for the adjustment to be negative, due to a bug
-  // where the updated start time from an earlier navigation is applied to the
-  // current NavigationRequest. See https://crbug.com/385170155.
-  if (adjustment.is_negative()) {
-    // In this case, report the absolute value of the adjustment in a different
-    // per-type metric, without reporting the (ill-defined) percentage or trying
-    // to create a trace event.
-    histogram_name += ".Negative";
-    base::UmaHistogramTimes(histogram_name, adjustment.magnitude());
-    return;
-  }
-
-  // The duration of the navigation should never be negative. For now, return
-  // early if that happens, after reporting a DumpWithoutCrashing. Upgrade this
-  // to a CHECK failure if no reports are received by M135.
-  if (original_start_to_finish.is_negative()) {
-    NOTREACHED() << original_start_to_finish;
-  }
-
-  base::UmaHistogramTimes(histogram_name, adjustment);
-  size_t percentage = 100 * adjustment / original_start_to_finish;
-  base::UmaHistogramPercentage(histogram_name + ".Percentage", percentage);
-
-  // Show trace events indicating where the adjustment occurred in time.
-  const auto trace_id =
-      perfetto::NamedTrack("NavigationStartAdjustment", navigation_id_);
-  TRACE_EVENT_BEGIN("navigation", "NavigationStartAdjustment", trace_id,
-                    original_navigation_start_, "Percentage", percentage);
-  TRACE_EVENT_END("navigation", trace_id, common_params().navigation_start);
-}
-
 void NavigationRequest::WillStartBeforeUnload() {
   SetWaitingForRendererResponse();
   beforeunload_phase2_start_time_ = base::TimeTicks().Now();
@@ -10728,8 +10375,7 @@ void NavigationRequest::Timeline::MarkFinish() {
   finish = base::TimeTicks().Now();
 }
 
-NavigationRequest::Timeline
-NavigationRequest::GenerateNavigationTimelineForMetrics(
+NavigationRequest::Timeline NavigationRequest::GenerateNavigationTimeline(
     const mojom::DidCommitProvisionalLoadParams& params,
     const base::TimeTicks& did_commit_ipc_received_time) {
   NavigationRequest::Timeline timeline;
@@ -10797,7 +10443,7 @@ NavigationRequest::GenerateNavigationTimelineForMetrics(
   }
   timeline.common_params_start = common_params().navigation_start;
   timeline.begin_navigation = begin_navigation_time_;
-  timeline.loader_start = navigation_handle_timing_.loader_start_time;
+  timeline.loader_start = loader_start_time_;
   if (!IsPageActivation()) {
     // Bfcache activations should not use the stale loader values
     // from the original commit. (Note: `loader_start` and `receive_response`
@@ -10807,13 +10453,8 @@ NavigationRequest::GenerateNavigationTimelineForMetrics(
   }
   timeline.receive_response = receive_response_time_;
   timeline.commit_ipc_sent =
-      !IsPageActivation()
-          ? navigation_handle_timing_.navigation_commit_sent_time
-          : page_activation_commit_time_;
+      !IsPageActivation() ? commit_sent_time_ : page_activation_commit_time_;
 
-  // Note that we can't use NavigationRequest's
-  // navigation_handle_timing_.navigation_commit_received_time because it's
-  // not populated yet when this function is called.
   if (!IsPageActivation()) {
     timeline.renderer_commit_ipc_received = params.commit_navigation_start;
     timeline.renderer_did_commit_ipc_sent = params.commit_reply_sent;
@@ -10823,35 +10464,7 @@ NavigationRequest::GenerateNavigationTimelineForMetrics(
     timeline.did_commit_ipc_received = timeline.commit_ipc_sent;
   }
 
-  // Populates information in `navigation_handle_timing_` from the
-  // `NavigationTimeline` so that it can be accessed by PageLoadMetricsObservers
-  // via `NavigationRequest::GetNavigationHandleTiming()`.
-  UpdateNavigationHandleTimingsFromNavigationTimeline(timeline);
-
-  // Populate the renderer process creation and launch times.
-  if (GetRenderFrameHost() && GetRenderFrameHost()->GetProcess()) {
-    timeline.renderer_process_created =
-        GetRenderFrameHost()->GetProcess()->GetLastInitTime();
-    timeline.renderer_process_launched =
-        GetRenderFrameHost()->GetProcess()->GetProcessLaunchedTime();
-  }
-
   return timeline;
-}
-
-void NavigationRequest::UpdateNavigationHandleTimingsFromNavigationTimeline(
-    const NavigationRequest::Timeline& timeline) {
-  navigation_handle_timing_.user_interaction = timeline.user_interaction;
-
-  navigation_handle_timing_.actual_navigation_start = timeline.start;
-
-  navigation_handle_timing_.before_unload_dialog_duration =
-      std::max(base::TimeDelta(),
-               timeline.beforeunload_phase1_dialog_closed -
-                   timeline.beforeunload_phase1_dialog_opened) +
-      std::max(base::TimeDelta(),
-               timeline.beforeunload_phase2_dialog_closed -
-                   timeline.beforeunload_phase2_dialog_opened);
 }
 
 void NavigationRequest::SanitizeDocumentIsolationPolicyHeader() {

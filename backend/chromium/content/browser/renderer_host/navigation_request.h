@@ -65,7 +65,6 @@
 #include "net/base/isolation_info.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/http/http_connection_info.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/content_security_policy/csp_context.h"
 #include "services/network/public/mojom/blocked_by_response_reason.mojom-shared.h"
@@ -377,7 +376,6 @@ class CONTENT_EXPORT NavigationRequest
   RenderFrameHostImpl* GetParentFrameOrOuterDocument() override;
   base::TimeTicks NavigationStart() override;
   base::TimeTicks NavigationInputStart() override;
-  const NavigationHandleTiming& GetNavigationHandleTiming() override;
   bool IsPost() override;
   std::string GetRequestMethod() override;
   const blink::mojom::Referrer& GetReferrer() override;
@@ -514,30 +512,10 @@ class CONTENT_EXPORT NavigationRequest
     return *commit_params_;
   }
 
-  // This describes the cases where the navigation start time is adjusted to be
-  // later in time, after BeforeUnloadCompleted. This enum is used in UMA
-  // histograms, so existing values should be neither reordered nor removed.
-  enum class NavigationStartAdjustmentType {
-    // No adjustment to the navigation start time was made.
-    kNone = 0,
-    // The start time was adjusted so that the navigation could proceed via a
-    // posted task, even though there were no beforeunload handlers registered.
-    kLegacyPostTask = 1,
-    // The start time was adjusted because beforeunload handlers ran, but no
-    // dialog was displayed to the user.
-    kBeforeUnloadHandlers = 2,
-    // The start time was adjusted because a beforeunload dialog was shown.
-    kBeforeUnloadDialog = 3,
-    kMaxValue = kBeforeUnloadDialog,
-  };
-
   // Updates the navigation start time, after beforeunload has completed.
   // `for_legacy` indicates that the navigation proceeded in a separate task for
-  // legacy reasons, without running beforeunload handlers. `showed_dialog`
-  // indicates whether the beforeunload handlers actually displayed a dialog.
-  void UpdateNavigationStartTime(const base::TimeTicks& time,
-                                 bool for_legacy,
-                                 bool showed_dialog);
+  // legacy reasons, without running beforeunload handlers.
+  void UpdateNavigationStartTime(const base::TimeTicks& time, bool for_legacy);
 
   void set_is_cross_site_cross_browsing_context_group(
       bool is_cross_site_cross_browsing_context_group) {
@@ -1407,16 +1385,13 @@ class CONTENT_EXPORT NavigationRequest
   // after the corresponding NavigationRequest has been destroyed.
   //
   // Over the course of a navigation, various timestamps are kept in different
-  // places, such as NavigationRequest fields, NavigationHandleTiming,
+  // places, such as NavigationRequest fields,
   // CommonNavigationParams, etc. The purpose of this struct is to bring all the
   // relevant timestamps into one place, and make it possible to record a
-  // complete navigation timeline after NavigationRequest destruction. Note that
-  // this is different from NavigationHandleTiming, because the latter is in
-  // content/public and exposed to content embedders, making it tricky to modify
-  // or extend.
+  // complete navigation timeline after NavigationRequest destruction.
   //
   // This struct should be created near the end of NavigationRequest's lifetime
-  // (see `GenerateNavigationTimelineForMetrics()`), and `MarkFinish()` should
+  // (see `GenerateNavigationTimeline()`), and `MarkFinish()` should
   // be called at the end of a navigation before using the `Timeline`'s
   // timestamp values in traces and metrics.
   struct Timeline {
@@ -1588,11 +1563,6 @@ class CONTENT_EXPORT NavigationRequest
     // DidFinishNavigation() to observers, and destroy the NavigationRequest.
     // `MarkFinish()` is used to record this timestamp at the end of navigation.
     base::TimeTicks finish;
-
-    // The time when the renderer process was created.
-    base::TimeTicks renderer_process_created;
-    // The time when the renderer process was launched.
-    base::TimeTicks renderer_process_launched;
   };
 
   // Fill in the timestamps needed to generate a trace of the navigation
@@ -1606,15 +1576,9 @@ class CONTENT_EXPORT NavigationRequest
   // because a navigation actually ends after a NavigationRequest is destroyed.
   // `MarkFinish()` should be called on the returned `Timeline` to manually
   // record that timestamp before using it to record trace events or metrics.
-  NavigationRequest::Timeline GenerateNavigationTimelineForMetrics(
+  NavigationRequest::Timeline GenerateNavigationTimeline(
       const mojom::DidCommitProvisionalLoadParams& params,
       const base::TimeTicks& did_commit_ipc_received_time);
-
-  // Returns a UKM builder for the navigation timeline if UKMs should be
-  // recorded for this navigation. Navigation timeline UKMs are recorded at the
-  // frequency of 0.001.
-  std::optional<ukm::builders::NavigationTimeline>
-  GetNavigationTimelineUkmBuilder();
 
   // Called when the NavigationThrottleRunner is done processing the navigation
   // event of type `event`. `result` is the final
@@ -1668,8 +1632,6 @@ class CONTENT_EXPORT NavigationRequest
  private:
   friend class NavigationRequestTest;
   FRIEND_TEST_ALL_PREFIXES(NavigationRequestTest, SanitizeRedirectsForCommit);
-  FRIEND_TEST_ALL_PREFIXES(NavigationRequestTest,
-                           ShouldRecordNavigationTimelineUkmForChromeUI);
 
   struct ConsoleMessage {
     blink::mojom::ConsoleMessageLevel level;
@@ -2035,16 +1997,9 @@ class CONTENT_EXPORT NavigationRequest
                            const ChildProcessTerminationInfo& info) override;
   void RenderProcessHostDestroyed(RenderProcessHost* host) override;
 
-  // Updates navigation handle timings.
-  void UpdateNavigationHandleTimingsOnResponseReceived(bool is_redirect,
-                                                       bool is_first_response);
-  void UpdateNavigationHandleTimingsOnCommitSent();
-
-  // Populates information in `navigation_handle_timing_` from the
-  // `NavigationTimeline` so that it can be accessed by PageLoadMetricsObservers
-  // via `NavigationRequest::GetNavigationHandleTiming()`.
-  void UpdateNavigationHandleTimingsFromNavigationTimeline(
-      const Timeline& timeline);
+  // Keeps the fetch start and header times of `response_head_` for the
+  // timeline.
+  void UpdateLoadTimes();
 
   // Helper function that computes the SiteInfo for |common_params_.url|.
   // Note: |site_info_| should only be updated with the result of this function.
@@ -2296,13 +2251,6 @@ class CONTENT_EXPORT NavigationRequest
   // Helpers for GetTentativeOriginAtRequestTime and GetOriginToCommit.
   url::Origin GetOriginForURLLoaderFactoryUnchecked();
 
-  void MaybeRecordTraceEventsAndHistograms();
-
-  // Records how much the navigation start time was adjusted for beforeunload
-  // handlers, for various scenarios (legacy, beforeunload handlers only, and
-  // beforeunload dialogs). See https://crbug.com/385170155.
-  void MaybeRecordNavigationStartAdjustments();
-
   void ResetViewTransitionState();
 
   // This check is to prevent a race condition where a parent fenced frame
@@ -2345,11 +2293,6 @@ class CONTENT_EXPORT NavigationRequest
   // This field is not a raw_ptr because of incompatibilities with tracing
   // (TRACE_EVENT*), perfetto::TracedDictionary::Add and gmock/EXPECT_THAT.
   RAW_PTR_EXCLUSION FrameTreeNode* const frame_tree_node_;
-
-  // Returns true if navigation timeline UKMs should be recorded.
-  // This is also used in `MaybeRecordTraceEventsAndHistograms()`, which should
-  // eventually be replaced with the navigation timeline metrics.
-  bool ShouldRecordNavigationTimelineUkm() const;
 
   // Used for short-lived NavigationRequest created at DidCommit time for the
   // purpose of committing navigation that were not driven by the browser
@@ -2604,20 +2547,15 @@ class CONTENT_EXPORT NavigationRequest
   scoped_refptr<PrefetchedSignedExchangeCache>
       prefetched_signed_exchange_cache_;
 
-  // Timing information of loading for the navigation. Used for recording UMAs.
-  NavigationHandleTiming navigation_handle_timing_;
+  // The times the loader for the navigation was started and the commit IPC was
+  // sent.
+  base::TimeTicks loader_start_time_;
+  base::TimeTicks commit_sent_time_;
 
   // The original value of navigation start for a given navigation, before any
   // adjustment is made to avoid counting beforeunload dialogs. This is null
   // (i.e., `TimeTicks()`) unless an adjustment was made.
   base::TimeTicks original_navigation_start_;
-
-  // Tracks whether an adjustment to the navigation start time was done for
-  // legacy PostTask reasons rather than for running a beforeunload handler.
-  bool navigation_start_adjustment_for_legacy_ = false;
-
-  // Tracks whether a beforeunload dialog was shown as part of this navigation.
-  bool beforeunload_dialog_shown_ = false;
 
   // The time this NavigationRequest was created.
   base::TimeTicks creation_time_ = base::TimeTicks().Now();
@@ -2651,12 +2589,8 @@ class CONTENT_EXPORT NavigationRequest
   // The time this navigation was ready to commit.
   base::TimeTicks ready_to_commit_time_;
 
-  // The first `fetchStart` time. This is different from the
-  // `first_request_start_time` in `NavigationHandleTiming` since the
-  // `first_fetch_start_time_` is the first time when the browser is
-  // ready to fetch using an HTTP request, whereas the `requestStart` is
-  // when the browser has obtained a connection and is ready to send the
-  // HTTP request.
+  // The first `fetchStart` time: the first time when the browser is ready to
+  // fetch using an HTTP request, before it has obtained a connection.
   base::TimeTicks first_fetch_start_time_;
 
   // The time when the final (which might also be the first) headers are

@@ -380,16 +380,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // DocumentUserData for more details).
   virtual void DidFinishNavigation(NavigationHandle* navigation_handle) {}
 
-  // Called when the NavigationHandleTiming associated with `navigation_handle`
-  // has been updated, which can be triggered by any of these events:
-  // - The URLLoader for the network request had started (if the navigation
-  //   needs a URLLoader)
-  // - A network response has been received (including redirect responses)
-  // - The navigation got blocked, and will commit an error page.
-  // - The Commit IPC has been sent
-  virtual void DidUpdateNavigationHandleTiming(
-      NavigationHandle* navigation_handle) {}
-
   // Document load events ------------------------------------------------------
 
   // These three methods correspond to the points in time when any document in

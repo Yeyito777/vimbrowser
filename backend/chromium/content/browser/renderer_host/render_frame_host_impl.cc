@@ -1203,29 +1203,11 @@ WindowProxyUserActivationState GetWindowProxyUserActivationState(
   }
 }
 
-// Helper to record trace events and metrics for a navigation to `url`, using
-// the timestamps stored in `timeline`.
-//
-// This is similar to NavigationRequest::MaybeRecordTraceEventsAndHistograms(),
-// but improves on it in the following ways: (1) this works for any navigation,
-// whereas the NavigationRequest version was intended to be used in certain
-// narrow cases, (2) this is designed to be called at the very end of navigation
-// commit, which occurs after NavigationRequest destruction, and (3) this
-// introduces additional slices (e.g. CommitToDidCommit) to give a more thorough
-// start-to-finish breakdown of navigation timing, and uses more accurate
-// timestamps for some other slices. Eventually,
-// NavigationRequest::MaybeRecordTraceEventsAndHistograms() should be replaced
-// with this function.
-//
-// `ukm_builder` should be available only when the navigation is for a main
-// frame. Thus, we don't need to record separate main-frame-only metrics for
-// UKMs.
-void RecordNavigationTraceEventsAndMetrics(
-    const NavigationRequest::Timeline& timeline,
-    const GURL& url,
-    bool is_primary_main_frame,
-    bool is_same_document_navigation,
-    std::optional<ukm::builders::NavigationTimeline>& ukm_builder) {
+// Helper to record trace events for a navigation to `url`, using the timestamps
+// stored in `timeline`. Called at the very end of navigation commit, after the
+// NavigationRequest was destroyed.
+void RecordNavigationTraceEvents(const NavigationRequest::Timeline& timeline,
+                                 const GURL& url) {
   DCHECK(!timeline.start.is_null());
 
   // Record these trace events in a global "Navigations" track, so that it can
@@ -1237,23 +1219,15 @@ void RecordNavigationTraceEventsAndMetrics(
       "Navigation: Timelines", base::trace_event::GetNextGlobalTraceId(),
       perfetto::Track::Global(kGlobalInstantTrackId));
 
-  // Convenient alias for `ukm::builders::NavigationTimeline` member functions.
-  using UkmBuilderMethod = ukm::builders::NavigationTimeline& (
-      ukm::builders::NavigationTimeline::*)(int64_t);
-
   static const perfetto::StaticString kInteractionToActualNavigationStart(
       "InteractionToActualNavigationStart");
 
-  // Define a helper to log both a trace event slice and a corresponding metric
-  // for one stage of a navigation. If `ukm_builder_method` is specified, it
-  // will be used for recording UKMs. If `histogram_name` is specified, it will
-  // be used for the histogram name instead of `name`. If `url` is specified, it
-  // will be emitted as page_load.url argument along the trace event.
-  auto log_trace_event_and_uma =
+  // Define a helper to log a trace event slice for one stage of a navigation.
+  // If `url` is specified, it will be emitted as page_load.url argument along
+  // the trace event.
+  auto log_trace_event =
       [&](perfetto::StaticString name, const perfetto::NamedTrack track,
           const base::TimeTicks& begin_time, const base::TimeTicks& end_time,
-          UkmBuilderMethod ukm_builder_method = nullptr,
-          const std::string& histogram_name = std::string(),
           const std::string& url = std::string()) {
         if (begin_time.is_null() || end_time.is_null()) {
           return;
@@ -1278,7 +1252,7 @@ void RecordNavigationTraceEventsAndMetrics(
         // Note that some cases in practice (e.g., prefetch, headless virtual
         // time) may cause end_time to be before begin_time. This can happen in
         // unit tests or due to compromised renderers as well. Skip trace events
-        // and metrics in these ill-defined cases.
+        // in these ill-defined cases.
         if (end_time < begin_time) {
           return;
         }
@@ -1293,23 +1267,6 @@ void RecordNavigationTraceEventsAndMetrics(
                             page_load->set_url(url);
                           });
         TRACE_EVENT_END("navigation", track, end_time);
-
-        // When provided, `histogram_name` is used to avoid including variable
-        // or sensitive data in the reported metric name. For example, `name`
-        // may include the navigation URL when measuring the start-to-finish
-        // time, but we only want to use that for trace events and omit the
-        // URL in metric names for UMA.
-        base::UmaHistogramTimes(
-            "Navigation.Timeline." +
-                (histogram_name.empty() ? std::string(name.value)
-                                        : histogram_name) +
-                ".Duration",
-            end_time - begin_time);
-
-        if (ukm_builder.has_value() && ukm_builder_method) {
-          (*ukm_builder.*
-           ukm_builder_method)((end_time - begin_time).InMilliseconds());
-        }
       };
 
   // Actual navigation events are logged below in contiguous (or nested)
@@ -1319,8 +1276,8 @@ void RecordNavigationTraceEventsAndMetrics(
   // timestamp of the user input event that started a navigation to b) the
   // actual navigation start (timeline.start). This duration is not included in
   // the NavigationTotal intentionally.
-  log_trace_event_and_uma(kInteractionToActualNavigationStart, track1,
-                          timeline.user_interaction, timeline.start);
+  log_trace_event(kInteractionToActualNavigationStart, track1,
+                  timeline.user_interaction, timeline.start);
 
   // Record a top-level "Navigation" trace event with the duration of the
   // full navigation, and then break it down into nested intervals which will
@@ -1328,10 +1285,8 @@ void RecordNavigationTraceEventsAndMetrics(
   // from the starting URL, e.g. due to redirects.
   // TODO(crbug.com/405437928): Overlapping navigations may incorrectly appear
   // to be nested, using the wrong end times.
-  log_trace_event_and_uma("NavigationTotal", track1, timeline.start,
-                          timeline.finish,
-                          &ukm::builders::NavigationTimeline::SetTotalDuration,
-                          /*histogram_name=*/"Total", /*url=*/url.spec());
+  log_trace_event("NavigationTotal", track1, timeline.start, timeline.finish,
+                  url.spec());
   // Emit a trace event with url in the name for convenience.
   // TODO(crbug.com/415720503): Remove once Perfetto navigation plugins
   // surfaces urls.
@@ -1348,62 +1303,44 @@ void RecordNavigationTraceEventsAndMetrics(
 
     // Record Start -> {BeforeUnloadPhase1} -> NavigationRequest.
     if (!timeline.beforeunload_phase1_start.is_null()) {
-      log_trace_event_and_uma("StartToBeforeUnloadPhase1", track1,
-                              timeline.start,
-                              timeline.beforeunload_phase1_start,
-                              &ukm::builders::NavigationTimeline::
-                                  SetStartToBeforeUnloadPhase1Duration);
-      log_trace_event_and_uma(
-          "BeforeUnloadPhase1", track1, timeline.beforeunload_phase1_start,
-          timeline.beforeunload_phase1_end,
-          &ukm::builders::NavigationTimeline::SetBeforeUnloadPhase1Duration);
-      log_trace_event_and_uma(
-          "BeforeUnloadPhase1ToNavigationRequestCreation", track1,
-          timeline.beforeunload_phase1_end,
-          timeline.navigation_request_creation,
-          &ukm::builders::NavigationTimeline::
-              SetBeforeUnloadPhase1ToNavigationRequestCreationDuration);
+      log_trace_event("StartToBeforeUnloadPhase1", track1, timeline.start,
+                      timeline.beforeunload_phase1_start);
+      log_trace_event("BeforeUnloadPhase1", track1,
+                      timeline.beforeunload_phase1_start,
+                      timeline.beforeunload_phase1_end);
+      log_trace_event("BeforeUnloadPhase1ToNavigationRequestCreation", track1,
+                      timeline.beforeunload_phase1_end,
+                      timeline.navigation_request_creation);
       if (!timeline.beforeunload_phase1_dialog_opened.is_null()) {
-        log_trace_event_and_uma("BeforeUnloadPhase1Dialog", track1,
-                                timeline.beforeunload_phase1_dialog_opened,
-                                timeline.beforeunload_phase1_dialog_closed);
+        log_trace_event("BeforeUnloadPhase1Dialog", track1,
+                        timeline.beforeunload_phase1_dialog_opened,
+                        timeline.beforeunload_phase1_dialog_closed);
       }
     } else {
-      log_trace_event_and_uma("StartToNavigationRequestCreation", track1,
-                              timeline.start,
-                              timeline.navigation_request_creation,
-                              &ukm::builders::NavigationTimeline::
-                                  SetStartToNavigationRequestCreationDuration);
+      log_trace_event("StartToNavigationRequestCreation", track1,
+                      timeline.start, timeline.navigation_request_creation);
     }
 
     // Record NavigationRequest -> {BeforeUnloadPhase2} -> BeginNavigation.
     if (!timeline.beforeunload_phase2_start.is_null()) {
-      log_trace_event_and_uma(
-          "NavigationRequestToBeforeUnloadPhase2", track1,
-          timeline.navigation_request_creation,
-          timeline.beforeunload_phase2_start,
-          &ukm::builders::NavigationTimeline::
-              SetNavigationRequestToBeforeUnloadPhase2Duration);
-      log_trace_event_and_uma(
-          "BeforeUnloadPhase2", track1, timeline.beforeunload_phase2_start,
-          timeline.beforeunload_phase2_end,
-          &ukm::builders::NavigationTimeline::SetBeforeUnloadPhase2Duration);
-      log_trace_event_and_uma(
-          "BeforeUnloadPhase2ToBeginNavigation", track1,
-          timeline.beforeunload_phase2_end, timeline.begin_navigation,
-          &ukm::builders::NavigationTimeline::
-              SetBeforeUnloadPhase2ToBeginNavigationDuration);
+      log_trace_event("NavigationRequestToBeforeUnloadPhase2", track1,
+                      timeline.navigation_request_creation,
+                      timeline.beforeunload_phase2_start);
+      log_trace_event("BeforeUnloadPhase2", track1,
+                      timeline.beforeunload_phase2_start,
+                      timeline.beforeunload_phase2_end);
+      log_trace_event("BeforeUnloadPhase2ToBeginNavigation", track1,
+                      timeline.beforeunload_phase2_end,
+                      timeline.begin_navigation);
       if (!timeline.beforeunload_phase2_dialog_opened.is_null()) {
-        log_trace_event_and_uma("BeforeUnloadPhase2Dialog", track1,
-                                timeline.beforeunload_phase2_dialog_opened,
-                                timeline.beforeunload_phase2_dialog_closed);
+        log_trace_event("BeforeUnloadPhase2Dialog", track1,
+                        timeline.beforeunload_phase2_dialog_opened,
+                        timeline.beforeunload_phase2_dialog_closed);
       }
     } else {
-      log_trace_event_and_uma(
-          "NavigationRequestToBeginNavigation", track1,
-          timeline.navigation_request_creation, timeline.begin_navigation,
-          &ukm::builders::NavigationTimeline::
-              SetNavigationRequestToBeginNavigationDuration);
+      log_trace_event("NavigationRequestToBeginNavigation", track1,
+                      timeline.navigation_request_creation,
+                      timeline.begin_navigation);
     }
 
     // For navigations that don't use a URLLoader, such as about:blank
@@ -1415,55 +1352,36 @@ void RecordNavigationTraceEventsAndMetrics(
     // intervals.
     if (timeline.loader_start.is_null() ||
         timeline.receive_response.is_null()) {
-      log_trace_event_and_uma("BeginNavigationToCommit", track1,
-                              timeline.begin_navigation,
-                              timeline.commit_ipc_sent,
-                              &ukm::builders::NavigationTimeline::
-                                  SetBeginNavigationToCommitDuration);
+      log_trace_event("BeginNavigationToCommit", track1,
+                      timeline.begin_navigation, timeline.commit_ipc_sent);
     } else {
-      log_trace_event_and_uma("BeginNavigationToLoaderStart", track1,
-                              timeline.begin_navigation, timeline.loader_start,
-                              &ukm::builders::NavigationTimeline::
-                                  SetBeginNavigationToLoaderStartDuration);
-      log_trace_event_and_uma("LoaderStartToReceiveResponse", track1,
-                              timeline.loader_start, timeline.receive_response,
-                              &ukm::builders::NavigationTimeline::
-                                  SetLoaderStartToReceiveResponseDuration);
+      log_trace_event("BeginNavigationToLoaderStart", track1,
+                      timeline.begin_navigation, timeline.loader_start);
+      log_trace_event("LoaderStartToReceiveResponse", track1,
+                      timeline.loader_start, timeline.receive_response);
 
       // Generate the nested loader events contained within
       // LoaderStartToReceiveResponse. `loader_fetch_start` can be earlier than
       // `loader_start` when Prefetch is enabled. Don't record
       // metrics or traces in such cases to avoid skewing the data.
       if (timeline.loader_start <= timeline.loader_fetch_start) {
-        log_trace_event_and_uma("LoaderStartToFetchStart", track1,
-                                timeline.loader_start,
-                                timeline.loader_fetch_start,
-                                &ukm::builders::NavigationTimeline::
-                                    SetLoaderStartToFetchStartDuration);
-        log_trace_event_and_uma("FetchStartToReceiveHeaders", track1,
-                                timeline.loader_fetch_start,
-                                timeline.loader_receive_headers,
-                                &ukm::builders::NavigationTimeline::
-                                    SetFetchStartToReceiveHeadersDuration);
+        log_trace_event("LoaderStartToFetchStart", track1,
+                        timeline.loader_start, timeline.loader_fetch_start);
+        log_trace_event("FetchStartToReceiveHeaders", track1,
+                        timeline.loader_fetch_start,
+                        timeline.loader_receive_headers);
         // TODO(alexmos): add events for redirects when they are present.
-        log_trace_event_and_uma("ReceiveHeadersToReceiveResponse", track1,
-                                timeline.loader_receive_headers,
-                                timeline.receive_response,
-                                &ukm::builders::NavigationTimeline::
-                                    SetReceiveHeadersToReceiveResponseDuration);
+        log_trace_event("ReceiveHeadersToReceiveResponse", track1,
+                        timeline.loader_receive_headers,
+                        timeline.receive_response);
       }
 
-      log_trace_event_and_uma("ReceiveResponseToCommit", track1,
-                              timeline.receive_response,
-                              timeline.commit_ipc_sent,
-                              &ukm::builders::NavigationTimeline::
-                                  SetReceiveResponseToCommitDuration);
+      log_trace_event("ReceiveResponseToCommit", track1,
+                      timeline.receive_response, timeline.commit_ipc_sent);
     }
 
-    log_trace_event_and_uma(
-        "CommitToDidCommit", track1, timeline.commit_ipc_sent,
-        timeline.did_commit_ipc_received,
-        &ukm::builders::NavigationTimeline::SetCommitToDidCommitDuration);
+    log_trace_event("CommitToDidCommit", track1, timeline.commit_ipc_sent,
+                    timeline.did_commit_ipc_received);
   } else {
     // Navigations without a `begin_navigation` timestamp are synchronous
     // renderer commits, like same-document navigations and the synchronous
@@ -1471,27 +1389,20 @@ void RecordNavigationTraceEventsAndMetrics(
     // TODO(crbug.com/409589669): The `timeline.start` value is currently set to
     // `renderer_commit_ipc_received` in `DidCommitNavigationInternal`, making
     // `StartToSyncRendererCommit` zero sized. Move the start time earlier.
-    log_trace_event_and_uma("StartToSyncRendererCommit", track1, timeline.start,
-                            timeline.renderer_commit_ipc_received,
-                            &ukm::builders::NavigationTimeline::
-                                SetStartToSyncRendererCommitDuration);
-    log_trace_event_and_uma(
-        "CommitToDidCommit", track1, timeline.renderer_commit_ipc_received,
-        timeline.did_commit_ipc_received,
-        &ukm::builders::NavigationTimeline::SetCommitToDidCommitDuration);
+    log_trace_event("StartToSyncRendererCommit", track1, timeline.start,
+                    timeline.renderer_commit_ipc_received);
+    log_trace_event("CommitToDidCommit", track1,
+                    timeline.renderer_commit_ipc_received,
+                    timeline.did_commit_ipc_received);
   }
 
   // Generate a nested slice for the renderer side of the navigation commit,
   // contained within CommitToDidCommit.
-  log_trace_event_and_uma(
-      "RendererCommitToDidCommit", track1,
-      timeline.renderer_commit_ipc_received,
-      timeline.renderer_did_commit_ipc_sent,
-      &ukm::builders::NavigationTimeline::SetRendererCommitToDidCommitDuration);
-  log_trace_event_and_uma(
-      "DidCommitToFinish", track1, timeline.did_commit_ipc_received,
-      timeline.finish,
-      &ukm::builders::NavigationTimeline::SetDidCommitToFinishDuration);
+  log_trace_event("RendererCommitToDidCommit", track1,
+                  timeline.renderer_commit_ipc_received,
+                  timeline.renderer_did_commit_ipc_sent);
+  log_trace_event("DidCommitToFinish", track1, timeline.did_commit_ipc_received,
+                  timeline.finish);
 
   // Create a second track (with the same name but a different ID) for showing
   // non-nested events about the duration of the navigation, with beforeunload
@@ -1499,24 +1410,6 @@ void RecordNavigationTraceEventsAndMetrics(
   static const perfetto::NamedTrack track2(
       "Navigation: Durations", base::trace_event::GetNextGlobalTraceId(),
       perfetto::Track::Global(kGlobalInstantTrackId));
-
-  base::TimeDelta beforeunload_dialog_total_duration;
-  if (!timeline.beforeunload_phase1_dialog_opened.is_null() &&
-      !timeline.beforeunload_phase1_dialog_closed.is_null() &&
-      timeline.beforeunload_phase1_dialog_opened <
-          timeline.beforeunload_phase1_dialog_closed) {
-    beforeunload_dialog_total_duration +=
-        timeline.beforeunload_phase1_dialog_closed -
-        timeline.beforeunload_phase1_dialog_opened;
-  }
-  if (!timeline.beforeunload_phase2_dialog_opened.is_null() &&
-      !timeline.beforeunload_phase2_dialog_closed.is_null() &&
-      timeline.beforeunload_phase2_dialog_opened <
-          timeline.beforeunload_phase2_dialog_closed) {
-    beforeunload_dialog_total_duration +=
-        timeline.beforeunload_phase2_dialog_closed -
-        timeline.beforeunload_phase2_dialog_opened;
-  }
 
   // Excluding beforeunload time from the total navigation duration is useful
   // because it is not under the browser's control, and may include long periods
@@ -1538,87 +1431,12 @@ void RecordNavigationTraceEventsAndMetrics(
   // Record how much time was correctly ignored by current navigation metrics,
   // by moving it to the start of the duration.
   base::TimeTicks duration_start = timeline.start + beforeunload_total_duration;
-  log_trace_event_and_uma(
-      "CorrectlyIgnored", track2, timeline.start, duration_start,
-      &ukm::builders::NavigationTimeline::SetIgnoredCorrectlyDuration,
-      /*histogram_name=*/"IgnoredCorrectly");
+  log_trace_event("CorrectlyIgnored", track2, timeline.start, duration_start);
 
   // Record the remaining duration of the navigation, moving the start time
   // forward by the amount that was ignored.
-  log_trace_event_and_uma("TotalExcludingBeforeUnload", track2, duration_start,
-                          timeline.finish,
-                          &ukm::builders::NavigationTimeline::
-                              SetTotalExcludingBeforeUnloadDuration);
-
-  // Also record a separate metric for main-frame, cross-document cases for
-  // better comparison with guardrail metrics.
-  bool is_main_frame_cross_doc =
-      is_primary_main_frame && !is_same_document_navigation;
-  if (is_main_frame_cross_doc && (timeline.finish >= duration_start)) {
-    base::UmaHistogramTimes(
-        "Navigation.Timeline.TotalExcludingBeforeUnload.MainFrameOnly.Duration",
-        timeline.finish - duration_start);
-  }
-
-  base::TimeDelta total_excluding_before_unload_dialog;
-  if (!timeline.start.is_null() && !timeline.finish.is_null() &&
-      timeline.start < timeline.finish) {
-    total_excluding_before_unload_dialog =
-        (timeline.finish - timeline.start) - beforeunload_dialog_total_duration;
-  }
-
-  if (total_excluding_before_unload_dialog.is_positive()) {
-    base::UmaHistogramTimes(
-        "Navigation.Timeline.TotalExcludingBeforeUnloadDialog.Duration",
-        total_excluding_before_unload_dialog);
-    if (is_main_frame_cross_doc) {
-      base::UmaHistogramTimes(
-          "Navigation.Timeline.TotalExcludingBeforeUnloadDialog.MainFrameOnly."
-          "Duration",
-          total_excluding_before_unload_dialog);
-    }
-  }
-
-  // Also record metrics of duration that starts from user interaction timing
-  // when the user interaction timing is available.
-  if (is_main_frame_cross_doc && !timeline.user_interaction.is_null() &&
-      !timeline.finish.is_null() &&
-      timeline.user_interaction <= timeline.start &&
-      timeline.start <= timeline.finish) {
-    const base::TimeDelta interaction_to_actual_navigation_start =
-        timeline.start - timeline.user_interaction;
-    const base::TimeDelta including_before_unload_duration =
-        timeline.finish - timeline.user_interaction;
-    const base::TimeDelta excluding_before_unload_duration =
-        including_before_unload_duration - beforeunload_total_duration;
-    const base::TimeDelta excluding_before_unload_dialog_duration =
-        including_before_unload_duration - beforeunload_dialog_total_duration;
-    base::UmaHistogramTimes(
-        "Navigation.Timeline.InteractionToActualNavigationStart."
-        "MainFrameOnly.Duration",
-        interaction_to_actual_navigation_start);
-    base::UmaHistogramTimes(
-        "Navigation.Timeline.InteractionToNavigationFinished."
-        "MainFrameOnly.Duration",
-        including_before_unload_duration);
-    base::UmaHistogramTimes(
-        "Navigation.Timeline.InteractionToNavigationFinished."
-        "ExcludingBeforeUnload.MainFrameOnly.Duration",
-        excluding_before_unload_duration);
-    base::UmaHistogramTimes(
-        "Navigation.Timeline.InteractionToNavigationFinished."
-        "ExcludingBeforeUnloadDialog.MainFrameOnly.Duration",
-        excluding_before_unload_dialog_duration);
-    if (ukm_builder.has_value()) {
-      ukm_builder->SetInteractionToActualNavigationStartDurationMs(
-          interaction_to_actual_navigation_start.InMilliseconds());
-      ukm_builder->SetInteractionToNavigationFinishedDurationMs(
-          including_before_unload_duration.InMilliseconds());
-      ukm_builder
-          ->SetInteractionToNavigationFinishedExcludingBeforeUnloadDurationMs(
-              excluding_before_unload_duration.InMilliseconds());
-    }
-  }
+  log_trace_event("TotalExcludingBeforeUnload", track2, duration_start,
+                  timeline.finish);
 
   // Most navigation metrics currently ignore everything before the adjusted
   // common_params start time, which is after any beforeunload handling (either
@@ -1628,55 +1446,9 @@ void RecordNavigationTraceEventsAndMetrics(
   // changing the metrics. In the trace viewer, this time is shown nested within
   // (and at the start of) `TotalExcludingBeforeUnload`, to visually see how
   // much of the navigation duration such metrics are ignoring.
-  // TODO(crbug.com/385170155): Move to a more accurate navigation start so that
-  // we don't incorrectly ignore anything, and remove the metrics below.
   if (duration_start < timeline.common_params_start) {
-    log_trace_event_and_uma(
-        "IncorrectlyIgnored", track2, duration_start,
-        timeline.common_params_start,
-        &ukm::builders::NavigationTimeline::SetIgnoredIncorrectlyDuration,
-        /*histogram_name=*/"IgnoredIncorrectly");
-    if (is_main_frame_cross_doc &&
-        (timeline.common_params_start >= duration_start)) {
-      base::UmaHistogramTimes(
-          "Navigation.Timeline.IgnoredIncorrectly.MainFrameOnly.Duration",
-          timeline.common_params_start - duration_start);
-    }
-    // Also record what percentage was incorrectly ignored. We don't record UKMs
-    // for that.
-    base::TimeDelta ignored_incorrectly =
-        timeline.common_params_start - duration_start;
-    base::TimeDelta total_excluding_beforeunload =
-        timeline.finish - duration_start;
-    if (!ignored_incorrectly.is_negative() &&
-        total_excluding_beforeunload.is_positive()) {
-      size_t ignored_percentage =
-          100 * ignored_incorrectly / total_excluding_beforeunload;
-      base::UmaHistogramPercentage(
-          "Navigation.Timeline.IgnoredIncorrectly.Percentage",
-          ignored_percentage);
-      if (is_main_frame_cross_doc) {
-        base::UmaHistogramPercentage(
-            "Navigation.Timeline.IgnoredIncorrectly.MainFrameOnly.Percentage",
-            ignored_percentage);
-      }
-    }
-  }
-
-  if (ukm_builder.has_value()) {
-    if (!timeline.renderer_process_created.is_null() &&
-        timeline.renderer_process_created >= timeline.start) {
-      ukm_builder->SetRendererProcessCreated(
-          (timeline.renderer_process_created - timeline.start)
-              .InMilliseconds());
-    }
-    if (!timeline.renderer_process_launched.is_null() &&
-        timeline.renderer_process_launched >= timeline.start) {
-      ukm_builder->SetRendererProcessLaunched(
-          (timeline.renderer_process_launched - timeline.start)
-              .InMilliseconds());
-    }
-    ukm_builder->Record(ukm::UkmRecorder::Get());
+    log_trace_event("IncorrectlyIgnored", track2, duration_start,
+                    timeline.common_params_start);
   }
 }
 
@@ -6291,8 +6063,6 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
     }
   }
 
-  bool showed_dialog = has_shown_beforeunload_dialog_;
-
   // Resets beforeunload waiting state.
   is_waiting_for_beforeunload_completion_ = false;
   has_shown_beforeunload_dialog_ = false;
@@ -6308,8 +6078,7 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
   base::OnceClosure task = base::BindOnce(
       [](base::WeakPtr<RenderFrameHostImpl> self,
          const base::TimeTicks& before_unload_end_time, bool proceed,
-         bool unload_ack_is_for_navigation, bool for_legacy,
-         bool showed_dialog) {
+         bool unload_ack_is_for_navigation, bool for_legacy) {
         if (!self) {
           return;
         }
@@ -6318,9 +6087,8 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
         // current navigation stop/proceed. Otherwise, send it to the
         // RenderFrameHostManager which handles closing.
         if (unload_ack_is_for_navigation) {
-          frame->navigator().BeforeUnloadCompleted(frame, proceed,
-                                                   before_unload_end_time,
-                                                   for_legacy, showed_dialog);
+          frame->navigator().BeforeUnloadCompleted(
+              frame, proceed, before_unload_end_time, for_legacy);
         } else {
           frame->render_manager()->BeforeUnloadCompleted(proceed);
         }
@@ -6331,7 +6099,7 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
       // which is tricky.
       weak_ptr_factory_.GetWeakPtr(),
       before_unload_end_time - browser_to_renderer_ipc_time_delta, proceed,
-      unload_ack_is_for_navigation_, for_legacy, showed_dialog);
+      unload_ack_is_for_navigation_, for_legacy);
 
   if (is_frame_being_destroyed) {
     DCHECK(proceed);
@@ -13908,14 +13676,14 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     UpdateState(params->previous_page_state.value());
   }
 
-  // Grab the navigation's timestamps and ukm builder for recording metrics at
-  // the end of this function, since the NavigationRequest will be destroyed in
-  // the DidNavigate call below.
-  auto navigation_timeline =
-      navigation_request->GenerateNavigationTimelineForMetrics(
-          *params, did_commit_ipc_received_time);
-  auto navigation_ukm_builder =
-      navigation_request->GetNavigationTimelineUkmBuilder();
+  // When tracing, grab the navigation's timestamps for the end of this
+  // function, since the NavigationRequest will be destroyed in the DidNavigate
+  // call below.
+  std::optional<NavigationRequest::Timeline> navigation_timeline;
+  if (TRACE_EVENT_CATEGORY_ENABLED("navigation")) {
+    navigation_timeline = navigation_request->GenerateNavigationTimeline(
+        *params, did_commit_ipc_received_time);
+  }
 
   bool caused_by_ad = same_document_params ? same_document_params->caused_by_ad
                                            : navigation_request->StartedByAd();
@@ -13937,13 +13705,12 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     GetPage().SetLastCommitParams(std::move(params));
   }
 
-  navigation_timeline.MarkFinish();
-
-  // Record navigation trace events and annotate them with the committed URL,
-  // rather than the initial URL.
-  RecordNavigationTraceEventsAndMetrics(
-      navigation_timeline, GetLastCommittedURL(), IsInPrimaryMainFrame(),
-      is_same_document_navigation, navigation_ukm_builder);
+  if (navigation_timeline) {
+    // Annotate the trace events with the committed URL, rather than the initial
+    // URL.
+    navigation_timeline->MarkFinish();
+    RecordNavigationTraceEvents(*navigation_timeline, GetLastCommittedURL());
+  }
 
   return true;
 }

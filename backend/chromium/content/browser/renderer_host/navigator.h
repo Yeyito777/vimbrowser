@@ -178,13 +178,11 @@ class CONTENT_EXPORT Navigator {
   // If `frame_tree_node` has a NavigationRequest waiting for the renderer
   // response, then the request is either started or canceled, depending on the
   // value of `proceed`. If `for_legacy` is true, then this beforeunload flow
-  // was only used to post a task and no beforeunload handlers were run. If
-  // `showed_dialog` is true, then a beforeunload dialog was displayed.
+  // was only used to post a task and no beforeunload handlers were run.
   void BeforeUnloadCompleted(FrameTreeNode* frame_tree_node,
                              bool proceed,
                              const base::TimeTicks& proceed_time,
-                             bool for_legacy,
-                             bool showed_dialog);
+                             bool for_legacy);
 
   // Used to start a new renderer-initiated navigation, following a
   // BeginNavigation IPC from the renderer.

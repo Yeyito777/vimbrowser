@@ -19,7 +19,6 @@
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/frame_type.h"
 #include "content/public/browser/navigation_discard_reason.h"
-#include "content/public/browser/navigation_handle_timing.h"
 #include "content/public/browser/navigation_throttle.h"
 #include "content/public/browser/preloading_trigger_type.h"
 #include "content/public/browser/reload_type.h"
@@ -219,9 +218,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // The time the input leading to the navigation started. Will not be
   // set if unknown.
   virtual base::TimeTicks NavigationInputStart() = 0;
-
-  // The timing information of loading for the navigation.
-  virtual const NavigationHandleTiming& GetNavigationHandleTiming() = 0;
 
   // Whether or not the navigation was started within a context menu.
   virtual bool WasStartedFromContextMenu() = 0;
