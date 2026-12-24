@@ -44,7 +44,6 @@ source_set("toolbar") {
   public_deps += [
     "//base",
     "//chrome/app:command_ids",
-    "//chrome/browser/ui/global_error",
     "//chrome/browser/upgrade_detector",
     "//components/favicon/core",
     "//components/prefs",

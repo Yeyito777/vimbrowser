@@ -12,8 +12,6 @@
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_history.h"
-#include "chrome/browser/download/download_offline_content_provider.h"
-#include "chrome/browser/download/download_offline_content_provider_factory.h"
 #include "chrome/browser/download/download_status_updater.h"
 #include "chrome/browser/download/simple_download_manager_coordinator_factory.h"
 #include "chrome/browser/history/history_service_factory.h"

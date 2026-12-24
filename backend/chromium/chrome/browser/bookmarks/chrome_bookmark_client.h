@@ -19,7 +19,6 @@
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/power_bookmarks/core/bookmark_client_base.h"
 
-class BookmarkUndoService;
 class GURL;
 class Profile;
 
@@ -48,8 +47,7 @@ class ChromeBookmarkClient : public power_bookmarks::BookmarkClientBase {
  public:
   ChromeBookmarkClient(
       Profile* profile,
-      bookmarks::ManagedBookmarkService* managed_bookmark_service,
-      BookmarkUndoService* bookmark_undo_service);
+      bookmarks::ManagedBookmarkService* managed_bookmark_service);
 
   ChromeBookmarkClient(const ChromeBookmarkClient&) = delete;
   ChromeBookmarkClient& operator=(const ChromeBookmarkClient&) = delete;
@@ -94,9 +92,6 @@ class ChromeBookmarkClient : public power_bookmarks::BookmarkClientBase {
   // Pointer to the ManagedBookmarkService responsible for bookmark policy. May
   // be null during testing.
   const raw_ptr<bookmarks::ManagedBookmarkService> managed_bookmark_service_;
-
-  // Pointer to BookmarkUndoService, responsible for making operations undoable.
-  const raw_ptr<BookmarkUndoService> bookmark_undo_service_;
 
   raw_ptr<bookmarks::BookmarkModel> model_ = nullptr;
 

@@ -11,15 +11,8 @@
 #include "chrome/browser/bookmarks/managed_bookmark_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_selections.h"
-#include "chrome/browser/undo/bookmark_undo_service_factory.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_utils.h"
-#include "components/undo/bookmark_undo_service.h"
-
-#if defined(TOOLKIT_VIEWS)
-#include "chrome/browser/bookmarks/bookmark_expanded_state_tracker.h"
-#include "chrome/browser/bookmarks/bookmark_expanded_state_tracker_factory.h"
-#endif
 
 namespace {
 
@@ -30,17 +23,8 @@ std::unique_ptr<KeyedService> BuildBookmarkModel(
   Profile* profile = Profile::FromBrowserContext(context);
   auto bookmark_model =
       std::make_unique<BookmarkModel>(std::make_unique<ChromeBookmarkClient>(
-          profile, ManagedBookmarkServiceFactory::GetForProfile(profile),
-          BookmarkUndoServiceFactory::GetForProfile(profile)));
-#if defined(TOOLKIT_VIEWS)
-  // BookmarkExpandedStateTracker depends on the loading event, so this
-  // coupling must happen before the loading happens.
-  BookmarkExpandedStateTrackerFactory::GetForProfile(profile)->Init(
-      bookmark_model.get());
-#endif
+          profile, ManagedBookmarkServiceFactory::GetForProfile(profile)));
   bookmark_model->Load(profile->GetPath());
-  BookmarkUndoServiceFactory::GetForProfile(profile)
-      ->StartObservingBookmarkModel(bookmark_model.get());
   return bookmark_model;
 }
 
@@ -87,11 +71,7 @@ BookmarkModelFactory::BookmarkModelFactory()
               // do not have/need access to bookmarks.
               .WithAshInternals(ProfileSelection::kNone)
               .Build()) {
-  DependsOn(BookmarkUndoServiceFactory::GetInstance());
   DependsOn(ManagedBookmarkServiceFactory::GetInstance());
-#if defined(TOOLKIT_VIEWS)
-  DependsOn(BookmarkExpandedStateTrackerFactory::GetInstance());
-#endif
 }
 
 BookmarkModelFactory::~BookmarkModelFactory() = default;

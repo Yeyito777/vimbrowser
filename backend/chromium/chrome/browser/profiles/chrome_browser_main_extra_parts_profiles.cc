@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/accessibility/page_colors_controller_factory.h"
-#include "chrome/browser/bitmap_fetcher/bitmap_fetcher_service_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager_factory.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
@@ -23,7 +22,6 @@
 #include "chrome/browser/engagement/site_engagement_service_factory.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/favicon/favicon_service_factory.h"
-#include "chrome/browser/feature_engagement/tracker_factory.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
 #include "chrome/browser/finds/finds_service_factory.h"
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service_factory.h"
@@ -70,10 +68,7 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
-#include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/webui/ntp/ntp_resource_cache_factory.h"
-#include "chrome/browser/undo/bookmark_undo_service_factory.h"
 #include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context_factory.h"
 #include "chrome/browser/webid/federated_identity_auto_reauthn_permission_context_factory.h"
@@ -107,8 +102,6 @@
 #include "chrome/browser/new_tab_page/chrome_colors/chrome_colors_factory.h"
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
 #include "chrome/browser/storage/storage_notification_service_factory.h"
-#include "chrome/browser/ui/global_error/global_error_service_factory.h"
-#include "chrome/browser/ui/webui/theme_colors_source_manager_factory.h"
 #include "ui/accessibility/accessibility_features.h"
 
 
@@ -162,11 +155,6 @@
 #include "chrome/browser/sessions/exit_type_service_factory.h"
 #endif
 
-#if defined(TOOLKIT_VIEWS)
-#include "chrome/browser/bookmarks/bookmark_expanded_state_tracker_factory.h"
-#include "chrome/browser/bookmarks/bookmark_merged_surface_service_factory.h"
-#endif
-
 #if BUILDFLAG(USE_NSS_CERTS)
 #include "chrome/browser/net/nss_service_factory.h"
 #endif
@@ -181,13 +169,7 @@ void RegisterVimbrowserProfileServices() {
   // into consideration buildflags, repeating buildflags is ok):
   AccountConsistencyModeManagerFactory::GetInstance();
   apps::AppServiceProxyFactory::GetInstance();
-  BitmapFetcherServiceFactory::GetInstance();
-#if defined(TOOLKIT_VIEWS)
-  BookmarkExpandedStateTrackerFactory::GetInstance();
-  BookmarkMergedSurfaceServiceFactory::GetInstance();
-#endif
   BookmarkModelFactory::GetInstance();
-  BookmarkUndoServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
   BoundSessionCookieRefreshServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
@@ -226,7 +208,6 @@ void RegisterVimbrowserProfileServices() {
   FakeSmartCardDeviceServiceFactory::GetInstance();
 #endif
   FaviconServiceFactory::GetInstance();
-  feature_engagement::TrackerFactory::GetInstance();
   FederatedIdentityApiPermissionContextFactory::GetInstance();
   FederatedIdentityAutoReauthnPermissionContextFactory::GetInstance();
   FederatedIdentityPermissionContextFactory::GetInstance();
@@ -235,7 +216,6 @@ void RegisterVimbrowserProfileServices() {
   first_party_sets::FirstPartySetsPolicyServiceFactory::GetInstance();
   FontPrefChangeNotifierFactory::GetInstance();
   GAIAInfoUpdateServiceFactory::GetInstance();
-  GlobalErrorServiceFactory::GetInstance();
   HistoryServiceFactory::GetInstance();
   HostContentSettingsMapFactory::GetInstance();
   HttpsFirstModeServiceFactory::GetInstance();
@@ -252,7 +232,6 @@ void RegisterVimbrowserProfileServices() {
 #if BUILDFLAG(USE_NSS_CERTS)
   NssServiceFactory::GetInstance();
 #endif
-  NTPResourceCacheFactory::GetInstance();
 #if BUILDFLAG(IS_ANDROID) && BUILDFLAG(ENABLE_OFFLINE_PAGES)
   offline_pages::OfflinePageAutoFetcherServiceFactory::GetInstance();
   offline_pages::RequestCoordinatorFactory::GetInstance();
@@ -263,7 +242,6 @@ void RegisterVimbrowserProfileServices() {
   PermissionActionsHistoryFactory::GetInstance();
   PermissionDecisionAutoBlockerFactory::GetInstance();
   PersistentRendererPrefsManagerFactory::GetInstance();
-  PinnedToolbarActionsModelFactory::GetInstance();
   PlatformNotificationServiceFactory::GetInstance();
   policy::ManagementServiceFactory::GetInstance();
   predictors::LoadingPredictorFactory::GetInstance();
@@ -294,7 +272,6 @@ void RegisterVimbrowserProfileServices() {
   StorageNotificationServiceFactory::GetInstance();
   TemplateURLPrepopulateData::ResolverFactory::GetInstance();
   TemplateURLServiceFactory::GetInstance();
-  ThemeColorsSourceManagerFactory::GetInstance();
   ThemeServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
   unexportable_keys::UnexportableKeyProfileGarbageCollectionServiceFactory::

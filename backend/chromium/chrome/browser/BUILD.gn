@@ -240,10 +240,6 @@ static_library("browser") {
     "download/download_history.h",
     "download/download_manager_utils.cc",
     "download/download_manager_utils.h",
-    "download/download_offline_content_provider.cc",
-    "download/download_offline_content_provider.h",
-    "download/download_offline_content_provider_factory.cc",
-    "download/download_offline_content_provider_factory.h",
     "download/download_permission_request.cc",
     "download/download_permission_request.h",
     "download/download_prefs.cc",
@@ -257,8 +253,6 @@ static_library("browser") {
     "download/download_target_determiner_delegate.h",
     "download/insecure_download_blocking.cc",
     "download/insecure_download_blocking.h",
-    "download/offline_item_utils.cc",
-    "download/offline_item_utils.h",
     "download/save_package_file_picker.cc",
     "download/save_package_file_picker.h",
     "download/simple_download_manager_coordinator_factory.cc",
@@ -590,8 +584,6 @@ static_library("browser") {
     "tpcd/metadata/manager_factory.h",
     "transition_manager/full_browser_transition_manager.cc",
     "transition_manager/full_browser_transition_manager.h",
-    "undo/bookmark_undo_service_factory.cc",
-    "undo/bookmark_undo_service_factory.h",
     "unexpire_flags.cc",
     "unexpire_flags.h",
     "universal_web_contents_observers.cc",
@@ -623,7 +615,6 @@ static_library("browser") {
 
     # TODO(crbug.com/353332589): Remove this circular dependency once the
     # following headers get componentized:
-    # c/b/undo/bookmark_undo_service_factory.h
     # c/b/policy/profile_policy_connector.h
     "//chrome/browser/bookmarks:impl",
     "//chrome/browser/content_settings:content_settings_factory_impl",
@@ -829,7 +820,6 @@ static_library("browser") {
     "//chrome/browser/background_sync",
     "//chrome/browser/background_sync:impl",
     "//chrome/browser/battery",
-    "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
     "//chrome/browser/bookmarks:impl",
     "//chrome/browser/browsing_data:constants",
@@ -853,8 +843,6 @@ static_library("browser") {
     "//chrome/browser/enterprise/browser_management:management_identity_impl",
     "//chrome/browser/enterprise/platform_auth:features",
     "//chrome/browser/favicon:impl",
-    "//chrome/browser/feature_engagement",
-    "//chrome/browser/feature_engagement:impl",
     "//chrome/browser/feedback",
     "//chrome/browser/feedback:feedback_impl",
     "//chrome/browser/file_system_access",
@@ -884,7 +872,6 @@ static_library("browser") {
     "//chrome/browser/notifications:system_notification_helper",
     "//chrome/browser/notifications:system_notification_helper_impl",
     "//chrome/browser/obsolete_system:impl",
-    "//chrome/browser/offline_items_collection",
     "//chrome/browser/origin_trials",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
@@ -1198,7 +1185,6 @@ static_library("browser") {
     "//components/tpcd/metadata/browser:prefs",
     "//components/tracing:background_tracing_utils",
     "//components/tracing:tracing_config",
-    "//components/undo",
     "//components/update_client",
     "//components/update_client:common_impl",
     "//components/upload_list",
@@ -1396,8 +1382,6 @@ static_library("browser") {
     "sessions/restore_on_startup_policy_handler.h",
     "signin/signin_promo.cc",  # signin_promo.h is included in
                                # //chrome/browser/signin:signin_promo
-    "signin/signin_ui_util.cc",
-    "signin/signin_ui_util.h",
     "ssl/ssl_client_auth_observer.cc",
     "ssl/ssl_client_auth_observer.h",
     "storage/storage_notification_service_factory.cc",
@@ -1512,8 +1496,6 @@ static_library("browser") {
     # - //c/b/file_system_access/file_system_access_permission_request_manager.h
     # ... and more. Remove circular include entry when these directories get modularized.
 
-    # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
-    # gets modularized.
 
 
     # TODO(crbug.com/434882143): Remove this circular dependency when the following files get
