@@ -91,22 +91,6 @@ std::optional<net::OriginRelation> GetInitiatorRelation(
   }
   const url::Origin& initiator = request.initiator().value();
 
-  // Privileged requests initiated from a "non-webby" context will send
-  // `Sec-Fetch-Site: None` while unprivileged ones will send
-  // `Sec-Fetch-Site: cross-site`.
-  if (factory_params.unsafe_non_webby_initiator) {
-    cors::OriginAccessList::AccessState access_state =
-        origin_access_list.CheckAccessState(initiator, request.url());
-    bool is_privileged =
-        (access_state == cors::OriginAccessList::AccessState::kAllowed);
-
-    if (is_privileged) {
-      return std::nullopt;
-    }
-
-    return net::OriginRelation::kCrossSite;
-  }
-
   // Other requests default to `kSameOrigin`, and walk through the request's URL
   // chain to calculate the correct value.
   return GetRelationOfURLChainToOrigin(request.url_chain(), initiator,

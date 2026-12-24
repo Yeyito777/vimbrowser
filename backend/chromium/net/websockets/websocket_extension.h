@@ -46,10 +46,6 @@ class NET_EXPORT_PRIVATE WebSocketExtension {
   const std::string& name() const { return name_; }
   const std::vector<Parameter>& parameters() const { return parameters_; }
 
-  // Equivalent() returns true if `name_` and `parameters_` are the same, even
-  // if the order of keys in `parameters_` is different.
-  bool Equivalent(const WebSocketExtension& other) const;
-
   std::string ToString() const;
 
   // The default copy constructor and the assignment operator are defined:

@@ -48,11 +48,6 @@ void ProxyConfigServiceMojo::OnProxyConfigUpdated(
     observer.OnProxyConfigChanged(config_, CONFIG_VALID);
 }
 
-void ProxyConfigServiceMojo::FlushProxyConfig(
-    FlushProxyConfigCallback callback) {
-  std::move(callback).Run();
-}
-
 void ProxyConfigServiceMojo::AddObserver(Observer* observer) {
   observers_.AddObserver(observer);
 }

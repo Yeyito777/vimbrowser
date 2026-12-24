@@ -92,8 +92,8 @@
 #include "net/http/http_transaction_factory.h"
 #include "net/log/net_log_source_type.h"
 #include "net/net_buildflags.h"
-#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_config.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/shared_dictionary/shared_dictionary_isolation_key.h"
 #include "net/ssl/ssl_config_service.h"
 #include "net/storage_access_api/status.h"
@@ -430,8 +430,7 @@ bool GetFullDataFilePath(
   // Path to a data file should always be a plain filename.
   DCHECK_EQ(relative_file_path->BaseName(), *relative_file_path);
 
-  full_path =
-      file_paths->data_directory.Append(relative_file_path->value());
+  full_path = file_paths->data_directory.Append(relative_file_path->value());
   return true;
 }
 
@@ -749,9 +748,7 @@ void NetworkContext::ResetURLLoaderFactories() {
   std::vector<cors::CorsURLLoaderFactory*> factories;
   factories.reserve(url_loader_factories_.size());
   for (const auto& factory : url_loader_factories_) {
-    if (!factory->ShouldIgnoreFactoryReset()) {
-      factories.push_back(factory.get());
-    }
+    factories.push_back(factory.get());
   }
   for (auto* factory : factories) {
     factory->ClearBindings();
@@ -1827,8 +1824,7 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   std::unique_ptr<NetworkServiceNetworkDelegate> network_delegate =
       std::make_unique<NetworkServiceNetworkDelegate>(
           params_->enable_referrers,
-          params_->validate_referrer_policy_on_initial_request,
-          std::move(params_->proxy_error_client), this);
+          params_->validate_referrer_policy_on_initial_request, this);
   network_delegate_ = network_delegate.get();
   builder.set_network_delegate(std::move(network_delegate));
 
@@ -1844,15 +1840,10 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   if (network_service_) {
     net_log = network_service_->net_log();
     builder.set_net_log(net_log);
-    if (!is_network_bound) {
-      // Network bound URLRequestContexts build and configure their own special
-      // HostResolverManager and HostResolver. So, don't inject the
-      // NetworkService one even if NetworkService is enabled.
-      builder.set_host_resolver_manager(
-          network_service_->host_resolver_manager());
+    builder.set_host_resolver_manager(
+      network_service_->host_resolver_manager());
       builder.set_host_resolver_factory(
           network_service_->host_resolver_factory());
-    }
     builder.SetHttpAuthHandlerFactory(
         network_service_->CreateHttpAuthHandlerFactory(this));
     builder.set_network_quality_estimator(
@@ -2064,11 +2055,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   }
 
   auto quic_context = std::make_unique<net::QuicContext>();
-  if (params_->quic_idle_connection_timeout_seconds &&
-      params_->quic_idle_connection_timeout_seconds.value() >= 0) {
-    quic_context->params()->idle_connection_timeout =
-        base::Seconds(params_->quic_idle_connection_timeout_seconds.value());
-  }
   network_session_configurator::ParseCommandLine(
       *base::CommandLine::ForCurrentProcess(), is_quic_force_disabled,
       &session_params, quic_context->params());

@@ -29,7 +29,6 @@
 #include "net/log/net_log_with_source.h"
 #include "net/proxy_resolution/proxy_info.h"
 #include "net/proxy_resolution/proxy_resolve_dns_operation.h"
-#include "net/proxy_resolution/proxy_resolver_error_observer.h"
 #include "services/proxy_resolver/proxy_host_resolver.h"
 #include "services/proxy_resolver/proxy_resolver_v8.h"
 

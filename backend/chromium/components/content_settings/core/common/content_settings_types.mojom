@@ -346,8 +346,7 @@ enum ContentSettingsType {
   TPCD_HEURISTICS_GRANTS,
 
   // Content Setting for 3PC accesses granted by metadata delivered via the
-  // component updater service. This type will only be used when
-  // `net::features::kTpcdMetadataGrants` is enabled.
+  // component updater service.
   TPCD_METADATA_GRANTS,
 
   // Content setting used to indicate whether entering picture-in-picture

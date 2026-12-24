@@ -107,12 +107,6 @@ void NetworkDelegate::NotifyURLRequestDestroyed(URLRequest* request) {
   OnURLRequestDestroyed(request);
 }
 
-void NetworkDelegate::NotifyPACScriptError(int line_number,
-                                           const std::u16string& error) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  OnPACScriptError(line_number, error);
-}
-
 bool NetworkDelegate::AnnotateAndMoveUserBlockedCookies(
     const URLRequest& request,
     const net::FirstPartySetMetadata& first_party_set_metadata,

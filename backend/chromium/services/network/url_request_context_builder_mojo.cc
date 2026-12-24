@@ -6,9 +6,9 @@
 
 #include "base/check.h"
 #include "build/build_config.h"
-#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/pac_file_fetcher_impl.h"
 #include "net/proxy_resolution/proxy_config_service.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "services/network/network_context.h"
 #include "services/network/proxy_service_mojo.h"
 #include "services/network/public/cpp/features.h"
@@ -24,8 +24,6 @@ void URLRequestContextBuilderMojo::SetMojoProxyResolverFactory(
         mojo_proxy_resolver_factory) {
   mojo_proxy_resolver_factory_ = std::move(mojo_proxy_resolver_factory);
 }
-
-
 
 std::unique_ptr<net::DhcpPacFileFetcher>
 URLRequestContextBuilderMojo::CreateDhcpPacFileFetcher(
@@ -44,7 +42,6 @@ URLRequestContextBuilderMojo::CreateProxyResolutionService(
   DCHECK(url_request_context);
   DCHECK(host_resolver);
 
-
   if (mojo_proxy_resolver_factory_) {
     std::unique_ptr<net::DhcpPacFileFetcher> dhcp_pac_file_fetcher =
         CreateDhcpPacFileFetcher(url_request_context);
@@ -55,7 +52,7 @@ URLRequestContextBuilderMojo::CreateProxyResolutionService(
         std::move(mojo_proxy_resolver_factory_),
         std::move(proxy_config_service), std::move(pac_file_fetcher),
         std::move(dhcp_pac_file_fetcher), host_resolver, net_log,
-        pac_quick_check_enabled, network_delegate);
+        pac_quick_check_enabled);
   }
 
   return net::URLRequestContextBuilder::CreateProxyResolutionService(

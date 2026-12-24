@@ -35,7 +35,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkServiceNetworkDelegate
   NetworkServiceNetworkDelegate(
       bool enable_referrers,
       bool validate_referrer_policy_on_initial_request,
-      mojo::PendingRemote<mojom::ProxyErrorClient> proxy_error_client_remote,
       NetworkContext* network_context);
 
   NetworkServiceNetworkDelegate(const NetworkServiceNetworkDelegate&) = delete;
@@ -71,7 +70,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkServiceNetworkDelegate
   void OnCompleted(net::URLRequest* request,
                    bool started,
                    int net_error) override;
-  void OnPACScriptError(int line_number, const std::u16string& error) override;
   std::optional<net::cookie_util::StorageAccessStatus> OnGetStorageAccessStatus(
       const net::URLRequest& request,
       base::optional_ref<const net::RedirectInfo> redirect_info) const override;
@@ -114,8 +112,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkServiceNetworkDelegate
       base::OnceCallback<void(std::set<url::Origin>)> result_callback,
       const std::vector<url::Origin>& origins);
 
-  void ForwardProxyErrors(int net_error);
-
   // Truncates the given request's referrer if required by
   // related configuration (for instance, the enable_referrers_
   // attribute or pertinent features/flags)
@@ -124,7 +120,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkServiceNetworkDelegate
 
   bool enable_referrers_;
   bool validate_referrer_policy_on_initial_request_;
-  mojo::Remote<mojom::ProxyErrorClient> proxy_error_client_;
   raw_ptr<NetworkContext> network_context_;
 
   mutable base::WeakPtrFactory<NetworkServiceNetworkDelegate> weak_ptr_factory_{

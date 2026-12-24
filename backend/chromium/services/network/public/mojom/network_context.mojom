@@ -366,10 +366,6 @@ struct NetworkContextParams {
   // ProxyConfigServices be modified not to need this notification?
   pending_remote<ProxyConfigPollerClient>? proxy_config_poller_client;
 
-  // Optional client that will be notified of errors related to the proxy
-  // settings.
-  pending_remote<ProxyErrorClient>? proxy_error_client;
-
   // When PAC quick checking is enabled, DNS lookups for PAC script's host are
   // timed out aggressively. This prevents hanging all network request on DNS
   // lookups that are slow or are blockholed, at the cost of making it more
@@ -466,10 +462,6 @@ struct NetworkContextParams {
   // The `GetEncryptor` method on the supplied `cookie_encryption_provider` is
   // called to obtain a valid set of keys for cookie encryption.
   pending_remote<CookieEncryptionProvider>? cookie_encryption_provider;
-
-  // Modifies the default value of the QUIC connection timeout, this value
-  // gets applied while constructing NetworkContext by updating the quic_params.
-  int64? quic_idle_connection_timeout_seconds;
 
   // If true, the HTTP cache will be encrypted on disk.
   bool enable_encrypted_http_cache = false;
@@ -625,10 +617,6 @@ struct URLLoaderFactoryParams {
   // field once Chrome Platform Apps are gone.
   bool ignore_isolated_world_origin = true;
 
-  // Indicate whether a request is not from web page ( probably from chrome
-  // extension background page ).
-  bool unsafe_non_webby_initiator = false;
-
   // If `true`, this factory is being created for a context that isn't
   // considered to be of the web. "Site"-based features, like Fetch
   // Metadata's `Sec-Fetch-Site` header will treat all requests from
@@ -710,10 +698,6 @@ struct URLLoaderFactoryParams {
   // For context on usage see:
   // https://privacycg.github.io/saa-non-cookie-storage/shared-workers.html
   bool require_cross_site_request_for_cookies = false;
-
-  // If this is true, this URLLoaderFactory should not be reset when
-  // calling `ResetURLLoaderFactories()`.
-  bool ignore_factory_reset = false;
 
   // If this is true, requests and redirects to tracker hosts are aborted.
   // See services/network/public/cpp/tracker_list.h.

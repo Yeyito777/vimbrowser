@@ -113,18 +113,15 @@ class NET_EXPORT ProxyResolutionService
   // `host_resolver_for_override_rules` needs to be non-null when proxy
   // configurations can contain override rules (e.g. set via an enterprise
   // policy). When defined, it must outlive this service.
-  ProxyResolutionService(
-      std::unique_ptr<ProxyConfigService> config_service,
-      std::unique_ptr<ProxyResolverFactory> resolver_factory,
-      HostResolver* host_resolver_for_override_rules,
-      NetLog* net_log,
-      bool quick_check_enabled,
-      bool enable_pac_runtime_backoff = false);
+  ProxyResolutionService(std::unique_ptr<ProxyConfigService> config_service,
+                         std::unique_ptr<ProxyResolverFactory> resolver_factory,
+                         HostResolver* host_resolver_for_override_rules,
+                         NetLog* net_log,
+                         bool quick_check_enabled,
+                         bool enable_pac_runtime_backoff = false);
 
-  ProxyResolutionService(const ProxyResolutionService&) =
-      delete;
-  ProxyResolutionService& operator=(
-      const ProxyResolutionService&) = delete;
+  ProxyResolutionService(const ProxyResolutionService&) = delete;
+  ProxyResolutionService& operator=(const ProxyResolutionService&) = delete;
 
   ~ProxyResolutionService() override;
 
@@ -197,8 +194,7 @@ class NET_EXPORT ProxyResolutionService
   // skips proxy autoconfig.
   // If `host_resolver_for_override_rules` is non-null, must outlive the
   // returned object. See constructor for more details.
-  static std::unique_ptr<ProxyResolutionService>
-  CreateUsingSystemProxyResolver(
+  static std::unique_ptr<ProxyResolutionService> CreateUsingSystemProxyResolver(
       std::unique_ptr<ProxyConfigService> proxy_config_service,
       HostResolver* host_resolver_for_override_rules,
       NetLog* net_log,
@@ -208,8 +204,7 @@ class NET_EXPORT ProxyResolutionService
   // autoconfig.
   // If `host_resolver_for_override_rules` is non-null, must outlive the
   // returned object. See constructor for more details.
-  static std::unique_ptr<ProxyResolutionService>
-  CreateWithoutProxyResolver(
+  static std::unique_ptr<ProxyResolutionService> CreateWithoutProxyResolver(
       std::unique_ptr<ProxyConfigService> proxy_config_service,
       HostResolver* host_resolver_for_override_rules,
       NetLog* net_log);
@@ -239,7 +234,8 @@ class NET_EXPORT ProxyResolutionService
   }
 
  private:
-  friend   FRIEND_TEST_ALL_PREFIXES(ProxyResolutionServiceTest,
+  friend class ProxyResolutionRequest;
+  FRIEND_TEST_ALL_PREFIXES(ProxyResolutionServiceTest,
                            UpdateConfigAfterFailedAutodetect);
   FRIEND_TEST_ALL_PREFIXES(ProxyResolutionServiceTest,
                            UpdateConfigFromPACToDirect);
@@ -508,8 +504,7 @@ class NET_EXPORT ProxyResolutionService
 
     // Records a runtime PAC failure and schedules a delayed reload if one
     // isn't already scheduled for the current resolver load cycle.
-    void OnRuntimeFailure(
-        base::WeakPtr<ProxyResolutionService> service);
+    void OnRuntimeFailure(base::WeakPtr<ProxyResolutionService> service);
     // Timer fires: allow new failures to schedule another retry and request a
     // config reload via the owning service.
     void OnRetryScheduleTimerFired();
@@ -568,8 +563,7 @@ class NET_EXPORT ProxyResolutionService
 
   // WeakPtrFactory must be the last member. Used by SetReady() to detect
   // deletion by synchronous callbacks.
-  base::WeakPtrFactory<ProxyResolutionService> weak_ptr_factory_{
-      this};
+  base::WeakPtrFactory<ProxyResolutionService> weak_ptr_factory_{this};
 };
 
 }  // namespace net

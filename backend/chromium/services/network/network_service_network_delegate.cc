@@ -54,15 +54,11 @@ base::optional_ref<const network::PermissionsPolicy> GetPermissionsPolicy(
 NetworkServiceNetworkDelegate::NetworkServiceNetworkDelegate(
     bool enable_referrers,
     bool validate_referrer_policy_on_initial_request,
-    mojo::PendingRemote<mojom::ProxyErrorClient> proxy_error_client_remote,
     NetworkContext* network_context)
     : enable_referrers_(enable_referrers),
       validate_referrer_policy_on_initial_request_(
           validate_referrer_policy_on_initial_request),
-      network_context_(network_context) {
-  if (proxy_error_client_remote)
-    proxy_error_client_.Bind(std::move(proxy_error_client_remote));
-}
+      network_context_(network_context) {}
 
 NetworkServiceNetworkDelegate::~NetworkServiceNetworkDelegate() = default;
 
@@ -74,7 +70,6 @@ void NetworkServiceNetworkDelegate::MaybeTruncateReferrer(
     request->set_referrer_policy(net::ReferrerPolicy::NO_REFERRER);
     return;
   }
-
 }
 
 int NetworkServiceNetworkDelegate::OnBeforeURLRequest(
@@ -154,7 +149,6 @@ void NetworkServiceNetworkDelegate::OnBeforeRedirect(net::URLRequest* request,
 
 void NetworkServiceNetworkDelegate::OnResponseStarted(net::URLRequest* request,
                                                       int net_error) {
-  ForwardProxyErrors(net_error);
 }
 
 void NetworkServiceNetworkDelegate::OnCompleted(net::URLRequest* request,
@@ -163,17 +157,6 @@ void NetworkServiceNetworkDelegate::OnCompleted(net::URLRequest* request,
   // TODO(mmenke): Once the network service ships on all platforms, can move
   // this logic into URLLoader's completion method.
   DCHECK_NE(net::ERR_IO_PENDING, net_error);
-
-  ForwardProxyErrors(net_error);
-}
-
-void NetworkServiceNetworkDelegate::OnPACScriptError(
-    int line_number,
-    const std::u16string& error) {
-  if (!proxy_error_client_)
-    return;
-
-  proxy_error_client_->OnPACScriptError(line_number, base::UTF16ToUTF8(error));
 }
 
 std::optional<net::cookie_util::StorageAccessStatus>
@@ -433,20 +416,4 @@ void NetworkServiceNetworkDelegate::FinishedCanSendReportingReports(
   std::set<url::Origin> origin_set(origins.begin(), origins.end());
   std::move(result_callback).Run(origin_set);
 }
-
-void NetworkServiceNetworkDelegate::ForwardProxyErrors(int net_error) {
-  if (!proxy_error_client_)
-    return;
-
-  // TODO(crbug.com/41409550): Provide justification for the currently
-  // enumerated errors.
-  switch (net_error) {
-    case net::ERR_PROXY_AUTH_UNSUPPORTED:
-    case net::ERR_PROXY_CONNECTION_FAILED:
-    case net::ERR_TUNNEL_CONNECTION_FAILED:
-      proxy_error_client_->OnRequestMaybeFailedDueToProxySettings(net_error);
-      break;
-  }
-}
-
 }  // namespace network
