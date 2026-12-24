@@ -307,32 +307,6 @@ BASE_FEATURE(kFractionalScrollOffsets, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kNetworkQualityEstimatorWebHoldback,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Controls whether we ignore duplicate navigations or not, in favor of
-// preserving the already ongoing navigation.
-BASE_FEATURE(kIgnoreDuplicateNavs, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kDuplicateNavThreshold,
-                   &kIgnoreDuplicateNavs,
-                   "duplicate_nav_threshold",
-                   base::Milliseconds(2000));
-BASE_FEATURE_PARAM(bool,
-                   kSkipIgnoreBrowserInitiatedNavs,
-                   &kIgnoreDuplicateNavs,
-                   "skip_ignore_browser_initiated_navs",
-                   false);
-BASE_FEATURE_PARAM(bool,
-                   kSkipIgnoreRendererInitiatedNavs,
-                   &kIgnoreDuplicateNavs,
-                   "skip_ignore_renderer_initiated_navs",
-                   false);
-// Comma-separated list of origins for which we ignore duplicate navigations.
-// An empty list means all origins are affected.
-BASE_FEATURE_PARAM(std::string,
-                   kIgnoreDuplicateNavsOrigins,
-                   &kIgnoreDuplicateNavs,
-                   "ignore_duplicate_navs_origins",
-                   "");
-
 // When enabled, derives isolate priority from the more granular process
 // priority (user-blocking, user-visible, best-effort) instead of renderer
 // visibility (visible, hidden).

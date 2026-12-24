@@ -292,11 +292,6 @@ BASE_FEATURE(
 BASE_FEATURE(kPrefetchDevtoolsUserAgentOverride,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// When true, duplicate navigations are ignored only if they are initiated
-// with a user gesture.
-BASE_FEATURE(kIgnoreDuplicateNavsOnlyWithUserGesture,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables the ability to use the updateIfOlderThanMs field in the trusted
 // bidding response to trigger a post-auction update if the group has been
 // updated more recently than updateIfOlderThanMs milliseconds, bypassing the

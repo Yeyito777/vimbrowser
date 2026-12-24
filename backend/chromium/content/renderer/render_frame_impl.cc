@@ -2015,16 +2015,13 @@ void RenderFrameImpl::BindNavigationClient(
   navigation_client_impl_->Bind(std::move(receiver));
 }
 
-void RenderFrameImpl::BindNavigationClientWithParams(
-    mojo::PendingAssociatedReceiver<mojom::NavigationClient> receiver,
-    blink::mojom::BeginNavigationParamsPtr begin_params,
-    blink::mojom::CommonNavigationParamsPtr common_params,
-    bool is_duplicate_navigation) {
+void RenderFrameImpl::BindNavigationClientForNewNavigation(
+    mojo::PendingAssociatedReceiver<mojom::NavigationClient> receiver) {
   if (navigation_client_impl_) {
-    navigation_client_impl_->ResetForNewNavigation(is_duplicate_navigation);
+    navigation_client_impl_->ResetForNewNavigation();
   }
   navigation_client_impl_ = std::make_unique<NavigationClient>(
-      this, std::move(begin_params), std::move(common_params));
+      this, /*initiator_navigation_client=*/nullptr);
   navigation_client_impl_->Bind(std::move(receiver));
 }
 
@@ -4152,8 +4149,7 @@ void RenderFrameImpl::AbortClientNavigationImpl(bool for_new_navigation) {
   // Note: This might not actually cancel the navigation if the navigation is
   // already in the process of committing to a different RenderFrame.
   if (for_new_navigation) {
-    navigation_client_impl_->ResetForNewNavigation(
-        /*is_duplicate_navigation=*/false);
+    navigation_client_impl_->ResetForNewNavigation();
   } else {
     navigation_client_impl_->ResetForAbort();
   }
@@ -5858,114 +5854,10 @@ void RenderFrameImpl::BeginNavigationInternal(
                                  is_history_navigation_in_new_child_frame,
                                  request_destination);
 
-  bool is_duplicate_navigation = false;
-  base::TimeDelta nav_start_diff;
-  bool is_on_target_origin =
-      GetContentClient()->IsUrlInIgnoreDuplicateNavsOrigins(common_params->url);
-  if (navigation_client_impl_ &&
-      navigation_client_impl_->HasBeginNavigationParams()) {
-    // We ignore navigations that are identical to the ongoing navigation. This
-    // is because the navigation is likely to be accidental (e.g. user clicked
-    // the same link multiple times, etc).
-    auto& prev_begin_params = navigation_client_impl_->begin_params();
-    auto& prev_common_params = navigation_client_impl_->common_params();
-    if (begin_params->was_initiated_by_link_click ==
-            prev_begin_params.was_initiated_by_link_click &&
-        common_params->url == prev_common_params.url &&
-        common_params->method == "GET" && prev_common_params.method == "GET" &&
-        common_params->initiator_origin ==
-            prev_common_params.initiator_origin &&
-        common_params->has_possibly_filtered_user_gesture ==
-            prev_common_params.has_possibly_filtered_user_gesture &&
-        common_params->referrer == prev_common_params.referrer &&
-        common_params->transition == prev_common_params.transition &&
-        common_params->should_replace_current_entry ==
-            prev_common_params.should_replace_current_entry &&
-        begin_params->headers == prev_begin_params.headers &&
-        begin_params->has_rel_opener == prev_begin_params.has_rel_opener) {
-      is_duplicate_navigation = true;
-      nav_start_diff = (common_params->navigation_start -
-                        prev_common_params.navigation_start);
-    }
-  }
-  base::UmaHistogramBoolean(
-      "Navigation.RendererInitiated.IsDuplicateWithoutThresholdCheck2",
-      is_duplicate_navigation);
-  if (is_on_target_origin) {
-    base::UmaHistogramBoolean(
-        "Navigation.RendererInitiated.IsDuplicateWithoutThresholdCheck2."
-        "OnTargetOrigins",
-        is_duplicate_navigation);
-  }
-  if (is_duplicate_navigation) {
-    // The navigation is similar to a previous navigation. Check if it's started
-    // close enough to the start of the previous navigation, in which case we
-    // can just ignore the new navigation and keep the previous navigation.
-    bool start_diff_under_threshold =
-        (nav_start_diff <= features::kDuplicateNavThreshold.Get());
-    base::UmaHistogramBoolean(
-        "Navigation.RendererInitiated.DuplicateNavIsUnderThreshold2",
-        start_diff_under_threshold);
-    base::UmaHistogramTimes(
-        "Navigation.RendererInitiated.DuplicateNavStartTimeDiff2",
-        nav_start_diff);
-    if (is_on_target_origin) {
-      base::UmaHistogramBoolean(
-          "Navigation.RendererInitiated.DuplicateNavIsUnderThreshold2."
-          "OnTargetOrigins",
-          start_diff_under_threshold);
-      base::UmaHistogramTimes(
-          "Navigation.RendererInitiated.DuplicateNavStartTimeDiff2."
-          "OnTargetOrigins",
-          nav_start_diff);
-    }
-    const auto& new_input_start = common_params->input_start;
-    const auto& old_input_start =
-        navigation_client_impl_->common_params().input_start;
-    blink::InputStartPresence presence;
-    if (new_input_start.is_null() && old_input_start.is_null()) {
-      presence = blink::InputStartPresence::kNone;
-    } else if (new_input_start.is_null()) {
-      presence = blink::InputStartPresence::kOnlyOld;
-    } else if (old_input_start.is_null()) {
-      presence = blink::InputStartPresence::kOnlyNew;
-    } else {
-      presence = blink::InputStartPresence::kBoth;
-    }
-    base::UmaHistogramEnumeration(
-        "Navigation.RendererInitiated.DuplicateNavigationInputStartPresence2",
-        presence);
-    if (presence == blink::InputStartPresence::kBoth) {
-      const base::TimeDelta input_diff = new_input_start - old_input_start;
-      base::UmaHistogramTimes(
-          "Navigation.RendererInitiated.DuplicateNavInputTimeDiff2",
-          input_diff);
-      if (is_on_target_origin) {
-        base::UmaHistogramTimes(
-            "Navigation.RendererInitiated.DuplicateNavInputTimeDiff2."
-            "OnTargetOrigins",
-            input_diff);
-      }
-    }
-    if (start_diff_under_threshold &&
-        GetContentClient()->ShouldIgnoreDuplicateNavs(
-            common_params->url, /*is_renderer_initiated=*/true)) {
-      if (!base::FeatureList::IsEnabled(
-              features::kIgnoreDuplicateNavsOnlyWithUserGesture) ||
-          common_params->has_possibly_filtered_user_gesture) {
-        DVLOG(0) << "Ignoring duplicate navigation to " << common_params->url
-                 << " due to the short interval of " << nav_start_diff
-                 << " since the previous one.";
-        return;
-      }
-    }
-  }
-
   mojo::PendingAssociatedRemote<mojom::NavigationClient>
       navigation_client_remote;
-  BindNavigationClientWithParams(
-      navigation_client_remote.InitWithNewEndpointAndPassReceiver(),
-      begin_params.Clone(), common_params.Clone(), is_duplicate_navigation);
+  BindNavigationClientForNewNavigation(
+      navigation_client_remote.InitWithNewEndpointAndPassReceiver());
   mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
       renderer_cancellation_listener_receiver;
   navigation_client_impl_->SetUpRendererInitiatedNavigation(

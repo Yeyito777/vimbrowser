@@ -277,10 +277,6 @@ enum NavigationClientDisconnectReason {
   // Explicit reset reason when the NavigationClient needs to be reset because
   // a new renderer-initiated navigation started.
   kResetForNewNavigation,
-
-  // Similar to above but the navigation is a duplicate navigation (i.e. the
-  // URL, method, other params are all the same).
-  kResetForDuplicateNavigation,
 };
 
 // Implemented by the renderer and called by the browser. Used for two purposes:

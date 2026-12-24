@@ -658,11 +658,10 @@ class CONTENT_EXPORT RenderFrameImpl
       mojo::PendingAssociatedReceiver<mojom::FrameBindingsControl> receiver);
   void BindNavigationClient(
       mojo::PendingAssociatedReceiver<mojom::NavigationClient> receiver);
-  void BindNavigationClientWithParams(
-      mojo::PendingAssociatedReceiver<mojom::NavigationClient> receiver,
-      blink::mojom::BeginNavigationParamsPtr begin_params,
-      blink::mojom::CommonNavigationParamsPtr common_params,
-      bool is_duplicate_navigation);
+  // Binds a client for a navigation that this frame starts, replacing the one
+  // of a navigation it may have started before.
+  void BindNavigationClientForNewNavigation(
+      mojo::PendingAssociatedReceiver<mojom::NavigationClient> receiver);
 
   // Virtual so that a TestRenderFrame can mock out the interface.
   virtual mojom::FrameHost* GetFrameHost();

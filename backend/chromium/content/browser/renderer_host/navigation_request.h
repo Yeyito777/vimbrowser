@@ -1699,13 +1699,6 @@ class CONTENT_EXPORT NavigationRequest
            view_transition_resources_->delay_layer_tree_view_deletion();
   }
 
-  bool HasCookieChangeListener() const {
-    return !!cookie_change_listener_.get();
-  }
-  // Checks whether cookies for the navigation target changed since the
-  // navigation started.
-  bool DidCookiesChangeAfterStart(bool exclude_http_only) const;
-
   void set_remove_extra_headers_on_cross_origin_redirect(bool value) {
     remove_extra_headers_on_cross_origin_redirect_ = value;
   }

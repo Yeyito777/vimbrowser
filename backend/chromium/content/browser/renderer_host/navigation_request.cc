@@ -2612,17 +2612,6 @@ bool NavigationRequest::ShouldAddCookieChangeListener() {
               .should_allow_storing_pages_with_cache_control_no_store());
 }
 
-bool NavigationRequest::DidCookiesChangeAfterStart(
-    bool exclude_http_only) const {
-  CHECK(HasCookieChangeListener());
-  if (exclude_http_only) {
-    return cookie_change_listener_->cookie_change_info()
-        .non_http_only_cookie_modification_count;
-  }
-  return cookie_change_listener_->cookie_change_info()
-      .cookie_modification_count;
-}
-
 void NavigationRequest::StartNavigation() {
   TRACE_EVENT("navigation", "NavigationRequest::StartNavigation",
               perfetto::Flow::FromPointer(this));
@@ -6997,10 +6986,6 @@ void NavigationRequest::OnNavigationClientDisconnected(
       case mojom::NavigationClientDisconnectReason::kResetForNewNavigation:
         discard_reason =
             NavigationDiscardReason::kNewOtherNavigationRendererInitiated;
-        break;
-      case mojom::NavigationClientDisconnectReason::
-          kResetForDuplicateNavigation:
-        discard_reason = NavigationDiscardReason::kNewDuplicateNavigation;
         break;
     }
     if (!discard_reason.has_value()) {

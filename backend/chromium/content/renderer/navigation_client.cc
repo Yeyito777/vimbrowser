@@ -39,14 +39,6 @@ NavigationClient::NavigationClient(
   }
 }
 
-NavigationClient::NavigationClient(
-    RenderFrameImpl* render_frame,
-    blink::mojom::BeginNavigationParamsPtr begin_params,
-    blink::mojom::CommonNavigationParamsPtr common_params)
-    : render_frame_(render_frame),
-      begin_params_(std::move(begin_params)),
-      common_params_(std::move(common_params)) {}
-
 NavigationClient::~NavigationClient() {}
 
 void NavigationClient::CommitNavigation(
@@ -187,13 +179,10 @@ void NavigationClient::ResetWithoutCancelling() {
       "");
 }
 
-void NavigationClient::ResetForNewNavigation(bool is_duplicate_navigation) {
+void NavigationClient::ResetForNewNavigation() {
   navigation_client_receiver_.ResetWithReason(
-      std::to_underlying(is_duplicate_navigation
-                             ? mojom::NavigationClientDisconnectReason::
-                                   kResetForDuplicateNavigation
-                             : mojom::NavigationClientDisconnectReason::
-                                   kResetForNewNavigation),
+      std::to_underlying(
+          mojom::NavigationClientDisconnectReason::kResetForNewNavigation),
       "");
 }
 
