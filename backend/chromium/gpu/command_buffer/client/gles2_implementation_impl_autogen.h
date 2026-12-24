@@ -569,16 +569,6 @@ void GLES2Implementation::DeleteSamplers(GLsizei n, const GLuint* samplers) {
   CheckGLError();
 }
 
-void GLES2Implementation::DeleteSync(GLsync sync) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glDeleteSync(" << sync << ")");
-  if (sync == 0) {
-    return;
-  }
-  DeleteSyncHelper(sync);
-  CheckGLError();
-}
-
 void GLES2Implementation::DeleteShader(GLuint shader) {
   GPU_CLIENT_SINGLE_THREAD_CHECK();
   GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glDeleteShader(" << shader << ")");
@@ -664,27 +654,6 @@ void GLES2Implementation::DetachShader(GLuint program, GLuint shader) {
                      << shader << ")");
   helper_->DetachShader(program, shader);
   CheckGLError();
-}
-
-GLsync GLES2Implementation::FenceSync(GLenum condition, GLbitfield flags) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glFenceSync("
-                     << GLES2Util::GetStringSyncCondition(condition) << ", "
-                     << flags << ")");
-  if (condition != GL_SYNC_GPU_COMMANDS_COMPLETE) {
-    SetGLError(GL_INVALID_ENUM, "glFenceSync", "condition GL_INVALID_ENUM");
-    return 0;
-  }
-  if (flags != 0) {
-    SetGLError(GL_INVALID_VALUE, "glFenceSync", "flags GL_INVALID_VALUE");
-    return 0;
-  }
-  GLuint client_id;
-  GetIdHandler(SharedIdNamespaces::kSyncs)->MakeIds(this, 1, &client_id);
-  helper_->FenceSync(client_id);
-  GPU_CLIENT_LOG("returned " << client_id);
-  CheckGLError();
-  return reinterpret_cast<GLsync>(client_id);
 }
 
 void GLES2Implementation::FramebufferRenderbuffer(GLenum target,
@@ -886,37 +855,6 @@ void GLES2Implementation::GetBooleanv(GLenum pname, GLboolean* params) {
   }
   result->SetNumResults(0);
   helper_->GetBooleanv(pname, GetResultShmId(), result.offset());
-  if (!WaitForCmd()) {
-    return;
-  }
-  result->CopyResult(params);
-  GPU_CLIENT_LOG_CODE_BLOCK({
-    for (int32_t i = 0; i < result->GetNumResults(); ++i) {
-      GPU_CLIENT_LOG("  " << i << ": " << result->GetData()[i]);
-    }
-  });
-  CheckGLError();
-}
-void GLES2Implementation::GetBufferParameteri64v(GLenum target,
-                                                 GLenum pname,
-                                                 GLint64* params) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetBufferParameteri64v("
-                     << GLES2Util::GetStringBufferTarget(target) << ", "
-                     << GLES2Util::GetStringBufferParameter64(pname) << ", "
-                     << static_cast<const void*>(params) << ")");
-  TRACE_EVENT0("gpu", "GLES2Implementation::GetBufferParameteri64v");
-  if (GetBufferParameteri64vHelper(target, pname, params)) {
-    return;
-  }
-  typedef cmds::GetBufferParameteri64v::Result Result;
-  ScopedResultPtr<Result> result = GetResultAs<Result>();
-  if (!result) {
-    return;
-  }
-  result->SetNumResults(0);
-  helper_->GetBufferParameteri64v(target, pname, GetResultShmId(),
-                                  result.offset());
   if (!WaitForCmd()) {
     return;
   }
@@ -1347,73 +1285,6 @@ void GLES2Implementation::GetShaderInfoLog(GLuint shader,
   }
   CheckGLError();
 }
-void GLES2Implementation::GetShaderSource(GLuint shader,
-                                          GLsizei bufsize,
-                                          GLsizei* length,
-                                          char* source) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_VALIDATE_DESTINATION_OPTIONAL_INITALIZATION(GLsizei, length);
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetShaderSource" << "(" << shader
-                     << ", " << bufsize << ", " << static_cast<void*>(length)
-                     << ", " << static_cast<void*>(source) << ")");
-  helper_->SetBucketSize(kResultBucketId, 0);
-  helper_->GetShaderSource(shader, kResultBucketId);
-  std::string str;
-  GLsizei max_size = 0;
-  if (GetBucketAsString(kResultBucketId, &str)) {
-    if (bufsize > 0) {
-      max_size = std::min(static_cast<size_t>(bufsize) - 1, str.size());
-      memcpy(source, str.c_str(), max_size);
-      source[max_size] = '\0';
-      GPU_CLIENT_LOG("------\n" << source << "\n------");
-    }
-  }
-  if (length != nullptr) {
-    *length = max_size;
-  }
-  CheckGLError();
-}
-void GLES2Implementation::GetSynciv(GLsync sync,
-                                    GLenum pname,
-                                    GLsizei bufsize,
-                                    GLsizei* length,
-                                    GLint* values) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_VALIDATE_DESTINATION_OPTIONAL_INITALIZATION(GLsizei, length);
-  GPU_CLIENT_VALIDATE_DESTINATION_INITALIZATION(GLint, values);
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetSynciv(" << sync << ", "
-                     << GLES2Util::GetStringSyncParameter(pname) << ", "
-                     << bufsize << ", " << static_cast<const void*>(length)
-                     << ", " << static_cast<const void*>(values) << ")");
-  if (bufsize < 0) {
-    SetGLError(GL_INVALID_VALUE, "glGetSynciv", "bufsize < 0");
-    return;
-  }
-  TRACE_EVENT0("gpu", "GLES2Implementation::GetSynciv");
-  if (GetSyncivHelper(sync, pname, bufsize, length, values)) {
-    return;
-  }
-  typedef cmds::GetSynciv::Result Result;
-  ScopedResultPtr<Result> result = GetResultAs<Result>();
-  if (!result) {
-    return;
-  }
-  result->SetNumResults(0);
-  helper_->GetSynciv(ToGLuint(sync), pname, GetResultShmId(), result.offset());
-  if (!WaitForCmd()) {
-    return;
-  }
-  result->CopyResult(values);
-  GPU_CLIENT_LOG_CODE_BLOCK({
-    for (int32_t i = 0; i < result->GetNumResults(); ++i) {
-      GPU_CLIENT_LOG("  " << i << ": " << result->GetData()[i]);
-    }
-  });
-  if (length) {
-    *length = result->GetNumResults();
-  }
-  CheckGLError();
-}
 void GLES2Implementation::GetTexParameterfv(GLenum target,
                                             GLenum pname,
                                             GLfloat* params) {
@@ -1662,26 +1533,6 @@ GLboolean GLES2Implementation::IsShader(GLuint shader) {
   return result_value;
 }
 
-GLboolean GLES2Implementation::IsSync(GLsync sync) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  TRACE_EVENT0("gpu", "GLES2Implementation::IsSync");
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glIsSync(" << sync << ")");
-  typedef cmds::IsSync::Result Result;
-  ScopedResultPtr<Result> result = GetResultAs<Result>();
-  if (!result) {
-    return GL_FALSE;
-  }
-  *result = 0;
-  helper_->IsSync(ToGLuint(sync), GetResultShmId(), result.offset());
-  if (!WaitForCmd()) {
-    return GL_FALSE;
-  }
-  GLboolean result_value = *result != 0;
-  GPU_CLIENT_LOG("returned " << result_value);
-  CheckGLError();
-  return result_value;
-}
-
 GLboolean GLES2Implementation::IsTexture(GLuint texture) {
   GPU_CLIENT_SINGLE_THREAD_CHECK();
   TRACE_EVENT0("gpu", "GLES2Implementation::IsTexture");
@@ -1754,13 +1605,6 @@ void GLES2Implementation::ReadBuffer(GLenum src) {
   CheckGLError();
 }
 
-void GLES2Implementation::ReleaseShaderCompiler() {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glReleaseShaderCompiler(" << ")");
-  helper_->ReleaseShaderCompiler();
-  CheckGLError();
-}
-
 void GLES2Implementation::RenderbufferStorage(GLenum target,
                                               GLenum internalformat,
                                               GLsizei width,
@@ -1809,21 +1653,6 @@ void GLES2Implementation::SamplerParameterf(GLuint sampler,
   CheckGLError();
 }
 
-void GLES2Implementation::SamplerParameterfv(GLuint sampler,
-                                             GLenum pname,
-                                             const GLfloat* params) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glSamplerParameterfv(" << sampler
-                     << ", " << GLES2Util::GetStringSamplerParameter(pname)
-                     << ", " << static_cast<const void*>(params) << ")");
-  uint32_t count = 1;
-  for (uint32_t ii = 0; ii < count; ++ii) {
-    GPU_CLIENT_LOG("value[" << ii << "]: " << params[ii]);
-  }
-  helper_->SamplerParameterfvImmediate(sampler, pname, params);
-  CheckGLError();
-}
-
 void GLES2Implementation::SamplerParameteri(GLuint sampler,
                                             GLenum pname,
                                             GLint param) {
@@ -1832,21 +1661,6 @@ void GLES2Implementation::SamplerParameteri(GLuint sampler,
                      << ", " << GLES2Util::GetStringSamplerParameter(pname)
                      << ", " << param << ")");
   helper_->SamplerParameteri(sampler, pname, param);
-  CheckGLError();
-}
-
-void GLES2Implementation::SamplerParameteriv(GLuint sampler,
-                                             GLenum pname,
-                                             const GLint* params) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glSamplerParameteriv(" << sampler
-                     << ", " << GLES2Util::GetStringSamplerParameter(pname)
-                     << ", " << static_cast<const void*>(params) << ")");
-  uint32_t count = 1;
-  for (uint32_t ii = 0; ii < count; ++ii) {
-    GPU_CLIENT_LOG("value[" << ii << "]: " << params[ii]);
-  }
-  helper_->SamplerParameterivImmediate(sampler, pname, params);
   CheckGLError();
 }
 
@@ -1978,22 +1792,6 @@ void GLES2Implementation::TexParameterf(GLenum target,
   CheckGLError();
 }
 
-void GLES2Implementation::TexParameterfv(GLenum target,
-                                         GLenum pname,
-                                         const GLfloat* params) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glTexParameterfv("
-                     << GLES2Util::GetStringTextureBindTarget(target) << ", "
-                     << GLES2Util::GetStringTextureParameter(pname) << ", "
-                     << static_cast<const void*>(params) << ")");
-  uint32_t count = 1;
-  for (uint32_t ii = 0; ii < count; ++ii) {
-    GPU_CLIENT_LOG("value[" << ii << "]: " << params[ii]);
-  }
-  helper_->TexParameterfvImmediate(target, pname, params);
-  CheckGLError();
-}
-
 void GLES2Implementation::TexParameteri(GLenum target,
                                         GLenum pname,
                                         GLint param) {
@@ -2003,22 +1801,6 @@ void GLES2Implementation::TexParameteri(GLenum target,
                      << GLES2Util::GetStringTextureParameter(pname) << ", "
                      << param << ")");
   helper_->TexParameteri(target, pname, param);
-  CheckGLError();
-}
-
-void GLES2Implementation::TexParameteriv(GLenum target,
-                                         GLenum pname,
-                                         const GLint* params) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glTexParameteriv("
-                     << GLES2Util::GetStringTextureBindTarget(target) << ", "
-                     << GLES2Util::GetStringTextureParameter(pname) << ", "
-                     << static_cast<const void*>(params) << ")");
-  uint32_t count = 1;
-  for (uint32_t ii = 0; ii < count; ++ii) {
-    GPU_CLIENT_LOG("value[" << ii << "]: " << params[ii]);
-  }
-  helper_->TexParameterivImmediate(target, pname, params);
   CheckGLError();
 }
 
@@ -3156,25 +2938,6 @@ void GLES2Implementation::FramebufferParameteri(GLenum target,
   CheckGLError();
 }
 
-void GLES2Implementation::FlushMappedBufferRange(GLenum target,
-                                                 GLintptr offset,
-                                                 GLsizeiptr size) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glFlushMappedBufferRange("
-                     << GLES2Util::GetStringBufferTarget(target) << ", "
-                     << offset << ", " << size << ")");
-  if (offset < 0) {
-    SetGLError(GL_INVALID_VALUE, "glFlushMappedBufferRange", "offset < 0");
-    return;
-  }
-  if (size < 0) {
-    SetGLError(GL_INVALID_VALUE, "glFlushMappedBufferRange", "size < 0");
-    return;
-  }
-  helper_->FlushMappedBufferRange(target, offset, size);
-  CheckGLError();
-}
-
 void GLES2Implementation::DescheduleUntilFinishedCHROMIUM() {
   GPU_CLIENT_SINGLE_THREAD_CHECK();
   GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glDescheduleUntilFinishedCHROMIUM("
@@ -3325,64 +3088,11 @@ void GLES2Implementation::DrawBuffersEXT(GLsizei count, const GLenum* bufs) {
   CheckGLError();
 }
 
-void GLES2Implementation::FlushDriverCachesCHROMIUM() {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glFlushDriverCachesCHROMIUM("
-                     << ")");
-  helper_->FlushDriverCachesCHROMIUM();
-  CheckGLError();
-}
-
 void GLES2Implementation::ContextVisibilityHintCHROMIUM(GLboolean visibility) {
   GPU_CLIENT_SINGLE_THREAD_CHECK();
   GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glContextVisibilityHintCHROMIUM("
                      << GLES2Util::GetStringBool(visibility) << ")");
   helper_->ContextVisibilityHintCHROMIUM(visibility);
-  CheckGLError();
-}
-
-void GLES2Implementation::BlendBarrierKHR() {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glBlendBarrierKHR(" << ")");
-  helper_->BlendBarrierKHR();
-  CheckGLError();
-}
-
-void GLES2Implementation::WindowRectanglesEXT(GLenum mode,
-                                              GLsizei count,
-                                              const GLint* box) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glWindowRectanglesEXT("
-                     << GLES2Util::GetStringWindowRectanglesMode(mode) << ", "
-                     << count << ", " << static_cast<const void*>(box) << ")");
-  GPU_CLIENT_LOG_CODE_BLOCK({
-    for (GLsizei i = 0; i < count; ++i) {
-      GPU_CLIENT_LOG("  " << i << ": " << box[0 + i * 4] << ", "
-                          << box[1 + i * 4] << ", " << box[2 + i * 4] << ", "
-                          << box[3 + i * 4]);
-    }
-  });
-  if (count < 0) {
-    SetGLError(GL_INVALID_VALUE, "glWindowRectanglesEXT", "count < 0");
-    return;
-  }
-  helper_->WindowRectanglesEXTImmediate(mode, count, box);
-  CheckGLError();
-}
-
-void GLES2Implementation::WaitGpuFenceCHROMIUM(GLuint gpu_fence_id) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glWaitGpuFenceCHROMIUM("
-                     << gpu_fence_id << ")");
-  helper_->WaitGpuFenceCHROMIUM(gpu_fence_id);
-  CheckGLError();
-}
-
-void GLES2Implementation::DestroyGpuFenceCHROMIUM(GLuint gpu_fence_id) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glDestroyGpuFenceCHROMIUM("
-                     << gpu_fence_id << ")");
-  helper_->DestroyGpuFenceCHROMIUM(gpu_fence_id);
   CheckGLError();
 }
 
@@ -3433,35 +3143,6 @@ void GLES2Implementation::EndSharedImageAccessDirectCHROMIUM(GLuint texture) {
                      << "] glEndSharedImageAccessDirectCHROMIUM(" << texture
                      << ")");
   helper_->EndSharedImageAccessDirectCHROMIUM(texture);
-  CheckGLError();
-}
-
-void GLES2Implementation::CopySharedImageINTERNAL(GLint xoffset,
-                                                  GLint yoffset,
-                                                  GLint x,
-                                                  GLint y,
-                                                  GLsizei width,
-                                                  GLsizei height,
-                                                  const GLbyte* mailboxes) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glCopySharedImageINTERNAL("
-                     << xoffset << ", " << yoffset << ", " << x << ", " << y
-                     << ", " << width << ", " << height << ", "
-                     << static_cast<const void*>(mailboxes) << ")");
-  uint32_t count = 32;
-  for (uint32_t ii = 0; ii < count; ++ii) {
-    GPU_CLIENT_LOG("value[" << ii << "]: " << mailboxes[ii]);
-  }
-  if (width < 0) {
-    SetGLError(GL_INVALID_VALUE, "glCopySharedImageINTERNAL", "width < 0");
-    return;
-  }
-  if (height < 0) {
-    SetGLError(GL_INVALID_VALUE, "glCopySharedImageINTERNAL", "height < 0");
-    return;
-  }
-  helper_->CopySharedImageINTERNALImmediate(xoffset, yoffset, x, y, width,
-                                            height, mailboxes);
   CheckGLError();
 }
 
@@ -3570,20 +3251,6 @@ void GLES2Implementation::ProvokingVertexANGLE(GLenum provokeMode) {
   CheckGLError();
 }
 
-void GLES2Implementation::FramebufferMemorylessPixelLocalStorageANGLE(
-    GLint plane,
-    GLenum internalformat,
-    GLbitfield usage) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG(
-      "[" << GetLogPrefix()
-          << "] glFramebufferMemorylessPixelLocalStorageANGLE(" << plane << ", "
-          << GLES2Util::GetStringEnum(internalformat) << ", " << usage << ")");
-  helper_->FramebufferMemorylessPixelLocalStorageANGLE(plane, internalformat,
-                                                       usage);
-  CheckGLError();
-}
-
 void GLES2Implementation::FramebufferTexturePixelLocalStorageANGLE(
     GLint plane,
     GLuint backingtexture,
@@ -3687,14 +3354,6 @@ void GLES2Implementation::EndPixelLocalStorageANGLE(GLsizei count,
     return;
   }
   helper_->EndPixelLocalStorageANGLEImmediate(count, storeops);
-  CheckGLError();
-}
-
-void GLES2Implementation::EndPixelLocalStorageImplicitANGLE() {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix()
-                     << "] glEndPixelLocalStorageImplicitANGLE(" << ")");
-  helper_->EndPixelLocalStorageImplicitANGLE();
   CheckGLError();
 }
 

@@ -148,11 +148,6 @@ def main(argv):
      "gpu/command_buffer/client/webgpu_cmd_helper_autogen.h")
   # Note: No gen.WriteServiceImplementation
   # Note: No gen.WriteServiceUnitTests
-  gen.WriteServiceUtilsHeader(
-    "gpu/command_buffer/service/webgpu_cmd_validation_autogen.h")
-  gen.WriteServiceUtilsImplementation(
-    "gpu/command_buffer/service/"
-    "webgpu_cmd_validation_implementation_autogen.h")
 
   build_cmd_buffer_lib.Format(gen.generated_cpp_filenames, output_dir,
                               chromium_root_dir)

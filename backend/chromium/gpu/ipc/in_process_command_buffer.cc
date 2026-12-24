@@ -37,7 +37,6 @@
 #include "gpu/command_buffer/service/command_buffer_task_executor.h"
 #include "gpu/command_buffer/service/context_group.h"
 #include "gpu/command_buffer/service/gles2_cmd_decoder.h"
-#include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
@@ -858,80 +857,6 @@ void InProcessCommandBuffer::SignalQueryOnGpuThread(
 
 void InProcessCommandBuffer::CancelAllQueriesOnGpuThread() {
   decoder_->CancelAllQueries();
-}
-
-void InProcessCommandBuffer::CreateGpuFence(uint32_t gpu_fence_id,
-                                            ClientGpuFence source) {
-  // Pass a cloned handle to the GPU process since the source ClientGpuFence
-  // may go out of scope before the queued task runs.
-  gfx::GpuFence* gpu_fence = gfx::GpuFence::FromClientGpuFence(source);
-  gfx::GpuFenceHandle handle = gpu_fence->GetGpuFenceHandle().Clone();
-
-  ScheduleGpuTask(
-      base::BindOnce(&InProcessCommandBuffer::CreateGpuFenceOnGpuThread,
-                     gpu_thread_weak_ptr_factory_.GetWeakPtr(), gpu_fence_id,
-                     std::move(handle)));
-}
-
-void InProcessCommandBuffer::CreateGpuFenceOnGpuThread(
-    uint32_t gpu_fence_id,
-    gfx::GpuFenceHandle handle) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(gpu_sequence_checker_);
-  UpdateActiveUrl();
-
-  if (!GetFeatureInfo()->feature_flags().chromium_gpu_fence) {
-    DLOG(ERROR) << "CHROMIUM_gpu_fence unavailable";
-    command_buffer_->SetParseError(error::kLostContext);
-    return;
-  }
-
-  gles2::GpuFenceManager* gpu_fence_manager = decoder_->GetGpuFenceManager();
-  DCHECK(gpu_fence_manager);
-
-  if (gpu_fence_manager->CreateGpuFenceFromHandle(gpu_fence_id,
-                                                  std::move(handle)))
-    return;
-
-  // The insertion failed. This shouldn't happen, force context loss to avoid
-  // inconsistent state.
-  command_buffer_->SetParseError(error::kLostContext);
-}
-
-void InProcessCommandBuffer::GetGpuFence(
-    uint32_t gpu_fence_id,
-    base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(client_sequence_checker_);
-  ScheduleGpuTask(
-      base::BindOnce(&InProcessCommandBuffer::GetGpuFenceOnGpuThread,
-                     gpu_thread_weak_ptr_factory_.GetWeakPtr(), gpu_fence_id,
-                     std::move(callback)));
-}
-
-void InProcessCommandBuffer::GetGpuFenceOnGpuThread(
-    uint32_t gpu_fence_id,
-    base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(gpu_sequence_checker_);
-  if (!GetFeatureInfo()->feature_flags().chromium_gpu_fence) {
-    DLOG(ERROR) << "CHROMIUM_gpu_fence unavailable";
-    command_buffer_->SetParseError(error::kLostContext);
-    return;
-  }
-
-  gles2::GpuFenceManager* manager = decoder_->GetGpuFenceManager();
-  DCHECK(manager);
-
-  std::unique_ptr<gfx::GpuFence> gpu_fence;
-  if (manager->IsValidGpuFence(gpu_fence_id)) {
-    gpu_fence = manager->GetGpuFence(gpu_fence_id);
-  } else {
-    // Retrieval failed. This shouldn't happen, force context loss to avoid
-    // inconsistent state.
-    DLOG(ERROR) << "GpuFence not found";
-    command_buffer_->SetParseError(error::kLostContext);
-  }
-
-  PostOrRunClientCallback(
-      base::BindOnce(std::move(callback), std::move(gpu_fence)));
 }
 
 void InProcessCommandBuffer::SetLock(base::Lock*) {

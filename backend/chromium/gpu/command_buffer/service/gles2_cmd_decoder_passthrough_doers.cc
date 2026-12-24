@@ -24,7 +24,6 @@
 #include "gpu/command_buffer/service/decoder_client.h"
 #include "gpu/command_buffer/service/gl_utils.h"
 #include "gpu/command_buffer/service/gles2_cmd_decoder_passthrough.h"
-#include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
 #include "gpu/command_buffer/service/multi_draw_manager.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
@@ -182,11 +181,6 @@ GLuint GetQueryServiceID(GLuint client_id,
 
 GLuint GetSamplerServiceID(GLuint client_id, PassthroughResources* resources) {
   return resources->sampler_id_map.GetServiceIDOrInvalid(client_id);
-}
-
-GLsync GetSyncServiceID(GLuint client_id, PassthroughResources* resources) {
-  return reinterpret_cast<GLsync>(
-      resources->sync_id_map.GetServiceIDOrInvalid(client_id));
 }
 
 template <typename T>
@@ -703,17 +697,6 @@ error::Error GLES2DecoderPassthroughImpl::DoClearStencil(GLint s) {
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoClientWaitSync(GLuint sync,
-                                                           GLbitfield flags,
-                                                           GLuint64 timeout,
-                                                           GLenum* result) {
-  // Force GL_SYNC_FLUSH_COMMANDS_BIT to avoid infinite wait.
-  GLbitfield modified_flags = flags | GL_SYNC_FLUSH_COMMANDS_BIT;
-  *result = api()->glClientWaitSyncFn(GetSyncServiceID(sync, resources_),
-                                      modified_flags, timeout);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoColorMask(GLboolean red,
                                                       GLboolean green,
                                                       GLboolean blue,
@@ -1048,12 +1031,6 @@ error::Error GLES2DecoderPassthroughImpl::DoDeleteSamplers(
                       });
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoDeleteSync(GLuint sync) {
-  return DeleteHelper(sync, &resources_->sync_id_map, [this](uintptr_t sync) {
-    api()->glDeleteSyncFn(reinterpret_cast<GLsync>(sync));
-  });
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoDeleteShader(GLuint shader) {
   return DeleteHelper(
       shader, &resources_->shader_id_map,
@@ -1182,25 +1159,6 @@ error::Error GLES2DecoderPassthroughImpl::DoEnableVertexAttribArray(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoFenceSync(GLenum condition,
-                                                      GLbitfield flags,
-                                                      GLuint client_id) {
-  if (resources_->sync_id_map.HasClientID(client_id)) {
-    return error::kInvalidArguments;
-  }
-
-  CheckErrorCallbackState();
-  GLsync service_id = api()->glFenceSyncFn(condition, flags);
-  if (CheckErrorCallbackState()) {
-    return error::kNoError;
-  }
-
-  resources_->sync_id_map.SetIDMapping(client_id,
-                                       reinterpret_cast<uintptr_t>(service_id));
-
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoFinish() {
   // Finish can take a long time, make sure the watchdog gives it the most
   // amount of time to complete.
@@ -1225,61 +1183,6 @@ error::Error GLES2DecoderPassthroughImpl::DoFlush() {
     return error;
   }
   return ProcessQueries(false);
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoFlushMappedBufferRange(
-    GLenum target,
-    GLintptr offset,
-    GLsizeiptr size) {
-  if (target == GL_ELEMENT_ARRAY_BUFFER) {
-    LazilyUpdateCurrentlyBoundElementArrayBuffer();
-  }
-
-  auto bound_buffers_iter = bound_buffers_.find(target);
-  if (bound_buffers_iter == bound_buffers_.end() ||
-      bound_buffers_iter->second == 0) {
-    InsertError(GL_INVALID_OPERATION, "No buffer bound to this target.");
-    return error::kNoError;
-  }
-
-  GLuint client_buffer = bound_buffers_iter->second;
-  auto mapped_buffer_info_iter =
-      resources_->mapped_buffer_map.find(client_buffer);
-  if (mapped_buffer_info_iter == resources_->mapped_buffer_map.end()) {
-    InsertError(GL_INVALID_OPERATION, "Buffer is not mapped.");
-    return error::kNoError;
-  }
-
-  const MappedBuffer& map_info = mapped_buffer_info_iter->second;
-
-  if (offset < 0) {
-    InsertError(GL_INVALID_VALUE, "Offset cannot be negative.");
-    return error::kNoError;
-  }
-
-  if (size < 0) {
-    InsertError(GL_INVALID_VALUE, "Size cannot be negative.");
-    return error::kNoError;
-  }
-
-  base::CheckedNumeric<size_t> range_start(offset);
-  base::CheckedNumeric<size_t> range_end = range_start + size;
-  if (!range_end.IsValid() || range_end.ValueOrDefault(0) > map_info.size) {
-    InsertError(GL_INVALID_OPERATION,
-                "Flush range is not within the original mapping size.");
-    return error::kNoError;
-  }
-
-  uint8_t* mem = GetSharedMemoryAs<uint8_t*>(
-      map_info.data_shm_id, map_info.data_shm_offset, map_info.size);
-  if (!mem) {
-    return error::kOutOfBounds;
-  }
-
-  UNSAFE_TODO(memcpy(map_info.map_ptr + offset, mem + offset, size));
-  api()->glFlushMappedBufferRangeFn(target, offset, size);
-
-  return error::kNoError;
 }
 
 error::Error GLES2DecoderPassthroughImpl::DoFramebufferParameteri(GLenum target,
@@ -1525,16 +1428,6 @@ error::Error GLES2DecoderPassthroughImpl::DoGetActiveUniformsiv(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoGetAttachedShaders(
-    GLuint program,
-    GLsizei maxcount,
-    GLsizei* count,
-    GLuint* shaders) {
-  api()->glGetAttachedShadersFn(GetProgramServiceID(program, resources_),
-                                maxcount, count, shaders);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoGetAttribLocation(GLuint program,
                                                               const char* name,
                                                               GLint* result) {
@@ -1553,22 +1446,6 @@ error::Error GLES2DecoderPassthroughImpl::DoGetBooleanv(GLenum pname,
                             api()->glGetBooleanvRobustANGLEFn(pname, bufsize,
                                                               length, params);
                           });
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoGetBufferParameteri64v(
-    GLenum target,
-    GLenum pname,
-    GLsizei bufsize,
-    GLsizei* length,
-    GLint64* params) {
-  CheckErrorCallbackState();
-  api()->glGetBufferParameteri64vRobustANGLEFn(target, pname, bufsize, length,
-                                               params);
-  if (CheckErrorCallbackState()) {
-    return error::kNoError;
-  }
-  PatchGetBufferResults(target, pname, bufsize, length, params);
-  return error::kNoError;
 }
 
 error::Error GLES2DecoderPassthroughImpl::DoGetBufferParameteriv(
@@ -1821,29 +1698,6 @@ error::Error GLES2DecoderPassthroughImpl::DoGetShaderPrecisionFormat(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoGetShaderSource(
-    GLuint shader,
-    std::string* source) {
-  CheckErrorCallbackState();
-
-  GLuint shader_service_id = GetShaderServiceID(shader, resources_);
-  GLint shader_source_length = 0;
-  api()->glGetShaderivFn(shader_service_id, GL_SHADER_SOURCE_LENGTH,
-                         &shader_source_length);
-  if (CheckErrorCallbackState()) {
-    return error::kNoError;
-  }
-
-  std::vector<char> buffer(shader_source_length, 0);
-  GLsizei length = 0;
-  api()->glGetShaderSourceFn(shader_service_id, shader_source_length, &length,
-                             buffer.data());
-  DCHECK(length <= shader_source_length);
-  *source = shader_source_length > 0 ? std::string(buffer.data(), length)
-                                     : std::string();
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoGetString(GLenum name,
                                                       uint32_t bucket_id) {
   std::string extensions;
@@ -1868,16 +1722,6 @@ error::Error GLES2DecoderPassthroughImpl::DoGetString(GLenum name,
 
   Bucket* bucket = CreateBucket(bucket_id);
   bucket->SetFromString(str);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoGetSynciv(GLuint sync,
-                                                      GLenum pname,
-                                                      GLsizei bufsize,
-                                                      GLsizei* length,
-                                                      GLint* values) {
-  api()->glGetSyncivFn(GetSyncServiceID(sync, resources_), pname, bufsize,
-                       length, values);
   return error::kNoError;
 }
 
@@ -2129,13 +1973,6 @@ error::Error GLES2DecoderPassthroughImpl::DoIsEnabled(GLenum cap,
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoIsEnablediOES(GLenum target,
-                                                          GLuint index,
-                                                          uint32_t* result) {
-  *result = api()->glIsEnablediOESFn(target, index);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoIsFramebuffer(GLuint framebuffer,
                                                           uint32_t* result) {
   *result = api()->glIsFramebufferEXTFn(
@@ -2165,12 +2002,6 @@ error::Error GLES2DecoderPassthroughImpl::DoIsSampler(GLuint sampler,
 error::Error GLES2DecoderPassthroughImpl::DoIsShader(GLuint shader,
                                                      uint32_t* result) {
   *result = api()->glIsShaderFn(GetShaderServiceID(shader, resources_));
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoIsSync(GLuint sync,
-                                                   uint32_t* result) {
-  *result = api()->glIsSyncFn(GetSyncServiceID(sync, resources_));
   return error::kNoError;
 }
 
@@ -2292,359 +2123,6 @@ error::Error GLES2DecoderPassthroughImpl::DoReadBuffer(GLenum src) {
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoWritePixelsYUVINTERNAL(
-    GLuint src_width,
-    GLuint src_height,
-    GLuint src_row_bytes_plane1,
-    GLuint src_row_bytes_plane2,
-    GLuint src_row_bytes_plane3,
-    GLuint src_row_bytes_plane4,
-    GLuint src_yuv_plane_config,
-    GLuint src_yuv_subsampling,
-    GLuint src_yuv_datatype,
-    GLint shm_id,
-    GLuint shm_offset,
-    GLuint pixels_offset_plane1,
-    GLuint pixels_offset_plane2,
-    GLuint pixels_offset_plane3,
-    GLuint pixels_offset_plane4) {
-  if (!lazy_context_) {
-    lazy_context_ = LazySharedContextState::Create(this);
-    if (!lazy_context_) {
-      return error::kNoError;
-    }
-  }
-  ScopedPixelLocalStorageInterrupt scoped_pls_interrupt(this);
-  auto* shared_context_state = lazy_context_->shared_context_state();
-  ui::ScopedMakeCurrent smc(shared_context_state->context(),
-                            shared_context_state->surface());
-
-  if (src_yuv_plane_config > static_cast<int>(SkYUVAInfo::PlaneConfig::kLast)) {
-    InsertError(GL_INVALID_ENUM,
-                "src_yuv_plane_config must be a valid PlaneConfig");
-    return error::kNoError;
-  }
-  if (src_yuv_subsampling > static_cast<int>(SkYUVAInfo::Subsampling::kLast)) {
-    InsertError(GL_INVALID_ENUM,
-                "src_yuv_subsampling must be a valid Subsampling");
-    return error::kNoError;
-  }
-  if (src_yuv_datatype > static_cast<int>(SkYUVAPixmapInfo::DataType::kLast)) {
-    InsertError(GL_INVALID_ENUM,
-                "src_yuv_datatype must be a valid SkYUVAPixmapInfo::DataType");
-    return error::kNoError;
-  }
-
-  auto* mailbox_memory =
-      GetSharedMemoryAs<Mailbox*>(shm_id, shm_offset, sizeof(Mailbox));
-  if (!mailbox_memory) {
-    InsertError(GL_INVALID_OPERATION,
-                "Failed to retrieve memory for WritePixelsYUV mailbox");
-    return error::kOutOfBounds;
-  }
-
-  auto* representation_factory = group_->shared_image_representation_factory();
-
-  Mailbox dest_mailbox = Mailbox::FromVolatile(
-      *reinterpret_cast<const volatile Mailbox*>(mailbox_memory));
-  DLOG_IF(ERROR, !dest_mailbox.Verify())
-      << "WritePixelsYUV was passed an invalid mailbox";
-  auto dest_shared_image =
-      representation_factory->ProduceSkia(dest_mailbox, shared_context_state);
-  if (!dest_shared_image) {
-    InsertError(GL_INVALID_OPERATION,
-                "Attempting to write to unknown mailbox.");
-    return error::kOutOfBounds;
-  }
-
-  SkYUVAInfo::PlaneConfig src_plane_config =
-      static_cast<SkYUVAInfo::PlaneConfig>(src_yuv_plane_config);
-  SkYUVAInfo::Subsampling src_subsampling =
-      static_cast<SkYUVAInfo::Subsampling>(src_yuv_subsampling);
-  SkYUVAPixmapInfo::DataType src_datatype =
-      static_cast<SkYUVAPixmapInfo::DataType>(src_yuv_datatype);
-  viz::SharedImageFormat dest_format = dest_shared_image->format();
-  if (!dest_format.is_multi_plane()) {
-    InsertError(GL_INVALID_OPERATION,
-                "dest_format must be a valid multiplanar SharedImageFormat.");
-    return error::kNoError;
-  }
-  if (src_plane_config != ToSkYUVAPlaneConfig(dest_format)) {
-    InsertError(GL_INVALID_OPERATION,
-                "PlaneConfig mismatch between source texture format and "
-                "the destination shared image format");
-    return error::kNoError;
-  }
-  if (src_subsampling != ToSkYUVASubsampling(dest_format)) {
-    InsertError(GL_INVALID_OPERATION,
-                "Subsampling mismatch between source texture format and "
-                "the destination shared image format");
-    return error::kNoError;
-  }
-  if (src_datatype != ToSkYUVADataType(dest_format)) {
-    InsertError(GL_INVALID_OPERATION,
-                "ChannelFormat mismatch between source texture format "
-                "and the destination shared image format");
-    return error::kNoError;
-  }
-
-  SkYUVAInfo yuv_info(SkISize::Make(src_width, src_height), src_plane_config,
-                      src_subsampling,
-                      SkYUVColorSpace::kIdentity_SkYUVColorSpace);
-  if (yuv_info.numPlanes() != dest_format.NumberOfPlanes()) {
-    InsertError(GL_INVALID_OPERATION,
-                "Planes mismatch between source texture format and the "
-                "destination shared image format");
-    return error::kNoError;
-  }
-
-  if (gfx::Size(src_width, src_height) != dest_shared_image->size()) {
-    InsertError(GL_INVALID_OPERATION,
-                "Unexpected size for multiplanar shared image");
-    return error::kNoError;
-  }
-
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
-
-  // Allow uncleared access, as we manually handle clear tracking.
-  std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
-      dest_scoped_access = dest_shared_image->BeginScopedWriteAccess(
-          &begin_semaphores, &end_semaphores,
-          SharedImageRepresentation::AllowUnclearedAccess::kYes,
-          /*use_sk_surface=*/false);
-  if (!dest_scoped_access) {
-    InsertError(GL_INVALID_OPERATION, "Failed to begin scoped write access.");
-    return error::kNoError;
-  }
-  if (!begin_semaphores.empty()) {
-    // The Graphite SharedImage representation does not set semaphores.
-    CHECK(shared_context_state->gr_context());
-    bool result = shared_context_state->gr_context()->wait(
-        begin_semaphores.size(), begin_semaphores.data(),
-        /*deleteSemaphoresAfterWait=*/false);
-    CHECK(result);
-  }
-
-  std::array<size_t, SkYUVAInfo::kMaxPlanes> row_bytes;
-  row_bytes[0] = src_row_bytes_plane1;
-  row_bytes[1] = src_row_bytes_plane2;
-  row_bytes[2] = src_row_bytes_plane3;
-  row_bytes[3] = src_row_bytes_plane4;
-
-  std::array<size_t, SkYUVAInfo::kMaxPlanes> plane_offsets;
-  plane_offsets[0] = pixels_offset_plane1;
-  plane_offsets[1] = pixels_offset_plane2;
-  plane_offsets[2] = pixels_offset_plane3;
-  plane_offsets[3] = pixels_offset_plane4;
-
-  std::array<SkPixmap, SkYUVAInfo::kMaxPlanes> pixmaps = {};
-
-  size_t prev_byte_size = 0;
-  for (int plane = 0; plane < yuv_info.numPlanes(); plane++) {
-    auto color_type = viz::ToClosestSkColorType(dest_format, plane);
-    auto plane_size =
-        dest_format.GetPlaneSize(plane, gfx::Size(src_width, src_height));
-    SkImageInfo src_info =
-        SkImageInfo::Make(gfx::SizeToSkISize(plane_size), color_type,
-                          SkAlphaType::kPremul_SkAlphaType, nullptr);
-
-    if (row_bytes[plane] < src_info.minRowBytes()) {
-      dest_scoped_access->ApplyBackendSurfaceEndState();
-      InsertError(GL_INVALID_VALUE,
-                  "row_bytes must be >= "
-                  "SkImageInfo::minRowBytes() for source image.");
-      return error::kNoError;
-    }
-
-    size_t byte_size = src_info.computeByteSize(row_bytes[plane]);
-    if (byte_size > UINT32_MAX) {
-      dest_scoped_access->ApplyBackendSurfaceEndState();
-      InsertError(GL_INVALID_VALUE,
-                  "Cannot request a memory chunk larger than UINT32_MAX bytes");
-      return error::kOutOfBounds;
-    }
-    if (plane > 0 &&
-        plane_offsets[plane] < plane_offsets[plane - 1] + prev_byte_size) {
-      dest_scoped_access->ApplyBackendSurfaceEndState();
-      InsertError(GL_INVALID_VALUE,
-                  "plane_offsets[plane] must be >= plane_offsets[plane "
-                  "- 1] + prev_byte_size");
-      return error::kOutOfBounds;
-    }
-
-    // The pixels are stored contiguously for all the planes one after another
-    // with padding.
-    void* pixel_data = GetSharedMemoryAs<void*>(
-        shm_id, shm_offset + plane_offsets[plane], byte_size);
-    if (!pixel_data) {
-      dest_scoped_access->ApplyBackendSurfaceEndState();
-      InsertError(GL_INVALID_OPERATION, "Couldn't retrieve pixel data.");
-      return error::kNoError;
-    }
-
-    // Create an SkPixmap for the plane.
-    pixmaps[plane] = SkPixmap(src_info, pixel_data, row_bytes[plane]);
-    prev_byte_size = byte_size;
-  }
-
-  // Try a direct texture upload without using SkSurface.
-  CopySharedImageHelper helper(group_->shared_image_representation_factory(),
-                               lazy_context_->shared_context_state());
-  auto helper_result = helper.WritePixelsYUV(
-      src_width, src_height, pixmaps, std::move(end_semaphores),
-      std::move(dest_shared_image), std::move(dest_scoped_access));
-  if (!helper_result.has_value()) {
-    InsertError(helper_result.error().gl_error, helper_result.error().msg);
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoReadbackARGBImagePixelsINTERNAL(
-    GLint src_x,
-    GLint src_y,
-    GLint plane_index,
-    GLuint dst_width,
-    GLuint dst_height,
-    GLuint row_bytes,
-    GLuint dst_sk_color_type,
-    GLuint dst_sk_alpha_type,
-    GLint shm_id,
-    GLuint shm_offset,
-    GLuint color_space_offset,
-    GLuint pixels_offset,
-    GLuint mailbox_offset) {
-  if (!lazy_context_) {
-    lazy_context_ = LazySharedContextState::Create(this);
-    if (!lazy_context_) {
-      return error::kNoError;
-    }
-  }
-  ScopedPixelLocalStorageInterrupt scoped_pls_interrupt(this);
-  ui::ScopedMakeCurrent smc(lazy_context_->shared_context_state()->context(),
-                            lazy_context_->shared_context_state()->surface());
-
-  if (dst_sk_color_type > kLastEnum_SkColorType) {
-    InsertError(GL_INVALID_ENUM,
-                "dst_sk_color_type must be a valid SkColorType");
-    return error::kNoError;
-  }
-  if (dst_sk_alpha_type > kLastEnum_SkAlphaType) {
-    InsertError(GL_INVALID_ENUM,
-                "dst_sk_alpha_type must be a valid SkAlphaType");
-    return error::kNoError;
-  }
-
-  auto* mailbox_memory = GetSharedMemoryAs<Mailbox*>(
-      shm_id, shm_offset + mailbox_offset, sizeof(Mailbox));
-  if (!mailbox_memory) {
-    InsertError(GL_INVALID_OPERATION,
-                "Failed to retrieve memory for readPixels mailbox");
-    return error::kOutOfBounds;
-  }
-  Mailbox source_mailbox = Mailbox::FromVolatile(
-      *reinterpret_cast<const volatile Mailbox*>(mailbox_memory));
-  DLOG_IF(ERROR, !source_mailbox.Verify())
-      << "ReadbackImagePixels was passed an invalid mailbox";
-  auto source_shared_image =
-      group_->shared_image_representation_factory()->ProduceSkia(
-          source_mailbox, scoped_refptr<gpu::SharedContextState>(
-                              lazy_context_->shared_context_state()));
-  if (!source_shared_image) {
-    InsertError(GL_INVALID_VALUE, "Unknown mailbox");
-    return error::kNoError;
-  }
-
-  viz::SharedImageFormat source_format = source_shared_image->format();
-
-  // If present, the color space is serialized into shared memory after the
-  // Result and before the mailbox.
-  if (color_space_offset > mailbox_offset) {
-    InsertError(GL_INVALID_VALUE,
-                "|mailbox_offset| must be >= |color_space_offset|");
-    return error::kOutOfBounds;
-  }
-  unsigned int color_space_size = mailbox_offset - color_space_offset;
-
-  sk_sp<SkColorSpace> dst_color_space;
-  if (color_space_size) {
-    // For multiplanar formats readback is per plane, and destination color
-    // space must be nullptr to avoid unexpected color conversions.
-    if (source_format.is_multi_plane()) {
-      InsertError(GL_INVALID_OPERATION,
-                  "Unexpected color space for multiplanar shared image");
-      return error::kNoError;
-    }
-    void* color_space_bytes = GetSharedMemoryAs<void*>(
-        shm_id, shm_offset + color_space_offset, color_space_size);
-    if (!color_space_bytes) {
-      InsertError(GL_INVALID_OPERATION,
-                  "Failed to retrieve serialized SkColorSpace.");
-      return error::kOutOfBounds;
-    }
-    dst_color_space =
-        SkColorSpace::Deserialize(color_space_bytes, color_space_size);
-    if (!dst_color_space) {
-      InsertError(GL_INVALID_OPERATION,
-                  "Failed to deserialize expected SkColorSpace");
-      return error::kNoError;
-    }
-  }
-
-  SkImageInfo dst_info = SkImageInfo::Make(
-      dst_width, dst_height, static_cast<SkColorType>(dst_sk_color_type),
-      static_cast<SkAlphaType>(dst_sk_alpha_type), std::move(dst_color_space));
-
-  if (row_bytes < dst_info.minRowBytes()) {
-    InsertError(GL_INVALID_VALUE,
-                "row_bytes be >= "
-                "SkImageInfo::minRowBytes() for dest image.");
-    return error::kNoError;
-  }
-
-  size_t byte_size = dst_info.computeByteSize(row_bytes);
-  if (byte_size > UINT32_MAX) {
-    InsertError(GL_INVALID_VALUE,
-                "Cannot request a memory chunk larger than UINT32_MAX bytes");
-    return error::kNoError;
-  }
-
-  void* pixel_address =
-      GetSharedMemoryAs<void*>(shm_id, shm_offset + pixels_offset, byte_size);
-  if (!pixel_address) {
-    InsertError(GL_INVALID_OPERATION,
-                "Failed to retrieve memory for readPixels output");
-    return error::kOutOfBounds;
-  }
-
-  typedef cmds::ReadbackARGBImagePixelsINTERNAL::Result Result;
-  Result* result =
-      GetSharedMemoryAs<Result*>(shm_id, shm_offset, sizeof(Result));
-  if (!result) {
-    InsertError(GL_INVALID_OPERATION,
-                "Failed to retrieve memory for readPixels result");
-    return error::kOutOfBounds;
-  }
-  if (!source_format.IsValidPlaneIndex(plane_index)) {
-    InsertError(GL_INVALID_OPERATION, "Invalid plane_index");
-    return error::kNoError;
-  }
-
-  CopySharedImageHelper helper(group_->shared_image_representation_factory(),
-                               lazy_context_->shared_context_state());
-  auto helper_result =
-      helper.ReadPixels(src_x, src_y, plane_index, row_bytes, dst_info,
-                        pixel_address, std::move(source_shared_image));
-
-  if (!helper_result.has_value()) {
-    InsertError(helper_result.error().gl_error, helper_result.error().msg);
-  } else {
-    *result = 1;
-  }
-
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoReadPixels(GLint x,
                                                        GLint y,
                                                        GLsizei width,
@@ -2752,11 +2230,6 @@ error::Error GLES2DecoderPassthroughImpl::DoReadPixelsAsync(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoReleaseShaderCompiler() {
-  api()->glReleaseShaderCompilerFn();
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoRenderbufferStorage(
     GLenum target,
     GLenum internalformat,
@@ -2785,33 +2258,11 @@ error::Error GLES2DecoderPassthroughImpl::DoSamplerParameterf(GLuint sampler,
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoSamplerParameterfv(
-    GLuint sampler,
-    GLenum pname,
-    const volatile GLfloat* params) {
-  std::array<GLfloat, 1> params_copy{{params[0]}};
-  api()->glSamplerParameterfvRobustANGLEFn(
-      GetSamplerServiceID(sampler, resources_), pname,
-      static_cast<GLsizei>(params_copy.size()), params_copy.data());
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoSamplerParameteri(GLuint sampler,
                                                               GLenum pname,
                                                               GLint param) {
   api()->glSamplerParameteriFn(GetSamplerServiceID(sampler, resources_), pname,
                                param);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoSamplerParameteriv(
-    GLuint sampler,
-    GLenum pname,
-    const volatile GLint* params) {
-  std::array<GLint, 1> params_copy{{params[0]}};
-  api()->glSamplerParameterivRobustANGLEFn(
-      GetSamplerServiceID(sampler, resources_), pname,
-      static_cast<GLsizei>(params_copy.size()), params_copy.data());
   return error::kNoError;
 }
 
@@ -2821,25 +2272,6 @@ error::Error GLES2DecoderPassthroughImpl::DoScissor(GLint x,
                                                     GLsizei height) {
   api()->glScissorFn(x, y, width, height);
   return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoShaderBinary(GLsizei n,
-                                                         const GLuint* shaders,
-                                                         GLenum binaryformat,
-                                                         const void* binary,
-                                                         GLsizei length) {
-#if 1  // No binary shader support.
-  InsertError(GL_INVALID_ENUM, "Invalid enum.");
-  return error::kNoError;
-#else
-  std::vector<GLuint> service_shaders(n, 0);
-  for (GLsizei i = 0; i < n; i++) {
-    service_shaders[i] = GetShaderServiceID(shaders[i], resources_);
-  }
-  api()->glShaderBinaryFn(n, service_shaders.data(), binaryformat, binary,
-                          length);
-  return error::kNoError;
-#endif
 }
 
 error::Error GLES2DecoderPassthroughImpl::DoShaderSource(GLuint shader,
@@ -2965,23 +2397,6 @@ error::Error GLES2DecoderPassthroughImpl::DoTexParameterf(GLenum target,
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoTexParameterfv(
-    GLenum target,
-    GLenum pname,
-    const volatile GLfloat* params) {
-  // Don't allow clients to modify the resource initialization state.
-  if (pname == GL_RESOURCE_INITIALIZED_ANGLE) {
-    InsertError(GL_INVALID_ENUM, "Invalid enum.");
-    return error::kNoError;
-  }
-
-  std::array<GLfloat, 1> params_copy{{params[0]}};
-  api()->glTexParameterfvRobustANGLEFn(target, pname,
-                                       static_cast<GLsizei>(params_copy.size()),
-                                       params_copy.data());
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoTexParameteri(GLenum target,
                                                           GLenum pname,
                                                           GLint param) {
@@ -2992,23 +2407,6 @@ error::Error GLES2DecoderPassthroughImpl::DoTexParameteri(GLenum target,
   }
 
   api()->glTexParameteriFn(target, pname, param);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoTexParameteriv(
-    GLenum target,
-    GLenum pname,
-    const volatile GLint* params) {
-  // Don't allow clients to modify the resource initialization state.
-  if (pname == GL_RESOURCE_INITIALIZED_ANGLE) {
-    InsertError(GL_INVALID_ENUM, "Invalid enum.");
-    return error::kNoError;
-  }
-
-  std::array<GLint, 1> params_copy{{params[0]}};
-  api()->glTexParameterivRobustANGLEFn(target, pname,
-                                       static_cast<GLsizei>(params_copy.size()),
-                                       params_copy.data());
   return error::kNoError;
 }
 
@@ -3498,13 +2896,6 @@ error::Error GLES2DecoderPassthroughImpl::DoViewport(GLint x,
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoWaitSync(GLuint sync,
-                                                     GLbitfield flags,
-                                                     GLuint64 timeout) {
-  api()->glWaitSyncFn(GetSyncServiceID(sync, resources_), flags, timeout);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoBlitFramebufferCHROMIUM(
     GLint srcX0,
     GLint srcY0,
@@ -3893,22 +3284,10 @@ error::Error GLES2DecoderPassthroughImpl::DoSetDisjointValueSyncCHROMIUM(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoInsertEventMarkerEXT(
-    GLsizei length,
-    const char* marker) {
-  api()->glInsertEventMarkerEXTFn(length, marker);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoPushGroupMarkerEXT(
     GLsizei length,
     const char* marker) {
   api()->glPushGroupMarkerEXTFn(length, marker);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoPopGroupMarkerEXT() {
-  api()->glPopGroupMarkerEXTFn();
   return error::kNoError;
 }
 
@@ -3941,22 +3320,6 @@ error::Error GLES2DecoderPassthroughImpl::DoBindVertexArrayOES(GLuint array) {
   api()->glBindVertexArrayOESFn(
       GetVertexArrayServiceID(array, &vertex_array_id_map_));
   bound_element_array_buffer_dirty_ = true;
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoGetMaxValueInBufferCHROMIUM(
-    GLuint buffer_id,
-    GLsizei count,
-    GLenum type,
-    GLuint offset,
-    uint32_t* result) {
-  NOTIMPLEMENTED();
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoEnableFeatureCHROMIUM(
-    const char* feature) {
-  NOTIMPLEMENTED();
   return error::kNoError;
 }
 
@@ -4560,15 +3923,6 @@ error::Error GLES2DecoderPassthroughImpl::DoVertexAttribDivisorANGLE(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoBindUniformLocationCHROMIUM(
-    GLuint program,
-    GLint location,
-    const char* name) {
-  api()->glBindUniformLocationCHROMIUMFn(
-      GetProgramServiceID(program, resources_), location, name);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoTraceBeginCHROMIUM(
     const char* category_name,
     const char* trace_name) {
@@ -4673,82 +4027,9 @@ error::Error GLES2DecoderPassthroughImpl::DoDrawBuffersEXT(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoFlushDriverCachesCHROMIUM() {
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoCoverageModulationCHROMIUM(
     GLenum components) {
   NOTIMPLEMENTED();
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoBlendBarrierKHR() {
-  NOTIMPLEMENTED();
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoBindFragDataLocationIndexedEXT(
-    GLuint program,
-    GLuint colorNumber,
-    GLuint index,
-    const char* name) {
-  api()->glBindFragDataLocationIndexedFn(
-      GetProgramServiceID(program, resources_), colorNumber, index, name);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoBindFragDataLocationEXT(
-    GLuint program,
-    GLuint colorNumber,
-    const char* name) {
-  api()->glBindFragDataLocationFn(GetProgramServiceID(program, resources_),
-                                  colorNumber, name);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoGetFragDataIndexEXT(
-    GLuint program,
-    const char* name,
-    GLint* index) {
-  *index = api()->glGetFragDataIndexFn(GetProgramServiceID(program, resources_),
-                                       name);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoWindowRectanglesEXT(
-    GLenum mode,
-    GLsizei n,
-    const volatile GLint* box) {
-  std::vector<GLint> box_copy(box, UNSAFE_TODO(box + (n * 4)));
-  api()->glWindowRectanglesEXTFn(mode, n, box_copy.data());
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoCreateGpuFenceINTERNAL(
-    GLuint gpu_fence_id) {
-  if (!feature_info_->feature_flags().chromium_gpu_fence)
-    return error::kUnknownCommand;
-  if (!GetGpuFenceManager()->CreateGpuFence(gpu_fence_id))
-    return error::kInvalidArguments;
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoWaitGpuFenceCHROMIUM(
-    GLuint gpu_fence_id) {
-  if (!feature_info_->feature_flags().chromium_gpu_fence)
-    return error::kUnknownCommand;
-  if (!GetGpuFenceManager()->GpuFenceServerWait(gpu_fence_id))
-    return error::kInvalidArguments;
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoDestroyGpuFenceCHROMIUM(
-    GLuint gpu_fence_id) {
-  if (!feature_info_->feature_flags().chromium_gpu_fence)
-    return error::kUnknownCommand;
-  if (!GetGpuFenceManager()->RemoveGpuFence(gpu_fence_id))
-    return error::kInvalidArguments;
   return error::kNoError;
 }
 
@@ -4867,33 +4148,6 @@ error::Error GLES2DecoderPassthroughImpl::DoEndSharedImageAccessDirectCHROMIUM(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::DoCopySharedImageINTERNAL(
-    GLint xoffset,
-    GLint yoffset,
-    GLint x,
-    GLint y,
-    GLsizei width,
-    GLsizei height,
-    const volatile GLbyte* mailboxes) {
-  if (!lazy_context_) {
-    lazy_context_ = LazySharedContextState::Create(this);
-    if (!lazy_context_) {
-      return error::kNoError;
-    }
-  }
-  ScopedPixelLocalStorageInterrupt scoped_pls_interrupt(this);
-  ui::ScopedMakeCurrent smc(lazy_context_->shared_context_state()->context(),
-                            lazy_context_->shared_context_state()->surface());
-  CopySharedImageHelper helper(group_->shared_image_representation_factory(),
-                               lazy_context_->shared_context_state());
-  auto result = helper.CopySharedImage(xoffset, yoffset, x, y, width, height,
-                                       width, height, mailboxes);
-  if (!result.has_value()) {
-    InsertError(result.error().gl_error, result.error().msg);
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::DoCopySharedImageToTextureINTERNAL(
     GLuint texture,
     GLenum target,
@@ -4959,19 +4213,6 @@ error::Error GLES2DecoderPassthroughImpl::DoDisableiOES(GLenum target,
 
 constexpr static char kPLSDefaultFramebufferBound[] =
     "Default framebuffer object name 0 does not support pixel local storage.";
-
-error::Error
-GLES2DecoderPassthroughImpl::DoFramebufferMemorylessPixelLocalStorageANGLE(
-    GLint plane,
-    GLenum internalformat,
-    GLbitfield usage) {
-  // Memoryless pixel local storage planes cannot be saved and restored for a
-  // context switch, so we do not support them in the command buffer.
-  InsertError(GL_INVALID_OPERATION,
-              "glFramebufferMemorylessPixelLocalStorageANGLE is not supported");
-  NOTIMPLEMENTED();
-  return error::kUnknownCommand;
-}
 
 error::Error
 GLES2DecoderPassthroughImpl::DoFramebufferTexturePixelLocalStorageANGLE(
@@ -5073,12 +4314,6 @@ error::Error GLES2DecoderPassthroughImpl::DoEndPixelLocalStorageANGLE(
   GLenum storeops_copy[kPassthroughMaxPLSPlanes];
   std::copy(storeops, UNSAFE_TODO(storeops + n), storeops_copy);
   api()->glEndPixelLocalStorageANGLEFn(n, storeops_copy);
-  return error::kNoError;
-}
-
-error::Error
-GLES2DecoderPassthroughImpl::DoEndPixelLocalStorageImplicitANGLE() {
-  api()->glEndPixelLocalStorageImplicitANGLEFn();
   return error::kNoError;
 }
 

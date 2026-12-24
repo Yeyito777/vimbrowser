@@ -36,16 +36,6 @@ std::string GLES2Util::GetStringAttachmentQuery(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringBackbufferAttachment(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_COLOR_EXT, "GL_COLOR_EXT"},
-      {GL_DEPTH_EXT, "GL_DEPTH_EXT"},
-      {GL_STENCIL_EXT, "GL_STENCIL_EXT"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
 std::string GLES2Util::GetStringBlitFilter(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_NEAREST, "GL_NEAREST"},
@@ -70,16 +60,6 @@ std::string GLES2Util::GetStringBufferParameter(uint32_t value) {
       {GL_BUFFER_USAGE, "GL_BUFFER_USAGE"},
       {GL_BUFFER_ACCESS_FLAGS, "GL_BUFFER_ACCESS_FLAGS"},
       {GL_BUFFER_MAPPED, "GL_BUFFER_MAPPED"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringBufferParameter64(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_BUFFER_SIZE, "GL_BUFFER_SIZE"},
-      {GL_BUFFER_MAP_LENGTH, "GL_BUFFER_MAP_LENGTH"},
-      {GL_BUFFER_MAP_OFFSET, "GL_BUFFER_MAP_OFFSET"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);
@@ -479,16 +459,6 @@ std::string GLES2Util::GetStringGLState(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringGetMaxIndexType(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_UNSIGNED_BYTE, "GL_UNSIGNED_BYTE"},
-      {GL_UNSIGNED_SHORT, "GL_UNSIGNED_SHORT"},
-      {GL_UNSIGNED_INT, "GL_UNSIGNED_INT"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
 std::string GLES2Util::GetStringGetTexParamTarget(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_TEXTURE_2D, "GL_TEXTURE_2D"},
@@ -515,15 +485,6 @@ std::string GLES2Util::GetStringHintTarget(uint32_t value) {
       {GL_GENERATE_MIPMAP_HINT, "GL_GENERATE_MIPMAP_HINT"},
       {GL_FRAGMENT_SHADER_DERIVATIVE_HINT,
        "GL_FRAGMENT_SHADER_DERIVATIVE_HINT"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringImageInternalFormat(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_RGB, "GL_RGB"},
-      {GL_RGBA, "GL_RGBA"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);
@@ -565,14 +526,6 @@ std::string GLES2Util::GetStringIndexedGLState(uint32_t value) {
       {GL_BLEND_DST_RGB, "GL_BLEND_DST_RGB"},
       {GL_BLEND_DST_ALPHA, "GL_BLEND_DST_ALPHA"},
       {GL_COLOR_WRITEMASK, "GL_COLOR_WRITEMASK"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringIndexedStringType(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_EXTENSIONS, "GL_EXTENSIONS"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);
@@ -853,10 +806,6 @@ std::string GLES2Util::GetStringSamplerParameter(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringShaderBinaryFormat(uint32_t value) {
-  return GLES2Util::GetQualifiedEnumString(nullptr, 0, value);
-}
-
 std::string GLES2Util::GetStringShaderParameter(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_SHADER_TYPE, "GL_SHADER_TYPE"},
@@ -946,25 +895,6 @@ std::string GLES2Util::GetStringStringType(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringSyncCondition(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_SYNC_GPU_COMMANDS_COMPLETE, "GL_SYNC_GPU_COMMANDS_COMPLETE"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringSyncParameter(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_SYNC_STATUS, "GL_SYNC_STATUS"},
-      {GL_OBJECT_TYPE, "GL_OBJECT_TYPE"},
-      {GL_SYNC_CONDITION, "GL_SYNC_CONDITION"},
-      {GL_SYNC_FLAGS, "GL_SYNC_FLAGS"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
 std::string GLES2Util::GetStringTexture3DTarget(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_TEXTURE_3D, "GL_TEXTURE_3D"},
@@ -980,39 +910,6 @@ std::string GLES2Util::GetStringTextureBindTarget(uint32_t value) {
       {GL_TEXTURE_CUBE_MAP, "GL_TEXTURE_CUBE_MAP"},
       {GL_TEXTURE_3D, "GL_TEXTURE_3D"},
       {GL_TEXTURE_2D_ARRAY, "GL_TEXTURE_2D_ARRAY"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureCompareFunc(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_LEQUAL, "GL_LEQUAL"}, {GL_GEQUAL, "GL_GEQUAL"},
-      {GL_LESS, "GL_LESS"},     {GL_GREATER, "GL_GREATER"},
-      {GL_EQUAL, "GL_EQUAL"},   {GL_NOTEQUAL, "GL_NOTEQUAL"},
-      {GL_ALWAYS, "GL_ALWAYS"}, {GL_NEVER, "GL_NEVER"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureCompareMode(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_NONE, "GL_NONE"},
-      {GL_COMPARE_REF_TO_TEXTURE, "GL_COMPARE_REF_TO_TEXTURE"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureDepthRenderableInternalFormat(
-    uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_DEPTH_COMPONENT16, "GL_DEPTH_COMPONENT16"},
-      {GL_DEPTH_COMPONENT24, "GL_DEPTH_COMPONENT24"},
-      {GL_DEPTH_COMPONENT32F, "GL_DEPTH_COMPONENT32F"},
-      {GL_DEPTH24_STENCIL8, "GL_DEPTH24_STENCIL8"},
-      {GL_DEPTH32F_STENCIL8, "GL_DEPTH32F_STENCIL8"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);
@@ -1184,28 +1081,6 @@ std::string GLES2Util::GetStringTextureInternalFormatStorage(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringTextureMagFilterMode(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_NEAREST, "GL_NEAREST"},
-      {GL_LINEAR, "GL_LINEAR"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureMinFilterMode(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_NEAREST, "GL_NEAREST"},
-      {GL_LINEAR, "GL_LINEAR"},
-      {GL_NEAREST_MIPMAP_NEAREST, "GL_NEAREST_MIPMAP_NEAREST"},
-      {GL_LINEAR_MIPMAP_NEAREST, "GL_LINEAR_MIPMAP_NEAREST"},
-      {GL_NEAREST_MIPMAP_LINEAR, "GL_NEAREST_MIPMAP_LINEAR"},
-      {GL_LINEAR_MIPMAP_LINEAR, "GL_LINEAR_MIPMAP_LINEAR"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
 std::string GLES2Util::GetStringTextureParameter(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_TEXTURE_MAG_FILTER, "GL_TEXTURE_MAG_FILTER"},
@@ -1226,100 +1101,6 @@ std::string GLES2Util::GetStringTextureParameter(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringTextureSizedColorRenderableInternalFormat(
-    uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_R8, "GL_R8"},
-      {GL_R8UI, "GL_R8UI"},
-      {GL_R8I, "GL_R8I"},
-      {GL_R16UI, "GL_R16UI"},
-      {GL_R16I, "GL_R16I"},
-      {GL_R32UI, "GL_R32UI"},
-      {GL_R32I, "GL_R32I"},
-      {GL_RG8, "GL_RG8"},
-      {GL_RG8UI, "GL_RG8UI"},
-      {GL_RG8I, "GL_RG8I"},
-      {GL_RG16UI, "GL_RG16UI"},
-      {GL_RG16I, "GL_RG16I"},
-      {GL_RG32UI, "GL_RG32UI"},
-      {GL_RG32I, "GL_RG32I"},
-      {GL_RGB8, "GL_RGB8"},
-      {GL_RGB565, "GL_RGB565"},
-      {GL_RGBA8, "GL_RGBA8"},
-      {GL_SRGB8_ALPHA8, "GL_SRGB8_ALPHA8"},
-      {GL_RGB5_A1, "GL_RGB5_A1"},
-      {GL_RGBA4, "GL_RGBA4"},
-      {GL_RGB10_A2, "GL_RGB10_A2"},
-      {GL_RGBA8UI, "GL_RGBA8UI"},
-      {GL_RGBA8I, "GL_RGBA8I"},
-      {GL_RGB10_A2UI, "GL_RGB10_A2UI"},
-      {GL_RGBA16UI, "GL_RGBA16UI"},
-      {GL_RGBA16I, "GL_RGBA16I"},
-      {GL_RGBA32UI, "GL_RGBA32UI"},
-      {GL_RGBA32I, "GL_RGBA32I"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureSizedTextureFilterableInternalFormat(
-    uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_R8, "GL_R8"},
-      {GL_R8_SNORM, "GL_R8_SNORM"},
-      {GL_R16F, "GL_R16F"},
-      {GL_RG8, "GL_RG8"},
-      {GL_RG8_SNORM, "GL_RG8_SNORM"},
-      {GL_RG16F, "GL_RG16F"},
-      {GL_RGB8, "GL_RGB8"},
-      {GL_SRGB8, "GL_SRGB8"},
-      {GL_RGB565, "GL_RGB565"},
-      {GL_RGB8_SNORM, "GL_RGB8_SNORM"},
-      {GL_R11F_G11F_B10F, "GL_R11F_G11F_B10F"},
-      {GL_RGB9_E5, "GL_RGB9_E5"},
-      {GL_RGB16F, "GL_RGB16F"},
-      {GL_RGBA8, "GL_RGBA8"},
-      {GL_SRGB8_ALPHA8, "GL_SRGB8_ALPHA8"},
-      {GL_RGBA8_SNORM, "GL_RGBA8_SNORM"},
-      {GL_RGB5_A1, "GL_RGB5_A1"},
-      {GL_RGBA4, "GL_RGBA4"},
-      {GL_RGB10_A2, "GL_RGB10_A2"},
-      {GL_RGBA16F, "GL_RGBA16F"},
-      {GL_R16_EXT, "GL_R16_EXT"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureSrgbDecodeExt(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_DECODE_EXT, "GL_DECODE_EXT"},
-      {GL_SKIP_DECODE_EXT, "GL_SKIP_DECODE_EXT"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureStencilRenderableInternalFormat(
-    uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_STENCIL_INDEX8, "GL_STENCIL_INDEX8"},
-      {GL_DEPTH24_STENCIL8, "GL_DEPTH24_STENCIL8"},
-      {GL_DEPTH32F_STENCIL8, "GL_DEPTH32F_STENCIL8"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureSwizzle(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_RED, "GL_RED"},     {GL_GREEN, "GL_GREEN"}, {GL_BLUE, "GL_BLUE"},
-      {GL_ALPHA, "GL_ALPHA"}, {GL_ZERO, "GL_ZERO"},   {GL_ONE, "GL_ONE"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
 std::string GLES2Util::GetStringTextureTarget(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_TEXTURE_2D, "GL_TEXTURE_2D"},
@@ -1329,37 +1110,6 @@ std::string GLES2Util::GetStringTextureTarget(uint32_t value) {
       {GL_TEXTURE_CUBE_MAP_NEGATIVE_Y, "GL_TEXTURE_CUBE_MAP_NEGATIVE_Y"},
       {GL_TEXTURE_CUBE_MAP_POSITIVE_Z, "GL_TEXTURE_CUBE_MAP_POSITIVE_Z"},
       {GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, "GL_TEXTURE_CUBE_MAP_NEGATIVE_Z"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureUnsizedInternalFormat(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_ALPHA, "GL_ALPHA"},
-      {GL_LUMINANCE, "GL_LUMINANCE"},
-      {GL_LUMINANCE_ALPHA, "GL_LUMINANCE_ALPHA"},
-      {GL_RGB, "GL_RGB"},
-      {GL_RGBA, "GL_RGBA"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureUsage(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_NONE, "GL_NONE"},
-      {GL_FRAMEBUFFER_ATTACHMENT_ANGLE, "GL_FRAMEBUFFER_ATTACHMENT_ANGLE"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringTextureWrapMode(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_CLAMP_TO_EDGE, "GL_CLAMP_TO_EDGE"},
-      {GL_MIRRORED_REPEAT, "GL_MIRRORED_REPEAT"},
-      {GL_REPEAT, "GL_REPEAT"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);
@@ -1462,15 +1212,6 @@ std::string GLES2Util::GetStringVertexAttribute(uint32_t value) {
 std::string GLES2Util::GetStringVertexPointer(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_VERTEX_ATTRIB_ARRAY_POINTER, "GL_VERTEX_ATTRIB_ARRAY_POINTER"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringWindowRectanglesMode(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_INCLUSIVE_EXT, "GL_INCLUSIVE_EXT"},
-      {GL_EXCLUSIVE_EXT, "GL_EXCLUSIVE_EXT"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);

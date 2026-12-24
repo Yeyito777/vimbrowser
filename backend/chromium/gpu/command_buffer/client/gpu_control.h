@@ -19,14 +19,9 @@
 #include "ui/gfx/overlay_transform.h"
 
 extern "C" typedef struct _ClientBuffer* ClientBuffer;
-extern "C" typedef struct _ClientGpuFence* ClientGpuFence;
 
 namespace base {
 class Lock;
-}
-
-namespace gfx {
-class GpuFence;
 }
 
 namespace gpu {
@@ -54,11 +49,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT GpuControl {
   virtual void SignalQuery(uint32_t query, base::OnceClosure callback) = 0;
   // Cancels all quieries that havent been run via signalQuery.
   virtual void CancelAllQueries() = 0;
-
-  virtual void CreateGpuFence(uint32_t gpu_fence_id, ClientGpuFence source) = 0;
-  virtual void GetGpuFence(
-      uint32_t gpu_fence_id,
-      base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback) = 0;
 
   // Sets a lock this will be held on every callback from the GPU
   // implementation. This lock must be set and must be held on every call into

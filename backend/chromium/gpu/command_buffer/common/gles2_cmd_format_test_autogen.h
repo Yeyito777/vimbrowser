@@ -396,23 +396,6 @@ TEST_F(GLES2FormatTest, ClearStencil) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, ClientWaitSync) {
-  cmds::ClientWaitSync& cmd = *GetBufferAs<cmds::ClientWaitSync>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLbitfield>(12),
-              static_cast<GLuint64>(13), static_cast<uint32_t>(14),
-              static_cast<uint32_t>(15));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::ClientWaitSync::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sync);
-  EXPECT_EQ(static_cast<GLbitfield>(12), cmd.flags);
-  EXPECT_EQ(static_cast<GLuint64>(13), cmd.timeout());
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.result_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(15), cmd.result_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, ColorMask) {
   cmds::ColorMask& cmd = *GetBufferAs<cmds::ColorMask>();
   void* next_cmd =
@@ -820,16 +803,6 @@ TEST_F(GLES2FormatTest, DeleteSamplersImmediate) {
   EXPECT_EQ(0, memcmp(ids, ImmediateDataAddress(&cmd), sizeof(ids)));
 }
 
-TEST_F(GLES2FormatTest, DeleteSync) {
-  cmds::DeleteSync& cmd = *GetBufferAs<cmds::DeleteSync>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::DeleteSync::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sync);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, DeleteShader) {
   cmds::DeleteShader& cmd = *GetBufferAs<cmds::DeleteShader>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
@@ -988,15 +961,6 @@ TEST_F(GLES2FormatTest, EnableVertexAttribArray) {
             cmd.header.command);
   EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   EXPECT_EQ(static_cast<GLuint>(11), cmd.index);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, FenceSync) {
-  cmds::FenceSync& cmd = *GetBufferAs<cmds::FenceSync>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<uint32_t>(11));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::FenceSync::kCmdId), cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<uint32_t>(11), cmd.client_id);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -1288,21 +1252,6 @@ TEST_F(GLES2FormatTest, GetActiveUniformsiv) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, GetAttachedShaders) {
-  cmds::GetAttachedShaders& cmd = *GetBufferAs<cmds::GetAttachedShaders>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<uint32_t>(12),
-              static_cast<uint32_t>(13), static_cast<uint32_t>(14));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::GetAttachedShaders::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.program);
-  EXPECT_EQ(static_cast<uint32_t>(12), cmd.result_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.result_shm_offset);
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.result_size);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, GetAttribLocation) {
   cmds::GetAttribLocation& cmd = *GetBufferAs<cmds::GetAttribLocation>();
   void* next_cmd =
@@ -1329,22 +1278,6 @@ TEST_F(GLES2FormatTest, GetBooleanv) {
   EXPECT_EQ(static_cast<GLenum>(11), cmd.pname);
   EXPECT_EQ(static_cast<uint32_t>(12), cmd.params_shm_id);
   EXPECT_EQ(static_cast<uint32_t>(13), cmd.params_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, GetBufferParameteri64v) {
-  cmds::GetBufferParameteri64v& cmd =
-      *GetBufferAs<cmds::GetBufferParameteri64v>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLenum>(11), static_cast<GLenum>(12),
-              static_cast<uint32_t>(13), static_cast<uint32_t>(14));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::GetBufferParameteri64v::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLenum>(11), cmd.target);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.params_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.params_shm_offset);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -1614,18 +1547,6 @@ TEST_F(GLES2FormatTest, GetShaderPrecisionFormat) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, GetShaderSource) {
-  cmds::GetShaderSource& cmd = *GetBufferAs<cmds::GetShaderSource>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<uint32_t>(12));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::GetShaderSource::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.shader);
-  EXPECT_EQ(static_cast<uint32_t>(12), cmd.bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, GetString) {
   cmds::GetString& cmd = *GetBufferAs<cmds::GetString>();
   void* next_cmd =
@@ -1634,20 +1555,6 @@ TEST_F(GLES2FormatTest, GetString) {
   EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   EXPECT_EQ(static_cast<GLenum>(11), cmd.name);
   EXPECT_EQ(static_cast<uint32_t>(12), cmd.bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, GetSynciv) {
-  cmds::GetSynciv& cmd = *GetBufferAs<cmds::GetSynciv>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLenum>(12),
-              static_cast<uint32_t>(13), static_cast<uint32_t>(14));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::GetSynciv::kCmdId), cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sync);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.values_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.values_shm_offset);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -2020,19 +1927,6 @@ TEST_F(GLES2FormatTest, IsShader) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, IsSync) {
-  cmds::IsSync& cmd = *GetBufferAs<cmds::IsSync>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<uint32_t>(12),
-              static_cast<uint32_t>(13));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::IsSync::kCmdId), cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sync);
-  EXPECT_EQ(static_cast<uint32_t>(12), cmd.result_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.result_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, IsTexture) {
   cmds::IsTexture& cmd = *GetBufferAs<cmds::IsTexture>();
   void* next_cmd =
@@ -2148,16 +2042,6 @@ TEST_F(GLES2FormatTest, ReadPixels) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, ReleaseShaderCompiler) {
-  cmds::ReleaseShaderCompiler& cmd =
-      *GetBufferAs<cmds::ReleaseShaderCompiler>();
-  void* next_cmd = cmd.Set(&cmd);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::ReleaseShaderCompiler::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, RenderbufferStorage) {
   cmds::RenderbufferStorage& cmd = *GetBufferAs<cmds::RenderbufferStorage>();
   void* next_cmd =
@@ -2208,25 +2092,6 @@ TEST_F(GLES2FormatTest, SamplerParameterf) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, SamplerParameterfvImmediate) {
-  const int kSomeBaseValueToTestWith = 51;
-  static GLfloat data[] = {
-      static_cast<GLfloat>(kSomeBaseValueToTestWith + 0),
-  };
-  cmds::SamplerParameterfvImmediate& cmd =
-      *GetBufferAs<cmds::SamplerParameterfvImmediate>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLenum>(12), data);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::SamplerParameterfvImmediate::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)),
-            cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sampler);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
-  CheckBytesWrittenMatchesExpectedSize(
-      next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
 TEST_F(GLES2FormatTest, SamplerParameteri) {
   cmds::SamplerParameteri& cmd = *GetBufferAs<cmds::SamplerParameteri>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11),
@@ -2240,25 +2105,6 @@ TEST_F(GLES2FormatTest, SamplerParameteri) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, SamplerParameterivImmediate) {
-  const int kSomeBaseValueToTestWith = 51;
-  static GLint data[] = {
-      static_cast<GLint>(kSomeBaseValueToTestWith + 0),
-  };
-  cmds::SamplerParameterivImmediate& cmd =
-      *GetBufferAs<cmds::SamplerParameterivImmediate>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLenum>(12), data);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::SamplerParameterivImmediate::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)),
-            cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sampler);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
-  CheckBytesWrittenMatchesExpectedSize(
-      next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
 TEST_F(GLES2FormatTest, Scissor) {
   cmds::Scissor& cmd = *GetBufferAs<cmds::Scissor>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLint>(11), static_cast<GLint>(12),
@@ -2269,25 +2115,6 @@ TEST_F(GLES2FormatTest, Scissor) {
   EXPECT_EQ(static_cast<GLint>(12), cmd.y);
   EXPECT_EQ(static_cast<GLsizei>(13), cmd.width);
   EXPECT_EQ(static_cast<GLsizei>(14), cmd.height);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, ShaderBinary) {
-  cmds::ShaderBinary& cmd = *GetBufferAs<cmds::ShaderBinary>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLsizei>(11),
-                           static_cast<uint32_t>(12), static_cast<uint32_t>(13),
-                           static_cast<GLenum>(14), static_cast<uint32_t>(15),
-                           static_cast<uint32_t>(16), static_cast<GLsizei>(17));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::ShaderBinary::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLsizei>(11), cmd.n);
-  EXPECT_EQ(static_cast<uint32_t>(12), cmd.shaders_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.shaders_shm_offset);
-  EXPECT_EQ(static_cast<GLenum>(14), cmd.binaryformat);
-  EXPECT_EQ(static_cast<uint32_t>(15), cmd.binary_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(16), cmd.binary_shm_offset);
-  EXPECT_EQ(static_cast<GLsizei>(17), cmd.length);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -2605,25 +2432,6 @@ TEST_F(GLES2FormatTest, TexParameterf) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, TexParameterfvImmediate) {
-  const int kSomeBaseValueToTestWith = 51;
-  static GLfloat data[] = {
-      static_cast<GLfloat>(kSomeBaseValueToTestWith + 0),
-  };
-  cmds::TexParameterfvImmediate& cmd =
-      *GetBufferAs<cmds::TexParameterfvImmediate>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLenum>(11), static_cast<GLenum>(12), data);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::TexParameterfvImmediate::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)),
-            cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLenum>(11), cmd.target);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
-  CheckBytesWrittenMatchesExpectedSize(
-      next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
 TEST_F(GLES2FormatTest, TexParameteri) {
   cmds::TexParameteri& cmd = *GetBufferAs<cmds::TexParameteri>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLenum>(11),
@@ -2635,25 +2443,6 @@ TEST_F(GLES2FormatTest, TexParameteri) {
   EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
   EXPECT_EQ(static_cast<GLint>(13), cmd.param);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, TexParameterivImmediate) {
-  const int kSomeBaseValueToTestWith = 51;
-  static GLint data[] = {
-      static_cast<GLint>(kSomeBaseValueToTestWith + 0),
-  };
-  cmds::TexParameterivImmediate& cmd =
-      *GetBufferAs<cmds::TexParameterivImmediate>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLenum>(11), static_cast<GLenum>(12), data);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::TexParameterivImmediate::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)),
-            cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLenum>(11), cmd.target);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.pname);
-  CheckBytesWrittenMatchesExpectedSize(
-      next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
 }
 
 TEST_F(GLES2FormatTest, TexStorage3D) {
@@ -3822,19 +3611,6 @@ TEST_F(GLES2FormatTest, Viewport) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, WaitSync) {
-  cmds::WaitSync& cmd = *GetBufferAs<cmds::WaitSync>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLbitfield>(12),
-              static_cast<GLuint64>(13));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::WaitSync::kCmdId), cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.sync);
-  EXPECT_EQ(static_cast<GLbitfield>(12), cmd.flags);
-  EXPECT_EQ(static_cast<GLuint64>(13), cmd.timeout());
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, BlitFramebufferCHROMIUM) {
   cmds::BlitFramebufferCHROMIUM& cmd =
       *GetBufferAs<cmds::BlitFramebufferCHROMIUM>();
@@ -4067,16 +3843,6 @@ TEST_F(GLES2FormatTest, SetDisjointValueSyncCHROMIUM) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, InsertEventMarkerEXT) {
-  cmds::InsertEventMarkerEXT& cmd = *GetBufferAs<cmds::InsertEventMarkerEXT>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::InsertEventMarkerEXT::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, PushGroupMarkerEXT) {
   cmds::PushGroupMarkerEXT& cmd = *GetBufferAs<cmds::PushGroupMarkerEXT>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
@@ -4084,15 +3850,6 @@ TEST_F(GLES2FormatTest, PushGroupMarkerEXT) {
             cmd.header.command);
   EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   EXPECT_EQ(static_cast<GLuint>(11), cmd.bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, PopGroupMarkerEXT) {
-  cmds::PopGroupMarkerEXT& cmd = *GetBufferAs<cmds::PopGroupMarkerEXT>();
-  void* next_cmd = cmd.Set(&cmd);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::PopGroupMarkerEXT::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -4174,40 +3931,6 @@ TEST_F(GLES2FormatTest, FramebufferParameteri) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, GetMaxValueInBufferCHROMIUM) {
-  cmds::GetMaxValueInBufferCHROMIUM& cmd =
-      *GetBufferAs<cmds::GetMaxValueInBufferCHROMIUM>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLsizei>(12),
-              static_cast<GLenum>(13), static_cast<GLuint>(14),
-              static_cast<uint32_t>(15), static_cast<uint32_t>(16));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::GetMaxValueInBufferCHROMIUM::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.buffer_id);
-  EXPECT_EQ(static_cast<GLsizei>(12), cmd.count);
-  EXPECT_EQ(static_cast<GLenum>(13), cmd.type);
-  EXPECT_EQ(static_cast<GLuint>(14), cmd.offset);
-  EXPECT_EQ(static_cast<uint32_t>(15), cmd.result_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(16), cmd.result_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, EnableFeatureCHROMIUM) {
-  cmds::EnableFeatureCHROMIUM& cmd =
-      *GetBufferAs<cmds::EnableFeatureCHROMIUM>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<uint32_t>(12),
-              static_cast<uint32_t>(13));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::EnableFeatureCHROMIUM::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.bucket_id);
-  EXPECT_EQ(static_cast<uint32_t>(12), cmd.result_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.result_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, MapBufferRange) {
   cmds::MapBufferRange& cmd = *GetBufferAs<cmds::MapBufferRange>();
   void* next_cmd =
@@ -4236,21 +3959,6 @@ TEST_F(GLES2FormatTest, UnmapBuffer) {
             cmd.header.command);
   EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   EXPECT_EQ(static_cast<GLenum>(11), cmd.target);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, FlushMappedBufferRange) {
-  cmds::FlushMappedBufferRange& cmd =
-      *GetBufferAs<cmds::FlushMappedBufferRange>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLenum>(11), static_cast<GLintptr>(12),
-              static_cast<GLsizeiptr>(13));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::FlushMappedBufferRange::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLenum>(11), cmd.target);
-  EXPECT_EQ(static_cast<GLintptr>(12), cmd.offset);
-  EXPECT_EQ(static_cast<GLsizeiptr>(13), cmd.size);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -4493,21 +4201,6 @@ TEST_F(GLES2FormatTest, VertexAttribDivisorANGLE) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, BindUniformLocationCHROMIUMBucket) {
-  cmds::BindUniformLocationCHROMIUMBucket& cmd =
-      *GetBufferAs<cmds::BindUniformLocationCHROMIUMBucket>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11),
-                           static_cast<GLint>(12), static_cast<uint32_t>(13));
-  EXPECT_EQ(
-      static_cast<uint32_t>(cmds::BindUniformLocationCHROMIUMBucket::kCmdId),
-      cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.program);
-  EXPECT_EQ(static_cast<GLint>(12), cmd.location);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.name_bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, TraceBeginCHROMIUM) {
   cmds::TraceBeginCHROMIUM& cmd = *GetBufferAs<cmds::TraceBeginCHROMIUM>();
   void* next_cmd =
@@ -4582,16 +4275,6 @@ TEST_F(GLES2FormatTest, DrawBuffersEXTImmediate) {
       next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
 }
 
-TEST_F(GLES2FormatTest, FlushDriverCachesCHROMIUM) {
-  cmds::FlushDriverCachesCHROMIUM& cmd =
-      *GetBufferAs<cmds::FlushDriverCachesCHROMIUM>();
-  void* next_cmd = cmd.Set(&cmd);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::FlushDriverCachesCHROMIUM::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, SetActiveURLCHROMIUM) {
   cmds::SetActiveURLCHROMIUM& cmd = *GetBufferAs<cmds::SetActiveURLCHROMIUM>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
@@ -4610,121 +4293,6 @@ TEST_F(GLES2FormatTest, ContextVisibilityHintCHROMIUM) {
             cmd.header.command);
   EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   EXPECT_EQ(static_cast<GLboolean>(11), cmd.visibility);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, BlendBarrierKHR) {
-  cmds::BlendBarrierKHR& cmd = *GetBufferAs<cmds::BlendBarrierKHR>();
-  void* next_cmd = cmd.Set(&cmd);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::BlendBarrierKHR::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, BindFragDataLocationIndexedEXTBucket) {
-  cmds::BindFragDataLocationIndexedEXTBucket& cmd =
-      *GetBufferAs<cmds::BindFragDataLocationIndexedEXTBucket>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<GLuint>(12),
-              static_cast<GLuint>(13), static_cast<uint32_t>(14));
-  EXPECT_EQ(
-      static_cast<uint32_t>(cmds::BindFragDataLocationIndexedEXTBucket::kCmdId),
-      cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.program);
-  EXPECT_EQ(static_cast<GLuint>(12), cmd.colorNumber);
-  EXPECT_EQ(static_cast<GLuint>(13), cmd.index);
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.name_bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, BindFragDataLocationEXTBucket) {
-  cmds::BindFragDataLocationEXTBucket& cmd =
-      *GetBufferAs<cmds::BindFragDataLocationEXTBucket>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11),
-                           static_cast<GLuint>(12), static_cast<uint32_t>(13));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::BindFragDataLocationEXTBucket::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.program);
-  EXPECT_EQ(static_cast<GLuint>(12), cmd.colorNumber);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.name_bucket_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, GetFragDataIndexEXT) {
-  cmds::GetFragDataIndexEXT& cmd = *GetBufferAs<cmds::GetFragDataIndexEXT>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLuint>(11), static_cast<uint32_t>(12),
-              static_cast<uint32_t>(13), static_cast<uint32_t>(14));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::GetFragDataIndexEXT::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.program);
-  EXPECT_EQ(static_cast<uint32_t>(12), cmd.name_bucket_id);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.index_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.index_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, WindowRectanglesEXTImmediate) {
-  const int kSomeBaseValueToTestWith = 51;
-  static GLint data[] = {
-      static_cast<GLint>(kSomeBaseValueToTestWith + 0),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 1),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 2),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 3),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 4),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 5),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 6),
-      static_cast<GLint>(kSomeBaseValueToTestWith + 7),
-  };
-  cmds::WindowRectanglesEXTImmediate& cmd =
-      *GetBufferAs<cmds::WindowRectanglesEXTImmediate>();
-  const GLsizei kNumElements = 2;
-  const size_t kExpectedCmdSize =
-      sizeof(cmd) + kNumElements * sizeof(GLint) * 4;
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLenum>(1), static_cast<GLsizei>(2), data);
-  EXPECT_EQ(static_cast<uint32_t>(cmds::WindowRectanglesEXTImmediate::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(kExpectedCmdSize, cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLenum>(1), cmd.mode);
-  EXPECT_EQ(static_cast<GLsizei>(2), cmd.count);
-  CheckBytesWrittenMatchesExpectedSize(
-      next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
-TEST_F(GLES2FormatTest, CreateGpuFenceINTERNAL) {
-  cmds::CreateGpuFenceINTERNAL& cmd =
-      *GetBufferAs<cmds::CreateGpuFenceINTERNAL>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::CreateGpuFenceINTERNAL::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.gpu_fence_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, WaitGpuFenceCHROMIUM) {
-  cmds::WaitGpuFenceCHROMIUM& cmd = *GetBufferAs<cmds::WaitGpuFenceCHROMIUM>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::WaitGpuFenceCHROMIUM::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.gpu_fence_id);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, DestroyGpuFenceCHROMIUM) {
-  cmds::DestroyGpuFenceCHROMIUM& cmd =
-      *GetBufferAs<cmds::DestroyGpuFenceCHROMIUM>();
-  void* next_cmd = cmd.Set(&cmd, static_cast<GLuint>(11));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::DestroyGpuFenceCHROMIUM::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.gpu_fence_id);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -4835,63 +4403,6 @@ TEST_F(GLES2FormatTest, EndSharedImageAccessDirectCHROMIUM) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, CopySharedImageINTERNALImmediate) {
-  const int kSomeBaseValueToTestWith = 51;
-  static GLbyte data[] = {
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 0),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 1),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 2),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 3),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 4),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 5),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 6),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 7),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 8),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 9),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 10),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 11),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 12),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 13),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 14),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 15),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 16),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 17),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 18),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 19),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 20),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 21),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 22),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 23),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 24),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 25),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 26),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 27),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 28),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 29),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 30),
-      static_cast<GLbyte>(kSomeBaseValueToTestWith + 31),
-  };
-  cmds::CopySharedImageINTERNALImmediate& cmd =
-      *GetBufferAs<cmds::CopySharedImageINTERNALImmediate>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLint>(11), static_cast<GLint>(12),
-              static_cast<GLint>(13), static_cast<GLint>(14),
-              static_cast<GLsizei>(15), static_cast<GLsizei>(16), data);
-  EXPECT_EQ(
-      static_cast<uint32_t>(cmds::CopySharedImageINTERNALImmediate::kCmdId),
-      cmd.header.command);
-  EXPECT_EQ(sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)),
-            cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLint>(11), cmd.xoffset);
-  EXPECT_EQ(static_cast<GLint>(12), cmd.yoffset);
-  EXPECT_EQ(static_cast<GLint>(13), cmd.x);
-  EXPECT_EQ(static_cast<GLint>(14), cmd.y);
-  EXPECT_EQ(static_cast<GLsizei>(15), cmd.width);
-  EXPECT_EQ(static_cast<GLsizei>(16), cmd.height);
-  CheckBytesWrittenMatchesExpectedSize(
-      next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
 TEST_F(GLES2FormatTest, CopySharedImageToTextureINTERNALImmediate) {
   const int kSomeBaseValueToTestWith = 51;
   static GLbyte data[] = {
@@ -4935,66 +4446,6 @@ TEST_F(GLES2FormatTest, CopySharedImageToTextureINTERNALImmediate) {
   EXPECT_EQ(static_cast<GLboolean>(19), cmd.is_dst_origin_top_left);
   CheckBytesWrittenMatchesExpectedSize(
       next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
-TEST_F(GLES2FormatTest, ReadbackARGBImagePixelsINTERNAL) {
-  cmds::ReadbackARGBImagePixelsINTERNAL& cmd =
-      *GetBufferAs<cmds::ReadbackARGBImagePixelsINTERNAL>();
-  void* next_cmd = cmd.Set(
-      &cmd, static_cast<GLint>(11), static_cast<GLint>(12),
-      static_cast<GLint>(13), static_cast<GLuint>(14), static_cast<GLuint>(15),
-      static_cast<GLuint>(16), static_cast<GLuint>(17), static_cast<GLuint>(18),
-      static_cast<GLint>(19), static_cast<GLuint>(20), static_cast<GLuint>(21),
-      static_cast<GLuint>(22), static_cast<GLuint>(23));
-  EXPECT_EQ(
-      static_cast<uint32_t>(cmds::ReadbackARGBImagePixelsINTERNAL::kCmdId),
-      cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLint>(11), cmd.src_x);
-  EXPECT_EQ(static_cast<GLint>(12), cmd.src_y);
-  EXPECT_EQ(static_cast<GLint>(13), cmd.plane_index);
-  EXPECT_EQ(static_cast<GLuint>(14), cmd.dst_width);
-  EXPECT_EQ(static_cast<GLuint>(15), cmd.dst_height);
-  EXPECT_EQ(static_cast<GLuint>(16), cmd.row_bytes);
-  EXPECT_EQ(static_cast<GLuint>(17), cmd.dst_sk_color_type);
-  EXPECT_EQ(static_cast<GLuint>(18), cmd.dst_sk_alpha_type);
-  EXPECT_EQ(static_cast<GLint>(19), cmd.shm_id);
-  EXPECT_EQ(static_cast<GLuint>(20), cmd.shm_offset);
-  EXPECT_EQ(static_cast<GLuint>(21), cmd.color_space_offset);
-  EXPECT_EQ(static_cast<GLuint>(22), cmd.pixels_offset);
-  EXPECT_EQ(static_cast<GLuint>(23), cmd.mailbox_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, WritePixelsYUVINTERNAL) {
-  cmds::WritePixelsYUVINTERNAL& cmd =
-      *GetBufferAs<cmds::WritePixelsYUVINTERNAL>();
-  void* next_cmd = cmd.Set(
-      &cmd, static_cast<GLuint>(11), static_cast<GLuint>(12),
-      static_cast<GLuint>(13), static_cast<GLuint>(14), static_cast<GLuint>(15),
-      static_cast<GLuint>(16), static_cast<GLuint>(17), static_cast<GLuint>(18),
-      static_cast<GLuint>(19), static_cast<GLint>(20), static_cast<GLuint>(21),
-      static_cast<GLuint>(22), static_cast<GLuint>(23), static_cast<GLuint>(24),
-      static_cast<GLuint>(25));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::WritePixelsYUVINTERNAL::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLuint>(11), cmd.src_width);
-  EXPECT_EQ(static_cast<GLuint>(12), cmd.src_height);
-  EXPECT_EQ(static_cast<GLuint>(13), cmd.src_row_bytes_plane1);
-  EXPECT_EQ(static_cast<GLuint>(14), cmd.src_row_bytes_plane2);
-  EXPECT_EQ(static_cast<GLuint>(15), cmd.src_row_bytes_plane3);
-  EXPECT_EQ(static_cast<GLuint>(16), cmd.src_row_bytes_plane4);
-  EXPECT_EQ(static_cast<GLuint>(17), cmd.src_yuv_plane_config);
-  EXPECT_EQ(static_cast<GLuint>(18), cmd.src_yuv_subsampling);
-  EXPECT_EQ(static_cast<GLuint>(19), cmd.src_yuv_datatype);
-  EXPECT_EQ(static_cast<GLint>(20), cmd.shm_id);
-  EXPECT_EQ(static_cast<GLuint>(21), cmd.shm_offset);
-  EXPECT_EQ(static_cast<GLuint>(22), cmd.pixels_offset_plane1);
-  EXPECT_EQ(static_cast<GLuint>(23), cmd.pixels_offset_plane2);
-  EXPECT_EQ(static_cast<GLuint>(24), cmd.pixels_offset_plane3);
-  EXPECT_EQ(static_cast<GLuint>(25), cmd.pixels_offset_plane4);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
 TEST_F(GLES2FormatTest, EnableiOES) {
@@ -5094,21 +4545,6 @@ TEST_F(GLES2FormatTest, ColorMaskiOES) {
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
-TEST_F(GLES2FormatTest, IsEnablediOES) {
-  cmds::IsEnablediOES& cmd = *GetBufferAs<cmds::IsEnablediOES>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLenum>(11), static_cast<GLuint>(12),
-              static_cast<uint32_t>(13), static_cast<uint32_t>(14));
-  EXPECT_EQ(static_cast<uint32_t>(cmds::IsEnablediOES::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLenum>(11), cmd.target);
-  EXPECT_EQ(static_cast<GLuint>(12), cmd.index);
-  EXPECT_EQ(static_cast<uint32_t>(13), cmd.result_shm_id);
-  EXPECT_EQ(static_cast<uint32_t>(14), cmd.result_shm_offset);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
 TEST_F(GLES2FormatTest, ProvokingVertexANGLE) {
   cmds::ProvokingVertexANGLE& cmd = *GetBufferAs<cmds::ProvokingVertexANGLE>();
   void* next_cmd = cmd.Set(&cmd, static_cast<GLenum>(11));
@@ -5116,22 +4552,6 @@ TEST_F(GLES2FormatTest, ProvokingVertexANGLE) {
             cmd.header.command);
   EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
   EXPECT_EQ(static_cast<GLenum>(11), cmd.provokeMode);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
-}
-
-TEST_F(GLES2FormatTest, FramebufferMemorylessPixelLocalStorageANGLE) {
-  cmds::FramebufferMemorylessPixelLocalStorageANGLE& cmd =
-      *GetBufferAs<cmds::FramebufferMemorylessPixelLocalStorageANGLE>();
-  void* next_cmd =
-      cmd.Set(&cmd, static_cast<GLint>(11), static_cast<GLenum>(12),
-              static_cast<GLbitfield>(13));
-  EXPECT_EQ(static_cast<uint32_t>(
-                cmds::FramebufferMemorylessPixelLocalStorageANGLE::kCmdId),
-            cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  EXPECT_EQ(static_cast<GLint>(11), cmd.plane);
-  EXPECT_EQ(static_cast<GLenum>(12), cmd.internalformat);
-  EXPECT_EQ(static_cast<GLbitfield>(13), cmd.usage);
   CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
@@ -5254,17 +4674,6 @@ TEST_F(GLES2FormatTest, EndPixelLocalStorageANGLEImmediate) {
   EXPECT_EQ(static_cast<GLsizei>(1), cmd.count);
   CheckBytesWrittenMatchesExpectedSize(
       next_cmd, sizeof(cmd) + RoundSizeToMultipleOfEntries(sizeof(data)));
-}
-
-TEST_F(GLES2FormatTest, EndPixelLocalStorageImplicitANGLE) {
-  cmds::EndPixelLocalStorageImplicitANGLE& cmd =
-      *GetBufferAs<cmds::EndPixelLocalStorageImplicitANGLE>();
-  void* next_cmd = cmd.Set(&cmd);
-  EXPECT_EQ(
-      static_cast<uint32_t>(cmds::EndPixelLocalStorageImplicitANGLE::kCmdId),
-      cmd.header.command);
-  EXPECT_EQ(sizeof(cmd), cmd.header.size * 4u);
-  CheckBytesWrittenMatchesExpectedSize(next_cmd, sizeof(cmd));
 }
 
 TEST_F(GLES2FormatTest, PixelLocalStorageBarrierANGLE) {

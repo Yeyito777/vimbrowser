@@ -31,7 +31,6 @@ namespace gles2 {
 class ContextGroup;
 class ErrorState;
 class FeatureInfo;
-class GpuFenceManager;
 class Outputter;
 }  // namespace gles2
 
@@ -89,9 +88,6 @@ class GPU_GLES2_EXPORT DecoderContext : public AsyncAPIInterface {
 
   // Cancel and clear all in progress Callbacks.
   virtual void CancelAllQueries() = 0;
-
-  // Gets the GpuFenceManager for this context.
-  virtual gles2::GpuFenceManager* GetGpuFenceManager() = 0;
 
   // Returns false if there are no pending queries.
   virtual bool HasPendingQueries() const = 0;

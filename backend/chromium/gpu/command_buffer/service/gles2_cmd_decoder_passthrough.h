@@ -83,7 +83,6 @@ struct PassthroughResources {
 
   static_assert(sizeof(uintptr_t) == sizeof(GLsync),
                 "GLsync not the same size as uintptr_t");
-  ClientServiceMap<GLuint, uintptr_t> sync_id_map;
 
   // Mapping of client texture IDs to TexturePassthrough objects used to make
   // sure all textures used by mailboxes are not deleted until all textures
@@ -212,9 +211,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
                         base::OnceClosure callback) override;
 
   void CancelAllQueries() override;
-
-  // Gets the GpuFenceManager for this context.
-  GpuFenceManager* GetGpuFenceManager() override;
 
   // Returns false if there are no pending queries.
   bool HasPendingQueries() const override;
@@ -425,7 +421,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   ClientServiceMap<GLuint, GLuint> query_id_map_;
   ClientServiceMap<GLuint, GLuint> vertex_array_id_map_;
 
-  std::unique_ptr<GpuFenceManager> gpu_fence_manager_;
 
   std::unique_ptr<MultiDrawManager> multi_draw_manager_;
 

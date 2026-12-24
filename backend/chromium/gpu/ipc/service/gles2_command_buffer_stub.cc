@@ -22,7 +22,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/swap_buffers_flags.h"
-#include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/scheduler.h"
@@ -243,59 +242,6 @@ base::WeakPtr<CommandBufferStub> GLES2CommandBufferStub::AsWeakPtr() {
 
 void GLES2CommandBufferStub::OnGpuSwitched() {
   client().OnGpuSwitched();
-}
-
-void GLES2CommandBufferStub::CreateGpuFenceFromHandle(
-    uint32_t gpu_fence_id,
-    gfx::GpuFenceHandle handle) {
-  ScopedContextOperation operation(*this);
-  if (!operation.is_context_current())
-    return;
-
-  if (!context_group_->feature_info()->feature_flags().chromium_gpu_fence) {
-    DLOG(ERROR) << "CHROMIUM_gpu_fence unavailable";
-    command_buffer_->SetParseError(error::kLostContext);
-    return;
-  }
-
-  if (gles2_decoder_->GetGpuFenceManager()->CreateGpuFenceFromHandle(
-          gpu_fence_id, std::move(handle)))
-    return;
-
-  // The insertion failed. This shouldn't happen, force context loss to avoid
-  // inconsistent state.
-  command_buffer_->SetParseError(error::kLostContext);
-  CheckContextLost();
-}
-
-void GLES2CommandBufferStub::GetGpuFenceHandle(
-    uint32_t gpu_fence_id,
-    GetGpuFenceHandleCallback callback) {
-  ScopedContextOperation operation(*this);
-  if (!operation.is_context_current())
-    return;
-
-  if (!context_group_->feature_info()->feature_flags().chromium_gpu_fence) {
-    DLOG(ERROR) << "CHROMIUM_gpu_fence unavailable";
-    command_buffer_->SetParseError(error::kLostContext);
-    return;
-  }
-
-  auto* manager = gles2_decoder_->GetGpuFenceManager();
-  gfx::GpuFenceHandle handle;
-  if (manager->IsValidGpuFence(gpu_fence_id)) {
-    std::unique_ptr<gfx::GpuFence> gpu_fence =
-        manager->GetGpuFence(gpu_fence_id);
-    handle = gpu_fence->GetGpuFenceHandle().Clone();
-  } else {
-    // Retrieval failed. This shouldn't happen, force context loss to avoid
-    // inconsistent state.
-    DLOG(ERROR) << "GpuFence not found";
-    command_buffer_->SetParseError(error::kLostContext);
-    CheckContextLost();
-  }
-
-  std::move(callback).Run(std::move(handle));
 }
 
 }  // namespace gpu

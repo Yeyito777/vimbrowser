@@ -700,46 +700,6 @@ void CommandBufferProxyImpl::CancelAllQueries() {
   signal_tasks_.clear();
 }
 
-void CommandBufferProxyImpl::CreateGpuFence(uint32_t gpu_fence_id,
-                                            ClientGpuFence source) {
-  CheckLock();
-  base::AutoLock lock(last_state_lock_);
-  if (last_state_.error != gpu::error::kNoError) {
-    DLOG(ERROR) << "got error=" << last_state_.error;
-    return;
-  }
-
-  gfx::GpuFence* gpu_fence = gfx::GpuFence::FromClientGpuFence(source);
-  command_buffer_->CreateGpuFenceFromHandle(
-      gpu_fence_id, gpu_fence->GetGpuFenceHandle().Clone());
-}
-
-void CommandBufferProxyImpl::GetGpuFence(
-    uint32_t gpu_fence_id,
-    base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback) {
-  CheckLock();
-  base::AutoLock lock(last_state_lock_);
-  if (last_state_.error != gpu::error::kNoError) {
-    DLOG(ERROR) << "got error=" << last_state_.error;
-    return;
-  }
-
-  command_buffer_->GetGpuFenceHandle(
-      gpu_fence_id,
-      base::BindOnce(&CommandBufferProxyImpl::OnGetGpuFenceHandleComplete,
-                     // TODO(crbug.com/40061562): Remove
-                     // `UnsafeDanglingUntriaged`
-                     base::UnsafeDanglingUntriaged(this), gpu_fence_id,
-                     std::move(callback)));
-}
-
-void CommandBufferProxyImpl::OnGetGpuFenceHandleComplete(
-    uint32_t gpu_fence_id,
-    base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback,
-    gfx::GpuFenceHandle handle) {
-  std::move(callback).Run(std::make_unique<gfx::GpuFence>(std::move(handle)));
-}
-
 void CommandBufferProxyImpl::OnReturnData(const std::vector<uint8_t>& data) {
   if (gpu_control_client_) {
     gpu_control_client_->OnGpuControlReturnData(data);

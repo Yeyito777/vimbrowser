@@ -175,12 +175,6 @@ bool IsWebGLDrawBuffersSupported(bool webglCompatibilityContext,
   return result;
 }
 
-size_t GetNumAttachments(GLenum attachment) {
-  GLint max_color_attachments = 0;
-  glGetIntegerv(attachment, &max_color_attachments);
-  return base::checked_cast<size_t>(max_color_attachments);
-}
-
 }  // anonymous namespace.
 
 FeatureInfo::FeatureFlags::FeatureFlags() = default;
@@ -300,58 +294,24 @@ void FeatureInfo::EnableEXTColorBufferFloat() {
   if (!ext_color_buffer_float_available_)
     return;
   AddExtensionString("GL_EXT_color_buffer_float");
-  validators_.render_buffer_format.AddValue(GL_R16F);
-  validators_.render_buffer_format.AddValue(GL_RG16F);
-  validators_.render_buffer_format.AddValue(GL_RGBA16F);
-  validators_.render_buffer_format.AddValue(GL_R32F);
-  validators_.render_buffer_format.AddValue(GL_RG32F);
-  validators_.render_buffer_format.AddValue(GL_RGBA32F);
-  validators_.render_buffer_format.AddValue(GL_R11F_G11F_B10F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(GL_R16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(GL_RG16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_RGBA16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(GL_R32F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(GL_RG32F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_RGBA32F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_R11F_G11F_B10F);
 }
 
 void FeatureInfo::EnableEXTColorBufferHalfFloat() {
   if (!ext_color_buffer_half_float_available_)
     return;
   AddExtensionString("GL_EXT_color_buffer_half_float");
-  validators_.render_buffer_format.AddValue(GL_R16F);
-  validators_.render_buffer_format.AddValue(GL_RG16F);
-  validators_.render_buffer_format.AddValue(GL_RGB16F);
-  validators_.render_buffer_format.AddValue(GL_RGBA16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(GL_R16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(GL_RG16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_RGB16F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_RGBA16F);
 }
 
 void FeatureInfo::EnableEXTTextureFilterAnisotropic() {
   if (!ext_texture_filter_anisotropic_available_)
     return;
   AddExtensionString("GL_EXT_texture_filter_anisotropic");
-  validators_.texture_parameter.AddValue(GL_TEXTURE_MAX_ANISOTROPY_EXT);
-  validators_.g_l_state.AddValue(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT);
-  if (IsWebGL2OrES3OrHigherContext()) {
-    validators_.sampler_parameter.AddValue(GL_TEXTURE_MAX_ANISOTROPY_EXT);
-  }
 }
 
 void FeatureInfo::EnableCHROMIUMColorBufferFloatRGBA() {
   if (!feature_flags_.chromium_color_buffer_float_rgba)
     return;
   validators_.texture_internal_format.AddValue(GL_RGBA32F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_RGBA32F);
   AddExtensionString("GL_CHROMIUM_color_buffer_float_rgba");
 }
 
@@ -359,8 +319,6 @@ void FeatureInfo::EnableCHROMIUMColorBufferFloatRGB() {
   if (!feature_flags_.chromium_color_buffer_float_rgb)
     return;
   validators_.texture_internal_format.AddValue(GL_RGB32F);
-  validators_.texture_sized_color_renderable_internal_format.AddValue(
-      GL_RGB32F);
   AddExtensionString("GL_CHROMIUM_color_buffer_float_rgb");
 }
 
@@ -382,15 +340,6 @@ void FeatureInfo::EnableOESTextureFloatLinear() {
   if (!oes_texture_float_linear_available_)
     return;
   AddExtensionString("GL_OES_texture_float_linear");
-  feature_flags_.enable_texture_float_linear = true;
-  validators_.texture_sized_texture_filterable_internal_format.AddValue(
-      GL_R32F);
-  validators_.texture_sized_texture_filterable_internal_format.AddValue(
-      GL_RG32F);
-  validators_.texture_sized_texture_filterable_internal_format.AddValue(
-      GL_RGB32F);
-  validators_.texture_sized_texture_filterable_internal_format.AddValue(
-      GL_RGBA32F);
 }
 
 void FeatureInfo::EnableOESTextureHalfFloatLinear() {
@@ -407,8 +356,6 @@ void FeatureInfo::EnableANGLEInstancedArrayIfPossible(
         gl_version_info_->is_es3) {
       AddExtensionString("GL_ANGLE_instanced_arrays");
       feature_flags_.angle_instanced_arrays = true;
-      validators_.vertex_attribute.AddValue(
-          GL_VERTEX_ATTRIB_ARRAY_DIVISOR_ANGLE);
     }
   }
 }
@@ -603,7 +550,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     bool have_astc_hdr =
         gfx::HasExtension(extensions, "GL_KHR_texture_compression_astc_hdr");
     if (have_astc_hdr) {
-      feature_flags_.ext_texture_format_astc_hdr = true;
       AddExtensionString("GL_KHR_texture_compression_astc_hdr");
     }
 
@@ -666,8 +612,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     // ES2 + extension, but not in core ES3.
     enable_depth_texture = true;
     depth_texture_format = GL_DEPTH_COMPONENT;
-    feature_flags_.angle_depth_texture =
-        gfx::HasExtension(extensions, "GL_ANGLE_depth_texture");
   }
 
   if (enable_depth_texture) {
@@ -677,8 +621,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     validators_.texture_format.AddValue(GL_DEPTH_COMPONENT);
     validators_.pixel_type.AddValue(GL_UNSIGNED_SHORT);
     validators_.pixel_type.AddValue(GL_UNSIGNED_INT);
-    validators_.texture_depth_renderable_internal_format.AddValue(
-        GL_DEPTH_COMPONENT);
   }
 
   GLenum depth_stencil_texture_format = GL_NONE;
@@ -695,33 +637,12 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
       validators_.texture_internal_format.AddValue(GL_DEPTH_STENCIL);
       validators_.texture_format.AddValue(GL_DEPTH_STENCIL);
       validators_.pixel_type.AddValue(GL_UNSIGNED_INT_24_8);
-      validators_.texture_depth_renderable_internal_format.AddValue(
-          GL_DEPTH_STENCIL);
-      validators_.texture_stencil_renderable_internal_format.AddValue(
-          GL_DEPTH_STENCIL);
     }
-    validators_.render_buffer_format.AddValue(GL_DEPTH24_STENCIL8);
-    if (context_type_ == CONTEXT_TYPE_WEBGL1) {
-      // For glFramebufferRenderbuffer and glFramebufferTexture2D calls with
-      // attachment == GL_DEPTH_STENCIL_ATTACHMENT, we always split into two
-      // calls, one with attachment == GL_DEPTH_ATTACHMENT, and one with
-      // attachment == GL_STENCIL_ATTACHMENT.  So even if the underlying driver
-      // is ES2 where GL_DEPTH_STENCIL_ATTACHMENT isn't accepted, it is still
-      // OK.
-      validators_.attachment.AddValue(GL_DEPTH_STENCIL_ATTACHMENT);
-      validators_.attachment_query.AddValue(GL_DEPTH_STENCIL_ATTACHMENT);
-    }
-  }
-
-  if (gl_version_info_->is_es3 ||
-      gfx::HasExtension(extensions, "GL_OES_vertex_array_object")) {
-    feature_flags_.native_vertex_array_object = true;
   }
 
   if (gl_version_info_->is_es3 ||
       gfx::HasExtension(extensions, "GL_OES_element_index_uint")) {
     AddExtensionString("GL_OES_element_index_uint");
-    validators_.index_type.AddValue(GL_UNSIGNED_INT);
   }
 
   if (gfx::HasExtension(extensions, "GL_OES_draw_buffers_indexed")) {
@@ -749,17 +670,11 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
        gfx::HasExtension(extensions, "GL_OES_rgb8_rgba8")) &&
       gfx::HasExtension(extensions, "GL_EXT_sRGB") &&
       IsWebGL1OrES2Context()) {
-    feature_flags_.ext_srgb = true;
     AddExtensionString("GL_EXT_sRGB");
     validators_.texture_internal_format.AddValue(GL_SRGB_EXT);
     validators_.texture_internal_format.AddValue(GL_SRGB_ALPHA_EXT);
     validators_.texture_format.AddValue(GL_SRGB_EXT);
     validators_.texture_format.AddValue(GL_SRGB_ALPHA_EXT);
-    validators_.render_buffer_format.AddValue(GL_SRGB8_ALPHA8_EXT);
-    validators_.framebuffer_attachment_parameter.AddValue(
-        GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING_EXT);
-    validators_.texture_unsized_internal_format.AddValue(GL_SRGB_EXT);
-    validators_.texture_unsized_internal_format.AddValue(GL_SRGB_ALPHA_EXT);
     has_srgb_framebuffer_support = true;
   }
   if (gl_version_info_->is_es3)
@@ -768,14 +683,10 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (has_srgb_framebuffer_support) {
     // GL_FRAMEBUFFER_SRGB_EXT is exposed by the GLES extension
     // GL_EXT_sRGB_write_control (which is not part of the core, even in GLES3).
-    if (gfx::HasExtension(extensions, "GL_EXT_sRGB_write_control")) {
-      feature_flags_.ext_srgb_write_control = true;
-
-      // Do not expose this extension to WebGL.
-      if (!IsWebGLContext()) {
-        AddExtensionString("GL_EXT_sRGB_write_control");
-        validators_.capability.AddValue(GL_FRAMEBUFFER_SRGB_EXT);
-      }
+    // Do not expose it to WebGL.
+    if (gfx::HasExtension(extensions, "GL_EXT_sRGB_write_control") &&
+        !IsWebGLContext()) {
+      AddExtensionString("GL_EXT_sRGB_write_control");
     }
   }
 
@@ -783,7 +694,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (gfx::HasExtension(extensions, "GL_EXT_texture_sRGB_decode") &&
       !IsWebGLContext()) {
     AddExtensionString("GL_EXT_texture_sRGB_decode");
-    validators_.texture_parameter.AddValue(GL_TEXTURE_SRGB_DECODE_EXT);
   }
 
   // On mobile, the only extension that supports S3TC+sRGB is NV_sRGB_formats.
@@ -863,7 +773,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (enable_texture_storage) {
     feature_flags_.ext_texture_storage = true;
     AddExtensionString("GL_EXT_texture_storage");
-    validators_.texture_parameter.AddValue(GL_TEXTURE_IMMUTABLE_FORMAT_EXT);
   }
 
   if (enable_texture_format_bgra8888) {
@@ -871,12 +780,7 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     AddExtensionString("GL_EXT_texture_format_BGRA8888");
     validators_.texture_internal_format.AddValue(GL_BGRA_EXT);
     validators_.texture_format.AddValue(GL_BGRA_EXT);
-    validators_.texture_unsized_internal_format.AddValue(GL_BGRA_EXT);
     validators_.texture_internal_format_storage.AddValue(GL_BGRA8_EXT);
-    validators_.texture_sized_color_renderable_internal_format.AddValue(
-        GL_BGRA8_EXT);
-    validators_.texture_sized_texture_filterable_internal_format.AddValue(
-        GL_BGRA8_EXT);
   }
 
 #if BUILDFLAG(IS_MAC)
@@ -901,7 +805,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (enable_render_buffer_bgra) {
     feature_flags_.ext_render_buffer_format_bgra8888 = true;
     AddExtensionString("GL_CHROMIUM_renderbuffer_format_BGRA8888");
-    validators_.render_buffer_format.AddValue(GL_BGRA8_EXT);
   }
 
   // On desktop, all devices support BGRA readback since OpenGL 2.0, which we
@@ -912,7 +815,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
 
   if (enable_read_format_bgra) {
     AddExtensionString("GL_EXT_read_format_bgra");
-    validators_.read_pixel_format.AddValue(GL_BGRA_EXT);
   }
 
   // glGetInteger64v for timestamps is implemented on the client side in a way
@@ -928,8 +830,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
 
   if (gfx::HasExtension(extensions, "GL_OES_rgb8_rgba8")) {
     AddExtensionString("GL_OES_rgb8_rgba8");
-    validators_.render_buffer_format.AddValue(GL_RGB8_OES);
-    validators_.render_buffer_format.AddValue(GL_RGBA8_OES);
   }
 
   // Check if we should allow GL_OES_texture_npot
@@ -937,7 +837,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
       (gl_version_info_->is_es3 ||
        gfx::HasExtension(extensions, "GL_OES_texture_npot"))) {
     AddExtensionString("GL_OES_texture_npot");
-    feature_flags_.npot_ok = true;
   }
 
   InitializeFloatAndHalfFloatFeatures(extensions);
@@ -954,50 +853,30 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     }
     if (ext_has_multisample) {
       feature_flags_.chromium_framebuffer_multisample = true;
-      validators_.framebuffer_target.AddValue(GL_READ_FRAMEBUFFER);
-      validators_.framebuffer_target.AddValue(GL_DRAW_FRAMEBUFFER);
-      validators_.g_l_state.AddValue(GL_READ_FRAMEBUFFER_BINDING);
-      validators_.g_l_state.AddValue(GL_MAX_SAMPLES_EXT);
-      validators_.render_buffer_parameter.AddValue(GL_RENDERBUFFER_SAMPLES_EXT);
       AddExtensionString("GL_CHROMIUM_framebuffer_multisample");
     }
   }
 
-  if (gfx::HasExtension(extensions, "GL_EXT_multisampled_render_to_texture")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_multisampled_render_to_texture") ||
+      gfx::HasExtension(extensions, "GL_IMG_multisampled_render_to_texture")) {
     feature_flags_.multisampled_render_to_texture = true;
-  } else if (gfx::HasExtension(extensions,
-                               "GL_IMG_multisampled_render_to_texture")) {
-    feature_flags_.multisampled_render_to_texture = true;
-    feature_flags_.use_img_for_multisampled_render_to_texture = true;
-  }
-  if (feature_flags_.multisampled_render_to_texture) {
-    validators_.render_buffer_parameter.AddValue(GL_RENDERBUFFER_SAMPLES_EXT);
-    validators_.g_l_state.AddValue(GL_MAX_SAMPLES_EXT);
-    validators_.framebuffer_attachment_parameter.AddValue(
-        GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_SAMPLES_EXT);
     AddExtensionString("GL_EXT_multisampled_render_to_texture");
   }
 
   if (gfx::HasExtension(extensions, "GL_EXT_multisample_compatibility")) {
     AddExtensionString("GL_EXT_multisample_compatibility");
     feature_flags_.ext_multisample_compatibility = true;
-    validators_.capability.AddValue(GL_MULTISAMPLE_EXT);
-    validators_.capability.AddValue(GL_SAMPLE_ALPHA_TO_ONE_EXT);
   }
 
   if (gfx::HasExtension(extensions, "GL_OES_depth24") ||
       gl_version_info_->is_es3) {
     AddExtensionString("GL_OES_depth24");
-    feature_flags_.oes_depth24 = true;
-    validators_.render_buffer_format.AddValue(GL_DEPTH_COMPONENT24);
   }
 
   if (gl_version_info_->is_es3 ||
       gfx::HasExtension(extensions, "GL_OES_standard_derivatives")) {
     AddExtensionString("GL_OES_standard_derivatives");
     feature_flags_.oes_standard_derivatives = true;
-    validators_.hint_target.AddValue(GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES);
-    validators_.g_l_state.AddValue(GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES);
   }
 
   if (gfx::HasExtension(extensions, "GL_OES_EGL_image_external")) {
@@ -1015,20 +894,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   }
   if (gfx::HasExtension(extensions, "GL_NV_EGL_stream_consumer_external")) {
     AddExtensionString("GL_NV_EGL_stream_consumer_external");
-    feature_flags_.nv_egl_stream_consumer_external = true;
-  }
-
-  if (feature_flags_.oes_egl_image_external ||
-      feature_flags_.nv_egl_stream_consumer_external) {
-    validators_.texture_bind_target.AddValue(GL_TEXTURE_EXTERNAL_OES);
-    validators_.get_tex_param_target.AddValue(GL_TEXTURE_EXTERNAL_OES);
-    validators_.texture_parameter.AddValue(GL_REQUIRED_TEXTURE_IMAGE_UNITS_OES);
-    validators_.g_l_state.AddValue(GL_TEXTURE_BINDING_EXTERNAL_OES);
-  }
-
-  if (gfx::HasExtension(extensions, "GL_EXT_YUV_target")) {
-    validators_.texture_fbo_target.AddValue(GL_TEXTURE_EXTERNAL_OES);
-    feature_flags_.ext_yuv_target = true;
   }
 
   // ANGLE only exposes this extension when it has native support of the
@@ -1092,14 +957,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (gfx::HasExtension(extensions, "GL_ANGLE_texture_rectangle")) {
     AddExtensionString("GL_ARB_texture_rectangle");
     feature_flags_.arb_texture_rectangle = true;
-    // Rectangle textures are used as samplers via glBindTexture, framebuffer
-    // textures via glFramebufferTexture2D, and copy destinations via
-    // glCopyPixels.
-    validators_.texture_bind_target.AddValue(GL_TEXTURE_RECTANGLE_ANGLE);
-    validators_.texture_fbo_target.AddValue(GL_TEXTURE_RECTANGLE_ANGLE);
-    validators_.texture_target.AddValue(GL_TEXTURE_RECTANGLE_ANGLE);
-    validators_.get_tex_param_target.AddValue(GL_TEXTURE_RECTANGLE_ANGLE);
-    validators_.g_l_state.AddValue(GL_TEXTURE_BINDING_RECTANGLE_ANGLE);
   }
 
 #if BUILDFLAG(IS_APPLE)
@@ -1117,7 +974,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (feature_flags_.chromium_image_ar30 ||
       feature_flags_.chromium_image_ab30) {
     validators_.texture_internal_format.AddValue(GL_RGB10_A2_EXT);
-    validators_.render_buffer_format.AddValue(GL_RGB10_A2_EXT);
     validators_.texture_internal_format_storage.AddValue(GL_RGB10_A2_EXT);
     validators_.pixel_type.AddValue(GL_UNSIGNED_INT_2_10_10_10_REV);
   }
@@ -1128,7 +984,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (gfx::HasExtension(extensions, "GL_ANGLE_texture_usage")) {
     feature_flags_.angle_texture_usage = true;
     AddExtensionString("GL_ANGLE_texture_usage");
-    validators_.texture_parameter.AddValue(GL_TEXTURE_USAGE_ANGLE);
   }
 
   bool have_occlusion_query = gl_version_info_->IsAtLeastGLES(3, 0);
@@ -1162,59 +1017,20 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (have_es2_draw_buffers) {
     AddExtensionString("GL_EXT_draw_buffers");
     feature_flags_.ext_draw_buffers = true;
-
-    // This flag is set to enable emulation of EXT_draw_buffers when we're
-    // running on GLES 3.0+, NV_draw_buffers extension is supported and
-    // glDrawBuffers from GLES 3.0 core has been bound. It toggles using the
-    // NV_draw_buffers extension directive instead of EXT_draw_buffers extension
-    // directive in ESSL 100 shaders translated by ANGLE, enabling them to write
-    // into multiple gl_FragData values, which is not by default possible in
-    // ESSL 100 with core GLES 3.0. For more information, see the
-    // NV_draw_buffers specification.
-    feature_flags_.nv_draw_buffers = can_emulate_es2_draw_buffers_on_es3_nv &&
-                                     !have_es2_draw_buffers_vendor_agnostic;
-  }
-
-  if (IsWebGL2OrES3OrHigherContext() || have_es2_draw_buffers) {
-    GLint max_color_attachments = 0;
-    glGetIntegerv(GL_MAX_COLOR_ATTACHMENTS_EXT, &max_color_attachments);
-    for (GLenum i = GL_COLOR_ATTACHMENT1_EXT;
-         i < static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + max_color_attachments);
-         ++i) {
-      validators_.attachment.AddValue(i);
-      validators_.attachment_query.AddValue(i);
-    }
-    static_assert(GL_COLOR_ATTACHMENT0_EXT == GL_COLOR_ATTACHMENT0,
-                  "GL_COLOR_ATTACHMENT0_EXT should equal GL_COLOR_ATTACHMENT0");
-
-    validators_.g_l_state.AddValue(GL_MAX_COLOR_ATTACHMENTS_EXT);
-    validators_.g_l_state.AddValue(GL_MAX_DRAW_BUFFERS);
-    GLint max_draw_buffers = 0;
-    glGetIntegerv(GL_MAX_DRAW_BUFFERS, &max_draw_buffers);
-    for (GLenum i = GL_DRAW_BUFFER0;
-         i < static_cast<GLenum>(GL_DRAW_BUFFER0 + max_draw_buffers); ++i) {
-      validators_.g_l_state.AddValue(i);
-    }
   }
 
   if (gl_version_info_->is_es3 ||
       gfx::HasExtension(extensions, "GL_EXT_blend_minmax")) {
     AddExtensionString("GL_EXT_blend_minmax");
-    validators_.equation.AddValue(GL_MIN_EXT);
-    validators_.equation.AddValue(GL_MAX_EXT);
-    static_assert(GL_MIN_EXT == GL_MIN && GL_MAX_EXT == GL_MAX,
-                  "min & max variations must match");
   }
 
   // TODO(dshwang): GLES3 supports gl_FragDepth, not gl_FragDepthEXT.
   if (gfx::HasExtension(extensions, "GL_EXT_frag_depth")) {
     AddExtensionString("GL_EXT_frag_depth");
-    feature_flags_.ext_frag_depth = true;
   }
 
   if (gfx::HasExtension(extensions, "GL_EXT_shader_texture_lod")) {
     AddExtensionString("GL_EXT_shader_texture_lod");
-    feature_flags_.ext_shader_texture_lod = true;
   }
 
   bool ui_gl_fence_works = gl::GLFence::IsSupported();
@@ -1226,12 +1042,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   // We will use either glMapBuffer() or glMapBufferRange() for async readbacks.
   if (has_pixel_buffers && ui_gl_fence_works) {
     feature_flags_.use_async_readpixels = true;
-  }
-
-  if (gl_version_info_->is_es3) {
-    feature_flags_.enable_samplers = true;
-    // TODO(dsinclair): Add AddExtensionString("GL_CHROMIUM_sampler_objects")
-    // when available.
   }
 
   if ((gl_version_info_->is_es3 ||
@@ -1254,22 +1064,11 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (blend_equation_advanced_coherent ||
       gfx::HasExtension(extensions, "GL_NV_blend_equation_advanced") ||
       gfx::HasExtension(extensions, "GL_KHR_blend_equation_advanced")) {
-    const GLenum equations[] = {
-        GL_MULTIPLY_KHR,       GL_SCREEN_KHR,    GL_OVERLAY_KHR,
-        GL_DARKEN_KHR,         GL_LIGHTEN_KHR,   GL_COLORDODGE_KHR,
-        GL_COLORBURN_KHR,      GL_HARDLIGHT_KHR, GL_SOFTLIGHT_KHR,
-        GL_DIFFERENCE_KHR,     GL_EXCLUSION_KHR, GL_HSL_HUE_KHR,
-        GL_HSL_SATURATION_KHR, GL_HSL_COLOR_KHR, GL_HSL_LUMINOSITY_KHR};
-
-    for (GLenum equation : equations) {
-      validators_.equation.AddValue(equation);
-    }
     if (blend_equation_advanced_coherent) {
       AddExtensionString("GL_KHR_blend_equation_advanced_coherent");
     }
 
     AddExtensionString("GL_KHR_blend_equation_advanced");
-    feature_flags_.blend_equation_advanced = true;
   }
 
   if ((gl_version_info_->is_es3 ||
@@ -1285,15 +1084,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     validators_.texture_internal_format.AddValue(GL_R8_EXT);
     validators_.texture_internal_format.AddValue(GL_RG_EXT);
     validators_.texture_internal_format.AddValue(GL_RG8_EXT);
-
-    validators_.read_pixel_format.AddValue(GL_RED_EXT);
-    validators_.read_pixel_format.AddValue(GL_RG_EXT);
-
-    validators_.render_buffer_format.AddValue(GL_R8_EXT);
-    validators_.render_buffer_format.AddValue(GL_RG8_EXT);
-
-    validators_.texture_unsized_internal_format.AddValue(GL_RED_EXT);
-    validators_.texture_unsized_internal_format.AddValue(GL_RG_EXT);
 
     validators_.texture_internal_format_storage.AddValue(GL_R8_EXT);
     validators_.texture_internal_format_storage.AddValue(GL_RG8_EXT);
@@ -1326,17 +1116,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     validators_.texture_internal_format.AddValue(GL_RGBA16_SNORM_EXT);
     validators_.texture_internal_format.AddValue(GL_RED_EXT);
 
-    validators_.read_pixel_format.AddValue(GL_R16_EXT);
-    validators_.read_pixel_format.AddValue(GL_RG16_EXT);
-    validators_.read_pixel_format.AddValue(GL_RGBA16_EXT);
-
-    validators_.render_buffer_format.AddValue(GL_R16_EXT);
-    validators_.render_buffer_format.AddValue(GL_RG16_EXT);
-    validators_.render_buffer_format.AddValue(GL_RGBA16_EXT);
-
-    validators_.texture_unsized_internal_format.AddValue(GL_RED_EXT);
-    validators_.texture_unsized_internal_format.AddValue(GL_RG_EXT);
-
     validators_.texture_internal_format_storage.AddValue(GL_R16_EXT);
     validators_.texture_internal_format_storage.AddValue(GL_RG16_EXT);
     validators_.texture_internal_format_storage.AddValue(GL_RGB16_EXT);
@@ -1346,21 +1125,11 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     validators_.texture_internal_format_storage.AddValue(GL_RGB16_SNORM_EXT);
     validators_.texture_internal_format_storage.AddValue(GL_RGBA16_SNORM_EXT);
 
-    validators_.texture_sized_color_renderable_internal_format.AddValue(
-        GL_R16_EXT);
-    validators_.texture_sized_color_renderable_internal_format.AddValue(
-        GL_RG16_EXT);
-    validators_.texture_sized_color_renderable_internal_format.AddValue(
-        GL_RGBA16_EXT);
   }
 
   if (enable_es3 && gfx::HasExtension(extensions, "GL_EXT_window_rectangles")) {
     AddExtensionString("GL_EXT_window_rectangles");
     feature_flags_.ext_window_rectangles = true;
-    validators_.g_l_state.AddValue(GL_WINDOW_RECTANGLE_MODE_EXT);
-    validators_.g_l_state.AddValue(GL_MAX_WINDOW_RECTANGLES_EXT);
-    validators_.g_l_state.AddValue(GL_NUM_WINDOW_RECTANGLES_EXT);
-    validators_.indexed_g_l_state.AddValue(GL_WINDOW_RECTANGLE_EXT);
   }
 
   if (gl_version_info_->IsAtLeastGLES(3, 0) &&
@@ -1370,20 +1139,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     // 2.0 implementation with EXT_blend_func_extended is not sufficient.
     feature_flags_.ext_blend_func_extended = true;
     AddExtensionString("GL_EXT_blend_func_extended");
-
-    // NOTE: SRC_ALPHA_SATURATE is valid for ES2 src blend factor.
-    // SRC_ALPHA_SATURATE is valid for ES3 src and dst blend factor.
-    validators_.dst_blend_factor.AddValue(GL_SRC_ALPHA_SATURATE_EXT);
-
-    validators_.src_blend_factor.AddValue(GL_SRC1_ALPHA_EXT);
-    validators_.dst_blend_factor.AddValue(GL_SRC1_ALPHA_EXT);
-    validators_.src_blend_factor.AddValue(GL_SRC1_COLOR_EXT);
-    validators_.dst_blend_factor.AddValue(GL_SRC1_COLOR_EXT);
-    validators_.src_blend_factor.AddValue(GL_ONE_MINUS_SRC1_COLOR_EXT);
-    validators_.dst_blend_factor.AddValue(GL_ONE_MINUS_SRC1_COLOR_EXT);
-    validators_.src_blend_factor.AddValue(GL_ONE_MINUS_SRC1_ALPHA_EXT);
-    validators_.dst_blend_factor.AddValue(GL_ONE_MINUS_SRC1_ALPHA_EXT);
-    validators_.g_l_state.AddValue(GL_MAX_DUAL_SOURCE_DRAW_BUFFERS_EXT);
   }
 
   feature_flags_.angle_robust_client_memory =
@@ -1391,10 +1146,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
 
   feature_flags_.khr_debug = gl_version_info_->IsAtLeastGLES(3, 2) ||
                              gfx::HasExtension(extensions, "GL_KHR_debug");
-
-  feature_flags_.chromium_gpu_fence = gl::GLFence::IsGpuFenceSupported();
-  if (feature_flags_.chromium_gpu_fence)
-    AddExtensionString("GL_CHROMIUM_gpu_fence");
 
   feature_flags_.chromium_bind_generates_resource =
       gfx::HasExtension(extensions, "GL_CHROMIUM_bind_generates_resource");
@@ -1413,16 +1164,8 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     AddExtensionString("GL_EXT_debug_marker");
   }
 
-  // On D3D, there is only one ref, mask, and writemask setting which applies
-  // to both FRONT and BACK faces. This restriction is always applied to WebGL.
-  // https://crbug.com/806557
-  // https://github.com/KhronosGroup/WebGL/pull/2583
-  feature_flags_.separate_stencil_ref_mask_writemask =
-      !(gl_version_info_->is_d3d) && !IsWebGLContext();
-
   if (gfx::HasExtension(extensions, "GL_MESA_framebuffer_flip_y")) {
     feature_flags_.mesa_framebuffer_flip_y = true;
-    validators_.framebuffer_parameter.AddValue(GL_FRAMEBUFFER_FLIP_Y_MESA);
     AddExtensionString("GL_MESA_framebuffer_flip_y");
   }
 
@@ -1434,14 +1177,8 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   if (gfx::HasExtension(extensions, "GL_KHR_parallel_shader_compile")) {
     AddExtensionString("GL_KHR_parallel_shader_compile");
     feature_flags_.khr_parallel_shader_compile = true;
-    validators_.g_l_state.AddValue(GL_MAX_SHADER_COMPILER_THREADS_KHR);
-    // TODO(jie.a.chen@intel.com): Make the query as cheap as possible.
-    // https://crbug.com/881152
-    validators_.shader_parameter.AddValue(GL_COMPLETION_STATUS_KHR);
-    validators_.program_parameter.AddValue(GL_COMPLETION_STATUS_KHR);
 
     AddExtensionString("GL_CHROMIUM_completion_query");
-    feature_flags_.chromium_completion_query = true;
   }
 
   if (gfx::HasExtension(extensions, "GL_KHR_robust_buffer_access_behavior")) {
@@ -1459,10 +1196,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
       AddExtensionString(
           "GL_WEBGL_multi_draw_instanced_base_vertex_base_instance");
     }
-  }
-
-  if (gfx::HasExtension(extensions, "GL_NV_internalformat_sample_query")) {
-    feature_flags_.nv_internalformat_sample_query = true;
   }
 
   if (gfx::HasExtension(extensions,
@@ -1493,7 +1226,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   }
 
   if (gfx::HasExtension(extensions, "GL_ANGLE_clip_cull_distance")) {
-    feature_flags_.angle_clip_cull_distance = true;
     AddExtensionString("GL_ANGLE_clip_cull_distance");
   }
 
@@ -1613,7 +1345,6 @@ void FeatureInfo::InitializeFloatAndHalfFloatFeatures(
 
   if (enable_texture_float) {
     validators_.pixel_type.AddValue(GL_FLOAT);
-    validators_.read_pixel_type.AddValue(GL_FLOAT);
     AddExtensionString("GL_OES_texture_float");
   }
 
@@ -1626,7 +1357,6 @@ void FeatureInfo::InitializeFloatAndHalfFloatFeatures(
   if (enable_texture_half_float) {
     oes_texture_float_available_ = true;
     validators_.pixel_type.AddValue(GL_HALF_FLOAT_OES);
-    validators_.read_pixel_type.AddValue(GL_HALF_FLOAT_OES);
     AddExtensionString("GL_OES_texture_half_float");
   }
 
@@ -1811,71 +1541,8 @@ void FeatureInfo::EnableES3Validators() {
   DCHECK(IsES3Capable());
   validators_.UpdateValuesES3();
 
-  const GLenum kColorAttachments[] = {
-    GL_COLOR_ATTACHMENT0,
-    GL_COLOR_ATTACHMENT1,
-    GL_COLOR_ATTACHMENT2,
-    GL_COLOR_ATTACHMENT3,
-    GL_COLOR_ATTACHMENT4,
-    GL_COLOR_ATTACHMENT5,
-    GL_COLOR_ATTACHMENT6,
-    GL_COLOR_ATTACHMENT7,
-    GL_COLOR_ATTACHMENT8,
-    GL_COLOR_ATTACHMENT9,
-    GL_COLOR_ATTACHMENT10,
-    GL_COLOR_ATTACHMENT11,
-    GL_COLOR_ATTACHMENT12,
-    GL_COLOR_ATTACHMENT13,
-    GL_COLOR_ATTACHMENT14,
-    GL_COLOR_ATTACHMENT15,
-  };
-  const size_t num_color_attachments =
-      GetNumAttachments(GL_MAX_COLOR_ATTACHMENTS);
-  if (num_color_attachments < std::size(kColorAttachments)) {
-    auto color_attachments_subspan =
-        base::span(kColorAttachments).subspan(num_color_attachments);
-    validators_.attachment.RemoveValues(color_attachments_subspan);
-    validators_.attachment_query.RemoveValues(color_attachments_subspan);
-    validators_.read_buffer.RemoveValues(color_attachments_subspan);
-  }
-
-  const GLenum kDrawBuffers[] = {
-    GL_DRAW_BUFFER0,
-    GL_DRAW_BUFFER1,
-    GL_DRAW_BUFFER2,
-    GL_DRAW_BUFFER3,
-    GL_DRAW_BUFFER4,
-    GL_DRAW_BUFFER5,
-    GL_DRAW_BUFFER6,
-    GL_DRAW_BUFFER7,
-    GL_DRAW_BUFFER8,
-    GL_DRAW_BUFFER9,
-    GL_DRAW_BUFFER10,
-    GL_DRAW_BUFFER11,
-    GL_DRAW_BUFFER12,
-    GL_DRAW_BUFFER13,
-    GL_DRAW_BUFFER14,
-    GL_DRAW_BUFFER15,
-  };
-  const size_t num_draw_buffers = GetNumAttachments(GL_MAX_DRAW_BUFFERS);
-  if (num_draw_buffers < std::size(kDrawBuffers)) {
-    validators_.g_l_state.RemoveValues(
-        base::span(kDrawBuffers).subspan(num_draw_buffers));
-  }
-
   if (feature_flags_.ext_texture_format_bgra8888) {
     validators_.texture_internal_format.AddValue(GL_BGRA8_EXT);
-    validators_.texture_sized_color_renderable_internal_format.AddValue(
-        GL_BGRA8_EXT);
-    validators_.texture_sized_texture_filterable_internal_format.AddValue(
-        GL_BGRA8_EXT);
-  }
-
-  if (!IsWebGLContext()) {
-    validators_.texture_parameter.AddValue(GL_TEXTURE_SWIZZLE_R);
-    validators_.texture_parameter.AddValue(GL_TEXTURE_SWIZZLE_G);
-    validators_.texture_parameter.AddValue(GL_TEXTURE_SWIZZLE_B);
-    validators_.texture_parameter.AddValue(GL_TEXTURE_SWIZZLE_A);
   }
 }
 

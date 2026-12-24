@@ -151,7 +151,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
                                     std::vector<int8_t>* result);
   GLint GetAttribLocationHelper(GLuint program, const char* name);
   GLint GetUniformLocationHelper(GLuint program, const char* name);
-  GLint GetFragDataIndexEXTHelper(GLuint program, const char* name);
   GLint GetFragDataLocationHelper(GLuint program, const char* name);
 
   // Writes the result bucket into a buffer pointed by name and of maximum size
@@ -185,9 +184,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   bool GetActiveUniformsivHelper(
       GLuint program, GLsizei count, const GLuint* indices,
       GLenum pname, GLint* params);
-  bool GetSyncivHelper(
-      GLsync sync, GLenum pname, GLsizei bufsize, GLsizei* length,
-      GLint* values);
   bool GetQueryObjectValueHelper(
       const char* function_name, GLuint id, GLenum pname, GLuint64* params);
 
@@ -265,41 +261,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
 
     // Offset of shared memory
     unsigned int shm_offset;
-  };
-
-  // Used to track mapped textures.
-  struct MappedTexture : public MappedResource {
-    MappedTexture(GLenum access,
-                  int shm_id,
-                  base::span<uint8_t> span,
-                  unsigned int shm_offset,
-                  GLenum _target,
-                  GLint _level,
-                  GLint _xoffset,
-                  GLint _yoffset,
-                  GLsizei _width,
-                  GLsizei _height,
-                  GLenum _format,
-                  GLenum _type)
-        : MappedResource(access, shm_id, span, shm_offset),
-          target(_target),
-          level(_level),
-          xoffset(_xoffset),
-          yoffset(_yoffset),
-          width(_width),
-          height(_height),
-          format(_format),
-          type(_type) {}
-
-    // These match the arguments to TexSubImage2D.
-    GLenum target;
-    GLint level;
-    GLint xoffset;
-    GLint yoffset;
-    GLsizei width;
-    GLsizei height;
-    GLenum format;
-    GLenum type;
   };
 
   // Used to track mapped buffers.
@@ -445,7 +406,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   void DeleteSamplersHelper(GLsizei n, const GLuint* samplers);
   void DeleteTransformFeedbacksHelper(
       GLsizei n, const GLuint* transformfeedbacks);
-  void DeleteSyncHelper(GLsync sync);
 
   void DeleteBuffersStub(GLsizei n, const GLuint* buffers);
   void DeleteRenderbuffersStub(GLsizei n, const GLuint* renderbuffers);
@@ -453,8 +413,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   void DeleteProgramStub(GLsizei n, const GLuint* programs);
   void DeleteShaderStub(GLsizei n, const GLuint* shaders);
   void DeleteSamplersStub(GLsizei n, const GLuint* samplers);
-  void DeleteSyncStub(GLsizei n, const GLuint* syncs);
-  void DestroyGpuFenceCHROMIUMHelper(GLuint client_id);
 
   void BufferDataHelper(
       GLenum target, GLsizeiptr size, const void* data, GLenum usage);
@@ -509,9 +467,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   // Helper for GetVertexAttrib
   bool GetVertexAttribHelper(GLuint index, GLenum pname, uint32_t* param);
 
-  GLuint GetMaxValueInBufferCHROMIUMHelper(
-      GLuint buffer_id, GLsizei count, GLenum type, GLuint offset);
-
   void WaitAllAsyncTexImage2DCHROMIUMHelper();
 
   // The pixels pointer should already account for unpack skip
@@ -552,8 +507,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   GLuint GetBoundBufferHelper(GLenum target);
   bool GetBooleanvHelper(GLenum pname, GLboolean* params);
   bool GetBooleani_vHelper(GLenum pname, GLuint index, GLboolean* data);
-  bool GetBufferParameteri64vHelper(
-      GLenum target, GLenum pname, GLint64* params);
   bool GetBufferParameterivHelper(GLenum target, GLenum pname, GLint* params);
   bool GetFloatvHelper(GLenum pname, GLfloat* params);
   bool GetFramebufferAttachmentParameterivHelper(
@@ -648,8 +601,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   void RemoveMappedBufferRangeByTarget(GLenum target);
   void RemoveMappedBufferRangeById(GLuint buffer);
   void ClearMappedBufferRangeMap();
-  void ClearMappedBufferMap();
-  void ClearMappedTextureMap();
 
   void DrawElementsImpl(GLenum mode, GLsizei count, GLenum type,
                         const void* indices, const char* func_name);
@@ -750,12 +701,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   // Changed every time a flush or finish occurs.
   uint32_t flush_id_;
 
-  // Avoid recycling of client-allocated GpuFence IDs by saving the
-  // last-allocated one and requesting the next one to be higher than that.
-  // This will wrap around as needed, but the space should be plenty big enough
-  // to avoid collisions.
-  uint32_t last_gpu_fence_id_ = 0;
-
   // Maximum amount of extra memory from the mapped memory pool to use when
   // needing to transfer something exceeding the default transfer buffer.
   uint32_t max_extra_transfer_buffer_size_;
@@ -764,19 +709,8 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   // the pointer passed back to the client has to remain valid for eternity.
   std::set<std::string> gl_strings_;
 
-  // TODO(crbug.com/40285824): Spanify `mapped_buffers_` to use
-  // base::span<uint8_t> instead of void*.
-  typedef std::map<const void*, MappedBuffer> MappedBufferMap;
-  MappedBufferMap mapped_buffers_;
-
-  // TODO(zmo): Consolidate |mapped_buffers_| and |mapped_buffer_range_map_|.
   typedef std::unordered_map<GLuint, MappedBuffer> MappedBufferRangeMap;
   MappedBufferRangeMap mapped_buffer_range_map_;
-
-  // TODO(crbug.com/40285824): Spanify `mapped_textures_` to use
-  // base::span<uint8_t> instead of void*.
-  typedef std::map<const void*, MappedTexture> MappedTextureMap;
-  MappedTextureMap mapped_textures_;
 
   scoped_refptr<ShareGroup> share_group_;
   ShareGroupContextData share_group_context_data_;
@@ -817,11 +751,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
 
   base::WeakPtrFactory<GLES2Implementation> weak_ptr_factory_{this};
 };
-
-inline bool GLES2Implementation::GetBufferParameteri64vHelper(
-    GLenum /* target */, GLenum /* pname */, GLint64* /* params */) {
-  return false;
-}
 
 inline bool GLES2Implementation::GetBufferParameterivHelper(
     GLenum /* target */, GLenum /* pname */, GLint* /* params */) {

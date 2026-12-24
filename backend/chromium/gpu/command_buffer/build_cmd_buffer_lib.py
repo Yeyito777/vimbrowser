@@ -993,7 +993,7 @@ static_assert(offsetof(%(cmd_name)s::Result, %(field_name)s) == %(offset)d,
       else:
         args.append(arg.name)
 
-    if func.GetInfo('type') == 'GETn' and func.name != 'GetSynciv':
+    if func.GetInfo('type') == 'GETn':
       args.append('num_values')
 
     f.write("  %s(%s);\n" %
@@ -2746,9 +2746,6 @@ class GETnHandler(TypeHandler):
   def InitFunction(self, func):
     """Overrriden from TypeHandler."""
     TypeHandler.InitFunction(self, func)
-
-    if func.name == 'GetSynciv':
-      return
 
     arg_insert_point = len(func.passthrough_service_doer_args) - 1;
     func.passthrough_service_doer_args.insert(
@@ -4602,7 +4599,7 @@ class NamedType():
       self.deprecated_es3 = info['deprecated_es3']
     else:
       self.deprecated_es3 = []
-    self.create_validator = info.get('validator', True)
+    self.create_validator = info.get('validator', False)
     self.is_complete = info.get('is_complete', False)
 
   def GetType(self):
@@ -6778,7 +6775,9 @@ extern const NameToFunc g_gles2_function_table[] = {
         f.write("void Validators::UpdateValuesES3() {\n")
         for name in names:
           named_type = NamedType(self.named_type_info[name])
-          if not named_type.IsConstant() and named_type.IsComplete():
+          if not named_type.CreateValidator():
+            continue
+          if named_type.IsComplete():
             if named_type.HasES3Values():
               f.write("  %(name)s.SetIsES3(true);" % {
                 'name': ToUnderscore(name),

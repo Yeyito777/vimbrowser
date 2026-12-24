@@ -50,10 +50,6 @@ namespace base {
 class HistogramBase;
 }
 
-namespace gfx {
-struct GpuFenceHandle;
-}
-
 namespace gpu {
 struct SyncToken;
 }
@@ -126,10 +122,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
   const gpu::GLCapabilities& GetGLCapabilities() const override;
   void SignalQuery(uint32_t query, base::OnceClosure callback) override;
   void CancelAllQueries() override;
-  void CreateGpuFence(uint32_t gpu_fence_id, ClientGpuFence source) override;
-  void GetGpuFence(uint32_t gpu_fence_id,
-                   base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)>
-                       callback) override;
 
   void SetLock(base::Lock* lock) override;
   void EnsureWorkVisible() override;
@@ -186,11 +178,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
                    gpu::error::Error error) override;
   void OnReturnData(const std::vector<uint8_t>& data) override;
   void OnSignalAck(uint32_t id, const CommandBuffer::State& state) override;
-
-  void OnGetGpuFenceHandleComplete(
-      uint32_t gpu_fence_id,
-      base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback,
-      gfx::GpuFenceHandle);
 
   // Try to read an updated copy of the state from shared memory, and calls
   // OnGpuStateError() if the new state has an error.
