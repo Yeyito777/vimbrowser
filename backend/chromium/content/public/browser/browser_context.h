@@ -351,7 +351,7 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // Returns the FileSystemAccessPermissionContext associated with this context
   // if any, nullptr otherwise.
   virtual FileSystemAccessPermissionContext*
-  GetFileSystemAccessPermissionContext() = 0;
+  GetFileSystemAccessPermissionContext();
 
   // Returns true iff the sandboxed file system implementation should be disk
   // backed, even if this browser context is off the record. By default this
