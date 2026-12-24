@@ -53,9 +53,6 @@ struct CONTENT_EXPORT LoadCommittedDetails {
   // True when the navigation is in the primary page.
   bool is_in_active_page = false;
 
-  // True when the navigation triggered a prerender activation.
-  bool is_prerender_activation = false;
-
   // Returns whether the main frame navigated to a different page (e.g., not
   // scrolling to a fragment inside the current page). We often need this logic
   // for showing or hiding something.

@@ -329,7 +329,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 #endif
   void SetBatterySaverMode(bool battery_saver_mode_enabled) override;
   uint64_t GetPrivateMemoryFootprint() override;
-  bool IsOnlyHostingPrerenderedFramesOrEmpty() override;
 
   void PauseSocketManagerForRenderFrameHost(
       const GlobalRenderFrameHostId& render_frame_host_id) override;
@@ -1146,13 +1145,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   bool AreAllRefCountsZero();
 
 
-  // The callback for handling the prerender state change of each
-  // RFH in the process. The prerender state of all the RFHs in
-  // the process is tracked to determine IsOnlyHostingPrerenderedFramesOrEmpty.
-  void OnRenderFrameHostPrerenderStateChanged(
-      const GlobalRenderFrameHostId& render_frame_host_id,
-      bool is_prerendering);
-
   bool ShouldPauseChannelUntilProcessLaunched();
 
   mojo::OutgoingInvitation mojo_invitation_;
@@ -1267,8 +1259,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   std::set<mojo::ReceiverId> dom_storage_receiver_ids_;
 
   std::set<GlobalRenderFrameHostId> render_frame_host_id_set_;
-
-  std::set<GlobalRenderFrameHostId> prerendering_frame_host_id_set_;
 
   // The observers watching our lifetime.
   base::ObserverList<RenderProcessHostObserver> observers_;

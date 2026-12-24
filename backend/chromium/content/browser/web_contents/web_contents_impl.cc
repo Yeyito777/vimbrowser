@@ -92,11 +92,6 @@
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
 #include "content/browser/preloading/preloading.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/preloading/prerender/prerender_handle_impl.h"
-#include "content/browser/preloading/prerender/prerender_host_registry.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
-#include "content/browser/preloading/prerender/prerender_new_tab_handle.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/cross_process_frame_connector.h"
 #include "content/browser/renderer_host/frame_token_message_queue.h"
@@ -1226,7 +1221,6 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
           std::make_unique<MediaWebContentsObserver>(this)),
       is_overlay_content_(false),
       showing_context_menu_(false),
-      prerender_host_registry_(std::make_unique<PrerenderHostRegistry>(*this)),
       fenced_frame_viewport_observer_(
           std::make_unique<FencedFrameViewportObserver>(this)) {
   TRACE_EVENT0("content", "WebContentsImpl::WebContentsImpl");
@@ -1330,10 +1324,6 @@ WebContentsImpl::~WebContentsImpl() {
   // same time for consistency. Also, destroying a FrameTree results in other
   // observer functions like RenderFrameDeleted() being called, which are not
   // expected to be called after WebContentsDestroyed().
-  //
-  // Currently the only instances of the non-primary FrameTrees are for
-  // prerendering. Shutdown them by destructing PrerenderHostRegistry.
-  prerender_host_registry_.reset();
 
   // If audio is playing then notify external observers of the audio stream
   // disappearing.
@@ -1633,30 +1623,6 @@ RenderFrameHostImpl* WebContentsImpl::GetFocusedFrame() {
   return focused_node->current_frame_host();
 }
 
-bool WebContentsImpl::IsPrerenderedFrame(FrameTreeNodeId frame_tree_node_id) {
-  if (frame_tree_node_id.is_null()) {
-    return false;
-  }
-
-  FrameTreeNode* frame_tree_node =
-      FrameTreeNode::GloballyFindByID(frame_tree_node_id);
-  if (!frame_tree_node) {
-    return false;
-  }
-
-  // In the case of inner frame trees in a prerender, the inner frame tree's
-  // type, would not be FrameTree::Type::kPrerender. So if this is not the
-  // outermost frame, we use the lifecycle state of the document that owns this.
-  // TODO(1196715, 1232528): This relies on the LifecycleState being correct
-  // in the case of inner frame trees.
-  if (frame_tree_node->GetParentOrOuterDocumentOrEmbedder()) {
-    return frame_tree_node->GetParentOrOuterDocumentOrEmbedder()
-               ->lifecycle_state() ==
-           RenderFrameHostImpl::LifecycleStateImpl::kPrerendering;
-  }
-  return frame_tree_node->GetFrameType() == FrameType::kPrerenderMainFrame;
-}
-
 RenderFrameHostImpl* WebContentsImpl::UnsafeFindFrameByFrameTreeNodeId(
     FrameTreeNodeId frame_tree_node_id) {
   OPTIONAL_TRACE_EVENT1("content",
@@ -1779,12 +1745,6 @@ std::vector<FrameTree*> WebContentsImpl::GetOutermostFrameTrees() {
 
   std::vector<FrameTree*> result;
   result.push_back(&GetPrimaryFrameTree());
-
-  const std::vector<FrameTree*> prerender_frame_trees =
-      GetPrerenderHostRegistry()->GetPrerenderFrameTrees();
-  result.insert(result.end(), prerender_frame_trees.begin(),
-                prerender_frame_trees.end());
-
   return result;
 }
 
@@ -1839,12 +1799,6 @@ WebContentsImpl::GetOutermostMainFramesForViewChange() {
                                   ->render_manager()
                                   ->speculative_frame_host()) {
     result.push_back(speculative_rfh);
-  }
-
-  for (FrameTree* prerender_frame_tree :
-       GetPrerenderHostRegistry()->GetPrerenderFrameTrees()) {
-    DCHECK(prerender_frame_tree->GetMainFrame());
-    result.push_back(prerender_frame_tree->GetMainFrame());
   }
 
   for (const auto& entry : GetController().GetBackForwardCache().GetEntries()) {
@@ -2309,10 +2263,7 @@ void WebContentsImpl::SetUserAgentOverride(
   // NavigationRequest supplied to DidStartNavigation() as NavigationRequest
   // handles it.
   ForEachFrameTree([](FrameTree& frame_tree) {
-    // For prerendering, we don't want to activate a prerendered page loaded
-    // with a stale UA and will handle it even if it finishes loading.
-    if (!frame_tree.IsLoadingIncludingInnerFrameTrees() &&
-        !frame_tree.is_prerendering()) {
+    if (!frame_tree.IsLoadingIncludingInnerFrameTrees()) {
       return;
     }
 
@@ -2324,15 +2275,7 @@ void WebContentsImpl::SetUserAgentOverride(
         !frame_tree.root()->navigation_request()->ua_change_requires_reload()) {
       return;
     }
-    if (frame_tree.is_prerendering()) {
-      // Just cancel if the FrameTree is for prerendering, as prerendered
-      // page may not allow another navigation including a reload, depending
-      // on conditions.
-      frame_tree.GetMainFrame()->CancelPrerendering(PrerenderCancellationReason(
-          PrerenderFinalStatus::kUaChangeRequiresReload));
-    } else {
-      frame_tree.controller().Reload(ReloadType::BYPASSING_CACHE, true);
-    }
+    frame_tree.controller().Reload(ReloadType::BYPASSING_CACHE, true);
   });
 
   observers_.NotifyObservers(&WebContentsObserver::UserAgentOverrideSet,
@@ -2471,7 +2414,6 @@ void WebContentsImpl::Discard(base::OnceClosure on_discarded_cb) {
 
   AboutToBeDiscarded(this);
   notify_disconnection_ = false;
-  CancelAllPrerendering();
   primary_frame_tree_.Discard(std::move(on_discarded_cb));
   NotifyWasDiscarded();
 }
@@ -3034,11 +2976,6 @@ void WebContentsImpl::AttachInnerWebContentsImpl(
   DCHECK_EQ(this, WebContents::FromRenderFrameHost(render_frame_host_impl));
   DCHECK(render_frame_host_impl->GetParent());
 
-  // Inner WebContents aren't supported with prerendering. See
-  // https://crbug.com/40191159 for details.
-  CHECK_NE(RenderFrameHostImpl::LifecycleStateImpl::kPrerendering,
-           render_frame_host_impl->lifecycle_state());
-
   RenderFrameHostManager* inner_render_manager =
       inner_web_contents_impl->GetRenderManager();
   RenderFrameHostImpl* inner_main_frame =
@@ -3229,11 +3166,6 @@ void WebContentsImpl::AttachGuestPage(
   CHECK_EQ(this,
            WebContents::FromRenderFrameHost(outer_render_frame_host_impl));
   CHECK(outer_render_frame_host_impl->GetParent());
-
-  // Guest pages aren't supported with prerendering. See
-  // https://crbug.com/40191159 for details.
-  CHECK_NE(RenderFrameHostImpl::LifecycleStateImpl::kPrerendering,
-           outer_render_frame_host_impl->lifecycle_state());
 
   auto* guest_page_impl = static_cast<GuestPageHolderImpl*>(guest_page.get());
   outer_render_frame_host_impl->GetParent()->TakeGuestOwnership(
@@ -3675,7 +3607,6 @@ void WebContentsImpl::NotifyStorageAccessed(
 void WebContentsImpl::Stop() {
   TRACE_EVENT0("content", "WebContentsImpl::Stop");
   ForEachFrameTree([](FrameTree& frame_tree) { frame_tree.StopLoading(); });
-  GetPrerenderHostRegistry()->CancelAllHosts(PrerenderFinalStatus::kStop);
   observers_.NotifyObservers(&WebContentsObserver::NavigationStopped);
 }
 
@@ -3875,10 +3806,6 @@ void WebContentsImpl::OnRenderWidgetHostDestroyed(
         return pair.second == render_widget_host;
       });
   DCHECK_EQ(1u, num_erased);
-}
-
-PrerenderHostId WebContentsImpl::GetPrerenderHostId() {
-  return PrerenderHostId();
 }
 
 void WebContentsImpl::AddWebContentsDestructionObserver(
@@ -4531,10 +4458,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
     BrowserAccessibilityStateImpl::GetInstance()->OnWebContentsRevealed(this);
   }
 
-  // Prerendering relies on overriding FrameTree::Delegate::IsHidden,
-  // while for other frame trees FrameTree::Delegate::IsHidden
-  // resolves to WebContents' visibility, so we avoid Prerender RennderViewHosts
-  // here.
   ForEachRenderViewHostTypes view_mask =
       static_cast<ForEachRenderViewHostTypes>(
           ForEachRenderViewHostTypes::kBackForwardCacheViews |
@@ -4966,40 +4889,16 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     create_params.picture_in_picture_options = *(params.pip_options);
   }
 
-  // Check whether there is an available prerendered page for this navigation if
-  // this is not for guest. If it exists, take WebContents pre-created for
-  // hosting the prerendered page instead of creating new WebContents.
-  // TODO(crbug.com/40234240): Instead of filtering out the guest case here,
-  // check it and drop prerender requests before starting prerendering.
   std::unique_ptr<WebContentsImpl> new_contents;
   if (!is_guest) {
+    create_params.context = view_->GetNativeView();
+    new_contents = WebContentsImpl::Create(create_params);
+  } else {
     new_contents =
-        GetPrerenderHostRegistry()->TakePreCreatedWebContentsForNewTabIfExists(
-            params, create_params);
-    if (new_contents) {
-      // The SiteInstance of the pre-created WebContents should be in a
-      // different BrowsingInstance from the source SiteInstance, while they
-      // should be in the same StoragePartition.
-      SiteInstanceImpl* new_site_instance = new_contents->GetSiteInstance();
-      DCHECK(!new_site_instance->IsRelatedSiteInstance(source_site_instance));
-      DCHECK_EQ(
-          new_site_instance->GetSecurityPrincipal().GetStoragePartitionConfig(),
-          source_site_instance->GetSecurityPrincipal()
-              .GetStoragePartitionConfig());
-    }
+        GetBrowserPluginGuest()->CreateNewGuestWindow(create_params);
   }
-
-  if (!new_contents) {
-    if (!is_guest) {
-      create_params.context = view_->GetNativeView();
-      new_contents = WebContentsImpl::Create(create_params);
-    } else {
-      new_contents =
-          GetBrowserPluginGuest()->CreateNewGuestWindow(create_params);
-    }
-    new_contents->GetController().SetSessionStorageNamespace(
-        partition_config, session_storage_namespace);
-  }
+  new_contents->GetController().SetSessionStorageNamespace(
+      partition_config, session_storage_namespace);
 
   auto* new_contents_impl = new_contents.get();
   new_contents_impl->is_popup_ =
@@ -5867,7 +5766,7 @@ WebContents* WebContentsImpl::OpenURL(
       RenderFrameHostImpl::FromID(GlobalRenderFrameHostId(
           params.source_render_process_id, params.source_render_frame_id));
 
-  // Prevent frames that are not active (e.g. a prerendering page) from opening
+  // Prevent frames that are not active (e.g. in bfcache) from opening
   // new windows, tabs, popups, etc.
   if (params.disposition != WindowOpenDisposition::CURRENT_TAB &&
       source_render_frame_host && !source_render_frame_host->IsActive()) {
@@ -5879,23 +5778,21 @@ WebContents* WebContentsImpl::OpenURL(
             FrameTreeNode::GloballyFindByID(params.frame_tree_node_id)) {
       // If a frame tree node ID is specified and it exists, ensure it is for a
       // node within this WebContents. Note: this WebContents could be hosting
-      // multiple frame trees (e.g. prerendering) so it's not enough to check
-      // against this->primary_frame_tree_. Check against page_delegate(), which
-      // is always a WebContentsImpl, while delegate() may be implemented by
-      // something else such as for prerendered frame trees.
+      // multiple frame trees so it's not enough to check against
+      // this->primary_frame_tree_. Check against page_delegate(), which is
+      // always a WebContentsImpl, while delegate() may be implemented by
+      // something else such as for fenced frame trees.
       FrameTree& frame_tree = frame_tree_node->frame_tree();
       CHECK_EQ(frame_tree.page_delegate(), this);
 
-      // Prerendering and fenced frame navigations are hidden from embedders.
-      // If the navigation is targeting a frame in a prerendering or fenced
-      // frame tree, we shouldn't run that navigation through the embedder
-      // delegate. Embedder implementations of
+      // Fenced frame navigations are hidden from embedders. If the navigation
+      // is targeting a frame in a fenced frame tree, we shouldn't run that
+      // navigation through the embedder delegate. Embedder implementations of
       // `WebContentsDelegate::OpenURLFromTab` assume that the primary
       // frame tree Navigation controller should be used for navigating.
       // Instead, we just navigate directly on the relevant frame
       // tree.
-      if (frame_tree.is_prerendering() ||
-          frame_tree_node->IsInFencedFrameTree()) {
+      if (frame_tree_node->IsInFencedFrameTree()) {
         DCHECK_EQ(params.disposition, WindowOpenDisposition::CURRENT_TAB);
         frame_tree.controller().LoadURLWithParams(
             NavigationController::LoadURLParams(params));
@@ -7030,7 +6927,7 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
     // is changed due to the override above, or if the navigation is served from
     // the back-forward cache, because the WebPreferences value stored in the
     // renderer might be stale (because we don't send WebPreferences updates to
-    // bfcached renderers). Same for prerendering.
+    // bfcached renderers).
     // TODO(rakina): Maybe handle the back-forward cache case in
     // ReadyToCommitNavigation instead?
     // TODO(crbug.com/40758687): Maybe sync RendererPreferences as well?
@@ -7040,27 +6937,6 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
     }
   }
 
-  if (navigation_handle->HasCommitted() &&
-      navigation_handle->IsPrerenderedPageActivation()) {
-    // We defer favicon and manifest URL updates while prerendering. Upon
-    // activation, we must inform interested parties about our candidate favicon
-    // URLs and the manifest URL.
-    DCHECK(navigation_handle->IsInPrimaryMainFrame());
-    auto* rfhi = static_cast<RenderFrameHostImpl*>(
-        navigation_handle->GetRenderFrameHost());
-    UpdateFaviconURL(rfhi, rfhi->FaviconURLs());
-    OnManifestUrlChanged(rfhi->GetPage());
-
-    // The page might have set its title while prerendering, and if it was, we
-    // skipped notifying observers then, and we need to notify them now after
-    // the page is activated.
-    DCHECK(navigation_handle->IsInPrimaryMainFrame());
-    NavigationEntryImpl* entry = GetController().GetLastCommittedEntry();
-    DCHECK(entry);
-    if (!entry->GetTitle().empty()) {
-      NotifyTitleUpdateForEntry(entry);
-    }
-  }
 }
 
 void WebContentsImpl::DidCancelNavigationBeforeStart(
@@ -8918,11 +8794,6 @@ WebContentsImpl::GetActiveTopLevelDocumentsInBrowsingContextGroup(
   return out;
 }
 
-PrerenderHostRegistry* WebContentsImpl::GetPrerenderHostRegistry() {
-  DCHECK(prerender_host_registry_);
-  return prerender_host_registry_.get();
-}
-
 void WebContentsImpl::DidStartLoading(FrameTreeNode* frame_tree_node) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DidStartLoading",
                         "frame_tree_node", frame_tree_node);
@@ -9143,17 +9014,11 @@ void WebContentsImpl::CreateThrottlesForNavigation(
 
 std::vector<std::unique_ptr<CommitDeferringCondition>>
 WebContentsImpl::CreateDeferringConditionsForNavigationCommit(
-    NavigationHandle& navigation_handle,
-    CommitDeferringCondition::NavigationType type) {
-  OPTIONAL_TRACE_EVENT2(
+    NavigationHandle& navigation_handle) {
+  OPTIONAL_TRACE_EVENT1(
       "content", "WebContentsImpl::CreateDeferringConditionsForNavigation",
-      "navigation", navigation_handle, "NavigationType", type);
-  std::vector<std::unique_ptr<CommitDeferringCondition>> conditions =
-      GetContentClient()
-          ->browser()
-          ->CreateCommitDeferringConditionsForNavigation(&navigation_handle,
-                                                         type);
-
+      "navigation", navigation_handle);
+  std::vector<std::unique_ptr<CommitDeferringCondition>> conditions;
   if (auto condition = JavaScriptDialogCommitDeferringCondition::MaybeCreate(
           static_cast<NavigationRequest&>(navigation_handle))) {
     conditions.push_back(std::move(condition));
@@ -9284,9 +9149,7 @@ void WebContentsImpl::DocumentOnLoadCompleted(
     // main frames. As most of the observers are interested only in the onload
     // completion of the current document in the primary main frame. Since the
     // WebContents could be hosting more than one main frame (e.g., fenced
-    // frames, prerender pages or pending delete RFHs), return early for other
-    // cases. In case of prerendering, we dispatch
-    // DocumentOnLoadCompletedInPrimaryMainFrame on activation.
+    // frames or pending delete RFHs), return early for other cases.
     ShowInsecureLocalhostWarningIfNeeded(render_frame_host->GetPage());
     observers_.NotifyObservers(
         &WebContentsObserver::DocumentOnLoadCompletedInPrimaryMainFrame);
@@ -9629,13 +9492,6 @@ void WebContentsImpl::DidReceiveInputEvent(
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DidReceiveInputEvent",
                         "render_widget_host", render_widget_host);
 
-  if (event.GetType() == blink::WebInputEvent::Type::kMouseDown &&
-      static_cast<const blink::WebMouseEvent&>(event).button ==
-          blink::WebPointerProperties::Button::kBack) {
-    BackNavigationLikely(content_preloading_predictor::kMouseBackButton,
-                         WindowOpenDisposition::CURRENT_TAB);
-  }
-
   HandleUserInteractionForInputEvent(render_widget_host, event);
 }
 
@@ -9922,7 +9778,6 @@ void WebContentsImpl::CreateRenderWidgetHostViewForRenderManager(
         static_cast<RenderViewHostImpl*>(render_view_host)->frame_tree();
     switch (frame_tree->type()) {
       case FrameTree::Type::kPrimary:
-      case FrameTree::Type::kPrerender:
         return false;
       case FrameTree::Type::kFencedFrame:
       case FrameTree::Type::kGuest:
@@ -11129,21 +10984,8 @@ void WebContentsImpl::ForEachRenderViewHost(
     RenderViewHostIterationCallback on_render_view_host) {
   std::set<RenderViewHostImpl*> render_view_hosts;
 
-  if ((view_mask & (ForEachRenderViewHostTypes::kPrerenderViews |
-                    ForEachRenderViewHostTypes::kActiveViews)) != 0) {
-    ForEachFrameTree([view_mask, &render_view_hosts](FrameTree& frame_tree) {
-      // Check the view masks.
-      if (frame_tree.is_prerendering()) {
-        // We are in a prerendering page.
-        if ((view_mask & ForEachRenderViewHostTypes::kPrerenderViews) == 0) {
-          return;
-        }
-      } else {
-        // We are in an active page.
-        if ((view_mask & ForEachRenderViewHostTypes::kActiveViews) == 0) {
-          return;
-        }
-      }
+  if ((view_mask & ForEachRenderViewHostTypes::kActiveViews) != 0) {
+    ForEachFrameTree([&render_view_hosts](FrameTree& frame_tree) {
       frame_tree.ForEachRenderViewHost(
           [&render_view_hosts](RenderViewHostImpl* rvh) {
             render_view_hosts.insert(rvh);
@@ -11339,8 +11181,8 @@ void WebContentsImpl::ActivatePreviewPage() {
   StoredPage::RenderViewHostImplSafeRefSet render_view_hosts;
   render_view_hosts.insert(GetRenderViewHost()->GetSafeRef());
 
-  preview_page.Activate(
-      PageImpl::ActivationType::kPreview, render_view_hosts, std::nullopt,
+  preview_page.ActivatePreview(
+      render_view_hosts, std::nullopt,
       base::BindOnce(&WebContentsImpl::DidActivatePreviewedPage,
                      weak_factory_.GetWeakPtr()));
 }
@@ -11402,85 +11244,6 @@ std::unique_ptr<PrefetchHandle> WebContentsImpl::StartPrefetch(
   return prefetch_service->AddPrefetchRequestWithHandle(std::move(request));
 }
 
-std::unique_ptr<PrerenderHandle> WebContentsImpl::StartPrerendering(
-    const GURL& prerendering_url,
-    PreloadingTriggerType trigger_type,
-    const std::string& embedder_histogram_suffix,
-    net::HttpRequestHeaders additional_headers,
-    std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-    ui::PageTransition page_transition,
-    bool should_warm_up_compositor,
-    bool should_prepare_paint_tree,
-    PreloadingHoldbackStatus holdback_status_override,
-    scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-    PreloadingAttempt* preloading_attempt,
-    base::RepeatingCallback<bool(const GURL&,
-                                 const std::optional<UrlMatchType>&)>
-        url_match_predicate,
-    base::RepeatingCallback<void(NavigationHandle&)>
-        prerender_navigation_handle_callback,
-    bool allow_reuse) {
-  PrerenderAttributes attributes(
-      prerendering_url, trigger_type, embedder_histogram_suffix,
-      /*speculation_rules_params=*/std::nullopt, content::Referrer(),
-      no_vary_search_hint,
-      /*initiator_render_frame_host=*/nullptr, GetWeakPtr(), page_transition,
-      should_warm_up_compositor, should_prepare_paint_tree,
-      blink::mojom::SpeculationAction::kPrerender,
-      std::move(url_match_predicate),
-      std::move(prerender_navigation_handle_callback),
-      base::WrapRefCounted(
-          static_cast<PreloadPipelineInfoImpl*>(preload_pipeline_info.get())),
-      allow_reuse,
-      /*form_submission=*/false);
-  CHECK(additional_headers.IsEmpty())
-      << "additional_headers is supported only on Android WebView.";
-  attributes.holdback_status_override = holdback_status_override;
-
-  PrerenderHostId prerender_host_id =
-      GetPrerenderHostRegistry()->CreateAndStartHost(attributes,
-                                                     preloading_attempt);
-
-  if (prerender_host_id) {
-    return std::make_unique<PrerenderHandleImpl>(
-        GetPrerenderHostRegistry()->GetWeakPtr(), prerender_host_id,
-        prerendering_url, std::move(no_vary_search_hint));
-  }
-  return nullptr;
-}
-
-void WebContentsImpl::CancelAllPrerendering() {
-  GetPrerenderHostRegistry()->CancelAllHosts(
-      PrerenderFinalStatus::kAllPrerenderingCanceled);
-}
-
-bool WebContentsImpl::IsAllowedToStartPrerendering() {
-  return GetPrerenderHostRegistry()->IsAllowedToStartPrerenderingForEmbedder();
-}
-
-void WebContentsImpl::BackNavigationLikely(PreloadingPredictor predictor,
-                                           WindowOpenDisposition disposition) {
-  CHECK(!IsBeingDestroyed());
-
-  // See the comment of `last_back_navigation_hint_time_` for why this cooldown
-  // exists. The choice of 5 seconds is arbitrary.
-  constexpr base::TimeDelta kCooldown = base::Seconds(5);
-  base::TimeTicks now = ui::EventTimeForNow();
-  if (now - last_back_navigation_hint_time_ < kCooldown) {
-    return;
-  }
-  last_back_navigation_hint_time_ = now;
-
-  if (disposition != WindowOpenDisposition::CURRENT_TAB) {
-    RecordPrerenderBackNavigationEligibility(
-        predictor, PrerenderBackNavigationEligibility::kTargetingOtherWindow,
-        nullptr);
-    return;
-  }
-
-  GetPrerenderHostRegistry()->BackNavigationLikely(predictor);
-}
-
 void WebContentsImpl::SetOwnerLocationForDebug(
     std::optional<base::Location> owner_location) {
   ownership_location_ = owner_location;
@@ -11510,26 +11273,6 @@ base::ScopedClosureRunner WebContentsImpl::CreateDisallowCustomCursorScope(
 
   auto* cursor_manager = render_widget_host_base->GetCursorManager();
   return cursor_manager->CreateDisallowCustomCursorScope(max_dimension_dips);
-}
-
-bool WebContentsImpl::CancelPrerendering(FrameTreeNode* frame_tree_node,
-                                         PrerenderFinalStatus final_status) {
-  if (!frame_tree_node) {
-    return false;
-  }
-
-  DCHECK_EQ(this, FromFrameTreeNode(frame_tree_node));
-
-  // A prerendered page is identified by its root FrameTreeNode id, so if the
-  // given `frame_tree_node` is in any way embedded, we need to iterate up to
-  // the prerender root.
-  if (frame_tree_node->GetParentOrOuterDocumentOrEmbedder()) {
-    return frame_tree_node->GetParentOrOuterDocumentOrEmbedder()
-        ->CancelPrerendering(PrerenderCancellationReason(final_status));
-  }
-  return GetPrerenderHostRegistry()->CancelHost(
-            frame_tree_node->frame_tree().delegate()->GetPrerenderHostId(),
-            final_status);
 }
 
 ui::mojom::VirtualKeyboardMode WebContentsImpl::GetVirtualKeyboardMode() const {

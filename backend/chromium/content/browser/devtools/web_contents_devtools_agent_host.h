@@ -38,7 +38,6 @@ class CONTENT_EXPORT WebContentsDevToolsAgentHost
   protocol::TargetAutoAttacher* auto_attacher() override;
 
   // Instrumentation methods
-  void WillInitiatePrerender(FrameTreeNode* ftn);
   // TODO(caseq): do we need more specific signals here?
   void UpdateChildFrameTrees(bool update_target_info);
   void InspectElement(RenderFrameHost* frame_host, int x, int y) override;

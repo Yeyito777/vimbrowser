@@ -1270,12 +1270,6 @@ void InputHandler::ImeSetComposition(
     callback->sendFailure(Response::InternalError());
     return;
   }
-  // Currently no DevTools target for Prerender.
-  if (host_->GetLifecycleState() ==
-      RenderFrameHost::LifecycleState::kPrerendering) {
-    NOTREACHED();
-  }
-
   // |RenderFrameHostImpl::GetRenderWidgetHost| returns the RWHImpl of the
   // nearest local root of |host_|.
   RenderWidgetHostImpl* widget_host = host_->GetRenderWidgetHost();

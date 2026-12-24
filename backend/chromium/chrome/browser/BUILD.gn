@@ -453,8 +453,6 @@ static_library("browser") {
     "preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h",
     "preloading/prefetch/prefetch_service/prefetch_origin_decider.cc",
     "preloading/prefetch/prefetch_service/prefetch_origin_decider.h",
-    "preloading/prerender/prerender_web_contents_delegate.cc",
-    "preloading/prerender/prerender_web_contents_delegate.h",
 
     # TODO(crbug.com/408801109) Remove this once the privacy_sandbox_service_factory is moved to chrome/browser/prviacy_sandbox/BUILD.
     "privacy_sandbox/privacy_sandbox_notice_confirmation.cc",

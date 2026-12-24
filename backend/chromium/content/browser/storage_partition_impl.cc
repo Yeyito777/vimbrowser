@@ -77,7 +77,6 @@
 #include "content/browser/network_context_client_base_impl.h"
 #include "content/browser/network_service_instance_impl.h"
 #include "content/browser/notifications/platform_notification_context_impl.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -658,32 +657,6 @@ void CallCancelRequest(
   mojo::Remote<network::mojom::ClientCertificateResponder>
       client_cert_responder(std::move(client_cert_responder_remote));
   client_cert_responder->CancelRequest();
-}
-
-// Cancels prerendering if `navigation_or_document` is in a prerendered frame
-// tree, using `final_status` as the cancellation reason. Returns true if
-// cancelled.
-bool CancelIfPrerendering(NavigationOrDocumentHandle* navigation_or_document,
-                          PrerenderFinalStatus final_status) {
-  FrameTreeNode* frame_tree_node = nullptr;
-  // `navigation_or_document` can be null for `kSharedOrServiceWorkerContext`.
-  if (!navigation_or_document) {
-    return false;
-  }
-  auto* navigation_request = navigation_or_document->GetNavigationRequest();
-  if (navigation_request) {
-    frame_tree_node = navigation_request->frame_tree_node();
-  }
-  auto* render_frame_host = navigation_or_document->GetDocument();
-  if (render_frame_host) {
-    frame_tree_node = FrameTreeNode::From(render_frame_host);
-  }
-  if (!frame_tree_node) {
-    return false;
-  }
-
-  auto* web_contents = WebContentsImpl::FromFrameTreeNode(frame_tree_node);
-  return web_contents->CancelPrerendering(frame_tree_node, final_status);
 }
 
 class SSLErrorDelegate : public SSLErrorHandler::Delegate {
@@ -1841,14 +1814,6 @@ void StoragePartitionImpl::OnAuthRequired(
     }
   }
 
-  // If the request is for a prerendering page, prerendering should be cancelled
-  // because the embedder may show UI for auth requests, and it's unsuitable for
-  // a hidden page.
-  if (CancelIfPrerendering(context.navigation_or_document(),
-                           PrerenderFinalStatus::kLoginAuthRequested)) {
-    return;
-  }
-
   // If the request was initiated by a service worker, we should not treat it as
   // a navigation request for the purpose of authentication. This is because
   // even if the request is associated with an ongoing navigation for UI
@@ -2021,7 +1986,6 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
       // local network requests:
       //  - Primary main frame: default-allow.
       //  - Guest view main frame: default-allow.
-      //  - Prerender: default-block.
       //  - Fenced frame: default-block. (See crbug.com/409303581.)
       auto* request = context.navigation_or_document()->GetNavigationRequest();
       switch (request->GetNavigatingFrameType()) {
@@ -2031,7 +1995,6 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
               network::mojom::LocalNetworkAccessResult::kGranted);
           return;
         case FrameType::kFencedFrameRoot:
-        case FrameType::kPrerenderMainFrame:
           std::move(callback).Run(
               network::mojom::LocalNetworkAccessResult::kDenied);
           return;
@@ -2240,15 +2203,6 @@ void StoragePartitionImpl::OnCertificateRequested(
     }
   }
 
-  // If the request is for a prerendering page, prerendering should be cancelled
-  // because the embedder may show a dialog and ask users to select client
-  // certificates, and it's unsuitable for a hidden page.
-  if (CancelIfPrerendering(context.navigation_or_document(),
-                           PrerenderFinalStatus::kClientCertRequested)) {
-    CallCancelRequest(std::move(cert_responder));
-    return;
-  }
-
   base::WeakPtr<WebContents> web_contents_weak;
   int process_id = network::mojom::kInvalidProcessId;
   if (context.type() == ContextType::kSharedOrServiceWorkerContext) {
@@ -2286,15 +2240,6 @@ void StoragePartitionImpl::OnSSLCertificateError(
     OnSSLCertificateErrorCallback response) {
   URLLoaderNetworkContext context =
       url_loader_network_observers_.current_context();
-
-  // Cancel this request and the prerendering if the request is for a
-  // prerendering page, because prerendering pages are invisible and browser
-  // cannot show errors on invisible pages.
-  if (CancelIfPrerendering(context.navigation_or_document(),
-                           PrerenderFinalStatus::kSslCertificateError)) {
-    std::move(response).Run(net_error);
-    return;
-  }
 
   SSLErrorDelegate* delegate =
       new SSLErrorDelegate(std::move(response));  // deletes self

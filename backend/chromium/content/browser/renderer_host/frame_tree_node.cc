@@ -198,7 +198,6 @@ void FrameTreeNode::DestroyInnerFrameTreeIfExists() {
   //   - `GuestView`
   switch (inner_tree_main_frame_tree_node->GetFrameType()) {
     case FrameType::kSubframe:
-    case FrameType::kPrerenderMainFrame:
       NOTREACHED();
     case FrameType::kPrimaryMainFrame:
       // This is possible for inner WebContents based GuestViews. The lifetimes
@@ -221,26 +220,11 @@ void FrameTreeNode::DestroyInnerFrameTreeIfExists() {
 
 FrameTreeNode::~FrameTreeNode() {
   TRACE_EVENT("navigation", "FrameTreeNode::~FrameTreeNode");
-  // There should always be a current RenderFrameHost except during prerender
-  // activation. Prerender activation moves the current RenderFrameHost from
-  // the old FrameTree's FrameTreeNode to the new FrameTree's FrameTreeNode and
-  // then destroys the old FrameTree. See
-  // `RenderFrameHostManager::TakePrerenderedPage()`.
   if (current_frame_host()) {
     // Remove the children.
     current_frame_host()->ResetChildren();
 
     current_frame_host()->ResetLoadingState();
-  } else {
-    DCHECK(!parent());  // Only main documents can be activated.
-    DCHECK(!opener());  // Prerendered frame trees can't have openers.
-
-    // Activation is not allowed during ongoing navigations.
-    CHECK(!navigation_request_);
-
-    // TODO(crbug.com/40177949): Need to determine how to handle pending
-    // deletions, as observers will be notified.
-    CHECK(!render_manager()->speculative_frame_host());
   }
 
   frame_tree_->FrameRemoved(this);
@@ -272,8 +256,7 @@ FrameTreeNode::~FrameTreeNode() {
   // If a frame with a pending navigation is detached, make sure the
   // WebContents (and its observers) update their loading state.
   // TODO(dcheng): This should just check `IsLoading()`, but `IsLoading()`
-  // assumes that `current_frame_host_` is not null. This is incompatible with
-  // prerender activation when destroying the old frame tree (see above).
+  // assumes that `current_frame_host_` is not null.
   bool did_stop_loading = false;
 
   if (navigation_request_) {
@@ -398,8 +381,6 @@ FrameType FrameTreeNode::GetFrameType() const {
   switch (frame_tree().type()) {
     case FrameTree::Type::kPrimary:
       return FrameType::kPrimaryMainFrame;
-    case FrameTree::Type::kPrerender:
-      return FrameType::kPrerenderMainFrame;
     case FrameTree::Type::kFencedFrame:
       return FrameType::kFencedFrameRoot;
     case FrameTree::Type::kGuest:
@@ -457,16 +438,6 @@ void FrameTreeNode::SetCollapsed(bool collapsed) {
 
   is_collapsed_ = collapsed;
   render_manager_.OnDidChangeCollapsedState(collapsed);
-}
-
-void FrameTreeNode::SetFrameTree(FrameTree& frame_tree) {
-  frame_tree_ = frame_tree;
-  DCHECK(current_frame_host());
-  current_frame_host()->SetFrameTree(frame_tree);
-  RenderFrameHostImpl* speculative_frame_host =
-      render_manager_.speculative_frame_host();
-  if (speculative_frame_host)
-    speculative_frame_host->SetFrameTree(frame_tree);
 }
 
 void FrameTreeNode::SetPendingFramePolicy(blink::FramePolicy frame_policy) {

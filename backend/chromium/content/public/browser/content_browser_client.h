@@ -36,7 +36,6 @@
 #include "content/public/browser/certificate_request_result_type.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/clipboard_types.h"
-#include "content/public/browser/commit_deferring_condition.h"
 #include "content/public/browser/file_system_access_permission_context.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/generated_code_cache_settings.h"
@@ -236,7 +235,6 @@ class NavigationThrottle;
 class NavigationThrottleRegistry;
 class NavigationUIData;
 class PrefetchServiceDelegate;
-class PrerenderWebContentsDelegate;
 class ProcessSelectionUserData;
 class RenderFrameHost;
 class RenderProcessHost;
@@ -427,9 +425,7 @@ class CONTENT_EXPORT ContentBrowserClient {
   // The method is currently only used for experiments that use
   // ProcessPerSiteUpToMainFrameThreshold.
   // Note that other policies have precedence over this and can force or prevent
-  // process reuse irrespective of what this returns. In particular, the feature
-  // ReusePrerenderingProcessForMainFrames may choose to reuse a prerender
-  // process under the same site event if the method returns false.
+  // process reuse irrespective of what this returns.
   virtual bool ShouldReuseAnyExistingProcessForNewMainFrameSiteInstance(
       BrowserContext* browser_context,
       const GURL& site_instance_original_url);
@@ -1608,23 +1604,10 @@ class CONTENT_EXPORT ContentBrowserClient {
   // guaranteed that the throttles will be executed in the order they were
   // provided. NavigationThrottles are run only for document loading
   // navigations; they are specifically not run for page activating navigations
-  // such as prerender activation and back-forward cache restores or for
+  // such as back-forward cache restores or for
   // navigations that don't use a URLLoader like same-document navigations.
   virtual void CreateThrottlesForNavigation(
       NavigationThrottleRegistry& registry);
-
-  // Allows the embedder to register one or more CommitDeferringConditions for
-  // the navigation indicated by |navigation_handle|. A
-  // CommitDeferringCondition is used to delay committing a navigation until an
-  // embedder-defined condition is met. Similar to NavigationThrottles,
-  // CommitDeferringConditions are not used in navigations that don't use a
-  // URLLoader, like same-document navigations. Unlike NavigationThrottles,
-  // CommitDeferringConditions are also run on page activating navigations such
-  // as prerender activation and back-forward cache restores.
-  virtual std::vector<std::unique_ptr<CommitDeferringCondition>>
-  CreateCommitDeferringConditionsForNavigation(
-      NavigationHandle* navigation_handle,
-      content::CommitDeferringCondition::NavigationType type);
 
   // Allows the embedder to register one or more
   // `ProcessSelectionDeferringCondition` for the navigation indicated by
@@ -2641,11 +2624,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::unique_ptr<PrefetchServiceDelegate>
   CreatePrefetchServiceDelegate(BrowserContext* browser_context);
 
-  // Allows the embedder to provide a PrerenderWebContentsDelegate that will be
-  // used to start prerendering in a new WebContents (i.e. new tab).
-  virtual std::unique_ptr<PrerenderWebContentsDelegate>
-  CreatePrerenderWebContentsDelegate();
-
   // Returns true if find-in-page should be disabled for a given `origin`.
   virtual bool IsFindInPageDisabledForOrigin(const url::Origin& origin);
 
@@ -2960,10 +2938,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::optional<std::vector<std::u16string>>
   GetClipboardTypesIfPolicyApplied(
       const ui::ClipboardSequenceNumberToken& seqno);
-
-  // Returns true if PrefetchPrerenderIntegration should be allowed, this
-  // allows a prerender fall back to prefetch if available.
-  virtual bool UsePrefetchPrerenderIntegration();
 
   // Gives the content embedder a chance to disallow a credential request,
   // for example if there's an active actor task in the tab associated with

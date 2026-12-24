@@ -13,24 +13,12 @@
 namespace content {
 
 enum class PrefetchContainerLoadState;
-enum class PrefetchPotentialCandidateCollectResult;
 enum class PrefetchPotentialCandidateServingResult;
 
 // TODO(crbug.com/372186548): Revisit the shape of `PrefetchServableState`.
 //
 // See also https://crrev.com/c/5831122
 enum class PrefetchServableState {
-  // `PrefetchService` is checking eligibility of the prefetch or waiting load
-  // start after eligibility check.
-  //
-  // Prefetch matching process should block until eligibility is got (and load
-  // start) not to fall back normal navigation without waiting prefetch ahead of
-  // prerender and send a duplicated fetch request.
-  //
-  // This state occurs only if `kPrerender2FallbackPrefetchSpecRules` is
-  // enabled. Otherwise, `kNotServable` is returned for this period.
-  kShouldBlockUntilEligibilityGot,
-
   // The load is started but non redirect header is not received yet.
   //
   // Prefetch matching process should block until the head of this is received
@@ -120,16 +108,6 @@ class CONTENT_EXPORT PrefetchMatchResolverAction {
 // coicides with `GetPrefetchServableState()`, and actual cardinality is at
 // most 16.
 int GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug(
-    PrefetchServableState servable_state,
-    const PrefetchMatchResolverAction& match_resolver_action);
-
-// Encodes collect result, servable state and matcher action to int for debug.
-//
-// See the comment of
-// `GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug()` for
-// cardinality.
-int GetCodeOfPotentialCandidateCollectResultAndServableStateAndMatcherAction(
-    content::PrefetchPotentialCandidateCollectResult collect_result,
     PrefetchServableState servable_state,
     const PrefetchMatchResolverAction& match_resolver_action);
 

@@ -111,7 +111,6 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
-#include "chrome/browser/preloading/prerender/prerender_web_contents_delegate.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_io_data.h"
@@ -3320,14 +3319,6 @@ void ChromeContentBrowserClient::CreateThrottlesForNavigation(
   CreateAndAddChromeThrottlesForNavigation(registry);
 }
 
-std::vector<std::unique_ptr<content::CommitDeferringCondition>>
-ChromeContentBrowserClient::CreateCommitDeferringConditionsForNavigation(
-    content::NavigationHandle* navigation_handle,
-    content::CommitDeferringCondition::NavigationType navigation_type) {
-  // vimbrowser: the only condition was password protection.
-  return std::vector<std::unique_ptr<content::CommitDeferringCondition>>();
-}
-
 std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
 ChromeContentBrowserClient::
     CreateProcessSelectionDeferringConditionsForNavigation(
@@ -4653,11 +4644,6 @@ std::unique_ptr<content::PrefetchServiceDelegate>
 ChromeContentBrowserClient::CreatePrefetchServiceDelegate(
     content::BrowserContext* browser_context) {
   return std::make_unique<ChromePrefetchServiceDelegate>(browser_context);
-}
-
-std::unique_ptr<content::PrerenderWebContentsDelegate>
-ChromeContentBrowserClient::CreatePrerenderWebContentsDelegate() {
-  return std::make_unique<PrerenderWebContentsDelegateImpl>();
 }
 
 void ChromeContentBrowserClient::OnWebContentsCreated(

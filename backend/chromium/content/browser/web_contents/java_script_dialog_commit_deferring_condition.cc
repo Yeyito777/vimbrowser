@@ -34,15 +34,8 @@ JavaScriptDialogCommitDeferringCondition::MaybeCreate(
   }
 
   if (navigation_request.IsInMainFrame()) {
-    // A dialog should not defer navigations in the non-primary main frame (e.g.
-    // prerendering).
+    // A dialog should not defer navigations in a non-primary main frame.
     if (!navigation_request.IsInPrimaryMainFrame())
-      return nullptr;
-  } else {
-    // Don't defer navigations that occur in a prerendering subframe since
-    // prerendered pages can't show dialogs.
-    if (navigation_request.frame_tree_node()->parent()->GetLifecycleState() ==
-        RenderFrameHost::LifecycleState::kPrerendering)
       return nullptr;
   }
 

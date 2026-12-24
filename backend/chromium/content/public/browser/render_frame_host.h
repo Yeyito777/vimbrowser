@@ -709,28 +709,17 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
     // RenderFrameHost committed in a primary page.
     // Documents in this state are visible to the user. kActive is the most
     // common case and the documents that have reached DidFinishNavigation will
-    // be in this state (except for prerendered documents). A RenderFrameHost
-    // can also be created in this state for an initial empty document when
+    // be in this state. A RenderFrameHost can also be created in this state for an initial empty document when
     // creating new root frames or new child frames on a primary page.
     //
     // With MPArch (crbug.com/1164280), a WebContents may have multiple
     // coexisting pages (trees of documents), including a primary page
-    // (currently shown to the user), prerendered pages, and/or pages in
-    // BackForwardCache, where the two latter kinds of pages may become primary.
+    // (currently shown to the user) and pages in BackForwardCache, which may
+    // become primary.
     kActive,
 
-    // Prerender2:
-    // RenderFrameHost committed in a prerendered page.
-    // A RenderFrameHost can reach this state after a navigation in a
-    // prerendered page, or be created in this state for an initial empty
-    // document when creating new root frames or new child frames on a
-    // prerendered page.
-    //
-    // Documents in this state are invisible to the user and aren't allowed to
-    // show any UI changes, but the page is allowed to load and run in the
-    // background. Documents in kPrerendering state can be evicted
-    // (canceling prerendering) at any time (e.g. by calling
-    // IsInactiveAndDisallowActivation).
+    // Never reported: prerendering is not part of this browser. The value stays
+    // because embedder code still compares against it.
     kPrerendering,
 
     // RenderFrameHost is stored in BackForwardCache.

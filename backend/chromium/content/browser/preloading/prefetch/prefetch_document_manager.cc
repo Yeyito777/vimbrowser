@@ -114,26 +114,17 @@ void PrefetchDocumentManager::ProcessCandidates(
     }
   }
   base::flat_set<GURL> url_set(std::move(urls_from_candidates));
-  std::vector<std::pair<GURL, PreloadingType>> prefetches_to_evict;
-  for (const auto& [all_prefetches_key, prefetch] : all_prefetches()) {
-    const auto& [url, planned_max_preloading_type] = all_prefetches_key;
-
-    // Don't evict prefetch ahead of prerender, which is initiated by
-    // `PrerenderImpl`, as `PrefetchDocumentManager::ProcessCandidates()` is
-    // only called for prefeches managed by `Prefetcher`.
-    if (planned_max_preloading_type != PreloadingType::kPrefetch) {
-      continue;
-    }
-
+  std::vector<GURL> prefetches_to_evict;
+  for (const auto& [url, prefetch] : all_prefetches()) {
     if (!url_set.contains(url)) {
       static_cast<PrefetchHandleImpl*>(prefetch.get())
           ->SetPrefetchStatusOnReleaseStartedPrefetch(
               PrefetchStatus::kPrefetchEvictedAfterCandidateRemoved);
-      prefetches_to_evict.push_back(all_prefetches_key);
+      prefetches_to_evict.push_back(url);
     }
   }
-  for (const auto& all_prefetches_key : prefetches_to_evict) {
-    all_prefetches_.erase(all_prefetches_key);
+  for (const GURL& url : prefetches_to_evict) {
+    all_prefetches_.erase(url);
   }
 
   auto should_process_entry =
@@ -153,9 +144,7 @@ void PrefetchDocumentManager::ProcessCandidates(
     const PreloadingPredictor enacting_predictor =
         GetPredictorForPreloadingTriggerType(prefetch_type.trigger_type());
     PrefetchUrl(prefetch_url, prefetch_type, enacting_predictor, referrer,
-                std::move(tags), no_vary_search_hint,
-                PreloadPipelineInfo::Create(
-                    /*planned_max_preloading_type=*/PreloadingType::kPrefetch));
+                std::move(tags), no_vary_search_hint);
   }
 
   if (PrefetchService* prefetch_service = GetPrefetchService()) {
@@ -173,20 +162,8 @@ bool PrefetchDocumentManager::MaybePrefetch(
   PrefetchUrlParams params(candidate);
   PrefetchUrl(params.prefetch_url, params.prefetch_type, enacting_predictor,
               params.referrer, std::move(params.tags),
-              params.no_vary_search_hint,
-              PreloadPipelineInfo::Create(
-                  /*planned_max_preloading_type=*/PreloadingType::kPrefetch));
+              params.no_vary_search_hint);
   return true;
-}
-
-void PrefetchDocumentManager::PrefetchAheadOfPrerender(
-    scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-    blink::mojom::SpeculationCandidatePtr candidate,
-    const PreloadingPredictor& enacting_predictor) {
-  PrefetchUrlParams params(candidate);
-  PrefetchUrl(params.prefetch_url, params.prefetch_type, enacting_predictor,
-              params.referrer, std::move(params.tags),
-              params.no_vary_search_hint, std::move(preload_pipeline_info));
 }
 
 void PrefetchDocumentManager::PrefetchUrl(
@@ -195,14 +172,9 @@ void PrefetchDocumentManager::PrefetchUrl(
     const PreloadingPredictor& enacting_predictor,
     const blink::mojom::Referrer& referrer,
     std::optional<SpeculationRulesTags> speculation_rules_tags,
-    const network::mojom::NoVarySearchPtr& mojo_no_vary_search_hint,
-    scoped_refptr<PreloadPipelineInfo> preload_pipeline_info) {
-  const std::pair<GURL, PreloadingType> all_prefetches_key =
-      std::make_pair(url, PreloadPipelineInfoImpl::From(*preload_pipeline_info)
-                              .planned_max_preloading_type());
-
+    const network::mojom::NoVarySearchPtr& mojo_no_vary_search_hint) {
   // Skip prefetches that have already been requested.
-  auto prefetch_container_iter = all_prefetches().find(all_prefetches_key);
+  auto prefetch_container_iter = all_prefetches().find(url);
   if (prefetch_container_iter != all_prefetches().end() &&
       static_cast<PrefetchHandleImpl*>(prefetch_container_iter->second.get())
           ->IsAlive()) {
@@ -251,12 +223,12 @@ void PrefetchDocumentManager::PrefetchUrl(
       static_cast<RenderFrameHostImpl&>(render_frame_host()), document_token_,
       url, prefetch_type, referrer, std::move(speculation_rules_tags),
       std::move(no_vary_search_hint), /*priority=*/std::nullopt,
-      weak_method_factory_.GetWeakPtr(), std::move(preload_pipeline_info),
+      weak_method_factory_.GetWeakPtr(), PreloadPipelineInfo::Create(),
       attempt->GetWeakPtr());
 
   referring_page_metrics_.prefetch_attempted_count++;
 
-  all_prefetches_[all_prefetches_key] =
+  all_prefetches_[url] =
       prefetch_service->AddPrefetchRequestWithHandle(std::move(request));
 }
 
@@ -276,20 +248,6 @@ bool PrefetchDocumentManager::IsPrefetchAttemptFailedOrDiscarded(
 void PrefetchDocumentManager::SetPrefetchServiceForTesting(
     PrefetchService* prefetch_service) {
   g_prefetch_service_for_testing = prefetch_service;
-}
-
-void PrefetchDocumentManager::ResetPrefetchAheadOfPrerenderIfExist(
-    PreloadingType preloading_type,
-    const GURL& url) {
-  auto it = all_prefetches().find(std::make_pair(url, preloading_type));
-  if (it == all_prefetches().end()) {
-    return;
-  }
-
-  static_cast<PrefetchHandleImpl*>(it->second.get())
-      ->SetPrefetchStatusOnReleaseStartedPrefetch(
-          PrefetchStatus::kPrefetchEvictedAfterCandidateRemoved);
-  all_prefetches_.erase(it);
 }
 
 PrefetchService* PrefetchDocumentManager::GetPrefetchService() const {

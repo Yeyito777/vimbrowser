@@ -153,8 +153,7 @@ class NavigatorDelegate {
   // Returns commit deferring conditions to add to this navigation.
   virtual std::vector<std::unique_ptr<CommitDeferringCondition>>
   CreateDeferringConditionsForNavigationCommit(
-      NavigationHandle& navigation_handle,
-      CommitDeferringCondition::NavigationType type) = 0;
+      NavigationHandle& navigation_handle) = 0;
 
   // Called at the start of the navigation to get opaque data the embedder
   // wants to see passed to the corresponding URLRequest on the IO thread.

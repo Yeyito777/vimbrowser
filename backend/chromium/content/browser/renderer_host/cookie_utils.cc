@@ -46,14 +46,6 @@ void PotentiallyRecordNonAsciiCookieNameValue(
     return;
   }
 
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages if we need to
-  // support the case.
-  if (rfh->IsInLifecycleState(RenderFrameHost::LifecycleState::kPrerendering)) {
-    return;
-  }
-
   bool name_has_non_ascii = !base::IsStringASCII(name);
   bool value_has_non_ascii = !base::IsStringASCII(value);
 
@@ -86,13 +78,6 @@ void PotentiallyRecordCookieOriginMismatch(
     return;
   }
 
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages if we need to
-  // support the case.
-  if (rfh->IsInLifecycleState(RenderFrameHost::LifecycleState::kPrerendering)) {
-    return;
-  }
   const bool port_mismatch =
       status.HasWarningReason(
           net::CookieInclusionStatus::WarningReason::WARN_PORT_MISMATCH) ||
@@ -134,8 +119,8 @@ void RecordCookiesExemptedByTopLevelStorage(ukm::SourceId source_id,
 }
 
 // Relies on checks in RecordPartitionedCookiesUKMs to confirm that that the
-// cookie name is not "receive-cookie-deprecation", that cookie is first party
-// partitioned and the RenderFrameHost is not prerendering.
+// cookie name is not "receive-cookie-deprecation" and that cookie is first
+// party partitioned.
 void RecordFirstPartyPartitionedCookieCrossSiteContextUKM(
     RenderFrameHostImpl* render_frame_host_impl,
     const net::CanonicalCookie& cookie,
@@ -155,8 +140,8 @@ void RecordFirstPartyPartitionedCookieCrossSiteContextUKM(
 }
 
 // Relies on checks in RecordPartitionedCookiesUKMs to confirm that that the
-// cookie is partitioned, the cookie name is not
-// "receive-cookie-deprecation" and the RenderFrameHost is not prerendering.
+// cookie is partitioned and the cookie name is not
+// "receive-cookie-deprecation".
 void RecordPartitionedCookieUseV2UKM(RenderFrameHost* rfh,
                                      const net::CanonicalCookie& cookie,
                                      const ukm::SourceId& source_id) {
@@ -167,15 +152,6 @@ void RecordPartitionedCookieUseV2UKM(RenderFrameHost* rfh,
 
 void RecordPartitionedCookiesUKMs(RenderFrameHostImpl* render_frame_host_impl,
                                   const net::CanonicalCookie& cookie) {
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages if we need to
-  // support the case.
-  if (render_frame_host_impl->IsInLifecycleState(
-          RenderFrameHost::LifecycleState::kPrerendering)) {
-    return;
-  }
-
   // Cookies_FirstPartyPartitionedInCrossSiteContextV3 and
   // PartitionedCookiePresentV2 both measure cookies
   // without the name of 'receive-cookie-deprecation'. Return here to ensure
@@ -199,14 +175,6 @@ void RecordRedirectContextDowngradeUKM(RenderFrameHost* rfh,
                                        const net::CanonicalCookie& cookie,
                                        const GURL& url) {
   CHECK(rfh);
-
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages if we need to
-  // support the case.
-  if (rfh->IsInLifecycleState(RenderFrameHost::LifecycleState::kPrerendering)) {
-    return;
-  }
 
   ukm::SourceId source_id = rfh->GetPageUkmSourceId();
 
@@ -233,14 +201,6 @@ void RecordSchemefulContextDowngradeUKM(
     const net::CookieInclusionStatus& status,
     const GURL& url) {
   CHECK(rfh);
-
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages if we need to
-  // support the case.
-  if (rfh->IsInLifecycleState(RenderFrameHost::LifecycleState::kPrerendering)) {
-    return;
-  }
 
   ukm::SourceId source_id = rfh->GetPageUkmSourceId();
 

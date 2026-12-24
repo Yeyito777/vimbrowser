@@ -39,13 +39,9 @@ RedirectHeuristicTabHelper::~RedirectHeuristicTabHelper() = default;
 void RedirectHeuristicTabHelper::OnCookiesAccessed(
     RenderFrameHost* render_frame_host,
     const CookieAccessDetails& details) {
-  if (!render_frame_host->IsInLifecycleState(
-          RenderFrameHost::LifecycleState::kPrerendering)) {
-    // Record a RedirectHeuristic UKM event if applicable. We cannot record it
-    // while prerendering due to our data collection policy.
-    MaybeRecordRedirectHeuristic(render_frame_host->GetPageUkmSourceId(),
-                                 details);
-  }
+  // Record a RedirectHeuristic UKM event if applicable.
+  MaybeRecordRedirectHeuristic(render_frame_host->GetPageUkmSourceId(),
+                               details);
 }
 
 void RedirectHeuristicTabHelper::PrimaryPageChanged(Page& page) {

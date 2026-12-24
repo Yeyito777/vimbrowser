@@ -471,11 +471,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
     return popup_creator_origin_;
   }
 
-  // Sets the associated FrameTree for this node. The node can change FrameTrees
-  // as part of prerendering, which allows a page loaded in the prerendered
-  // FrameTree to be used for a navigation in the primary frame tree.
-  void SetFrameTree(FrameTree& frame_tree);
-
   using TraceProto = perfetto::protos::pbzero::FrameTreeNodeInfo;
   // Write a representation of this object into a trace.
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> proto) const;

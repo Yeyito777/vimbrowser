@@ -13,7 +13,6 @@
 #include "base/memory/weak_ptr.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/commit_deferring_condition.h"
-#include "content/public/browser/frame_tree_node_id.h"
 
 namespace content {
 
@@ -35,36 +34,21 @@ class NavigationRequest;
 // CommitDeferringCondition vs. NavigationThrottle: At first glance this
 // mechanism may seem redundant to using a NavigationThrottle (and deferring in
 // WillProcessResponse). However, the behavior will differ on pages initially
-// loaded into a non-primary FrameTree (e.g. prerendering or BFCached page).
-// In these cases NavigationThrottles will run only when the page was loading,
-// they will not get a chance to intervene when it is being activated to the
-// primary FrameTree (i.e. user navigates to a prerendered page). If the
-// navigation needs to be deferred during such activations, a
-// CommitDeferringCondition must be used.  It runs both when the navigation is
-// loading and when a navigation activates into the primary FrameTree.
+// restored from the back/forward cache. In these cases NavigationThrottles will
+// run only when the page was loading, they will not get a chance to intervene
+// when it is being activated. If the navigation needs to be deferred during
+// such activations, a CommitDeferringCondition must be used.  It runs both when
+// the navigation is loading and when it restores a page.
 class CONTENT_EXPORT CommitDeferringConditionRunner {
  public:
   class Delegate {
    public:
-    // Called after all conditions run. `candidate_prerender_frame_tree_node_id`
-    // is used for querying the PrerenderHost that this navigation will try to
-    // activate. See comments on `candidate_prerender_frame_tree_node_id_` for
-    // details.
-    virtual void OnCommitDeferringConditionChecksComplete(
-        CommitDeferringCondition::NavigationType navigation_type,
-        std::optional<FrameTreeNodeId>
-            candidate_prerender_frame_tree_node_id) = 0;
+    // Called after all conditions run.
+    virtual void OnCommitDeferringConditionChecksComplete() = 0;
   };
 
-  // Creates the runner and adds all the conditions in
-  // RegisterDeferringConditions. `candidate_prerender_frame_tree_node_id`
-  // is used for querying the PrerenderHost that this navigation will try to
-  // activate. See comments on `candidate_prerender_frame_tree_node_id_` for
-  // details.
   static std::unique_ptr<CommitDeferringConditionRunner> Create(
-      NavigationRequest& navigation_request,
-      CommitDeferringCondition::NavigationType navigation_type,
-      std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id);
+      NavigationRequest& navigation_request);
 
   CommitDeferringConditionRunner(const CommitDeferringConditionRunner&) =
       delete;
@@ -80,8 +64,8 @@ class CONTENT_EXPORT CommitDeferringConditionRunner {
   void ProcessChecks();
 
   // Call to register all deferring conditions. This should be called when
-  // NavigationState < WILL_START_NAVIGATION for prerendered page activation, or
-  // NavigationState == WILL_PROCESS_RESPONSE for other navigations.
+  // NavigationState == WILL_PROCESS_RESPONSE, or when it failed or is being
+  // cancelled.
   void RegisterDeferringConditions(NavigationRequest& navigation_request);
 
   // Installs a callback to generate a deferring condition. Installed callbacks
@@ -91,8 +75,7 @@ class CONTENT_EXPORT CommitDeferringConditionRunner {
   // NavigationRequest is created.
   using ConditionGenerator =
       base::RepeatingCallback<std::unique_ptr<CommitDeferringCondition>(
-          NavigationHandle&,
-          CommitDeferringCondition::NavigationType)>;
+          NavigationHandle&)>;
 
   // Specifies whether a ConditionGenerator installs its condition to run
   // before existing conditions or after. Note: generators are run in the order
@@ -118,10 +101,7 @@ class CONTENT_EXPORT CommitDeferringConditionRunner {
  private:
   friend class CommitDeferringConditionRunnerTest;
 
-  CommitDeferringConditionRunner(
-      Delegate& delegate,
-      CommitDeferringCondition::NavigationType navigation_type,
-      std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id);
+  explicit CommitDeferringConditionRunner(Delegate& delegate);
 
   // Called asynchronously to resume iterating through
   // CommitDeferringConditions after one has been deferred. A callback for this
@@ -137,19 +117,6 @@ class CONTENT_EXPORT CommitDeferringConditionRunner {
   // This class is owned by its delegate (the NavigationRequest) so it's safe
   // to keep a reference to it.
   const raw_ref<Delegate> delegate_;
-
-  // Used for distiguishing prerendered page activation from other navigations.
-  // This is needed as IsPageActivation() and IsPrerenderedPageActivation() on
-  // NavigationRequest are not available yet while CommitDeferringCondition is
-  // running.
-  const CommitDeferringCondition::NavigationType navigation_type_;
-
-  // Used for querying PrerenderHost this navigation will try to activate.
-  // This is valid only when `navigation_type_` is kPrerenderedPageActivation.
-  // This is needed as PrerenderHost hasn't been reserved and
-  // prerender_frame_tree_node_id() on NavigationRequest is not available yet
-  // while CommitDeferringCondition is running.
-  const std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id_;
 
   // True when we're blocked waiting on a call to ResumeProcessing.
   bool is_deferred_ = false;

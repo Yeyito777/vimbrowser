@@ -13,17 +13,14 @@ namespace content {
 // static
 std::unique_ptr<CommitDeferringCondition>
 ConcurrentNavigationsCommitDeferringCondition::MaybeCreate(
-    NavigationRequest& navigation_request,
-    NavigationType navigation_type) {
-  // Only defer back/forward cache or prerender activations here. Non-activation
-  // navigations are handled by code in NavigationRequest instead.
-  if (!navigation_request.IsServedFromBackForwardCache() &&
-      navigation_type != NavigationType::kPrerenderedPageActivation) {
+    NavigationRequest& navigation_request) {
+  // Only defer back/forward cache restores here. Other navigations are handled
+  // by code in NavigationRequest instead.
+  if (!navigation_request.IsServedFromBackForwardCache()) {
     return nullptr;
   }
 
-  // Currently only navigations in the primary main frame can restore pages
-  // from BFCache or activate prerendered pages.
+  // Only navigations in the primary main frame can restore pages from BFCache.
   DCHECK(navigation_request.IsInPrimaryMainFrame());
 
   return base::WrapUnique(

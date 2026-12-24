@@ -39,6 +39,7 @@
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
+#include "base/pickle.h"
 #include "base/process/kill.h"
 #include "base/rand_util.h"
 #include "base/state_transitions.h"
@@ -90,6 +91,7 @@
 #include "content/browser/fenced_frame/fenced_frame.h"
 #include "content/browser/fenced_frame/fenced_frame_reporter.h"
 #include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
+#include "content/browser/fenced_frame/fenced_frame_viewport_observer.h"
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/file_system/file_system_url_loader_factory.h"
 #include "content/browser/file_system_access/file_system_access_manager_impl.h"
@@ -112,9 +114,6 @@
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/permissions/permission_service_context.h"
 #include "content/browser/permissions/permission_util.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/preloading/prerender/prerender_host_registry.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/back_forward_cache_disable.h"
@@ -189,6 +188,7 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/media_device_id.h"
 #include "content/public/browser/network_service_util.h"
+#include "content/public/browser/page_user_data.h"
 #include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_widget_host_view.h"
@@ -268,8 +268,10 @@
 #include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
+#include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom.h"
 #include "third_party/blink/public/mojom/broadcastchannel/broadcast_channel.mojom.h"
+#include "third_party/blink/public/mojom/choosers/popup_menu.mojom.h"
 #include "third_party/blink/public/mojom/confidence_level.mojom.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
@@ -1114,21 +1116,12 @@ std::vector<GURL> GetTargetUrlsOfBoostRenderProcessForLoading() {
 }
 
 bool ShouldBoostRenderProcessForLoading(
-    RenderFrameHostImpl::LifecycleStateImpl lifecycle_state,
-    bool is_prerendering) {
-  if (blink::features::kBoostRenderProcessForLoadingPrioritizePrerenderingOnly
-          .Get()) {
-    return is_prerendering;
-  }
-
+    RenderFrameHostImpl::LifecycleStateImpl lifecycle_state) {
   switch (lifecycle_state) {
     case RenderFrameHostImpl::LifecycleStateImpl::kSpeculative:
     case RenderFrameHostImpl::LifecycleStateImpl::kPendingCommit:
     case RenderFrameHostImpl::LifecycleStateImpl::kActive:
       return true;
-    case RenderFrameHostImpl::LifecycleStateImpl::kPrerendering:
-      return blink::features::
-          kBoostRenderProcessForLoadingPrioritizePrerendering.Get();
     case RenderFrameHostImpl::LifecycleStateImpl::kInBackForwardCache:
     case RenderFrameHostImpl::LifecycleStateImpl::kRunningUnloadHandlers:
     case RenderFrameHostImpl::LifecycleStateImpl::kReadyToBeDeleted:
@@ -1627,7 +1620,7 @@ void RecordNavigationTraceEventsAndMetrics(
 
       // Generate the nested loader events contained within
       // LoaderStartToReceiveResponse. `loader_fetch_start` can be earlier than
-      // `loader_start` when Prefetch or Prerendering is enabled. Don't record
+      // `loader_start` when Prefetch is enabled. Don't record
       // metrics or traces in such cases to avoid skewing the data.
       if (timeline.loader_start <= timeline.loader_fetch_start) {
         log_trace_event_and_uma("LoaderStartToFetchStart", track1,
@@ -1882,7 +1875,6 @@ bool ShouldContributePriorityToProcess(
   switch (state) {
     case RenderFrameHostImpl::LifecycleStateImpl::kSpeculative:
     case RenderFrameHostImpl::LifecycleStateImpl::kPendingCommit:
-    case RenderFrameHostImpl::LifecycleStateImpl::kPrerendering:
     case RenderFrameHostImpl::LifecycleStateImpl::kActive:
     case RenderFrameHostImpl::LifecycleStateImpl::kRunningUnloadHandlers:
       return true;
@@ -1940,14 +1932,8 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
         DetermineAfterCommitWhetherToForbidTrustTokenOperation(
             frame, network::mojom::TrustTokenOperationType::kIssuance);
 
-    // Our data collection policy disallows collecting UKMs while prerendering.
-    // So, assign a valid ID only when the page is not in the prerendering
-    // state. See //content/browser/preloading/prerender/README.md and ask the
-    // team to explore options to record data for prerendering pages.
-    result.ukm_source_id_ = ukm::SourceIdObj::FromInt64(
-        frame.IsInLifecycleState(LifecycleState::kPrerendering)
-            ? ukm::kInvalidSourceId
-            : frame.GetPageUkmSourceId());
+    result.ukm_source_id_ =
+        ukm::SourceIdObj::FromInt64(frame.GetPageUkmSourceId());
 
     result.network_restrictions_id_ =
         frame.document_associated_data_->network_restrictions_id();
@@ -2393,8 +2379,6 @@ const char* RenderFrameHostImpl::LifecycleStateImplToString(
   switch (state) {
     case LifecycleStateImpl::kSpeculative:
       return "Speculative";
-    case LifecycleStateImpl::kPrerendering:
-      return "Prerendering";
     case LifecycleStateImpl::kPendingCommit:
       return "PendingCommit";
     case LifecycleStateImpl::kActive:
@@ -2584,7 +2568,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
   DCHECK_NE(routing_id_, IPC::mojom::kRoutingIdNone);
   DCHECK(delegate_);
   DCHECK(lifecycle_state_ == LifecycleStateImpl::kSpeculative ||
-         lifecycle_state_ == LifecycleStateImpl::kPrerendering ||
          lifecycle_state_ == LifecycleStateImpl::kActive);
   // Only main frames have `waiting_for_init_` set.
   DCHECK(!waiting_for_init_ || !parent_);
@@ -2597,10 +2580,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
   site_instance_->group()->AddObserver(this);
   auto* process = GetProcess();
   process->RegisterRenderFrameHost(GetGlobalId(), IsOutermostMainFrame());
-  if (prerender_state_callback_) {
-    prerender_state_callback_.Run(GetGlobalId(),
-                                  frame_tree_->is_prerendering());
-  }
   GetSiteInstance()->group()->IncrementActiveFrameCount();
 
   if (parent_) {
@@ -3631,7 +3610,6 @@ RenderFrameHostImpl::CreateSubresourceLoaderFactoriesForInitialEmptyDocument() {
       // subresource load.
       break;
     case RenderFrameHostImpl::LifecycleStateImpl::kActive:
-    case RenderFrameHostImpl::LifecycleStateImpl::kPrerendering:
       CreateNetworkServiceDefaultFactory(
           subresource_loader_factories->pending_default_factory()
               .InitWithNewPipeAndPassReceiver());
@@ -4215,16 +4193,8 @@ void RenderFrameHostImpl::InitializePolicyContainerHost(
     // do so with Web Platform means only.
     //
     // See also https://crbug.com/1191161.
-    //
-    // We also exclude prerendering from this case manually, since prendering
-    // RenderFrameHosts are unconditionally created with the
-    // `renderer_initiated_creation_of_main_frame` set to false, even though the
-    // frames arguably are renderer-created.
-    //
-    // TODO(crbug.com/40758431): Address the prerendering case.
     DCHECK(IsOutermostMainFrame());
-    if (!renderer_initiated_creation_of_main_frame &&
-        lifecycle_state_ != LifecycleStateImpl::kPrerendering) {
+    if (!renderer_initiated_creation_of_main_frame) {
       policies.ip_address_space = network::mojom::IPAddressSpace::kLoopback;
     }
 
@@ -4292,11 +4262,6 @@ void RenderFrameHostImpl::RenderProcessGone(
             : BackForwardCacheMetrics::NotRestoredReason::
                   kRendererProcessKilled);
   }
-
-  CancelPrerendering(PrerenderCancellationReason(
-      info.status == base::TERMINATION_STATUS_PROCESS_CRASHED
-          ? PrerenderFinalStatus::kRendererProcessCrashed
-          : PrerenderFinalStatus::kRendererProcessKilled));
 
   if (owned_render_widget_host_) {
     owned_render_widget_host_->RendererExited();
@@ -4780,8 +4745,7 @@ RenderFrameProxyHost* RenderFrameHostImpl::GetProxyToParent() {
 RenderFrameProxyHost* RenderFrameHostImpl::GetProxyToOuterDelegate() {
   // Precondition:RFH in subframe, in pending deletion, speculative, or in the
   // BFCache are not expected to access the outer WebContents.
-  CHECK(lifecycle_state_ == LifecycleStateImpl::kActive ||
-        lifecycle_state_ == LifecycleStateImpl::kPrerendering);
+  CHECK_EQ(lifecycle_state_, LifecycleStateImpl::kActive);
   DCHECK(is_main_frame());
 
   CHECK(owner_);  // See `owner_` invariants about `lifecycle_state_`.
@@ -4850,7 +4814,6 @@ void RenderFrameHostImpl::OnMediaStreamAdded(MediaStreamType type) {
         delegate_->OnFrameIsCapturingMediaStreamChanged(this, true);
         break;
       case GetAudibleMediaStreamType():
-        DCHECK_NE(lifecycle_state(), LifecycleStateImpl::kPrerendering);
         GetProcess()->OnMediaStreamAdded();
         delegate_->OnFrameAudioStateChanged(this, true);
         break;
@@ -4927,10 +4890,10 @@ void RenderFrameHostImpl::FrameSizeChanged(const gfx::Size& frame_size) {
   delegate_->FrameSizeChanged(this, frame_size);
 }
 
-void RenderFrameHostImpl::RendererDidActivateForPrerendering() {
-  // RendererDidActivateForPrerendering() is called after the renderer has
-  // notified that it fired the prerenderingchange event on the documents. The
-  // browser now runs any binders that were deferred during prerendering. This
+void RenderFrameHostImpl::RendererDidActivateForPreview() {
+  // RendererDidActivateForPreview() is called after the renderer has notified
+  // that it fired the prerenderingchange event on the documents. The browser
+  // now runs any binders that were deferred while in preview mode. This
   // corresponds to the following steps of the activate algorithm:
   //
   // https://wicg.github.io/nav-speculation/prerendering.html#prerendering-browsing-context-activate
@@ -5011,16 +4974,13 @@ void RenderFrameHostImpl::OnCreateChildFrame(
     return;
   }
 
-  // Only active and prerendered documents are allowed to create child
-  // frames.
-  if (lifecycle_state() != LifecycleStateImpl::kPrerendering) {
-    // The RenderFrame corresponding to this host sent an IPC message to create
-    // a child, but by the time we get here, it's possible for the
-    // RenderFrameHost to become inactive. Ignore such messages.
-    if (IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kCreateChildFrame)) {
-      return;
-    }
+  // Only active documents are allowed to create child frames.
+  // The RenderFrame corresponding to this host sent an IPC message to create
+  // a child, but by the time we get here, it's possible for the
+  // RenderFrameHost to become inactive. Ignore such messages.
+  if (IsInactiveAndDisallowActivation(
+          DisallowActivationReasonId::kCreateChildFrame)) {
+    return;
   }
 
   // `new_routing_id`, `frame_token`, `devtools_frame_token` and
@@ -5686,8 +5646,7 @@ FrameTreeNode* RenderFrameHostImpl::AddChild(
     std::string frame_name,
     std::string frame_unique_name,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
-  DCHECK(lifecycle_state_ == LifecycleStateImpl::kActive ||
-         lifecycle_state_ == LifecycleStateImpl::kPrerendering);
+  DCHECK_EQ(lifecycle_state_, LifecycleStateImpl::kActive);
 
   // Initialize the RenderFrameHost for the new node.  We always create child
   // frames in the same SiteInstance as the current frame, and they can swap to
@@ -5911,20 +5870,6 @@ void RenderFrameHostImpl::DidFailLoadWithError(const GURL& url,
   if (!net::IsOkOrDefinedError(error_code)) {
     bad_message::ReceivedBadMessage(GetProcess(),
                                     bad_message::RFHI_INVALID_NET_ERROR_CODE);
-    return;
-  }
-
-  // Cancel prerendering if DidFailLoadWithError is called on the outermost main
-  // document during prerendering after committing the navigation.
-  // Don't dispatch the DidFailLoad event for prerender pages
-  // the embedders are unaware of the page yet and shouldn't
-  // show any user-visible changes from an inactive RenderFrameHost.
-  // CancelPrerenderingForLoadingError checks the navigation stage of the
-  // prerender request and filters all the loading errors before committing the
-  // navigation. These errors come from the previous page in the reused
-  // FrameTree and can be ignored.
-  if (!GetParentOrOuterDocument() &&
-      CancelPrerenderingForLoadingError(error_code)) {
     return;
   }
 
@@ -6170,29 +6115,8 @@ void RenderFrameHostImpl::DidCommitPageActivation(
   auto request = navigation_requests_.find(committing_navigation_request);
   CHECK(request != navigation_requests_.end());
 
-  base::TimeTicks navigation_start =
-      committing_navigation_request->NavigationStart();
-  bool is_prerender_page_activation =
-      committing_navigation_request->IsPrerenderedPageActivation();
-
   std::unique_ptr<NavigationRequest> owned_request = std::move(request->second);
   navigation_requests_.erase(committing_navigation_request);
-
-  // Copy the prerendering frame replication state to have it available after
-  // the navigation commit to be able to check that it didn't change, as
-  // NavigationRequest will be destroyed by that point.
-  blink::mojom::FrameReplicationState prerender_main_frame_replication_state;
-  // Copy the prerendering trigger type and the embbeder histogram suffix for
-  // metrics before NavigationRequest is destroyed.
-  PreloadingTriggerType prerender_trigger_type;
-  std::string prerender_embedder_histogram_suffix;
-  if (is_prerender_page_activation) {
-    prerender_main_frame_replication_state =
-        owned_request->prerender_main_frame_replication_state();
-    prerender_trigger_type = owned_request->GetPrerenderTriggerType();
-    prerender_embedder_histogram_suffix =
-        owned_request->GetPrerenderEmbedderHistogramSuffix();
-  }
 
 #if DCHECK_IS_ON()
   // We do not support activating a page while subframes have any ongoing
@@ -6202,15 +6126,9 @@ void RenderFrameHostImpl::DidCommitPageActivation(
   // NavigationController in the course of the activation, and while that may be
   // safe for a normal navigation, it has more implications for a history
   // navigation as it already has an associated NavigationEntry and we do not
-  // transfer pending NavigationEntries during activation. Fortunately, for
-  // prerendering, we do not expect there to be any ongoing history navigations
-  // in a subframe, because we maintain a trivial session history, so check that
-  // nav_entry_id() is 0 here. Reloading subframes are considered
-  // renderer-initiated navigations and do not create a new navigation entry
-  // when NavigationRequest is created.
-  //
-  // Note that due to PrerenderCommitDeferringCondition, the main frame should
-  // have no ongoing NavigationRequest at all, so it is not checked here.
+  // transfer pending NavigationEntries during activation. Reloading subframes
+  // are considered renderer-initiated navigations and do not create a new
+  // navigation entry when NavigationRequest is created.
   ForEachRenderFrameHostImpl([](RenderFrameHostImpl* rfh) {
     // Interested only in subframes.
     if (rfh->is_main_frame()) {
@@ -6231,54 +6149,14 @@ void RenderFrameHostImpl::DidCommitPageActivation(
   // DidCommitNavigationInternal() and the end of this function. Avoid adding
   // code below unless absolutely needed specifically for page activation.
 
-  // If any load events occurred pre-activation and were deferred until
-  // activation, dispatch them now. This must happen before DidStopLoading() is
-  // called because observers expect them to occur before that.
-  if (is_prerender_page_activation) {
-    GetPage().MaybeDispatchLoadEventsOnPrerenderActivation();
-  }
-
   // Try to dispatch DidStopLoading event (note that
   // RenderFrameHostImpl::DidStopLoading implementation won't dispatch the event
   // if the page is still loading). We dispatch it here as it hasn't been
   // dispatched pre-activation because the back-forward cache page is already
-  // loaded, whereas, for initial prerendering navigation, prerendered page
-  // might still be loading.
-  if (is_prerender_page_activation) {
-    // Regardless of the actual loading state of the prerendered page, the state
-    // should be overwritten with LoadingState::LOADING_UI_REQUESTED in
-    // SetNavigationRequest().
-    CHECK_EQ(loading_state_, LoadingState::LOADING_UI_REQUESTED);
+  // loaded.
+  DidStopLoading();
 
-    // Dispatch DidStopLoading only when the page is fully loaded during
-    // prerendering. Otherwise, DidStopLoading will be dispatched later.
-    if (document_associated_data_
-            ->pending_did_stop_loading_for_prerendering()) {
-      DidStopLoading();
-    }
-  } else {
-    DidStopLoading();
-  }
-
-  if (is_prerender_page_activation) {
-    // Record metric to check navigation time with prerender activation.
-    base::TimeDelta delta = base::TimeTicks::Now() - navigation_start;
-    RecordPrerenderActivationTime(delta, prerender_trigger_type,
-                                  prerender_embedder_histogram_suffix);
-
-    // We haven't sent any updates to the proxies during prerendering
-    // activation, so we need to ensure that the new frame replication being
-    // stored in the browser is the same as the old and consistent with the
-    // state we've sent to the renderers.
-    // TODO - can we check main frame replication state?
-    DCHECK(prerender_main_frame_replication_state ==
-           frame_tree()->root()->current_replication_state());
-
-    ForEachRenderFrameHostImpl([](RenderFrameHostImpl* rfh) {
-      rfh->document_associated_data_->RunPostPrerenderingActivationSteps();
-    });
-
-  } else if (auto* view = GetView()) {
+  if (auto* view = GetView()) {
     view->ActivatedOrEvictedFromBackForwardCache();
   }
 }
@@ -6327,11 +6205,7 @@ void RenderFrameHostImpl::DidCommitSameDocumentNavigation(
   // to avoid ignoring the renderer-initiated navigation, which the frame
   // might not expect.
   //
-  // If this is called when the frame is in Prerendering, do not cancel
-  // Prerendering as prerendered frames can be navigated, including
-  // same-document navigations like push/replaceState.
-  if (lifecycle_state() != LifecycleStateImpl::kPrerendering &&
-      IsInactiveAndDisallowActivation(
+  if (IsInactiveAndDisallowActivation(
           DisallowActivationReasonId::kCommitSameDocumentNavigation)) {
     return;
   }
@@ -6588,37 +6462,6 @@ void RenderFrameHostImpl::UndoCommitNavigation(RenderFrameProxyHost& proxy,
   }
 
   SetLifecycleState(LifecycleStateImpl::kReadyToBeDeleted);
-}
-
-void RenderFrameHostImpl::MaybeDispatchDidFinishLoadOnPrerenderActivation() {
-  // Don't dispatch notification if DidFinishLoad has not yet been invoked for
-  // `rfh` i.e., when the url is nullopt.
-  if (!document_associated_data_
-           ->pending_did_finish_load_url_for_prerendering()) {
-    return;
-  }
-
-  delegate_->OnDidFinishLoad(
-      this, *document_associated_data_
-                 ->pending_did_finish_load_url_for_prerendering());
-
-  // Set to nullopt to avoid calling DidFinishLoad twice.
-  document_associated_data_
-      ->reset_pending_did_finish_load_url_for_prerendering();
-}
-
-void RenderFrameHostImpl::MaybeDispatchDOMContentLoadedOnPrerenderActivation() {
-  // Don't send a notification if DOM content is not yet loaded.
-  if (!document_associated_data_->dom_content_loaded()) {
-    return;
-  }
-
-  delegate_->DOMContentLoaded(this);
-  if (last_committed_url_.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame()) {
-    RecordIsProcessBackgrounded("OnDOMContentLoaded",
-                                GetProcess()->GetPriority());
-  }
-  MaybeResetBoostRenderProcessForLoading();
 }
 
 void RenderFrameHostImpl::SwapOuterDelegateFrame(
@@ -7390,9 +7233,7 @@ bool RenderFrameHostImpl::HasStickyUserActivationForHistoryIntervention()
   return false;
 }
 
-void RenderFrameHostImpl::ClosePage(
-    ClosePageSource source,
-    base::RepeatingClosure completion_callback) {
+void RenderFrameHostImpl::ClosePage(ClosePageSource source) {
   // This path is taken when tab/window close is initiated by either the
   // browser process or via a window.close() call through a proxy. In both
   // cases, we need to tell the main frame's renderer process to run unload
@@ -7416,33 +7257,24 @@ void RenderFrameHostImpl::ClosePage(
   if (IsRenderFrameLive() && !IsPageReadyToBeClosed()) {
     close_timeout_ = std::make_unique<input::TimeoutMonitor>(
         base::BindRepeating(&RenderFrameHostImpl::ClosePageTimeout,
-                            weak_ptr_factory_.GetWeakPtr(), source,
-                            completion_callback),
+                            weak_ptr_factory_.GetWeakPtr(), source),
         GetUIThreadTaskRunner({BrowserTaskType::kUserInput}));
     close_timeout_->Start(kUnloadTimeout);
     GetAssociatedLocalMainFrame()->ClosePage(base::BindOnce(
         &RenderFrameHostImpl::ClosePageIgnoringUnloadEvents,
-        weak_ptr_factory_.GetWeakPtr(), source, completion_callback));
+        weak_ptr_factory_.GetWeakPtr(), source));
   } else {
     // This RenderFrameHost doesn't have a live renderer (or has already run
     // unload handlers), so just skip the close event and close the page.
-    ClosePageIgnoringUnloadEvents(source, completion_callback);
+    ClosePageIgnoringUnloadEvents(source);
   }
 }
 
 void RenderFrameHostImpl::ClosePageIgnoringUnloadEvents(
-    ClosePageSource source,
-    base::RepeatingClosure completion_callback) {
+    ClosePageSource source) {
   if (close_timeout_) {
     close_timeout_->Stop();
     close_timeout_.reset();
-  }
-
-  // For prerendered pages, if window.close is called, it should be cancelled.
-  if (lifecycle_state_ == LifecycleStateImpl::kPrerendering &&
-      source == ClosePageSource::kRenderer) {
-    CancelPrerendering(
-        PrerenderCancellationReason(PrerenderFinalStatus::kWindowClosed));
   }
 
   // If this RenderFrameHost is no longer active (e.g., if it
@@ -7458,23 +7290,11 @@ void RenderFrameHostImpl::ClosePageIgnoringUnloadEvents(
 
   page_close_state_ = PageCloseState::kReadyToBeClosed;
 
-  // If this is triggered by an intended prerender cancellation, it should not
-  // close the WebContents. For the same tab case, closing WebContents will
-  // close the initiator. As for the new tab case, WebContents will be destroyed
-  // with `PrerenderNewTabHandle`, so no need to close it explicitly.
-  if (lifecycle_state_ == LifecycleStateImpl::kPrerendering &&
-      source == ClosePageSource::kPrerenderDiscard) {
-    completion_callback.Run();
-    return;
-  }
-
   delegate_->Close(this);
 }
 
 bool RenderFrameHostImpl::IsPageReadyToBeClosed() {
-  if (lifecycle_state_ != LifecycleStateImpl::kPrerendering) {
-    DCHECK(IsInPrimaryMainFrame());
-  }
+  DCHECK(IsInPrimaryMainFrame());
 
   // If there is a JavaScript dialog up, don't bother sending the renderer the
   // close event because it is known unresponsive, waiting for the reply from
@@ -7483,24 +7303,16 @@ bool RenderFrameHostImpl::IsPageReadyToBeClosed() {
          delegate_->IsJavaScriptDialogShowing() || BeforeUnloadTimedOut();
 }
 
-void RenderFrameHostImpl::ClosePageTimeout(
-    ClosePageSource source,
-    base::RepeatingClosure completion_callback) {
+void RenderFrameHostImpl::ClosePageTimeout(ClosePageSource source) {
   if (source == ClosePageSource::kRenderer &&
       delegate_->ShouldIgnoreUnresponsiveRenderer()) {
     return;
   }
-  ClosePageIgnoringUnloadEvents(source, completion_callback);
+  ClosePageIgnoringUnloadEvents(source);
 }
 
 void RenderFrameHostImpl::SetWindowRect(const gfx::Rect& bounds,
                                         SetWindowRectCallback callback) {
-  // Prerendering pages should not reach this code.
-  if (lifecycle_state_ == LifecycleStateImpl::kPrerendering) {
-    local_main_frame_host_receiver_.ReportBadMessage(
-        "SetWindowRect called during prerendering.");
-    return;
-  }
   // Throw out SetWindowRects that are not from the outermost document.
   if (GetParentOrOuterDocument()) {
     local_main_frame_host_receiver_.ReportBadMessage(
@@ -7520,14 +7332,6 @@ void RenderFrameHostImpl::DidFirstVisuallyNonEmptyPaint() {
 
 void RenderFrameHostImpl::DownloadURL(
     blink::mojom::DownloadURLParamsPtr blink_parameters) {
-  // TODO(crbug.com/40180431): We should defer the download until the
-  // prerendering page is activated, and it will comply with the prerendering
-  // spec.
-  if (CancelPrerendering(
-          PrerenderCancellationReason(PrerenderFinalStatus::kDownload))) {
-    return;
-  }
-
   if (!VerifyDownloadUrlParams(GetProcess(), *blink_parameters)) {
     return;
   }
@@ -7601,7 +7405,6 @@ void RenderFrameHostImpl::ReportNoBinderForInterface(const std::string& error) {
 }
 
 ukm::SourceId RenderFrameHostImpl::GetPageUkmSourceId() {
-  CHECK(!IsInLifecycleState(LifecycleState::kPrerendering));
   // This id for all subframes or fenced frames is the same as the id for the
   // outermost main frame.
   int64_t navigation_id =
@@ -7657,8 +7460,6 @@ RenderFrameHostImpl::LifecycleStateToProto() const {
       return RFHProto::SPECULATIVE;
     case LifecycleStateImpl::kPendingCommit:
       return RFHProto::PENDING_COMMIT;
-    case LifecycleStateImpl::kPrerendering:
-      return RFHProto::PRERENDERING;
     case LifecycleStateImpl::kActive:
       return RFHProto::ACTIVE;
     case LifecycleStateImpl::kInBackForwardCache:
@@ -7681,9 +7482,6 @@ RenderFrameHostImpl::GetFrameTypeProto() const {
   }
   if (GetPage().IsPrimary()) {
     return RFHProto::PRIMARY_MAIN_FRAME;
-  }
-  if (lifecycle_state() == LifecycleStateImpl::kPrerendering) {
-    return RFHProto::PRERENDER_MAIN_FRAME;
   }
   if (IsFencedFrameRoot()) {
     return RFHProto::FENCED_FRAME_ROOT;
@@ -8442,9 +8240,6 @@ void RenderFrameHostImpl::DidBlockNavigation(
   RenderProcessHost* process = GetProcess();
   process->FilterURL(/*empty_allowed=*/false, &validated_blocked_url);
 
-  // Cross-origin navigations are not allowed in prerendering so we can not
-  // reach here while prerendering.
-  DCHECK_NE(lifecycle_state(), LifecycleStateImpl::kPrerendering);
   delegate_->OnDidBlockNavigation(validated_blocked_url, GetLastCommittedURL(),
                                   reason);
 }
@@ -8464,15 +8259,6 @@ void RenderFrameHostImpl::DidChangeLoadProgress(double load_progress) {
 }
 
 void RenderFrameHostImpl::DidFinishLoad(const GURL& validated_url) {
-  // In case of prerendering, we dispatch DidFinishLoad on activation. This is
-  // done to avoid notifying observers about a load event triggered from a
-  // inactive RenderFrameHost.
-  if (lifecycle_state() == LifecycleStateImpl::kPrerendering) {
-    document_associated_data_->set_pending_did_finish_load_url_for_prerendering(
-        validated_url);
-    return;
-  }
-
   delegate_->OnDidFinishLoad(this, validated_url);
 }
 
@@ -8480,26 +8266,22 @@ void RenderFrameHostImpl::DispatchLoad() {
   TRACE_EVENT1("navigation", "RenderFrameHostImpl::DispatchLoad",
                "render_frame_host", this);
 
-  // Only active and prerendered documents are allowed to dispatch load events
-  // to the parent.
-  if (lifecycle_state() != LifecycleStateImpl::kPrerendering) {
-    // If we ignored the last commit callback, this RenderFrameHost might be
-    // stuck on the kPendingCommit stage. In this case, just ignore the load.
-    if (did_ignore_last_commit_callback_) {
-      return;
-    }
-    // Don't forward the load event to the parent on behalf of inactive
-    // RenderFrameHost, which can happen in a race where this inactive
-    // RenderFrameHost finishes loading just after the frame navigates away.
-    // See https://crbug.com/626802.
-    if (IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kDispatchLoad)) {
-      return;
-    }
+  // Only active documents are allowed to dispatch load events to the parent.
+  // If we ignored the last commit callback, this RenderFrameHost might be
+  // stuck on the kPendingCommit stage. In this case, just ignore the load.
+  if (did_ignore_last_commit_callback_) {
+    return;
+  }
+  // Don't forward the load event to the parent on behalf of inactive
+  // RenderFrameHost, which can happen in a race where this inactive
+  // RenderFrameHost finishes loading just after the frame navigates away.
+  // See https://crbug.com/626802.
+  if (IsInactiveAndDisallowActivation(
+          DisallowActivationReasonId::kDispatchLoad)) {
+    return;
   }
 
-  DCHECK(lifecycle_state() == LifecycleStateImpl::kActive ||
-         lifecycle_state() == LifecycleStateImpl::kPrerendering);
+  DCHECK_EQ(lifecycle_state(), LifecycleStateImpl::kActive);
 
   // Only frames with an out-of-process parent frame should be sending this
   // message.
@@ -8627,21 +8409,18 @@ void RenderFrameHostImpl::DocumentOnLoadCompleted() {
 
 void RenderFrameHostImpl::ForwardResourceTimingToParent(
     blink::mojom::ResourceTimingInfoPtr timing) {
-  // Only active and prerendered documents are allowed to forward the resource
-  // timing information to the parent.
-  if (lifecycle_state() != LifecycleStateImpl::kPrerendering) {
-    // Don't forward the resource timing of the parent on behalf of inactive
-    // RenderFrameHost. This can happen in a race where this RenderFrameHost
-    // finishes loading just after the frame navigates away. See
-    // https://crbug.com/626802.
-    if (IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kForwardResourceTimingToParent)) {
-      return;
-    }
+  // Only active documents are allowed to forward the resource timing
+  // information to the parent.
+  // Don't forward the resource timing of the parent on behalf of inactive
+  // RenderFrameHost. This can happen in a race where this RenderFrameHost
+  // finishes loading just after the frame navigates away. See
+  // https://crbug.com/626802.
+  if (IsInactiveAndDisallowActivation(
+          DisallowActivationReasonId::kForwardResourceTimingToParent)) {
+    return;
   }
 
-  DCHECK(lifecycle_state() == LifecycleStateImpl::kActive ||
-         lifecycle_state() == LifecycleStateImpl::kPrerendering);
+  DCHECK_EQ(lifecycle_state(), LifecycleStateImpl::kActive);
 
   RenderFrameProxyHost* proxy = GetProxyToParent();
   if (!proxy) {
@@ -8742,13 +8521,6 @@ bool RenderFrameHostImpl::IsInactiveAndDisallowActivation(uint64_t reason) {
       can_store_flat.NoDueToDisallowActivation(reason);
       EvictFromBackForwardCacheWithFlattenedReasons(can_store_flat);
     }
-      return true;
-    case LifecycleStateImpl::kPrerendering:
-      // Since the page in prerendering state is able to handle IndexedDB event,
-      // the prerendering should not be cancelled because of that.
-      DCHECK_NE(reason, DisallowActivationReasonId::kIndexedDBEvent);
-      CancelPrerendering(
-          PrerenderCancellationReason::BuildForDisallowActivationState(reason));
       return true;
     case LifecycleStateImpl::kSpeculative:
       // We do not expect speculative or pending commit RenderFrameHosts to
@@ -9078,14 +8850,6 @@ bool RenderFrameHostImpl::GetSuddenTerminationDisablerState(
 void RenderFrameHostImpl::DidDispatchDOMContentLoadedEvent() {
   document_associated_data_->MarkDomContentLoaded();
 
-  // In case of prerendering, we dispatch DOMContentLoaded on activation. This
-  // is done to avoid notifying observers about a load event triggered from a
-  // inactive RenderFrameHost.
-  if (lifecycle_state() == LifecycleStateImpl::kPrerendering) {
-    MaybeResetBoostRenderProcessForLoading();
-    return;
-  }
-
   delegate_->DOMContentLoaded(this);
   if (last_committed_url_.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame()) {
     RecordIsProcessBackgrounded("OnDOMContentLoaded",
@@ -9303,18 +9067,7 @@ void RenderFrameHostImpl::ShowPopupMenu(
 
   // Do not open popups in an inactive document.
   if (!IsActive()) {
-    // Sending this message requires user activation, which is impossible
-    // for a prerendering document, so the renderer process should be
-    // terminated. See
-    // https://html.spec.whatwg.org/multipage/interaction.html#tracking-user-activation.
-    if (lifecycle_state() == LifecycleStateImpl::kPrerendering) {
-      bad_message::ReceivedBadMessage(
-          GetProcess(), bad_message::RFH_POPUP_REQUEST_WHILE_PRERENDERING);
-    } else {
-      // Only notify the renderer of the canceled popup if we didn't kill the
-      // renderer above.
-      send_did_cancel(std::move(popup_client));
-    }
+    send_did_cancel(std::move(popup_client));
     return;
   }
 
@@ -9524,19 +9277,6 @@ void RenderFrameHostImpl::BindBrowserInterfaceBrokerReceiver(
   }
 
   DCHECK(receiver.is_valid());
-  if (frame_tree()->is_prerendering()) {
-    // RenderFrameHostImpl will rebind the receiver end of
-    // BrowserInterfaceBroker if it receives a new one sent from renderer
-    // processes. It happens when renderer processes navigate to a new document,
-    // see RenderFrameImpl::DidCommitNavigation() and
-    // RenderFrameHostImpl::DidCommitNavigation(). So before binding a new
-    // receiver end of BrowserInterfaceBroker, RenderFrameHostImpl should drop
-    // all deferred binders to avoid connecting Mojo pipes with old documents.
-    DCHECK(mojo_binder_policy_applier_)
-        << "prerendering pages should have a policy applier";
-    mojo_binder_policy_applier_->DropDeferredBinders();
-  }
-
   broker_holder_->broker_receiver().Bind(std::move(receiver));
   broker_holder_->broker_receiver().SetFilter(
       std::make_unique<internal::ActiveUrlMessageFilter>(this));
@@ -9754,14 +9494,6 @@ void RenderFrameHostImpl::DidStopLoading() {
   // refactored in Blink. See crbug.com/466089
   if (!is_loading()) {
     return;
-  }
-
-  // During prerendering, DidStopLoading is dispatched to
-  // PrerenderHost::DidStopLoading, not WebContentsObserver::DidStopLoading. To
-  // dispatch the event to WebContentsObserver on activation later, set the flag
-  // here.
-  if (lifecycle_state() == LifecycleStateImpl::kPrerendering) {
-    document_associated_data_->set_pending_did_stop_loading_for_prerendering();
   }
 
   was_discarded_ = false;
@@ -10264,13 +9996,6 @@ void RenderFrameHostImpl::CreateFencedFrame(
     blink::mojom::RemoteFrameInterfacesFromRendererPtr remote_frame_interfaces,
     const blink::RemoteFrameToken& frame_token,
     const base::UnguessableToken& devtools_frame_token) {
-  // We should defer fenced frame creation during prerendering, so creation at
-  // this point is an error.
-  if (GetLifecycleState() == RenderFrameHost::LifecycleState::kPrerendering) {
-    bad_message::ReceivedBadMessage(GetProcess(),
-                                    bad_message::FF_CREATE_WHILE_PRERENDERING);
-    return;
-  }
   if (!blink::features::IsFencedFramesEnabled()) {
     bad_message::ReceivedBadMessage(
         GetProcess(), bad_message::RFH_FENCED_FRAME_MOJO_WHEN_DISABLED);
@@ -11024,10 +10749,6 @@ void RenderFrameHostImpl::NotifyStorageAccessed(
 void RenderFrameHostImpl::RecordWindowProxyUsageMetrics(
     const blink::FrameToken& target_frame_token,
     blink::mojom::WindowProxyAccessType access_type) {
-  if (IsInLifecycleState(LifecycleState::kPrerendering)) {
-    // We cannot use GetPageUkmSourceId if we are prerendering.
-    return;
-  }
   RenderFrameHostImpl* target_frame =
       LookupRenderFrameHostOrProxy(GetProcess()->GetDeprecatedID(),
                                    target_frame_token)
@@ -11113,14 +10834,6 @@ void RenderFrameHostImpl::CreateNewPopupWidget(
     mojo::PendingAssociatedRemote<blink::mojom::Widget> blink_widget) {
   // Do not open popups in an inactive document.
   if (!IsActive()) {
-    // Sending this message requires user activation, which is impossible
-    // for a prerendering document, so the renderer process should be
-    // terminated. See
-    // https://html.spec.whatwg.org/multipage/interaction.html#tracking-user-activation.
-    if (lifecycle_state() == LifecycleStateImpl::kPrerendering) {
-      bad_message::ReceivedBadMessage(
-          GetProcess(), bad_message::RFH_POPUP_REQUEST_WHILE_PRERENDERING);
-    }
     return;
   }
 
@@ -11187,15 +10900,12 @@ void RenderFrameHostImpl::BeginNavigation(
               ChromeTrackEvent::kRenderFrameHost, this, "url",
               unvalidated_common_params->url.possibly_invalid_spec());
 
-  // Only active and prerendered documents are allowed to start navigation in
-  // their frame.
-  if (lifecycle_state() != LifecycleStateImpl::kPrerendering) {
-    // If this is reached in case the RenderFrameHost is in BackForwardCache
-    // evict the document from BackForwardCache.
-    if (IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kBeginNavigation)) {
-      return;
-    }
+  // Only active documents are allowed to start navigation in their frame.
+  // If this is reached in case the RenderFrameHost is in BackForwardCache
+  // evict the document from BackForwardCache.
+  if (IsInactiveAndDisallowActivation(
+          DisallowActivationReasonId::kBeginNavigation)) {
+    return;
   }
 
   //  TODO(crbug.com/40496584):Resolved an issue where creating RPHI would cause
@@ -12865,11 +12575,7 @@ void RenderFrameHostImpl::CommitNavigation(
         (!navigation_request->IsRestore() ||
          blink::features::kBoostRenderProcessForLoadingPrioritizeRestore
              .Get()) &&
-        ShouldBoostRenderProcessForLoading(lifecycle_state_,
-                                           frame_tree_->is_prerendering()) &&
-        // By default, bump the process priority only for browser (embedder)
-        // initiated prerendering, as a user is more likely to visit the page
-        // than the renderer initiated prerendering (i.e., speculation rules).
+        ShouldBoostRenderProcessForLoading(lifecycle_state_) &&
         (!navigation_request->IsRendererInitiated() ||
          BoostRendererInitiatedNavigation()) &&
         IsTargetUrlOfBoostRenderProcessForLoading(common_params->url)) {
@@ -13486,8 +13192,6 @@ RenderFrameHost::LifecycleState RenderFrameHostImpl::GetLifecycleStateFromImpl(
       NOTREACHED();
     case LifecycleStateImpl::kPendingCommit:
       return LifecycleState::kPendingCommit;
-    case LifecycleStateImpl::kPrerendering:
-      return LifecycleState::kPrerendering;
     case LifecycleStateImpl::kActive:
       return LifecycleState::kActive;
     case LifecycleStateImpl::kInBackForwardCache:
@@ -13500,7 +13204,7 @@ RenderFrameHost::LifecycleState RenderFrameHostImpl::GetLifecycleStateFromImpl(
 }
 
 bool RenderFrameHostImpl::IsActive() const {
-  // When the document is transitioning away from kActive/kPrerendering to a
+  // When the document is transitioning away from kActive to a
   // yet-to-be-determined state, the RenderFrameHostManager has already
   // updated its active RenderFrameHost, and the old document is no longer
   // the active one. In that case, return false.
@@ -13530,16 +13234,7 @@ void RenderFrameHostImpl::CreateBrokerHolder() {
   CHECK(!broker_holder_);
 
   broker_holder_.emplace(this);
-  if (frame_tree_->is_prerendering()) {
-    // TODO(crbug.com/40150746): Check the prerendering page is
-    // same-origin to the prerender trigger page.
-    mojo_binder_policy_applier_ =
-        MojoBinderPolicyApplier::CreateForSameOriginPrerendering(base::BindOnce(
-            &RenderFrameHostImpl::CancelPrerenderingByMojoBinderPolicy,
-            base::Unretained(this)));
-    broker_holder_->broker().ApplyMojoBinderPolicies(
-        mojo_binder_policy_applier_.get());
-  } else if (frame_tree_->page_delegate()->IsPageInPreviewMode()) {
+  if (frame_tree_->page_delegate()->IsPageInPreviewMode()) {
     mojo_binder_policy_applier_ = MojoBinderPolicyApplier::CreateForPreview(
         base::BindOnce(&RenderFrameHostImpl::CancelPreviewByMojoBinderPolicy,
                        base::Unretained(this)));
@@ -14192,100 +13887,12 @@ void RenderFrameHostImpl::BindNonAssociatedLocalFrameHost(
   non_associated_local_frame_host_receiver_.Bind(std::move(receiver));
 }
 
-FrameTreeNode* RenderFrameHostImpl::GetPrerenderOuterMostMainFrame() {
-  // A prerendered page is identified by its root FrameTreeNode id, so if this
-  // RenderFrameHost is in any way embedded, we need to iterate up to the
-  // prerender root.
-  FrameTreeNode* outermost_frame =
-      GetOutermostMainFrameOrEmbedder()->frame_tree_node();
-
-  // We need to explicitly check that `outermost_frame` is in a prerendering
-  // frame tree before accessing `GetPrerenderHostRegistry()`. Non-prerendered
-  // frames may outlive the PrerenderHostRegistry during WebContents
-  // destruction.
-  if (outermost_frame->GetFrameType() != FrameType::kPrerenderMainFrame) {
-    return nullptr;
-  }
-
-  // If this runs during the WebContents destruction, PrerenderHostRegistry was
-  // already destroyed and bound prerenderings are already cancelled.
-  // We can check the FrameTree status as the tree's shutdown runs first.
-  if (outermost_frame->frame_tree().IsBeingDestroyed()) {
-    return nullptr;
-  }
-
-  return outermost_frame;
-}
-
-bool RenderFrameHostImpl::CancelPrerenderingForLoadingError(
-    int32_t loading_error_code) {
-  if (!base::FeatureList::IsEnabled(features::kPrerender2ReuseHost)) {
-    return CancelPrerendering(
-        PrerenderCancellationReason::BuildForLoadingError(loading_error_code));
-  }
-  FrameTreeNode* outermost_frame = GetPrerenderOuterMostMainFrame();
-  if (!outermost_frame) {
-    return false;
-  }
-
-  PrerenderHostId prerender_host_id =
-      outermost_frame->frame_tree().delegate()->GetPrerenderHostId();
-  PrerenderHostRegistry* registry = delegate_->GetPrerenderHostRegistry();
-  PrerenderHost* prerender_host =
-      registry->FindNonReservedHostById(prerender_host_id);
-  // If the prerender_host is not yet ready for activation, the navigation for
-  // the new prerender page is not committed yet. The loading error comes from
-  // the previous page in the FrameTree. The page was originated by the reused
-  // PrerenderHost and should be ignored.
-  if (!prerender_host || !prerender_host->is_ready_for_activation()) {
-    return false;
-  }
-  return registry->CancelHost(
-      prerender_host->prerender_host_id(),
-      PrerenderCancellationReason::BuildForLoadingError(loading_error_code));
-}
-
-bool RenderFrameHostImpl::CancelPrerendering(
-    const PrerenderCancellationReason& reason) {
-  FrameTreeNode* outermost_frame = GetPrerenderOuterMostMainFrame();
-  if (!outermost_frame) {
-    return false;
-  }
-  return delegate_->GetPrerenderHostRegistry()->CancelHost(
-      outermost_frame->frame_tree().delegate()->GetPrerenderHostId(), reason);
-}
-
-void RenderFrameHostImpl::CancelPrerenderingByMojoBinderPolicy(
-    const std::string& interface_name) {
-  // A prerendered page is identified by its root FrameTreeNode id, so if this
-  // RenderFrameHost is in any way embedded, we need to iterate up to the
-  // prerender root.
-  FrameTreeNode* outermost_frame =
-      GetOutermostMainFrameOrEmbedder()->frame_tree_node();
-  PrerenderHostId prerender_host_id =
-      outermost_frame->frame_tree().delegate()->GetPrerenderHostId();
-  PrerenderHost* prerender_host =
-      delegate_->GetPrerenderHostRegistry()->FindNonReservedHostById(
-          prerender_host_id);
-  if (!prerender_host) {
-    return;
-  }
-
-  bool canceled = CancelPrerendering(
-      PrerenderCancellationReason::BuildForMojoBinderPolicy(interface_name));
-  // This function is called from MojoBinderPolicyApplier, which should only be
-  // active during prerendering. It would be an error to call this while not
-  // prerendering, as it could mean an interface request is never resolved for
-  // an active page.
-  DCHECK(canceled);
-}
-
 void RenderFrameHostImpl::CancelPreviewByMojoBinderPolicy(
     const std::string& interface_name) {
   frame_tree_->page_delegate()->CancelPreviewByMojoBinderPolicy(interface_name);
 }
 
-void RenderFrameHostImpl::RendererWillActivateForPrerenderingOrPreview() {
+void RenderFrameHostImpl::RendererWillActivateForPreview() {
   // Loosen the policies of the Mojo capability control during dispatching the
   // prerenderingchange event in Blink, because the page may start legitimately
   // using controlled interfaces once prerenderingchange is dispatched. We
@@ -14294,7 +13901,7 @@ void RenderFrameHostImpl::RendererWillActivateForPrerenderingOrPreview() {
   // should ensure that ActivateForPrerendering() arrives on the renderer
   // earlier than these deferred messages.
   CHECK(mojo_binder_policy_applier_)
-      << "activating prerender or preview pages should have a policy applier";
+      << "activating preview pages should have a policy applier";
   mojo_binder_policy_applier_->PrepareToGrantAll();
 }
 
@@ -15677,13 +15284,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
   if (!is_same_document_navigation) {
     DCHECK_EQ(navigation_request->is_overriding_user_agent() && is_main_frame(),
               params->is_overriding_user_agent);
-    if (navigation_request->IsPrerenderedPageActivation()) {
-      // Set the NavigationStart time for
-      // PerformanceNavigationTiming.activationStart.
-      // https://wicg.github.io/nav-speculation/prerendering.html#performance-navigation-timing-extension
-      GetPage().SetActivationStartTime(navigation_request->NavigationStart());
-    }
-
   } else {
     DCHECK_EQ(is_main_frame() && GetPage().is_overriding_user_agent(),
               params->is_overriding_user_agent);
@@ -17062,9 +16662,9 @@ const std::string CalculateMethod(
 
 int CalculateHTTPStatusCode(NavigationRequest* request,
                             int last_http_status_code) {
-  // Same-document navigations or prerender activation navigation should retain
-  // the HTTP status code from the last committed navigation.
-  if (request->IsSameDocument() || request->IsPrerenderedPageActivation()) {
+  // Same-document navigations should retain the HTTP status code from the last
+  // committed navigation.
+  if (request->IsSameDocument()) {
     return last_http_status_code;
   }
 
@@ -18010,12 +17610,7 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
                 LifecycleStateImpl::kPendingCommit}},
 
               {LifecycleStateImpl::kPendingCommit,
-               {LifecycleStateImpl::kPrerendering, LifecycleStateImpl::kActive,
-                LifecycleStateImpl::kReadyToBeDeleted}},
-
-              {LifecycleStateImpl::kPrerendering,
                {LifecycleStateImpl::kActive,
-                LifecycleStateImpl::kRunningUnloadHandlers,
                 LifecycleStateImpl::kReadyToBeDeleted}},
 
               {LifecycleStateImpl::kActive,
@@ -18038,8 +17633,8 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
 #endif  // DCHECK_IS_ON()
 
   // TODO(crbug.com/40200416): Use switch-case to make this more readable.
-  // If the RenderFrameHost is restored from BackForwardCache or is part of a
-  // prerender activation, update states of all the children to kActive.
+  // If the RenderFrameHost is restored from BackForwardCache, update states of
+  // all the children to kActive.
   if (new_state == LifecycleStateImpl::kActive) {
     if (lifecycle_state_ == LifecycleStateImpl::kPendingCommit ||
         lifecycle_state_ == LifecycleStateImpl::kSpeculative) {
@@ -18048,8 +17643,7 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
       DCHECK(children_.empty());
     }
     if (IsOutermostMainFrame() &&
-        (lifecycle_state() == LifecycleStateImpl::kInBackForwardCache ||
-         lifecycle_state() == LifecycleStateImpl::kPrerendering)) {
+        lifecycle_state() == LifecycleStateImpl::kInBackForwardCache) {
       // We mark all the children, including inner FrameTrees and delegate
       // nodes to have the same lifecycle state.
       FrameTree::NodeRange node_range = FrameTree::SubtreeAndInnerTreeNodes(
@@ -18080,8 +17674,7 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
     was_restored_from_back_forward_cache_for_debugging_ = true;
   }
 
-  if (new_state == LifecycleStateImpl::kPendingCommit ||
-      new_state == LifecycleStateImpl::kPrerendering) {
+  if (new_state == LifecycleStateImpl::kPendingCommit) {
     DCHECK(children_.empty());
   }
 
@@ -18123,8 +17716,7 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
   // LifecycleStateImpl is updated.
   if (has_pending_lifecycle_state_update_) {
     DCHECK(lifecycle_state() == LifecycleStateImpl::kInBackForwardCache ||
-           IsPendingDeletion() ||
-           old_state == LifecycleStateImpl::kPrerendering)
+           IsPendingDeletion())
         << "Transitioned to unexpected state with resetting "
            "|has_pending_lifecycle_state_update_|\n ";
     has_pending_lifecycle_state_update_ = false;
@@ -18169,8 +17761,7 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
     }
   }
 
-  if (!ShouldBoostRenderProcessForLoading(lifecycle_state_,
-                                          frame_tree_->is_prerendering())) {
+  if (!ShouldBoostRenderProcessForLoading(lifecycle_state_)) {
     MaybeResetBoostRenderProcessForLoading();
   }
 }
@@ -18345,15 +17936,10 @@ void RenderFrameHostImpl::SetEmbeddingToken(
 
   // The accessibility tree for the outermost root frame contains references
   // to the focused frame via its AXTreeID, so ensure that we update that.
-  // For frames in a prerendering frame tree, they should never have focus, so
-  // the outermost frame does not need to update the references.
   RenderFrameHostImpl* outermost = GetOutermostMainFrameOrEmbedder();
   DCHECK(outermost);
-  DCHECK(lifecycle_state_ != LifecycleStateImpl::kPrerendering ||
-         outermost->GetFocusedAXTreeID() != GetAXTreeID());
 
-  if (outermost != this &&
-      lifecycle_state_ != LifecycleStateImpl::kPrerendering) {
+  if (outermost != this) {
     outermost->UpdateAXTreeData();
   }
 
@@ -18369,46 +17955,6 @@ void RenderFrameHostImpl::SetEmbeddingToken(
 
 bool RenderFrameHostImpl::DocumentUsedWebOTP() {
   return document_used_web_otp_;
-}
-
-void RenderFrameHostImpl::SetFrameTreeNode(FrameTreeNode& frame_tree_node) {
-  devtools_instrumentation::WillSwapFrameTreeNode(*frame_tree_node_,
-                                                  frame_tree_node);
-  frame_tree_node_ = &frame_tree_node;
-  SetFrameTree(frame_tree_node_->frame_tree());
-  // Setting the FrameTreeNode is only done for FrameTree/FrameTreeNode swaps
-  // in MPArch (specifically prerender activation). This is to ensure that
-  // fields such as proxies and ReplicationState are copied over correctly. In
-  // the new functionality for swapping BrowsingContext on cross
-  // BrowsingInstance navigations, the BrowsingContextState is the only field
-  // that will need to be swapped.
-  switch (features::GetBrowsingContextMode()) {
-    case (features::BrowsingContextStateImplementationType::
-              kLegacyOneToOneWithFrameTreeNode):
-      browsing_context_state_ = frame_tree_node_->render_manager()
-                                    ->current_frame_host()
-                                    ->browsing_context_state();
-      break;
-    case (features::BrowsingContextStateImplementationType::
-              kSwapForCrossBrowsingInstanceNavigations):
-      // TODO(crbug.com/40205442): implement functionality for swapping on cross
-      // browsing instance navigations as needed. This will likely be removed
-      // once BrowsingContextState is decoupled from FrameTreeNode.
-      break;
-  }
-}
-
-void RenderFrameHostImpl::SetFrameTree(FrameTree& frame_tree) {
-  DCHECK_EQ(&frame_tree_node_->frame_tree(), &frame_tree);
-  frame_tree_ = &frame_tree;
-  render_view_host()->SetFrameTree(frame_tree);
-  if (owned_render_widget_host_) {
-    owned_render_widget_host_->SetFrameTree(frame_tree);
-  }
-  if (prerender_state_callback_) {
-    prerender_state_callback_.Run(GetGlobalId(),
-                                  frame_tree_->is_prerendering());
-  }
 }
 
 void RenderFrameHostImpl::SetPolicyContainerForEarlyCommitAfterCrash(
@@ -18637,12 +18183,6 @@ bool RenderFrameHostImpl::ShouldChangeRenderFrameHostOnSameSiteNavigation()
 
 std::optional<mojo::UrgentMessageScope>
 RenderFrameHostImpl::MakeUrgentMessageScopeIfNeeded() {
-  // Don't prioritize navigations in RFHs that are prerendering, since that
-  // isn't visible to the user.
-  if (lifecycle_state_ == LifecycleStateImpl::kPrerendering) {
-    return std::nullopt;
-  }
-
   // The visibility for speculative RFHs isn't updated until late in the
   // navigation process, so always use the RFH being replaced to determine
   // visibility, since that is what's actually shown to the user.
@@ -18750,12 +18290,6 @@ void RenderFrameHostImpl::CleanupLastCommittedNavigationEntry() {
     child->current_frame_host()->CleanupLastCommittedNavigationEntry();
   }
   frame_tree_node_->MaybeRemoveFromLastCommittedEntry();
-}
-
-void RenderFrameHostImpl::SetPrerenderStateChangedCallback(
-    PrerenderStateChangedCallback prerender_state_callback) {
-  CHECK(!prerender_state_callback_);
-  prerender_state_callback_ = prerender_state_callback;
 }
 
 }  // namespace content

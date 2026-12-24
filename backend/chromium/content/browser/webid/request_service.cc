@@ -2719,12 +2719,6 @@ void RequestService::MaybeShowActiveModeModalDialog(const GURL& idp_config_url,
 void RequestService::PreventSilentAccess(PreventSilentAccessCallback callback) {
   SetRequiresUserMediation(true, std::move(callback));
   if (permission_delegate_->HasSharingPermission(GetEmbeddingOrigin())) {
-    // Ensure the lifecycle state as GetPageUkmSourceId doesn't support the
-    // prerendering page. As FederatedAuthRequest runs behind the
-    // BrowserInterfaceBinders, the service doesn't receive any request while
-    // prerendering, and the CHECK should always meet the condition.
-    CHECK(!render_frame_host().IsInLifecycleState(
-        RenderFrameHost::LifecycleState::kPrerendering));
     RecordPreventSilentAccess(
         ComputeRequesterFrameType(render_frame_host(), origin(),
                                   GetEmbeddingOrigin()),
@@ -2787,13 +2781,6 @@ void RequestService::RecordErrorMetrics(
 }
 
 std::unique_ptr<Metrics> RequestService::CreateFedCmMetrics() {
-  // Ensure the lifecycle state as GetPageUkmSourceId doesn't support the
-  // prerendering page. As FederatedAithRequest runs behind the
-  // BrowserInterfaceBinders, the service doesn't receive any request while
-  // prerendering, and the CHECK should always meet the condition.
-  CHECK(!render_frame_host().IsInLifecycleState(
-      RenderFrameHost::LifecycleState::kPrerendering));
-
   return std::make_unique<Metrics>(render_frame_host().GetPageUkmSourceId());
 }
 

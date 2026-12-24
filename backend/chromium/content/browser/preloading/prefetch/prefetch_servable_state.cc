@@ -20,8 +20,6 @@ CONTENT_EXPORT std::ostream& operator<<(std::ostream& ostream,
       return ostream << "Servable";
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
       return ostream << "ShouldBlockUntilHeadReceived";
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
-      return ostream << "ShouldBlockUntilEligibilityGot";
   }
 }
 
@@ -43,11 +41,10 @@ PrefetchServableState PrefetchMatchResolverAction::ToServableState() const {
       return PrefetchServableState::kNotServable;
     case ActionKind::kWait:
       switch (prefetch_container_load_state_) {
-        case PrefetchContainer::LoadState::kNotStarted:
-        case PrefetchContainer::LoadState::kEligible:
-          return PrefetchServableState::kShouldBlockUntilEligibilityGot;
         case PrefetchContainer::LoadState::kStarted:
           return PrefetchServableState::kShouldBlockUntilHeadReceived;
+        case PrefetchContainer::LoadState::kNotStarted:
+        case PrefetchContainer::LoadState::kEligible:
         case PrefetchContainer::LoadState::kDeterminedHead:
         case PrefetchContainer::LoadState::kCompleted:
         case PrefetchContainer::LoadState::kFailedHeldback:
@@ -73,9 +70,6 @@ int GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug(
 
   int servable_state_int;
   switch (servable_state) {
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
-      servable_state_int = 1;
-      break;
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
       servable_state_int = 2;
       break;
@@ -142,15 +136,6 @@ int GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug(
 
   return servable_state_int * 1000 + action_kind_int * 100 +
          action_prefetch_container_load_state_int * 10 + action_is_expired;
-}
-
-int GetCodeOfPotentialCandidateCollectResultAndServableStateAndMatcherAction(
-    PrefetchPotentialCandidateCollectResult collect_result,
-    PrefetchServableState servable_state,
-    const PrefetchMatchResolverAction& match_resolver_action) {
-  return static_cast<int>(collect_result) * 10000 +
-         GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug(
-             servable_state, match_resolver_action);
 }
 
 int GetCodeOfPotentialCandidateServingResultAndServableStateAndMatcherAction(

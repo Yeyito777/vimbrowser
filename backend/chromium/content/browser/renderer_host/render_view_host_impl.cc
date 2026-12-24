@@ -46,7 +46,6 @@
 #include "content/browser/gpu/compositor_util.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/gpu/gpu_process_host.h"
-#include "content/browser/preloading/prerender/prerender_host.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
@@ -416,24 +415,12 @@ bool RenderViewHostImpl::CreateRenderView(
   DCHECK_EQ(&frame_tree_node->frame_tree(), frame_tree_);
   params->navigation_metrics_token = navigation_metrics_token;
 
-  if (frame_tree_->is_prerendering() ||
-      frame_tree_->page_delegate()->IsPageInPreviewMode()) {
+  if (frame_tree_->page_delegate()->IsPageInPreviewMode()) {
     auto prerender_param = blink::mojom::PrerenderParam::New();
-    if (frame_tree_->is_prerendering()) {
-      auto& prerender_host = PrerenderHost::GetFromFrameTree(frame_tree_);
-      prerender_param->page_metric_suffix = prerender_host.GetHistogramSuffix();
-      prerender_param->should_warm_up_compositor =
-          prerender_host.should_warm_up_compositor();
-      prerender_param->should_prepare_paint_tree =
-          prerender_host.should_prepare_paint_tree();
-      prerender_param->should_pause_javascript_execution =
-          prerender_host.should_pause_javascript_execution();
-    } else {
-      prerender_param->page_metric_suffix = ".Preview";
-      prerender_param->should_warm_up_compositor = false;
-      prerender_param->should_prepare_paint_tree = false;
-      prerender_param->should_pause_javascript_execution = false;
-    }
+    prerender_param->page_metric_suffix = ".Preview";
+    prerender_param->should_warm_up_compositor = false;
+    prerender_param->should_prepare_paint_tree = false;
+    prerender_param->should_pause_javascript_execution = false;
     params->prerender_param = std::move(prerender_param);
   }
 
@@ -497,26 +484,6 @@ bool RenderViewHostImpl::CreateRenderView(
               mojom::CreateProvisionalLocalMainFrameParams::New(
                   std::move(local_frame_params),
                   frame_tree_node->current_frame_host()->GetFrameToken()));
-    } else if (frame_tree_->is_prerendering() &&
-               (!base::FeatureList::IsEnabled(
-                    features::kPrerenderMoreCorrectSpeculativeRFHCreation) ||
-                main_rfh->lifecycle_state() ==
-                    RenderFrameHostImpl::LifecycleStateImpl::kSpeculative)) {
-      // During prerender, the browser may need to create new speculative local
-      // main frames. Normally, creating a speculative local main frame is a
-      // two step process: the browser first creates a RenderViewHost with a
-      // main RenderFrameProxyHost and then creates the speculative main
-      // RenderFrameHost.
-      //
-      // Prerender skips the RenderFrameProxyHost creation step, but the new
-      // RenderViewHost must still start with a provisional RenderFrame in the
-      // renderer. Otherwise, discarding a speculative RFH during prerender
-      // navigation causes the browser and the renderer to go out of sync. See
-      // https://crbug.com/40076091 for more background and details.
-      params->main_frame =
-          mojom::CreateMainFrameUnion::NewProvisionalLocalParams(
-              mojom::CreateProvisionalLocalMainFrameParams::New(
-                  std::move(local_frame_params), std::nullopt));
     } else {
       params->main_frame = mojom::CreateMainFrameUnion::NewLocalParams(
           std::move(local_frame_params));
@@ -602,16 +569,6 @@ void RenderViewHostImpl::SetMainFrameRoutingId(int routing_id) {
   // RenderViewHost will need to track its own live-ness then.
 }
 
-void RenderViewHostImpl::SetFrameTree(FrameTree& frame_tree) {
-  TRACE_EVENT("navigation", "RenderViewHostImpl::SetFrameTree",
-              ChromeTrackEvent::kRenderViewHost, *this);
-  DCHECK(registered_with_frame_tree_);
-  frame_tree_->UnregisterRenderViewHost(render_view_host_map_id_, this);
-  frame_tree_ = &frame_tree;
-  frame_tree_->RegisterRenderViewHost(render_view_host_map_id_, this);
-  render_widget_host_->SetFrameTree(frame_tree);
-}
-
 void RenderViewHostImpl::EnterBackForwardCache(
     const base::optional_ref<const GURL> navigation_request_url) {
   if (!will_enter_back_forward_cache_callback_for_testing_.is_null())
@@ -667,7 +624,7 @@ void RenderViewHostImpl::ActivatePrerenderedPage(
   // TODO(crbug.com/40185437): Consider using a ScopedClosureRunner here
   // in case the renderer crashes before it can send us the callback. But we
   // can't do that until the linked bug is fixed, or else we can reach
-  // DidActivateForPrerendering() outside of a Mojo message dispatch which
+  // RendererDidActivateForPreview() outside of a Mojo message dispatch which
   // breaks the DCHECK for releasing Mojo Capability Control.
   page_broadcast_->ActivatePrerenderedPage(
       std::move(prerender_page_activation_params), std::move(callback));

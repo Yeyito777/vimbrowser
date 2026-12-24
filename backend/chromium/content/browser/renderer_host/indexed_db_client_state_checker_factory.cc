@@ -93,23 +93,11 @@ class DocumentIndexedDBClientStateChecker final
 
   bool CheckIfClientWasActive(
       storage::mojom::DisallowInactiveClientReason reason) {
-    bool was_active = false;
-
-    if (render_frame_host().GetLifecycleState() ==
-        RenderFrameHost::LifecycleState::kPrerendering) {
-      // Page under prerendering is able to continue the JS execution so it
-      // won't block the IndexedDB events. It shouldn't be deemed inactive for
-      // the IndexedDB service.
-      was_active = true;
-    } else {
-      // Call `IsInactiveAndDisallowActivation` to obtain the client state, this
-      // also brings side effect like evicting the page if it's in back/forward
-      // cache.
-      was_active = !render_frame_host().IsInactiveAndDisallowActivation(
-          ConvertToDisallowActivationReasonId(reason));
-    }
-
-    return was_active;
+    // Call `IsInactiveAndDisallowActivation` to obtain the client state, this
+    // also brings side effect like evicting the page if it's in back/forward
+    // cache.
+    return !render_frame_host().IsInactiveAndDisallowActivation(
+        ConvertToDisallowActivationReasonId(reason));
   }
 
   // storage::mojom::IndexedDBClientStateChecker overrides:

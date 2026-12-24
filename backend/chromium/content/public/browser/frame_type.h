@@ -12,7 +12,7 @@ namespace content {
 // Type of a frame, capturing whether it's a subframe or a main frame and, if
 // it's a main frame, which flavour of main frame it is, which can be a primary
 // main frame of a WebContents or a non-primary main frame created on behalf of
-// a prerendering or a fenced frame.
+// a fenced frame.
 //
 // Inside //content, it can be accessed directly from FrameTreeNode. In
 // //content/public API the embedder can figure out the frame type of a frame
@@ -27,10 +27,6 @@ enum class FrameType {
   kSubframe,
   // Primary main frame is 1:1 with a WebContents object and owned by it.
   kPrimaryMainFrame,
-  // This frame was created by prerendering to load a page before the user
-  // navigated to it - then when the user navigates to the prerendered URL, the
-  // page will be transferred to the primary main frame.
-  kPrerenderMainFrame,
   // A root of an isolated frame tree created on behalf of a <fencedframe>
   // element.
   kFencedFrameRoot,

@@ -102,7 +102,6 @@ struct AXLocationAndScrollUpdates;
 
 namespace content {
 class FrameTreeNode;
-class PrerenderHostRegistry;
 class RenderWidgetHostImpl;
 class SessionStorageNamespace;
 class SiteInstanceGroup;
@@ -686,10 +685,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual std::vector<RenderFrameHostImpl*>
   GetActiveTopLevelDocumentsInBrowsingContextGroup(
       RenderFrameHostImpl* render_frame_host);
-
-  // Returns the PrerenderHostRegistry to start/cancel prerendering. This
-  // doesn't return nullptr except for some tests.
-  virtual PrerenderHostRegistry* GetPrerenderHostRegistry();
 
   // The load progress for the main frame was changed.
   virtual void DidChangeLoadProgressForMainFrame(RenderFrameHostImpl* source) {}

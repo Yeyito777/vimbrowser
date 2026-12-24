@@ -605,11 +605,6 @@ inline constexpr char kPrerender2Description[] =
     "prerendering. If disabled, all prerendering APIs still exist, but a "
     "prerender will never successfully take place.";
 
-inline constexpr char kPrerender2ReuseHostName[] = "Prerender Reuse Host";
-inline constexpr char kPrerender2ReuseHostDescription[] =
-    "If enabled, the browser will reuse the prerender host and the underlying"
-    "process for future prerendered pages when possible.";
-
 inline constexpr char kPrerenderUntilScriptName[] = "Prerender Until Script";
 inline constexpr char kPrerenderUntilScriptDescription[] =
     "Prerenders pages until a script is about to be executed. The script "

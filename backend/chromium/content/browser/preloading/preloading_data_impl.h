@@ -82,8 +82,6 @@ class CONTENT_EXPORT PreloadingDataImpl
   void SetIsNavigationInDomainCallback(
       PreloadingPredictor predictor,
       PredictorDomainCallback is_navigation_in_domain_callback) override;
-  void SetHasSpeculationRulesPrerender();
-  bool HasSpeculationRulesPrerender() override;
 
   void AddPreloadingPrediction(const PreloadingPredictor& predictor,
                                PreloadingConfidence confidence,
@@ -152,10 +150,6 @@ class CONTENT_EXPORT PreloadingDataImpl
   // navigation until the navigation takes place.
   std::vector<PreloadingPrediction> preloading_predictions_;
   size_t total_seen_preloading_predictions_ = 0;
-
-  // This flag will be true if there's been at least 1 attempt to do a
-  // speculation-rules based prerender.
-  bool has_speculation_rules_prerender_ = false;
 
   // The random seed used to determine if a preloading attempt should be sampled
   // in UKM logs. We use a different random seed for each session and then hash

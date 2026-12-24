@@ -314,10 +314,6 @@ constexpr CGFloat kCancelEventVerticalLowerThreshold = 0.01;
                            kConsumeEventThreshold;
     if (sufficientlyFar) {
       _recognitionState = history_swiper::kTracking;
-
-      if (_historySwipeDirection == history_swiper::kBackwards) {
-        [_delegate backwardsSwipeNavigationLikely];
-      }
     }
   }
 

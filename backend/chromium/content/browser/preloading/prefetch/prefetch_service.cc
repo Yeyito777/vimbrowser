@@ -40,7 +40,6 @@
 #include "content/browser/preloading/prefetch/prefetch_streaming_url_loader.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
 #include "content/browser/preloading/preloading_attempt_impl.h"
-#include "content/browser/preloading/prerender/prerender_features.h"
 #include "content/browser/preloading/proxy_lookup_client_impl.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/browser_context.h"
@@ -215,20 +214,9 @@ bool CheckAndSetPrefetchHoldbackStatus(PrefetchContainer& prefetch_container) {
     // always set status to kAllowed for developer experience.
     prefetch_container.request().attempt()->SetHoldbackStatus(
         PreloadingHoldbackStatus::kAllowed);
-  } else if (prefetch_container.IsLikelyAheadOfPrerender()) {
-    // 2. If PrefetchContainer is likely ahead of prerender, always set status
-    // to kAllowed as it is likely used for prerender.
-    //
-    // Note that we don't use
-    // `PrefetchContainer::request().holdback_status_override()` for this
-    // purpose because it can't handle a prefetch that was not ahead of
-    // prerender but another ahead of prerender one is migrated into it. We need
-    // to update migration if we'd like to do it.
-    prefetch_container.request().attempt()->SetHoldbackStatus(
-        PreloadingHoldbackStatus::kAllowed);
   } else if (prefetch_container.request().holdback_status_override() !=
              PreloadingHoldbackStatus::kUnspecified) {
-    // 3. If PrefetchContainer has custom overridden status, set that value.
+    // 2. If PrefetchContainer has custom overridden status, set that value.
     prefetch_container.request().attempt()->SetHoldbackStatus(
         prefetch_container.request().holdback_status_override());
   }
@@ -371,18 +359,6 @@ base::WeakPtr<PrefetchContainer> PrefetchService::AddPrefetchRequestInternal(
   CHECK(prefetch_request);
   CHECK_EQ(prefetch_request->browser_context(), GetBrowserContext());
 
-  enum class Action {
-    kTakeOldWithMigration,
-    kReplaceOldWithNew,
-    kTakeNew,
-  };
-
-  // The comment below might be old. Currently,
-  // `PrefetchDocumentManager::PrefetchUrl()` reject colficting prefetches
-  // execpt for ahead of prerender case.
-  //
-  // TODO(crbug.com/371179869): Integrate these two processes.
-  //
   // A newly submitted prefetch could already be in |owned_prefetches_| if and
   // only if:
   //   1) There was a same origin navigaition that used the same renderer.
@@ -397,71 +373,12 @@ base::WeakPtr<PrefetchContainer> PrefetchService::AddPrefetchRequestInternal(
   // additional works, e.g. adding some properties to the old one and prolonging
   // cacheable duration, to prevent additional fetch. See also
   // https://chromium-review.googlesource.com/c/chromium/src/+/3880874/comment/5ecccbf7_8fbcba96/
-  //
-  // TODO(crbug.com/372186548): Revisit the merging process and comments here
-  // and below.
-  auto prefetch_iter = owned_prefetches().find(prefetch_request->key());
-  Action action = [&]() {
-    if (prefetch_iter == owned_prefetches().end()) {
-      return Action::kTakeNew;
-    }
-    PrefetchContainer& prefetch_container_old = *prefetch_iter->second;
-
-    if (!features::UsePrefetchPrerenderIntegration()) {
-      return Action::kReplaceOldWithNew;
-    }
-
-    switch (prefetch_container_old.GetMatchResolverAction().ToServableState()) {
-      case PrefetchServableState::kNotServable:
-        return Action::kReplaceOldWithNew;
-      case PrefetchServableState::kShouldBlockUntilEligibilityGot:
-      case PrefetchServableState::kShouldBlockUntilHeadReceived:
-      case PrefetchServableState::kServable:
-        // nop
-        break;
-    }
-
-    // Take preload pipeline info of prefetch ahead of prerender.
-    //
-    // Consider the following screnario (especially, in the same SpecRules and
-    // upgrading ):
-    //
-    // - A document adds SpecRules of prefetch A for URL X.
-    // - A document adds SpecRules of prerender B' for URL X.
-    //
-    // With `kPrerender2FallbackPrefetchSpecRules`, B' triggers prefetch ahead
-    // of prerender B for URL X. Sites use SpecRules A+B' with expectation
-    // "prefetch X then prerender X", but the order of
-    // `PrefetchService::AddPrefetchRequest*()` for A and B is unstable in
-    // general.
-    //
-    // `PrerenderHost` of B' needs to know eligibility and status of B. We use
-    // `PreloadPipelineInfo` for this purpose.
-    //
-    // - If A is followed by B, take A and migrate B into A. A inherits
-    //   `PreloadPipelineInfo` of B.
-    // - If B is followed by A, just reject A (by
-    //   `PrefetchDocumentManager::PrefetchUrl()`).
-    //
-    // See also tests `PrerendererImplBrowserTestPrefetchAhead.*`.
-
-    return Action::kTakeOldWithMigration;
-  }();
-
-  switch (action) {
-    case Action::kTakeOldWithMigration:
-      prefetch_iter->second->MergeNewPrefetchRequest(
-          std::move(prefetch_request));
-      scheduler_->NotifyAttributeMightChangedAndProgressAsync(
-          *prefetch_iter->second, /*should_progress=*/false);
-      return nullptr;
-    case Action::kReplaceOldWithNew:
-      ResetPrefetchContainer(prefetch_iter->second->GetWeakPtr(),
-                             /*should_progress=*/false);
-      return CreatePrefetchContainer(std::move(prefetch_request));
-    case Action::kTakeNew:
-      return CreatePrefetchContainer(std::move(prefetch_request));
+  if (auto prefetch_iter = owned_prefetches().find(prefetch_request->key());
+      prefetch_iter != owned_prefetches().end()) {
+    ResetPrefetchContainer(prefetch_iter->second->GetWeakPtr(),
+                           /*should_progress=*/false);
   }
+  return CreatePrefetchContainer(std::move(prefetch_request));
 }
 
 base::WeakPtr<PrefetchContainer> PrefetchService::CreatePrefetchContainer(
@@ -1830,28 +1747,10 @@ std::pair<std::vector<PrefetchContainer*>,
           base::flat_map<PrefetchKey, PrefetchServableState>>
 PrefetchService::CollectMatchCandidates(
     const PrefetchKey& key,
-    bool is_nav_prerender,
     base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container,
-    const PrefetchKey* key_ahead_of_prerender,
-    PrefetchPotentialCandidateCollectResult*
-        collect_result_ahead_of_prerender) {
+        serving_page_metrics_container) {
   return CollectMatchCandidatesGeneric(
-      owned_prefetches(), key, is_nav_prerender,
-      std::move(serving_page_metrics_container), key_ahead_of_prerender,
-      collect_result_ahead_of_prerender);
-}
-
-PrefetchContainer* PrefetchService::FindPrefetchAheadOfPrerenderForMetrics(
-    const PreloadPipelineInfo& pipeline_info) {
-  for (const auto& it : owned_prefetches()) {
-    auto& prefetch_container = it.second;
-    if (prefetch_container->HasPreloadPipelineInfoForMetrics(pipeline_info)) {
-      return prefetch_container.get();
-    }
-  }
-
-  return nullptr;
+      owned_prefetches(), key, std::move(serving_page_metrics_container));
 }
 
 base::WeakPtr<PrefetchContainer> PrefetchService::MatchUrl(

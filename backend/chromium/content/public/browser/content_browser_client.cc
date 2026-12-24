@@ -36,7 +36,6 @@
 #include "content/public/browser/overlay_window.h"
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/prefetch_service_delegate.h"
-#include "content/public/browser/prerender_web_contents_delegate.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/responsiveness_calculator_delegate.h"
@@ -895,14 +894,6 @@ void ContentBrowserClient::OpenURL(
 void ContentBrowserClient::CreateThrottlesForNavigation(
     NavigationThrottleRegistry& registry) {}
 
-std::vector<std::unique_ptr<CommitDeferringCondition>>
-ContentBrowserClient::CreateCommitDeferringConditionsForNavigation(
-    NavigationHandle* navigation_handle,
-    content::CommitDeferringCondition::NavigationType navigation_type) {
-  DCHECK(navigation_handle);
-  return std::vector<std::unique_ptr<CommitDeferringCondition>>();
-}
-
 std::vector<std::unique_ptr<ProcessSelectionDeferringCondition>>
 ContentBrowserClient::CreateProcessSelectionDeferringConditionsForNavigation(
     NavigationHandle& navigation_handle) {
@@ -1439,11 +1430,6 @@ ContentBrowserClient::CreatePrefetchServiceDelegate(
   return nullptr;
 }
 
-std::unique_ptr<PrerenderWebContentsDelegate>
-ContentBrowserClient::CreatePrerenderWebContentsDelegate() {
-  return std::make_unique<PrerenderWebContentsDelegate>();
-}
-
 bool ContentBrowserClient::IsFindInPageDisabledForOrigin(
     const url::Origin& origin) {
   return false;
@@ -1653,10 +1639,6 @@ std::optional<std::vector<std::u16string>>
 ContentBrowserClient::GetClipboardTypesIfPolicyApplied(
     const ui::ClipboardSequenceNumberToken& seqno) {
   return std::nullopt;
-}
-
-bool ContentBrowserClient::UsePrefetchPrerenderIntegration() {
-  return false;
 }
 
 bool ContentBrowserClient::ShouldDisallowCredentialRequest(

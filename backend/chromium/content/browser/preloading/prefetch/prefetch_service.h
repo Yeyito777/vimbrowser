@@ -221,14 +221,8 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   std::pair<std::vector<PrefetchContainer*>,
             base::flat_map<PrefetchKey, PrefetchServableState>>
   CollectMatchCandidates(const PrefetchKey& key,
-                         bool is_nav_prerender,
                          base::WeakPtr<PrefetchServingPageMetricsContainer>
-                             serving_page_metrics_container,
-                         const PrefetchKey* key_ahead_of_prerender,
-                         PrefetchPotentialCandidateCollectResult*
-                             collect_result_ahead_of_prerender);
-  PrefetchContainer* FindPrefetchAheadOfPrerenderForMetrics(
-      const PreloadPipelineInfo& pipeline_info);
+                             serving_page_metrics_container);
 
   void PrepareProgress(base::PassKey<PrefetchScheduler>);
   // Evict `prefetch_container` before starting a new prefetch.
@@ -243,9 +237,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
 
   bool StartSinglePrefetchForTesting(PrefetchContainer& prefetch_container);
 
-  const PrefetchScheduler& GetPrefetchSchedulerForMetrics() {
-    return *scheduler_;
-  }
   PrefetchScheduler& GetPrefetchSchedulerForTesting() { return *scheduler_; }
 
   mojo::Remote<network::mojom::NetworkContext>

@@ -45,16 +45,6 @@ std::unique_ptr<NavigationURLLoader> NavigationURLLoader::Create(
     std::vector<std::unique_ptr<NavigationLoaderInterceptor>>
         initial_interceptors) {
   TRACE_EVENT0("navigation", "NavigationURLLoader::Create");
-  // Prioritize CachedNavigationURLLoader over `g_loader_factory` even for tests
-  // as prerendered page activation needs to run synchronously and
-  // CachedNavigationURLLoader serves a fake response synchronously.
-  if (loader_type == LoaderType::kNoopForPrerender) {
-    DCHECK(cached_response_head);
-    return CachedNavigationURLLoader::Create(loader_type,
-                                             std::move(request_info), delegate,
-                                             std::move(cached_response_head));
-  }
-
   if (g_loader_factory) {
     return g_loader_factory->CreateLoader(
         storage_partition, std::move(request_info),
@@ -62,8 +52,6 @@ std::unique_ptr<NavigationURLLoader> NavigationURLLoader::Create(
         loader_type);
   }
 
-  // TODO(crbug.com/40188852): Merge this into the kNoopForPrerender path
-  // above.
   if (loader_type == LoaderType::kNoopForBackForwardCache) {
     DCHECK(cached_response_head);
     return CachedNavigationURLLoader::Create(loader_type,

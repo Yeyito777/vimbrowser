@@ -419,16 +419,16 @@ BASE_FEATURE(kLocalNetworkAccessForFencedFrameNavigations,
 BASE_FEATURE(kLocalNetworkAccessForFencedFrameNavigationsWarningOnly,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, allows the ReusePrerenderingProcessForMainFrames feature
-// and the ProcessPerSiteUpToMainFrameThreshold feature to reuse processes
+// When enabled, allows the ProcessPerSiteUpToMainFrameThreshold feature to
+// reuse processes
 // even when DevTools was ever attached.
 // This allows developers to test the process sharing mode,
 // since DevTools normally disables it for the field trial participants.
 BASE_FEATURE(kMainFrameProcessReuseAllowDevToolsAttached,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, allows the ReusePrerenderingProcessForMainFrames feature
-// and the ProcessPerSiteUpToMainFrameThreshold feature to reuse processes
+// When enabled, allows the ProcessPerSiteUpToMainFrameThreshold feature to
+// reuse processes
 // even for IP and localhost pages.
 // These pages are common targets for devtools.
 BASE_FEATURE(kMainFrameProcessReuseAllowIPAndLocalhost,
@@ -482,14 +482,6 @@ BASE_FEATURE(kPrefetchCookieIndices, base::FEATURE_DISABLED_BY_DEFAULT);
 // feature.
 BASE_FEATURE(kPreloadingConfig, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// A misunderstanding when fixing crbug.com/40076091 meant that non-speculative
-// RFHs were being created with a provisional RenderFrame in the renderer. This
-// is nominally harmless, but can crash prerenders if devtool's network
-// overrides feature is enabled. Guarded by a feature since fixing this new bug
-// might reintroduce the previous crashes.
-BASE_FEATURE(kPrerenderMoreCorrectSpeculativeRFHCreation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // This feature makes it so that having pending views increase the priority of a
 // RenderProcessHost even when there is a priority override.
 BASE_FEATURE(kPriorityOverridePendingViews, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -503,13 +495,6 @@ BASE_FEATURE(kPrivacySandboxAdsAPIsM1Override,
 // Make sendBeacon throw for a Blob with a non simple type.
 BASE_FEATURE(kSendBeaconThrowForBlobWithNonSimpleType,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled, try to reuse an unlocked renderer process when COOP swap is
-// happening on prerender initial navigation. Please see crbug.com/41492112 for
-// more details.
-BASE_FEATURE(kProcessReuseOnPrerenderCOOPSwap,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
 
 // Causes the browser to progressively disable accessibility for WebContents
 // some time after they become hidden.
@@ -531,11 +516,6 @@ BASE_FEATURE(kRendererCancellationThrottleImprovements,
 // its speculative RFH is killed. This only works for navigations that have not
 // yet received the response and picked the final RFH to commit in.
 BASE_FEATURE(kResumeNavigationWithSpeculativeRFHProcessGone,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled, try to reuse any same-site process that is hosting
-// only prerendered frames for main-frame navigations.
-BASE_FEATURE(kReusePrerenderingProcessForMainFrames,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 

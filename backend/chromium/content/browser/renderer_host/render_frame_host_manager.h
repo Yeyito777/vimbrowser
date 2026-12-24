@@ -468,19 +468,10 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // Returns whether it was deleted.
   bool DeleteFromPendingList(RenderFrameHostImpl* render_frame_host);
 
-  // BackForwardCache/Prerender:
+  // BackForwardCache:
   // During a history navigation, unfreezes and swaps in a document from the
-  // BackForwardCache, making it active. This mechanism is also used for
-  // activating prerender page.
+  // BackForwardCache, making it active.
   void RestorePage(std::unique_ptr<StoredPage> stored_page);
-
-  // Temporary method to allow reusing back-forward cache activation for
-  // prerender activation. Similar to RestoreFromBackForwardCache(), but cleans
-  // up the speculative RFH prior to activation.
-  // TODO(crbug.com/40174053). This method might not be needed if we do
-  // not create the speculative RFH in the first place for Prerender
-  // activations.
-  void ActivatePrerender(std::unique_ptr<StoredPage>);
 
   void ClearRFHsPendingShutdown();
   void ClearWebUIInstances();
@@ -730,13 +721,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   }
 
   Delegate* delegate() { return delegate_; }
-
-  // Collects the current page into StoredPage in preparation
-  // for it to be moved to another FrameTree for prerender activation. After
-  // this call, |current_frame_host_| will become null, which breaks many
-  // invariants in the code, so the caller is responsible for destroying the
-  // FrameTree immediately after this call.
-  std::unique_ptr<StoredPage> TakePrerenderedPage();
 
   const blink::mojom::FrameReplicationState& current_replication_state() const {
     return render_frame_host_->browsing_context_state()
@@ -1191,7 +1175,7 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // Collects all of the page-related state currently owned by
   // RenderFrameHostManager (including relevant RenderViewHosts and
   // RenderFrameProxyHosts) into a StoredPage object to be
-  // stored in back-forward cache or to activate the prerenderer.
+  // stored in back-forward cache.
   std::unique_ptr<StoredPage> CollectPage(
       std::unique_ptr<RenderFrameHostImpl> main_render_frame_host);
 
@@ -1225,8 +1209,8 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // it.
   std::unique_ptr<RenderFrameHostImpl> speculative_render_frame_host_;
 
-  // After being set in RestoreFromBackForwardCache() or ActivatePrerenderer(),
-  // the stored page is immediately consumed in CommitPending().
+  // After being set in RestorePage(), the stored page is immediately consumed
+  // in CommitPending().
   std::unique_ptr<StoredPage> stored_page_to_restore_;
 
   // This callback is used when attaching an inner Delegate to |delegate_|

@@ -10,7 +10,7 @@
 #include "content/browser/preloading/preconnector.h"
 #include "content/browser/preloading/prefetcher.h"
 #include "content/browser/preloading/preloading_confidence.h"
-#include "content/browser/preloading/prerenderer.h"
+#include "content/browser/preloading/prerenderer_impl.h"
 #include "content/public/browser/document_user_data.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-forward.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-shared.h"
@@ -62,21 +62,10 @@ class CONTENT_EXPORT PreloadingDecider
 
   // Returns subcomponents for testing.
   Prefetcher& GetPrefetcherForTesting() { return prefetcher_; }
-  Prerenderer& GetPrerendererForTesting();
-
-  // Sets the new prerenderer for testing and returns the old one.
-  std::unique_ptr<Prerenderer> SetPrerendererForTesting(
-      std::unique_ptr<Prerenderer> prerenderer);
 
   // Processes the received speculation rules candidates list.
   void UpdateSpeculationCandidates(
-      std::vector<blink::mojom::SpeculationCandidatePtr>& candidates,
-      bool enable_cross_origin_prerender_iframes = false);
-
-  // Called when LCP is predicted.
-  // This is used to defer starting prerenders until LCP timing and is only
-  // used under LCPTimingPredictorPrerender2.
-  void OnLCPPredicted();
+      std::vector<blink::mojom::SpeculationCandidatePtr>& candidates);
 
   // Returns true if the |url|, |action| pair is in the on-standby list.
   bool IsOnStandByForTesting(const GURL& url,
@@ -85,8 +74,7 @@ class CONTENT_EXPORT PreloadingDecider
   // Returns true if there are any candidates.
   bool HasCandidatesForTesting() const;
 
-  // Called by PrefetchService/PrerendererImpl when a prefetch/prerender is
-  // evicted/canceled.
+  // Called by PrefetchService when a prefetch is evicted.
   void OnPreloadDiscarded(const SpeculationCandidateKey key);
 
  private:
@@ -127,21 +115,14 @@ class CONTENT_EXPORT PreloadingDecider
   // discarded by Prefetcher yet, and we should wait for it to finish.
   bool ShouldWaitForPrefetchResult(const GURL& url);
 
-  // Performs "prerender" or "prerender-until-script" `action` for the `url` if
-  // it is safe and eligible to be prerendered. Returns false for the first bool
-  // if no suitable (given `enacting_predictor`) on-standby candidate is found
-  // for the given `url`, or the Prerenderer does not accept the candidate.
-  // Returns true for the second bool if a PreloadingPrediction has been added.
-  std::pair<bool, bool> MaybePrerenderForAction(
+  // Answers a "prerender" or "prerender-until-script" `action` for the `url`.
+  // Returns false if no suitable (given `enacting_predictor`) on-standby
+  // candidate is found for the given `url`, or it was already answered.
+  bool MaybePrerenderForAction(
       const GURL& url,
       blink::mojom::SpeculationAction action,
       const PreloadingPredictor& enacting_predictor,
-      PreloadingConfidence confidence,
       EagernessSet eagerness_to_exclude);
-
-  // Returns true if a prerender was attempted for the |url| and is not failed
-  // or discarded by Prerenderer yet, and we should wait for it to finish.
-  bool ShouldWaitForPrerenderResult(const GURL& url);
 
   // Helper function to add a preloading prediction for the |url|
   void AddPreloadingPrediction(const GURL& url,
@@ -227,7 +208,7 @@ class CONTENT_EXPORT PreloadingDecider
   raw_ptr<PreloadingDeciderObserverForTesting> observer_for_testing_;
   Preconnector preconnector_;
   Prefetcher prefetcher_;
-  std::unique_ptr<Prerenderer> prerenderer_;
+  PrerendererImpl prerenderer_;
 };
 
 }  // namespace content

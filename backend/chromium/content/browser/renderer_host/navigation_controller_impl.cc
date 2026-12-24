@@ -65,7 +65,6 @@
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/dom_storage/dom_storage_context_wrapper.h"
 #include "content/browser/dom_storage/session_storage_namespace_impl.h"
-#include "content/browser/preloading/prerender/prerender_host.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
 #include "content/browser/renderer_host/debug_urls.h"
@@ -1721,8 +1720,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
   // is_same_document must be computed before the entry gets committed.
   details->is_same_document = is_same_document_navigation;
 
-  details->is_prerender_activation =
-      navigation_request->IsPrerenderedPageActivation();
   details->is_in_active_page = navigation_request->GetRenderFrameHost()
                                    ->GetOutermostMainFrame()
                                    ->IsInPrimaryMainFrame();
@@ -1893,17 +1890,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
   int nav_entry_id = active_entry->GetUniqueID();
   for (FrameTreeNode* node : frame_tree_->Nodes()) {
     node->current_frame_host()->set_nav_entry_id(nav_entry_id);
-  }
-
-  if (navigation_request->IsPrerenderedPageActivation()) {
-    BroadcastHistoryIndexAndLength();
-    // TODO(crbug.com/40187392): Broadcasting happens after the prerendered page
-    // is activated. As a result, a "prerenderingchange" event listener sees the
-    // history.length which is not updated yet. We should guarantee that
-    // history's length and index should be updated before a
-    // "prerenderingchange" event listener runs. One possible approach is to use
-    // the same IPC which "prerenderingchange" uses, and propagate history's
-    // length and index together with that.
   }
 
   return true;
@@ -2209,18 +2195,6 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
     CHECK(!frame_entry->HasOneRef() && frame_entry->HasAtLeastOneRef());
   }
 
-  // If this is an activation navigation from a prerendered page, transfer the
-  // new entry from an entry already created and stored in the
-  // NavigationRequest. |new_entry| will not have been set prior to this as
-  // |is_same_document| is mutually exclusive with
-  // |IsPrerenderedPageActivation|.
-  if (request->IsPrerenderedPageActivation()) {
-    DCHECK(!is_same_document);
-    DCHECK(!new_entry);
-    new_entry = request->TakePrerenderNavigationEntry();
-    DCHECK(new_entry);
-  }
-
   // Only make a copy of the pending entry if it is appropriate for the new
   // document that just loaded. Verify this by checking if the entry corresponds
   // to the given NavigationRequest. Additionally, coarsely check that:
@@ -2278,23 +2252,16 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
         SSLStatus(request->GetSSLInfo().value_or(net::SSLInfo()));
   }
 
-  // TODO(crbug.com/40169536) - determine which parts of the entry need to be
-  // set for prerendered contents, if any. This is because
-  // prerendering/activation technically won't be creating a new document.
-  // Unlike BFCache, prerendering creates a new NavigationEntry rather than
-  // using an existing one.
-  if (!request->IsPrerenderedPageActivation()) {
-    UpdateNavigationEntryDetails(new_entry.get(), rfh, params, request,
-                                 NavigationEntryImpl::UpdatePolicy::kUpdate,
-                                 true /* is_new_entry */, commit_details);
+  UpdateNavigationEntryDetails(new_entry.get(), rfh, params, request,
+                               NavigationEntryImpl::UpdatePolicy::kUpdate,
+                               true /* is_new_entry */, commit_details);
 
-    // history.pushState() is classified as a navigation to a new page, but sets
-    // is_same_document to true. In this case, we already have the title and
-    // favicon available, so set them immediately.
-    if (is_same_document) {
-      new_entry->SetTitle(GetLastCommittedEntry()->GetTitle());
-      new_entry->GetFavicon() = GetLastCommittedEntry()->GetFavicon();
-    }
+  // history.pushState() is classified as a navigation to a new page, but sets
+  // is_same_document to true. In this case, we already have the title and
+  // favicon available, so set them immediately.
+  if (is_same_document) {
+    new_entry->SetTitle(GetLastCommittedEntry()->GetTitle());
+    new_entry->GetFavicon() = GetLastCommittedEntry()->GetFavicon();
   }
 
   DCHECK(!params.history_list_was_cleared || !replace_entry);
@@ -3700,23 +3667,18 @@ NavigationControllerImpl::HistoryNavigationAction
 NavigationControllerImpl::DetermineActionForHistoryNavigation(
     FrameTreeNode* frame,
     ReloadType reload_type) {
-  RenderFrameHostImpl* render_frame_host = frame->current_frame_host();
-  // Only active and prerendered documents are allowed to navigate in their
-  // frame.
-  if (render_frame_host->lifecycle_state() !=
-      RenderFrameHostImpl::LifecycleStateImpl::kPrerendering) {
-    // - If the document is in pending deletion, the browser already committed
-    // to destroying this RenderFrameHost. See https://crbug.com/930278.
-    // - If the document is in back-forward cache, it's not allowed to navigate
-    // as it should remain frozen. Ignore the request and evict the document
-    // from back-forward cache.
-    //
-    // If the document is inactive, there's no need to recurse into subframes,
-    // which should all be inactive as well.
-    if (frame->current_frame_host()->IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kDetermineActionForHistoryNavigation)) {
-      return HistoryNavigationAction::kStopLooking;
-    }
+  // Only active documents are allowed to navigate in their frame.
+  // - If the document is in pending deletion, the browser already committed
+  // to destroying this RenderFrameHost. See https://crbug.com/930278.
+  // - If the document is in back-forward cache, it's not allowed to navigate
+  // as it should remain frozen. Ignore the request and evict the document
+  // from back-forward cache.
+  //
+  // If the document is inactive, there's no need to recurse into subframes,
+  // which should all be inactive as well.
+  if (frame->current_frame_host()->IsInactiveAndDisallowActivation(
+          DisallowActivationReasonId::kDetermineActionForHistoryNavigation)) {
+    return HistoryNavigationAction::kStopLooking;
   }
 
   // Reloads should result in a different-document load.  Note that reloads may
@@ -5204,19 +5166,9 @@ NavigationControllerImpl::GetNavigationApiHistoryEntryVectors(
   // If the previous entry is within the block of contiguous entries being
   // provided, then report it as the `previous_entry`.
   FrameNavigationEntry* previous_entry = nullptr;
-  if (frame_tree_->is_prerendering()) {
-    FrameTreeNodeId initiator_id = PrerenderHost::GetFromFrameTreeNode(*node)
-                                       .initiator_frame_tree_node_id();
-    if (initiator_id) {
-      auto* initiator_node = FrameTreeNode::GloballyFindByID(initiator_id);
-      previous_entry = initiator_node->frame_tree()
-                           .controller()
-                           .GetLastCommittedEntry()
-                           ->GetFrameEntry(initiator_node);
-    }
-  } else if (GetLastCommittedEntryIndex() != -1 &&
-             GetLastCommittedEntryIndex() >= backmost_index &&
-             GetLastCommittedEntryIndex() <= forwardmost_index) {
+  if (GetLastCommittedEntryIndex() != -1 &&
+      GetLastCommittedEntryIndex() >= backmost_index &&
+      GetLastCommittedEntryIndex() <= forwardmost_index) {
     previous_entry = GetLastCommittedEntry()->GetFrameEntry(node);
   }
   if (previous_entry) {
@@ -5315,13 +5267,11 @@ bool NavigationControllerImpl::ShouldProtectUrlInNavigationApi(
 
 bool NavigationControllerImpl::ShouldMaintainTrivialSessionHistory(
     const FrameTreeNode* frame_tree_node) const {
-  // TODO(crbug.com/40176906): We may have to add portals in addition to
-  // prerender and fenced frames. This should be kept in sync with
-  // LocalFrame version, LocalFrame::ShouldMaintainTrivialSessionHistory.
+  // This should be kept in sync with the LocalFrame version,
+  // LocalFrame::ShouldMaintainTrivialSessionHistory.
   // The preview mode appears as prerendered page in renderers, and
   // GetDocument()->IsPrerendering() covers the case together.
-  return frame_tree_->is_prerendering() ||
-         frame_tree_->page_delegate()->IsPageInPreviewMode() ||
+  return frame_tree_->page_delegate()->IsPageInPreviewMode() ||
          frame_tree_node->IsInFencedFrameTree();
 }
 
@@ -5411,15 +5361,6 @@ bool NavigationControllerImpl::ShouldOverrideUserAgentInNextNavigation(
     case NavigationController::UA_OVERRIDE_INHERIT: {
       NavigationEntryImpl* last_entry = GetLastCommittedEntry();
       CHECK(last_entry);
-      // A prerender page has a distinct `NavigationController`, thus its last
-      // committed entry is always an initial entry when starting prerender. In
-      // such cases, delegate the decision to `PrerenderHost`.
-      if (frame_tree_->is_prerendering() && last_entry->IsInitialEntry() &&
-          base::FeatureList::IsEnabled(
-              features::kPreloadingRespectUserAgentOverride)) {
-        return PrerenderHost::GetFromFrameTree(&frame_tree_.get())
-            .IsInitiatorOverridingUserAgent();
-      }
       return last_entry->GetIsOverridingUserAgent();
     }
     case NavigationController::UA_OVERRIDE_TRUE:

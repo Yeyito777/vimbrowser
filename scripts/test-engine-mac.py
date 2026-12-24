@@ -101,6 +101,7 @@ def main():
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
         run(python, "tests/engine_https_first_test.py", binary)
         run(python, "tests/engine_network_test.py", binary, "--wrap")
+        run(python, "tests/engine_speculation_test.py", binary)
         run(python, "tests/engine_session_test.py", binary)
         if args.upgrade_from:
             run(python, "tests/engine_session_test.py", binary, "--upgrade-from", previous)

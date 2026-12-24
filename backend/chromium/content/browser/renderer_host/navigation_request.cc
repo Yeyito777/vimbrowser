@@ -55,6 +55,7 @@
 #include "content/browser/devtools/network_service_devtools_observer.h"
 #include "content/browser/download/download_manager_impl.h"
 #include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
+#include "content/browser/fenced_frame/fenced_frame_viewport_observer.h"
 #include "content/browser/loader/browser_initiated_resource_request.h"
 #include "content/browser/loader/cached_navigation_url_loader.h"
 #include "content/browser/loader/navigation_early_hints_manager.h"
@@ -70,9 +71,6 @@
 #include "content/browser/preloading/prefetch/prefetch_document_manager.h"
 #include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/preloading/prefetch/prefetch_serving_page_metrics_container.h"
-#include "content/browser/preloading/prerender/prerender_host_registry.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
-#include "content/browser/preloading/prerender/prerender_navigation_utils.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
 #include "content/browser/renderer_host/concurrent_navigations_commit_deferring_condition.h"
@@ -128,6 +126,7 @@
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/network_service_util.h"
 #include "content/public/browser/origin_trials_controller_delegate.h"
+#include "content/public/browser/page_user_data.h"
 #include "content/public/browser/peak_gpu_memory_tracker_factory.h"
 #include "content/public/browser/reduce_accept_language_controller_delegate.h"
 #include "content/public/browser/reduce_accept_language_utils.h"
@@ -208,6 +207,7 @@
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom.h"
 #include "third_party/blink/public/mojom/loader/mixed_content.mojom.h"
+#include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "third_party/blink/public/mojom/loader/transferrable_url_loader.mojom.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/prefetched_signed_exchange_info.mojom.h"
@@ -218,6 +218,7 @@
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 #include "third_party/blink/public/platform/resource_request_blocked_reason.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
+#include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 #include "ui/compositor/compositor_lock.h"
 #include "url/origin.h"
 #include "url/url_constants.h"
@@ -226,11 +227,6 @@
 namespace content {
 
 namespace {
-
-// Kill-switch for the fix to copy item_sequence_number and
-// document_sequence_number from a prerender navigation entry during prerender
-// activation (https://crbug.com/442618062).
-BASE_FEATURE(kPrerenderFixSequenceNumbers, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Default timeout for the READY_TO_COMMIT -> COMMIT transition. Chosen
 // initially based on the Navigation.ReadyToCommitUntilCommit UMA, and then
@@ -404,14 +400,7 @@ void AddAdditionalRequestHeaders(
     }
   }
 
-  // Add the "Sec-Purpose: prefetch;prerender" header to prerender navigations
-  // including subframe navigations.
-  if (frame_tree_node->frame_tree().is_prerendering()) {
-    PrerenderHost::GetFromFrameTreeNode(*frame_tree_node)
-        .AddAdditionalRequestHeaders(*headers, *frame_tree_node);
-  } else if (frame_tree_node->frame_tree()
-                 .page_delegate()
-                 ->IsPageInPreviewMode()) {
+  if (frame_tree_node->frame_tree().page_delegate()->IsPageInPreviewMode()) {
     // Preview mode sends similar request so that it is compatible with
     // prerendering as we can as possible, but adds `preview` for sites that
     // need to identify the preview case from prerendering.
@@ -876,7 +865,7 @@ TopicsHeaderValueResult GetTopicsHeaderValueForNavigationRequest(
     return {};
   }
 
-  // Skip inactive pages (e.g. prerendered pages).
+  // Skip inactive pages.
   if (!rfh->GetPage().IsPrimary()) {
     return {};
   }
@@ -926,14 +915,6 @@ ukm::SourceId GetPageUkmSourceId(FrameTreeNode* frame_tree_node) {
   CHECK(frame_tree_node);
   RenderFrameHost* render_frame_host = frame_tree_node->current_frame_host();
   CHECK(render_frame_host);
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // So, return kInvalidSourceId when the page is in the prerendering state.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages.
-  if (render_frame_host->IsInLifecycleState(
-          RenderFrameHost::LifecycleState::kPrerendering)) {
-    return ukm::kInvalidSourceId;
-  }
   return render_frame_host->GetPageUkmSourceId();
 }
 
@@ -1137,11 +1118,6 @@ net::StorageAccessApiStatus ShouldLoadWithStorageAccess(
 constexpr double kUkmSamplingRate = 0.001;
 
 }  // namespace
-
-NavigationRequest::PrerenderActivationNavigationState::
-    PrerenderActivationNavigationState() = default;
-NavigationRequest::PrerenderActivationNavigationState::
-    ~PrerenderActivationNavigationState() = default;
 
 // static
 std::unique_ptr<NavigationRequest> NavigationRequest::CreateBrowserInitiated(
@@ -1688,8 +1664,6 @@ NavigationRequest::NavigationRequest(
       embedder_shared_storage_context_(embedder_shared_storage_context),
       has_ad_auction_headers_attribute_(frame_tree_node->ad_auction_headers()),
       request_method_(common_params_->method),
-      prerender_host_id_(
-          GetPrerenderHostRegistry().GetPrerenderHostIdForNavigation(this)),
       network_restrictions_id_(std::nullopt) {
   TRACE_EVENT("navigation", "NavigationRequest::NavigationRequest",
               perfetto::Flow::FromPointer(this), "navigation_request", this);
@@ -2261,12 +2235,6 @@ NavigationRequest::~NavigationRequest() {
     }
     MaybeRecordNavigationStartAdjustments();
 
-    // Abandon the prerender host reserved for activation if it exists.
-    if (IsPrerenderedPageActivation()) {
-      GetPrerenderHostRegistry().OnActivationFinished(
-          activating_prerender_host_id_.value());
-    }
-
     if (!HasCommitted()) {
       ResetViewTransitionState();
     }
@@ -2339,13 +2307,6 @@ void NavigationRequest::BeginNavigation() {
   if (begin_navigation_callback_for_testing_) {
     std::move(begin_navigation_callback_for_testing_).Run();
   }
-
-  if (MaybeStartPrerenderingActivationChecks()) {
-    // BeginNavigationImpl() will be called after the checks.
-    return;
-  }
-
-  MaybeAssignInvalidActivatingPrerenderHostId();
 
   // Fenced frames are not allowed to load if nested in iframes with CSPEE.
   bool is_fenced_frame = frame_tree_node_->IsFencedFrameRoot();
@@ -2476,98 +2437,6 @@ void NavigationRequest::UpdateNavigationStartTime(const base::TimeTicks& time,
                                           : base::TimeTicks::Now();
     }
   }
-}
-
-bool NavigationRequest::MaybeStartPrerenderingActivationChecks() {
-  // Find an available prerendered page for this request. If it's found, this
-  // request may activate it instead of loading a page via network.
-  PrerenderHostId candidate_prerender_host_id =
-      GetPrerenderHostRegistry().FindPotentialHostToActivate(*this);
-  if (candidate_prerender_host_id.is_null()) {
-    return false;
-  }
-
-  // Run CommitDeferringConditions before activating the prerendered page. See
-  // the comemnt on RunCommitDeferringConditions() for details.
-  //
-  // The prerendered page can be destroyed while the conditions are running.
-  // In that case, this request gives up activating it and instead falls back to
-  // a regular navigation.
-  commit_deferrer_ = CommitDeferringConditionRunner::Create(
-      *this,
-      CommitDeferringCondition::NavigationType::kPrerenderedPageActivation,
-      PrerenderHost::GetFrameTreeNodeIdForId(candidate_prerender_host_id));
-  is_running_potential_prerender_activation_checks_ = true;
-
-  // Post a task to run the conditions in case BeginNavigation() is not expected
-  // to run synchronously. OnPrerenderingActivationChecksComplete() will be
-  // called after all the deferring conditions finish.
-  auto commit_deferring_conditions_complete_callback = base::BindOnce(
-      &NavigationRequest::OnPrerenderingActivationChecksComplete,
-      weak_factory_.GetWeakPtr(),
-      CommitDeferringCondition::NavigationType::kPrerenderedPageActivation,
-      candidate_prerender_host_id);
-  base::SequencedTaskRunner::GetCurrentDefault()->PostNonNestableTask(
-      FROM_HERE,
-      base::BindOnce(&NavigationRequest::RunCommitDeferringConditions,
-                     weak_factory_.GetWeakPtr(),
-                     std::move(commit_deferring_conditions_complete_callback)));
-  return true;
-}
-
-void NavigationRequest::OnPrerenderingActivationChecksComplete(
-    CommitDeferringCondition::NavigationType navigation_type,
-    std::optional<PrerenderHostId> candidate_prerender_host_id) {
-  TRACE_EVENT("navigation",
-              "NavigationRequest::OnPrerenderingActivationChecksComplete",
-              perfetto::Flow::FromPointer(this));
-  // Prerendered page activation must run CommitDeferringConditions before
-  // StartRequest().
-  DCHECK_LT(state_, WILL_START_NAVIGATION);
-
-  DCHECK(candidate_prerender_host_id.has_value());
-  DCHECK(!activating_prerender_host_id_.has_value());
-  DCHECK(!reserved_prerender_host_info_.has_value());
-
-  // Attempt to reserve the potential PrerenderHost.
-  //
-  // If it has been requested to cancel prerendered page activation during
-  // CommitDeferringConditions, ReserveHostToActivate() returns an invalid
-  // PrerenderHostId, and then NavigationRequest continues as regular
-  // navigation.
-  reserved_prerender_host_info_ =
-      GetPrerenderHostRegistry().ReserveHostToActivate(
-          *this, candidate_prerender_host_id.value());
-
-  activating_prerender_host_id_ =
-      reserved_prerender_host_info_.has_value()
-          ? reserved_prerender_host_info_->prerender_host_id
-          : PrerenderHostId();
-
-  if (!activating_prerender_host_id_.value()) {
-    // If we ran commit deferring conditions for a potential pre-render which
-    // eventually wasn't activated, abort the ViewTransition. The state was
-    // cached assuming this navigation will be same-origin which might not be
-    // the case now that we need to make a network request.
-    ResetViewTransitionState();
-  } else {
-    // The reserved host should match with the potential host. Otherwise the
-    // reserved host may not be ready for activation yet as we haven't run
-    // PrerenderCommitDeferringCondition for the host to finish navigation in
-    // the prerendering main frame.
-    DCHECK_EQ(activating_prerender_host_id_.value(),
-              candidate_prerender_host_id.value());
-  }
-  is_running_potential_prerender_activation_checks_ = false;
-  commit_deferrer_.reset();
-
-  // We can only activate top-level pages, which can never be at a fenced frame
-  // URN that needs to be mapped.
-  CHECK(!NeedFencedFrameURLMapping());
-
-  BeginNavigationImpl();
-  // DO NOT ADD CODE after this. The previous call to
-  // BeginNavigationImpl may cause the destruction of the NavigationRequest.
 }
 
 FencedFrameURLMapping& NavigationRequest::GetFencedFrameURLMap() {
@@ -2797,9 +2666,8 @@ void NavigationRequest::BeginNavigationImpl() {
 
   if (!NeedsUrlLoader()) {
     // The types of pages that don't need a URL Loader should never get served
-    // from the BackForwardCache or activated from a prerender.
+    // from the BackForwardCache.
     DCHECK(!IsServedFromBackForwardCache());
-    DCHECK(!IsPrerenderedPageActivation());
 
     // There is no need to make a network request for this navigation, so commit
     // it immediately.
@@ -2959,8 +2827,6 @@ void NavigationRequest::StartNavigation() {
          is_synchronous_renderer_commit_);
   FrameTreeNode* frame_tree_node = frame_tree_node_;
 
-  MaybeAssignInvalidActivatingPrerenderHostId();
-
   // This is needed to get site URLs and assign the expected RenderProcessHost.
   // This is not always the same as |source_site_instance_|, as it only depends
   // on the current frame host, and does not depend on |entry|.
@@ -3079,17 +2945,11 @@ void NavigationRequest::StartNavigation() {
 
   throttle_registry_ = std::make_unique<NavigationThrottleRegistryImpl>(this);
 
-  // For prerendered page activation, CommitDeferringConditions have already run
-  // at the beginning of the navigation, so we won't run them again.
-  // ProcessSelectionDeferringConditions also don't need to run for prerendered
-  // page activations because those have already selected a process.
   // For initial WebUI navigations, CommitDeferringConditions and
   // ProcessSelectionDeferringConditions are not run, so that the navigation can
   // run synchronously from start to commit.
-  if (!IsPrerenderedPageActivation() && !IsInitialWebUISyncNavigation()) {
-    commit_deferrer_ = CommitDeferringConditionRunner::Create(
-        *this, CommitDeferringCondition::NavigationType::kOther,
-        /*candidate_prerender_frame_tree_node_id=*/std::nullopt);
+  if (!IsInitialWebUISyncNavigation()) {
+    commit_deferrer_ = CommitDeferringConditionRunner::Create(*this);
     if (base::FeatureList::IsEnabled(
             features::kProcessSelectionDeferringConditions)) {
       process_selection_deferrer_ =
@@ -4657,14 +4517,6 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
     CHECK(entry.has_value() && entry.value());
     CHECK(entry.value()->render_frame_host());
     render_frame_host_ = entry.value()->render_frame_host()->GetSafeRef();
-  } else if (IsPrerenderedPageActivation()) {
-    // Prerendering requires changing pages starting at the root node.
-    DCHECK(IsInMainFrame());
-
-    render_frame_host_ =
-        GetPrerenderHostRegistry()
-            .GetRenderFrameHostForReservedHost(*activating_prerender_host_id_)
-            ->GetSafeRef();
   } else if (response_should_be_rendered_) {
     std::string* reason_output =
         (base::FeatureList::IsEnabled(
@@ -5041,16 +4893,6 @@ void NavigationRequest::OnRequestFailedInternal(
            error_page_content.has_value()));
   ScopedCrashKeys crash_keys(*this);
 
-  if (reserved_prerender_host_info_.has_value()) {
-    // Prerender activation must not fail but some reports imply it can actually
-    // be failing: crbug.com/411566699, crbug.com/408969974. This dump is useful
-    // for debugging it.
-    std::string prerender_type = GeneratePrerenderHistogramSuffix(
-        GetPrerenderTriggerType(), GetPrerenderEmbedderHistogramSuffix());
-    SCOPED_CRASH_KEY_STRING64("Bug411566699", "prerender_type", prerender_type);
-    base::debug::DumpWithoutCrashing();
-  }
-
   if (MaybeEvictFromBackForwardCacheBySubframeNavigation(
           frame_tree_node_->current_frame_host())) {
     // DO NOT ADD CODE AFTER THIS, as the NavigationRequest might have been
@@ -5413,18 +5255,6 @@ void NavigationRequest::OnStartChecksComplete(
     cached_response_head = GetRenderFrameHostRestoredFromBackForwardCache()
                                ->last_response_head()
                                ->Clone();
-  } else if (IsPrerenderedPageActivation()) {
-    loader_type = NavigationURLLoader::LoaderType::kNoopForPrerender;
-    DCHECK(activating_prerender_host_id_.has_value());
-    const network::mojom::URLResponseHeadPtr& last_response_head =
-        GetPrerenderHostRegistry()
-            .GetRenderFrameHostForReservedHost(*activating_prerender_host_id_)
-            ->last_response_head();
-    // As PrerenderCommitDeferringCondition makes sure to finish the prerender
-    // initial navigation before activation, a valid last_response_head should
-    // be always stored before reaching here.
-    DCHECK(last_response_head);
-    cached_response_head = last_response_head->Clone();
   } else if (IsInitialWebUISyncNavigation()) {
     loader_type = NavigationURLLoader::LoaderType::kNoopForInitialWebUI;
   }
@@ -6037,10 +5867,9 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
 
   DCHECK_EQ(result.action(), NavigationThrottle::PROCEED);
 
-  // When this request is for prerender activation, `commit_deferrer_` has
-  // already been processed. If it's an initial WebUI navigation, commit
-  // deferring conditions are skipped.
-  if (IsPrerenderedPageActivation() || IsInitialWebUISyncNavigation()) {
+  // If it's an initial WebUI navigation, commit deferring conditions are
+  // skipped.
+  if (IsInitialWebUISyncNavigation()) {
     DCHECK(!commit_deferrer_);
     CommitNavigation();
     // DO NOT ADD CODE after this. The previous call to CommitNavigation
@@ -6138,11 +5967,9 @@ void NavigationRequest::RunCommitDeferringConditions(
   // caused the destruction of the NavigationRequest.
 }
 
-void NavigationRequest::OnCommitDeferringConditionChecksComplete(
-    CommitDeferringCondition::NavigationType navigation_type,
-    std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id) {
-  // CommitDeferringConditions could have been triggered for prerender
-  // activation, a normal navigation commit or an error page commit.
+void NavigationRequest::OnCommitDeferringConditionChecksComplete() {
+  // CommitDeferringConditions could have been triggered for a normal navigation
+  // commit or an error page commit.
   // Running this closure will continue the commit on the appropriate path.
   CHECK(commit_deferring_conditions_complete_closure_);
   std::move(commit_deferring_conditions_complete_closure_).Run();
@@ -6390,16 +6217,11 @@ void NavigationRequest::CommitNavigation() {
     }
   }
 
-  if (IsServedFromBackForwardCache() || IsPrerenderedPageActivation()) {
+  if (IsServedFromBackForwardCache()) {
     CommitPageActivation();
     return;
   }
 
-  // For consistency, prerendering activation *should* go through this as well.
-  // However, the prerender implementation based on swapping WebContents
-  // introduces a number of edge cases that navigation code wouldn't normally
-  // have to handle, so it's easier to simply skip this in the hopes that the
-  // non-mparch implementation will be removed soon.
   base::WeakPtr<NavigationRequest> weak_self(weak_factory_.GetWeakPtr());
   ReadyToCommitNavigation(false /* is_error */);
   // The call above might block on showing a user dialog. The interaction of
@@ -6711,176 +6533,98 @@ void NavigationRequest::CommitNavigation() {
 void NavigationRequest::CommitPageActivation() {
   TRACE_EVENT("navigation", "NavigationRequest::CommitPageActivation",
               perfetto::Flow::FromPointer(this));
-  // An activation is either for the back-forward cache or prerendering. They
-  // are mutually exclusive.
-  DCHECK_NE(IsServedFromBackForwardCache(), IsPrerenderedPageActivation());
+  DCHECK(IsServedFromBackForwardCache());
 
   NavigationControllerImpl* controller = GetNavigationController();
 
-  if (IsServedFromBackForwardCache()) {
-    std::unique_ptr<BackForwardCacheImpl::Entry> activated_entry;
-    // Navigations served from the back-forward cache must be a history
-    // navigation, and thus should have a valid |pending_history_list_index|
-    // value. We will pass that value and the |current_history_list_length|
-    // value to update the history index and length information saved in the
-    // renderer, which might be stale.
-    DCHECK_GE(commit_params_->pending_history_list_index, 0);
+  std::unique_ptr<BackForwardCacheImpl::Entry> activated_entry;
+  // Navigations served from the back-forward cache must be a history
+  // navigation, and thus should have a valid |pending_history_list_index|
+  // value. We will pass that value and the |current_history_list_length|
+  // value to update the history index and length information saved in the
+  // renderer, which might be stale.
+  DCHECK_GE(commit_params_->pending_history_list_index, 0);
 
-    auto page_restore_params = blink::mojom::PageRestoreParams::New();
-    page_restore_params->navigation_start = NavigationStart();
-    page_restore_params->pending_history_list_index =
-        commit_params_->pending_history_list_index;
-    page_restore_params->current_history_list_length =
-        commit_params_->current_history_list_length;
-    activated_entry = controller->GetBackForwardCache().RestoreEntry(
-        nav_entry_id_, std::move(page_restore_params));
-    CHECK(activated_entry);
+  auto page_restore_params = blink::mojom::PageRestoreParams::New();
+  page_restore_params->navigation_start = NavigationStart();
+  page_restore_params->pending_history_list_index =
+      commit_params_->pending_history_list_index;
+  page_restore_params->current_history_list_length =
+      commit_params_->current_history_list_length;
+  activated_entry = controller->GetBackForwardCache().RestoreEntry(
+      nav_entry_id_, std::move(page_restore_params));
+  CHECK(activated_entry);
 
-    // Restore navigation API entries, since they will probably have changed
-    // since the page entered bfcache. We must update all frames, not just the
-    // top frame, because it is possible (though unlikely) that an iframe's
-    // entries have changed, too.
-    activated_entry->render_frame_host()->ForEachRenderFrameHostImplWithAction(
-        [this, &activated_entry](RenderFrameHostImpl* rfh) {
-          // |this| is given as a parameter to
-          // GetNavigationApiHistoryEntryVectors() only for the frame being
-          // committed (i.e., the top frame).
-          auto entry_arrays =
-              rfh->frame_tree()
-                  ->controller()
-                  .GetNavigationApiHistoryEntryVectors(
-                      rfh->frame_tree_node(),
-                      activated_entry->render_frame_host() == rfh ? this
-                                                                  : nullptr);
-          rfh->GetAssociatedLocalFrame()
-              ->SetNavigationApiHistoryEntriesForRestore(
-                  std::move(entry_arrays),
-                  blink::mojom::NavigationApiEntryRestoreReason::kBFCache);
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        });
+  // Restore navigation API entries, since they will probably have changed
+  // since the page entered bfcache. We must update all frames, not just the
+  // top frame, because it is possible (though unlikely) that an iframe's
+  // entries have changed, too.
+  activated_entry->render_frame_host()->ForEachRenderFrameHostImplWithAction(
+      [this, &activated_entry](RenderFrameHostImpl* rfh) {
+        // |this| is given as a parameter to
+        // GetNavigationApiHistoryEntryVectors() only for the frame being
+        // committed (i.e., the top frame).
+        auto entry_arrays =
+            rfh->frame_tree()
+                ->controller()
+                .GetNavigationApiHistoryEntryVectors(
+                    rfh->frame_tree_node(),
+                    activated_entry->render_frame_host() == rfh ? this
+                                                                : nullptr);
+        rfh->GetAssociatedLocalFrame()
+            ->SetNavigationApiHistoryEntriesForRestore(
+                std::move(entry_arrays),
+                blink::mojom::NavigationApiEntryRestoreReason::kBFCache);
+        return RenderFrameHost::FrameIterationAction::kContinue;
+      });
 
-    // When activating from BackForwardCache, properly set the
-    // BrowsingContextGroupSwap information. This is required because we
-    // otherwise do it in the RenderFrameHost selection, in
-    // GetFrameHostForNavigation, which does not happen for BFCache restores.
-    // TODO(crbug.com/40922919): This code assumes that pages can only be
-    // stored in the BFCache if they live in a different BrowsingInstance in
-    // another CoopRelatedGroup, so we enforce that invariant via a CHECK. If
-    // this is not the case anymore, `browsing_context_group_swap_` should be
-    // set to BrowsingContextGroupSwap::CreateRelatedCoopSwap() if the two
-    // SiteInstances live in the same CoopRelatedGroup.
-    SiteInstanceImpl* current_site_instance =
-        frame_tree_node_->current_frame_host()->GetSiteInstance();
-    SiteInstanceImpl* target_site_instance =
-        activated_entry->render_frame_host()->GetSiteInstance();
-    CHECK(!target_site_instance->IsRelatedSiteInstance(current_site_instance));
-    browsing_context_group_swap_ =
-        BrowsingContextGroupSwap::CreateSecuritySwap();
+  // When activating from BackForwardCache, properly set the
+  // BrowsingContextGroupSwap information. This is required because we
+  // otherwise do it in the RenderFrameHost selection, in
+  // GetFrameHostForNavigation, which does not happen for BFCache restores.
+  // TODO(crbug.com/40922919): This code assumes that pages can only be
+  // stored in the BFCache if they live in a different BrowsingInstance in
+  // another CoopRelatedGroup, so we enforce that invariant via a CHECK. If
+  // this is not the case anymore, `browsing_context_group_swap_` should be
+  // set to BrowsingContextGroupSwap::CreateRelatedCoopSwap() if the two
+  // SiteInstances live in the same CoopRelatedGroup.
+  SiteInstanceImpl* current_site_instance =
+      frame_tree_node_->current_frame_host()->GetSiteInstance();
+  SiteInstanceImpl* target_site_instance =
+      activated_entry->render_frame_host()->GetSiteInstance();
+  CHECK(!target_site_instance->IsRelatedSiteInstance(current_site_instance));
+  browsing_context_group_swap_ =
+      BrowsingContextGroupSwap::CreateSecuritySwap();
 
-    base::WeakPtr<NavigationRequest> weak_self(weak_factory_.GetWeakPtr());
-    ReadyToCommitNavigation(false /* is_error */);
-    // The call above might block on showing a user dialog. The interaction of
-    // the user with this dialog might result in the WebContents owning this
-    // NavigationRequest to be destroyed. Return if this is the case.
-    if (!weak_self)
-      return;
+  base::WeakPtr<NavigationRequest> weak_self(weak_factory_.GetWeakPtr());
+  ReadyToCommitNavigation(false /* is_error */);
+  // The call above might block on showing a user dialog. The interaction of
+  // the user with this dialog might result in the WebContents owning this
+  // NavigationRequest to be destroyed. Return if this is the case.
+  if (!weak_self)
+    return;
 
-    // Treat this as the commit start time for the activation (i.e., after the
-    // ReadyToCommitNavigation call).
-    page_activation_commit_time_ = base::TimeTicks::Now();
+  // Treat this as the commit start time for the activation (i.e., after the
+  // ReadyToCommitNavigation call).
+  page_activation_commit_time_ = base::TimeTicks::Now();
 
-    // Use std::exchange instead of move, so that we clear out the optional on
-    // the commit_params.
-    activated_entry->SetViewTransitionState(
-        std::exchange(commit_params_->view_transition_state, {}));
+  // Use std::exchange instead of move, so that we clear out the optional on
+  // the commit_params.
+  activated_entry->SetViewTransitionState(
+      std::exchange(commit_params_->view_transition_state, {}));
 
-    // Move the BackForwardCacheImpl::Entry into RenderFrameHostManager, in
-    // preparation for committing. This entry may be either restored from the
-    // backforward cache.
-    DCHECK(activated_entry);
-    frame_tree_node_->render_manager()->RestorePage(
-        activated_entry->TakeStoredPage());
-  } else {
-    std::unique_ptr<StoredPage> stored_page =
-        GetPrerenderHostRegistry().ActivateReservedHost(
-            activating_prerender_host_id_.value(), *this);
-    CHECK(stored_page);
-
-    RenderFrameHostImpl* rfh = stored_page->render_frame_host();
-
-    // The prerender page might have navigated. Update the URL and the redirect
-    // chain, as the prerendered page might have been redirected or performed
-    // a same-document navigation.
-    // TODO(crbug.com/40170496): Ensure that the tests that navigate
-    // MPArch activation flow do not crash. This is a hack to unblock the basic
-    // MPArch activation flow for now. There are probably other parameters which
-    // are out of sync, and we need to carefully think through how we can
-    // activate a RenderFrameHost whose URL doesn't match the one that was
-    // initially passed to NavigationRequest (or disallow subsequent navigations
-    // in the main frame of the prerender frame tree).
-    common_params_->url = rfh->GetLastCommittedURL();
-    // TODO(crbug.com/40170496): We may have to add the entire redirect
-    // chain.
-    redirect_chain_.clear();
-    redirect_chain_.push_back(rfh->GetLastCommittedURL());
-
-    base::WeakPtr<NavigationRequest> weak_self(weak_factory_.GetWeakPtr());
-    ReadyToCommitNavigation(false /* is_error */);
-    // The call above might block on showing a user dialog. The interaction of
-    // the user with this dialog might result in the WebContents owning this
-    // NavigationRequest to be destroyed. Return if this is the case.
-    if (!weak_self)
-      return;
-
-    // Treat this as the commit start time for the activation (i.e., after the
-    // ReadyToCommitNavigation call).
-    page_activation_commit_time_ = base::TimeTicks::Now();
-
-    // Use std::exchange instead of move, so that we clear out the optional on
-    // the commit_params.
-    stored_page->SetViewTransitionState(
-        std::exchange(commit_params_->view_transition_state, {}));
-
-    // Update navigation API entries. A prerendered page has only a single
-    // history entry, but now it has access to a full back/forward list.
-    rfh->ForEachRenderFrameHostImplWithAction([this, &stored_page](
-                                                  RenderFrameHostImpl* rfh) {
-      // Currently, prerender activation only happens for DIFFERENT_DOCUMENT
-      // navigations. If that ever changes, `reason` calculation will need to be
-      // updated (and new NavigationApiEntryRestoreReason values added).
-      DCHECK_EQ(common_params_->navigation_type,
-                blink::mojom::NavigationType::DIFFERENT_DOCUMENT);
-      blink::mojom::NavigationApiEntryRestoreReason reason =
-          common_params_->should_replace_current_entry
-              ? blink::mojom::NavigationApiEntryRestoreReason::
-                    kPrerenderActivationReplace
-              : blink::mojom::NavigationApiEntryRestoreReason::
-                    kPrerenderActivationPush;
-      // |this| is given as a parameter to
-      // GetNavigationApiHistoryEntryVectors() only for the frame being
-      // committed (i.e., the top frame).
-      auto entry_arrays =
-          rfh->frame_tree()->controller().GetNavigationApiHistoryEntryVectors(
-              rfh->frame_tree_node(),
-              stored_page->render_frame_host() == rfh ? this : nullptr);
-      rfh->GetAssociatedLocalFrame()->SetNavigationApiHistoryEntriesForRestore(
-          std::move(entry_arrays), reason);
-      return RenderFrameHost::FrameIterationAction::kContinue;
-    });
-
-    // Move the StoredPage into RenderFrameHostManager, in
-    // preparation for committing. This entry may be used for prerendering.
-    frame_tree_node_->render_manager()->ActivatePrerender(
-        std::move(stored_page));
-  }
+  // Move the BackForwardCacheImpl::Entry into RenderFrameHostManager, in
+  // preparation for committing. This entry may be either restored from the
+  // backforward cache.
+  DCHECK(activated_entry);
+  frame_tree_node_->render_manager()->RestorePage(
+      activated_entry->TakeStoredPage());
 
   // Commit the page activation. This includes committing the RenderFrameHost
   // and restoring extra state, such as proxies, etc.
   // Note that this will delete the NavigationRequest.
   GetRenderFrameHost()->DidCommitPageActivation(
-      this, IsPrerenderedPageActivation()
-                ? MakeDidCommitProvisionalLoadParamsForPrerenderActivation()
-                : MakeDidCommitProvisionalLoadParamsForBFCacheRestore());
+      this, MakeDidCommitProvisionalLoadParamsForBFCacheRestore());
 
   // DO NOT ADD CODE AFTER THIS, as the NavigationRequest might have been
   // deleted by the previous call.
@@ -8612,8 +8356,8 @@ void NavigationRequest::ReadyToCommitNavigation(bool is_error) {
   if (GetRenderFrameHost()->lifecycle_state() ==
       RenderFrameHostImpl::LifecycleStateImpl::kSpeculative) {
     // Only cross-RenderFrameHost navigations create speculative
-    // RenderFrameHosts whereas SameDocument, BackForwardCache and
-    // PrerenderedActivation navigations don't.
+    // RenderFrameHosts whereas SameDocument and BackForwardCache navigations
+    // don't.
     DCHECK(!IsSameDocument() && !IsPageActivation());
     GetRenderFrameHost()->SetLifecycleState(
         RenderFrameHostImpl::LifecycleStateImpl::kPendingCommit);
@@ -8930,9 +8674,6 @@ void NavigationRequest::WriteIntoTrace(
              GetRenderFrameHostRestoredFromBackForwardCache());
   }
 
-  if (activating_prerender_host_id_.has_value()) {
-    dict.Add("prerender_host_id", activating_prerender_host_id_.value());
-  }
 }
 
 bool NavigationRequest::SetNavigationTimeout(base::TimeDelta timeout) {
@@ -9036,25 +8777,6 @@ void NavigationRequest::SetCommitTimeoutForTesting(
     g_commit_timeout = timeout;
 }
 
-void NavigationRequest::SetPrerenderActivationNavigationState(
-    std::unique_ptr<NavigationEntryImpl> prerender_navigation_entry,
-    const blink::mojom::FrameReplicationState& replication_state) {
-  DCHECK(IsPrerenderedPageActivation());
-  if (!prerender_navigation_state_) {
-    prerender_navigation_state_.emplace();
-  }
-  prerender_navigation_state_->prerender_navigation_entry =
-      std::move(prerender_navigation_entry);
-
-  // Store the replication state of the prerender main frame to copy the
-  // necessary parameters from it during activation commit and compare with the
-  // final replication state after activation to ensure it hasn't changed.
-  // TODO(crbug.com/40192974): This will need to be removed when the
-  // Browsing Instance Frame State is implemented.
-  prerender_navigation_state_->prerender_main_frame_replication_state =
-      replication_state;
-}
-
 void NavigationRequest::RemoveRequestHeader(std::string_view header_name) {
   DCHECK(state_ == WILL_REDIRECT_REQUEST);
   removed_request_headers_.emplace_back(header_name);
@@ -9093,12 +8815,7 @@ NavigationRequest::MakeDidCommitProvisionalLoadParamsForActivation() {
   // navigated.
   CHECK(params);
 
-  if (IsPrerenderedPageActivation()) {
-    CHECK(!prerender_navigation_utils::IsDisallowedHttpResponseCode(
-        params->http_status_code));
-  } else {
-    DCHECK_EQ(params->http_status_code, net::HTTP_OK);
-  }
+  DCHECK_EQ(params->http_status_code, net::HTTP_OK);
   DCHECK_EQ(params->url_is_unreachable, false);
 
   DCHECK_EQ(params->post_id, -1);
@@ -9126,51 +8843,6 @@ NavigationRequest::MakeDidCommitProvisionalLoadParamsForBFCacheRestore() {
   params->did_create_new_entry = false;
   params->page_state =
       blink::PageState::CreateFromEncodedData(commit_params().page_state);
-  return params;
-}
-
-mojom::DidCommitProvisionalLoadParamsPtr
-NavigationRequest::MakeDidCommitProvisionalLoadParamsForPrerenderActivation() {
-  DCHECK(IsPrerenderedPageActivation());
-
-  // Start with the provisional load parameters shared between all page
-  // activation types.
-  mojom::DidCommitProvisionalLoadParamsPtr params =
-      MakeDidCommitProvisionalLoadParamsForActivation();
-  // TODO(crbug.com/40169536): Investigate when a new entry should
-  // replace an old one when prerendering a page.
-  params->did_create_new_entry = true;
-
-  FrameNavigationEntry* frame_entry =
-      prerender_navigation_state_->prerender_navigation_entry->GetFrameEntry(
-          frame_tree_node());
-
-  // Prerendering already has a navigation entry which has correct PageState.
-  // Set params->page_state accordingly to ensure that DCHECKs expecting them to
-  // match are happy.
-  // Note: |params| are using last commit params as a basis (via
-  // TakeLastCommitParams call), which have a page state from the last commit,
-  // but the page state might have been updated since the last commit.
-  params->page_state = frame_entry->page_state();
-
-  if (base::FeatureList::IsEnabled(kPrerenderFixSequenceNumbers)) {
-    // These sequence numbers should also be copied from the prerendering
-    // navigation entry.
-    CHECK_NE(frame_entry->item_sequence_number(), -1);
-    CHECK_NE(frame_entry->document_sequence_number(), -1);
-    params->item_sequence_number = frame_entry->item_sequence_number();
-    params->document_sequence_number = frame_entry->document_sequence_number();
-  }
-
-  // insecure_request_policy field of the replication state is set during the
-  // navigation commit based on DidCommitProvisionalLoadParams. As prerendering
-  // activates existing page, copy its main frame replication state to ensure
-  // that the effective replication state doesn't change after activation.
-  // TODO(crbug.com/40192974): replication state should belong to the Browsing
-  // Instance Frame State.
-  params->insecure_request_policy =
-      prerender_navigation_state_->prerender_main_frame_replication_state
-          .insecure_request_policy;
   return params;
 }
 
@@ -9222,22 +8894,12 @@ bool NavigationRequest::IsInPrimaryMainFrame() const {
 bool NavigationRequest::IsInOutermostMainFrame() const {
   switch (GetNavigatingFrameType()) {
     case FrameType::kPrimaryMainFrame:
-    case FrameType::kPrerenderMainFrame:
     case FrameType::kGuestMainFrame:
       return true;
     case FrameType::kSubframe:
     case FrameType::kFencedFrameRoot:
       return false;
   }
-}
-
-bool NavigationRequest::IsInPrerenderedMainFrame() const {
-  return GetNavigatingFrameType() == FrameType::kPrerenderMainFrame;
-}
-
-bool NavigationRequest::IsPrerenderedPageActivation() const {
-  CHECK(activating_prerender_host_id_.has_value());
-  return !activating_prerender_host_id_.value().is_null();
 }
 
 bool NavigationRequest::IsInFencedFrameTree() const {
@@ -10082,11 +9744,6 @@ NavigationRequest::BuildClientSecurityStateForNavigationFetch() {
 
       return client_security_state;
     }
-
-    // TODO(crbug.com/40258824): Determine how to treat prerendered
-    // main frames.
-    case FrameType::kPrerenderMainFrame:
-      return nullptr;
   }
 }
 
@@ -10112,14 +9769,6 @@ std::string NavigationRequest::GetUserAgentOverride() {
 
 NavigationControllerImpl* NavigationRequest::GetNavigationController() const {
   return &frame_tree_node_->navigator().controller();
-}
-
-PrerenderHostRegistry& NavigationRequest::GetPrerenderHostRegistry() {
-  PrerenderHostRegistry* registry = frame_tree_node_->current_frame_host()
-                                        ->delegate()
-                                        ->GetPrerenderHostRegistry();
-  CHECK(registry);
-  return *registry;
 }
 
 mojo::PendingRemote<network::mojom::CookieAccessObserver>
@@ -10796,14 +10445,7 @@ bool NavigationRequest::IsServedFromBackForwardCache() const {
 }
 
 bool NavigationRequest::IsPageActivation() const {
-  return const_cast<NavigationRequest*>(this)->IsPrerenderedPageActivation() ||
-         IsServedFromBackForwardCache();
-}
-
-std::unique_ptr<NavigationEntryImpl>
-NavigationRequest::TakePrerenderNavigationEntry() {
-  DCHECK(IsPrerenderedPageActivation());
-  return std::move(prerender_navigation_state_->prerender_navigation_entry);
+  return IsServedFromBackForwardCache();
 }
 
 bool NavigationRequest::IsWaitingForBeforeUnload() {
@@ -10963,15 +10605,6 @@ NavigationRequest::ComputeWebExposedIsolationInfo() {
              : WebExposedIsolationInfo::CreateIsolated(origin);
 }
 
-void NavigationRequest::MaybeAssignInvalidActivatingPrerenderHostId() {
-  if (!activating_prerender_host_id_.has_value()) {
-    // This navigation won't activate a prerendered page. Otherwise,
-    // `activating_prerender_host_id_` should have already been set before this
-    // in OnPrerenderingActivationChecksComplete().
-    activating_prerender_host_id_ = PrerenderHostId();
-  }
-}
-
 void NavigationRequest::RendererCancellationWindowEnded() {
   // The renderer had indicated that the navigation cancellation window had
   // ended, so the navigation can resume if it is currently waiting for this
@@ -11003,22 +10636,6 @@ NavigationRequest::ScopedCrashKeys::ScopedCrashKeys(
           navigation_request.IsSameDocument() ? "same-doc" : "cross-doc") {}
 
 NavigationRequest::ScopedCrashKeys::~ScopedCrashKeys() = default;
-
-PreloadingTriggerType NavigationRequest::GetPrerenderTriggerType() {
-  DCHECK(reserved_prerender_host_info_.has_value());
-  return reserved_prerender_host_info_->trigger_type;
-}
-
-std::string NavigationRequest::GetPrerenderEmbedderHistogramSuffix() {
-  DCHECK(reserved_prerender_host_info_.has_value());
-  return reserved_prerender_host_info_->embedder_histogram_suffix;
-}
-
-bool NavigationRequest::IsPrerenderHostReused() {
-  DCHECK(reserved_prerender_host_info_.has_value());
-  return reserved_prerender_host_info_->is_prerender_host_reused;
-}
-
 
 void NavigationRequest::SetViewTransitionState(
     std::unique_ptr<ScopedViewTransitionResources> resources,
@@ -11435,9 +11052,7 @@ blink::mojom::PageSwapEventParamsPtr NavigationRequest::WillDispatchPageSwap() {
   // same-origin Documents.
   const bool is_same_origin =
       frame_tree_node_->current_origin().IsSameOriginWith(
-          is_running_potential_prerender_activation_checks_
-              ? GetTentativeOriginAtRequestTime()
-              : *GetOriginToCommit());
+          *GetOriginToCommit());
   if (!is_same_origin) {
     return nullptr;
   }
@@ -11512,8 +11127,7 @@ bool NavigationRequest::ShouldRecordNavigationTimelineUkm() const {
          !NavigationTypeUtils::IsHistory(common_params_->navigation_type) &&
          !NavigationTypeUtils::IsReload(common_params_->navigation_type) &&
          (common_params_->url.SchemeIsHTTPOrHTTPS() ||
-          common_params_->url.SchemeIs(content::kChromeUIScheme)) &&
-         !IsPrerenderedPageActivation();
+          common_params_->url.SchemeIs(content::kChromeUIScheme));
 }
 
 void NavigationRequest::MaybeRecordTraceEventsAndHistograms() {
@@ -11825,7 +11439,7 @@ NavigationRequest::GenerateNavigationTimelineForMetrics(
   timeline.begin_navigation = begin_navigation_time_;
   timeline.loader_start = navigation_handle_timing_.loader_start_time;
   if (!IsPageActivation()) {
-    // Prerender and bfcache activations should not use the stale loader values
+    // Bfcache activations should not use the stale loader values
     // from the original commit. (Note: `loader_start` and `receive_response`
     // are both set to fresh values for page activations.)
     timeline.loader_fetch_start = first_fetch_start_time_;
@@ -11992,10 +11606,6 @@ void NavigationRequest::ValidateCommitOrigin(
         << "expected_origin: " << expected_origin
         << ", origin_to_commit: " << origin_to_commit;
   }
-}
-
-PrerenderHostId NavigationRequest::GetPrerenderHostId() const {
-  return prerender_host_id_;
 }
 
 bool NavigationRequest::IsInitialWebUISyncNavigation() {

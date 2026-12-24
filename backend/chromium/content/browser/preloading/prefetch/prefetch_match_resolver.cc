@@ -9,7 +9,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/timer/timer.h"
-#include "base/trace_event/named_trigger.h"
 #include "base/trace_event/trace_event.h"
 #include "content/browser/preloading/prefetch/prefetch_container.h"
 #include "content/browser/preloading/prefetch/prefetch_features.h"
@@ -18,9 +17,6 @@
 #include "content/browser/preloading/prefetch/prefetch_scheduler.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/preloading/prefetch/prefetch_serving_handle.h"
-#include "content/browser/preloading/preload_serving_metrics_holder.h"
-#include "content/browser/preloading/prerender/prerender_features.h"
-#include "content/browser/preloading/prerender/prerender_host_registry.h"
 #include "content/browser/renderer_host/frame_tree.h"
 
 namespace content {
@@ -47,27 +43,16 @@ PrefetchMatchResolver::CandidateData::CandidateData() = default;
 PrefetchMatchResolver::CandidateData::~CandidateData() = default;
 
 PrefetchMatchResolver::PrefetchMatchResolver(
-    base::WeakPtr<NavigationRequest> navigation_request,
     base::WeakPtr<PrefetchService> prefetch_service,
     PrefetchKey navigated_key,
     PrefetchServiceWorkerState expected_service_worker_state,
-    bool is_nav_prerender,
-    base::WeakPtr<PrerenderHost> prerender_host,
-    PrerenderHostId prerender_host_id,
-    scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info,
     Callback callback,
     perfetto::Flow flow)
-    : navigation_request_for_metrics_(std::move(navigation_request)),
-      prefetch_service_(std::move(prefetch_service)),
+    : prefetch_service_(std::move(prefetch_service)),
       navigated_key_(std::move(navigated_key)),
       expected_service_worker_state_(expected_service_worker_state),
       callback_(std::move(callback)),
-      flow_(std::move(flow)),
-      is_nav_prerender_(is_nav_prerender),
-      prerender_host_for_metrics_(std::move(prerender_host)),
-      prerender_host_id_(std::move(prerender_host_id)),
-      preload_pipeline_info_(std::move(preload_pipeline_info)),
-      prefetch_match_metrics_(std::make_unique<PrefetchMatchMetrics>()) {
+      flow_(std::move(flow)) {
   switch (expected_service_worker_state_) {
     case PrefetchServiceWorkerState::kAllowed:
       NOTREACHED();
@@ -77,14 +62,6 @@ PrefetchMatchResolver::PrefetchMatchResolver(
     case PrefetchServiceWorkerState::kDisallowed:
       break;
   }
-
-  // Valid preload pipeline info implies that the navigation is prerender (valid
-  // prerender host id).
-  CHECK(!preload_pipeline_info_ || prerender_host_id_);
-
-  prefetch_match_metrics_->expected_service_worker_state =
-      expected_service_worker_state;
-  prefetch_match_metrics_->time_match_start = base::TimeTicks::Now();
 }
 
 PrefetchMatchResolver::~PrefetchMatchResolver() = default;
@@ -110,8 +87,7 @@ void PrefetchMatchResolver::FindPrefetch(
     perfetto::Flow flow) {
   TRACE_EVENT_BEGIN("loading", "PrefetchMatchResolver::FindPrefetch", flow);
 
-  auto* frame_tree_node = FrameTreeNode::GloballyFindByID(frame_tree_node_id);
-  if (!frame_tree_node) {
+  if (!FrameTreeNode::GloballyFindByID(frame_tree_node_id)) {
     // TODO(crbug.com/360094997): Use `CHECK()` instead once we check the
     // safety.
     DUMP_WILL_BE_NOTREACHED();
@@ -119,104 +95,17 @@ void PrefetchMatchResolver::FindPrefetch(
     return;
   }
 
-  auto navigation_request = ([&]() -> base::WeakPtr<NavigationRequest> {
-    if (!frame_tree_node->navigation_request()) {
-      // We except that a navigation invoking `URLLoaderInterceptor` has
-      // `NavigationRequest`, but this path hits in android-x64-rel bots. If it
-      // is not satisfied in the prod, give up to record metrics.
-      //
-      // TODO(crbug.com/360094997): Investigate why.
-      return nullptr;
-    }
-
-    return frame_tree_node->navigation_request()->GetWeakPtr();
-  })();
-
-  PrerenderHostId prerender_host_id =
-      frame_tree_node->frame_tree().delegate()->GetPrerenderHostId();
-  auto prerender_host = ([&]() -> base::WeakPtr<PrerenderHost> {
-    PrerenderHostRegistry* prerender_host_registry =
-        frame_tree_node->current_frame_host()
-            ->delegate()
-            ->GetPrerenderHostRegistry();
-    if (!prerender_host_registry) {
-      return nullptr;
-    }
-
-    PrerenderHost* prerender_host =
-        prerender_host_registry->FindNonReservedHostById(prerender_host_id);
-    if (!prerender_host) {
-      return nullptr;
-    }
-
-    return prerender_host->GetWeakPtr();
-  })();
-  scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info =
-      prerender_host ? prerender_host->preload_pipeline_info_scoped_refptr()
-                     : nullptr;
-
   TRACE_EVENT_END("loading");
-
-  PrefetchMatchResolver::FindPrefetchInternal1(
-      std::move(navigation_request), prefetch_service, std::move(navigated_key),
-      expected_service_worker_state,
-      frame_tree_node->frame_tree().is_prerendering(),
-      std::move(prerender_host), std::move(prerender_host_id),
-      std::move(preload_pipeline_info),
-      std::move(serving_page_metrics_container), std::move(callback),
-      std::move(flow));
-}
-
-// static
-void PrefetchMatchResolver::FindPrefetchForTesting(
-    PrefetchService& prefetch_service,
-    PrefetchKey navigated_key,
-    PrefetchServiceWorkerState expected_service_worker_state,
-    bool is_nav_prerender,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container,
-    Callback callback) {
-  PrefetchMatchResolver::FindPrefetchInternal1(
-      /*navigation_request=*/nullptr, prefetch_service,
-      std::move(navigated_key), expected_service_worker_state, is_nav_prerender,
-      /*prerender_host=*/nullptr,
-      /*prerender_host_id=*/PrerenderHostId(),
-      /*preload_pipeline_info=*/nullptr,
-      std::move(serving_page_metrics_container), std::move(callback),
-      perfetto::Flow::ProcessScoped(0));
-}
-
-// static
-void PrefetchMatchResolver::FindPrefetchInternal1(
-    base::WeakPtr<NavigationRequest> navigation_request,
-    PrefetchService& prefetch_service,
-    PrefetchKey navigated_key,
-    PrefetchServiceWorkerState expected_service_worker_state,
-    bool is_nav_prerender,
-    base::WeakPtr<PrerenderHost> prerender_host,
-    PrerenderHostId prerender_host_id,
-    scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container,
-    Callback callback,
-    perfetto::Flow flow) {
-  // TODO(crbug.com/342089123): Remove it when we don't need it.
-  if (is_nav_prerender) {
-    base::trace_event::EmitNamedTrigger(
-        "prefetch-matching-start-for-prerender");
-  }
 
   // See the comment of `self_`.
   auto prefetch_match_resolver = base::WrapUnique(new PrefetchMatchResolver(
-      std::move(navigation_request), prefetch_service.GetWeakPtr(),
-      std::move(navigated_key), expected_service_worker_state, is_nav_prerender,
-      std::move(prerender_host), std::move(prerender_host_id),
-      std::move(preload_pipeline_info), std::move(callback), std::move(flow)));
+      prefetch_service.GetWeakPtr(), std::move(navigated_key),
+      expected_service_worker_state, std::move(callback), std::move(flow)));
   PrefetchMatchResolver& ref = *prefetch_match_resolver.get();
   ref.self_ = std::move(prefetch_match_resolver);
 
-  ref.FindPrefetchInternal2(prefetch_service,
-                            std::move(serving_page_metrics_container));
+  ref.FindPrefetchInternal(prefetch_service,
+                           std::move(serving_page_metrics_container));
 }
 
 std::ostream& operator<<(
@@ -227,15 +116,8 @@ std::ostream& operator<<(
       return ostream << "kUninitialized";
     case PrefetchPotentialCandidateCollectResult::kAvailable:
       return ostream << "kAvailable";
-    case PrefetchPotentialCandidateCollectResult::
-        kUnavailablePrefetchIsNotInPrefetchService:
-      return ostream << "kUnavailablePrefetchIsNotInPrefetchService";
     case PrefetchPotentialCandidateCollectResult::kUnavailableNotServable:
       return ostream << "kUnavailableNotServable";
-    case PrefetchPotentialCandidateCollectResult::
-        kUnavailableNavigationIsNotPrerenderAndPrefetchEligibilityNotGotYet:
-      return ostream << "kUnavailableNavigationIsNotPrerenderAndPrefetchEligibi"
-                        "lityNotGotYet";
     case PrefetchPotentialCandidateCollectResult::kUnavailablePrefetchIsDecoy:
       return ostream << "kUnavailablePrefetchIsDecoy";
     case PrefetchPotentialCandidateCollectResult::
@@ -258,8 +140,6 @@ std::ostream& operator<<(
     case PrefetchPotentialCandidateServingResult::
         kNotServedPrefetchWillBeDestroyed:
       return ostream << "kNotServedPrefetchWillBeDestroyed";
-    case PrefetchPotentialCandidateServingResult::kNotServedIneligiblePrefetch:
-      return ostream << "kNotServedIneligiblePrefetch";
     case PrefetchPotentialCandidateServingResult::
         kNotServedPrefetchServiceWorkerStateMismatch:
       return ostream << "kNotServedPrefetchServiceWorkerStateMismatch";
@@ -285,33 +165,15 @@ std::ostream& operator<<(
   }
 }
 
-void PrefetchMatchResolver::FindPrefetchInternal2(
+void PrefetchMatchResolver::FindPrefetchInternal(
     PrefetchService& prefetch_service,
     base::WeakPtr<PrefetchServingPageMetricsContainer>
         serving_page_metrics_container) {
   TRACE_EVENT_BEGIN("loading", "PrefetchMatchResolver::FindPrefetch", flow_,
                     perfetto::Flow::FromPointer(this));
 
-  // We can't use `prefetch_ahead_of_prerender_for_metrics` as it is set in
-  // `RegisterCandidate()` and we'll miss
-  // `PrefetchMatchResolverAction::ActionKind::kDrop` case, which is our
-  // main motivation for this metrics.
-  const PrefetchContainer* prefetch_container_ahead_of_prerender;
-  if (is_nav_prerender_ && prerender_host_for_metrics_) {
-    prefetch_container_ahead_of_prerender =
-        prefetch_service_->FindPrefetchAheadOfPrerenderForMetrics(
-            prerender_host_for_metrics_->preload_pipeline_info());
-  } else {
-    prefetch_container_ahead_of_prerender = nullptr;
-  }
-
   auto [candidates, servable_states] = prefetch_service.CollectMatchCandidates(
-      navigated_key_, is_nav_prerender_,
-      std::move(serving_page_metrics_container),
-      prefetch_container_ahead_of_prerender
-          ? &prefetch_container_ahead_of_prerender->key()
-          : nullptr,
-      &collect_result_ahead_of_prerender_for_metrics_);
+      navigated_key_, std::move(serving_page_metrics_container));
   // Consume `candidates`.
   for (auto& prefetch_container : candidates) {
     // Register the candidate only if `PrefetchServiceWorkerState` is matching.
@@ -334,11 +196,6 @@ void PrefetchMatchResolver::FindPrefetchInternal2(
                << expected_service_worker_state_ << ")";
     }
   }
-  prefetch_match_metrics_->n_initial_candidates = candidates_.size();
-  // `PrefetchMatchMetrics::n_initial_candidates_block_until_head` is `0` when
-  // we early-exit before reaching `StartWaitFor()` calls below, as we anyway
-  // don't wait for anything.
-  prefetch_match_metrics_->n_initial_candidates_block_until_head = 0;
 
   // Backward compatibility to the behavior of `PrefetchMatchResolver`: If it
   // finds a `PrefetchContainer` in which the cookies of the head of redirect
@@ -361,7 +218,6 @@ void PrefetchMatchResolver::FindPrefetchInternal2(
       case PrefetchServableState::kNotServable:
         NOTREACHED();
       case PrefetchServableState::kShouldBlockUntilHeadReceived:
-      case PrefetchServableState::kShouldBlockUntilEligibilityGot:
         // nop
         break;
     }
@@ -378,7 +234,6 @@ void PrefetchMatchResolver::FindPrefetchInternal2(
       case PrefetchServableState::kNotServable:
         NOTREACHED();
       case PrefetchServableState::kShouldBlockUntilHeadReceived:
-      case PrefetchServableState::kShouldBlockUntilEligibilityGot:
         // nop
         break;
     }
@@ -389,8 +244,6 @@ void PrefetchMatchResolver::FindPrefetchInternal2(
 
   CHECK(!wait_started_at_.has_value());
   wait_started_at_ = base::TimeTicks::Now();
-  prefetch_match_metrics_->n_initial_candidates_block_until_head =
-      candidates_.size();
 
   for (auto& candidate : candidates_) {
     StartWaitFor(candidate.first, servable_states.at(candidate.first));
@@ -399,14 +252,6 @@ void PrefetchMatchResolver::FindPrefetchInternal2(
   TRACE_EVENT_END("loading");
 
   if (candidates_.size() == 0) {
-    if (is_nav_prerender_ && prerender_host_for_metrics_ &&
-        prefetch_container_ahead_of_prerender) {
-      base::UmaHistogramEnumeration(
-          "Prefetch.PrefetchMatchResolver.ExistsPaopThen."
-          "PrefetchPotentialCandidateCollectResult",
-          collect_result_ahead_of_prerender_for_metrics_);
-    }
-
     UnblockForNoCandidates();
   }
 }
@@ -426,22 +271,6 @@ void PrefetchMatchResolver::RegisterCandidate(
   candidate_data->timeout_timer = nullptr;
 
   candidates_[prefetch_container.key()] = std::move(candidate_data);
-
-  // If the navigation is prerender initial navigation and a prefetch ahead of
-  // prerender is a candidate, capture it for `PreloadServingMetrics`.
-  if (prerender_host_for_metrics_ &&
-      prefetch_container.HasPreloadPipelineInfoForMetrics(
-          prerender_host_for_metrics_->preload_pipeline_info())) {
-    // We expect at most one potentially matching prefetch-ahead-of-prerender
-    // to exist for a given prerender. The pipeline normally won't trigger a
-    // new prefetch if one already exists. Furthermore, even if another is
-    // triggered, it should be deduplicated against the existing one as they
-    // would share the same PrefetchKey. Therefore, this check should always
-    // be satisfied.
-    CHECK(!prefetch_ahead_of_prerender_for_metrics_);
-
-    prefetch_ahead_of_prerender_for_metrics_ = prefetch_container.GetWeakPtr();
-  }
 }
 
 void PrefetchMatchResolver::StartWaitFor(const PrefetchKey& prefetch_key,
@@ -465,7 +294,6 @@ void PrefetchMatchResolver::StartWaitFor(const PrefetchKey& prefetch_key,
     case PrefetchServableState::kNotServable:
       NOTREACHED();
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
       // nop
       break;
   }
@@ -476,8 +304,7 @@ void PrefetchMatchResolver::StartWaitFor(const PrefetchKey& prefetch_key,
   // write tests.
   base::TimeDelta timeout = PrefetchBlockUntilHeadTimeout(
       prefetch_container.request().prefetch_type(),
-      prefetch_container.request().should_disable_block_until_head_timeout(),
-      is_nav_prerender_);
+      prefetch_container.request().should_disable_block_until_head_timeout());
   if (timeout.is_positive()) {
     candidate_data->timeout_timer = std::make_unique<base::OneShotTimer>();
     candidate_data->timeout_timer->Start(
@@ -508,27 +335,8 @@ void PrefetchMatchResolver::UnregisterCandidate(
   DVLOG(1) << "Serving " << prefetch_container
            << ": Unregistered from PMR: " << serving_result;
 
-  if (&prefetch_container == prefetch_ahead_of_prerender_for_metrics_.get()) {
-    prefetch_match_metrics_
-        ->prefetch_potential_candidate_serving_result_ahead_of_prerender =
-        serving_result;
-    prefetch_match_metrics_->prefetch_container_metrics_ahead_of_prerender =
-        std::make_unique<PrefetchContainerMetrics>(
-            prefetch_container.GetPrefetchContainerMetrics());
-  }
-
-  // While `PrefetchMatchResolver` works well with multiple candidates, we
-  // have at most one candidate in almost all cases. So, we record the last
-  // `PrefetchPotentialCandidateServingResult`.
-  //
-  // For more details, see
-  // https://docs.google.com/document/d/1ITMr_qyysUPIMZpLkmpQABwtVseMBduRqxHGZxIJ1R0/edit?resourcekey=0-ccZ-G6JV4WO-1bP4TiNvjQ&tab=t.x99jls7s2xug
-  prefetch_match_metrics_->prefetch_potential_candidate_serving_result_last =
-      serving_result;
-
   prefetch_container.OnUnregisterCandidate(navigated_key_.url(), is_served,
-                                           serving_result, is_nav_prerender_,
-                                           GetBlockedDuration());
+                                           serving_result, GetBlockedDuration());
   prefetch_container.RemoveObserver(this);
   candidates_.erase(it);
 }
@@ -543,13 +351,9 @@ void PrefetchMatchResolver::OnWillBeDestroyed(
 void PrefetchMatchResolver::OnGotInitialEligibility(
     const PrefetchContainer& prefetch_container,
     PreloadingEligibility eligibility) {
-  CHECK(features::UsePrefetchPrerenderIntegration());
-
-  if (eligibility != PreloadingEligibility::kEligible) {
-    MaybeUnblockForUnmatch(
-        prefetch_container,
-        PrefetchPotentialCandidateServingResult::kNotServedIneligiblePrefetch);
-  }
+  // Only prefetches that have started loading, and so were eligible, are waited
+  // for.
+  NOTREACHED();
 }
 
 void PrefetchMatchResolver::OnDeterminedHead(
@@ -585,11 +389,6 @@ void PrefetchMatchResolver::OnDeterminedHead(
   PrefetchServableState servable_state =
       match_resolver_action.ToServableState();
   switch (servable_state) {
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
-      // All callsites of `PrefetchContainer::OnDeterminedHead()` are
-      // `PrefetchStreamingURLLoader`, which implies the prefetch passed
-      // eligibility check.
-      NOTREACHED();
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
       // Previously, this case was hit because the old
       // `PrefetchContainer::GetServableState()` returned
@@ -639,21 +438,6 @@ void PrefetchMatchResolver::OnDeterminedHead(
         }
       }();
 
-      // TODO(crbug.com/459617177): We observed
-      // `kNotServedOnDeterminedHeadWithNotServableUnknown` for prerender with
-      // prefetch ahead of prerender. To understand the behavior, we record an
-      // UMA.
-      //
-      // See also
-      // `.*PrefetchMatchMetrics.ExistsPaopThen.PotentialCandidateServingResultAndServableStateAndMatcherAction`.
-      //
-      // The difference is here we use `PrefetchContainer` of the target of
-      // `OnDeterminedHead()` and log per `OnDeterminedHead()` call that results
-      // unmatch. The other uses prefetch ahead of prerender and logs at the end
-      // of navigation with some conditions.
-      //
-      // Cardinality: `#PrefetchPotentialCandidateServingResult * 16 = 14 * 16 =
-      // 224.
       base::UmaHistogramSparse(
           "Prefetch.PrefetchMatchResolver.OnDeterminedHeadWithUnmatch."
           "PotentialCandidateServingResultAndServableStateAndMatcherAction",
@@ -729,15 +513,6 @@ void PrefetchMatchResolver::UnblockForMatch(const PrefetchKey& prefetch_key) {
   }
 
   // Postprocess for success case.
-
-  // If this is for a prerender initial navigation, mark its preload pipeline is
-  // using a prefetch. Note that the prefetch may not be the prefetch ahead of
-  // prerender.
-  CHECK(!preload_pipeline_info_ || prerender_host_id_);
-  if (preload_pipeline_info_) {
-    preload_pipeline_info_->MarkPrerenderMatchedWithPrefetch(
-        prerender_host_id_);
-  }
 
   PrefetchServingHandle serving_handle =
       prefetch_container.CreateServingHandle();
@@ -829,25 +604,6 @@ void PrefetchMatchResolver::UnblockInternal(
   // been unblocking.
   CHECK_EQ(candidates_.size(), 0u);
 
-  PrefetchContainer* prefetch_container = serving_handle.GetPrefetchContainer();
-  prefetch_match_metrics_->prefetch_container_metrics =
-      prefetch_container
-          ? std::make_unique<PrefetchContainerMetrics>(
-                prefetch_container->GetPrefetchContainerMetrics())
-          : std::unique_ptr<PrefetchContainerMetrics>(nullptr);
-
-  AttachPrefetchMatchPrerenderDebugMetrics();
-
-  prefetch_match_metrics_->time_match_end = base::TimeTicks::Now();
-
-  if (navigation_request_for_metrics_) {
-    auto& preload_serving_metrics_holder =
-        *PreloadServingMetricsHolder::GetOrCreateForNavigationHandle(
-            *navigation_request_for_metrics_.get());
-    preload_serving_metrics_holder.AddPrefetchMatchMetrics(
-        std::move(prefetch_match_metrics_));
-  }
-
   auto callback = std::move(callback_);
 
   base::SequencedTaskRunner::GetCurrentDefault()->DeleteSoon(FROM_HERE,
@@ -856,78 +612,6 @@ void PrefetchMatchResolver::UnblockInternal(
   TRACE_EVENT_END("loading");
 
   std::move(callback).Run(std::move(serving_handle));
-}
-
-void PrefetchMatchResolver::AttachPrefetchMatchPrerenderDebugMetrics() {
-  if (!prerender_host_for_metrics_) {
-    return;
-  }
-
-  if (!prefetch_service_) {
-    return;
-  }
-
-  // We can't use `prefetch_ahead_of_prerender_for_metrics` as it is set in
-  // `RegisterCandidate()` and we'll miss
-  // `PrefetchMatchResolverAction::ActionKind::kDrop` case, which is our main
-  // motivation for this metrics.
-  PrefetchContainer* prefetch_container =
-      prefetch_service_->FindPrefetchAheadOfPrerenderForMetrics(
-          prerender_host_for_metrics_->preload_pipeline_info());
-
-  auto metrics = std::make_unique<PrefetchMatchPrerenderDebugMetrics>();
-  [&]() {
-    if (!prefetch_container) {
-      return;
-    }
-
-    // Prevent mysterious crash of `GetPrefetchStatus()`
-    //
-    // To reach here and `GetPrefetchStatus()` crash, the following conditions
-    // must be satisfied:
-    //
-    // - The navigation is prerender.
-    // - The corresponding prefetch ahead of prerender is triggered and exists
-    //   in `PrefetchService`. (It implies that
-    //   `features::kPrerender2FallbackPrefetchSpecRules` is enabled.)
-    // - The prefetch hasn't passed the initial eligibility check.
-    //   (`PrefetchContainer::prefetch_status_` in null.)
-    //
-    // On the other hand, if `features::kPrerender2FallbackPrefetchSpecRules` is
-    // enabled, `PrefetchMatchResolver` waits for the eligibility check. So,
-    // basically we don't expect the crash happens.
-    //
-    // To prevent crash, we check `HasPrefetchStatus()` and ignore the false
-    // case.
-    //
-    // TODO(crbug.com/479983093): Fix the root cause.
-    if (!prefetch_container->HasPrefetchStatus()) {
-      return;
-    }
-
-    metrics->prefetch_ahead_of_prerender_debug_metrics =
-        std::make_unique<PrefetchMatchPrefetchAheadOfPrerenderDebugMetrics>();
-    metrics->prefetch_ahead_of_prerender_debug_metrics->prefetch_status =
-        prefetch_container->GetPrefetchStatus();
-    metrics->prefetch_ahead_of_prerender_debug_metrics->servable_state =
-        prefetch_container->GetMatchResolverAction().ToServableState();
-    metrics->prefetch_ahead_of_prerender_debug_metrics->match_resolver_action =
-        prefetch_container->GetMatchResolverAction();
-    metrics->prefetch_ahead_of_prerender_debug_metrics->queue_size =
-        prefetch_service_->GetPrefetchSchedulerForMetrics()
-            .GetQueueSizeForMetrics();
-    metrics->prefetch_ahead_of_prerender_debug_metrics->queue_index =
-        prefetch_service_->GetPrefetchSchedulerForMetrics().GetIndexForMetrics(
-            *prefetch_container);
-    metrics->prefetch_ahead_of_prerender_debug_metrics->collect_result =
-        collect_result_ahead_of_prerender_for_metrics_;
-    metrics->prefetch_ahead_of_prerender_debug_metrics->prefetch_key_navigated =
-        navigated_key_;
-    metrics->prefetch_ahead_of_prerender_debug_metrics
-        ->prefetch_key_ahead_of_prerender = prefetch_container->key();
-  }();
-
-  prefetch_match_metrics_->prerender_debug_metrics = std::move(metrics);
 }
 
 }  // namespace content

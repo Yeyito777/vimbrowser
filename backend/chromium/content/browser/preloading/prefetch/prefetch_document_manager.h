@@ -22,7 +22,6 @@ class PrefetchContainer;
 class PrefetchHandle;
 class PrefetchService;
 class PrefetchType;
-class PreloadPipelineInfo;
 class PreloadingPredictor;
 class SpeculationRulesTags;
 enum class PreloadingType;
@@ -58,19 +57,13 @@ class CONTENT_EXPORT PrefetchDocumentManager
   bool MaybePrefetch(blink::mojom::SpeculationCandidatePtr candidate,
                      const PreloadingPredictor& enacting_predictor);
 
-  void PrefetchAheadOfPrerender(
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      blink::mojom::SpeculationCandidatePtr candidate,
-      const PreloadingPredictor& enacting_predictor);
-
   // Starts the process to prefetch |url| with the given |prefetch_type|.
   void PrefetchUrl(const GURL& url,
                    const PrefetchType& prefetch_type,
                    const PreloadingPredictor& enacting_predictor,
                    const blink::mojom::Referrer& referrer,
                    std::optional<SpeculationRulesTags> speculation_rules_tags,
-                   const network::mojom::NoVarySearchPtr& no_vary_search_hint,
-                   scoped_refptr<PreloadPipelineInfo> preload_pipeline_info);
+                   const network::mojom::NoVarySearchPtr& no_vary_search_hint);
 
   // Checking the canary cache can be a slow and blocking operation (see
   // crbug.com/1266018), so we only do this for the first non-decoy prefetch we
@@ -117,9 +110,6 @@ class CONTENT_EXPORT PrefetchDocumentManager
 
   static void SetPrefetchServiceForTesting(PrefetchService* prefetch_service);
 
-  void ResetPrefetchAheadOfPrerenderIfExist(PreloadingType preloading_type,
-                                            const GURL& url);
-
  private:
   explicit PrefetchDocumentManager(RenderFrameHost* rfh);
   friend DocumentUserData;
@@ -127,15 +117,9 @@ class CONTENT_EXPORT PrefetchDocumentManager
   // Helper function to get the |PrefetchService| associated with |this|.
   PrefetchService* GetPrefetchService() const;
 
-  const std::map<std::pair<GURL, PreloadingType>,
-                 std::unique_ptr<PrefetchHandle>>&
-  all_prefetches() {
+  const std::map<GURL, std::unique_ptr<PrefetchHandle>>& all_prefetches() {
     return all_prefetches_;
   }
-
-  bool IsPrefetchAttemptFailedOrDiscardedInternal(
-      const GURL& url,
-      PreloadingType planned_max_preloading_type);
 
   blink::DocumentToken document_token_;
 
@@ -143,15 +127,7 @@ class CONTENT_EXPORT PrefetchDocumentManager
   //
   // This map holds references to all |PrefetchContainer| associated with
   // |this|.
-  //
-  // Keyed with `(url, planned_max_preloading_type)`.
-  // `planned_max_preloading_type == kPrerender` indicates it's ahead of
-  // prerender.
-  //
-  // We allow normal prefetch and prefetch ahead of prerender with the same key
-  // here, to handle and merge them in `PrefetchService`.
-  std::map<std::pair<GURL, PreloadingType>, std::unique_ptr<PrefetchHandle>>
-      all_prefetches_;
+  std::map<GURL, std::unique_ptr<PrefetchHandle>> all_prefetches_;
 
   // Stores whether or not canary checks have been started for this page.
   bool have_canary_checks_started_{false};

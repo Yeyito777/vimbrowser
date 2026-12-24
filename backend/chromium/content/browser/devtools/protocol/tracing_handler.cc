@@ -1143,18 +1143,6 @@ void TracingHandler::EmitFrameTree() {
                        "data", std::move(data));
 }
 
-void TracingHandler::WillInitiatePrerender(FrameTreeNode* frame_tree_node) {
-  if (!did_initiate_recording_) {
-    return;
-  }
-  auto data = std::make_unique<base::trace_event::TracedValue>();
-  FillFrameData(data.get(), frame_tree_node->current_frame_host(),
-                frame_tree_node->current_url());
-  TRACE_EVENT_INSTANT1(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"),
-                       "FrameCommittedInBrowser", TRACE_EVENT_SCOPE_THREAD,
-                       "data", std::move(data));
-}
-
 void TracingHandler::ReadyToCommitNavigation(
     NavigationRequest* navigation_request) {
   if (!did_initiate_recording_)

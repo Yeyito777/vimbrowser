@@ -3748,10 +3748,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kPrerender2Description, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kPrerender2)},
 
-    {"prerender2-reuse-host", flag_descriptions::kPrerender2ReuseHostName,
-     flag_descriptions::kPrerender2ReuseHostDescription, kOsAll,
-     FEATURE_VALUE_TYPE(features::kPrerender2ReuseHost)},
-
     {"prerender-until-script", flag_descriptions::kPrerenderUntilScriptName,
      flag_descriptions::kPrerenderUntilScriptDescription, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kPrerenderUntilScript)},

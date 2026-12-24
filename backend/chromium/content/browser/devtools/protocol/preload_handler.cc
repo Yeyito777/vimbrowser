@@ -14,187 +14,14 @@
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/preloading/preloading.h"
 #include "content/browser/preloading/preloading_config.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/prefetch_service_delegate.h"
+#include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom.h"
 
 namespace content::protocol {
 
 namespace {
-
-Preload::PrerenderFinalStatus PrerenderFinalStatusToProtocol(
-    PrerenderFinalStatus feature) {
-  switch (feature) {
-    case PrerenderFinalStatus::kActivated:
-      return Preload::PrerenderFinalStatusEnum::Activated;
-    case PrerenderFinalStatus::kBlockedByClient:
-      return Preload::PrerenderFinalStatusEnum::BlockedByClient;
-    case PrerenderFinalStatus::kCancelAllHostsForTesting:
-      return Preload::PrerenderFinalStatusEnum::CancelAllHostsForTesting;
-    case PrerenderFinalStatus::kClientCertRequested:
-      return Preload::PrerenderFinalStatusEnum::ClientCertRequested;
-    case PrerenderFinalStatus::kDataSaverEnabled:
-      return Preload::PrerenderFinalStatusEnum::DataSaverEnabled;
-    case PrerenderFinalStatus::kDestroyed:
-      return Preload::PrerenderFinalStatusEnum::Destroyed;
-    case PrerenderFinalStatus::kDidFailLoad:
-      return Preload::PrerenderFinalStatusEnum::DidFailLoad;
-    case PrerenderFinalStatus::kDownload:
-      return Preload::PrerenderFinalStatusEnum::Download;
-    case PrerenderFinalStatus::kInvalidSchemeNavigation:
-      return Preload::PrerenderFinalStatusEnum::InvalidSchemeNavigation;
-    case PrerenderFinalStatus::kInvalidSchemeRedirect:
-      return Preload::PrerenderFinalStatusEnum::InvalidSchemeRedirect;
-    case PrerenderFinalStatus::kLoginAuthRequested:
-      return Preload::PrerenderFinalStatusEnum::LoginAuthRequested;
-    case PrerenderFinalStatus::kLowEndDevice:
-      return Preload::PrerenderFinalStatusEnum::LowEndDevice;
-    case PrerenderFinalStatus::kMemoryLimitExceeded:
-      return Preload::PrerenderFinalStatusEnum::MemoryLimitExceeded;
-    case PrerenderFinalStatus::kMixedContent:
-      return Preload::PrerenderFinalStatusEnum::MixedContent;
-    case PrerenderFinalStatus::kMojoBinderPolicy:
-      return Preload::PrerenderFinalStatusEnum::MojoBinderPolicy;
-    case PrerenderFinalStatus::kNavigationBadHttpStatus:
-      return Preload::PrerenderFinalStatusEnum::NavigationBadHttpStatus;
-    case PrerenderFinalStatus::kNavigationNotCommitted:
-      return Preload::PrerenderFinalStatusEnum::NavigationNotCommitted;
-    case PrerenderFinalStatus::kNavigationRequestBlockedByCsp:
-      return Preload::PrerenderFinalStatusEnum::NavigationRequestBlockedByCsp;
-    case PrerenderFinalStatus::kNavigationRequestNetworkError:
-      return Preload::PrerenderFinalStatusEnum::NavigationRequestNetworkError;
-    case PrerenderFinalStatus::kRendererProcessCrashed:
-      return Preload::PrerenderFinalStatusEnum::RendererProcessCrashed;
-    case PrerenderFinalStatus::kRendererProcessKilled:
-      return Preload::PrerenderFinalStatusEnum::RendererProcessKilled;
-    case PrerenderFinalStatus::kSslCertificateError:
-      return Preload::PrerenderFinalStatusEnum::SslCertificateError;
-    case PrerenderFinalStatus::kStop:
-      return Preload::PrerenderFinalStatusEnum::Stop;
-    case PrerenderFinalStatus::kTriggerBackgrounded:
-      return Preload::PrerenderFinalStatusEnum::TriggerBackgrounded;
-    case PrerenderFinalStatus::kTriggerDestroyed:
-      return Preload::PrerenderFinalStatusEnum::TriggerDestroyed;
-    case PrerenderFinalStatus::kUaChangeRequiresReload:
-      return Preload::PrerenderFinalStatusEnum::UaChangeRequiresReload;
-    case PrerenderFinalStatus::kTriggerUrlHasEffectiveUrl:
-      return Preload::PrerenderFinalStatusEnum::TriggerUrlHasEffectiveUrl;
-    case PrerenderFinalStatus::kActivatedBeforeStarted:
-      return Preload::PrerenderFinalStatusEnum::ActivatedBeforeStarted;
-    case PrerenderFinalStatus::kInactivePageRestriction:
-      return Preload::PrerenderFinalStatusEnum::InactivePageRestriction;
-    case PrerenderFinalStatus::kStartFailed:
-      return Preload::PrerenderFinalStatusEnum::StartFailed;
-    case PrerenderFinalStatus::kTimeoutBackgrounded:
-      return Preload::PrerenderFinalStatusEnum::TimeoutBackgrounded;
-    case PrerenderFinalStatus::kCrossSiteRedirectInInitialNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          CrossSiteRedirectInInitialNavigation;
-    case PrerenderFinalStatus::kCrossSiteNavigationInInitialNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          CrossSiteNavigationInInitialNavigation;
-    case PrerenderFinalStatus::
-        kSameSiteCrossOriginRedirectNotOptInInInitialNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          SameSiteCrossOriginRedirectNotOptInInInitialNavigation;
-    case PrerenderFinalStatus::
-        kSameSiteCrossOriginNavigationNotOptInInInitialNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          SameSiteCrossOriginNavigationNotOptInInInitialNavigation;
-    case PrerenderFinalStatus::kActivationNavigationParameterMismatch:
-      return Preload::PrerenderFinalStatusEnum::
-          ActivationNavigationParameterMismatch;
-    case PrerenderFinalStatus::kActivatedInBackground:
-      return Preload::PrerenderFinalStatusEnum::ActivatedInBackground;
-    case PrerenderFinalStatus::kActivationNavigationDestroyedBeforeSuccess:
-      return Preload::PrerenderFinalStatusEnum::
-          ActivationNavigationDestroyedBeforeSuccess;
-    case PrerenderFinalStatus::kTabClosedByUserGesture:
-      return Preload::PrerenderFinalStatusEnum::TabClosedByUserGesture;
-    case PrerenderFinalStatus::kTabClosedWithoutUserGesture:
-      return Preload::PrerenderFinalStatusEnum::TabClosedWithoutUserGesture;
-    case PrerenderFinalStatus::kPrimaryMainFrameRendererProcessCrashed:
-      return Preload::PrerenderFinalStatusEnum::
-          PrimaryMainFrameRendererProcessCrashed;
-    case PrerenderFinalStatus::kPrimaryMainFrameRendererProcessKilled:
-      return Preload::PrerenderFinalStatusEnum::
-          PrimaryMainFrameRendererProcessKilled;
-    case PrerenderFinalStatus::kActivationFramePolicyNotCompatible:
-      return Preload::PrerenderFinalStatusEnum::
-          ActivationFramePolicyNotCompatible;
-    case PrerenderFinalStatus::kPreloadingDisabled:
-      return Preload::PrerenderFinalStatusEnum::PreloadingDisabled;
-    case PrerenderFinalStatus::kBatterySaverEnabled:
-      return Preload::PrerenderFinalStatusEnum::BatterySaverEnabled;
-    case PrerenderFinalStatus::kActivatedDuringMainFrameNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          ActivatedDuringMainFrameNavigation;
-    case PrerenderFinalStatus::kPreloadingUnsupportedByWebContents:
-      return Preload::PrerenderFinalStatusEnum::
-          PreloadingUnsupportedByWebContents;
-    case PrerenderFinalStatus::kCrossSiteRedirectInMainFrameNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          CrossSiteRedirectInMainFrameNavigation;
-    case PrerenderFinalStatus::kCrossSiteNavigationInMainFrameNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          CrossSiteNavigationInMainFrameNavigation;
-    case PrerenderFinalStatus::
-        kSameSiteCrossOriginRedirectNotOptInInMainFrameNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          SameSiteCrossOriginRedirectNotOptInInMainFrameNavigation;
-    case PrerenderFinalStatus::
-        kSameSiteCrossOriginNavigationNotOptInInMainFrameNavigation:
-      return Preload::PrerenderFinalStatusEnum::
-          SameSiteCrossOriginNavigationNotOptInInMainFrameNavigation;
-    case PrerenderFinalStatus::kMemoryPressureOnTrigger:
-      return Preload::PrerenderFinalStatusEnum::MemoryPressureOnTrigger;
-    case PrerenderFinalStatus::kMemoryPressureAfterTriggered:
-      return Preload::PrerenderFinalStatusEnum::MemoryPressureAfterTriggered;
-    case PrerenderFinalStatus::kPrerenderingDisabledByDevTools:
-      return Preload::PrerenderFinalStatusEnum::PrerenderingDisabledByDevTools;
-    case PrerenderFinalStatus::kSpeculationRuleRemoved:
-      return Preload::PrerenderFinalStatusEnum::SpeculationRuleRemoved;
-    case PrerenderFinalStatus::kActivatedWithAuxiliaryBrowsingContexts:
-      return Preload::PrerenderFinalStatusEnum::
-          ActivatedWithAuxiliaryBrowsingContexts;
-    case PrerenderFinalStatus::kMaxNumOfRunningImmediatePrerendersExceeded:
-      return Preload::PrerenderFinalStatusEnum::
-          MaxNumOfRunningEagerPrerendersExceeded;
-    case PrerenderFinalStatus::kMaxNumOfRunningNonImmediatePrerendersExceeded:
-      return Preload::PrerenderFinalStatusEnum::
-          MaxNumOfRunningNonEagerPrerendersExceeded;
-    case PrerenderFinalStatus::kMaxNumOfRunningEmbedderPrerendersExceeded:
-      return Preload::PrerenderFinalStatusEnum::
-          MaxNumOfRunningEmbedderPrerendersExceeded;
-    case PrerenderFinalStatus::kPrerenderingUrlHasEffectiveUrl:
-      return Preload::PrerenderFinalStatusEnum::PrerenderingUrlHasEffectiveUrl;
-    case PrerenderFinalStatus::kRedirectedPrerenderingUrlHasEffectiveUrl:
-      return Preload::PrerenderFinalStatusEnum::
-          RedirectedPrerenderingUrlHasEffectiveUrl;
-    case PrerenderFinalStatus::kActivationUrlHasEffectiveUrl:
-      return Preload::PrerenderFinalStatusEnum::ActivationUrlHasEffectiveUrl;
-    case PrerenderFinalStatus::kJavaScriptInterfaceAdded:
-      return Preload::PrerenderFinalStatusEnum::JavaScriptInterfaceAdded;
-    case PrerenderFinalStatus::kJavaScriptInterfaceRemoved:
-      return Preload::PrerenderFinalStatusEnum::JavaScriptInterfaceRemoved;
-    case PrerenderFinalStatus::kAllPrerenderingCanceled:
-      return Preload::PrerenderFinalStatusEnum::AllPrerenderingCanceled;
-    case PrerenderFinalStatus::kWindowClosed:
-      return Preload::PrerenderFinalStatusEnum::WindowClosed;
-    case PrerenderFinalStatus::kSlowNetwork:
-      return Preload::PrerenderFinalStatusEnum::SlowNetwork;
-    case PrerenderFinalStatus::kOtherPrerenderedPageActivated:
-      return Preload::PrerenderFinalStatusEnum::OtherPrerenderedPageActivated;
-    case PrerenderFinalStatus::kPrerenderFailedDuringPrefetch:
-      return Preload::PrerenderFinalStatusEnum::PrerenderFailedDuringPrefetch;
-    case PrerenderFinalStatus::kBrowsingDataRemoved:
-      return Preload::PrerenderFinalStatusEnum::BrowsingDataRemoved;
-    case PrerenderFinalStatus::kPrerenderHostReused:
-      return Preload::PrerenderFinalStatusEnum::PrerenderHostReused;
-  }
-}
 
 Preload::PreloadingStatus PreloadingTriggeringOutcomeToProtocol(
     PreloadingTriggeringOutcome feature) {
@@ -317,27 +144,6 @@ bool PreloadingTriggeringOutcomeSupportedByPrefetch(
   }
 }
 
-bool PreloadingTriggeringOutcomeSupportedByPrerender(
-    PreloadingTriggeringOutcome feature) {
-  // TODO(crbug.com/40246462): revisit the unsupported cases call sites to make
-  // sure that either they are covered by other CDPs or they are included by the
-  // current CDPs in the future.
-  switch (feature) {
-    case PreloadingTriggeringOutcome::kRunning:
-    case PreloadingTriggeringOutcome::kReady:
-    case PreloadingTriggeringOutcome::kSuccess:
-    case PreloadingTriggeringOutcome::kFailure:
-    case PreloadingTriggeringOutcome::kTriggeredButPending:
-      return true;
-    case PreloadingTriggeringOutcome::kUnspecified:
-    case PreloadingTriggeringOutcome::kDuplicate:
-    case PreloadingTriggeringOutcome::kTriggeredButOutcomeUnknown:
-    case PreloadingTriggeringOutcome::kTriggeredButUpgradedToPrerender:
-    case PreloadingTriggeringOutcome::kNoOp:
-      return false;
-  }
-}
-
 std::optional<protocol::Preload::SpeculationTargetHint>
 GetProtocolSpeculationTargetHint(
     std::optional<blink::mojom::SpeculationTargetHint> target_hint) {
@@ -412,10 +218,7 @@ void PreloadHandler::DidUpdatePrerenderStatus(
     const GURL& prerender_url,
     std::optional<blink::mojom::SpeculationTargetHint> target_hint,
     const base::UnguessableToken& preload_pipeline_id,
-    PreloadingTriggeringOutcome status,
-    std::optional<PrerenderFinalStatus> prerender_status,
-    std::optional<std::string> disallowed_mojo_interface,
-    const std::vector<PrerenderMismatchedHeaders>* mismatched_headers) {
+    PreloadingEligibility eligibility) {
   if (!enabled_) {
     return;
   }
@@ -431,48 +234,15 @@ void PreloadHandler::DidUpdatePrerenderStatus(
   if (protocol_target_hint.has_value()) {
     preloading_attempt_key->SetTargetHint(protocol_target_hint.value());
   }
-  std::optional<Preload::PrerenderFinalStatus> protocol_prerender_status =
-      prerender_status.has_value()
-          ? PrerenderFinalStatusToProtocol(prerender_status.value())
-          : std::optional<Preload::PrerenderFinalStatus>();
-  std::optional<std::string> protocol_disallowed_mojo_interface =
-      disallowed_mojo_interface.has_value()
-          ? std::optional<std::string>(disallowed_mojo_interface.value())
-          : std::nullopt;
-  std::unique_ptr<
-      protocol::Array<protocol::Preload::PrerenderMismatchedHeaders>>
-      maybe_mismatched_headers;
-  if (mismatched_headers) {
-    auto mismatched_headers_internal = std::make_unique<
-        protocol::Array<protocol::Preload::PrerenderMismatchedHeaders>>();
-
-    for (const auto& mismatched_headers_it : *mismatched_headers) {
-      auto protocol_mismatched_headers =
-          protocol::Preload::PrerenderMismatchedHeaders::Create()
-              .SetHeaderName(mismatched_headers_it.header_name)
-              .Build();
-      if (mismatched_headers_it.initial_value) {
-        protocol_mismatched_headers->SetInitialValue(
-            mismatched_headers_it.initial_value.value());
-      }
-      if (mismatched_headers_it.activation_value) {
-        protocol_mismatched_headers->SetActivationValue(
-            mismatched_headers_it.activation_value.value());
-      }
-      mismatched_headers_internal->push_back(
-          std::move(protocol_mismatched_headers));
-    }
-    maybe_mismatched_headers = std::move(mismatched_headers_internal);
-  }
-
-  if (PreloadingTriggeringOutcomeSupportedByPrerender(status)) {
-    frontend_->PrerenderStatusUpdated(
-        std::move(preloading_attempt_key), preload_pipeline_id.ToString(),
-        PreloadingTriggeringOutcomeToProtocol(status),
-        std::move(protocol_prerender_status),
-        std::move(protocol_disallowed_mojo_interface),
-        std::move(maybe_mismatched_headers));
-  }
+  frontend_->PrerenderStatusUpdated(
+      std::move(preloading_attempt_key), preload_pipeline_id.ToString(),
+      Preload::PreloadingStatusEnum::Failure,
+      eligibility == PreloadingEligibility::kPreloadingDisabled
+          ? Preload::PrerenderFinalStatusEnum::PreloadingDisabled
+          : Preload::PrerenderFinalStatusEnum::
+                PreloadingUnsupportedByWebContents,
+      /*disallowedMojoInterface=*/std::nullopt,
+      /*mismatchedHeaders=*/nullptr);
 }
 
 Response PreloadHandler::Enable() {
@@ -578,9 +348,8 @@ void PreloadHandler::SendCurrentPreloadStatus() {
           initiator_devtools_navigation_token,
           blink::mojom::SpeculationAction::kPrerender,
           /*prerender_url=*/key.first,
-          /*target_hint=*/key.second, data.preload_pipeline_id, data.outcome,
-          data.status, data.disallowed_mojo_interface,
-          data.mismatched_headers.empty() ? nullptr : &data.mismatched_headers);
+          /*target_hint=*/key.second, data.preload_pipeline_id,
+          data.eligibility);
     }
     for (const auto& [key, data] :
          preload_storage->prerender_until_script_data_map()) {
@@ -588,9 +357,8 @@ void PreloadHandler::SendCurrentPreloadStatus() {
           initiator_devtools_navigation_token,
           blink::mojom::SpeculationAction::kPrerenderUntilScript,
           /*prerender_url=*/key.first,
-          /*target_hint=*/key.second, data.preload_pipeline_id, data.outcome,
-          data.status, data.disallowed_mojo_interface,
-          data.mismatched_headers.empty() ? nullptr : &data.mismatched_headers);
+          /*target_hint=*/key.second, data.preload_pipeline_id,
+          data.eligibility);
     }
   }
 }

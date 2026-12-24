@@ -62,7 +62,6 @@ class TracingHandler : public DevToolsDomainHandler, public Tracing::Backend {
   static std::vector<TracingHandler*> ForAgentHost(DevToolsAgentHostImpl* host);
 
   // DevToolsDomainHandler implementation.
-  void WillInitiatePrerender(FrameTreeNode* ftn);
 
   void Wire(UberDispatcher* dispatcher) override;
   Response Disable() override;

@@ -109,15 +109,11 @@ void SpeculationHostImpl::UpdateSpeculationCandidates(
 
   auto* preloading_decider =
       PreloadingDecider::GetOrCreateForCurrentDocument(&render_frame_host());
-  preloading_decider->UpdateSpeculationCandidates(
-      candidates, enable_cross_origin_prerender_iframes);
+  preloading_decider->UpdateSpeculationCandidates(candidates);
 }
 
 void SpeculationHostImpl::OnLCPPredicted() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  auto* preloading_decider =
-      PreloadingDecider::GetOrCreateForCurrentDocument(&render_frame_host());
-  preloading_decider->OnLCPPredicted();
+  // Only tells when to start prerenders, which this browser never does.
 }
 
 void SpeculationHostImpl::InitiatePreview(const GURL& url) {

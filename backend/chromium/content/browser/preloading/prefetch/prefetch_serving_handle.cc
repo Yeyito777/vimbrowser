@@ -396,7 +396,6 @@ void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
 
   switch (GetMatchResolverAction().ToServableState()) {
     case PrefetchServableState::kNotServable:
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
       std::move(state->callback).Run({});
       return;
@@ -531,7 +530,6 @@ void PrefetchServingHandle::OnGotPrefetchToServe(
 
   switch (GetMatchResolverAction().ToServableState()) {
     case PrefetchServableState::kNotServable:
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
       std::move(get_prefetch_callback).Run({});
       return;

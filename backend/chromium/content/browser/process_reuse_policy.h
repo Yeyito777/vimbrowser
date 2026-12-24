@@ -49,11 +49,9 @@ enum class ProcessReusePolicy {
   // can host to a certain threshold.
   kReusePendingOrCommittedSiteWithMainFrameThreshold = 4,
 
-  // When used, this main frame's site will be rendered in a RenderProcessHost
-  // that is already in use for the site and hosting prerendered frames only.
-  kReusePrerenderingProcessForMainFrame = 5,
+  // 5 was reuse of a process that hosts only prerendered frames.
 
-  kMaxValue = kReusePrerenderingProcessForMainFrame,
+  kMaxValue = kReusePendingOrCommittedSiteWithMainFrameThreshold,
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/enums.xml:ProcessReusePolicy)
 

@@ -118,7 +118,6 @@ class NavigationEntry;
 class Page;
 class PrefetchHandle;
 class PreloadPipelineInfo;
-class PrerenderHandle;
 class RenderFrameHost;
 class RenderViewHost;
 class RenderWidgetHost;
@@ -506,7 +505,7 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // page. TODO(https://crbug.com/40176578, https://crbug.com/40191159): This
   // will be extended to also return true if it is in an inner page of a
   // prerendered page.
-  virtual bool IsPrerenderedFrame(FrameTreeNodeId frame_tree_node_id) = 0;
+  bool IsPrerenderedFrame(FrameTreeNodeId frame_tree_node_id) { return false; }
 
   // NOTE: This is generally unsafe to use. A frame's RenderFrameHost may
   // change over its lifetime, such as during cross-process navigation (and
@@ -1618,57 +1617,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
       base::WeakPtr<PreloadingAttempt> attempt,
       PreloadingHoldbackStatus holdback_status_override,
       std::optional<base::TimeDelta> ttl) = 0;
-
-  // Starts an embedder triggered (browser-initiated) prerendering page and
-  // returns the unique_ptr<PrerenderHandle>, which cancels prerendering on its
-  // destruction. If the prerendering failed to start (e.g. if prerendering is
-  // disabled, failure happened or because this URL is already being
-  // prerendered), this function returns a nullptr.
-  // PreloadingAttempt helps us to log various metrics associated with
-  // particular prerendering attempt. `url_match_predicate` allows embedders to
-  // define their own predicates for matching same-origin URLs during
-  // prerendering activation; it would be useful if embedders want Prerender2 to
-  // ignore some parameter mismatches. Note that if the mismatched prerender URL
-  // will be activated due to the predicate returning true, the last committed
-  // URL in the prerendered RenderFrameHost will be activated.
-  // `prerender_navigation_handle_callback` allows embedders to attach their own
-  // NavigationHandleUserData when prerender starts, and the user data can be
-  // used for identifying the types of embedder for metrics logging.
-  virtual std::unique_ptr<PrerenderHandle> StartPrerendering(
-      const GURL& prerendering_url,
-      PreloadingTriggerType trigger_type,
-      const std::string& embedder_histogram_suffix,
-      net::HttpRequestHeaders additional_headers,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      ui::PageTransition page_transition,
-      bool should_warm_up_compositor,
-      bool should_prepare_paint_tree,
-      PreloadingHoldbackStatus holdback_status_override,
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      PreloadingAttempt* preloading_attempt,
-      base::RepeatingCallback<bool(const GURL&,
-                                   const std::optional<UrlMatchType>&)>
-          url_match_predicate,
-      base::RepeatingCallback<void(NavigationHandle&)>
-          prerender_navigation_handle_callback,
-      bool allow_reuse) = 0;
-
-  // Cancels all prerendering hosted on this WebContents.
-  virtual void CancelAllPrerendering() = 0;
-
-  // Returns true when prerendering can be triggered by StartPrerendering()
-  // without hitting the number limit of running prerenders. When this returns
-  // false, an embedder is expected to cancel existing prerendering before
-  // starting a new one.
-  virtual bool IsAllowedToStartPrerendering() = 0;
-
-  // May be called when the embedder believes that it is likely that the user
-  // will perform a back navigation due to the trigger indicated by `predictor`
-  // (e.g. they're hovering over a back button). `disposition` indicates where
-  // the navigation is predicted to happen (which could differ from where the
-  // navigation actually happens).
-  virtual void BackNavigationLikely(PreloadingPredictor predictor,
-                                    WindowOpenDisposition disposition) = 0;
 
   // Returns a scope object that needs to be owned by caller in order to
   // disallow custom cursors. Custom cursors whose width or height are larger

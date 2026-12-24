@@ -65,19 +65,10 @@ void CachedNavigationURLLoader::Start() {
       // Normal navigations never call OnResponseStarted on the same message
       // loop iteration that the NavigationURLLoader is created, because they
       // have to make a network request.
-      //
-      // TODO(crbug.com/40188852): Remove this post task and
-      // synchronously run the loader like kNoopForPrerender.
       GetUIThreadTaskRunner({})->PostTask(
           FROM_HERE,
           base::BindOnce(&CachedNavigationURLLoader::OnResponseStarted,
                          weak_factory_.GetWeakPtr()));
-      break;
-    case LoaderType::kNoopForPrerender:
-      // Call OnResponseStarted() synchronously. Prerendered page activation
-      // synchronously runs so that it doesn't have to worry about cases where
-      // cancellation is requested during page activation.
-      OnResponseStarted();
       break;
   }
 }

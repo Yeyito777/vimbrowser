@@ -34,7 +34,6 @@
 #include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/preloading/prefetch/prefetch_status.h"
-#include "content/browser/preloading/prerender/prerender_host_registry.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
@@ -606,18 +605,8 @@ void BrowsingDataRemoverImpl::RemoveImpl(
 
   // Clears the Prerender Cache as part of Clear-Site-Data prerenderCache header
   // and Browsing Data Cache Removal.
+  // There is no prerender cache, but completion stays asynchronous.
   if (remove_mask & (DATA_TYPE_PRERENDER_CACHE | DATA_TYPE_CACHE)) {
-    auto storage_key_filter = filter_builder->BuildStorageKeyFilter();
-    for (WebContentsImpl* web_contents : WebContentsImpl::GetAllWebContents()) {
-      if (web_contents->GetBrowserContext() == browser_context_) {
-        PrerenderHostRegistry* prerender_host_registry =
-            web_contents->GetPrerenderHostRegistry();
-        if (prerender_host_registry) {
-          prerender_host_registry->CancelHostsByOriginFilter(
-              storage_key_filter, PrerenderFinalStatus::kBrowsingDataRemoved);
-        }
-      }
-    }
     // We need task completion closures for prefetch/prerender cache clearing to
     // prevent premature destruction of the SiteDataClearer object. Without
     // these closures, the kSynchronous task may complete first and trigger

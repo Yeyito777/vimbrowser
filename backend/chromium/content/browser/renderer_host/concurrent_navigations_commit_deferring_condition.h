@@ -13,7 +13,7 @@ namespace content {
 
 class NavigationRequest;
 
-// Defers/queues activations to back-forward cached or prerendered pages when
+// Defers/queues activations to back-forward cached pages when
 // there are pending commit RenderFrameHosts used by other navigations. This
 // ensures that the activations won't delete pending commit RenderFrameHosts.
 // Once there is no pending commit RenderFrameHost, the activation can be
@@ -34,8 +34,7 @@ class ConcurrentNavigationsCommitDeferringCondition
     : public CommitDeferringCondition {
  public:
   static std::unique_ptr<CommitDeferringCondition> MaybeCreate(
-      NavigationRequest& navigation_request,
-      NavigationType navigation_type);
+      NavigationRequest& navigation_request);
 
   ConcurrentNavigationsCommitDeferringCondition(
       const ConcurrentNavigationsCommitDeferringCondition&) = delete;

@@ -21,8 +21,6 @@
 #include "content/browser/preloading/preloading_confidence.h"
 #include "content/browser/preloading/preloading_data_impl.h"
 #include "content/browser/preloading/preloading_trigger_type_impl.h"
-#include "content/browser/preloading/prerender/prerender_features.h"
-#include "content/browser/preloading/prerenderer_impl.h"
 #include "content/browser/preloading/speculation_rules/speculation_rules_util.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/navigation_handle.h"
@@ -46,27 +44,6 @@ void OnPrefetchDestroyed(WeakDocumentPtr document, const GURL& url) {
   }
 }
 
-void OnPrerenderCanceled(WeakDocumentPtr document,
-                         const GURL& url,
-                         blink::mojom::SpeculationAction action) {
-  PreloadingDecider* preloading_decider =
-      PreloadingDecider::GetForCurrentDocument(
-          document.AsRenderFrameHostIfValid());
-  // TODO(https://crbug.com/428500219): After allowing prerender-until-script to
-  // be upgraded to prerender, rewrite this logic. For now only one of them can
-  // be triggered so it should be safe.
-  if (preloading_decider) {
-    preloading_decider->OnPreloadDiscarded({url, action});
-  }
-}
-
-bool PredictionOccursInOtherWebContents(
-    const blink::mojom::SpeculationCandidate& candidate) {
-  return candidate.action == blink::mojom::SpeculationAction::kPrerender &&
-         candidate.target_browsing_context_name_hint ==
-             blink::mojom::SpeculationTargetHint::kBlank;
-}
-
 }  // namespace
 
 DOCUMENT_USER_DATA_KEY_IMPL(PreloadingDecider);
@@ -76,13 +53,10 @@ PreloadingDecider::PreloadingDecider(RenderFrameHost* rfh)
       observer_for_testing_(nullptr),
       preconnector_(render_frame_host()),
       prefetcher_(render_frame_host()),
-      prerenderer_(std::make_unique<PrerendererImpl>(render_frame_host())) {
+      prerenderer_(render_frame_host()) {
   PrefetchDocumentManager::GetOrCreateForCurrentDocument(rfh)
       ->SetPrefetchDestructionCallback(
           base::BindRepeating(&OnPrefetchDestroyed, rfh->GetWeakDocumentPtr()));
-
-  prerenderer_->SetPrerenderCancellationCallback(
-      base::BindRepeating(&OnPrerenderCanceled, rfh->GetWeakDocumentPtr()));
 
   // Forcibly create `DevToolsPreloadStorage` before we use it in
   // `devtools_instrumentation`.
@@ -108,7 +82,7 @@ PreloadingDecider::PreloadingDecider(RenderFrameHost* rfh)
   //   browser-initiated preloads. This is because browser-initiated preloads
   //   don't emit CDP events as they don't have an initiator document, thus
   //   don't use `DevToolsPreloadStorage`. This is guaranteed by
-  //   `DevToolsPrerenderAttempt::SetFailureReason()`. Therefore, we do this
+  //   `PrerendererImpl`, the only sender. Therefore, we do this
   //   workaround in `PreloadingDecider`, not the common layer.
   //   So, we can assume that the below
   //   `DevToolsPreloadStorage::GetOrCreateForCurrentDocument()` is called and
@@ -190,36 +164,15 @@ void PreloadingDecider::MaybeEnactCandidate(
     PreloadingConfidence confidence,
     bool fallback_to_preconnect,
     EagernessSet eagerness_to_exclude) {
-  if (const auto [found, added_prediction] = MaybePrerenderForAction(
-          url, blink::mojom::SpeculationAction::kPrerender, enacting_predictor,
-          confidence, eagerness_to_exclude);
-      found) {
-    // If the prediction is associated with another WebContents, don't duplicate
-    // it here.
-    if (!added_prediction) {
-      AddPreloadingPrediction(url, enacting_predictor, confidence);
-    }
-    // Here it does not trigger prerender-until-script for the same URL. It is
-    // intended because only the most aggressive attempt matters.
-    return;
-  }
-
-  if (const auto [found, added_prediction] = MaybePrerenderForAction(
-          url, blink::mojom::SpeculationAction::kPrerenderUntilScript,
-          enacting_predictor, confidence, eagerness_to_exclude);
-      found) {
-    // If the prediction is associated with another WebContents, don't duplicate
-    // it here.
-    if (!added_prediction) {
-      AddPreloadingPrediction(url, enacting_predictor, confidence);
-    }
-    return;
-  }
-
   AddPreloadingPrediction(url, enacting_predictor, confidence);
 
-  if (ShouldWaitForPrerenderResult(url)) {
-    // If there is a prerender in progress already, don't attempt a prefetch.
+  // Only the most eager attempt matters, so a prerender rule for this URL takes
+  // the place of a prefetch or preconnect even though it is refused.
+  if (MaybePrerenderForAction(url, blink::mojom::SpeculationAction::kPrerender,
+                              enacting_predictor, eagerness_to_exclude) ||
+      MaybePrerenderForAction(
+          url, blink::mojom::SpeculationAction::kPrerenderUntilScript,
+          enacting_predictor, eagerness_to_exclude)) {
     return;
   }
 
@@ -273,8 +226,7 @@ void PreloadingDecider::ClearStandbyCandidates() {
 }
 
 void PreloadingDecider::UpdateSpeculationCandidates(
-    std::vector<blink::mojom::SpeculationCandidatePtr>& candidates,
-    bool enable_cross_origin_prerender_iframes) {
+    std::vector<blink::mojom::SpeculationCandidatePtr>& candidates) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (observer_for_testing_) {
     observer_for_testing_->UpdateSpeculationCandidates(candidates);
@@ -329,23 +281,14 @@ void PreloadingDecider::UpdateSpeculationCandidates(
 
     // TODO(crbug.com/40230530): Pass the action requested by speculation rules
     // to PreloadingPrediction.
-    // A new web contents will be created for the case of prerendering into a
-    // new tab, so recording PreloadingPrediction is delayed until
-    // PrerenderNewTabHandle::StartPrerendering.
-    bool add_preloading_prediction =
-        !PredictionOccursInOtherWebContents(*candidate);
-
-    if (add_preloading_prediction) {
-      PreloadingTriggerType trigger_type =
-          PreloadingTriggerTypeFromSpeculationInjectionType(
-              candidate->injection_type);
-      // Immediate candidates are enacted by the same predictor that creates
-      // them.
-      PreloadingPredictor enacting_predictor =
-          GetPredictorForPreloadingTriggerType(trigger_type);
-      AddPreloadingPrediction(candidate->url, std::move(enacting_predictor),
-                              PreloadingConfidence{100});
-    }
+    PreloadingTriggerType trigger_type =
+        PreloadingTriggerTypeFromSpeculationInjectionType(
+            candidate->injection_type);
+    // Immediate candidates are enacted by the same predictor that creates them.
+    PreloadingPredictor enacting_predictor =
+        GetPredictorForPreloadingTriggerType(trigger_type);
+    AddPreloadingPrediction(candidate->url, std::move(enacting_predictor),
+                            PreloadingConfidence{100});
 
     return false;
   };
@@ -400,12 +343,7 @@ void PreloadingDecider::UpdateSpeculationCandidates(
 
   prefetcher_.ProcessCandidatesForPrefetch(candidates);
 
-  prerenderer_->ProcessCandidatesForPrerender(
-      candidates, enable_cross_origin_prerender_iframes);
-}
-
-void PreloadingDecider::OnLCPPredicted() {
-  prerenderer_->OnLCPPredicted();
+  prerenderer_.ProcessCandidatesForPrerender(candidates);
 }
 
 std::vector<std::optional<std::string>>
@@ -572,13 +510,11 @@ bool PreloadingDecider::ShouldWaitForPrefetchResult(const GURL& url) {
   return !prefetcher_.IsPrefetchAttemptFailedOrDiscarded(url);
 }
 
-std::pair<bool, bool> PreloadingDecider::MaybePrerenderForAction(
+bool PreloadingDecider::MaybePrerenderForAction(
     const GURL& url,
     blink::mojom::SpeculationAction action,
     const PreloadingPredictor& enacting_predictor,
-    PreloadingConfidence confidence,
     EagernessSet eagerness_to_exclude) {
-  std::pair<bool, bool> result{false, false};
   SpeculationCandidateKey key{url, action};
   std::vector<std::optional<std::string>> merged_tags =
       GetMergedSpeculationTagsFromSuitableCandidates(
@@ -588,18 +524,15 @@ std::pair<bool, bool> PreloadingDecider::MaybePrerenderForAction(
       matched_candidate_pair = GetMatchedPreloadingCandidate(
           key, enacting_predictor, eagerness_to_exclude);
   if (!matched_candidate_pair.has_value()) {
-    return result;
+    return false;
   }
 
   key = matched_candidate_pair.value().first;
   matched_candidate_pair.value().second->tags = merged_tags;
   blink::mojom::SpeculationCandidatePtr candidate =
       std::move(matched_candidate_pair.value().second);
-  result.first =
-      prerenderer_->MaybePrerender(candidate, enacting_predictor, confidence);
-
-  result.second =
-      result.first && PredictionOccursInOtherWebContents(*candidate);
+  const bool result =
+      prerenderer_.MaybePrerender(candidate, enacting_predictor);
 
   auto it = on_standby_candidates_.find(key);
   CHECK(it != on_standby_candidates_.end());
@@ -608,22 +541,6 @@ std::pair<bool, bool> PreloadingDecider::MaybePrerenderForAction(
   RemoveStandbyCandidate(it->first);
   processed_candidates_[std::move(key)] = std::move(processed);
   return result;
-}
-
-bool PreloadingDecider::ShouldWaitForPrerenderResult(const GURL& url) {
-  auto it = std::find_if(
-      processed_candidates_.begin(), processed_candidates_.end(),
-      [&](const auto& processed_candidate) {
-        const SpeculationCandidateKey& key = processed_candidate.first;
-        return key.first == url &&
-               (key.second == blink::mojom::SpeculationAction::kPrerender ||
-                key.second ==
-                    blink::mojom::SpeculationAction::kPrerenderUntilScript);
-      });
-  if (it == processed_candidates_.end()) {
-    return false;
-  }
-  return prerenderer_->ShouldWaitForPrerenderResult(url);
 }
 
 bool PreloadingDecider::IsSuitableCandidate(
@@ -656,18 +573,6 @@ PreloadingDeciderObserverForTesting* PreloadingDecider::SetObserverForTesting(
   return std::exchange(observer_for_testing_, observer);
 }
 
-Prerenderer& PreloadingDecider::GetPrerendererForTesting() {
-  CHECK(prerenderer_);
-  return *prerenderer_;
-}
-
-std::unique_ptr<Prerenderer> PreloadingDecider::SetPrerendererForTesting(
-    std::unique_ptr<Prerenderer> prerenderer) {
-  prerenderer->SetPrerenderCancellationCallback(base::BindRepeating(
-      &OnPrerenderCanceled, render_frame_host().GetWeakDocumentPtr()));
-  return std::exchange(prerenderer_, std::move(prerenderer));
-}
-
 bool PreloadingDecider::IsOnStandByForTesting(
     const GURL& url,
     blink::mojom::SpeculationAction action) const {
@@ -683,7 +588,6 @@ bool PreloadingDecider::HasCandidatesForTesting() const {
 void PreloadingDecider::OnPreloadDiscarded(SpeculationCandidateKey key) {
   auto it = processed_candidates_.find(key);
   // If the preload is triggered outside of `PreloadingDecider`, ignore it.
-  // Currently, `PrerendererImpl` triggers prefetch ahead of prerender.
   if (it == processed_candidates_.end()) {
     return;
   }

@@ -30,7 +30,6 @@ class TabHelpers {
  private:
   friend class CefBrowserPlatformDelegate;
   friend class prerender::ChromeNoStatePrefetchContentsDelegate;
-  friend class PrerenderWebContentsDelegateImpl;
   friend class PreviewTab;
   friend class tabs::TabModel;
 

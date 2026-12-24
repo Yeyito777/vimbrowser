@@ -495,9 +495,7 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
 
   // Whether to maintain a session history with just one entry.
   //
-  // This returns true for a prerendering page and for fenced frames.
-  // `frame_tree_node` is checked to see if it belongs to a frame tree for
-  // prerendering or for a fenced frame.
+  // This returns true for a page in preview mode and for fenced frames.
   // Explainer:
   // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history)
   bool ShouldMaintainTrivialSessionHistory(

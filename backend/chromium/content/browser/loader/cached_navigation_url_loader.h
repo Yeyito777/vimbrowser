@@ -10,11 +10,10 @@
 
 namespace content {
 
-// NavigationURLLoader for navigations that activate a back-forward cached or
-// prerendered page. Unlike a normal navigation, no actual URL loading occurs.
-// This is because loading already happened the first time this URL was
-// navigated to (before it was added to the back-forward cache or when it was
-// prerendered).
+// NavigationURLLoader for navigations that activate a back-forward cached page.
+// Unlike a normal navigation, no actual URL loading occurs. This is because
+// loading already happened the first time this URL was navigated to (before it
+// was added to the back-forward cache).
 class CachedNavigationURLLoader : public NavigationURLLoader {
  public:
   CachedNavigationURLLoader(

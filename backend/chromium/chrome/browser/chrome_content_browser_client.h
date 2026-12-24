@@ -530,10 +530,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Router is not built); content's defaults report no displays.
   void CreateThrottlesForNavigation(
       content::NavigationThrottleRegistry& registry) override;
-  std::vector<std::unique_ptr<content::CommitDeferringCondition>>
-  CreateCommitDeferringConditionsForNavigation(
-      content::NavigationHandle* navigation_handle,
-      content::CommitDeferringCondition::NavigationType type) override;
   std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
   CreateProcessSelectionDeferringConditionsForNavigation(
       content::NavigationHandle& navigation_handle) override;
@@ -787,9 +783,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::unique_ptr<content::PrefetchServiceDelegate>
   CreatePrefetchServiceDelegate(
       content::BrowserContext* browser_context) override;
-
-  std::unique_ptr<content::PrerenderWebContentsDelegate>
-  CreatePrerenderWebContentsDelegate() override;
 
   void OnWebContentsCreated(content::WebContents* web_contents) override;
 

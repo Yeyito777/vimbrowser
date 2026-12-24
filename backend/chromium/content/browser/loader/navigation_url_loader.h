@@ -45,9 +45,6 @@ class CONTENT_EXPORT NavigationURLLoader {
     // Creates a noop NavigationURLLoader for BackForwardCache activation.
     kNoopForBackForwardCache,
 
-    // Creates a noop NavigationURLLoader for Prerender activation.
-    kNoopForPrerender,
-
     // Creates a noop NavigationURLLoader for initial WebUI navigation.
     kNoopForInitialWebUI,
   };
@@ -56,9 +53,8 @@ class CONTENT_EXPORT NavigationURLLoader {
   // `delegate` outlives the loader. `request_body` must not be accessed on the
   // UI thread after this point.
   //
-  // If `loader_type` is LoaderType::kNoopForBackForwardCache or
-  // LoaderType::kNoopoForPrerender, a noop CachedNavigationURLLoader will be
-  // returned.
+  // If `loader_type` is LoaderType::kNoopForBackForwardCache, a noop
+  // CachedNavigationURLLoader will be returned.
   //
   // TODO(davidben): When navigation is disentangled from the loader, the
   // request parameters should not come in as a navigation-specific

@@ -61,13 +61,6 @@ class WebContentsDevToolsAgentHost::AutoAttacher
     }
   }
 
-  void WillInitiatePrerender(FrameTreeNode* ftn) {
-    if (!auto_attach())
-      return;
-    auto host = RenderFrameDevToolsAgentHost::GetOrCreateFor(ftn);
-    DispatchAutoAttach(host.get(), wait_for_debugger_on_start());
-  }
-
   void SetWebContents(WebContents* wc) {
     web_contents_ = wc;
     UpdateAssociatedPages();
@@ -196,13 +189,6 @@ void WebContentsDevToolsAgentHost::InnerDetach() {
   // We may or may not be destructed here, depending on embedders
   // potentially retaining references.
   Release();
-}
-
-void WebContentsDevToolsAgentHost::WillInitiatePrerender(FrameTreeNode* ftn) {
-  auto_attacher_->WillInitiatePrerender(ftn);
-  for (auto* tracing : protocol::TracingHandler::ForAgentHost(this)) {
-    tracing->WillInitiatePrerender(ftn);
-  }
 }
 
 void WebContentsDevToolsAgentHost::UpdateChildFrameTrees(

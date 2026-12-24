@@ -206,9 +206,7 @@ PrefetchRequest::CreateBrowserInitiatedWithoutWebContents(
       base::PassKey<PrefetchRequest>(), prefetch_type,
       PrefetchKey(std::optional<blink::DocumentToken>(std::nullopt), url),
       std::move(no_vary_search_hint), std::move(priority),
-      PreloadPipelineInfo::Create(
-          /*planned_max_preloading_type=*/PreloadingType::kPrefetch),
-      std::move(attempt), /*referring_web_contents=*/nullptr,
+      PreloadPipelineInfo::Create(), std::move(attempt), /*referring_web_contents=*/nullptr,
       javascript_enabled, referrer, referring_origin,
       browser_context->GetWeakPtr(),
       /*speculation_rules_tags=*/

@@ -76,7 +76,7 @@ struct FrameInfo {
 
   array<FrameInfo> subframes;
 
-  enum Type { kActive, kBackForwardCache, kPrerender };
+  enum Type { kActive, kBackForwardCache };
   Type type;
 };
 
@@ -86,7 +86,6 @@ struct WebContentsInfo {
   string title;
   FrameInfo root_frame;
   array<FrameInfo> bfcached_root_frames;
-  array<FrameInfo> prerender_root_frames;
 };
 
 // Information about a currently active isolated origin, including the origin

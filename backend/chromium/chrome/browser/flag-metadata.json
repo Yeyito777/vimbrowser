@@ -7874,14 +7874,6 @@
     "expiry_milestone": -1
   },
   {
-    "name": "prerender2-reuse-host",
-    "owners": [
-      "gjc@google.com",
-      "//content/browser/preloading/prerender/OWNERS"
-    ],
-    "expiry_milestone": 143
-  },
-  {
     "name": "price-insights",
     "owners": [ "qib@google.com", "chrome-shopping-eng@google.com", "chrommerce-eng@google.com" ],
     "expiry_milestone": 135

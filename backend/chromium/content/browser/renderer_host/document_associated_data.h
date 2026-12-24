@@ -9,7 +9,6 @@
 #include <optional>
 #include <vector>
 
-#include "base/containers/queue.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/safe_ref.h"
@@ -77,33 +76,6 @@ class DocumentAssociatedData : public base::SupportsUserData {
   // document.
   bool is_discarded() const { return is_discarded_; }
   void MarkDiscarded() { is_discarded_ = true; }
-
-  // Prerender2:
-  //
-  // The URL that `blink.mojom.LocalFrameHost::DidFinishLoad()` passed to
-  // DidFinishLoad, nullopt if DidFinishLoad wasn't called for this document
-  // or this document is not in prerendering. This is used to defer and
-  // dispatch DidFinishLoad notification on prerender activation.
-  const std::optional<GURL>& pending_did_finish_load_url_for_prerendering()
-      const {
-    return pending_did_finish_load_url_for_prerendering_;
-  }
-  void set_pending_did_finish_load_url_for_prerendering(const GURL& url) {
-    pending_did_finish_load_url_for_prerendering_.emplace(url);
-  }
-  void reset_pending_did_finish_load_url_for_prerendering() {
-    pending_did_finish_load_url_for_prerendering_.reset();
-  }
-
-  // Indicates whether `RenderFrameHostImpl::DidStopLoading` was called for this
-  // document while it's prerendering. This is used to defer and dispatch
-  // `WebContentsObserver::DidStopLoading` notification on prerender activation.
-  bool pending_did_stop_loading_for_prerendering() const {
-    return pending_did_stop_loading_for_prerendering_;
-  }
-  void set_pending_did_stop_loading_for_prerendering() {
-    pending_did_stop_loading_for_prerendering_ = true;
-  }
 
   // Reporting API:
   //
@@ -193,13 +165,6 @@ class DocumentAssociatedData : public base::SupportsUserData {
   void RemoveService(internal::DocumentServiceBase* service,
                      base::PassKey<internal::DocumentServiceBase>);
 
-  // Add `callback` to the callback queue to be run after prerendered page
-  // activation.
-  void AddPostPrerenderingActivationStep(base::OnceClosure callback);
-
-  // Run callback queue for post-prerendering activation.
-  void RunPostPrerenderingActivationSteps();
-
   net::CookieSettingOverrides cookie_setting_overrides() const {
     return cookie_setting_overrides_;
   }
@@ -218,8 +183,6 @@ class DocumentAssociatedData : public base::SupportsUserData {
   std::unique_ptr<PageImpl> owned_page_;
   bool dom_content_loaded_ = false;
   bool is_discarded_ = false;
-  std::optional<GURL> pending_did_finish_load_url_for_prerendering_;
-  bool pending_did_stop_loading_for_prerendering_ = false;
   std::vector<raw_ptr<internal::DocumentServiceBase, VectorExperimental>>
       services_;
   scoped_refptr<NavigationOrDocumentHandle> navigation_or_document_handle_;
@@ -229,8 +192,6 @@ class DocumentAssociatedData : public base::SupportsUserData {
       blink::mojom::ConfidenceLevel::kHigh;
   scoped_refptr<blink::URLLoaderFactoryBundle> proxying_factories_;
   base::WeakPtr<ProxyingContext> proxying_context_;
-  // The callback queue for post-prerendering activation.
-  base::queue<base::OnceClosure> post_prerendering_activation_callbacks_;
   // The base set of overrides used by this document. This may be
   // augmented/modified before being returned via
   // `RenderFrameHostImpl::GetCookieSettingOverrides`.

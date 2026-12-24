@@ -7,7 +7,6 @@
 #include "base/notimplemented.h"
 #include "base/unguessable_token.h"
 #include "content/browser/devtools/protocol/preload_handler.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/render_frame_host.h"
@@ -44,19 +43,10 @@ void DevToolsPreloadStorage::UpdatePrerenderStatus(
     const GURL& prerender_url,
     std::optional<blink::mojom::SpeculationTargetHint> target_hint,
     const base::UnguessableToken& preload_pipeline_id,
-    PreloadingTriggeringOutcome outcome,
-    std::optional<PrerenderFinalStatus> status,
-    const std::optional<std::string>& disallowed_mojo_interface,
-    const std::vector<PrerenderMismatchedHeaders>* mismatched_headers) {
+    PreloadingEligibility eligibility) {
   PrerenderKey key = std::make_pair(prerender_url, target_hint);
-  PrerenderData data;
-  data.preload_pipeline_id = preload_pipeline_id;
-  data.outcome = outcome;
-  data.status = status;
-  data.disallowed_mojo_interface = disallowed_mojo_interface;
-  if (mismatched_headers) {
-    data.mismatched_headers = *mismatched_headers;
-  }
+  PrerenderData data{.preload_pipeline_id = preload_pipeline_id,
+                     .eligibility = eligibility};
 
   switch (action) {
     case blink::mojom::SpeculationAction::kPrerender:
@@ -107,12 +97,5 @@ void DevToolsPreloadStorage::SpeculationCandidatesUpdated(
 
 DevToolsPreloadStorage::DevToolsPreloadStorage(RenderFrameHost* rfh)
     : DocumentUserData<DevToolsPreloadStorage>(rfh) {}
-
-DevToolsPreloadStorage::PrerenderData::PrerenderData() = default;
-
-DevToolsPreloadStorage::PrerenderData::PrerenderData(
-    const PrerenderData& other) = default;
-
-DevToolsPreloadStorage::PrerenderData::~PrerenderData() = default;
 
 }  // namespace content

@@ -115,6 +115,7 @@ else
 fi
 shell_test loader --restart-network
 shell_test network --wrap
+shell_test speculation
 shell_test storage_locks --require-bfcache
 shell_tests=(
   fast_call
