@@ -1086,10 +1086,7 @@ void RequestService::MaybeShowAccountsDialog() {
     }
 
     ready_to_display_accounts_dialog_time_ = base::TimeTicks::Now();
-
   }
-  bool did_succeed_for_at_least_one_idp =
-      fetch_data_.did_succeed_for_at_least_one_idp;
 
   fetch_data_ = FetchData();
 
