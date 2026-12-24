@@ -1277,10 +1277,7 @@ if (rtc_include_tests) {
 
       if (rtc_enable_protobuf) {
         defines += [ "WEBRTC_NETEQ_UNITTEST_BITEXACT" ]
-        deps += [
-          ":ana_config_proto",
-          ":neteq_unittest_proto",
-        ]
+        deps += [ ":neteq_unittest_proto" ]
       }
     }
   }
