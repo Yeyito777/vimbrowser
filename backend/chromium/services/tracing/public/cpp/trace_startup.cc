@@ -99,11 +99,7 @@ bool IsTracingInitialized() {
   return g_tracing_initialized;
 }
 
-void InitTracing(
-    bool enable_consumer,
-    bool will_trace_thread_restart,
-    bool enable_system_backend,
-    base::RepeatingCallback<bool()> allow_system_tracing_consumer) {
+void InitTracing(bool is_browser, bool will_trace_thread_restart) {
   DCHECK(!g_tracing_initialized);
   g_tracing_initialized = true;
   base::TimeTicks init_start = base::TimeTicks::Now();
@@ -122,12 +118,7 @@ void InitTracing(
   // Create the PerfettoTracedProcess.
   auto& traced_process =
       PerfettoTracedProcess::MaybeCreateInstance(will_trace_thread_restart);
-  if (allow_system_tracing_consumer) {
-    traced_process.SetAllowSystemTracingConsumerCallback(
-        std::move(allow_system_tracing_consumer));
-  }
-  traced_process.SetupClientLibrary(enable_consumer, enable_system_backend,
-                                    maybe_process_track_uuid);
+  traced_process.SetupClientLibrary(is_browser, maybe_process_track_uuid);
 
   RegisterTracedValueProtoWriter();
 
@@ -145,24 +136,12 @@ void InitTracing(
 
     perfetto::Tracing::SetupStartupTracingOpts opts;
     opts.timeout_ms = kStartupTracingTimeoutMs;
-    // TODO(khokhlov): Support startup tracing with the system backend in the
-    // SDK build.
     opts.backend = perfetto::kCustomBackend;
 
     perfetto::Tracing::SetupStartupTracingBlocking(perfetto_config, opts);
   }
   base::UmaHistogramTimes("Tracing.Init.InitTracing",
                           base::TimeTicks::Now() - init_start);
-}
-
-void InitTracingPostFeatureList(
-    bool enable_consumer,
-    bool will_trace_thread_restart,
-    base::RepeatingCallback<bool()> allow_system_tracing_consumer) {
-  DCHECK(base::FeatureList::GetInstance());
-  InitTracing(enable_consumer, will_trace_thread_restart,
-              ShouldSetupSystemTracing(),
-              std::move(allow_system_tracing_consumer));
 }
 
 base::ReadOnlySharedMemoryRegion CreateTracingConfigSharedMemory() {
@@ -191,7 +170,7 @@ base::ReadOnlySharedMemoryRegion CreateTracingConfigSharedMemory() {
 
 base::UnsafeSharedMemoryRegion CreateTracingOutputSharedMemory() {
   auto shm = base::UnsafeSharedMemoryRegion::Create(
-      features::kPerfettoSharedMemorySizeBytes.Get());
+      kDefaultSharedMemorySizeBytes);
   if (!shm.IsValid()) {
     return base::UnsafeSharedMemoryRegion();
   }

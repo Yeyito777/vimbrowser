@@ -42,10 +42,6 @@ namespace base {
 class CommandLine;
 }
 
-namespace tracing {
-class SystemTracingService;
-}
-
 namespace content {
 
 class BrowserChildProcessHostIterator;
@@ -213,11 +209,6 @@ class BrowserChildProcessHostImpl
   // Keeps this process registered with the tracing subsystem.
   std::unique_ptr<TracingServiceController::ClientRegistration>
       tracing_registration_;
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  // For child process to connect to the system tracing service.
-  std::unique_ptr<tracing::SystemTracingService> system_tracing_service_;
-#endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   ChildThreadTypeSwitcher child_thread_type_switcher_;

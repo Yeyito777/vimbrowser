@@ -34,13 +34,9 @@ perfetto::TraceConfig COMPONENT_EXPORT(TRACING_CPP) GetDefaultPerfettoConfig(
 
 // Modifies |perfetto_config| to make it suitable for tracing in chrome. The
 // resulting config is meant to be used for recording from chrome's internal
-// tracing service. Returns true on success, or false if |perfetto_config| is
-// invalid.
-bool COMPONENT_EXPORT(TRACING_CPP) AdaptPerfettoConfigForChrome(
-    perfetto::TraceConfig* perfetto_config,
-    bool privacy_filtering_enabled = false,
-    bool enable_package_name_filter = false,
-    bool enable_system_backend = false);
+// tracing service.
+void COMPONENT_EXPORT(TRACING_CPP) AdaptPerfettoConfigForChrome(
+    perfetto::TraceConfig* perfetto_config);
 
 }  // namespace tracing
 

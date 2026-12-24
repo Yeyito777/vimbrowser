@@ -112,10 +112,6 @@ class RenderProcessHost;
 }  // namespace protos
 }  // namespace perfetto
 
-namespace tracing {
-class SystemTracingService;
-}  // namespace tracing
-
 namespace url {
 class Origin;
 }  // namespace url
@@ -1366,11 +1362,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // Keeps this process registered with the tracing subsystem.
   std::unique_ptr<TracingServiceController::ClientRegistration>
       tracing_registration_;
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  // For the render process to connect to the system tracing service.
-  std::unique_ptr<tracing::SystemTracingService> system_tracing_service_;
-#endif
 
   // The memory size that the renderer has allocated. On Android
   // this value is pushed from the renderer periodically. On other platforms
