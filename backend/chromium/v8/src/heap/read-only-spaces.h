@@ -122,11 +122,13 @@ class ReadOnlyArtifacts final {
   struct ExternalPointerRegistryEntry {
     ExternalPointerRegistryEntry(ExternalPointerHandle handle, Address value,
                                  ExternalPointerTag tag)
-        : handle(handle), value(value), tag(tag) {}
-    ExternalPointerHandle handle;
+        : value(value), handle(handle), tag(tag) {}
     Address value;
+    ExternalPointerHandle handle;
     ExternalPointerTag tag;
   };
+  // There are a few thousand of these.
+  static_assert(sizeof(ExternalPointerRegistryEntry) <= 16);
   void set_external_pointer_registry(
       std::vector<ExternalPointerRegistryEntry>&& registry) {
     DCHECK(external_pointer_registry_.empty());
