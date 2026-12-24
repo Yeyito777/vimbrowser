@@ -139,6 +139,7 @@ shell_tests=(
   https_first
   dialog_keys
   download
+  pdf_load
 )
 for name in "${shell_tests[@]}"; do
   shell_test "$name"
