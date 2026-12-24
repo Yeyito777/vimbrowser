@@ -464,9 +464,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
   // Returns the color provider stored in the Page via the Document.
   const ui::ColorProvider* GetColorProvider() const;
 
-  // Returns if the current Document is within installed WebApp scope.
-  bool IsInWebAppScope() const;
-
   virtual RespectImageOrientationEnum RespectImageOrientation() const = 0;
 
   // Returns the color to use as the current color for operations that identify

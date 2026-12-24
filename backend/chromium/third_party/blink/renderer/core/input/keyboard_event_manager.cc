@@ -216,24 +216,9 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
 
   // Don't expose key events to pages while browsing on the drive-by web. This
   // is to prevent pages from accidentally interfering with the built-in
-  // behavior eg. spatial-navigation. Installed PWAs are a signal from the user
-  // that they trust the app more than a random page on the drive-by web so we
-  // allow PWAs to receive and override key events. The only exception is the
-  // browser display mode since it must always behave like the the drive-by web.
-  bool should_send_key_events_to_js =
+  // behavior eg. spatial-navigation.
+  const bool should_send_key_events_to_js =
       !frame_->GetSettings()->GetDontSendKeyEventsToJavascript();
-
-  if (!should_send_key_events_to_js &&
-      frame_->GetDocument()->IsInWebAppScope()) {
-    mojom::blink::DisplayMode display_mode =
-        frame_->GetWidgetForLocalRoot()->DisplayMode();
-    should_send_key_events_to_js =
-        display_mode == blink::mojom::DisplayMode::kMinimalUi ||
-        display_mode == blink::mojom::DisplayMode::kStandalone ||
-        display_mode == blink::mojom::DisplayMode::kFullscreen ||
-        display_mode == blink::mojom::DisplayMode::kUnframed ||
-        display_mode == blink::mojom::DisplayMode::kWindowControlsOverlay;
-  }
 
   // We have 2 level of not exposing key event to js, not send and send but not
   // cancellable.

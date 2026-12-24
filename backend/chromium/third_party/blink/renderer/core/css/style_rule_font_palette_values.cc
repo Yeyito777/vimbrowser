@@ -89,7 +89,6 @@ StyleRuleFontPaletteValues::GetOverrideColorsAsVector(
       .text_link_colors = document.GetTextLinkColors(),
       .used_color_scheme = used_color_scheme,
       .color_provider = document.GetColorProviderForPainting(used_color_scheme),
-      .is_in_web_app_scope = document.IsInWebAppScope(),
       .for_visited_link = false};
 
   auto ConvertToColor =
@@ -100,9 +99,9 @@ StyleRuleFontPaletteValues::GetOverrideColorsAsVector(
     if (color_value.IsIdentifierValue()) {
       const CSSIdentifierValue& color_identifier =
           To<CSSIdentifierValue>(color_value);
-      return StyleColor::ColorFromKeyword(
-          color_identifier.GetValueID(), color_context.used_color_scheme,
-          color_context.color_provider, color_context.is_in_web_app_scope);
+      return StyleColor::ColorFromKeyword(color_identifier.GetValueID(),
+                                          color_context.used_color_scheme,
+                                          color_context.color_provider);
     }
     if (const cssvalue::CSSColor* css_color =
             DynamicTo<cssvalue::CSSColor>(color_value)) {

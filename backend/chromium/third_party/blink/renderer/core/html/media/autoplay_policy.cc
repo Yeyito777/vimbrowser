@@ -68,9 +68,6 @@ AutoplayPolicy::Type AutoplayPolicy::GetAutoplayPolicyForDocument(
   if (!document.GetSettings())
     return Type::kNoUserGestureRequired;
 
-  if (document.IsInWebAppScope())
-    return Type::kNoUserGestureRequired;
-
   if (DocumentHasUserExceptionFlag(document))
     return Type::kNoUserGestureRequired;
 
