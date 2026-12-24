@@ -203,15 +203,6 @@ size_t IPAddressBytes::EstimateMemoryUsage() const {
 }
 
 // static
-std::optional<IPAddress> IPAddress::FromValue(const base::Value& value) {
-  if (!value.is_string()) {
-    return std::nullopt;
-  }
-
-  return IPAddress::FromIPLiteral(value.GetString());
-}
-
-// static
 std::optional<IPAddress> IPAddress::FromIPLiteral(std::string_view ip_literal) {
   IPAddress address;
   if (!address.AssignFromIPLiteral(ip_literal)) {

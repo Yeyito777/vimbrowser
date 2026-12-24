@@ -46,9 +46,6 @@ class NET_EXPORT HostPortPair {
   // ToString().
   static HostPortPair FromString(std::string_view str);
 
-  // Nullopt if `value` is malformed to be deserialized to HostPortPair.
-  static std::optional<HostPortPair> FromValue(const base::Value& value);
-
   friend bool operator==(const HostPortPair&, const HostPortPair&) = default;
   friend auto operator<=>(const HostPortPair&, const HostPortPair&) = default;
 

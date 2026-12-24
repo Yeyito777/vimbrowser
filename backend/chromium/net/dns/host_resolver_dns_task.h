@@ -69,7 +69,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
 
   HostResolverDnsTask(DnsClient* client,
                       HostResolver::Host host,
-                      NetworkAnonymizationKey anonymization_key,
                       DnsQueryTypeSet query_types,
                       ResolveContext* resolve_context,
                       bool secure,
@@ -161,13 +160,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
                                  const TransactionInfo& transaction_info,
                                  const DnsResponse* response);
 
-  void SortTransactionAndHandleResults(TransactionInfo transaction_info,
-                                       Results transaction_results);
-  void OnTransactionSorted(
-      std::set<TransactionInfo>::iterator transaction_info_it,
-      Results transaction_results,
-      bool success,
-      std::vector<IPEndPoint> sorted);
   void HandleTransactionResults(TransactionInfo transaction_info,
                                 Results transaction_results);
 
@@ -203,7 +195,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
   const raw_ptr<DnsClient> client_;
 
   HostResolver::Host host_;
-  NetworkAnonymizationKey anonymization_key_;
 
   base::SafeRef<ResolveContext> resolve_context_;
 

@@ -75,8 +75,6 @@ source_set("dns") {
     "filtering_details_url_generator.h",
     "host_cache.cc",
     "host_resolver.cc",
-    "host_resolver_cache.cc",
-    "host_resolver_cache.h",
     "host_resolver_dns_task.cc",
     "host_resolver_dns_task.h",
     "host_resolver_internal_result.cc",
@@ -442,18 +440,6 @@ fuzzer_test("net_dns_hosts_parse_fuzzer") {
     "//net:net_fuzzer_test_support",
   ]
   dict = "//net/data/fuzzer_dictionaries/net_dns_hosts_parse_fuzzer.dict"
-}
-
-fuzzer_test("net_dns_host_resolver_cache_fuzzer") {
-  sources = [ "host_resolver_cache_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//net",
-    "//net:net_fuzzer_test_support",
-    "//testing/libfuzzer/proto:json_proto",
-    "//testing/libfuzzer/proto:json_proto_converter",
-    "//third_party/libprotobuf-mutator",
-  ]
 }
 
 fuzzer_test("net_dns_https_record_rdata_fuzzer") {

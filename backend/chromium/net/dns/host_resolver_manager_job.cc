@@ -569,17 +569,11 @@ void HostResolverManager::Job::StartSystemTask() {
   DCHECK_EQ(1, num_occupied_job_slots_);
   DCHECK(HasAddressType(key_.query_types));
 
-  std::optional<HostResolverSystemTask::CacheParams> cache_params;
-  if (key_.resolve_context->host_resolver_cache()) {
-    cache_params.emplace(*key_.resolve_context->host_resolver_cache(),
-                         key_.network_anonymization_key);
-  }
-
   system_task_ = HostResolverSystemTask::Create(
       std::string(key_.host.GetHostnameWithoutBrackets()),
       HostResolver::DnsQueryTypeSetToAddressFamily(key_.query_types),
       key_.flags, resolver_->host_resolver_system_params_, net_log_,
-      key_.GetTargetNetwork(), std::move(cache_params));
+      key_.GetTargetNetwork());
 
   // Start() could be called from within Resolve(), hence it must NOT directly
   // call OnSystemTaskComplete, for example, on synchronous failure.
@@ -659,9 +653,9 @@ void HostResolverManager::Job::StartDnsTask(bool secure) {
   // Need to create the task even if we're going to post a failure instead of
   // running it, as a "started" job needs a task to be properly cleaned up.
   dns_task_ = std::make_unique<HostResolverDnsTask>(
-      resolver_->dns_client_.get(), key_.host, key_.network_anonymization_key,
-      key_.query_types, &*key_.resolve_context, secure, key_.secure_dns_mode,
-      this, net_log_, tick_clock_, !tasks_.empty() /* fallback_available */,
+      resolver_->dns_client_.get(), key_.host, key_.query_types,
+      &*key_.resolve_context, secure, key_.secure_dns_mode, this, net_log_,
+      tick_clock_, !tasks_.empty() /* fallback_available */,
       https_svcb_options_);
   dns_task_executed_ = true;
   dns_task_->StartNextTransaction();

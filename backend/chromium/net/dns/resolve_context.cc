@@ -21,8 +21,6 @@
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
-#include "base/time/clock.h"
-#include "base/time/tick_clock.h"
 #include "net/base/features.h"
 #include "net/base/ip_address.h"
 #include "net/base/network_change_notifier.h"
@@ -31,7 +29,6 @@
 #include "net/dns/dns_session.h"
 #include "net/dns/dns_util.h"
 #include "net/dns/host_cache.h"
-#include "net/dns/host_resolver_cache.h"
 #include "net/dns/public/dns_over_https_config.h"
 #include "net/dns/public/doh_provider_entry.h"
 #include "net/dns/public/secure_dns_mode.h"
@@ -114,18 +111,6 @@ std::unique_ptr<HostCache> CreateHostCache(bool enable_caching) {
   }
 }
 
-std::unique_ptr<HostResolverCache> CreateHostResolverCache(
-    bool enable_caching,
-    const base::Clock& clock,
-    const base::TickClock& tick_clock) {
-  if (enable_caching) {
-    return std::make_unique<HostResolverCache>(kDefaultCacheSize, clock,
-                                               tick_clock);
-  } else {
-    return nullptr;
-  }
-}
-
 }  // namespace
 
 ResolveContext::ServerStats::ServerStats(
@@ -137,13 +122,9 @@ ResolveContext::ServerStats::ServerStats(ServerStats&&) = default;
 ResolveContext::ServerStats::~ServerStats() = default;
 
 ResolveContext::ResolveContext(URLRequestContext* url_request_context,
-                               bool enable_caching,
-                               const base::Clock& clock,
-                               const base::TickClock& tick_clock)
+                               bool enable_caching)
     : url_request_context_(url_request_context),
       host_cache_(CreateHostCache(enable_caching)),
-      host_resolver_cache_(
-          CreateHostResolverCache(enable_caching, clock, tick_clock)),
       isolation_info_(IsolationInfo::CreateTransient(/*nonce=*/std::nullopt)) {
   max_fallback_period_ = GetMaxFallbackPeriod();
 }
@@ -386,9 +367,6 @@ void ResolveContext::InvalidateCachesAndPerSessionData(
          !network_change);
   if (host_cache_) {
     host_cache_->Invalidate();
-  }
-  if (host_resolver_cache_) {
-    host_resolver_cache_->MakeAllResultsStale();
   }
 
   // DNS config is constant for any given session, so if the current session is

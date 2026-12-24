@@ -34,10 +34,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalResult {
   enum class Type { kData, kMetadata, kError, kAlias };
   enum class Source { kDns, kHosts, kUnknown };
 
-  // Nullptr if `value` is malformed to be deserialized.
-  static std::unique_ptr<HostResolverInternalResult> FromValue(
-      const base::Value& value);
-
   virtual ~HostResolverInternalResult() = default;
 
   const std::string& domain_name() const { return domain_name_; }
@@ -69,9 +65,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalResult {
                              std::optional<base::Time> timed_expiration,
                              Type type,
                              Source source);
-  // Expect to only be called with a `dict` well-formed for deserialization. Can
-  // be checked via ValidateValueBaseDict().
-  explicit HostResolverInternalResult(const base::DictValue& dict);
 
   bool operator==(const HostResolverInternalResult& other) const {
     return std::tie(domain_name_, query_type_, type_, source_, expiration_,
@@ -80,8 +73,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalResult {
                     other.source_, other.expiration_, other.timed_expiration_);
   }
 
-  static bool ValidateValueBaseDict(const base::DictValue& dict,
-                                    bool require_timed_expiration);
   base::DictValue ToValueBaseDict() const;
 
  private:
@@ -101,9 +92,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalResult {
 class NET_EXPORT_PRIVATE HostResolverInternalDataResult final
     : public HostResolverInternalResult {
  public:
-  static std::unique_ptr<HostResolverInternalDataResult> FromValue(
-      const base::Value& value);
-
   // `domain_name` is dotted form.
   HostResolverInternalDataResult(std::string domain_name,
                                  DnsQueryType query_type,
@@ -142,11 +130,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalDataResult final
   base::Value ToValue() const override;
 
  private:
-  HostResolverInternalDataResult(const base::DictValue& dict,
-                                 std::vector<IPEndPoint> endpoints,
-                                 std::vector<std::string> strings,
-                                 std::vector<HostPortPair> hosts);
-
   // Corresponds to the `HostResolverEndpointResult::ip_endpoints` portion of
   // `HostResolver::ResolveHostRequest::GetEndpointResults()`.
   std::vector<IPEndPoint> endpoints_;
@@ -166,9 +149,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalDataResult final
 class NET_EXPORT_PRIVATE HostResolverInternalMetadataResult final
     : public HostResolverInternalResult {
  public:
-  static std::unique_ptr<HostResolverInternalMetadataResult> FromValue(
-      const base::Value& value);
-
   // `domain_name` and `data_domain` are dotted form domain names.
   HostResolverInternalMetadataResult(
       std::string domain_name,
@@ -199,10 +179,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalMetadataResult final
   base::Value ToValue() const override;
 
  private:
-  HostResolverInternalMetadataResult(
-      const base::DictValue& dict,
-      std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata> metadatas);
-
   std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata> metadatas_;
 };
 
@@ -210,9 +186,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalMetadataResult final
 class NET_EXPORT_PRIVATE HostResolverInternalErrorResult final
     : public HostResolverInternalResult {
  public:
-  static std::unique_ptr<HostResolverInternalErrorResult> FromValue(
-      const base::Value& value);
-
   // `domain_name` is dotted form. `timed_expiration` may be `nullopt` for
   // non-cacheable errors.
   HostResolverInternalErrorResult(std::string domain_name,
@@ -240,8 +213,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalErrorResult final
   base::Value ToValue() const override;
 
  private:
-  HostResolverInternalErrorResult(const base::DictValue& dict, int error);
-
   const int error_;
 };
 
@@ -249,9 +220,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalErrorResult final
 class NET_EXPORT_PRIVATE HostResolverInternalAliasResult final
     : public HostResolverInternalResult {
  public:
-  static std::unique_ptr<HostResolverInternalAliasResult> FromValue(
-      const base::Value& value);
-
   // `domain_name` and `alias_target` are dotted form domain names.
   HostResolverInternalAliasResult(std::string domain_name,
                                   DnsQueryType query_type,
@@ -278,9 +246,6 @@ class NET_EXPORT_PRIVATE HostResolverInternalAliasResult final
   base::Value ToValue() const override;
 
  private:
-  HostResolverInternalAliasResult(const base::DictValue& dict,
-                                  std::string alias_target);
-
   const std::string alias_target_;
 };
 

@@ -15,7 +15,6 @@
 
 #include "base/check_op.h"
 #include "base/json/values_util.h"
-#include "base/memory/ptr_util.h"
 #include "base/time/time.h"
 #include "base/values.h"
 #include "net/base/connection_endpoint_metadata.h"
@@ -71,43 +70,6 @@ base::Value EndpointMetadataPairToValue(
   return base::Value(std::move(dictionary));
 }
 
-std::optional<std::pair<HttpsRecordPriority, ConnectionEndpointMetadata>>
-EndpointMetadataPairFromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict)
-    return std::nullopt;
-
-  std::optional<int> weight = dict->FindInt(kValueMetadataWeightKey);
-  if (!weight || !base::IsValueInRangeForNumericType<HttpsRecordPriority>(
-                     weight.value())) {
-    return std::nullopt;
-  }
-
-  const base::Value* metadata_value = dict->Find(kValueMetadataValueKey);
-  if (!metadata_value)
-    return std::nullopt;
-  std::optional<ConnectionEndpointMetadata> metadata =
-      ConnectionEndpointMetadata::FromValue(*metadata_value);
-  if (!metadata)
-    return std::nullopt;
-
-  return std::pair(base::checked_cast<HttpsRecordPriority>(weight.value()),
-                   std::move(metadata).value());
-}
-
-std::optional<DnsQueryType> QueryTypeFromValue(const base::Value& value) {
-  const std::string* query_type_string = value.GetIfString();
-  if (!query_type_string)
-    return std::nullopt;
-  const auto query_type_it =
-      std::ranges::find(kDnsQueryTypes, *query_type_string,
-                        &decltype(kDnsQueryTypes)::value_type::second);
-  if (query_type_it == kDnsQueryTypes.end())
-    return std::nullopt;
-
-  return query_type_it->first;
-}
-
 base::Value TypeToValue(HostResolverInternalResult::Type type) {
   switch (type) {
     case HostResolverInternalResult::Type::kData:
@@ -118,25 +80,6 @@ base::Value TypeToValue(HostResolverInternalResult::Type type) {
       return base::Value("error");
     case HostResolverInternalResult::Type::kAlias:
       return base::Value("alias");
-  }
-}
-
-std::optional<HostResolverInternalResult::Type> TypeFromValue(
-    const base::Value& value) {
-  const std::string* string = value.GetIfString();
-  if (!string)
-    return std::nullopt;
-
-  if (*string == "data") {
-    return HostResolverInternalResult::Type::kData;
-  } else if (*string == "metadata") {
-    return HostResolverInternalResult::Type::kMetadata;
-  } else if (*string == "error") {
-    return HostResolverInternalResult::Type::kError;
-  } else if (*string == "alias") {
-    return HostResolverInternalResult::Type::kAlias;
-  } else {
-    return std::nullopt;
   }
 }
 
@@ -151,50 +94,7 @@ base::Value SourceToValue(HostResolverInternalResult::Source source) {
   }
 }
 
-std::optional<HostResolverInternalResult::Source> SourceFromValue(
-    const base::Value& value) {
-  const std::string* string = value.GetIfString();
-  if (!string)
-    return std::nullopt;
-
-  if (*string == "dns") {
-    return HostResolverInternalResult::Source::kDns;
-  } else if (*string == "hosts") {
-    return HostResolverInternalResult::Source::kHosts;
-  } else if (*string == "unknown") {
-    return HostResolverInternalResult::Source::kUnknown;
-  } else {
-    return std::nullopt;
-  }
-}
-
 }  // namespace
-
-// static
-std::unique_ptr<HostResolverInternalResult>
-HostResolverInternalResult::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict)
-    return nullptr;
-
-  const base::Value* type_value = dict->Find(kValueTypeKey);
-  if (!type_value)
-    return nullptr;
-  std::optional<Type> type = TypeFromValue(*type_value);
-  if (!type.has_value())
-    return nullptr;
-
-  switch (type.value()) {
-    case Type::kData:
-      return HostResolverInternalDataResult::FromValue(value);
-    case Type::kMetadata:
-      return HostResolverInternalMetadataResult::FromValue(value);
-    case Type::kError:
-      return HostResolverInternalErrorResult::FromValue(value);
-    case Type::kAlias:
-      return HostResolverInternalAliasResult::FromValue(value);
-  }
-}
 
 const HostResolverInternalDataResult& HostResolverInternalResult::AsData()
     const {
@@ -258,62 +158,6 @@ HostResolverInternalResult::HostResolverInternalResult(
   DCHECK(!expiration_.has_value() || timed_expiration.has_value());
 }
 
-HostResolverInternalResult::HostResolverInternalResult(
-    const base::DictValue& dict)
-    : domain_name_(*dict.FindString(kValueDomainNameKey)),
-      query_type_(QueryTypeFromValue(*dict.Find(kValueQueryTypeKey)).value()),
-      type_(TypeFromValue(*dict.Find(kValueTypeKey)).value()),
-      source_(SourceFromValue(*dict.Find(kValueSourceKey)).value()),
-      timed_expiration_(
-          dict.contains(kValueTimedExpirationKey)
-              ? base::ValueToTime(*dict.Find(kValueTimedExpirationKey))
-              : std::optional<base::Time>()) {}
-
-// static
-bool HostResolverInternalResult::ValidateValueBaseDict(
-    const base::DictValue& dict,
-    bool require_timed_expiration) {
-  const std::string* domain_name = dict.FindString(kValueDomainNameKey);
-  if (!domain_name)
-    return false;
-
-  const std::string* query_type_string = dict.FindString(kValueQueryTypeKey);
-  if (!query_type_string)
-    return false;
-  const auto query_type_it =
-      std::ranges::find(kDnsQueryTypes, *query_type_string,
-                        &decltype(kDnsQueryTypes)::value_type::second);
-  if (query_type_it == kDnsQueryTypes.end())
-    return false;
-
-  const base::Value* type_value = dict.Find(kValueTypeKey);
-  if (!type_value)
-    return false;
-  std::optional<Type> type = TypeFromValue(*type_value);
-  if (!type.has_value())
-    return false;
-
-  const base::Value* source_value = dict.Find(kValueSourceKey);
-  if (!source_value)
-    return false;
-  std::optional<Source> source = SourceFromValue(*source_value);
-  if (!source.has_value())
-    return false;
-
-  std::optional<base::Time> timed_expiration;
-  const base::Value* timed_expiration_value =
-      dict.Find(kValueTimedExpirationKey);
-  if (require_timed_expiration && !timed_expiration_value)
-    return false;
-  if (timed_expiration_value) {
-    timed_expiration = base::ValueToTime(timed_expiration_value);
-    if (!timed_expiration.has_value())
-      return false;
-  }
-
-  return true;
-}
-
 base::DictValue HostResolverInternalResult::ToValueBaseDict() const {
   base::DictValue dict;
 
@@ -330,60 +174,6 @@ base::DictValue HostResolverInternalResult::ToValueBaseDict() const {
   }
 
   return dict;
-}
-
-// static
-std::unique_ptr<HostResolverInternalDataResult>
-HostResolverInternalDataResult::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict || !ValidateValueBaseDict(*dict, /*require_timed_expiration=*/true))
-    return nullptr;
-
-  const base::ListValue* endpoint_values = dict->FindList(kValueEndpointsKey);
-  if (!endpoint_values)
-    return nullptr;
-
-  std::vector<IPEndPoint> endpoints;
-  endpoints.reserve(endpoint_values->size());
-  for (const base::Value& endpoint_value : *endpoint_values) {
-    std::optional<IPEndPoint> endpoint = IPEndPoint::FromValue(endpoint_value);
-    if (!endpoint.has_value())
-      return nullptr;
-
-    endpoints.push_back(std::move(endpoint).value());
-  }
-
-  const base::ListValue* string_values = dict->FindList(kValueStringsKey);
-  if (!string_values)
-    return nullptr;
-
-  std::vector<std::string> strings;
-  strings.reserve(string_values->size());
-  for (const base::Value& string_value : *string_values) {
-    const std::string* string = string_value.GetIfString();
-    if (!string)
-      return nullptr;
-
-    strings.push_back(*string);
-  }
-
-  const base::ListValue* host_values = dict->FindList(kValueHostsKey);
-  if (!host_values)
-    return nullptr;
-
-  std::vector<HostPortPair> hosts;
-  hosts.reserve(host_values->size());
-  for (const base::Value& host_value : *host_values) {
-    std::optional<HostPortPair> host = HostPortPair::FromValue(host_value);
-    if (!host.has_value())
-      return nullptr;
-
-    hosts.push_back(std::move(host).value());
-  }
-
-  // WrapUnique due to private constructor.
-  return base::WrapUnique(new HostResolverInternalDataResult(
-      *dict, std::move(endpoints), std::move(strings), std::move(hosts)));
 }
 
 HostResolverInternalDataResult::HostResolverInternalDataResult(
@@ -444,41 +234,6 @@ base::Value HostResolverInternalDataResult::ToValue() const {
   return base::Value(std::move(dict));
 }
 
-HostResolverInternalDataResult::HostResolverInternalDataResult(
-    const base::DictValue& dict,
-    std::vector<IPEndPoint> endpoints,
-    std::vector<std::string> strings,
-    std::vector<HostPortPair> hosts)
-    : HostResolverInternalResult(dict),
-      endpoints_(std::move(endpoints)),
-      strings_(std::move(strings)),
-      hosts_(std::move(hosts)) {}
-
-// static
-std::unique_ptr<HostResolverInternalMetadataResult>
-HostResolverInternalMetadataResult::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict || !ValidateValueBaseDict(*dict, /*require_timed_expiration=*/true))
-    return nullptr;
-
-  const base::ListValue* metadata_values = dict->FindList(kValueMetadatasKey);
-  if (!metadata_values)
-    return nullptr;
-
-  std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata> metadatas;
-  for (const base::Value& metadata_value : *metadata_values) {
-    std::optional<std::pair<HttpsRecordPriority, ConnectionEndpointMetadata>>
-        metadata = EndpointMetadataPairFromValue(metadata_value);
-    if (!metadata.has_value())
-      return nullptr;
-    metadatas.insert(std::move(metadata).value());
-  }
-
-  // WrapUnique due to private constructor.
-  return base::WrapUnique(
-      new HostResolverInternalMetadataResult(*dict, std::move(metadatas)));
-}
-
 HostResolverInternalMetadataResult::HostResolverInternalMetadataResult(
     std::string domain_name,
     DnsQueryType query_type,
@@ -519,29 +274,6 @@ base::Value HostResolverInternalMetadataResult::ToValue() const {
   return base::Value(std::move(dict));
 }
 
-HostResolverInternalMetadataResult::HostResolverInternalMetadataResult(
-    const base::DictValue& dict,
-    std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata> metadatas)
-    : HostResolverInternalResult(dict), metadatas_(std::move(metadatas)) {}
-
-// static
-std::unique_ptr<HostResolverInternalErrorResult>
-HostResolverInternalErrorResult::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict ||
-      !ValidateValueBaseDict(*dict, /*require_timed_expiration=*/false)) {
-    return nullptr;
-  }
-
-  std::optional<int> error = dict->FindInt(kValueErrorKey);
-  if (!error.has_value())
-    return nullptr;
-
-  // WrapUnique due to private constructor.
-  return base::WrapUnique(
-      new HostResolverInternalErrorResult(*dict, error.value()));
-}
-
 HostResolverInternalErrorResult::HostResolverInternalErrorResult(
     std::string domain_name,
     DnsQueryType query_type,
@@ -570,28 +302,6 @@ base::Value HostResolverInternalErrorResult::ToValue() const {
   dict.Set(kValueErrorKey, error_);
 
   return base::Value(std::move(dict));
-}
-
-HostResolverInternalErrorResult::HostResolverInternalErrorResult(
-    const base::DictValue& dict,
-    int error)
-    : HostResolverInternalResult(dict), error_(error) {
-  DCHECK_NE(error_, OK);
-}
-
-// static
-std::unique_ptr<HostResolverInternalAliasResult>
-HostResolverInternalAliasResult::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict || !ValidateValueBaseDict(*dict, /*require_timed_expiration=*/true))
-    return nullptr;
-
-  const std::string* target = dict->FindString(kValueAliasTargetKey);
-  if (!target)
-    return nullptr;
-
-  // WrapUnique due to private constructor.
-  return base::WrapUnique(new HostResolverInternalAliasResult(*dict, *target));
 }
 
 HostResolverInternalAliasResult::HostResolverInternalAliasResult(
@@ -626,11 +336,5 @@ base::Value HostResolverInternalAliasResult::ToValue() const {
 
   return base::Value(std::move(dict));
 }
-
-HostResolverInternalAliasResult::HostResolverInternalAliasResult(
-    const base::DictValue& dict,
-    std::string alias_target)
-    : HostResolverInternalResult(dict),
-      alias_target_(MaybeCanonicalizeName(std::move(alias_target))) {}
 
 }  // namespace net

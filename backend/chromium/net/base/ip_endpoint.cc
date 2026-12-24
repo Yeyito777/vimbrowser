@@ -39,94 +39,19 @@ constexpr std::string_view kInterfaceName = "interface_name";
 
 }  // namespace
 
-IPEndPoint::IndexToNameFunc IPEndPoint::index_to_name_func_for_testing_ =
-    nullptr;
-IPEndPoint::NameToIndexFunc IPEndPoint::name_to_index_func_for_testing_ =
-    nullptr;
-
-// static
-void IPEndPoint::SetNameToIndexFuncForTesting(NameToIndexFunc func) {
-  name_to_index_func_for_testing_ = func;
-}
-
-void IPEndPoint::SetIndexToNameFuncForTesting(IndexToNameFunc func) {
-  index_to_name_func_for_testing_ = func;
-}
-
-// static
-std::optional<uint32_t> IPEndPoint::ScopeIdFromDict(
-    const base::DictValue& dict) {
-  const std::string* name = dict.FindString(kInterfaceName);
-  if (!name) {
-    return std::nullopt;
-  }
-
-  unsigned int index = 0;
-  if (name_to_index_func_for_testing_) {
-    index = name_to_index_func_for_testing_(name->c_str());
-  } else {
-    index = if_nametoindex(name->c_str());
-  }
-
-  return index;
-}
-
 // static
 base::Value IPEndPoint::ScopeIdToValue(std::optional<uint32_t> scope_id) {
   if (!scope_id.has_value()) {
     return base::Value();
   }
 
-  char* name = nullptr;
   char buf[IF_NAMESIZE + 1] = {0};
-  if (index_to_name_func_for_testing_) {
-    name = index_to_name_func_for_testing_(scope_id.value(),
-                                           base::span<char>(buf));
-  } else {
-    name = if_indextoname(scope_id.value(), buf);
-  }
-
+  char* name = if_indextoname(scope_id.value(), buf);
   if (!name) {
     return base::Value();
   }
 
   return base::Value(name);
-}
-
-// static
-std::optional<IPEndPoint> IPEndPoint::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict)
-    return std::nullopt;
-
-  const base::Value* address_value = dict->Find(kValueAddressKey);
-  if (!address_value)
-    return std::nullopt;
-  std::optional<IPAddress> address = IPAddress::FromValue(*address_value);
-  if (!address.has_value())
-    return std::nullopt;
-  // Expect IPAddress to only allow deserializing valid addresses.
-  DCHECK(address.value().IsValid());
-
-  std::optional<int> port = dict->FindInt(kValuePortKey);
-  if (!port.has_value() ||
-      !base::IsValueInRangeForNumericType<uint16_t>(port.value())) {
-    return std::nullopt;
-  }
-
-  IPEndPoint endpoint(address.value(),
-                      base::checked_cast<uint16_t>(port.value()));
-
-  std::optional<uint32_t> scope_id = ScopeIdFromDict(*dict);
-  if (scope_id.has_value()) {
-    if (scope_id.value() == 0 || !endpoint.IsIPv6LinkLocal() ||
-        !base::IsValueInRangeForNumericType<uint32_t>(scope_id.value())) {
-      return std::nullopt;
-    }
-    endpoint.scope_id_ = scope_id.value();
-  }
-
-  return endpoint;
 }
 
 IPEndPoint::IPEndPoint() = default;

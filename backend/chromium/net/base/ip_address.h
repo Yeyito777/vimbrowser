@@ -164,9 +164,6 @@ class NET_EXPORT IPAddress {
  public:
   enum : size_t { kIPv4AddressSize = 4, kIPv6AddressSize = 16 };
 
-  // Nullopt if `value` is malformed to be deserialized to IPAddress.
-  static std::optional<IPAddress> FromValue(const base::Value& value);
-
   // Parses an IP address literal (either IPv4 or IPv6). Returns the resulting
   // IPAddress on success, or nullopt on error.
   static std::optional<IPAddress> FromIPLiteral(std::string_view ip_literal);

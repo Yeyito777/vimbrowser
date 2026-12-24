@@ -22,7 +22,6 @@
 #include "net/dns/dns_transaction.h"
 #include "net/dns/dns_util.h"
 #include "net/dns/host_resolver.h"
-#include "net/dns/host_resolver_cache.h"
 #include "net/dns/host_resolver_internal_result.h"
 #include "net/dns/public/util.h"
 
@@ -103,13 +102,8 @@ void RecordResolveTimeDiff(const char* histogram_variant,
 // data/error results with a single  ERR_NAME_NOT_RESOLVED result of
 // DnsQueryType::UNSPECIFIED, ready to be replaced with sorted endpoints. If no
 // IPv6 endpoints, leaves `results` alone and returns an empty vector.
-//
-// TODO(crbug.com/40269419): Delete once results are always sorted as individual
-// transactions complete.
 std::vector<IPEndPoint> ExtractAddressResultsForSort(
     HostResolverDnsTask::Results& results) {
-  CHECK(!base::FeatureList::IsEnabled(features::kUseHostResolverCache));
-
   // To simplify processing, assume no more than one result per address query
   // type.
   CHECK_LE(
@@ -236,7 +230,6 @@ bool HostResolverDnsTask::TransactionInfo::operator<(
 HostResolverDnsTask::HostResolverDnsTask(
     DnsClient* client,
     HostResolver::Host host,
-    NetworkAnonymizationKey anonymization_key,
     DnsQueryTypeSet query_types,
     ResolveContext* resolve_context,
     bool secure,
@@ -248,7 +241,6 @@ HostResolverDnsTask::HostResolverDnsTask(
     const HostResolver::HttpsSvcbOptions& https_svcb_options)
     : client_(client),
       host_(std::move(host)),
-      anonymization_key_(std::move(anonymization_key)),
       resolve_context_(resolve_context->AsSafeRef()),
       secure_(secure),
       secure_dns_mode_(secure_dns_mode),
@@ -628,13 +620,8 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
       break;
   }
 
-  if (base::FeatureList::IsEnabled(features::kUseHostResolverCache)) {
-    SortTransactionAndHandleResults(std::move(transaction_info),
-                                    std::move(results).value());
-  } else {
-    HandleTransactionResults(std::move(transaction_info),
-                             std::move(results).value());
-  }
+  HandleTransactionResults(std::move(transaction_info),
+                           std::move(results).value());
 }
 
 bool HostResolverDnsTask::IsFatalTransactionFailure(
@@ -688,129 +675,11 @@ bool HostResolverDnsTask::IsFatalTransactionFailure(
   return error == HttpsTransactionError::kFatalErrorEnabled;
 }
 
-void HostResolverDnsTask::SortTransactionAndHandleResults(
-    TransactionInfo transaction_info,
-    Results transaction_results) {
-  // Expect at most 1 data result in an individual transaction.
-  CHECK_LE(std::ranges::count_if(
-               transaction_results,
-               [](const std::unique_ptr<HostResolverInternalResult>& result) {
-                 return result->type() ==
-                        HostResolverInternalResult::Type::kData;
-               }),
-           1);
-
-  auto data_result_it = std::ranges::find_if(
-      transaction_results,
-      [](const std::unique_ptr<HostResolverInternalResult>& result) {
-        return result->type() == HostResolverInternalResult::Type::kData;
-      });
-
-  std::vector<IPEndPoint> endpoints_to_sort;
-  if (data_result_it != transaction_results.end()) {
-    const HostResolverInternalDataResult& data_result =
-        (*data_result_it)->AsData();
-    endpoints_to_sort.insert(endpoints_to_sort.end(),
-                             data_result.endpoints().begin(),
-                             data_result.endpoints().end());
-  }
-
-  if (!endpoints_to_sort.empty()) {
-    // More async work to do, so insert `transaction_info` back onto
-    // `transactions_in_progress_`.
-    auto insertion_result =
-        transactions_in_progress_.insert(std::move(transaction_info));
-    CHECK(insertion_result.second);
-
-    // Sort() potentially calls OnTransactionSorted() synchronously.
-    client_->GetAddressSorter()->Sort(
-        endpoints_to_sort,
-        base::BindOnce(&HostResolverDnsTask::OnTransactionSorted,
-                       weak_ptr_factory_.GetWeakPtr(), insertion_result.first,
-                       std::move(transaction_results)));
-  } else {
-    HandleTransactionResults(std::move(transaction_info),
-                             std::move(transaction_results));
-  }
-}
-
-void HostResolverDnsTask::OnTransactionSorted(
-    std::set<TransactionInfo>::iterator transaction_info_it,
-    Results transaction_results,
-    bool success,
-    std::vector<IPEndPoint> sorted) {
-  CHECK(transaction_info_it != transactions_in_progress_.end());
-
-  if (transactions_in_progress_.find(*transaction_info_it) ==
-      transactions_in_progress_.end()) {
-    // If no longer in `transactions_in_progress_`, transaction was cancelled.
-    // Do nothing.
-    return;
-  }
-  TransactionInfo transaction_info =
-      std::move(transactions_in_progress_.extract(transaction_info_it).value());
-
-  // Expect exactly one data result.
-  auto data_result_it = std::ranges::find_if(
-      transaction_results,
-      [](const std::unique_ptr<HostResolverInternalResult>& result) {
-        return result->type() == HostResolverInternalResult::Type::kData;
-      });
-  CHECK(data_result_it != transaction_results.end());
-  DCHECK_EQ(std::ranges::count_if(
-                transaction_results,
-                [](const std::unique_ptr<HostResolverInternalResult>& result) {
-                  return result->type() ==
-                         HostResolverInternalResult::Type::kData;
-                }),
-            1);
-
-  if (!success) {
-    // If sort failed, replace data result with a TTL-containing error result.
-    auto error_replacement = std::make_unique<HostResolverInternalErrorResult>(
-        (*data_result_it)->domain_name(), (*data_result_it)->query_type(),
-        (*data_result_it)->expiration(), (*data_result_it)->timed_expiration(),
-        HostResolverInternalResult::Source::kUnknown, ERR_DNS_SORT_ERROR);
-    CHECK(error_replacement->expiration().has_value());
-    CHECK(error_replacement->timed_expiration().has_value());
-
-    transaction_results.erase(data_result_it);
-    transaction_results.insert(std::move(error_replacement));
-  } else if (sorted.empty()) {
-    // Sorter prunes unusable destinations. If all addresses are pruned,
-    // remove the data result and replace with TTL-containing error result.
-    auto error_replacement = std::make_unique<HostResolverInternalErrorResult>(
-        (*data_result_it)->domain_name(), (*data_result_it)->query_type(),
-        (*data_result_it)->expiration(), (*data_result_it)->timed_expiration(),
-        (*data_result_it)->source(), ERR_NAME_NOT_RESOLVED);
-    CHECK(error_replacement->expiration().has_value());
-    CHECK(error_replacement->timed_expiration().has_value());
-
-    transaction_results.erase(data_result_it);
-    transaction_results.insert(std::move(error_replacement));
-  } else {
-    (*data_result_it)->AsData().set_endpoints(std::move(sorted));
-  }
-
-  HandleTransactionResults(std::move(transaction_info),
-                           std::move(transaction_results));
-}
-
 void HostResolverDnsTask::HandleTransactionResults(
     TransactionInfo transaction_info,
     Results transaction_results) {
   CHECK(transactions_in_progress_.find(transaction_info) ==
         transactions_in_progress_.end());
-
-  if (base::FeatureList::IsEnabled(features::kUseHostResolverCache) &&
-      resolve_context_->host_resolver_cache() != nullptr) {
-    for (const std::unique_ptr<HostResolverInternalResult>& result :
-         transaction_results) {
-      resolve_context_->host_resolver_cache()->Set(
-          result->Clone(), anonymization_key_, HostResolverSource::DNS,
-          secure_);
-    }
-  }
 
   // Trigger HTTP->HTTPS upgrade if an HTTPS record is received for an "http"
   // or "ws" request.
@@ -869,23 +738,18 @@ void HostResolverDnsTask::OnTransactionsFinished() {
 
   timeout_timer_.Stop();
 
-  // If using HostResolverCache, transactions are already invidvidually sorted
-  // on completion.
-  if (!base::FeatureList::IsEnabled(features::kUseHostResolverCache)) {
-    std::vector<IPEndPoint> endpoints_to_sort =
-        ExtractAddressResultsForSort(saved_results_);
+  std::vector<IPEndPoint> endpoints_to_sort =
+      ExtractAddressResultsForSort(saved_results_);
 
-    // Need to sort if results contain at least one IPv6 address.
-    if (!endpoints_to_sort.empty()) {
-      // Sort addresses if needed.  Sort could complete synchronously.
-      client_->GetAddressSorter()->Sort(
-          endpoints_to_sort,
-          base::BindOnce(&HostResolverDnsTask::OnSortComplete,
-                         weak_ptr_factory_.GetWeakPtr(),
-                         tick_clock_->NowTicks(), std::move(saved_results_),
-                         secure_));
-      return;
-    }
+  // Need to sort if results contain at least one IPv6 address.
+  if (!endpoints_to_sort.empty()) {
+    // Sort addresses if needed.  Sort could complete synchronously.
+    client_->GetAddressSorter()->Sort(
+        endpoints_to_sort,
+        base::BindOnce(&HostResolverDnsTask::OnSortComplete,
+                       weak_ptr_factory_.GetWeakPtr(), tick_clock_->NowTicks(),
+                       std::move(saved_results_), secure_));
+    return;
   }
 
   OnSuccess(std::move(saved_results_));
@@ -896,8 +760,6 @@ void HostResolverDnsTask::OnSortComplete(base::TimeTicks sort_start_time,
                                          bool secure,
                                          bool success,
                                          std::vector<IPEndPoint> sorted) {
-  CHECK(!base::FeatureList::IsEnabled(features::kUseHostResolverCache));
-
   if (!success) {
     OnFailure(ERR_DNS_SORT_ERROR, /*allow_fallback=*/true, &results);
     return;

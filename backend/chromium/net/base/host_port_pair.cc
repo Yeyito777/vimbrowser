@@ -94,23 +94,6 @@ HostPortPair HostPortPair::FromString(std::string_view str) {
   return HostPortPair(host, port);
 }
 
-// static
-std::optional<HostPortPair> HostPortPair::FromValue(const base::Value& value) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict)
-    return std::nullopt;
-
-  const std::string* host = dict->FindString(kValueHostKey);
-  std::optional<int> port = dict->FindInt(kValuePortKey);
-
-  if (host == nullptr || !port.has_value() ||
-      !base::IsValueInRangeForNumericType<uint16_t>(port.value())) {
-    return std::nullopt;
-  }
-
-  return HostPortPair(*host, base::checked_cast<uint16_t>(port.value()));
-}
-
 std::string HostPortPair::ToString() const {
   std::string ret(HostForURL());
   ret += ':';
