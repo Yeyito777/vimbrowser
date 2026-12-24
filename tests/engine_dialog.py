@@ -170,14 +170,18 @@ class Input:
             self.x.sync()
 
     def prompt(self, before):
-        """Buttons of a new in-window prompt, once shown and unchanged for a while.
+        """Buttons of a new in-window prompt, once shown and unchanged for a while."""
+        return self.steady_buttons(lambda image: prompt_buttons(before, image))
 
-        Chromium ignores clicks in the first half second after showing one.
+    def steady_buttons(self, find):
+        """The two buttons `find` sees on the screen, once unchanged for a second.
+
+        Prompts ignore clicks in the first half second after they appear.
         """
         seen = [None, 0]
 
         def steady():
-            now = prompt_buttons(before, self.shot())
+            now = find(self.shot())
             if now != seen[0]:
                 seen[:] = now, time.monotonic()
             return now if len(now) == 2 and time.monotonic() - seen[1] > 1 else None

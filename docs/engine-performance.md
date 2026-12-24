@@ -1,5 +1,60 @@
 # Desktop engine measurements
 
+## Desktop engine follow-up
+
+On the same Linux x64 machine, the runtime went from **223.9 MB to
+179.1 MB**. This counts every shipped file in `Release`, excluding test
+executables. The 192-vCPU AMD EPYC 9R14 machine built the `78795030d4`
+reference and `8752d258db` from empty output directories with the action
+cache off. Timing covers GN and `libcef` once per revision. Packaging and
+the shell build were separate. The native stack test added by
+`0d01c7ce2a` left the packaged library byte-for-byte unchanged.
+
+| Measure | Reference | Updated |
+| --- | ---: | ---: |
+| Clean build | 6m 44s | 5m 19s |
+| Build commands | 31,871 | 30,265 |
+| C and C++ compilations | 24,279 | 23,346 |
+| Stripped `libcef.so` | 185,412,496 B | 145,755,096 B |
+| `resources.pak` | 8,997,875 B | 7,083,987 B |
+| V8 context snapshot | 696,056 B | 704,288 B |
+
+Two packaging changes account for much of the library reduction. Packed
+relative relocations saved about 12.5 MB. Using frame pointers for native
+stacks in the stripped build saved another 19.0 MB compared with
+`2392ba25dd`. Neither byte count estimates memory savings. See the
+[Linux build notes](engine.md#maintain-the-linux-build) for compatibility
+and profiler settings.
+
+The following runtime measurements compare `78795030d4` and `2392ba25dd`
+on that same machine, before changing the stack walker. Each session
+restored 340 tabs, then loaded and edited 12 local inboxes as described
+[below](#session-memory). Both stages with 12 pages used less total PSS
+in every one of 10 alternating pairs.
+
+| Session median | Reference | Updated |
+| --- | ---: | ---: |
+| One page loaded | 280.43 MiB | 260.58 MiB |
+| 12 pages loaded | 528.69 MiB | 491.09 MiB |
+| 12 pages edited | 622.23 MiB | 590.05 MiB |
+| Load the other 11 pages | 1,201 ms | 1,176 ms |
+| Switch and edit | 99 ms | 91 ms |
+
+In 28 paired runs with 32 workers, median private memory growth per
+worker fell from 1,013 to 926 KiB at idle and 1,435 to 1,358 KiB when
+active. Starting the workers took 39.45 → 36.40 ms. First and warm JS
+loops took 17.5 → 17.4 ms and 15.4 → 15.2 ms. The warm Wasm loop took
+13.0 → 13.1 ms. Treat small timing differences as noise.
+
+To measure retained layout data, run `python3 scripts/measure-engine-resize.py
+"$after" --control "$before"` with the executable paths from
+[Reproduce](#reproduce). Four runs alternated the argument order. For 1,600
+grid cards resized through eight widths, median live Blink heap after GC
+fell from 36.31 to 23.81 MB. Layout at a repeated width took 26.0 → 24.8 ms.
+This is a renderer heap measurement, separate from whole-session PSS.
+
+## Earlier Linux comparison
+
 In a 340-tab Linux session with 12 inboxes loaded, median memory across the
 browser and all its children fell from **622 to 476 MiB**. All eight paired
 runs used less memory at this point. A clean engine build on a separate

@@ -488,6 +488,10 @@ active browser surface. This is intended for portable regression
 tests and local automation. Examples: `key j`, `key shift+f`, `key ctrl+l`,
 `key ctrl+shift+i`, `key escape`, and `key space`. Returns `status` JSON.
 
+A camera, microphone or screen prompt takes `key y`, `key n` and `key escape` at
+once, but shows only while the requesting tab is active and neither the command
+line nor DevTools has focus.
+
 ### Existing scalar/toggle commands
 
 #### `fps`
