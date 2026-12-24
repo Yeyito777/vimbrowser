@@ -5342,7 +5342,9 @@ void Element::NotifyAXOfAttachedSubtree() {
 // first-line style with |new_style|, as ComputeDifference() does, misses that.
 //
 // Resolves the new first-line style and leaves it in |new_style|, where
-// LayoutObject::SetStyle() and layout will look for it.
+// LayoutObject::SetStyle() and layout will look for it. Animations that this
+// recalc starts, updates or ends are only applied after it. Where one may
+// run on a box that the style inherits from, leave it all to layout.
 static ComputedStyle::Difference UpdateInheritedFirstLineStyle(
     Element& element,
     const ComputedStyle& old_style,
@@ -5354,8 +5356,17 @@ static ComputedStyle::Difference UpdateInheritedFirstLineStyle(
   const ComputedStyle* old_first_line_style =
       old_style.GetCachedPseudoElementStyle(kPseudoIdFirstLineInherited);
   const LayoutObject* layout_object = element.GetLayoutObject();
-  if (!old_first_line_style || !layout_object || !layout_object->Parent()) {
+  if (!old_first_line_style || !layout_object || !layout_object->Parent() ||
+      new_style.BaseData()) {
     return ComputedStyle::Difference::kEqual;
+  }
+  for (const LayoutObject* box = layout_object;
+       box && !box->BehavesLikeBlockContainer(); box = box->Parent()) {
+    const auto* box_element = DynamicTo<Element>(box->GetNode());
+    if (box->StyleRef().BaseData() ||
+        (box_element && box_element->GetElementAnimations())) {
+      return ComputedStyle::Difference::kEqual;
+    }
   }
   // Ancestors have their new styles by now.
   const ComputedStyle* parent_first_line_style =

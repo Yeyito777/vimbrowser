@@ -12,11 +12,16 @@ one copy in a small frame, where nothing is shared. The layout part resizes the
 large document through many widths and compares it to a frame laid out once.
 """
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 from threading import Thread
+import urllib.parse
+
+from PIL import Image
 
 from engine_harness import launch, until
 
@@ -542,6 +547,31 @@ def page(binary, shader, switches=()):
         yield lambda code: json.loads(browser.js(tab, f"JSON.stringify({code})"))
 
 
+def first_line_animation(binary):
+    """A transition that only paints must show on the first line as on the others,
+    also in a box that inherits from the one in transition."""
+    html = """<!doctype html><style>body { margin: 0; background: #fff; font: 60px sans-serif }
+        p::first-line { color: #00f } b { background: inherit }
+        span { background: #000; transition: background-color 1000s steps(2, start) }
+        .lime { background: #0f0 }</style><p><span>one <b>two</b><br>three</span>"""
+    with launch(binary, url="data:text/html," + urllib.parse.quote(html),
+                switches=["--vimbrowser-shader=off"]) as browser:
+        tab = browser.json("tabs")["active_tabid"]
+        until(lambda: browser.js(tab, "!!document.querySelector('span')"), "the page")
+
+        def greens():
+            data = base64.b64decode(browser.json("screenshot", tab)["data"])
+            colors = Image.open(io.BytesIO(data)).convert("RGB").getcolors(1 << 24)
+            green = [(n, g) for n, (r, g, b) in colors if g > 90 and r < g / 2 and b < g / 2]
+            return [sum(n for n, g in green if low < g <= high)
+                    for low, high in ((90, 180), (180, 255))]
+
+        browser.js(tab, "document.body.offsetHeight; "
+                        "document.querySelector('span').className = 'lime'; true")
+        half, full = until(lambda: next((g for g in [greens()] if sum(g)), None), "green text")
+        return [] if full * 50 < half else [f"{half} pixels half way, {full} at the end"]
+
+
 def compare_builds(control, evaluate):
     """Compare every computed style of the shared copies with another build."""
     errors = []
@@ -595,6 +625,7 @@ def main():
     modes = ("off", "on", "accessibility")
     with ThreadPoolExecutor(3) as pool:
         outcomes = list(pool.map(check, modes))
+    outcomes[0]["first line animation"] = first_line_animation(args.binary)
     for shader, results in zip(modes, outcomes):
         errors = [f"{name}: {error}" for name, found in results.items() for error in found]
         mode = f"shader {shader}" if shader in ("off", "on") else shader
