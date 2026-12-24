@@ -14,6 +14,8 @@ Builds without the guard fail most cases.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import os
+import signal
 import time
 import traceback
 
@@ -428,6 +430,27 @@ def navigation(binary):
         assert not decisions(p.b), decisions(p.b)
 
 
+def gone_frame(binary):
+    """A removed frame or a crashed page takes its prompt along."""
+    with opened(binary) as p:
+        assert frame_js(p.b, p.tab, p.child("/local"), ASK)
+        p.appears()
+        assert p.b.js(p.tab, "document.getElementsByName('local')[0].remove(); true")
+        p.gone()
+        p.press("Shift+semicolon")
+        p.mode("CMD-I", "after the frame was removed")
+        p.press("Escape")
+        p.mode("WEBSITE", "after Escape")
+
+        p.ask()
+        p.appears()
+        for process in p.b.browser_cdp("SystemInfo.getProcessInfo")["processInfo"]:
+            if process["type"] == "renderer":
+                os.kill(process["id"], signal.SIGKILL)
+        p.gone()
+        assert not decisions(p.b), decisions(p.b)
+
+
 def no_origin(binary):
     """A sandboxed frame has no origin to show or remember.
 
@@ -448,7 +471,8 @@ def no_origin(binary):
 
 CASES = {run.__name__.replace("_", " "): run for run in (
     typing, held, answers, click_allows, rapid_clicks, long_origin, automation,
-    other_tab, closed_tab, command_line, devtools, navigation, no_origin)}
+    other_tab, closed_tab, command_line, devtools, navigation, gone_frame,
+    no_origin)}
 
 
 def main():

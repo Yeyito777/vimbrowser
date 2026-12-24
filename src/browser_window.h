@@ -688,6 +688,7 @@ class BrowserWindow final : public CefWindowDelegate,
       const MediaPermissionRequest& request) const;
   bool CanShowMediaPermission(const MediaPermissionRequest& request) const;
   void ShowNextMediaPermissionRequest();
+  void CheckMediaPermissionFrame();
   void ShowMockMediaPermissionPrompt();
   void UpdateMediaPermissionPrompt();
   void ResolveActiveMediaPermissionRequest(bool allow, bool remember);
@@ -741,6 +742,7 @@ class BrowserWindow final : public CefWindowDelegate,
   // When the prompt appeared, last saw a key or click, or came back with its
   // window.
   std::chrono::steady_clock::time_point media_permission_input_at_;
+  bool media_permission_check_pending_ = false;
   Mode mode_ = Mode::kNormal;
   FocusArea focus_area_ = FocusArea::kWebView;
   FocusArea previous_focus_area_ = FocusArea::kWebView;

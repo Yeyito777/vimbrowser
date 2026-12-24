@@ -174,6 +174,7 @@ private:
 };
 
 constexpr std::chrono::milliseconds kMediaPermissionPause{500};
+constexpr int kMediaPermissionFrameCheckMs = 250;
 
 // Whether the document shown in |frame| is still the page's current one.
 bool IsLiveFrame(CefRefPtr<CefFrame> frame) {
@@ -3005,15 +3006,19 @@ bool BrowserWindow::CanShowMediaPermission(
 }
 
 // Follows the active tab, mode and focus. A prompt they no longer allow goes
-// back to the front of the queue.
+// back to the front of the queue. One whose frame is gone is withdrawn.
 void BrowserWindow::ShowNextMediaPermissionRequest() {
   if (!window_ || window_close_pending_) {
     return;
   }
 
+  const auto gone = [](const MediaPermissionRequest &request) {
+    return !request.mock && !IsLiveFrame(request.frame);
+  };
   bool changed = false;
   if (active_media_permission_ &&
-      !CanShowMediaPermission(*active_media_permission_)) {
+      (gone(*active_media_permission_) ||
+       !CanShowMediaPermission(*active_media_permission_))) {
     queued_media_permissions_.insert(queued_media_permissions_.begin(),
                                      std::move(*active_media_permission_));
     active_media_permission_.reset();
@@ -3022,8 +3027,8 @@ void BrowserWindow::ShowNextMediaPermissionRequest() {
   while (!active_media_permission_) {
     const auto next = std::find_if(
         queued_media_permissions_.begin(), queued_media_permissions_.end(),
-        [this](const MediaPermissionRequest &request) {
-          return CanShowMediaPermission(request) ||
+        [&](const MediaPermissionRequest &request) {
+          return gone(request) || CanShowMediaPermission(request) ||
                  RememberedMediaPermission(request);
         });
     if (next == queued_media_permissions_.end()) {
@@ -3031,6 +3036,10 @@ void BrowserWindow::ShowNextMediaPermissionRequest() {
     }
     MediaPermissionRequest request = std::move(*next);
     queued_media_permissions_.erase(next);
+    if (gone(request)) {
+      request.callback->Cancel();
+      continue;
+    }
     if (const auto remembered = RememberedMediaPermission(request)) {
       request.callback->Continue(*remembered);
       continue;
@@ -3044,6 +3053,19 @@ void BrowserWindow::ShowNextMediaPermissionRequest() {
     UpdateMediaPermissionPrompt();
     Layout();
   }
+  // CEF does not report a removed frame, so look again while a prompt is up.
+  if (active_media_permission_ && !media_permission_check_pending_) {
+    media_permission_check_pending_ = CefPostDelayedTask(
+        TID_UI,
+        base::BindOnce(&BrowserWindow::CheckMediaPermissionFrame,
+                       weak_factory_.GetWeakPtr()),
+        kMediaPermissionFrameCheckMs);
+  }
+}
+
+void BrowserWindow::CheckMediaPermissionFrame() {
+  media_permission_check_pending_ = false;
+  ShowNextMediaPermissionRequest();
 }
 
 void BrowserWindow::ShowMockMediaPermissionPrompt() {
