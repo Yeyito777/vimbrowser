@@ -11,7 +11,6 @@
 #include "gpu/command_buffer/service/shared_image/gl_texture_holder.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "skia/buildflags.h"
-#include "ui/gfx/gpu_fence.h"
 
 class GrPromiseImageTexture;
 
@@ -68,7 +67,7 @@ class GLTextureImageBacking : public ClearTrackingSharedImageBacking {
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
+  void Update() override;
   bool UploadFromMemory(const std::vector<SkPixmap>& pixmaps) override;
   bool ReadbackToMemory(const std::vector<SkPixmap>& pixmaps) override;
 

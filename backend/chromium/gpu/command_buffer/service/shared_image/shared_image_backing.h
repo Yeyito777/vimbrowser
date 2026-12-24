@@ -52,7 +52,6 @@ class ProcessMemoryDump;
 
 namespace gfx {
 class D3DSharedFence;
-class GpuFence;
 }  // namespace gfx
 
 namespace gpu {
@@ -192,7 +191,7 @@ class GPU_GLES2_EXPORT SharedImageBacking {
   virtual void SetPurgeable(bool purgeable) {}
   virtual bool IsPurgeable() const;
 
-  virtual void Update(std::unique_ptr<gfx::GpuFence> in_fence);
+  virtual void Update();
 
   // Uploads pixels from memory into GPU texture. `pixmaps` should have one
   // pixmap per plane. Backings must implement this if they support
@@ -252,15 +251,8 @@ class GPU_GLES2_EXPORT SharedImageBacking {
   // a more accurate estimated size for memory dumps.
   virtual size_t GetEstimatedSizeForMemoryDump() const;
 
-  // Returns the NativePixmap backing the SharedImageBacking. Returns null if
-  // the SharedImage is not backed by a NativePixmap.
-  virtual scoped_refptr<gfx::NativePixmap> GetNativePixmap();
-
   // Returns the GpuMemoryBufferHandle if present.
   virtual gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandle();
-
-  // True for images in Ash that were imported from Exo clients.
-  virtual bool IsImportedFromExo();
 
   // Helper to determine if the entire SharedImage is cleared.
   bool IsCleared() const { return ClearedRect() == gfx::Rect(size()); }
@@ -309,9 +301,11 @@ class GPU_GLES2_EXPORT SharedImageBacking {
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state);
 #endif  // BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(IS_APPLE)
   virtual std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker);
+#endif
   virtual std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker);

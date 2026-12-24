@@ -32,7 +32,6 @@
 #include "ui/gfx/x/atom_cache.h"
 #include "ui/gfx/x/visual_manager.h"
 #include "ui/linux/linux_ui_delegate.h"
-#include "ui/ozone/common/stub_overlay_manager.h"
 #include "ui/ozone/platform/x11/gl_egl_utility_x11.h"
 #include "ui/ozone/platform/x11/linux_ui_delegate_x11.h"
 #include "ui/ozone/platform/x11/x11_clipboard_ozone.h"
@@ -236,7 +235,6 @@ class OzonePlatformX11 : public OzonePlatform,
 
     InitializeCommon(params);
     CreatePlatformEventSource();
-    overlay_manager_ = std::make_unique<StubOverlayManager>();
     input_controller_ = std::make_unique<StubInputController>();
     clipboard_ = std::make_unique<X11ClipboardOzone>();
     cursor_factory_ = std::make_unique<X11CursorFactory>();
@@ -324,7 +322,6 @@ class OzonePlatformX11 : public OzonePlatform,
 
   // Objects in the UI process.
   std::unique_ptr<KeyboardLayoutEngine> keyboard_layout_engine_;
-  std::unique_ptr<OverlayManagerOzone> overlay_manager_;
   std::unique_ptr<InputController> input_controller_;
   std::unique_ptr<X11ClipboardOzone> clipboard_;
   std::unique_ptr<CursorFactory> cursor_factory_;

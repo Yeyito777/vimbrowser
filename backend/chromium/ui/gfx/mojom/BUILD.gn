@@ -17,19 +17,14 @@ mojom("mojom") {
     "delegated_ink_point_renderer.mojom",
     "display_color_spaces.mojom",
     "font_render_params.mojom",
-    "frame_data.mojom",
     "gpu_extra_info.mojom",
-    "gpu_fence_handle.mojom",
     "hdr_static_metadata.mojom",
     "linear_gradient.mojom",
     "mask_filter_info.mojom",
-    "overlay_priority_hint.mojom",
     "overlay_transform.mojom",
-    "overlay_type.mojom",
     "presentation_feedback.mojom",
     "rrect_f.mojom",
     "selection_bound.mojom",
-    "swap_result.mojom",
     "swap_timings.mojom",
     "transform.mojom",
   ]
@@ -102,18 +97,6 @@ mojom("mojom") {
         },
       ]
       traits_headers = [ "gpu_extra_info_mojom_traits.h" ]
-      traits_public_deps = [ ":shared_mojom_traits" ]
-    },
-    {
-      types = [
-        {
-          mojom = "gfx.mojom.GpuFenceHandle"
-          cpp = "::gfx::GpuFenceHandle"
-          move_only = true
-          nullable_is_same_type = true
-        },
-      ]
-      traits_headers = [ "gpu_fence_handle_mojom_traits.h" ]
       traits_public_deps = [ ":shared_mojom_traits" ]
     },
     {
@@ -235,32 +218,12 @@ mojom("mojom") {
     {
       types = [
         {
-          mojom = "gfx.mojom.OverlayPriorityHint"
-          cpp = "::gfx::OverlayPriorityHint"
-        },
-      ]
-      traits_headers = [ "overlay_priority_hint_mojom_traits.h" ]
-      traits_public_deps = [ "//ui/gfx" ]
-    },
-    {
-      types = [
-        {
           mojom = "gfx.mojom.RRectF"
           cpp = "::gfx::RRectF"
         },
       ]
       traits_headers = [ "rrect_f_mojom_traits.h" ]
       traits_public_deps = [ "//ui/gfx/geometry/mojom:mojom_traits" ]
-    },
-    {
-      types = [
-        {
-          mojom = "gfx.mojom.SwapResult"
-          cpp = "::gfx::SwapResult"
-        },
-      ]
-      traits_headers = [ "swap_result_mojom_traits.h" ]
-      traits_public_deps = [ "//ui/gfx" ]
     },
     {
       types = [
@@ -283,26 +246,6 @@ mojom("mojom") {
       traits_sources = [ "linear_gradient_mojom_traits.cc" ]
       traits_headers = [ "linear_gradient_mojom_traits.h" ]
       traits_public_deps = [ "//ui/gfx/geometry:geometry_skia" ]
-    },
-    {
-      types = [
-        {
-          mojom = "gfx.mojom.FrameData"
-          cpp = "::gfx::FrameData"
-        },
-      ]
-      traits_headers = [ "frame_data_mojom_traits.h" ]
-      traits_public_deps = [ "//ui/gfx" ]
-    },
-    {
-      types = [
-        {
-          mojom = "gfx.mojom.OverlayType"
-          cpp = "::gfx::OverlayType"
-        },
-      ]
-      traits_headers = [ "overlay_type_mojom_traits.h" ]
-      traits_public_deps = [ "//ui/gfx" ]
     },
   ]
 
@@ -526,8 +469,6 @@ component("shared_mojom_traits") {
     "display_color_spaces_mojom_traits.h",
     "gpu_extra_info_mojom_traits.cc",
     "gpu_extra_info_mojom_traits.h",
-    "gpu_fence_handle_mojom_traits.cc",
-    "gpu_fence_handle_mojom_traits.h",
     "hdr_static_metadata_mojom_traits.h",
   ]
   public_deps = [

@@ -28,7 +28,6 @@
 #include "components/viz/service/display/external_use_client.h"
 #include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/output_surface_frame.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display_embedder/skia_output_device.h"
 #include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
@@ -44,7 +43,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
@@ -95,8 +93,7 @@ class SkiaOutputSurfaceImplOnGpu
  public:
   using DidSwapBufferCompleteCallback =
       base::RepeatingCallback<void(gpu::SwapBuffersCompleteParams,
-                                   const gfx::Size& pixel_size,
-                                   gfx::GpuFenceHandle release_fence)>;
+                                   const gfx::Size& pixel_size)>;
   using BufferPresentedCallback =
       base::RepeatingCallback<void(const gfx::PresentationFeedback& feedback)>;
   using ContextLostCallback = base::OnceClosure;
@@ -153,8 +150,7 @@ class SkiaOutputSurfaceImplOnGpu
       std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
       std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
-      base::OnceClosure on_finished,
-      base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb);
+      base::OnceClosure on_finished);
   void SwapBuffers(OutputSurfaceFrame frame);
 
   // Runs |deferred_framebuffer_draw_closure| when SwapBuffers() or CopyOutput()
@@ -174,7 +170,6 @@ class SkiaOutputSurfaceImplOnGpu
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
       std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
       base::OnceClosure on_finished,
-      base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
       const gfx::Rect& update_rect,
       bool is_overlay);
   // Deletes resources for RenderPasses in |ids|. Also takes ownership of
@@ -202,7 +197,9 @@ class SkiaOutputSurfaceImplOnGpu
   void ReleaseImageContexts(
       std::vector<std::unique_ptr<ExternalUseClient::ImageContext>>
           image_contexts);
+#if BUILDFLAG(IS_APPLE)
   void ScheduleOverlays(SkiaOutputSurface::OverlayList overlays);
+#endif
 
   void SetVSyncDisplayID(int64_t display_id);
 
@@ -284,8 +281,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   // Provided as a callback to |device_|.
   void DidSwapBuffersCompleteInternal(gpu::SwapBuffersCompleteParams params,
-                                      const gfx::Size& pixel_size,
-                                      gfx::GpuFenceHandle release_fence);
+                                      const gfx::Size& pixel_size);
   void ReleaseOverlays(const std::vector<gpu::Mailbox> overlays);
 
   DidSwapBufferCompleteCallback GetDidSwapBuffersCompleteCallback();
@@ -413,19 +409,6 @@ class SkiaOutputSurfaceImplOnGpu
 
   void ReleaseAsyncReadResultHelpers();
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  // Creates a release fence. The semaphore is an external semaphore created
-  // by CreateAndStoreExternalSemaphoreVulkan(). May destroy VkSemaphore that
-  // the |semaphore| stores if creation of a release fence fails. In this case,
-  // invalid fence handle is returned.
-  gfx::GpuFenceHandle CreateReleaseFenceForVulkan(
-      const GrBackendSemaphore& semaphore);
-  // Returns true if succeess.
-  bool CreateAndStoreExternalSemaphoreVulkan(
-      std::vector<GrBackendSemaphore>& end_semaphores);
-#endif
-  gfx::GpuFenceHandle CreateReleaseFenceForGL();
-
   // Draws `overdraw_ddl` to the target `canvas`.
   void DrawOverdraw(sk_sp<GrDeferredDisplayList> overdraw_ddl,
                     SkCanvas& canvas);
@@ -535,9 +518,11 @@ class SkiaOutputSurfaceImplOnGpu
       std::unique_ptr<gpu::SkiaImageRepresentation::ScopedWriteAccess>>
       overlay_pass_accesses_;
 
+#if BUILDFLAG(IS_APPLE)
   // Overlays are saved when ScheduleOverlays() is called, then passed to
   // |output_device_| in PostSubmit().
   SkiaOutputSurface::OverlayList overlays_;
+#endif
 
   // Micro-optimization to get to issuing GPU SwapBuffers as soon as possible.
   std::vector<sk_sp<GrDeferredDisplayList>> destroy_after_swap_;
@@ -555,13 +540,6 @@ class SkiaOutputSurfaceImplOnGpu
   // Tracking for ongoing AsyncReadResults.
   base::flat_set<raw_ptr<AsyncReadResultHelper, CtnExperimental>>
       async_read_result_helpers_;
-
-  // Pending release fence callbacks. These callbacks can be delayed if Vulkan
-  // external semaphore type has copy transference, which means importing
-  // semaphores has to be delayed until submission.
-  base::circular_deque<std::pair<GrBackendSemaphore,
-                                 base::OnceCallback<void(gfx::GpuFenceHandle)>>>
-      pending_release_fence_cbs_;
 
   // A cache of solid color image mailboxes so we can destroy them in the
   // destructor.

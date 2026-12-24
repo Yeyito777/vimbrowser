@@ -36,7 +36,6 @@ class VulkanDeviceQueue;
 namespace ui {
 
 class SurfaceOzoneCanvas;
-class OverlaySurface;
 class PlatformWindowSurface;
 
 // The Ozone interface allows external implementations to hook into Chromium to

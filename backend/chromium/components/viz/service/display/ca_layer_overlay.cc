@@ -8,7 +8,6 @@
 #include <limits>
 #include <variant>
 
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/quads/aggregated_render_pass_draw_quad.h"

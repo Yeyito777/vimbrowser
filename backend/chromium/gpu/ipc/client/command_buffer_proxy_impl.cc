@@ -33,7 +33,6 @@
 #include "mojo/public/cpp/system/platform_handle.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gl/gl_bindings.h"
 
 namespace gpu {

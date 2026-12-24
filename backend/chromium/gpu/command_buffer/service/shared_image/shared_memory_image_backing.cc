@@ -49,23 +49,6 @@ class MemoryImageRepresentationImpl : public MemoryImageRepresentation {
   }
 };
 
-class OverlayImageRepresentationImpl : public OverlayImageRepresentation {
- public:
-  OverlayImageRepresentationImpl(SharedImageManager* manager,
-                                 SharedImageBacking* backing,
-                                 MemoryTypeTracker* tracker)
-      : OverlayImageRepresentation(manager, backing, tracker) {}
-
-  ~OverlayImageRepresentationImpl() override = default;
-
- private:
-  bool BeginReadAccess(gfx::GpuFenceHandle& acquire_fence) override {
-    return true;
-  }
-  void EndReadAccess(gfx::GpuFenceHandle release_fence) override {}
-
-};
-
 std::vector<SkPixmap> GetSkPixmaps(viz::SharedImageFormat format,
                                    const gfx::Size& size,
                                    const gfx::ColorSpace& color_space,
@@ -89,9 +72,7 @@ std::vector<SkPixmap> GetSkPixmaps(viz::SharedImageFormat format,
 
 SharedMemoryImageBacking::~SharedMemoryImageBacking() = default;
 
-void SharedMemoryImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
-  CHECK(!in_fence);
-}
+void SharedMemoryImageBacking::Update() {}
 
 SharedImageBackingType SharedMemoryImageBacking::GetType() const {
   return SharedImageBackingType::kSharedMemory;
@@ -130,15 +111,6 @@ SharedMemoryImageBacking::ProduceSkiaGanesh(
     scoped_refptr<SharedContextState> context_state) {
   NOTIMPLEMENTED_LOG_ONCE();
   return nullptr;
-}
-
-std::unique_ptr<OverlayImageRepresentation>
-SharedMemoryImageBacking::ProduceOverlay(SharedImageManager* manager,
-                                         MemoryTypeTracker* tracker) {
-  if (!shared_memory_wrapper_.IsValid())
-    return nullptr;
-  return std::make_unique<OverlayImageRepresentationImpl>(manager, this,
-                                                          tracker);
 }
 
 std::unique_ptr<MemoryImageRepresentation>

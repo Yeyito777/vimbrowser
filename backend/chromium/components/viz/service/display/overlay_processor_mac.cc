@@ -16,23 +16,36 @@
 
 namespace viz {
 
-OverlayProcessorMac::OverlayProcessorMac()
-    : ca_layer_overlay_processor_(std::make_unique<CALayerOverlayProcessor>()) {
+namespace {
+
+OverlayCandidate CreatePrimaryPlane(
+    const OverlayProcessorMac::PrimaryPlaneParams& params) {
+  OverlayCandidate overlay_plane;
+  overlay_plane.is_root_render_pass = true;
+  overlay_plane.transform = gfx::Transform();
+  overlay_plane.is_opaque = params.is_opaque;
+  overlay_plane.priority_hint = gfx::OverlayPriorityHint::kRegular;
+  overlay_plane.display_rect = gfx::RectF(params.viewport_size);
+  overlay_plane.resource_size_in_pixels = params.viewport_size;
+  overlay_plane.format = params.si_format;
+  overlay_plane.color_space = params.color_space;
+
+  if (params.supports_hdr) {
+    overlay_plane.hdr_metadata.extended_range.emplace();
+    // TODO(crbug.com/40263227): Track the actual brightness of the
+    // content. For now, assume that all HDR content is 1,000 nits.
+    overlay_plane.hdr_metadata.extended_range->desired_headroom =
+        gfx::HdrMetadataExtendedRange::kDefaultHdrHeadroom;
+  }
+
+  return overlay_plane;
 }
 
-OverlayProcessorMac::OverlayProcessorMac(
-    std::unique_ptr<CALayerOverlayProcessor> ca_layer_overlay_processor)
-    : ca_layer_overlay_processor_(std::move(ca_layer_overlay_processor)) {}
+}  // namespace
+
+OverlayProcessorMac::OverlayProcessorMac() = default;
 
 OverlayProcessorMac::~OverlayProcessorMac() = default;
-
-bool OverlayProcessorMac::DisableSplittingQuads() const {
-  return true;
-}
-
-bool OverlayProcessorMac::IsOverlaySupported() const {
-  return true;
-}
 
 gfx::Rect OverlayProcessorMac::GetAndResetOverlayDamage() {
   gfx::Rect result = ca_overlay_damage_rect_;
@@ -44,9 +57,8 @@ void OverlayProcessorMac::ProcessForOverlays(
     DisplayResourceProvider* resource_provider,
     AggregatedRenderPassList* render_passes,
     const PrimaryPlaneParams& primary_plane_params,
-    CandidateList* candidates,
-    gfx::Rect* damage_rect,
-    std::vector<gfx::Rect>* content_bounds) {
+    OverlayCandidateList* candidates,
+    gfx::Rect* damage_rect) {
   TRACE_EVENT0("viz", "OverlayProcessorMac::ProcessForOverlays");
   auto* render_pass = render_passes->back().get();
 
@@ -55,7 +67,7 @@ void OverlayProcessorMac::ProcessForOverlays(
 
   // First, try to use ProcessForCALayerOverlays to replace all DrawQuads in
   // |render_pass->quad_list| with CALayerOverlays in |candidates|.
-  bool success = ca_layer_overlay_processor_->ProcessForCALayerOverlays(
+  bool success = ca_layer_overlay_processor_.ProcessForCALayerOverlays(
       render_pass, resource_provider, gfx::RectF(render_pass->output_rect),
       candidates);
   if (success) {
@@ -69,7 +81,7 @@ void OverlayProcessorMac::ProcessForOverlays(
     // drawing the root RenderPass, we set |damage_rect| to be empty.
     *damage_rect = gfx::Rect();
   } else {
-    ca_layer_overlay_processor_->PutForcedOverlayContentIntoUnderlays(
+    ca_layer_overlay_processor_.PutForcedOverlayContentIntoUnderlays(
         resource_provider, render_pass, gfx::RectF(render_pass->output_rect),
         &render_pass->quad_list, candidates);
 
@@ -80,7 +92,7 @@ void OverlayProcessorMac::ProcessForOverlays(
 }
 
 gfx::CALayerResult OverlayProcessorMac::GetCALayerErrorCode() const {
-  return ca_layer_overlay_processor_->ca_layer_result();
+  return ca_layer_overlay_processor_.ca_layer_result();
 }
 
 }  // namespace viz

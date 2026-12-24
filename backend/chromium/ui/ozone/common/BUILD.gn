@@ -18,8 +18,6 @@ source_set("common") {
     "features.h",
     "gl_surface_egl_readback.cc",
     "gl_surface_egl_readback.h",
-    "stub_overlay_manager.cc",
-    "stub_overlay_manager.h",
   ]
 
   public_deps = [

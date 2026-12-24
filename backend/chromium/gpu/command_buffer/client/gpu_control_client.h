@@ -8,7 +8,6 @@
 #include <cstdint>
 
 #include "base/containers/span.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 namespace gpu {
 

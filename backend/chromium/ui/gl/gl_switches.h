@@ -11,7 +11,6 @@
 
 #include "base/containers/span.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "ui/gl/gl_export.h"
 
 namespace gl {

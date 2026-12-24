@@ -34,7 +34,7 @@ namespace gpu {
 class GpuDriverBugWorkarounds;
 class SharedContextState;
 class SharedImageManager;
-class SingleTaskSequence;
+class SchedulerSequence;
 class SyncPointManager;
 struct GpuFeatureInfo;
 struct GpuPreferences;
@@ -62,7 +62,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl {
 
   ~SkiaOutputSurfaceDependencyImpl();
 
-  std::unique_ptr<gpu::SingleTaskSequence> CreateSequence();
+  std::unique_ptr<gpu::SchedulerSequence> CreateSequence();
   gpu::SharedImageManager* GetSharedImageManager();
   gpu::SyncPointManager* GetSyncPointManager();
   const gpu::GpuDriverBugWorkarounds& GetGpuDriverBugWorkarounds();

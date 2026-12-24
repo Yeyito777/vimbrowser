@@ -9,7 +9,6 @@
 #include "components/viz/common/viz_common_export.h"
 #include "gpu/command_buffer/client/client_shared_image.h"
 #include "gpu/command_buffer/common/sync_token.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 namespace viz {
 
@@ -20,7 +19,6 @@ namespace viz {
 struct VIZ_COMMON_EXPORT ReturnedResource {
   ReturnedResource(ResourceId id,
                    gpu::SharedImageExportResult shared_image_export_result,
-                   gfx::GpuFenceHandle release_fence,
                    int count,
                    bool lost);
 
@@ -44,11 +42,6 @@ struct VIZ_COMMON_EXPORT ReturnedResource {
   // before commands submitted by the child.
   gpu::SharedImageExportResult shared_image_export_result;
 
-  // Release fence for this resource. If this is a valid fence then the client
-  // may use it to wait if they need to perform external operations
-  // (e.g. CPU operations) on this resource.
-  gfx::GpuFenceHandle release_fence;
-
   // |count| is a reference count for this resource. A resource may be used
   // by multiple compositor frames submitted to the parent compositor. |count|
   // is the number of references being returned back to the child compositor.
@@ -67,7 +60,6 @@ struct VIZ_COMMON_EXPORT ReturnedResource {
 struct VIZ_COMMON_EXPORT ReturnedResourceViz {
   ReturnedResourceViz(ResourceId id,
                       gpu::SyncToken sync_token,
-                      gfx::GpuFenceHandle release_fence,
                       int count,
                       bool lost);
 
@@ -89,11 +81,6 @@ struct VIZ_COMMON_EXPORT ReturnedResourceViz {
   // This ensures that uses of the resource submitted by the parent compositor
   // are executed before commands submitted by the child.
   gpu::SyncToken sync_token;
-
-  // Release fence for this resource. If this is a valid fence then the client
-  // may use it to wait if they need to perform external operations
-  // (e.g. CPU operations) on this resource.
-  gfx::GpuFenceHandle release_fence;
 
   // |count| is a reference count for this resource. A resource may be used
   // by multiple compositor frames submitted to the parent compositor. |count|

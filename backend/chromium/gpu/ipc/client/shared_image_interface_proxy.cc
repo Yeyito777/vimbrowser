@@ -13,7 +13,6 @@
 #include "gpu/ipc/common/command_buffer_id.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
 #include "ui/gfx/buffer_types.h"
-#include "ui/gfx/gpu_fence.h"
 
 
 namespace gpu {
@@ -238,29 +237,14 @@ void SharedImageInterfaceProxy::CopyToGpuMemoryBuffer(
 
 void SharedImageInterfaceProxy::UpdateSharedImage(const SyncToken& sync_token,
                                                   const Mailbox& mailbox) {
-  UpdateSharedImage(sync_token, std::unique_ptr<gfx::GpuFence>(), mailbox);
-}
-
-void SharedImageInterfaceProxy::UpdateSharedImage(
-    const SyncToken& sync_token,
-    std::unique_ptr<gfx::GpuFence> acquire_fence,
-    const Mailbox& mailbox) {
-  // If there is a valid SyncToken, there should not be any GpuFence.
-  if (sync_token.HasData())
-    DCHECK(!acquire_fence);
   std::vector<SyncToken> dependencies =
       GenerateDependenciesFromSyncToken(std::move(sync_token), host_);
   {
     base::AutoLock lock(lock_);
-
-    gfx::GpuFenceHandle acquire_fence_handle;
-    if (acquire_fence)
-      acquire_fence_handle = acquire_fence->GetGpuFenceHandle().Clone();
     last_flush_id_ = host_->EnqueueDeferredMessage(
         mojom::DeferredRequestParams::NewSharedImageRequest(
             mojom::DeferredSharedImageRequest::NewUpdateSharedImage(
-                mojom::UpdateSharedImageParams::New(
-                    mailbox, std::move(acquire_fence_handle)))),
+                mojom::UpdateSharedImageParams::New(mailbox))),
         std::move(dependencies), ++next_release_id_);
   }
 }

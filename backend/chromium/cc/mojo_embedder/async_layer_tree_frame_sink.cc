@@ -8,9 +8,6 @@
 #include <variant>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/current_thread.h"
 #include "base/trace_event/trace_event.h"

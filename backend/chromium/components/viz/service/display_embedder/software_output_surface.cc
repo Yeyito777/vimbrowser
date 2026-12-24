@@ -106,8 +106,7 @@ void SoftwareOutputSurface::SwapBuffersCallback(base::TimeTicks swap_time,
   params.swap_response.timings = {swap_time, swap_time};
   params.swap_response.result = gfx::SwapResult::SWAP_ACK;
   params.swap_trace_id = swap_trace_id;
-  client_->DidReceiveSwapBuffersAck(params,
-                                    /*release_fence=*/gfx::GpuFenceHandle());
+  client_->DidReceiveSwapBuffersAck(params);
 
   base::TimeTicks now = base::TimeTicks::Now();
   base::TimeDelta interval_to_next_refresh =

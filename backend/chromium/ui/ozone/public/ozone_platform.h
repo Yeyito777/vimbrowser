@@ -43,7 +43,6 @@ class ImeKeyEventDispatcher;
 class InputMethod;
 class InputController;
 class KeyEvent;
-class OverlayManagerOzone;
 class PlatformClipboard;
 class PlatformGlobalShortcutListener;
 class PlatformGlobalShortcutListenerDelegate;

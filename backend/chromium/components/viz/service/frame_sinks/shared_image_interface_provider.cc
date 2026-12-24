@@ -57,8 +57,7 @@ void SharedImageInterfaceProvider::CreateSharedImageInterface() {
     // runner, which would not be the case here. All of this, however, is an
     // optimization and for now we can use main runner for these textures.
     scheduler_sequence_ = std::make_unique<gpu::SchedulerSequence>(
-        gpu_service_->GetGpuScheduler(), gpu_service_->main_runner(),
-        /*target_thread_is_always_available=*/true);
+        gpu_service_->GetGpuScheduler(), gpu_service_->main_runner());
   }
 
   base::ScopedAllowBaseSyncPrimitives allow_wait;

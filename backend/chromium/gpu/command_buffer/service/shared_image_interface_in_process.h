@@ -30,7 +30,7 @@ namespace gpu {
 class SharedContextState;
 class SharedImageFactory;
 class SharedImageManager;
-class SingleTaskSequence;
+class SchedulerSequence;
 struct GpuPreferences;
 class GpuDriverBugWorkarounds;
 struct GpuFeatureInfo;
@@ -50,7 +50,7 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcess
   // schedules on; it is used to ensure that some parts of initialization and
   // destruction happen on the GPU thread.
   static scoped_refptr<SharedImageInterfaceInProcess> Create(
-      SingleTaskSequence* task_sequence,
+      SchedulerSequence* task_sequence,
       const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& gpu_workarounds,
       const GpuFeatureInfo& gpu_feature_info,
@@ -86,7 +86,7 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcess
  private:
   // Private to ensure `Initialize()` is always called after construction.
   SharedImageInterfaceInProcess(
-      SingleTaskSequence* task_sequence,
+      SchedulerSequence* task_sequence,
       scoped_refptr<base::SingleThreadTaskRunner> gpu_task_runner);
 
   // Parameters needed to be passed in to set up the class on the GPU.
@@ -101,9 +101,9 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcess
   void DestroyOnGpu(base::WaitableEvent* completion);
 
   // Used to schedule work on the gpu thread. This is a raw pointer for now
-  // since the ownership of SingleTaskSequence would be the same as the
+  // since the ownership of SchedulerSequence would be the same as the
   // SharedImageInterfaceInProcess.
-  raw_ptr<SingleTaskSequence> task_sequence_;
+  raw_ptr<SchedulerSequence> task_sequence_;
 
   base::OnceCallback<std::unique_ptr<SharedImageFactory>()> create_factory_;
 

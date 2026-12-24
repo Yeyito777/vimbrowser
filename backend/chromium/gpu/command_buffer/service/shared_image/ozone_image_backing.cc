@@ -35,7 +35,6 @@
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gl/buildflags.h"
@@ -69,64 +68,10 @@ size_t GetPixmapSizeInBytes(const gfx::NativePixmap& pixmap) {
       pixmap.GetBufferSize());
 }
 
-bool IsExoTexture(std::string_view label) {
-  // TODO(crbug.com/40263319): Replace this hacky way of detecting exo shared
-  // images with an explicit bool in a shared image info struct marking at as
-  // exo-imported.
-  return label.starts_with(gpu::kExoTextureLabelPrefix);
-}
-
 }  // namespace
-
-class OzoneImageBacking::OverlayOzoneImageRepresentation
-    : public OverlayImageRepresentation {
- public:
-  OverlayOzoneImageRepresentation(SharedImageManager* manager,
-                                  SharedImageBacking* backing,
-                                  MemoryTypeTracker* tracker)
-      : OverlayImageRepresentation(manager, backing, tracker) {}
-  ~OverlayOzoneImageRepresentation() override = default;
-
- private:
-  bool BeginReadAccess(gfx::GpuFenceHandle& acquire_fence) override {
-    auto* ozone_backing = static_cast<OzoneImageBacking*>(backing());
-    std::vector<gfx::GpuFenceHandle> fences;
-    bool need_end_fence;
-    if (!ozone_backing->BeginAccess(/*readonly=*/true, AccessStream::kOverlay,
-                                    &fences, need_end_fence)) {
-      return false;
-    }
-    // Always need an end fence when finish reading from overlays.
-    DCHECK(need_end_fence);
-    if (!fences.empty()) {
-      DCHECK(fences.size() == 1);
-      acquire_fence = std::move(fences.front());
-    }
-    return true;
-  }
-  void EndReadAccess(gfx::GpuFenceHandle release_fence) override {
-    auto* ozone_backing = static_cast<OzoneImageBacking*>(backing());
-    ozone_backing->EndAccess(/*readonly=*/true, AccessStream::kOverlay,
-                             std::move(release_fence));
-  }
-};
 
 SharedImageBackingType OzoneImageBacking::GetType() const {
   return SharedImageBackingType::kOzone;
-}
-
-void OzoneImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
-  if (in_fence) {
-    external_write_fence_ = in_fence->GetGpuFenceHandle().Clone();
-  }
-}
-
-scoped_refptr<gfx::NativePixmap> OzoneImageBacking::GetNativePixmap() {
-  return pixmap_;
-}
-
-bool OzoneImageBacking::IsImportedFromExo() {
-  return imported_from_exo_;
 }
 
 gfx::GpuMemoryBufferHandle OzoneImageBacking::GetGpuMemoryBufferHandle() {
@@ -377,16 +322,6 @@ OzoneImageBacking::ProduceSkiaGanesh(
   return nullptr;
 }
 
-std::unique_ptr<OverlayImageRepresentation> OzoneImageBacking::ProduceOverlay(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker) {
-  // Creating a representation in GPU is not allowed when usage is CPU only.
-  CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
-
-  return std::make_unique<OverlayOzoneImageRepresentation>(manager, this,
-                                                           tracker);
-}
-
 OzoneImageBacking::OzoneImageBacking(
     const Mailbox& mailbox,
     viz::SharedImageFormat format,
@@ -414,8 +349,7 @@ OzoneImageBacking::OzoneImageBacking(
           std::move(buffer_usage)),
       pixmap_(std::move(pixmap)),
       context_state_(std::move(context_state)),
-      workarounds_(workarounds),
-      imported_from_exo_(IsExoTexture(this->debug_label())) {
+      workarounds_(workarounds) {
   bool used_by_skia = usage.HasAny(SHARED_IMAGE_USAGE_RASTER_READ |
                                    SHARED_IMAGE_USAGE_RASTER_WRITE |
                                    SHARED_IMAGE_USAGE_DISPLAY_READ);
@@ -675,23 +609,9 @@ bool OzoneImageBacking::BeginAccess(bool readonly,
     read_fences_.clear();
   }
 
-  // Always wait on an `external_write_fence_` if present.
-  if (!external_write_fence_.is_null()) {
-    DCHECK(write_fence_.is_null());  // `write_fence_` should be null.
-    // For write access we expect new `write_fence_` so we can move the
-    // old fence here.
-    if (!readonly) {
-      fences->emplace_back(std::move(external_write_fence_));
-    } else {
-      fences->emplace_back(external_write_fence_.Clone());
-    }
-  }
-
   // If current stream is different than `last_write_stream_` then wait on that
   // stream's `write_fence_`.
   if (!write_fence_.is_null() && last_write_stream_ != access_stream) {
-    DCHECK(external_write_fence_
-               .is_null());  // `external_write_fence_` should be null.
     // For write access we expect new `write_fence_` so we can move the old
     // fence here.
     if (!readonly) {

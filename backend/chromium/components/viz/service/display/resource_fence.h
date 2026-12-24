@@ -5,34 +5,31 @@
 #ifndef COMPONENTS_VIZ_SERVICE_DISPLAY_RESOURCE_FENCE_H_
 #define COMPONENTS_VIZ_SERVICE_DISPLAY_RESOURCE_FENCE_H_
 
+#include "base/containers/flat_set.h"
 #include "base/memory/ref_counted.h"
-
 #include "base/memory/weak_ptr.h"
 #include "components/viz/common/resources/resource_id.h"
 #include "components/viz/service/viz_service_export.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 namespace viz {
 
 class DisplayResourceProvider;
 
-// An abstract interface used to ensure reading from resources passed between
-// client and service does not happen before writing is completed.
-// Instances of this class are accessed from the display compositor thread.
+// Passes once the gpu commands that read the tracked resources are completed.
 class VIZ_SERVICE_EXPORT ResourceFence
     : public base::RefCounted<ResourceFence> {
  public:
+  explicit ResourceFence(DisplayResourceProvider* resource_provider);
+
   ResourceFence(const ResourceFence&) = delete;
   ResourceFence& operator=(const ResourceFence&) = delete;
 
   // Tells if the fence is ready.
-  virtual bool HasPassed() = 0;
-  // A release fence which availability depends on the type of resource fence
-  // (managed by DisplayResourceProvider and
-  // TransferableResource::synchronization_type). The client must ensure that
-  // HasPassed is true before trying to access the release fence handle.
-  // Otherwise, it's not guaranteed that the fence handle is valid.
-  virtual gfx::GpuFenceHandle GetGpuFenceHandle() = 0;
+  bool HasPassed() const { return passed_; }
+
+  // Marks the fence as passed and lets the resource provider return the
+  // resources that waited for it.
+  void Signal();
 
   // Notifies the fence is needed.
   void set() { set_ = true; }
@@ -41,17 +38,13 @@ class VIZ_SERVICE_EXPORT ResourceFence
   // Tracks a resource that will be released when this ResourceFence passes.
   void TrackDeferredResource(ResourceId id);
 
- protected:
+ private:
   friend class base::RefCounted<ResourceFence>;
 
-  explicit ResourceFence(DisplayResourceProvider* resource_provider);
-  virtual ~ResourceFence();
+  ~ResourceFence();
 
-  // Conveys to |resource_provider_| that this resource fence has passed.
-  void FencePassed();
-
- private:
   bool set_ = false;
+  bool passed_ = false;
   base::flat_set<ResourceId> deferred_resources_;
   base::WeakPtr<DisplayResourceProvider> resource_provider_;
 };

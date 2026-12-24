@@ -15,12 +15,12 @@ namespace viz {
 class DisplayResourceProvider;
 class DrawQuad;
 class AggregatedFrame;
-class OverlayProcessorInterface;
 
 class VIZ_SERVICE_EXPORT OcclusionCuller {
  public:
-  OcclusionCuller(OverlayProcessorInterface* overlay_processor,
-                  DisplayResourceProvider* resource_provider);
+  // |allow_splitting_quads| is false if quads may be replaced by CALayers.
+  OcclusionCuller(DisplayResourceProvider* resource_provider,
+                  bool allow_splitting_quads);
 
   OcclusionCuller(const OcclusionCuller&) = delete;
   OcclusionCuller& operator=(const OcclusionCuller&) = delete;
@@ -39,8 +39,8 @@ class VIZ_SERVICE_EXPORT OcclusionCuller {
 
   float device_scale_factor_ = 1.0f;
 
-  const raw_ptr<OverlayProcessorInterface> overlay_processor_;
   const raw_ptr<DisplayResourceProvider> resource_provider_;
+  const bool allow_splitting_quads_;
 };
 
 }  // namespace viz

@@ -10,7 +10,6 @@
 
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/string_split.h"
 #include "base/trace_event/memory_dump_manager.h"
@@ -482,10 +481,8 @@ bool SharedImageFactory::CreateSharedImage(
   return RegisterBacking(std::move(backing), std::move(pool_id));
 }
 
-bool SharedImageFactory::UpdateSharedImage(
-    const Mailbox& mailbox,
-    std::unique_ptr<gfx::GpuFence> in_fence) {
-  return shared_image_manager_->UpdateSharedImage(mailbox, std::move(in_fence));
+bool SharedImageFactory::UpdateSharedImage(const Mailbox& mailbox) {
+  return shared_image_manager_->UpdateSharedImage(mailbox);
 }
 
 bool SharedImageFactory::DestroySharedImage(const Mailbox& mailbox) {
@@ -788,10 +785,12 @@ SharedImageRepresentationFactory::ProduceDawn(
 }
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 std::unique_ptr<OverlayImageRepresentation>
 SharedImageRepresentationFactory::ProduceOverlay(const gpu::Mailbox& mailbox) {
   return manager_->ProduceOverlay(mailbox, memory_type_tracker_.get());
 }
+#endif
 
 std::unique_ptr<MemoryImageRepresentation>
 SharedImageRepresentationFactory::ProduceMemory(const gpu::Mailbox& mailbox) {

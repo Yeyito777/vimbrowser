@@ -12,8 +12,6 @@
 
 namespace gpu {
 
-const char kExoTextureLabelPrefix[] = "ExoTexture";
-
 bool IsValidClientUsage(SharedImageUsageSet usage) {
   const uint32_t usage_as_int = uint32_t(usage);
   // Do not accept the reserved bits of the retired shared tensor API.

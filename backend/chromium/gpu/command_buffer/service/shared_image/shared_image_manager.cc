@@ -249,6 +249,7 @@ std::unique_ptr<DawnImageRepresentation> SharedImageManager::ProduceDawn(
 }
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 std::unique_ptr<OverlayImageRepresentation> SharedImageManager::ProduceOverlay(
     const gpu::Mailbox& mailbox,
     gpu::MemoryTypeTracker* tracker) {
@@ -273,6 +274,7 @@ std::unique_ptr<OverlayImageRepresentation> SharedImageManager::ProduceOverlay(
 
   return representation;
 }
+#endif
 
 std::unique_ptr<MemoryImageRepresentation> SharedImageManager::ProduceMemory(
     const Mailbox& mailbox,
@@ -356,9 +358,7 @@ void SharedImageManager::OnRepresentationDestroyed(
   }
 }
 
-bool SharedImageManager::UpdateSharedImage(
-    const Mailbox& mailbox,
-    std::unique_ptr<gfx::GpuFence> in_fence) {
+bool SharedImageManager::UpdateSharedImage(const Mailbox& mailbox) {
   AutoLock autolock(this);
   auto* backing = GetBacking(mailbox);
   if (!backing) {
@@ -366,7 +366,7 @@ bool SharedImageManager::UpdateSharedImage(
         << "SharedImageManager::UpdateSharedImage: Non-existent mailbox.";
     return false;
   }
-  backing->Update(std::move(in_fence));
+  backing->Update();
   return true;
 }
 
@@ -392,12 +392,10 @@ bool SharedImageManager::OnMemoryDump(
       base::trace_event::MemoryDumpLevelOfDetail::kBackground) {
     size_t total_size = 0;
     size_t total_purgeable_size = 0;
-    size_t total_non_exo_size = 0;
     for (auto& [_, backing] : images_) {
       size_t size = backing->GetEstimatedSizeForMemoryDump();
       total_size += size;
       total_purgeable_size += backing->IsPurgeable() ? size : 0;
-      total_non_exo_size += backing->IsImportedFromExo() ? 0 : size;
     }
 
     base::trace_event::MemoryAllocatorDump* dump =
@@ -408,9 +406,6 @@ bool SharedImageManager::OnMemoryDump(
     dump->AddScalar("purgeable_size",
                     base::trace_event::MemoryAllocatorDump::kUnitsBytes,
                     total_purgeable_size);
-    dump->AddScalar("non_exo_size",
-                    base::trace_event::MemoryAllocatorDump::kUnitsBytes,
-                    total_non_exo_size);
 
     // Early out, no need for more detail in a BACKGROUND dump.
     return true;
@@ -438,13 +433,6 @@ bool SharedImageManager::OnMemoryDump(
   }
 
   return true;
-}
-
-scoped_refptr<gfx::NativePixmap> SharedImageManager::GetNativePixmap(
-    const gpu::Mailbox& mailbox) {
-  AutoLock autolock(this);
-  auto* backing = GetBacking(mailbox);
-  return backing ? backing->GetNativePixmap() : nullptr;
 }
 
 bool SharedImageManager::SupportsScanoutImages() {

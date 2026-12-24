@@ -13,7 +13,6 @@
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/ipc/common/surface_handle.h"
 #include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/latency/latency_info.h"
 
 namespace gfx {
@@ -34,8 +33,7 @@ class VIZ_SERVICE_EXPORT OutputSurfaceClient {
   // including: the result, timings, what was swapped, what can be released, and
   // damage compared to the last swapped buffer.
   virtual void DidReceiveSwapBuffersAck(
-      const gpu::SwapBuffersCompleteParams& params,
-      gfx::GpuFenceHandle release_fence) = 0;
+      const gpu::SwapBuffersCompleteParams& params) = 0;
 
   // For displaying a swapped frame's contents on macOS.
   virtual void DidReceiveCALayerParams(

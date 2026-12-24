@@ -28,7 +28,6 @@
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_fence.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "third_party/skia/include/gpu/graphite/BackendTexture.h"
@@ -55,10 +54,6 @@ typedef unsigned int GLenum;
 namespace skgpu {
 class MutableTextureState;
 }
-
-namespace gfx {
-class NativePixmap;
-}  // namespace gfx
 
 namespace gpu {
 class SharedImageManager;
@@ -833,6 +828,7 @@ class GPU_GLES2_EXPORT DawnImageRepresentation
 };
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 ///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation
 
@@ -848,15 +844,9 @@ class GPU_GLES2_EXPORT OverlayImageRepresentation
       : public ScopedAccessBase<OverlayImageRepresentation> {
    public:
     ScopedReadAccess(base::PassKey<OverlayImageRepresentation> pass_key,
-                     OverlayImageRepresentation* representation,
-                     gfx::GpuFenceHandle acquire_fence);
+                     OverlayImageRepresentation* representation);
     ~ScopedReadAccess();
 
-#if BUILDFLAG(IS_OZONE)
-    scoped_refptr<gfx::NativePixmap> GetNativePixmap() {
-      return representation()->GetNativePixmap();
-    }
-#elif BUILDFLAG(IS_APPLE)
     gfx::ScopedIOSurface GetIOSurface() const {
       return representation()->GetIOSurface();
     }
@@ -866,20 +856,6 @@ class GPU_GLES2_EXPORT OverlayImageRepresentation
     bool IsInUseByWindowServer() const {
       return representation()->IsInUseByWindowServer();
     }
-#endif
-
-    gfx::GpuFenceHandle TakeAcquireFence() { return std::move(acquire_fence_); }
-    void SetReleaseFence(gfx::GpuFenceHandle release_fence) {
-      // Note: We overwrite previous fence. In case if window manager uses fence
-      // for each frame we schedule overlay and the same image is scheduled for
-      // multiple frames this will be updated after each frame. It's safe to
-      // wait only for the last frame's fence.
-      release_fence_ = std::move(release_fence);
-    }
-
-   private:
-    gfx::GpuFenceHandle acquire_fence_;
-    gfx::GpuFenceHandle release_fence_;
   };
 
   std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess();
@@ -888,32 +864,17 @@ class GPU_GLES2_EXPORT OverlayImageRepresentation
   friend class WrappedOverlayCompoundImageRepresentation;
 
   // Notifies the backing that an access will start. Returns false if there is a
-  // conflict. Otherwise, returns true and:
-  // - Set a gpu fence to |acquire_fence| that should be waited on before the
-  // SharedImage is ready to be displayed. This fence is fired when the gpu
-  // has finished writing.
-  virtual bool BeginReadAccess(gfx::GpuFenceHandle& acquire_fence) = 0;
+  // conflict.
+  virtual bool BeginReadAccess() = 0;
+  virtual void EndReadAccess() = 0;
 
-  // |release_fence| is a fence that will be signaled when the image can be
-  // safely re-used. Note, on some platforms window manager doesn't support
-  // release fences and return image when it's already safe to re-use.
-  // |release_fence| will be null in that case.
-  virtual void EndReadAccess(gfx::GpuFenceHandle release_fence) = 0;
-
-#if BUILDFLAG(IS_OZONE)
-  scoped_refptr<gfx::NativePixmap> GetNativePixmap();
-#elif BUILDFLAG(IS_APPLE)
   virtual gfx::ScopedIOSurface GetIOSurface() const;
   virtual std::vector<gfx::MTLSharedEventFence> GetBackpressureFences() const;
   // Return true if the macOS WindowServer is currently using the underlying
   // storage for the image.
   virtual bool IsInUseByWindowServer() const;
-#endif
 };
-
-///////////////////////////////////////////////////////////////////////////////
-// LegacyOverlayImageRepresentation
-
+#endif  // BUILDFLAG(IS_APPLE)
 
 ///////////////////////////////////////////////////////////////////////////////
 // MemoryImageRepresentation

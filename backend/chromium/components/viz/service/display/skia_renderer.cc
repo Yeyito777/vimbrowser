@@ -21,7 +21,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/angle_conversions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -97,7 +96,6 @@
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gfx/geometry/transform.h"
 #include "ui/gfx/geometry/transform_util.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/hdr_metadata.h"
 #include "ui/gfx/swap_result.h"
 
@@ -783,101 +781,32 @@ void SkiaRenderer::DrawRPDQParams::ClearOutsideBackdropBounds(
   }
 }
 
-// A read lock based fence that is signaled after gpu commands are completed
-// meaning the resource has been read.
-// TODO(fangzhoug): Move this out of this file s.t. it can be referenced in
-// display_resource_provider_skia_unittest.cc.
-class SkiaRenderer::FrameResourceGpuCommandsCompletedFence
-    : public ResourceFence {
- public:
-  explicit FrameResourceGpuCommandsCompletedFence(
-      DisplayResourceProviderSkia* resource_provider)
-      : ResourceFence(resource_provider) {}
-  FrameResourceGpuCommandsCompletedFence() = delete;
-  FrameResourceGpuCommandsCompletedFence(
-      const FrameResourceGpuCommandsCompletedFence&) = delete;
-  FrameResourceGpuCommandsCompletedFence& operator=(
-      const FrameResourceGpuCommandsCompletedFence&) = delete;
-
-  // ResourceFence implementation.
-  bool HasPassed() override { return passed_; }
-  gfx::GpuFenceHandle GetGpuFenceHandle() override { NOTREACHED(); }
-
-  void Signal() {
-    passed_ = true;
-    FencePassed();
-  }
-
- private:
-  ~FrameResourceGpuCommandsCompletedFence() override = default;
-
-  bool passed_ = false;
-};
-
-// FrameResourceFence that gets a ReleaseFence which is later set to returned
-// resources.
-// TODO(fangzhoug): Move this out of this file s.t. it can be referenced in
-// display_resource_provider_skia_unittest.cc.
-class SkiaRenderer::FrameResourceReleaseFence : public ResourceFence {
- public:
-  explicit FrameResourceReleaseFence(
-      DisplayResourceProviderSkia* resource_provider)
-      : ResourceFence(resource_provider) {}
-  FrameResourceReleaseFence() = delete;
-  FrameResourceReleaseFence(const FrameResourceReleaseFence&) = delete;
-  FrameResourceReleaseFence& operator=(const FrameResourceReleaseFence&) =
-      delete;
-
-  // ResourceFence implementation:
-  bool HasPassed() override { return release_fence_.has_value(); }
-  gfx::GpuFenceHandle GetGpuFenceHandle() override {
-    return HasPassed() ? release_fence_.value().Clone() : gfx::GpuFenceHandle();
-  }
-
-  void SetReleaseFenceCallback(gfx::GpuFenceHandle release_fence) {
-    release_fence_ = std::move(release_fence);
-    FencePassed();
-  }
-
- private:
-  ~FrameResourceReleaseFence() override = default;
-
-  // This is made optional so that the value is set after
-  // SetReleaseFenceCallback is called. Otherwise, there is no way to know if
-  // the fence has been set and a null handle is a "valid" handle.
-  std::optional<gfx::GpuFenceHandle> release_fence_;
-};
-
 SkiaRenderer::SkiaRenderer(const RendererSettings* settings,
                            const DebugRendererSettings* debug_settings,
                            OutputSurface* output_surface,
                            DisplayResourceProviderSkia* resource_provider,
-                           OverlayProcessorInterface* overlay_processor,
                            SkiaOutputSurface* skia_output_surface)
     : DirectRenderer(settings,
                      debug_settings,
                      output_surface,
-                     resource_provider,
-                     overlay_processor),
+                     resource_provider),
       skia_output_surface_(skia_output_surface),
       lock_set_for_external_use_(resource_provider, skia_output_surface_) {
   DCHECK(skia_output_surface_);
 
-  // There can be different synchronization types requested for different
-  // resources. Some of them may require SyncToken, others - ReadLockFence, and
-  // others may need ReleaseFence. SyncTokens are set when the output surface
-  // is flushed and external resources are released. However, other resources
-  // require additional setup, which helps to handle that.
+  // SyncTokens are set when the output surface is flushed and external
+  // resources are released. Resources that wait for the gpu commands to
+  // complete need this fence.
   current_gpu_commands_completed_fence_ =
-      base::MakeRefCounted<FrameResourceGpuCommandsCompletedFence>(
-          resource_provider);
-  current_release_fence_ =
-      base::MakeRefCounted<FrameResourceReleaseFence>(resource_provider);
+      base::MakeRefCounted<ResourceFence>(resource_provider);
   this->resource_provider()->SetGpuCommandsCompletedFence(
       current_gpu_commands_completed_fence_.get());
-  this->resource_provider()->SetReleaseFence(current_release_fence_.get());
 
 #if BUILDFLAG(IS_APPLE)
+  // If we are offscreen, we don't have overlay support.
+  if (skia_output_surface_->GetSurfaceHandle() != gpu::kNullSurfaceHandle) {
+    overlay_processor_ = std::make_unique<OverlayProcessorMac>();
+  }
   if (output_surface->capabilities().renderer_allocates_images) {
     buffer_queue_ = std::make_unique<BufferQueue>(
         skia_output_surface_, skia_output_surface_->GetSurfaceHandle(),
@@ -896,7 +825,6 @@ void SkiaRenderer::BeginDrawingFrame() {
   TRACE_EVENT0("viz", "SkiaRenderer::BeginDrawingFrame");
 
   DCHECK(!current_gpu_commands_completed_fence_->was_set());
-  DCHECK(!current_release_fence_->was_set());
 }
 
 void SkiaRenderer::FinishDrawingFrame() {
@@ -905,7 +833,9 @@ void SkiaRenderer::FinishDrawingFrame() {
 
   swap_buffer_rect_ = current_frame()->root_damage_rect;
 
+#if BUILDFLAG(IS_APPLE)
   ScheduleOverlays();
+#endif
   debug_tint_modulate_count_++;
 }
 
@@ -924,7 +854,10 @@ void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
   }
   output_frame.data.display_hdr_headroom = swap_frame_data.display_hdr_headroom;
 #if BUILDFLAG(IS_APPLE)
-  output_frame.data.ca_layer_error_code = swap_frame_data.ca_layer_error_code;
+  if (overlay_processor_) {
+    output_frame.data.ca_layer_error_code =
+        overlay_processor_->GetCALayerErrorCode();
+  }
 #endif
 
 #if BUILDFLAG(IS_MAC)
@@ -961,26 +894,23 @@ void SkiaRenderer::SwapBuffersSkipped() {
   if (use_partial_swap_)
     root_pass_damage_rect.Intersect(swap_buffer_rect_);
 
+#if BUILDFLAG(IS_APPLE)
   pending_overlay_locks_.pop_back();
+#endif
   skia_output_surface_->SwapBuffersSkipped(root_pass_damage_rect);
   swap_buffer_rect_ = gfx::Rect();
 
   FlushOutputSurface();
 }
 
+#if BUILDFLAG(IS_APPLE)
 void SkiaRenderer::SwapBuffersComplete(
-    const gpu::SwapBuffersCompleteParams& params,
-    gfx::GpuFenceHandle release_fence) {
-  auto& read_lock_release_fence_overlay_locks =
-      read_lock_release_fence_overlay_locks_.emplace_back();
-  auto read_fence_lock_iter = committed_overlay_locks_.end();
-
+    const gpu::SwapBuffersCompleteParams& params) {
   // SWAP_SKIPPED is the only case where presentation is skipped. Even if
   // presentation wasn't successful for some other results the GPU thread
   // still ran presentation logic.
   bool did_present =
       params.swap_response.result != gfx::SwapResult::SWAP_SKIPPED;
-#if BUILDFLAG(IS_APPLE)
   if (buffer_queue_) {
     if (params.swap_response.result ==
         gfx::SwapResult::SWAP_NAK_RECREATE_BUFFERS) {
@@ -989,66 +919,39 @@ void SkiaRenderer::SwapBuffersComplete(
 
     buffer_queue_->SwapBuffersComplete(did_present);
   }
-#endif
 
   if (!did_present) {
-    CHECK(release_fence.is_null());
     // Current pending overlays aren't going to be presented so unlock them
     // immediately. `committed_overlay_locks_` remains unchanged.
     DisplayResourceProvider::ScopedBatchReturnResources returner(
-        resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
+        resource_provider_.get());
     pending_overlay_locks_.pop_front();
     return;
   }
 
-  if (!release_fence.is_null()) {
-    // Set release fences to return overlay resources for last frame.
-    for (auto& lock : committed_overlay_locks_) {
-      lock.MaybeCopyReleaseFence(release_fence);
-    }
-    // Find all locks that have a read-lock fence associated with them and move
-    // them to the back of locks. If we have a release fence, it's not safe to
-    // release them here. Release them later in BuffersPresented().
-    read_fence_lock_iter = std::partition(
-        committed_overlay_locks_.begin(), committed_overlay_locks_.end(),
-        [](auto& lock) { return !lock.HasReadLockFence(); });
-    read_lock_release_fence_overlay_locks.insert(
-        read_lock_release_fence_overlay_locks.end(),
-        std::make_move_iterator(read_fence_lock_iter),
-        std::make_move_iterator(committed_overlay_locks_.end()));
-  }
-
-#if BUILDFLAG(IS_APPLE)
-  // On macOS, we don't want to release |committed_overlay_locks_| right away
-  // because CoreAnimation can hold the overlay images for potentially several
-  // frames. We depend on the output device to signal the return of overlays via
+  // We don't want to release |committed_overlay_locks_| right away because
+  // CoreAnimation can hold the overlay images for potentially several frames.
+  // We depend on the output device to signal the return of overlays via
   // |DidReceiveReleasedOverlays| to know when it's safe to release the locks.
-  for (auto lock_iter = committed_overlay_locks_.begin();
-       lock_iter != read_fence_lock_iter; ++lock_iter) {
-    awaiting_release_overlay_locks_.insert(std::move(*lock_iter));
+  for (auto& lock : committed_overlay_locks_) {
+    awaiting_release_overlay_locks_.insert(std::move(lock));
   }
-#endif  // BUILDFLAG(IS_APPLE)
 
   // Current pending locks should have been committed by the next time
   // SwapBuffers() is completed.
   {
     DisplayResourceProvider::ScopedBatchReturnResources returner(
-        resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
+        resource_provider_.get());
     committed_overlay_locks_.clear();
   }
   std::swap(committed_overlay_locks_, pending_overlay_locks_.front());
   pending_overlay_locks_.pop_front();
 }
 
-void SkiaRenderer::BuffersPresented() {
-  read_lock_release_fence_overlay_locks_.pop_front();
-}
-
 void SkiaRenderer::DidReceiveReleasedOverlays(
     const std::vector<gpu::Mailbox>& released_overlays) {
-#if BUILDFLAG(IS_APPLE)
   DisplayResourceProvider::ScopedBatchReturnResources returner(
-      resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
+      resource_provider_.get());
 
   for (const auto& mailbox : released_overlays) {
     auto iter = awaiting_release_overlay_locks_.find(mailbox);
@@ -1059,12 +962,8 @@ void SkiaRenderer::DidReceiveReleasedOverlays(
     }
     awaiting_release_overlay_locks_.erase(iter);
   }
-#else
-  // Only macOS has the requirement of polling the OS compositor to check if the
-  // overlay images have been released.
-  NOTREACHED();
-#endif
 }
+#endif  // BUILDFLAG(IS_APPLE)
 
 void SkiaRenderer::EnsureScissorTestDisabled() {
   scissor_rect_.reset();
@@ -2373,14 +2272,14 @@ void SkiaRenderer::DrawUnsupportedQuad(const DrawQuad* quad,
 #endif
 }
 
+#if BUILDFLAG(IS_APPLE)
 void SkiaRenderer::ScheduleOverlays() {
   DCHECK(!current_gpu_commands_completed_fence_->was_set());
-  DCHECK(!current_release_fence_->was_set());
 
   // Always add an empty set of locks to be used in either SwapBuffersSkipped()
   // or SwapBuffersComplete().
   pending_overlay_locks_.emplace_back();
-  [[maybe_unused]] auto& locks = pending_overlay_locks_.back();
+  auto& locks = pending_overlay_locks_.back();
 
   if (current_frame()->overlay_list.empty())
     return;
@@ -2389,7 +2288,7 @@ void SkiaRenderer::ScheduleOverlays() {
 
   DCHECK(output_surface_->capabilities().supports_surfaceless);
 
-  [[maybe_unused]] bool has_primary_plane_overlay = false;
+  bool has_primary_plane_overlay = false;
 
   for (auto& overlay : current_frame()->overlay_list) {
     if (overlay.is_root_render_pass) {
@@ -2406,7 +2305,6 @@ void SkiaRenderer::ScheduleOverlays() {
       continue;
     }
 
-#if BUILDFLAG(IS_APPLE)
     if (overlay.rpdq) {
       // Try and use the render pass backing image directly as an overlay.
       if (auto backing = GetRenderPassBackingForDirectScanout(
@@ -2447,9 +2345,6 @@ void SkiaRenderer::ScheduleOverlays() {
 
       continue;
     }
-#else
-    DCHECK(!overlay.rpdq);
-#endif
 
     if (overlay.is_solid_color) {
       DCHECK(overlay.color);
@@ -2471,20 +2366,18 @@ void SkiaRenderer::ScheduleOverlays() {
   }
 
   DCHECK(!current_gpu_commands_completed_fence_->was_set());
-  DCHECK(!current_release_fence_->was_set());
 
-#if BUILDFLAG(IS_APPLE)
   if (!has_primary_plane_overlay && buffer_queue_) {
     // If there's no primary plane it means we're delegating to the system
     // compositor, and don't need the buffers anymore. They are marked as
     // purgeable so the OS can decide if they should be destroyed or not.
     buffer_queue_->SetBuffersPurgeable();
   }
-#endif
 
   skia_output_surface_->ScheduleOverlays(
       std::move(current_frame()->overlay_list), std::move(sync_tokens));
 }
+#endif  // BUILDFLAG(IS_APPLE)
 
 namespace {
 SkColorMatrix ToColorMatrix(const SkM44& mat) {
@@ -3236,8 +3129,7 @@ SkiaRenderer::GetOrCreateRenderPassOverlayBacking(
   return &in_flight_render_pass_overlay_backings_.back();
 }
 
-void SkiaRenderer::PrepareRenderPassOverlay(
-    OverlayProcessorInterface::PlatformOverlayCandidate* overlay) {
+void SkiaRenderer::PrepareRenderPassOverlay(OverlayCandidate* overlay) {
   DCHECK(!current_canvas_);
   DCHECK(batched_quads_.empty());
   DCHECK(overlay->rpdq);
@@ -3488,39 +3380,20 @@ void SkiaRenderer::EndPaint(const gfx::Rect& update_rect,
                             bool failed,
                             bool is_overlay) {
   base::OnceClosure on_finished_callback;
-  base::OnceCallback<void(gfx::GpuFenceHandle)> on_return_release_fence_cb;
-  // If SkiaRenderer has not failed, prepare callbacks and pass them to
-  // SkiaOutputSurface.
-  if (!failed) {
-    // Signal |current_frame_resource_fence_| when the root render pass is
-    // finished.
-    if (current_gpu_commands_completed_fence_->was_set()) {
-      on_finished_callback = base::BindPostTask(
-          base::SingleThreadTaskRunner::GetCurrentDefault(),
-          base::BindOnce(&FrameResourceGpuCommandsCompletedFence::Signal,
-                         std::move(current_gpu_commands_completed_fence_)));
-      current_gpu_commands_completed_fence_ =
-          base::MakeRefCounted<FrameResourceGpuCommandsCompletedFence>(
-              resource_provider());
-      resource_provider()->SetGpuCommandsCompletedFence(
-          current_gpu_commands_completed_fence_.get());
-    }
-
-    // Return a release fence to the |current_release_fence_|
-    // when the root render pass is finished.
-    if (current_release_fence_->was_set()) {
-      on_return_release_fence_cb = base::BindPostTask(
-          base::SingleThreadTaskRunner::GetCurrentDefault(),
-          base::BindOnce(&FrameResourceReleaseFence::SetReleaseFenceCallback,
-                         std::move(current_release_fence_)));
-      current_release_fence_ =
-          base::MakeRefCounted<FrameResourceReleaseFence>(resource_provider());
-      resource_provider()->SetReleaseFence(current_release_fence_.get());
-    }
+  // If SkiaRenderer has not failed, signal the fence when the render pass is
+  // finished.
+  if (!failed && current_gpu_commands_completed_fence_->was_set()) {
+    on_finished_callback = base::BindPostTask(
+        base::SingleThreadTaskRunner::GetCurrentDefault(),
+        base::BindOnce(&ResourceFence::Signal,
+                       std::move(current_gpu_commands_completed_fence_)));
+    current_gpu_commands_completed_fence_ =
+        base::MakeRefCounted<ResourceFence>(resource_provider());
+    resource_provider()->SetGpuCommandsCompletedFence(
+        current_gpu_commands_completed_fence_.get());
   }
-  skia_output_surface_->EndPaint(std::move(on_finished_callback),
-                                 std::move(on_return_release_fence_cb),
-                                 update_rect, is_overlay);
+  skia_output_surface_->EndPaint(std::move(on_finished_callback), update_rect,
+                                 is_overlay);
 }
 
 bool SkiaRenderer::IsRenderPassResourceAllocated(
@@ -3672,7 +3545,6 @@ SkiaRenderer::ScopedInFlightRenderPassOverlayBackingRef::
   other.mailbox_ = gpu::Mailbox();
   return *this;
 }
-#endif  // BUILDFLAG(IS_APPLE)
 
 SkiaRenderer::OverlayLock::OverlayLock(
     DisplayResourceProvider* resource_provider,
@@ -3684,31 +3556,22 @@ SkiaRenderer::OverlayLock::~OverlayLock() = default;
 
 SkiaRenderer::OverlayLock::OverlayLock(SkiaRenderer::OverlayLock&& other) {
   resource_lock = std::move(other.resource_lock);
-
-#if BUILDFLAG(IS_APPLE)
   render_pass_lock = std::move(other.render_pass_lock);
-#endif  // BUILDFLAG(IS_APPLE)
 }
 
 SkiaRenderer::OverlayLock& SkiaRenderer::OverlayLock::OverlayLock::operator=(
     SkiaRenderer::OverlayLock&& other) {
   resource_lock = std::move(other.resource_lock);
-
-#if BUILDFLAG(IS_APPLE)
   render_pass_lock = std::move(other.render_pass_lock);
-#endif  // BUILDFLAG(IS_APPLE)
 
   return *this;
 }
 
-#if BUILDFLAG(IS_APPLE)
 SkiaRenderer::OverlayLock::OverlayLock(SkiaRenderer* renderer,
                                        const gpu::Mailbox& mailbox) {
   render_pass_lock.emplace(renderer, mailbox);
 }
-#endif  // BUILDFLAG(IS_APPLE)
 
-#if BUILDFLAG(IS_APPLE)
 std::size_t SkiaRenderer::OverlayLockHash::operator()(
     const OverlayLock& o) const {
   return std::hash<gpu::Mailbox>{}(o.mailbox());
@@ -3730,6 +3593,6 @@ bool SkiaRenderer::OverlayLockKeyEqual::operator()(
     const gpu::Mailbox& rhs) const {
   return lhs.mailbox() == rhs;
 }
-#endif
+#endif  // BUILDFLAG(IS_APPLE)
 
 }  // namespace viz

@@ -74,14 +74,6 @@ uint32_t NativePixmapDmaBuf::GetUniqueId() const {
   return 0;
 }
 
-bool NativePixmapDmaBuf::ScheduleOverlayPlane(
-    gfx::AcceleratedWidget widget,
-    const gfx::OverlayPlaneData& overlay_plane_data,
-    std::vector<gfx::GpuFence> acquire_fences,
-    std::vector<gfx::GpuFence> release_fences) {
-  return false;
-}
-
 gfx::NativePixmapHandle NativePixmapDmaBuf::ExportHandle() const {
   return gfx::CloneHandleForIPC(handle_);
 }

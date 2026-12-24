@@ -6,41 +6,21 @@
 
 #include <memory>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "base/check.h"
-#include "base/feature_list.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
-#include "components/viz/common/features.h"
 #include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "ui/display/types/display_snapshot.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/rrect_f.h"
-#include "ui/gfx/overlay_plane_data.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gl/gl_fence.h"
 #include "ui/gl/presenter.h"
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/base/ui_base_features.h"
-#endif
-
 namespace viz {
-
-namespace {
-
-#if BUILDFLAG(IS_OZONE)
-// Helper function for moving a GpuFence from a fence handle to a unique_ptr.
-std::unique_ptr<gfx::GpuFence> TakeGpuFence(gfx::GpuFenceHandle fence) {
-  return fence.is_null() ? nullptr
-                         : std::make_unique<gfx::GpuFence>(std::move(fence));
-}
-#endif
-
-}  // namespace
 
 OutputPresenterGL::OutputPresenterGL(scoped_refptr<gl::Presenter> presenter,
                                      SkiaOutputSurfaceDependencyImpl* deps)
@@ -98,61 +78,6 @@ void OutputPresenterGL::Present(SwapCompletionCallback completion_callback,
 void OutputPresenterGL::ScheduleOverlayPlane(
     const OutputPresenter::OverlayPlaneCandidate& overlay_plane_candidate,
     ScopedOverlayAccess* access) {
-  // Note that |overlay_plane_candidate| has different types on different
-  // platforms. On Android, Ozone, and Windows, it is an OverlayCandidate and on
-  // macOS it is a CALayeroverlay.
-#if BUILDFLAG(IS_OZONE)
-#if BUILDFLAG(IS_OZONE)
-  // TODO(crbug.com/40239878): Add ScopedOverlayAccess::GetOverlayImage() that
-  // works on all platforms.
-  gl::OverlayImage overlay_image = access ? access->GetNativePixmap() : nullptr;
-  if (!overlay_image && !overlay_plane_candidate.is_solid_color) {
-    // Allow non-root overlays to be skipped if missing for transient causes.
-    // E.g. missing overlay_image because video decoder is destroyed during
-    // navigation.
-    // TODO(crbug.com/405022140): root_render_pass overlay_image should exist,
-    // but when there is a CopyOutputRequest, root_render_pass can be a
-    // WrappedSkImage without overlay access. Plumb such information and fail
-    // properly.
-    LOG_IF(WARNING, overlay_plane_candidate.is_root_render_pass)
-        << "root_render_pass is missing overlay_image.";
-    return;
-  }
-#endif
-#if DCHECK_IS_ON()
-  if (overlay_plane_candidate.is_solid_color) {
-    LOG_IF(FATAL, !overlay_plane_candidate.color.has_value())
-        << "Solid color quads must have color set.";
-  }
-#endif  // DCHECK_IS_ON()
-
-  std::unique_ptr<gfx::GpuFence> acquire_fence;
-  if (access) {
-    auto access_fence = TakeGpuFence(access->TakeAcquireFence());
-    if (access_fence) {
-      DCHECK(!acquire_fence);
-      acquire_fence = std::move(access_fence);
-    }
-  }
-
-  presenter_->ScheduleOverlayPlane(
-      std::move(overlay_image), std::move(acquire_fence),
-      gfx::OverlayPlaneData(
-          overlay_plane_candidate.plane_z_order,
-          overlay_plane_candidate.transform,
-          overlay_plane_candidate.display_rect, overlay_plane_candidate.uv_rect,
-          !overlay_plane_candidate.is_opaque,
-          ToEnclosingRect(overlay_plane_candidate.damage_rect),
-          overlay_plane_candidate.opacity,
-          overlay_plane_candidate.priority_hint,
-          overlay_plane_candidate.rounded_corners,
-          overlay_plane_candidate.color_space,
-          overlay_plane_candidate.hdr_metadata, overlay_plane_candidate.color,
-          overlay_plane_candidate.is_solid_color,
-          overlay_plane_candidate.is_root_render_pass,
-          overlay_plane_candidate.clip_rect,
-          overlay_plane_candidate.overlay_type));
-#elif BUILDFLAG(IS_APPLE)
   gfx::ScopedIOSurface io_surface;
   gfx::ColorSpace io_surface_color_space;
   std::vector<gfx::MTLSharedEventFence> backpressure_fences;
@@ -177,8 +102,6 @@ void OutputPresenterGL::ScheduleOverlayPlane(
           overlay_plane_candidate.protected_video_type,
           overlay_plane_candidate.is_render_pass_draw_quad),
       std::move(backpressure_fences));
-
-#endif
 }
 
 void OutputPresenterGL::SetVSyncDisplayID(int64_t display_id) {

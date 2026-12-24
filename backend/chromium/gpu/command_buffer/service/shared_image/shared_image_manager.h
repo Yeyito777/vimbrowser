@@ -90,9 +90,11 @@ class GPU_GLES2_EXPORT SharedImageManager
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state);
 #endif  // BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(IS_APPLE)
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       const Mailbox& mailbox,
       MemoryTypeTracker* ref);
+#endif
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       const Mailbox& mailbox,
       MemoryTypeTracker* ref);
@@ -106,8 +108,7 @@ class GPU_GLES2_EXPORT SharedImageManager
       bool needs_detiling);
 #endif
 
-  bool UpdateSharedImage(const Mailbox& mailbox,
-                         std::unique_ptr<gfx::GpuFence> in_fence);
+  bool UpdateSharedImage(const Mailbox& mailbox);
 
   // Provides the usage flags supported by the given |mailbox|. Returns nullopt
   // if no backing is registered for `mailbox`.
@@ -128,13 +129,6 @@ class GPU_GLES2_EXPORT SharedImageManager
 #endif
 
   bool SupportsScanoutImages();
-
-  // Returns the NativePixmap backing |mailbox|. Returns null if the SharedImage
-  // doesn't exist or is not backed by a NativePixmap. The caller is not
-  // expected to read from or write into the provided NativePixmap because it
-  // can be modified by the client at any time. The primary purpose of this
-  // method is to facilitate pageflip testing on the viz thread.
-  scoped_refptr<gfx::NativePixmap> GetNativePixmap(const gpu::Mailbox& mailbox);
 
  private:
   class AutoLock;

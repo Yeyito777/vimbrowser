@@ -123,11 +123,9 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
                                  bool is_overlay,
                                  const gpu::Mailbox& mailbox) override;
   SkCanvas* RecordOverdrawForCurrentPaint() override;
-  void EndPaint(
-      base::OnceClosure on_finished,
-      base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
-      const gfx::Rect& update_rect,
-      bool is_overlay) override;
+  void EndPaint(base::OnceClosure on_finished,
+                const gfx::Rect& update_rect,
+                bool is_overlay) override;
   void MakePromiseSkImage(ImageContext* image_context,
                           bool force_rgbx) override;
   sk_sp<SkImage> MakePromiseSkImageFromRenderPass(
@@ -140,8 +138,10 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
 
   void RemoveRenderPassResource(
       std::vector<AggregatedRenderPassId> ids) override;
+#if BUILDFLAG(IS_APPLE)
   void ScheduleOverlays(OverlayList overlays,
                         std::vector<gpu::SyncToken> sync_tokens) override;
+#endif
 
   void CopyOutput(const copy_output::RenderPassGeometry& geometry,
                   const gfx::ColorSpace& color_space,
@@ -198,8 +198,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
       skgpu::Mipmapped mipmap,
       sk_sp<SkColorSpace> color_space) const;
   void DidSwapBuffersComplete(gpu::SwapBuffersCompleteParams params,
-                              const gfx::Size& pixel_size,
-                              gfx::GpuFenceHandle release_fence);
+                              const gfx::Size& pixel_size);
   void ReleaseOverlays(const std::vector<gpu::Mailbox> released_overlays);
   void BufferPresented(const gfx::PresentationFeedback& feedback);
 
@@ -208,8 +207,8 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
                       std::vector<gpu::SyncToken> sync_tokens,
                       bool make_current,
                       bool need_framebuffer);
-  void ScheduleOrRetainGpuTask(base::OnceClosure callback,
-                               std::vector<gpu::SyncToken> tokens);
+  void ScheduleGpuTask(base::OnceClosure callback,
+                       std::vector<gpu::SyncToken> tokens);
 
   enum class SyncMode {
     kNoWait = 0,
@@ -348,12 +347,8 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   const raw_ptr<DisplayCompositorMemoryAndTaskController>
       display_compositor_controller_;
 
-  // |gpu_task_scheduler_| holds a gpu::SingleTaskSequence, and helps schedule
-  // tasks on GPU as a single sequence. It is shared with OverlayProcessor so
-  // compositing and overlay processing are in order. A gpu::SingleTaskSequence
-  // in regular Viz is implemented by SchedulerSequence. In Android WebView
-  // gpu::SingleTaskSequence is implemented on top of WebView's task queue.
-  const raw_ptr<gpu::GpuTaskSchedulerHelper> gpu_task_scheduler_;
+  // Runs the tasks of this output surface on the GPU thread in order.
+  const raw_ptr<gpu::SchedulerSequence> gpu_task_sequence_;
 
   // The display transform relative to the hardware natural orientation,
   // applied to the frame content. The transform can be rotations in 90 degree

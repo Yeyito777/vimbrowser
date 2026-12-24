@@ -27,7 +27,6 @@
 #include "components/viz/service/gl/gpu_service_impl.h"
 #include "gpu/command_buffer/client/shared_memory_limits.h"
 #include "gpu/command_buffer/service/scheduler.h"
-#include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/ipc/common/surface_handle.h"
 #include "ui/base/ui_base_switches.h"
@@ -74,7 +73,6 @@ OutputSurfaceProviderImpl::CreateGpuDependency(
   if (!gpu_compositing)
     return nullptr;
 
-  gpu::ScopedAllowScheduleGpuTask allow_schedule_gpu_task;
   auto skia_deps = std::make_unique<SkiaOutputSurfaceDependencyImpl>(
       gpu_service_impl_, surface_handle);
   return std::make_unique<DisplayCompositorMemoryAndTaskController>(
@@ -95,14 +93,9 @@ std::unique_ptr<OutputSurface> OutputSurfaceProviderImpl::CreateOutputSurface(
   } else {
     DCHECK(gpu_dependency);
 
-    std::unique_ptr<OutputSurface> output_surface;
-
-    {
-      gpu::ScopedAllowScheduleGpuTask allow_schedule_gpu_task;
-      output_surface = SkiaOutputSurfaceImpl::Create(
-          gpu_dependency, renderer_settings, debug_settings);
-    }
-
+    std::unique_ptr<OutputSurface> output_surface =
+        SkiaOutputSurfaceImpl::Create(gpu_dependency, renderer_settings,
+                                      debug_settings);
 
     if (!output_surface) {
       gpu_service_impl_->DisableGpuCompositing();

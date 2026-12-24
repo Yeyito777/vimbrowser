@@ -29,7 +29,6 @@
 #include "ui/gfx/overlay_layer_id.h"
 #include "ui/gfx/overlay_priority_hint.h"
 #include "ui/gfx/overlay_transform.h"
-#include "ui/gfx/overlay_type.h"
 #include "ui/gfx/video_types.h"
 
 namespace gfx {
@@ -141,8 +140,6 @@ class VIZ_SERVICE_EXPORT OverlayCandidate {
   std::variant<gfx::OverlayTransform, gfx::Transform> transform =
       gfx::OVERLAY_TRANSFORM_NONE;
 
-  // Default overlay type.
-  gfx::OverlayType overlay_type = gfx::OverlayType::kSimple;
 };
 
 using OverlayCandidateList = std::vector<OverlayCandidate>;
