@@ -35,10 +35,6 @@ class GPU_COMMAND_BUFFER_COMMON_EXPORT IdAllocator {
   // Allocates a new resource ID.
   ResourceId AllocateID();
 
-  // Allocates an Id starting at or above desired_id.
-  // Note: may wrap if it starts near limit.
-  ResourceId AllocateIDAtOrAbove(ResourceId desired_id);
-
   // Allocates |range| amount of contiguous ids.
   // Returns the first id to |first_id| or |kInvalidResource| if
   // allocation failed.

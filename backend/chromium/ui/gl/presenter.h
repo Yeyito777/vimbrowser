@@ -119,11 +119,6 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
   virtual void SetMaxPendingSwaps(int max_pending_swaps) {}
 #endif
 
-
-  // Android specific. Sets vsync_id of the corresponding Choreographer frame.
-  virtual void SetChoreographerVsyncIdForNextFrame(
-      std::optional<int64_t> choreographer_vsync_id) {}
-
   // Android specific. Request to not clean-up surface control tree, relying on
   // Android to do so after app switching animation is done.
   virtual void PreserveChildSurfaceControls() {}

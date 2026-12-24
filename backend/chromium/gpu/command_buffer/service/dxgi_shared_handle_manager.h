@@ -153,8 +153,6 @@ class GPU_GLES2_EXPORT DXGISharedHandleManager
       base::win::ScopedHandle shared_handle,
       Microsoft::WRL::ComPtr<ID3D11Texture2D> d3d11_texture);
 
-  size_t GetSharedHandleMapSizeForTesting() const;
-
  private:
   friend class base::RefCountedThreadSafe<DXGISharedHandleManager>;
   friend class DXGISharedHandleState;

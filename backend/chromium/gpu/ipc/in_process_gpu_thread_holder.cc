@@ -55,18 +55,6 @@ GpuFeatureInfo* InProcessGpuThreadHolder::GetGpuFeatureInfo() {
   return &gpu_feature_info_;
 }
 
-CommandBufferTaskExecutor* InProcessGpuThreadHolder::GetTaskExecutor() {
-  if (!task_executor_) {
-    base::WaitableEvent completion;
-    task_runner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&InProcessGpuThreadHolder::InitializeOnGpuThread,
-                       base::Unretained(this), &completion));
-    completion.Wait();
-  }
-  return task_executor_.get();
-}
-
 void InProcessGpuThreadHolder::InitializeOnGpuThread(
     base::WaitableEvent* completion) {
   sync_point_manager_ = std::make_unique<SyncPointManager>();

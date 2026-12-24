@@ -118,9 +118,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   // The GLES2CmdHelper being used by this GLES2Implementation. You can use
   // this to issue cmds at a lower level for certain kinds of optimization.
   GLES2CmdHelper* helper() const;
-
-  // GLES2Interface implementation
-  void FreeSharedMemory(void*) override;
   GLboolean DidGpuSwitch(gl::GpuPreference* active_gpu) final;
 
   // Include the auto-generated part of this class. We split this because
@@ -464,11 +461,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
       const GLuint* baseInstances,
       GLsizei drawcount);
 
-  // Helper for GetVertexAttrib
-  bool GetVertexAttribHelper(GLuint index, GLenum pname, uint32_t* param);
-
-  void WaitAllAsyncTexImage2DCHROMIUMHelper();
-
   // The pixels pointer should already account for unpack skip
   // images/rows/pixels.
   void TexSubImage2DImpl(GLenum target,
@@ -506,7 +498,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   bool GetHelper(GLenum pname, GLint* params);
   GLuint GetBoundBufferHelper(GLenum target);
   bool GetBooleanvHelper(GLenum pname, GLboolean* params);
-  bool GetBooleani_vHelper(GLenum pname, GLuint index, GLboolean* data);
   bool GetBufferParameterivHelper(GLenum target, GLenum pname, GLint* params);
   bool GetFloatvHelper(GLenum pname, GLfloat* params);
   bool GetFramebufferAttachmentParameterivHelper(
@@ -721,9 +712,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
 
   std::unique_ptr<BufferTracker> buffer_tracker_;
   std::unique_ptr<ReadbackBufferShadowTracker> readback_buffer_shadow_tracker_;
-
-  std::optional<ScopedMappedMemoryPtr> font_mapped_buffer_;
-  std::optional<ScopedTransferBufferPtr> raster_mapped_buffer_;
 
   base::RepeatingCallback<void(const char*, int32_t)> error_message_callback_;
   bool deferring_error_callbacks_ = false;

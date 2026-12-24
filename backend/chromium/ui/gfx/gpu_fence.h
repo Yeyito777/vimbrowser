@@ -9,8 +9,6 @@
 #include "build/build_config.h"
 #include "ui/gfx/gpu_fence_handle.h"
 
-extern "C" typedef struct _ClientGpuFence* ClientGpuFence;
-
 namespace base {
 class TimeTicks;
 }  // namespace base
@@ -36,10 +34,6 @@ class COMPONENT_EXPORT(GFX) GpuFence {
   // owned by GpuFence. If you'd like a duplicated handle for use
   // with IPC, call the Clone method on the returned handle.
   const GpuFenceHandle& GetGpuFenceHandle() const;
-
-  // Casts for use with the GLES interface.
-  ClientGpuFence AsClientGpuFence();
-  static GpuFence* FromClientGpuFence(ClientGpuFence gpu_fence);
 
   // Wait for the GpuFence to become ready.
   void Wait();

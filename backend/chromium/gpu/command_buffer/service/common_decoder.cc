@@ -197,15 +197,6 @@ void* CommonDecoder::GetAddressAndSize(unsigned int shm_id,
   return buffer->GetDataAddressAndSize(data_offset, data_size);
 }
 
-unsigned int CommonDecoder::GetSharedMemorySize(unsigned int shm_id,
-                                                unsigned int offset) {
-  scoped_refptr<gpu::Buffer> buffer =
-      command_buffer_service_->GetTransferBuffer(shm_id);
-  if (!buffer.get())
-    return 0;
-  return buffer->GetRemainingSize(offset);
-}
-
 scoped_refptr<gpu::Buffer> CommonDecoder::GetSharedMemoryBuffer(
     unsigned int shm_id) {
   return command_buffer_service_->GetTransferBuffer(shm_id);

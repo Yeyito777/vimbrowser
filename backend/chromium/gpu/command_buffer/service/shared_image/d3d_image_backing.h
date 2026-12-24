@@ -210,20 +210,6 @@ class GPU_GLES2_EXPORT D3DImageBacking final
       unsigned array_slice = 0u,
       unsigned plane_index = 0u);
 
-  // Only for test use.
-  bool HasStagingTextureForTesting() const;
-  Microsoft::WRL::ComPtr<IDXGISwapChain1> swap_chain_for_testing() const {
-    return swap_chain_;
-  }
-  Microsoft::WRL::ComPtr<ID3D11Texture2D> d3d11_texture_for_testing() const {
-    AutoLock auto_lock(this);
-    return d3d11_texture_;
-  }
-  scoped_refptr<DXGISharedHandleState> dxgi_shared_handle_state_for_testing()
-      const {
-    return dxgi_shared_handle_state_;
-  }
-
  protected:
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,

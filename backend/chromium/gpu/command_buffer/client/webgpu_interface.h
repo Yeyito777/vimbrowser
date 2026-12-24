@@ -70,11 +70,6 @@ class WebGPUInterface : public InterfaceBase {
       WGPUDevice device,
       const WGPUTextureDescriptor* optionalDesc = nullptr) = 0;
 
-  // Gets or creates a usable WGPUDevice synchronously. It really should not
-  // be used, and the async request adapter and request device APIs should be
-  // used instead.
-  virtual WGPUDevice DeprecatedEnsureDefaultDeviceSync() = 0;
-
 // Include the auto-generated part of this class. We split this because
 // it means we can easily edit the non-auto generated parts right here in
 // this file instead of having to edit some template or the code generator.

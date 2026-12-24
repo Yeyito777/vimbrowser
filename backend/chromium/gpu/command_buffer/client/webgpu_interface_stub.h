@@ -32,8 +32,6 @@ class WebGPUInterfaceStub : public WebGPUInterface {
       WGPUDevice device,
       const WGPUTextureDescriptor* optionalDesc) override;
 
-  WGPUDevice DeprecatedEnsureDefaultDeviceSync() override;
-
   void AssociateMailbox(GLuint device_id,
                         GLuint device_generation,
                         GLuint id,

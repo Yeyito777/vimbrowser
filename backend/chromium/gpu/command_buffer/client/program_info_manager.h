@@ -79,10 +79,6 @@ class GLES2_IMPL_EXPORT ProgramInfoManager {
       GLES2Implementation* gl, GLuint program, GLsizei count,
       const GLuint* indices, GLenum pname, GLint* params);
 
-  bool GetProgramInterfaceiv(
-      GLES2Implementation* gl, GLuint program, GLenum program_interface,
-      GLenum pname, GLint* params);
-
   enum ProgramInfoType {
     kES2,
     kES3UniformBlocks,

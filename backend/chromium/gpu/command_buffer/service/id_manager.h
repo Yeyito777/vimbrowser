@@ -26,13 +26,6 @@ class GPU_GLES2_EXPORT IdManager {
 
   ~IdManager();
 
-  // Maps a client_id to a service_id. Return false if the client_id or
-  // service_id are already mapped to something else.
-  bool AddMapping(GLuint client_id, GLuint service_id);
-
-  // Unmaps a pair of ids. Returns false if the pair were not previously mapped.
-  bool RemoveMapping(GLuint client_id, GLuint service_id);
-
   // Gets the corresponding service_id for the given client_id.
   // Returns false if there is no corresponding service_id.
   bool GetServiceId(GLuint client_id, GLuint* service_id);

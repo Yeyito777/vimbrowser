@@ -582,13 +582,6 @@ void GPUTimer::GetStartEndTimestamps(int64_t* start, int64_t* end) {
   *end = time_stamp + elapsed_time;
 }
 
-int64_t GPUTimer::GetDeltaElapsed() {
-  DCHECK(IsAvailable());
-  if (elapsed_timer_result_.get())
-    return elapsed_timer_result_->GetDelta();
-  return 0;
-}
-
 GPUTimer::GPUTimer(scoped_refptr<GPUTimingClient> gpu_timing_client,
                    bool use_elapsed_timer)
     : use_elapsed_timer_(use_elapsed_timer),
@@ -613,15 +606,6 @@ std::unique_ptr<GPUTimer> GPUTimingClient::CreateGPUTimer(
 
 bool GPUTimingClient::IsAvailable() {
   return timer_type_ != GPUTiming::kTimerTypeInvalid;
-}
-
-const char* GPUTimingClient::GetTimerTypeName() const {
-  switch (timer_type_) {
-    case GPUTiming::kTimerTypeDisjoint:
-      return "GL_EXT_disjoint_timer_query";
-    default:
-      return "Unknown";
-  }
 }
 
 bool GPUTimingClient::CheckAndResetTimerErrors() {

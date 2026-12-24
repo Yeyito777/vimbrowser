@@ -402,8 +402,4 @@ void CommandBufferService::SetScheduled(bool scheduled) {
   scheduled_ = scheduled;
 }
 
-size_t CommandBufferService::GetSharedMemoryBytesAllocated() const {
-  return transfer_buffer_manager_->shared_memory_bytes_allocated();
-}
-
 }  // namespace gpu

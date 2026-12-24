@@ -105,10 +105,6 @@ class GPU_GLES2_EXPORT SharedImageBackingFactory {
                             GrContextType gr_context_type,
                             base::span<const uint8_t> pixel_data);
 
-  // Return BackingType of the implementation. This value isn't guaranteed to
-  // be precise, use it for logging/tracing only.
-  virtual SharedImageBackingType GetBackingType() = 0;
-
   base::WeakPtr<SharedImageBackingFactory> GetWeakPtr();
 
  protected:

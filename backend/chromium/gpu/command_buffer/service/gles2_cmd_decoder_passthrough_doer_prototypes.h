@@ -692,7 +692,6 @@ error::Error DoGenVertexArraysOES(GLsizei n, volatile GLuint* arrays);
 error::Error DoDeleteVertexArraysOES(GLsizei n, const volatile GLuint* arrays);
 error::Error DoIsVertexArrayOES(GLuint array, uint32_t* result);
 error::Error DoBindVertexArrayOES(GLuint array);
-error::Error DoSwapBuffers(uint64_t swap_id, GLbitfield flags);
 error::Error DoMapBufferRange(GLenum target,
                               GLintptr offset,
                               GLsizeiptr size,
@@ -702,11 +701,6 @@ error::Error DoMapBufferRange(GLenum target,
                               uint32_t data_shm_offset,
                               uint32_t* result);
 error::Error DoUnmapBuffer(GLenum target);
-error::Error DoResizeCHROMIUM(GLuint width,
-                              GLuint height,
-                              GLfloat scale_factor,
-                              gfx::ColorSpace color_space,
-                              GLboolean alpha);
 error::Error DoGetRequestableExtensionsCHROMIUM(const char** extensions);
 error::Error DoRequestExtensionCHROMIUM(const char* extension);
 error::Error DoGetProgramInfoCHROMIUM(GLuint program,
@@ -774,116 +768,7 @@ error::Error DoDiscardFramebufferEXT(GLenum target,
                                      const volatile GLenum* attachments);
 error::Error DoLoseContextCHROMIUM(GLenum current, GLenum other);
 error::Error DoDescheduleUntilFinishedCHROMIUM();
-error::Error DoWaitSyncTokenCHROMIUM(CommandBufferNamespace namespace_id,
-                                     CommandBufferId command_buffer_id,
-                                     GLuint64 release_count);
 error::Error DoDrawBuffersEXT(GLsizei count, const volatile GLenum* bufs);
-
-error::Error DoMatrixLoadfCHROMIUM(GLenum matrixMode,
-                                   const volatile GLfloat* m);
-error::Error DoMatrixLoadIdentityCHROMIUM(GLenum matrixMode);
-error::Error DoGenPathsCHROMIUM(GLuint path, GLsizei range);
-error::Error DoDeletePathsCHROMIUM(GLuint path, GLsizei range);
-error::Error DoIsPathCHROMIUM(GLuint path, uint32_t* result);
-error::Error DoPathCommandsCHROMIUM(GLuint path,
-                                    GLsizei numCommands,
-                                    const GLubyte* commands,
-                                    GLsizei numCoords,
-                                    GLenum coordType,
-                                    const GLvoid* coords,
-                                    GLsizei coords_bufsize);
-error::Error DoPathParameterfCHROMIUM(GLuint path, GLenum pname, GLfloat value);
-error::Error DoPathParameteriCHROMIUM(GLuint path, GLenum pname, GLint value);
-error::Error DoPathStencilFuncCHROMIUM(GLenum func, GLint ref, GLuint mask);
-error::Error DoStencilFillPathCHROMIUM(GLuint path,
-                                       GLenum fillMode,
-                                       GLuint mask);
-error::Error DoStencilStrokePathCHROMIUM(GLuint path,
-                                         GLint reference,
-                                         GLuint mask);
-error::Error DoCoverFillPathCHROMIUM(GLuint path, GLenum coverMode);
-error::Error DoCoverStrokePathCHROMIUM(GLuint path, GLenum coverMode);
-error::Error DoStencilThenCoverFillPathCHROMIUM(GLuint path,
-                                                GLenum fillMode,
-                                                GLuint mask,
-                                                GLenum coverMode);
-error::Error DoStencilThenCoverStrokePathCHROMIUM(GLuint path,
-                                                  GLint reference,
-                                                  GLuint mask,
-                                                  GLenum coverMode);
-error::Error DoStencilFillPathInstancedCHROMIUM(GLsizei numPaths,
-                                                GLenum pathNameType,
-                                                const GLvoid* paths,
-                                                GLsizei pathsBufsize,
-                                                GLuint pathBase,
-                                                GLenum fillMode,
-                                                GLuint mask,
-                                                GLenum transformType,
-                                                const GLfloat* transformValues,
-                                                GLsizei transformValuesBufsize);
-error::Error DoStencilStrokePathInstancedCHROMIUM(
-    GLsizei numPaths,
-    GLenum pathNameType,
-    const GLvoid* paths,
-    GLsizei pathsBufsize,
-    GLuint pathBase,
-    GLint reference,
-    GLuint mask,
-    GLenum transformType,
-    const GLfloat* transformValues,
-    GLsizei transformValuesBufsize);
-error::Error DoCoverFillPathInstancedCHROMIUM(GLsizei numPaths,
-                                              GLenum pathNameType,
-                                              const GLvoid* paths,
-                                              GLsizei pathsBufsize,
-                                              GLuint pathBase,
-                                              GLenum coverMode,
-                                              GLenum transformType,
-                                              const GLfloat* transformValues,
-                                              GLsizei transformValuesBufsize);
-error::Error DoCoverStrokePathInstancedCHROMIUM(GLsizei numPaths,
-                                                GLenum pathNameType,
-                                                const GLvoid* paths,
-                                                GLsizei pathsBufsize,
-                                                GLuint pathBase,
-                                                GLenum coverMode,
-                                                GLenum transformType,
-                                                const GLfloat* transformValues,
-                                                GLsizei transformValuesBufsize);
-error::Error DoStencilThenCoverFillPathInstancedCHROMIUM(
-    GLsizei numPaths,
-    GLenum pathNameType,
-    const GLvoid* paths,
-    GLsizei pathsBufsize,
-    GLuint pathBase,
-    GLenum fillMode,
-    GLuint mask,
-    GLenum coverMode,
-    GLenum transformType,
-    const GLfloat* transformValues,
-    GLsizei transformValuesBufsize);
-error::Error DoStencilThenCoverStrokePathInstancedCHROMIUM(
-    GLsizei numPaths,
-    GLenum pathNameType,
-    const GLvoid* paths,
-    GLsizei pathsBufsize,
-    GLuint pathBase,
-    GLint reference,
-    GLuint mask,
-    GLenum coverMode,
-    GLenum transformType,
-    const GLfloat* transformValues,
-    GLsizei transformValuesBufsize);
-error::Error DoBindFragmentInputLocationCHROMIUM(GLuint program,
-                                                 GLint location,
-                                                 const char* name);
-error::Error DoProgramPathFragmentInputGenCHROMIUM(GLuint program,
-                                                   GLint location,
-                                                   GLenum genMode,
-                                                   GLint components,
-                                                   const GLfloat* coeffs,
-                                                   GLsizei coeffsBufsize);
-error::Error DoCoverageModulationCHROMIUM(GLenum components);
 
 error::Error DoSetReadbackBufferShadowAllocationINTERNAL(GLuint buffer_id,
                                                          GLuint shm_id,
@@ -896,20 +781,6 @@ error::Error DoCreateAndTexStorage2DSharedImageINTERNAL(
 error::Error DoBeginSharedImageAccessDirectCHROMIUM(GLuint client_id,
                                                     GLenum mode);
 error::Error DoEndSharedImageAccessDirectCHROMIUM(GLuint client_id);
-error::Error DoConvertYUVAMailboxesToTextureINTERNAL(
-    GLuint texture,
-    GLenum target,
-    GLuint internal_format,
-    GLenum type,
-    GLint src_x,
-    GLint src_y,
-    GLsizei width,
-    GLsizei height,
-    GLboolean flip_y,
-    GLenum yuv_color_space,
-    GLenum plane_config,
-    GLenum subsampling,
-    const volatile GLbyte* mailboxes_in);
 
 error::Error DoCopySharedImageToTextureINTERNAL(
     GLuint texture,

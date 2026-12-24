@@ -35,12 +35,6 @@ ExternalSemaphore ExternalSemaphorePool::GetOrCreateSemaphore() {
       shared_context_state_->vk_context_provider());
 }
 
-void ExternalSemaphorePool::ReturnSemaphore(ExternalSemaphore semaphore) {
-  DCHECK(semaphore);
-  if (semaphores_.size() < kMaxSemaphoresInPool)
-    semaphores_.push_back(std::move(semaphore));
-}
-
 void ExternalSemaphorePool::ReturnSemaphores(
     std::vector<ExternalSemaphore> semaphores) {
   DCHECK_LE(semaphores_.size(), kMaxSemaphoresInPool);

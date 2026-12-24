@@ -53,7 +53,6 @@ class GPU_COMMAND_BUFFER_COMMON_EXPORT DebugMarkerManager {
   using GroupStack = base::stack<Group>;
 
   GroupStack group_stack_;
-  std::string empty_;
 };
 
 }  // namespace gles2

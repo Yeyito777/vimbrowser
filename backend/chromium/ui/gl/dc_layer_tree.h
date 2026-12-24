@@ -228,7 +228,6 @@ class GL_EXPORT DCLayerTree {
                                         gfx::Transform* out_transform,
                                         gfx::Point* out_offset,
                                         gfx::Rect* out_clip_rect) const;
-  size_t GetSwapChainPresenterCountForTesting() const;
   size_t GetDcompLayerCountForTesting() const;
   IDCompositionVisual2* GetContentVisualForTesting(
       const gfx::OverlayLayerId& layer_id) const;
@@ -254,11 +253,6 @@ class GL_EXPORT DCLayerTree {
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
           pending_receiver);
-
-  DelegatedInkRenderer* GetInkRendererForTesting() const {
-    CHECK_IS_TEST();
-    return ink_renderer_.get();
-  }
 
   // Owns a list of |VisualSubtree|s that represent visual layers.
   class VisualTree {
@@ -327,9 +321,6 @@ class GL_EXPORT DCLayerTree {
       IDCompositionVisual2* container_visual() const {
         return clip_visual_.Get();
       }
-      IDCompositionVisual2* content_visual() const {
-        return content_visual_.Get();
-      }
       IUnknown* dcomp_visual_content() const {
         return dcomp_visual_content_.Get();
       }
@@ -349,14 +340,6 @@ class GL_EXPORT DCLayerTree {
 
       int z_order() const { return z_order_; }
       void set_z_order(int z_order) { z_order_ = z_order; }
-
-      gfx::Transform GetQuadToRootTransformForTesting() const {
-        return quad_to_root_transform_;
-      }
-
-      std::optional<gfx::Rect> GetClipRectInRootForTesting() const {
-        return clip_rect_in_root_;
-      }
 
      private:
 #if DCHECK_IS_ON()
@@ -447,8 +430,6 @@ class GL_EXPORT DCLayerTree {
 #endif  // DCHECK_IS_ON()
     };
 
-    VisualSubtree* GetFrontMostVisualSubtreeForTesting() const;
-
    private:
     // This function is called as part of |BuildTreeOptimized|.
     // For each given overlay:
@@ -517,8 +498,6 @@ class GL_EXPORT DCLayerTree {
     const VisualSubtree* GetSubtreeFromLayerIdForTesting(
         const gfx::OverlayLayerId& layer_id) const;
   };
-
-  VisualTree::VisualSubtree* GetFrontMostVideoVisualSubtreeForTesting() const;
 
  private:
   const bool disable_nv12_dynamic_textures_;

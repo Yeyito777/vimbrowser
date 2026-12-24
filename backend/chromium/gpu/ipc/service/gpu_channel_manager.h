@@ -145,7 +145,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   }
 
 #if BUILDFLAG(IS_ANDROID)
-  void DidAccessGpu();
   void OnBackgroundCleanup();
 #endif
 
@@ -180,12 +179,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   // raster::GrShaderCache::Client implementation.
   void StoreShader(const std::string& key, const std::string& shader) override;
 
-  void SetImageDecodeAcceleratorWorkerForTesting(
-      ImageDecodeAcceleratorWorker* worker);
-
   void LoseAllContexts();
-
-  SharedContextState::ContextLostCallback GetContextLostCallback();
 
  private:
   friend class GpuChannelManagerTest;

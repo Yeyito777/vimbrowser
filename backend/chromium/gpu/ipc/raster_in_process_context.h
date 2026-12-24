@@ -43,13 +43,10 @@ class RasterInProcessContext {
   // RasterInProcessContext can be used without making it current.
   gpu::raster::RasterImplementation* GetImplementation();
 
-  ContextSupport* GetContextSupport();
-
   SharedImageInterface* GetSharedImageInterface();
 
   // Test only functions.
   ServiceTransferCache* GetTransferCacheForTest() const;
-  InProcessCommandBuffer* GetCommandBufferForTest() const;
   int GetRasterDecoderIdForTest() const;
 
  private:

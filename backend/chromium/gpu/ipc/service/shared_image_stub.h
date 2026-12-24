@@ -54,9 +54,6 @@ class GPU_IPC_SERVICE_EXPORT SharedImageStub {
   const scoped_refptr<gpu::GpuChannelSharedImageInterface>&
   shared_image_interface();
 
-  SharedImageDestructionCallback GetSharedImageDestructionCallback(
-      const Mailbox& mailbox);
-
   bool CreateSharedImage(
       const Mailbox& mailbox,
       gfx::GpuMemoryBufferHandle handle,

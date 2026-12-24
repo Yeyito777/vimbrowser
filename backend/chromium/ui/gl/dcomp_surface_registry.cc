@@ -39,20 +39,4 @@ void DCOMPSurfaceRegistry::UnregisterDCOMPSurfaceHandle(
   surface_handle_map_.erase(token);
 }
 
-base::win::ScopedHandle DCOMPSurfaceRegistry::TakeDCOMPSurfaceHandle(
-    const base::UnguessableToken& token) {
-  DVLOG(1) << __func__;
-  base::AutoLock lock(lock_);
-  auto surface_iter = surface_handle_map_.find(token);
-  if (surface_iter != surface_handle_map_.end()) {
-    // Take ownership.
-    auto surface_handle = std::move(surface_iter->second);
-    surface_handle_map_.erase(surface_iter);
-    return surface_handle;
-  }
-
-  DLOG(ERROR) << __func__ << ": No surface handle found for token " << token;
-  return base::win::ScopedHandle();
-}
-
 }  // namespace gl

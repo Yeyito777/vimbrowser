@@ -46,10 +46,6 @@ GpuInProcessThreadService::CreateSequence() {
   return std::make_unique<SchedulerSequence>(scheduler_, task_runner_);
 }
 
-void GpuInProcessThreadService::ScheduleOutOfOrderTask(base::OnceClosure task) {
-  task_runner_->PostTask(FROM_HERE, std::move(task));
-}
-
 void GpuInProcessThreadService::ScheduleDelayedWork(base::OnceClosure task) {
   task_runner_->PostDelayedTask(FROM_HERE, std::move(task),
                                 base::Milliseconds(2));

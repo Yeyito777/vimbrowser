@@ -443,43 +443,6 @@ bool D3DImageBackingFactory::CopyNativeBufferToSharedMemoryAsync(
 }
 
 // static
-bool D3DImageBackingFactory::IsD3DSharedImageSupported(
-    ID3D11Device* d3d11_device,
-    const GpuPreferences& gpu_preferences) {
-  // D3D11 device will be null if ANGLE is using the D3D9 backend or
-  // when we're running with Graphite on D3D12.
-  if (!d3d11_device) {
-    return false;
-  }
-
-  // Only supported for Skia GL or Skia GraphiteDawn
-  if (gpu_preferences.gr_context_type != GrContextType::kGL &&
-      gpu_preferences.gr_context_type != GrContextType::kGraphiteDawn) {
-    return false;
-  }
-
-  return true;
-}
-
-// static
-bool D3DImageBackingFactory::IsSwapChainSupported(
-    const GpuPreferences& gpu_preferences,
-    DawnContextProvider* dawn_context_provider /*=nullptr*/) {
-  if (gpu_preferences.gr_context_type == GrContextType::kGraphiteDawn) {
-    // This is only supported if graphite and ANGLE share the same D3D11 device.
-    CHECK(dawn_context_provider);
-    auto dawn_d3d11_device = dawn_context_provider->GetD3D11Device();
-    auto angle_d3d11_device = gl::QueryD3D11DeviceObjectFromANGLE();
-    if (dawn_d3d11_device != angle_d3d11_device) {
-      return false;
-    }
-  }
-
-  return gl::DirectCompositionSupported() &&
-         gl::DXGISwapChainTearingSupported();
-}
-
-// static
 bool D3DImageBackingFactory::ClearBackBufferToColor(IDXGISwapChain1* swap_chain,
                                                     const SkColor4f& color) {
   Microsoft::WRL::ComPtr<ID3D11Texture2D> d3d11_texture;
@@ -1197,10 +1160,6 @@ bool D3DImageBackingFactory::IsSupported(SharedImageUsageSet usage,
   }
 
   return true;
-}
-
-SharedImageBackingType D3DImageBackingFactory::GetBackingType() {
-  return SharedImageBackingType::kD3D;
 }
 
 }  // namespace gpu

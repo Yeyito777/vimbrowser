@@ -489,11 +489,6 @@ GLDisplayEGL* GLDisplayEGL::GetDisplayForCurrentContext() {
   return context ? context->GetGLDisplayEGL() : nullptr;
 }
 
-// static
-void GLDisplayEGL::EnableANGLEDebugLayer() {
-  GetANGLEDebugLayerFlag()->Set();
-}
-
 bool GLDisplayEGL::IsEGLSurfacelessContextSupported() {
   return egl_surfaceless_context_supported_;
 }

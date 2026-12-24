@@ -33,18 +33,8 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ClientDiscardableManager {
   ClientDiscardableHandle::Id CreateHandle(CommandBuffer* command_buffer);
   bool LockHandle(ClientDiscardableHandle::Id handle_id);
   void FreeHandle(ClientDiscardableHandle::Id handle_id);
-  bool HandleIsValid(ClientDiscardableHandle::Id handle_id) const;
   ClientDiscardableHandle GetHandle(ClientDiscardableHandle::Id handle_id);
   bool HandleIsDeleted(ClientDiscardableHandle::Id handle_id);
-
-  // Test only functions.
-  void CheckPendingForTesting(CommandBuffer* command_buffer) {
-    CheckPending(command_buffer);
-  }
-  void SetElementCountForTesting(uint32_t count) {
-    elements_per_allocation_ = count;
-    allocation_size_ = count * element_size_;
-  }
 
  private:
   bool FindAllocation(CommandBuffer* command_buffer,
@@ -60,7 +50,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ClientDiscardableManager {
   void CheckPending(CommandBuffer* command_buffer);
   // Return true if we found at least one deleted entry.
   bool CheckDeleted(CommandBuffer* command_buffer);
-  bool CreateNewAllocation(CommandBuffer* command_buffer);
 
  private:
   size_t allocation_size_;

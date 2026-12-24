@@ -40,10 +40,6 @@ class ProgramCache;
 struct DisallowedFeatures;
 struct PassthroughResources;
 
-DisallowedFeatures AdjustDisallowedFeatures(
-    ContextType context_type,
-    const DisallowedFeatures& disallowed_features);
-
 // A Context Group helps manage multiple DecoderContexts that share
 // resources.
 class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
@@ -100,10 +96,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
 
   uint32_t max_draw_buffers() const { return max_draw_buffers_; }
 
-  uint32_t max_dual_source_draw_buffers() const {
-    return max_dual_source_draw_buffers_;
-  }
-
   uint32_t max_vertex_output_components() const {
     return max_vertex_output_components_;
   }
@@ -151,24 +143,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
 
   // Loses all the context associated with this group.
   void LoseContexts(error::ContextLostReason reason);
-
-  void AddSyncId(GLuint client_id, GLsync service_id) {
-    syncs_id_map_[client_id] = service_id;
-  }
-
-  bool GetSyncServiceId(GLuint client_id, GLsync* service_id) const {
-    std::unordered_map<GLuint, GLsync>::const_iterator iter =
-        syncs_id_map_.find(client_id);
-    if (iter == syncs_id_map_.end())
-      return false;
-    if (service_id)
-      *service_id = iter->second;
-    return true;
-  }
-
-  void RemoveSyncId(GLuint client_id) {
-    syncs_id_map_.erase(client_id);
-  }
 
   PassthroughResources* passthrough_resources() const {
     return passthrough_resources_.get();
@@ -218,9 +192,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   scoped_refptr<FeatureInfo> feature_info_;
 
   std::vector<base::WeakPtr<DecoderContext>> decoders_;
-
-  // Mappings from client side IDs to service side IDs.
-  std::unordered_map<GLuint, GLsync> syncs_id_map_;
 
   std::unique_ptr<PassthroughResources> passthrough_resources_;
 

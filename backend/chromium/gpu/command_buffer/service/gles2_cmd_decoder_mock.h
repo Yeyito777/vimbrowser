@@ -126,9 +126,6 @@ class MockGLES2Decoder : public GLES2Decoder {
 
   // Workaround for move-only args in GMock.
   MOCK_METHOD1(DoWaitForReadPixels, void(base::OnceClosure* callback));
-  void WaitForReadPixels(base::OnceClosure callback) override {
-    DoWaitForReadPixels(&callback);
-  }
 
   MOCK_CONST_METHOD0(WasContextLost, bool());
   MOCK_CONST_METHOD0(WasContextLostByRobustnessExtension, bool());

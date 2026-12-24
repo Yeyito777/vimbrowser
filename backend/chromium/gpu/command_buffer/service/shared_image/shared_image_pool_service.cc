@@ -16,10 +16,4 @@ SharedImagePoolService::SharedImagePoolService(
 
 SharedImagePoolService::~SharedImagePoolService() = default;
 
-void SharedImagePoolService::NotifyClearPool() {
-  if (client_remote_.is_bound()) {
-    client_remote_->OnClearPool();
-  }
-}
-
 }  // namespace gpu

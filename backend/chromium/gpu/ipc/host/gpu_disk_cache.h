@@ -65,13 +65,6 @@ class GpuDiskCache : public base::RefCounted<GpuDiskCache> {
   using SizeCallback = base::OnceCallback<void(int32_t)>;
   base::expected<int32_t, net::Error> Size(SizeCallback callback);
 
-  // Set a callback notification for when all current entries have been
-  // written to the cache.
-  // The return value is a net error code. If this method returns
-  // ERR_IO_PENDING, the |callback| will be invoked when all entries have
-  // been written to the cache.
-  int SetCacheCompleteCallback(net::CompletionOnceCallback callback);
-
  private:
   friend class base::RefCounted<GpuDiskCache>;
   friend class GpuDiskCacheEntry;

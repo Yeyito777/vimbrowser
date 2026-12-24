@@ -375,11 +375,6 @@ ReservedTexture WebGPUImplementation::ReserveTexture(
   return result;
 }
 
-WGPUDevice WebGPUImplementation::DeprecatedEnsureDefaultDeviceSync() {
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
 void WebGPUImplementation::AssociateMailbox(
     GLuint device_id,
     GLuint device_generation,

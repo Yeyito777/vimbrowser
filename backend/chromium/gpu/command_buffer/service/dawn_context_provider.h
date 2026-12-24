@@ -78,10 +78,6 @@ class GPU_GLES2_EXPORT DawnContextProvider {
   void SetCachingInterface(
       std::unique_ptr<webgpu::DawnCachingInterface> dawn_caching_interface);
 
-  void InitializeThreadSafeGraphiteContext(
-      const skgpu::graphite::ContextOptions& options,
-      GpuProcessShmCount* use_shader_cache_shm_count);
-
   bool InitializeGraphiteContext(
       const skgpu::graphite::ContextOptions& options,
       GpuProcessShmCount* use_shader_cache_shm_count);

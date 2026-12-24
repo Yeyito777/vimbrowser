@@ -43,10 +43,6 @@ void* GLSurfaceStub::GetHandle() {
   return NULL;
 }
 
-bool GLSurfaceStub::BuffersFlipped() const {
-  return buffers_flipped_;
-}
-
 GLSurfaceFormat GLSurfaceStub::GetFormat() {
   return GLSurfaceFormat();
 }

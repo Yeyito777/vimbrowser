@@ -87,21 +87,6 @@ class GLES2_IMPL_EXPORT ClientTransferCache {
                              uint32_t shm_offset,
                              uint32_t size);
 
-  // Similar to AddTransferCacheEntry() but doesn't use |client_| to trigger the
-  // creation of the service-side cache entry. Instead, it calls
-  // |create_entry_cb| passing a ClientDiscardableHandle which
-  // |create_entry_cb| can use to trigger the creation of an initially locked
-  // service-side cache entry using some external mechanism, e.g., an IPC
-  // message. This external mechanism should guarantee that it is safe for
-  // command buffer commands to reference the cache entry after
-  // |create_entry_cb| returns. Note that this function calls |create_entry_cb|
-  // before returning. |create_entry_cb| is not called if the
-  // ClientDiscardableHandle could not be created.
-  void StartTransferCacheEntry(
-      uint32_t type,
-      uint32_t id,
-      base::OnceCallback<void(ClientDiscardableHandle)> create_entry_cb);
-
   // Map(of either type) must always be followed by an Unmap.
   base::span<uint8_t> MapEntry(MappedMemoryManager* mapped_memory,
                                uint32_t size);

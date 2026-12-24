@@ -93,9 +93,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ClientImage
   // for re-use or destruction.
   void SetReleaseSyncToken(SyncToken release_sync_token);
 
-  // Only used for testing purposes.
-  const SharedImagePoolId& GetPoolIdForTesting() const;
-
  protected:
   friend class base::RefCountedThreadSafe<ClientImage>;
   friend class SharedImagePoolBase;
@@ -133,7 +130,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT SharedImagePoolBase {
   virtual ~SharedImagePoolBase();
 
   size_t GetPoolSizeForTesting() const;
-  bool IsReclaimTimerRunningForTesting() const;
 
  protected:
   SharedImagePoolBase(

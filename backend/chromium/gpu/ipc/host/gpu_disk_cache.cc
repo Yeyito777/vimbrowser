@@ -763,13 +763,4 @@ void GpuDiskCache::ReadComplete() {
     std::move(available_callback_).Run(net::OK);
 }
 
-int GpuDiskCache::SetCacheCompleteCallback(
-    net::CompletionOnceCallback callback) {
-  if (entries_.empty()) {
-    return net::OK;
-  }
-  cache_complete_callback_ = std::move(callback);
-  return net::ERR_IO_PENDING;
-}
-
 }  // namespace gpu

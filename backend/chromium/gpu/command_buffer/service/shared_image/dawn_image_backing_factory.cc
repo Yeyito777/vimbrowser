@@ -52,8 +52,4 @@ bool DawnImageBackingFactory::IsSupported(
   return true;
 }
 
-SharedImageBackingType DawnImageBackingFactory::GetBackingType() {
-  return SharedImageBackingType::kDawn;
-}
-
 }  // namespace gpu

@@ -110,11 +110,6 @@ SharedMemoryImageBacking::GetGpuMemoryBufferHandle() {
   return handle_.Clone();
 }
 
-const SharedMemoryRegionWrapper&
-SharedMemoryImageBacking::shared_memory_wrapper() {
-  return shared_memory_wrapper_;
-}
-
 const std::vector<SkPixmap>& SharedMemoryImageBacking::pixmaps() {
   return pixmaps_;
 }

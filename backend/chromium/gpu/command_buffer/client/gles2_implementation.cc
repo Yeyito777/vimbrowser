@@ -426,10 +426,6 @@ void GLES2Implementation::OnGpuControlReturnData(
   }
 }
 
-void GLES2Implementation::FreeSharedMemory(void* mem) {
-  mapped_memory_->FreePendingToken(mem, helper_->InsertToken());
-}
-
 void GLES2Implementation::SetAggressivelyFreeResources(
     bool aggressively_free_resources) {
   TRACE_EVENT1("gpu", "GLES2Implementation::SetAggressivelyFreeResources",
@@ -1033,13 +1029,6 @@ bool GLES2Implementation::GetBooleanvHelper(GLenum pname, GLboolean* params) {
   }
   *params = static_cast<GLboolean>(value);
   return true;
-}
-
-bool GLES2Implementation::GetBooleani_vHelper(GLenum pname,
-                                              GLuint index,
-                                              GLboolean* data) {
-  // TODO(zmo): Implement client side caching.
-  return false;
 }
 
 bool GLES2Implementation::GetFloatvHelper(GLenum pname, GLfloat* params) {

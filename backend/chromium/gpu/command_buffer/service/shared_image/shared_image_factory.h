@@ -131,9 +131,6 @@ class GPU_GLES2_EXPORT SharedImageFactory {
       mojo::PendingRemote<mojom::SharedImagePoolClientInterface> client_remote);
   bool DestroySharedImagePool(const SharedImagePoolId& pool_id);
 
-  void RegisterSharedImageBackingFactoryForTesting(
-      SharedImageBackingFactory* factory);
-
   gpu::SharedImageCapabilities MakeCapabilities();
 
   bool HasSharedImage(const Mailbox& mailbox) const;

@@ -159,14 +159,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT InProcessCommandBuffer
 
   gpu::ServiceTransferCache* GetTransferCacheForTest() const;
   int GetRasterDecoderIdForTest() const;
-#if BUILDFLAG(USE_DAWN)
-  webgpu::WebGPUDecoder* GetWebGPUDecoderForTest() const;
-#endif
-
-  CommandBufferTaskExecutor* service_for_testing() const {
-    return task_executor_;
-  }
-
   gpu::SharedImageInterface* GetSharedImageInterface() const;
 
  private:
@@ -299,8 +291,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT InProcessCommandBuffer
 
   // The group of contexts that share namespaces with this context.
   scoped_refptr<gles2::ContextGroup> context_group_;
-
-  base::WaitableEvent fence_sync_wait_event_;
 
   scoped_refptr<SharedContextState> context_state_;
 

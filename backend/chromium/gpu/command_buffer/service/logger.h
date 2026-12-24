@@ -40,14 +40,6 @@ class GPU_GLES2_EXPORT Logger {
   const std::string& GetLogPrefix() const;
   bool SuppressPerformanceLogs() const;
 
-  // Defaults to true. Set to false for the gpu_unittests as they
-  // are explicitly checking errors are generated and so don't need the numerous
-  // messages. Otherwise, chromium code that generates these errors likely has a
-  // bug.
-  void set_log_synthesized_gl_errors(bool enabled) {
-    log_synthesized_gl_errors_ = enabled;
-  }
-
  private:
   // Uses the current marker to add information to logs.
   raw_ptr<const DebugMarkerManager> debug_marker_manager_;

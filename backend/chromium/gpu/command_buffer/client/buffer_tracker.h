@@ -54,10 +54,6 @@ class GLES2_IMPL_EXPORT BufferTracker {
       return address_;
     }
 
-    void set_mapped(bool mapped) {
-      mapped_ = mapped;
-    }
-
     bool mapped() const {
       return mapped_;
     }
@@ -68,14 +64,6 @@ class GLES2_IMPL_EXPORT BufferTracker {
 
     int last_usage_token() const {
       return last_usage_token_;
-    }
-
-    void set_last_async_upload_token(uint32_t async_token) {
-      last_async_upload_token_ = async_token;
-    }
-
-    GLuint last_async_upload_token() const {
-      return last_async_upload_token_;
     }
 
    private:
@@ -106,7 +94,6 @@ class GLES2_IMPL_EXPORT BufferTracker {
   // Frees the block of memory associated with buffer, pending the passage
   // of a token.
   void FreePendingToken(Buffer* buffer, int32_t token);
-  void Unmanage(Buffer* buffer);
   void Free(Buffer* buffer);
 
  private:

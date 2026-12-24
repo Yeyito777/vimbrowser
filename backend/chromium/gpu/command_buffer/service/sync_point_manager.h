@@ -123,10 +123,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointOrderData
 
   ~SyncPointOrderData();
 
-  // Called by SyncPointManager after it has removed this SyncPointerOrderData
-  // from its order_data_map_.
-  void DestroyInternal() LOCKS_EXCLUDED(lock_);
-
   // Returns callback_id for created OrderFence on success, 0 on failure.
   uint64_t ValidateReleaseOrderNumber(
       scoped_refptr<SyncPointClientState> client_state,
@@ -341,17 +337,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointManager {
   // (e.g., gpu::Scheduler, gpu::BlockingSequenceRunner).
   void EnsureFenceSyncReleased(const SyncToken& release, ReleaseCause cause)
       LOCKS_EXCLUDED(lock_);
-
-  // There are debugging fatal logs to ensure that clients don't submit
-  // out-of-order releases. Tests that would like to explicitly test such
-  // invalid release sequences should use this flag to suppress those fatal
-  // logs.
-  //
-  // This method doesn't handle multi-thread access. Caller should set the flag
-  // early when no one is accessing this class from multiple threads.
-  void set_suppress_fatal_log_for_testing() {
-    suppress_fatal_log_for_testing_ = true;
-  }
 
   bool suppress_fatal_log_for_testing() const {
     return suppress_fatal_log_for_testing_;

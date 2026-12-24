@@ -1263,11 +1263,6 @@ bool SwapChainPresenter::FinishPresentToSwapChain() {
 
   return true;
 }
-// static
-base::win::ScopedHandle
-SwapChainPresenter::CreateDCompSurfaceHandleForTesting() {
-  return CreateDCompSurfaceHandle();
-}
 
 SwapChainPresenter::PresentationMode
 SwapChainPresenter::GetLastPresentationMode() const {

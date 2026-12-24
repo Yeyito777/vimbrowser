@@ -95,21 +95,12 @@ raster::RasterImplementation* RasterInProcessContext::GetImplementation() {
   return raster_implementation_.get();
 }
 
-ContextSupport* RasterInProcessContext::GetContextSupport() {
-  return raster_implementation_.get();
-}
-
 SharedImageInterface* RasterInProcessContext::GetSharedImageInterface() {
   return command_buffer_->GetSharedImageInterface();
 }
 
 ServiceTransferCache* RasterInProcessContext::GetTransferCacheForTest() const {
   return command_buffer_->GetTransferCacheForTest();
-}
-
-InProcessCommandBuffer* RasterInProcessContext::GetCommandBufferForTest()
-    const {
-  return command_buffer_.get();
 }
 
 int RasterInProcessContext::GetRasterDecoderIdForTest() const {

@@ -56,8 +56,6 @@ class GPU_COMMAND_BUFFER_COMMON_EXPORT DiscardableHandleBase {
 
   // Test only functions.
   bool IsLockedForTesting() const;
-  bool IsDeletedForTesting() const;
-  scoped_refptr<Buffer> BufferForTesting() const;
 
  protected:
   DiscardableHandleBase(scoped_refptr<Buffer> buffer,

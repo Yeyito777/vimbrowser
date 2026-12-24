@@ -381,14 +381,6 @@ void GpuChannelManager::LoseAllContexts() {
   }
 }
 
-SharedContextState::ContextLostCallback
-GpuChannelManager::GetContextLostCallback() {
-  return base::BindPostTask(
-      task_runner_,
-      base::BindOnce(&GpuChannelManager::OnContextLost,
-                     weak_factory_.GetWeakPtr(), context_lost_count_ + 1));
-}
-
 void GpuChannelManager::DestroyAllChannels() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 

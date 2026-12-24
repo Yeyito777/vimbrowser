@@ -35,7 +35,6 @@ class GL_EXPORT GLContextStub : public GLContextReal {
 
   void SetUseStubApi(bool stub_api);
   void SetExtensionsString(const char* extensions);
-  void SetGLVersionString(const char* version_str);
   bool HasRobustness();
 
 #if BUILDFLAG(IS_MAC)

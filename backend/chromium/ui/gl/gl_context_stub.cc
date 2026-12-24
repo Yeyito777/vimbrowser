@@ -67,10 +67,6 @@ void GLContextStub::SetExtensionsString(const char* extensions) {
   SetExtensionsFromString(extensions);
 }
 
-void GLContextStub::SetGLVersionString(const char* version_str) {
-  version_str_ = std::string(version_str ? version_str : "");
-}
-
 bool GLContextStub::HasRobustness() {
   return HasExtension("GL_ARB_robustness") ||
          HasExtension("GL_KHR_robustness") || HasExtension("GL_EXT_robustness");

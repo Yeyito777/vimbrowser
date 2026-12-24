@@ -95,14 +95,4 @@ ServiceTransferCache* WebGPUInProcessContext::GetTransferCacheForTest() const {
   return command_buffer_->GetTransferCacheForTest();
 }
 
-InProcessCommandBuffer* WebGPUInProcessContext::GetCommandBufferForTest()
-    const {
-  return command_buffer_.get();
-}
-
-CommandBufferHelper* WebGPUInProcessContext::GetCommandBufferHelperForTest()
-    const {
-  return helper_.get();
-}
-
 }  // namespace gpu

@@ -44,10 +44,6 @@ class COMPONENT_EXPORT(GPU_THREAD_HOLDER) InProcessGpuThreadHolder
   // called for the first time.
   GpuFeatureInfo* GetGpuFeatureInfo();
 
-  // Returns a task executor that runs commands on the GPU thread. The task
-  // executor will be created the first time this is called.
-  CommandBufferTaskExecutor* GetTaskExecutor();
-
   // gpu::GpuInProcessThreadServiceDelegate implementation:
   scoped_refptr<gpu::SharedContextState> GetSharedContextState() override;
 

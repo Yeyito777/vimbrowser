@@ -58,7 +58,6 @@ GpuChannelHost::GpuChannelHost(
                      connection_tracker_),
       io_thread_);
 
-  next_image_id_.GetNext();
   for (int32_t i = 0;
        i <= static_cast<int32_t>(GpuChannelReservedRoutes::kMaxValue); ++i)
     next_route_id_.GetNext();
@@ -294,14 +293,6 @@ void GpuChannelHost::DestroyChannel() {
       base::BindOnce(&Listener::Close, base::Unretained(listener_.get())));
 }
 
-void GpuChannelHost::ResetChannelRemoteForTesting() {
-  gpu_channel_.reset();
-}
-
-int32_t GpuChannelHost::ReserveImageId() {
-  return next_image_id_.GetNext();
-}
-
 int32_t GpuChannelHost::GenerateRouteID() {
   return next_route_id_.GetNext();
 }
@@ -313,14 +304,6 @@ void GpuChannelHost::CreateGpuMemoryBuffer(
     gfx::GpuMemoryBufferHandle* buffer_handle) {
   GetGpuChannel().CreateGpuMemoryBuffer(size, format, buffer_usage,
                                         buffer_handle);
-}
-
-void GpuChannelHost::CrashGpuProcessForTesting() {
-  GetGpuChannel().CrashForTesting();
-}
-
-void GpuChannelHost::TerminateGpuProcessForTesting() {
-  GetGpuChannel().TerminateForTesting();
 }
 
 scoped_refptr<SharedImageInterface>

@@ -86,8 +86,6 @@ class GPU_GLES2_EXPORT OzoneImageBackingFactory
       bool is_thread_safe,
       gfx::BufferUsage buffer_usage) override;
 
-  SharedImageBackingType GetBackingType() override;
-
  private:
   bool IsSupported(SharedImageUsageSet usage,
                    viz::SharedImageFormat format,

@@ -270,15 +270,6 @@ void MappableBufferDXGI::SetUsePreMappedMemory(bool use_premapped_memory) {
   use_premapped_memory_ = use_premapped_memory;
 }
 
-gfx::GpuMemoryBufferHandle MappableBufferDXGI::CloneHandleWithRegion(
-    base::UnsafeSharedMemoryRegion region) const {
-  gfx::GpuMemoryBufferHandle handle(
-      dxgi_handle_.CloneWithRegion(std::move(region)));
-  handle.offset = 0;
-  handle.stride = stride(0);
-  return handle;
-}
-
 HANDLE MappableBufferDXGI::GetHandle() const {
   return dxgi_handle_.buffer_handle();
 }

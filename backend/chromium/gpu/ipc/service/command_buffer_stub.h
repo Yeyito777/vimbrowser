@@ -155,12 +155,7 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
   using MemoryTrackerFactory =
       base::RepeatingCallback<scoped_refptr<MemoryTracker>()>;
 
-  // Overrides the way CreateMemoryTracker() uses to create a MemoryTracker.
-  // This is intended for mocking the MemoryTracker in tests.
-  static void SetMemoryTrackerFactoryForTesting(MemoryTrackerFactory factory);
-
   scoped_refptr<Buffer> GetTransferBuffer(int32_t id);
-  void RegisterTransferBufferForTest(int32_t id, scoped_refptr<Buffer> buffer);
 
   // Whether this command buffer can currently handle IPC messages.
   bool IsScheduled();
@@ -288,10 +283,6 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
   void ScheduleDelayedWork(base::TimeDelta delay);
 
   void CheckCompleteWaits();
-
-  // Set driver bug workarounds and disabled GL extensions to the context.
-  static void SetContextGpuFeatureInfo(gl::GLContext* context,
-                                       const GpuFeatureInfo& gpu_feature_info);
 
   static MemoryTrackerFactory GetMemoryTrackerFactory();
 

@@ -164,11 +164,6 @@ void DCompPresenter::InitDelegatedInkPointRendererReceiver(
       std::move(pending_receiver));
 }
 
-scoped_refptr<base::TaskRunner>
-DCompPresenter::GetWindowTaskRunnerForTesting() {
-  return child_window_.GetTaskRunnerForTesting();  // IN-TEST
-}
-
 Microsoft::WRL::ComPtr<IDXGISwapChain1>
 DCompPresenter::GetLayerSwapChainForTesting(
     const gfx::OverlayLayerId& layer_id) const {

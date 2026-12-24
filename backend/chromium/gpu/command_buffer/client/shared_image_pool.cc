@@ -44,10 +44,6 @@ void ClientImage::SetReleaseSyncToken(SyncToken release_sync_token) {
   sync_token_ = std::move(release_sync_token);
 }
 
-const SharedImagePoolId& ClientImage::GetPoolIdForTesting() const {
-  return pool_id_;
-}
-
 SharedImagePoolBase::SharedImagePoolBase(
     const SharedImagePoolId& pool_id,
     const ImageInfo& image_info,
@@ -69,10 +65,6 @@ SharedImagePoolBase::~SharedImagePoolBase() {
 
 size_t SharedImagePoolBase::GetPoolSizeForTesting() const {
   return image_pool_.size();
-}
-
-bool SharedImagePoolBase::IsReclaimTimerRunningForTesting() const {
-  return unused_resources_reclaim_timer_.IsRunning();
 }
 
 scoped_refptr<ClientSharedImage>

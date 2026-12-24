@@ -67,10 +67,6 @@ class ScopedUnpackState {
   // Used when |uploading_data| and |es3_capable|.
   std::optional<gl::ScopedPixelStore> unpack_skip_images_;
   std::optional<gl::ScopedPixelStore> unpack_image_height_;
-
-  // Used when |desktop_gl|.
-  std::optional<gl::ScopedPixelStore> unpack_swap_bytes_;
-  std::optional<gl::ScopedPixelStore> unpack_lsb_first_;
 };
 
 // Creates a new GL texture and returns GL texture ID.

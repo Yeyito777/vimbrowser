@@ -179,17 +179,9 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // Returns set of extensions. The context must be current.
   virtual const gfx::ExtensionSet& GetExtensions() = 0;
 
-  // Indicate that it is safe to force this context to switch GPUs, since
-  // transitioning can cause corruption and hangs (OS X only).
-  virtual void SetSafeToForceGpuSwitch();
-
   // Attempt to force the context to move to the GPU of its sharegroup. Return
   // false only in the event of an unexpected error on the context.
   virtual bool ForceGpuSwitchIfNeeded();
-
-  // Indicate that the real context switches should unbind the FBO first
-  // (For an Android work-around only).
-  virtual void SetUnbindFboOnMakeCurrent();
 
   // Indicate that the context has become visible/invisible. This can be due to
   // tab-switching, window minimization, etc.

@@ -120,10 +120,6 @@ class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL,
     return presentation_helper_.get();
   }
 
-  gfx::SwapResult SwapBuffersWithDamage(const std::vector<int>& rects,
-                                        PresentationCallback callback,
-                                        gfx::FrameData data);
-
  private:
   struct SwapInfo {
     bool frame_id_is_valid;

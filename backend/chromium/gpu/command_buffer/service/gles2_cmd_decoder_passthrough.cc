@@ -293,22 +293,6 @@ GLES2DecoderPassthroughImpl::ScopedPixelLocalStorageInterrupt::
 PassthroughResources::PassthroughResources() : texture_object_map(nullptr) {}
 PassthroughResources::~PassthroughResources() = default;
 
-void PassthroughResources::SuspendSharedImageAccessIfNeeded() {
-  for (auto& [texture_id, shared_image_data] : texture_shared_image_map) {
-    shared_image_data.SuspendAccessIfNeeded();
-  }
-}
-
-bool PassthroughResources::ResumeSharedImageAccessIfNeeded(gl::GLApi* api) {
-  bool success = true;
-  for (auto& [texture_id, shared_image_data] : texture_shared_image_map) {
-    if (!shared_image_data.ResumeAccessIfNeeded(api)) {
-      success = false;
-    }
-  }
-  return success;
-}
-
 void PassthroughResources::Destroy(gl::GLApi* api,
                                    gl::ProgressReporter* progress_reporter) {
   bool have_context = !!api;
@@ -470,28 +454,6 @@ void PassthroughResources::SharedImageData::EndAccess() {
   DCHECK(is_being_accessed());
   scoped_access_.reset();
   access_mode_.reset();
-}
-
-bool PassthroughResources::SharedImageData::ResumeAccessIfNeeded(
-    gl::GLApi* api) {
-  // Do not resume access if BeginAccess was never called or if a scoped access
-  // is already present.
-  if (!is_being_accessed() || scoped_access_) {
-    return true;
-  }
-  scoped_access_ = representation_->BeginScopedAccess(
-      access_mode_.value(),
-      SharedImageRepresentation::AllowUnclearedAccess::kNo);
-  return !!scoped_access_;
-}
-
-void PassthroughResources::SharedImageData::SuspendAccessIfNeeded() {
-  // Suspend access if shared image is being accessed and doesn't support
-  // concurrent read access on other clients or devices.
-  if (is_being_accessed() &&
-      representation_->NeedsSuspendAccessForDXGIKeyedMutex()) {
-    scoped_access_.reset();
-  }
 }
 
 GLES2DecoderPassthroughImpl::PendingQuery::PendingQuery() = default;
@@ -941,12 +903,6 @@ gpu::ContextResult GLES2DecoderPassthroughImpl::Initialize(
 
   lose_context_when_out_of_memory_ = lose_context_when_out_of_memory;
 
-  GLint max_2d_texture_size = 0;
-  api()->glGetIntegervFn(GL_MAX_TEXTURE_SIZE, &max_2d_texture_size);
-  api()->glGetIntegervFn(GL_MAX_RENDERBUFFER_SIZE, &max_renderbuffer_size_);
-  max_offscreen_framebuffer_size_ =
-      std::min(max_2d_texture_size, max_renderbuffer_size_);
-
   if (offscreen_) {
     emulated_default_framebuffer_format_ = GL_RGB;
 
@@ -1340,9 +1296,6 @@ gpu::gles2::ErrorState* GLES2DecoderPassthroughImpl::GetErrorState() {
   return nullptr;
 }
 
-void GLES2DecoderPassthroughImpl::WaitForReadPixels(
-    base::OnceClosure callback) {}
-
 bool GLES2DecoderPassthroughImpl::WasContextLost() const {
   return context_lost_;
 }
@@ -1421,11 +1374,6 @@ const char* GLES2DecoderPassthroughImpl::GetCommandName(
     return gles2::GetCommandName(static_cast<CommandId>(command_id));
   }
   return GetCommonCommandName(static_cast<cmd::CommandId>(command_id));
-}
-
-void GLES2DecoderPassthroughImpl::SetOptionalExtensionsRequestedForTesting(
-    bool request_extensions) {
-  request_optional_extensions_ = request_extensions;
 }
 
 template <typename T>
@@ -1848,11 +1796,6 @@ bool GLES2DecoderPassthroughImpl::OnlyHasPendingProgramCompletionQueries() {
   });
 }
 
-PassthroughProgramCache*
-GLES2DecoderPassthroughImpl::get_passthrough_program_cache() const {
-  return static_cast<PassthroughProgramCache*>(group_->get_program_cache());
-}
-
 error::Error GLES2DecoderPassthroughImpl::ProcessQueries(bool did_finish) {
   bool program_completion_query_deferred = false;
   while (!pending_queries_.empty()) {
@@ -2200,35 +2143,6 @@ void GLES2DecoderPassthroughImpl::UpdateTextureBinding(
       // Update the texture binding
       api()->glBindTextureFn(target, texture_service_id);
       target_bound_textures[bound_texture_index].texture = texture;
-    }
-  }
-
-  // Reset the active texture unit if it was changed
-  if (cur_texture_unit != active_texture_unit_) {
-    api()->glActiveTextureFn(
-        static_cast<GLenum>(GL_TEXTURE0 + active_texture_unit_));
-  }
-}
-
-void GLES2DecoderPassthroughImpl::RebindTexture(TexturePassthrough* texture) {
-  DCHECK(texture != nullptr);
-  size_t cur_texture_unit = active_texture_unit_;
-  GLenum target = texture->target();
-  auto& target_bound_textures =
-      bound_textures_[static_cast<size_t>(GLenumToTextureTarget(target))];
-  for (size_t bound_texture_index = 0;
-       bound_texture_index < target_bound_textures.size();
-       bound_texture_index++) {
-    if (target_bound_textures[bound_texture_index].texture == texture) {
-      // Update the active texture unit if needed
-      if (bound_texture_index != cur_texture_unit) {
-        api()->glActiveTextureFn(
-            static_cast<GLenum>(GL_TEXTURE0 + bound_texture_index));
-        cur_texture_unit = bound_texture_index;
-      }
-
-      // Update the texture binding
-      api()->glBindTextureFn(target, texture->service_id());
     }
   }
 

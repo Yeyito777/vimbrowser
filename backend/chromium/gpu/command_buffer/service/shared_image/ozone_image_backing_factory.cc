@@ -364,8 +364,4 @@ bool OzoneImageBackingFactory::CanVulkanSynchronizeGpuFence() {
 #endif  // BUILDFLAG(ENABLE_VULKAN)
 }
 
-SharedImageBackingType OzoneImageBackingFactory::GetBackingType() {
-  return SharedImageBackingType::kOzone;
-}
-
 }  // namespace gpu

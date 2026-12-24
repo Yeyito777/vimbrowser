@@ -61,7 +61,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT GpuInProcessThreadService
 
   // CommandBufferTaskExecutor implementation.
   std::unique_ptr<SingleTaskSequence> CreateSequence() override;
-  void ScheduleOutOfOrderTask(base::OnceClosure task) override;
   void ScheduleDelayedWork(base::OnceClosure task) override;
   void PostNonNestableToClient(base::OnceClosure callback) override;
   scoped_refptr<SharedContextState> GetSharedContextState() override;

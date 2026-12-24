@@ -163,15 +163,8 @@ GLApi* GLContext::CreateGLApi(DriverGL* driver) {
   return real_gl_api_;
 }
 
-void GLContext::SetSafeToForceGpuSwitch() {
-}
-
 bool GLContext::ForceGpuSwitchIfNeeded() {
   return true;
-}
-
-void GLContext::SetUnbindFboOnMakeCurrent() {
-  NOTIMPLEMENTED();
 }
 
 std::string GLContext::GetGLVersion() {

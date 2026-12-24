@@ -109,10 +109,6 @@ class GLES2_UTILS_EXPORT GLES2Util {
     num_shader_binary_formats_ = num_shader_binary_formats;
   }
 
-  // Gets the number of values a particular id will return when a glGet
-  // function is called. If 0 is returned the id is invalid.
-  int GLGetNumValuesReturned(int id) const;
-
   static uint32_t ElementsPerGroup(int format, int type);
   // Computes the size of a single group of elements from a format and type pair
   static uint32_t ComputeImageGroupSize(int format, int type);
@@ -141,51 +137,9 @@ class GLES2_UTILS_EXPORT GLES2Util {
       uint32_t* opt_padded_row_size, uint32_t* opt_skip_size,
       uint32_t* opt_padding);
 
-  static uint32_t RenderbufferBytesPerPixel(int format);
-
-  static uint8_t StencilBitsPerPixel(int format);
-
-  // Return the element's number of bytes.
-  // For example, GL_FLOAT_MAT3 returns sizeof(GLfloat).
-  static uint32_t GetElementSizeForUniformType(int type);
-  // Return the number of elements.
-  // For example, GL_FLOAT_MAT3 returns 9.
-  static uint32_t GetElementCountForUniformType(int type);
-
-  static uint32_t GetGLTypeSizeForTextures(uint32_t type);
-
-  static uint32_t GetGLTypeSizeForBuffers(uint32_t type);
-
-  static uint32_t GetGroupSizeForBufferType(uint32_t count, uint32_t type);
-
   static uint32_t GLErrorToErrorBit(uint32_t gl_error);
 
   static uint32_t GLErrorBitToGLError(uint32_t error_bit);
-
-  static uint32_t IndexToGLFaceTarget(int index);
-
-  static size_t GLTargetToFaceIndex(uint32_t target);
-  static uint32_t GLFaceTargetToTextureTarget(uint32_t target);
-
-  static uint32_t GetGLReadPixelsImplementationFormat(uint32_t internal_format,
-                                                      uint32_t texture_type,
-                                                      bool supports_bgra);
-
-  static uint32_t GetGLReadPixelsImplementationType(
-      uint32_t internal_format, uint32_t texture_type);
-
-  // Returns a bitmask for the channels the given format supports.
-  // See ChannelBits.
-  static uint32_t GetChannelsForFormat(int format);
-
-  // Returns a bitmask for the channels the given attachment type needs.
-  static uint32_t GetChannelsNeededForAttachmentType(
-      int type, uint32_t max_color_attachments);
-
-  // Return true if value is neither a power of two nor zero.
-  static bool IsNPOT(uint32_t value) {
-    return (value & (value - 1)) != 0;
-  }
 
   // Return true if value is a power of two or zero.
   static bool IsPOT(uint32_t value) {
@@ -199,23 +153,10 @@ class GLES2_UTILS_EXPORT GLES2Util {
   static uint32_t CalcClearBufferivDataCount(int buffer);
   static uint32_t CalcClearBufferfvDataCount(int buffer);
   static uint32_t CalcClearBufferuivDataCount(int buffer);
-
-  constexpr static uint32_t
-  CalcFramebufferPixelLocalClearValueufvANGLEDataCount(int plane) {
-    return 4;
-  }
   constexpr static uint32_t
   CalcFramebufferPixelLocalClearValueuivANGLEDataCount(int plane) {
     return 4;
   }
-  constexpr static uint32_t
-  CalcFramebufferPixelLocalClearValueuuivANGLEDataCount(int plane) {
-    return 4;
-  }
-
-  static void MapUint64ToTwoUint32(
-      uint64_t v64, uint32_t* v32_0, uint32_t* v32_1);
-  static uint64_t MapTwoUint32ToUint64(uint32_t v32_0, uint32_t v32_1);
 
   static uint32_t MapBufferTargetToBindingEnum(uint32_t target);
 
@@ -223,15 +164,6 @@ class GLES2_UTILS_EXPORT GLES2Util {
   static bool IsSignedIntegerFormat(uint32_t internal_format);
   static bool IsIntegerFormat(uint32_t internal_format);
   static bool IsFloatFormat(uint32_t internal_format);
-  static bool IsFloat32Format(uint32_t internal_format);
-  static uint32_t ConvertToSizedFormat(uint32_t format, uint32_t type);
-  static bool IsSizedColorFormat(uint32_t internal_format);
-
-  // Infer color encoding from internalformat
-  static int GetColorEncodingFromInternalFormat(uint32_t internalformat);
-
-  static void GetColorFormatComponentSizes(
-      uint32_t internal_format, uint32_t type, int* r, int* g, int* b, int* a);
 
   // Computes the data size for certain gl commands like glUniform.
   template <typename VALUE_TYPE, unsigned int ELEMENTS_PER_UNIT>

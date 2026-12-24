@@ -174,16 +174,6 @@ bool GLTextureImageBackingFactory::IsSupported(
   return CanCreateTexture(format, size, pixel_data, GL_TEXTURE_2D);
 }
 
-void GLTextureImageBackingFactory::EnableSupportForAllMetalUsagesForTesting(
-    bool enable) {
-  support_all_metal_usages_ = enable;
-}
-
-void GLTextureImageBackingFactory::ForceSetUsingANGLEMetalForTesting(
-    bool value) {
-  emulate_using_angle_metal_for_testing_ = value;
-}
-
 std::unique_ptr<SharedImageBacking>
 GLTextureImageBackingFactory::CreateSharedImageInternal(
     const Mailbox& mailbox,
@@ -214,10 +204,6 @@ GLTextureImageBackingFactory::CreateSharedImageInternal(
                               progress_reporter_, framebuffer_attachment_angle);
 
   return std::move(result);
-}
-
-SharedImageBackingType GLTextureImageBackingFactory::GetBackingType() {
-  return SharedImageBackingType::kGLTexture;
 }
 
 }  // namespace gpu

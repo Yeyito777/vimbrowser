@@ -62,11 +62,6 @@ class GL_EXPORT DelegatedInkPointRendererGpu
 
   void ResetPrediction() override;
 
-  gfx::DelegatedInkMetadata* MetadataForTesting() const {
-    CHECK_IS_TEST();
-    return metadata_.get();
-  }
-
   // Creates an overlay for the current frame's Delegated Ink Metadata.
   // If the Delegated Ink Renderer can not be initialized, it returns a
   // nullptr. The ink trail will synchronize its updates with |root_swap_chain|
@@ -75,35 +70,6 @@ class GL_EXPORT DelegatedInkPointRendererGpu
       IDCompositionDevice2* dcomp_device2,
       IDXGISwapChain1* root_swap_chain,
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata);
-
-  uint64_t InkTrailTokenCountForTesting() const;
-
-  uint64_t DelegatedInkPointPointerIdCountForTesting() const {
-    CHECK_IS_TEST();
-    return delegated_ink_points_.size();
-  }
-
-  bool CheckForPointerIdForTesting(int32_t pointer_id) const;
-
-  const DelegatedInkPointTokenMap& DelegatedInkPointsForTesting(
-      int32_t pointer_id) {
-    CHECK_IS_TEST();
-    DCHECK(delegated_ink_points_.find(pointer_id) !=
-           delegated_ink_points_.end());
-    return delegated_ink_points_[pointer_id];
-  }
-
-  bool WaitForNewTrailToDrawForTesting() const {
-    CHECK_IS_TEST();
-    return wait_for_new_trail_to_draw_;
-  }
-
-  std::vector<gfx::DelegatedInkPoint> PointstoBeDrawnForTesting() const {
-    CHECK_IS_TEST();
-    return points_to_be_drawn_;
-  }
-
-  uint64_t GetMaximumNumberOfPointerIdsForTesting() const;
 
   void InitializeForTesting(IDCompositionDevice2* dcomp_device2);
 

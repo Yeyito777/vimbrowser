@@ -294,10 +294,6 @@ bool ShareGroup::IsLost() const {
   return lost_;
 }
 
-void ShareGroup::SetProgramInfoManagerForTesting(ProgramInfoManager* manager) {
-  program_info_manager_.reset(manager);
-}
-
 ShareGroup::~ShareGroup() = default;
 
 }  // namespace gles2

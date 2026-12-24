@@ -87,7 +87,6 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcess
   // Private to ensure `Initialize()` is always called after construction.
   SharedImageInterfaceInProcess(
       SingleTaskSequence* task_sequence,
-      SharedImageManager* shared_image_manager,
       scoped_refptr<base::SingleThreadTaskRunner> gpu_task_runner);
 
   // Parameters needed to be passed in to set up the class on the GPU.
@@ -114,7 +113,6 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcess
   // Accessed on compositor thread.
   // This is used to get NativePixmap, and is only used when SharedImageManager
   // is thread safe.
-  raw_ptr<SharedImageManager> shared_image_manager_;
 
   // Accessed on GPU thread.
   scoped_refptr<SharedContextState> context_state_;

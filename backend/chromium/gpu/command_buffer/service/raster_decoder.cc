@@ -2660,7 +2660,6 @@ error::Error RasterDecoderImpl::DoRasterCHROMIUM(GLuint raster_shm_id,
     }
   }
 
-  size_t processed_commands = 0;
 
   while (paint_buffer_size > 0) {
     size_t skip = 0;
@@ -2678,7 +2677,6 @@ error::Error RasterDecoderImpl::DoRasterCHROMIUM(GLuint raster_shm_id,
 
     paint_buffer_size -= skip;
     UNSAFE_TODO(paint_buffer_memory += skip);
-    processed_commands++;
 
   }
 

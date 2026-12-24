@@ -1882,16 +1882,6 @@ void RasterImplementation::ClearPaintCache() {
   helper_->ClearPaintCacheINTERNAL();
 }
 
-std::unique_ptr<cc::TransferCacheSerializeHelper>
-RasterImplementation::CreateTransferCacheHelperForTesting() {
-  return std::make_unique<TransferCacheSerializeHelperImpl>(this);
-}
-
-void RasterImplementation::SetRasterMappedBufferForTesting(
-    ScopedTransferBufferPtr buffer) {
-  raster_mapped_buffer_.emplace(std::move(buffer));
-}
-
 RasterImplementation::RasterProperties::RasterProperties(
     SkColor4f background_color,
     bool can_use_lcd_text,

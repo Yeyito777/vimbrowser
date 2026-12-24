@@ -114,9 +114,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT TransferBuffer
   void ShrinkLastBlock(unsigned int new_size) override;
   unsigned int GetMaxSize() const override;
 
-  // These are for testing.
-  unsigned int GetCurrentMaxAllocationWithoutRealloc() const;
-
   // We will attempt to shrink the ring buffer once the number of bytes
   // allocated reaches this threshold times the high water mark.
   static const int kShrinkThreshold = 120;

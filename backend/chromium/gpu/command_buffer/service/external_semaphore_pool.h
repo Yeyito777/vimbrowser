@@ -31,9 +31,6 @@ class GPU_GLES2_EXPORT ExternalSemaphorePool {
   // pool, a new semaphore will be created.
   ExternalSemaphore GetOrCreateSemaphore();
 
-  // Return a semaphore to the pool. It can be reused or released immediately.
-  void ReturnSemaphore(ExternalSemaphore semaphore);
-
   // Return semaphores to the pool. They can be reused or released immediately.
   void ReturnSemaphores(std::vector<ExternalSemaphore> semaphores);
 

@@ -29,15 +29,6 @@ const GpuFenceHandle& GpuFence::GetGpuFenceHandle() const {
   return fence_handle_;
 }
 
-ClientGpuFence GpuFence::AsClientGpuFence() {
-  return reinterpret_cast<ClientGpuFence>(this);
-}
-
-// static
-GpuFence* GpuFence::FromClientGpuFence(ClientGpuFence gpu_fence) {
-  return reinterpret_cast<GpuFence*>(gpu_fence);
-}
-
 void GpuFence::Wait() {
   if (fence_handle_.is_null()) {
     return;

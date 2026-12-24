@@ -87,11 +87,6 @@ class GPU_GLES2_EXPORT GPUTracer {
 
   virtual bool IsTracing();
 
-  // Retrieve the name of the current open trace.
-  // Returns empty string if no current open trace.
-  const std::string& CurrentCategory(GpuTracerSource source) const;
-  const std::string& CurrentName(GpuTracerSource source) const;
-
  protected:
   bool is_gpu_service_tracing_enabled() {
     return *gpu_trace_srv_category_ != 0;

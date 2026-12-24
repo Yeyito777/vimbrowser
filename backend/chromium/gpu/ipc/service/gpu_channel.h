@@ -115,8 +115,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
   void OnCommandBufferDescheduled(CommandBufferStub* stub);
 
   CommandBufferStub* LookupCommandBuffer(int32_t route_id);
-
-  bool HasActiveStatefulContext() const;
   void MarkAllContextsLost();
 
   // Called to add a listener for a particular message routing ID.
@@ -152,8 +150,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
       int32_t start,
       int32_t end,
       mojom::GpuChannel::WaitForGetOffsetInRangeCallback callback);
-
-  mojom::GpuChannel& GetGpuChannelForTesting();
 
   SharedImageStub* shared_image_stub() const {
     return shared_image_stub_.get();

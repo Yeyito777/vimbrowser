@@ -15,8 +15,6 @@ namespace gl {
 
 GL_EXPORT Microsoft::WRL::ComPtr<ID3D11Device>
 QueryD3D11DeviceObjectFromANGLE();
-GL_EXPORT Microsoft::WRL::ComPtr<IDirect3DDevice9>
-QueryD3D9DeviceObjectFromANGLE();
 
 }  // namespace gl
 

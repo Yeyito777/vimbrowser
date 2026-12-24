@@ -261,8 +261,6 @@ void QueryTracker::Query::SetCompletedCallback(base::OnceClosure callback) {
 QueryTracker::QueryTracker(MappedMemoryManager* manager)
     : query_sync_manager_(manager),
       mapped_memory_(manager),
-      disjoint_count_sync_shm_id_(-1),
-      disjoint_count_sync_shm_offset_(0),
       disjoint_count_sync_(nullptr),
       local_disjoint_count_(0) {
 }
@@ -385,8 +383,6 @@ bool QueryTracker::SetDisjointSync(QueryTrackerClient* client) {
     base::span<DisjointValueSync> buffer =
         mapped_memory_->AllocTyped<DisjointValueSync>(1, &shm_id, &shm_offset);
     if (!buffer.empty()) {
-      disjoint_count_sync_shm_id_ = shm_id;
-      disjoint_count_sync_shm_offset_ = shm_offset;
       disjoint_count_sync_ = buffer.data();
       disjoint_count_sync_->Reset();
       client->IssueSetDisjointValueSync(shm_id, shm_offset);

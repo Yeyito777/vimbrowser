@@ -24,10 +24,6 @@ class GL_EXPORT GLSurfaceFormat {
 
   ~GLSurfaceFormat();
 
-  // Default pixel format is RGBA8888. Use this method to select
-  // a preference of RGB565.
-  void SetRGB565();
-
   bool IsRGB565() const;
 
  private:

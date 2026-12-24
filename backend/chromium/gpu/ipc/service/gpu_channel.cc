@@ -566,11 +566,6 @@ CommandBufferStub* GpuChannel::LookupCommandBuffer(int32_t route_id) {
   return it->second.get();
 }
 
-bool GpuChannel::HasActiveStatefulContext() const {
-  return std::ranges::any_of(
-      stubs_, [](const auto& kv) { return kv.second->has_stateful_context(); });
-}
-
 void GpuChannel::MarkAllContextsLost() {
   for (auto& kv : stubs_)
     kv.second->MarkContextLost();
@@ -655,10 +650,6 @@ void GpuChannel::WaitForGetOffsetInRange(
 
   stub->WaitForGetOffsetInRange(set_get_buffer_count, start, end,
                                 std::move(callback));
-}
-
-mojom::GpuChannel& GpuChannel::GetGpuChannelForTesting() {
-  return *filter_;
 }
 
 bool GpuChannel::CreateSharedImageStub() {

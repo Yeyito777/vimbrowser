@@ -15,10 +15,6 @@ GLSurfaceFormat::GLSurfaceFormat(const GLSurfaceFormat& other) = default;
 GLSurfaceFormat::~GLSurfaceFormat() {
 }
 
-void GLSurfaceFormat::SetRGB565() {
-  is565_ = true;
-}
-
 bool GLSurfaceFormat::IsRGB565() const {
   return is565_;
 }

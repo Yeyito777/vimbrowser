@@ -123,9 +123,7 @@ InProcessCommandBuffer::InProcessCommandBuffer(
       active_url_(active_url),
       flush_event_(base::WaitableEvent::ResetPolicy::AUTOMATIC,
                    base::WaitableEvent::InitialState::NOT_SIGNALED),
-      task_executor_(task_executor),
-      fence_sync_wait_event_(base::WaitableEvent::ResetPolicy::AUTOMATIC,
-                             base::WaitableEvent::InitialState::NOT_SIGNALED) {
+      task_executor_(task_executor) {
   // This binds the client sequence checker to the current sequence.
   DCHECK_CALLED_ON_VALID_SEQUENCE(client_sequence_checker_);
   // Detach gpu sequence checker because we want to bind it to the gpu sequence,
@@ -148,12 +146,6 @@ int InProcessCommandBuffer::GetRasterDecoderIdForTest() const {
   return static_cast<raster::RasterDecoder*>(decoder_.get())
       ->DecoderIdForTest();
 }
-
-#if BUILDFLAG(USE_DAWN)
-webgpu::WebGPUDecoder* InProcessCommandBuffer::GetWebGPUDecoderForTest() const {
-  return static_cast<webgpu::WebGPUDecoder*>(decoder_.get());
-}
-#endif
 
 gpu::SharedImageInterface* InProcessCommandBuffer::GetSharedImageInterface()
     const {
