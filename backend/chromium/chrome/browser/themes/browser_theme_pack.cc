@@ -29,22 +29,6 @@ bool IsColorGrayscale(SkColor color) {
   return range < kChannelTolerance;
 }
 
-// The minimum contrast the omnibox background must have against the toolbar.
-constexpr float kMinOmniboxToolbarContrast = 1.3f;
-
-ui::ColorTransform ChooseOmniboxBgBlendTarget() {
-  return base::BindRepeating(
-      [](SkColor input_color, const ui::ColorMixer& mixer) {
-        const SkColor toolbar_color = mixer.GetResultColor(kColorToolbar);
-        const SkColor endpoint_color =
-            color_utils::GetEndpointColorWithMinContrast(toolbar_color);
-        return (color_utils::GetContrastRatio(toolbar_color, endpoint_color) >=
-                kMinOmniboxToolbarContrast)
-                   ? endpoint_color
-                   : color_utils::GetColorWithMaxContrast(endpoint_color);
-      });
-}
-
 }  // namespace
 
 BrowserThemePack::BrowserThemePack(ThemeType theme_type)
@@ -194,73 +178,22 @@ void BrowserThemePack::AddColorMixers(ui::ColorProvider* provider,
                                       const ui::ColorProviderKey& key) const {
   ui::ColorMixer& mixer = provider->AddMixer();
 
-  // TODO(http://crbug.com/41410580): Enable for all cases.
-  mixer[kColorToolbarBackgroundSubtleEmphasis] = ui::BlendForMinContrast(
-      kColorToolbar, kColorToolbar, ChooseOmniboxBgBlendTarget(),
-      kMinOmniboxToolbarContrast);
-
   // A map from theme property IDs to color IDs for use in color mixers.
   constexpr struct {
     int property_id;
     int color_id;
   } kThemePropertiesMap[] = {
-      {TP::COLOR_BOOKMARK_TEXT, kColorBookmarkBarForeground},
-      {TP::COLOR_CONTROL_BUTTON_BACKGROUND, kColorCaptionButtonBackground},
       {TP::COLOR_FRAME_ACTIVE, ui::kColorFrameActive},
       {TP::COLOR_FRAME_INACTIVE, ui::kColorFrameInactive},
-      {TP::COLOR_NTP_BACKGROUND, kColorNewTabPageBackground},
-      {TP::COLOR_NTP_HEADER, kColorNewTabPageHeader},
-      {TP::COLOR_NTP_LINK, kColorNewTabPageLink},
-      {TP::COLOR_NTP_LOGO, kColorNewTabPageLogo},
-      {TP::COLOR_NTP_SECTION_BORDER, kColorNewTabPageSectionBorder},
-      {TP::COLOR_NTP_TEXT, kColorNewTabPageText},
-      {TP::COLOR_OMNIBOX_TEXT, kColorOmniboxText},
-      {TP::COLOR_OMNIBOX_BACKGROUND, kColorOmniboxResultsBackground},
-      {TP::COLOR_TAB_BACKGROUND_INACTIVE_FRAME_ACTIVE,
-       kColorTabBackgroundInactiveFrameActive},
-      {TP::COLOR_TAB_BACKGROUND_INACTIVE_FRAME_INACTIVE,
-       kColorTabBackgroundInactiveFrameInactive},
-      {TP::COLOR_TAB_FOREGROUND_ACTIVE_FRAME_ACTIVE,
-       kColorTabForegroundActiveFrameActive},
-      {TP::COLOR_TAB_FOREGROUND_ACTIVE_FRAME_INACTIVE,
-       kColorTabForegroundActiveFrameInactive},
-      {TP::COLOR_TAB_FOREGROUND_INACTIVE_FRAME_ACTIVE,
-       kColorTabForegroundInactiveFrameActive},
-      {TP::COLOR_TAB_FOREGROUND_INACTIVE_FRAME_INACTIVE,
-       kColorTabForegroundInactiveFrameInactive},
-      {TP::COLOR_TAB_THROBBER_SPINNING, kColorTabThrobber},
-      {TP::COLOR_TAB_THROBBER_WAITING, kColorTabThrobberPreconnect},
       {TP::COLOR_TOOLBAR, kColorToolbar},
       {TP::COLOR_TOOLBAR_BUTTON_ICON, kColorToolbarButtonIcon},
-      {TP::COLOR_TOOLBAR_BUTTON_ICON_HOVERED, kColorToolbarButtonIconHovered},
-      {TP::COLOR_TOOLBAR_BUTTON_ICON_PRESSED, kColorToolbarButtonIconPressed},
-      {TP::COLOR_TOOLBAR_TEXT, kColorToolbarText},
-      {TP::COLOR_WINDOW_CONTROL_BUTTON_BACKGROUND_ACTIVE,
-       kColorWindowControlButtonBackgroundActive},
-      {TP::COLOR_WINDOW_CONTROL_BUTTON_BACKGROUND_INACTIVE,
-       kColorWindowControlButtonBackgroundInactive}};
+      {TP::COLOR_TOOLBAR_TEXT, kColorToolbarText}};
 
   SkColor color;
   for (const auto& entry : kThemePropertiesMap) {
     if (GetColor(entry.property_id, &color)) {
       mixer[entry.color_id] = {color};
     }
-  }
-
-  if (GetColor(TP::COLOR_TOOLBAR_BUTTON_ICON, &color)) {
-    mixer[kColorBookmarkFavicon] = {kColorToolbarButtonIcon};
-  }
-
-  if (GetColor(TP::COLOR_BOOKMARK_TEXT, &color)) {
-    mixer[kColorBookmarkFolderIcon] =
-        ui::DeriveDefaultIconColor(kColorBookmarkBarForeground);
-  }
-
-  int result = 0;
-  if (GetDisplayProperty(TP::SHOULD_FILL_BACKGROUND_TAB_COLOR, &result) &&
-      result == 0) {
-    mixer[kColorNewTabButtonBackgroundFrameActive] = {SK_ColorTRANSPARENT};
-    mixer[kColorNewTabButtonBackgroundFrameInactive] = {SK_ColorTRANSPARENT};
   }
 }
 
