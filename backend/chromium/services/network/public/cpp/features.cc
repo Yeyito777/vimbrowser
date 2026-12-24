@@ -304,11 +304,6 @@ BASE_FEATURE(kPreloadedDictionaryConditionalUse,
 // with the `ttl` parameter on the `use-as-dictionary` HTTP response header.
 BASE_FEATURE(kCompressionDictionaryTTL, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables support for the `Integrity-Policy` header with script destinations,
-// which enables developers to ensure all their external scripts have their
-// integrity enforced.
-BASE_FEATURE(kIntegrityPolicyScript, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // This feature will reduce TransferSizeUpdated IPC from the network service.
 // When enabled, the network service will send the IPC only when DevTools is
 // attached or the request is for an ad request.

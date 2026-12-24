@@ -233,12 +233,7 @@ bool SiteIsolationPolicy::IsProcessIsolationForOriginAgentClusterEnabled() {
   if (IsSiteIsolationDisabled(SiteIsolationMode::kPartialSiteIsolation))
     return false;
 
-  return IsOriginAgentClusterEnabled();
-}
-
-// static
-bool SiteIsolationPolicy::IsOriginAgentClusterEnabled() {
-  return base::FeatureList::IsEnabled(features::kOriginIsolationHeader);
+  return true;
 }
 
 // static
@@ -274,15 +269,14 @@ bool SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
 // static
 bool SiteIsolationPolicy::AreOriginAgentClustersEnabledByDefault(
     BrowserContext* browser_context) {
-  // OriginAgentClusters are enabled by default if OriginAgentCluster and
-  // kOriginAgentClusterDefaultEnabled are enabled, and if there is no
+  // OriginAgentClusters are enabled by default if
+  // kOriginAgentClusterDefaultEnabled is enabled, and if there is no
   // enterprise policy forbidding it.
   // This also returns true if kOriginKeyedProcessesByDefault is enabled,
   // because it depends on having OriginAgentClusters by default. This can be
   // handled here because this function is the only place that
   // kOriginAgentClusterDefaultEnabled is directly checked.
-  return IsOriginAgentClusterEnabled() &&
-         (base::FeatureList::IsEnabled(
+  return (base::FeatureList::IsEnabled(
               blink::features::kOriginAgentClusterDefaultEnabled) ||
           AreOriginKeyedProcessesEnabledByDefault(browser_context)) &&
          !GetContentClient()->browser()->ShouldDisableOriginAgentClusterDefault(

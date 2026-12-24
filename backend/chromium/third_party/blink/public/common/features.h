@@ -900,21 +900,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kSetIntervalWithoutClamp);
 
-// Parameters for blink::features::kSkipTouchEventFilter.
-// Which event types will be always forwarded is controlled by the "type"
-// FeatureParam, which can be either "discrete" (default) or "all".
-BLINK_COMMON_EXPORT
-extern const char kSkipTouchEventFilterTypeParamName[];
-BLINK_COMMON_EXPORT
-extern const char kSkipTouchEventFilterTypeParamValueDiscrete[];
-BLINK_COMMON_EXPORT
-extern const char kSkipTouchEventFilterTypeParamValueAll[];
-BLINK_COMMON_EXPORT
-extern const char kSkipTouchEventFilterFilteringProcessParamName[];
-BLINK_COMMON_EXPORT
-extern const char
-    kSkipTouchEventFilterFilteringProcessParamValueBrowserAndRenderer[];
-
 // When enabled, some in-viewport images will initiate image decode immediately
 // upon load, rather than waiting for the next BeginMainFrame to trigger decode
 // as part of rasterization.
@@ -1113,12 +1098,6 @@ BLINK_COMMON_EXPORT bool IsSetIntervalWithoutClampEnabled();
 BLINK_COMMON_EXPORT bool IsUnloadBlocklisted();
 
 BLINK_COMMON_EXPORT bool ParkableStringsUseSnappy();
-
-// Returns true if the in-browser KeepAliveURLLoaderService should be enabled by
-// verifying either kKeepAliveInBrowserMigration or kFetchLaterAPI is true.
-// Note that as the service is shared by two different features, code path
-// specific to one of them should not rely on this function.
-BLINK_COMMON_EXPORT bool IsKeepAliveURLLoaderServiceEnabled();
 
 BLINK_COMMON_EXPORT bool IsUpdateComplexSafaAreaConstraintsEnabled();
 

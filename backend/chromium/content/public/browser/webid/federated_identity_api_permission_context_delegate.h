@@ -22,7 +22,6 @@ class CONTENT_EXPORT FederatedIdentityApiPermissionContextDelegate {
  public:
   enum class PermissionStatus {
     GRANTED,
-    BLOCKED_VARIATIONS,
     BLOCKED_SETTINGS,
     BLOCKED_EMBARGO,
   };

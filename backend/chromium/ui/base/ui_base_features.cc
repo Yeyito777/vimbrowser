@@ -134,15 +134,6 @@ bool IsTouchDragAndDropEnabled() {
   return touch_drag_and_drop_enabled;
 }
 
-// Enables forced colors mode for web content.
-BASE_FEATURE(kForcedColors, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsForcedColorsEnabled() {
-  static const bool forced_colors_enabled =
-      base::FeatureList::IsEnabled(features::kForcedColors);
-  return forced_colors_enabled;
-}
-
 // Enables the eye-dropper in the refresh color-picker for Windows, Mac
 // and Linux. This feature will be released for other platforms in later
 // milestones.
@@ -288,8 +279,6 @@ bool IsHandleIMESpanChangesOnUpdateCompositionEnabled() {
   return base::FeatureList::IsEnabled(
       features::kHandleIMESpanChangesOnUpdateComposition);
 }
-
-BASE_FEATURE(kUseSystemDefaultAccentColors, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kStringWidthCache, base::FEATURE_ENABLED_BY_DEFAULT);
 

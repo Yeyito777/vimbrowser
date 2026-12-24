@@ -5,7 +5,6 @@
 #include "components/back_forward_cache/back_forward_cache_disable.h"
 
 #include "content/public/browser/back_forward_cache.h"
-#include "third_party/blink/public/common/features_generated.h"
 
 namespace back_forward_cache {
 
@@ -50,15 +49,9 @@ std::string ReasonIdToReportString(DisabledReasonId reason_id) {
   switch (reason_id) {
     case DisabledReasonId::kExtensionMessaging:
     case DisabledReasonId::kExtensionSentMessageToCachedFrame:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "extension-messaging";
+      return "masked";
     case DisabledReasonId::kPermissionRequestManager:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "pending-permission-request";
+      return "masked";
     case DisabledReasonId::kModalDialog:
       return "modals";
     default:

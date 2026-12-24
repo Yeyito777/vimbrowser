@@ -2225,9 +2225,7 @@ BackForwardCacheCanStoreTreeResult::GetWebExposedNotRestoredReasonsInternal(
     // Populate the reasons for same-origin frames.
     auto& map = GetDocumentResult().reason_to_source_map();
     for (const auto& [reason, sources] : map) {
-      if (base::FeatureList::IsEnabled(
-              blink::features::kBackForwardCacheUpdateNotRestoredReasonsName) &&
-          reason == "session-restored") {
+      if (reason == "session-restored") {
         // Session restore should return nullptr just like non-history
         // navigations.
         return nullptr;

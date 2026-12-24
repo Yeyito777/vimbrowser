@@ -8,8 +8,6 @@
 #include <map>
 #include <vector>
 
-#include "third_party/blink/public/common/features.h"
-
 namespace blink {
 namespace scheduler {
 
@@ -90,11 +88,7 @@ FeatureNames FeatureToNames(WebSchedulerTrackedFeature feature) {
     case WebSchedulerTrackedFeature::kWebNfc:
       return {"webnfc", "WebNfc"};
     case WebSchedulerTrackedFeature::kPrinting:
-      return {base::FeatureList::IsEnabled(
-                  features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                  ? "masked"
-                  : "printing",
-              "Printing"};
+      return {"masked", "Printing"};
     case WebSchedulerTrackedFeature::kPictureInPicture:
       return {"pictureinpicturewindow", "PictureInPicture"};
     case WebSchedulerTrackedFeature::kSpeechRecognizer:
@@ -111,17 +105,9 @@ FeatureNames FeatureToNames(WebSchedulerTrackedFeature feature) {
       return {"outstanding-network-request",
               "outstanding network request (direct socket)"};
     case WebSchedulerTrackedFeature::kInjectedJavascript:
-      return {base::FeatureList::IsEnabled(
-                  features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                  ? "masked"
-                  : "injected-javascript",
-              "External javascript injected"};
+      return {"masked", "External javascript injected"};
     case WebSchedulerTrackedFeature::kInjectedStyleSheet:
-      return {base::FeatureList::IsEnabled(
-                  features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                  ? "masked"
-                  : "injected-stylesheet",
-              "External stylesheet injected"};
+      return {"masked", "External stylesheet injected"};
     case WebSchedulerTrackedFeature::kKeepaliveRequest:
       return {"response-keep-alive", "requests with keepalive set"};
     case WebSchedulerTrackedFeature::kDummy:
@@ -140,11 +126,7 @@ FeatureNames FeatureToNames(WebSchedulerTrackedFeature feature) {
     case WebSchedulerTrackedFeature::kLiveMediaStreamTrack:
       return {"mediastream", "page has live MediaStreamTrack"};
     case WebSchedulerTrackedFeature::kUnloadHandler:
-      return {base::FeatureList::IsEnabled(
-                  features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                  ? "unload-handler"
-                  : "unload-listener",
-              "page contains unload handler"};
+      return {"unload-handler", "page contains unload handler"};
     case WebSchedulerTrackedFeature::kParserAborted:
       return {"parser-aborted", "parser was aborted"};
     case WebSchedulerTrackedFeature::kWebBluetooth:

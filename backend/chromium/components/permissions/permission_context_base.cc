@@ -315,8 +315,7 @@ GURL PermissionContextBase::GetEffectiveEmbedderOrigin(
 content::PermissionResult PermissionContextBase::GetPermissionStatus(
     const PermissionRequestData& request_data,
     content::RenderFrameHost* render_frame_host) const {
-  if (base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
-      request_data.IsEligibleForHeuristicAutoGrant() &&
+  if (request_data.IsEligibleForHeuristicAutoGrant() &&
       PermissionsClient::Get()
           ->GetPermissionActionsHistory(browser_context_)
           ->CheckHeuristicallyAutoGranted(request_data.requesting_origin,

@@ -45,14 +45,12 @@ void DigitalIdentityRequestImpl::Get(
         digital_credential_requests,
     GetCallback callback) {
   RequestDigitalIdentityStatus status = RequestDigitalIdentityStatus::kError;
-  if (webid::IsDigitalCredentialsEnabled()) {
-    if (render_frame_host().IsNestedWithinFencedFrame()) {
-      mojo::ReportBadMessage(kFencedFrameError);
-      return;
-    }
-    if (digital_credential_requests.empty()) {
-      status = RequestDigitalIdentityStatus::kErrorNoRequests;
-    }
+  if (render_frame_host().IsNestedWithinFencedFrame()) {
+    mojo::ReportBadMessage(kFencedFrameError);
+    return;
+  }
+  if (digital_credential_requests.empty()) {
+    status = RequestDigitalIdentityStatus::kErrorNoRequests;
   }
   std::move(callback).Run(status, /*protocol=*/std::nullopt,
                           /*token=*/base::Value());

@@ -8,7 +8,6 @@
 #include "base/strings/stringprintf.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/structured_headers.h"
-#include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/integrity_policy.h"
 
 namespace network {
@@ -63,8 +62,6 @@ void HandleKeyValue(base::cstring_view key,
 IntegrityPolicy ParseIntegrityPolicyFromHeaders(
     const net::HttpResponseHeaders& headers,
     IntegrityPolicyHeaderType type) {
-  CHECK(
-      base::FeatureList::IsEnabled(network::features::kIntegrityPolicyScript));
   IntegrityPolicy parsed_policy;
   const std::string header_name = (type == IntegrityPolicyHeaderType::kEnforce)
                                       ? "Integrity-Policy"

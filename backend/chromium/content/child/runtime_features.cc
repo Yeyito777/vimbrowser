@@ -51,23 +51,6 @@ using blink::WebRuntimeFeatures;
 
 namespace {
 
-// Sets blink runtime features for specific platforms.
-// This should be a last resort vs runtime_enabled_features.json5.
-void SetRuntimeFeatureDefaultsForPlatform(
-    const base::CommandLine& command_line) {
-  // Please consider setting up feature defaults for different platforms
-  // in runtime_enabled_features.json5 instead of here
-  // TODO(rodneyding): Move the more common cases here
-  // to baseFeature/switch functions below and move more complex
-  // ones to special case functions.
-#if defined(USE_AURA)
-  WebRuntimeFeatures::EnableCompositedSelectionUpdate(true);
-#endif
-
-
-
-}
-
 enum RuntimeFeatureEnableOptions {
   // - If the base::Feature default is overridden by field trial or command
   //   line, set Blink feature to the state of the base::Feature;
@@ -139,17 +122,12 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kEnableAccessibilityAriaVirtualContent)},
           {wf::EnableAccessibilityUseAXPositionForDocumentMarkers,
            raw_ref(features::kUseAXPositionForDocumentMarkers)},
-          {wf::EnableBoundaryEventDispatchTracksNodeRemoval,
-           raw_ref(blink::features::kBoundaryEventDispatchTracksNodeRemoval)},
-          {wf::EnableCompositeBGColorAnimation,
-           raw_ref(features::kCompositeBGColorAnimation)},
           {wf::EnableDigitalGoods, raw_ref(features::kDigitalGoodsApi),
            kSetOnlyIfOverridden},
           {wf::EnableDocumentPolicyNegotiation,
            raw_ref(features::kDocumentPolicyNegotiation)},
           {wf::EnableEyeDropperAPI, raw_ref(features::kEyeDropper),
            kSetOnlyIfOverridden},
-          {wf::EnableFedCm, raw_ref(features::kFedCm), kSetOnlyIfOverridden},
           {wf::EnableFedCmAutofill, raw_ref(features::kFedCmAutofill),
            kDefault},
           {wf::EnableFedCmIdPRegistration,
@@ -160,8 +138,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kFedCmNavigationInterception), kDefault},
           {wf::EnableFedCmErrorAttribute,
            raw_ref(features::kFedCmErrorAttribute), kDefault},
-          {wf::EnableFedCmNonStringToken,
-           raw_ref(features::kFedCmNonStringToken), kDefault},
           {wf::EnableGamepadMultitouch,
            raw_ref(features::kEnableGamepadMultitouch)},
 
@@ -170,17 +146,12 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            kSetOnlyIfOverridden},
           {wf::EnableFencedFrames,
            raw_ref(features::kPrivacySandboxAdsAPIsM1Override)},
-          {wf::EnableForcedColors, raw_ref(features::kForcedColors)},
           {wf::EnableFractionalScrollOffsets,
            raw_ref(features::kFractionalScrollOffsets)},
           {wf::EnableSensorExtraClasses,
            raw_ref(features::kGenericSensorExtraClasses)},
-          {wf::EnableIntegrityPolicyScript,
-           raw_ref(network::features::kIntegrityPolicyScript)},
           {wf::EnableMediaEngagementBypassAutoplayPolicies,
            raw_ref(media::kMediaEngagementBypassAutoplayPolicies)},
-          {wf::EnableSendBeaconThrowForBlobWithNonSimpleType,
-           raw_ref(features::kSendBeaconThrowForBlobWithNonSimpleType)},
           {wf::EnableSharedArrayBuffer, raw_ref(features::kSharedArrayBuffer)},
           {wf::EnableTouchDragAndDrop, raw_ref(features::kTouchDragAndDrop)},
           {wf::EnableTouchDragAndContextMenu,
@@ -193,15 +164,10 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {wf::EnableWebBluetoothWatchAdvertisements,
            raw_ref(features::kWebBluetoothNewPermissionsBackend),
            kSetOnlyIfOverridden},
-          {wf::EnableWebIdentityDigitalCredentials,
-           raw_ref(features::kWebIdentityDigitalCredentials), kDefault},
           {wf::EnableWebIdentityDigitalCredentialsCreation,
            raw_ref(features::kWebIdentityDigitalCredentialsCreation),
            kSetOnlyIfOverridden},
-          {wf::EnableWebUSB, raw_ref(features::kWebUsb)},
           {wf::EnableXSLT, raw_ref(blink::features::kXSLT)},
-          {wf::EnablePermissions, raw_ref(features::kWebPermissionsApi),
-           kSetOnlyIfOverridden},
       };
   for (const auto& mapping : blinkFeatureToBaseFeatureMapping) {
     SetRuntimeFeatureFromChromiumFeature(
@@ -230,12 +196,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kAndroidDownloadableFontsMatching)},
           {"CompressionDictionaryTransport",
            raw_ref(network::features::kCompressionDictionaryTransport)},
-          {"CookieStoreAPIMaxAge",
-           raw_ref(blink::features::kCookieStoreAPIMaxAge)},
-          {"DocumentPolicyIncludeJSCallStacksInCrashReports",
-           raw_ref(blink::features::
-                       kDocumentPolicyIncludeJSCallStacksInCrashReports),
-           kSetOnlyIfOverridden},
           {"FencedFramesLocalUnpartitionedDataAccess",
            raw_ref(blink::features::kFencedFramesLocalUnpartitionedDataAccess)},
           {"Fledge", raw_ref(blink::features::kFledge)},
@@ -245,19 +205,13 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            kSetOnlyIfOverridden},
           {"FledgeBiddingAndAuctionServerAPI",
            raw_ref(blink::features::kFledgeBiddingAndAuctionServer), kDefault},
-          {"FontSrcLocalMatching", raw_ref(features::kFontSrcLocalMatching)},
           {"HstsTopLevelNavigationsOnly",
            raw_ref(net::features::kHstsTopLevelNavigationsOnly)},
-          {"OriginIsolationHeader", raw_ref(features::kOriginIsolationHeader)},
           {"ReduceAcceptLanguage",
            raw_ref(network::features::kReduceAcceptLanguage)},
           {"RelatedWebsitePartitionAPI",
            raw_ref(net::features::kRelatedWebsitePartitionAPI)},
           {"SerialPortConnected", raw_ref(features::kSerialPortConnected)},
-#if BUILDFLAG(IS_MAC)
-          {"SystemDefaultAccentColors",
-           raw_ref(features::kUseSystemDefaultAccentColors)},
-#endif
           {"TouchTextEditingRedesign",
            raw_ref(features::kTouchTextEditingRedesign)},
           {"TrustedTypesFromLiteral",
@@ -305,10 +259,8 @@ void SetRuntimeFeaturesFromCommandLine(const base::CommandLine& command_line) {
       {wrf::EnableAutomationControlled, switches::kEnableAutomation, true},
       {wrf::EnableAutomationControlled, switches::kHeadless, true},
       {wrf::EnableAutomationControlled, switches::kRemoteDebuggingPipe, true},
-      {wrf::EnableFileSystem, switches::kDisableFileSystem, false},
       {wrf::EnableNetInfoDownlinkMax,
        switches::kEnableNetworkInformationDownlinkMax, true},
-      {wrf::EnableNotifications, switches::kDisableNotifications, false},
       {wrf::EnablePreciseMemoryInfo, switches::kEnablePreciseMemoryInfo, true},
       {wrf::EnableSharedWorker, switches::kDisableSharedWorkers, false},
       {wrf::EnableStandardizedBrowserZoom,
@@ -467,8 +419,6 @@ void SetRuntimeFeaturesDefaultsAndUpdateFromArgs(
   if (enable_experimental_web_platform_features) {
     WebRuntimeFeatures::EnableExperimentalFeatures(true);
   }
-
-  SetRuntimeFeatureDefaultsForPlatform(command_line);
 
   // Sets origin trial features.
   if (command_line.HasSwitch(

@@ -57,13 +57,11 @@ mojom::ParsedHeadersPtr PopulateParsedHeaders(
   parsed_headers->document_isolation_policy =
       ParseDocumentIsolationPolicy(*headers);
 
-  if (base::FeatureList::IsEnabled(network::features::kIntegrityPolicyScript)) {
-    parsed_headers->integrity_policy = ParseIntegrityPolicyFromHeaders(
-        *headers, IntegrityPolicyHeaderType::kEnforce);
-    parsed_headers->integrity_policy_report_only =
-        ParseIntegrityPolicyFromHeaders(*headers,
-                                        IntegrityPolicyHeaderType::kReportOnly);
-  }
+  parsed_headers->integrity_policy = ParseIntegrityPolicyFromHeaders(
+      *headers, IntegrityPolicyHeaderType::kEnforce);
+  parsed_headers->integrity_policy_report_only =
+      ParseIntegrityPolicyFromHeaders(*headers,
+                                      IntegrityPolicyHeaderType::kReportOnly);
 
   std::string origin_agent_cluster =
       headers->GetNormalizedHeader("Origin-Agent-Cluster")

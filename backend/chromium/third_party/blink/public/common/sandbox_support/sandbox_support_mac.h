@@ -11,7 +11,6 @@ namespace blink {
 enum class MacSystemColorID {
   kControlAccentBlueColor,
   kControlAccentColor,
-  kKeyboardFocusIndicator,
   kSecondarySelectedControl,
   kSelectedTextBackground,
   kCount,

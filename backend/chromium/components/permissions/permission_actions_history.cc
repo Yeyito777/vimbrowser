@@ -84,7 +84,6 @@ base::DictValue* EnsurePermissionDict(base::DictValue& origin_dict,
   // TODO(crbug.com/450467541): Support approximate location.
   CHECK((content_type == ContentSettingsType::GEOLOCATION ||
          content_type == ContentSettingsType::GEOLOCATION_WITH_OPTIONS) &&
-        base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
         base::FeatureList::IsEnabled(
             permissions::features::kPermissionHeuristicAutoGrant));
   return origin_dict.EnsureDict(

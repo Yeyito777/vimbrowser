@@ -177,9 +177,6 @@ BASE_FEATURE(kEnableDevToolsJsErrorReporting,
 // and helps catch violations of same-document invariants.
 //
 // This feature acts as a kill switch for https://crbug.com/40580002.
-//
-// Note: This feature remains disabled if
-// blink::features::kTreatMhtmlInitialDocumentLoadsAsCrossDocument is disabled.
 BASE_FEATURE(kEnforceSameDocumentOriginInvariants,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -188,9 +185,6 @@ BASE_FEATURE(kEnforceSameDocumentOriginInvariants,
 // experimental Content Security Policy features ('navigate-to').
 BASE_FEATURE(kExperimentalContentSecurityPolicyFeatures,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables NonString Tokens
-BASE_FEATURE(kFedCmNonStringToken, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Controls whether FedCM preserves ports in well-known URLs during testing.
 // When enabled, well-known URLs retain the original port from the provider URL
@@ -260,11 +254,6 @@ bool IsFontDataServiceEnabled() {
 #endif
 }
 #endif
-
-// Enables fixes for matching src: local() for web fonts correctly against full
-// font name or postscript name. Rolling out behind a flag, as enabling this
-// enables a font indexer on Android which we need to test in the field first.
-BASE_FEATURE(kFontSrcLocalMatching, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Whether to use the Frame Routing Cache to avoid synchronous IPCs from the
 // renderer side for iframe creation.
@@ -425,11 +414,6 @@ BASE_FEATURE(kPriorityOverridePendingViews, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kPrivacySandboxAdsAPIsM1Override,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-
-// Make sendBeacon throw for a Blob with a non simple type.
-BASE_FEATURE(kSendBeaconThrowForBlobWithNonSimpleType,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Causes the browser to progressively disable accessibility for WebContents
 // some time after they become hidden.
 BASE_FEATURE(kProgressiveAccessibilityPhase2,
@@ -566,9 +550,7 @@ BASE_FEATURE(kLimitCrossOriginNonActivatedPaintHolding,
 // Please keep features in alphabetical order.
 
 bool IsEnforceSameDocumentOriginInvariantsEnabled() {
-  return base::FeatureList::IsEnabled(kEnforceSameDocumentOriginInvariants) &&
-         base::FeatureList::IsEnabled(
-             blink::features::kTreatMhtmlInitialDocumentLoadsAsCrossDocument);
+  return base::FeatureList::IsEnabled(kEnforceSameDocumentOriginInvariants);
 }
 
 }  // namespace features

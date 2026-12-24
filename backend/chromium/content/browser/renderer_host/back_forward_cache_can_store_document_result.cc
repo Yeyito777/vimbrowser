@@ -9,12 +9,10 @@
 #include <cstdint>
 
 #include "base/debug/dump_without_crashing.h"
-#include "base/feature_list.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "content/common/debug_utils.h"
 #include "content/public/browser/disallow_activation_reason.h"
-#include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "third_party/blink/public/mojom/script_source_location.mojom.h"
 
@@ -487,10 +485,7 @@ BackForwardCacheCanStoreDocumentResult::NotRestoredReasonToReportString(
     // If you ever add a new one, you have to add it to the spec as well.
     // https://html.spec.whatwg.org/#nrr-details-reason
     case Reason::kNotPrimaryMainFrame:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "not-main-frame";
+      return "masked";
     case Reason::kRelatedActiveContentsExist:
       return "non-trivial-browsing-context-group";
     case Reason::kSchemeNotHTTPOrHTTPS:
@@ -502,39 +497,21 @@ BackForwardCacheCanStoreDocumentResult::NotRestoredReasonToReportString(
       // reported.
       return "Blocklisted feature";
     case Reason::kHTTPMethodNotGET:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "request-method-not-get"
-                 : "response-method-not-get";
+      return "request-method-not-get";
     case Reason::kSubframeIsNavigating:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "frame-navigating";
+      return "masked";
     case Reason::kTimeout:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "timeout";
+      return "masked";
     case Reason::kServiceWorkerVersionActivation:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "serviceworker-version-activated"
-                 : "serviceworker-version-activation";
+      return "serviceworker-version-activated";
     case Reason::kSessionRestored:
       return "session-restored";
     case Reason::kServiceWorkerPostMessage:
       return "serviceworker-postmessage";
     case Reason::kEnteredBackForwardCacheBeforeServiceWorkerHostAdded:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "serviceworker-added"
-                 : "serviceworker-added-after-bfcache";
+      return "serviceworker-added";
     case Reason::kServiceWorkerClaim:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "serviceworker-claimed"
-                 : "serviceworker-claim";
+      return "serviceworker-claimed";
     case Reason::kNavigationCancelledWhileRestoring:
       return "navigation-canceled";
     case Reason::kServiceWorkerUnregistration:
@@ -558,17 +535,11 @@ BackForwardCacheCanStoreDocumentResult::NotRestoredReasonToReportString(
     case Reason::kCacheControlNoStoreDeviceBoundSessionTerminated:
       return "response-cache-control-no-store";
     case Reason::kCookieDisabled:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "cookie-disabled";
+      return "masked";
     case Reason::kHTTPAuthRequired:
       return "response-auth-required";
     case Reason::kCookieFlushed:
-      return base::FeatureList::IsEnabled(
-                 blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)
-                 ? "masked"
-                 : "cookie-removed";
+      return "masked";
     case Reason::kSharedWorkerMessage:
       return "sharedworker-message";
     case Reason::kSharedWorkerWithNoActiveClient:

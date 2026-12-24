@@ -1268,14 +1268,6 @@ BASE_FEATURE(kSendCnameAliasesToSubresourceFilterFromRenderer,
 // Tracking bug: https://crbug.com/402694.
 BASE_FEATURE(kSetIntervalWithoutClamp, base::FEATURE_ENABLED_BY_DEFAULT);
 
-const char kSkipTouchEventFilterTypeParamName[] = "type";
-const char kSkipTouchEventFilterTypeParamValueDiscrete[] = "discrete";
-const char kSkipTouchEventFilterTypeParamValueAll[] = "all";
-const char kSkipTouchEventFilterFilteringProcessParamName[] =
-    "skip_filtering_process";
-const char kSkipTouchEventFilterFilteringProcessParamValueBrowserAndRenderer[] =
-    "browser_and_renderer";
-
 BASE_FEATURE(kSpeculativeImageDecodes, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enable service worker warming-up feature. (https://crbug.com/1431792)
@@ -1609,11 +1601,6 @@ bool IsUnloadBlocklisted() {
 
 bool ParkableStringsUseSnappy() {
   return base::FeatureList::IsEnabled(kUseSnappyForParkableStrings);
-}
-
-bool IsKeepAliveURLLoaderServiceEnabled() {
-  return base::FeatureList::IsEnabled(kKeepAliveInBrowserMigration) ||
-         base::FeatureList::IsEnabled(kFetchLaterAPI);
 }
 
 // DO NOT ADD NEW FEATURES HERE.

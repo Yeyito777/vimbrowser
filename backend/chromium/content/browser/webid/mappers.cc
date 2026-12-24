@@ -188,8 +188,6 @@ FederatedAuthRequestResult PermissionStatusToRequestResult(
     content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus
         permission_status) {
   switch (permission_status) {
-    case FederatedApiPermissionStatus::BLOCKED_VARIATIONS:
-      return FederatedAuthRequestResult::kDisabledInFlags;
     case FederatedApiPermissionStatus::BLOCKED_SETTINGS:
       return FederatedAuthRequestResult::kDisabledInSettings;
     case FederatedApiPermissionStatus::BLOCKED_EMBARGO:

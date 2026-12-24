@@ -676,10 +676,6 @@ void OnTokenRequestParsed(
 
   const base::Value* token_value =
       can_use_response ? response->Find(kTokenKey) : nullptr;
-  if (!webid::IsNonStringTokenEnabled() && token_value &&
-      !token_value->is_string()) {
-    token_value = nullptr;
-  }
 
   // continue_on_callback is only set if authz is enabled.
   const std::string* continue_on = can_use_response && continue_on_callback

@@ -20,9 +20,6 @@ bool IsIdPRegistrationEnabled();
 // Whether the well-known enforcement is bypassed.
 bool IsWithoutWellKnownEnforcementEnabled();
 
-// Whether the Web Identity Digital Credentials API is enabled.
-bool IsDigitalCredentialsEnabled();
-
 // Whether the Web Identity Digital Credentials Creation API is enabled.
 bool IsDigitalCredentialsCreationEnabled();
 
@@ -37,9 +34,6 @@ bool IsAutofillEnabled();
 
 // Whether nonce usage in params is enabled.
 bool IsNonceInParamsEnabled();
-
-// Whether showing the non-string token is enabled.
-bool IsNonStringTokenEnabled();
 
 // Controls whether FedCM requires explicit accounts_endpoint and
 // login_url in well-known files when using client_metadata.

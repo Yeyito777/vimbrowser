@@ -1865,15 +1865,6 @@ NavigationRequest::NavigationRequest(
       // the NotRestoredReasons API.
       commit_params_->not_restored_reasons =
           metrics->GetWebExposedNotRestoredReasons();
-
-      if (!base::FeatureList::IsEnabled(
-              blink::features::kBackForwardCacheUpdateNotRestoredReasonsName)) {
-        // Check that the reasons are not null since |this| is not served from
-        // back/forward cache.
-        // Session restored cases will be reported as null with the flag on and
-        // this check will no longer hold true.
-        CHECK(!commit_params_->not_restored_reasons.is_null());
-      }
     }
   }
   // Check that the reasons are null when |this| is served from back/forward
@@ -3172,11 +3163,6 @@ bool NavigationRequest::IsOriginAgentClusterOptInRequested() {
     return false;
   }
 
-  // Do not attempt isolation if the feature is not enabled.
-  if (!SiteIsolationPolicy::IsOriginAgentClusterEnabled()) {
-    return false;
-  }
-
   return response_head_->parsed_headers->origin_agent_cluster ==
          network::mojom::OriginAgentClusterValue::kTrue;
 }
@@ -3193,8 +3179,7 @@ bool NavigationRequest::IsOriginAgentClusterOptOutRequested() {
     return false;
   }
 
-  // We only allow explicit opt-outs when OAC-by-default is enabled. The
-  // following check will be false if IsOriginAgentClusterEnabled() is false.
+  // We only allow explicit opt-outs when OAC-by-default is enabled.
   if (!SiteIsolationPolicy::AreOriginAgentClustersEnabledByDefault(
           frame_tree_node_->navigator().controller().GetBrowserContext())) {
     return false;
@@ -5641,9 +5626,7 @@ void NavigationRequest::CommitNavigation() {
       ((!frame_tree_node_->IsMainFrame() &&
         net::SchemefulSite::IsSameSite(old_frame_host->GetLastCommittedOrigin(),
                                        origin_to_commit)) ||
-       (base::FeatureList::IsEnabled(
-            blink::features::kStickyUserActivationAcrossSameOriginNavigation) &&
-        !commit_params_->is_browser_initiated &&
+       (!commit_params_->is_browser_initiated &&
         frame_tree_node_->IsMainFrame() &&
         old_frame_host->GetLastCommittedOrigin() == origin_to_commit));
 
@@ -8468,10 +8451,6 @@ NavigationRequest::ComputeCrossOriginEmbedderPolicy() {
 NavigationRequest::IntegrityPolicies
 NavigationRequest::ComputeIntegrityPolicies() {
   IntegrityPolicies policies;
-  if (!base::FeatureList::IsEnabled(
-          network::features::kIntegrityPolicyScript)) {
-    return policies;
-  }
   if (response_head_ && response_head_->parsed_headers) {
     policies.enforced = response_head_->parsed_headers->integrity_policy;
     policies.report_only =

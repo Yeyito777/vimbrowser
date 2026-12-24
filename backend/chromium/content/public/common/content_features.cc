@@ -127,8 +127,6 @@ BASE_FEATURE(kCacheControlNoStoreEnterBackForwardCache,
 BASE_FEATURE(kClearCrossSiteCrossBrowsingContextGroupWindowName,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kCompositeBGColorAnimation, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Whether DevTools Live Edit (Debugger.setScriptSource usage in CDP) is
 // enabled.
 BASE_FEATURE(kDevToolsLiveEdit, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -228,13 +226,6 @@ BASE_FEATURE(kEnableServiceWorkersForChromeUntrusted,
 BASE_FEATURE(kEnableServiceWorkersForChromeScheme,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables JavaScript API to intermediate federated identity requests.
-// Note that actual exposure of the FedCM API to web content is controlled
-// by the flag in RuntimeEnabledFeatures on the blink side. See also
-// the use of kSetOnlyIfOverridden in content/child/runtime_features.cc.
-// We enable it here by default to support use in origin trials.
-BASE_FEATURE(kFedCm, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Kill switch for checking if there is an ongoing embedder task in the auto
 // re-authn flow.
 BASE_FEATURE(kFedCmEmbedderCheck, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -289,9 +280,6 @@ BASE_FEATURE(kFencedFramesEnforceFocus, base::FEATURE_DISABLED_BY_DEFAULT);
 // incremental marking (moderate), see `v8::Heap::CheckMemoryPressure`.
 BASE_FEATURE(kForwardMemoryPressureToBlinkIsolates,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables the Digital Credential API.
-BASE_FEATURE(kWebIdentityDigitalCredentials, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Enables the Digital Credentials Creation API.
 BASE_FEATURE(kWebIdentityDigitalCredentialsCreation,
@@ -385,14 +373,6 @@ BASE_FEATURE(kNoSelectionMenuCaching, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Feature which holdbacks NoStatePrefetch on all surfaces.
 BASE_FEATURE(kNoStatePrefetchHoldback, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Controls the Origin-Agent-Cluster header. Tracking bug
-// https://crbug.com/1042415; flag removal bug (for when this is fully launched)
-// https://crbug.com/1148057.
-//
-// The name is "OriginIsolationHeader" because that was the old name when the
-// feature was under development.
-BASE_FEATURE(kOriginIsolationHeader, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // History navigation in response to horizontal overscroll (aka gesture-nav).
 BASE_FEATURE(kOverscrollHistoryNavigation, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -740,16 +720,6 @@ BASE_FEATURE(kWebUICodeCache, base::FEATURE_DISABLED_BY_DEFAULT);
 // Intentionally enabled by default and will be used as a kill switch in case
 // of regressions.
 BASE_FEATURE(kWebUIJSErrorReportingExtended, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Controls whether the WebUSB API is enabled:
-// https://wicg.github.io/webusb
-BASE_FEATURE(kWebUsb, "WebUSB", base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enable the navigator.permissions API.
-// Used for launch in WebView, but exposed in content to map to runtime-enabled
-// feature.
-BASE_FEATURE(kWebPermissionsApi, base::FEATURE_ENABLED_BY_DEFAULT);
-
 
 #if BUILDFLAG(IS_MAC)
 // Enables backgrounding hidden renderers on Mac.

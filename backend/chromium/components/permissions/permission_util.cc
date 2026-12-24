@@ -379,12 +379,6 @@ bool PermissionUtil::IsLowPriorityPermissionRequest(
 
 bool PermissionUtil::ShouldCurrentRequestUsePermissionElementSecondaryUI(
     PermissionPrompt::Delegate* delegate) {
-  if (!base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
-      !base::FeatureList::IsEnabled(blink::features::kUserMediaElement) &&
-      !base::FeatureList::IsEnabled(blink::features::kWebAppInstallation)) {
-    return false;
-  }
-
   const std::vector<std::unique_ptr<PermissionRequest>>& requests =
       delegate->Requests();
   return std::ranges::all_of(

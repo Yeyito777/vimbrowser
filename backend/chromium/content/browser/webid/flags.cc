@@ -28,10 +28,6 @@ bool IsWithoutWellKnownEnforcementEnabled() {
       features::kFedCmWithoutWellKnownEnforcement);
 }
 
-bool IsDigitalCredentialsEnabled() {
-  return base::FeatureList::IsEnabled(features::kWebIdentityDigitalCredentials);
-}
-
 bool IsDigitalCredentialsCreationEnabled() {
   return base::FeatureList::IsEnabled(
       features::kWebIdentityDigitalCredentialsCreation);
@@ -56,10 +52,6 @@ bool IsAutofillEnabled() {
 
 bool IsNonceInParamsEnabled() {
   return base::FeatureList::IsEnabled(features::kFedCmNonceInParams);
-}
-
-bool IsNonStringTokenEnabled() {
-  return base::FeatureList::IsEnabled(features::kFedCmNonStringToken);
 }
 
 bool IsWellKnownEndpointValidationEnabled() {

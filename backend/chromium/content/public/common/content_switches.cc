@@ -119,9 +119,6 @@ const char kDisableWebGL[] = "disable-webgl";
 // Disable WebGL2.
 const char kDisableWebGL2[] = "disable-webgl2";
 
-// Disable FileSystem API.
-const char kDisableFileSystem[]             = "disable-file-system";
-
 // Disables GPU hardware acceleration.  If software renderer is not in place,
 // then the GPU process won't launch.
 const char kDisableGpu[]                    = "disable-gpu";
@@ -195,9 +192,6 @@ const char kDisableMojoBroker[] = "disable-mojo-broker";
 // new output for a while after a top-frame navigation.
 const char kDisableNewContentRenderingTimeout[] =
     "disable-new-content-rendering-timeout";
-
-// Disables the Web Notification and the Push APIs.
-const char kDisableNotifications[]          = "disable-notifications";
 
 // Disables the activation of browser and web accessibility via interactions
 // with the platform's accessibility integration (i.e., a screenreader will not

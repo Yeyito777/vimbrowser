@@ -282,8 +282,7 @@ bool ClearSiteDataHandler::ParseHeader(
 
   for (auto& input_type : input_types) {
     // Match here if the beginning is '"storage:' and ends with '"'.
-    if (base::FeatureList::IsEnabled(blink::features::kStorageBuckets) &&
-        base::StartsWith(input_type, net::kDatatypeStorageBucketPrefix) &&
+    if (base::StartsWith(input_type, net::kDatatypeStorageBucketPrefix) &&
         base::EndsWith(input_type, net::kDatatypeStorageBucketSuffix)) {
       const int prefix_len = strlen(net::kDatatypeStorageBucketPrefix);
 

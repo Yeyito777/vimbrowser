@@ -6,7 +6,6 @@
 
 #include <optional>
 
-#include "base/feature_list.h"
 #include "base/notreached.h"
 #include "base/strings/stringprintf.h"
 #include "base/unguessable_token.h"
@@ -21,7 +20,6 @@
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/common/content_client.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-#include "third_party/blink/public/common/features.h"
 #include "url/origin.h"
 
 namespace content {
@@ -112,11 +110,10 @@ bool PrerendererImpl::MaybePrerender(
   if (const std::optional<base::UnguessableToken>& navigation_token =
           rfhi.GetDevToolsNavigationToken()) {
     const bool disabled =
-        !base::FeatureList::IsEnabled(blink::features::kPrerender2) ||
         delegate->IsPrerender2Supported(
             *web_contents, PreloadingTriggerTypeFromSpeculationInjectionType(
                                candidate->injection_type)) ==
-            PreloadingEligibility::kPreloadingDisabled;
+        PreloadingEligibility::kPreloadingDisabled;
     devtools_instrumentation::DidUpdatePrerenderStatus(
         rfhi.GetFrameTreeNodeId(), *navigation_token, candidate->action,
         candidate->url, candidate->target_browsing_context_name_hint,

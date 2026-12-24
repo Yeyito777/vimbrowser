@@ -19,7 +19,6 @@
 #include "base/command_line.h"
 #include "base/containers/queue.h"
 #include "base/containers/span.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/i18n/i18n_constants.h"
 #include "base/i18n/icu_string_conversions.h"
@@ -72,7 +71,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_client.h"
-#include "content/public/common/content_features.h"
 #include "ipc/constants.mojom.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/base/host_port_pair.h"
@@ -97,7 +95,6 @@
 #include "net/url_request/referrer_policy.h"
 #include "services/network/public/cpp/data_element.h"
 #include "services/network/public/cpp/devtools_observer_util.h"
-#include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
@@ -708,19 +705,16 @@ std::unique_ptr<Network::ResourceTiming> GetTiming(
                                           load_timing.request_start))
           .Build();
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kServiceWorkerStaticRouterTimingInfo)) {
-    if (!load_timing.service_worker_router_evaluation_start.is_null()) {
-      timing->SetWorkerRouterEvaluationStart(
-          timeDelta(load_timing.service_worker_router_evaluation_start,
-                    load_timing.request_start));
-    }
+  if (!load_timing.service_worker_router_evaluation_start.is_null()) {
+    timing->SetWorkerRouterEvaluationStart(
+        timeDelta(load_timing.service_worker_router_evaluation_start,
+                  load_timing.request_start));
+  }
 
-    if (!load_timing.service_worker_cache_lookup_start.is_null()) {
-      timing->SetWorkerCacheLookupStart(
-          timeDelta(load_timing.service_worker_cache_lookup_start,
-                    load_timing.request_start));
-    }
+  if (!load_timing.service_worker_cache_lookup_start.is_null()) {
+    timing->SetWorkerCacheLookupStart(
+        timeDelta(load_timing.service_worker_cache_lookup_start,
+                  load_timing.request_start));
   }
 
   return timing;

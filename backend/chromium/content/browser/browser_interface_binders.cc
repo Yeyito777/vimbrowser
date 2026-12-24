@@ -590,10 +590,8 @@ void PopulateFrameBinders(bool allow_p2p,
   map->Add<blink::mojom::FileSystemManager>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetFileSystemManager>);
 
-  if (base::FeatureList::IsEnabled(blink::features::kFontAccess)) {
-    map->Add<blink::mojom::FontAccessManager>(
-        &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetFontAccessManager>);
-  }
+  map->Add<blink::mojom::FontAccessManager>(
+      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetFontAccessManager>);
 
   map->Add<device::mojom::GamepadHapticsManager>(
       &device::GamepadHapticsManager::Create);

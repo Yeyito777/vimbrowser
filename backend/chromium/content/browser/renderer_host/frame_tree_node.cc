@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/debug/crash_logging.h"
-#include "base/feature_list.h"
 #include "base/lazy_instance.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
@@ -673,9 +672,7 @@ bool FrameTreeNode::NotifyUserActivation(
   // frame of the picture-in-picture root.
   FrameTree* pip_opener =
       frame_tree().delegate()->GetDocumentPictureInPictureOpenerFrameTree();
-  if (base::FeatureList::IsEnabled(
-          blink::features::kDocumentPictureInPictureUserActivation) &&
-      pip_opener) {
+  if (pip_opener) {
     RenderFrameHostImpl* opener_frame_host =
         pip_opener->root()->current_frame_host();
 
@@ -698,20 +695,16 @@ bool FrameTreeNode::NotifyUserActivation(
     }
   }
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kDocumentPictureInPictureUserActivation)) {
-    // If we own a picture-in-picture window, then also activate same-origin
-    // frames within the picture-in-picture window.
-    FrameTree* picture_in_picture_frame_tree =
-        frame_tree().delegate()->GetOwnedDocumentPictureInPictureFrameTree();
-    if (picture_in_picture_frame_tree) {
-      for (FrameTreeNode* node : picture_in_picture_frame_tree->Nodes()) {
-        if (node->current_frame_host()
-                ->GetLastCommittedOrigin()
-                .IsSameOriginWith(current_origin)) {
-          node->current_frame_host()->ActivateUserActivation(notification_type,
-                                                             sticky_only);
-        }
+  // If we own a picture-in-picture window, then also activate same-origin
+  // frames within the picture-in-picture window.
+  FrameTree* picture_in_picture_frame_tree =
+      frame_tree().delegate()->GetOwnedDocumentPictureInPictureFrameTree();
+  if (picture_in_picture_frame_tree) {
+    for (FrameTreeNode* node : picture_in_picture_frame_tree->Nodes()) {
+      if (node->current_frame_host()->GetLastCommittedOrigin().IsSameOriginWith(
+              current_origin)) {
+        node->current_frame_host()->ActivateUserActivation(notification_type,
+                                                           sticky_only);
       }
     }
   }
@@ -740,26 +733,23 @@ bool FrameTreeNode::ConsumeTransientUserActivation() {
     node->current_frame_host()->ConsumeTransientUserActivation();
   }
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kDocumentPictureInPictureUserActivation)) {
-    // If we're consuming user activation in a picture-in-picture window, ensure
-    // that its opener's frames also consume activation.
-    FrameTree* pip_opener =
-        frame_tree().delegate()->GetDocumentPictureInPictureOpenerFrameTree();
-    if (pip_opener) {
-      for (FrameTreeNode* node : pip_opener->Nodes()) {
-        node->current_frame_host()->ConsumeTransientUserActivation();
-      }
+  // If we're consuming user activation in a picture-in-picture window, ensure
+  // that its opener's frames also consume activation.
+  FrameTree* pip_opener =
+      frame_tree().delegate()->GetDocumentPictureInPictureOpenerFrameTree();
+  if (pip_opener) {
+    for (FrameTreeNode* node : pip_opener->Nodes()) {
+      node->current_frame_host()->ConsumeTransientUserActivation();
     }
+  }
 
-    // If we own a picture-in-picture window, ensure that its frames also
-    // consume activation.
-    FrameTree* picture_in_picture_frame_tree =
-        frame_tree().delegate()->GetOwnedDocumentPictureInPictureFrameTree();
-    if (picture_in_picture_frame_tree) {
-      for (FrameTreeNode* node : picture_in_picture_frame_tree->Nodes()) {
-        node->current_frame_host()->ConsumeTransientUserActivation();
-      }
+  // If we own a picture-in-picture window, ensure that its frames also
+  // consume activation.
+  FrameTree* picture_in_picture_frame_tree =
+      frame_tree().delegate()->GetOwnedDocumentPictureInPictureFrameTree();
+  if (picture_in_picture_frame_tree) {
+    for (FrameTreeNode* node : picture_in_picture_frame_tree->Nodes()) {
+      node->current_frame_host()->ConsumeTransientUserActivation();
     }
   }
 
