@@ -25,7 +25,6 @@
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/compound_image_backing.h"
 #include "gpu/command_buffer/service/shared_image/cpu_readback_upload_copy_strategy.h"
-#include "gpu/command_buffer/service/shared_image/egl_image_backing_factory.h"
 #include "gpu/command_buffer/service/shared_image/gl_texture_image_backing_factory.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_copy_manager.h"
@@ -40,7 +39,6 @@
 #include "ui/base/ozone_buildflags.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
-#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/gl_utils.h"
@@ -172,19 +170,6 @@ SharedImageFactory::SharedImageFactory(
             gpu_preferences_, workarounds_, feature_info.get(),
             context_state_->progress_reporter(), supports_cpu_upload);
     factories_.push_back(std::move(gl_texture_backing_factory));
-  }
-
-  // Create EGLImageBackingFactory if egl images are supported. Note that the
-  // factory creation is kept here to preserve the current preference of factory
-  // to be used.
-  auto* egl_display = gl::GetDefaultDisplayEGL();
-  if (use_gl && egl_display && egl_display->ext->b_EGL_KHR_image_base &&
-      egl_display->ext->b_EGL_KHR_gl_texture_2D_image &&
-      egl_display->ext->b_EGL_KHR_fence_sync &&
-      gl::g_current_gl_driver->ext.b_GL_OES_EGL_image) {
-    auto egl_backing_factory = std::make_unique<EGLImageBackingFactory>(
-        gpu_preferences_, workarounds_, feature_info.get());
-    factories_.push_back(std::move(egl_backing_factory));
   }
 
 #if BUILDFLAG(IS_OZONE)
@@ -633,10 +618,6 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
     shared_image_caps.supports_ycbcr_p010_sampling = true;
 #endif
   }
-  shared_image_caps.disable_r8_shared_images =
-      workarounds_.r8_egl_images_broken;
-  shared_image_caps.disable_webgpu_shared_images =
-      workarounds_.disable_webgpu_shared_images;
   if (!context_state_) {
     shared_image_caps.is_r16f_supported = false;
   } else if (is_skia_graphite || gr_context_type_ == GrContextType::kVulkan) {
