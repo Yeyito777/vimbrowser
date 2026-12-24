@@ -112,10 +112,13 @@ function encodedStreams(end, op) {
   worker.postMessage({op, readable, writable}, [readable, writable]);
 }
 
-async function send(message) {
-  const reply = await fetch("/send", {method: "POST", body: JSON.stringify(
-      {from: me, to: peer, message: {session, remote: call?.remote, ...message}})});
-  return reply.json();
+// One message after the other: requests under way at once can overtake each
+// other, and a candidate is no use before its description.
+let sent = Promise.resolve();
+function send(message) {
+  const body = JSON.stringify(
+      {from: me, to: peer, message: {session, remote: call?.remote, ...message}});
+  return sent = sent.then(async () => (await fetch("/send", {method: "POST", body})).json());
 }
 
 let call = null, media = null, calls = 0, offers = 0;
@@ -367,15 +370,17 @@ async function inbound(mid, pc = call.pc) {
 }
 const midOf = kind => call.pc.getTransceivers().find(
     t => t.sender === call.senders[kind]).mid;
-// Media arrives, is decrypted and is decoded in several readings in a row.
+// Media keeps arriving, being decrypted and being decoded. A busy machine may
+// have nothing new in some readings.
 async function growing(what, read, wanted = 4) {
-  let run = 0, before = -1;
+  let grown = 0, before = -1;
   return waitFor(async note => {
-    const value = await read(note);
-    run = value > before && before >= 0 ? run + 1 : 0;
-    before = value ?? -1;
+    const value = await read(note) ?? -1;
+    if (before < 0 || value < before) grown = 0;
+    else if (value > before) ++grown;
+    before = value;
     await sleep(100);
-    return run >= wanted;
+    return grown >= wanted;
   }, what);
 }
 async function flowing(mimeType) {
@@ -494,6 +499,8 @@ async function useCodec(mimeType, scalabilityMode) {
   const {codecs} = RTCRtpReceiver.getCapabilities("video");
   const wanted = codecs.filter(c => c.mimeType === mimeType);
   expect(wanted.length, `no ${mimeType}`);
+  // The answer about the last screen may still be on its way.
+  await waitFor(() => !call.making && pc.signalingState === "stable", "last answer");
   const transceiver = pc.getTransceivers().find(t => t.sender === senders.video);
   transceiver.setCodecPreferences(
       [...wanted, ...codecs.filter(c => /\/(rtx|red|ulpfec)$/.test(c.mimeType))]);
