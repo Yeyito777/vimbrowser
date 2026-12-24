@@ -454,10 +454,6 @@ bool ContentBrowserClient::AllowWorkerWebLocks(
   return true;
 }
 
-std::string ContentBrowserClient::GetWebBluetoothBlocklist() {
-  return std::string();
-}
-
 bool ContentBrowserClient::IsFullCookieAccessAllowed(
     content::BrowserContext* browser_context,
     content::WebContents* web_contents,
@@ -1047,18 +1043,8 @@ bool ContentBrowserClient::
   return true;
 }
 
-bool ContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
-    WebContents* web_contents) {
-  return true;
-}
-
 bool ContentBrowserClient::ShouldUseFirstPartyStorageKey(
     const url::Origin& origin) {
-  return false;
-}
-
-bool ContentBrowserClient::ShouldSkipBeforeUnloadDialog(
-    content::RenderFrameHost* rfh) {
   return false;
 }
 

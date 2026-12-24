@@ -40,8 +40,6 @@ class OffTheRecordProfileImpl : public Profile {
   ~OffTheRecordProfileImpl() override;
   void Init();
 
-  // Profile implementation.
-  std::string GetProfileUserName() const override;
   Profile* GetOffTheRecordProfile(const OTRProfileID& otr_profile_id,
                                   bool create_if_needed) override;
   std::vector<Profile*> GetAllOffTheRecordProfiles() override;

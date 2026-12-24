@@ -216,11 +216,6 @@ void OffTheRecordProfileImpl::TrackZoomLevelsFromParent() {
                               base::Unretained(this)));
 }
 
-std::string OffTheRecordProfileImpl::GetProfileUserName() const {
-  // Incognito profile should not return the username.
-  return std::string();
-}
-
 base::FilePath OffTheRecordProfileImpl::GetPath() const {
   return profile_->GetPath();
 }

@@ -65,13 +65,3 @@ void ChromeBrowserMainExtraPartsViewsLinux::ToolkitInitialized() {
 #endif
 }
 
-void ChromeBrowserMainExtraPartsViewsLinux::PreCreateThreads() {
-  ChromeBrowserMainExtraPartsViews::PreCreateThreads();
-  // We could do that during the ToolkitInitialized call, which is called before
-  // this method, but the display::Screen is only created after PreCreateThreads
-  // is called. Thus, do that here instead.
-  display_observer_.emplace(this);
-}
-
-void ChromeBrowserMainExtraPartsViewsLinux::OnCurrentWorkspaceChanged(
-    const std::string& /*new_workspace*/) {}

@@ -5751,12 +5751,6 @@ void RenderFrameHostImpl::RunBeforeUnloadConfirm(
     return;
   }
 
-  // Don't show the dialog and indicate navigation should continue.
-  if (GetContentClient()->browser()->ShouldSkipBeforeUnloadDialog(this)) {
-    std::move(ipc_response_callback).Run(/*success=*/true);
-    return;
-  }
-
   // Allow at most one attempt to show a beforeunload dialog per navigation.
   RenderFrameHostImpl* beforeunload_initiator = GetBeforeUnloadInitiator();
   if (beforeunload_initiator) {

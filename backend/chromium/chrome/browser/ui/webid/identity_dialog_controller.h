@@ -123,11 +123,6 @@ class IdentityDialogController
   // Android, via TabFeatures on desktop.
   bool TrySetAccountView();
 
-  // Whether to show FedCM UI or not.
-  bool ShouldShowFedCmUi();
-
-  void DidInvokeShowUi();
-
   std::unique_ptr<AccountSelectionView> account_view_{nullptr};
   AccountSelectionCallback on_account_selection_;
   DismissCallback on_dismiss_;
