@@ -73,16 +73,6 @@ void FallbackLinuxUi::InitializeFontSettings() {
   });
 }
 
-bool FallbackLinuxUi::GetColor(int id,
-                               SkColor* color,
-                               bool use_custom_frame) const {
-  return false;
-}
-
-bool FallbackLinuxUi::GetDisplayProperty(int id, int* result) const {
-  return false;
-}
-
 void FallbackLinuxUi::GetFocusRingColor(SkColor* color) const {}
 
 void FallbackLinuxUi::GetActiveSelectionBgColor(SkColor* color) const {}

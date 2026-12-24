@@ -43,16 +43,6 @@ void FakeLinuxUi::InitializeFontSettings() {
   set_default_font_settings(FontSettings());
 }
 
-bool FakeLinuxUi::GetColor(int id,
-                           SkColor* color,
-                           bool use_custom_frame) const {
-  return false;
-}
-
-bool FakeLinuxUi::GetDisplayProperty(int id, int* result) const {
-  return false;
-}
-
 void FakeLinuxUi::GetFocusRingColor(SkColor* color) const {
   *color = gfx::kPlaceholderColor;
 }

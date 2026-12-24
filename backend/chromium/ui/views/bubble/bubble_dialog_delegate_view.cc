@@ -106,11 +106,6 @@ class BubbleWidget : public Widget {
   BubbleWidget& operator=(const BubbleWidget&) = delete;
 
   // Widget:
-  const ui::ThemeProvider* GetThemeProvider() const override {
-    const Widget* const anchor = GetAnchorWidget();
-    return anchor ? anchor->GetThemeProvider() : Widget::GetThemeProvider();
-  }
-
   ui::ColorProviderKey::ThemeInitializerSupplier* GetCustomTheme()
       const override {
     const Widget* const anchor = GetAnchorWidget();

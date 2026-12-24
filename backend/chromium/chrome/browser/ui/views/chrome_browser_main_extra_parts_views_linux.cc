@@ -4,7 +4,7 @@
 
 #include "chrome/browser/ui/views/chrome_browser_main_extra_parts_views_linux.h"
 
-#include "chrome/browser/themes/theme_service_aura_linux.h"
+#include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/ui/views/theme_profile_key.h"
 #include "ui/base/buildflags.h"
 #include "ui/base/cursor/cursor_factory.h"
@@ -36,7 +36,7 @@ class LinuxUiGetterImpl : public ui::LinuxUiGetter {
   ui::LinuxUiTheme* GetForProfile(Profile* profile) override {
     return profile
                ? ui::GetLinuxUiTheme(
-                     ThemeServiceAuraLinux::GetSystemThemeForProfile(profile))
+                     ThemeService::GetSystemThemeForProfile(profile))
                : ui::GetDefaultLinuxUiTheme();
   }
 };

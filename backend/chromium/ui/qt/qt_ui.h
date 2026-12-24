@@ -71,8 +71,6 @@ class QtUi : public ui::LinuxUiAndTheme, QtInterface::Delegate {
 
   // ui::LinuxUiTheme:
   ui::NativeTheme* GetNativeTheme() const override;
-  bool GetColor(int id, SkColor* color, bool use_custom_frame) const override;
-  bool GetDisplayProperty(int id, int* result) const override;
   void GetFocusRingColor(SkColor* color) const override;
   void GetActiveSelectionBgColor(SkColor* color) const override;
   void GetActiveSelectionFgColor(SkColor* color) const override;
@@ -96,8 +94,6 @@ class QtUi : public ui::LinuxUiAndTheme, QtInterface::Delegate {
                            const ui::ColorProviderKey& key);
 
   void ScaleFactorMaybeChangedImpl();
-
-  std::optional<SkColor> GetColor(int id, bool use_custom_frame) const;
 
   // TODO(crbug.com/40222643): This is a fallback for any unimplemented
   // functionality in the QT backend and should eventually be removed.

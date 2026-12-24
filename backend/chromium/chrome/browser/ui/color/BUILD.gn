@@ -44,8 +44,4 @@ source_set("mixers") {
   if (is_mac) {
     sources += [ "mac/native_chrome_color_mixer_mac.cc" ]
   }
-
-  if (is_chromeos || is_linux || is_mac || is_win) {
-    deps += [ "//chrome/browser/themes" ]
-  }
 }

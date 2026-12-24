@@ -6,7 +6,6 @@
 #define UI_GTK_GTK_UI_H_
 
 #include <array>
-#include <map>
 #include <memory>
 #include <optional>
 #include <unordered_map>
@@ -17,7 +16,6 @@
 #include "ui/base/glib/scoped_gsignal.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_key.h"
-#include "ui/gfx/color_utils.h"
 #include "ui/gfx/font_render_params.h"
 #include "ui/gtk/gtk_ui_platform.h"
 #include "ui/linux/linux_ui.h"
@@ -32,8 +30,6 @@ typedef struct _GtkSettings GtkSettings;
 typedef struct _GtkStyle GtkStyle;
 
 namespace gtk {
-using ColorMap = std::map<int, SkColor>;
-
 class GtkKeyBindingsHandler;
 class NativeThemeGtk;
 class OsSettingsProviderGtk;
@@ -86,8 +82,6 @@ class GtkUi : public ui::LinuxUiAndTheme {
 
   // ui::LinuxUiTheme:
   ui::NativeTheme* GetNativeTheme() const override;
-  bool GetColor(int id, SkColor* color, bool use_custom_frame) const override;
-  bool GetDisplayProperty(int id, int* result) const override;
   void GetFocusRingColor(SkColor* color) const override;
   void GetActiveSelectionBgColor(SkColor* color) const override;
   void GetActiveSelectionFgColor(SkColor* color) const override;
@@ -102,10 +96,6 @@ class GtkUi : public ui::LinuxUiAndTheme {
                                                   bool maximized) override;
 
  private:
-  using TintMap = std::map<int, color_utils::HSL>;
-
-  void OnThemeChanged(GtkSettings* settings, GtkParamSpec* param);
-
   void OnCursorThemeNameChanged(GtkSettings* settings, GtkParamSpec* param);
 
   void OnCursorThemeSizeChanged(GtkSettings* settings, GtkParamSpec* param);
@@ -129,9 +119,6 @@ class GtkUi : public ui::LinuxUiAndTheme {
                          guint removed,
                          guint added);
 
-  // Loads all GTK-provided settings.
-  void LoadGtkValues();
-
   // Listen for scale factor changes on `monitor`.
   void TrackMonitor(GdkMonitor* monitor);
 
@@ -151,26 +138,6 @@ class GtkUi : public ui::LinuxUiAndTheme {
   std::unique_ptr<OsSettingsProviderGtk> os_settings_provider_;
 
   raw_ptr<NativeThemeGtk> native_theme_;
-
-  // Colors calculated by LoadGtkValues() that are given to the
-  // caller while |use_gtk_| is true.
-  ColorMap colors_;
-
-  // Frame colors (and colors that depend on frame colors) when using
-  // Chrome-rendered borders and titlebar.
-  ColorMap custom_frame_colors_;
-
-  // Frame colors (and colors that depend on frame colors) when using
-  // system-rendered borders and titlebar.
-  ColorMap native_frame_colors_;
-
-  // Colors that we pass to Blink. These are generated each time the theme
-  // changes.
-  SkColor focus_ring_color_;
-  SkColor active_selection_bg_color_;
-  SkColor active_selection_fg_color_;
-  SkColor inactive_selection_bg_color_;
-  SkColor inactive_selection_fg_color_;
 
   std::optional<SkColor> accent_color_;
 

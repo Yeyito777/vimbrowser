@@ -21,9 +21,6 @@ BASE_FEATURE(kAllowEyeDropperWGCScreenCapture,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
 
-BASE_FEATURE(kBrowserWidgetCacheThemeService,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kCreateNewTabGroupAppMenuTopLevel,
              base::FEATURE_DISABLED_BY_DEFAULT);
 

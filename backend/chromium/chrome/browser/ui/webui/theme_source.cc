@@ -18,8 +18,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/resources_util.h"
-#include "chrome/browser/themes/browser_theme_pack.h"
-#include "chrome/browser/themes/theme_properties.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
@@ -42,6 +40,7 @@
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_utils.h"
 #include "ui/gfx/codec/png_codec.h"
+#include "ui/gfx/color_utils.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/gfx/image/image_skia_rep.h"
 #include "url/gurl.h"
@@ -154,16 +153,9 @@ void ThemeSource::SendThemeBitmap(
     float scale) {
   ui::ResourceScaleFactor scale_factor =
       ui::GetSupportedResourceScaleFactor(scale);
-  if (BrowserThemePack::IsPersistentImageID(resource_id)) {
-    scoped_refptr<base::RefCountedMemory> image_data(
-        ThemeService::GetThemeProviderForProfile(profile_->GetOriginalProfile())
-            .GetRawData(resource_id, scale_factor));
-    std::move(callback).Run(image_data.get());
-  } else {
-    const ui::ResourceBundle& rb = ui::ResourceBundle::GetSharedInstance();
-    std::move(callback).Run(
-        rb.LoadDataResourceBytesForScale(resource_id, scale_factor));
-  }
+  std::move(callback).Run(
+      ui::ResourceBundle::GetSharedInstance().LoadDataResourceBytesForScale(
+          resource_id, scale_factor));
 }
 
 void ThemeSource::SendThemeImage(
@@ -172,16 +164,8 @@ void ThemeSource::SendThemeImage(
     float scale) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
-  gfx::ImageSkia* image;
-  if (BrowserThemePack::IsPersistentImageID(resource_id)) {
-    const ui::ThemeProvider& tp = ThemeService::GetThemeProviderForProfile(
-        profile_->GetOriginalProfile());
-    image = tp.GetImageSkiaNamed(resource_id);
-  } else {
-    image =
-        ui::ResourceBundle::GetSharedInstance().GetImageSkiaNamed(resource_id);
-  }
-
+  const gfx::ImageSkia* image =
+      ui::ResourceBundle::GetSharedInstance().GetImageSkiaNamed(resource_id);
   const gfx::ImageSkiaRep& rep = image->GetRepresentation(scale);
   std::optional<std::vector<uint8_t>> result =
       gfx::PNGCodec::EncodeBGRASkBitmap(rep.GetBitmap(),
@@ -198,7 +182,6 @@ void ThemeSource::SendThemeImage(
 std::optional<std::string> ThemeSource::GenerateColorsCss(
     const ui::ColorProvider& color_provider,
     const GURL& url,
-    bool is_grayscale,
     bool is_baseline) {
   auto get_bool_param = [&](std::string_view key) {
     std::string value;
@@ -260,9 +243,7 @@ std::optional<std::string> ThemeSource::GenerateColorsCss(
     css_header = "html:not(#z){";
   }
 
-  if (is_grayscale) {
-    base::StrAppend(&css_header, {"--user-color-source:baseline-grayscale;"});
-  } else if (is_baseline) {
+  if (is_baseline) {
     base::StrAppend(&css_header, {"--user-color-source:baseline-default;"});
   }
 
@@ -308,8 +289,8 @@ void ThemeSource::SendColorsCss(
       ThemeServiceFactory::GetForProfile(profile_->GetOriginalProfile());
 
   std::optional<std::string> css_content =
-      GenerateColorsCss(color_provider, url, theme_service->GetIsGrayscale(),
-                        theme_service->GetIsBaseline());
+      GenerateColorsCss(color_provider, url,
+                        /*is_baseline=*/!theme_service->UsingPolicyTheme());
 
   if (!css_content) {
     std::move(callback).Run(nullptr);

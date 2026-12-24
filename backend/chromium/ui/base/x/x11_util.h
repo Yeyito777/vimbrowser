@@ -140,10 +140,6 @@ COMPONENT_EXPORT(UI_BASE_X)
 bool HasWMSpecProperty(const base::flat_set<x11::Atom>& properties,
                        x11::Atom atom);
 
-// Determine whether we should default to native decorations or the custom
-// frame based on the currently-running window manager.
-COMPONENT_EXPORT(UI_BASE_X) bool GetCustomFramePrefDefault();
-
 static const int32_t kAllDesktops = -1;
 // Queries the desktop |window| is on, kAllDesktops if sticky. Returns false if
 // property not found.

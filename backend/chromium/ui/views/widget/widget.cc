@@ -1252,16 +1252,6 @@ bool Widget::IsVisibleOnScreen() const {
   return native_widget_ ? native_widget_->IsVisibleOnScreen() : false;
 }
 
-const ui::ThemeProvider* Widget::GetThemeProvider() const {
-  // The theme provider is provided by the very top widget in the ownership
-  // chain, which may include parenting, anchoring, etc. Use
-  // GetPrimaryWindowWidget() rather than GetTopLevelWidget() for this purpose
-  // (see description of those methods to learn more).
-  const Widget* const root_widget = GetPrimaryWindowWidget();
-  return (root_widget && root_widget != this) ? root_widget->GetThemeProvider()
-                                              : nullptr;
-}
-
 ui::ColorProviderKey::ThemeInitializerSupplier* Widget::GetCustomTheme() const {
   return nullptr;
 }

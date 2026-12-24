@@ -102,7 +102,6 @@ class LayerTreeOwner;
 class NativeTheme;
 class OSExchangeData;
 class PaintContext;
-class ThemeProvider;
 class TransformRecorder;
 }  // namespace ui
 
@@ -1108,9 +1107,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // The border object may be null.
   virtual void SetBorder(std::unique_ptr<Border> b);
   Border* GetBorder() const;
-
-  // Get the theme provider from the parent widget.
-  const ui::ThemeProvider* GetThemeProvider() const;
 
   // Get the layout provider for the View.
   const LayoutProvider* GetLayoutProvider() const;

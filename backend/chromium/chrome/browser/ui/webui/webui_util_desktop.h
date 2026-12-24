@@ -13,7 +13,6 @@ class WebContents;
 
 namespace ui {
 class NativeTheme;
-class ThemeProvider;
 }  // namespace ui
 
 class GURL;

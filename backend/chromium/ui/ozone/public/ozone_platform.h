@@ -113,10 +113,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
       kNo,      // The platform should return false.
     };
 
-    // Determines whether we should default to native decorations or the custom
-    // frame based on the currently-running window manager.
-    bool custom_frame_pref_default = false;
-
     // Determines the type of message pump that should be used for GPU main
     // thread.
     base::MessagePumpType message_pump_type_for_gpu =
@@ -329,13 +325,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
 
   // Whether the platform supports compositing windows with transparency.
   virtual bool IsWindowCompositingSupported() const = 0;
-
-  // Returns whether a custom frame should be used for windows.
-  // The default behaviour is returning what is suggested by the
-  // custom_frame_pref_default property of the platform: if the platform
-  // suggests using the custom frame, likely it lacks native decorations.
-  // See https://crbug.com/1212555
-  virtual bool ShouldUseCustomFrame();
 
   // Returns a struct that contains configuration and requirements for the
   // current platform implementation. This can be called from either host or GPU

@@ -6,7 +6,6 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 mojom("mojom") {
   sources = [
-    "themes.mojom",
     "ui_base_types.mojom",
     "window_open_disposition.mojom",
   ]
