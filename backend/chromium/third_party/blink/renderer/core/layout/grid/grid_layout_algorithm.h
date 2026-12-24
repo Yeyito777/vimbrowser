@@ -19,6 +19,7 @@ enum class GridItemContributionType;
 enum class SizingConstraint;
 class ConstraintSpace;
 struct GridItemPlacementData;
+struct GridRowExpansions;
 
 class CORE_EXPORT GridLayoutAlgorithm
     : public LayoutAlgorithm<GridNode, BoxFragmentBuilder, BlockBreakToken> {
@@ -210,7 +211,8 @@ class CORE_EXPORT GridLayoutAlgorithm
       LayoutUnit* intrinsic_block_size,
       LayoutUnit* offset_in_stitched_container,
       LayoutUnit* cumulative_gap_offset_adjustment,
-      wtf_size_t* first_unprocessed_row_gap_idx);
+      wtf_size_t* first_unprocessed_row_gap_idx,
+      GridRowExpansions* row_expansions);
 
   // Computes the static position, grid area and its offset of out of flow
   // elements in the grid (as provided by `oof_children`).

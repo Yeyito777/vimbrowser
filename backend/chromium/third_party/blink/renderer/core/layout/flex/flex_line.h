@@ -105,6 +105,7 @@ struct FlexLine {
   // These fields are only used/populated during fragmentation.
   LayoutUnit item_offset_adjustment;
   bool has_seen_all_children = false;
+  unsigned expansion_count = 0;
   HeapVector<FlexItemData> line_items_data;
 };
 

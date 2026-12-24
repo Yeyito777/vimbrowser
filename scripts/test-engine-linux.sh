@@ -136,6 +136,7 @@ shell_tests=(
   style_sharing
   color_scheme
   columns
+  endless_layout
   list_numbers
   tokenizer
   svg_image

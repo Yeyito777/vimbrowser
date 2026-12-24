@@ -30,14 +30,16 @@ struct FlexBreakTokenData final : BreakTokenAlgorithmData {
                      const HeapVector<Member<LayoutBox>>& oof_children,
                      LayoutUnit intrinsic_block_size,
                      FlexBreakBeforeRow break_before_row,
-                     LayoutUnit effective_gap_between_lines)
+                     LayoutUnit effective_gap_between_lines,
+                     LayoutUnit min_offset_in_stitched_container)
       : BreakTokenAlgorithmData(kFlexData),
         flex_lines(flex_lines),
         row_break_between(row_break_between),
         oof_children(oof_children),
         intrinsic_block_size(intrinsic_block_size),
         break_before_row(break_before_row),
-        effective_gap_between_lines(effective_gap_between_lines) {}
+        effective_gap_between_lines(effective_gap_between_lines),
+        min_offset_in_stitched_container(min_offset_in_stitched_container) {}
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(flex_lines);
@@ -71,6 +73,13 @@ struct FlexBreakTokenData final : BreakTokenAlgorithmData {
   // fragments, so the effective gap must be carried forward here for gap
   // decoration placement and gap suppression during fragmentation.
   LayoutUnit effective_gap_between_lines;
+
+  // The least offset at which the next fragment starts in the imaginary
+  // container that hasn't been fragmented. Only used if box decorations are
+  // cloned: then it can't always be told from the consumed block-size, as
+  // decorations may leave no room for content, and fragments past the block-end
+  // of the container have none.
+  LayoutUnit min_offset_in_stitched_container;
 };
 
 template <>

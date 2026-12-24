@@ -1375,7 +1375,8 @@ const LayoutResult* FlexLayoutAlgorithm::LayoutInternal() {
         MakeGarbageCollected<FlexBreakTokenData>(
             flex_lines, row_break_between_outputs, oof_children,
             total_intrinsic_block_size, break_before_row,
-            effective_gap_between_lines));
+            effective_gap_between_lines,
+            min_next_offset_in_stitched_container_));
   }
 
   // Un-freeze descendant scrollbars before we run the OOF layout part.
@@ -2080,7 +2081,18 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
       offset_in_stitched_container -=
           preceding_fragment_count * BorderScrollbarPadding().BlockSum() -
           BorderScrollbarPadding().block_start;
+      // Always make progress, or items that broke before would never be placed.
+      offset_in_stitched_container =
+          std::max(offset_in_stitched_container,
+                   To<FlexBreakTokenData>(GetBreakToken()->TokenData())
+                       ->min_offset_in_stitched_container);
     }
+  }
+  min_next_offset_in_stitched_container_ = offset_in_stitched_container;
+  if (GetConstraintSpace().HasKnownFragmentainerBlockSize()) {
+    min_next_offset_in_stitched_container_ +=
+        (fragmentainer_space - ClonedBlockStartDecoration(container_builder_))
+            .ClampNegativeToZero();
   }
 
   BaselineAccumulator baseline_accumulator(Style());
@@ -2294,6 +2306,7 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
         LayoutUnit row_block_size_adjustment =
             cross_size_adjustments_->find(flex_line_idx + 1)->value;
         flex_line.line_cross_size += row_block_size_adjustment;
+        flex_line.expansion_count++;
 
         // Adjust any subsequent row offsets to reflect the current row's new
         // size.
@@ -2308,11 +2321,17 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
     // current or previous break before), in which case, we shouldn't expand by
     // the total line cross size. Otherwise, we would continue to expand the row
     // past the block-size of its items.
+    //
+    // Never do the opposite: an item may also have used more space than the
+    // container (due to cloned box decorations, or in fragments past the
+    // block-end of the container), or not have started yet. If that made the
+    // item taller, it might never end.
     if (!is_column_ && item_break_token) {
       line_cross_size -=
-          offset_in_stitched_container -
-          (original_offset.block_offset + flex_line.item_offset_adjustment) -
-          item_break_token->ConsumedBlockSize();
+          (offset_in_stitched_container -
+           (original_offset.block_offset + flex_line.item_offset_adjustment) -
+           item_break_token->ConsumedBlockSize())
+              .ClampNegativeToZero();
     }
 
     const bool min_block_size_should_encompass_intrinsic_size =
@@ -2494,7 +2513,17 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
       // Cloned box decorations grow the border-box size of the flex item. In
       // flex layout, the main-axis size of a flex item is fixed (in the
       // constraint space). Make sure that this fixed size remains correct, by
-      // adding cloned box decorations from each fragment.
+      // adding cloned box decorations from each fragment. Stop at some point if
+      // this could go on forever, because the content grows with the item, or
+      // because the decorations leave no room for content.
+      if (flex_item->has_descendant_that_depends_on_percentage_block_size ||
+          cloned_block_decorations >= FragmentainerCapacityForChildren()) {
+        if (flex_line.expansion_count >= kMaxRowExpansionsForFragmentation) {
+          cloned_block_decorations = LayoutUnit();
+        } else if (cloned_block_decorations) {
+          flex_line.expansion_count++;
+        }
+      }
       flex_item->main_axis_final_size += cloned_block_decorations;
 
       flex_item->total_remaining_block_size -=
@@ -2505,6 +2534,7 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
         flex_line.item_offset_adjustment += expansion;
       }
     } else if (!cross_size_adjustments_ &&
+               flex_line.expansion_count < kMaxRowExpansionsForFragmentation &&
                !flex_item
                     ->has_descendant_that_depends_on_percentage_block_size) {
       // For rows, keep track of any expansion past the block-end of each
@@ -2526,6 +2556,15 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
         LayoutUnit item_expansion;
         if (is_at_block_end) {
           item_expansion = item_block_end - line_block_end;
+        } else if (-flex_item->margin_block_end >=
+                       FragmentainerCapacityForChildren() &&
+                   DoesItemStretch(flex_item->block_node,
+                                   flex_item->alignment)) {
+          // A negative margin makes a stretched item end below the row, here by
+          // a whole fragmentainer or more. The item grows with the row, so if
+          // the row were expanded, the item would be unfinished at the end of
+          // the row in every following fragmentainer too, and layout would
+          // never end. Leave the row as it is; the item just overflows it.
         } else {
           // We can't use the size of the fragment, as we don't
           // know how large the subsequent fragments will be (and how much
