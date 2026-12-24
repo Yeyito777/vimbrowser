@@ -4,8 +4,6 @@
 
 #include "components/memory_system/memory_system.h"
 
-#include "base/allocator/dispatcher/dispatcher.h"
-#include "base/allocator/dispatcher/initializer.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/debugging_buildflags.h"
 #include "build/build_config.h"
@@ -25,20 +23,9 @@
 #include "partition_alloc/shim/allocator_shim.h"
 #endif
 
-#if !BUILDFLAG(IS_IOS) || PA_BUILDFLAG(USE_ALLOCATOR_SHIM)
-#define HEAP_PROFILING_SUPPORTED 1
-#else
-#define HEAP_PROFILING_SUPPORTED 0
-#endif
-
-#if HEAP_PROFILING_SUPPORTED
-// If profiling is not supported, the PoissonAllocationSampler is removed from
-// base, which causes linker errors. Since we need it only for the dispatcher,
-// we include it only if both, dispatcher and heap-profiling, are enabled.
-#include "base/sampling_heap_profiler/poisson_allocation_sampler.h"
-#endif
-
 #if BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
+#include "base/allocator/dispatcher/dispatcher.h"
+#include "base/allocator/dispatcher/initializer.h"
 #include "base/cpu.h"
 #include "base/debug/allocation_trace.h"
 #include "components/allocation_recorder/crash_client/client.h"
@@ -238,18 +225,14 @@ void MemorySystem::Impl::InitializeDispatcher(
         *allocation_recording_.recorder, dispatcher_parameters.process_type,
         base::Seconds(15), logging::LOGGING_ERROR};
 #endif
+
+    // base::SamplingHeapProfiler connects itself when sampling starts. The
+    // dispatcher can only be initialized once, so the two exclude each other.
+    base::allocator::dispatcher::CreateInitializer()
+        .AddOptionalObservers(allocation_recording_.recorder.get())
+        .DoInitialize(base::allocator::dispatcher::Dispatcher::GetInstance());
   }
 #endif  // BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
-
-  base::allocator::dispatcher::CreateInitializer()
-#if HEAP_PROFILING_SUPPORTED
-      // Tracing can start later in the lifetime of any process.
-      .AddOptionalObservers(base::PoissonAllocationSampler::Get())
-#endif
-#if BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
-      .AddOptionalObservers(allocation_recording_.recorder.get())
-#endif
-      .DoInitialize(base::allocator::dispatcher::Dispatcher::GetInstance());
 }
 
 MemorySystem::MemorySystem() : impl_(std::make_unique<Impl>()) {}

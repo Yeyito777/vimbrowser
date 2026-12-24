@@ -8,6 +8,8 @@
 #include <cmath>
 #include <utility>
 
+#include "base/allocator/dispatcher/dispatcher.h"
+#include "base/allocator/dispatcher/initializer.h"
 #include "base/allocator/dispatcher/tls.h"
 #include "base/compiler_specific.h"
 #include "base/containers/to_vector.h"
@@ -143,6 +145,18 @@ SamplingHeapProfiler::~SamplingHeapProfiler() {
   }
 }
 
+// Hooks the sampler into malloc and PartitionAlloc. The hooks can't be removed
+// again and cost something on every allocation, so they wait until somebody
+// samples for the first time.
+static void ConnectSamplerToAllocators() {
+  [[maybe_unused]] static bool connected = [] {
+    allocator::dispatcher::CreateInitializer()
+        .AddOptionalObservers(PoissonAllocationSampler::Get())
+        .DoInitialize(allocator::dispatcher::Dispatcher::GetInstance());
+    return true;
+  }();
+}
+
 uint32_t SamplingHeapProfiler::Start() {
   const auto unwinder = ChooseStackUnwinder();
   if (unwinder == StackUnwinder::kUnavailable) {
@@ -153,6 +167,7 @@ uint32_t SamplingHeapProfiler::Start() {
 
   AutoLock lock(start_stop_mutex_);
   if (!running_sessions_++) {
+    ConnectSamplerToAllocators();
     PoissonAllocationSampler::Get()->AddSamplesObserver(this);
   }
   return last_sample_ordinal_.load(std::memory_order_acquire);
