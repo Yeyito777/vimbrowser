@@ -81,8 +81,6 @@ void PrefetchMatchResolver::FindPrefetch(
     PrefetchService& prefetch_service,
     PrefetchKey navigated_key,
     PrefetchServiceWorkerState expected_service_worker_state,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container,
     Callback callback,
     perfetto::Flow flow) {
   TRACE_EVENT_BEGIN("loading", "PrefetchMatchResolver::FindPrefetch", flow);
@@ -104,8 +102,7 @@ void PrefetchMatchResolver::FindPrefetch(
   PrefetchMatchResolver& ref = *prefetch_match_resolver.get();
   ref.self_ = std::move(prefetch_match_resolver);
 
-  ref.FindPrefetchInternal(prefetch_service,
-                           std::move(serving_page_metrics_container));
+  ref.FindPrefetchInternal(prefetch_service);
 }
 
 std::ostream& operator<<(
@@ -166,14 +163,12 @@ std::ostream& operator<<(
 }
 
 void PrefetchMatchResolver::FindPrefetchInternal(
-    PrefetchService& prefetch_service,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container) {
+    PrefetchService& prefetch_service) {
   TRACE_EVENT_BEGIN("loading", "PrefetchMatchResolver::FindPrefetch", flow_,
                     perfetto::Flow::FromPointer(this));
 
-  auto [candidates, servable_states] = prefetch_service.CollectMatchCandidates(
-      navigated_key_, std::move(serving_page_metrics_container));
+  auto [candidates, servable_states] =
+      prefetch_service.CollectMatchCandidates(navigated_key_);
   // Consume `candidates`.
   for (auto& prefetch_container : candidates) {
     // Register the candidate only if `PrefetchServiceWorkerState` is matching.

@@ -19,7 +19,6 @@
 #include "content/browser/preloading/speculation_rules/speculation_rules_util.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/content_browser_client.h"
-#include "content/public/browser/prefetch_metrics.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_client.h"
@@ -68,26 +67,6 @@ PrefetchDocumentManager::PrefetchDocumentManager(RenderFrameHost* rfh)
       prefetch_destruction_callback_(base::DoNothing()) {}
 
 PrefetchDocumentManager::~PrefetchDocumentManager() = default;
-
-// static
-PrefetchDocumentManager* PrefetchDocumentManager::FromDocumentToken(
-    int process_id,
-    const blink::DocumentToken& document_token) {
-  if (auto* rfh =
-          RenderFrameHostImpl::FromDocumentToken(process_id, document_token)) {
-    if (auto* prefetch_document_manager = GetForCurrentDocument(rfh)) {
-      // A RenderFrameHost can have multiple Documents/PrefetchDocumentManagers
-      // and the Document of `document_token` might be pending deletion or
-      // bfcached, so check `document_token_` to confirm we get the correct
-      // `PrefetchDocumentManager`.
-      // TODO(crbug.com/40615943): clean this up once RenderDocument ships.
-      if (prefetch_document_manager->document_token_ == document_token) {
-        return prefetch_document_manager;
-      }
-    }
-  }
-  return nullptr;
-}
 
 void PrefetchDocumentManager::ProcessCandidates(
     std::vector<blink::mojom::SpeculationCandidatePtr>& candidates) {
@@ -188,8 +167,6 @@ void PrefetchDocumentManager::PrefetchUrl(
       std::move(no_vary_search_hint), weak_method_factory_.GetWeakPtr(),
       PreloadPipelineInfo::Create());
 
-  referring_page_metrics_.prefetch_attempted_count++;
-
   all_prefetches_[url] =
       prefetch_service->AddPrefetchRequestWithHandle(std::move(request));
 }
@@ -223,15 +200,8 @@ PrefetchService* PrefetchDocumentManager::GetPrefetchService() const {
       ->GetPrefetchService();
 }
 
-void PrefetchDocumentManager::OnEligibilityCheckComplete(bool is_eligible) {
-  if (is_eligible) {
-    referring_page_metrics_.prefetch_eligible_count++;
-  }
-}
-
 void PrefetchDocumentManager::OnPrefetchSuccessful(
     PrefetchContainer* prefetch) {
-  referring_page_metrics_.prefetch_successful_count++;
   if (IsImmediateSpeculationEagerness(
           prefetch->request().prefetch_type().GetEagerness())) {
     completed_immediate_prefetches_.push_back(prefetch->GetWeakPtr());

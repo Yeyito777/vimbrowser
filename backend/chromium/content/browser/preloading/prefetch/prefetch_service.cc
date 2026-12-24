@@ -1606,12 +1606,8 @@ void PrefetchService::DumpPrefetchesForDebug() const {
 
 std::pair<std::vector<PrefetchContainer*>,
           base::flat_map<PrefetchKey, PrefetchServableState>>
-PrefetchService::CollectMatchCandidates(
-    const PrefetchKey& key,
-    base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container) {
-  return CollectMatchCandidatesGeneric(
-      owned_prefetches(), key, std::move(serving_page_metrics_container));
+PrefetchService::CollectMatchCandidates(const PrefetchKey& key) {
+  return CollectMatchCandidatesGeneric(owned_prefetches(), key);
 }
 
 base::WeakPtr<PrefetchContainer> PrefetchService::MatchUrl(

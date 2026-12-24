@@ -55,7 +55,6 @@ class PrefetchRequest;
 class PrefetchResponseReader;
 class PrefetchService;
 class PrefetchServingHandle;
-class PrefetchServingPageMetricsContainer;
 class PrefetchSingleRedirectHop;
 class PrefetchStreamingURLLoader;
 enum class PrefetchPotentialCandidateServingResult;
@@ -473,18 +472,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
   void StartTimeoutTimerIfNeeded(base::OnceClosure on_timeout_callback);
 
-  // Returns the time between the prefetch request was sent and the time the
-  // response headers were received. Not set if the prefetch request hasn't been
-  // sent or the response headers haven't arrived.
-  std::optional<base::TimeDelta> GetPrefetchHeaderLatency() const {
-    return header_latency_;
-  }
-
-  // Allow for the serving page to metrics when changes to the prefetch occur.
-  void SetServingPageMetrics(base::WeakPtr<PrefetchServingPageMetricsContainer>
-                                 serving_page_metrics_container);
-  void UpdateServingPageMetrics();
-
   // Returns the container id used by test utilities.
   const std::string& ContainerIdForTesting() const {
     return container_id_for_testing_;
@@ -604,8 +591,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
  protected:
   // Updates metrics based on the result of the prefetch request.
-  void UpdatePrefetchRequestMetrics(
-      const network::mojom::URLResponseHead* head);
 
  private:
   // Update |prefetch_status_| and report prefetch status to
@@ -749,9 +734,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // `PrefetchStreamingURLLoader` is set here.
   base::WeakPtr<PrefetchStreamingURLLoader> streaming_loader_;
 
-  // The amount of time it took for the headers to be received.
-  std::optional<base::TimeDelta> header_latency_;
-
   // Counts how many times this container has been served to the navigation.
   // Only used for the metrics.
   base::ClampedNumeric<uint32_t> served_count_ = 0;
@@ -763,11 +745,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // further processing may need to affect how the response is processed to make
   // inferences about this logic less practical.
   bool is_cross_site_contaminated_ = false;
-
-  // Reference to metrics related to the page that considered using this
-  // prefetch.
-  base::WeakPtr<PrefetchServingPageMetricsContainer>
-      serving_page_metrics_container_;
 
   // Container id used by test utilities.
   const std::string container_id_for_testing_;

@@ -209,9 +209,7 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // matching process and refer to it.
   std::pair<std::vector<PrefetchContainer*>,
             base::flat_map<PrefetchKey, PrefetchServableState>>
-  CollectMatchCandidates(const PrefetchKey& key,
-                         base::WeakPtr<PrefetchServingPageMetricsContainer>
-                             serving_page_metrics_container);
+  CollectMatchCandidates(const PrefetchKey& key);
 
   void PrepareProgress(base::PassKey<PrefetchScheduler>);
   // Evict `prefetch_container` before starting a new prefetch.
