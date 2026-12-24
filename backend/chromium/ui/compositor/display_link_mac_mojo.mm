@@ -11,7 +11,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "ui/display/display.h"
-#include "ui/display/display_features.h"
 #include "ui/display/mac/ca_display_link_mac.h"
 #include "ui/display/screen.h"
 #include "ui/display/types/display_constants.h"

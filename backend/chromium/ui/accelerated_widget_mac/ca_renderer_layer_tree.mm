@@ -38,18 +38,6 @@
 
 namespace ui {
 
-// Transitioning between AVSampleBufferDisplayLayer and CALayer with IOSurface
-// contents can cause flickering.
-// https://crbug.com/1441762
-BASE_FEATURE(kFullscreenLowPowerBackdropMac, base::FEATURE_DISABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_MAC)
-// Show borders around RenderPassDrawQuad CALayers. which is the output of a
-// non-root render pass.
-BASE_FEATURE(kShowMacRenderPassDrawQuadBorders,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-#endif
-
 namespace {
 
 class ComparatorSkColor4f {
@@ -578,43 +566,6 @@ void CARendererLayerTree::TransformLayer::CALayerFallBack() {
   }
 }
 
-bool CARendererLayerTree::RootLayer::WantsFullscreenLowPowerBackdrop() const {
-  if (!base::FeatureList::IsEnabled(kFullscreenLowPowerBackdropMac)) {
-    return false;
-  }
-
-  bool found_video_layer = false;
-  for (auto& clip_layer : clip_and_sorting_layers_) {
-    for (auto& transform_layer : clip_layer.transform_layers_) {
-      for (auto& content_layer : transform_layer.content_layers_) {
-        // Detached mode requires that no layers be on top of the video layer.
-        if (found_video_layer)
-          return false;
-
-        // See if this is the video layer.
-        if (content_layer.type_ == CALayerType::kVideo) {
-          found_video_layer = true;
-          if (!transform_layer.transform_.IsPositiveScaleOrTranslation())
-            return false;
-          if (content_layer.opacity_ != 1)
-            return false;
-          continue;
-        }
-
-        // If we haven't found the video layer yet, make sure everything is
-        // solid black or transparent
-        if (content_layer.io_surface_)
-          return false;
-        if (content_layer.background_color_ != SkColors::kBlack &&
-            content_layer.background_color_ != SkColors::kTransparent) {
-          return false;
-        }
-      }
-    }
-  }
-  return found_video_layer;
-}
-
 void CARendererLayerTree::RootLayer::DowngradeAVLayersToCALayers() {
   for (auto& clip_layer : clip_and_sorting_layers_) {
     for (auto& transform_layer : clip_layer.transform_layers_) {
@@ -912,35 +863,21 @@ void CARendererLayerTree::RootLayer::CommitToCA(CALayer* superlayer,
   DCHECK_EQ(ca_layer_.superlayer, superlayer)
       << "CARendererLayerTree root layer not attached to tree.";
 
-  if (WantsFullscreenLowPowerBackdrop()) {
-    // In fullscreen low power mode there exists a single video layer on a
-    // solid black background.
-    const gfx::RectF bg_rect(
-        ScaleSize(gfx::SizeF(pixel_size), 1 / tree_->scale_factor_));
-    if (gfx::RectF(ca_layer_.frame) != bg_rect) {
-      ca_layer_.frame = bg_rect.ToCGRect();
-    }
-    if (!ca_layer_.backgroundColor) {
-      ca_layer_.backgroundColor = CGColorGetConstantColor(kCGColorBlack);
-    }
-  } else {
-    if (gfx::RectF(ca_layer_.frame) != gfx::RectF()) {
-      ca_layer_.frame = CGRectZero;
-    }
-    if (ca_layer_.backgroundColor) {
-      ca_layer_.backgroundColor = nil;
-    }
-    // We know that we are not in fullscreen low power mode, so there is no
-    // power savings (and a slight power cost) to using
-    // AVSampleBufferDisplayLayer.
-    // https://crbug.com/1143477
-    // We also want to minimize our use of AVSampleBufferDisplayLayer because we
-    // don't track which video element corresponded to which CALayer, and
-    // AVSampleBufferDisplayLayer is not updated with the CATransaction.
-    // Combined, these can result in result in videos jumping around.
-    // https://crbug.com/923427
-    DowngradeAVLayersToCALayers();
+  if (gfx::RectF(ca_layer_.frame) != gfx::RectF()) {
+    ca_layer_.frame = CGRectZero;
   }
+  if (ca_layer_.backgroundColor) {
+    ca_layer_.backgroundColor = nil;
+  }
+  // There is no power savings (and a slight power cost) to using
+  // AVSampleBufferDisplayLayer.
+  // https://crbug.com/1143477
+  // We also want to minimize our use of AVSampleBufferDisplayLayer because we
+  // don't track which video element corresponded to which CALayer, and
+  // AVSampleBufferDisplayLayer is not updated with the CATransaction.
+  // Combined, these can result in result in videos jumping around.
+  // https://crbug.com/923427
+  DowngradeAVLayersToCALayers();
 
   CALayer* last_committed_clip_ca_layer = nullptr;
   for (auto& child_layer : clip_and_sorting_layers_) {
@@ -1251,12 +1188,9 @@ void CARendererLayerTree::ContentLayer::CommitToCA(
   static bool show_overlay_borders =
       base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kShowMacOverlayBorders);
-  static bool show_rpdq_borders =
-      base::FeatureList::IsEnabled(kShowMacRenderPassDrawQuadBorders);
 
   static bool fill_layers = false;
-  if (show_overlay_borders || fill_layers ||
-      (show_rpdq_borders && is_render_pass_draw_quad_)) {
+  if (show_overlay_borders || fill_layers) {
     uint32_t pixel_format =
         io_surface_ ? IOSurfaceGetPixelFormat(io_surface_.get()) : 0;
     float red = 0;

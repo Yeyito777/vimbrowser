@@ -15,7 +15,6 @@
 #include <unordered_map>
 
 #include "base/apple/scoped_cftyperef.h"
-#include "base/feature_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/scoped_refptr.h"
@@ -33,9 +32,6 @@
 @class AVSampleBufferDisplayLayer;
 
 namespace ui {
-
-ACCELERATED_WIDGET_MAC_EXPORT BASE_DECLARE_FEATURE(
-    kFullscreenLowPowerBackdropMac);
 
 struct CARendererLayerParams;
 
@@ -131,10 +127,6 @@ class ACCELERATED_WIDGET_MAC_EXPORT CARendererLayerTree {
     void CommitToCA(CALayer* superlayer, const gfx::Size& pixel_size);
 
     void CALayerFallBack();
-
-    // Return true if the CALayer tree is just a video layer on a black or
-    // transparent background, false otherwise.
-    bool WantsFullscreenLowPowerBackdrop() const;
 
     // Tree that owns `this`.
     const raw_ptr<CARendererLayerTree> tree_;

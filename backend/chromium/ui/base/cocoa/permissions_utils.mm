@@ -11,17 +11,12 @@
 #include "base/apple/bridging.h"
 #include "base/apple/foundation_util.h"
 #include "base/apple/scoped_cftyperef.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
 #include "base/task/thread_pool.h"
 
 namespace ui {
 namespace {
-
-BASE_FEATURE(kWarmScreenCaptureSonoma, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kWarmScreenCaptureSequoia, base::FEATURE_DISABLED_BY_DEFAULT);
 
 bool ShouldWarmScreenCapture() {
   const int macos_version = base::mac::MacOSVersion();
@@ -33,15 +28,8 @@ bool ShouldWarmScreenCapture() {
     return true;
   }
 
-  // Kill switch, Sonoma.
-  if (macos_version < 15'00'00 &&
-      !base::FeatureList::IsEnabled(kWarmScreenCaptureSonoma)) {
-    return false;
-  }
-
   // Feature disabled by default for Sequoia unless explicitly enabled.
-  if (macos_version >= 15'00'00 &&
-      !base::FeatureList::IsEnabled(kWarmScreenCaptureSequoia)) {
+  if (macos_version >= 15'00'00) {
     return false;
   }
 
@@ -59,7 +47,6 @@ bool ShouldWarmScreenCapture() {
 // Capture a screenshot and throw away the result.
 void CaptureScreenshot() {
   if (@available(macOS 14.0, *)) {
-    CHECK(base::FeatureList::IsEnabled(kWarmScreenCaptureSonoma));
     // Capturing a screenshot using SCK involves three asynchronous steps:
     //   1. Request shareable contents (getShareableContent...),
     //   2. Instruct SCScreenshotManager to take a screenshot (captureImage...),

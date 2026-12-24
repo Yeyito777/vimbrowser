@@ -5,17 +5,6 @@
 import("//build/config/ui.gni")
 import("//testing/test.gni")
 
-component("display_features") {
-  output_name = "display_features"
-  sources = [
-    "display_features.cc",
-    "display_features.h",
-  ]
-  defines = [ "IS_DISPLAY_FEATURES_IMPL" ]
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  deps = [ "//base" ]
-}
-
 component("display") {
   sources = [
     "display.cc",
@@ -86,7 +75,6 @@ component("display") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    ":display_features",
     "//ui/display/types",
     "//ui/gfx",
     "//ui/gfx:color_space",
