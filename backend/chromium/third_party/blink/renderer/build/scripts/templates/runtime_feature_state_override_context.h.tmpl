@@ -64,11 +64,6 @@ class PLATFORM_EXPORT RuntimeFeatureStateOverrideContext
   {% endif %}
   {% endfor %}
 
-  void EnablePersistentTrial(
-      const String& raw_token,
-      const Vector<scoped_refptr<const blink::SecurityOrigin>>&
-          script_origins);
-
   const base::flat_map<mojom::RuntimeFeature, bool>&
   GetOverrideValuesForTesting() const {
     return override_values_;

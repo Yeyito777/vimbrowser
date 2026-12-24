@@ -37,9 +37,6 @@ class CONTENT_EXPORT OriginTrialStateHostImpl
       base::flat_map<::blink::mojom::RuntimeFeature,
                      ::blink::mojom::OriginTrialFeatureStatePtr>
           origin_trial_features) override;
-  void EnablePersistentTrial(
-      const std::string& token,
-      const std::vector<url::Origin>& script_origins) override;
 
  private:
   explicit OriginTrialStateHostImpl(

@@ -113,14 +113,6 @@ void RuntimeFeatureStateOverrideContext::ApplyOriginTrialOverride(
   }
 }
 
-void RuntimeFeatureStateOverrideContext::EnablePersistentTrial(
-      const String& raw_token,
-      const Vector<scoped_refptr<const blink::SecurityOrigin>>&
-          script_origins) {
-    GetOrBindOriginTrialStateHost()->EnablePersistentTrial(
-        raw_token, script_origins);
-  }
-
 mojom::blink::OriginTrialStateHost*
 RuntimeFeatureStateOverrideContext::GetOrBindOriginTrialStateHost(){
   // It's possible that the prior interface we bound is no longer available

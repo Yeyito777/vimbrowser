@@ -141,4 +141,15 @@ std::string GetFirstLanguage(std::string_view language_list) {
   return std::string(language_list.substr(0, end));
 }
 
+std::string GetLanguagesWithMaxCount(const std::string& language_list) {
+  constexpr size_t kMaxLanguages = 10;
+  std::vector<std::string> languages = base::SplitString(
+      language_list, ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
+  if (languages.size() <= kMaxLanguages) {
+    return language_list;
+  }
+  languages.resize(kMaxLanguages);
+  return base::JoinString(languages, ",");
+}
+
 }  // namespace language
