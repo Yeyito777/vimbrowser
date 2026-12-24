@@ -132,6 +132,7 @@ shell_tests=(
   frame_rate
   popup
   popup_race
+  datalist
   audio
   lifecycle
   pending
