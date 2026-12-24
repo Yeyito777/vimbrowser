@@ -58,29 +58,15 @@ MemoryChunk::MainThreadFlags MutablePage::OldGenerationPageFlags(
     MarkingMode marking_mode, AllocationSpace space) {
   MemoryChunk::MainThreadFlags flags_to_set = MemoryChunk::NO_FLAGS;
 
-#if V8_ENABLE_STICKY_MARK_BITS_BOOL
-  if constexpr (v8_flags.sticky_mark_bits.value()) {
-    if (space != OLD_SPACE) {
-      flags_to_set |= MemoryChunk::STICKY_MARK_BIT_CONTAINS_ONLY_OLD;
-    }
-  }
-#endif  // V8_ENABLE_STICKY_MARK_BITS_BOOL
-
   if (marking_mode == MarkingMode::kMajorMarking) {
     flags_to_set |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING |
                     MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING |
                     MemoryChunk::INCREMENTAL_MARKING;
-#if V8_ENABLE_STICKY_MARK_BITS_BOOL
-    flags_to_set |= MemoryChunk::STICKY_MARK_BIT_IS_MAJOR_GC_IN_PROGRESS;
-#endif
   } else if (IsAnyWritableSharedSpace(space)) {
     // We need to track pointers into the SHARED_SPACE for OLD_TO_SHARED.
     flags_to_set |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING;
   } else {
     flags_to_set |= MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING;
-    if (marking_mode == MarkingMode::kMinorMarking) {
-      flags_to_set |= MemoryChunk::INCREMENTAL_MARKING;
-    }
   }
 
   return flags_to_set;
@@ -94,11 +80,6 @@ MemoryChunk::MainThreadFlags MutablePage::YoungGenerationPageFlags(
   if (marking_mode != MarkingMode::kNoMarking) {
     flags |= MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING;
     flags |= MemoryChunk::INCREMENTAL_MARKING;
-#if V8_ENABLE_STICKY_MARK_BITS_BOOL
-    if (marking_mode == MarkingMode::kMajorMarking) {
-      flags |= MemoryChunk::STICKY_MARK_BIT_IS_MAJOR_GC_IN_PROGRESS;
-    }
-#endif
   }
   return flags;
 }
@@ -115,8 +96,7 @@ MemoryChunk::MainThreadFlags MutablePage::ComputeInitialFlags(
     flags |= OldGenerationPageFlags(
         heap()->incremental_marking()->marking_mode(), space);
     if (!IsAnyLargeSpace(space) &&
-        heap()->incremental_marking()->black_allocation() &&
-        v8_flags.black_allocated_pages) {
+        heap()->incremental_marking()->black_allocation()) {
       // Disable the write barrier for objects pointing to this page. We don't
       // need to trigger the barrier for pointers to old black-allocated pages,
       // since those are never considered for evacuation. However, we have to
@@ -150,10 +130,8 @@ void MutablePage::SetOldGenerationPageFlags(MarkingMode marking_mode) {
       flags_to_clear |= MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING |
                         MemoryChunk::INCREMENTAL_MARKING;
     } else {
-      flags_to_clear |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING;
-      if (marking_mode != MarkingMode::kMinorMarking) {
-        flags_to_clear |= MemoryChunk::INCREMENTAL_MARKING;
-      }
+      flags_to_clear |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING |
+                        MemoryChunk::INCREMENTAL_MARKING;
     }
   }
 
@@ -192,7 +170,6 @@ void MutablePage::ReleaseAllocatedMemoryNeededForWritableChunk() {
   ReleaseSlotSet(OLD_TO_SHARED);
   ReleaseSlotSet(TRUSTED_TO_TRUSTED);
   ReleaseSlotSet(TRUSTED_TO_SHARED_TRUSTED);
-  ReleaseSlotSet(SURVIVOR_TO_EXTERNAL_POINTER);
   ReleaseTypedSlotSet(OLD_TO_NEW);
   ReleaseTypedSlotSet(OLD_TO_OLD);
   ReleaseTypedSlotSet(OLD_TO_SHARED);

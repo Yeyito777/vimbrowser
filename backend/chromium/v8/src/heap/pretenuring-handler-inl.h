@@ -24,10 +24,8 @@ void PretenuringHandler::UpdateAllocationSite(
     PretenuringFeedbackMap* pretenuring_feedback) {
 #ifdef DEBUG
   MemoryChunk* chunk = MemoryChunk::FromHeapObject(object);
-  // MemoryChunk::IsToPage() is not available with sticky mark-bits.
-  DCHECK_IMPLIES(v8_flags.sticky_mark_bits || chunk->IsToPage(),
-                 v8_flags.minor_ms);
-  DCHECK_IMPLIES(!v8_flags.minor_ms && !HeapLayout::InYoungGeneration(object),
+  DCHECK(!(chunk->IsToPage()));
+  DCHECK_IMPLIES(!HeapLayout::InYoungGeneration(object),
                  chunk->Metadata(heap->isolate())->will_be_promoted());
 #endif
   if (V8_UNLIKELY(!v8_flags.allocation_site_pretenuring) ||
@@ -74,12 +72,9 @@ Tagged<AllocationMemento> PretenuringHandler::FindAllocationMemento(
   // For uses from within the GC, the size here may actually change when e.g.
   // updating mementos during marking in the young generation collector. This is
   // not an issue with Scavenger that stops the mutator.
-  DCHECK_IMPLIES(mode != FindMementoMode::kForGC || !v8_flags.minor_ms,
-                 object_size == object->SizeFromMap(map));
+  DCHECK(object_size == object->SizeFromMap(map));
   // For configurations where object size changes, we can check that it only
   // shinks in case the sizes are not matching.
-  DCHECK_IMPLIES(mode == FindMementoMode::kForGC && v8_flags.minor_ms,
-                 object_size >= object->SizeFromMap(map));
   Address object_address = object.address();
   Address memento_address =
       object_address + ALIGN_TO_ALLOCATION_ALIGNMENT(object_size);
@@ -113,8 +108,7 @@ Tagged<AllocationMemento> PretenuringHandler::FindAllocationMemento(
   // Bailout if memento is below the age mark. This is only possible for pinned
   // pages in the scavenger. Full GC has page promotion but clears the
   // NEW_SPACE_BELOW_AGE_MARK page flags before checking mementos.
-  if (!v8_flags.minor_ms &&
-      heap->semi_space_new_space()->IsAddressBelowAgeMark(object_address)) {
+  if (heap->semi_space_new_space()->IsAddressBelowAgeMark(object_address)) {
     return {};
   }
 

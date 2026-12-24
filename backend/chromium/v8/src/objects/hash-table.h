@@ -473,7 +473,6 @@ class V8_EXPORT_PRIVATE EphemeronHashTable
 
  protected:
   friend class MarkCompactCollector;
-  friend class MinorMarkSweepCollector;
   friend class ScavengerEphemeronProcessor;
   friend class HashTable<EphemeronHashTable, EphemeronHashTableShape>;
   friend class ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>;

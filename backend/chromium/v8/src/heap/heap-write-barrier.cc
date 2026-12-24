@@ -185,7 +185,6 @@ void WriteBarrier::MarkingSlow(Tagged<HeapObject> host,
   // This is mostly an optimization, but it does help avoid scenarios where a
   // minor GC marking barrier marks a table entry as alive but not the Code
   // object contained in it (because it's not a young-gen object).
-  if (marking_barrier->is_minor()) return;
 
   // Mark both the table entry and its content.
   Isolate* isolate = Isolate::Current();
@@ -305,13 +304,11 @@ bool WriteBarrier::PageFlagsAreConsistent(Tagged<HeapObject> object) {
   BasePage* metadata = BasePage::FromHeapObject(Isolate::Current(), object);
   MemoryChunk* chunk = MemoryChunk::FromHeapObject(object);
 
-  if (!v8_flags.sticky_mark_bits) {
-    AllocationSpace identity = metadata->owner()->identity();
+  AllocationSpace identity = metadata->owner()->identity();
 
-    // Generation consistency.
-    CHECK_EQ(identity == NEW_SPACE || identity == NEW_LO_SPACE,
-             chunk->InYoungGeneration());
-  }
+  // Generation consistency.
+  CHECK_EQ(identity == NEW_SPACE || identity == NEW_LO_SPACE,
+           chunk->InYoungGeneration());
 
   // Marking consistency.
   if (metadata->IsWritable()) {
@@ -319,14 +316,7 @@ bool WriteBarrier::PageFlagsAreConsistent(Tagged<HeapObject> object) {
     // find a heap. The exception is when the ReadOnlySpace is writeable, during
     // bootstrapping, so explicitly allow this case.
     Heap* heap = Heap::FromWritableHeapObject(object);
-    if (chunk->InWritableSharedSpace()) {
-      // The marking bit is not set for chunks in shared spaces during MinorMS
-      // concurrent marking.
-      CHECK_EQ(chunk->IsMarking(),
-               heap->incremental_marking()->IsMajorMarking());
-    } else {
-      CHECK_EQ(chunk->IsMarking(), heap->incremental_marking()->IsMarking());
-    }
+    CHECK_EQ(chunk->IsMarking(), heap->incremental_marking()->IsMarking());
   } else {
     // Non-writable RO_SPACE must never have marking flag set.
     CHECK(!chunk->IsMarking());
@@ -593,7 +583,7 @@ bool WriteBarrier::VerifyDispatchHandleMarkingState(Tagged<HeapObject> host,
     }
   }
 
-  if (CurrentMarkingBarrier(host)->is_not_major()) return true;
+  if (!CurrentMarkingBarrier(host)->is_activated()) return true;
 
   // Ensure we don't have a black -> white -> black edge. This could happen when
   // skipping a write barrier while concurrently the dispatch entry is marked

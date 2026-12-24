@@ -1295,26 +1295,6 @@ void MacroAssembler::RecordWrite(Register object, Register slot_address,
     // The indirect pointer write barrier is only enabled during marking.
     JumpIfNotMarking(&done);
   } else {
-#if V8_ENABLE_STICKY_MARK_BITS_BOOL
-    DCHECK(!AreAliased(kScratchRegister, object, slot_address, value));
-    Label stub_call;
-
-    JumpIfMarking(&stub_call);
-
-    // Save the slot_address in the xmm scratch register.
-    movq(kScratchDoubleReg, slot_address);
-    Register scratch0 = slot_address;
-    CheckMarkBit(object, kScratchRegister, scratch0, carry, &done);
-#if CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
-    JumpIfUnsignedLessThan(value, kContiguousReadOnlyReservationSize, &done);
-#else   // !CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
-    CheckPageFlag(value, kScratchRegister, MemoryChunk::kIsInReadOnlyHeapMask,
-                  not_zero, &done, Label::kFar);
-#endif  // !CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
-    CheckMarkBit(value, kScratchRegister, scratch0, carry, &done);
-    movq(slot_address, kScratchDoubleReg);
-    bind(&stub_call);
-#else   // !V8_ENABLE_STICKY_MARK_BITS_BOOL
     CheckPageFlag(value,
                   value,  // Used as scratch.
                   MemoryChunk::kPointersToHereAreInterestingMask, zero, &done,
@@ -1324,7 +1304,6 @@ void MacroAssembler::RecordWrite(Register object, Register slot_address,
                   value,  // Used as scratch.
                   MemoryChunk::kPointersFromHereAreInterestingMask, zero, &done,
                   Label::kFar);
-#endif  // !V8_ENABLE_STICKY_MARK_BITS_BOOL
   }
 
   if (slot.contains_direct_pointer()) {

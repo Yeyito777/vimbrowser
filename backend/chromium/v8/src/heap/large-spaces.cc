@@ -133,8 +133,7 @@ AllocationResult OldLargeObjectSpace::AllocateRaw(LocalHeap* local_heap,
   if (local_heap->is_main_thread() && identity() != SHARED_LO_SPACE) {
     UpdatePendingObject(object);
   }
-  if (v8_flags.sticky_mark_bits ||
-      heap()->incremental_marking()->black_allocation()) {
+  if (heap()->incremental_marking()->black_allocation()) {
     heap()->marking_state()->TryMarkAndAccountLiveBytes(object, object_size);
   }
   DCHECK_IMPLIES(heap()->incremental_marking()->black_allocation(),
@@ -374,9 +373,6 @@ AllocationResult NewLargeObjectSpace::AllocateRaw(LocalHeap* local_heap,
   MemoryChunk* chunk = page->Chunk();
   page->SetFlagNonExecutable(MemoryChunk::TO_PAGE);
   UpdatePendingObject(result);
-  if (v8_flags.minor_ms) {
-    page->ClearLiveness();
-  }
   chunk->InitializationMemoryFence();
   DCHECK(page->is_large());
   DCHECK_EQ(page->owner_identity(), NEW_LO_SPACE);

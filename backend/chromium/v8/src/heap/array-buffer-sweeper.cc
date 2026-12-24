@@ -203,27 +203,6 @@ void ArrayBufferSweeper::SweepingState::SweepingJob::Run(
   SetCurrentIsolateScope isolate_scope(heap_->isolate());
   const ThreadKind thread_kind =
       delegate->IsJoiningThread() ? ThreadKind::kMain : ThreadKind::kBackground;
-  if (treat_all_young_as_promoted_ == TreatAllYoungAsPromoted::kNo) {
-    // Waiting for promoted page iteration is only needed when not all young
-    // array buffers are promoted.
-    GCTracer::Scope::ScopeId scope_id =
-        type_ == SweepingType::kYoung
-            ? thread_kind == ThreadKind::kMain
-                  ? GCTracer::Scope::MINOR_MS_SWEEP
-                  : GCTracer::Scope::MINOR_MS_BACKGROUND_SWEEPING
-        : thread_kind == ThreadKind::kMain
-            ? GCTracer::Scope::MC_SWEEP
-            : GCTracer::Scope::MC_BACKGROUND_SWEEPING;
-    TRACE_GC_EPOCH_WITH_FLOW(
-        heap_->tracer(), scope_id, thread_kind,
-        heap_->sweeper()->GetTraceIdForFlowEvent(scope_id),
-        TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
-    const bool finished =
-        local_sweeper_.ContributeAndWaitForPromotedPagesIteration(delegate);
-    DCHECK_IMPLIES(delegate->IsJoiningThread(), finished);
-    if (!finished) return;
-    DCHECK(!heap_->sweeper()->IsIteratingPromotedPages());
-  }
   GCTracer::Scope::ScopeId scope_id =
       type_ == SweepingType::kYoung
           ? thread_kind == ThreadKind::kMain
@@ -290,16 +269,12 @@ void ArrayBufferSweeper::RequestSweep(
 
   GCTracer::Scope::ScopeId scope_id =
       type == SweepingType::kYoung
-          ? v8_flags.minor_ms
-                ? GCTracer::Scope::MINOR_MS_FINISH_SWEEP_ARRAY_BUFFERS
-                : GCTracer::Scope::SCAVENGER_SWEEP_ARRAY_BUFFERS
+          ? GCTracer::Scope::SCAVENGER_SWEEP_ARRAY_BUFFERS
           : GCTracer::Scope::MC_FINISH_SWEEP_ARRAY_BUFFERS;
   auto trace_id = GetTraceIdForFlowEvent();
   TRACE_GC_WITH_FLOW(heap_->tracer(), scope_id, trace_id,
                      TRACE_EVENT_FLAG_FLOW_OUT);
   Prepare(type, treat_all_young_as_promoted, trace_id);
-  DCHECK_IMPLIES(v8_flags.minor_ms && type == SweepingType::kYoung,
-                 !heap_->ShouldReduceMemory());
   if (!heap_->IsTearingDown() && !heap_->ShouldReduceMemory() &&
       v8_flags.concurrent_array_buffer_sweeping &&
       heap_->ShouldUseBackgroundThreads()) {

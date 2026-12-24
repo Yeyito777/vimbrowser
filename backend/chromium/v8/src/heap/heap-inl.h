@@ -53,7 +53,6 @@ Tagged<T> ForwardingAddress(Tagged<T> heap_obj) {
   if (map_word.IsForwardingAddress()) {
     return Cast<T>(map_word.ToForwardingAddress(heap_obj));
   } else if (Heap::InFromPage(heap_obj)) {
-    DCHECK(!v8_flags.minor_ms);
     return Tagged<T>();
   } else {
     return heap_obj;
@@ -225,13 +224,13 @@ void Heap::FinalizeExternalString(Tagged<String> string) {
 }
 
 Address Heap::NewSpaceTop() {
-  return new_space_ || v8_flags.sticky_mark_bits
+  return new_space_
              ? allocator()->new_space_allocator()->top()
              : kNullAddress;
 }
 
 Address Heap::NewSpaceLimit() {
-  return new_space_ || v8_flags.sticky_mark_bits
+  return new_space_
              ? allocator()->new_space_allocator()->limit()
              : kNullAddress;
 }
@@ -271,8 +270,7 @@ bool Heap::InToPage(Tagged<HeapObject> heap_object) {
 }
 
 bool Heap::InOldSpace(Tagged<Object> object) {
-  return old_space_->Contains(object) &&
-         (!v8_flags.sticky_mark_bits || !HeapLayout::InYoungGeneration(object));
+  return old_space_->Contains(object);
 }
 
 // static
@@ -408,17 +406,8 @@ AlwaysAllocateScope::~AlwaysAllocateScope() {
 AlwaysAllocateScopeForTesting::AlwaysAllocateScopeForTesting(Heap* heap)
     : scope_(heap) {}
 
-PagedNewSpace* Heap::paged_new_space() const {
-  return PagedNewSpace::From(new_space());
-}
-
 SemiSpaceNewSpace* Heap::semi_space_new_space() const {
   return SemiSpaceNewSpace::From(new_space());
-}
-
-StickySpace* Heap::sticky_space() const {
-  DCHECK(v8_flags.sticky_mark_bits);
-  return StickySpace::From(old_space());
 }
 
 IgnoreLocalGCRequests::IgnoreLocalGCRequests(Heap* heap) : heap_(heap) {

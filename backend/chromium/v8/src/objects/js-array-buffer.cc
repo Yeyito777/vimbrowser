@@ -303,10 +303,6 @@ JSArrayBuffer::GetResizableBackingStorePageConfigurationImpl(
 
 ArrayBufferExtension* JSArrayBuffer::CreateExtension(
     Isolate* isolate, std::shared_ptr<BackingStore> backing_store) {
-  // `Heap::InYoungGeneration` during full GC with sticky markbits is generally
-  // inaccurate. However, a full GC will sweep both lists and promote all to
-  // old, so it doesn't matter which list initially holds the extension in this
-  // case.
   const auto age =
       HeapLayout::InYoungGeneration(UncheckedCast<JSArrayBuffer>(*this))
           ? ArrayBufferExtension::Age::kYoung

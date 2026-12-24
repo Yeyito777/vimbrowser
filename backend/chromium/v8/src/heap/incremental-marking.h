@@ -60,9 +60,6 @@ class V8_EXPORT_PRIVATE IncrementalMarking final {
 
   MarkingMode marking_mode() const { return marking_mode_; }
 
-  bool IsMinorMarking() const {
-    return marking_mode_ == MarkingMode::kMinorMarking;
-  }
   bool IsMajorMarking() const {
     return marking_mode_ == MarkingMode::kMajorMarking;
   }
@@ -80,8 +77,7 @@ class V8_EXPORT_PRIVATE IncrementalMarking final {
   // Checks whether incremental marking is safe to be started and whether it
   // should be started.
   bool CanAndShouldBeStarted() const;
-  void Start(GarbageCollector garbage_collector,
-             GarbageCollectionReason gc_reason, const char* reason);
+  void Start(GarbageCollectionReason gc_reason, const char* reason);
   // Returns true if incremental marking was running and false otherwise.
   bool Stop();
 
@@ -136,7 +132,6 @@ class V8_EXPORT_PRIVATE IncrementalMarking final {
   };
 
   void StartMarkingMajor();
-  void StartMarkingMinor();
 
   // Checks whether incremental marking is safe to be started.
   bool CanBeStarted() const;
@@ -177,7 +172,6 @@ class V8_EXPORT_PRIVATE IncrementalMarking final {
 
   Heap* const heap_;
   MarkCompactCollector* const major_collector_;
-  MinorMarkSweepCollector* const minor_collector_;
   WeakObjects* weak_objects_;
   MarkingWorklists::Local* current_local_marking_worklists_ = nullptr;
   MarkingState* const marking_state_;

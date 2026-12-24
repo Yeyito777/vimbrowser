@@ -228,9 +228,6 @@ class V8_EXPORT_PRIVATE WriteBarrier final {
                                                   HeapObjectSlot slot,
                                                   Tagged<HeapObject> value,
                                                   WriteBarrierMode mode);
-  static inline void CombinedWriteBarrierInternalForStickyMarkbits(
-      Tagged<HeapObject> host, HeapObjectSlot slot, Tagged<HeapObject> value,
-      WriteBarrierMode mode);
   // Either marking is on, or we are dealing with an old (non-shared) to
   // young/shared write.
   static void CombinedWriteBarrierInternalSlow(Tagged<HeapObject> host,

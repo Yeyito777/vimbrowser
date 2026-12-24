@@ -66,10 +66,6 @@ void MarkingVerifierBase::VerifyMarkingOnPage(const NormalPage* page,
 void MarkingVerifierBase::VerifyMarking(NewSpace* space) {
   if (!space) return;
 
-  if (v8_flags.minor_ms) {
-    VerifyMarking(PagedNewSpace::From(space)->paged_space());
-    return;
-  }
 
   for (NormalPage* page : *space) {
     VerifyMarkingOnPage(page, page->area_start(), page->area_end());
@@ -105,8 +101,6 @@ void ExternalStringTableCleanerVisitor::VisitRootPointers(
     Tagged<Object> o = *p;
     if (!IsHeapObject(o)) continue;
     Tagged<HeapObject> heap_object = Cast<HeapObject>(o);
-    // MinorMS doesn't update the young strings set and so it may contain
-    // strings that are already in old space.
     if (MarkingHelper::IsMarkedOrAlwaysLive(heap_, marking_state, heap_object))
       continue;
     if (IsExternalString(o)) {
@@ -189,12 +183,6 @@ void VerifyRememberedSetsAfterEvacuation(Heap* heap,
     DCHECK_NULL((chunk->typed_slot_set<TRUSTED_TO_SHARED_TRUSTED>()));
   }
 
-  if (v8_flags.sticky_mark_bits) {
-    OldGenerationMemoryChunkIterator::ForAll(heap, [](MutablePage* chunk) {
-      DCHECK(!chunk->ContainsSlots<OLD_TO_NEW>());
-      DCHECK(!chunk->ContainsSlots<OLD_TO_NEW_BACKGROUND>());
-    });
-  }
 }
 #endif  // DEBUG
 

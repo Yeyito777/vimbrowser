@@ -54,9 +54,6 @@ class HeapLayout final : public AllStatic {
                                                      Tagged<HeapObject> dest);
 
  private:
-  V8_EXPORT_PRIVATE static bool InYoungGenerationForStickyMarkbits(
-      const MemoryChunk* chunk, Tagged<HeapObject> object);
-
   V8_EXPORT_PRIVATE static void CheckYoungGenerationConsistency(
       const MemoryChunk* chunk);
 };

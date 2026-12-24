@@ -1605,9 +1605,6 @@ TNode<HeapObject> CodeStubAssembler::AllocateRaw(TNode<IntPtrT> size_in_bytes,
   }
 
   BIND(&out);
-  if (v8_flags.sticky_mark_bits && (flags & AllocationFlag::kPretenured)) {
-    CSA_DCHECK(this, IsMarked(result.value()));
-  }
   if (v8_flags.verify_write_barriers) {
     TNode<ExternalReference> last_young_allocation_address = ExternalConstant(
         ExternalReference::last_young_allocation_address(isolate()));
@@ -1670,9 +1667,6 @@ TNode<HeapObject> CodeStubAssembler::Allocate(TNode<IntPtrT> size_in_bytes,
     TNode<HeapObject> heap_object =
         OptimizedAllocate(size_in_bytes, new_space ? AllocationType::kYoung
                                                    : AllocationType::kOld);
-    if (v8_flags.sticky_mark_bits && !new_space) {
-      CSA_DCHECK(this, IsMarked(heap_object));
-    }
     return heap_object;
   }
   TNode<ExternalReference> top_address =
@@ -5744,7 +5738,7 @@ TNode<FixedArray> CodeStubAssembler::ExtractToFixedArray(
         to_kind, capacity, allocation_flags, var_target_map.value());
     var_result = to_elements;
 
-#if !defined(V8_ENABLE_SINGLE_GENERATION) && !V8_ENABLE_STICKY_MARK_BITS_BOOL
+#if !defined(V8_ENABLE_SINGLE_GENERATION)
 #ifdef DEBUG
     TNode<IntPtrT> object_word = BitcastTaggedToWord(to_elements);
     TNode<IntPtrT> object_page_header = MemoryChunkFromAddress(object_word);
@@ -6212,8 +6206,6 @@ void CodeStubAssembler::TrySkipWriteBarrier(TNode<Object> object,
   TNode<BoolT> may_need_write_barrier =
       IsPageFlagSet(BitcastTaggedToWord(object),
                     MemoryChunk::kPointersFromHereAreInterestingMask);
-  // TODO(olivf): Also skip the WB with V8_ENABLE_STICKY_MARK_BITS if the mark
-  // bit is set.
   GotoIf(may_need_write_barrier, if_needs_write_barrier);
 }
 
@@ -14658,24 +14650,11 @@ void CodeStubAssembler::TrapAllocationMemento(TNode<JSObject> object,
   {
     TNode<IntPtrT> page_flags = Load<IntPtrT>(
         object_page_header, IntPtrConstant(MemoryChunk::FlagsOffset()));
-    if constexpr (v8_flags.sticky_mark_bits.value()) {
-#if V8_ENABLE_STICKY_MARK_BITS_BOOL
-      // Pages with only old objects contain no mementos.
-      GotoIfNot(
-          WordEqual(
-              WordAnd(page_flags,
-                      IntPtrConstant(
-                          MemoryChunk::STICKY_MARK_BIT_CONTAINS_ONLY_OLD)),
-              IntPtrConstant(0)),
-          &no_memento_found);
-#endif
-    } else {
-      GotoIf(WordEqual(
-                 WordAnd(page_flags,
-                         IntPtrConstant(MemoryChunk::kIsInYoungGenerationMask)),
-                 IntPtrConstant(0)),
-             &no_memento_found);
-    }
+    GotoIf(WordEqual(
+               WordAnd(page_flags,
+                       IntPtrConstant(MemoryChunk::kIsInYoungGenerationMask)),
+               IntPtrConstant(0)),
+           &no_memento_found);
     // TODO(v8:11799): Support allocation memento for a large object by
     // allocating additional word for the memento after the large object.
     GotoIf(WordNotEqual(WordAnd(page_flags,

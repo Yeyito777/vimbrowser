@@ -27,9 +27,6 @@ bool HeapLayout::InYoungGeneration(const MemoryChunk* chunk,
   if constexpr (v8_flags.single_generation.value()) {
     return false;
   }
-  if constexpr (v8_flags.sticky_mark_bits.value()) {
-    return InYoungGenerationForStickyMarkbits(chunk, object);
-  }
   const bool in_young_generation = chunk->InYoungGeneration();
 #ifdef DEBUG
   if (in_young_generation) {

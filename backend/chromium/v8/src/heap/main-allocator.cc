@@ -30,10 +30,6 @@ constexpr MainAllocator::BlackAllocation MainAllocator::ComputeBlackAllocation(
   if (is_new_generation == IsNewGeneration::kYes) {
     return BlackAllocation::kAlwaysDisabled;
   }
-  if (v8_flags.sticky_mark_bits) {
-    // Allocate black on all non-young spaces.
-    return BlackAllocation::kAlwaysEnabled;
-  }
   return BlackAllocation::kEnabledOnMarking;
 }
 
@@ -250,25 +246,6 @@ void MainAllocator::MakeLinearAllocationAreaIterable() {
   if (current_top != current_limit) {
     space_heap()->CreateFillerObjectAt(
         current_top, static_cast<int>(current_limit - current_top));
-  }
-}
-
-void MainAllocator::MarkLinearAllocationAreaBlack() {
-  DCHECK(IsBlackAllocationEnabled());
-  Address current_top = top();
-  Address current_limit = limit();
-  if (current_top != kNullAddress && current_top != current_limit) {
-    NormalPage::FromAllocationAreaAddress(current_top)
-        ->CreateBlackArea(current_top, current_limit);
-  }
-}
-
-void MainAllocator::UnmarkLinearAllocationArea() {
-  Address current_top = top();
-  Address current_limit = limit();
-  if (current_top != kNullAddress && current_top != current_limit) {
-    NormalPage::FromAllocationAreaAddress(current_top)
-        ->DestroyBlackArea(current_top, current_limit);
   }
 }
 
@@ -530,120 +507,11 @@ void SemiSpaceNewSpaceAllocatorPolicy::
   space_->Free(current_top, current_limit);
 }
 
-PagedNewSpaceAllocatorPolicy::PagedNewSpaceAllocatorPolicy(
-    PagedNewSpace* space, MainAllocator* allocator)
-    : AllocatorPolicy(allocator),
-      space_(space),
-      paged_space_allocator_policy_(
-          new PagedSpaceAllocatorPolicy(space->paged_space(), allocator)) {}
-
-bool PagedNewSpaceAllocatorPolicy::EnsureAllocation(
-    int size_in_bytes, AllocationAlignment alignment, AllocationOrigin origin) {
-  if (space_->paged_space()->last_lab_page_) {
-    space_->paged_space()->last_lab_page_->DecreaseAllocatedLabSize(
-        allocator_->limit() - allocator_->top());
-    allocator_->ExtendLAB(allocator_->top());
-    // No need to write a filler to the remaining lab because it will either be
-    // reallocated if the lab can be extended or freed otherwise.
-  }
-
-  if (!paged_space_allocator_policy_->EnsureAllocation(size_in_bytes, alignment,
-                                                       origin)) {
-    if (!TryAllocatePage(size_in_bytes, origin)) {
-      if (!WaitForSweepingForAllocation(size_in_bytes, origin)) {
-        return false;
-      }
-    }
-  }
-
-  space_->paged_space()->last_lab_page_ =
-      NormalPage::FromAllocationAreaAddress(allocator_->top());
-  DCHECK_NOT_NULL(space_->paged_space()->last_lab_page_);
-  space_->paged_space()->last_lab_page_->IncreaseAllocatedLabSize(
-      allocator_->limit() - allocator_->top());
-
-  if (space_heap()->incremental_marking()->IsMinorMarking()) {
-    space_heap()->concurrent_marking()->RescheduleJobIfNeeded(
-        GarbageCollector::MINOR_MARK_SWEEPER);
-  }
-
-  return true;
-}
-
-bool PagedNewSpaceAllocatorPolicy::WaitForSweepingForAllocation(
-    int size_in_bytes, AllocationOrigin origin) {
-  // This method should be called only when there are no more pages for main
-  // thread to sweep.
-  DCHECK(space_heap()->sweeper()->IsSweepingDoneForSpace(NEW_SPACE));
-  if (!v8_flags.concurrent_sweeping || !space_heap()->sweeping_in_progress())
-    return false;
-  Sweeper* sweeper = space_heap()->sweeper();
-  if (!sweeper->AreMinorSweeperTasksRunning() &&
-      !sweeper->ShouldRefillFreelistForSpace(NEW_SPACE)) {
-#if DEBUG
-    for (NormalPage* p : *space_) {
-      DCHECK(p->SweepingDone());
-      p->ForAllFreeListCategories(
-          [space = space_->paged_space()](FreeListCategory* category) {
-            DCHECK_IMPLIES(!category->is_empty(),
-                           category->is_linked(space->free_list()));
-          });
-    }
-#endif  // DEBUG
-    // All pages are already swept and relinked to the free list
-    return false;
-  }
-  // When getting here we know that any unswept new space page is currently
-  // being handled by a concurrent sweeping thread. Rather than try to cancel
-  // tasks and restart them, we wait "per page". This should be faster.
-  for (NormalPage* p : *space_) {
-    if (!p->SweepingDone()) sweeper->WaitForPageToBeSwept(p);
-  }
-  space_->paged_space()->RefillFreeList();
-  DCHECK(!sweeper->ShouldRefillFreelistForSpace(NEW_SPACE));
-  return paged_space_allocator_policy_->TryAllocationFromFreeList(
-      static_cast<size_t>(size_in_bytes), origin);
-}
-
-namespace {
-bool IsPagedNewSpaceAtFullCapacity(const PagedNewSpace* space) {
-  const auto* paged_space = space->paged_space();
-  if ((paged_space->UsableCapacity() < paged_space->TotalCapacity()) &&
-      (paged_space->TotalCapacity() - paged_space->UsableCapacity() >=
-       NormalPage::kPageSize)) {
-    // Adding another page would exceed the target capacity of the space.
-    return false;
-  }
-  return true;
-}
-}  // namespace
-
-bool PagedNewSpaceAllocatorPolicy::TryAllocatePage(int size_in_bytes,
-                                                   AllocationOrigin origin) {
-  if (IsPagedNewSpaceAtFullCapacity(space_) &&
-      !space_->heap()->ShouldExpandYoungGenerationOnSlowAllocation(
-          NormalPage::kPageSize))
-    return false;
-  if (!space_->paged_space()->AllocatePage()) return false;
-  return paged_space_allocator_policy_->TryAllocationFromFreeList(size_in_bytes,
-                                                                  origin);
-}
-
-void PagedNewSpaceAllocatorPolicy::FreeLinearAllocationArea() {
-  if (!allocator_->IsLabValid()) return;
-  NormalPage::FromAllocationAreaAddress(allocator_->top())
-      ->DecreaseAllocatedLabSize(allocator_->limit() - allocator_->top());
-  paged_space_allocator_policy_->FreeLinearAllocationAreaUnsynchronized();
-}
-
 bool PagedSpaceAllocatorPolicy::EnsureAllocation(int size_in_bytes,
                                                  AllocationAlignment alignment,
                                                  AllocationOrigin origin) {
-  if (allocator_->identity() == NEW_SPACE) {
-    DCHECK(allocator_->is_main_thread());
-    space_heap()->StartMinorMSConcurrentMarkingIfNeeded();
-  }
-  if ((allocator_->identity() != NEW_SPACE) && !allocator_->in_gc()) {
+  DCHECK_NE(NEW_SPACE, allocator_->identity());
+  if (!allocator_->in_gc()) {
     // Start incremental marking before the actual allocation, this allows the
     // allocation function to mark the object black when incremental marking is
     // running.
@@ -715,30 +583,24 @@ bool PagedSpaceAllocatorPolicy::RefillLab(int size_in_bytes,
 
   // If there is not enough memory in the compaction space left, try to steal
   // a page from the corresponding "regular" page space.
-  // Don't do this though when black allocated pages are enabled and incremental
-  // marking is in progress, because otherwise evacuating into a black allocated
-  // page will cause the marker to miss the object.
-  const bool incremental_marking_with_black_allocated_pages_is_running =
-      v8_flags.black_allocated_pages &&
-      space_heap()->incremental_marking()->IsMajorMarking();
-  if (!incremental_marking_with_black_allocated_pages_is_running &&
+  // Don't do this though when incremental marking is in progress, because
+  // otherwise evacuating into a black allocated page will cause the marker to
+  // miss the object.
+  if (!space_heap()->incremental_marking()->IsMajorMarking() &&
       space_->is_compaction_space()) {
-    DCHECK_NE(NEW_SPACE, allocator_->identity());
     PagedSpaceBase* main_space =
         space_heap()->paged_space(allocator_->identity());
     NormalPage* page = main_space->RemovePageSafe(size_in_bytes);
     if (page != nullptr) {
       // Make sure we don't evacuate into a black allocated page.
-      DCHECK_IMPLIES(v8_flags.black_allocated_pages,
-                     !page->is_black_allocated());
+      DCHECK(!page->is_black_allocated());
       space_->AddPage(page);
       if (TryAllocationFromFreeList(static_cast<size_t>(size_in_bytes), origin))
         return true;
     }
   }
 
-  if (allocator_->identity() != NEW_SPACE &&
-      space_heap()->ShouldExpandOldGenerationOnSlowAllocation(
+  if (space_heap()->ShouldExpandOldGenerationOnSlowAllocation(
           allocator_->local_heap(), origin) &&
       space_heap()->CanExpandOldGeneration(space_->AreaSize())) {
     if (TryExpandAndAllocate(static_cast<size_t>(size_in_bytes), origin)) {
@@ -753,8 +615,7 @@ bool PagedSpaceAllocatorPolicy::RefillLab(int size_in_bytes,
     }
   }
 
-  if (allocator_->identity() != NEW_SPACE && allocator_->in_gc() &&
-      !space_heap()->force_oom()) {
+  if (allocator_->in_gc() && !space_heap()->force_oom()) {
     // Avoid OOM crash in the GC in order to invoke NearHeapLimitCallback after
     // GC and give it a chance to increase the heap limit.
     if (TryExpandAndAllocate(size_in_bytes, origin)) {
@@ -777,8 +638,7 @@ bool PagedSpaceAllocatorPolicy::TryExpandAndAllocate(size_t size_in_bytes,
 }
 
 bool PagedSpaceAllocatorPolicy::ContributeToSweeping(uint32_t max_pages) {
-  if (!space_heap()->sweeping_in_progress_for_space(allocator_->identity()))
-    return false;
+  if (!space_heap()->sweeping_in_progress()) return false;
   if (space_heap()->sweeper()->IsSweepingDoneForSpace(allocator_->identity()))
     return false;
 
@@ -788,11 +648,11 @@ bool PagedSpaceAllocatorPolicy::ContributeToSweeping(uint32_t max_pages) {
   const auto sweeping_scope_kind =
       is_main_thread ? ThreadKind::kMain : ThreadKind::kBackground;
   const auto sweeping_scope_id = space_heap()->sweeper()->GetTracingScope(
-      allocator_->identity(), is_main_thread);
+      is_main_thread);
 
   TRACE_GC_EPOCH_WITH_FLOW(
       isolate_heap()->tracer(), sweeping_scope_id, sweeping_scope_kind,
-      isolate_heap()->sweeper()->GetTraceIdForFlowEvent(sweeping_scope_id),
+      isolate_heap()->sweeper()->GetTraceIdForFlowEvent(),
       TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
   // Cleanup invalidated old-to-new refs for compaction space in the
   // final atomic pause.
@@ -812,13 +672,6 @@ void PagedSpaceAllocatorPolicy::SetLinearAllocationArea(Address top,
                                                         Address limit,
                                                         Address end) {
   allocator_->ResetLab(top, limit, end);
-  if (v8_flags.black_allocated_pages) return;
-  if (top != kNullAddress && top != limit) {
-    NormalPage* page = NormalPage::FromAllocationAreaAddress(top);
-    if (allocator_->IsBlackAllocationEnabled()) {
-      page->CreateBlackArea(top, limit);
-    }
-  }
 }
 
 bool PagedSpaceAllocatorPolicy::TryAllocationFromFreeList(
@@ -925,14 +778,6 @@ void PagedSpaceAllocatorPolicy::FreeLinearAllocationAreaUnsynchronized() {
                  current_max_limit == current_limit);
 
   allocator_->AdvanceAllocationObservers();
-
-  if (!v8_flags.black_allocated_pages) {
-    if (current_top != current_limit &&
-        allocator_->IsBlackAllocationEnabled()) {
-      NormalPage::FromAddress(current_top)
-          ->DestroyBlackArea(current_top, current_limit);
-    }
-  }
 
   allocator_->ResetLab(kNullAddress, kNullAddress, kNullAddress);
   DCHECK_GE(current_limit, current_top);

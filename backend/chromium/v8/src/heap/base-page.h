@@ -219,7 +219,6 @@ class BasePage {
 
   bool is_black_allocated() const {
     const bool black_allocated = IsBlackAllocated::decode(flags_);
-    DCHECK_IMPLIES(black_allocated, v8_flags.black_allocated_pages);
     return black_allocated;
   }
 

@@ -147,9 +147,8 @@ void VerifyPointersVisitor::VerifyHeapObjectImpl(
     Tagged<HeapObject> heap_object) {
   CHECK(IsValidHeapObject(heap_, heap_object));
   CHECK(IsMap(heap_object->map(cage_base())));
-  // Heap::InToPage() is not available with sticky mark-bits.
   CHECK_IMPLIES(
-      !v8_flags.sticky_mark_bits && HeapLayout::InYoungGeneration(heap_object),
+      HeapLayout::InYoungGeneration(heap_object),
       Heap::InToPage(heap_object));
 }
 
@@ -438,9 +437,7 @@ void HeapVerification::VerifyPage(const BasePage* chunk_metadata) {
   const MemoryChunk* chunk = chunk_metadata->Chunk();
 
   CHECK(!current_chunk_.has_value());
-#ifndef V8_ENABLE_STICKY_MARK_BITS_BOOL
   CHECK(!chunk->IsFromPage());
-#endif
   CHECK(!chunk_metadata->will_be_promoted());
   CHECK(!chunk_metadata->is_quarantined());
   CHECK_EQ(chunk_metadata->is_evacuation_candidate(),
@@ -472,10 +469,7 @@ void HeapVerification::VerifyObject(Tagged<HeapObject> object) {
   VerifyOutgoingPointers(object);
 
   // Verify remembered set.
-  if (!heap_->incremental_marking()->IsMinorMarking()) {
-    // Minor incremental marking "steals" the remembered sets from pages.
-    VerifyRememberedSetFor(object);
-  }
+  VerifyRememberedSetFor(object);
 }
 
 void HeapVerification::VerifyOutgoingPointers(Tagged<HeapObject> object) {
@@ -647,8 +641,7 @@ class OldToNewSlotVerifyingVisitor : public SlotVerifyingVisitor {
 
   bool ShouldHaveBeenRecorded(Tagged<HeapObject> host,
                               Tagged<MaybeObject> target) override {
-    // Heap::InToPage() is not available with sticky mark-bits.
-    CHECK_IMPLIES(!v8_flags.sticky_mark_bits && target.IsStrongOrWeak() &&
+    CHECK_IMPLIES(target.IsStrongOrWeak() &&
                       HeapLayout::InYoungGeneration(target),
                   Heap::InToPage(target));
     return target.IsStrongOrWeak() && HeapLayout::InYoungGeneration(target) &&
@@ -658,7 +651,6 @@ class OldToNewSlotVerifyingVisitor : public SlotVerifyingVisitor {
   void VisitEphemeron(Tagged<HeapObject> host, int index, ObjectSlot key_slot,
                       ObjectSlot target) override {
     VisitPointer(host, target);
-    if (v8_flags.minor_ms) return;
     Tagged<EphemeronHashTable> table = i::Cast<EphemeronHashTable>(host);
     if (!heap_->incremental_marking()->IsMajorMarking()) {
       // Keys are handled separately and should never appear in this set.
@@ -692,8 +684,7 @@ class OldToSharedSlotVerifyingVisitor : public SlotVerifyingVisitor {
     Tagged<HeapObject> target_heap_object;
     return target.GetHeapObject(&target_heap_object) &&
            HeapLayout::InWritableSharedSpace(target_heap_object) &&
-           !(v8_flags.black_allocated_pages &&
-             TrustedHeapLayout::InBlackAllocatedPage(target_heap_object)) &&
+           !(TrustedHeapLayout::InBlackAllocatedPage(target_heap_object)) &&
            !HeapLayout::InYoungGeneration(host) &&
            !HeapLayout::InWritableSharedSpace(host);
   }
@@ -828,7 +819,7 @@ void HeapVerification::VerifyRememberedSetFor(Tagged<HeapObject> object) {
     CHECK_NULL(chunk->typed_slot_set<OLD_TO_NEW_BACKGROUND>());
   }
 
-  if (!v8_flags.sticky_mark_bits && HeapLayout::InYoungGeneration(object)) {
+  if (HeapLayout::InYoungGeneration(object)) {
     CHECK_NULL(chunk->slot_set<OLD_TO_NEW>());
     CHECK_NULL(chunk->typed_slot_set<OLD_TO_NEW>());
 

@@ -20,7 +20,6 @@ namespace internal {
 class Heap;
 class LocalHeap;
 class MainAllocator;
-class PagedNewSpace;
 class PagedSpaceBase;
 class SemiSpaceNewSpace;
 class SpaceWithLinearArea;
@@ -95,25 +94,6 @@ class PagedSpaceAllocatorPolicy final : public AllocatorPolicy {
 
   PagedSpaceBase* const space_;
 
-  friend class PagedNewSpaceAllocatorPolicy;
-};
-
-class PagedNewSpaceAllocatorPolicy final : public AllocatorPolicy {
- public:
-  PagedNewSpaceAllocatorPolicy(PagedNewSpace* space, MainAllocator* allocator);
-
-  bool EnsureAllocation(int size_in_bytes, AllocationAlignment alignment,
-                        AllocationOrigin origin) final;
-  void FreeLinearAllocationArea() final;
-
-  bool SupportsExtendingLAB() const final { return true; }
-
- private:
-  bool TryAllocatePage(int size_in_bytes, AllocationOrigin origin);
-  bool WaitForSweepingForAllocation(int size_in_bytes, AllocationOrigin origin);
-
-  PagedNewSpace* const space_;
-  std::unique_ptr<PagedSpaceAllocatorPolicy> paged_space_allocator_policy_;
 };
 
 class LinearAreaOriginalData {
@@ -229,8 +209,6 @@ class MainAllocator {
 
   V8_EXPORT_PRIVATE void MakeLinearAllocationAreaIterable();
 
-  V8_EXPORT_PRIVATE void MarkLinearAllocationAreaBlack();
-  V8_EXPORT_PRIVATE void UnmarkLinearAllocationArea();
   V8_EXPORT_PRIVATE void FreeLinearAllocationAreaAndResetFreeList();
 
   V8_EXPORT_PRIVATE Address AlignTopForTesting(AllocationAlignment alignment,
