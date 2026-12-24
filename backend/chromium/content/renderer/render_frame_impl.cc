@@ -95,7 +95,6 @@
 #include "content/renderer/dom_automation_controller.h"
 #include "content/renderer/effective_connection_type_helper.h"
 #include "content/renderer/frame_owner_properties_converter.h"
-#include "content/renderer/gpu_benchmarking_extension.h"
 #include "content/renderer/local_resource_url_loader_factory.h"
 #include "content/renderer/media/media_permission_dispatcher.h"
 #include "content/renderer/mhtml_handle_writer.h"
@@ -3995,10 +3994,6 @@ void RenderFrameImpl::DidClearWindowObject() {
   // with the --enable-stats-collection-bindings switch.
   if (command_line.HasSwitch(switches::kStatsCollectionController))
     StatsCollectionController::Install(frame_);
-
-  if (command_line.HasSwitch(switches::kEnableGpuBenchmarking)) {
-    GpuBenchmarking::Install(weak_factory_.GetWeakPtr());
-  }
 
   if (command_line.HasSwitch(switches::kEnableSkiaBenchmarking))
     SkiaBenchmarking::Install(frame_);

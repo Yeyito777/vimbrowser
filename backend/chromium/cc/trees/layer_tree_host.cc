@@ -139,8 +139,7 @@ std::unique_ptr<LayerTreeHost> LayerTreeHost::CreateSingleThreaded(
 }
 
 LayerTreeHost::LayerTreeHost(InitParams params, CompositorMode mode)
-    : micro_benchmark_controller_(this),
-      image_worker_task_runner_(std::move(params.image_worker_task_runner)),
+    : image_worker_task_runner_(std::move(params.image_worker_task_runner)),
       compositor_mode_(mode),
       ui_resource_manager_(std::make_unique<UIResourceManager>()),
       client_(params.client),
@@ -440,8 +439,6 @@ std::unique_ptr<CommitState> LayerTreeHost::ActivateCommitState() {
       ui_resource_manager_->TakeUIResourcesRequests();
   pending_commit_state()->ui_resource_sizes =
       ui_resource_manager_->GetUIResourceSizes();
-  pending_commit_state()->benchmarks =
-      micro_benchmark_controller_.CreateImplBenchmarks();
 
   // Snapshot PropertyTrees change tracking state prior to resetting it.
   property_trees()->GetChangeState(
@@ -882,7 +879,6 @@ bool LayerTreeHost::UpdateLayers() {
   client_->WillUpdateLayers();
   bool result = DoUpdateLayers();
   client_->DidUpdateLayers();
-  micro_benchmark_controller_.DidUpdateLayers();
 
   base::TimeDelta elapsed_delta = timer.Elapsed();
   if (pending_commit_state()->begin_main_frame_metrics) {
@@ -1221,21 +1217,6 @@ void LayerTreeHost::AnimateLayers(base::TimeTicks monotonic_time) {
     // A commit is required to push animation changes to the compositor.
     SetNeedsCommit();
   }
-}
-
-int LayerTreeHost::ScheduleMicroBenchmark(
-    const std::string& benchmark_name,
-    base::DictValue settings,
-    MicroBenchmark::DoneCallback callback) {
-  DCHECK(IsMainThread());
-  return micro_benchmark_controller_.ScheduleRun(
-      benchmark_name, std::move(settings), std::move(callback));
-}
-
-bool LayerTreeHost::SendMessageToMicroBenchmark(int id,
-                                                base::DictValue message) {
-  DCHECK(IsMainThread());
-  return micro_benchmark_controller_.SendMessage(id, std::move(message));
 }
 
 void LayerTreeHost::SetPaintWorkletLayerPainter(

@@ -67,15 +67,6 @@ constexpr ManipulationInfo kManipulationInfoPrecisionTouchPad = 1 << 2;
 constexpr ManipulationInfo kManipulationInfoPinchZoom = 1 << 3;
 constexpr ManipulationInfo kManipulationInfoScrollbar = 1 << 4;
 
-struct PaintBenchmarkResult {
-  double record_time_ms = 0;
-  double record_time_caching_disabled_ms = 0;
-  double record_time_subsequence_caching_disabled_ms = 0;
-  double raster_invalidation_and_convert_time_ms = 0;
-  double paint_artifact_compositor_update_time_ms = 0;
-  size_t painter_memory_usage = 0;
-};
-
 // Under certain circumstances, the client may request BeginMainFrame to be
 // scheduled whenever a relevant property change happens in the compositor.
 // This mechanism covers changes to *any* layer; in the future it might be
@@ -198,9 +189,6 @@ class CC_EXPORT LayerTreeHostClient {
   virtual void RecordEndOfFrameMetrics() = 0;
   // Transfer the completed Blink stages before the compositor commit.
   virtual std::unique_ptr<BeginMainFrameMetrics> GetBeginMainFrameMetrics() = 0;
-
-  virtual void RunPaintBenchmark(int repeat_count,
-                                 PaintBenchmarkResult& result) {}
 
   // Return a string that is the paused debugger message for the heads-up
   // display overlay.

@@ -460,7 +460,6 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       mutator_host_(std::move(mutator_host)),
       dark_mode_filter_(dark_mode_filter),
       rendering_stats_instrumentation_(rendering_stats_instrumentation),
-      micro_benchmark_controller_(this),
       task_graph_runner_(task_graph_runner),
       id_(id),
       // It is safe to use base::Unretained here since we will outlive the
@@ -667,10 +666,6 @@ void LayerTreeHostImpl::FinishCommit(
 
   PullLayerTreeHostPropertiesFrom(state);
 
-  for (auto& benchmark : state.benchmarks) {
-    ScheduleMicroBenchmark(std::move(benchmark));
-  }
-
   new_local_surface_id_expected_ = false;
 
   // Dump property trees and layers if VerboseLogEnabled().
@@ -756,8 +751,6 @@ void LayerTreeHostImpl::CommitComplete() {
     tile_manager_.decoded_image_tracker().SetSyncTreeFrameNumber(
         sync_tree()->source_frame_number());
   }
-
-  micro_benchmark_controller_.DidCompleteCommit();
 
   if (mutator_host_->CurrentFrameHadRAF()) {
     frame_trackers_.StartSequence(FrameSequenceTrackerType::kRAF);
@@ -5142,11 +5135,6 @@ void LayerTreeHostImpl::MarkUIResourceNotEvicted(UIResourceId uid) {
   if (evicted_ui_resources_.empty()) {
     client_->OnCanDrawStateChanged(CanDraw());
   }
-}
-
-void LayerTreeHostImpl::ScheduleMicroBenchmark(
-    std::unique_ptr<MicroBenchmarkImpl> benchmark) {
-  micro_benchmark_controller_.ScheduleRun(std::move(benchmark));
 }
 
 void LayerTreeHostImpl::InsertLatencyInfoSwapPromiseMonitor(

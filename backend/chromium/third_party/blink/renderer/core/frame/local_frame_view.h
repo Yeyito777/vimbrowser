@@ -73,7 +73,6 @@ class Layer;
 class PaintRecord;
 enum class PaintHoldingCommitTrigger;
 enum class PropertyChangeForcesCommitCriteria;
-struct PaintBenchmarkResult;
 }
 
 namespace gfx {
@@ -836,8 +835,6 @@ class CORE_EXPORT LocalFrameView final
   bool HasDominantVideoElement() const;
 
   void SetCullRectNeedsUpdateForFrames(bool disable_expansion);
-
-  void RunPaintBenchmark(int repeat_count, cc::PaintBenchmarkResult& result);
 
   PaintControllerPersistentData& GetPaintControllerPersistentDataForTesting() {
     return EnsurePaintControllerPersistentData();

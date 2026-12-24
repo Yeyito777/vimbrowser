@@ -117,8 +117,6 @@ class PLATFORM_EXPORT LayerTreeView
       int source_frame_number,
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) override;
-  void RunPaintBenchmark(int repeat_count,
-                         cc::PaintBenchmarkResult& result) override;
   std::string GetPausedDebuggerLocalizedMessage() override;
 
   // cc::LayerTreeHostSingleThreadClient implementation.

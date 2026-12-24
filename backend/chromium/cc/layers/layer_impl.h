@@ -58,7 +58,6 @@ class AppendQuadsData;
 struct AppendQuadsContext;
 struct LayerDebugInfo;
 class LayerTreeImpl;
-class MicroBenchmarkImpl;
 class PrioritizedTile;
 class SimpleEnclosedRegion;
 class Tile;
@@ -431,8 +430,6 @@ class CC_EXPORT LayerImpl {
   // pending tree while syncing layers from main thread, or when we recompute
   // visible layer properties on the pending tree.
   void SetNeedsPushProperties(uint8_t changed_props = kChangedGeneralProperty);
-
-  virtual void RunMicroBenchmark(MicroBenchmarkImpl* benchmark);
 
   void UpdateDebugInfo(LayerDebugInfo* debug_info);
 

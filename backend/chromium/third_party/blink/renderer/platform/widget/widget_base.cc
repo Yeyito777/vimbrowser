@@ -889,11 +889,6 @@ void WidgetBase::WillBeginMainFrame() {
   UpdateSelectionBounds();
 }
 
-void WidgetBase::RunPaintBenchmark(int repeat_count,
-                                   cc::PaintBenchmarkResult& result) {
-  client_->RunPaintBenchmark(repeat_count, result);
-}
-
 void WidgetBase::ScheduleAnimationForWebTests() {
   client_->ScheduleAnimationForWebTests();
 }

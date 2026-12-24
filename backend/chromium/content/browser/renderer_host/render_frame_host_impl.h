@@ -79,7 +79,6 @@
 #include "content/common/dom_automation_controller.mojom.h"
 #include "content/common/features.h"
 #include "content/common/frame.mojom.h"
-#include "content/common/input/input_injector.mojom-forward.h"
 #include "content/common/navigation_client.mojom.h"
 #include "content/public/browser/back_forward_cache.h"
 #include "content/public/browser/browser_thread.h"
@@ -2058,9 +2057,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // API in the browser process.
   void BindBlobUrlStoreReceiver(
       mojo::PendingReceiver<blink::mojom::BlobURLStore> receiver);
-
-  void BindInputInjectorReceiver(
-      mojo::PendingReceiver<mojom::InputInjector> receiver);
 
   void BindWebOTPServiceReceiver(
       mojo::PendingReceiver<blink::mojom::WebOTPService> receiver);

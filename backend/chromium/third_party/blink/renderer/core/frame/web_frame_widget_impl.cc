@@ -4684,14 +4684,6 @@ void WebFrameWidgetImpl::WasShown(bool was_evicted) {
   }
 }
 
-void WebFrameWidgetImpl::RunPaintBenchmark(int repeat_count,
-                                           cc::PaintBenchmarkResult& result) {
-  if (!ForMainFrame())
-    return;
-  if (auto* frame_view = LocalRootImpl()->GetFrameView())
-    frame_view->RunPaintBenchmark(repeat_count, result);
-}
-
 void WebFrameWidgetImpl::NotifyInputObservers(
     const WebCoalescedInputEvent& coalesced_event) {
   LocalFrame* frame = FocusedLocalFrameInWidget();

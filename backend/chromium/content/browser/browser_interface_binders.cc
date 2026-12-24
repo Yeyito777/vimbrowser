@@ -63,7 +63,6 @@
 #include "content/browser/worker_host/dedicated_worker_host.h"
 #include "content/browser/worker_host/shared_worker_connector_impl.h"
 #include "content/browser/worker_host/shared_worker_host.h"
-#include "content/common/input/input_injector.mojom.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
@@ -817,13 +816,6 @@ void PopulateFrameBinders(bool allow_p2p,
   map->Add<network::mojom::TrustTokenQueryAnswerer>(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindTrustTokenQueryAnswerer>);
-
-  auto* command_line = base::CommandLine::ForCurrentProcess();
-  if (command_line->HasSwitch(switches::kEnableGpuBenchmarking)) {
-    map->Add<mojom::InputInjector>(
-        &BindRenderFrameHostImpl<
-            &RenderFrameHostImpl::BindInputInjectorReceiver>);
-  }
 
 #if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
   map->Add<device::mojom::NFC>(

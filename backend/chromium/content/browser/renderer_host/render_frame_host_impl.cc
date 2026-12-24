@@ -125,7 +125,6 @@
 #include "content/browser/renderer_host/dip_util.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
-#include "content/browser/renderer_host/input/input_injector_impl.h"
 #include "content/browser/renderer_host/ipc_utils.h"
 #include "content/browser/renderer_host/local_network_access_util.h"
 #include "content/browser/renderer_host/media/peer_connection_tracker_host.h"
@@ -14428,12 +14427,6 @@ void RenderFrameHostImpl::BindCacheStorageInternal(
       cross_origin_embedder_policy(), std::move(coep_reporter_remote),
       policy_container_host_->document_isolation_policy(),
       std::move(dip_reporter_remote), bucket_locator, std::move(receiver));
-}
-
-void RenderFrameHostImpl::BindInputInjectorReceiver(
-    mojo::PendingReceiver<mojom::InputInjector> receiver) {
-  InputInjectorImpl::Create(weak_ptr_factory_.GetWeakPtr(),
-                            std::move(receiver));
 }
 
 void RenderFrameHostImpl::BindWebOTPServiceReceiver(

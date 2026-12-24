@@ -801,8 +801,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   std::optional<display::mojom::blink::ScreenOrientation>
   ScreenOrientationOverride() override;
   void WasHidden() override;
-  void RunPaintBenchmark(int repeat_count,
-                         cc::PaintBenchmarkResult& result) override;
   KURL GetURLForDebugTrace() override;
   float GetTestingDeviceScaleFactorOverride() override;
   void CountDroppedPointerDownForEventTiming(unsigned count) override;

@@ -24,7 +24,6 @@
 #include "cc/animation/animation_host.h"
 #include "cc/animation/animation_timeline.h"
 #include "cc/base/region.h"
-#include "cc/benchmarks/micro_benchmark.h"
 #include "cc/debug/layer_tree_debug_state.h"
 #include "cc/input/layer_selection_bound.h"
 #include "cc/layers/layer.h"
@@ -471,12 +470,6 @@ void LayerTreeView::DidObserveFirstScrollDelay(
   }
   delegate_->DidObserveFirstScrollDelay(first_scroll_delay,
                                         first_scroll_timestamp);
-}
-
-void LayerTreeView::RunPaintBenchmark(int repeat_count,
-                                      cc::PaintBenchmarkResult& result) {
-  if (delegate_)
-    delegate_->RunPaintBenchmark(repeat_count, result);
 }
 
 std::string LayerTreeView::GetPausedDebuggerLocalizedMessage() {

@@ -37,7 +37,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial_params.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/timer/lap_timer.h"
 #include "base/trace_event/typed_macros.h"
 #include "cc/animation/animation_host.h"
 #include "cc/animation/animation_timeline.h"
@@ -5027,58 +5026,6 @@ void LocalFrameView::SetCullRectNeedsUpdateForFrames(bool disable_expansion) {
       },
       // Use post-order to ensure correct flag propagation for nested frames.
       kPostOrder);
-}
-
-void LocalFrameView::RunPaintBenchmark(int repeat_count,
-                                       cc::PaintBenchmarkResult& result) {
-  DCHECK_EQ(Lifecycle().GetState(), DocumentLifecycle::kPaintClean);
-  DCHECK(GetFrame().IsLocalRoot());
-  AllowThrottlingScope allow_throttling(*this);
-
-  auto run_benchmark = [&](PaintBenchmarkMode mode) -> double {
-    constexpr int kTimeCheckInterval = 1;
-    constexpr int kWarmupRuns = 0;
-    constexpr base::TimeDelta kTimeLimit = base::Milliseconds(1);
-
-    base::TimeDelta min_time = base::TimeDelta::Max();
-    for (int i = 0; i < repeat_count; i++) {
-      // Run for a minimum amount of time to avoid problems with timer
-      // quantization when the time is very small.
-      base::LapTimer timer(kWarmupRuns, kTimeLimit, kTimeCheckInterval);
-      do {
-        // TODO(https://crbug.com/1196853): Switch to ScriptForbiddenScope once
-        // failures are fixed.
-        BlinkLifecycleScopeWillBeScriptForbidden forbid_script;
-        RunPaintLifecyclePhase(mode);
-        timer.NextLap();
-      } while (!timer.HasTimeLimitExpired());
-
-      base::TimeDelta duration = timer.TimePerLap();
-      if (duration < min_time)
-        min_time = duration;
-    }
-    return min_time.InMillisecondsF();
-  };
-
-  result.record_time_ms = run_benchmark(PaintBenchmarkMode::kForcePaint);
-  result.record_time_caching_disabled_ms =
-      run_benchmark(PaintBenchmarkMode::kCachingDisabled);
-  result.record_time_subsequence_caching_disabled_ms =
-      run_benchmark(PaintBenchmarkMode::kSubsequenceCachingDisabled);
-  result.raster_invalidation_and_convert_time_ms =
-      run_benchmark(PaintBenchmarkMode::kForceRasterInvalidationAndConvert);
-  result.paint_artifact_compositor_update_time_ms =
-      run_benchmark(PaintBenchmarkMode::kForcePaintArtifactCompositorUpdate);
-
-  result.painter_memory_usage = 0;
-  if (paint_controller_persistent_data_) {
-    result.painter_memory_usage +=
-        paint_controller_persistent_data_->ApproximateUnsharedMemoryUsage();
-  }
-  if (paint_artifact_compositor_) {
-    result.painter_memory_usage +=
-        paint_artifact_compositor_->ApproximateUnsharedMemoryUsage();
-  }
 }
 
 DarkModeFilter& LocalFrameView::EnsureDarkModeFilter() {
