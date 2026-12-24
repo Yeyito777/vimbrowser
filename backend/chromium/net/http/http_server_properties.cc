@@ -580,13 +580,6 @@ void HttpServerProperties::SetMaxServerConfigsStoredInProperties(
   }
 }
 
-void HttpServerProperties::SetBrokenAlternativeServicesDelayParams(
-    std::optional<base::TimeDelta> initial_delay,
-    std::optional<bool> exponential_backoff_on_initial_delay) {
-  broken_alternative_services_.SetDelayParams(
-      initial_delay, exponential_backoff_on_initial_delay);
-}
-
 bool HttpServerProperties::IsInitialized() const {
   return is_initialized_;
 }

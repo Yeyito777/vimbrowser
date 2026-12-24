@@ -491,8 +491,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       std::unique_ptr<QuicServerInfo> server_info,
       QuicSessionAliasKey session_alias_key,
       bool require_confirmation,
-      quic::QuicTime::Delta retransmittable_on_wire_timeout,
-      int multi_port_probing_interval,
       int yield_after_packets,
       quic::QuicTime::Delta yield_after_duration,
       int cert_verify_flags,
@@ -505,8 +503,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       base::SequencedTaskRunner* task_runner,
       std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
       const ConnectionEndpointMetadata& metadata,
-      bool enable_origin_frame,
-      bool allow_server_preferred_address,
       MultiplexedSessionCreationInitiator session_creation_initiator,
       const NetLogWithSource& net_log);
 
@@ -662,9 +658,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   base::DictValue GetInfoAsValue(const std::set<HostPortPair>& aliases);
 
   const NetLogWithSource& net_log() const { return net_log_; }
-
-  // Returns true if the stream factory disables gQUIC 0-RTT.
-  bool gquic_zero_rtt_disabled() const;
 
   // Returns a Handle to this session. Virtual for testing.
   virtual std::unique_ptr<QuicChromiumClientSession::Handle> CreateHandle(
@@ -871,7 +864,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   std::unique_ptr<CertVerifyResult> cert_verify_result_;
   bool pkp_bypassed_ = false;
   bool is_fatal_cert_error_ = false;
-  const bool enable_origin_frame_;
   HandleSet handles_;
   StreamRequestQueue stream_requests_;
   std::vector<CompletionOnceCallback> waiting_for_confirmation_callbacks_;
@@ -917,8 +909,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   // The list of TLS Trust Anchor IDs, each in binary representation, advertised
   // by the server in DNS.
   std::vector<std::vector<uint8_t>> trust_anchor_ids_;
-
-  const bool allow_server_preferred_address_;
 
   const MultiplexedSessionCreationInitiator session_creation_initiator_;
 

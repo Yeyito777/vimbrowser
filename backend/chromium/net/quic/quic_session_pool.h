@@ -112,7 +112,6 @@ const size_t kDefaultQuicSessionCacheSize = 1024;
 
 enum AllActiveSessionsGoingAwayReason {
   kClockSkewDetected,
-  kIPAddressChanged,
   kCertDBChanged,
   kCertVerifierChanged
 };
@@ -280,8 +279,7 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
 
 // Manages a pool of QuicChromiumClientSessions.
 class NET_EXPORT_PRIVATE QuicSessionPool
-    : public NetworkChangeNotifier::IPAddressObserver,
-      public CertDatabase::Observer,
+    : public CertDatabase::Observer,
       public CertVerifier::Observer {
  public:
   QuicSessionPool(
@@ -354,9 +352,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // Called by a session after it shuts down.
   void OnSessionClosed(QuicChromiumClientSession* session);
 
-  // Called by a session when it blackholes after the handshake is confirmed.
-  void OnBlackholeAfterHandshakeConfirmed(QuicChromiumClientSession* session);
-
   // Cancels a pending request. Does nothing if the request is not active.
   // This method is virtual to facilitate mocking for tests.
   virtual void CancelRequest(QuicSessionRequest* request);
@@ -414,13 +409,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       NetLog* net_log,
       const NetLogSource& source);
 
-  // NetworkChangeNotifier::IPAddressObserver methods:
-
-  // Until the servers support roaming, close all connections when the local
-  // IP address changes.
-  void OnIPAddressChanged(
-      NetworkChangeNotifier::IPAddressChangeType change_type) override;
-
   // CertDatabase::Observer methods:
 
   // We close all sessions when certificate database is changed.
@@ -432,13 +420,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   bool has_quic_ever_worked_on_current_network() const {
     return has_quic_ever_worked_on_current_network_;
-  }
-
-  bool allow_server_migration() const { return params_.allow_server_migration; }
-
-  // Returns true is gQUIC 0-RTT is disabled from quic_context.
-  bool gquic_zero_rtt_disabled() const {
-    return params_.disable_gquic_zero_rtt;
   }
 
   void set_has_quic_ever_worked_on_current_network(
@@ -755,11 +736,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   JobMap active_jobs_;
 
   // PING timeout for connections.
-  quic::QuicTime::Delta ping_timeout_;
-  quic::QuicTime::Delta reduced_ping_timeout_;
-
-  // Timeout for how long the wire can have no retransmittable packets.
-  quic::QuicTime::Delta retransmittable_on_wire_timeout_;
+  const quic::QuicTime::Delta ping_timeout_;
 
   // If more than |yield_after_packets_| packets have been read or more than
   // |yield_after_duration_| time has passed, then
@@ -795,14 +772,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // respecting NAKs, as that data is fed into the crypto config map using the
   // corresponding NAK.
   const bool use_network_anonymization_key_for_crypto_configs_;
-
-  // If true, skip DNS resolution for a hostname if the ORIGIN frame received on
-  // an active session encompasses that hostname.
-  const bool skip_dns_with_origin_frame_;
-
-  // If true, a request will be sent on the existing session iff the hostname
-  // matches the certificate presented during the handshake.
-  const bool ignore_ip_matching_when_finding_existing_sessions_;
 
   quic::DeterministicConnectionIdGenerator connection_id_generator_{
       quic::kQuicDefaultConnectionIdLength};

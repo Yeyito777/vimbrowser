@@ -263,9 +263,6 @@ class HttpStreamFactory::JobController
   // given error code is simply returned.
   int ReconsiderProxyAfterError(Job* job, int error);
 
-  // Returns true if QUIC is allowed for |host|.
-  bool IsQuicAllowedForHost(const std::string& host);
-
   int GetJobCount() const {
     return (main_job_ ? 1 : 0) + (alternative_job_ ? 1 : 0) +
            (dns_alpn_h3_job_ ? 1 : 0) + (ws_over_h3_job_ ? 1 : 0);

@@ -15,44 +15,22 @@ namespace net {
 
 namespace {
 
-// Default broken alternative services, which is used when
-// exponential_backoff_on_initial_delay is false.
+// How long an alternative service is marked broken the first time.
 constexpr base::TimeDelta kDefaultBrokenAlternativeProtocolDelay =
     base::Seconds(300);
 // Subsequent failures result in exponential (base 2) backoff.
-// Given the shortest broken delay is 1s, limit binary shift to limit delay to
-// approximately 2 days.
+// The shift only has to stay clear of overflow.
 const int kBrokenDelayMaxShift = 18;
-// Lower and upper limits of broken alternative service delay.
-constexpr base::TimeDelta kMinBrokenAlternativeProtocolDelay = base::Seconds(1);
+// Upper limit of the broken alternative service delay.
 constexpr base::TimeDelta kMaxBrokenAlternativeProtocolDelay = base::Days(2);
 
 base::TimeDelta ComputeBrokenAlternativeServiceExpirationDelay(
-    int broken_count,
-    base::TimeDelta initial_delay,
-    bool exponential_backoff_on_initial_delay) {
+    int broken_count) {
   DCHECK_GE(broken_count, 0);
-  // Make sure initial delay is within [1s, 300s].
-  if (initial_delay < kMinBrokenAlternativeProtocolDelay) {
-    initial_delay = kMinBrokenAlternativeProtocolDelay;
-  }
-  if (initial_delay > kDefaultBrokenAlternativeProtocolDelay) {
-    initial_delay = kDefaultBrokenAlternativeProtocolDelay;
-  }
-  if (broken_count == 0) {
-    return initial_delay;
-  }
   // Limit broken_count to avoid overflow.
-  if (broken_count > kBrokenDelayMaxShift) {
-    broken_count = kBrokenDelayMaxShift;
-  }
-  base::TimeDelta delay;
-  if (exponential_backoff_on_initial_delay) {
-    delay = initial_delay * (1 << broken_count);
-  } else {
-    delay = kDefaultBrokenAlternativeProtocolDelay * (1 << (broken_count - 1));
-  }
-  return std::min(delay, kMaxBrokenAlternativeProtocolDelay);
+  broken_count = std::min(broken_count, kBrokenDelayMaxShift);
+  return std::min(kDefaultBrokenAlternativeProtocolDelay * (1 << broken_count),
+                  kMaxBrokenAlternativeProtocolDelay);
 }
 
 }  // namespace
@@ -81,8 +59,7 @@ BrokenAlternativeServices::BrokenAlternativeServices(
     : delegate_(delegate),
       clock_(clock),
       recently_broken_alternative_services_(
-          max_recently_broken_alternative_service_entries),
-      initial_delay_(kDefaultBrokenAlternativeProtocolDelay) {
+          max_recently_broken_alternative_service_entries) {
   DCHECK(delegate_);
   DCHECK(clock_);
 }
@@ -113,8 +90,7 @@ void BrokenAlternativeServices::MarkBroken(
   }
   base::TimeTicks expiration =
       clock_->NowTicks() +
-      ComputeBrokenAlternativeServiceExpirationDelay(
-          broken_count, initial_delay_, exponential_backoff_on_initial_delay_);
+      ComputeBrokenAlternativeServiceExpirationDelay(broken_count);
   // Return if alternative service is already in expiration queue.
   BrokenAlternativeServiceList::iterator list_it;
   if (!AddToBrokenListAndMap(broken_alternative_service, expiration,
@@ -278,18 +254,6 @@ void BrokenAlternativeServices::SetBrokenAndRecentlyBrokenAlternativeServices(
 
   if (new_next_expiration != next_expiration)
     ScheduleBrokenAlternateProtocolMappingsExpiration();
-}
-
-void BrokenAlternativeServices::SetDelayParams(
-    std::optional<base::TimeDelta> initial_delay,
-    std::optional<bool> exponential_backoff_on_initial_delay) {
-  if (initial_delay.has_value()) {
-    initial_delay_ = initial_delay.value();
-  }
-  if (exponential_backoff_on_initial_delay.has_value()) {
-    exponential_backoff_on_initial_delay_ =
-        exponential_backoff_on_initial_delay.value();
-  }
 }
 
 const BrokenAlternativeServiceList&

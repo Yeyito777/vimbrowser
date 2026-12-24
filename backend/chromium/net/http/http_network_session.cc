@@ -51,32 +51,16 @@ const uint32_t kSpdyDisablePush = 0;
 
 namespace {
 
-// Keep all HTTP2 parameters in |http2_settings|, even the ones that are not
-// implemented, to be sent to the server.
-// Set default values for settings that |http2_settings| does not specify.
-spdy::SettingsMap AddDefaultHttp2Settings(spdy::SettingsMap http2_settings) {
+// All HTTP2 parameters, even the ones that are not implemented, to be sent to
+// the server.
+spdy::SettingsMap GetHttp2Settings() {
+  spdy::SettingsMap http2_settings;
   // Server push is not supported.
   http2_settings[spdy::SETTINGS_ENABLE_PUSH] = kSpdyDisablePush;
-
-  // For other setting parameters, set default values only if |http2_settings|
-  // does not have a value set for given setting.
-  auto it = http2_settings.find(spdy::SETTINGS_HEADER_TABLE_SIZE);
-  if (it == http2_settings.end()) {
-    http2_settings[spdy::SETTINGS_HEADER_TABLE_SIZE] = kSpdyMaxHeaderTableSize;
-  }
-
-  it = http2_settings.find(spdy::SETTINGS_INITIAL_WINDOW_SIZE);
-  if (it == http2_settings.end()) {
-    http2_settings[spdy::SETTINGS_INITIAL_WINDOW_SIZE] =
-        kSpdyStreamMaxRecvWindowSize;
-  }
-
-  it = http2_settings.find(spdy::SETTINGS_MAX_HEADER_LIST_SIZE);
-  if (it == http2_settings.end()) {
-    http2_settings[spdy::SETTINGS_MAX_HEADER_LIST_SIZE] =
-        kSpdyMaxHeaderListSize;
-  }
-
+  http2_settings[spdy::SETTINGS_HEADER_TABLE_SIZE] = kSpdyMaxHeaderTableSize;
+  http2_settings[spdy::SETTINGS_INITIAL_WINDOW_SIZE] =
+      kSpdyStreamMaxRecvWindowSize;
+  http2_settings[spdy::SETTINGS_MAX_HEADER_LIST_SIZE] = kSpdyMaxHeaderListSize;
   return http2_settings;
 }
 
@@ -170,7 +154,7 @@ HttpNetworkSession::HttpNetworkSession(const HttpNetworkSessionParams& params,
                          params.enable_quic,
                          params.spdy_session_max_recv_window_size,
                          params.spdy_session_max_queued_capped_frames,
-                         AddDefaultHttp2Settings(params.http2_settings),
+                         GetHttp2Settings(),
                          params.enable_http2_settings_grease,
                          params.greased_http2_frame,
                          params.http2_end_stream_with_data_frame,
@@ -214,10 +198,6 @@ HttpNetworkSession::HttpNetworkSession(const HttpNetworkSessionParams& params,
 
   http_server_properties_->SetMaxServerConfigsStoredInProperties(
       context.quic_context->params()->max_server_configs_stored_in_properties);
-  http_server_properties_->SetBrokenAlternativeServicesDelayParams(
-      context.quic_context->params()
-          ->initial_delay_for_broken_alternative_service,
-      context.quic_context->params()->exponential_backoff_on_initial_delay);
 }
 
 HttpNetworkSession::~HttpNetworkSession() {
@@ -294,23 +274,6 @@ base::Value HttpNetworkSession::QuicInfoToValue() const {
       static_cast<int>(quic_params->max_server_configs_stored_in_properties));
   dict.Set("idle_connection_timeout_seconds",
            static_cast<int>(quic_params->idle_connection_timeout.InSeconds()));
-  dict.Set("reduced_ping_timeout_seconds",
-           static_cast<int>(quic_params->reduced_ping_timeout.InSeconds()));
-  dict.Set("retry_without_alt_svc_on_quic_errors",
-           quic_params->retry_without_alt_svc_on_quic_errors);
-  dict.Set("close_sessions_on_ip_change",
-           quic_params->close_sessions_on_ip_change);
-  dict.Set("goaway_sessions_on_ip_change",
-           quic_params->goaway_sessions_on_ip_change);
-  dict.Set("retransmittable_on_wire_timeout_milliseconds",
-           static_cast<int>(
-               quic_params->retransmittable_on_wire_timeout.InMilliseconds()));
-  dict.Set("allow_server_migration", quic_params->allow_server_migration);
-  dict.Set("estimate_initial_rtt", quic_params->estimate_initial_rtt);
-  dict.Set("initial_rtt_for_handshake_milliseconds",
-           static_cast<int>(
-               quic_params->initial_rtt_for_handshake.InMilliseconds()));
-
   return base::Value(std::move(dict));
 }
 

@@ -122,58 +122,14 @@ struct NET_EXPORT QuicParams {
 
   // Active QUIC experiments
 
-  // Retry requests which fail with QUIC_PROTOCOL_ERROR, and mark QUIC
-  // broken if the retry succeeds.
-  bool retry_without_alt_svc_on_quic_errors = true;
-  // If true, all QUIC sessions are closed when any local IP address changes.
-  bool close_sessions_on_ip_change = false;
-  // If true, all QUIC sessions are marked as goaway when any local IP address
-  // changes.
-  bool goaway_sessions_on_ip_change = false;
   // Specifies QUIC idle connection state lifetime.
   base::TimeDelta idle_connection_timeout = GetIdleConnectionTimeout();
-  // Specifies the reduced ping timeout subsequent connections should use when
-  // a connection was timed out with open streams.
-  base::TimeDelta reduced_ping_timeout = base::Seconds(quic::kPingTimeoutSecs);
-  // Maximum time that a session can have no retransmittable packets on the
-  // wire. Set to zero if not specified and no retransmittable PING will be
-  // sent to peer when the wire has no retransmittable packets.
-  base::TimeDelta retransmittable_on_wire_timeout;
-  // Maximum time the session can be alive before crypto handshake is
-  // finished.
-  base::TimeDelta max_time_before_crypto_handshake =
-      base::Seconds(quic::kMaxTimeForCryptoHandshakeSecs);
-  // Maximum idle time before the crypto handshake has completed.
-  base::TimeDelta max_idle_time_before_crypto_handshake =
-      base::Seconds(quic::kInitialIdleTimeoutSecs);
-  // Probing frequency for the multi-port alt path, represented in the number of
-  // seconds. When this param is 0, quiche will ignore it and use its own
-  // default.
-  int multi_port_probing_interval = 0;
-  // If true, allows migration of QUIC connections to a server-specified
-  // alternate server address.
-  bool allow_server_migration = true;
   // If true, allows QUIC to use alternative services with a different
   // hostname from the origin.
   bool allow_remote_alt_svc = true;
-  // If true, estimate the initial RTT for QUIC connections based on network.
-  bool estimate_initial_rtt = false;
-  // The initial rtt that will be used in crypto handshake if no cached
-  // smoothed rtt is present.
-  base::TimeDelta initial_rtt_for_handshake;
-  // If true, QUIC with TLS will not try 0-RTT connection.
-  bool disable_tls_zero_rtt = false;
-  // If true, gQUIC requests will always require confirmation.
-  bool disable_gquic_zero_rtt = false;
   // Network Service Type of the socket for iOS. Default is NET_SERVICE_TYPE_BE
   // (best effort).
   int ios_network_service_type = 0;
-  // Delay for the 1st time the alternative service is marked broken.
-  std::optional<base::TimeDelta> initial_delay_for_broken_alternative_service;
-  // If true, the delay for broke alternative service would be initial_delay *
-  // (1 << broken_count). Otherwise, the delay would be initial_delay, 5min,
-  // 10min and so on.
-  std::optional<bool> exponential_backoff_on_initial_delay;
   // If true, delay main job even the request can be sent immediately on an
   // available SPDY session.
   bool delay_main_job_with_available_spdy_session = false;
@@ -181,19 +137,9 @@ struct NET_EXPORT QuicParams {
   // If true, ALPS uses new codepoint to negotiates application settings.
   bool use_new_alps_codepoint = true;
 
-  // If true, parse received ORIGIN frame.
-  bool enable_origin_frame = true;
 
-  // If true, skip DNS resolution for a hostname if the ORIGIN frame received
-  // during an ongoing session encompasses that hostname.
-  bool skip_dns_with_origin_frame = true;
 
-  // If true, a request will be sent on the existing session iff the hostname
-  // matches the certificate presented during the handshake.
-  bool ignore_ip_matching_when_finding_existing_sessions = false;
 
-  // If true, the obfuscated sni is sent in the transport parameters.
-  bool enable_debugging_sni_in_transport_param = false;
 };
 
 // QuicContext contains QUIC-related variables that are shared across all of the
