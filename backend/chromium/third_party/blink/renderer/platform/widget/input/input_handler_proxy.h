@@ -389,12 +389,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
 
   std::unique_ptr<ScrollPredictor> scroll_predictor_;
 
-  // These flags are set for the SkipTouchEventFilter experiment. The
-  // experiment either skips filtering discrete (touch start/end) events to the
-  // main thread, or all events (touch start/end/move).
-  bool skip_touch_filter_discrete_ = false;
-  bool skip_touch_filter_all_ = false;
-
   // This is set when the input handler proxy has requested that the client
   // perform a hit test for a scroll begin on the main thread. During that
   // time, scroll updates need to be queued. The reply from the main thread

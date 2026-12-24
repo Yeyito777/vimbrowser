@@ -10,14 +10,11 @@
 #include <string>
 
 #include "base/component_export.h"
-#include "base/feature_list.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/time/time.h"
 #include "components/input/dispatch_to_renderer_callback.h"
 #include "components/input/event_with_latency_info.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/input/input_event_result.mojom-shared.h"
 
 namespace base {
@@ -87,13 +84,6 @@ class COMPONENT_EXPORT(INPUT) PassthroughTouchEventQueue {
     // Whether the platform supports touch ack timeout behavior.
     // Defaults to false (disabled).
     bool touch_ack_timeout_supported = false;
-
-    // Whether we should allow events to bypass normal queue filter rules.
-    bool skip_touch_filter =
-        base::FeatureList::IsEnabled(blink::features::kSkipTouchEventFilter);
-
-    // What events types are allowed to bypass the filter.
-    std::string events_to_always_forward = kSkipTouchEventFilterType.Get();
 
     scoped_refptr<base::SequencedTaskRunner> task_runner;
   };
@@ -291,12 +281,6 @@ class COMPONENT_EXPORT(INPUT) PassthroughTouchEventQueue {
       outstanding_touches_;
 
   std::optional<uint32_t> curr_sequence_down_event_id_ = std::nullopt;
-
-  // Whether we should allow events to bypass normal queue filter rules.
-  const bool skip_touch_filter_;
-  // What events types are allowed to bypass the filter.
-  const std::string events_to_always_forward_;
-  static const base::FeatureParam<std::string> kSkipTouchEventFilterType;
 };
 
 }  // namespace input

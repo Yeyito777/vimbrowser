@@ -13,7 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/profiler/sample_metadata.h"
@@ -265,24 +264,6 @@ InputHandlerProxy::InputHandlerProxy(cc::InputHandler& input_handler,
        client->AllowsScrollResampling())
           ? std::make_unique<ScrollPredictor>()
           : nullptr;
-
-  if (base::FeatureList::IsEnabled(blink::features::kSkipTouchEventFilter) &&
-      GetFieldTrialParamValueByFeature(
-          blink::features::kSkipTouchEventFilter,
-          blink::features::kSkipTouchEventFilterFilteringProcessParamName) ==
-          blink::features::
-              kSkipTouchEventFilterFilteringProcessParamValueBrowserAndRenderer) {
-    // Skipping filtering for touch events on renderer process is enabled.
-    // Always skip filtering discrete events.
-    skip_touch_filter_discrete_ = true;
-    if (GetFieldTrialParamValueByFeature(
-            blink::features::kSkipTouchEventFilter,
-            blink::features::kSkipTouchEventFilterTypeParamName) ==
-        blink::features::kSkipTouchEventFilterTypeParamValueAll) {
-      // The experiment config also specifies to skip touchmove events.
-      skip_touch_filter_all_ = true;
-    }
-  }
 }
 
 InputHandlerProxy::~InputHandlerProxy() {}
@@ -1363,17 +1344,6 @@ InputHandlerProxy::EventDisposition InputHandlerProxy::HitTestTouchEvent(
       default:
         NOTREACHED();
     }
-  }
-
-  // Depending on which arm of the SkipTouchEventFilter experiment we're on, we
-  // may need to simulate a passive listener instead of dropping touch events.
-  if (result == DROP_EVENT &&
-      (skip_touch_filter_all_ ||
-       (skip_touch_filter_discrete_ &&
-        touch_event.GetType() == WebInputEvent::Type::kTouchStart))) {
-    TRACE_EVENT_INSTANT0("input", "Non blocking due to skip filter",
-                         TRACE_EVENT_SCOPE_THREAD);
-    result = DID_NOT_HANDLE_NON_BLOCKING;
   }
 
   // Merge |touch_result_| and |result| so the result has the highest
