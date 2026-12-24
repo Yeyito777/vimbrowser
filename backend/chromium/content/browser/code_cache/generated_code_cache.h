@@ -220,9 +220,7 @@ class CONTENT_EXPORT GeneratedCodeCache {
                                          base::OnceClosure callback,
                                          disk_cache::EntryResult result);
 
-  void CollectStatistics(const GURL& resource_url,
-                         const GURL& origin_lock,
-                         GeneratedCodeCache::CacheEntryStatus status);
+  void CollectStatistics(GeneratedCodeCache::CacheEntryStatus status);
 
   // Whether very large cache entries are deduplicated in this cache.
   // Deduplication is disabled in the WebUI code cache, as an additional defense
