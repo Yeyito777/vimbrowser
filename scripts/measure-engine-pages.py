@@ -34,8 +34,10 @@ import urllib.request
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
 from engine_harness import launch, until  # noqa: E402
 
+# Few different text colours and line heights, as on real pages: with hundreds,
+# comparing inherited styles took a quarter of a load instead of 0.1%.
 STYLE = "".join(
-    f".c{i}{{color:rgb({i % 255},40,80);margin:{i % 7}px;padding:1px 2px}}"
+    f".c{i}{{color:rgb({i % 6 * 40},40,80);margin:{i % 7}px;padding:1px 2px}}"
     f".row:hover .c{i}>span{{text-decoration:underline}}"
     f"article[data-kind='{i}'] p.c{i}:nth-child(2n){{border:1px solid #ccc}}"
     for i in range(400))
@@ -74,7 +76,7 @@ PICTURE = ("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30'>"
 def article():
     parts = [f"<article data-kind={i}><h2 id=h{i}>Heading {i}</h2>"
              f"<img src=/picture.svg?{i} width=40 height=30 alt=''>" +
-             "".join(f"<p class='c{i} t{j}' style='line-height:1.{j}'>Some <b>words</b> to lay "
+             "".join(f"<p class='c{i} t{j}' style='line-height:1.{j % 2}'>Some <b>words</b> to lay "
                      f"out, <a href=/page?{i}.{j}>a link</a> and <span>a few more</span>.</p>"
                      for j in range(8)) + "</article>" for i in range(60)]
     return ("<!doctype html><html lang=en><meta charset=utf-8><title>Article</title>"
