@@ -7165,8 +7165,6 @@ void Element::ClearTrackedElementRect() {
 }
 
 void Element::SetRestrictionTargetId(std::unique_ptr<RestrictionTargetId> id) {
-  CHECK(RuntimeEnabledFeatures::ElementCaptureEnabled(GetExecutionContext()));
-
   ElementRareDataVector& rare_data = EnsureRareData();
   CHECK(!rare_data.GetRestrictionTargetId());
 

@@ -395,15 +395,9 @@
       public: true,
     },
     {
-      name: "AOMAriaRelationshipProperties",
-      public: true,
-      status: "stable",
-    },
-    {
       name: "AOMAriaRelationshipPropertiesAriaOwns",
       public: true,
       status: "experimental",
-      depends_on: ["AOMAriaRelationshipProperties"],
     },
     {
       // appearance:base for in-page form controls.
@@ -453,24 +447,11 @@
       status: "experimental",
     },
     {
-      // AudioContext.playbackStats interface.
-      name: "AudioContextPlaybackStats",
-      switchable: true,
-      status: "stable",
-    },
-    {
       // AudioContext.playoutStats interface.
       // https://chromestatus.com/feature/5172818344148992
       name: "AudioContextPlayoutStats",
       origin_trial_feature_name: "AudioContextPlayoutStats",
       status: "experimental",
-    },
-    {
-      name: "AudioOutputDevices",
-      // Android support for switching audio output devices is not stable
-      status: {"Android": "", "default": "stable"},
-      public: true,
-      base_feature: "none"
     },
     {
       name: "AudioVideoTracks",
@@ -530,11 +511,6 @@
       name: "BackForwardCacheRestorationPerformanceEntry",
       status: "experimental",
     },
-    {
-      name: "BackForwardCacheUpdateNotRestoredReasonsName",
-      switchable: true,
-      status: "stable",
-    },
     // A developer opt-out for background page freezing.
     {
       name: "BackgroundPageFreezeOptOut",
@@ -554,22 +530,6 @@
     {
       name: "BlockingFocusWithoutUserActivation",
       status: "experimental",
-    },
-    {
-      // Prevents the popup document for the select element from being opened
-      // if the corresponding OS window is not focused. Enabled in M147, can be
-      // removed in M150.
-      name: "BlockSelectPopupUnfocusedWindow",
-      switchable: true,
-      status: "stable",
-    },
-    // https://crbug.com/415304289: Mouse and Pointer boundary event dispatch
-    // (i.e. dispatch of enter, leave, over, out events) tracks DOM node removal
-    // to fix event pairing on ancestor nodes.
-    {
-      name: "BoundaryEventDispatchTracksNodeRemoval",
-      public: true,
-      status: "stable",
     },
     {
       name: "BrowserInitiatedAutomaticPictureInPicture",
@@ -666,37 +626,14 @@
       status: "experimental",
     },
     {
-      name: "CaptureController",
-      switchable: true,
-      status: {"Android": "", "default": "stable"},
-    },
-    {
-      name: "CapturedSurfaceControl",
-      switchable: true,
-      status: {"Android": "", "default": "stable"}
-    },
-    {
       name: "CapturedSurfaceResolution",
       status: { "Win": "stable", "Mac": "stable", "ChromeOS": "stable", "default": ""},
-    },
-    {
-      name: "CaptureHandle",
-      depends_on: ["GetDisplayMedia"],
-      status: {"Android": "", "default": "stable"},
     },
     {
       // Kill switch for changes to RenderFrameMetadataObserverImpl in connection with Engagement
       // Signals. See https://crrev.com/c/4544201 and https://crbug.com/1458640.
       name: "CCTNewRFMPushBehavior",
       base_feature_status: "enabled",
-    },
-    {
-      // Allows top-level sites to restrict collection of high-entropy UA client
-      // hints (from 3Ps, or itself) via the getHighEntropyValues API.
-      // crbug.com/385161047
-      name: "ClientHintUAHighEntropyValuesPermissionPolicy",
-      switchable: true,
-      status: "stable",
     },
     {
       // Enables clipboardchange event API for listening for changes to the
@@ -728,21 +665,9 @@
       status: "experimental",
     },
     {
-      name: "CompositeBGColorAnimation",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "CompositeClipPathAnimation",
       status: "experimental",
       public: true,
-    },
-    {
-      name: "CompositedSelectionUpdate",
-      public: true,
-      status: {"Android": "stable"},
-      base_feature: "none",
     },
     {
       name: "CompositingDecisionAtAnimationPhaseBoundaries"
@@ -776,14 +701,6 @@
       status: "experimental",
     },
     {
-      name: "ComputePressure",
-      switchable: true,
-      status: {
-        "Android": "",
-        "default": "stable",
-      }
-    },
-    {
       name: "ComputePressureOwnContributionEstimate",
       status: {
         "Android": "",
@@ -802,22 +719,6 @@
     {
       name: "ContextMenu",
       status: "experimental",
-    },
-    {
-      // Enable support for Controlled Frame, providing the Controlled
-      // Frame tag to IWA apps and other contexts. See
-      // https://github.com/WICG/controlled-frame/blob/main/README.md for more
-      // info.
-      name: "ControlledFrame",
-      public: true,
-      status: "stable",
-    },
-    {
-      // Enables setting the `maxAge` option when creating a cookie in the
-      // Cookie Store API.
-      name: "CookieStoreAPIMaxAge",
-      public: true,
-      status: "stable",
     },
     {
       // Corrects the handling of <form> elements nested within <template> tags
@@ -1199,18 +1100,6 @@
       name: "DeclarativeCSSModulesStyleTag",
       implied_by: ["DeclarativeCSSModules"],
     },
-    {
-      // https://chromestatus.com/feature/5133099851317248
-      name: "DecoupleComputedBorderWidthFromStyle",
-      public: true,
-      status: "stable",
-    },
-    {
-      // https://chromestatus.com/feature/5133099851317248
-      name: "DecoupleResolvedColumnRuleWidthFromStyle",
-      public: true,
-      status: "stable",
-    },
     // This allows pages to opt out of the unload deprecation. Enabling this
     // allows unload event handers to be used in the frame regardless of any
     // Permissions-Policy setting.
@@ -1234,11 +1123,6 @@
     {
       name: "DeviceOrientationRequestPermission",
       status: "experimental",
-    },
-    {
-      name: "DevicePosture",
-      switchable: true,
-      status: "stable",
     },
     {
       // This feature makes the <dialog> element close properly when its "open"
@@ -1266,11 +1150,6 @@
       base_feature: "none",
     },
     {
-      name: "DirectSockets",
-      public: true,
-      status: "stable",
-    },
-    {
       name: "DisableDifferentOriginSubframeDialogSuppression",
       base_feature: "none",
       origin_trial_feature_name: "DisableDifferentOriginSubframeDialogSuppression",
@@ -1290,26 +1169,6 @@
       origin_trial_allows_insecure: true,
       origin_trial_allows_third_party: true,
       base_feature: "none",
-    },
-    {
-      // `kHidden` and `kHiddenButPainting` visibility states are treated as
-      // hidden in the sense of `document.visibilityState`.  However, they are
-      // handled differently internally.  For example, video playback should
-      // continue in `kHiddenButPainting`, such as when the page is being
-      // background captured.  When enabled, this feature causes blink to
-      // notify internal observers about visibility changes between the two
-      // hidden states, in addition to transitions to/from `kVisible`.
-      //
-      // Since the two hidden states are exposed to the web identically, there
-      // is no `visibilitychanged` event fired when switching between them.
-      //
-      // When this feature is disabled, blink reverts to its original behavior
-      // of eliding transitions between the two hidden states, including to
-      // internal observers.  This behavior causes problems with capture and
-      // picture-in-picture, but is preserved as a safe fallback.
-      name: "DispatchHiddenVisibilityTransitions",
-      status: "stable",
-      base_feature: "DispatchHiddenVisibilityTransitions",
     },
     {
       // Allowing elements with display:contents to have focus.
@@ -1348,31 +1207,6 @@
       name: "DocumentPatching",
       status: "experimental",
     },
-    {
-      name: "DocumentPictureInPictureAPI",
-      switchable: true,
-      status: {
-        "Android": "",
-        "default": "stable",
-      },
-    },
-    // Enables propagating user activation from a document picture-in-picture
-    // window up to its opener window and vice versa.
-    {
-      name: "DocumentPictureInPictureUserActivation",
-      switchable: true,
-      status: {
-        "Android": "",
-        "default": "stable",
-      },
-    },
-    // Enables the ability to use Document Policy header to control feature
-    // IncludeJSCallStacksInCrashReports. https://chromestatus.com/feature/4731248572628992
-    {
-      name: "DocumentPolicyIncludeJSCallStacksInCrashReports",
-      switchable: true,
-      status: "stable",
-    },
     // Enables Document Policy for DedicatedWorkers.
     {
       name: "DocumentPolicyInDedicatedWorker",
@@ -1406,11 +1240,6 @@
       // See https://crbug.com/379170477
       name: "EditContextHandleTextOrSelectionUpdateDuringComposition",
       status: "test",
-    },
-    {
-      public: true,
-      name: "ElementCapture",
-      status: {"Android": "experimental", "iOS": "", "default": "stable"},
     },
     {
       name: "EmailVerificationProtocol",
@@ -1480,12 +1309,6 @@
       // Not enabled due to a RTL issue. crbug.com/1421016.
     },
     {
-      name: "FedCm",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "FedCmAutofill",
       implied_by: ["FedCmDelegation"],
       public: true,
@@ -1494,34 +1317,29 @@
     },
     {
       name: "FedCmDelegation",
-      depends_on: ["FedCm"],
       public: true,
       status: "test",
       base_feature: "none",
     },
     {
       name: "FedCmErrorAttribute",
-      depends_on: ["FedCm"],
       public: true,
       base_feature: "none",
     },
     {
       name: "FedCmIdPRegistration",
-      depends_on: ["FedCm"],
       public: true,
       status: "test",
       base_feature: "none",
     },
     {
       name: "FedCmLightweightMode",
-      depends_on: ["FedCm"],
       status: "test",
       public: true,
       base_feature: "none",
     },
     {
       name: "FedCmMultipleIdentityProviders",
-      depends_on: ["FedCm"],
       status: "stable",
       base_feature: "none",
       public: true,
@@ -1531,16 +1349,8 @@
     },
     {
       name: "FedCmNavigationInterception",
-      depends_on: ["FedCm"],
       public: true,
       base_feature: "none",
-    },
-    {
-      name: "FedCmNonStringToken",
-      depends_on: ["FedCm"],
-      public: true,
-      base_feature: "none",
-      status: "stable",
     },
     {
       // vimbrowser: Privacy Sandbox web APIs are removed.
@@ -1565,13 +1375,6 @@
       public: true,
     },
     {
-      // The Blink runtime-enabled feature name for the API's IDL.
-      // https://chromestatus.com/feature/4654499737632768
-      name: "FetchLaterAPI",
-      switchable: true,
-      status: "stable",
-    },
-    {
       // The retry ability for Fetch keepalive requests.
       // https://chromestatus.com/feature/5181984581877760
       name: "FetchRetry",
@@ -1588,29 +1391,9 @@
       copied_from_base_feature_if: "overridden",
     },
     {
-      // Also enabled when blink::features::kFileHandlingAPI is overridden
-      // on the command line (or via chrome://flags).
-      name: "FileHandling",
-      depends_on: ["FileSystemAccessLocal"],
-      status: {"Android": "test", "default": "stable"},
-      base_feature: "FileHandlingAPI",
-    },
-    {
       name: "FileHandlingIcons",
-      depends_on: ["FileHandling"],
       status: {"Android": "test", "default": "experimental"},
       base_feature: "none",
-    },
-    {
-      name: "FileSystem",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      // Shared objects by OPFS and non-OPFS File System Access API.
-      name: "FileSystemAccess",
-      implied_by: ["FileSystemAccessLocal", "FileSystemAccessOriginPrivate"],
     },
     {
       // In-development features for the File System Access API.
@@ -1631,42 +1414,6 @@
       name: "FileSystemAccessLocal",
       switchable: true,
       status: {"default": "stable"},
-    },
-    {
-      // OPFS File System Access API.
-      name: "FileSystemAccessOriginPrivate",
-      switchable: true,
-      status: "stable",
-    },
-    {
-      // When enabled, calling remove() on a FileSystemAccessHandle will also
-      // update the permission grants for the associated path. Restored after
-      // next write to the path.
-      // See crbug.com/421690393.
-      name: "FileSystemAccessRevokeReadOnRemove",
-      switchable: true,
-      depends_on: ["FileSystemAccessWriteMode"],
-      status: "stable",
-    },
-    {
-      // Controls the internal write-only mode for various FileSystemAccess API.
-      // This covers mostly content layer and does not expose any write mode to
-      // user visible APIs.
-      // This flag is part of crbug.com/421690393 and crbug.com/328458680.
-      name: "FileSystemAccessWriteMode",
-      switchable: true,
-      status: "stable",
-    },
-    {
-      // The FileSystemObserver interface for the File System Access API.
-      // See https://crbug.com/1019297.
-      name: "FileSystemObserver",
-      depends_on: ["FileSystemAccess"],
-      status: {
-        "Android": "",
-        "iOS": "",
-        "default": "stable",
-      },
     },
     {
       // The unobserve function of the FileSystemObserver.
@@ -1707,18 +1454,6 @@
       status: "test",
     },
     {
-      name: "FledgeCustomMaxAuctionAdComponents",
-      switchable: true,
-      status: "stable",
-    },
-    {
-      // Enables real time reporting API in Protected Audience.
-      // https://github.com/WICG/turtledove/blob/main/PA_real_time_monitoring.md
-      name: "FledgeRealTimeReporting",
-      public: true,
-      status: "stable",
-    },
-    {
       name: "FlexWrapBalance",
       status: "experimental",
     },
@@ -1737,30 +1472,10 @@
       status: "experimental",
     },
     {
-      name: "FontAccess",
-      switchable: true,
-      status: {"Android": "", "default": "stable"},
-    },
-    {
       name: "FontFamilyPostscriptMatchingCTMigration",
     },
     {
       name: "FontFamilyStyleMatchingCTMigration",
-    },
-    {
-      name: "FontSrcLocalMatching",
-      base_feature: "none",
-      // No status, as the web platform runtime enabled feature is controlled by
-      // a Chromium level feature.
-    },
-    {
-      // TODO(crbug.com/1231644): This flag is being kept (even though the
-      // feature has shipped) until there are settings to allow users to
-      // customize the feature.
-      name: "ForcedColors",
-      public: true,
-      status: "stable",
-      base_feature: "none",
     },
     {
       // This is used in tests to perform memory measurement without
@@ -1803,12 +1518,6 @@
       status: "experimental",
     },
     {
-      // Tracking bug for the implementation: https://crbug.com/430204832
-      name: "GeolocationElement",
-      status: "stable",
-      public: true,
-    },
-    {
       // GeometryUtils mixin.
       // https://drafts.csswg.org/cssom-view/#the-geometryutils-interface
       name: "GeometryUtils",
@@ -1823,7 +1532,6 @@
     },
     {
       name: "GetAllScreensMedia",
-      depends_on: ["GetDisplayMedia"],
       public: true,
       status: {
         "ChromeOS": "stable",
@@ -1831,34 +1539,8 @@
       },
     },
     {
-      name: "GetDisplayMedia",
-      public: true,
-      status: {
-        "Android": "experimental",
-        "default": "stable",
-      },
-      base_feature: "none",
-    },
-    {
       name: "GetDisplayMediaRequiresUserActivation",
-      depends_on: ["GetDisplayMedia"],
       status: "experimental",
-    },
-    // When a Web application calls getDisplayMedia() and asks for audio,
-    // allow a hint to be provided as to whether the Web application is
-    // interested in audio being among the options offered to the user
-    // on window display surfaces.
-    //
-    // https://www.w3.org/TR/screen-capture/#dom-displaymediastreamoptions-windowaudio
-    {
-      name: "GetDisplayMediaWindowAudioCapture",
-      status: "stable",
-      browser_process_read_write_access: true,
-    },
-    {
-      name: "GetUserMediaEchoCancellationModes",
-      switchable: true,
-      status: "stable",
     },
     // TODO(crbug.com/333628468): Enables the `headingoffset` and
     // `headingreset` attributes, which allow for alternate styles of building
@@ -1981,12 +1663,6 @@
       status: {"Android": "", "default": "test"},
     },
     {
-      name: "IntegrityPolicyScript",
-      status: "stable",
-      base_feature: "none",
-      public: true,
-    },
-    {
       name: "InvertedColors",
       status: "experimental",
     },
@@ -2072,7 +1748,6 @@
     },
     {
       name: "LoginElement",
-      depends_on: ["FedCm"],
       status: "experimental",
       base_feature: "none",
     },
@@ -2124,11 +1799,6 @@
       // CSS margin-trim property: https://drafts.csswg.org/css-box-4/#margin-trim
       name: "MarginTrim",
       status: "experimental",
-    },
-    {
-      name:"MeasureMemory",
-      switchable: true,
-      status:"stable",
     },
     {
       name: "MediaCapabilitiesEncodingInfo",
@@ -2191,12 +1861,6 @@
     },
     {
       name: "MediaQueryNavigationControls",
-    },
-    {
-      name: "MediaSession",
-      public: true,
-      status: "stable",
-      base_feature: "none",
     },
     {
       name: "MediaSourceExperimental",
@@ -2269,12 +1933,6 @@
       implied_by: ["SoftNavigationHeuristics"],
     },
     {
-      name: "NavigatorContentUtils",
-      switchable: true,
-      // Android does not yet support NavigatorContentUtils.
-      status: {"Android": "", "default": "stable"},
-    },
-    {
       name: "NetInfoConstantType",
     },
     {
@@ -2310,12 +1968,6 @@
       base_feature: "none",
     },
     {
-      name: "Notifications",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "NotificationTriggers",
       origin_trial_feature_name: "NotificationTriggers",
       status: "experimental",
@@ -2335,12 +1987,6 @@
     {
       name: "OrientationEvent",
       status: {"Android": "stable"},
-    },
-    {
-      name: "OriginIsolationHeader",
-      switchable: true,
-      status: "stable",
-      base_feature: "none",
     },
     // Define a sample API for testing integration with the Origin Trials
     // Framework. The sample API is used in both unit and web tests for the
@@ -2476,11 +2122,6 @@
       name: "Parakeet",
       origin_trial_feature_name: "Parakeet",
     },
-    {
-      name: "PartitionVisitedLinkDatabaseWithSelfLinks",
-      switchable: true,
-      status: {"iOS": "", "default": "stable"},
-    },
     // This is to add an option to enable the Reveal button on password inputs while waiting ::reveal gets standardized.
     {
       name: "PasswordReveal",
@@ -2496,19 +2137,8 @@
       status: "experimental"
     },
     {
-      name: "Permissions",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "PermissionsRequestRevoke",
       status: "experimental",
-    },
-    {
-      name: "PointerEventDeviceId",
-      switchable: true,
-      status: "stable",
     },
     {
       // Kill switch for removing *x-self*, *y-self* as valid values.
@@ -2548,16 +2178,6 @@
       status: "experimental",
     },
     {
-      // Used to allow chrome://flags to turn off prerendering. (Without using
-      // the user-facing preloading settings page to turn off other
-      // preloading.) See https://crbug.com/1494471.
-      //
-      // It also has some feature params defined throughout the codebase.
-      name: "Prerender2",
-      switchable: true,
-      status: "stable",
-    },
-    {
       // Used to allow prerender cross-origin iframes with an opt-in response
       // header.
       // https://chromestatus.com/feature/5112398709129216
@@ -2583,11 +2203,6 @@
       name: "PrivateNetworkAccessNullIpAddress",
       status: "experimental",
       base_feature: "none",
-    },
-    {
-      name: "ProfilerAPI",
-      switchable: true,
-      status: "stable",
     },
     {
       // When enabled, dedicated workers can use profiler API
@@ -2675,11 +2290,6 @@
       status: "stable",
     },
     {
-      public: true,
-      name: "RegionCapture",
-      status: {"Android": "experimental", "iOS": "", "default": "stable"},
-    },
-    {
       name: "RelatedWebsitePartitionAPI",
       base_feature: "none",
 
@@ -2691,11 +2301,6 @@
     {
       name: "RelOpenerBcgDependencyHint",
       status: "experimental",
-    },
-    {
-      name: "RemoveDataUrlInSvgUse",
-      switchable: true,
-      status: "stable",
     },
     {
       // See https://issues.chromium.org/issues/41311101
@@ -2780,16 +2385,6 @@
       status: "experimental",
     },
     {
-      name: "ScrollbarColor",
-      switchable: true,
-      status: "stable",
-    },
-    {
-      name: "ScrollbarWidth",
-      switchable: true,
-      status: "stable",
-    },
-    {
       // Separate flag for crbug.com/1426506 (getCurrentTime API change) which
       // is expected to land after the initial launch of ScrollTimeline.
       name: "ScrollTimelineCurrentTime",
@@ -2841,21 +2436,10 @@
       status: "experimental",
     },
     {
-      name: "SendBeaconThrowForBlobWithNonSimpleType",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "SensorExtraClasses",
       public: true,
       status: "experimental",
       base_feature: "none",
-    },
-    {
-      name: "Serial",
-      status: "stable",
-      base_feature: "WebSerialAPI",
     },
     {
       name: "SerializeViewTransitionStateInSPA",
@@ -2881,11 +2465,6 @@
       // See https://chromestatus.com/feature/6497653025931264
       // See https://issues.chromium.org/issues/40364838
       name: "ServiceWorkerInDedicatedWorker",
-    },
-    {
-      name: "ServiceWorkerStaticRouterTimingInfo",
-      switchable: true,
-      status: "stable",
     },
     {
       // When enabled, sets the default drop effect as according to spec for
@@ -2956,11 +2535,6 @@
       origin_trial_allows_third_party: true,
     },
     {
-      name: "SideRelativeBackgroundPosition",
-      status: "stable",
-      public: true,
-    },
-    {
       name: "SignatureBasedInlineIntegrity",
       status: "experimental",
     },
@@ -2968,26 +2542,10 @@
       name: "SingleAxisScrollContainers",
     },
     {
-      name: "SkipAd",
-      depends_on: ["MediaSession"],
-      status: "stable",
-    },
-    {
       // If enabled, only call ResourceLoadObserver callbacks if the DevTools
       // panel is open.
       name: "SkipCallbacksWhenDevToolsNotOpen",
       status: "experimental",
-    },
-    {
-      // Skips the browser touch event filter, ensuring that events that reach
-      // the queue and would otherwise be filtered out will instead be passed
-      // onto the renderer compositor process as long as the page hasn't timed
-      // out. If skip_filtering_process is browser_and_renderer, also skip the
-      // renderer cc touch event filter, ensuring that events will be passed
-      // onto the renderer main thread.
-      name: "SkipTouchEventFilter",
-      switchable: true,
-      status: "stable",
     },
     {
       name: "SmartCard",
@@ -3038,18 +2596,6 @@
       origin_trial_type: "deprecation",
       origin_trial_allows_insecure: true,
       origin_trial_allows_third_party: true,
-    },
-    {
-      // Preserves the sticky user activation state after a page navigates to
-      // another same-origin page. https://crbug.com/433729626
-      name: "StickyUserActivationAcrossSameOriginNavigation",
-      switchable: true,
-      status: "stable",
-    },
-    {
-      name: "StorageBuckets",
-      switchable: true,
-      status: "stable",
     },
     {
       // Gates the `durability()` method on a storage bucket and the property in
@@ -3108,15 +2654,6 @@
     {
       name: "SynthesizedKeyboardEventsForAccessibilityActions",
       status: "experimental",
-    },
-    {
-      name: "SystemDefaultAccentColors",
-      switchable: true,
-      status: "stable",
-      base_feature: "none",
-
-      // This feature is controlled by the corresponding Chromium feature
-      // features::kUseSystemDefaultAccentColors.
     },
     {
       name: "SystemWakeLock",
@@ -3296,19 +2833,6 @@
       copied_from_base_feature_if: "overridden",
     },
     {
-      // When enabled, treats the initial navigation to about:blank#fragment in
-      // an MHTML document as a cross-document navigation.
-      //
-      // Although it appears to be a same-document fragment navigation, MHTML
-      // loading replaces the initial empty document with a new committed
-      // document that has an opaque origin.
-      //
-      // This feature acts as a kill switch for https://crbug.com/40580002.
-      name: "TreatMhtmlInitialDocumentLoadsAsCrossDocument",
-      switchable: true,
-      status: "stable",
-    },
-    {
       // When enabled, trusted types can be used to enforce sanitization &
       // script running rules.
       // For example, it can enforce that any HTML setter would go through a
@@ -3347,14 +2871,6 @@
       base_feature: "none",
       origin_trial_feature_name: "UnrestrictedSharedArrayBuffer",
       origin_trial_os: ["win", "mac", "linux", "fuchsia", "chromeos"],
-    },
-    // Enables using policy-controlled feature "usb-unrestricted" to allow
-    // isolated context to access protected USB interface classes and to
-    // bypass the USB blocklist.
-    {
-      name: "UnrestrictedUsb",
-      status: "stable",
-      depends_on: ["WebUSB"],
     },
     // If enabled, notify the associated DisplayCutoutHost of changes in
     // complex safe area constraint usage on the page.
@@ -3428,28 +2944,8 @@
       status: "experimental",
     },
     {
-      name: "ViewportHeightClientHintHeader",
-      switchable: true,
-      status: "stable",
-    },
-    {
-      name: "ViewportSegments",
-      switchable: true,
-      status: "stable",
-    },
-    {
       name: "ViewTransitionLongCallbackTimeoutForTesting",
       status: "test",
-    },
-    {
-      // The "WakeLock" feature was originally implied_by "ScreenWakeLock" and
-      // "SystemWakeLock". The former was removed after being promoted to
-      // stable, but we need to keep this feature around for code and IDLs that
-      // should work with both screen and system wake locks.
-      name: "WakeLock",
-      switchable: true,
-      status: "stable",
-      implied_by: ["SystemWakeLock"],
     },
     {
       // When enabled, this will issue a warning to the console any time
@@ -3515,13 +3011,6 @@
       name: "WebAudioConfigurableRenderQuantum",
       origin_trial_feature_name: "WebAudioConfigurableRenderQuantum",
       status: "experimental",
-    },
-    // WebAuth is disabled on Android versions prior to N (7.0) due to lack of
-    // supporting APIs, see runtime_features.cc.
-    {
-      name: "WebAuth",
-      switchable: true,
-      status: "stable",
     },
     // Enables `uiMode` enumeration field in CredentialRequestOptions struct.
     // and `get()` requests with `uiMode: 'immediate'`.
@@ -3636,17 +3125,6 @@
       implied_by: ["WebGPUMapSyncOnWorkers"],
     },
     {
-      name: "WebHID",
-      switchable: true,
-      status: {"Android": "", "default": "stable"},
-    },
-    {
-      name: "WebIdentityDigitalCredentials",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "WebIdentityDigitalCredentialsCreation",
       origin_trial_feature_name: "WebIdentityDigitalCredentialsCreation",
       origin_trial_allows_third_party: true,
@@ -3679,11 +3157,6 @@
       status: "test",
     },
     {
-      name: "WebSocketStream",
-      switchable: true,
-      status: "stable",
-    },
-    {
       name: "WebSocketStreamStandardBinaryChunkType",
       status: "experimental",
     },
@@ -3701,12 +3174,6 @@
       base_feature: "none",
     },
     {
-      name: "WebUSB",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "WebVTTRegions",
       status: "experimental",
     },
@@ -3718,11 +3185,6 @@
     {
       name: "WidthAndHeightStylePropertiesOnUseAndSymbol",
       status: "experimental",
-    },
-    {
-      name: "WindowControlsOverlay",
-      status: { "Android": "stable", "default": "stable" },
-      base_feature: "AndroidWindowControlsOverlay",
     },
     // If enabled, window.default[Ss]tatus will be supported. This is disabled
     // by default, and is here to allow this behavior to be re-enabled via Finch

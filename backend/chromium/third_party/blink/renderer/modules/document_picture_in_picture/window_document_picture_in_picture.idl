@@ -7,8 +7,7 @@
 [
     ImplementedAs=DocumentPictureInPicture,
     SecureContext,
-    Exposed=Window,
-    RuntimeEnabled=DocumentPictureInPictureAPI
+    Exposed=Window
 ]
 partial interface Window {
     [SameObject] readonly attribute DocumentPictureInPicture documentPictureInPicture;

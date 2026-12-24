@@ -1761,7 +1761,6 @@ void CSSAnimations::CalculateCompositorAnimationUpdate(
 
   if (properties_for_force_update !=
       Animation::NativePaintWorkletProperties::kNoPaintWorklet) {
-    CHECK(NativePaintImageGenerator::NativePaintWorkletAnimationsEnabled());
     element_animations->RecalcCompositedStatusForKeyframeChange(
         element, properties_for_force_update);
   }

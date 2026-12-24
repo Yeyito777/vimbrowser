@@ -5,7 +5,6 @@
 // https://wicg.github.io/local-font-access/
 [
     SecureContext,
-    RuntimeEnabled=FontAccess,
     ImplementedAs=FontAccess
 ] partial interface Window {
     [CallWith=ScriptState, RaisesException, Measure]

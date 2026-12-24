@@ -6,10 +6,8 @@
 
 #include <algorithm>
 
-#include "base/feature_list.h"
 #include "base/numerics/safe_conversions.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/font_access/font_enumeration_table.pb.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -69,11 +67,6 @@ ScriptPromise<IDLSequence<FontMetadata>> FontAccess::QueryLocalFontsImpl(
     ScriptState* script_state,
     const QueryOptions* options,
     ExceptionState& exception_state) {
-  if (!base::FeatureList::IsEnabled(blink::features::kFontAccess)) {
-    exception_state.ThrowDOMException(DOMExceptionCode::kNotSupportedError,
-                                      "Font Access feature is not supported.");
-    return ScriptPromise<IDLSequence<FontMetadata>>();
-  }
   if (!script_state->ContextIsValid()) {
     exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
                                       "The execution context is not valid.");

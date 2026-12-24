@@ -6,8 +6,7 @@
 
 [
     Exposed=Window,
-    SecureContext,
-    RuntimeEnabled=DocumentPictureInPictureAPI
+    SecureContext
 ]
 interface DocumentPictureInPicture : EventTarget {
   [CallWith=ScriptState, Measure, RaisesException, NewObject] Promise<Window> requestWindow(optional DocumentPictureInPictureOptions options = {});

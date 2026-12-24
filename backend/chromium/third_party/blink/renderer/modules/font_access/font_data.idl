@@ -7,7 +7,6 @@
 [
     Exposed=(Window),
     SecureContext,
-    RuntimeEnabled=FontAccess,
     ImplementedAs=FontMetadata
 ] interface FontData {
   readonly attribute USVString postscriptName;

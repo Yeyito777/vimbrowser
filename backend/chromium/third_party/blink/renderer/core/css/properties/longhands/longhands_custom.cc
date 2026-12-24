@@ -1469,13 +1469,8 @@ void BorderBottomWidth::ApplyInherit(StyleResolverState& state) const {
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled()) {
-    state.StyleBuilder().SetBorderBottomWidth(
-        state.ParentStyle()->BorderBottomWidthInternal());
-  } else {
-    state.StyleBuilder().SetBorderBottomWidth(
-        state.ParentStyle()->BorderBottomWidth());
-  }
+  state.StyleBuilder().SetBorderBottomWidth(
+      state.ParentStyle()->BorderBottomWidthInternal());
 }
 
 const CSSValue* BorderBottomWidth::ParseSingleValue(
@@ -1495,8 +1490,7 @@ const CSSValue* BorderBottomWidth::CSSValueFromComputedStyleInternal(
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled() &&
-      value_phase == CSSValuePhase::kComputedValue) {
+  if (value_phase == CSSValuePhase::kComputedValue) {
     width = style.BorderBottomWidthInternal();
   } else {
     width = style.BorderBottomWidth();
@@ -1783,13 +1777,8 @@ void BorderLeftWidth::ApplyInherit(StyleResolverState& state) const {
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled()) {
-    state.StyleBuilder().SetBorderLeftWidth(
-        state.ParentStyle()->BorderLeftWidthInternal());
-  } else {
-    state.StyleBuilder().SetBorderLeftWidth(
-        state.ParentStyle()->BorderLeftWidth());
-  }
+  state.StyleBuilder().SetBorderLeftWidth(
+      state.ParentStyle()->BorderLeftWidthInternal());
 }
 
 const CSSValue* BorderLeftWidth::ParseSingleValue(
@@ -1809,8 +1798,7 @@ const CSSValue* BorderLeftWidth::CSSValueFromComputedStyleInternal(
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled() &&
-      value_phase == CSSValuePhase::kComputedValue) {
+  if (value_phase == CSSValuePhase::kComputedValue) {
     width = style.BorderLeftWidthInternal();
   } else {
     width = style.BorderLeftWidth();
@@ -1902,13 +1890,8 @@ void BorderRightWidth::ApplyInherit(StyleResolverState& state) const {
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled()) {
-    state.StyleBuilder().SetBorderRightWidth(
-        state.ParentStyle()->BorderRightWidthInternal());
-  } else {
-    state.StyleBuilder().SetBorderRightWidth(
-        state.ParentStyle()->BorderRightWidth());
-  }
+  state.StyleBuilder().SetBorderRightWidth(
+      state.ParentStyle()->BorderRightWidthInternal());
 }
 
 const CSSValue* BorderRightWidth::ParseSingleValue(
@@ -1928,8 +1911,7 @@ const CSSValue* BorderRightWidth::CSSValueFromComputedStyleInternal(
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled() &&
-      value_phase == CSSValuePhase::kComputedValue) {
+  if (value_phase == CSSValuePhase::kComputedValue) {
     width = style.BorderRightWidthInternal();
   } else {
     width = style.BorderRightWidth();
@@ -2071,13 +2053,8 @@ void BorderTopWidth::ApplyInherit(StyleResolverState& state) const {
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled()) {
-    state.StyleBuilder().SetBorderTopWidth(
-        state.ParentStyle()->BorderTopWidthInternal());
-  } else {
-    state.StyleBuilder().SetBorderTopWidth(
-        state.ParentStyle()->BorderTopWidth());
-  }
+  state.StyleBuilder().SetBorderTopWidth(
+      state.ParentStyle()->BorderTopWidthInternal());
 }
 
 const CSSValue* BorderTopWidth::ParseSingleValue(
@@ -2097,8 +2074,7 @@ const CSSValue* BorderTopWidth::CSSValueFromComputedStyleInternal(
   // Following the resolution of CSSWG issue 11494, the computed value of
   // border-*-width should be independent of the border-*-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled() &&
-      value_phase == CSSValuePhase::kComputedValue) {
+  if (value_phase == CSSValuePhase::kComputedValue) {
     width = style.BorderTopWidthInternal();
   } else {
     width = style.BorderTopWidth();
@@ -2974,13 +2950,8 @@ void ColumnRuleWidth::ApplyInherit(StyleResolverState& state) const {
   // Following the resolution of CSSWG issue 11494, the computed value of
   // column-rule-width should be independent of the column-rule-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled()) {
-    state.StyleBuilder().SetColumnRuleWidth(
-        state.ParentStyle()->ColumnRuleWidthInternal());
-  } else {
-    state.StyleBuilder().SetColumnRuleWidth(
-        state.ParentStyle()->ColumnRuleWidth());
-  }
+  state.StyleBuilder().SetColumnRuleWidth(
+      state.ParentStyle()->ColumnRuleWidthInternal());
 }
 
 const CSSValue* ColumnRuleWidth::ParseSingleValue(
@@ -3000,8 +2971,7 @@ const CSSValue* ColumnRuleWidth::CSSValueFromComputedStyleInternal(
   // Following the resolution of CSSWG issue 11494, the computed value of
   // column-rule-width should be independent of the column-rule-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled() &&
-      value_phase == CSSValuePhase::kComputedValue) {
+  if (value_phase == CSSValuePhase::kComputedValue) {
     widths = style.ColumnRuleWidthInternal();
   } else {
     widths = style.ColumnRuleWidth();
@@ -8001,12 +7971,8 @@ void OutlineWidth::ApplyInherit(StyleResolverState& state) const {
   // Following the resolution of CSSWG issue 11494, the computed value of
   // outline-width should be independent of the outline-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled()) {
-    state.StyleBuilder().SetOutlineWidth(
-        state.ParentStyle()->OutlineWidthInternal());
-  } else {
-    state.StyleBuilder().SetOutlineWidth(state.ParentStyle()->OutlineWidth());
-  }
+  state.StyleBuilder().SetOutlineWidth(
+      state.ParentStyle()->OutlineWidthInternal());
 }
 
 const CSSValue* OutlineWidth::ParseSingleValue(
@@ -8027,8 +7993,7 @@ const CSSValue* OutlineWidth::CSSValueFromComputedStyleInternal(
   // Following the resolution of CSSWG issue 11494, the computed value of
   // outline-width should be independent of the outline-style.
   // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (RuntimeEnabledFeatures::DecoupleComputedBorderWidthFromStyleEnabled() &&
-      value_phase == CSSValuePhase::kComputedValue) {
+  if (value_phase == CSSValuePhase::kComputedValue) {
     width = style.OutlineWidthInternal();
   } else {
     width = style.OutlineWidth();
@@ -9241,8 +9206,6 @@ const CSSValue* ScrollbarColor::ParseSingleValue(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) const {
-  DCHECK(RuntimeEnabledFeatures::ScrollbarColorEnabled());
-
   CSSValueID id = stream.Peek().Id();
   if (id == CSSValueID::kAuto) {
     return css_parsing_utils::ConsumeIdent(stream);

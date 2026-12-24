@@ -6,7 +6,6 @@
 
 [
   Exposed=(Window,Worker),
-  RuntimeEnabled=StorageBuckets,
   SecureContext
 ] interface StorageBucketManager {
     [CallWith=ScriptState, RaisesException, MeasureAs=StorageBucketsOpen]

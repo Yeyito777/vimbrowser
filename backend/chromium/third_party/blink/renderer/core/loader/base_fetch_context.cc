@@ -27,7 +27,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/resource_load_priority.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_loading_log.h"
 #include "third_party/blink/renderer/platform/network/network_state_notifier.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
 #include "third_party/blink/renderer/platform/weborigin/security_policy.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
@@ -303,8 +302,7 @@ BaseFetchContext::CanRequestInternal(
   }
 
   // data: URL is deprecated in SVGUseElement.
-  if (RuntimeEnabledFeatures::RemoveDataUrlInSvgUseEnabled() &&
-      options.initiator_info.name == fetch_initiator_type_names::kUse &&
+  if (options.initiator_info.name == fetch_initiator_type_names::kUse &&
       url.ProtocolIsData() &&
       !base::CommandLine::ForCurrentProcess()->HasSwitch(
           blink::switches::kDataUrlInSvgUseEnabled)) {

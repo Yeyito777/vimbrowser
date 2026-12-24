@@ -184,18 +184,10 @@ bool V8ScriptValueSerializerForModules::WriteDOMObject(
     return true;
   }
   if (auto* file_handle = dispatcher.ToMostDerived<FileSystemFileHandle>()) {
-    if (!RuntimeEnabledFeatures::FileSystemAccessEnabled(
-            ExecutionContext::From(GetScriptState()))) {
-      return false;
-    }
     return WriteFileSystemHandle(kFileSystemFileHandleTag, file_handle);
   }
   if (auto* dir_handle =
           dispatcher.ToMostDerived<FileSystemDirectoryHandle>()) {
-    if (!RuntimeEnabledFeatures::FileSystemAccessEnabled(
-            ExecutionContext::From(GetScriptState()))) {
-      return false;
-    }
     return WriteFileSystemHandle(kFileSystemDirectoryHandleTag, dir_handle);
   }
   if (auto* certificate = dispatcher.ToMostDerived<RTCCertificate>()) {
@@ -290,10 +282,6 @@ bool V8ScriptValueSerializerForModules::WriteDOMObject(
     return WriteRTCDataChannel(channel);
   }
   if (auto* crop_target = dispatcher.ToMostDerived<CropTarget>()) {
-    if (!RuntimeEnabledFeatures::RegionCaptureEnabled(
-            ExecutionContext::From(GetScriptState()))) {
-      return false;
-    }
     if (IsForStorage()) {
       exception_state.ThrowDOMException(
           DOMExceptionCode::kDataCloneError,
@@ -304,10 +292,6 @@ bool V8ScriptValueSerializerForModules::WriteDOMObject(
   }
   if (auto* restriction_target =
           dispatcher.ToMostDerived<RestrictionTarget>()) {
-    if (!RuntimeEnabledFeatures::ElementCaptureEnabled(
-            ExecutionContext::From(GetScriptState()))) {
-      return false;
-    }
     if (IsForStorage()) {
       exception_state.ThrowDOMException(
           DOMExceptionCode::kDataCloneError,

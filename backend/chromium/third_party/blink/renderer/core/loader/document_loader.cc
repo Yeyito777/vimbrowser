@@ -750,15 +750,9 @@ DocumentLoader::CreateWebNavigationParamsToCloneDocument() {
   params->content_settings = content_settings_->Clone();
   params->sandbox_origin_token = std::move(sandbox_origin_token_);
 
-  if (RuntimeEnabledFeatures::GeolocationElementEnabled(
-          frame_->DomWindow()->GetExecutionContext()) ||
-      RuntimeEnabledFeatures::UserMediaElementEnabled(
-          frame_->DomWindow()->GetExecutionContext())) {
-    params->initial_permission_statuses =
-        ConvertPermissionStatusHashMapToFlatMap(
-            CachedPermissionStatus::From(frame_->DomWindow())
-                ->GetPermissionStatusMap());
-  }
+  params->initial_permission_statuses = ConvertPermissionStatusHashMapToFlatMap(
+      CachedPermissionStatus::From(frame_->DomWindow())
+          ->GetPermissionStatusMap());
   // Do not copy over force_new_document_sequence_number_, since all
   // JavaScript and XSLT navigations are same-origin and thus are allowed to
   // reuse the document sequence number.
@@ -2625,11 +2619,7 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
     DCHECK(did_have_policy_container || WillLoadUrlAsEmpty(Url()));
   }
 
-  if (initial_permission_statuses_ &&
-      (RuntimeEnabledFeatures::GeolocationElementEnabled(
-           frame_->DomWindow()->GetExecutionContext()) ||
-       RuntimeEnabledFeatures::UserMediaElementEnabled(
-           frame_->DomWindow()->GetExecutionContext()))) {
+  if (initial_permission_statuses_) {
     CachedPermissionStatus::From(frame_->DomWindow())
         ->SetPermissionStatusMap(
             std::move(initial_permission_statuses_).value());
@@ -2877,10 +2867,7 @@ void DocumentLoader::CommitNavigation() {
   // hash and identify which links should be styled as :visited. Without the
   // salt, the hashtable is unreadable to the Document.
   if (visited_link_salt_.has_value()) {
-    if (base::FeatureList::IsEnabled(
-            blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks)) {
-      document->GetVisitedLinkState().UpdateSalt(visited_link_salt_.value());
-    }
+    document->GetVisitedLinkState().UpdateSalt(visited_link_salt_.value());
   }
 
   // The navigation API is not initialized on the initial about:blank document

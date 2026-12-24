@@ -13,7 +13,6 @@ enum PressureState {
 // https://w3c.github.io/compute-pressure/#the-pressurerecord-interface
 [
     Exposed=(DedicatedWorker,SharedWorker,Window),
-    RuntimeEnabled=ComputePressure,
     SecureContext
 ] interface PressureRecord {
   readonly attribute PressureSource source;

@@ -7,7 +7,7 @@
 [
     ImplementedAs=HTMLMediaElementAudioOutputDevice
 ] partial interface HTMLMediaElement {
-    [RuntimeEnabled=AudioOutputDevices] readonly attribute DOMString sinkId;
-    [RuntimeEnabled=AudioOutputDevices, CallWith=ScriptState, MeasureAs=HTMLMediaElementSetSinkId]
+    readonly attribute DOMString sinkId;
+    [CallWith=ScriptState, MeasureAs=HTMLMediaElementSetSinkId]
     Promise<undefined> setSinkId(DOMString sinkId);
 };

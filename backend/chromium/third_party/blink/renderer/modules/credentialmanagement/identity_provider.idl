@@ -28,8 +28,7 @@ dictionary IdentityProviderToken {
 // https://fedidcg.github.io/FedCM/#identityprovider
 [
     Exposed=Window,
-    SecureContext,
-    RuntimeEnabled=FedCm
+    SecureContext
 ] interface IdentityProvider {
     // Allows an IDP to request user info from its own iframe embeded on an RP.
     [CallWith=ScriptState, RaisesException, MeasureAs=FedCmUserInfo]

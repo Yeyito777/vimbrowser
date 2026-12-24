@@ -160,7 +160,6 @@
 #include "third_party/blink/renderer/platform/geometry/layout_unit.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/clear_collection_scope.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/text_run.h"
 #include "third_party/blink/renderer/platform/text/writing_direction_mode.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
@@ -1692,7 +1691,7 @@ protocol::Response InspectorCSSAgent::getEnvironmentVariables(
   // LINT.ThenChange(//third_party/blink/renderer/core/css/style_environment_variables.h:UADefinedVariable)
 
   for (auto variable : variables) {
-    auto name = StyleEnvironmentVariables::GetVariableName(variable, nullptr);
+    auto name = StyleEnvironmentVariables::GetVariableName(variable);
     auto* value = vars.ResolveVariable(name, {});
     if (value) {
       (*environment_variables)

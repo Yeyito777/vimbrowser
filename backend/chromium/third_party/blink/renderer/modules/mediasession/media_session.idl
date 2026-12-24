@@ -33,8 +33,7 @@ enum MediaSessionAction {
 callback MediaSessionActionHandler = void (MediaSessionActionDetails details);
 
 [
-    Exposed=Window,
-    RuntimeEnabled=MediaSession
+    Exposed=Window
 ] interface MediaSession {
     [Measure] attribute MediaMetadata? metadata;
     [Measure] attribute MediaSessionPlaybackState playbackState;

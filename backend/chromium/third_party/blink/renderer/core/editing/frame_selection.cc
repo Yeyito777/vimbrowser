@@ -31,6 +31,7 @@
 
 #include "base/auto_reset.h"
 #include "base/trace_event/trace_event.h"
+#include "build/build_config.h"
 #include "third_party/blink/public/mojom/scroll/scroll_into_view_params.mojom-blink.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/accessibility/blink_ax_event_intent.h"
@@ -359,7 +360,10 @@ void FrameSelection::DidSetSelectionDeprecated(
   }
 
   NotifyAccessibilityForSelectionChange();
-  NotifyCompositorForSelectionChange();
+#if !BUILDFLAG(IS_MAC)
+  // The compositor updates its selection bounds with the next frame.
+  ScheduleVisualUpdate();
+#endif
   NotifyEventHandlerForSelectionChange();
 
   // Dispatch selectionchange events per element based on the new spec:
@@ -992,13 +996,6 @@ void FrameSelection::NotifyAccessibilityForSelectionChange() {
   } else {
     cache->SelectionChanged(RootEditableElementOrDocumentElement());
   }
-}
-
-void FrameSelection::NotifyCompositorForSelectionChange() {
-  if (!RuntimeEnabledFeatures::CompositedSelectionUpdateEnabled())
-    return;
-
-  ScheduleVisualUpdate();
 }
 
 void FrameSelection::NotifyEventHandlerForSelectionChange() {

@@ -6,8 +6,7 @@
 [
     Exposed=(Window,Worker),
     SecureContext,
-    Serializable,
-    RuntimeEnabled=FileSystemAccess
+    Serializable
 ] interface FileSystemDirectoryHandle : FileSystemHandle {
     async_iterable<USVString, FileSystemHandle>;
 

@@ -15,8 +15,7 @@ enum CaptureStartFocusBehavior {
 
 [
   Exposed=Window,
-  SecureContext,
-  RuntimeEnabled=CaptureController
+  SecureContext
 ]
 interface CaptureController : EventTarget {
   [CallWith=ExecutionContext] constructor();
@@ -28,48 +27,41 @@ interface CaptureController : EventTarget {
   void setFocusBehavior(CaptureStartFocusBehavior focusBehavior);
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl,
     CallWith = ScriptState
   ]
   Promise<undefined> forwardWheel(HTMLElement? element);
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl,
     RaisesException
   ]
   sequence<long> getSupportedZoomLevels();
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl
   ]
   readonly attribute long? zoomLevel;
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl,
     CallWith = ScriptState
   ]
   Promise<undefined> increaseZoomLevel();
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl,
     CallWith = ScriptState
   ]
   Promise<undefined> decreaseZoomLevel();
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl,
     CallWith = ScriptState
   ]
   Promise<undefined> resetZoomLevel();
 
   [
-    RuntimeEnabled = CapturedSurfaceControl,
     MeasureAs = CapturedSurfaceControl
   ]
   attribute EventHandler onzoomlevelchange;

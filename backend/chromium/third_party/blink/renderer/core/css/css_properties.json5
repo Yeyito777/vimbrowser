@@ -1817,7 +1817,6 @@
       field_group: "*",
       property_methods: ["CSSValueFromComputedStyleInternal"],
       inherited: true,
-      runtime_flag: "ForcedColors",
       field_template: "keyword",
       // Affects the computed value of color when it is inherited and
       // forced-color- adjust is set to preserve-parent-color.
@@ -5299,7 +5298,6 @@
       wrapper_pointer_name: "Member",
       include_paths: ["third_party/blink/renderer/core/style/style_scrollbar_color.h"],
       invalidate: ["scrollbar-style", "scrollbar-color"],
-      runtime_flag: "ScrollbarColor",
     },
     {
       name: "scrollbar-gutter",
@@ -5328,7 +5326,6 @@
       default_value: "auto",
       typedom_types: ["Keyword"],
       invalidate: ["layout", "paint", "scrollbar-style"],
-      runtime_flag: "ScrollbarWidth",
     },
     {
       name: "scroll-behavior",

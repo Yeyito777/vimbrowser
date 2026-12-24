@@ -4,13 +4,12 @@
 
 // https://screen-share.github.io/element-capture/#dom-restrictiontarget
 
-[Exposed=(Window,Worker), Serializable, RuntimeEnabled = ElementCapture]
+[Exposed=(Window,Worker), Serializable]
 interface RestrictionTarget {
   [
     Exposed=Window,
     CallWith = ScriptState,
     RaisesException,
-    MeasureAs = ElementCapture,
-    RuntimeEnabled = ElementCapture
+    MeasureAs = ElementCapture
   ] static Promise<RestrictionTarget> fromElement(Element element);
 };

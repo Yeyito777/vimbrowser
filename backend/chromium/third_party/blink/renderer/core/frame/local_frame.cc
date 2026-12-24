@@ -304,32 +304,25 @@ RemoteFrame* SourceFrameForOptionalToken(
 void SetViewportSegmentVariablesForRect(StyleEnvironmentVariables& vars,
                                         gfx::Rect segment_rect,
                                         unsigned first_dimension,
-                                        unsigned second_dimension,
-                                        const ExecutionContext* context) {
+                                        unsigned second_dimension) {
   vars.SetVariable(UADefinedTwoDimensionalVariable::kViewportSegmentTop,
                    first_dimension, second_dimension,
-                   StyleEnvironmentVariables::FormatPx(segment_rect.y()),
-                   context);
+                   StyleEnvironmentVariables::FormatPx(segment_rect.y()));
   vars.SetVariable(UADefinedTwoDimensionalVariable::kViewportSegmentRight,
                    first_dimension, second_dimension,
-                   StyleEnvironmentVariables::FormatPx(segment_rect.right()),
-                   context);
+                   StyleEnvironmentVariables::FormatPx(segment_rect.right()));
   vars.SetVariable(UADefinedTwoDimensionalVariable::kViewportSegmentBottom,
                    first_dimension, second_dimension,
-                   StyleEnvironmentVariables::FormatPx(segment_rect.bottom()),
-                   context);
+                   StyleEnvironmentVariables::FormatPx(segment_rect.bottom()));
   vars.SetVariable(UADefinedTwoDimensionalVariable::kViewportSegmentLeft,
                    first_dimension, second_dimension,
-                   StyleEnvironmentVariables::FormatPx(segment_rect.x()),
-                   context);
+                   StyleEnvironmentVariables::FormatPx(segment_rect.x()));
   vars.SetVariable(UADefinedTwoDimensionalVariable::kViewportSegmentWidth,
                    first_dimension, second_dimension,
-                   StyleEnvironmentVariables::FormatPx(segment_rect.width()),
-                   context);
+                   StyleEnvironmentVariables::FormatPx(segment_rect.width()));
   vars.SetVariable(UADefinedTwoDimensionalVariable::kViewportSegmentHeight,
                    first_dimension, second_dimension,
-                   StyleEnvironmentVariables::FormatPx(segment_rect.height()),
-                   context);
+                   StyleEnvironmentVariables::FormatPx(segment_rect.height()));
 }
 
 mojom::blink::BlockingDetailsPtr CreateBlockingDetailsMojom(
@@ -1507,11 +1500,6 @@ void LocalFrame::MediaQueryAffectingValueChangedForLocalSubtree(
 
 void LocalFrame::ViewportSegmentsChanged(
     const std::vector<gfx::Rect>& viewport_segments) {
-  if (!RuntimeEnabledFeatures::ViewportSegmentsEnabled(
-          GetDocument()->GetExecutionContext())) {
-    return;
-  }
-
   DCHECK(IsLocalRoot());
 
   // A change in the viewport segments requires re-evaluation of media queries
@@ -1534,9 +1522,6 @@ void LocalFrame::ViewportSegmentsChanged(
 
 void LocalFrame::UpdateViewportSegmentCSSEnvironmentVariables(
     const std::vector<gfx::Rect>& viewport_segments) {
-  DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(
-      GetDocument()->GetExecutionContext()));
-
   // Update the variable values on the root instance so that documents that
   // are created after the values change automatically have the right values.
   UpdateViewportSegmentCSSEnvironmentVariables(
@@ -1567,9 +1552,8 @@ void LocalFrame::UpdateViewportSegmentCSSEnvironmentVariables(
       UADefinedTwoDimensionalVariable::kViewportSegmentHeight,
   };
 
-  ExecutionContext* context = GetDocument()->GetExecutionContext();
   for (auto var : vars_to_remove) {
-    vars.RemoveVariable(var, context);
+    vars.RemoveVariable(var);
   }
 
   // Per [css-env-1], only set the segment variables if there is more than one.
@@ -1580,12 +1564,12 @@ void LocalFrame::UpdateViewportSegmentCSSEnvironmentVariables(
     unsigned x_index = 0;
     unsigned y_index = 0;
     SetViewportSegmentVariablesForRect(vars, viewport_segments[0], x_index,
-                                       y_index, context);
+                                       y_index);
     for (size_t i = 1; i < viewport_segments.size(); i++) {
       if (viewport_segments[i].y() == current_y_position) {
         x_index++;
         SetViewportSegmentVariablesForRect(vars, viewport_segments[i], x_index,
-                                           y_index, context);
+                                           y_index);
       } else {
         // If there is a different y value, this is the next row so increase
         // y index and start again from 0 for x.
@@ -1593,7 +1577,7 @@ void LocalFrame::UpdateViewportSegmentCSSEnvironmentVariables(
         x_index = 0;
         current_y_position = viewport_segments[i].y();
         SetViewportSegmentVariablesForRect(vars, viewport_segments[i], x_index,
-                                           y_index, context);
+                                           y_index);
       }
     }
   }

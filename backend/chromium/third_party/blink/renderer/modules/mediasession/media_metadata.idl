@@ -5,8 +5,7 @@
 // https://wicg.github.io/mediasession/#the-mediametadata-interface
 
 [
-    Exposed=Window,
-    RuntimeEnabled=MediaSession
+    Exposed=Window
 ] interface MediaMetadata {
     [CallWith=ScriptState, RaisesException] constructor(optional MediaMetadataInit init = {});
     attribute DOMString title;

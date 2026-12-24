@@ -5,8 +5,7 @@
 // https://notifications.spec.whatwg.org/#service-worker-api
 
 [
-    Exposed=ServiceWorker,
-    RuntimeEnabled=Notifications
+    Exposed=ServiceWorker
 ] interface NotificationEvent : ExtendableEvent {
     constructor(DOMString type, NotificationEventInit eventInitDict);
     [ImplementedAs=getNotification] readonly attribute Notification notification;

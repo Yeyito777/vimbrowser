@@ -899,7 +899,7 @@ Document::Document(const DocumentInit& initializer,
 
   UpdateThemeColorCache();
 
-  if (GetFrame() && IsFetchLaterUseDeferredFetchPolicyEnabled()) {
+  if (GetFrame()) {
     if (auto* owner = DynamicTo<HTMLFrameOwnerElement>(GetFrame()->Owner());
         owner) {
       owner->MaybeClearDeferredFetchPolicy();
@@ -6465,8 +6465,7 @@ void Document::setDomain(const String& raw_domain,
     return;
   }
 
-  if (RuntimeEnabledFeatures::OriginIsolationHeaderEnabled(dom_window_) &&
-      dom_window_->GetAgent()->GetAgentClusterKey().IsOriginKeyed()) {
+  if (dom_window_->GetAgent()->GetAgentClusterKey().IsOriginKeyed()) {
     AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kWarning,
         "document.domain mutation is ignored because the surrounding agent "
@@ -8878,7 +8877,7 @@ void Document::VisionDeficiencyChanged() {
 
 void Document::UpdateForcedColors() {
   Settings* settings = GetSettings();
-  if (RuntimeEnabledFeatures::ForcedColorsEnabled() && settings) {
+  if (settings) {
     in_forced_colors_mode_ = settings->GetInForcedColors();
   }
   if (in_forced_colors_mode_)

@@ -198,8 +198,6 @@ void DiscoverDigitalIdentityCredentialFromExternalSource(
   TRACE_EVENT("content.digitalcredentials",
               "DiscoverDigitalIdentityCredentialFromExternalSource");
   CHECK(IsDigitalIdentityCredentialType(options));
-  CHECK(RuntimeEnabledFeatures::WebIdentityDigitalCredentialsEnabled(
-      resolver->GetExecutionContext()));
 
   if (!CheckGenericSecurityRequirementsForCredentialsContainerRequest(
           resolver)) {

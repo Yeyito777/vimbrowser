@@ -2958,10 +2958,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
       return media_element && media_element->paused();
     }
     case CSSSelector::kPseudoPermissionGranted: {
-      CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(
-                element.GetExecutionContext()) ||
-            RuntimeEnabledFeatures::UserMediaElementEnabled(
-                element.GetExecutionContext()));
       auto* permission_element = DynamicTo<HTMLCapabilityElementBase>(element);
       return permission_element && permission_element->granted();
     }

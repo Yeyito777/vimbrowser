@@ -42,7 +42,6 @@
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/web/blink.h"
 #include "third_party/blink/renderer/platform/graphics/raster_dark_mode_filter_impl.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/agent_group_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/compositor_thread_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/page_scheduler.h"
@@ -1265,36 +1264,23 @@ void WidgetBase::UpdateSelectionBounds() {
   TRACE_EVENT0("renderer", "WidgetBase::UpdateSelectionBounds");
   if (ime_event_guard_)
     return;
-#if defined(USE_AURA)
-  // TODO(mohsen): For now, always send explicit selection IPC notifications for
-  // Aura beucause composited selection updates are not working for webview tags
-  // which regresses IME inside webview. Remove this when composited selection
-  // updates are fixed for webviews. See, http://crbug.com/510568.
-  bool send_ipc = true;
-#else
-  // With composited selection updates, the selection bounds will be reported
-  // directly by the compositor, in which case explicit IPC selection
-  // notifications should be suppressed.
-  bool send_ipc = !RuntimeEnabledFeatures::CompositedSelectionUpdateEnabled();
-#endif
-  if (send_ipc) {
-    bool is_anchor_first = false;
-    base::i18n::TextDirection focus_dir =
-        base::i18n::TextDirection::UNKNOWN_DIRECTION;
-    base::i18n::TextDirection anchor_dir =
-        base::i18n::TextDirection::UNKNOWN_DIRECTION;
+  bool is_anchor_first = false;
+  base::i18n::TextDirection focus_dir =
+      base::i18n::TextDirection::UNKNOWN_DIRECTION;
+  base::i18n::TextDirection anchor_dir =
+      base::i18n::TextDirection::UNKNOWN_DIRECTION;
 
-    FrameWidget* frame_widget = client_->FrameWidget();
-    if (!frame_widget)
-      return;
-    if (frame_widget->GetSelectionBoundsInWindow(
-            &selection_focus_rect_, &selection_anchor_rect_,
-            &selection_bounding_box_, &focus_dir, &anchor_dir,
-            &is_anchor_first)) {
-      widget_host_->SelectionBoundsChanged(
-          selection_anchor_rect_, anchor_dir, selection_focus_rect_, focus_dir,
-          selection_bounding_box_, is_anchor_first);
-    }
+  FrameWidget* frame_widget = client_->FrameWidget();
+  if (!frame_widget) {
+    return;
+  }
+  if (frame_widget->GetSelectionBoundsInWindow(
+          &selection_focus_rect_, &selection_anchor_rect_,
+          &selection_bounding_box_, &focus_dir, &anchor_dir,
+          &is_anchor_first)) {
+    widget_host_->SelectionBoundsChanged(
+        selection_anchor_rect_, anchor_dir, selection_focus_rect_, focus_dir,
+        selection_bounding_box_, is_anchor_first);
   }
   UpdateCompositionInfo(false /* not an immediate request */);
 }

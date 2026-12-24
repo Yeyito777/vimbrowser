@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/modules/mediastream/processed_local_audio_source.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_audio_processor_options.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_audio_source.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
@@ -79,8 +78,7 @@ AudioCaptureApi GetAudioCaptureApi(mojom::blink::MediaStreamType stream_type,
 // Returns true if kAll and kRemoteOnly should be added as choices for a given
 // device if supported.
 bool ShouldSupportExtendedEchoCancellationModes(AudioCaptureApi capture_type) {
-  return RuntimeEnabledFeatures::GetUserMediaEchoCancellationModesEnabled() &&
-         (capture_type == AudioCaptureApi::kGumMicrophone);
+  return capture_type == AudioCaptureApi::kGumMicrophone;
 }
 
 // This class encapsulates two values that together build up the score of each
@@ -596,14 +594,11 @@ class EchoCancellationContainer {
                 EchoCancellationMode::kBrowserDecides)) {
           return EchoCancellationMode::kBrowserDecides;
         }
-        if (RuntimeEnabledFeatures::
-                GetUserMediaEchoCancellationModesEnabled()) {
-          if (ec_allowed_values_.Contains(EchoCancellationMode::kAll)) {
-            return EchoCancellationMode::kAll;
-          }
-          if (ec_allowed_values_.Contains(EchoCancellationMode::kRemoteOnly)) {
-            return EchoCancellationMode::kRemoteOnly;
-          }
+        if (ec_allowed_values_.Contains(EchoCancellationMode::kAll)) {
+          return EchoCancellationMode::kAll;
+        }
+        if (ec_allowed_values_.Contains(EchoCancellationMode::kRemoteOnly)) {
+          return EchoCancellationMode::kRemoteOnly;
         }
         CHECK(ec_allowed_values_.Contains(EchoCancellationMode::kDisabled));
         return EchoCancellationMode::kDisabled;
@@ -1404,8 +1399,7 @@ Vector<EchoCancellationMode> GetSupportedEchoCancellationModes(
     mojom::blink::MediaStreamType type) {
   Vector<EchoCancellationMode> result = {EchoCancellationMode::kBrowserDecides,
                                          EchoCancellationMode::kDisabled};
-  if (RuntimeEnabledFeatures::GetUserMediaEchoCancellationModesEnabled() &&
-      type == mojom::blink::MediaStreamType::DEVICE_AUDIO_CAPTURE) {
+  if (type == mojom::blink::MediaStreamType::DEVICE_AUDIO_CAPTURE) {
     result.push_back(EchoCancellationMode::kRemoteOnly);
     if (EchoCanceller::IsSystemWideAecAvailable(platform_effects)) {
       result.push_back(EchoCancellationMode::kAll);

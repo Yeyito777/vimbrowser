@@ -636,17 +636,6 @@ class ComputedStyle final : public ComputedStyleBase {
     // (per CSSWG resolution [1]).
     //
     // [1]: https://github.com/w3c/csswg-drafts/issues/11494
-    const GapDataList<EBorderStyle> rule_style = ColumnRuleStyle();
-    bool is_legacy_column_rule_behavior =
-        rule_style.HasSingleValue() &&
-        ColumnRuleWidthInternal().HasSingleValue() &&
-        !BorderStyleIsVisible(rule_style.GetLegacyValue());
-    if (!RuntimeEnabledFeatures::
-            DecoupleResolvedColumnRuleWidthFromStyleEnabled() &&
-        is_legacy_column_rule_behavior) {
-      return GapDataList<int>(0);
-    }
-
     return ColumnRuleWidthInternal();
   }
 
@@ -708,14 +697,7 @@ class ComputedStyle final : public ComputedStyleBase {
   }
 
   // outline-width
-  int OutlineWidth() const {
-    if (!RuntimeEnabledFeatures::
-            DecoupleResolvedColumnRuleWidthFromStyleEnabled() &&
-        OutlineStyle() == EBorderStyle::kNone) {
-      return 0;
-    }
-    return OutlineWidthInternal();
-  }
+  int OutlineWidth() const { return OutlineWidthInternal(); }
 
   // For history and compatibility reasons, we draw outline:auto (for focus
   // rings) and normal style outline differently.
@@ -2092,8 +2074,7 @@ class ComputedStyle final : public ComputedStyleBase {
            HasCurrentFilterAnimation() || HasCurrentBackdropFilterAnimation() ||
            (RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled() &&
             HasCurrentClipPathAnimation()) ||
-           (RuntimeEnabledFeatures::CompositeBGColorAnimationEnabled() &&
-            HasCurrentBackgroundColorAnimation());
+           HasCurrentBackgroundColorAnimation();
   }
   bool ShouldCompositeForCurrentAnimations() const {
     return HasCurrentOpacityAnimation() ||

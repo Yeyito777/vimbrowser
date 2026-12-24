@@ -81,7 +81,7 @@
     // the user agent
     readonly attribute Navigator navigator;
 
-    [RuntimeEnabled=OriginIsolationHeader] readonly attribute boolean originAgentCluster;
+    readonly attribute boolean originAgentCluster;
 
     // user prompts
     [Measure, CallWith=ScriptState] void alert();
@@ -148,7 +148,7 @@
 
     // Viewport API
     // https://drafts.csswg.org/css-viewport-1/
-    [Replaceable, SameObject, RuntimeEnabled=ViewportSegments] readonly attribute Viewport viewport;
+    [Replaceable, SameObject] readonly attribute Viewport viewport;
 
     // client
     [MeasureAs=WindowScreenX, Replaceable] readonly attribute long screenX;

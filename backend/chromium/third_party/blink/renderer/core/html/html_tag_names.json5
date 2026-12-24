@@ -207,7 +207,6 @@
     {
       name: "geolocation",
       interfaceName: "HTMLGeolocationElement",
-      runtimeEnabled: "GeolocationElement",
     },
     {
       name: "h1",

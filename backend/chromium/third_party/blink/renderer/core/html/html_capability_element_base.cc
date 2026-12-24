@@ -285,10 +285,6 @@ HTMLCapabilityElementBase::HTMLCapabilityElementBase(
       disable_reason_expire_timer_(
           this,
           &HTMLCapabilityElementBase::DisableReasonExpireTimerFired) {
-  CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(
-            document.GetExecutionContext()) ||
-        RuntimeEnabledFeatures::UserMediaElementEnabled(
-            document.GetExecutionContext()));
   SetHasCustomStyleCallbacks();
   EnsureUserAgentShadowRoot();
 }

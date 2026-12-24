@@ -386,9 +386,7 @@ bool CSSDefaultStyleSheets::EnsureDefaultStyleSheetsForElement(
     CHECK((RuntimeEnabledFeatures::UserMediaElementEnabled(
                element.GetExecutionContext()) &&
            IsA<HTMLUserMediaElement>(element)) ||
-          (RuntimeEnabledFeatures::GeolocationElementEnabled(
-               element.GetExecutionContext()) &&
-           IsA<HTMLGeolocationElement>(element)));
+          IsA<HTMLGeolocationElement>(element));
     permission_element_style_sheet_ = ParseUASheet(
         UncompressResourceAsASCIIString(IDR_UASTYLE_CAPABILITY_ELEMENT_CSS));
     AddRulesToDefaultStyleSheets(permission_element_style_sheet_,
@@ -577,13 +575,8 @@ bool CSSDefaultStyleSheets::EnsureDefaultStyleSheetForForcedColors() {
     return false;
   }
 
-  String forced_colors_rules = String();
-  if (RuntimeEnabledFeatures::ForcedColorsEnabled()) {
-    forced_colors_rules = StrCat(
-        {forced_colors_rules,
-         UncompressResourceAsASCIIString(IDR_UASTYLE_THEME_FORCED_COLORS_CSS)});
-  }
-  forced_colors_style_sheet_ = ParseUASheet(forced_colors_rules);
+  forced_colors_style_sheet_ = ParseUASheet(
+      UncompressResourceAsASCIIString(IDR_UASTYLE_THEME_FORCED_COLORS_CSS));
 
   if (!default_forced_color_style_) {
     default_forced_color_style_ = MakeGarbageCollected<RuleSet>();

@@ -154,9 +154,7 @@ bool PerformanceResourceTiming::IsResponseFromCacheStorage() const {
 }
 
 AtomicString PerformanceResourceTiming::GetDeliveryType() const {
-  if (RuntimeEnabledFeatures::ServiceWorkerStaticRouterTimingInfoEnabled(
-          DynamicTo<LocalDOMWindow>(source())) &&
-      IsResponseFromCacheStorage()) {
+  if (IsResponseFromCacheStorage()) {
     return delivery_type_names::kCacheStorage;
   }
   return info_->cache_state == mojom::blink::CacheState::kNone
@@ -314,9 +312,7 @@ DOMHighResTimeStamp PerformanceResourceTiming::fetchStart() const {
   // we set this to responseStart (as written in explainer
   // https://github.com/WICG/service-worker-static-routing-api/blob/main/resource-timing-api.md
   // ).
-  if (RuntimeEnabledFeatures::ServiceWorkerStaticRouterTimingInfoEnabled(
-          DynamicTo<LocalDOMWindow>(source())) &&
-      info_->service_worker_router_info &&
+  if (info_->service_worker_router_info &&
       info_->service_worker_router_info->actual_source_type ==
           network::mojom::ServiceWorkerRouterSourceType::kCache) {
     return responseStart();
@@ -525,14 +521,11 @@ void PerformanceResourceTiming::BuildJSONValue(V8ObjectBuilder& builder) const {
   }
   builder.AddString("contentEncoding", contentEncoding());
   builder.AddNumber("workerStart", workerStart());
-  if (RuntimeEnabledFeatures::ServiceWorkerStaticRouterTimingInfoEnabled(
-          ExecutionContext::From(builder.GetScriptState()))) {
-    builder.AddNumber("workerRouterEvaluationStart",
-                      workerRouterEvaluationStart());
-    builder.AddNumber("workerCacheLookupStart", workerCacheLookupStart());
-    builder.AddString("workerMatchedSourceType", workerMatchedSourceType());
-    builder.AddString("workerFinalSourceType", workerFinalSourceType());
-  }
+  builder.AddNumber("workerRouterEvaluationStart",
+                    workerRouterEvaluationStart());
+  builder.AddNumber("workerCacheLookupStart", workerCacheLookupStart());
+  builder.AddString("workerMatchedSourceType", workerMatchedSourceType());
+  builder.AddString("workerFinalSourceType", workerFinalSourceType());
   if (RuntimeEnabledFeatures::ResourceTimingInitiatorEnabled()) {
     builder.AddString("initiatorUrl", initiatorUrl());
   }

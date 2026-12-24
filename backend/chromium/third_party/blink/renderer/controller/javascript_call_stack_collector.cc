@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/platform/bindings/dom_wrapper_world.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
@@ -98,12 +97,6 @@ void GenerateJavaScriptCallStack(v8::Isolate* isolate, void* data) {
     return;
   }
   ExecutionContext* execution_context = ToExecutionContext(script_state);
-  if (!RuntimeEnabledFeatures::
-          DocumentPolicyIncludeJSCallStacksInCrashReportsEnabled(
-              execution_context)) {
-    PostHandleCollectedCallStackTask(collector, builder);
-    return;
-  }
   DOMWrapperWorld& world = script_state->World();
   auto* execution_dom_window = DynamicTo<LocalDOMWindow>(execution_context);
   LocalFrame* frame =

@@ -1683,9 +1683,7 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
       prefs.dont_send_key_events_to_javascript);
   settings->SetWebAppScope(WebString::FromASCII(prefs.web_app_scope.spec()));
 
-
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
-  RuntimeEnabledFeatures::SetWebAuthEnabled(!prefs.disable_webauthn);
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
 
   settings->SetForceDarkModeEnabled(prefs.force_dark_mode_enabled);
@@ -2349,17 +2347,9 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   // (see below), but both require that the new state is not `kVisible`.
   bool hiding_page =
       new_state->visibility != mojom::blink::PageVisibilityState::kVisible;
-  if (RuntimeEnabledFeatures::DispatchHiddenVisibilityTransitionsEnabled()) {
-    // Dispatch a visibility change from `kVisible` to either hidden state, and
-    // also between the two hidden states.
-    hiding_page &= (old_state->visibility != new_state->visibility);
-  } else {
-    // Dispatch a visibility change only when entering or leaving `kVisible` to
-    // one of the two hidden states, but not when switching between `kHidden`
-    // and `kHiddenButPainting` in either direction.
-    hiding_page &=
-        (old_state->visibility == mojom::blink::PageVisibilityState::kVisible);
-  }
+  // Dispatch a visibility change from `kVisible` to either hidden state, and
+  // also between the two hidden states.
+  hiding_page &= (old_state->visibility != new_state->visibility);
   bool showing_page =
       (new_state->visibility == mojom::blink::PageVisibilityState::kVisible) &&
       (old_state->visibility != mojom::blink::PageVisibilityState::kVisible);
@@ -3939,12 +3929,10 @@ void WebViewImpl::SetVisibilityState(
   // Do not throttle if the page should be painting.
   bool is_visible =
       visibility_state == mojom::blink::PageVisibilityState::kVisible;
-  if (RuntimeEnabledFeatures::DispatchHiddenVisibilityTransitionsEnabled()) {
-    // Treat `kHiddenButPainting` as visible for page scheduling; we don't want
-    // to throttle timers, etc.
-    is_visible |= visibility_state ==
-                  mojom::blink::PageVisibilityState::kHiddenButPainting;
-  }
+  // Treat `kHiddenButPainting` as visible for page scheduling; we don't want
+  // to throttle timers, etc.
+  is_visible |=
+      visibility_state == mojom::blink::PageVisibilityState::kHiddenButPainting;
   GetPage()->GetPageScheduler()->SetPageVisible(is_visible);
   // Notify observers of the change.
   if (!is_initial_state) {

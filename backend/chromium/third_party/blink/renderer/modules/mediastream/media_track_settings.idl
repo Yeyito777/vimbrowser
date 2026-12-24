@@ -52,11 +52,11 @@ dictionary MediaTrackSettings {
 
     // Screen Capture API
     // https://w3c.github.io/mediacapture-screen-share/#extensions-to-mediatracksettings
-    [RuntimeEnabled=GetDisplayMedia] DOMString displaySurface;
-    [RuntimeEnabled=GetDisplayMedia] boolean logicalSurface;
-    [RuntimeEnabled=GetDisplayMedia] DOMString cursor;
-    [RuntimeEnabled=GetDisplayMedia] boolean suppressLocalAudioPlayback;
-    [RuntimeEnabled=GetDisplayMedia] boolean restrictOwnAudio;
+    DOMString displaySurface;
+    boolean logicalSurface;
+    DOMString cursor;
+    boolean suppressLocalAudioPlayback;
+    boolean restrictOwnAudio;
 
     // Capture Surface Resolution API
     [RuntimeEnabled=CapturedSurfaceResolution] double screenPixelRatio;

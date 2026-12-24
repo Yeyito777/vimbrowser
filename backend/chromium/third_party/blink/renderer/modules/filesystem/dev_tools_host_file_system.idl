@@ -3,8 +3,7 @@
 // found in the LICENSE file.
 
 [
-    ImplementedAs=DevToolsHostFileSystem,
-    RuntimeEnabled=FileSystem
+    ImplementedAs=DevToolsHostFileSystem
 ] partial interface DevToolsHost {
     DOMFileSystem isolatedFileSystem(DOMString fileSystemId, DOMString registeredName);
     void upgradeDraggedFileSystemPermissions(DOMFileSystem domFileSystem);

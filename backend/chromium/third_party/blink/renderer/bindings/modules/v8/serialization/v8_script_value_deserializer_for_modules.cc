@@ -401,11 +401,6 @@ CryptoKey* V8ScriptValueDeserializerForModules::ReadCryptoKey() {
 
 FileSystemHandle* V8ScriptValueDeserializerForModules::ReadFileSystemHandle(
     SerializationTag tag) {
-  if (!RuntimeEnabledFeatures::FileSystemAccessEnabled(
-          ExecutionContext::From(GetScriptState()))) {
-    return nullptr;
-  }
-
   String name;
   uint32_t token_index;
   if (!ReadUTF8String(&name) || !ReadUint32(&token_index)) {
@@ -605,11 +600,6 @@ V8ScriptValueDeserializerForModules::ReadEncodedVideoChunk() {
 }
 
 CropTarget* V8ScriptValueDeserializerForModules::ReadCropTarget() {
-  if (!RuntimeEnabledFeatures::RegionCaptureEnabled(
-          ExecutionContext::From(GetScriptState()))) {
-    return nullptr;
-  }
-
   String crop_id;
   if (!ReadUTF8String(&crop_id) || crop_id.empty()) {
     return nullptr;
@@ -620,11 +610,6 @@ CropTarget* V8ScriptValueDeserializerForModules::ReadCropTarget() {
 
 RestrictionTarget*
 V8ScriptValueDeserializerForModules::ReadRestrictionTarget() {
-  if (!RuntimeEnabledFeatures::ElementCaptureEnabled(
-          ExecutionContext::From(GetScriptState()))) {
-    return nullptr;
-  }
-
   String restriction_id;
   if (!ReadUTF8String(&restriction_id) || restriction_id.empty()) {
     return nullptr;

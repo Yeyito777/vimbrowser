@@ -62,7 +62,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_messages.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 
 namespace blink {
@@ -311,9 +310,7 @@ bool FullscreenIsSupported(const Document& document) {
   // Fullscreen is not currently supported in document pip.
   // TODO(crbug.com/1402928): Figure out the correct way of handling fullscreen
   // element in picture-in-picture window.
-  if (RuntimeEnabledFeatures::DocumentPictureInPictureAPIEnabled(
-          document.GetExecutionContext()) &&
-      frame->LocalFrameRoot().DomWindow() &&
+  if (frame->LocalFrameRoot().DomWindow() &&
       frame->LocalFrameRoot().DomWindow()->IsPictureInPictureWindow()) {
     return false;
   }

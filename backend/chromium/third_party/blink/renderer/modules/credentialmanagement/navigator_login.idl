@@ -24,13 +24,12 @@ dictionary LoginStatusOptions {
     ImplementedAs=NavigatorLogin
 ]
 partial interface Navigator {
-  [SecureContext, RuntimeEnabled=FedCm] readonly attribute NavigatorLogin login;
+  [SecureContext] readonly attribute NavigatorLogin login;
 };
 
 [
     Exposed=Window,
-    SecureContext,
-    RuntimeEnabled=FedCm
+    SecureContext
 ]
 interface NavigatorLogin {
     [CallWith=ScriptState, MeasureAs=FedCmIdpSigninStatusJsApi]

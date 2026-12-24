@@ -5,8 +5,7 @@
 // https://notifications.spec.whatwg.org/#service-worker-api
 
 [
-    ImplementedAs=ServiceWorkerGlobalScopeNotifications,
-    RuntimeEnabled=Notifications
+    ImplementedAs=ServiceWorkerGlobalScopeNotifications
 ] partial interface ServiceWorkerGlobalScope {
     attribute EventHandler onnotificationclick;
     attribute EventHandler onnotificationclose;
