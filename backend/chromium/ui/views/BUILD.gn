@@ -4,6 +4,7 @@
 
 import("//build/buildflag_header.gni")
 import("//build/config/ozone.gni")
+import("//build/config/pch.gni")
 import("//build/config/ui.gni")
 import("//build/nocompile.gni")
 import("//components/vector_icons/vector_icons.gni")
@@ -79,6 +80,11 @@ buildflag_header("buildflags") {
 }
 
 component("views") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//ui/views/view.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   all_dependent_configs = [ ":flags" ]
 
   public = [

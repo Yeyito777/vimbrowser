@@ -2,10 +2,16 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/pch.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 import("//tools/grit/grit_rule.gni")
 
 blink_modules_sources("media_controls") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//third_party/blink/renderer/core/html/media/html_media_element.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   sources = [
     "elements/media_control_animated_arrow_container_element.cc",
     "elements/media_control_animated_arrow_container_element.h",
