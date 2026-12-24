@@ -126,6 +126,9 @@ IsolateHolder::IsolateHolder(
         std::make_unique<v8::SnapshotCreator>(isolate_, *params);
     DCHECK_EQ(isolate_, snapshot_creator_->GetIsolate());
   } else {
+    // The snapshot's templates and additional contexts are those of a Window.
+    params->default_context_only =
+        isolate_type_ == IsolateType::kBlinkWorkerThread;
     v8::Isolate::Initialize(isolate_, *params);
   }
 

@@ -317,6 +317,15 @@ class V8_EXPORT Isolate {
     const StartupData* snapshot_blob = nullptr;
 
     /**
+     * Whether the isolate only needs the default context of the snapshot blob.
+     * It then doesn't spend memory on the data attached to the blob through
+     * SnapshotCreator::AddData(object) and on the objects used by additional
+     * contexts. GetDataFromSnapshotOnce() and Context::FromSnapshot() return
+     * an empty handle.
+     */
+    bool default_context_only = false;
+
+    /**
      * Enables the host application to provide a mechanism for recording
      * statistics counters.
      */

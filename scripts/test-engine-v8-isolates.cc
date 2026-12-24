@@ -336,6 +336,101 @@ void TestSnapshot() {
   std::printf("Read back a %d byte snapshot\n", blob.raw_size);
 }
 
+void AnswerCallback(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  info.GetReturnValue().Set(42);
+}
+
+// Blink attaches its Window templates and contexts to the snapshot. Isolates
+// for workers leave these out, next to others of the group which use them.
+void TestSnapshotData() {
+  constexpr int kMethods = 400;
+  const intptr_t references[] = {reinterpret_cast<intptr_t>(AnswerCallback), 0};
+  v8::Isolate::CreateParams params;
+  params.array_buffer_allocator = allocator;
+  params.external_references = references;
+  v8::StartupData blob;
+  size_t data_index, context_index;
+  {
+    v8::SnapshotCreator creator(params);
+    auto *engine = creator.GetIsolate();
+    {
+      v8::HandleScope handles(engine);
+      auto context = v8::Context::New(engine);
+      {
+        v8::Context::Scope scope(context);
+        Eval(context, "globalThis.kept = {vbDefaultKey: 'default'}");
+      }
+      creator.SetDefaultContext(context);
+      auto interface = v8::FunctionTemplate::New(engine);
+      for (int index = 0; index < kMethods; ++index)
+        interface->PrototypeTemplate()->Set(
+            engine, ("vbMethod" + std::to_string(index)).c_str(),
+            v8::FunctionTemplate::New(engine, AnswerCallback));
+      auto extra = v8::Context::New(engine);
+      {
+        v8::Context::Scope scope(extra);
+        auto name = v8::String::NewFromUtf8Literal(engine, "Interface");
+        CHECK(extra->Global()
+                  ->Set(extra, name,
+                        interface->GetFunction(extra).ToLocalChecked())
+                  .FromJust());
+        Eval(extra, "globalThis.kept = {vbExtraKey: 'extra'}");
+      }
+      context_index = creator.AddContext(extra);
+      data_index = creator.AddData(interface);
+    }
+    blob =
+        creator.CreateBlob(v8::SnapshotCreator::FunctionCodeHandling::kClear);
+  }
+  CHECK_GT(blob.raw_size, 0);
+  params.snapshot_blob = &blob;
+  const bool default_only[] = {false, true, true, false};
+  std::vector<v8::Isolate *> engines;
+  size_t sizes[2] = {};
+  for (bool only : default_only) {
+    params.default_context_only = only;
+    engines.push_back(v8::Isolate::New(params));
+    sizes[only] = Internal(engines.back())->heap()->SizeOfObjects();
+  }
+  // Every method has a template of 64 bytes.
+  CHECK_LT(sizes[true] + kMethods * 64, sizes[false]);
+  for (size_t index = 0; index < engines.size(); ++index) {
+    auto *engine = engines[index];
+    const bool only = default_only[index];
+    {
+      v8::Isolate::Scope entered(engine);
+      Collect(Internal(engine));
+      CheckIsolate(engine, "snapshot data");
+      v8::HandleScope handles(engine);
+      v8::Local<v8::FunctionTemplate> interface;
+      CHECK_EQ(engine->GetDataFromSnapshotOnce<v8::FunctionTemplate>(data_index)
+                   .ToLocal(&interface),
+               !only);
+      v8::Local<v8::Context> extra;
+      CHECK_EQ(v8::Context::FromSnapshot(engine, context_index).ToLocal(&extra),
+               !only);
+      if (!only) {
+        v8::Context::Scope scope(extra);
+        Collect(Internal(engine));
+        CHECK(interface->HasInstance(Eval(extra, "new Interface()")));
+        CheckText(EvalString(extra, "kept.vbExtraKey + new Interface()"
+                                    ".vbMethod399()"),
+                  "extra42");
+      }
+      auto context = v8::Context::New(engine);
+      v8::Context::Scope scope(context);
+      Collect(Internal(engine));
+      CheckText(EvalString(context, "kept['vbDefault' + 'Key'] + "
+                                    "typeof Interface"),
+                "defaultundefined");
+    }
+    Dispose(engine);
+  }
+  delete[] blob.data;
+  std::printf("Left %zu bytes of snapshot data out of default contexts\n",
+              sizes[false] - sizes[true]);
+}
+
 // InnerPointerToCodeCache::kInnerPointerToCodeCacheSize is private.
 constexpr size_t kReturnAddressCacheSize = 256;
 constexpr int kDepth = 400;
@@ -753,6 +848,7 @@ int main(int argc, char **argv) {
       v8::ArrayBuffer::Allocator::NewDefaultAllocator());
   allocator = owned_allocator.get();
   TestSnapshot();
+  TestSnapshotData();
   TestSharing();
   // Keep an isolate without Wasm alive next to one with it.
   auto *plain = NewIsolate();

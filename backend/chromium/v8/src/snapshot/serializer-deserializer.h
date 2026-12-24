@@ -18,7 +18,9 @@ class Isolate;
 // both.
 class SerializerDeserializer : public RootVisitor {
  public:
-  static void IterateStartupObjectCache(Isolate* isolate, RootVisitor* visitor);
+  // Visits the entries from index {first} on.
+  static void IterateStartupObjectCache(Isolate* isolate, RootVisitor* visitor,
+                                        size_t first = 0);
 
   static void IterateSharedHeapObjectCache(Isolate* isolate,
                                            RootVisitor* visitor);

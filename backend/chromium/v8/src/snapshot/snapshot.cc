@@ -156,6 +156,7 @@ bool Snapshot::HasContextSnapshot(Isolate* isolate, size_t index) {
   const v8::StartupData* blob = isolate->snapshot_blob();
   if (blob == nullptr) return false;
   if (blob->data == nullptr) return false;
+  if (index > 0 && isolate->default_context_only()) return false;
   size_t num_contexts =
       static_cast<size_t>(SnapshotImpl::ExtractNumContexts(blob));
   return index < num_contexts;
@@ -433,13 +434,15 @@ v8::StartupData Snapshot::Create(
     context_serializer.Serialize(&contexts->at(i), no_gc);
     can_be_rehashed = can_be_rehashed && context_serializer.can_be_rehashed();
     context_snapshots.push_back(new SnapshotData(&context_serializer));
+    // Keep what only the additional contexts need at the end.
+    if (i == 0) startup_serializer.SerializeWeakReferencesAndEmbedderData();
     if (v8_flags.serialization_statistics) {
       context_allocation_sizes.push_back(
           context_serializer.TotalAllocationSize());
     }
   }
 
-  startup_serializer.SerializeWeakReferencesAndDeferred();
+  startup_serializer.FinalizeSerialization();
   can_be_rehashed = can_be_rehashed && startup_serializer.can_be_rehashed();
 
   startup_serializer.CheckNoDirtyFinalizationRegistries();

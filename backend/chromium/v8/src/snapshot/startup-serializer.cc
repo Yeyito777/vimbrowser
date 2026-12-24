@@ -165,16 +165,29 @@ void StartupSerializer::SerializeObjectImpl(Handle<HeapObject> obj,
   object_serializer.Serialize(slot_type);
 }
 
-void StartupSerializer::SerializeWeakReferencesAndDeferred() {
-  // This comes right after serialization of the context snapshot, where we
-  // add entries to the startup object cache of the startup snapshot. Add
-  // one entry with 'undefined' to terminate the startup object cache.
+void StartupSerializer::TerminateStartupObjectCache() {
+  // Serializing a context adds entries to the startup object cache of the
+  // startup snapshot. An entry with 'undefined' ends them. It has no index, as
+  // the deserializer replaces it if more entries follow.
   Tagged<Object> undefined = ReadOnlyRoots(isolate()).undefined_value();
   VisitRootPointer(Root::kStartupObjectCache, nullptr,
                    FullObjectSlot(&undefined));
+}
 
+void StartupSerializer::SerializeWeakReferencesAndEmbedderData() {
+  TerminateStartupObjectCache();
   isolate()->heap()->IterateWeakRoots(
       this, base::EnumSet<SkipRoot>{SkipRoot::kUnserializable});
+  // Leaves no pending forward references, so deserialization can stop here.
+  SerializeDeferredObjects();
+
+  VisitRootPointer(
+      Root::kStrongRootList, nullptr,
+      isolate()->roots_table().slot(RootIndex::kSerializedObjects));
+}
+
+void StartupSerializer::FinalizeSerialization() {
+  TerminateStartupObjectCache();
   SerializeDeferredObjects();
   Pad();
 }
@@ -191,9 +204,16 @@ void StartupSerializer::SerializeStrongReferences(
   // Visit smi roots and immortal immovables first to make sure they end up in
   // the first page.
   isolate->heap()->IterateSmiRoots(this);
+
+  // SerializeWeakReferencesAndEmbedderData() adds the embedder's data.
+  FullObjectSlot serialized_objects_slot =
+      isolate->roots_table().slot(RootIndex::kSerializedObjects);
+  Tagged<Object> serialized_objects = *serialized_objects_slot;
+  serialized_objects_slot.store(ReadOnlyRoots(isolate).empty_fixed_array());
   isolate->heap()->IterateRoots(
       this, base::EnumSet<SkipRoot>{SkipRoot::kUnserializable, SkipRoot::kWeak,
                                     SkipRoot::kTracedHandles});
+  serialized_objects_slot.store(serialized_objects);
 }
 
 SerializedHandleChecker::SerializedHandleChecker(
