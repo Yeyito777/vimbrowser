@@ -3026,7 +3026,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kEnableLCDText,
       switches::kEnablePluginPlaceholderTesting,
       switches::kEnableUnsafeWebGPU,
-      switches::kEnableViewport,
       switches::kEnableVtune,
       switches::kFileUrlPathAlias,
       switches::kForceDeviceScaleFactor,

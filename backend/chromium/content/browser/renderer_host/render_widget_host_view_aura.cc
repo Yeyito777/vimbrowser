@@ -272,16 +272,6 @@ RenderWidgetHostViewAura::RenderWidgetHostViewAura(
       std::make_unique<TouchSelectionControllerClientAura>(this);
   CreateSelectionController();
 
-  RenderWidgetHostOwnerDelegate* owner_delegate = host()->owner_delegate();
-  if (owner_delegate) {
-    // NOTE: This will not be run for child frame widgets, which do not have
-    // an owner delegate and won't get a RenderViewHost here.
-    double_tap_to_zoom_enabled_ =
-        owner_delegate->GetWebkitPreferencesForWidget()
-            .double_tap_to_zoom_enabled;
-  }
-
-
   host()->render_frame_metadata_provider()->AddObserver(this);
 }
 
@@ -1665,14 +1655,6 @@ bool RenderWidgetHostViewAura::HasHitTestMask() const {
 }
 
 void RenderWidgetHostViewAura::GetHitTestMask(SkPath* mask) const {}
-
-bool RenderWidgetHostViewAura::RequiresDoubleTapGestureEvents() const {
-  RenderWidgetHostOwnerDelegate* owner_delegate = host()->owner_delegate();
-  // TODO(crbug.com/41432676): Child local roots do not work here?
-  if (!owner_delegate)
-    return false;
-  return double_tap_to_zoom_enabled_;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 // RenderWidgetHostViewAura, ui::EventHandler implementation:

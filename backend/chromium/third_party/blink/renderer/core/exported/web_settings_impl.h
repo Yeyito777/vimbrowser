@@ -47,7 +47,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   WebSettingsImpl(Settings*, DevToolsEmulator*);
   ~WebSettingsImpl() = default;
 
-  bool ShrinksViewportContentToFit() const override;
   bool ViewportEnabled() const override;
   void SetAutoplayPolicy(mojom::blink::AutoplayPolicy) override;
   void SetRequireTransientActivationForShowFileOrDirectoryPicker(bool) override;
@@ -57,7 +56,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetAllowScriptsToCloseWindows(bool) override;
   void SetAllowUniversalAccessFromFileURLs(bool) override;
   void SetAntialiasedClips2dCanvasEnabled(bool) override;
-  void SetCookieEnabled(bool) override;
   void SetCaretBrowsingEnabled(bool) override;
   void SetCursiveFontFamily(const WebString&,
                             UScriptCode = USCRIPT_COMMON) override;
@@ -68,7 +66,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetDeviceScaleAdjustment(float) override;
 
   void SetDisableReadingFromCanvas(bool) override;
-  void SetDoubleTapToZoomEnabled(bool) override;
   void SetDownloadableBinaryFontsEnabled(bool) override;
   void SetEnableScrollAnimator(bool) override;
   void SetPrefersReducedMotion(bool) override;
@@ -91,7 +88,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetLoadsImagesAutomatically(bool) override;
   void SetLocalStorageEnabled(bool) override;
   void SetMainFrameClipsContent(bool) override;
-  void SetMainFrameResizesAreOrientationChanges(bool) override;
   void SetMaxTouchPoints(int) override;
   void SetMinimumFontSize(int) override;
   void SetMinimumLogicalFontSize(int) override;
@@ -102,14 +98,11 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetPrimaryPointerType(mojom::blink::PointerType) override;
   void SetAvailableHoverTypes(int) override;
   void SetPrimaryHoverType(mojom::blink::HoverType) override;
-  void SetOutputDeviceUpdateAbilityType(
-      mojom::blink::OutputDeviceUpdateAbilityType) override;
   void SetShouldProtectAgainstIpcFlooding(bool) override;
   void SetSansSerifFontFamily(const WebString&,
                               UScriptCode = USCRIPT_COMMON) override;
   void SetSerifFontFamily(const WebString&,
                           UScriptCode = USCRIPT_COMMON) override;
-  void SetShrinksViewportContentToFit(bool) override;
   void SetSmartInsertDeleteEnabled(bool) override;
   void SetStandardFontFamily(const WebString&,
                              UScriptCode = USCRIPT_COMMON) override;
@@ -117,7 +110,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetStrictMixedContentCheckingForPlugin(bool) override;
   void SetStrictlyBlockBlockableMixedContent(bool) override;
   void SetTextAreasAreResizable(bool) override;
-  void SetTextAutosizingEnabled(bool) override;
   void SetAccessibilityFontScaleFactor(float) override;
   void SetAccessibilityAlwaysShowFocus(bool) override;
   void SetAccessibilityViewportCollapse(bool) override;
@@ -131,10 +123,7 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetTextTrackWindowRadius(const WebString&) override;
   void SetTouchDragDropEnabled(bool) override;
   void SetTouchDragEndContextMenu(bool) override;
-  void SetViewportStyle(mojom::blink::ViewportStyle) override;
   void SetV8CacheOptions(mojom::blink::V8CacheOptions) override;
-  void SetViewportEnabled(bool) override;
-  void SetViewportMetaEnabled(bool) override;
   void SetWebSecurityEnabled(bool) override;
   void SetMediaControlsEnabled(bool) override;
 
@@ -152,7 +141,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetMiddleClickPasteAllowed(bool) override;
 
   bool DoubleTapToZoomEnabled() const;
-  bool ViewportMetaEnabled() const;
 
  private:
   Settings* settings_;

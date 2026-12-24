@@ -2263,15 +2263,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     prefs.javascript_enabled = true;
   }
 
-  prefs.viewport_enabled = command_line.HasSwitch(switches::kEnableViewport);
-
-
-
-  if (GetController().GetVisibleEntry() &&
-      GetController().GetVisibleEntry()->GetIsOverridingUserAgent()) {
-    prefs.viewport_meta_enabled = false;
-  }
-
   prefs.disable_reading_from_canvas =
       command_line.HasSwitch(switches::kDisableReadingFromCanvas);
 

@@ -590,11 +590,6 @@ void ChromeClientImpl::ContentsSizeChanged(LocalFrame* frame,
   webframe->DidChangeContentsSize(size);
 }
 
-bool ChromeClientImpl::DoubleTapToZoomEnabled() const {
-  DCHECK(web_view_);
-  return web_view_->SettingsImpl()->DoubleTapToZoomEnabled();
-}
-
 void ChromeClientImpl::EnablePreferredSizeChangedMode() {
   DCHECK(web_view_);
   web_view_->EnablePreferredSizeChangedMode();
