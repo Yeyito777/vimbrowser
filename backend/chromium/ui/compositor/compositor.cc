@@ -169,6 +169,16 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   // doesn't currently support partial raster.
   settings.use_partial_raster = !settings.use_zero_copy;
 
+  // The default GPU raster tile is as wide as the window. One sidebar or status
+  // bar pixel then keeps memory for the whole row, most of it under the opaque
+  // page. Smaller tiles are solid there, and solid tiles have no memory.
+#if BUILDFLAG(IS_APPLE)
+  // Larger, for Retina pixels and because CoreAnimation limits the layer count.
+  settings.max_gpu_raster_tile_size = gfx::Size(1024, 512);
+#else
+  settings.max_gpu_raster_tile_size = gfx::Size(512, 256);
+#endif
+
   settings.use_rgba_4444 =
       command_line->HasSwitch(switches::kUIEnableRGBA4444Textures);
 
