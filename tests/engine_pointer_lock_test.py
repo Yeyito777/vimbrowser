@@ -148,11 +148,14 @@ def check_rules(page):
 
     page.settle()
     page.log("moved")
-    for dx, dy in ((30, 10), (-12, 0), (25, -40), (300, 0), (300, 0), (300, 0)):
+    # Far enough to be put back in the middle several times, which must not count.
+    # Chromium only does that right, in Chrome too, if no single step jumps over
+    # the outer 15% of the page, where it recentres, to somewhere outside.
+    for dx, dy in ((30, 10), (-12, 0), (25, -40), *[(100, 0)] * 12):
         page.nudge(dx, dy)
         page.settle()
     moved = page.log("moved")
-    assert [sum(axis) for axis in zip(*moved)] == [943, -30], moved
+    assert [sum(axis) for axis in zip(*moved)] == [1243, -30], moved
     page.native.press(page.window, "j")
     until(lambda: page.log("key") == [["j"]], "a plain key in the page")
 
