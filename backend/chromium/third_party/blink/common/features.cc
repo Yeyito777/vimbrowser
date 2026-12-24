@@ -846,10 +846,6 @@ BASE_FEATURE_PARAM(
     "low_pri_async_exec_opt_out_high_fetch_priority_hint",
     true);
 
-BASE_FEATURE(kMixedContentAutoupgrade,
-             "AutoupgradeMixedContent",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kMemoryCacheIntelligentPruning, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Weight for the resource's type priority in the value calculation.
