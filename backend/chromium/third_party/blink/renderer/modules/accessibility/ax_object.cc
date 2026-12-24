@@ -1467,7 +1467,6 @@ void AXObject::SerializeInlineTextBox(ui::AXNodeData* node_data) const {
   DCHECK_EQ(ax::mojom::blink::Role::kInlineTextBox, node_data->role);
 
   SerializeLineAttributes(node_data);
-  SerializeMarkerAttributes(node_data);
   SerializeBoundingBoxAttributes(*node_data);
   if (GetTextDirection() != ax::mojom::blink::WritingDirection::kNone) {
     node_data->SetTextDirection(GetTextDirection());
@@ -7538,12 +7537,9 @@ bool AXObject::OnNativeShowContextMenuAction() {
   if (!document || !document->GetFrame())
     return false;
 
-  LocalDOMWindow* local_dom_window = GetDocument()->domWindow();
-
   ContextMenuAllowedScope scope;
-  WebInputEventResult result =
-      document->GetFrame()->GetEventHandler().ShowNonLocatedContextMenu(
-          element, kMenuSourceKeyboard);
+  document->GetFrame()->GetEventHandler().ShowNonLocatedContextMenu(
+      element, kMenuSourceKeyboard);
 
   return true;
 }
