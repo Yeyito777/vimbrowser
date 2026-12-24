@@ -1543,32 +1543,6 @@ void Label::OnDisplayTextTruncation() {
 }
 
 BEGIN_METADATA(Label)
-ADD_PROPERTY_METADATA(std::u16string_view, Text)
-ADD_PROPERTY_METADATA(int, TextContext)
-ADD_PROPERTY_METADATA(int, TextStyle)
-ADD_PROPERTY_METADATA(bool, AutoColorReadabilityEnabled)
-ADD_PROPERTY_METADATA(SkColor, EnabledColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(gfx::ElideBehavior, ElideBehavior)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor,
-                      SelectionTextColor,
-                      ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor,
-                      SelectionBackgroundColor,
-                      ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(bool, SubpixelRenderingEnabled)
-ADD_PROPERTY_METADATA(bool, SkipSubpixelRenderingOpacityCheck)
-ADD_PROPERTY_METADATA(gfx::ShadowValues, Shadows)
-ADD_PROPERTY_METADATA(gfx::HorizontalAlignment, HorizontalAlignment)
-ADD_PROPERTY_METADATA(gfx::VerticalAlignment, VerticalAlignment)
-ADD_PROPERTY_METADATA(int, LineHeight)
-ADD_PROPERTY_METADATA(bool, MultiLine)
-ADD_PROPERTY_METADATA(size_t, MaxLines)
-ADD_PROPERTY_METADATA(bool, Obscured)
-ADD_PROPERTY_METADATA(bool, AllowCharacterBreak)
-ADD_PROPERTY_METADATA(bool, HandlesTooltips)
-ADD_PROPERTY_METADATA(bool, CollapseWhenHidden)
-ADD_PROPERTY_METADATA(int, MaximumWidth)
 END_METADATA
 
 }  // namespace views

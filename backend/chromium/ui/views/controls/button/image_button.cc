@@ -465,27 +465,10 @@ void ToggleImageButton::UpdateTooltipText() {
 }
 
 BEGIN_METADATA(ImageButton)
-ADD_PROPERTY_METADATA(HorizontalAlignment, ImageHorizontalAlignment)
-ADD_PROPERTY_METADATA(VerticalAlignment, ImageVerticalAlignment)
-ADD_PROPERTY_METADATA(gfx::Size, MinimumImageSize)
 END_METADATA
 
 BEGIN_METADATA(ToggleImageButton)
-ADD_PROPERTY_METADATA(bool, Toggled)
-ADD_PROPERTY_METADATA(std::unique_ptr<Background>, ToggledBackground)
-ADD_PROPERTY_METADATA(std::u16string, ToggledTooltipText)
-ADD_PROPERTY_METADATA(std::u16string, ToggledAccessibleName)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(
-    views::ImageButton::HorizontalAlignment,
-    {views::ImageButton::HorizontalAlignment::ALIGN_LEFT, u"ALIGN_LEFT"},
-    {views::ImageButton::HorizontalAlignment::ALIGN_CENTER, u"ALIGN_CENTER"},
-    {views::ImageButton::HorizontalAlignment::ALIGN_RIGHT, u"ALIGN_RIGHT"})
-DEFINE_ENUM_CONVERTERS(
-    views::ImageButton::VerticalAlignment,
-    {views::ImageButton::VerticalAlignment::ALIGN_TOP, u"ALIGN_TOP"},
-    {views::ImageButton::VerticalAlignment::ALIGN_MIDDLE, u"ALIGN_MIDDLE"},
-    {views::ImageButton::VerticalAlignment::ALIGN_BOTTOM, u"ALIGN_BOTTOM"})

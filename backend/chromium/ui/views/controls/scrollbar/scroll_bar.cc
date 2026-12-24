@@ -561,9 +561,6 @@ std::optional<int> ScrollBar::GetDesiredScrollOffset(ScrollAmount amount) {
 }
 
 BEGIN_METADATA(ScrollBar)
-ADD_READONLY_PROPERTY_METADATA(int, MaxPosition)
-ADD_READONLY_PROPERTY_METADATA(int, MinPosition)
-ADD_READONLY_PROPERTY_METADATA(int, Position)
 END_METADATA
 
 }  // namespace views

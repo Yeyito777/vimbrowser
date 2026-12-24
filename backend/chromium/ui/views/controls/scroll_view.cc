@@ -33,7 +33,6 @@
 #include "ui/views/background.h"
 #include "ui/views/border.h"
 #include "ui/views/controls/focus_ring.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/property_effects.h"
 #include "ui/views/style/platform_style.h"
 #include "ui/views/view.h"
@@ -283,7 +282,6 @@ class ScrollView::Viewport : public View {
 };
 
 BEGIN_METADATA(ScrollView, Viewport)
-ADD_READONLY_PROPERTY_METADATA(bool, IsContentsViewport)
 END_METADATA
 
 ScrollView::ScrollView()
@@ -1539,15 +1537,6 @@ View* ScrollView::GetContentsViewportForTest() const {
 }
 
 BEGIN_METADATA(ScrollView)
-ADD_READONLY_PROPERTY_METADATA(int, MinHeight)
-ADD_READONLY_PROPERTY_METADATA(int, MaxHeight)
-ADD_PROPERTY_METADATA(bool, AllowKeyboardScrolling)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorVariant>, BackgroundColor)
-ADD_PROPERTY_METADATA(bool, DrawOverflowIndicator)
-ADD_PROPERTY_METADATA(bool, HasFocusIndicator)
-ADD_PROPERTY_METADATA(ScrollView::ScrollBarMode, HorizontalScrollBarMode)
-ADD_PROPERTY_METADATA(ScrollView::ScrollBarMode, VerticalScrollBarMode)
-ADD_PROPERTY_METADATA(bool, TreatAllScrollEventsAsHorizontal)
 END_METADATA
 
 // VariableRowHeightScrollHelper ----------------------------------------------
@@ -1632,8 +1621,3 @@ VariableRowHeightScrollHelper::RowInfo FixedRowHeightScrollHelper::GetRowInfo(
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(
-    views::ScrollView::ScrollBarMode,
-    {views::ScrollView::ScrollBarMode::kDisabled, u"kDisabled"},
-    {views::ScrollView::ScrollBarMode::kHiddenButEnabled, u"kHiddenButEnabled"},
-    {views::ScrollView::ScrollBarMode::kEnabled, u"kEnabled"})

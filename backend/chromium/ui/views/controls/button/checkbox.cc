@@ -314,8 +314,6 @@ void CheckboxActionViewInterface::OnViewChangedImpl(
 }
 
 BEGIN_METADATA(Checkbox)
-ADD_PROPERTY_METADATA(bool, Checked)
-ADD_PROPERTY_METADATA(bool, MultiLine)
 END_METADATA
 
 }  // namespace views

@@ -100,6 +100,4 @@ views::View* LoginView::GetInitiallyFocusedView() {
 }
 
 BEGIN_METADATA(LoginView)
-ADD_READONLY_PROPERTY_METADATA(std::u16string_view, Username)
-ADD_READONLY_PROPERTY_METADATA(std::u16string_view, Password)
 END_METADATA

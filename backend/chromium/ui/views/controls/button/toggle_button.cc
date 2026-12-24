@@ -513,9 +513,6 @@ BEGIN_METADATA(ToggleButton, ThumbView)
 END_METADATA
 
 BEGIN_METADATA(ToggleButton)
-ADD_PROPERTY_METADATA(bool, IsOn)
-ADD_PROPERTY_METADATA(bool, InnerBorderEnabled)
-ADD_PROPERTY_METADATA(bool, AcceptsEvents)
 END_METADATA
 
 }  // namespace views

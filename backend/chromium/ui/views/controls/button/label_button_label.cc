@@ -71,8 +71,6 @@ void LabelButtonLabel::SetColorForEnableState() {
 }
 
 BEGIN_METADATA(LabelButtonLabel)
-ADD_READONLY_PROPERTY_METADATA(std::optional<ui::ColorVariant>, EnabledColor)
-ADD_READONLY_PROPERTY_METADATA(std::optional<ui::ColorVariant>, DisabledColor)
 END_METADATA
 
 }  // namespace views::internal

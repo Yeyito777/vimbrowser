@@ -773,14 +773,6 @@ void LabelButtonActionViewInterface::ActionItemChangedImpl(
 }
 
 BEGIN_METADATA(LabelButton)
-ADD_PROPERTY_METADATA(std::u16string_view, Text)
-ADD_PROPERTY_METADATA(gfx::HorizontalAlignment, HorizontalAlignment)
-ADD_PROPERTY_METADATA(gfx::Size, MinSize)
-ADD_PROPERTY_METADATA(gfx::Size, MaxSize)
-ADD_PROPERTY_METADATA(bool, IsDefault)
-ADD_PROPERTY_METADATA(int, ImageLabelSpacing)
-ADD_PROPERTY_METADATA(bool, ImageCentered)
-ADD_PROPERTY_METADATA(gfx::RoundedCornersF, FocusRingCornerRadii)
 END_METADATA
 
 }  // namespace views

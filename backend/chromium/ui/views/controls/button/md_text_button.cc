@@ -14,7 +14,6 @@
 #include "base/memory/ptr_util.h"
 #include "build/build_config.h"
 #include "ui/actions/actions.h"
-#include "ui/base/metadata/base_type_conversion.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/color/color_id.h"
@@ -419,11 +418,6 @@ void MdTextButtonActionViewInterface::ActionItemChangedImpl(
 }
 
 BEGIN_METADATA(MdTextButton)
-ADD_PROPERTY_METADATA(gfx::RoundedCornersF, CornerRadii)
-ADD_PROPERTY_METADATA(std::optional<SkColor>, BgColorOverrideDeprecated)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, BgColorIdOverride)
-ADD_PROPERTY_METADATA(std::optional<gfx::Insets>, CustomPadding)
-ADD_PROPERTY_METADATA(ui::ButtonStyle, Style)
 END_METADATA
 
 }  // namespace views
