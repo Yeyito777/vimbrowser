@@ -313,9 +313,8 @@ class DomStorageDatabase {
   // Removes all traces of deleted data from the backing storage.  For example,
   // removes all traces of an origin URL that might exist in the deleted data.
   //
-  // This can be expensive. For SQLite, it runs a checkpoint that transfers
-  // content from the WAL file to the database file.  For LevelDB, it creates a
-  // new copy of the database that replaces the old copy.
+  // This can be expensive. It creates a new copy of the database that
+  // replaces the old copy.
   virtual DbStatus CleanUpStaleData() = 0;
 
   // Test-only functions.
@@ -340,7 +339,6 @@ class DomStorageDatabaseFactory {
   // To create an in-memory database, provide an empty `database_path`.
   static base::SequenceBound<DomStorageDatabase> Create(
       StorageType storage_type,
-      bool is_in_memory,
       scoped_refptr<base::SequencedTaskRunner> blocking_task_runner);
 
   using StatusCallback = base::OnceCallback<void(DbStatus)>;
@@ -355,10 +353,8 @@ class DomStorageDatabaseFactory {
 
  private:
   friend class LocalStorageLevelDBTest;
-  friend class LocalStorageSqliteTest;
   friend class DomStorageDatabaseTest;
   friend class SessionStorageLevelDBTest;
-  friend class SessionStorageSqliteTest;
 
   // Allow unit tests to create a database instance without `SequenceBound`.
   static PassKey CreatePassKeyForTesting();
@@ -370,15 +366,8 @@ scoped_refptr<base::SequencedTaskRunner> GetTaskRunnerForDb(
     const base::FilePath& database_path);
 
 // A shared implementation of `DomStorageDatabase::PurgeOrigins()` from above.
-// Both LevelDB and SQLite implementations use this helper function.
 DbStatus PurgeOrigins(DomStorageDatabase& database,
                       std::set<url::Origin> origins);
-
-// Migrates all metadata and map entries from `source` to `destination`.
-// Intended for migrating from LevelDB to SQLite. The `destination` must be
-// empty.
-DbStatus MigrateDatabase(DomStorageDatabase& source,
-                         DomStorageDatabase& destination);
 
 }  // namespace storage
 

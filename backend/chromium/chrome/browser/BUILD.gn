@@ -2122,7 +2122,6 @@ static_library("browser_public_dependencies") {
     "//components/paint_preview/buildflags",
     "//components/safe_browsing:buildflags",
     "//components/search_engines",
-    "//components/services/storage:storage_features",
     "//components/services/storage/public/mojom",
     "//components/sharing_message",
     "//components/sync/service",

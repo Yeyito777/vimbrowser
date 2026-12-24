@@ -5,7 +5,6 @@
 #ifndef COMPONENTS_SERVICES_STORAGE_DOM_STORAGE_DB_STATUS_H_
 #define COMPONENTS_SERVICES_STORAGE_DOM_STORAGE_DB_STATUS_H_
 
-#include <optional>
 #include <string>
 #include <string_view>
 
@@ -33,7 +32,6 @@ class DbStatus {
   static DbStatus NotSupported(std::string_view msg);
   static DbStatus IOError(std::string_view msg = {});
   static DbStatus InvalidArgument(std::string_view msg);
-  static DbStatus DatabaseEngineCode(int code, std::string_view msg);
 
   // Returns true iff the status indicates the corresponding success or error.
   bool ok() const;
@@ -72,19 +70,13 @@ class DbStatus {
     // Possibly transient read or write error.
     kIoError = 5,
 
-    // An error reported by the database engine like SQLite.
+    // An error reported by a database engine. No longer produced.
     kDatabaseEngineCode = 6,
 
     kMaxValue = kDatabaseEngineCode,
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/storage/enums.xml:DomStorageDbStatusType)
 
-  // Initializes `database_engine_code_`.  Sets `type_` to
-  // `kDatabaseEngineCode`.
-  DbStatus(int database_engine_code, std::string_view msg);
-
-  // For all other types.  `type` must not be `kDatabaseEngineCode`.  Leaves
-  // `database_engine_code_` unset.
   DbStatus(Type type, std::string_view msg);
 
   // The specific type of error. Note that the treatment of this is quite
@@ -96,9 +88,6 @@ class DbStatus {
   Type type_;
 
   std::string msg_;
-
-  // Null unless `type_` is `kDatabaseEngineCode`.
-  std::optional<int> database_engine_code_;
 };
 
 // Makes a common return value more concise. For this return type, "no error" is

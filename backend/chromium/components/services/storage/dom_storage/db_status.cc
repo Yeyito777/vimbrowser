@@ -17,16 +17,8 @@ DbStatus::DbStatus(const DbStatus& rhs) = default;
 
 DbStatus::DbStatus(DbStatus&& rhs) noexcept = default;
 
-DbStatus::DbStatus(int database_engine_code, std::string_view msg)
-    : type_(Type::kDatabaseEngineCode),
-      msg_(msg),
-      database_engine_code_(database_engine_code) {
-  CHECK(!msg_.empty());
-}
-
 DbStatus::DbStatus(DbStatus::Type type, std::string_view msg)
     : type_(type), msg_(msg) {
-  CHECK_NE(type, Type::kDatabaseEngineCode);
   CHECK(!msg_.empty());
 }
 
@@ -59,11 +51,6 @@ DbStatus DbStatus::NotSupported(std::string_view msg) {
 // static
 DbStatus DbStatus::InvalidArgument(std::string_view msg) {
   return DbStatus(Type::kInvalidArgument, msg);
-}
-
-// static
-DbStatus DbStatus::DatabaseEngineCode(int code, std::string_view msg) {
-  return DbStatus(code, msg);
 }
 
 // static

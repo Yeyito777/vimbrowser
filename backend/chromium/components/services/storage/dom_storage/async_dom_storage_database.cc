@@ -47,7 +47,7 @@ std::unique_ptr<AsyncDomStorageDatabase> AsyncDomStorageDatabase::Open(
       new AsyncDomStorageDatabase(storage_type, is_in_memory));
 
   instance->database_ = DomStorageDatabaseFactory::Create(
-      storage_type, is_in_memory, GetTaskRunnerForDb(database_path));
+      storage_type, GetTaskRunnerForDb(database_path));
 
   instance->database_.AsyncCall(&DomStorageDatabase::Open)
       .WithArgs(database_path, memory_dump_id)

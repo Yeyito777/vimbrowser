@@ -99,7 +99,6 @@
 #include "components/send_tab_to_self/features.h"
 #include "components/sensitive_content/features.h"
 #include "components/services/heap_profiling/public/cpp/switches.h"
-#include "components/services/storage/dom_storage/features.h"
 #include "components/shared_highlighting/core/common/shared_highlighting_features.h"
 #include "components/sharing_message/features.h"
 #include "components/signin/public/base/signin_buildflags.h"
@@ -5078,10 +5077,6 @@ const FeatureEntry kFeatureEntries[] = {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
 #endif
-
-    {"dom-storage-sqlite", flag_descriptions::kDomStorageSqliteName,
-     flag_descriptions::kDomStorageSqliteDescription, kOsAll,
-     FEATURE_VALUE_TYPE(storage::kDomStorageSqlite)},
 
 
     // On other platforms, this requires --enable-features=ElasticOverscroll to

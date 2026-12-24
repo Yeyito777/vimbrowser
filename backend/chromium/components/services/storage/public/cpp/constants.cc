@@ -4,7 +4,7 @@
 
 #include "components/services/storage/public/cpp/constants.h"
 
-#include "components/services/storage/dom_storage/features.h"
+#include "base/check.h"
 
 namespace storage {
 
@@ -46,9 +46,6 @@ base::FilePath GetLocalStorageDatabasePath(
   CHECK(!storage_partition_dir.empty());
   CHECK(storage_partition_dir.IsAbsolute());
 
-  if (base::FeatureList::IsEnabled(kDomStorageSqlite)) {
-    return storage_partition_dir.AppendASCII("LocalStorage");
-  }
   return storage_partition_dir.AppendASCII("Local Storage")
       .AppendASCII("leveldb");
 }

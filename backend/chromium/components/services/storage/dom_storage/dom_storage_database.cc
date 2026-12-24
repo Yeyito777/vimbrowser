@@ -4,56 +4,32 @@
 
 #include "components/services/storage/dom_storage/dom_storage_database.h"
 
-#include "base/debug/leak_annotations.h"
-#include "base/feature_list.h"
+#include "base/check.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/thread_pool.h"
 #include "base/types/expected_macros.h"
 #include "components/services/storage/dom_storage/dom_storage_constants.h"
-#include "components/services/storage/dom_storage/features.h"
 #include "components/services/storage/dom_storage/leveldb/dom_storage_database_leveldb.h"
 #include "components/services/storage/dom_storage/leveldb/local_storage_leveldb.h"
 #include "components/services/storage/dom_storage/leveldb/session_storage_leveldb.h"
-#include "components/services/storage/dom_storage/sqlite/local_storage_sqlite.h"
-#include "components/services/storage/dom_storage/sqlite/session_storage_sqlite.h"
-#include "components/services/storage/dom_storage/sqlite/sqlite_database_utils.h"
 #include "components/services/storage/public/cpp/constants.h"
 
 namespace storage {
 namespace {
 
-// Returns true if the SQLite backend should be used for DOMStorage.
-// `kDomStorageSqlite` enables SQLite for both in-memory and on-disk databases.
-// `kDomStorageSqliteInMemory` enables SQLite only for in-memory databases.
-bool ShouldUseSqliteBackend(bool is_in_memory) {
-  if (base::FeatureList::IsEnabled(kDomStorageSqlite)) {
-    return true;
-  }
-  if (is_in_memory) {
-    return base::FeatureList::IsEnabled(kDomStorageSqliteInMemory);
-  }
-  return false;
-}
-
 // Constructs an absolute path to the session storage database using
-// `storage_partition_dir`.  For LevelDB, the path is a directory:
+// `storage_partition_dir`:
 //
 // `storage_partition_dir`/Session Storage
-//
-// When the `kDomStorageSqlite` feature flag is enabled, the path is a file:
-//
-// `storage_partition_dir`/SessionStorage
 base::FilePath GetSessionStorageDatabasePath(
     const base::FilePath& storage_partition_dir) {
   CHECK(!storage_partition_dir.empty());
   CHECK(storage_partition_dir.IsAbsolute());
 
-  if (base::FeatureList::IsEnabled(kDomStorageSqlite)) {
-    return storage_partition_dir.AppendASCII("SessionStorage");
-  }
   return storage_partition_dir.AppendASCII("Session Storage");
 }
 
@@ -191,22 +167,13 @@ base::FilePath DomStorageDatabase::GetPath(
 // static
 base::SequenceBound<DomStorageDatabase> DomStorageDatabaseFactory::Create(
     StorageType storage_type,
-    bool is_in_memory,
     scoped_refptr<base::SequencedTaskRunner> blocking_task_runner) {
   switch (storage_type) {
     case StorageType::kLocalStorage: {
-      if (ShouldUseSqliteBackend(is_in_memory)) {
-        return base::SequenceBound<LocalStorageSqlite>(
-            std::move(blocking_task_runner), PassKey());
-      }
       return base::SequenceBound<LocalStorageLevelDB>(
           std::move(blocking_task_runner), PassKey());
     }
     case StorageType::kSessionStorage: {
-      if (ShouldUseSqliteBackend(is_in_memory)) {
-        return base::SequenceBound<SessionStorageSqlite>(
-            std::move(blocking_task_runner), PassKey());
-      }
       return base::SequenceBound<SessionStorageLevelDB>(
           std::move(blocking_task_runner), PassKey());
     }
@@ -223,16 +190,10 @@ void DomStorageDatabaseFactory::Destroy(const base::FilePath& database_path,
   scoped_refptr<base::SequencedTaskRunner> blocking_task_runner =
       GetTaskRunnerForDb(database_path);
 
-  base::OnceCallback<DbStatus()> destroy_database_callback;
-  if (base::FeatureList::IsEnabled(kDomStorageSqlite)) {
-    destroy_database_callback =
-        base::BindOnce(&sqlite::DestroyDatabase, database_path);
-  } else {
-    destroy_database_callback =
-        base::BindOnce(&DomStorageDatabaseLevelDB::Destroy, database_path);
-  }
   blocking_task_runner->PostTaskAndReplyWithResult(
-      FROM_HERE, std::move(destroy_database_callback), std::move(callback));
+      FROM_HERE,
+      base::BindOnce(&DomStorageDatabaseLevelDB::Destroy, database_path),
+      std::move(callback));
 }
 
 base::PassKey<DomStorageDatabaseFactory>
@@ -295,63 +256,6 @@ DbStatus PurgeOrigins(DomStorageDatabase& database,
   return database.DeleteStorageKeysFromSession(/*session_id=*/std::string(),
                                                std::move(metadata_to_delete),
                                                std::move(maps_to_delete));
-}
-
-DbStatus MigrateDatabase(DomStorageDatabase& source,
-                         DomStorageDatabase& destination) {
-  ASSIGN_OR_RETURN(DomStorageDatabase::Metadata source_metadata,
-                   source.ReadAllMetadata());
-
-  // Migrate the `next_map_id` metadata.
-  if (source_metadata.next_map_id) {
-    DomStorageDatabase::Metadata map_id_metadata;
-    map_id_metadata.next_map_id = source_metadata.next_map_id;
-    destination.PutMetadata(std::move(map_id_metadata));
-  }
-
-  // Migrate each map in `source_metadata`.
-  for (DomStorageDatabase::MapMetadata& source_map :
-       source_metadata.map_metadata) {
-    // Migrate the map's key/value pairs by reading all entries from
-    // `source_map`.
-    ASSIGN_OR_RETURN((std::map<DomStorageDatabase::Key,
-                               DomStorageDatabase::Value> map_entries),
-                     source.ReadMapKeyValues(source_map.map_locator.Clone()));
-
-    // Then create a batch update to add all key/value pairs to `destination`.
-    DomStorageDatabase::MapBatchUpdate update(source_map.map_locator.Clone());
-    for (auto& [key, value] : map_entries) {
-      update.entries_to_add.emplace_back(std::move(key), std::move(value));
-    }
-
-    // Migrate the map's usage metadata as  part of the batch update.
-    bool has_access_metadata = source_map.last_accessed.has_value();
-    bool has_write_metadata = source_map.last_modified && source_map.total_size;
-    if (has_access_metadata || has_write_metadata) {
-      DomStorageDatabase::MapBatchUpdate::Usage usage;
-      if (has_access_metadata) {
-        usage.SetLastAccessed(*source_map.last_accessed);
-      }
-      if (has_write_metadata) {
-        usage.SetLastModifiedAndTotalSize(*source_map.last_modified,
-                                          *source_map.total_size);
-      }
-      update.map_usage = std::move(usage);
-    } else {
-      // When no usage metadata exists, write the metadata separately to
-      // associate this map's session IDs and storage key with its map ID.
-      DomStorageDatabase::Metadata metadata_to_write;
-      metadata_to_write.map_metadata.push_back(std::move(source_map));
-      DB_RETURN_IF_ERROR(destination.PutMetadata(std::move(metadata_to_write)));
-    }
-
-    // Commit the batch update for `destination`, containing the key/value pairs
-    // and optional usage metadata.
-    std::vector<DomStorageDatabase::MapBatchUpdate> updates;
-    updates.push_back(std::move(update));
-    DB_RETURN_IF_ERROR(destination.UpdateMaps(std::move(updates)));
-  }
-  return DbStatus::OK();
 }
 
 }  // namespace storage
