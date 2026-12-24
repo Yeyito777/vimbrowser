@@ -141,7 +141,6 @@ void SetParseErrorMessage(String* out_error, String message) {
 SpeculationRule* ParseSpeculationRule(JSONObject* input,
                                       const KURL& base_url,
                                       ExecutionContext* context,
-                                      bool is_browser_injected,
                                       String ruleset_tag,
                                       String* out_error,
                                       Vector<String>& out_warnings) {
@@ -470,10 +469,7 @@ SpeculationRule* ParseSpeculationRule(JSONObject* input,
   }
 
   auto injection_type = mojom::blink::SpeculationInjectionType::kNone;
-  if (is_browser_injected) {
-    injection_type =
-        mojom::blink::SpeculationInjectionType::kAutoSpeculationRules;
-  } else if (auto* world = context->GetCurrentWorld()) {
+  if (auto* world = context->GetCurrentWorld()) {
     if (world->IsMainWorld()) {
       injection_type = mojom::blink::SpeculationInjectionType::kMainWorldScript;
     } else {
@@ -498,14 +494,12 @@ SpeculationRuleSet::Source::Source(base::PassKey<SpeculationRuleSet::Source>,
                                    Document* document,
                                    std::optional<DOMNodeId> node_id,
                                    std::optional<KURL> base_url,
-                                   std::optional<uint64_t> request_id,
-                                   bool ignore_opt_out)
+                                   std::optional<uint64_t> request_id)
     : source_text_(source_text),
       document_(document),
       node_id_(node_id),
       base_url_(base_url),
-      request_id_(request_id),
-      ignore_opt_out_(ignore_opt_out) {}
+      request_id_(request_id) {}
 
 SpeculationRuleSet::Source* SpeculationRuleSet::Source::FromInlineScript(
     const String& source_text,
@@ -513,7 +507,7 @@ SpeculationRuleSet::Source* SpeculationRuleSet::Source::FromInlineScript(
     DOMNodeId node_id) {
   return MakeGarbageCollected<Source>(base::PassKey<Source>(), source_text,
                                       &document, node_id, std::nullopt,
-                                      std::nullopt, false);
+                                      std::nullopt);
 }
 
 SpeculationRuleSet::Source* SpeculationRuleSet::Source::FromRequest(
@@ -522,19 +516,7 @@ SpeculationRuleSet::Source* SpeculationRuleSet::Source::FromRequest(
     uint64_t request_id) {
   return MakeGarbageCollected<Source>(base::PassKey<Source>(), source_text,
                                       nullptr, std::nullopt, base_url,
-                                      request_id, false);
-}
-
-SpeculationRuleSet::Source* SpeculationRuleSet::Source::FromBrowserInjected(
-    const String& source_text,
-    const KURL& base_url,
-    BrowserInjectedSpeculationRuleOptOut opt_out) {
-  const bool ignore_opt_out =
-      opt_out == BrowserInjectedSpeculationRuleOptOut::kIgnore;
-
-  return MakeGarbageCollected<Source>(base::PassKey<Source>(), source_text,
-                                      nullptr, std::nullopt, base_url,
-                                      std::nullopt, ignore_opt_out);
+                                      request_id);
 }
 
 bool SpeculationRuleSet::Source::IsFromInlineScript() const {
@@ -543,15 +525,6 @@ bool SpeculationRuleSet::Source::IsFromInlineScript() const {
 
 bool SpeculationRuleSet::Source::IsFromRequest() const {
   return request_id_.has_value();
-}
-
-bool SpeculationRuleSet::Source::IsFromBrowserInjected() const {
-  return !IsFromInlineScript() && !IsFromRequest();
-}
-
-bool SpeculationRuleSet::Source::IsFromBrowserInjectedAndRespectsOptOut()
-    const {
-  return IsFromBrowserInjected() && !ignore_opt_out_;
 }
 
 const String& SpeculationRuleSet::Source::GetSourceText() const {
@@ -725,8 +698,8 @@ SpeculationRuleSet* SpeculationRuleSet::Parse(Source* source,
           // `std::tuple<SpeculationRule*, String, Vector<String>>`.
           String error_message;
           SpeculationRule* rule = ParseSpeculationRule(
-              input_rule, base_url, context, source->IsFromBrowserInjected(),
-              ruleset_tag, &error_message, warning_messages);
+              input_rule, base_url, context, ruleset_tag, &error_message,
+              warning_messages);
 
           // If parse failed for a rule, then ignore it and continue.
           if (!rule) {

@@ -325,7 +325,6 @@
 #include "third_party/blink/renderer/core/route_matching/route_map.h"
 #include "third_party/blink/renderer/core/sanitizer/sanitizer.h"
 #include "third_party/blink/renderer/core/sanitizer/sanitizer_api.h"
-#include "third_party/blink/renderer/core/script/detect_javascript_frameworks.h"
 #include "third_party/blink/renderer/core/script/script_runner.h"
 #include "third_party/blink/renderer/core/scroll/scrollbar_theme.h"
 #include "third_party/blink/renderer/core/scroll/snap_event.h"
@@ -4274,7 +4273,6 @@ bool Document::CheckCompletedInternal() {
         SchedulingPolicy::Feature::kDocumentLoaded,
         {SchedulingPolicy::DisableBackForwardCache()});
 
-    DetectJavascriptFrameworksOnLoad(*this);
     // Only load the dictionary after the full document load completes.
     // The compression dictionary is of low priority and shall be only loaded
     // when the browser is idle.

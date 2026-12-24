@@ -227,22 +227,8 @@ void DocumentSpeculationRules::AddRuleSet(SpeculationRuleSet* rule_set) {
       outcome = SpeculationRulesLoadOutcome::kParseErrorFetched;
     } else if (rule_set->source()->IsFromInlineScript()) {
       outcome = SpeculationRulesLoadOutcome::kParseErrorInline;
-    } else if (rule_set->source()->IsFromBrowserInjected()) {
-      outcome = SpeculationRulesLoadOutcome::kParseErrorBrowserInjected;
     } else {
       NOTREACHED() << "error with unknown rule source";
-    }
-  } else if (rule_set->source()->IsFromBrowserInjectedAndRespectsOptOut()) {
-    // Don't insert browser-injected rule sets that respect the opt-out on pages
-    // that have other rules.
-    for (const auto& other_rule_set : rule_sets_) {
-      if (!other_rule_set->source()->IsFromBrowserInjected()) {
-        CountSpeculationRulesLoadOutcome(
-            SpeculationRulesLoadOutcome::kAutoSpeculationRulesOptedOut);
-        UseCounter::Count(GetSupplementable(),
-                          WebFeature::kAutoSpeculationRulesOptedOut);
-        return;
-      }
     }
   }
 
@@ -274,34 +260,11 @@ void DocumentSpeculationRules::AddRuleSet(SpeculationRuleSet* rule_set) {
   // Record some use counters about the kinds of actions being proposed.
   if (rule_set->prefetch_rules().size()) {
     UseCounter::Count(GetSupplementable(),
-                      rule_set->source()->IsFromBrowserInjected()
-                          ? WebFeature::kSpeculationRulesBrowserPrefetchRule
-                          : WebFeature::kSpeculationRulesAuthorPrefetchRule);
+                      WebFeature::kSpeculationRulesAuthorPrefetchRule);
   }
   if (rule_set->prerender_rules().size()) {
     UseCounter::Count(GetSupplementable(),
-                      rule_set->source()->IsFromBrowserInjected()
-                          ? WebFeature::kSpeculationRulesBrowserPrerenderRule
-                          : WebFeature::kSpeculationRulesAuthorPrerenderRule);
-  }
-
-  // If non-browser-injected speculation rules are injected, then remove all
-  // opt-out respecting browser-injected speculation rules.
-  if (!rule_set->source()->IsFromBrowserInjected()) {
-    HeapVector<Member<SpeculationRuleSet>> to_remove;
-    for (const auto& other_rule_set : rule_sets_) {
-      if (other_rule_set->source()->IsFromBrowserInjectedAndRespectsOptOut()) {
-        to_remove.push_back(other_rule_set);
-      }
-    }
-
-    if (!to_remove.empty()) {
-      UseCounter::Count(GetSupplementable(),
-                        WebFeature::kAutoSpeculationRulesOptedOut);
-      for (const auto& to_remove_rule_set : to_remove) {
-        RemoveRuleSet(to_remove_rule_set);
-      }
-    }
+                      WebFeature::kSpeculationRulesAuthorPrerenderRule);
   }
 }
 

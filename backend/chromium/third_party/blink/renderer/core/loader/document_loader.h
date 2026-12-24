@@ -119,7 +119,6 @@ class PrefetchedSignedExchangeManager;
 class SerializedScriptValue;
 class SubresourceFilter;
 class WebServiceWorkerNetworkProvider;
-struct JavaScriptFrameworkDetectionResult;
 
 namespace mojom {
 enum class CommitResult : int32_t;
@@ -231,8 +230,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       const;
 
   void DidChangePerformanceTiming();
-  void DidObserveJavaScriptFrameworks(
-      const JavaScriptFrameworkDetectionResult&);
 
   // https://html.spec.whatwg.org/multipage/history.html#url-and-history-update-steps
   void RunURLAndHistoryUpdateSteps(
@@ -607,13 +604,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // This initiates a view transition if the `view_transition_state_` has been
   // specified.
   void StartViewTransitionIfNeeded(Document& document);
-
-  // Injects speculation rules automatically for some pages based on their
-  // contents (currently only detected JavaScript frameworks). Configured by the
-  // AutoSpeculationRules feature.
-  void InjectAutoSpeculationRules(const JavaScriptFrameworkDetectionResult&);
-  void InjectSpeculationRulesFromString(const String&,
-                                        BrowserInjectedSpeculationRuleOptOut);
 
   // Params are saved in constructor and are cleared after StartLoading().
   // TODO(dgozman): remove once StartLoading is merged with constructor.

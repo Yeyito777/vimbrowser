@@ -59,7 +59,6 @@
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
 #include "third_party/blink/public/common/client_hints/client_hints.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/javascript_framework_detection.h"
 #include "third_party/blink/public/common/metrics/accept_language_and_content_language_usage.h"
 #include "third_party/blink/public/common/scheme_registry.h"
 #include "third_party/blink/public/mojom/commit_result/commit_result.mojom-blink.h"
@@ -134,9 +133,6 @@
 #include "third_party/blink/renderer/core/performance_entry_names.h"
 #include "third_party/blink/renderer/core/permissions_policy/document_policy_parser.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
-#include "third_party/blink/renderer/core/speculation_rules/auto_speculation_rules_config.h"
-#include "third_party/blink/renderer/core/speculation_rules/document_speculation_rules.h"
-#include "third_party/blink/renderer/core/speculation_rules/speculation_rule_set.h"
 #include "third_party/blink/renderer/core/speculation_rules/speculation_rules_header.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
 #include "third_party/blink/renderer/core/timing/event_timing.h"
@@ -887,56 +883,6 @@ void DocumentLoader::DidChangePerformanceTiming() {
   if (frame_ && state_ >= kCommitted) {
     GetLocalFrameClient().DidChangePerformanceTiming();
   }
-}
-
-void DocumentLoader::DidObserveJavaScriptFrameworks(
-    const JavaScriptFrameworkDetectionResult& result) {
-  if (frame_) {
-    DCHECK_GE(state_, kCommitted);
-    InjectAutoSpeculationRules(result);
-  }
-}
-
-void DocumentLoader::InjectAutoSpeculationRules(
-    const JavaScriptFrameworkDetectionResult& result) {
-  if (!base::FeatureList::IsEnabled(features::kAutoSpeculationRules)) {
-    return;
-  }
-
-  const auto& config = AutoSpeculationRulesConfig::GetInstance();
-
-  const Vector<std::pair<String, BrowserInjectedSpeculationRuleOptOut>>
-      from_url_speculation_rules = config.ForUrl(Url());
-  for (const auto& speculation_rules : from_url_speculation_rules) {
-    InjectSpeculationRulesFromString(speculation_rules.first,
-                                     speculation_rules.second);
-  }
-
-  for (const auto& detected_version : result.detected_versions) {
-    if (String speculation_rules =
-            config.ForFramework(detected_version.first)) {
-      InjectSpeculationRulesFromString(
-          speculation_rules, BrowserInjectedSpeculationRuleOptOut::kRespect);
-    }
-  }
-}
-
-void DocumentLoader::InjectSpeculationRulesFromString(
-    const String& string,
-    BrowserInjectedSpeculationRuleOptOut opt_out) {
-  auto* source =
-      SpeculationRuleSet::Source::FromBrowserInjected(string, Url(), opt_out);
-  auto* rule_set = SpeculationRuleSet::Parse(source, frame_->DomWindow());
-  CHECK(rule_set);
-
-  // The JSON string in speculation_rules comes from a potentially-fallible
-  // remote config, so this should not be a CHECK failure.
-  if (rule_set->HasError()) {
-    LOG(ERROR) << "Failed to parse auto speculation rules " << string;
-    return;
-  }
-
-  DocumentSpeculationRules::From(*frame_->GetDocument()).AddRuleSet(rule_set);
 }
 
 // static
