@@ -40,6 +40,8 @@ from .codegen_expr import CodeGenExpr
 from .codegen_expr import expr_from_exposure
 from .codegen_expr import expr_not
 from .codegen_expr import expr_or
+from .codegen_expr import expr_true
+from .codegen_expr import expr_uniq
 from .codegen_format import format_template as _format
 from .codegen_utils import component_export
 from .codegen_utils import component_export_header
@@ -1000,8 +1002,27 @@ def make_check_security_of_return_value(cg_context):
     return node
 
 
-def _make_overload_dispatcher_per_arg_size(cg_context, items):
+def _expr_from_overload_exposure(cg_context, overload):
     """
+    Returns an expression to determine whether the overload is exposed on the
+    receiver.
+    """
+    exposure = overload.exposure
+    global_names = cg_context.class_like.extended_attributes.values_of(
+        "Global")
+    if (global_names and not overload.is_static
+            and not any(entry.feature
+                        for entry in exposure.global_names_and_features)):
+        # The receiver is one of these globals, so its type isn't tested.
+        return expr_from_exposure(exposure, global_names=global_names)
+    return expr_from_exposure(exposure)
+
+
+def _make_overload_dispatcher_per_arg_size(cg_context, items,
+                                           make_conditional):
+    """
+        make_conditional: A callable that takes an overload and returns an
+            expression of whether it's exposed.
     https://webidl.spec.whatwg.org/#dfn-overload-resolution-algorithm
 
     Args:
@@ -1090,7 +1111,7 @@ def _make_overload_dispatcher_per_arg_size(cg_context, items):
                        "  return {func_name}(${info});\n"
                        "}}")
         node = make_node(pattern)
-        conditional = expr_from_exposure(func_like.exposure)
+        conditional = make_conditional(func_like)
         if not conditional.is_always_true:
             node = CxxUnlikelyIfNode(cond=conditional,
                                      attribute=None,
@@ -1228,6 +1249,25 @@ def make_overload_dispatcher(cg_context):
     T = TextNode
     F = FormatNode
 
+    # When all the overloads share a condition, test it only once.
+    common_conditional = None
+    conditionals = expr_uniq([
+        _expr_from_overload_exposure(cg_context, item.function_like)
+        for item in items
+    ])
+    if (len(conditionals) == 1 and not conditionals[0].is_always_true
+            and not any(item.function_like.exposure.
+                        context_dependent_runtime_enabled_features
+                        for item in items)):
+        common_conditional = conditionals[0]
+
+    def make_conditional(overload):
+        conditional = _expr_from_overload_exposure(cg_context, overload)
+        if conditional == common_conditional:
+            return expr_true()
+        return conditional
+
+
     overload_group = cg_context.property_
     items = overload_group.effective_overload_set()
     args_size = lambda item: len(item.type_list)
@@ -1246,7 +1286,7 @@ def make_overload_dispatcher(cg_context):
         items = list(items)
 
         node, can_fail = _make_overload_dispatcher_per_arg_size(
-            cg_context, items)
+            cg_context, items, make_conditional)
 
         if arg_size > 0:
             node = CxxLikelyIfNode(
@@ -1256,16 +1296,17 @@ def make_overload_dispatcher(cg_context):
             did_use_break = did_use_break or can_fail
 
         conditional = expr_or(
-            list(
-                map(
-                    lambda item: expr_from_exposure(item.function_like.exposure
-                                                    ), items)))
+            [make_conditional(item.function_like) for item in items])
         if not conditional.is_always_true:
             node = CxxUnlikelyIfNode(cond=conditional,
                                      attribute=None,
                                      body=node)
 
         branches.append(node)
+    if common_conditional is not None:
+        branches = CxxUnlikelyIfNode(cond=common_conditional,
+                                     attribute=None,
+                                     body=branches)
 
     if did_use_break:
         branches = CxxBreakableBlockNode(branches)
@@ -1274,7 +1315,8 @@ def make_overload_dispatcher(cg_context):
         branches,
     ])
 
-    if not did_use_break and arg_size == 0 and conditional.is_always_true:
+    if (not did_use_break and arg_size == 0 and conditional.is_always_true
+            and common_conditional is None):
         return branches
 
     return SequenceNode([
