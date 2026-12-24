@@ -27,8 +27,7 @@ bool CefMenuRunnerViewsAura::RunContextMenu(
   gfx::Point screen_point = browser->GetScreenPoint(
       gfx::Point(params.x, params.y), /*want_dip_coords=*/true);
 
-  // The menu ignores the release of the button that opened it, but only if it
-  // knows where that button went down. DevTools' menus have no source type.
+  // kMouse for the same reason as in CefWindowImpl::ShowMenu.
   menu_->RunMenuAt(widget, gfx::Rect(screen_point, gfx::Size()),
                    views::MenuAnchorPosition::kTopRight,
                    ui::mojom::MenuSourceType::kMouse);

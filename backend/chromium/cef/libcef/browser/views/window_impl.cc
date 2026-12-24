@@ -288,9 +288,11 @@ void CefWindowImpl::ShowMenu(CefMenuModelImpl* menu_model,
       menu_model->model(), views::MenuRunner::CONTEXT_MENU,
       base::BindRepeating(&CefWindowImpl::MenuClosed, this));
 
+  // With kMouse the menu knows where the button that opened it went down, and
+  // ignores its release there if the menu had to be placed under the pointer.
   menu_runner_->RunMenuAt(widget_, gfx::Rect(screen_point, gfx::Size()),
                           views::MenuAnchorPosition::kTopRight,
-                          ui::mojom::MenuSourceType::kNone);
+                          ui::mojom::MenuSourceType::kMouse);
 }
 
 void CefWindowImpl::MenuClosed() {

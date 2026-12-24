@@ -6,13 +6,16 @@ one with submenus, so this is where that code runs. Checks that a right click op
 it and keeps it open, submenus, Escape, a press outside, and that choosing an
 item by key and by mouse runs its command.
 
-Builds until December 2026 fail "a menu that stays open": letting go of the
-right button chose the first item, so DevTools' menu closed at once.
+Builds until December 2026 fail "every menu has the same items": each one also
+listed those of the menus before it, so from the second on it was too tall to
+open at the pointer, and letting go of the button chose the item underneath,
+"Delete element". On a short screen that happened with the first menu.
 
 Linux only: python3 tests/engine_menu_test.py RELEASE/vimbrowser
 """
 
 import argparse
+from contextlib import contextmanager
 import json
 import time
 import urllib.request
@@ -67,13 +70,13 @@ class Menus:
         xtest.fake_input(self.x, X.MotionNotify, x=x, y=y)
         self.x.sync()
 
-    def click(self, x, y, button=1):
+    def click(self, x, y, button=1, hold=0.1):
         self.move(x, y)
         time.sleep(0.3)
         for kind in (X.ButtonPress, X.ButtonRelease):
             xtest.fake_input(self.x, kind, button)
             self.x.sync()
-            time.sleep(0.1)  # As long as a person holds a button.
+            time.sleep(hold)
 
     def key(self, name):
         self.native.press(self.window, name)
@@ -100,33 +103,56 @@ def paragraph_in_devtools(b, bounds):
     return round(bounds[2] - width + x), round(bounds[1] + y)
 
 
-def run(binary):
-    with launch(binary, url=PAGE, screen="1400x900x24") as b, Input(b) as native, \
+@contextmanager
+def devtools(binary, screen):
+    """A browser with DevTools beside the page, in the same window."""
+    with launch(binary, url=PAGE, screen=screen) as b, Input(b) as native, \
             native_windows(b) as windows:
         window, = until(lambda: windows() or None, "browser window")
         tab, _ = active_page(b, "</body>")
         menus = Menus(native, window)
-        elements = lambda: b.js(tab, "document.querySelectorAll('p').length")
-        assert elements() == 1 and not menus.shown()
-
-        # DevTools opens beside the page, in the same window.
+        assert not menus.shown()
         native.press(window, "Control+Shift+i")
         until(lambda: b.js(tab, "innerWidth") < 1000, "docked DevTools", 30)
-        left, _, _, bottom = bounds = native.bounds(window)
-        spot = paragraph_in_devtools(b, bounds)
+        yield b, native, window, tab, paragraph_in_devtools(b, native.bounds(window)), menus
+
+
+def open_first(menus, spot):
+    """Right-click until DevTools listens: it ignores clicks for a moment after
+    its first row is there. A menu that opened must not close by itself."""
+    def opened():
+        menus.click(*spot, button=3, hold=0.05)
+        end = time.monotonic() + 1.5
+        while time.monotonic() < end:
+            if menus.shown():
+                return True
+            time.sleep(0.005)
+        return False
+    until(opened, "the first menu", 30)
+    return menus.count(1, "a first menu that stays open")[0]
+
+
+def run(binary):
+    with devtools(binary, "1400x900x24") as (b, native, window, tab, spot, menus):
+        left, _, _, bottom = native.bounds(window)
+        elements = lambda: b.js(tab, "document.querySelectorAll('p').length")
+        assert elements() == 1
+        first = open_first(menus, spot)
 
         def open_menu():
-            # The button comes up over the first item, which must not choose it.
-            menus.click(*spot, button=3)
+            menus.move(*spot)
+            time.sleep(0.3)
+            # Look while the button is down: letting go may already close it.
+            xtest.fake_input(native.x, X.ButtonPress, 3)
+            native.x.sync()
+            try:
+                box = until(menus.shown, "a menu")[0]
+            finally:
+                xtest.fake_input(native.x, X.ButtonRelease, 3)
+                native.x.sync()
+            assert box == first, ("every menu has the same items", first, box)
             return menus.count(1, "a menu that stays open")[0]
 
-        # DevTools ignores clicks for a moment after its first row is there.
-        for _ in range(10):
-            menus.click(*spot, button=3)
-            time.sleep(1.5)
-            if menus.shown():
-                break
-        menus.count(1, "the first menu")
         menus.key("Escape")
         menus.count(0, "Escape closes the menu")
 
@@ -172,8 +198,21 @@ def run(binary):
         b.close_window()
 
 
+def run_short(binary):
+    """A screen with no room for the menu below or above the pointer."""
+    with devtools(binary, "1400x640x24") as (b, _, _, _, spot, menus):
+        left, top, _, bottom = open_first(menus, spot)
+        assert left == spot[0] and top + 20 < spot[1] < bottom, (
+            "the menu opens under the pointer", spot, top, bottom)
+        menus.key("Escape")
+        menus.count(0, "Escape closes the menu")
+        b.close_window()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
-    run(parser.parse_args().binary)
+    binary = parser.parse_args().binary
+    run(binary)
+    run_short(binary)
     print("PASS")

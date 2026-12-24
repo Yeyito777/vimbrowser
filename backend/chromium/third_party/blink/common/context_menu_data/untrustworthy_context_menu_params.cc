@@ -71,6 +71,7 @@ void UntrustworthyContextMenuParams::Assign(
   frame_charset = other.frame_charset;
   referrer_policy = other.referrer_policy;
   link_followed = other.link_followed;
+  custom_items.clear();
   for (auto& item : other.custom_items)
     custom_items.push_back(item.Clone());
   source_type = other.source_type;
