@@ -109,10 +109,6 @@ std::optional<const DrawQuad*> DirectRenderer::CanPassBeDrawnDirectly(
   return std::nullopt;
 }
 
-void DirectRenderer::SetOutputSurfaceClipRect(const gfx::Rect& clip_rect) {
-  output_surface_clip_rect_ = clip_rect;
-}
-
 void DirectRenderer::SetVisible(bool visible) {
   DCHECK(initialized_);
   if (visible_ == visible)
@@ -197,9 +193,6 @@ void DirectRenderer::DrawFrame(
   current_frame()->device_viewport_size = device_viewport_size;
   current_frame()->display_color_spaces = display_color_spaces;
 
-  gfx::Size surface_resource_size =
-      CalculateSizeForOutputSurface(device_viewport_size);
-
   BeginDrawingFrame();
 
   gfx::ColorSpace frame_color_space =
@@ -216,7 +209,7 @@ void DirectRenderer::DrawFrame(
         output_surface_->color_matrix(),
         OverlayProcessorInterface::PrimaryPlaneParams{
             .viewport_size = device_viewport_size,
-            .resource_size_in_pixels = surface_resource_size,
+            .resource_size_in_pixels = device_viewport_size,
             .supports_hdr =
                 current_frame()->display_color_spaces.SupportsHDR() &&
                 render_passes_in_draw_order->back()->content_color_usage ==
@@ -237,7 +230,7 @@ void DirectRenderer::DrawFrame(
   bool needs_full_frame_redraw = false;
   auto display_transform = output_surface_->GetDisplayTransform();
   OutputSurface::ReshapeParams reshape_params;
-  reshape_params.size = surface_resource_size;
+  reshape_params.size = device_viewport_size;
   reshape_params.device_scale_factor = device_scale_factor;
   reshape_params.color_space = frame_color_space;
   reshape_params.format = frame_si_format;
@@ -542,10 +535,6 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
   AddInkDamageToRenderPass(current_frame()->current_render_pass,
                            render_pass_scissor_in_draw_space);
 
-  if (is_root_render_pass && output_surface_clip_rect_) {
-    render_pass_scissor_in_draw_space.Intersect(*output_surface_clip_rect_);
-  }
-
   if (!is_root_render_pass && render_pass_scissor_in_draw_space.IsEmpty()) {
     // If the scissor rect is empty, we will end up skipping all the draw quads,
     // so there is no work to do.
@@ -718,11 +707,6 @@ void DirectRenderer::EnsureRenderPassAllocated(
 
   DirectRenderer::RenderPassRequirements requirements =
       CalculateRenderPassRequirements(render_pass);
-  // We should not change the buffer size for the root render pass.
-  if (!is_root) {
-    requirements.size.Enlarge(enlarge_pass_texture_amount_.width(),
-                              enlarge_pass_texture_amount_.height());
-  }
   AllocateRenderPassResourceIfNeeded(render_pass->id, requirements);
 }
 
@@ -834,70 +818,6 @@ gfx::Size DirectRenderer::CalculateTextureSizeForRenderPass(
   return gfx::Size(width, height);
 }
 
-// TODO(fangzhoug): There should be metrics recording the amount of unused
-// buffer area and number of reallocations to quantify the trade-off.
-gfx::Size DirectRenderer::CalculateSizeForOutputSurface(
-    const gfx::Size& requested_viewport_size) {
-  const gfx::Size surface_size = surface_size_for_swap_buffers();
-
-  // We're not able to clip back buffers if output surface does not support
-  // clipping. We don't round on the initial frame when a window is first shown.
-  if (requested_viewport_size == surface_size ||
-      !output_surface_->capabilities().supports_viewporter ||
-      surface_size.IsZero()) {
-    device_viewport_size_ = requested_viewport_size;
-    return requested_viewport_size;
-  }
-
-  // If 1 second has passed since last |device_viewport_size_| change, shrink
-  // OutputSurface size to |device_viewport_size_|.
-  if (device_viewport_size_ == requested_viewport_size &&
-      (base::TimeTicks::Now() - last_viewport_resize_time_) >=
-          base::Seconds(1)) {
-    return requested_viewport_size;
-  }
-
-  // Round the size of the output surface to a multiple of 256 pixels. This
-  // allows backings to be more easily reused during a resize operation.
-  const int request_width = requested_viewport_size.width();
-  const int request_height = requested_viewport_size.height();
-  int surface_width = surface_size.width();
-  int surface_height = surface_size.height();
-  constexpr int multiple = 256;
-
-  // If |request_width| or |request_height| is already a multiple of |multiple|,
-  // round up extra |multiple| pixels s.t. we always have some amount of
-  // padding.
-  if (request_width > surface_width)
-    surface_width =
-        cc::MathUtil::CheckedRoundUp(request_width + multiple - 1, multiple);
-  if (request_height > surface_height)
-    surface_height =
-        cc::MathUtil::CheckedRoundUp(request_height + multiple - 1, multiple);
-
-  if (requested_viewport_size != device_viewport_size_)
-    last_viewport_resize_time_ = base::TimeTicks::Now();
-
-  // Width & height mustn't be more than max texture size.
-  if (surface_width > output_surface_->capabilities().max_texture_size) {
-    auto old_width = surface_width;
-    surface_width = output_surface_->capabilities().max_texture_size;
-    LOG_IF(ERROR, surface_width < request_width)
-        << "Reduced surface width from " << old_width << " to "
-        << surface_width;
-  }
-  if (surface_height > output_surface_->capabilities().max_texture_size) {
-    auto old_height = surface_height;
-    surface_height = output_surface_->capabilities().max_texture_size;
-    LOG_IF(ERROR, surface_height < request_height)
-        << "Reduced surface height from " << old_height << " to "
-        << surface_height;
-  }
-
-  device_viewport_size_ = requested_viewport_size;
-  return gfx::Size(surface_width, surface_height);
-}
-
 bool DirectRenderer::ShouldApplyRoundedCorner(const DrawQuad* quad) const {
   const gfx::RectF target_quad = cc::MathUtil::MapClippedRect(
       quad->shared_quad_state->quad_to_target_transform,
@@ -931,12 +851,6 @@ DelegatedInkPointRendererBase* DirectRenderer::GetDelegatedInkPointRenderer(
     bool create_if_necessary) {
   return nullptr;
 }
-
-bool DirectRenderer::CompositeTimeTracingEnabled() {
-  return false;
-}
-
-void DirectRenderer::AddCompositeTimeTraces(base::TimeTicks ready_timestamp) {}
 
 gfx::Rect DirectRenderer::GetDelegatedInkTrailDamageRect() {
   if (auto* ink_renderer =

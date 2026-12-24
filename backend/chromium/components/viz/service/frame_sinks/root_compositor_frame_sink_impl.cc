@@ -179,9 +179,9 @@ RootCompositorFrameSinkImpl::Create(
   auto task_runner = base::SingleThreadTaskRunner::GetCurrentDefault();
 
   const auto& capabilities = output_surface->capabilities();
-  DCHECK_GT(capabilities.pending_swap_params.max_pending_swaps, 0);
+  DCHECK_GT(capabilities.max_pending_swaps, 0);
   auto scheduler = std::make_unique<DisplayScheduler>(
-      begin_frame_source, task_runner.get(), capabilities.pending_swap_params,
+      begin_frame_source, task_runner.get(), capabilities.max_pending_swaps,
       run_all_compositor_stages_before_draw);
 
 #if !BUILDFLAG(IS_APPLE)
@@ -279,8 +279,7 @@ void RootCompositorFrameSinkImpl::SetDisplayVisible(bool visible) {
 
 
 void RootCompositorFrameSinkImpl::Resize(const gfx::Size& size) {
-  if (!display_->resize_based_on_root_surface())
-    display_->Resize(size);
+  display_->Resize(size);
 }
 
 void RootCompositorFrameSinkImpl::SetDisplayColorMatrix(
@@ -440,10 +439,6 @@ void RootCompositorFrameSinkImpl::SubmitCompositorFrame(
   if (support_->last_activated_local_surface_id() != local_surface_id &&
       !support_->IsEvicted(local_surface_id)) {
     display_->SetLocalSurfaceId(local_surface_id, frame.device_scale_factor());
-    // Resize the |display_| to the root compositor frame |output_rect| so that
-    // we won't show root surface gutters.
-    if (display_->resize_based_on_root_surface())
-      display_->Resize(frame.render_pass_list.back()->output_rect.size());
   }
 
   const auto result = support_->MaybeSubmitCompositorFrame(

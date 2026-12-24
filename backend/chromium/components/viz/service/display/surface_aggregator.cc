@@ -646,9 +646,7 @@ void SurfaceAggregator::EmitSurfaceContent(
 
   // A map keyed by RenderPass id.
   Surface::CopyRequestsMap copy_requests;
-  if (take_copy_requests_) {
-    surface->TakeCopyOutputRequests(&copy_requests);
-  }
+  surface->TakeCopyOutputRequests(&copy_requests);
 
   if (!resolved_frame.is_valid()) {
     // As |copy_requests| goes out-of-scope, all copy requests in that container
@@ -1150,8 +1148,7 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
   // off its render passes. This map contains a set of CopyOutputRequests
   // keyed by each RenderPass id.
   Surface::CopyRequestsMap copy_requests;
-  if (take_copy_requests_)
-    surface->TakeCopyOutputRequests(&copy_requests);
+  surface->TakeCopyOutputRequests(&copy_requests);
 
   if (!resolved_frame.is_valid()) {
     return;
@@ -1835,7 +1832,7 @@ AggregatedFrame SurfaceAggregator::Aggregate(
   if (prewalk_result.frame_sinks_changed)
     manager_->AggregatedFrameSinksChanged();
 
-  frame.has_copy_requests = has_copy_requests_ && take_copy_requests_;
+  frame.has_copy_requests = has_copy_requests_;
   frame.content_color_usage = prewalk_result.content_color_usage;
 
   CopyUndrawnSurfaces(&prewalk_result);

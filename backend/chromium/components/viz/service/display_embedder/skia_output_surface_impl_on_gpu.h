@@ -56,9 +56,6 @@
 #endif
 
 namespace gfx {
-namespace mojom {
-class DelegatedInkPointRenderer;
-}  // namespace mojom
 class ColorSpace;
 }  // namespace gfx
 
@@ -234,10 +231,6 @@ class SkiaOutputSurfaceImplOnGpu
   // Make context current for GL, and return false if the context is lost.
   // It will do nothing when Vulkan is used.
   bool MakeCurrent(bool need_framebuffer);
-
-  void InitDelegatedInkPointRendererReceiver(
-      mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-          pending_receiver);
 
   const scoped_refptr<AsyncReadResultLock> GetAsyncReadResultLock() const;
 

@@ -48,13 +48,11 @@
 #include "components/viz/service/display/delegated_ink_point_renderer_base.h"
 #include "components/viz/service/display/direct_renderer.h"
 #include "components/viz/service/display/display_client.h"
-#include "components/viz/service/display/display_resource_provider_null.h"
 #include "components/viz/service/display/display_resource_provider_skia.h"
 #include "components/viz/service/display/display_resource_provider_software.h"
 #include "components/viz/service/display/display_scheduler.h"
 #include "components/viz/service/display/frame_interval_decider.h"
 #include "components/viz/service/display/frame_interval_matchers.h"
-#include "components/viz/service/display/null_renderer.h"
 #include "components/viz/service/display/occlusion_culler.h"
 #include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/renderer_utils.h"
@@ -344,10 +342,6 @@ void Display::Resize(const gfx::Size& size) {
   damage_tracker_->DisplayResized();
 }
 
-void Display::SetOutputSurfaceClipRect(const gfx::Rect& clip_rect) {
-  renderer_->SetOutputSurfaceClipRect(clip_rect);
-}
-
 void Display::InvalidateCurrentSurfaceId() {
   current_surface_id_ = SurfaceId();
   // Force a gc as the display may not be visible (gc occurs after drawing,
@@ -418,12 +412,6 @@ void Display::InitializeRenderer() {
         resource_provider.get(), overlay_processor_.get(),
         skia_output_surface_);
     resource_provider_ = std::move(resource_provider);
-  } else if (output_surface_->capabilities().skips_draw) {
-    auto resource_provider = std::make_unique<DisplayResourceProviderNull>();
-    renderer_ = std::make_unique<NullRenderer>(
-        &settings_, debug_settings_, output_surface_.get(),
-        resource_provider.get(), overlay_processor_.get());
-    resource_provider_ = std::move(resource_provider);
   } else {
     auto resource_provider = std::make_unique<DisplayResourceProviderSoftware>(
         shared_image_manager_, gpu_scheduler_);
@@ -445,10 +433,6 @@ void Display::InitializeRenderer() {
   aggregator_->set_output_is_secure(output_is_secure_);
   aggregator_->SetMaxRenderTargetSize(
       output_surface_->capabilities().max_render_target_size);
-  // Do not move the |CopyOutputRequest| instances to the aggregated frame if
-  // the frame won't be drawn (as that would drop the copy request).
-  aggregator_->set_take_copy_requests(
-      !output_surface_->capabilities().skips_draw);
 }
 
 bool Display::IsRootFrameMissing() const {
@@ -661,14 +645,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
 
   // Run callbacks early to allow pipelining and collect presented callbacks.
   damage_tracker_->RunDrawCallbacks();
-
-  if (output_surface_->capabilities().skips_draw) {
-    TRACE_EVENT_INSTANT0("viz", "Skip draw", TRACE_EVENT_SCOPE_THREAD);
-    // Aggregation needs to happen before generating hit test for the unified
-    // desktop display. After this point skip drawing anything for real.
-    client_->DisplayWillDrawAndSwap(false, &frame.render_pass_list);
-    return true;
-  }
 
   frame.latency_info.insert(frame.latency_info.end(),
                             stored_latency_info_.begin(),
@@ -974,14 +950,6 @@ void Display::DidReceivePresentationFeedback(
       "Display::FrameDisplayed", TRACE_EVENT_SCOPE_THREAD,
       copy_feedback.timestamp);
 
-  if (renderer_->CompositeTimeTracingEnabled()) {
-    if (copy_feedback.ready_timestamp.is_null()) {
-      LOG(WARNING) << "Ready Timestamp unavailable";
-    } else {
-      renderer_->AddCompositeTimeTraces(copy_feedback.ready_timestamp);
-    }
-  }
-
   presentation_group_timing.OnPresent(copy_feedback);
   pending_presentation_group_timings_.erase(group_it);
 }
@@ -1041,35 +1009,9 @@ void Display::DisableGPUAccessByDefault() {
 void Display::InitDelegatedInkPointRendererReceiver(
     mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
         pending_receiver) {
-  if (std::optional<switches::DelegatedInkRendererMode> mode =
-          switches::GetDelegatedInkRendererMode()) {
-    switch (mode.value()) {
-      case switches::DelegatedInkRendererMode::kSkia:
-        if (DelegatedInkPointRendererBase* ink_renderer =
-                renderer_->GetDelegatedInkPointRenderer(
-                    /*create_if_necessary=*/true)) {
-          ink_renderer->InitMessagePipeline(std::move(pending_receiver));
-        }
-        break;
-      case switches::DelegatedInkRendererMode::kSystem:
-        if (DoesPlatformSupportDelegatedInk()) {
-          output_surface_->InitDelegatedInkPointRendererReceiver(
-              std::move(pending_receiver));
-        }
-        break;
-      case switches::DelegatedInkRendererMode::kNone:
-        // Do not initialize a receiver for `kNone` or any other values.
-        return;
-    }
-    return;
-  }
-
-  if (DoesPlatformSupportDelegatedInk() && output_surface_) {
-    output_surface_->InitDelegatedInkPointRendererReceiver(
-        std::move(pending_receiver));
-  } else if (DelegatedInkPointRendererBase* ink_renderer =
-                 renderer_->GetDelegatedInkPointRenderer(
-                     /*create_if_necessary=*/true)) {
+  if (DelegatedInkPointRendererBase* ink_renderer =
+          renderer_->GetDelegatedInkPointRenderer(
+              /*create_if_necessary=*/true)) {
     ink_renderer->InitMessagePipeline(std::move(pending_receiver));
   }
 }

@@ -170,7 +170,7 @@ void SkiaOutputDevice::ReadbackForTesting(
 
 void SkiaOutputDevice::StartSwapBuffers(BufferPresentedCallback feedback) {
   DCHECK_LT(static_cast<int>(pending_swaps_.size()),
-            capabilities_.pending_swap_params.GetMax());
+            capabilities_.max_pending_swaps);
 
   pending_swaps_.emplace(++swap_id_, std::move(feedback), gpu_started_overlay_);
   gpu_started_overlay_ = base::TimeTicks();

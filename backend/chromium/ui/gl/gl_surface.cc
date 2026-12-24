@@ -115,10 +115,6 @@ gfx::SurfaceOrigin GLSurface::GetOrigin() const {
   return gfx::SurfaceOrigin::kBottomLeft;
 }
 
-bool GLSurface::SupportsOverridePlatformSize() const {
-  return false;
-}
-
 bool GLSurface::SupportsSwapTimestamps() const {
   return false;
 }

@@ -50,17 +50,12 @@ OutputPresenterGL::~OutputPresenterGL() = default;
 
 void OutputPresenterGL::InitializeCapabilities(
     OutputSurface::Capabilities* capabilities) {
-  capabilities->android_surface_control_feature_enabled = true;
   capabilities->supports_post_sub_buffer = true;
-  capabilities->supports_viewporter = presenter_->SupportsViewporter();
 
   // Set supports_surfaceless to enable overlays.
   capabilities->supports_surfaceless = true;
   // We expect origin of buffers is at top left.
   capabilities->output_surface_origin = gfx::SurfaceOrigin::kTopLeft;
-  // Set resize_based_on_root_surface to omit platform proposed size.
-  capabilities->resize_based_on_root_surface =
-      presenter_->SupportsOverridePlatformSize();
   // MakeCurrent needs to be called if the platform can not rely on kernel (GPU
   // fences) to sync. In configurations like this, the Presenter commonly waits
   // on CPU for GPU to finish with a (EGL) fence + a worker thread.

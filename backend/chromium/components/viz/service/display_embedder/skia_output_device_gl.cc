@@ -113,9 +113,7 @@ SkiaOutputDeviceGL::SkiaOutputDeviceGL(
           .disable_post_sub_buffers_for_onscreen_surfaces) {
     capabilities_.supports_post_sub_buffer = false;
   }
-  capabilities_.pending_swap_params.max_pending_swaps =
-      gl_surface_->GetBufferCount() - 1;
-
+  capabilities_.max_pending_swaps = gl_surface_->GetBufferCount() - 1;
 
   DCHECK(context_state_);
   DCHECK(gl_surface_);

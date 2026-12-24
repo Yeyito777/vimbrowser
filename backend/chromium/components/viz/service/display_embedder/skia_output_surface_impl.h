@@ -46,12 +46,6 @@
 
 class SkNoDrawCanvas;
 
-namespace gfx {
-namespace mojom {
-class DelegatedInkPointRenderer;
-}  // namespace mojom
-}  // namespace gfx
-
 namespace gpu {
 struct SwapBuffersCompleteParams;
 }  // namespace gpu
@@ -179,10 +173,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
       const TransferableResource& resource,
       bool maybe_concurrent_reads,
       uint32_t client_id) override;
-
-  void InitDelegatedInkPointRendererReceiver(
-      mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-          pending_receiver) override;
 
   // Set the fields of |capabilities_| and propagates to |impl_on_gpu_|. Should
   // be called after BindToClient().

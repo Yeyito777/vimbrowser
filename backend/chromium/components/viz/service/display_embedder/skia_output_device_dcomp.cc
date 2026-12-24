@@ -153,8 +153,7 @@ SkiaOutputDeviceDComp::SkiaOutputDeviceDComp(
   capabilities_.dc_support_level = GetDcSupportLevel();
   capabilities_.supports_post_sub_buffer = true;
   capabilities_.supports_delegated_ink = presenter_->SupportsDelegatedInk();
-  capabilities_.pending_swap_params.max_pending_swaps =
-      capabilities_.number_of_buffers - 1;
+  capabilities_.max_pending_swaps = capabilities_.number_of_buffers - 1;
   capabilities_.renderer_allocates_images = true;
   capabilities_.supports_viewporter = presenter_->SupportsViewporter();
   capabilities_.supports_non_backed_solid_color_overlays = true;

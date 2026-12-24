@@ -66,10 +66,6 @@ int SoftwareOutputDevice::MaxFramesPending() const {
   return 1;
 }
 
-bool SoftwareOutputDevice::SupportsOverridePlatformSize() const {
-  return false;
-}
-
 SkBitmap SoftwareOutputDevice::ReadbackForTesting() {
   SkBitmap bitmap;
   bitmap.allocPixels(
