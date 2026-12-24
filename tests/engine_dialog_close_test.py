@@ -4,28 +4,61 @@
 The dialog belongs to the tab and points at objects that go away with it. The
 browser has to survive, take the dialog away and keep its other tab.
 
-Run on a Linux builder: python3 tests/engine_dialog_close_test.py RELEASE/vimbrowser
+Linux: python3 tests/engine_dialog_close_test.py RELEASE/vimbrowser
+macOS: python3 tests/engine_dialog_close_test.py \\
+  Release/vimbrowser.app/Contents/MacOS/vimbrowser
 Builds before the fix crash when the tab closes, by key or over IPC: the closed
 dialog was deleted a moment later and still used the dialog host of its tab.
 Whether that crashed depended on what the freed memory held by then, so the
 test has the C library overwrite memory when it is freed.
+On macOS the window stays hidden, so a dialog is seen as one more window of the
+browser, and keys and clicks go through the IPC commands for them.
 """
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import signal
 import threading
 
-from PIL import ImageChops
+from engine_frames_test import click_button
+from engine_harness import MAC, BrowserExited, launch, until
 
-from engine_dialog import Input
-from engine_harness import BrowserExited, launch, until
-from engine_popup_test import native_windows
+if MAC:
+    import ctypes
+    import plistlib
+else:
+    from PIL import ImageChops
+
+    from engine_dialog import Input
+    from engine_popup_test import native_windows
 
 ROUNDS = 3
+
+
+def mac_windows(pid):
+    """Numbers of the windows of a process, hidden ones too."""
+    graphics = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    core = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    pointer = ctypes.c_void_p
+    graphics.CGWindowListCopyWindowInfo.restype = pointer
+    core.CFPropertyListCreateData.restype = pointer
+    core.CFPropertyListCreateData.argtypes = [pointer, pointer, ctypes.c_long,
+                                              ctypes.c_ulong, pointer]
+    core.CFDataGetBytePtr.restype = pointer
+    core.CFDataGetBytePtr.argtypes = core.CFDataGetLength.argtypes = [pointer]
+    core.CFDataGetLength.restype = ctypes.c_long
+    core.CFRelease.argtypes = [pointer]
+    windows = graphics.CGWindowListCopyWindowInfo(0, 0)
+    data = core.CFPropertyListCreateData(None, windows, 100, 0, None)  # XML.
+    listed = plistlib.loads(ctypes.string_at(core.CFDataGetBytePtr(data),
+                                             core.CFDataGetLength(data)))
+    core.CFRelease(data)
+    core.CFRelease(windows)
+    return {w["kCGWindowNumber"] for w in listed if w["kCGWindowOwnerPID"] == pid
+            and w["kCGWindowBounds"]["Width"] >= 200 and w["kCGWindowBounds"]["Height"] >= 80}
 
 
 def pdf():
@@ -96,6 +129,8 @@ class Tabs:
         self.here, self.other = f"http://127.0.0.1:{port}", f"http://localhost:{port}"
         self.first = b.json("tabs")["active_tabid"]
         self.loaded(self.first, "/plain")
+        if MAC:
+            self.plain = mac_windows(b.process.pid)
         until(lambda: not self.shown(), "black page")
 
     def ids(self):
@@ -114,6 +149,8 @@ class Tabs:
 
     def shown(self):
         """The pages and the PDF viewer are dark, the dialogs nearly white."""
+        if MAC:
+            return bool(mac_windows(self.b.process.pid) - self.plain)
         r, g, b = self.native.shot().split()
         low = ImageChops.darker(ImageChops.darker(r, g), b)
         return sum(low.histogram()[236:]) > 20000
@@ -129,8 +166,11 @@ class Tabs:
             assert self.b.js(tab, """requestAnimationFrame(() => requestAnimationFrame(
                 () => { window.painted = true; })); true""")
             until(lambda: self.b.js(tab, "!!window.painted"), "painted page")
-            left, top, right, bottom = self.native.bounds(self.window)
-            self.native.click(self.window, (left + 2 * right) // 3, (top + 3 * bottom) // 4)
+            if MAC:
+                click_button(self.b, tab, self.b.json("frame-tree", tab))
+            else:
+                left, top, right, bottom = self.native.bounds(self.window)
+                self.native.click(self.window, (left + 2 * right) // 3, (top + 3 * bottom) // 4)
         until(self.shown, f"dialog of {path}")
         return tab
 
@@ -154,6 +194,12 @@ def close_key(tabs, path):
     # Click the tab in the sidebar first, where `d` deletes it.
     for _ in range(ROUNDS):
         tabs.open(path)
+        if MAC:
+            if path == "/login":
+                tabs.b.ipc("sidebar-focus", "sidebar")
+            tabs.b.ipc("key", "d")
+            tabs.alone()
+            continue
         if path == "/login":
             left, top, _, _ = tabs.native.bounds(tabs.window)
             tabs.native.click(tabs.window, left + 60, top + 43)
@@ -204,9 +250,10 @@ WAYS = (close_ipc, close_key, navigate, kill, close_window)
 def check(binary, port, path, way):
     name = f"{way.__name__} {path}"
     try:
-        with launch(binary, url=f"http://127.0.0.1:{port}/plain") as b, Input(b) as native, \
-                native_windows(b) as windows:
-            window, = until(windows, "native window")
+        with launch(binary, url=f"http://127.0.0.1:{port}/plain") as b, \
+                (nullcontext() if MAC else Input(b)) as native, \
+                (nullcontext() if MAC else native_windows(b)) as windows:
+            window, = (None,) if MAC else until(windows, "native window")
             way(Tabs(b, native, window, port), path)
     except Exception as error:
         print("FAIL", name, type(error).__name__, error, flush=True)
