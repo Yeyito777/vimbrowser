@@ -339,7 +339,6 @@ if (rtc_include_tests) {
           "../logging:rtc_event_audio",
           "../logging:rtc_event_begin_end",
           "../logging:rtc_event_bwe",
-          "../logging:rtc_event_bwe_update_scream",
           "../logging:rtc_event_frame_events",
           "../logging:rtc_event_log2_proto",
           "../logging:rtc_event_log_impl_encoder",

@@ -512,13 +512,6 @@ void CreateTotalOutgoingBitrateGraph(const ParsedRtcEventLog& parsed_log,
   last_series->intervals.emplace_back(last_detector_switch,
                                       config.CallEndTimeSec());
 
-  TimeSeries scream_series("Scream target rate", LineStyle::kStep);
-  for (auto& scream_update : parsed_log.bwe_scream_updates()) {
-    float x = config.GetCallTimeSec(scream_update.log_time());
-    float y = static_cast<float>(scream_update.target_rate.kbps());
-    scream_series.points.emplace_back(x, y);
-  }
-
   TimeSeries created_series("Probe cluster created.", LineStyle::kNone,
                             PointStyle::kHighlight);
   for (auto& cluster : parsed_log.bwe_probe_cluster_created_events()) {
@@ -581,7 +574,6 @@ void CreateTotalOutgoingBitrateGraph(const ParsedRtcEventLog& parsed_log,
   plot->AppendTimeSeries(std::move(loss_series));
   plot->AppendTimeSeriesIfNotEmpty(std::move(probe_failures_series));
   plot->AppendTimeSeries(std::move(delay_series));
-  plot->AppendTimeSeriesIfNotEmpty(std::move(scream_series));
   plot->AppendTimeSeries(std::move(created_series));
   plot->AppendTimeSeries(std::move(result_series));
 

@@ -39,8 +39,8 @@ class RtcEvent {
     AudioSendStreamConfig,
     BweUpdateDelayBased,
     BweUpdateLossBased,
-    BweUpdateScream,
-    DtlsTransportState,
+    // 9 was BweUpdateScream. The values are the event ids of the V3 log.
+    DtlsTransportState = 10,
     DtlsWritableState,
     IceCandidatePairConfig,
     IceCandidatePairEvent,
