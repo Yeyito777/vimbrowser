@@ -16,7 +16,6 @@
 #include "base/trace_event/trace_event.h"
 #include "content/child/child_thread_impl.h"
 #include "content/child/scoped_child_process_reference.h"
-#include "content/common/features.h"
 #include "content/public/common/content_client.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/renderer/policy_container_util.h"
@@ -38,7 +37,6 @@ namespace content {
 // static
 void EmbeddedWorkerInstanceClientImpl::Create(
     scoped_refptr<base::SingleThreadTaskRunner> initiator_thread_task_runner,
-    const std::vector<std::string>& cors_exempt_header_list,
     mojo::PendingReceiver<blink::mojom::EmbeddedWorkerInstanceClient>
         receiver) {
   // This won't be leaked because the lifetime will be managed internally.
@@ -47,8 +45,7 @@ void EmbeddedWorkerInstanceClientImpl::Create(
   // a chance to stop by calling TerminateWorkerContext() and waiting
   // before destructing.
   new EmbeddedWorkerInstanceClientImpl(std::move(receiver),
-                                       std::move(initiator_thread_task_runner),
-                                       cors_exempt_header_list);
+                                       std::move(initiator_thread_task_runner));
 }
 
 void EmbeddedWorkerInstanceClientImpl::WorkerContextDestroyed() {
@@ -66,14 +63,6 @@ void EmbeddedWorkerInstanceClientImpl::StartWorker(
                "EmbeddedWorkerInstanceClientImpl::StartWorker");
   auto start_timing = blink::mojom::EmbeddedWorkerStartTiming::New();
   start_timing->start_worker_received_time = base::TimeTicks::Now();
-
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerAvoidMainThreadForInitialization)) {
-    // If ServiceWorkerAvoidMainThreadForInitialization feature is enabled, the
-    // fake empty list is set to `cors_exempt_header_list_` here, so override it
-    // with the actual list which is from mojom::EmbeddedWorkerStartParams.
-    cors_exempt_header_list_ = std::move(params->cors_exempt_header_list);
-  }
 
   std::unique_ptr<blink::WebEmbeddedWorkerStartData> start_data =
       BuildStartData(*params);
@@ -122,7 +111,7 @@ void EmbeddedWorkerInstanceClientImpl::StartWorker(
       std::move(params->subresource_loader_factories),
       std::move(params->subresource_loader_updater),
       params->script_url_to_skip_throttling, initiator_thread_task_runner_,
-      params->service_worker_route_id, cors_exempt_header_list_,
+      params->service_worker_route_id, params->cors_exempt_header_list,
       params->storage_key, params->service_worker_token);
 
   std::unique_ptr<blink::WebServiceWorkerInstalledScriptsManagerParams>
@@ -161,11 +150,9 @@ void EmbeddedWorkerInstanceClientImpl::StopWorker() {
 
 EmbeddedWorkerInstanceClientImpl::EmbeddedWorkerInstanceClientImpl(
     mojo::PendingReceiver<blink::mojom::EmbeddedWorkerInstanceClient> receiver,
-    scoped_refptr<base::SingleThreadTaskRunner> initiator_thread_task_runner,
-    const std::vector<std::string>& cors_exempt_header_list)
+    scoped_refptr<base::SingleThreadTaskRunner> initiator_thread_task_runner)
     : receiver_(this, std::move(receiver)),
-      initiator_thread_task_runner_(std::move(initiator_thread_task_runner)),
-      cors_exempt_header_list_(cors_exempt_header_list) {
+      initiator_thread_task_runner_(std::move(initiator_thread_task_runner)) {
   DCHECK(initiator_thread_task_runner_->BelongsToCurrentThread());
   receiver_.set_disconnect_handler(base::BindOnce(
       &EmbeddedWorkerInstanceClientImpl::OnError, base::Unretained(this)));
