@@ -49,30 +49,13 @@
         "table-row", "table-column-group", "table-column", "table-cell",
         "table-caption", "-webkit-box", "-webkit-inline-box", "flex",
         "inline-flex", "grid", "inline-grid", "contents", "flow-root", "none",
-        "layout-custom", "inline-layout-custom", "math", "block math",
+        "math", "block math",
         "inline list-item", "flow-root list-item", "inline flow-root list-item",
         "ruby", "block ruby", "ruby-text",
         // Available only if CSSGridLanesLayout is enabled:
         "grid-lanes", "inline-grid-lanes"
       ],
       default_value: "inline",
-    },
-    {
-      name: "DisplayLayoutCustomName",
-      field_template: "external",
-      field_group: "*",
-      type_name: "AtomicString",
-      include_paths: ["third_party/blink/renderer/platform/wtf/text/atomic_string.h"],
-      default_value: "g_null_atom",
-      invalidate: ["layout", "paint"],
-    },
-    {
-      name: "DisplayLayoutCustomParentName",
-      field_template: "external",
-      field_group: "*",
-      type_name: "AtomicString",
-      include_paths: ["third_party/blink/renderer/platform/wtf/text/atomic_string.h"],
-      default_value: "g_null_atom",
     },
     {
       name: "IsOriginalDisplayInlineType",

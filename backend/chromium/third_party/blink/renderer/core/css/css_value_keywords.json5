@@ -549,7 +549,6 @@
     "-webkit-flex",
     "-webkit-inline-flex",
     "layout",
-    "inline-layout",
     "list-item",
     //
     // cursor

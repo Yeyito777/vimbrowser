@@ -354,7 +354,6 @@ core_binding_groups = [
   [
     "navigation",
     "html_frame_set_element",
-    "layout_worklet_global_scope",
     "performance_script_timing",
     "shared_worker_global_scope",
     "worker_global_scope",
@@ -440,7 +439,6 @@ core_binding_groups = [
     "before_unload_event",
     "custom_event",
     "hash_change_event",
-    "layout_edges",
     "page_transition_event",
     "pop_state_event",
     "progress_event",
@@ -736,7 +734,6 @@ modules_binding_groups = [
     "delegated_ink_trail_presenter",
     "document_picture_in_picture_event",
     "html_body_element",
-    "layout_worklet_global_scope",
     "storage",
     "storage_event",
   ],

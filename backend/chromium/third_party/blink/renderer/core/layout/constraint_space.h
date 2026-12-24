@@ -641,10 +641,6 @@ class CORE_EXPORT ConstraintSpace final {
         OptimisticBfcBlockOffset().value_or(GetBfcOffset().block_offset));
   }
 
-  SerializedScriptValue* CustomLayoutData() const {
-    return rare_data_ ? rare_data_->CustomLayoutData() : nullptr;
-  }
-
   // Returns the types of preceding adjoining objects.
   // See |AdjoiningObjectTypes|.
   //
@@ -822,7 +818,6 @@ class CORE_EXPORT ConstraintSpace final {
       kTableCellData,     // A table-cell (display: table-cell).
       kTableRowData,      // A table-row (display: table-row).
       kTableSectionData,  // A table-section (display: table-section).
-      kCustomData,        // A custom layout (display: layout(foo)).
       kStretchData,       // The target inline/block stretch sizes for MathML.
     };
 
@@ -890,9 +885,6 @@ class CORE_EXPORT ConstraintSpace final {
           new (&table_section_data_)
               TableSectionData(other.table_section_data_);
           break;
-        case DataUnionType::kCustomData:
-          new (&custom_data_) CustomData(other.custom_data_);
-          break;
         case DataUnionType::kStretchData:
           new (&stretch_data_) StretchData(other.stretch_data_);
           break;
@@ -915,9 +907,6 @@ class CORE_EXPORT ConstraintSpace final {
           break;
         case DataUnionType::kTableSectionData:
           table_section_data_.~TableSectionData();
-          break;
-        case DataUnionType::kCustomData:
-          custom_data_.~CustomData();
           break;
         case DataUnionType::kStretchData:
           stretch_data_.~StretchData();
@@ -987,8 +976,6 @@ class CORE_EXPORT ConstraintSpace final {
           return table_row_data_.MaySkipLayout(other.table_row_data_);
         case DataUnionType::kTableSectionData:
           return table_section_data_.MaySkipLayout(other.table_section_data_);
-        case DataUnionType::kCustomData:
-          return custom_data_.MaySkipLayout(other.custom_data_);
         case DataUnionType::kStretchData:
           return stretch_data_.MaySkipLayout(other.stretch_data_);
       }
@@ -1031,8 +1018,6 @@ class CORE_EXPORT ConstraintSpace final {
           return table_row_data_.IsInitialForMaySkipLayout();
         case DataUnionType::kTableSectionData:
           return table_section_data_.IsInitialForMaySkipLayout();
-        case DataUnionType::kCustomData:
-          return custom_data_.IsInitialForMaySkipLayout();
         case DataUnionType::kStretchData:
           return stretch_data_.IsInitialForMaySkipLayout();
       }
@@ -1194,17 +1179,6 @@ class CORE_EXPORT ConstraintSpace final {
                  : kNotFound;
     }
 
-    SerializedScriptValue* CustomLayoutData() const {
-      return GetDataUnionType() == DataUnionType::kCustomData
-                 ? custom_data_.data.get()
-                 : nullptr;
-    }
-
-    void SetCustomLayoutData(
-        scoped_refptr<SerializedScriptValue> custom_layout_data) {
-      EnsureCustomData()->data = std::move(custom_layout_data);
-    }
-
     LayoutUnit TargetStretchInlineSize() const {
       return GetDataUnionType() == DataUnionType::kStretchData
                  ? stretch_data_.target_stretch_inline_size
@@ -1350,16 +1324,6 @@ class CORE_EXPORT ConstraintSpace final {
       wtf_size_t section_index = kNotFound;
     };
 
-    struct CustomData {
-      scoped_refptr<SerializedScriptValue> data;
-
-      bool MaySkipLayout(const CustomData& other) const {
-        return data == other.data;
-      }
-
-      bool IsInitialForMaySkipLayout() const { return !data; }
-    };
-
     struct StretchData {
       bool MaySkipLayout(const StretchData& other) const {
         return target_stretch_inline_size == other.target_stretch_inline_size &&
@@ -1422,16 +1386,6 @@ class CORE_EXPORT ConstraintSpace final {
       return &table_section_data_;
     }
 
-    CustomData* EnsureCustomData() {
-      DCHECK(GetDataUnionType() == DataUnionType::kNone ||
-             GetDataUnionType() == DataUnionType::kCustomData);
-      if (GetDataUnionType() != DataUnionType::kCustomData) {
-        data_union_type = static_cast<unsigned>(DataUnionType::kCustomData);
-        new (&custom_data_) CustomData();
-      }
-      return &custom_data_;
-    }
-
     StretchData* EnsureStretchData() {
       DCHECK(GetDataUnionType() == DataUnionType::kNone ||
              GetDataUnionType() == DataUnionType::kStretchData);
@@ -1447,7 +1401,6 @@ class CORE_EXPORT ConstraintSpace final {
       TableCellData table_cell_data_;
       TableRowData table_row_data_;
       TableSectionData table_section_data_;
-      CustomData custom_data_;
       StretchData stretch_data_;
     };
 

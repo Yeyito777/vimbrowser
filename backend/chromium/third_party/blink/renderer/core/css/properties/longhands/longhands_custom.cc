@@ -22,7 +22,6 @@
 #include "third_party/blink/renderer/core/css/css_identifier_value.h"
 #include "third_party/blink/renderer/core/css/css_identifier_value_mappings.h"
 #include "third_party/blink/renderer/core/css/css_initial_color_value.h"
-#include "third_party/blink/renderer/core/css/css_layout_function_value.h"
 #include "third_party/blink/renderer/core/css/css_light_dark_value_pair.h"
 #include "third_party/blink/renderer/core/css/css_numeric_literal_value.h"
 #include "third_party/blink/renderer/core/css/css_primitive_value.h"
@@ -4148,40 +4147,7 @@ const CSSValue* Display::ParseSingleValue(
     }
   }
 
-  if (!RuntimeEnabledFeatures::CSSLayoutAPIEnabled()) {
-    return nullptr;
-  }
-
-  if (!context.IsSecureContext()) {
-    return nullptr;
-  }
-
-  CSSValueID function = stream.Peek().FunctionId();
-  if (function != CSSValueID::kLayout &&
-      function != CSSValueID::kInlineLayout) {
-    return nullptr;
-  }
-
-  CSSCustomIdentValue* name;
-  {
-    CSSParserTokenStream::RestoringBlockGuard guard(stream);
-    stream.ConsumeWhitespace();
-    name =
-        css_parsing_utils::ConsumeCustomIdent(stream, context, local_context);
-
-    // If we didn't get a custom-ident or didn't exhaust the function arguments
-    // return nothing.
-    // NOTE: This AtEnd() is fine, because we are inside a RestoringBlockGuard
-    // (i.e., we are testing the end of the argument list).
-    if (!name || !stream.AtEnd()) {
-      return nullptr;
-    }
-
-    guard.Release();
-  }
-  stream.ConsumeWhitespace();
-  return MakeGarbageCollected<cssvalue::CSSLayoutFunctionValue>(
-      name, /* is_inline */ function == CSSValueID::kInlineLayout);
+  return nullptr;
 }
 
 const CSSValue* Display::CSSValueFromComputedStyleInternal(
@@ -4189,12 +4155,6 @@ const CSSValue* Display::CSSValueFromComputedStyleInternal(
     const LayoutObject*,
     bool allow_visited_style,
     CSSValuePhase value_phase) const {
-  if (style.IsDisplayLayoutCustomBox()) {
-    return MakeGarbageCollected<cssvalue::CSSLayoutFunctionValue>(
-        MakeGarbageCollected<CSSCustomIdentValue>(
-            style.DisplayLayoutCustomName()),
-        style.IsDisplayInlineType());
-  }
 
   if (style.Display() == EDisplay::kBlockMath) {
     CSSValueList* values = CSSValueList::CreateSpaceSeparated();
@@ -4234,15 +4194,11 @@ const CSSValue* Display::CSSValueFromComputedStyleInternal(
 void Display::ApplyInitial(StyleResolverState& state) const {
   ComputedStyleBuilder& builder = state.StyleBuilder();
   builder.SetDisplay(ComputedStyleInitialValues::InitialDisplay());
-  builder.SetDisplayLayoutCustomName(
-      ComputedStyleInitialValues::InitialDisplayLayoutCustomName());
 }
 
 void Display::ApplyInherit(StyleResolverState& state) const {
   ComputedStyleBuilder& builder = state.StyleBuilder();
   builder.SetDisplay(state.ParentStyle()->Display());
-  builder.SetDisplayLayoutCustomName(
-      state.ParentStyle()->DisplayLayoutCustomName());
 }
 
 void Display::ApplyValue(StyleResolverState& state,
@@ -4251,14 +4207,10 @@ void Display::ApplyValue(StyleResolverState& state,
   ComputedStyleBuilder& builder = state.StyleBuilder();
   if (auto* identifier_value = DynamicTo<CSSIdentifierValue>(value)) {
     builder.SetDisplay(identifier_value->ConvertTo<EDisplay>());
-    builder.SetDisplayLayoutCustomName(
-        ComputedStyleInitialValues::InitialDisplayLayoutCustomName());
     return;
   }
 
   if (value.IsValueList()) {
-    builder.SetDisplayLayoutCustomName(
-        ComputedStyleInitialValues::InitialDisplayLayoutCustomName());
     const CSSValueList& list = To<CSSValueList>(value);
     DCHECK(list.length() == 2u ||
            (list.length() == 3u && list.Item(2).IsIdentifierValue()));
@@ -4308,15 +4260,6 @@ void Display::ApplyValue(StyleResolverState& state,
     }
     return;
   }
-
-  const auto& layout_function_value =
-      To<cssvalue::CSSLayoutFunctionValue>(value);
-
-  EDisplay display = layout_function_value.IsInline()
-                         ? EDisplay::kInlineLayoutCustom
-                         : EDisplay::kLayoutCustom;
-  builder.SetDisplay(display);
-  builder.SetDisplayLayoutCustomName(layout_function_value.GetName());
 }
 
 const CSSValue* DominantBaseline::CSSValueFromComputedStyleInternal(

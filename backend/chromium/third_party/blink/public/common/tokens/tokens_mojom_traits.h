@@ -147,13 +147,6 @@ struct StructTraits<blink::mojom::AudioWorkletTokenDataView,
           blink::AudioWorkletToken> {};
 
 template <>
-struct StructTraits<blink::mojom::LayoutWorkletTokenDataView,
-                    blink::LayoutWorkletToken>
-    : public blink::TokenMojomTraitsHelper<
-          blink::mojom::LayoutWorkletTokenDataView,
-          blink::LayoutWorkletToken> {};
-
-template <>
 struct StructTraits<blink::mojom::PaintWorkletTokenDataView,
                     blink::PaintWorkletToken>
     : public blink::TokenMojomTraitsHelper<
@@ -183,8 +176,6 @@ struct BLINK_COMMON_EXPORT
         return DataView::Tag::kAnimationWorkletToken;
       case blink::WorkletToken::IndexOf<blink::AudioWorkletToken>():
         return DataView::Tag::kAudioWorkletToken;
-      case blink::WorkletToken::IndexOf<blink::LayoutWorkletToken>():
-        return DataView::Tag::kLayoutWorkletToken;
       case blink::WorkletToken::IndexOf<blink::PaintWorkletToken>():
         return DataView::Tag::kPaintWorkletToken;
       case blink::WorkletToken::IndexOf<blink::SharedStorageWorkletToken>():
@@ -200,10 +191,6 @@ struct BLINK_COMMON_EXPORT
   static const blink::AudioWorkletToken& audio_worklet_token(
       const blink::WorkletToken& token) {
     return token.GetAs<blink::AudioWorkletToken>();
-  }
-  static const blink::LayoutWorkletToken& layout_worklet_token(
-      const blink::WorkletToken& token) {
-    return token.GetAs<blink::LayoutWorkletToken>();
   }
   static const blink::PaintWorkletToken& paint_worklet_token(
       const blink::WorkletToken& token) {
@@ -267,8 +254,6 @@ struct BLINK_COMMON_EXPORT
         return DataView::Tag::kAnimationWorkletToken;
       case blink::ExecutionContextToken::IndexOf<blink::AudioWorkletToken>():
         return DataView::Tag::kAudioWorkletToken;
-      case blink::ExecutionContextToken::IndexOf<blink::LayoutWorkletToken>():
-        return DataView::Tag::kLayoutWorkletToken;
       case blink::ExecutionContextToken::IndexOf<blink::PaintWorkletToken>():
         return DataView::Tag::kPaintWorkletToken;
       case blink::ExecutionContextToken::IndexOf<
@@ -303,10 +288,6 @@ struct BLINK_COMMON_EXPORT
   static const blink::AudioWorkletToken& audio_worklet_token(
       const blink::ExecutionContextToken& token) {
     return token.GetAs<blink::AudioWorkletToken>();
-  }
-  static const blink::LayoutWorkletToken& layout_worklet_token(
-      const blink::ExecutionContextToken& token) {
-    return token.GetAs<blink::LayoutWorkletToken>();
   }
   static const blink::PaintWorkletToken& paint_worklet_token(
       const blink::ExecutionContextToken& token) {

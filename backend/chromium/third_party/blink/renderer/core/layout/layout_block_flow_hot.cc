@@ -18,7 +18,7 @@ DISABLE_CFI_PERF
 bool LayoutBlockFlow::CreatesNewFormattingContext() const {
   NOT_DESTROYED();
   if (IsInline() || IsFloatingOrOutOfFlowPositioned() || IsScrollContainer() ||
-      IsFlexItem() || IsCustomItem() || IsDocumentElement() || IsGridItem() ||
+      IsFlexItem() || IsDocumentElement() || IsGridItem() ||
       IsGridLanesItem() || IsWritingModeRoot() || IsMathItem() ||
       StyleRef().Display() == EDisplay::kFlowRoot ||
       StyleRef().Display() == EDisplay::kFlowRootListItem ||

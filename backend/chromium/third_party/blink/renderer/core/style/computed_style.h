@@ -1792,9 +1792,6 @@ class ComputedStyle final : public ComputedStyleBase {
   bool IsDisplayFlexibleOrGridBox() const {
     return IsDisplayFlexibleBox(Display()) || IsDisplayGridBox(Display());
   }
-  bool IsDisplayLayoutCustomBox() const {
-    return IsDisplayLayoutCustomBox(Display());
-  }
 
   bool IsDisplayTableType() const { return IsDisplayTableType(Display()); }
 
@@ -1802,7 +1799,7 @@ class ComputedStyle final : public ComputedStyleBase {
 
   bool BlockifiesChildren() const {
     return IsDisplayFlexibleOrGridBox() || IsDisplayGridLanesBox() ||
-           IsDisplayMathType() || IsDisplayLayoutCustomBox() ||
+           IsDisplayMathType() ||
            (Display() == EDisplay::kContents && IsInBlockifyingDisplay());
   }
 
@@ -1819,12 +1816,6 @@ class ComputedStyle final : public ComputedStyleBase {
     return IsInInlinifyingDisplay() &&
            (display == EDisplay::kContents || display == EDisplay::kInline ||
             display == EDisplay::kInlineListItem);
-  }
-
-  // Return true if an element with this computed style requires LayoutNG
-  // (i.e. has no legacy layout implementation).
-  bool DisplayTypeRequiresLayoutNG() const {
-    return IsDisplayMathType() || IsDisplayLayoutCustomBox();
   }
 
   // Isolation utility functions.
@@ -2744,17 +2735,11 @@ class ComputedStyle final : public ComputedStyleBase {
     return display == EDisplay::kMath || display == EDisplay::kBlockMath;
   }
 
-  static bool IsDisplayLayoutCustomBox(EDisplay display) {
-    return display == EDisplay::kLayoutCustom ||
-           display == EDisplay::kInlineLayoutCustom;
-  }
-
   static bool IsDisplayReplacedType(EDisplay display) {
     return display == EDisplay::kInlineBlock ||
            display == EDisplay::kInlineFlex ||
            display == EDisplay::kInlineFlowRootListItem ||
            display == EDisplay::kInlineGrid ||
-           display == EDisplay::kInlineLayoutCustom ||
            display == EDisplay::kInlineGridLanes ||
            display == EDisplay::kInlineTable || display == EDisplay::kMath ||
            display == EDisplay::kWebkitInlineBox;
@@ -2834,11 +2819,6 @@ class ComputedStyle final : public ComputedStyleBase {
   bool DiffNeedsFullLayout(const Document&,
                            const ComputedStyle& other,
                            uint64_t field_diff) const;
-  bool DiffNeedsFullLayoutForLayoutCustom(const Document&,
-                                          const ComputedStyle& other) const;
-  bool DiffNeedsFullLayoutForLayoutCustomChild(
-      const Document&,
-      const ComputedStyle& other) const;
   bool DiffNeedsNormalPaintInvalidation(const Document&,
                                         const ComputedStyle& other,
                                         uint64_t field_diff) const;

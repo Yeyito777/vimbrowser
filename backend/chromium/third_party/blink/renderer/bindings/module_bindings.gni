@@ -20,7 +20,6 @@ _interfaces = [
   "html_frame_set_element",
   "html_media_element",
   "html_video_element",
-  "layout_worklet_global_scope",
   "navigator",
   "shadow_realm_global_scope",
   "window",
