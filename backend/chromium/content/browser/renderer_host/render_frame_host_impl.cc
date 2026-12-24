@@ -1009,17 +1009,11 @@ bool CoopSuppressOpener(const RenderFrameHostImpl* opener) {
 
 // Check if the document is loaded without URLLoaderClient.
 bool IsDocumentLoadedWithoutUrlLoaderClient(
-    NavigationRequest* navigation_request,
     GURL url,
     bool is_same_document,
     bool is_mhtml_subframe) {
-
   return is_mhtml_subframe || is_same_document ||
-         url.SchemeIs(url::kDataScheme) || !IsURLHandledByNetworkStack(url) ||
-         // Initial WebUI navigations loads the body internally within the
-         // renderer process, so there is no need to create and send
-         // URLLoaderClient from the browser process.
-         navigation_request->IsInitialWebUISyncNavigation();
+         url.SchemeIs(url::kDataScheme) || !IsURLHandledByNetworkStack(url);
 }
 
 std::vector<GURL> GetTargetUrlsOfBoostRenderProcessForLoading() {
@@ -11098,8 +11092,7 @@ void RenderFrameHostImpl::CommitNavigation(
   // except for edge cases, where another way to load the document exist.
   DCHECK((response_head && url_loader_client_endpoints) ||
          IsDocumentLoadedWithoutUrlLoaderClient(
-             navigation_request, common_params->url, is_same_document,
-             is_mhtml_subframe));
+             common_params->url, is_same_document, is_mhtml_subframe));
 
   // All children of MHTML documents must be MHTML documents.
   // As a defensive measure, crash the browser if something went wrong.

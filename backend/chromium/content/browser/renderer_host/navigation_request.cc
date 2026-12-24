@@ -1350,10 +1350,8 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           /*force_new_document_sequence_number=*/false,
           /*navigation_metrics_token=*/base::UnguessableToken::Create(),
           /*commit_target_frame_token=*/std::nullopt,
-          /*is_initial_webui=*/false,
           /*isolated_app_policy=*/std::nullopt,
           /*internal_scroll_to_text_fragment=*/std::nullopt);
-  CHECK(!GetContentClient()->browser()->IsInitialWebUIURL(common_params->url));
 
   // CreateRendererInitiated() should only be triggered when the navigation is
   // initiated by a frame in the same process.
@@ -1503,7 +1501,6 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           /*force_new_document_sequence_number=*/false,
           /*navigation_metrics_token=*/base::UnguessableToken::Create(),
           /*commit_target_frame_token=*/std::nullopt,
-          /*is_initial_webui=*/false,
           /*isolated_app_policy=*/std::nullopt,
           /*internal_scroll_to_text_fragment=*/std::nullopt);
   blink::mojom::BeginNavigationParamsPtr begin_params =
@@ -1655,40 +1652,6 @@ NavigationRequest::NavigationRequest(
   DCHECK(IsInOutermostMainFrame() ||
          common_params_->base_url_for_data_url.is_empty());
   CheckSoftNavigationHeuristicsInvariants();
-
-  // It should not be possible to navigate away from the initial WebUI page,
-  // except when recovering from a crash or doing a manual reload from e.g.
-  // DevTools.
-  bool current_rfh_is_initial_webui =
-      GetContentClient()->browser()->IsInitialWebUIURL(
-          frame_tree_node_->current_frame_host()
-              ->GetSiteInstance()
-              ->GetSiteURL());
-  CHECK(!current_rfh_is_initial_webui || IsInitialWebUINavigation());
-  if (IsInitialWebUINavigation()) {
-    // Initial WebUI navigations must satisfy all these conditions
-    // - Is browser initiated
-    // - Occur on the outermost main frame
-    // - Have not navigated before, or is navigating away from the initial
-    // WebUI in the cases mentioned above.
-    // TODO(crbug.com/474228715): `browser_initiated` will be used to set the
-    // `is_browser_initiated` field in `commit_params_`, but it might be
-    // overridden by the NTP checks (`OverrideNavigationParams()`). NTP override
-    // should not affect initial WebUI page so it should be acceptable to ignore
-    // that, but we may consider moving the override logic to a earlier place so
-    // that we have as many final values as possible before we perform all the
-    // CHECKs.
-    CHECK(browser_initiated);
-    CHECK(!frame_tree_node_->GetParentOrOuterDocumentOrEmbedder());
-    bool is_navigating_from_initial_empty_document =
-        frame_tree_node_->is_on_initial_empty_document() &&
-        frame_tree_node_->navigator()
-            .controller()
-            .GetLastCommittedEntry()
-            ->IsInitialEntry();
-    CHECK(is_navigating_from_initial_empty_document ||
-          current_rfh_is_initial_webui);
-  }
 
   ScopedCrashKeys crash_keys(*this);
 
@@ -2785,16 +2748,11 @@ void NavigationRequest::StartNavigation() {
 
   throttle_registry_ = std::make_unique<NavigationThrottleRegistryImpl>(this);
 
-  // For initial WebUI navigations, CommitDeferringConditions and
-  // ProcessSelectionDeferringConditions are not run, so that the navigation can
-  // run synchronously from start to commit.
-  if (!IsInitialWebUISyncNavigation()) {
-    commit_deferrer_ = CommitDeferringConditionRunner::Create(*this);
-    if (base::FeatureList::IsEnabled(
-            features::kProcessSelectionDeferringConditions)) {
-      process_selection_deferrer_ =
-          ProcessSelectionDeferringConditionRunner::Create(*this);
-    }
+  commit_deferrer_ = CommitDeferringConditionRunner::Create(*this);
+  if (base::FeatureList::IsEnabled(
+          features::kProcessSelectionDeferringConditions)) {
+    process_selection_deferrer_ =
+        ProcessSelectionDeferringConditionRunner::Create(*this);
   }
 
   navigation_visible_to_embedder_ = true;
@@ -4359,9 +4317,8 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
     render_frame_host_ = entry.value()->render_frame_host()->GetSafeRef();
   } else if (response_should_be_rendered_) {
     std::string* reason_output =
-        (base::FeatureList::IsEnabled(
-             features::kHoldbackDebugReasonStringRemoval) ||
-         IsInitialWebUINavigation())
+        base::FeatureList::IsEnabled(
+            features::kHoldbackDebugReasonStringRemoval)
             ? &rfh_selected_reason
             : nullptr;
 
@@ -5095,8 +5052,6 @@ void NavigationRequest::OnStartChecksComplete(
     cached_response_head = GetRenderFrameHostRestoredFromBackForwardCache()
                                ->last_response_head()
                                ->Clone();
-  } else if (IsInitialWebUISyncNavigation()) {
-    loader_type = NavigationURLLoader::LoaderType::kNoopForInitialWebUI;
   }
 
   // Sandbox flags inherited from the frame. In particular, this does not
@@ -5653,16 +5608,6 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
   }
 
   DCHECK_EQ(result.action(), NavigationThrottle::PROCEED);
-
-  // If it's an initial WebUI navigation, commit deferring conditions are
-  // skipped.
-  if (IsInitialWebUISyncNavigation()) {
-    DCHECK(!commit_deferrer_);
-    CommitNavigation();
-    // DO NOT ADD CODE after this. The previous call to CommitNavigation
-    // destroyed the NavigationRequest.
-    return;
-  }
 
   RunCommitDeferringConditions(base::BindOnce(
       &NavigationRequest::CommitNavigation, weak_factory_.GetWeakPtr()));
@@ -11334,16 +11279,6 @@ void NavigationRequest::ValidateCommitOrigin(
         << "expected_origin: " << expected_origin
         << ", origin_to_commit: " << origin_to_commit;
   }
-}
-
-bool NavigationRequest::IsInitialWebUISyncNavigation() {
-  return IsInitialWebUINavigation() &&
-         base::FeatureList::IsEnabled(
-             features::kInitialWebUISyncNavStartToCommit);
-}
-
-bool NavigationRequest::IsInitialWebUINavigation() {
-  return GetContentClient()->browser()->IsInitialWebUIURL(GetURL());
 }
 
 }  // namespace content

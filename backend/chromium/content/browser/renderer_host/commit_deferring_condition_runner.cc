@@ -38,8 +38,6 @@ std::map<int, GeneratorOrderPair>& GetConditionGenerators() {
 std::unique_ptr<CommitDeferringConditionRunner>
 CommitDeferringConditionRunner::Create(
     NavigationRequest& navigation_request) {
-  // Initial WebUI navigations shouldn't run CommitDeferringConditions.
-  CHECK(!navigation_request.IsInitialWebUISyncNavigation());
   return base::WrapUnique(
       new CommitDeferringConditionRunner(navigation_request));
 }
@@ -93,10 +91,6 @@ void CommitDeferringConditionRunner::ResumeProcessing() {
 
 void CommitDeferringConditionRunner::RegisterDeferringConditions(
     NavigationRequest& navigation_request) {
-  // Initial WebUI navigations shouldn't run CommitDeferringConditions.
-  CHECK(!navigation_request.IsInitialWebUINavigation() ||
-        !base::FeatureList::IsEnabled(
-            features::kInitialWebUISyncNavStartToCommit));
   DCHECK(
       navigation_request.state() == NavigationRequest::WILL_PROCESS_RESPONSE ||
       navigation_request.state() == NavigationRequest::WILL_FAIL_REQUEST ||

@@ -597,8 +597,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   base::ScopedClosureRunner CreateScopedClientNavigationThrottler() override;
 
-  bool IsForInitialWebUI() const override;
-
   // Dispatches the current state of selection on the webpage to the browser if
   // it has changed or if the forced flag is passed. The forced flag is used
   // when the browser selection may be out of sync with the renderer due to
@@ -1502,11 +1500,6 @@ class CONTENT_EXPORT RenderFrameImpl
   // Used by DevTools to defer async client navigations for the duration of
   // handling a CDP command.
   ClientNavigationThrottler client_navigation_throttler_;
-
-  // Set to true if the RenderFrameImpl committed an initial WebUI, which is a
-  // subset of topchrome WebUIs that are loaded and shown from the initial
-  // browser startup, e.g. the reload button.
-  bool is_initial_webui_ = false;
 
   base::WeakPtrFactory<RenderFrameImpl> weak_factory_{this};
 };

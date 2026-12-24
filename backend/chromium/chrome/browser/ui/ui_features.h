@@ -332,20 +332,6 @@ BASE_DECLARE_FEATURE(kNewTabAddsToActiveGroup);
 
 bool IsNewTabAddsToActiveGroupEnabled();
 
-bool IsWebUIReloadButtonEnabled();
-
-bool IsWebUIHomeButtonEnabled();
-
-bool IsWebUIBackForwardButtonEnabled();
-
-bool IsWebUIPinnedToolbarActionsEnabled();
-
-bool IsWebUISplitTabsButtonEnabled();
-
-bool IsWebUILocationBarEnabled();
-
-bool IsWebUIToolbarEnabled();
-
 // Controls whether to show a toast for Chrome non milestone update.
 BASE_DECLARE_FEATURE(kNonMilestoneUpdateToast);
 

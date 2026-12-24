@@ -654,7 +654,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kImageLoadingPrioritizationFix);
 // If enabled, the initial WebUI will not interact with extensions. This feature
 // intends to optimize performance by reducting extension related tasks.
 // See crbug.com/450192387.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kInitialWebUIWithoutExtensions);
 
 // Use Snappy to compress values for IndexedDB before wiring them to the
 // browser.

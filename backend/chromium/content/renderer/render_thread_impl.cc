@@ -1013,18 +1013,10 @@ RenderThreadImpl::SharedMainThreadContextProvider() {
     return nullptr;
   }
 
-  // Use kGpuStreamPriorityUI for Initial WebUI, otherwise Default.
-  gpu::SchedulingPriority stream_priority =
-      (base::FeatureList::IsEnabled(features::kInitialWebUI) &&
-       features::kInitialWebUIHighStreamPriority.Get() &&
-       base::CommandLine::ForCurrentProcess()->HasSwitch(
-           switches::kTopChromeWebUI))
-          ? kGpuStreamPriorityUI
-          : kGpuStreamPriorityDefault;
-
   shared_main_thread_contexts_ =
       viz::ContextProviderCommandBuffer::CreateForRaster(
-          std::move(gpu_channel_host), kGpuStreamIdDefault, stream_priority,
+          std::move(gpu_channel_host), kGpuStreamIdDefault,
+          kGpuStreamPriorityDefault,
           GURL("chrome://gpu/RenderThreadImpl::CreateOffscreenContext/"
                "RendererMainThread"),
           /*automatic_flushes=*/true, /*support_locking=*/false,

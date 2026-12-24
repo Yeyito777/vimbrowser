@@ -1129,40 +1129,6 @@ BASE_DECLARE_FEATURE(kWebAppUpgradeToDatabaseVersion6);
 
 COMPONENT_EXPORT(CHROME_FEATURES)
 BASE_DECLARE_FEATURE(kWebium);
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kInitialWebUIMetrics);
-// TODO(crbug.com/444358999): after the experiment to collect metrics, either
-// remove this reload button web UI or extend it to include more top-chrome
-// components.
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kWebUIReloadButton);
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<int> kWebUIReloadButtonMaxCrashRecoveryTimes;
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<base::TimeDelta>
-    kWebUIReloadButtonCrashRecoverResetInterval;
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<base::TimeDelta>
-    kWebUIReloadButtonCrashRecoverRetryInterval;
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<bool> kWebUIReloadButtonRestartUnresponsive;
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<base::TimeDelta>
-    kWebUIReloadButtonRestartUnresponsiveRenderersTimeout;
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<bool> kWebUIReloadButtonDeferBrowserViewShow;
-COMPONENT_EXPORT(CHROME_FEATURES)
-extern const base::FeatureParam<bool> kWebUIReloadButtonKeepVisibleUntilPaint;
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kWebUIHomeButton);
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kWebUIBackForwardButton);
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kWebUIPinnedToolbarActions);
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kWebUISplitTabsButton);
-COMPONENT_EXPORT(CHROME_FEATURES)
-BASE_DECLARE_FEATURE(kWebUILocationBar);
 
 COMPONENT_EXPORT(CHROME_FEATURES)
 BASE_DECLARE_FEATURE(kRespectUserAgentOverrideInSearchPrefetch);

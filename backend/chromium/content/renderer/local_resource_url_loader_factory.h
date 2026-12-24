@@ -61,15 +61,6 @@ class CONTENT_EXPORT LocalResourceURLLoaderFactory
   void Clone(mojo::PendingReceiver<network::mojom::URLLoaderFactory> receiver)
       override;
 
-  // Fetches the resource from the ResourceBundle or browser-sent response map.
-  // This might be called to load not only subresources, but also document body
-  // loads.
-  static scoped_refptr<base::RefCountedMemory> GetResource(
-      const GURL& url,
-      const blink::mojom::LocalResourceSourcePtr& source,
-      const std::map<std::string, std::string>& replacement_strings,
-      const std::string& mime_type);
-
  private:
   // CanServe returns true if and only if all of the following are true:
   //
@@ -99,6 +90,13 @@ class CONTENT_EXPORT LocalResourceURLLoaderFactory
           sources,
       const network::ResourceRequest& request,
       mojo::PendingRemote<network::mojom::URLLoaderClient> client);
+
+  // Fetches the resource from the ResourceBundle or browser-sent response map.
+  static scoped_refptr<base::RefCountedMemory> GetResource(
+      const GURL& url,
+      const blink::mojom::LocalResourceSourcePtr& source,
+      const std::map<std::string, std::string>& replacement_strings,
+      const std::string& mime_type);
 
   // Map for resolving origins to their respective source metadata
   // (path-to-resource-ID mappings and string replacement maps).

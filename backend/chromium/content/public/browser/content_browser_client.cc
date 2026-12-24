@@ -390,10 +390,6 @@ bool ContentBrowserClient::ShouldUrlUseApplicationIsolationLevel(
   return false;
 }
 
-bool ContentBrowserClient::IsInitialWebUIURL(const GURL& url) {
-  return false;
-}
-
 bool ContentBrowserClient::IsTopChromeWebUIURL(const GURL& url) {
   return false;
 }

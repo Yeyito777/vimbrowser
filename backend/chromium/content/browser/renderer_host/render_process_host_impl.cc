@@ -1468,13 +1468,6 @@ RenderProcessHost* RenderProcessHostImpl::CreateRenderProcessHost(
     flags |= RenderProcessFlags::kDisallowV8FeatureFlagOverrides;
   }
 
-  if (site_instance) {
-    const GURL& site_url = site_instance->GetSiteURL();
-    if (GetContentClient()->browser()->IsTopChromeWebUIURL(site_url)) {
-      flags |= RenderProcessFlags::kForTopChromeWebUI;
-    }
-  }
-
   return new RenderProcessHostImpl(browser_context, storage_partition_impl,
                                    flags, is_spare_renderer);
 }
@@ -3047,10 +3040,6 @@ bool RenderProcessHostImpl::IsForGuestsOnly() {
   return !!(flags_ & RenderProcessFlags::kForGuestsOnly);
 }
 
-bool RenderProcessHostImpl::IsForTopChromeWebUI() const {
-  return (flags_ & RenderProcessFlags::kForTopChromeWebUI) != 0;
-}
-
 bool RenderProcessHostImpl::IsJitDisabled() {
   return !!(flags_ & RenderProcessFlags::kJitDisabled);
 }
@@ -3102,10 +3091,6 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
   // Pass the process type first, so it shows first in process listings.
   command_line->AppendSwitchASCII(switches::kProcessType,
                                   switches::kRendererProcess);
-
-  if (IsForTopChromeWebUI()) {
-    command_line->AppendSwitch(switches::kTopChromeWebUI);
-  }
 
   // Call this as early as possible so that --extension-process will show early
   // in process listings. See https://crbug.com/1211558 for details.
