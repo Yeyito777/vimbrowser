@@ -7,7 +7,6 @@
 
 #include "build/build_config.h"
 #include "content/common/content_export.h"
-#include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/mojom/network_context_client.mojom.h"
 
 namespace content {
@@ -40,11 +39,6 @@ class CONTENT_EXPORT NetworkContextClientBase
       const std::string& auth_negotiate_android_account_type,
       const std::string& spn,
       OnGenerateHttpNegotiateAuthTokenCallback callback) override;
-#endif
-#if BUILDFLAG(IS_CT_SUPPORTED)
-  void OnCanSendSCTAuditingReport(
-      OnCanSendSCTAuditingReportCallback callback) override;
-  void OnNewSCTAuditingReportSent() override;
 #endif
 };
 

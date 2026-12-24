@@ -1217,13 +1217,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       BrowserContext* browser_context,
       ServiceWorkerContext& service_worker_context);
 
-  // Allows the embedder to implement policy for whether an SCT auditing report
-  // should be sent.
-  virtual bool CanSendSCTAuditingReport(BrowserContext* browser_context);
-
-  // Notification that a new SCT auditing report has been sent.
-  virtual void OnNewSCTAuditingReportSent(BrowserContext* browser_context) {}
-
   // Allows the embedder to override the LocationProvider implementation.
   // Return nullptr to indicate the default one for the platform should be
   // created. This is used by Qt, see

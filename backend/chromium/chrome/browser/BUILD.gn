@@ -1165,7 +1165,6 @@ static_library("browser") {
     "//services/network:network_service",
     "//services/network/public/cpp",
     "//services/network/public/mojom",
-    "//services/network/public/proto",
     "//services/preferences/public/cpp",
     "//services/preferences/public/cpp/tracked",
     "//services/preferences/public/mojom",

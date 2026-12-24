@@ -623,7 +623,6 @@ QuicSessionPool::QuicSessionPool(
     CertVerifier* cert_verifier,
     TransportSecurityState* transport_security_state,
     ProxyDelegate* proxy_delegate,
-    SCTAuditingDelegate* sct_auditing_delegate,
     SocketPerformanceWatcherFactory* socket_performance_watcher_factory,
     QuicCryptoClientStreamFactory* quic_crypto_client_stream_factory,
     QuicContext* quic_context)
@@ -635,7 +634,6 @@ QuicSessionPool::QuicSessionPool(
       cert_verifier_(cert_verifier),
       transport_security_state_(transport_security_state),
       proxy_delegate_(proxy_delegate),
-      sct_auditing_delegate_(sct_auditing_delegate),
       quic_crypto_client_stream_factory_(quic_crypto_client_stream_factory),
       random_generator_(quic_context->random_generator()),
       clock_(quic_context->clock()),
@@ -2370,7 +2368,7 @@ QuicSessionPool::CreateCryptoConfigHandle(QuicCryptoClientConfigKey key) {
   std::unique_ptr<QuicCryptoClientConfigOwner> crypto_config_owner =
       std::make_unique<QuicCryptoClientConfigOwner>(
           std::make_unique<ProofVerifierChromium>(
-              cert_verifier_, transport_security_state_, sct_auditing_delegate_,
+              cert_verifier_, transport_security_state_,
               std::move(hostnames_to_allow_unknown_roots),
               key.network_anonymization_key),
           std::make_unique<quic::QuicClientSessionCache>(

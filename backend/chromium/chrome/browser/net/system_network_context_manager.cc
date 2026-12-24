@@ -79,6 +79,7 @@
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
+#include "services/network/public/mojom/ct_log_info.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
@@ -785,8 +786,6 @@ void SystemNetworkContextManager::OnNetworkServiceCreated(
     content::GetCertVerifierServiceFactory()->UpdateCtLogList(
         GetStaticCtLogListMojo(),
         certificate_transparency::GetLogListTimestamp(), base::DoNothing());
-    network_service->UpdateCtLogList(GetStaticCtLogListMojo(),
-                                     base::DoNothing());
   }
 
   int max_connections_per_proxy =

@@ -42,7 +42,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/unique_receiver_set.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/cpp/originating_process_id.h"
 #include "services/network/public/mojom/cert_verifier_service_updater.mojom.h"
 #include "services/network/public/mojom/network_context.mojom-forward.h"
@@ -292,11 +291,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       const std::string& auth_negotiate_android_account_type,
       const std::string& spn,
       OnGenerateHttpNegotiateAuthTokenCallback callback) override;
-#endif
-#if BUILDFLAG(IS_CT_SUPPORTED)
-  void OnCanSendSCTAuditingReport(
-      OnCanSendSCTAuditingReportCallback callback) override;
-  void OnNewSCTAuditingReportSent() override;
 #endif
 
   // network::mojom::URLLoaderNetworkServiceObserver interface.

@@ -14,7 +14,6 @@ include_rules = [
   "+components/privacy_sandbox/privacy_sandbox_features.h",
   "+components/url_matcher",
   "+components/url_pattern",
-  "+components/version_info",
   "+components/web_package",
   # FakeSSLClientSocket
   "+components/webrtc",

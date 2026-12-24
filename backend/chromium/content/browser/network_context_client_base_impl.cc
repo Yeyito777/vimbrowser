@@ -130,13 +130,4 @@ void NetworkContextClientBase::OnGenerateHttpNegotiateAuthToken(
 }
 #endif
 
-#if BUILDFLAG(IS_CT_SUPPORTED)
-void NetworkContextClientBase::OnCanSendSCTAuditingReport(
-    OnCanSendSCTAuditingReportCallback callback) {
-  std::move(callback).Run(false);
-}
-
-void NetworkContextClientBase::OnNewSCTAuditingReportSent() {}
-#endif
-
 }  // namespace content

@@ -161,8 +161,6 @@ component("net") {
     "base/auth.h",
     "base/backoff_entry.cc",
     "base/backoff_entry.h",
-    "base/backoff_entry_serializer.cc",
-    "base/backoff_entry_serializer.h",
     "base/base64.cc",
     "base/base64.h",
     "base/cache_type.h",
@@ -392,7 +390,6 @@ component("net") {
     "cert/require_ct_delegate.cc",
     "cert/require_ct_delegate.h",
     "cert/root_cert_list_generated.h",
-    "cert/sct_auditing_delegate.h",
     "cert/sct_status_flags.cc",
     "cert/sct_status_flags.h",
     "cert/signed_certificate_timestamp.cc",
@@ -1808,26 +1805,6 @@ fuzzer_test("disk_cache_lpm_fuzzer") {
     ":test_support",
     "//base",
     "//net",
-    "//third_party/libprotobuf-mutator",
-  ]
-}
-
-proto_library("backoff_entry_serializer_fuzzer_input") {
-  proto_in_dir = "//"
-  sources = [ "base/backoff_entry_serializer_fuzzer_input.proto" ]
-  deps = [ "//testing/libfuzzer/proto:json_proto" ]
-}
-
-fuzzer_test("net_backoff_entry_serializer_fuzzer") {
-  sources = [ "base/backoff_entry_serializer_fuzzer.cc" ]
-  deps = [
-    ":backoff_entry_serializer_fuzzer_input",
-    ":net_fuzzer_test_support",
-    ":test_support",
-    "//base",
-    "//net",
-    "//testing/libfuzzer/proto:json_proto",
-    "//testing/libfuzzer/proto:json_proto_converter",
     "//third_party/libprotobuf-mutator",
   ]
 }

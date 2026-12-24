@@ -201,7 +201,6 @@ FUZZERS_WITH_CORPORA = [
     'mojo_core_port_event_fuzzer',
     'mojo_core_user_message_fuzzer',
     'net_auth_challenge_tokenizer_fuzzer',
-    'net_backoff_entry_serializer_fuzzer',
     'net_base_address_tracker_linux_fuzzer',
     'net_base_schemeful_site_fuzzer',
     'net_canonical_cookie_fuzzer',
