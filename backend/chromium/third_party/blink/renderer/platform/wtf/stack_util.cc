@@ -18,6 +18,21 @@ extern "C" void* __libc_stack_end;  // NOLINT
 
 namespace blink {
 
+namespace {
+
+// A pointer to current thread's stack beginning.
+thread_local void* thread_stack_start = nullptr;
+
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
+    BUILDFLAG(IS_FREEBSD) || BUILDFLAG(IS_FUCHSIA)
+// The size of the current thread's stack, once GetStackStart() has been called
+// and if pthreads knows it. Both come from one call, because for the main
+// thread glibc reads /proc/self/maps each time.
+thread_local size_t thread_stack_size = 0;
+#endif
+
+}  // namespace
+
 size_t GetUnderestimatedStackSize() {
 // FIXME: ASAN bot uses a fake stack as a thread stack frame,
 // and its size is different from the value which APIs tells us.
@@ -32,26 +47,10 @@ size_t GetUnderestimatedStackSize() {
   // pthread_getattr_np() can fail if the thread is not invoked by
   // pthread_create() (e.g., the main thread of blink_unittests).
   // If so, a conservative size estimate is returned.
-
-  pthread_attr_t attr;
-  int error;
-#if BUILDFLAG(IS_FREEBSD)
-  pthread_attr_init(&attr);
-  error = pthread_attr_get_np(pthread_self(), &attr);
-#else
-  error = pthread_getattr_np(pthread_self(), &attr);
-#endif
-  if (!error) {
-    void* base;
-    size_t size;
-    error = pthread_attr_getstack(&attr, &base, &size);
-    CHECK(!error);
-    pthread_attr_destroy(&attr);
-    return size;
+  GetStackStart();
+  if (thread_stack_size) {
+    return thread_stack_size;
   }
-#if BUILDFLAG(IS_FREEBSD)
-  pthread_attr_destroy(&attr);
-#endif
 
   // Return a 512k stack size, (conservatively) assuming the following:
   //  - that size is much lower than the pthreads default (x86 pthreads has a 2M
@@ -86,9 +85,6 @@ size_t GetUnderestimatedStackSize() {
 
 namespace {
 
-// A pointer to current thread's stack beginning.
-thread_local void* thread_stack_start = nullptr;
-
 void* GetStackStartImpl() {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
     BUILDFLAG(IS_FREEBSD) || BUILDFLAG(IS_FUCHSIA)
@@ -106,6 +102,7 @@ void* GetStackStartImpl() {
     error = pthread_attr_getstack(&attr, &base, &size);
     CHECK(!error);
     pthread_attr_destroy(&attr);
+    thread_stack_size = size;
     // SAFETY: Computation on the results of pthread_attr_getstack().
     return UNSAFE_BUFFERS(reinterpret_cast<uint8_t*>(base) + size);
   }
