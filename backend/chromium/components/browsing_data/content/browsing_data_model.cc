@@ -441,19 +441,6 @@ void OnTrustTokenIssuanceInfoLoaded(
   std::move(loaded_callback).Run();
 }
 
-void OnSharedStorageLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    std::vector<::storage::mojom::StorageUsageInfoPtr> storage_usage_info) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  for (const auto& info : storage_usage_info) {
-    model->AddBrowsingData(info->storage_key,
-                           BrowsingDataModel::StorageType::kSharedStorage,
-                           info->total_size_bytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
 void OnInterestGroupsLoaded(
     BrowsingDataModel* model,
     base::OnceClosure loaded_callback,
@@ -463,19 +450,6 @@ void OnInterestGroupsLoaded(
     model->AddBrowsingData(data_key,
                            BrowsingDataModel::StorageType::kInterestGroup,
                            kModerateAmountOfDataInBytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
-void OnPrivateAggregationLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    std::set<content::PrivateAggregationDataModel::DataKey>
-        private_aggregation) {
-  for (const auto& data_key : private_aggregation) {
-    model->AddBrowsingData(data_key,
-                           BrowsingDataModel::StorageType::kPrivateAggregation,
-                           kSmallAmountOfDataInBytes);
   }
   std::move(loaded_callback).Run();
 }
@@ -945,14 +919,10 @@ bool BrowsingDataModel::IsBlockedByThirdPartyCookieBlocking(
 
 void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  bool is_shared_storage_enabled =
-      base::FeatureList::IsEnabled(network::features::kSharedStorageAPI);
   bool is_shared_dictionary_enabled = base::FeatureList::IsEnabled(
       network::features::kCompressionDictionaryTransport);
   bool is_interest_group_enabled =
       base::FeatureList::IsEnabled(network::features::kInterestGroupStorage);
-  bool is_private_aggregation_enabled =
-      base::FeatureList::IsEnabled(blink::features::kPrivateAggregationApi);
 
   base::RepeatingClosure completion =
       base::BindRepeating([](const base::OnceClosure&) {},
@@ -977,12 +947,6 @@ void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
   storage_partition_->GetCookieManagerForBrowserProcess()->GetAllCookies(
       base::BindOnce(&OnCookiesLoaded, this, completion));
 
-  // Shared storage origins
-  if (is_shared_storage_enabled) {
-    storage_partition_->GetSharedStorageManager()->FetchOrigins(
-        base::BindOnce(&OnSharedStorageLoaded, this, completion));
-  }
-
   // Shared Dictionaries
   if (is_shared_dictionary_enabled) {
     storage_partition_->GetNetworkContext()->GetSharedDictionaryUsageInfo(
@@ -997,12 +961,6 @@ void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
       manager->GetAllInterestGroupDataKeys(
           base::BindOnce(&OnInterestGroupsLoaded, this, completion));
     }
-  }
-
-  // Private Aggregation
-  if (is_private_aggregation_enabled) {
-    storage_partition_->GetPrivateAggregationDataModel()->GetAllDataKeys(
-        base::BindOnce(&OnPrivateAggregationLoaded, this, completion));
   }
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
