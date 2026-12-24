@@ -44,8 +44,7 @@ namespace content {
 
 class GpuDataManagerImplPrivate;
 
-class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
-                                          public display::DisplayObserver {
+class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager {
  public:
   // Getter for the singleton. This will return NULL on failure.
   static GpuDataManagerImpl* GetInstance();
