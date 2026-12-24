@@ -27,6 +27,8 @@ class BLINK_PLATFORM_EXPORT AgentGroupScheduler
   class Agent : public GarbageCollectedMixin {
    public:
     virtual void PerformMicrotaskCheckpoint() = 0;
+    // False if PerformMicrotaskCheckpoint() would have nothing to run.
+    virtual bool NeedsMicrotaskCheckpoint() const = 0;
   };
 
   ~AgentGroupScheduler() override = default;

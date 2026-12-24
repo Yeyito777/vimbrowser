@@ -46,6 +46,7 @@ class WindowAgent final : public Agent, public AgentGroupScheduler::Agent {
 
   // AgentGroupScheduler::Agent overrides.
   void PerformMicrotaskCheckpoint() override;
+  bool NeedsMicrotaskCheckpoint() const override;
 
   AgentGroupScheduler& GetAgentGroupScheduler();
 

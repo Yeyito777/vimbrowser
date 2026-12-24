@@ -50,4 +50,8 @@ void WindowAgent::PerformMicrotaskCheckpoint() {
   blink::Agent::PerformMicrotaskCheckpoint();
 }
 
+bool WindowAgent::NeedsMicrotaskCheckpoint() const {
+  return event_loop()->NeedsMicrotaskCheckpoint();
+}
+
 }  // namespace blink

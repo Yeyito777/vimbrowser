@@ -105,6 +105,7 @@ class CORE_EXPORT Agent : public GarbageCollected<Agent>,
  private:
   // scheduler::EventLoopDelegate overrides:
   void NotifyRejectedPromises() override;
+  bool HasRejectedPromises() const override;
 
   v8::Isolate* isolate_;
   scoped_refptr<RejectedPromises> rejected_promises_;

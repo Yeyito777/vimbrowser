@@ -132,4 +132,8 @@ void Agent::NotifyRejectedPromises() {
   rejected_promises_->ProcessQueue();
 }
 
+bool Agent::HasRejectedPromises() const {
+  return rejected_promises_->HasQueued();
+}
+
 }  // namespace blink

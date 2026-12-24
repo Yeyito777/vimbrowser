@@ -59,6 +59,8 @@ class V8_EXPORT_PRIVATE MicrotaskQueue final : public v8::MicrotaskQueue {
   void RemoveMicrotasksCompletedCallback(
       MicrotasksCompletedCallbackWithData callback, void* data) override;
   bool IsRunningMicrotasks() const override { return is_running_microtasks_; }
+  bool IsIdleExceptFor(MicrotasksCompletedCallbackWithData callback,
+                       void* data) const override;
 
   // Runs all queued Microtasks.
   // Returns -1 if the execution is terminating, otherwise, returns the number
