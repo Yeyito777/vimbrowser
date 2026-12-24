@@ -316,7 +316,6 @@ bool UtilityProcessHost::StartProcess() {
       switches::kForceTextDirection,
       switches::kForceUIDirection,
       switches::kIgnoreCertificateErrors,
-      switches::kOverrideUseSoftwareGLForTests,
       switches::kOverrideEnabledCdmInterfaceVersion,
       switches::kUseFakeDeviceForMediaStream,
       switches::kUseMockCertVerifierForTesting,
