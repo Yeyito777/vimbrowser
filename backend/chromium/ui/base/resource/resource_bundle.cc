@@ -45,7 +45,6 @@
 #include "ui/base/buildflags.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/resource/data_pack.h"
-#include "ui/base/resource/lottie_resource.h"
 #include "ui/base/resource/resource_scale_factor.h"
 #include "ui/base/ui_base_paths.h"
 #include "ui/base/ui_base_switches.h"
@@ -609,26 +608,6 @@ std::optional<ResourceBundle::LottieData> ResourceBundle::GetLottieData(
   return result;
 }
 
-const ui::ImageModel& ResourceBundle::GetThemedLottieImageNamed(
-    int resource_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Check to see if the image is already in the cache.
-  auto found = image_models_.find(resource_id);
-  if (found != image_models_.end())
-    return found->second;
-
-  std::optional<LottieData> data = GetLottieData(resource_id);
-  CHECK(data) << "Unable to load themed Lottie image with id " << resource_id;
-
-  // The bytes string was successfully loaded, so parse it and cache the
-  // resulting image.
-  auto inserted = image_models_.emplace(
-      resource_id, ParseLottieAsThemedStillImage(std::move(*data)));
-  DCHECK(inserted.second);
-  return inserted.first->second;
-}
-
 constexpr uint8_t ResourceBundle::kBrotliConst[];
 
 bool ResourceBundle::HasDataResource(int resource_id) const {
@@ -1022,11 +1001,6 @@ void ResourceBundle::InitDefaultFontList() {
 
 gfx::ImageSkia ResourceBundle::CreateImageSkia(int resource_id) {
   DCHECK(!resource_handles_.empty()) << "Missing call to SetResourcesDataDLL?";
-
-  std::optional<LottieData> data = GetLottieData(resource_id);
-  if (data) {
-    return ParseLottieAsStillImage(std::move(*data));
-  }
 
   const ResourceScaleFactor scale_factor_to_load = ui::k100Percent;
 

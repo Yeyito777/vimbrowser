@@ -14,11 +14,9 @@
         <structure name="IDR_GUEST_TAB_HTML" file="resources\new_tab_page_incognito_guest\guest_tab.html" flattenhtml="true" type="chrome_html" />
         <structure name="IDR_NEW_TAB_4_THEME_CSS" file="resources\new_tab_page_incognito_guest\new_tab_theme.css" flattenhtml="true" type="chrome_html" />
 
-        <!-- Shopping resources -->
-        <structure type="lottie" name="IDR_SHOPPING_DISCOUNTS_AVAILABLE_LOTTIE" file="resources/shopping/discounts_available.json" compress="brotli"/>
-
-        <!-- Projects Panel resources -->
-        <structure type="lottie" name="IDR_PROJECTS_NO_TAB_GROUPS" file="resources/projects/resumption_empty_state.json" compress="brotli"/>
+        <if expr="is_macosx">
+          <structure type="lottie" name="SCREEN_SHARING_TOGGLE_ANIMATION_JSON" file="resources/screen_sharing/toggle_animation.json" compress="gzip" />
+        </if>
     </structures>
     <includes>
       <if expr="is_win">

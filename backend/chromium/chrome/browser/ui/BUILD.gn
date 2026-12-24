@@ -1098,7 +1098,6 @@ static_library("ui") {
       "//ui/base/dragdrop:types",
       "//ui/compositor_extra",
       "//ui/gfx/geometry",
-      "//ui/lottie",
       "//ui/views:buildflags",
     ]
 
@@ -1194,6 +1193,7 @@ static_library("ui") {
       deps += [
         "//components/crash/core/common:crash_key",
         "//services/audio/public/cpp",
+        "//ui/lottie",
       ]
     }
 

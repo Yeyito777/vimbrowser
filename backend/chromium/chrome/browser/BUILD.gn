@@ -2333,7 +2333,6 @@ static_library("browser_public_dependencies") {
     "//services/network/public/mojom",
     "//services/screen_ai/buildflags",
     "//sql",
-    "//ui/lottie",
   ]
 
   public_deps += [

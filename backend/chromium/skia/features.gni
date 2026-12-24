@@ -24,10 +24,9 @@ skia_use_gl = true
 
 skia_support_pdf = use_blink && (enable_printing || enable_printing_tests)
 
-# Skottie is not used on Android. To keep apk size small the skottie library is
-# excluded from the binary. At the time this comment was written, it adds ~200KB
-# to the APK.
-skia_support_skottie = true
+# The Lottie player. Only the macOS screen recording permission pane shows an
+# animation. Without it, cc::SkottieWrapper is a stub that must not be reached.
+skia_support_skottie = is_mac
 
 # Skia needs XMP support for gainmap HDR image decoding in blink.
 skia_support_xmp = use_blink

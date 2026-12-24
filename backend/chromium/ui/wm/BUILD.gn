@@ -8,6 +8,44 @@ import("//ui/base/ui_features.gni")
 
 assert(use_aura)
 
+# The drawings for cursors that are not taken from the platform's theme.
+action("cursor_art") {
+  script = "core/generate_cursor_art.py"
+  _drawings = "//ui/resources/vector/common/pointers"
+  sources = [
+    "$_drawings/alias.json",
+    "$_drawings/cell.json",
+    "$_drawings/context_menu.json",
+    "$_drawings/copy.json",
+    "$_drawings/crosshair.json",
+    "$_drawings/fleur.json",
+    "$_drawings/hand2.json",
+    "$_drawings/hand3.json",
+    "$_drawings/help.json",
+    "$_drawings/left_ptr.json",
+    "$_drawings/move.json",
+    "$_drawings/nodrop.json",
+    "$_drawings/sb_horizontal_double_arrow.json",
+    "$_drawings/sb_horizontal_double_arrow_block.json",
+    "$_drawings/sb_vertical_double_arrow.json",
+    "$_drawings/sb_vertical_double_arrow_block.json",
+    "$_drawings/throbber.json",
+    "$_drawings/top_left_corner.json",
+    "$_drawings/top_left_corner_block.json",
+    "$_drawings/top_right_corner.json",
+    "$_drawings/top_right_corner_block.json",
+    "$_drawings/xterm.json",
+    "$_drawings/xterm_horiz.json",
+    "$_drawings/zoom_in.json",
+    "$_drawings/zoom_out.json",
+  ]
+  outputs = [ "$target_gen_dir/core/cursor_art.h" ]
+  args = [
+           "--output",
+           rebase_path(outputs[0], root_build_dir),
+         ] + rebase_path(sources, root_build_dir)
+}
+
 component("wm") {
   output_name = "ui_wm"
   sources = [
@@ -88,13 +126,11 @@ component("wm") {
   ]
 
   deps = [
-    "//cc/paint",
+    ":cursor_art",
     "//skia",
     "//ui/base/ime",
     "//ui/compositor_extra",
     "//ui/events/platform",
     "//ui/gfx/animation",
-    "//ui/lottie",
-    "//ui/resources",
   ]
 }
