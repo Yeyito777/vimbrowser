@@ -61,12 +61,10 @@
 #include "services/network/public/mojom/network_service.mojom-forward.h"
 #include "services/network/public/mojom/proxy_lookup_client.mojom.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom.h"
-#include "services/network/public/mojom/tcp_socket.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/websocket.mojom.h"
 #include "services/network/resource_scheduler/resource_scheduler.h"
 #include "services/network/restricted_cookie_manager.h"
-#include "services/network/socket_factory.h"
 #include "services/network/url_request_context_owner.h"
 #include "services/network/web_bundle/web_bundle_manager.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
@@ -271,14 +269,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 #if BUILDFLAG(IS_CT_SUPPORTED)
   void SetCTPolicy(mojom::CTPolicyPtr ct_policy) override;
 #endif  // BUILDFLAG(IS_CT_SUPPORTED)
-  void CreateTCPConnectedSocket(
-      const std::optional<net::IPEndPoint>& local_addr,
-      const net::AddressList& remote_addr_list,
-      mojom::TCPConnectedSocketOptionsPtr tcp_connected_socket_options,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-      mojo::PendingReceiver<mojom::TCPConnectedSocket> receiver,
-      mojo::PendingRemote<mojom::SocketObserver> observer,
-      CreateTCPConnectedSocketCallback callback) override;
   void LookUpProxyForURL(
       const GURL& url,
       const net::NetworkAnonymizationKey& network_anonymization_key,
@@ -663,8 +653,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   FirstPartySetsAccessDelegate first_party_sets_access_delegate_;
 
   std::unique_ptr<CookieManager> cookie_manager_;
-
-  std::unique_ptr<SocketFactory> socket_factory_;
 
 #if BUILDFLAG(ENABLE_WEBSOCKETS)
   std::unique_ptr<WebSocketFactory> websocket_factory_;

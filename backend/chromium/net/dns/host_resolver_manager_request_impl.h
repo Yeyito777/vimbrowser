@@ -66,8 +66,6 @@ class HostResolverManager::RequestImpl
   const AddressList& GetAddressResults() const override;
   base::span<const HostResolverEndpointResult> GetEndpointResults()
       const override;
-  base::span<const std::string> GetTextResults() const override;
-  base::span<const HostPortPair> GetHostnameResults() const override;
   const std::set<std::string>& GetDnsAliasResults() const override;
   net::ResolveErrorInfo GetResolveErrorInfo() const override;
   void ChangeRequestPriority(RequestPriority priority) override;

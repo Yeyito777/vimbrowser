@@ -138,21 +138,6 @@ class NET_EXPORT HostResolver {
     virtual base::span<const HostResolverEndpointResult> GetEndpointResults()
         const = 0;
 
-    // Text record (TXT) results of the request. Should only be called after
-    // Start() signals completion, either by invoking the callback or by
-    // returning a result other than |ERR_IO_PENDING|. May return empty for
-    // non-TXT requests.
-    virtual base::span<const std::string> GetTextResults() const = 0;
-
-    // Hostname record (SRV or PTR) results of the request. For SRV results,
-    // hostnames are ordered according to their priorities and weights. See RFC
-    // 2782. May return empty for non-SRV/PTR requests.
-    //
-    // Should only be called after Start() signals completion, either by
-    // invoking the callback or by returning a result other than
-    // |ERR_IO_PENDING|.
-    virtual base::span<const HostPortPair> GetHostnameResults() const = 0;
-
     // Any DNS record aliases, such as CNAME aliases, found as a result of an
     // address query. Includes all known aliases, e.g. from A, AAAA, or HTTPS,
     // not just from the address used for the connection, in no particular
@@ -303,10 +288,6 @@ class NET_EXPORT HostResolver {
     // aliases, and also skip the canonicalization unless that canonicalization
     // is found to be fine for usage.
     bool include_canonical_name = false;
-
-    // Hint to the resolver that resolution is only being requested for loopback
-    // hosts.
-    bool loopback_only = false;
 
     // Set |true| iff the host resolve request is only being made speculatively
     // to fill the cache and the result addresses will not be used. The request

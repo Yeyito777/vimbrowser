@@ -43,14 +43,6 @@ enum SecureDnsMode {
   SECURE,
 };
 
-// This enum corresponds to net::SecureDnsPolicy
-enum SecureDnsPolicy {
-  ALLOW,
-  DISABLE,
-  // The "bootstrap" policy is only used within the network process, so it is
-  // not exposed via Mojo.
-};
-
 // The target host of ResolveHost method.
 union HostResolverHost {
   url.mojom.SchemeHostPort scheme_host_port;
@@ -101,7 +93,7 @@ struct DnsConfigOverrides {
 
   // The SecureDnsMode to use when resolving queries. If set, it overrides
   // the resolver's current configured mode, and can in turn be overridden by
-  // ResolveHostParameters.secure_dns_policy.
+  // the secure DNS policy of a request.
   OptionalSecureDnsMode secure_dns_mode = OptionalSecureDnsMode.NO_OVERRIDE;
 
   // Whether automatic upgrade to DNS over HTTPS servers is permitted.
@@ -111,26 +103,8 @@ struct DnsConfigOverrides {
   bool clear_hosts = false;
 };
 
-// Control handle used to control outstanding NetworkContext::ResolveHost
-// requests. Handle is optional for all requests, and may be closed at any time
-// without affecting the request.
-//
-// TODO(crbug.com/41375980): Add support to change priority.
-interface ResolveHostHandle {
-  // Requests cancellation of the resolution request. Doing so may have no
-  // effect if a result was already sent. If successful, cancellation results in
-  // ResolveHostClient::OnComplete being invoked with |result|, which should be
-  // a non-OK network error code.
-  Cancel(int32 result);
-};
-
 // Response interface used to receive results of NetworkContext::ResolveHost
 // requests.
-//
-// If only some result types are expected for an implementation, e.g. only
-// address types will be queried, see
-// services/network/public/cpp/resolve_host_client_base.h for a partial C++
-// implementation that allows overriding just expected result types.
 interface ResolveHostClient {
   // Called on completion of a resolve host request. Results are a network error
   // code, additional error info, and on success (result == OK,
@@ -139,9 +113,6 @@ interface ResolveHostClient {
   // when detailed error information is needed, whereas the error code in
   // |result| should be used when less specific error information (i.e. OK vs
   // ERR_NAME_NOT_RESOLVED) is sufficient.
-  //
-  // If results are not in address form, e.g. for a TXT request,
-  // `resolved_addresses` and `alternative_endpoints` will be empty.
   //
   // Always called last to signal completion of the ResolveHost() request.
   // Unless the ResolveHostClient is closed, this method will always be called
@@ -157,11 +128,6 @@ interface ResolveHostClient {
              ResolveErrorInfo resolve_error_info,
              AddressList resolved_addresses,
              array<HostResolverEndpointResult> alternative_endpoints);
-
-  // One or more On...Results() methods may be called when non-address results
-  // are available and non-empty. Always called before OnComplete().
-  OnTextResults(array<string> text_results);
-  OnHostnameResults(array<HostPortPair> hosts);
 };
 
 // DNS query type for a ResolveHostRequest.
@@ -231,28 +197,11 @@ struct ResolveHostParameters {
   // response.
   CacheUsage cache_usage = CacheUsage.ALLOWED;
 
-  // If set, the outstanding request can be controlled, eg cancelled, via the
-  // handle.
-  pending_receiver<ResolveHostHandle>? control_handle;
-
-  // If |true|, requests that the resolver include AddressList::canonical_name
-  // in the results. If the resolver can do so without significant performance
-  // impact, canonical_name may still be included even if parameter is set to
-  // |false|.
-  bool include_canonical_name = false;
-
-  // Hint to the resolver that resolution is only being requested for loopback
-  // hosts.
-  bool loopback_only = false;
-
   // Set |true| iff the host resolve request is only being made speculatively
   // to fill the cache and the result addresses will not be used. The request
   // will receive special logging/observer treatment, and
   // ResolveHostClient::OnComplete will not receive any addresses.
   bool is_speculative = false;
-
-  // Controls the resolver's Secure DNS behavior for this request.
-  SecureDnsPolicy secure_dns_policy = SecureDnsPolicy.ALLOW;
 
   // Enumeration for specifying the purpose of a host resolve request.
   // These values are used for UMA. Entries should not be reordered. Keep this
