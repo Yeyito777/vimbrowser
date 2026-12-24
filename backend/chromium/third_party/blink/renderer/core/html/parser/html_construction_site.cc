@@ -73,7 +73,6 @@
 #include "third_party/blink/renderer/core/html_element_factory.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
-#include "third_party/blink/renderer/core/sanitizer/streaming_sanitizer.h"
 #include "third_party/blink/renderer/core/script/ignore_destructive_write_count_incrementer.h"
 #include "third_party/blink/renderer/core/svg/svg_script_element.h"
 #include "third_party/blink/renderer/platform/bindings/v8_per_isolate_data.h"
@@ -216,7 +215,7 @@ static inline void Insert(HTMLConstructionSiteTask& task) {
   // child (if any).
   if (auto* template_element = DynamicTo<HTMLTemplateElement>(*task.parent)) {
     task.parent = template_element->InsertionTarget();
-    task.next_child = template_element->InsertionNextChild();
+    task.next_child = nullptr;
     // If the Document was detached in the middle of parsing, The template
     // element won't be able to initialize its contents, so bail out.
     if (!task.parent)
@@ -422,9 +421,7 @@ void HTMLConstructionSite::FlushPendingText() {
     task.parent = pending_text_.parent;
     task.next_child = pending_text_.next_child;
     task.child = Text::Create(task.parent->GetDocument(), std::move(substring));
-    if (SanitizeIfNeeded(task)) {
-      QueueTask(task, false);
-    }
+    QueueTask(task, false);
     DCHECK_EQ(To<Text>(task.child.Get())->length(),
               break_index - current_position);
     current_position = break_index;
@@ -437,37 +434,6 @@ void HTMLConstructionSite::QueueTask(const HTMLConstructionSiteTask& task,
   if (flush_pending_text)
     FlushPendingText();
   task_queue_.push_back(task);
-}
-
-bool HTMLConstructionSite::SanitizeIfNeeded(HTMLConstructionSiteTask& task) {
-  // TODO(nrosenthal): sanitize also reparenting etc?
-  CHECK(task.operation == HTMLConstructionSiteTask::Operation::kInsert ||
-        task.operation == HTMLConstructionSiteTask::Operation::kInsertText);
-  if (!RuntimeEnabledFeatures::DocumentPatchingEnabled() || !task.child ||
-      !sanitizer_) {
-    return true;
-  }
-
-  // Sanitize the node itself, e.g. to remove forbidden attributes or to reject
-  // it if it is a forbidden element.
-  if (!sanitizer_->Sanitize(task.child)) {
-    return false;
-  }
-
-  HTMLStackItem* next = open_elements_.TopStackItem();
-
-  // Find the next item in stack that should not be replaced with children
-  // according to the sanitizer.
-  while (sanitizer_->ShouldReplaceWithChildren(next->GetNode())) {
-    CHECK(next);
-    next = next->NextItemInStack();
-    task.parent = next->GetNode();
-    if (!task.parent) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 void HTMLConstructionSite::AttachLater(ContainerNode* parent,
@@ -499,9 +465,7 @@ void HTMLConstructionSite::AttachLater(ContainerNode* parent,
   }
 
   DCHECK(task.parent);
-  if (SanitizeIfNeeded(task)) {
-    QueueTask(task, true);
-  }
+  QueueTask(task, true);
 }
 
 void HTMLConstructionSite::ExecuteQueuedTasks() {
@@ -536,8 +500,7 @@ HTMLConstructionSite::HTMLConstructionSite(
     ParserContentPolicy parser_content_policy,
     ContainerNode* fragment_target,
     Element* context_element,
-    CustomElementRegistry* registry,
-    StreamingSanitizer* sanitizer)
+    CustomElementRegistry* registry)
     : reentry_permit_(reentry_permit),
       document_(&document),
       attachment_root_(fragment_target && fragment_target->IsDocumentFragment()
@@ -549,8 +512,7 @@ HTMLConstructionSite::HTMLConstructionSite(
       is_parsing_fragment_(fragment_target),
       redirect_attach_to_foster_parent_(false),
       in_quirks_mode_(document.InQuirksMode()),
-      custom_element_registry_(registry),
-      sanitizer_(sanitizer) {
+      custom_element_registry_(registry) {
   DCHECK(document_->IsHTMLDocument() || document_->IsXHTMLDocument() ||
          is_parsing_fragment_);
 
@@ -584,7 +546,6 @@ void HTMLConstructionSite::Trace(Visitor* visitor) const {
   visitor->Trace(task_queue_);
   visitor->Trace(pending_text_);
   visitor->Trace(custom_element_registry_);
-  visitor->Trace(sanitizer_);
 }
 
 void HTMLConstructionSite::Detach() {
@@ -845,36 +806,6 @@ void HTMLConstructionSite::InsertDoctype(AtomicHTMLToken* token) {
   }
 }
 
-namespace {
-ProcessingInstruction* CreateProcessingInstructionFromToken(
-    AtomicHTMLToken* token,
-    Document& document) {
-  return MakeGarbageCollected<ProcessingInstruction>(
-      document, token->ProcessingInstructionTarget(),
-      token->ProcessingInstructionData());
-}
-}  // namespace
-
-void HTMLConstructionSite::InsertProcessingInstruction(AtomicHTMLToken* token) {
-  DCHECK_EQ(token->GetType(), HTMLToken::kProcessingInstruction);
-  AttachLater(CurrentNode(), CreateProcessingInstructionFromToken(
-                                 token, OwnerDocumentForCurrentNode()));
-}
-
-void HTMLConstructionSite::InsertProcessingInstructionOnDocument(
-    AtomicHTMLToken* token) {
-  DCHECK_EQ(token->GetType(), HTMLToken::kProcessingInstruction);
-  AttachLater(attachment_root_,
-              CreateProcessingInstructionFromToken(token, *document_));
-}
-
-void HTMLConstructionSite::InsertProcessingInstructionOnHTMLHtmlElement(
-    AtomicHTMLToken* token) {
-  DCHECK_EQ(token->GetType(), HTMLToken::kProcessingInstruction);
-  AttachLater(open_elements_.RootNode(),
-              CreateProcessingInstructionFromToken(token, *document_));
-}
-
 void HTMLConstructionSite::InsertComment(AtomicHTMLToken* token) {
   DCHECK_EQ(token->GetType(), HTMLToken::kComment);
   auto comment = token->Comment();
@@ -973,20 +904,10 @@ void HTMLConstructionSite::InsertHTMLTemplateElement(
     bool waiting_for_scoped_registry = template_stack_item->GetAttributeItem(
         html_names::kShadowrootcustomelementregistryAttr);
 
-    Vector<AtomicString> marker_list;
-    if (auto* marker = template_element->GetMarker()) {
-      CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-      const auto& token_set = marker->TokenSet();
-      marker_list.reserve(token_set.size());
-      for (const auto& marker_token : token_set) {
-        marker_list.push_back(marker_token);
-      }
-    }
-
     bool success = host->AttachDeclarativeShadowRoot(
         *template_element, declarative_shadow_root_mode, focus_delegation,
         slot_assignment_mode, serializable, clonable, adopted_stylesheets,
-        reference_target, waiting_for_scoped_registry, marker_list);
+        reference_target, waiting_for_scoped_registry);
     // If the shadow root attachment fails, e.g. if the host element isn't a
     // valid shadow host, then we leave should_attach_template true, so that
     // a "normal" template element gets attached to the DOM tree.
@@ -997,12 +918,6 @@ void HTMLConstructionSite::InsertHTMLTemplateElement(
       should_attach_template = false;
       template_element->SetOverrideInsertionTarget(*host->AuthorShadowRoot());
     }
-  }
-
-  if (should_attach_template &&
-      template_element->BeginPatch(*open_elements_.TopStackItem()->GetNode())) {
-    CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-    should_attach_template = false;
   }
 
   if (should_attach_template) {
@@ -1098,7 +1013,7 @@ void HTMLConstructionSite::InsertTextNode(const StringView& string,
     // element won't be able to initialize its contents.
     if (auto* insertion_target = template_element->InsertionTarget()) {
       dummy_task.parent = insertion_target;
-      dummy_task.next_child = template_element->InsertionNextChild();
+      dummy_task.next_child = nullptr;
     }
   }
 

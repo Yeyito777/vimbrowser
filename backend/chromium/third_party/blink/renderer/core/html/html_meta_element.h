@@ -118,10 +118,6 @@ class CORE_EXPORT HTMLMetaElement final : public HTMLElement {
                                        const StringView& key,
                                        const StringView& value);
 
-  static mojom::ViewportFit ParseViewportFitValueAsEnum(
-      bool& unknown_value,
-      const StringView& value);
-
   static std::optional<ui::mojom::blink::VirtualKeyboardMode>
   ParseVirtualKeyboardValueAsEnum(const StringView& value);
 

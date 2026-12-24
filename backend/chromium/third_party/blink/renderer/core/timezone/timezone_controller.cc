@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/core/workers/worker_backing_thread.h"
 #include "third_party/blink/renderer/core/workers/worker_or_worklet_global_scope.h"
 #include "third_party/blink/renderer/core/workers/worker_thread.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread_scheduler.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
@@ -46,11 +45,6 @@ void NotifyTimezoneChangeToV8(v8::Isolate* isolate) {
 void NotifyTimezoneChangeOnWorkerThread(WorkerThread* worker_thread) {
   DCHECK(worker_thread->IsCurrentThread());
   NotifyTimezoneChangeToV8(worker_thread->GlobalScope()->GetIsolate());
-  if (RuntimeEnabledFeatures::TimeZoneChangeEventEnabled() &&
-      worker_thread->GlobalScope()->IsWorkerGlobalScope()) {
-    worker_thread->GlobalScope()->DispatchEvent(
-        *Event::Create(event_type_names::kTimezonechange));
-  }
 }
 
 String GetTimezoneId(const icu::TimeZone& timezone) {
@@ -65,28 +59,11 @@ String GetCurrentTimezoneId() {
   return GetTimezoneId(*timezone.get());
 }
 
-void DispatchTimeZoneChangeEventToFrames() {
-  if (!RuntimeEnabledFeatures::TimeZoneChangeEventEnabled())
-    return;
-
-  for (const Page* page : Page::OrdinaryPages()) {
-    for (Frame* frame = page->MainFrame(); frame;
-         frame = frame->Tree().TraverseNext()) {
-      if (auto* main_local_frame = DynamicTo<LocalFrame>(frame)) {
-        main_local_frame->DomWindow()->EnqueueWindowEvent(
-            *Event::Create(event_type_names::kTimezonechange),
-            TaskType::kMiscPlatformAPI);
-      }
-    }
-  }
-}
-
 void NotifyTimezoneChangeOnMainThread() {
   Thread::MainThread()
       ->Scheduler()
       ->ToMainThreadScheduler()
       ->ForEachMainThreadIsolate(&NotifyTimezoneChangeToV8);
-  DispatchTimeZoneChangeEventToFrames();
 }
 
 }  // namespace

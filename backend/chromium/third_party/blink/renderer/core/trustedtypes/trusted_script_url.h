@@ -22,9 +22,6 @@ class CORE_EXPORT TrustedScriptURL final : public ScriptWrappable {
   // TrustedScriptURL.idl
   const String& toString() const;
   const String& toJSON() const { return toString(); }
-  static TrustedScriptURL* fromLiteral(ScriptState* script_state,
-                                       const ScriptValue& templateString,
-                                       ExceptionState& exception_state);
 
  private:
   const String url_;

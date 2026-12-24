@@ -30,27 +30,6 @@ namespace blink {
 
 namespace {
 
-// Returns true if there are event listeners of |handler_class| on |touch_node|
-// or any of its ancestors inside the document (including DOMWindow).
-bool HasEventHandlerInAncestorPath(
-    Node* touch_node,
-    EventHandlerRegistry::EventHandlerClass handler_class) {
-  Document& document = touch_node->GetDocument();
-  const EventTargetSet* event_target_set =
-      document.GetFrame()->GetEventHandlerRegistry().EventHandlerTargets(
-          handler_class);
-
-  if (event_target_set->Contains(document.domWindow()))
-    return true;
-
-  for (Node& ancestor : NodeTraversal::InclusiveAncestorsOf(*touch_node)) {
-    if (event_target_set->Contains(&ancestor))
-      return true;
-  }
-
-  return false;
-}
-
 bool HasTouchHandlers(const EventHandlerRegistry& registry) {
   return registry.HasEventHandlers(
              EventHandlerRegistry::kTouchStartOrMoveEventBlocking) ||
@@ -486,9 +465,6 @@ TouchEventManager::DispatchTouchEventFromAccumulatdTouchPoints() {
     }
   }
 
-  if (should_enforce_vertical_scroll_)
-    event_result = EnsureVerticalScrollIsPossible(event_result);
-
   // Suppress following touchmoves within the slop region if the touchstart is
   // not consumed.
   if (all_touch_points_pressed &&
@@ -559,19 +535,8 @@ void TouchEventManager::UpdateTouchAttributeMapsForPointerDown(
   TouchPointAttributes* attributes = touch_attribute_map_.at(event.id);
   attributes->target_ = touch_node;
 
-  should_enforce_vertical_scroll_ =
-      touch_sequence_document_->IsVerticalScrollEnforced();
-  if (should_enforce_vertical_scroll_ &&
-      HasEventHandlerInAncestorPath(
-          touch_node, EventHandlerRegistry::kTouchStartOrMoveEventBlocking)) {
-    delayed_effective_touch_action_ =
-        delayed_effective_touch_action_.value_or(TouchAction::kAuto) &
-        effective_touch_action;
-  }
-  if (!delayed_effective_touch_action_) {
-    frame_->GetPage()->GetChromeClient().SetTouchAction(frame_,
-                                                        effective_touch_action);
-  }
+  frame_->GetPage()->GetChromeClient().SetTouchAction(frame_,
+                                                      effective_touch_action);
   // Combine the current touch action sequence with the touch action
   // for the current finger press.
   current_touch_action_ &= effective_touch_action;
@@ -663,14 +628,6 @@ void TouchEventManager::AllTouchesReleasedCleanup() {
   touch_sequence_document_.Clear();
   current_touch_action_ = TouchAction::kAuto;
   last_coalesced_touch_event_ = WebTouchEvent();
-  // Ideally, we should have DCHECK(!delayed_effective_touch_action_) but we do
-  // we do actually get here from HandleTouchPoint(). Supposedly, if there has
-  // been a |touch_sequence_document_| and nothing in the |touch_attribute_map_|
-  // we still get here and if |touch_sequence_document| was of the type which
-  // cannot block scroll, then the flag is certainly set
-  // (https://crbug.com/345372).
-  delayed_effective_touch_action_ = std::nullopt;
-  should_enforce_vertical_scroll_ = false;
 }
 
 bool TouchEventManager::IsAnyTouchActive() const {
@@ -682,32 +639,6 @@ Element* TouchEventManager::CurrentTouchDownElement() {
     return nullptr;
   Node* touch_node = touch_attribute_map_.begin()->value->target_;
   return touch_node ? DynamicTo<Element>(*touch_node) : nullptr;
-}
-
-WebInputEventResult TouchEventManager::EnsureVerticalScrollIsPossible(
-    WebInputEventResult event_result) {
-  bool prevent_defaulted =
-      event_result == WebInputEventResult::kHandledApplication;
-  if (prevent_defaulted && delayed_effective_touch_action_) {
-    // Make sure that only vertical scrolling is permitted.
-    *delayed_effective_touch_action_ &= TouchAction::kPanY;
-  }
-
-  if (delayed_effective_touch_action_) {
-    // If 'touchstart' is preventDefault()-ed then we can proceed with reporting
-    // the effective 'touch-action'.
-    // TODO(ekaramad): This does not block horizontal scroll after enforcing
-    // vertical scrolling. We should ideally send the 'touch-action' to browser
-    // after the first 'touchmove' event has been dispatched.
-    // (https://crbug.com/844493).
-    frame_->GetPage()->GetChromeClient().SetTouchAction(
-        frame_, delayed_effective_touch_action_.value());
-    delayed_effective_touch_action_ = std::nullopt;
-  }
-
-  // If the event was canceled the result is ignored to make sure vertical
-  // scrolling is possible.
-  return prevent_defaulted ? WebInputEventResult::kNotHandled : event_result;
 }
 
 }  // namespace blink

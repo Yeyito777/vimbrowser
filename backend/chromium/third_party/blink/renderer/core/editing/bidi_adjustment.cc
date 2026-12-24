@@ -550,12 +550,6 @@ class RangeSelectionAdjuster {
                               visible_extent.GetPosition())
             .Build();
 
-    if (RuntimeEnabledFeatures::BidiCaretAffinityEnabled()) {
-      if (NGInlineFormattingContextOf(visible_base.GetPosition()) ||
-          NGInlineFormattingContextOf(visible_extent.GetPosition()))
-        return unchanged_selection;
-    }
-
     RenderedPosition base = RenderedPosition::Create(visible_base);
     RenderedPosition extent = RenderedPosition::Create(visible_extent);
 
@@ -650,7 +644,6 @@ class RangeSelectionAdjuster {
     static BidiBoundaryType GetPotentialBidiBoundaryType(
         const InlineCaretPosition& caret_position) {
       DCHECK(!caret_position.IsNull());
-      DCHECK(!RuntimeEnabledFeatures::BidiCaretAffinityEnabled());
       if (!IsAtFragmentStart(caret_position) &&
           !IsAtFragmentEnd(caret_position))
         return BidiBoundaryType::kNotBoundary;
@@ -741,7 +734,6 @@ RangeSelectionAdjuster::RenderedPosition::Create(
 
 InlineCaretPosition BidiAdjustment::AdjustForInlineCaretPositionResolution(
     const InlineCaretPosition& caret_position) {
-  DCHECK(!RuntimeEnabledFeatures::BidiCaretAffinityEnabled());
   const AbstractInlineBoxAndSideAffinity unadjusted(caret_position);
   const AbstractInlineBoxAndSideAffinity adjusted =
       unadjusted.AtLeftSide()
@@ -754,7 +746,6 @@ InlineCaretPosition BidiAdjustment::AdjustForInlineCaretPositionResolution(
 
 InlineCaretPosition BidiAdjustment::AdjustForHitTest(
     const InlineCaretPosition& caret_position) {
-  DCHECK(!RuntimeEnabledFeatures::BidiCaretAffinityEnabled());
   const AbstractInlineBoxAndSideAffinity unadjusted(caret_position);
   const AbstractInlineBoxAndSideAffinity adjusted =
       unadjusted.AtLeftSide()

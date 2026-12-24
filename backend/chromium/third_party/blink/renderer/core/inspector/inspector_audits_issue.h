@@ -218,12 +218,6 @@ class CORE_EXPORT AuditsIssue {
       const String& occluderParentNodeInfo = String(),
       const String& disableReason = String());
 
-  static void ReportSelectivePermissionsInterventionIssue(
-      ExecutionContext* execution_context,
-      const String& api_name,
-      const AdTracker::AdScriptAncestry& ad_ancestry,
-      const SourceLocation& source_location);
-
  private:
   std::unique_ptr<protocol::Audits::InspectorIssue> issue_;
 };

@@ -146,17 +146,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
 
   virtual void SetWindowRect(const gfx::Rect&, LocalFrame&) = 0;
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  // Additional Windowing Controls API.
-  using WindowingControlsChangeCallback = base::OnceCallback<void(bool)>;
-  virtual void Minimize(LocalFrame&, WindowingControlsChangeCallback) = 0;
-  virtual void Maximize(LocalFrame&, WindowingControlsChangeCallback) = 0;
-  virtual void Restore(LocalFrame&, WindowingControlsChangeCallback) = 0;
-  virtual void SetResizable(bool resizable,
-                            LocalFrame&,
-                            WindowingControlsChangeCallback) = 0;
-#endif
-
   // For non-composited WebViews that exist to contribute to a "parent" WebView
   // painting. This informs the client of the area that needs to be redrawn.
   virtual void InvalidateContainer() = 0;
@@ -358,10 +347,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void SetCursor(const ui::Cursor&, LocalFrame* local_root) = 0;
   virtual void SetCursorOverridden(bool) = 0;
 
-  virtual void AutoscrollStart(const gfx::PointF& position, LocalFrame*) {}
-  virtual void AutoscrollFling(const gfx::Vector2dF& velocity, LocalFrame*) {}
-  virtual void AutoscrollEnd(LocalFrame*) {}
-
   virtual ui::Cursor LastSetCursorForTesting() const = 0;
   Node* LastSetTooltipNodeForTesting() const {
     return last_mouse_over_node_.Get();
@@ -398,17 +383,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void UpdateTooltipUnderCursor(LocalFrame&,
                                         const String&,
                                         TextDirection) = 0;
-  void ElementFocusedFromKeypress(LocalFrame&, const Element*);
-  // This function allows us to trigger a tooltip to show from a keypress. The
-  // tooltip will be positioned in the gfx::Rect passed by parameter. That rect
-  // corresponds to the focused element's bounds, which are in viewport
-  // coordinates at this point. They will be converted to enclosed DIPS before
-  // being passed to the browser process.
-  virtual void UpdateTooltipFromKeyboard(LocalFrame&,
-                                         const String&,
-                                         TextDirection,
-                                         const gfx::Rect&) = 0;
-  virtual void ClearKeyboardTriggeredTooltip(LocalFrame&) = 0;
   void ClearToolTip(LocalFrame&);
   String GetLastToolTipTextForTesting() {
     return current_tool_tip_text_for_test_;

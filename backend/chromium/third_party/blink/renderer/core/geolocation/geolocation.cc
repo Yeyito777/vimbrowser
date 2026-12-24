@@ -36,7 +36,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_accuracy_mode.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/navigator.h"
@@ -51,11 +50,9 @@
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/timing/epoch_time_stamp.h"
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 namespace {
-using AccuracyMode = V8AccuracyMode::Enum;
 
 const char kPermissionDeniedErrorMessage[] = "User denied Geolocation";
 const char kFeaturePolicyErrorMessage[] =
@@ -80,14 +77,8 @@ Geoposition* CreateGeoposition(
           ? std::make_optional(position.heading)
           : std::nullopt,
       position.speed >= 0. ? std::optional(position.speed) : std::nullopt);
-  AccuracyMode accuracy_mode = AccuracyMode::kPrecise;
-  if (RuntimeEnabledFeatures::ApproximateGeolocationWebVisibleAPIEnabled()) {
-    accuracy_mode = position.is_precise ? AccuracyMode::kPrecise
-                                        : AccuracyMode::kApproximate;
-  }
   return MakeGarbageCollected<Geoposition>(
-      coordinates, ConvertTimeToEpochTimeStamp(position.timestamp),
-      V8AccuracyMode(accuracy_mode));
+      coordinates, ConvertTimeToEpochTimeStamp(position.timestamp));
 }
 
 GeolocationPositionError* CreatePositionError(
@@ -129,24 +120,6 @@ bool ValidateGeoposition(const device::mojom::blink::Geoposition& position) {
          position.longitude >= -180. && position.longitude <= 180. &&
          position.accuracy >= 0. && !position.timestamp.is_null();
 }
-
-#if BUILDFLAG(IS_ANDROID)
-// On Android, `enableHighAccuracy` previously always returned a precise
-// location. With the `ApproximateGeolocationPermissionEnabled` feature, the
-// location provider reuses the same accuracy setting but can return precise or
-// approximate locations. To ensure consistent accuracy for sites before and
-// after this feature, we override the accuracy setting here.
-PositionOptions* OverrideAccuracyHint(const PositionOptions* options) {
-  PositionOptions* copied_options = PositionOptions::Create();
-  copied_options->setTimeout(options->timeout());
-  copied_options->setMaximumAge(options->maximumAge());
-  copied_options->setEnableHighAccuracy(true);
-  if (RuntimeEnabledFeatures::ApproximateGeolocationWebVisibleAPIEnabled()) {
-    copied_options->setAccuracyMode(options->accuracyMode());
-  }
-  return copied_options;
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace
 
@@ -238,15 +211,7 @@ void Geolocation::RecordOriginTypeAccess() const {
 void Geolocation::getCurrentPositionForBindings(
     V8PositionCallback* success_callback,
     V8PositionErrorCallback* error_callback,
-    const PositionOptions* v8_options) {
-  const PositionOptions* options =
-#if BUILDFLAG(IS_ANDROID)
-      RuntimeEnabledFeatures::ApproximateGeolocationPermissionEnabled()
-          ? OverrideAccuracyHint(v8_options)
-          : v8_options;
-#else
-      v8_options;
-#endif
+    const PositionOptions* options) {
   if (options->enableHighAccuracy()) {
     UseCounter::Count(GetExecutionContext(),
                       WebFeature::kGeolocationGetCurrentPositionHighAccuracy);
@@ -283,15 +248,7 @@ void Geolocation::GetCurrentPosition(
 int Geolocation::watchPositionForBindings(
     V8PositionCallback* success_callback,
     V8PositionErrorCallback* error_callback,
-    const PositionOptions* v8_options) {
-  const PositionOptions* options =
-#if BUILDFLAG(IS_ANDROID)
-      RuntimeEnabledFeatures::ApproximateGeolocationPermissionEnabled()
-          ? OverrideAccuracyHint(v8_options)
-          : v8_options;
-#else
-      v8_options;
-#endif
+    const PositionOptions* options) {
   if (options->enableHighAccuracy()) {
     UseCounter::Count(GetExecutionContext(),
                       WebFeature::kGeolocationWatchPositionHighAccuracy);
@@ -698,52 +655,23 @@ void Geolocation::HandlePermissionError() {
 }
 
 void Geolocation::UpdateAccuracyHint() {
-  if (RuntimeEnabledFeatures::ApproximateGeolocationWebVisibleAPIEnabled()) {
-    // When the feature is enabled, we manage accuracy state based on the
-    // aggregated `accuracyMode` and ignore `enableHighAccuracy` option.
-    mojom::blink::GeolocationAccuracy new_accuracy = GetAccuracyLevel();
-    if (new_accuracy != accuracy_) {
-      accuracy_ = new_accuracy;
-      const bool high_accuracy =
-          (accuracy_ == mojom::blink::GeolocationAccuracy::kPrecise);
-      if (geolocation_.is_bound()) {
-        geolocation_->SetHighAccuracyHint(high_accuracy);
-      }
-    }
-  } else {
-    // Legacy behavior: accuracy hint is driven solely by the
-    // `enableHighAccuracy` option.
-    auto wants_high_accuracy = [](const auto& notifier) {
-      return notifier->Options()->enableHighAccuracy();
-    };
-    const bool enable_high_accuracy =
-        std::ranges::any_of(*one_shots_, wants_high_accuracy) ||
-        std::ranges::any_of(watchers_->Notifiers(), wants_high_accuracy);
-    if (enable_high_accuracy != enable_high_accuracy_) {
-      enable_high_accuracy_ = enable_high_accuracy;
-      if (geolocation_.is_bound()) {
-        geolocation_->SetHighAccuracyHint(enable_high_accuracy);
-      }
+  // Legacy behavior: accuracy hint is driven solely by the
+  // `enableHighAccuracy` option.
+  auto wants_high_accuracy = [](const auto& notifier) {
+    return notifier->Options()->enableHighAccuracy();
+  };
+  const bool enable_high_accuracy =
+      std::ranges::any_of(*one_shots_, wants_high_accuracy) ||
+      std::ranges::any_of(watchers_->Notifiers(), wants_high_accuracy);
+  if (enable_high_accuracy != enable_high_accuracy_) {
+    enable_high_accuracy_ = enable_high_accuracy;
+    if (geolocation_.is_bound()) {
+      geolocation_->SetHighAccuracyHint(enable_high_accuracy);
     }
   }
 }
 
 mojom::blink::GeolocationAccuracy Geolocation::GetAccuracyLevel() const {
-  if (RuntimeEnabledFeatures::ApproximateGeolocationWebVisibleAPIEnabled()) {
-    // When `ApproximateGeolocationWebVisibleAPI` is enabled, we use
-    // `AccuracyMode` to determine whether to request a precise or approximate
-    // permission level.
-    auto is_approximate = [](const auto& notifier) {
-      return notifier->Options()->accuracyMode().AsEnum() ==
-             V8AccuracyMode::Enum::kApproximate;
-    };
-    bool require_approximate =
-        std::ranges::any_of(*one_shots_, is_approximate) ||
-        std::ranges::any_of(watchers_->Notifiers(), is_approximate);
-    return require_approximate ? mojom::blink::GeolocationAccuracy::kApproximate
-                               : mojom::blink::GeolocationAccuracy::kPrecise;
-  }
-
   // When the feature is disabled, we always request precise location as
   // approximate mode is not supported.
   return mojom::blink::GeolocationAccuracy::kPrecise;

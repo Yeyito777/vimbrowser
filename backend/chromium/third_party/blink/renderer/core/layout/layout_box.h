@@ -799,8 +799,7 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   virtual bool Autoscroll(const PhysicalOffset&);
   PhysicalOffset CalculateAutoscrollDirection(
       const gfx::PointF& point_in_root_frame) const;
-  static LayoutBox* FindAutoscrollable(LayoutObject*,
-                                       bool is_middle_click_autoscroll);
+  static LayoutBox* FindAutoscrollable(LayoutObject*);
   static bool HasHorizontallyScrollableAncestor(LayoutObject*);
 
   DISABLE_CFI_PERF bool HasAutoVerticalScrollbar() const {

@@ -45,9 +45,6 @@ void MemoryManagedPaintRecorder::SetClient(Client* client) {
 
 void MemoryManagedPaintRecorder::DisableLineDrawingAsPaths() {
   main_canvas_.DisableLineDrawingAsPaths();
-  if (side_canvas_) {
-    side_canvas_->DisableLineDrawingAsPaths();
-  }
 }
 
 cc::PaintRecord MemoryManagedPaintRecorder::ReleaseMainRecording() {
@@ -66,19 +63,11 @@ cc::PaintRecord MemoryManagedPaintRecorder::CopyMainRecording() {
   return main_canvas_.CopyAsRecord();
 }
 
-void MemoryManagedPaintRecorder::RestartCurrentLayer() {
-  if (HasSideRecording()) {
-    // We are recording in the side canvas, which groups together all layers
-    // into a single recording. We therefore do not know where the child-most
-    // layer starts in this side recording and therefore cannot drop it.
-    // This could be improved by keeping a stack of canvas, one per layers.
-    return;
-  }
-
+void MemoryManagedPaintRecorder::DropDrawOps() {
   // If no draw calls have been recorded, we have nothing to skip. The recoding
-  // could still contain layers or matrix clip stack levels. As an optimization,
-  // we can keep the recording untouched as there is no need to discard the
-  // layer matrix clip stack just to rebuild it again.
+  // could still contain matrix clip stack levels. As an optimization, we can
+  // keep the recording untouched as there is no need to discard the matrix clip
+  // stack just to rebuild it again.
   if (HasRecordedDrawOps()) {
     ReleaseMainRecording();
   }
@@ -89,28 +78,10 @@ void MemoryManagedPaintRecorder::RestartCurrentLayer() {
 }
 
 void MemoryManagedPaintRecorder::RestartRecording() {
-  current_canvas_ = &main_canvas_;
-  side_canvas_ = nullptr;
   ReleaseMainRecording();
   if (client_) {
     client_->RecordingCleared();
   }
-}
-
-void MemoryManagedPaintRecorder::BeginSideRecording() {
-  CHECK(!side_canvas_) << "BeginSideRecording() can't be called when side "
-                          "recording is already active.";
-  side_canvas_ = main_canvas_.CreateChildCanvas();
-  current_canvas_ = side_canvas_.get();
-}
-
-void MemoryManagedPaintRecorder::EndSideRecording() {
-  CHECK(side_canvas_) << "EndSideRecording() can't be called without "
-                         "first calling BeginSideRecording().";
-  main_canvas_.drawPicture(side_canvas_->ReleaseAsRecord(),
-                           /*local_ctm=*/false);
-  current_canvas_ = &main_canvas_;
-  side_canvas_ = nullptr;
 }
 
 }  // namespace blink

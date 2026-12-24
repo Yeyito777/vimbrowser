@@ -2730,12 +2730,6 @@ MainThreadSchedulerImpl::GetOnTaskCompletionCallbacks() {
   return main_thread_only().on_task_completion_callbacks;
 }
 
-void MainThreadSchedulerImpl::ExecuteAfterCurrentTaskForTesting(
-    base::OnceClosure on_completion_task,
-    ExecuteAfterCurrentTaskRestricted) {
-  ThreadSchedulerBase::ExecuteAfterCurrentTask(std::move(on_completion_task));
-}
-
 void MainThreadSchedulerImpl::OnUrgentMessageReceived() {
   std::atomic_fetch_add_explicit(&num_pending_urgent_ipc_messages_, 1u,
                                  std::memory_order_relaxed);

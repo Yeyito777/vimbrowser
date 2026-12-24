@@ -201,9 +201,7 @@ MouseEventManager::DispatchMouseEvent(
     EventTarget* related_target,
     bool check_for_listener,
     const PointerId& pointer_id,
-    const String& pointer_type,
-    PointerEventFactory::PointerTarget* pointer_down_target,
-    PointerEventFactory::PointerTarget* pointer_up_target) {
+    const String& pointer_type) {
   DCHECK(mouse_event_type == event_type_names::kMouseup ||
          mouse_event_type == event_type_names::kMousedown ||
          mouse_event_type == event_type_names::kMousemove ||
@@ -243,25 +241,6 @@ MouseEventManager::DispatchMouseEvent(
                                   : MouseEvent::kRealOrIndistinguishable,
           mouse_event.menu_source_type);
 
-      // If the target nodes have been removed and a gc has been run, then it is
-      // possible for the pointer targets to be null. In this case, don't run a
-      // light dismiss. Also, in order to match the logic in
-      // MouseEventManager::HandleRemoveSubtree, don't do anything if the
-      // clicked node was removed.
-      bool pointer_down_connected = pointer_down_target &&
-                                    pointer_down_target->node &&
-                                    pointer_down_target->node->isConnected();
-      bool pointer_up_connected = pointer_up_target &&
-                                  pointer_up_target->node &&
-                                  pointer_up_target->node->isConnected();
-      if (RuntimeEnabledFeatures::LightDismissFromClickEnabled() &&
-          mouse_event_type == event_type_names::kClick &&
-          pointer_down_connected && pointer_up_connected) {
-        HTMLElement::HandlePopoverLightDismissForClick(
-            *pointer_down_target->node, *pointer_up_target->node);
-        HTMLDialogElement::HandleDialogLightDismissForClick(
-            *pointer_down_target, *pointer_up_target);
-      }
       UIEventTiming event_timing(frame_, *event, target);
       if (should_dispatch) {
         input_event_result = event_handling_util::ToWebInputEventResult(
@@ -297,9 +276,7 @@ WebInputEventResult
 MouseEventManager::SetElementUnderMouseAndDispatchMouseEvent(
     Element* target_element,
     const AtomicString& event_type,
-    const WebMouseEvent& web_mouse_event,
-    PointerEventFactory::PointerTarget* pointer_down_target,
-    PointerEventFactory::PointerTarget* pointer_up_target) {
+    const WebMouseEvent& web_mouse_event) {
   // This method is used by GestureManager::HandleGestureTap to apply hover
   // states based on the tap. Note that we do not want to update the cached
   // mouse position here (using SetLastKnownMousePosition), since that would
@@ -315,8 +292,7 @@ MouseEventManager::SetElementUnderMouseAndDispatchMouseEvent(
              element_under_mouse_, event_type, web_mouse_event, nullptr,
              nullptr, false, web_mouse_event.id,
              PointerEventFactory::PointerTypeNameForWebPointPointerType(
-                 web_mouse_event.pointer_type),
-             pointer_down_target, pointer_up_target)
+                 web_mouse_event.pointer_type))
       .second;
 }
 
@@ -325,9 +301,7 @@ WebInputEventResult MouseEventManager::DispatchMouseClickIfNeeded(
     Element* captured_click_target,
     const WebMouseEvent& mouse_event,
     const PointerId& pointer_id,
-    const String& pointer_type,
-    PointerEventFactory::PointerTarget* pointer_down_target,
-    PointerEventFactory::PointerTarget* pointer_up_target) {
+    const String& pointer_type) {
   // We only prevent click event when the click may cause contextmenu to popup.
   // However, we always send auxclick.
   bool context_menu_event = false;
@@ -364,8 +338,7 @@ WebInputEventResult MouseEventManager::DispatchMouseClickIfNeeded(
           : event_type_names::kAuxclick;
 
   return DispatchMouseEvent(click_target_node, click_event_type, mouse_event,
-                            nullptr, nullptr, false, pointer_id, pointer_type,
-                            pointer_down_target, pointer_up_target)
+                            nullptr, nullptr, false, pointer_id, pointer_type)
       .second;
 }
 
@@ -846,7 +819,6 @@ WebInputEventResult MouseEventManager::HandleMouseDraggedEvent(
   layout_object = target_node->GetLayoutObject();
 
   if (layout_object && mouse_down_may_start_autoscroll_ &&
-      !scroll_manager_->MiddleClickAutoscrollInProgress() &&
       !frame_->Selection().SelectedHTMLForClipboard().empty()) {
     if (AutoscrollController* controller =
             scroll_manager_->GetAutoscrollController()) {
@@ -930,30 +902,16 @@ DragHandlingResult MouseEventManager::HandleDrag(
     // as a click.
     InvalidateClick();
 
-    if (RuntimeEnabledFeatures::SuppressPointerStreamAfterDragEnabled()) {
-      const auto pointerType = initiator == DragAndDropToolType::kMouse
-                                   ? WebPointerProperties::PointerType::kMouse
-                               : initiator == DragAndDropToolType::kFinger
-                                   ? WebPointerProperties::PointerType::kTouch
-                                   : WebPointerProperties::PointerType::kPen;
-      // When a drag starts we need to suppress the pointer event stream for the
-      // corresponding pointer.
+    // TODO(crbug.com/452372355): Remove this branch of the `if` once the
+    // suppression feature flag is enabled by default.
+    // Since drag operation started we need to send a pointercancel for the
+    // corresponding pointer.
+    if (initiated_by_button_press) {
       frame_->GetEventHandler().HandlePointerEvent(
           WebPointerEvent::CreatePointerCausesUaActionEvent(
-              pointerType, event.Event().TimeStamp()),
+              WebPointerProperties::PointerType::kMouse,
+              event.Event().TimeStamp()),
           Vector<WebPointerEvent>(), Vector<WebPointerEvent>());
-    } else {
-      // TODO(crbug.com/452372355): Remove this branch of the `if` once the
-      // suppression feature flag is enabled by default.
-      // Since drag operation started we need to send a pointercancel for the
-      // corresponding pointer.
-      if (initiated_by_button_press) {
-        frame_->GetEventHandler().HandlePointerEvent(
-            WebPointerEvent::CreatePointerCausesUaActionEvent(
-                WebPointerProperties::PointerType::kMouse,
-                event.Event().TimeStamp()),
-            Vector<WebPointerEvent>(), Vector<WebPointerEvent>());
-      }
     }
     drag_initiator_ = initiator;
   }
@@ -1077,16 +1035,6 @@ WebInputEventResult MouseEventManager::DispatchDragEvent(
   initializer->setRelatedTarget(related_target);
   initializer->setView(frame_->GetDocument()->domWindow());
   initializer->setComposed(true);
-  // Per the DnD spec, these events have a default `dropEffect`.
-  if (RuntimeEnabledFeatures::SetDefaultDropEffectEnabled()) {
-    if (event_type == event_type_names::kDragenter ||
-        event_type == event_type_names::kDragover) {
-      data_transfer->SetDestinationOperationFromEffectAllowed();
-    } else if (event_type == event_type_names::kDragleave) {
-      data_transfer->SetDestinationOperation(
-          ui::mojom::blink::DragOperation::kNone);
-    }
-  }
   initializer->setDataTransfer(data_transfer);
   initializer->setSourceCapabilities(
       frame_->GetDocument()->domWindow()
@@ -1105,14 +1053,6 @@ WebInputEventResult MouseEventManager::DispatchDragEvent(
 
   const auto event_result = event_handling_util::ToWebInputEventResult(
       drag_target->DispatchEvent(*me));
-  // If the drop effect was overridden to none for a dragLeave, reset it to
-  // an uninitialized state. In cases where a drag leaves a target, having
-  // dropEffect explicitly set to none would be incorrect and may
-  // cause unintended behavior when the dataTransfer object is reused.
-  if (RuntimeEnabledFeatures::SetDefaultDropEffectEnabled() &&
-      event_type == event_type_names::kDragleave) {
-    data_transfer->resetDropEffect();
-  }
   return event_result;
 }
 

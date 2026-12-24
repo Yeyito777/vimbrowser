@@ -24,19 +24,6 @@
 
 namespace blink {
 
-namespace {
-
-bool IsDescendantOrSameDocument(Document& subject, Document& root) {
-  for (Document* doc = &subject; doc; doc = doc->ParentDocument()) {
-    if (doc == root) {
-      return true;
-    }
-  }
-  return false;
-}
-
-}  // namespace
-
 void LazyLoadMediaObserver::StartMonitoringNearViewport(Document* root_document,
                                                         Element* element) {
   if (!lazy_load_intersection_observer_) {

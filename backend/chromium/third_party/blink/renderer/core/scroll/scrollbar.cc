@@ -27,7 +27,6 @@
 
 #include <algorithm>
 
-#include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
@@ -52,10 +51,6 @@
 namespace blink {
 bool ButtonInteractsWithScrollbar(const WebPointerProperties::Button button) {
   if (button == WebPointerProperties::Button::kMiddle) {
-    if (RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled()) {
-      return false;
-    }
-
     // The reason to allow middle mouse button clicks is that the
     // ShouldCenterOnThumb mode of the scrollbar theme(such as
     // scroll_theme_aura) uses the middle mouse button.

@@ -33,7 +33,6 @@
 #include <utility>
 
 #include "base/containers/adapters.h"
-#include "base/feature_list.h"
 #include "cc/input/snap_selection_strategy.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/scroll/scroll_enums.mojom-blink.h"
@@ -58,7 +57,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_boolean_scrollintoviewoptions.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_keyframeanimationoptions_unrestricteddouble.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_keyframeeffectoptions_unrestricteddouble.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_union_sethtmlunsafeoptions_trustedparseroptions.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_string_timelinerangeoffset.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_stringlegacynulltoemptystring_trustedhtml.h"
 #include "third_party/blink/renderer/core/accessibility/ax_context.h"
@@ -263,7 +261,6 @@
 #include "third_party/blink/renderer/core/svg/svg_use_element.h"
 #include "third_party/blink/renderer/core/svg_names.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_heuristics.h"
-#include "third_party/blink/renderer/core/trustedtypes/trusted_parser_options.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_names.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_util.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_pseudo_element_base.h"
@@ -982,95 +979,6 @@ bool Element::IsFocusableStyle(UpdateBehavior update_behavior) const {
   return false;
 }
 
-constexpr unsigned kMinHeadingOffset = 0u;
-// 9 is the maximum heading level recommended by the ARIA
-// specification. See https://w3c.github.io/aria/#aria-level
-// See also AXNodeObject::HeadingLevel():
-// https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/modules/accessibility/ax_node_object.cc;l=3225;drc=d99d45a2124f7075b201e6bf5db39fec8971d583
-constexpr unsigned kMaxHeadingOffset = 9u;
-
-void Element::setHeadingOffset(int value) {
-  DCHECK(RuntimeEnabledFeatures::HeadingOffsetEnabled());
-  SetUnsignedIntegralAttribute(html_names::kHeadingoffsetAttr, value,
-                               kMinHeadingOffset);
-}
-
-int Element::headingOffset() const {
-  DCHECK(RuntimeEnabledFeatures::HeadingOffsetEnabled());
-  const AtomicString& headingoffset_value =
-      FastGetAttribute(html_names::kHeadingoffsetAttr);
-  unsigned value = 0;
-  if (!ParseHTMLClampedNonNegativeInteger(
-          headingoffset_value, kMinHeadingOffset, kMaxHeadingOffset, value)) {
-    return kMinHeadingOffset;
-  }
-  return value;
-}
-
-void Element::setHeadingReset(bool value) {
-  DCHECK(RuntimeEnabledFeatures::HeadingOffsetEnabled());
-  SetBooleanAttribute(html_names::kHeadingresetAttr, value);
-}
-
-bool Element::headingReset() const {
-  DCHECK(RuntimeEnabledFeatures::HeadingOffsetEnabled());
-  // Modal dialogs must always reset the headingoffset, because they
-  // effectively act like "mini windows", so an h1 at the root of the
-  // dialog must be an h1.
-  if (auto* dialog = DynamicTo<HTMLDialogElement>(this)) {
-    return dialog->IsModal();
-  }
-  return FastHasAttribute(html_names::kHeadingresetAttr);
-}
-
-int Element::GetComputedHeadingOffset(int max_offset) {
-  if (!RuntimeEnabledFeatures::HeadingOffsetEnabled()) {
-    return 0;
-  }
-
-  int offset = this->headingOffset();
-  if (headingReset()) {
-    return std::min(max_offset, offset);
-  }
-
-  Node* ancestor = this;
-  while (ancestor) {
-    ancestor = FlatTreeTraversal::Parent(*ancestor);
-    auto* element = DynamicTo<Element>(ancestor);
-    if (!element || element->headingReset()) {
-      // When encountering a headingreset, it's important to return the
-      // existing accumulated offset, to allow for deeply nested trees having
-      // children with headingoffsets. Returning to 0 would create a confusing
-      // structure for authors. Consider a deeply nested structure like:
-      //
-      // <div headingreset>
-      //   <h1>First Heading</h1>
-      //   <div headingoffset=1>
-      //     <h1>Second Heading</h1>
-      //   </div>
-      // </div>
-      //
-      // The "First Heading" should be an h1 (h1+reset), but importantly
-      // the "Second Heading" should be an h2 (h1+offset=1+reset). As it walks
-      // the tree, it will accumulate the `headingoffset=1`, then land on the
-      // headingreset, where we hit this line of logic. Our choices are to
-      // return either `0` or `1` (the accumulated offset). Returning `0` makes
-      // "Second Heading" an h1, which is the incorrect heading for the ideal
-      // document structure here. Returning the accumulated offset of 1 makes
-      // it an h2 which is a better heading structure.
-      // Ultimately, `headingreset` may be a poor choice of name, and perhaps
-      // something more like `headingoffsetboundary` better describes the logic
-      // of this attribute.
-      return std::min(offset, max_offset);
-    }
-    offset += element->headingOffset();
-    if (offset >= max_offset) {
-      return max_offset;
-    }
-  }
-  return std::min(offset, max_offset);
-}
-
 Node* Element::Clone(Document& factory,
                      NodeCloningData& data,
                      ContainerNode* append_to,
@@ -1130,8 +1038,7 @@ Node* Element::Clone(Document& factory,
                                         : FocusDelegation::kNone,
           shadow_root->GetSlotAssignmentMode(), shadow_root_registry,
           shadow_root->serializable(),
-          /*clonable=*/true, shadow_root->referenceTarget(),
-          shadow_root->marker());
+          /*clonable=*/true, shadow_root->referenceTarget());
 
       // 6.5 Set copy’s shadow root’s declarative to node’s shadow root’s
       // declarative.
@@ -1252,15 +1159,6 @@ void Element::SetBooleanAttribute(const QualifiedName& name, bool value) {
   }
 }
 
-bool Element::HasAnyExplicitlySetAttrAssociatedElements() const {
-  if (ElementRareDataVector* data = RareData()) {
-    const ExplicitlySetAttrElementsMap* element_attribute_map =
-        data->GetExplicitlySetElementsForAttr();
-    return element_attribute_map && !element_attribute_map->map.empty();
-  }
-  return false;
-}
-
 bool Element::HasExplicitlySetAttrAssociatedElements(
     const QualifiedName& name) const {
   return GetExplicitlySetElementsForAttr(name);
@@ -1345,9 +1243,7 @@ Element* Element::GetShadowReferenceTarget(const QualifiedName& name) const {
           GetExecutionContext())) {
     return nullptr;
   }
-  if (!RuntimeEnabledFeatures::ShadowRootReferenceTargetAriaOwnsEnabled(
-          GetExecutionContext()) &&
-      name == html_names::kAriaOwnsAttr) {
+  if (name == html_names::kAriaOwnsAttr) {
     return nullptr;
   }
 
@@ -1367,9 +1263,7 @@ Element* Element::GetShadowReferenceTargetOrSelf(const QualifiedName& name) {
           GetExecutionContext())) {
     return this;
   }
-  if (!RuntimeEnabledFeatures::ShadowRootReferenceTargetAriaOwnsEnabled(
-          GetExecutionContext()) &&
-      name == html_names::kAriaOwnsAttr) {
+  if (name == html_names::kAriaOwnsAttr) {
     return this;
   }
   ShadowRoot* shadow_root = GetShadowRoot();
@@ -1689,14 +1583,6 @@ void Element::setAriaLabelledByElements(
   SetElementArrayAttribute(html_names::kAriaLabelledbyAttr, given_elements);
 }
 
-FrozenArray<Element>* Element::ariaOwnsElements() {
-  return GetElementArrayAttribute(html_names::kAriaOwnsAttr);
-}
-void Element::setAriaOwnsElements(
-    GCedHeapVector<Member<Element>>* given_elements) {
-  SetElementArrayAttribute(html_names::kAriaOwnsAttr, given_elements);
-}
-
 NamedNodeMap* Element::attributesForBindings() const {
   ElementRareDataVector* rare_data =
       &const_cast<Element*>(this)->EnsureRareData();
@@ -2014,8 +1900,7 @@ void Element::DefaultEventHandler(Event& event) {
       // pointerdown target to the target popover, which will not match the
       // `null` target for that pointerup event.
       if (auto* target_popover = DynamicTo<HTMLElement>(InterestForElement());
-          target_popover && target_popover->IsPopover() &&
-          !RuntimeEnabledFeatures::LightDismissFromClickEnabled()) {
+          target_popover && target_popover->IsPopover()) {
         GetDocument().SetPopoverPointerdownTarget(target_popover);
       }
       // Delays don't apply to long-press, since the "long press" has a
@@ -2147,26 +2032,6 @@ void Element::setNonce(const AtomicString& nonce) {
   data_ = EnsureRareData().SetNonce(nonce);
 }
 
-namespace {
-
-// TODO(https://crbug.com/41406914): Ad-hoc method until we hook up with scroll
-// animation end.
-ScriptPromise<ScrollResult> CreateScrollResolvedPromise(
-    ScriptState* script_state) {
-  // Legacy binary tests pass a null `script_state`.
-  if (!script_state ||
-      !RuntimeEnabledFeatures::ProgrammaticScrollPromiseEnabled()) {
-    return EmptyPromise();  // This is exposed to JS as `undefined`.
-  }
-
-  auto* resolver =
-      MakeGarbageCollected<ScriptPromiseResolver<ScrollResult>>(script_state);
-  resolver->Resolve(ScrollResult::Create());
-  return resolver->Promise();
-}
-
-}  // namespace
-
 ScriptPromise<ScrollResult> Element::scrollIntoView(ScriptState* script_state,
                                                     bool align_to_top) {
   auto* arg =
@@ -2194,7 +2059,7 @@ ScriptPromise<ScrollResult> Element::scrollIntoView(
   DCHECK(options);
   scrollIntoViewWithOptions(options);
 
-  return CreateScrollResolvedPromise(script_state);
+  return EmptyPromise();
 }
 
 void Element::scrollIntoViewWithOptions(const ScrollIntoViewOptions* options) {
@@ -2776,7 +2641,7 @@ void Element::setScrollLeft(double new_left) {
     }
     scrollable_area->SetProgrammaticScrollOffset(
         end_offset, cc::ScrollSourceType::kAbsoluteScroll,
-        mojom::blink::ScrollBehavior::kAuto, /*resolver=*/nullptr);
+        mojom::blink::ScrollBehavior::kAuto);
   }
 }
 
@@ -2833,7 +2698,7 @@ void Element::setScrollTop(double new_top) {
 
     scrollable_area->SetProgrammaticScrollOffset(
         end_offset, cc::ScrollSourceType::kAbsoluteScroll,
-        mojom::blink::ScrollBehavior::kAuto, /*resolver=*/nullptr);
+        mojom::blink::ScrollBehavior::kAuto);
   }
 }
 
@@ -2898,7 +2763,7 @@ ScriptPromise<ScrollResult> Element::scrollBy(
     ScriptState* script_state,
     const ScrollToOptions* scroll_to_options) {
   if (!InActiveDocument()) {
-    return CreateScrollResolvedPromise(script_state);
+    return EmptyPromise();
   }
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
@@ -2909,22 +2774,13 @@ ScriptPromise<ScrollResult> Element::scrollBy(
   GetDocument().UpdateStyleAndLayoutForNode(this,
                                             DocumentUpdateReason::kJavaScript);
 
-  ScriptPromiseResolver<ScrollResult>* resolver = nullptr;
-  if (script_state &&
-      RuntimeEnabledFeatures::ProgrammaticScrollPromiseEnabled()) {
-    resolver =
-        MakeGarbageCollected<ScriptPromiseResolver<ScrollResult>>(script_state);
-  }
-  auto scoped_resolver =
-      std::make_unique<ScopedScrollPromiseResolver>(resolver);
-
   if (GetDocument().ScrollingElementNoLayout() == this) {
-    ScrollFrameBy(scroll_to_options, std::move(scoped_resolver));
+    ScrollFrameBy(scroll_to_options);
   } else {
-    ScrollLayoutBoxBy(scroll_to_options, std::move(scoped_resolver));
+    ScrollLayoutBoxBy(scroll_to_options);
   }
 
-  return resolver ? resolver->Promise() : EmptyPromise();
+  return EmptyPromise();
 }
 
 ScriptPromise<ScrollResult> Element::scrollTo(ScriptState* script_state,
@@ -2939,22 +2795,12 @@ ScriptPromise<ScrollResult> Element::scrollTo(ScriptState* script_state,
 ScriptPromise<ScrollResult> Element::scrollTo(
     ScriptState* script_state,
     const ScrollToOptions* scroll_to_options) {
-  ScriptPromiseResolver<ScrollResult>* resolver = nullptr;
-  if (script_state &&
-      RuntimeEnabledFeatures::ProgrammaticScrollPromiseEnabled()) {
-    resolver =
-        MakeGarbageCollected<ScriptPromiseResolver<ScrollResult>>(script_state);
-  }
-  auto scoped_resolver =
-      std::make_unique<ScopedScrollPromiseResolver>(resolver);
-
-  ScrollTo(scroll_to_options, std::move(scoped_resolver));
-  return resolver ? resolver->Promise() : EmptyPromise();
+  ScrollTo(scroll_to_options);
+  return EmptyPromise();
 }
 
 bool Element::ScrollTo(
-    const ScrollToOptions* scroll_to_options,
-    std::unique_ptr<ScopedScrollPromiseResolver> scoped_resolver) {
+    const ScrollToOptions* scroll_to_options) {
   if (!InActiveDocument()) {
     return false;
   }
@@ -2968,9 +2814,9 @@ bool Element::ScrollTo(
                                             DocumentUpdateReason::kJavaScript);
 
   if (GetDocument().ScrollingElementNoLayout() == this) {
-    return ScrollFrameTo(scroll_to_options, std::move(scoped_resolver));
+    return ScrollFrameTo(scroll_to_options);
   } else {
-    return ScrollLayoutBoxTo(scroll_to_options, std::move(scoped_resolver));
+    return ScrollLayoutBoxTo(scroll_to_options);
   }
 }
 
@@ -2992,8 +2838,7 @@ void Element::scrollToForTesting(double x, double y) {
 }
 
 bool Element::ScrollLayoutBoxBy(
-    const ScrollToOptions* scroll_to_options,
-    std::unique_ptr<ScopedScrollPromiseResolver> scoped_resolver) {
+    const ScrollToOptions* scroll_to_options) {
   gfx::Vector2dF displacement;
   if (scroll_to_options->hasLeft()) {
     displacement.set_x(
@@ -3029,13 +2874,11 @@ bool Element::ScrollLayoutBoxBy(
 
   return scrollable_area->SetProgrammaticScrollOffset(
       ScrollOffset(new_position - gfx::PointF(scrollable_area->ScrollOrigin())),
-      cc::ScrollSourceType::kRelativeScroll, scroll_behavior,
-      std::move(scoped_resolver));
+      cc::ScrollSourceType::kRelativeScroll, scroll_behavior);
 }
 
 bool Element::ScrollLayoutBoxTo(
-    const ScrollToOptions* scroll_to_options,
-    std::unique_ptr<ScopedScrollPromiseResolver> scoped_resolver) {
+    const ScrollToOptions* scroll_to_options) {
   mojom::blink::ScrollBehavior scroll_behavior =
       ScrollableArea::V8EnumToScrollBehavior(
           scroll_to_options->behavior().AsEnum());
@@ -3097,13 +2940,11 @@ bool Element::ScrollLayoutBoxTo(
   }
 
   return scrollable_area->SetProgrammaticScrollOffset(
-      new_offset, cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior,
-      std::move(scoped_resolver));
+      new_offset, cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior);
 }
 
 bool Element::ScrollFrameBy(
-    const ScrollToOptions* scroll_to_options,
-    std::unique_ptr<ScopedScrollPromiseResolver> scoped_resolver) {
+    const ScrollToOptions* scroll_to_options) {
   gfx::Vector2dF displacement;
   if (scroll_to_options->hasLeft()) {
     displacement.set_x(
@@ -3137,13 +2978,11 @@ bool Element::ScrollFrameBy(
 
   return viewport->SetProgrammaticScrollOffset(
       viewport->ScrollPositionToOffset(new_position),
-      cc::ScrollSourceType::kRelativeScroll, scroll_behavior,
-      std::move(scoped_resolver));
+      cc::ScrollSourceType::kRelativeScroll, scroll_behavior);
 }
 
 bool Element::ScrollFrameTo(
-    const ScrollToOptions* scroll_to_options,
-    std::unique_ptr<ScopedScrollPromiseResolver> scoped_resolver) {
+    const ScrollToOptions* scroll_to_options) {
   mojom::blink::ScrollBehavior scroll_behavior =
       ScrollableArea::V8EnumToScrollBehavior(
           scroll_to_options->behavior().AsEnum());
@@ -3178,8 +3017,7 @@ bool Element::ScrollFrameTo(
   new_offset = viewport->ScrollPositionToOffset(new_position);
 
   return viewport->SetProgrammaticScrollOffset(
-      new_offset, cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior,
-      std::move(scoped_resolver));
+      new_offset, cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior);
 }
 
 bool Element::HandleScrollByPageCommand(CommandEventType command) {
@@ -3287,12 +3125,6 @@ gfx::Rect Element::VisibleBoundsInLocalRoot() const {
   if (!GetLayoutObject() || !GetDocument().GetPage() ||
       !GetDocument().GetFrame()) {
     return gfx::Rect();
-  }
-
-  // TODO(crbug.com/41417572): Flag-guard. Remove once this change lands safely
-  // in stable.
-  if (RuntimeEnabledFeatures::ClipElementVisibleBoundsInLocalRootEnabled()) {
-    return VisibleBoundsRespectingClipsInLocalRoot();
   }
 
   // We don't use absoluteBoundingBoxRect() because it can return an gfx::Rect
@@ -3745,8 +3577,6 @@ void Element::AttributeChanged(const AttributeModificationParams& params) {
   } else if (name == html_names::kPartAttr) {
     part().DidUpdateAttributeValue(params.old_value, params.new_value);
     GetDocument().GetStyleEngine().PartChangedForElement(*this);
-  } else if (name == html_names::kMarkerAttr) {
-    marker().DidUpdateAttributeValue(params.old_value, params.new_value);
   } else if (name == html_names::kExportpartsAttr) {
     data_ = EnsureRareData().SetPartNamesMap(params.new_value);
     GetDocument().GetStyleEngine().ExportpartsChangedForElement(*this);
@@ -5134,12 +4964,6 @@ void Element::RecalcStyle(const StyleRecalcChange change,
                           child_recalc_context);
     }
 
-    if (RuntimeEnabledFeatures::HTMLInterestForInterestHintPseudoEnabled(
-            GetExecutionContext())) {
-      UpdatePseudoElement(kPseudoIdInterestHint, child_change,
-                          child_recalc_context);
-    }
-
     UpdatePseudoElement(kPseudoIdScrollMarkerGroupAfter, child_change,
                         layout_sibling_recalc_context);
 
@@ -6472,8 +6296,7 @@ void Element::UpdateAncestorWithDirAuto(UpdateAncestorTraversal traversal) {
 
 ShadowRoot& Element::CreateAndAttachShadowRoot(
     ShadowRootMode type,
-    SlotAssignmentMode mode,
-    const Vector<AtomicString>& markers) {
+    SlotAssignmentMode mode) {
 #if DCHECK_IS_ON()
   NestingLevelIncrementer slot_assignment_recalc_forbidden_scope(
       GetDocument().SlotAssignmentRecalcForbiddenRecursionDepth());
@@ -6485,7 +6308,7 @@ ShadowRoot& Element::CreateAndAttachShadowRoot(
   DCHECK(!GetShadowRoot());
 
   auto* shadow_root =
-      MakeGarbageCollected<ShadowRoot>(GetDocument(), type, mode, markers);
+      MakeGarbageCollected<ShadowRoot>(GetDocument(), type, mode);
 
   if (InActiveDocument()) {
     // We need to call child.RemovedFromFlatTree() before setting a shadow
@@ -6540,77 +6363,23 @@ void Element::setEditContext(EditContext* edit_context,
     return;
   }
 
-  if (RuntimeEnabledFeatures::EditContextAssignmentAsPerSpecEnabled()) {
-    // Step 2: If edit_context is not null, then:
-    // Step 2.1: If edit_context's associated element is equal to this, then
-    // terminate these steps.
-    // Step 2.2: If edit_context's associated element is not null, then throw a
-    // "NotSupportedError" DOMException.
-    if (edit_context && edit_context->attachedElements().size() > 0) {
-      if (edit_context->attachedElements()[0] != this) {
-        exception_state.ThrowDOMException(
-            DOMExceptionCode::kNotSupportedError,
-            "An EditContext can be only be associated with a single element");
-      }
-      return;
-    }
+  if (edit_context && edit_context->attachedElements().size() > 0 &&
+      edit_context->attachedElements()[0] != this) {
+    exception_state.ThrowDOMException(
+        DOMExceptionCode::kNotSupportedError,
+        "An EditContext can be only be associated with a single element");
+    return;
+  }
 
-    // Step 3: Let old_edit_context be the value of this's internal
-    // [[EditContext]] slot.
-    auto* old_edit_context = editContext();
-
-    // Step 4: If old_edit_context is not null and old_edit_context is this's
-    // node document's active EditContext, then:
-    if (old_edit_context && IsFocusedElementInDocument()) {
-      // Step 4.1: Deactivate old_edit_context
-      // Note: `Blur` might fire events (like compositionend), which could
-      // modify old_edit_context's associations. This is why we re-check the
-      // associations below.
+  // If an element is in focus when being attached to a new EditContext,
+  // its old EditContext, if it has any, will get blurred,
+  // and the new EditContext will automatically get focused.
+  if (auto* old_edit_context = editContext()) {
+    if (IsFocusedElementInDocument()) {
       old_edit_context->Blur();
-
-      // Step 4.2: If old_edit_context's associated element is not equal to
-      // this, then terminate these steps.
-      if (!old_edit_context->attachedElements().size() ||
-          old_edit_context->attachedElements()[0] != this) {
-        return;
-      }
-      // Step 4.3: If edit_context is not null, edit_context's associated
-      // element is not null and edit_context's associated element is not equal
-      // to this
-      if (edit_context && edit_context->attachedElements().size() > 0) {
-        if (edit_context->attachedElements()[0] != this) {
-          exception_state.ThrowDOMException(
-              DOMExceptionCode::kNotSupportedError,
-              "An EditContext can be only be associated with a single element");
-        }
-        return;
-      }
     }
 
-    // Step 5: If old_edit_context is not null, set old_edit_context's
-    // associated element to null.
-    if (old_edit_context) {
-      old_edit_context->DetachElement(DynamicTo<HTMLElement>(this));
-    }
-  } else {
-    if (edit_context && edit_context->attachedElements().size() > 0 &&
-        edit_context->attachedElements()[0] != this) {
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kNotSupportedError,
-          "An EditContext can be only be associated with a single element");
-      return;
-    }
-
-    // If an element is in focus when being attached to a new EditContext,
-    // its old EditContext, if it has any, will get blurred,
-    // and the new EditContext will automatically get focused.
-    if (auto* old_edit_context = editContext()) {
-      if (IsFocusedElementInDocument()) {
-        old_edit_context->Blur();
-      }
-
-      old_edit_context->DetachElement(DynamicTo<HTMLElement>(this));
-    }
+    old_edit_context->DetachElement(DynamicTo<HTMLElement>(this));
   }
 
   // Step 6: If edit_context is not null, then set edit_context's associated
@@ -7407,16 +7176,6 @@ ShadowRoot* Element::attachShadow(const ShadowRootInit* shadow_root_init_dict,
           ? AtomicString(shadow_root_init_dict->referenceTarget())
           : g_null_atom;
 
-  Vector<AtomicString> marker_list;
-  if (shadow_root_init_dict->hasMarker()) {
-    CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-    const auto& marker_from_dict = shadow_root_init_dict->marker();
-    marker_list.ReserveInitialCapacity(marker_from_dict.size());
-    for (const auto& marker_string : marker_from_dict) {
-      marker_list.push_back(AtomicString(marker_string));
-    }
-  }
-
   // 1. Let registry be this's custom element registry.
   // 2. If init["customElementRegistry"] exist then set registry to it.
   bool scoped_registry = shadow_root_init_dict->hasCustomElementRegistry();
@@ -7468,7 +7227,7 @@ ShadowRoot* Element::attachShadow(const ShadowRootInit* shadow_root_init_dict,
 
   ShadowRoot& shadow_root = AttachShadowRootInternal(
       mode, focus_delegation, slot_assignment, registry, serializable, clonable,
-      reference_target, marker_list);
+      reference_target);
 
   // Ensure that the returned shadow root is not marked as declarative so that
   // attachShadow() calls after the first one do not succeed for a shadow host
@@ -7486,8 +7245,7 @@ bool Element::AttachDeclarativeShadowRoot(
     bool clonable,
     const AtomicString& adopted_stylesheets,
     const AtomicString& reference_target,
-    const bool waiting_for_scoped_registry,
-    const Vector<AtomicString>& markers) {
+    const bool waiting_for_scoped_registry) {
   // 12. Run attach a shadow root with shadow host equal to declarative shadow
   // host element, mode equal to declarative shadow mode, and delegates focus
   // equal to declarative shadow delegates focus. If an exception was thrown by
@@ -7516,7 +7274,7 @@ bool Element::AttachDeclarativeShadowRoot(
 
   ShadowRoot& shadow_root = AttachShadowRootInternal(
       mode, focus_delegation, slot_assignment, registry, serializable, clonable,
-      reference_target, markers);
+      reference_target);
   // 10.8.5. Set declarative shadow host element's shadow host's "is declarative
   // shadow root" property to true.
   shadow_root.SetIsDeclarativeShadowRoot(true);
@@ -7528,18 +7286,13 @@ bool Element::AttachDeclarativeShadowRoot(
   if (waiting_for_scoped_registry) {
     shadow_root.SetKeepCustomElementRegistryNull(true);
   }
-  // 10.8.NEW. Process shadowrootadoptedstylesheets attribute.
-  if (RuntimeEnabledFeatures::ShadowRootAdoptedStyleSheetEnabled()) {
-    shadow_root.ProcessAdoptedStylesheetAttribute(adopted_stylesheets);
-  }
   return true;
 }
 
 ShadowRoot& Element::CreateUserAgentShadowRoot(SlotAssignmentMode mode) {
   DCHECK(!GetShadowRoot());
   GetDocument().SetContainsShadowRoot();
-  return CreateAndAttachShadowRoot(ShadowRootMode::kUserAgent, mode,
-                                   Vector<AtomicString>());
+  return CreateAndAttachShadowRoot(ShadowRootMode::kUserAgent, mode);
 }
 
 ShadowRoot& Element::AttachShadowRootInternal(
@@ -7549,8 +7302,7 @@ ShadowRoot& Element::AttachShadowRootInternal(
     CustomElementRegistry* registry,
     bool serializable,
     bool clonable,
-    const AtomicString& reference_target,
-    const Vector<AtomicString>& markers) {
+    const AtomicString& reference_target) {
   // SVG <use> is a special case for using this API to create a closed shadow
   // root.
   DCHECK(CanAttachShadowRoot() || IsA<SVGUseElement>(*this));
@@ -7575,7 +7327,7 @@ ShadowRoot& Element::AttachShadowRootInternal(
   // 5. Let shadow be a new shadow root whose node document is this’s node
   // document, host is this, and mode is init’s mode.
   ShadowRoot& shadow_root =
-      CreateAndAttachShadowRoot(type, slot_assignment_mode, markers);
+      CreateAndAttachShadowRoot(type, slot_assignment_mode);
   // 6. Set shadow’s delegates focus to init’s delegatesFocus.
   shadow_root.SetDelegatesFocus(focus_delegation ==
                                 FocusDelegation::kDelegateFocus);
@@ -7608,8 +7360,7 @@ ShadowRoot& Element::AttachShadowRootForTesting(ShadowRootMode type) {
                                   /*registry*/ nullptr,
                                   /*serializable*/ false,
                                   /*clonable*/ false,
-                                  /*reference_target*/ g_null_atom,
-                                  /*markers*/ Vector<AtomicString>());
+                                  /*reference_target*/ g_null_atom);
 }
 
 ShadowRoot* Element::OpenShadowRoot() const {
@@ -8163,45 +7914,6 @@ void Element::Focus(const FocusParams& params) {
           *GetDocument().GetFrame());
     }
 
-    // TODO(bebeaudr): We might want to move the following code into the
-    // HasStickyUserActivation condition above once https://crbug.com/1208874 is
-    // fixed.
-    //
-    // Trigger a tooltip to show for the newly focused element only when the
-    // focus was set resulting from a keyboard action.
-    //
-    // TODO(bebeaudr): To also trigger a tooltip when the |params_to_use.type|
-    // is kSpatialNavigation, we'll first have to ensure that the fake mouse
-    // move event fired by `SpatialNavigationController::DispatchMouseMoveEvent`
-    // does not lead to a cursor triggered tooltip update. The only tooltip
-    // update that there should be in that case is the one triggered from the
-    // spatial navigation keypress. This issue is tracked in
-    // https://crbug.com/1206446.
-    bool is_focused_from_keypress = false;
-    switch (params_to_use.type) {
-      case mojom::blink::FocusType::kScript:
-        if (GetDocument()
-                .GetFrame()
-                ->LocalFrameRoot()
-                .GetEventHandler()
-                .IsHandlingKeyEvent()) {
-          is_focused_from_keypress = true;
-        }
-        break;
-      case mojom::blink::FocusType::kForward:
-      case mojom::blink::FocusType::kBackward:
-      case mojom::blink::FocusType::kAccessKey:
-        is_focused_from_keypress = true;
-        break;
-      default:
-        break;
-    }
-
-    if (is_focused_from_keypress) {
-      chrome_client.ElementFocusedFromKeypress(*GetDocument().GetFrame(), this);
-    } else {
-      chrome_client.ClearKeyboardTriggeredTooltip(*GetDocument().GetFrame());
-    }
   }
 
   if (should_consume_user_activation) {
@@ -8345,13 +8057,7 @@ void Element::UpdateSelectionOnFocus(
     // FocusController::setFocusedElement() and we don't want to change the
     // focus to a new Element.
     frame->Selection().SetSelection(
-        RuntimeEnabledFeatures::RemoveVisibleSelectionInDOMSelectionEnabled()
-            ? CreateVisibleSelection(
-                  SelectionInDOMTree::Builder()
-                      .Collapse(FirstPositionInOrBeforeNode(*this))
-                      .Build())
-                  .AsSelection()
-            : SelectionInDOMTree::Builder()
+        SelectionInDOMTree::Builder()
                   .Collapse(FirstPositionInOrBeforeNode(*this))
                   .Build(),
         SetSelectionOptions::Builder()
@@ -8392,10 +8098,6 @@ void Element::blur() {
     if (doc.GetPage()) {
       doc.GetPage()->GetFocusController().SetFocusedElement(nullptr,
                                                             doc.GetFrame());
-      if (doc.GetFrame()) {
-        doc.GetPage()->GetChromeClient().ClearKeyboardTriggeredTooltip(
-            *doc.GetFrame());
-      }
     } else {
       doc.ClearFocusedElement();
     }
@@ -10429,39 +10131,6 @@ PseudoElement* Element::GetPseudoElement(
   return nullptr;
 }
 
-CSSPseudoElement* Element::pseudo(const AtomicString& type) {
-  PseudoId pseudo_id = CSSPseudoElement::ConvertTypeToSupportedPseudoId(type);
-  return EnsureCSSPseudoElement(pseudo_id);
-}
-
-CSSPseudoElement* Element::EnsureCSSPseudoElement(PseudoId pseudo_id) {
-  DCHECK(RuntimeEnabledFeatures::CSSPseudoElementInterfaceEnabled());
-  if (!CSSPseudoElement::IsSupportedTypeForCSSPseudoElement(pseudo_id)) {
-    return nullptr;
-  }
-  EnsureRareData();
-  if (CSSPseudoElement* css_pseudo_element =
-          RareData()->GetCSSPseudoElement(pseudo_id)) {
-    return css_pseudo_element;
-  }
-  auto* css_pseudo_element =
-      MakeGarbageCollected<CSSPseudoElement>(*this, pseudo_id);
-  data_ = RareData()->CacheCSSPseudoElement(pseudo_id, *css_pseudo_element);
-  return css_pseudo_element;
-}
-
-void Element::CacheCSSPseudoElement(PseudoId pseudo_id,
-                                    CSSPseudoElement& pseudo_element) {
-  data_ = EnsureRareData().CacheCSSPseudoElement(pseudo_id, pseudo_element);
-}
-
-CSSPseudoElement* Element::GetCSSPseudoElement(PseudoId pseudo_id) const {
-  if (ElementRareDataVector* data = RareData()) {
-    return data->GetCSSPseudoElement(pseudo_id);
-  }
-  return nullptr;
-}
-
 bool Element::HasScrollButtonOrMarkerGroupPseudos() const {
   ElementRareDataVector* data = RareData();
   return data && data->HasScrollButtonOrMarkerGroupPseudos();
@@ -12029,26 +11698,6 @@ DOMTokenList& Element::part() {
   return *part;
 }
 
-DOMTokenList* Element::GetMarker() const {
-  if (!RuntimeEnabledFeatures::DocumentPatchingEnabled()) {
-    return nullptr;
-  }
-  if (const ElementRareDataVector* data = RareData()) {
-    return data->GetMarker();
-  }
-  return nullptr;
-}
-
-DOMTokenList& Element::marker() {
-  ElementRareDataVector& rare_data = EnsureRareData();
-  DOMTokenList* marker = rare_data.GetMarker();
-  if (!marker) {
-    marker = MakeGarbageCollected<DOMTokenList>(*this, html_names::kMarkerAttr);
-    data_ = rare_data.SetMarker(marker);
-  }
-  return *marker;
-}
-
 bool Element::HasPartNamesMap() const {
   const NamesMap* names_map = PartNamesMap();
   return names_map && names_map->size() > 0;
@@ -13290,32 +12939,8 @@ void Element::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
       exception_state);
 }
 
-void Element::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
-                            TrustedParserOptions* options,
-                            ExceptionState& exception_state) {
-  CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
-  SetInnerHTMLInternal(
-      CheckTrustedTypes(html, trusted_types_names::kSetHTMLUnsafe,
-                        exception_state),
-      FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
-      FragmentParserConfig::ForceHtml::kForce, Sanitizer::Mode::kUnsafe,
-      FragmentParserOptions(options), trusted_types_names::kSetHTMLUnsafe,
-      exception_state);
-}
-
 void Element::setHTML(const String& html,
                       SetHTMLOptions* options,
-                      ExceptionState& exception_state) {
-  SetInnerHTMLInternal(
-      html, FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
-      FragmentParserConfig::ForceHtml::kForce, Sanitizer::Mode::kSafe,
-      FragmentParserOptions(options), trusted_types_names::kSetHTML,
-      exception_state);
-}
-
-void Element::setHTML(const String& html,
-                      TrustedParserOptions* options,
                       ExceptionState& exception_state) {
   SetInnerHTMLInternal(
       html, FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,

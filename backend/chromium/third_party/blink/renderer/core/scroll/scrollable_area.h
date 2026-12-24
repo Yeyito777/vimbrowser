@@ -77,7 +77,6 @@ class MacScrollbarAnimator;
 class Node;
 class PaintLayer;
 class ProgrammaticScrollAnimator;
-class ScopedScrollPromiseResolver;
 class ScrollAnchor;
 class ScrollAnimatorBase;
 struct SerializedAnchor;
@@ -142,8 +141,7 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   bool SetProgrammaticScrollOffset(
       const ScrollOffset&,
       cc::ScrollSourceType,
-      mojom::blink::ScrollBehavior,
-      std::unique_ptr<ScopedScrollPromiseResolver>);
+      mojom::blink::ScrollBehavior);
 
   void ScrollBy(
       const ScrollOffset&,
@@ -796,8 +794,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
       fade_overlay_scrollbars_timer_;
 
   Member<TextOverflowPostLayoutSnapshot> text_overflow_snapshot_;
-
-  std::unique_ptr<ScopedScrollPromiseResolver> promise_resolver_;
 
   ScrollOffset pending_scroll_anchor_adjustment_;
 

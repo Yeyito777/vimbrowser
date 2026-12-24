@@ -83,14 +83,6 @@ void ScriptedAnimationController::ContextLifecycleStateChanged(
     ScheduleAnimationIfNeeded();
 }
 
-void ScriptedAnimationController::DispatchMediaQueryListEventsAndCallbacks() {
-  DispatchEvents(BindRepeating([](Event* event) {
-    return event->InterfaceName() ==
-           event_interface_names::kMediaQueryListEvent;
-  }));
-  CallMediaQueryListListeners();
-}
-
 void ScriptedAnimationController::ScheduleVideoFrameCallbacksExecution(
     ExecuteVfcCallback execute_vfc_callback) {
   vfc_execution_queue_.push_back(std::move(execute_vfc_callback));

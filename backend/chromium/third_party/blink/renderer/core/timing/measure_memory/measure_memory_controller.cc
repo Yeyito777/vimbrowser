@@ -160,10 +160,7 @@ ScriptPromise<MemoryMeasurement> MeasureMemoryController::StartMeasurement(
   auto promise = resolver->Promise();
 
   auto measurement_mode =
-      RuntimeEnabledFeatures::ForceEagerMeasureMemoryEnabled(
-          ExecutionContext::From(script_state))
-          ? WebMemoryMeasurement::Mode::kEager
-          : WebMemoryMeasurement::Mode::kDefault;
+      WebMemoryMeasurement::Mode::kDefault;
 
   auto* impl = MakeGarbageCollected<MeasureMemoryController>(
       base::PassKey<MeasureMemoryController>(), isolate, context, resolver);

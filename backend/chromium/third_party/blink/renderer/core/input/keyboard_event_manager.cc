@@ -163,7 +163,6 @@ void KeyboardEventManager::Trace(Visitor* visitor) const {
 }
 
 bool KeyboardEventManager::HandleAccessKey(const WebKeyboardEvent& evt) {
-  base::AutoReset<bool> is_handling_key_event(&is_handling_key_event_, true);
   // TODO: Ignoring the state of Shift key is what neither IE nor Firefox do.
   // IE matches lower and upper case access keys regardless of Shift key state -
   // but if both upper and lower case variants are present in a document, the
@@ -187,21 +186,8 @@ bool KeyboardEventManager::HandleAccessKey(const WebKeyboardEvent& evt) {
 
 WebInputEventResult KeyboardEventManager::KeyEvent(
     const WebKeyboardEvent& initial_key_event) {
-  base::AutoReset<bool> is_handling_key_event(&is_handling_key_event_, true);
   if (initial_key_event.windows_key_code == VK_CAPITAL)
     CapsLockStateMayHaveChanged();
-
-  if (scroll_manager_->MiddleClickAutoscrollInProgress()) {
-    DCHECK(RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled());
-    // If a key is pressed while the middleClickAutoscroll is in progress then
-    // we want to stop.
-    if (initial_key_event.GetType() == WebInputEvent::Type::kKeyDown ||
-        initial_key_event.GetType() == WebInputEvent::Type::kRawKeyDown)
-      scroll_manager_->StopMiddleClickAutoscroll();
-
-    // If we were in panscroll mode, we swallow the key event
-    return WebInputEventResult::kHandledSuppressed;
-  }
 
   // Check for cases where we are too early for events -- possible unmatched key
   // up from pressing return in the location bar.

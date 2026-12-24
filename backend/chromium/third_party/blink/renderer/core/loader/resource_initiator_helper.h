@@ -17,18 +17,6 @@ class ResourceInitiatorHelper final {
   STATIC_ONLY(ResourceInitiatorHelper);
 
  public:
-  static v8::Isolate* GetIsolateIfRunningScriptOnMainThread() {
-    CHECK(IsMainThread());
-    v8::Isolate* isolate = v8::Isolate::TryGetCurrent();
-    // We are assuming that |isolate->InContext()| indicates that JavaScript
-    // is running, though this isn't guaranteed. There is no v8 API that is
-    // truly definitive for this. This matches existing |InspectorNetworkAgent|
-    // usage.
-    if (!isolate || !isolate->InContext()) {
-      return nullptr;
-    }
-    return isolate;
-  }
 
   // When the running JavaScript code is not task-attributable, a nullptr
   // is returned.
@@ -39,14 +27,6 @@ class ResourceInitiatorHelper final {
     return task_state ? task_state->GetResourceTimingContext() : nullptr;
   }
 
-  // When the running JavaScript code is not task-attributable, an empty URL
-  // is returned.
-  static KURL GetScriptInitiatorUrl(v8::Isolate& isolate) {
-    ResourceTimingContext* resource_timing_context =
-        GetResourceTimingContext(isolate);
-    return resource_timing_context ? resource_timing_context->InitiatorUrl()
-                                   : KURL();
-  }
 };
 
 }  // namespace blink

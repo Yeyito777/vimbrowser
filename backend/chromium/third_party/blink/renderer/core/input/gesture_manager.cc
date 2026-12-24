@@ -7,7 +7,6 @@
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_pointer_event.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-blink.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_mouse_event_init.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/editing/selection_controller.h"
@@ -38,11 +37,6 @@ namespace {
 // This allows firing touch dragend contextmenu events for shaky fingers.
 const int kTouchDragSlop = 8;
 
-bool TouchDragAndContextMenuEnabled(const LocalFrame* frame) {
-  return RuntimeEnabledFeatures::TouchDragAndContextMenuEnabled() &&
-         frame->GetSettings() && !frame->GetSettings()->GetModalContextMenu();
-}
-
 }  // namespace
 
 GestureManager::GestureManager(LocalFrame& frame,
@@ -61,7 +55,6 @@ GestureManager::GestureManager(LocalFrame& frame,
 
 void GestureManager::Clear() {
   suppress_mouse_events_from_gestures_ = false;
-  suppress_selection_on_repeated_tap_down_ = false;
   lost_focus_during_drag_ = false;
   ResetLongTapContextMenuStates();
 }
@@ -150,8 +143,6 @@ WebInputEventResult GestureManager::HandleGestureEventInFrame(
       return HandleGestureTap(targeted_event);
     case WebInputEvent::Type::kGestureShowPress:
       return HandleGestureShowPress();
-    case WebInputEvent::Type::kGestureShortPress:
-      return HandleGestureShortPress(targeted_event);
     case WebInputEvent::Type::kGestureLongPress:
       return HandleGestureLongPress(targeted_event);
     case WebInputEvent::Type::kGestureLongTap:
@@ -160,6 +151,7 @@ WebInputEventResult GestureManager::HandleGestureEventInFrame(
       return HandleGestureTwoFingerTap(targeted_event);
     case WebInputEvent::Type::kGestureTapCancel:
     case WebInputEvent::Type::kGestureTapUnconfirmed:
+    case WebInputEvent::Type::kGestureShortPress:
       break;
     default:
       NOTREACHED();
@@ -179,27 +171,6 @@ WebInputEventResult GestureManager::HandleGestureTapDown(
       pointer_event_manager_->PrimaryPointerdownCanceled(
           gesture_event.unique_touch_event_id);
   lost_focus_during_drag_ = false;
-
-  if (!RuntimeEnabledFeatures::TouchTextEditingRedesignEnabled() ||
-      suppress_mouse_events_from_gestures_ ||
-      suppress_selection_on_repeated_tap_down_ ||
-      gesture_event.TapDownCount() <= 1) {
-    return WebInputEventResult::kNotHandled;
-  }
-
-  const WebMouseEvent fake_mouse_down(
-      WebInputEvent::Type::kMouseDown, gesture_event,
-      WebPointerProperties::Button::kLeft, gesture_event.TapDownCount(),
-      static_cast<WebInputEvent::Modifiers>(
-          gesture_event.GetModifiers() |
-          WebInputEvent::Modifiers::kLeftButtonDown |
-          WebInputEvent::Modifiers::kIsCompatibilityEventForTouch),
-      gesture_event.TimeStamp());
-  const HitTestResult& current_hit_test = targeted_event.GetHitTestResult();
-  const HitTestLocation& current_hit_test_location =
-      targeted_event.GetHitTestLocation();
-  selection_controller_->HandleMousePressEvent(MouseEventWithHitTestResults(
-      fake_mouse_down, current_hit_test_location, current_hit_test));
 
   return WebInputEventResult::kNotHandled;
 }
@@ -286,7 +257,6 @@ WebInputEventResult GestureManager::HandleGestureTap(
   // mean for for TEs?  What's the right balance here? crbug.com/617255
   WebInputEventResult mouse_down_event_result =
       WebInputEventResult::kHandledSuppressed;
-  suppress_selection_on_repeated_tap_down_ = true;
 
   // Always update the click count so that the click event dispatched below
   // (which is NOT suppressed) carries the correct detail/click-count.
@@ -308,7 +278,6 @@ WebInputEventResult GestureManager::HandleGestureTap(
               true));
     }
     if (mouse_down_event_result == WebInputEventResult::kNotHandled) {
-      suppress_selection_on_repeated_tap_down_ = false;
       mouse_down_event_result = mouse_event_manager_->HandleMousePressEvent(
           MouseEventWithHitTestResults(
               fake_mouse_down, current_hit_test_location, current_hit_test));
@@ -352,40 +321,9 @@ WebInputEventResult GestureManager::HandleGestureTap(
       fake_mouse_up.id = pointer_id;
       fake_mouse_up.pointer_type = gesture_event.primary_pointer_type;
 
-      PointerEventFactory::PointerTarget* pointer_down_target =
-          pointer_event_manager_->GetPointerDownTarget(pointer_id);
-      PointerEventFactory::PointerTarget* pointer_up_target =
-          pointer_event_manager_->GetPointerUpTarget(pointer_id);
-      if (!pointer_down_target) {
-        CHECK(!pointer_up_target);
-        // The browser didn't send any pointer events for this touch, so we need
-        // to fake the information for light dismiss. This can happen when the
-        // page has no pointerdown/pointerup event handlers.
-        // TODO(crbug.com/465787221): We should prevent this from happening by
-        // making pointerdown/pointerup get fired when there is a popover or
-        // dialog in the page which may be light dismissed.
-        MouseEventInit* init_for_coords =
-            MakeGarbageCollected<MouseEventInit>();
-        MouseEvent::SetCoordinatesFromWebPointerProperties(
-            fake_mouse_up.FlattenTransform(),
-            frame_->GetDocument()->domWindow(), init_for_coords);
-        pointer_down_target =
-            MakeGarbageCollected<PointerEventFactory::PointerTarget>(
-                click_target_element, init_for_coords->clientX(),
-                init_for_coords->clientY());
-        pointer_up_target =
-            MakeGarbageCollected<PointerEventFactory::PointerTarget>(
-                click_target_element, init_for_coords->clientX(),
-                init_for_coords->clientY());
-      } else {
-        CHECK(pointer_up_target);
-      }
-
       click_event_result =
           mouse_event_manager_->SetElementUnderMouseAndDispatchMouseEvent(
-              click_target_element, event_type_names::kClick, fake_mouse_up,
-              pointer_down_target, pointer_up_target);
-      pointer_event_manager_->RemovePointerTargets(pointer_id);
+              click_target_element, event_type_names::kClick, fake_mouse_up);
     }
     mouse_event_manager_->SetMouseDownElement(nullptr);
   }
@@ -402,33 +340,7 @@ WebInputEventResult GestureManager::HandleGestureTap(
                                             mouse_up_event_result),
       click_event_result);
 
-  if (RuntimeEnabledFeatures::TextFragmentTapOpensContextMenuEnabled() &&
-      current_hit_test.InnerNodeFrame()) {
-    current_hit_test.InnerNodeFrame()
-        ->View()
-        ->UpdateAllLifecyclePhasesExceptPaint(DocumentUpdateReason::kHitTest);
-    current_hit_test = event_handling_util::HitTestResultInFrame(
-        frame_, HitTestLocation(adjusted_point), hit_type);
-    if (AnnotationAgentImpl::IsOverAnnotation(current_hit_test) ==
-            mojom::blink::AnnotationType::kSharedHighlight &&
-        event_result == WebInputEventResult::kNotHandled) {
-      return SendContextMenuEventForGesture(targeted_event);
-    }
-  }
-
   return event_result;
-}
-
-WebInputEventResult GestureManager::HandleGestureShortPress(
-    const GestureEventWithHitTestResults& targeted_event) {
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetTouchDragDropEnabled() &&
-      RuntimeEnabledFeatures::TouchDragOnShortPressEnabled() &&
-      HandleDragDropIfPossible(targeted_event) !=
-          DragHandlingResult::kNotHandled) {
-    return WebInputEventResult::kHandledSystem;
-  }
-  return WebInputEventResult::kNotHandled;
 }
 
 WebInputEventResult GestureManager::HandleGestureLongPress(
@@ -448,15 +360,7 @@ WebInputEventResult GestureManager::HandleGestureLongPress(
 
   gesture_context_menu_deferred_ = false;
 
-  if (RuntimeEnabledFeatures::TouchDragOnShortPressEnabled() &&
-      drag_in_progress_) {
-    if (DragEndOpensContextMenu()) {
-      gesture_context_menu_deferred_ = true;
-      return WebInputEventResult::kNotHandled;
-    }
-  } else if (TouchDragAndContextMenuEnabled(frame_)) {
-    HandleDragDropIfPossible(targeted_event);
-  } else if (frame_->GetSettings() &&
+  if (frame_->GetSettings() &&
              frame_->GetSettings()->GetTouchDragDropEnabled() &&
              frame_->View()) {
     // Dragging is suppressed on links and images in favor of opening a
@@ -476,16 +380,13 @@ WebInputEventResult GestureManager::HandleGestureLongPress(
   }
 
   Node* inner_node = hit_test_result.InnerNode();
-  if (!(drag_in_progress_ && TouchDragAndContextMenuEnabled(frame_)) &&
-      inner_node && inner_node->GetLayoutObject() &&
+  if (inner_node && inner_node->GetLayoutObject() &&
       selection_controller_->HandleGestureLongPress(hit_test_result)) {
     mouse_event_manager_->FocusDocumentView();
   }
 
   if (frame_->GetSettings() &&
       frame_->GetSettings()->GetShowContextMenuOnMouseUp()) {
-    // TODO(https://crbug.com/1290905): Prevent a contextmenu after a
-    // finger-drag when TouchDragAndContextMenu is enabled.
     gesture_context_menu_deferred_ = true;
     return WebInputEventResult::kNotHandled;
   }

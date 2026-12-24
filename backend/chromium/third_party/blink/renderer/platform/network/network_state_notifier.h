@@ -218,14 +218,6 @@ class PLATFORM_EXPORT NetworkStateNotifier {
     NOTREACHED();
   }
 
-  // Can be called on any thread.
-  double MaxBandwidth() const {
-    base::AutoLock locker(lock_);
-    const NetworkState& state = has_override_ ? override_ : state_;
-    DCHECK(state.connection_initialized);
-    return state.max_bandwidth_mbps;
-  }
-
   void SetWebConnection(WebConnectionType, double max_bandwidth_mbps);
   void SetNetworkQuality(WebEffectiveConnectionType,
                          base::TimeDelta http_rtt,

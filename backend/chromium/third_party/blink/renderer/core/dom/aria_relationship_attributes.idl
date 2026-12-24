@@ -12,7 +12,6 @@ interface mixin AriaRelationshipAttributes {
     [CEReactions, Measure] attribute FrozenArray<Element>? ariaErrorMessageElements;
     [CEReactions, Measure] attribute FrozenArray<Element>? ariaFlowToElements;
     [CEReactions, Measure] attribute FrozenArray<Element>? ariaLabelledByElements;
-    [CEReactions, Measure, RuntimeEnabled=AOMAriaRelationshipPropertiesAriaOwns] attribute FrozenArray<Element>? ariaOwnsElements;
 };
 
 Element includes AriaRelationshipAttributes;

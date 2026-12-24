@@ -26,16 +26,6 @@ JSBasedEventListener::JSBasedEventListener() {
   if (IsMainThread()) {
     InstanceCounters::IncrementCounter(
         InstanceCounters::kJSEventListenerCounter);
-
-    if (RuntimeEnabledFeatures::ResourceTimingInitiatorEnabled()) {
-      // Currently, resource timing context is only propagated on the main
-      // thread.
-      v8::Isolate* isolate =
-          ResourceInitiatorHelper::GetIsolateIfRunningScriptOnMainThread();
-      resource_timing_context_ =
-          isolate ? ResourceInitiatorHelper::GetResourceTimingContext(*isolate)
-                  : nullptr;
-    }
   }
 }
 
@@ -179,11 +169,6 @@ void JSBasedEventListener::Invoke(
     // https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/ResourceTimingInitiatorInfo/explainer.md
     std::optional<scheduler::TaskAttributionTracker::TaskScope>
         task_attribution_resource_timing_scope;
-    if (RuntimeEnabledFeatures::ResourceTimingInitiatorEnabled() &&
-        resource_timing_context_) {
-      task_attribution_resource_timing_scope = SetTaskStateVariable(
-          resource_timing_context_, execution_context_of_event_target);
-    }
     // Step 10: Call a listener with event's currentTarget as receiver and event
     // and handle errors if thrown.
     InvokeInternal(*event->currentTarget(), *event, js_event);

@@ -13,7 +13,6 @@
 namespace blink {
 
 class Element;
-class GridFocusgroupStructureInfo;
 class KeyboardEvent;
 
 enum class FocusgroupDirection {
@@ -22,11 +21,6 @@ enum class FocusgroupDirection {
   kBackwardBlock,
   kForwardInline,
   kForwardBlock,
-};
-
-enum class FocusgroupType {
-  kGrid,
-  kLinear,
 };
 
 // Used to specify whether to find the first or last item in a collection.
@@ -81,8 +75,7 @@ class CORE_EXPORT FocusgroupControllerUtils {
                               FocusgroupDirection direction);
   static bool WrapsInDirection(FocusgroupFlags flags,
                                FocusgroupDirection direction);
-  static Element* FindNearestFocusgroupAncestor(const Element* element,
-                                                FocusgroupType type);
+  static Element* FindNearestFocusgroupAncestor(const Element* element);
 
   // Returns the next element in the DOM tree relative to |current| in the
   // specified |direction|. If |skip_subtree| is true, the subtree of |current|
@@ -153,7 +146,6 @@ class CORE_EXPORT FocusgroupControllerUtils {
 
   static bool IsFocusgroupItemWithOwner(const Element* element,
                                         const Element* focusgroup_owner);
-  static bool IsGridFocusgroupItem(const Element* element);
 
   // Determines the guaranteed tab stop (entry element) for sequential focus
   // navigation given any focusgroup item in that segment.
@@ -233,8 +225,6 @@ class CORE_EXPORT FocusgroupControllerUtils {
   // entering a focusgroup segment via sequential focus navigation.
   static bool IsFocusgroupStart(const Element& element);
 
-  static GridFocusgroupStructureInfo*
-  CreateGridFocusgroupStructureInfoForGridRoot(const Element* root);
 };
 
 }  // namespace blink

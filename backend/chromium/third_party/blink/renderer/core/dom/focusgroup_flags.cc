@@ -86,14 +86,10 @@ inline bool IsGridOnlyFlag(FocusgroupFlags flag) {
 
 // Returns a string representation of all valid behavior tokens.
 String ValidBehaviorTokenListString(ExecutionContext* context) {
-  const bool is_grid_enabled =
-      RuntimeEnabledFeatures::FocusgroupGridEnabled(context);
-
   std::string assembled;
   for (const auto& behavior_mapping : kBehaviorMap) {
-    // Filter out grid token when grid is disabled.
-    if (!is_grid_enabled &&
-        behavior_mapping.behavior == FocusgroupBehavior::kGrid) {
+    // The grid token is recognized only to say that it is not supported.
+    if (behavior_mapping.behavior == FocusgroupBehavior::kGrid) {
       continue;
     }
     if (!assembled.empty()) {
@@ -106,13 +102,10 @@ String ValidBehaviorTokenListString(ExecutionContext* context) {
 }
 
 String ValidTokenListString(ExecutionContext* context) {
-  const bool is_grid_enabled =
-      RuntimeEnabledFeatures::FocusgroupGridEnabled(context);
-
   std::string assembled;
   for (const auto& mapping : kModifierMap) {
-    // Filter out grid-only tokens when grid is disabled.
-    if (!is_grid_enabled && IsGridOnlyFlag(mapping.flag)) {
+    // Grid-only tokens are recognized only to say that they are ignored.
+    if (IsGridOnlyFlag(mapping.flag)) {
       continue;
     }
     if (!assembled.empty()) {
@@ -171,19 +164,11 @@ FocusgroupData ParseFocusgroup(const Element* element,
   DCHECK(element);
   ExecutionContext* context = element->GetExecutionContext();
   DCHECK(RuntimeEnabledFeatures::FocusgroupEnabled(context));
-  const bool is_grid_enabled =
-      RuntimeEnabledFeatures::FocusgroupGridEnabled(context);
-
   UseCounter::Count(context, WebFeature::kFocusgroup);
 
   bool has_inline = false;
   bool has_block = false;
   bool has_wrap = false;
-  bool has_row_wrap = false;
-  bool has_col_wrap = false;
-  bool has_flow = false;
-  bool has_row_flow = false;
-  bool has_col_flow = false;
   bool has_no_memory = false;
   bool has_nowrap = false;
 
@@ -232,7 +217,7 @@ FocusgroupData ParseFocusgroup(const Element* element,
     return {};
   }
 
-  if (data.behavior == FocusgroupBehavior::kGrid && !is_grid_enabled) {
+  if (data.behavior == FocusgroupBehavior::kGrid) {
     Error(
         "Focusgroup behavior 'grid' is not supported because the "
         "FocusgroupGrid feature is disabled.");
@@ -261,10 +246,9 @@ FocusgroupData ParseFocusgroup(const Element* element,
 
     // The first token is always a behavior, subsequent tokens are modifiers.
     FocusgroupFlags flag = FocusgroupFlagFromString(lowercase_token);
-    // If this is a grid-only modifier flag and the grid feature is disabled,
-    // warn and ignore it (do not classify as invalid for easier to understand
-    // warnings).
-    if (IsGridOnlyFlag(flag) && !is_grid_enabled) {
+    // Warn about and ignore grid-only modifier flags (do not classify them as
+    // invalid for easier to understand warnings).
+    if (IsGridOnlyFlag(flag)) {
       Warn(StrCat({"focusgroup attribute value '", lowercase_token,
                    "' ignored because grid focusgroups are disabled."}));
       continue;
@@ -289,22 +273,6 @@ FocusgroupData ParseFocusgroup(const Element* element,
     } else if (flag & FocusgroupFlags::kWrapInline &&
                flag & FocusgroupFlags::kWrapBlock) {
       has_wrap = true;
-    } else if (flag & FocusgroupFlags::kWrapInline) {
-      CHECK(is_grid_enabled);
-      has_row_wrap = true;
-    } else if (flag & FocusgroupFlags::kWrapBlock) {
-      CHECK(is_grid_enabled);
-      has_col_wrap = true;
-    } else if (flag & FocusgroupFlags::kRowFlow &&
-               flag & FocusgroupFlags::kColFlow) {
-      CHECK(is_grid_enabled);
-      has_flow = true;
-    } else if (flag & FocusgroupFlags::kRowFlow) {
-      CHECK(is_grid_enabled);
-      has_row_flow = true;
-    } else if (flag & FocusgroupFlags::kColFlow) {
-      CHECK(is_grid_enabled);
-      has_col_flow = true;
     }
   }
 
@@ -318,7 +286,6 @@ FocusgroupData ParseFocusgroup(const Element* element,
     Warn(builder.ToString());
   }
 
-  // Set the memory flag before the branch between grid and linear focusgroups.
   if (has_no_memory) {
     data.flags |= FocusgroupFlags::kNoMemory;
   }
@@ -344,128 +311,6 @@ FocusgroupData ParseFocusgroup(const Element* element,
 
   // 2. Go over the set flags and ensure the combination is valid.
 
-  // Grid focusgroup specific validation and flag setting.
-  if (data.behavior == FocusgroupBehavior::kGrid) {
-    // Set the wrap/flow flags, if specified.
-    if (has_wrap) {
-      data.flags |= FocusgroupFlags::kWrapInline | FocusgroupFlags::kWrapBlock;
-      if (has_row_wrap) {
-        Warn(
-            "Focusgroup attribute value 'row-wrap' present, but can be "
-            "omitted because focusgroup already wraps in both axes.");
-      }
-      if (has_col_wrap) {
-        Warn(
-            "Focusgroup attribute value 'col-wrap' present, but can be "
-            "omitted because focusgroup already wraps in both axes.");
-      }
-    } else {
-      if (has_row_wrap)
-        data.flags |= FocusgroupFlags::kWrapInline;
-      if (has_col_wrap)
-        data.flags |= FocusgroupFlags::kWrapBlock;
-
-      if (has_row_wrap && has_col_wrap) {
-        Warn(
-            "Focusgroup attribute values 'row-wrap col-wrap' should be "
-            "replaced by 'wrap'.");
-      }
-    }
-
-    if (has_flow) {
-      if (data.flags & FocusgroupFlags::kWrapInline ||
-          data.flags & FocusgroupFlags::kWrapBlock) {
-        Error(
-            "Focusgroup attribute value 'flow' present, but focusgroup already "
-            "set to wrap in at least one axis.");
-        return {};
-      } else {
-        data.flags |= FocusgroupFlags::kRowFlow | FocusgroupFlags::kColFlow;
-        if (has_row_flow) {
-          Warn(
-              "Focusgroup attribute value 'row-flow' present, but can be "
-              "omitted because focusgroup already flows in both axes.");
-        }
-        if (has_col_flow) {
-          Warn(
-              "Focusgroup attribute value 'col-flow' present, but can be "
-              "omitted because focusgroup already flows in both axes.");
-        }
-      }
-    } else {
-      if (has_row_flow) {
-        if (data.flags & FocusgroupFlags::kWrapInline) {
-          Error(
-              "Focusgroup attribute value 'row-flow' present, but "
-              "focusgroup already wraps in the row axis.");
-          return {};
-        } else {
-          data.flags |= FocusgroupFlags::kRowFlow;
-        }
-      }
-      if (has_col_flow) {
-        if (data.flags & FocusgroupFlags::kWrapBlock) {
-          Error(
-              "Focusgroup attribute value 'col-flow' present, but "
-              "focusgroup already wraps in the column axis.");
-          return {};
-        } else {
-          data.flags |= FocusgroupFlags::kColFlow;
-        }
-      }
-      if (data.flags & FocusgroupFlags::kRowFlow &&
-          data.flags & FocusgroupFlags::kColFlow) {
-        Warn(
-            "Focusgroup attribute values 'row-flow col-flow' should be "
-            "replaced by 'flow'.");
-      }
-    }
-
-    // These values are reserved for linear focusgroups.
-    if (has_inline) {
-      Warn(
-          "Focusgroup attribute value 'inline' is not valid for grid "
-          "focusgroups; use row-wrap/col-wrap or flow modifiers instead.");
-    }
-    if (has_block) {
-      Warn(
-          "Focusgroup attribute value 'block' is not valid for grid "
-          "focusgroups; use row-wrap/col-wrap or flow modifiers instead.");
-    }
-    if (has_nowrap) {
-      Warn(
-          "Focusgroup attribute value 'nowrap' is not valid for grid "
-          "focusgroups; use row-wrap/col-wrap modifiers instead.");
-    }
-    return data;
-  }
-
-  // Linear focusgroup specific validation and flag setting.
-  if (has_row_wrap) {
-    Warn(
-        "Focusgroup attribute value 'row-wrap' is only valid for grid "
-        "focusgroups; use 'wrap' for linear focusgroups instead.");
-  }
-  if (has_col_wrap) {
-    Warn(
-        "Focusgroup attribute value 'col-wrap' is only valid for grid "
-        "focusgroups; use 'wrap' for linear focusgroups instead.");
-  }
-  if (has_flow) {
-    Warn(
-        "Focusgroup attribute value 'flow' is only valid for grid "
-        "focusgroups.");
-  }
-  if (has_row_flow) {
-    Warn(
-        "Focusgroup attribute value 'row-flow' is only valid for grid "
-        "focusgroups.");
-  }
-  if (has_col_flow) {
-    Warn(
-        "Focusgroup attribute value 'col-flow' is only valid for grid "
-        "focusgroups.");
-  }
   // Redundancy check: specifying both 'inline' and 'block' is only redundant
   // when the behavior has no default axis (both axes is the fallback).
   constexpr auto kAxisMask = FocusgroupFlags::kInline | FocusgroupFlags::kBlock;

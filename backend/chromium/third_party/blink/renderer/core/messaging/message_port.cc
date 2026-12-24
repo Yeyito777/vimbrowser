@@ -208,12 +208,6 @@ void MessagePort::close() {
 
 void MessagePort::OnConnectionError() {
   close();
-  // When the entangled port is disconnected, this error handler is executed,
-  // so in this error handler, we dispatch the close event if close event is
-  // enabled.
-  if (RuntimeEnabledFeatures::MessagePortCloseEventEnabled()) {
-    DispatchEvent(*Event::Create(event_type_names::kClose));
-  }
 }
 
 void MessagePort::Entangle(MessagePortDescriptor port_descriptor,

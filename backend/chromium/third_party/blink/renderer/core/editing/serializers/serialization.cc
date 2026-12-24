@@ -770,42 +770,12 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
 }
 }  // namespace
 
-FragmentParserConfig GetFragmentParserConfig(Sanitizer::Mode mode,
-                                             const AtomicString& interface_name,
-                                             const AtomicString& property_name,
-                                             ContainerNode* context) {
-  CHECK(context->IsElementNode() || context->IsShadowRoot());
-  return {.sanitizer_mode = mode,
-          .parse_declarative_shadows =
-              FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
-          .force_html = FragmentParserConfig::ForceHtml::kForce,
-          .interface_name = interface_name,
-          .property_name = property_name,
-          .context_element = context->IsElementNode()
-                                 ? To<Element>(context)
-                                 : &To<ShadowRoot>(context)->host(),
-          .registry = context->IsElementNode()
-                          ? To<Element>(context)->customElementRegistry()
-                          : To<ShadowRoot>(context)->customElementRegistry()};
-}
-
 DocumentFragment* ParseHTMLFragment(const String& markup,
                                     const FragmentParserConfig& config,
                                     FragmentParserOptions options,
                                     ExceptionState& exception_state) {
   if (exception_state.HadException()) {
     return nullptr;
-  }
-
-  if (RuntimeEnabledFeatures::TrustedTypesCreateParserOptionsEnabled()) {
-    auto trusted_options = TrustedTypesCheckForParserOptions(
-        options, MarkupInsertionMode::kFragment,
-        config.context_element->GetExecutionContext(), config.interface_name,
-        config.property_name, exception_state);
-    if (!trusted_options) {
-      return nullptr;
-    }
-    options = *trusted_options;
   }
 
   const ParserContentPolicy content_policy =

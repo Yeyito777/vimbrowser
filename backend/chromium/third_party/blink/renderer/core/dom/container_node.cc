@@ -24,7 +24,6 @@
 #include "third_party/blink/renderer/core/dom/container_node.h"
 
 #include "third_party/blink/renderer/bindings/core/v8/v8_get_html_options.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_union_sethtmlunsafeoptions_trustedparseroptions.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/css/resolver/style_resolver.h"
 #include "third_party/blink/renderer/core/css/selector_filter.h"
@@ -65,7 +64,6 @@
 #include "third_party/blink/renderer/core/html/html_dialog_element.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
-#include "third_party/blink/renderer/core/html/html_stream.h"
 #include "third_party/blink/renderer/core/html/html_tag_collection.h"
 #include "third_party/blink/renderer/core/html/html_template_element.h"
 #include "third_party/blink/renderer/core/html/parser/fragment_parser_options.h"
@@ -1918,147 +1916,6 @@ String ContainerNode::getHTML(const GetHTMLOptions* options,
   }
   return CreateMarkup(this, kChildrenOnly, kDoNotResolveURLs,
                       shadow_root_inclusion);
-}
-
-WritableStream* ContainerNode::streamAppendHTMLUnsafe(
-    ScriptState* script_state,
-    V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  DEFINE_STATIC_LOCAL(AtomicString, kInterfaceName, ("streamAppendHTMLUnsafe"));
-
-  return HTMLStream::Create(script_state, this,
-                            FragmentParserOptions::From(options),
-                            kInterfaceName, exception_state);
-}
-
-WritableStream* ContainerNode::streamAppendHTML(
-    ScriptState* script_state,
-    V8UnionSetHTMLOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  DEFINE_STATIC_LOCAL(AtomicString, kPropertyName, ("streamAppendHTML"));
-  WritableStream* stream = HTMLStream::Create(
-      script_state, this, FragmentParserOptions::From(options), kPropertyName,
-      exception_state);
-  return stream;
-}
-
-WritableStream* ContainerNode::streamHTMLUnsafe(
-    ScriptState* script_state,
-    V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  DEFINE_STATIC_LOCAL(AtomicString, kPropertyName, ("streamHTMLUnsafe"));
-  WritableStream* stream = HTMLStream::Create(
-      script_state, this, FragmentParserOptions::From(options), kPropertyName,
-      exception_state);
-  if (!exception_state.HadException()) {
-    RemoveChildren();
-  }
-  return stream;
-}
-
-WritableStream* ContainerNode::streamHTML(
-    ScriptState* script_state,
-    V8UnionSetHTMLOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  DEFINE_STATIC_LOCAL(AtomicString, kPropertyName, ("streamHTML"));
-  WritableStream* stream = HTMLStream::Create(
-      script_state, this, FragmentParserOptions::From(options), kPropertyName,
-      exception_state);
-  if (!exception_state.HadException()) {
-    RemoveChildren();
-  }
-  return stream;
-}
-
-void ContainerNode::appendHTML(
-    const String& html,
-    V8UnionSetHTMLOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  CHECK(IsElementNode() || IsShadowRoot());
-  InsertHTMLBefore(nullptr, html,
-                   blink::GetFragmentParserConfig(
-                       Sanitizer::Mode::kSafe,
-                       IsElementNode() ? trusted_types_names::kElement
-                                       : trusted_types_names::kShadowRoot,
-                       trusted_types_names::kAppendHTML, this),
-                   FragmentParserOptions::From(options), exception_state);
-}
-
-void ContainerNode::appendHTMLUnsafe(
-    const V8UnionStringOrTrustedHTML* html,
-    V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  CHECK(IsElementNode() || IsShadowRoot());
-
-  const FragmentParserConfig config = blink::GetFragmentParserConfig(
-      Sanitizer::Mode::kUnsafe,
-      IsElementNode() ? trusted_types_names::kElement
-                      : trusted_types_names::kShadowRoot,
-      trusted_types_names::kAppendHTMLUnsafe, this);
-  InsertHTMLBefore(nullptr,
-                   TrustedTypesCheckForHTML(
-                       html, GetExecutionContext(), config.interface_name,
-                       config.property_name, exception_state),
-                   config, FragmentParserOptions::From(options),
-                   exception_state);
-}
-
-void ContainerNode::prependHTML(
-    const String& html,
-    V8UnionSetHTMLOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  CHECK(IsElementNode() || IsShadowRoot());
-  InsertHTMLBefore(firstChild(), html,
-                   blink::GetFragmentParserConfig(
-                       Sanitizer::Mode::kSafe,
-                       IsElementNode() ? trusted_types_names::kElement
-                                       : trusted_types_names::kShadowRoot,
-                       trusted_types_names::kPrependHTML, this),
-                   FragmentParserOptions::From(options), exception_state);
-}
-
-void ContainerNode::prependHTMLUnsafe(
-    const V8UnionStringOrTrustedHTML* html,
-    V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions* options,
-    ExceptionState& exception_state) {
-  const FragmentParserConfig config = blink::GetFragmentParserConfig(
-      Sanitizer::Mode::kUnsafe,
-      IsElementNode() ? trusted_types_names::kElement
-                      : trusted_types_names::kShadowRoot,
-      trusted_types_names::kPrependHTMLUnsafe, this);
-  InsertHTMLBefore(firstChild(),
-                   TrustedTypesCheckForHTML(
-                       html, GetExecutionContext(), config.interface_name,
-                       config.property_name, exception_state),
-                   config, FragmentParserOptions::From(options),
-                   exception_state);
-}
-
-void ContainerNode::InsertHTMLBefore(Node* ref_child,
-                                     const String& html,
-                                     const FragmentParserConfig& config,
-                                     const FragmentParserOptions& options,
-                                     ExceptionState& exception_state) {
-  if (exception_state.HadException()) {
-    return;
-  }
-  if (DocumentFragment* fragment =
-          ParseHTMLFragment(html, config, options, exception_state)) {
-    InsertBefore(fragment, ref_child);
-  }
-}
-void ContainerNode::ReplaceChildWithHTML(Node* ref_child,
-                                         const String& html,
-                                         const FragmentParserConfig& config,
-                                         const FragmentParserOptions& options,
-                                         ExceptionState& exception_state) {
-  if (exception_state.HadException()) {
-    return;
-  }
-  if (DocumentFragment* fragment =
-          ParseHTMLFragment(html, config, options, exception_state)) {
-    ReplaceChild(fragment, ref_child);
-  }
 }
 
 }  // namespace blink

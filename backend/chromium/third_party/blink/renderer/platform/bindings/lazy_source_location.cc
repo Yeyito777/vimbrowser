@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/bindings/lazy_source_location.h"
 
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
@@ -29,13 +28,6 @@ LazySourceLocation* LazySourceLocation::FromCurrentStack(v8::Isolate* isolate) {
   int script_position = stack_frame->GetSourcePosition();
   v8::Local<v8::String> script_name_v8 =
       stack_frame->GetScriptNameOrSourceURL();
-
-  if (RuntimeEnabledFeatures::LongAnimationFrameSourceLineColumnEnabled()) {
-    v8::Location location = stack_frame->GetLocation();
-    return MakeGarbageCollected<LazySourceLocation>(
-        isolate, script_name_v8, script_position, location.GetLineNumber(),
-        location.GetColumnNumber());
-  }
 
   return MakeGarbageCollected<LazySourceLocation>(isolate, script_name_v8,
                                                   script_position);

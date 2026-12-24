@@ -446,14 +446,6 @@ void ElementInternals::setAriaLabelledByElements(
   SetElementArrayAttribute(html_names::kAriaLabelledbyAttr, given_elements);
 }
 
-const FrozenArray<Element>* ElementInternals::ariaOwnsElements() const {
-  return GetElementArrayAttribute(html_names::kAriaOwnsAttr);
-}
-void ElementInternals::setAriaOwnsElements(
-    GCedHeapVector<Member<Element>>* given_elements) {
-  SetElementArrayAttribute(html_names::kAriaOwnsAttr, given_elements);
-}
-
 bool ElementInternals::IsTargetFormAssociated() const {
   if (Target().IsFormAssociatedCustomElement())
     return true;

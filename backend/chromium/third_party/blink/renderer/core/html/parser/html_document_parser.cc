@@ -364,8 +364,7 @@ HTMLDocumentParser::HTMLDocumentParser(
     Element* context_element,
     ParserContentPolicy parser_content_policy,
     ParserPrefetchPolicy parser_prefetch_policy,
-    CustomElementRegistry* registry,
-    StreamingSanitizer* sanitizer)
+    CustomElementRegistry* registry)
     : HTMLDocumentParser(fragment_target->GetDocument(),
                          parser_content_policy,
                          kForceSynchronousParsing,
@@ -384,7 +383,7 @@ HTMLDocumentParser::HTMLDocumentParser(
   // No script_runner_ in fragment parser.
   tree_builder_ = MakeGarbageCollected<HTMLTreeBuilder>(
       this, fragment_target, context_element, parser_content_policy, options_,
-      include_shadow_roots, registry, sanitizer);
+      include_shadow_roots, registry);
 }
 
 HTMLDocumentParser::HTMLDocumentParser(Document& document,
@@ -1160,44 +1159,6 @@ void HTMLDocumentParser::NotifyScriptLoaded() {
   }
 }
 
-void HTMLDocumentParser::NotifyParserPauseByUserTiming() {
-  CHECK(base::FeatureList::IsEnabled(features::kHTMLParserYieldByUserTiming));
-  if (!is_waiting_for_user_timing_) {
-    time_waiting_for_user_timing_ = base::TimeTicks::Now();
-  }
-  is_waiting_for_user_timing_ = true;
-}
-
-void HTMLDocumentParser::NotifyParserResumeByUserTiming() {
-  CHECK(base::FeatureList::IsEnabled(features::kHTMLParserYieldByUserTiming));
-  DCHECK(script_runner_);
-  DCHECK(!IsExecutingScript());
-
-  if (!is_waiting_for_user_timing_) {
-    return;
-  }
-  is_waiting_for_user_timing_ = false;
-
-  // TODO(crbug.com/416543903): Need refactoring the common resume logic with
-  // `NotifyScriptLoaded()`.
-  if (IsStopped()) {
-    return;
-  }
-
-  if (IsStopping()) {
-    AttemptToRunDeferredScriptsAndEnd();
-    return;
-  }
-
-  script_runner_->ExecuteScriptsWaitingForLoad();
-  if (!IsPaused()) {
-    ResumeParsingAfterPause();
-    base::UmaHistogramTimes(
-        "Blink.HTMLParsing.YieldedTimeByUserTiming",
-        base::TimeTicks::Now() - time_waiting_for_user_timing_);
-  }
-}
-
 // static
 void HTMLDocumentParser::ResetCachedFeaturesForTesting() {
   ThreadedPreloadScannerEnabled(FeatureResetMode::kResetForTesting);
@@ -1272,7 +1233,7 @@ void HTMLDocumentParser::ParseDocumentFragment(
     ParserContentPolicy parser_content_policy) {
   auto* parser = MakeGarbageCollected<HTMLDocumentParser>(
       fragment, context_element, parser_content_policy,
-      ParserPrefetchPolicy::kAllowPrefetching, registry, /*sanitizer*/ nullptr);
+      ParserPrefetchPolicy::kAllowPrefetching, registry);
 
   parser->Append(source);
   parser->Finish();

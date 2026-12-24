@@ -101,16 +101,6 @@ class Component final : public GarbageCollected<Component> {
   // regular expression.
   bool HasRegExpGroups() const { return pattern_.HasRegexGroups(); }
 
-  // Generates a valid component string by filling non-fixed-text parts using
-  // `groups` as a look-up table from names to substituting strings.  `groups`
-  // should not have overlaps in their names (first elements).
-  // `should_treat_as_standard_url` must be the result of calling
-  // `ShouldTreatAsStandardURL()` for the corresponding "protocol" object.
-  std::optional<String> Generate(
-      const Vector<std::pair<String, String>>& groups,
-      bool should_treat_as_standard_url,
-      ExceptionState& exception_state) const;
-
   const std::vector<liburlpattern::Part>& PartList() const;
 
   void Trace(Visitor* visitor) const;

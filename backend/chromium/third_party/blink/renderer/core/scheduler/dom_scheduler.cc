@@ -223,43 +223,6 @@ SchedulerTaskContext* DOMScheduler::GetSchedulerTaskContextForYield() {
   return can_use_context ? task_context : nullptr;
 }
 
-uint32_t DOMScheduler::asyncData(v8::Isolate* isolate) {
-  // `tracker` will be null if TaskAttributionInfrastructureDisabledForTesting
-  // is enabled.
-  if (auto* tracker = scheduler::TaskAttributionTracker::From(isolate)) {
-    // `task_state` is null if there's nothing to propagate.
-    if (scheduler::TaskAttributionInfo* task_state =
-            tracker->CurrentTaskState()) {
-      return task_state->AsyncDataForTest();
-    }
-  }
-  return 0;
-}
-
-void DOMScheduler::setAsyncData(v8::Isolate* isolate, uint32_t async_data) {
-  if (!scheduler::TaskAttributionTracker::From(isolate)) {
-    // This will be null if TaskAttributionInfrastructureDisabledForTesting is
-    // enabled.
-    return;
-  }
-  auto* task_state = MakeGarbageCollected<TaskAttributionInfoImpl>(
-      /*soft_navigation_context=*/nullptr,
-      /*resource_timing_context=*/nullptr, async_data);
-  TaskAttributionTaskState::SetCurrent(isolate, task_state);
-  auto* scheduler = ThreadScheduler::Current()->ToMainThreadScheduler();
-  // This test API is only available on the main thread.
-  CHECK(scheduler);
-  // Clear `task_state` at the end of the current task since there might not be
-  // a task scope on the stack to clear it.
-  scheduler->ExecuteAfterCurrentTaskForTesting(
-      BindOnce(
-          [](v8::Isolate* isolate) {
-            TaskAttributionTaskState::SetCurrent(isolate, nullptr);
-          },
-          Unretained(isolate)),
-      ExecuteAfterCurrentTaskRestricted{});
-}
-
 void DOMScheduler::CreateFixedPriorityTaskQueues(
     ExecutionContext* context,
     WebSchedulingQueueType queue_type,

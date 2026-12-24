@@ -1252,8 +1252,6 @@ PositionWithAffinity FragmentItem::PositionForPointInText(
   DCHECK_LE(text_offset, EndOffset());
   const InlineCaretPosition unadjusted_position{
       cursor, InlineCaretPositionType::kAtTextOffset, text_offset};
-  if (RuntimeEnabledFeatures::BidiCaretAffinityEnabled())
-    return unadjusted_position.ToPositionInDOMTreeWithAffinity();
   if (text_offset > StartOffset() && text_offset < EndOffset())
     return unadjusted_position.ToPositionInDOMTreeWithAffinity();
   return BidiAdjustment::AdjustForHitTest(unadjusted_position)

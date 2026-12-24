@@ -50,20 +50,6 @@
 
 namespace blink {
 
-namespace {
-
-String GetFeatureName(network::mojom::PermissionsPolicyFeature feature) {
-  for (const auto& entry :
-       GetDefaultFeatureNameMap(/*is_isolated_context=*/false)) {
-    if (entry.value == feature) {
-      return entry.key;
-    }
-  }
-  NOTREACHED();
-}
-
-}  // namespace
-
 // static
 Vector<unsigned> SecurityContext::SerializeInsecureNavigationSet(
     const InsecureNavigationsSet& set) {
@@ -196,41 +182,6 @@ SecurityContext::FeatureStatus SecurityContext::IsFeatureEnabled(
   bool report_only_permissions_policy_result =
       !report_only_permissions_policy_ ||
       report_only_permissions_policy_->IsFeatureEnabled(feature);
-
-  // Selective Permissions Intervention.
-  // https://chromestatus.com/feature/4811835974615040
-  if (RuntimeEnabledFeatures::SelectivePermissionsInterventionEnabled() &&
-      permissions_policy_result && IsPrivacySensitiveFeature(feature)) {
-    if (LocalDOMWindow* window =
-            DynamicTo<LocalDOMWindow>(execution_context_.Get())) {
-      if (LocalFrame* frame = window->GetFrame()) {
-        AdTracker::AdScriptAncestry ad_ancestry;
-        AdTracker* ad_tracker = frame->GetAdTracker();
-
-        if (ad_tracker &&
-            ad_tracker->IsAdScriptInStack(
-                AdTracker::StackType::kTopOnly,
-                /*ignore_monkey_patch=*/AdTracker::MonkeyPatchableApi::kNone,
-                &ad_ancestry)) {
-          permissions_policy_result = false;
-
-          String feature_name = GetFeatureName(feature);
-          String intervention_message = StrCat(
-              {"Blocked call to ", feature_name,
-               " because ad-script was in the JavaScript stack at the time "
-               "of the call. See http://crbug.com/435223477 for more "
-               "information about this intervention."});
-
-          Intervention::GenerateReportWithoutAdditionalConsoleWarning(
-              frame, "SelectivePermissions", intervention_message);
-
-          AuditsIssue::ReportSelectivePermissionsInterventionIssue(
-              execution_context_.Get(), feature_name, ad_ancestry,
-              CHECK_DEREF(SourceLocation::CaptureWithFullStackTrace()));
-        }
-      }
-    }
-  }
 
   bool should_report =
       !permissions_policy_result || !report_only_permissions_policy_result;

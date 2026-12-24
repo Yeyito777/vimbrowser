@@ -648,9 +648,7 @@ void ResponsivenessMetrics::FlushAllEvents() {
 
 uint32_t ResponsivenessMetrics::GetInteractionCount() const {
   auto interaction_count = interaction_id_generator_.GetValue().offset;
-  if (!RuntimeEnabledFeatures::NavigationEventTimingEnabled()) {
-    interaction_count -= navigation_interaction_count_;
-  }
+  interaction_count -= navigation_interaction_count_;
   return interaction_count;
 }
 

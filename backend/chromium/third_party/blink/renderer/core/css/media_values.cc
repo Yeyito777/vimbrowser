@@ -24,7 +24,6 @@
 #include "third_party/blink/renderer/core/media_type_names.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/preferences/preference_overrides.h"
 #include "third_party/blink/renderer/platform/graphics/color_space_gamut.h"
 #include "third_party/blink/renderer/platform/network/network_state_notifier.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
@@ -407,13 +406,7 @@ mojom::blink::PreferredColorScheme MediaValues::CalculatePreferredColorScheme(
     return override_value.value();
   }
 
-  const PreferenceOverrides* preference_overrides =
-      frame->GetPage()->GetPreferenceOverrides();
-  std::optional<mojom::blink::PreferredColorScheme> preference_override_value =
-      preference_overrides ? preference_overrides->GetPreferredColorScheme()
-                           : std::nullopt;
-  return preference_override_value.value_or(
-      frame->GetDocument()->GetStyleEngine().GetPreferredColorScheme());
+  return frame->GetDocument()->GetStyleEngine().GetPreferredColorScheme();
 }
 
 mojom::blink::PreferredContrast MediaValues::CalculatePreferredContrast(
@@ -429,13 +422,7 @@ mojom::blink::PreferredContrast MediaValues::CalculatePreferredContrast(
     return override_value.value();
   }
 
-  const PreferenceOverrides* preference_overrides =
-      frame->GetPage()->GetPreferenceOverrides();
-  std::optional<mojom::blink::PreferredContrast> preference_override_value =
-      preference_overrides ? preference_overrides->GetPreferredContrast()
-                           : std::nullopt;
-  return preference_override_value.value_or(
-      frame->GetSettings()->GetPreferredContrast());
+  return frame->GetSettings()->GetPreferredContrast();
 }
 
 bool MediaValues::CalculatePrefersReducedMotion(LocalFrame* frame) {
@@ -449,13 +436,7 @@ bool MediaValues::CalculatePrefersReducedMotion(LocalFrame* frame) {
     return override_value.value();
   }
 
-  const PreferenceOverrides* preference_overrides =
-      frame->GetPage()->GetPreferenceOverrides();
-  std::optional<bool> preference_override_value =
-      preference_overrides ? preference_overrides->GetPrefersReducedMotion()
-                           : std::nullopt;
-  return preference_override_value.value_or(
-      frame->GetSettings()->GetPrefersReducedMotion());
+  return frame->GetSettings()->GetPrefersReducedMotion();
 }
 
 bool MediaValues::CalculatePrefersReducedData(LocalFrame* frame) {
@@ -469,13 +450,7 @@ bool MediaValues::CalculatePrefersReducedData(LocalFrame* frame) {
     return override_value.value();
   }
 
-  const PreferenceOverrides* preference_overrides =
-      frame->GetPage()->GetPreferenceOverrides();
-  std::optional<bool> preference_override_value =
-      preference_overrides ? preference_overrides->GetPrefersReducedData()
-                           : std::nullopt;
-  return preference_override_value.value_or(
-      GetNetworkStateNotifier().SaveDataEnabled());
+  return GetNetworkStateNotifier().SaveDataEnabled();
 }
 
 bool MediaValues::CalculatePrefersReducedTransparency(LocalFrame* frame) {
@@ -489,14 +464,7 @@ bool MediaValues::CalculatePrefersReducedTransparency(LocalFrame* frame) {
     return override_value.value();
   }
 
-  const PreferenceOverrides* preference_overrides =
-      frame->GetPage()->GetPreferenceOverrides();
-  std::optional<bool> preference_override_value =
-      preference_overrides
-          ? preference_overrides->GetPrefersReducedTransparency()
-          : std::nullopt;
-  return preference_override_value.value_or(
-      frame->GetSettings()->GetPrefersReducedTransparency());
+  return frame->GetSettings()->GetPrefersReducedTransparency();
 }
 
 ForcedColors MediaValues::CalculateForcedColors(LocalFrame* frame) {

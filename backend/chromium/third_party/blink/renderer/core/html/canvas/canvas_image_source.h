@@ -45,7 +45,6 @@ enum SourceImageStatus {
   kZeroSizeImageSourceStatus,    // Image element with width or height of zero
   kIncompleteSourceImageStatus,  // Image element with no source media
   kInvalidSourceImageStatus,
-  kLayersOpenInCanvasSource,  // Source is a canvas with open layers
 };
 
 class CORE_EXPORT CanvasImageSource {

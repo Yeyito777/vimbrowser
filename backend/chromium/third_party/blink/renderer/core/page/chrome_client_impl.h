@@ -67,14 +67,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   WebViewImpl* GetWebView() const override;
   void ChromeDestroyed() override;
   void SetWindowRect(const gfx::Rect&, LocalFrame&) override;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  void Minimize(LocalFrame&, WindowingControlsChangeCallback) override;
-  void Maximize(LocalFrame&, WindowingControlsChangeCallback) override;
-  void Restore(LocalFrame&, WindowingControlsChangeCallback) override;
-  void SetResizable(bool resizable,
-                    LocalFrame& frame,
-                    WindowingControlsChangeCallback) override;
-#endif
   gfx::Rect RootWindowRect(LocalFrame&) override;
   void DidAccessInitialMainDocument() override;
   void FocusPage() override;
@@ -177,11 +169,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   void UpdateTooltipUnderCursor(LocalFrame&,
                                 const String&,
                                 TextDirection) override;
-  void UpdateTooltipFromKeyboard(LocalFrame&,
-                                 const String&,
-                                 TextDirection,
-                                 const gfx::Rect&) override;
-  void ClearKeyboardTriggeredTooltip(LocalFrame&) override;
   void DispatchViewportPropertiesDidChange(
       const ViewportDescription&) const override;
   ColorChooser* OpenColorChooser(LocalFrame*,
@@ -237,10 +224,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   // FileChooser calls this function to kick pending file chooser
   // requests.
   void DidCompleteFileChooser(FileChooser& file_chooser);
-
-  void AutoscrollStart(const gfx::PointF& viewport_point, LocalFrame*) override;
-  void AutoscrollFling(const gfx::Vector2dF& velocity, LocalFrame*) override;
-  void AutoscrollEnd(LocalFrame*) override;
 
   bool HasOpenedPopup() const override;
   PopupMenu* OpenPopupMenu(LocalFrame&, HTMLSelectElement&) override;

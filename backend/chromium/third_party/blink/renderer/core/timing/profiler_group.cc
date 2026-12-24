@@ -67,8 +67,7 @@ bool ProfilerGroup::CanProfile(ExecutionContext* execution_context,
                                ReportOptions report_options) {
   DCHECK(execution_context);
 
-  if (execution_context->IsDedicatedWorkerGlobalScope() &&
-      !RuntimeEnabledFeatures::DocumentPolicyInDedicatedWorkerEnabled()) {
+  if (execution_context->IsDedicatedWorkerGlobalScope()) {
     if (exception_state) {
       exception_state->ThrowDOMException(
           DOMExceptionCode::kNotSupportedError,

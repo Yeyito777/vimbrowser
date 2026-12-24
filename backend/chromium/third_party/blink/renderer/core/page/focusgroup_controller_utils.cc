@@ -16,7 +16,6 @@
 #include "third_party/blink/renderer/core/layout/table/layout_table.h"
 #include "third_party/blink/renderer/core/layout/table/layout_table_cell.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
-#include "third_party/blink/renderer/core/page/grid_focusgroup_structure_info.h"
 #include "third_party/blink/renderer/core/style/computed_style.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
@@ -241,8 +240,7 @@ bool FocusgroupControllerUtils::WrapsInDirection(
 }
 
 Element* FocusgroupControllerUtils::FindNearestFocusgroupAncestor(
-    const Element* element,
-    FocusgroupType type) {
+    const Element* element) {
   if (!element)
     return nullptr;
 
@@ -251,27 +249,8 @@ Element* FocusgroupControllerUtils::FindNearestFocusgroupAncestor(
     FocusgroupBehavior ancestor_behavior =
         ancestor->GetFocusgroupData().behavior;
     if (ancestor_behavior != FocusgroupBehavior::kNoBehavior) {
-      switch (type) {
-        case FocusgroupType::kGrid:
-          // Respect the FocusgroupGrid feature gate.
-          CHECK(RuntimeEnabledFeatures::FocusgroupGridEnabled(
-              element->GetExecutionContext()));
-          // TODO(bebeaudr): Support grid focusgroups that aren't based on the
-          // table layout objects.
-          if (ancestor_behavior == FocusgroupBehavior::kGrid &&
-              IsA<LayoutTable>(ancestor->GetLayoutObject())) {
-            return ancestor;
-          }
-          break;
-        case FocusgroupType::kLinear:
-          if (ancestor_behavior != FocusgroupBehavior::kGrid) {
-            return ancestor;
-          }
-          break;
-        default:
-          NOTREACHED();
-      }
-      return nullptr;
+      return ancestor_behavior != FocusgroupBehavior::kGrid ? ancestor
+                                                            : nullptr;
     }
   }
 
@@ -422,19 +401,6 @@ bool FocusgroupControllerUtils::IsFocusgroupItemWithOwner(
     const Element* element,
     const Element* focusgroup_owner) {
   return GetFocusgroupOwnerOfItem(element) == focusgroup_owner;
-}
-
-bool FocusgroupControllerUtils::IsGridFocusgroupItem(const Element* element) {
-  CHECK(element);
-  CHECK(RuntimeEnabledFeatures::FocusgroupGridEnabled(
-      element->GetExecutionContext()));
-  if (!element->IsFocusable()) {
-    return false;
-  }
-
-  // TODO(bebeaudr): Add support for manual grids, where the grid focusgroup
-  // items aren't necessarily on an table cell layout object.
-  return IsA<LayoutTableCell>(element->GetLayoutObject());
 }
 
 bool FocusgroupControllerUtils::IsInArrowKeyHandler(const Element* element) {
@@ -643,19 +609,6 @@ bool FocusgroupControllerUtils::IsInExplicitlyOptedOutSubtree(
     element = FlatTreeTraversal::ParentElement(*element);
   }
   return false;
-}
-
-GridFocusgroupStructureInfo*
-FocusgroupControllerUtils::CreateGridFocusgroupStructureInfoForGridRoot(
-    const Element* root) {
-  if (IsA<LayoutTable>(root->GetLayoutObject()) &&
-      root->GetFocusgroupData().behavior == FocusgroupBehavior::kGrid) {
-    return MakeGarbageCollected<AutomaticGridFocusgroupStructureInfo>(
-        root->GetLayoutObject());
-  } else {
-    // TODO(bebeaudr): Handle manual-grid focusgroups.
-    return nullptr;
-  }
 }
 
 Element* FocusgroupControllerUtils::WrappedFocusgroupCandidate(

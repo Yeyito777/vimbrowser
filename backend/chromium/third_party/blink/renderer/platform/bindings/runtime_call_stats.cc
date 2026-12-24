@@ -16,7 +16,6 @@
 #include "third_party/blink/renderer/platform/bindings/v8_per_isolate_data.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/traced_value.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 
 namespace blink {
@@ -154,7 +153,7 @@ void RuntimeCallStats::ClearRuntimeCallStatsForTesting() {
 // This function exists to remove runtime_enabled_features.h dependnency from
 // runtime_call_stats.h.
 bool RuntimeCallStats::IsEnabled() {
-  return RuntimeEnabledFeatures::BlinkRuntimeCallStatsEnabled();
+  return false;
 }
 
 #if BUILDFLAG(RCS_COUNT_EVERYTHING)

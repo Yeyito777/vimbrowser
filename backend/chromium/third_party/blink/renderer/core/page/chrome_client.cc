@@ -218,20 +218,6 @@ void ChromeClient::UpdateTooltipUnderCursor(LocalFrame& frame,
   UpdateTooltipUnderCursor(frame, tool_tip, tool_tip_direction);
 }
 
-void ChromeClient::ElementFocusedFromKeypress(LocalFrame& frame,
-                                              const Element* element) {
-  String tooltip_text = element->title();
-  if (tooltip_text.IsNull())
-    tooltip_text = element->DefaultToolTip();
-
-  LayoutObject* layout_object = element->GetLayoutObject();
-  if (layout_object) {
-    TextDirection tooltip_direction = layout_object->StyleRef().Direction();
-    UpdateTooltipFromKeyboard(frame, tooltip_text, tooltip_direction,
-                              element->BoundsInWidget());
-  }
-}
-
 void ChromeClient::ClearToolTip(LocalFrame& frame) {
   current_tool_tip_text_for_test_ = String();
   // Do not check last_tool_tip_* and do not update them intentionally.

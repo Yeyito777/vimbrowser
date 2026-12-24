@@ -43,7 +43,6 @@ class ContainerNode;
 class Element;
 class HTMLDocument;
 class HTMLDocumentParser;
-class StreamingSanitizer;
 
 class HTMLTreeBuilder final : public GarbageCollected<HTMLTreeBuilder> {
  public:
@@ -63,8 +62,7 @@ class HTMLTreeBuilder final : public GarbageCollected<HTMLTreeBuilder> {
                   ParserContentPolicy,
                   const HTMLParserOptions&,
                   bool include_shadow_roots,
-                  CustomElementRegistry* registry,
-                  StreamingSanitizer*);
+                  CustomElementRegistry* registry);
 
  private:
   HTMLTreeBuilder(HTMLDocumentParser*,
@@ -74,8 +72,7 @@ class HTMLTreeBuilder final : public GarbageCollected<HTMLTreeBuilder> {
                   bool include_shadow_roots,
                   ContainerNode* fragment_target,
                   Element* fragment_context_element,
-                  CustomElementRegistry* registry,
-                  StreamingSanitizer* sanitizer);
+                  CustomElementRegistry* registry);
 
  public:
   HTMLTreeBuilder(const HTMLTreeBuilder&) = delete;
@@ -156,7 +153,6 @@ class HTMLTreeBuilder final : public GarbageCollected<HTMLTreeBuilder> {
   void ProcessComment(AtomicHTMLToken*);
   void ProcessCharacter(AtomicHTMLToken*);
   void ProcessEndOfFile(AtomicHTMLToken*);
-  void ProcessProcessingInstruction(AtomicHTMLToken*);
 
   bool ProcessStartTagForInHead(AtomicHTMLToken*);
   void ProcessStartTagForInBody(AtomicHTMLToken*);

@@ -165,14 +165,6 @@ void ViewportData::SetHasComplexSafeAreaConstraint(bool value) {
   }
 }
 
-void ViewportData::SetExpandIntoDisplayCutout(bool expand) {
-  if (force_expand_display_cutout_ == expand)
-    return;
-
-  force_expand_display_cutout_ = expand;
-  UpdateViewportDescription();
-}
-
 void ViewportData::SetVirtualKeyboardOverlaysContent(bool overlays_content) {
   if (virtual_keyboard_overlays_content_ == overlays_content)
     return;

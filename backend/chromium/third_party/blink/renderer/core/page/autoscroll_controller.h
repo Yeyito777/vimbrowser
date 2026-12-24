@@ -47,23 +47,9 @@ enum AutoscrollType {
   kNoAutoscroll,
   kAutoscrollForDragAndDrop,
   kAutoscrollForSelection,
-  kAutoscrollForMiddleClick,
 };
 
-enum MiddleClickMode {
-  // Middle button was just pressed but was neither released nor moved out of
-  // the deadzone yet.
-  kMiddleClickInitial,
-  // Mouse was moved out of the deadzone while still holding middle mouse
-  // button.  In this mode, we'll stop autoscrolling when it's released.
-  kMiddleClickHolding,
-  // Middle button was released while still in the deadzone.  In this mode,
-  // we'll stop autoscrolling when any button is clicked.
-  kMiddleClickToggled,
-};
-
-// AutscrollController handels autoscroll and middle click autoscroll for
-// EventHandler.
+// AutscrollController handles autoscroll for EventHandler.
 class CORE_EXPORT AutoscrollController final
     : public GarbageCollected<AutoscrollController> {
  public:
@@ -82,21 +68,6 @@ class CORE_EXPORT AutoscrollController final
   void UpdateDragAndDrop(Node* target_node,
                          const gfx::PointF& event_position,
                          base::TimeTicks event_time);
-
-
-  // Middle-click autoscroll.
-  void StartMiddleClickAutoscroll(LocalFrame*,
-                                  LayoutBox* scrollable,
-                                  const gfx::PointF& position,
-                                  const gfx::PointF& position_global);
-  void HandleMouseMoveForMiddleClickAutoscroll(
-      LocalFrame*,
-      const gfx::PointF& position_global,
-      bool is_middle_button);
-  void HandleMouseReleaseForMiddleClickAutoscroll(LocalFrame*,
-                                                  bool is_middle_button);
-  void StopMiddleClickAutoscroll(LocalFrame*);
-  bool MiddleClickAutoscrollInProgress() const;
 
  private:
   // For test.
@@ -118,14 +89,6 @@ class CORE_EXPORT AutoscrollController final
 
   PhysicalOffset drag_and_drop_autoscroll_reference_position_;
   base::TimeTicks drag_and_drop_autoscroll_start_time_;
-
-
-  // Middle-click autoscroll.
-  Member<LayoutBox> horizontal_autoscroll_layout_box_ = nullptr;
-  Member<LayoutBox> vertical_autoscroll_layout_box_ = nullptr;
-  gfx::PointF middle_click_autoscroll_start_pos_global_;
-  gfx::Vector2dF last_velocity_;
-  MiddleClickMode middle_click_mode_ = kMiddleClickInitial;
 
   FRIEND_TEST_ALL_PREFIXES(AutoscrollControllerTest,
                            CrashWhenLayoutStopAnimationBeforeScheduleAnimation);

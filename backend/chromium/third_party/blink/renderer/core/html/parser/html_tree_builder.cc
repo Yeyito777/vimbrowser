@@ -290,15 +290,13 @@ HTMLTreeBuilder::HTMLTreeBuilder(HTMLDocumentParser* parser,
                                  bool include_shadow_roots,
                                  ContainerNode* fragment_target,
                                  Element* fragment_context_element,
-                                 CustomElementRegistry* registry,
-                                 StreamingSanitizer* sanitizer)
+                                 CustomElementRegistry* registry)
     : tree_(parser->ReentryPermit(),
             document,
             parser_content_policy,
             fragment_target,
             fragment_context_element,
-            registry,
-            sanitizer),
+            registry),
       insertion_mode_(kInitialMode),
       original_insertion_mode_(kInitialMode),
       should_skip_leading_newline_(false),
@@ -319,7 +317,6 @@ HTMLTreeBuilder::HTMLTreeBuilder(HTMLDocumentParser* parser,
                       include_shadow_roots,
                       nullptr,
                       nullptr,
-                      nullptr,
                       nullptr) {}
 HTMLTreeBuilder::HTMLTreeBuilder(HTMLDocumentParser* parser,
                                  ContainerNode* fragment_target,
@@ -327,8 +324,7 @@ HTMLTreeBuilder::HTMLTreeBuilder(HTMLDocumentParser* parser,
                                  ParserContentPolicy parser_content_policy,
                                  const HTMLParserOptions& options,
                                  bool include_shadow_roots,
-                                 CustomElementRegistry* registry,
-                                 StreamingSanitizer* sanitizer)
+                                 CustomElementRegistry* registry)
     : HTMLTreeBuilder(parser,
                       fragment_target->GetDocument(),
                       parser_content_policy,
@@ -336,8 +332,7 @@ HTMLTreeBuilder::HTMLTreeBuilder(HTMLDocumentParser* parser,
                       include_shadow_roots,
                       fragment_target,
                       context_element,
-                      registry,
-                      sanitizer) {
+                      registry) {
   DCHECK(IsMainThread());
   fragment_context_.Init(fragment_target, context_element);
 
@@ -360,11 +355,7 @@ void HTMLTreeBuilder::FragmentParsingContext::Init(
     ContainerNode* fragment_target,
     Element* context_element) {
   DCHECK(fragment_target);
-  DCHECK((RuntimeEnabledFeatures::DocumentPatchingEnabled() &&
-          ((fragment_target == context_element) ||
-           fragment_target->IsShadowRoot() &&
-               To<ShadowRoot>(fragment_target)->host() == context_element)) ||
-         (fragment_target->IsDocumentFragment() &&
+  DCHECK((fragment_target->IsDocumentFragment() &&
           !fragment_target->HasChildren()));
   fragment_target_ = fragment_target;
   context_element_stack_item_ = MakeGarbageCollected<HTMLStackItem>(
@@ -466,31 +457,7 @@ void HTMLTreeBuilder::ProcessToken(AtomicHTMLToken* token) {
     case HTMLToken::kEndOfFile:
       ProcessEndOfFile(token);
       break;
-    case HTMLToken::kProcessingInstruction:
-      ProcessProcessingInstruction(token);
-      break;
   }
-}
-
-void HTMLTreeBuilder::ProcessProcessingInstruction(AtomicHTMLToken* token) {
-  DCHECK_EQ(token->GetType(), HTMLToken::kProcessingInstruction);
-  if (GetInsertionMode() == kInitialMode ||
-      GetInsertionMode() == kBeforeHTMLMode ||
-      GetInsertionMode() == kAfterAfterBodyMode ||
-      GetInsertionMode() == kAfterAfterFramesetMode) {
-    tree_.InsertProcessingInstructionOnDocument(token);
-    return;
-  }
-  if (GetInsertionMode() == kAfterBodyMode) {
-    tree_.InsertProcessingInstructionOnHTMLHtmlElement(token);
-    return;
-  }
-  if (GetInsertionMode() == kInTableTextMode) {
-    DefaultForInTableText();
-    ProcessProcessingInstruction(token);
-    return;
-  }
-  tree_.InsertProcessingInstruction(token);
 }
 
 void HTMLTreeBuilder::ProcessDoctypeToken(AtomicHTMLToken* token) {
@@ -2847,9 +2814,6 @@ void HTMLTreeBuilder::ProcessTokenInForeignContent(AtomicHTMLToken* token) {
       NOTREACHED();
     case HTMLToken::DOCTYPE:
       ParseError(token);
-      break;
-    case HTMLToken::kProcessingInstruction:
-      tree_.InsertProcessingInstruction(token);
       break;
     case HTMLToken::kStartTag: {
       const HTMLTag tag = token->GetHTMLTag();

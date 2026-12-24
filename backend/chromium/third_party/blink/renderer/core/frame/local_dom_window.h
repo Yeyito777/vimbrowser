@@ -118,13 +118,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   USING_PRE_FINALIZER(LocalDOMWindow, Dispose);
 
  public:
-  // Size thresholds for network efficiency guardrails policy enforcement.
-  // These are const public for testing purpose.
-  static constexpr size_t kGuardrailsLargeDataThresholdBytes =
-      100 * 1024;  // 100kB
-  static constexpr size_t kGuardrailsLargeImageThresholdBytes =
-      200 * 1024;  // 200kB
-
   class CORE_EXPORT EventListenerObserver : public GarbageCollectedMixin {
    public:
     virtual void DidAddEventListener(LocalDOMWindow*, const AtomicString&) = 0;
@@ -221,11 +214,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
       const String& source_file = g_empty_string) const final;
   void SetIsInBackForwardCache(bool) final;
   net::StorageAccessApiStatus GetStorageAccessApiStatus() const final;
-  std::optional<mojom::blink::PolicyDisposition> GetGuardrailsPolicyState()
-      const final;
-  bool CheckGuardrailsPolicyForAssetSize(GuardrailPolicyAssetType asset_type,
-                                         size_t bytes,
-                                         const KURL& url) const final;
 
   void AddConsoleMessageImpl(ConsoleMessage*, bool discard_duplicates) final;
 
@@ -287,8 +275,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   String status() const;
   void setStatus(const String&);
-  String defaultStatus() const;
-  void setDefaultStatus(const String&);
   String origin() const;
 
   // DOM Level 2 AbstractView Interface
@@ -484,9 +470,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   // Consumes the |fullscreen_request_token_| if it was active in this document.
   bool ConsumeFullscreenRequestToken();
-
-  // Returns the state of the |display_capture_request_token_| in this document.
-  bool IsDisplayCaptureRequestTokenActive() const;
 
   // Consumes the |display_capture_request_token_| if it was active in this
   // document.
@@ -709,11 +692,6 @@ struct DowncastTraits<LocalDOMWindow> {
 
 inline String LocalDOMWindow::status() const {
   return status_;
-}
-
-inline String LocalDOMWindow::defaultStatus() const {
-  DCHECK(RuntimeEnabledFeatures::WindowDefaultStatusEnabled());
-  return default_status_;
 }
 
 }  // namespace blink

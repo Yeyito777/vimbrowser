@@ -203,13 +203,6 @@ ImageBitmap* OffscreenCanvas::transferToImageBitmap(
                                       "OffscreenCanvas with no context");
     return nullptr;
   }
-  if (ContextHasOpenLayers(context_)) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "`transferToImageBitmap()` cannot be called with open layers.");
-    return nullptr;
-  }
-
   ImageBitmap* image =
       context_->TransferToImageBitmap(script_state, exception_state);
   if (exception_state.HadException()) [[unlikely]] {
@@ -235,10 +228,6 @@ scoped_refptr<Image> OffscreenCanvas::GetSourceImageForCanvas(
     return surface ? UnacceleratedStaticBitmapImage::Create(
                          surface->makeImageSnapshot())
                    : nullptr;
-  }
-  if (ContextHasOpenLayers(context_)) {
-    *status = kLayersOpenInCanvasSource;
-    return nullptr;
   }
   if (!size.width() || !size.height()) {
     *status = kZeroSizeCanvasSourceImageStatus;
@@ -266,12 +255,6 @@ ScriptPromise<ImageBitmap> OffscreenCanvas::CreateImageBitmap(
     std::optional<gfx::Rect> crop_rect,
     const ImageBitmapOptions* options,
     ExceptionState& exception_state) {
-  if (ContextHasOpenLayers(context_)) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "`createImageBitmap()` cannot be called with open layers.");
-    return EmptyPromise();
-  }
   if (context_) {
     context_->FinalizeFrame(FlushReason::kOther);
   }
@@ -294,13 +277,6 @@ ScriptPromise<Blob> OffscreenCanvas::convertToBlob(
   if (is_neutered_) {
     exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
                                       "OffscreenCanvas object is detached.");
-    return EmptyPromise();
-  }
-
-  if (ContextHasOpenLayers(context_)) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "`convertToBlob()` cannot be called while layers are opened.");
     return EmptyPromise();
   }
 

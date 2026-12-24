@@ -66,7 +66,6 @@
 #include "third_party/blink/renderer/core/loader/document_load_timing.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
-#include "third_party/blink/renderer/core/timing/back_forward_cache_restoration.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
 #include "third_party/blink/renderer/core/timing/interaction_contentful_paint.h"
 #include "third_party/blink/renderer/core/timing/largest_contentful_paint.h"
@@ -107,15 +106,6 @@ namespace {
 const char kSwapsPerInsertionHistogram[] =
     "Renderer.Core.Timing.Performance.SwapsPerPerformanceEntryInsertion";
 
-const char kParserPausingCalledAfterResumimg[] =
-    "Blink.HTMLParsing.IsParserPausingCalledAfterResuming";
-
-const char kParserResumeByUserTiming[] =
-    "Blink.HTMLParsing.ResumedByUserTiming";
-
-const char kParserResumingCalledBeforePausing[] =
-    "Blink.HTMLParsing.IsParserResumingCalledBeforePausing";
-
 bool IsMeasureOptionsEmpty(const PerformanceMeasureOptions& options) {
   return !options.hasDetail() && !options.hasEnd() && !options.hasStart() &&
          !options.hasDuration();
@@ -136,7 +126,6 @@ PerformanceEntry::EntryType kDroppableEntryTypes[] = {
     PerformanceEntry::kLayoutShift,
     PerformanceEntry::kLargestContentfulPaint,
     PerformanceEntry::kPaint,
-    PerformanceEntry::kBackForwardCacheRestoration,
     PerformanceEntry::kSoftNavigation,
     PerformanceEntry::kInteractionContentfulPaint,
 };
@@ -156,12 +145,6 @@ inline bool CheckName(const PerformanceEntry* entry,
     return true;
   }
   return entry->name() == maybe_name;
-}
-
-void NotifyParserResume(Document* document, bool is_resumed_by_user_timing) {
-  document->NotifyParserResumeByUserTiming();
-  base::UmaHistogramBoolean(kParserResumeByUserTiming,
-                            is_resumed_by_user_timing);
 }
 
 }  // namespace
@@ -236,7 +219,6 @@ constexpr size_t kDefaultLargestContenfulPaintSize = 150;
 constexpr size_t kDefaultInteractionContenfulPaintSize = 150;
 constexpr size_t kDefaultLongTaskBufferSize = 200;
 constexpr size_t kDefaultLongAnimationFrameBufferSize = 200;
-constexpr size_t kDefaultBackForwardCacheRestorationBufferSize = 200;
 constexpr size_t kDefaultSoftNavigationBufferSize = 50;
 // Paint timing entries is more than twice as much as the soft navigation buffer
 // size, as there can be 2 paint entries for each soft navigation, plus 2
@@ -250,8 +232,6 @@ Performance::Performance(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     ExecutionContext* context)
     : resource_timing_buffer_size_limit_(kDefaultResourceTimingBufferSize),
-      back_forward_cache_restoration_buffer_size_limit_(
-          kDefaultBackForwardCacheRestorationBufferSize),
       event_timing_buffer_max_size_(kDefaultEventTimingBufferSize),
       container_timing_buffer_max_size_(kDefaultContainerTimingBufferSize),
       element_timing_buffer_max_size_(kDefaultElementTimingBufferSize),
@@ -339,11 +319,6 @@ PerformanceEntryVector Performance::GetEntriesForCurrentFrame(
   if (paint_entries_timing_.size()) {
     entries = MergePerformanceEntryVectors(entries, paint_entries_timing_,
                                            maybe_name);
-  }
-
-  if (RuntimeEnabledFeatures::NavigationIdEnabled(GetExecutionContext())) {
-    entries = MergePerformanceEntryVectors(
-        entries, back_forward_cache_restoration_buffer_, maybe_name);
   }
 
   if (RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(
@@ -516,11 +491,6 @@ PerformanceEntryVector Performance::getEntriesByTypeInternal(
       entries = &visibility_state_buffer_;
       break;
 
-    case PerformanceEntry::kBackForwardCacheRestoration:
-      if (RuntimeEnabledFeatures::NavigationIdEnabled(GetExecutionContext()))
-        entries = &back_forward_cache_restoration_buffer_;
-      break;
-
     case PerformanceEntry::kSoftNavigation:
       if (RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(
               GetExecutionContext())) {
@@ -575,11 +545,6 @@ void Performance::clearResourceTimings() {
 
 void Performance::setResourceTimingBufferSize(unsigned size) {
   resource_timing_buffer_size_limit_ = size;
-}
-
-void Performance::setBackForwardCacheRestorationBufferSizeForTest(
-    unsigned size) {
-  back_forward_cache_restoration_buffer_size_limit_ = size;
 }
 
 void Performance::setEventTimingBufferSizeForTest(unsigned size) {
@@ -771,27 +736,6 @@ void Performance::AddLongTaskTiming(base::TimeTicks start_time,
   NotifyObserversOfEntry(*entry);
 }
 
-void Performance::AddBackForwardCacheRestoration(
-    base::TimeTicks start_time,
-    base::TimeTicks pageshow_start_time,
-    base::TimeTicks pageshow_end_time) {
-  auto* entry = MakeGarbageCollected<BackForwardCacheRestoration>(
-      MonotonicTimeToDOMHighResTimeStamp(start_time),
-      MonotonicTimeToDOMHighResTimeStamp(pageshow_start_time),
-      MonotonicTimeToDOMHighResTimeStamp(pageshow_end_time),
-      DynamicTo<LocalDOMWindow>(GetExecutionContext()), NavigationId());
-  if (back_forward_cache_restoration_buffer_.size() <
-      back_forward_cache_restoration_buffer_size_limit_) {
-    InsertEntryIntoSortedBuffer(back_forward_cache_restoration_buffer_, *entry,
-                                kRecordSwaps);
-  } else {
-    ++(dropped_entries_count_map_
-           .find(PerformanceEntry::kBackForwardCacheRestoration)
-           ->value);
-  }
-  NotifyObserversOfEntry(*entry);
-}
-
 UserTiming& Performance::GetUserTiming() {
   if (!user_timing_)
     user_timing_ = MakeGarbageCollected<UserTiming>(*this);
@@ -810,12 +754,6 @@ PerformanceMark* Performance::mark(ScriptState* script_state,
                                   ("mark_interactive"));
   DEFINE_THREAD_SAFE_STATIC_LOCAL(const AtomicString, mark_feature_usage,
                                   ("mark_feature_usage"));
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(
-      const AtomicString, mark_parser_blocking,
-      (blink::features::kHTMLParserYieldEventNameForPause.Get().c_str()));
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(
-      const AtomicString, mark_parser_restart,
-      (features::kHTMLParserYieldEventNameForResume.Get().c_str()));
   bool has_start_time = mark_options && mark_options->hasStartTime();
   if (has_start_time || (mark_options && mark_options->hasDetail())) {
     UseCounter::Count(GetExecutionContext(), WebFeature::kUserTimingL3);
@@ -853,9 +791,6 @@ PerformanceMark* Performance::mark(ScriptState* script_state,
                 base::Milliseconds(performance_mark->startTime()));
       }
     } else if (mark_name == mark_feature_usage && mark_options->hasDetail()) {
-      if (RuntimeEnabledFeatures::PerformanceMarkFeatureUsageEnabled()) {
-        ProcessUserFeatureMark(mark_options);
-      }
     } else {
       if (LocalDOMWindow* window = LocalDOMWindow::From(script_state)) {
         if (window->GetFrame() && window->GetFrame()->IsOutermostMainFrame()) {
@@ -869,101 +804,9 @@ PerformanceMark* Performance::mark(ScriptState* script_state,
       }
     }
 
-    if (RuntimeEnabledFeatures::HTMLParserYieldByUserTimingEnabled() &&
-        !mark_parser_blocking.empty() && !mark_parser_restart.empty()) {
-      DCHECK_NE(mark_parser_blocking, "");
-      DCHECK_NE(mark_parser_restart, "");
-      static const size_t timeout =
-          blink::features::kHTMLParserYieldTimeoutInMs.Get();
-      LocalDOMWindow* window = LocalDOMWindow::From(script_state);
-      if (window && window->GetFrame() &&
-          window->GetFrame()->IsOutermostMainFrame()) {
-        Document* document = window->GetFrame()->GetDocument();
-        if (mark_name == mark_parser_blocking) {
-          base::UmaHistogramBoolean(
-              kParserPausingCalledAfterResumimg,
-              parser_yield_state_ == ParserYieldState::kResumed);
-          if (parser_yield_state_ == ParserYieldState::kInitial) {
-            parser_yield_state_ = ParserYieldState::kPaused;
-            document->NotifyParserPauseByUserTiming();
-            // Schedule a timeout based resume event here since pausing the
-            // parser can be a potential footgun. It's not guaranteed that the
-            // parser resume mark is called after the parser pause mark.
-            //
-            // If the resuming task is already scheduled, cancels and reschedule
-            // it.
-            CHECK(!parser_yield_task_handle_.IsActive());
-            parser_yield_task_handle_ = PostDelayedCancellableTask(
-                *document->GetTaskRunner(TaskType::kInternalLoading), FROM_HERE,
-                BindOnce(&NotifyParserResume, WrapPersistent(document), false),
-                base::Milliseconds(timeout));
-          }
-        } else if (mark_name == mark_parser_restart) {
-          base::UmaHistogramBoolean(
-              kParserResumingCalledBeforePausing,
-              parser_yield_state_ != ParserYieldState::kPaused);
-          parser_yield_state_ = ParserYieldState::kResumed;
-          // If the parser is paused, resume it. This has to be called as a
-          // new task to ensure that the script is not running to resume the
-          // parser.
-          document->GetTaskRunner(TaskType::kInternalLoading)
-              ->PostTask(FROM_HERE, BindOnce(&NotifyParserResume,
-                                             WrapPersistent(document), true));
-          parser_yield_task_handle_.Cancel();
-        }
-      }
-    }
-
     NotifyObserversOfEntry(*performance_mark);
   }
   return performance_mark;
-}
-
-void Performance::ProcessUserFeatureMark(
-    const PerformanceMarkOptions* mark_options) {
-  const ExecutionContext* exec_context = GetExecutionContext();
-  if (!exec_context) {
-    return;
-  }
-
-  const ScriptValue& detail = mark_options->detail();
-  if (!detail.IsObject()) {
-    return;
-  }
-
-  v8::Isolate* isolate = GetExecutionContext()->GetIsolate();
-  v8::Local<v8::Context> current_context = isolate->GetCurrentContext();
-  v8::Local<v8::Object> object;
-  if (!detail.V8Value()->ToObject(current_context).ToLocal(&object)) {
-    return;
-  }
-
-  v8::Local<v8::Value> user_feature_name_val;
-  if (!object->Get(current_context, V8AtomicString(isolate, "feature"))
-           .ToLocal(&user_feature_name_val) ||
-      user_feature_name_val->IsUndefined()) {
-    return;
-  }
-
-  v8::Local<v8::String> user_feature_name;
-  if (!user_feature_name_val->ToString(current_context)
-           .ToLocal(&user_feature_name)) {
-    return;
-  }
-
-  String blink_user_feature_name =
-      ToBlinkString<String>(isolate, user_feature_name, kDoNotExternalize);
-
-  // Check if the user feature name is mapped to an allowed WebFeature.
-  auto maybe_web_feature =
-      PerformanceMark::GetWebFeatureForUserFeatureName(blink_user_feature_name);
-  if (!maybe_web_feature.has_value()) {
-    // We have no matching WebFeature translation yet, skip.
-    return;
-  }
-
-  // Tick the corresponding use counter.
-  UseCounter::Count(GetExecutionContext(), maybe_web_feature.value());
 }
 
 void Performance::clearMarks(const AtomicString& mark_name) {
@@ -1321,7 +1164,6 @@ void Performance::Trace(Visitor* visitor) const {
   visitor->Trace(interaction_contentful_paint_buffer_);
   visitor->Trace(longtask_buffer_);
   visitor->Trace(visibility_state_buffer_);
-  visitor->Trace(back_forward_cache_restoration_buffer_);
   visitor->Trace(soft_navigation_buffer_);
   visitor->Trace(long_animation_frame_buffer_);
   visitor->Trace(navigation_timing_);
@@ -1334,61 +1176,6 @@ void Performance::Trace(Visitor* visitor) const {
   visitor->Trace(deliver_observations_timer_);
   visitor->Trace(resource_timing_buffer_full_timer_);
   EventTarget::Trace(visitor);
-}
-
-namespace {
-class UserEntryPoint : public ScriptFunction {
- public:
-  UserEntryPoint(V8Function* callback,
-                 ScriptValue this_arg,
-                 const HeapVector<ScriptValue>& args)
-      : callback_(callback), this_arg_(this_arg), bound_args_(args) {}
-  void CallRaw(
-      ScriptState* script_state,
-      const v8::FunctionCallbackInfo<v8::Value>& callback_info) override {
-    static size_t call_index = 0;
-    v8::Isolate* isolate = script_state->GetIsolate();
-    probe::UserEntryPoint probe_scope(ExecutionContext::From(script_state),
-                                      callback_->CallbackObject(),
-                                      ++call_index);
-
-    int length = callback_info.Length();
-    HeapVector<ScriptValue> args(bound_args_);
-    args.reserve(length + bound_args_.size());
-    for (int i = 0; i < length; ++i) {
-      args.push_back(ScriptValue(isolate, callback_info[i]));
-    }
-
-    callback_info.GetReturnValue().Set(
-        callback_
-            ->Invoke(
-                bindings::V8ValueOrScriptWrappableAdapter(this_arg_.V8Value()),
-                args)
-            .FromMaybe(ScriptValue())
-            .V8Value());
-  }
-
-  void Trace(Visitor* visitor) const override {
-    ScriptFunction::Trace(visitor);
-    visitor->Trace(callback_);
-    visitor->Trace(this_arg_);
-    visitor->Trace(bound_args_);
-  }
-
- private:
-  Member<V8Function> callback_;
-  ScriptValue this_arg_;
-  HeapVector<ScriptValue> bound_args_;
-};
-
-}  // namespace
-
-V8Function* Performance::bind(V8Function* inner_function,
-                              const ScriptValue this_arg,
-                              const HeapVector<ScriptValue>& bound_args) {
-  return V8Function::Create(
-      MakeGarbageCollected<UserEntryPoint>(inner_function, this_arg, bound_args)
-          ->ToV8Function(inner_function->CallbackRelevantScriptState()));
 }
 
 void Performance::SetClocksForTesting(const base::Clock* clock,

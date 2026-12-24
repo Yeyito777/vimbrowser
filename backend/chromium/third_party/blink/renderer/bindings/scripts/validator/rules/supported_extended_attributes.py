@@ -104,7 +104,6 @@ def _build_supported_extended_attributes():
           ],
           forms=F.IDENT),
         E("InjectionMitigated", applicable_to=T_EXPOSURE),
-        E("IsCodeLike", applicable_to=[T.INTERFACE]),
         E("IsolatedContext", applicable_to=T_EXPOSURE),
         E("LegacyFactoryFunction",
           applicable_to=[T.INTERFACE],

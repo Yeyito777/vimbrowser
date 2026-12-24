@@ -19,13 +19,10 @@ namespace blink {
 P2PPortAllocator::P2PPortAllocator(
     std::unique_ptr<webrtc::NetworkManager> network_manager,
     webrtc::PacketSocketFactory* socket_factory,
-    const Config& config,
-    std::unique_ptr<webrtc::LocalNetworkAccessPermissionFactoryInterface>
-        lna_permission_factory)
+    const Config& config)
     : webrtc::BasicPortAllocator(WebRtcEnvironment(),
                                  network_manager.get(),
-                                 socket_factory,
-                                 std::move(lna_permission_factory)),
+                                 socket_factory),
       network_manager_(std::move(network_manager)),
       config_(config) {
   DCHECK(network_manager_);

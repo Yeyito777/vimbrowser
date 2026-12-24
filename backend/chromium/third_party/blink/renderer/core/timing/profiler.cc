@@ -22,9 +22,7 @@ Profiler* Profiler::Create(ScriptState* script_state,
   auto* execution_context = ExecutionContext::From(script_state);
   DCHECK(execution_context);
 
-  CHECK(execution_context->IsWindow() ||
-        (execution_context->IsDedicatedWorkerGlobalScope() &&
-         RuntimeEnabledFeatures::ProfilerAPIForDedicatedWorkerEnabled()));
+  CHECK(execution_context->IsWindow());
 
   bool can_profile = ProfilerGroup::CanProfile(
       execution_context, &exception_state, ReportOptions::kReportOnFailure);

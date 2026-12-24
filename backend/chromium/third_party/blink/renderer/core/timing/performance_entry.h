@@ -78,7 +78,6 @@ class CORE_EXPORT PerformanceEntry : public ScriptWrappable {
     kLayoutShift = 1 << 10,
     kLargestContentfulPaint = 1 << 11,
     kVisibilityState = 1 << 12,
-    kBackForwardCacheRestoration = 1 << 13,
     kSoftNavigation = 1 << 14,
     kLongAnimationFrame = 1 << 15,
     kScript = 1 << 16,
@@ -144,7 +143,7 @@ class CORE_EXPORT PerformanceEntry : public ScriptWrappable {
     }
     constexpr PerformanceEntryTypeMask kTimelineEntryMask =
         kNavigation | kMark | kMeasure | kResource | kTaskAttribution | kPaint |
-        kFirstInput | kBackForwardCacheRestoration | kSoftNavigation |
+        kFirstInput | kSoftNavigation |
         kLongAnimationFrame | kVisibilityState;
     return (entry_type & kTimelineEntryMask) != 0;
   }

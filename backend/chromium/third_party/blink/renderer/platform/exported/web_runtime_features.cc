@@ -64,8 +64,4 @@ void WebRuntimeFeatures::EnableFluentScrollbars(bool enable) {
   ScrollbarThemeSettings::SetFluentScrollbarsEnabled(enable);
 }
 
-void WebRuntimeFeatures::EnableLocalNetworkAccessWebRTC(bool enable) {
-  RuntimeEnabledFeatures::SetLocalNetworkAccessWebRTCEnabled(enable);
-}
-
 }  // namespace blink
