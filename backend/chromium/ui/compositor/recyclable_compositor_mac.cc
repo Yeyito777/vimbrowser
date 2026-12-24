@@ -53,13 +53,11 @@ RecyclableCompositorMac::~RecyclableCompositorMac() {
 }
 
 void RecyclableCompositorMac::Suspend() {
-  // Requests a compositor lock without a timeout.
-  compositor_suspended_lock_ =
-      compositor_.GetCompositorLock(nullptr, base::TimeDelta());
+  suspended_ = compositor_.DeferMainFrameUpdate();
 }
 
 void RecyclableCompositorMac::Unsuspend() {
-  compositor_suspended_lock_ = nullptr;
+  suspended_ = nullptr;
 }
 
 void RecyclableCompositorMac::UpdateSurface(

@@ -79,12 +79,6 @@ class COMPOSITOR_EXPORT LayerAnimationObserver  {
   // Called when |this| is removed to |sequence|'s observer list.
   virtual void OnDetachedFromSequence(LayerAnimationSequence* sequence);
 
-  // Called when the relevant animator attaches to an animation timeline.
-  virtual void OnAnimatorAttachedToTimeline() {}
-
-  // Called when the relevant animator detaches from an animation timeline.
-  virtual void OnAnimatorDetachedFromTimeline() {}
-
   // Detaches this observer from all sequences it is currently observing.
   void StopObserving();
 
@@ -118,9 +112,6 @@ class COMPOSITOR_EXPORT ImplicitAnimationObserver
  public:
   ImplicitAnimationObserver();
   ~ImplicitAnimationObserver() override;
-
-  // Called when the first animation sequence has started.
-  virtual void OnImplicitAnimationsScheduled() {}
 
   virtual void OnImplicitAnimationsCompleted() = 0;
 
@@ -159,9 +150,6 @@ class COMPOSITOR_EXPORT ImplicitAnimationObserver
   typedef std::map<LayerAnimationElement::AnimatableProperty,
                    AnimationStatus> PropertyAnimationStatusMap;
   PropertyAnimationStatusMap property_animation_status_;
-
-  // True if OnLayerAnimationScheduled() has been called at least once.
-  bool first_sequence_scheduled_ = false;
 
   // For tracking whether this object has been destroyed. Must be last.
   base::WeakPtrFactory<ImplicitAnimationObserver> weak_factory_{this};

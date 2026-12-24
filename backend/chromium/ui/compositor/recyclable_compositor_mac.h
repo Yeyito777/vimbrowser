@@ -64,7 +64,7 @@ class COMPOSITOR_EXPORT RecyclableCompositorMac
 
   std::unique_ptr<ui::AcceleratedWidgetMac> accelerated_widget_mac_;
   ui::Compositor compositor_;
-  std::unique_ptr<ui::CompositorLock> compositor_suspended_lock_;
+  std::unique_ptr<cc::ScopedDeferMainFrameUpdate> suspended_;
 };
 
 }  // namespace ui

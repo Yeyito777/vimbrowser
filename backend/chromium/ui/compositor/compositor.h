@@ -45,7 +45,6 @@
 #include "ui/base/ozone_buildflags.h"
 #include "ui/compositor/compositor_animation_observer.h"
 #include "ui/compositor/compositor_export.h"
-#include "ui/compositor/compositor_lock.h"
 #include "ui/compositor/compositor_observer.h"
 #include "ui/compositor/host_begin_frame_observer.h"
 #include "ui/compositor/layer_animator_collection.h"
@@ -94,8 +93,6 @@ namespace ui {
 class Compositor;
 class Layer;
 class ScrollInputHandler;
-
-constexpr int kCompositorLockTimeoutMs = 67;
 
 // This class abstracts the creation of the 3D context for the compositor. It is
 // a global object.
@@ -293,15 +290,9 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void RemoveAnimationObserver(CompositorAnimationObserver* observer);
   bool HasAnimationObserver(const CompositorAnimationObserver* observer) const;
 
-  // Creates a compositor lock. Returns NULL if it is not possible to lock at
-  // this time (i.e. we're waiting to complete a previous unlock). If the
-  // timeout is null, then no timeout is used.
-  std::unique_ptr<CompositorLock> GetCompositorLock(
-      CompositorLockClient* client,
-      base::TimeDelta timeout = base::Milliseconds(kCompositorLockTimeoutMs)) {
-    return lock_manager_.GetCompositorLock(
-        client, timeout,
-        base::DoNothingWithBoundArgs(host_->DeferMainFrameUpdate()));
+  // No new main frame starts while the returned object is alive.
+  std::unique_ptr<cc::ScopedDeferMainFrameUpdate> DeferMainFrameUpdate() {
+    return host_->DeferMainFrameUpdate();
   }
 
   // Registers a callback that is run when the presentation feedback for the
@@ -385,8 +376,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
   void OnCompleteSwapWithNewSize(const gfx::Size& size);
 #endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
-
-  bool IsLocked() { return lock_manager_.IsLocked(); }
 
   bool output_is_secure() const { return output_is_secure_; }
   void SetOutputIsSecure(bool output_is_secure);
@@ -524,8 +513,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   gfx::DisplayColorSpaces display_color_spaces_;
 
   bool output_is_secure_ = false;
-
-  CompositorLockManager lock_manager_;
 
   std::unique_ptr<ScrollInputHandler> scroll_input_handler_;
 
