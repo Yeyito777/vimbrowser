@@ -1958,13 +1958,6 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
       base::DictValue().Set("enabled", base::FeatureList::IsEnabled(
                                            ::features::kDevToolsLiveEdit)));
 
-  base::DictValue device_bound_sessions_debugging;
-  device_bound_sessions_debugging.Set(
-      "enabled",
-      base::FeatureList::IsEnabled(features::kDeviceBoundSessionsDevTools));
-  response_dict.Set("deviceBoundSessionsDebugging",
-                    std::move(device_bound_sessions_debugging));
-
   if (base::FeatureList::IsEnabled(
           ::features::kDevToolsAiAssistanceContextSelectionAgent)) {
     base::DictValue devtools_context_selection_agent;

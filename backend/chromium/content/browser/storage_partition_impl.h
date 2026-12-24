@@ -45,7 +45,6 @@
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/cpp/originating_process_id.h"
 #include "services/network/public/mojom/cert_verifier_service_updater.mojom.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #include "services/network/public/mojom/network_context.mojom-forward.h"
 #include "services/network/public/mojom/network_context_client.mojom.h"
 #include "storage/browser/quota/quota_client_type.h"
@@ -68,7 +67,6 @@ class IsolationInfo;
 namespace network {
 namespace mojom {
 class SharedDictionaryAccessObserver;
-class DeviceBoundSessionAccessObserver;
 }  // namespace mojom
 }  // namespace network
 
@@ -138,9 +136,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       BackgroundSyncContextImpl* background_sync_context);
   void OverrideSharedWorkerServiceForTesting(
       std::unique_ptr<SharedWorkerServiceImpl> shared_worker_service);
-  void OverrideDeviceBoundSessionManagerForTesting(
-      std::unique_ptr<network::mojom::DeviceBoundSessionManager>
-          device_bound_session_manager);
 
   // StoragePartition interface.
   const StoragePartitionConfig& GetConfig() const override;
@@ -192,8 +187,6 @@ class CONTENT_EXPORT StoragePartitionImpl
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   CdmStorageDataModel* GetCdmStorageDataModel() override;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-  network::mojom::DeviceBoundSessionManager* GetDeviceBoundSessionManager()
-      override;
 
   void DeleteStaleSessionData() override;
 
@@ -434,9 +427,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       const network::OriginatingProcessId& process_id,
       const url::Origin& worker_origin);
 
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-  CreateDeviceBoundSessionObserverForServiceWorker();
-
   std::vector<std::string> GetCorsExemptHeaderList();
 
   void OpenLocalStorageForProcess(
@@ -525,7 +515,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   class ServiceWorkerCookieAccessObserver;
   class ServiceWorkerTrustTokenAccessObserver;
   class ServiceWorkerSharedDictionaryAccessObserver;
-  class ServiceWorkerDeviceBoundSessionAccessObserver;
   struct NetworkContextOwner;
 
   friend class BackgroundSyncManagerTest;
@@ -762,8 +751,6 @@ class CONTENT_EXPORT StoragePartitionImpl
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   std::unique_ptr<CdmStorageManager> cdm_storage_manager_;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-  mojo::Remote<network::mojom::DeviceBoundSessionManager>
-      device_bound_session_manager_;
 
   // ReceiverSet for DomStorage, using the
   // ChildProcessSecurityPolicyImpl::Handle as the binding context type. The
@@ -829,12 +816,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // about shared dictionary accesses made by a service worker in this process.
   mojo::UniqueReceiverSet<network::mojom::SharedDictionaryAccessObserver>
       service_worker_shared_dictionary_observers_;
-
-  // A set of connections to the network service used to notify the
-  // browser process about device bound session accesses made by a
-  // service worker in this process.
-  mojo::UniqueReceiverSet<network::mojom::DeviceBoundSessionAccessObserver>
-      service_worker_device_bound_session_observers_;
 
   mojo::ReceiverSet<network::mojom::URLLoaderNetworkServiceObserver,
                     URLLoaderNetworkContext>

@@ -647,9 +647,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual void OnSharedDictionaryAccessed(
       RenderFrameHostImpl* render_frame_host,
       const network::mojom::SharedDictionaryAccessDetails& details) {}
-  virtual void OnDeviceBoundSessionAccessed(
-      RenderFrameHostImpl* render_frame_host,
-      const net::device_bound_sessions::SessionAccess& access) {}
 
   virtual void NotifyStorageAccessed(
       RenderFrameHostImpl* render_frame_host,

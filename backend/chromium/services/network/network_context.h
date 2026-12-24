@@ -136,7 +136,6 @@ class SessionCleanupCookieStore;
 class SharedDictionaryManager;
 class WebSocketFactory;
 class WebTransport;
-class DeviceBoundSessionManager;
 
 struct ResourceRequest;
 
@@ -555,10 +554,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void AddQuicHints(
       const std::vector<url::SchemeHostPort>& origins,
       const net::NetworkAnonymizationKey& network_anonymization_key) override;
-
-  void GetDeviceBoundSessionManager(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionManager>
-          device_bound_session_manager) override;
 
   void SetTLS13EarlyDataEnabled(bool enabled);
 
@@ -1039,9 +1034,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // and membership is checked with `IsNetworkForNonceAndUrlAllowed`.
   std::map<base::UnguessableToken, std::set<GURL>>
       network_revocation_exemptions_;
-
-  // Manager for device bound sessions.
-  std::unique_ptr<DeviceBoundSessionManager> device_bound_session_manager_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

@@ -125,8 +125,7 @@ class CONTENT_EXPORT NavigationRequest
       public mojom::NavigationRendererCancellationListener,
       private RenderProcessHostObserver,
       private network::mojom::TrustTokenAccessObserver,
-      private network::mojom::SharedDictionaryAccessObserver,
-      public network::mojom::DeviceBoundSessionAccessObserver {
+      private network::mojom::SharedDictionaryAccessObserver {
  public:
   // Keeps track of the various stages of a NavigationRequest.
   // To see what state transitions are allowed, see |SetState|.
@@ -984,10 +983,6 @@ class CONTENT_EXPORT NavigationRequest
       mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>>
   TakeSharedDictionaryAccessObservers();
 
-  [[nodiscard]] std::vector<
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>>
-  TakeDeviceBoundSessionAccessObservers();
-
   // Returns the coop status information relevant to the current navigation.
   CrossOriginOpenerPolicyStatus& coop_status() { return coop_status_; }
 
@@ -1328,11 +1323,6 @@ class CONTENT_EXPORT NavigationRequest
   std::unique_ptr<RenderFrameHostImpl::CookieChangeListener>
   TakeCookieChangeListener() {
     return std::move(cookie_change_listener_);
-  }
-
-  std::unique_ptr<RenderFrameHostImpl::DeviceBoundSessionObserver>
-  TakeDeviceBoundSessionObserver() {
-    return std::move(device_bound_session_observer_);
   }
 
   // Returns true if there is a speculative RFH that has a pending commit
@@ -2325,16 +2315,6 @@ class CONTENT_EXPORT NavigationRequest
       mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
           observer) override;
 
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-  CreateDeviceBoundSessionObserver();
-
-  // network::mojom::DeviceBoundSessionAccessObserver:
-  void OnDeviceBoundSessionAccessed(
-      const net::device_bound_sessions::SessionAccess& access) override;
-  void Clone(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-          observer) override;
-
   // Convenience function to return the NavigationControllerImpl this
   // NavigationRequest is in.
   NavigationControllerImpl* GetNavigationController() const;
@@ -2481,10 +2461,6 @@ class CONTENT_EXPORT NavigationRequest
   // Returns if we should add/reset the `CookieChangeListener` for the current
   // navigation.
   bool ShouldAddCookieChangeListener();
-
-  // Returns if we should add/reset the `DeviceBoundSessionObserver` for
-  // the current navigation.
-  bool ShouldAddDeviceBoundSessionObserver();
 
   // Returns the `StoragePartition` based on the config from the `site_info_`.
   StoragePartition* GetStoragePartitionWithCurrentSiteInfo();
@@ -3084,9 +3060,6 @@ class CONTENT_EXPORT NavigationRequest
   mojo::ReceiverSet<network::mojom::SharedDictionaryAccessObserver>
       shared_dictionary_observers_;
 
-  mojo::ReceiverSet<network::mojom::DeviceBoundSessionAccessObserver>
-      device_bound_session_observers_;
-
   OriginAgentClusterEndResult origin_agent_cluster_end_result_ =
       OriginAgentClusterEndResult::kNotRequestedAndNotOriginKeyed;
 
@@ -3383,17 +3356,6 @@ class CONTENT_EXPORT NavigationRequest
   // See `RenderFrameHostImpl::CookieChangeListener`.
   std::unique_ptr<RenderFrameHostImpl::CookieChangeListener>
       cookie_change_listener_;
-
-  // The observer that receives device bound session events and
-  // maintains device bound session information for the domain of the
-  // URL that this `NavigationRequest` is navigating to. The observer
-  // will observe all device bound session changes starting from the
-  // navigation/redirection, and it will be moved to the
-  // `RenderFrameHostImpl` when the navigation is committed and
-  // continues observing until the destructoin of the document.
-  // See `RenderFrameHostImpl::DeviceBoundSessionObserver`.
-  std::unique_ptr<RenderFrameHostImpl::DeviceBoundSessionObserver>
-      device_bound_session_observer_;
 
   // LCP Critical Path Predictor managed hint data those were already available
   // at the time of navigation. The hint is passed along to the renderer process

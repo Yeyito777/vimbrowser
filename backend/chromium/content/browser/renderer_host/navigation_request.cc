@@ -178,7 +178,6 @@
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/connection_change_observer_client.mojom.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "services/network/public/mojom/supports_loading_mode.mojom.h"
@@ -2928,12 +2927,18 @@ void NavigationRequest::SetWaitingForRendererResponse() {
 bool NavigationRequest::ShouldAddCookieChangeListener() {
   // Cookies can only be set for http/http(s) URLs, so only create listeners
   // for those navigations. Also only create for non-activation cross-document
-  // primary main frame navigations (or if
-  // `ShouldAddDeviceBoundSessionObserver()` returns true, which allows
-  // prerenders).
-  return (!IsPageActivation() && !IsSameDocument() && IsInPrimaryMainFrame() &&
-          common_params_->url.SchemeIsHTTPOrHTTPS()) ||
-         ShouldAddDeviceBoundSessionObserver();
+  // primary main frame navigations, or for main frame prerenders if documents
+  // with a `Cache-control: no-store` header may enter back/forward cache.
+  if (IsPageActivation() || IsSameDocument() ||
+      !common_params_->url.SchemeIsHTTPOrHTTPS()) {
+    return false;
+  }
+  return IsInPrimaryMainFrame() ||
+         (IsInPrerenderedMainFrame() &&
+          frame_tree_node_->navigator()
+              .controller()
+              .GetBackForwardCache()
+              .should_allow_storing_pages_with_cache_control_no_store());
 }
 
 bool NavigationRequest::DidCookiesChangeAfterStart(
@@ -2945,28 +2950,6 @@ bool NavigationRequest::DidCookiesChangeAfterStart(
   }
   return cookie_change_listener_->cookie_change_info()
       .cookie_modification_count;
-}
-
-bool NavigationRequest::ShouldAddDeviceBoundSessionObserver() {
-  // Only add if all of these are true:
-  // (1) the navigation's protocol is HTTP(s).
-  // (2) we allow a document with `Cache-control: no-store` header to
-  // enter back/forward.
-  // (3) the navigation is neither a same-document navigation nor a page
-  // activation, since in these cases, an existing `RenderFrameHost` will be
-  // used, and it would already have an existing listener, so we should skip the
-  // initialization.
-  // (4) the navigation is a primary main frame navigation or it's for
-  // prerendering a main frame, as the device-bound session change information
-  // will only be used to determine if a page can be restored from back/forward
-  // cache, so subframe navigation can be ignored.
-  return frame_tree_node_->navigator()
-             .controller()
-             .GetBackForwardCache()
-             .should_allow_storing_pages_with_cache_control_no_store() &&
-         !IsPageActivation() && !IsSameDocument() &&
-         (IsInPrimaryMainFrame() || IsInPrerenderedMainFrame()) &&
-         common_params_->url.SchemeIsHTTPOrHTTPS();
 }
 
 void NavigationRequest::StartNavigation() {
@@ -3008,12 +2991,6 @@ void NavigationRequest::StartNavigation() {
     // `NavigationRequest::OnRequestRedirected()` is called.
     cookie_change_listener_ =
         std::make_unique<RenderFrameHostImpl::CookieChangeListener>(
-            GetStoragePartitionWithCurrentSiteInfo(), common_params_->url);
-  }
-
-  if (ShouldAddDeviceBoundSessionObserver()) {
-    device_bound_session_observer_ =
-        std::make_unique<RenderFrameHostImpl::DeviceBoundSessionObserver>(
             GetStoragePartitionWithCurrentSiteInfo(), common_params_->url);
   }
 
@@ -3549,14 +3526,6 @@ void NavigationRequest::OnRequestRedirected(
             GetStoragePartitionWithCurrentSiteInfo(), common_params_->url);
   } else {
     cookie_change_listener_.reset();
-  }
-
-  if (ShouldAddDeviceBoundSessionObserver()) {
-    device_bound_session_observer_ =
-        std::make_unique<RenderFrameHostImpl::DeviceBoundSessionObserver>(
-            GetStoragePartitionWithCurrentSiteInfo(), common_params_->url);
-  } else {
-    device_bound_session_observer_.reset();
   }
 
   // Check Content Security Policy before the NavigationThrottles run. This
@@ -5037,16 +5006,11 @@ NavigationRequest::CreateNavigationEarlyHintsManagerParams(
       shared_dictionary_observer;
   Clone(shared_dictionary_observer.InitWithNewPipeAndPassReceiver());
 
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-      device_bound_session_observer;
-  Clone(device_bound_session_observer.InitWithNewPipeAndPassReceiver());
-
   network::mojom::URLLoaderFactoryParamsPtr url_loader_factory_params =
       URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
           process, tentative_origin, *this, early_hints,
           std::move(cookie_observer), std::move(trust_token_observer),
-          std::move(shared_dictionary_observer),
-          std::move(device_bound_session_observer));
+          std::move(shared_dictionary_observer));
 
   net::IsolationInfo isolation_info = url_loader_factory_params->isolation_info;
 
@@ -5522,8 +5486,7 @@ void NavigationRequest::OnStartChecksComplete(
       static_cast<StoragePartitionImpl*>(partition)
           ->CreateURLLoaderNetworkObserverForNavigationRequest(*this),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame_tree_node_),
-      CreateDeviceBoundSessionObserver(), std::move(cached_response_head),
-      std::move(interceptor));
+      std::move(cached_response_head), std::move(interceptor));
   DCHECK(!HasRenderFrameHost());
 
   // If needed, perform an early RenderFrameHost swap after notifying observers
@@ -10182,14 +10145,6 @@ NavigationRequest::CreateSharedDictionaryAccessObserver() {
   return remote;
 }
 
-mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-NavigationRequest::CreateDeviceBoundSessionObserver() {
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver> remote;
-  device_bound_session_observers_.Add(this,
-                                      remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
 void NavigationRequest::NotifyCookiesAccessed(
     std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
     CookieAccessDetails::Source source) {
@@ -10277,26 +10232,10 @@ void NavigationRequest::Clone(
   shared_dictionary_observers_.Add(this, std::move(observer));
 }
 
-void NavigationRequest::OnDeviceBoundSessionAccessed(
-    const net::device_bound_sessions::SessionAccess& access) {
-  GetDelegate()->OnDeviceBoundSessionAccessed(this, access);
-}
-void NavigationRequest::Clone(
-    mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-        observer) {
-  device_bound_session_observers_.Add(this, std::move(observer));
-}
-
 std::vector<
     mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>>
 NavigationRequest::TakeSharedDictionaryAccessObservers() {
   return shared_dictionary_observers_.TakeReceivers();
-}
-
-std::vector<
-    mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>>
-NavigationRequest::TakeDeviceBoundSessionAccessObservers() {
-  return device_bound_session_observers_.TakeReceivers();
 }
 
 RenderFrameHostImpl* NavigationRequest::GetInitiatorDocumentRenderFrameHost() {

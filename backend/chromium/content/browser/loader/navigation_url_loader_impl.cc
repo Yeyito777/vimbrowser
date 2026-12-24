@@ -243,8 +243,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
-    mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-        device_bound_session_observer,
     mojo::PendingRemote<network::mojom::AcceptCHFrameObserver>
         accept_ch_frame_observer) {
   auto new_request = CreateResourceRequestForNavigation(
@@ -261,8 +259,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
       std::move(shared_dictionary_observer);
   new_request->trusted_params->url_loader_network_observer =
       std::move(url_loader_network_observer);
-  new_request->trusted_params->device_bound_session_observer =
-      std::move(device_bound_session_observer);
   new_request->trusted_params->client_security_state =
       request_info.client_security_state.Clone();
   new_request->trusted_params->accept_ch_frame_observer =
@@ -1373,8 +1369,7 @@ void NavigationURLLoaderImpl::CreateThrottlingLoaderAndStart(
       std::move(factory), global_request_id_.request_id, options,
       resource_request_.get(),
       GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}),
-      /*cors_exempt_header_list=*/std::nullopt,
-      &request_info_->common_params->initiator_origin_trial_features);
+      /*cors_exempt_header_list=*/std::nullopt);
 }
 
 const network::ResourceRequest&
@@ -2065,8 +2060,6 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
-    mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-        device_bound_session_observer,
     std::vector<std::unique_ptr<NavigationLoaderInterceptor>>
         initial_interceptors)
     : delegate_(delegate),
@@ -2117,7 +2110,6 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
       std::move(cookie_observer), std::move(trust_token_observer),
       std::move(shared_dictionary_observer),
       std::move(url_loader_network_observer), std::move(devtools_observer),
-      std::move(device_bound_session_observer),
       std::move(accept_ch_frame_observer));
 
   network_loader_factory_ = CreateNetworkLoaderFactory(

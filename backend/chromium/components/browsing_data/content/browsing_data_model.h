@@ -23,7 +23,6 @@
 #include "content/public/browser/private_aggregation_data_model.h"
 #include "content/public/browser/session_storage_usage_info.h"
 #include "net/cookies/canonical_cookie.h"
-#include "net/device_bound_sessions/session_key.h"
 #include "net/shared_dictionary/shared_dictionary_isolation_key.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "url/origin.h"
@@ -63,10 +62,9 @@ class BrowsingDataModel {
     kSharedWorker,
     kCookie,
     kCdmStorage,
-    kDeviceBoundSession,
 
     kFirstType = kTrustTokens,
-    kLastType = kDeviceBoundSession,
+    kLastType = kCdmStorage,
     kExtendedDelegateRange =
         63,  // This is needed to include delegate values when adding delegate
              // browsing data to the model.
@@ -87,8 +85,7 @@ class BrowsingDataModel {
                        net::SharedDictionaryIsolationKey,
                        browsing_data::SharedWorkerInfo,
                        net::CanonicalCookie,
-                       webid::FederatedIdentityDataModel::DataKey,
-                       net::device_bound_sessions::SessionKey
+                       webid::FederatedIdentityDataModel::DataKey
                        // TODO(crbug.com/40205603): Additional backend keys.
                        >
       DataKey;

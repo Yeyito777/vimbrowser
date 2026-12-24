@@ -421,9 +421,6 @@ void PopulateResourceRequest(const ResourceRequestHead& src,
   dest->shared_dictionary_writer_enabled = src.SharedDictionaryWriterEnabled();
 
   dest->is_ad_tagged = src.IsAdResource();
-
-  dest->allows_device_bound_session_registration =
-      src.AllowsDeviceBoundSessionRegistration();
 }
 
 }  // namespace blink

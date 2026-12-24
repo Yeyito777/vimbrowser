@@ -15660,22 +15660,15 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
          navigation_request->TakeSharedDictionaryAccessObservers()) {
       shared_dictionary_observers_.Add(this, std::move(receiver));
     }
-    for (auto& receiver :
-         navigation_request->TakeDeviceBoundSessionAccessObservers()) {
-      device_bound_session_observers_.Add(this, std::move(receiver));
-    }
 
     // Resets when navigating to a new document. This is needed because
     // RenderFrameHost might be reused for a new document
     document_used_web_otp_ = false;
 
-    // We only replace the `CookieChangeListener` and
-    // `DeviceBoundSessionObserver` with the one initialized by the
-    // navigation request when navigating to a new document. Otherwise,
-    // the existing observers will be reused.
+    // We only replace the `CookieChangeListener` with the one initialized by the
+    // navigation request when navigating to a new document. Otherwise, the
+    // existing listener will be reused.
     cookie_change_listener_ = navigation_request->TakeCookieChangeListener();
-    device_bound_session_observer_ =
-        navigation_request->TakeDeviceBoundSessionObserver();
   }
 
   // Note: The renderer never sets |params->is_overriding_user_agent| to true
@@ -18252,14 +18245,6 @@ RenderFrameHostImpl::CreateSharedDictionaryAccessObserver() {
   return remote;
 }
 
-mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-RenderFrameHostImpl::CreateDeviceBoundSessionObserver() {
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver> remote;
-  device_bound_session_observers_.Add(this,
-                                      remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
 #if BUILDFLAG(ENABLE_MDNS)
 void RenderFrameHostImpl::CreateMdnsResponder(
     mojo::PendingReceiver<network::mojom::MdnsResponder> receiver) {
@@ -18277,12 +18262,6 @@ void RenderFrameHostImpl::Clone(
     mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
         observer) {
   shared_dictionary_observers_.Add(this, std::move(observer));
-}
-
-void RenderFrameHostImpl::Clone(
-    mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-        observer) {
-  device_bound_session_observers_.Add(this, std::move(observer));
 }
 
 void RenderFrameHostImpl::NotifyCookiesAccessed(
@@ -18326,11 +18305,6 @@ void RenderFrameHostImpl::OnTrustTokensAccessed(
 void RenderFrameHostImpl::OnSharedDictionaryAccessed(
     network::mojom::SharedDictionaryAccessDetailsPtr details) {
   delegate_->OnSharedDictionaryAccessed(this, *details);
-}
-
-void RenderFrameHostImpl::OnDeviceBoundSessionAccessed(
-    const net::device_bound_sessions::SessionAccess& access) {
-  delegate_->OnDeviceBoundSessionAccessed(this, access);
 }
 
 void RenderFrameHostImpl::SetEmbeddingToken(
@@ -18617,49 +18591,6 @@ RenderFrameHostImpl::CookieChangeListener::CookieChangeInfo
 RenderFrameHostImpl::GetCookieChangeInfo() {
   return cookie_change_listener_ ? cookie_change_listener_->cookie_change_info()
                                  : CookieChangeListener::CookieChangeInfo{};
-}
-
-RenderFrameHostImpl::DeviceBoundSessionObserver::DeviceBoundSessionObserver(
-    StoragePartition* storage_partition,
-    GURL& url) {
-  DCHECK(storage_partition);
-  auto* device_bound_session_manager =
-      storage_partition->GetDeviceBoundSessionManager();
-  if (device_bound_session_manager) {
-    device_bound_session_manager->AddObserver(
-        url, receiver_.BindNewPipeAndPassRemote());
-  }
-}
-
-RenderFrameHostImpl::DeviceBoundSessionObserver::~DeviceBoundSessionObserver() =
-    default;
-
-void RenderFrameHostImpl::DeviceBoundSessionObserver::
-    OnDeviceBoundSessionAccessed(
-        const net::device_bound_sessions::SessionAccess& access) {
-  if (!is_terminated_ &&
-      access.access_type ==
-          net::device_bound_sessions::SessionAccess::AccessType::kTermination &&
-      terminated_callback_) {
-    std::move(terminated_callback_).Run();
-  }
-  is_terminated_ |=
-      access.access_type ==
-      net::device_bound_sessions::SessionAccess::AccessType::kTermination;
-}
-
-void RenderFrameHostImpl::DeviceBoundSessionObserver::Clone(
-    mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-        observer) {
-  // The `Clone` method is only called for the observers that are part
-  // of network requests, so it is not expected to be called here.
-  NOTREACHED();
-}
-
-bool RenderFrameHostImpl::IsDeviceBoundSessionTerminated() {
-  return device_bound_session_observer_
-             ? device_bound_session_observer_->IsTerminated()
-             : false;
 }
 
 bool RenderFrameHostImpl::LoadedWithCacheControlNoStoreHeader() {

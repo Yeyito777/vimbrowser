@@ -238,14 +238,6 @@ const base::FeatureParam<base::TimeDelta>
         &kDelayRfhDestructionsOnUnloadAndDetach, "task_delay",
         base::TimeDelta()};
 
-// When a device bound session
-// (https://github.com/w3c/webappsec-dbsc/blob/main/README.md) is
-// terminated, evict pages with cache-control:no-store from the
-// BFCache. Note that if `kCacheControlNoStoreEnterBackForwardCache` is
-// disabled, no such pages will be in the cache.
-BASE_FEATURE(kDeviceBoundSessionTerminationEvictBackForwardCache,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Whether DevTools Live Edit (Debugger.setScriptSource usage in CDP) is
 // enabled.
 BASE_FEATURE(kDevToolsLiveEdit, base::FEATURE_DISABLED_BY_DEFAULT);

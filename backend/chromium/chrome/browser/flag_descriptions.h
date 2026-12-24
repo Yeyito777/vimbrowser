@@ -575,13 +575,6 @@ inline constexpr char kEnableBenchmarkingChoiceDefaultFeatureStates[] =
 inline constexpr char kEnableBenchmarkingChoiceMatchFieldTrialTestingConfig[] =
     "Match Field Trial Testing Config";
 
-inline constexpr char kUseUnexportableKeyServiceInBrowserProcessName[] =
-    "Enable UnexportableKeyService mojo service in the browser process.";
-inline constexpr char kUseUnexportableKeyServiceInBrowserProcessDescription[] =
-    "When enabled, the browser process will create an Unexportable Key "
-    "Service which can be used by other, less privileged processes. This "
-    "enables DBSC in platforms where access to TPM-like features is "
-    "privileged.";
 
 inline constexpr char kEnableCrossDevicePrefTrackerName[] =
     "Enable Cross-Device Pref Tracker";
@@ -5960,11 +5953,6 @@ inline constexpr char kRetryGetVideoCaptureDeviceInfosDescription[] =
     "after a crash. The capture service is restarted without loading external "
     "DAL plugins which could have caused the crash.";
 
-inline constexpr char kUnexportableKeyDeletionName[] =
-    "Enable Unexportable Key Deletion";
-inline constexpr char kUnexportableKeyDeletionDescription[] =
-    "Enables the garbage collection and deletion of obsolete cryptographic "
-    "keys used for Device Bound Session Credentials.";
 
 inline constexpr char kUseAdHocSigningForWebAppShimsName[] =
     "Use Ad-hoc Signing for Web App Shims";
@@ -7724,41 +7712,6 @@ inline constexpr char
         "credentials binding and Chrome refresh tokens binding (not secure). "
         "This is intended to be used for manual testing only.";
 
-inline constexpr char kEnableStandardBoundSessionCredentialsName[] =
-    "Device Bound Session Credentials (Standard)";
-inline constexpr char kEnableStandardBoundSessionCredentialsDescription[] =
-    "Enables the official version of Device Bound Session Credentials. For "
-    "more information see https://github.com/WICG/dbsc.";
-inline constexpr char kEnableStandardBoundSessionPersistenceName[] =
-    "Device Bound Session Credentials (Standard) Persistence";
-inline constexpr char kEnableStandardBoundSessionPersistenceDescription[] =
-    "Enables session persistence for the official version of "
-    "Device Bound Session Credentials.";
-inline constexpr char
-    kEnableStandardBoundSessionCredentialsFederatedSessionsName[] =
-        "Device Bound Session Credentials (Standard) - Federated Registrations";
-inline constexpr char
-    kEnableStandardBoundSessionCredentialsFederatedSessionsDescription[] =
-        "Enables federated session registration for the official version of "
-        "Device Bound Session Credentials.";
-inline constexpr char kEnableStandardBoundSessionDevToolsDebuggingName[] =
-    "Device Bound Session Credentials (Standard) DevTools Debugging";
-inline constexpr char
-    kEnableStandardBoundSessionDevToolsDebuggingDescription[] =
-        "Enables DevTools debugging for the official version of "
-        "Device Bound Session Credentials.";
-inline constexpr char kEnableStandardBoundSessionsGoogleName[] =
-    "Device Bound Session Credentials (Standard) on Google";
-inline constexpr char kEnableStandardBoundSessionsGoogleDescription[] =
-    "Enables Device Bound Session Credentials (Standard) to register sessions "
-    "on Google sites";
-inline constexpr char kEnableStandardBoundSessionsGoogleExperimentIdName[] =
-    "Experiment ID for Device Bound Session Credentials (Standard) on Google";
-inline constexpr char
-    kEnableStandardBoundSessionsGoogleExperimentIdDescription[] =
-        "Sets the experiment ID sent when Device Bound Session Credentials "
-        "(Standard) registers sessions "
-        "on Google sites";
 
 inline constexpr char kEnablePolicyPromotionBannerName[] =
     "Enable Policy Promotion Banner";

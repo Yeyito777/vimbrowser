@@ -133,7 +133,6 @@
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
 #include "services/network/public/mojom/trust_tokens.mojom.h"
@@ -873,7 +872,6 @@ class StoragePartitionImpl::DataDeletionHelper {
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
       CdmStorageManager* cdm_storage_manager,
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-      network::mojom::DeviceBoundSessionManager* device_bound_session_manager,
       KeepAliveURLLoaderService* keep_alive_url_loader_service,
       bool perform_storage_cleanup,
       const base::Time begin,
@@ -898,8 +896,8 @@ class StoragePartitionImpl::DataDeletionHelper {
     kPrivateAggregation = 12,
     kInterestGroups = 13,
     kCdmStorage = 14,
-    kDeviceBoundSessions = 15,
-    kMaxValue = kDeviceBoundSessions,
+    // kDeviceBoundSessions = 15,  // Removed.
+    kMaxValue = kCdmStorage,
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:StoragePartitionRemoverTasks)
 
@@ -1050,40 +1048,6 @@ class StoragePartitionImpl::ServiceWorkerSharedDictionaryAccessObserver
 
   // `storage_partition_` owns this object via UniqueReceiverSet
   // (service_worker_shared_dictionary_observers_).
-  raw_ptr<StoragePartitionImpl> storage_partition_;
-};
-
-class StoragePartitionImpl::ServiceWorkerDeviceBoundSessionAccessObserver
-    : public network::mojom::DeviceBoundSessionAccessObserver {
- public:
-  explicit ServiceWorkerDeviceBoundSessionAccessObserver(
-      StoragePartitionImpl* storage_partition)
-      : storage_partition_(storage_partition) {}
-
- private:
-  void Clone(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-          observer) override {
-    storage_partition_->service_worker_device_bound_session_observers_.Add(
-        std::make_unique<ServiceWorkerDeviceBoundSessionAccessObserver>(
-            storage_partition_),
-        std::move(observer));
-  }
-
-  void OnDeviceBoundSessionAccessed(
-      const net::device_bound_sessions::SessionAccess& access) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::UI);
-    for (GlobalRenderFrameHostId frame_id : GetRoutingIdsForOrigin(
-             storage_partition_,
-             url::Origin::Create(access.session_key.site.GetURL()))) {
-      if (RenderFrameHostImpl* rfh = RenderFrameHostImpl::FromID(frame_id)) {
-        rfh->OnDeviceBoundSessionAccessed(access);
-      }
-    }
-  }
-
-  // `storage_partition_` owns this object via UniqueReceiverSet
-  // (service_worker_device_bound_session_observers_).
   raw_ptr<StoragePartitionImpl> storage_partition_;
 };
 
@@ -1712,24 +1676,6 @@ CdmStorageDataModel* StoragePartitionImpl::GetCdmStorageDataModel() {
   return cdm_storage_manager_.get();
 }
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
-network::mojom::DeviceBoundSessionManager*
-StoragePartitionImpl::GetDeviceBoundSessionManager() {
-  DCHECK(initialized_);
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-  if (!device_bound_session_manager_ ||
-      !device_bound_session_manager_.is_connected()) {
-    // Reset `device_bound_session_manager_` before binding it again.
-    device_bound_session_manager_.reset();
-    GetNetworkContext()->GetDeviceBoundSessionManager(
-        device_bound_session_manager_.BindNewPipeAndPassReceiver());
-  }
-
-  return device_bound_session_manager_.get();
-#else
-  return nullptr;
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-}
 
 InterestGroupManager* StoragePartitionImpl::GetInterestGroupManager() {
   // vimbrowser: Protected Audience is removed.
@@ -2663,8 +2609,7 @@ void StoragePartitionImpl::ClearDataImpl(
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
       cdm_storage_manager_.get(),
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-      GetDeviceBoundSessionManager(), GetKeepAliveURLLoaderService(),
-      perform_storage_cleanup, begin, end);
+      GetKeepAliveURLLoaderService(), perform_storage_cleanup, begin, end);
 }
 
 void StoragePartitionImpl::DeletionHelperDone(base::OnceClosure callback) {
@@ -2762,7 +2707,6 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
     CdmStorageManager* cdm_storage_manager,
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-    network::mojom::DeviceBoundSessionManager* device_bound_session_manager,
     KeepAliveURLLoaderService* keep_alive_url_loader_service,
     bool perform_storage_cleanup,
     const base::Time begin,
@@ -2908,16 +2852,6 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
     }
   }
 
-
-  if (remove_mask_ & REMOVE_DATA_MASK_DEVICE_BOUND_SESSIONS &&
-      device_bound_session_manager) {
-    device_bound_session_manager->DeleteAllSessions(
-        net::device_bound_sessions::DeletionReason::kStoragePartitionCleared,
-        begin, end,
-        filter_builder ? filter_builder->BuildNetworkServiceFilter() : nullptr,
-        mojo::WrapCallbackWithDefaultInvokeIfNotRun(CreateTaskCompletionClosure(
-            TracingDataType::kDeviceBoundSessions)));
-  }
 
   if (remove_mask_ & REMOVE_KEEPALIVE_LOADS_ATTEMPTING_RETRY &&
       keep_alive_url_loader_service) {
@@ -3232,15 +3166,6 @@ void StoragePartitionImpl::OverrideSharedWorkerServiceForTesting(
   shared_worker_service_ = std::move(shared_worker_service);
 }
 
-void StoragePartitionImpl::OverrideDeviceBoundSessionManagerForTesting(
-    std::unique_ptr<network::mojom::DeviceBoundSessionManager>
-        device_bound_session_manager) {
-  DCHECK(initialized_);
-  mojo::MakeSelfOwnedReceiver(
-      std::move(device_bound_session_manager),
-      device_bound_session_manager_.BindNewPipeAndPassReceiver());
-}
-
 void StoragePartitionImpl::GetQuotaSettings(
     storage::OptionalQuotaSettingsCallback callback) {
   if (g_test_quota_settings) {
@@ -3416,15 +3341,6 @@ StoragePartitionImpl::CreateSharedDictionaryAccessObserverForServiceWorker() {
   mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver> remote;
   service_worker_shared_dictionary_observers_.Add(
       std::make_unique<ServiceWorkerSharedDictionaryAccessObserver>(this),
-      remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
-mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-StoragePartitionImpl::CreateDeviceBoundSessionObserverForServiceWorker() {
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver> remote;
-  service_worker_device_bound_session_observers_.Add(
-      std::make_unique<ServiceWorkerDeviceBoundSessionAccessObserver>(this),
       remote.InitWithNewPipeAndPassReceiver());
   return remote;
 }

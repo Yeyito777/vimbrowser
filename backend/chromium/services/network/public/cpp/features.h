@@ -375,14 +375,6 @@ BASE_DECLARE_FEATURE_PARAM(
     bool,
     kServiceWorkerSyntheticResponseReportInconsistentHeader);
 
-// When enabled the browser process will start an UnexportableKeyService proxy
-// service that can be used by other processes. It will also make the network
-// process start using the proxy. This is needed for example when implementing
-// DBSC for macOS, since access to the Secure Enclave requires higher privileges
-// than what the network process has.
-COMPONENT_EXPORT(NETWORK_CPP_FLAGS_AND_SWITCHES)
-BASE_DECLARE_FEATURE(kUseUnexportableKeyServiceInBrowserProcess);
-
 // When enabled, allows redirects to unsafe schemes (like data:) for fetch()
 // requests with redirect mode "manual". The redirect URL is censored to
 // "data:," for security.

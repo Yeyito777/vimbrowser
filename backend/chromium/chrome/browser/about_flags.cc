@@ -207,9 +207,7 @@
 #include "components/enterprise/browser/reporting/reporting_features.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-// vimbrowser: the macOS-only "unexportable-key-deletion" entry needs this
-// even with bound session credentials off.
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 #include "components/unexportable_keys/features.h"  // nogncheck
 #endif
 
@@ -1890,29 +1888,6 @@ const FeatureEntry::Choice kAccountStoragePrefsThemesAndSearchEnginesChoices[] =
 
 
 
-const FeatureEntry::FeatureParam
-    kStandardBoundSessionCredentialsForDevelopers[] = {
-        {"RequireOriginTrialTokens", "false"},
-        {"RefreshQuota", "false"},
-        {"CheckSubdomainRegistration", "false"},
-        {"OriginTrialFeedback", "true"},
-        {"SchemaVersion", "2"}};
-
-const FeatureEntry::FeatureVariation
-    kStandardBoundSessionCredentialsVariations[] = {
-        {"- For developers", kStandardBoundSessionCredentialsForDevelopers,
-         nullptr}};
-
-const FeatureEntry::FeatureParam
-    kStandardBoundSessionCredentialsFederatedSessionsForDevelopers[] = {
-        {"CheckWellKnown", "false"}};
-
-const FeatureEntry::FeatureVariation
-    kStandardBoundSessionCredentialsFederatedSessionsVariations[] = {
-        {"- For developers",
-         kStandardBoundSessionCredentialsFederatedSessionsForDevelopers,
-         nullptr}};
-
 // Variations of the glic panel reset for the top Chrome button.
 const FeatureEntry::FeatureParam kGlicPanelResetTopChromeButtonOnOpen_1s[] = {
     {"glic-panel-reset-delay-ms", "1000"}};
@@ -2230,14 +2205,6 @@ const FeatureEntry::FeatureVariation kDisableU18FeedbackDesktopVariations[] = {
 };
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-
-const FeatureEntry::FeatureParam
-    kDeviceBoundSessionsForRestrictedSitesExperimentIdFromFlags[] = {
-        {"Value", "set_from_flags"}};
-const FeatureEntry::FeatureVariation
-    kDeviceBoundSessionsForRestrictedSitesExperimentIdVariations[] = {
-        {"- set_from_flags",
-         kDeviceBoundSessionsForRestrictedSitesExperimentIdFromFlags, nullptr}};
 
 const FeatureEntry::FeatureParam
     kPermissionsGestureGatedPromptsMuteNotifications[] = {
@@ -4240,47 +4207,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-standard-device-bound-session-credentials",
-     flag_descriptions::kEnableStandardBoundSessionCredentialsName,
-     flag_descriptions::kEnableStandardBoundSessionCredentialsDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(net::features::kDeviceBoundSessions,
-                                    kStandardBoundSessionCredentialsVariations,
-                                    "standard-device-bound-sessions")},
-    {"enable-standard-device-bound-session-persistence",
-     flag_descriptions::kEnableStandardBoundSessionPersistenceName,
-     flag_descriptions::kEnableStandardBoundSessionPersistenceDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(net::features::kPersistDeviceBoundSessions)},
-    {"enable-standard-device-bound-session-credentials-federated-sessions",
-     flag_descriptions::
-         kEnableStandardBoundSessionCredentialsFederatedSessionsName,
-     flag_descriptions::
-         kEnableStandardBoundSessionCredentialsFederatedSessionsDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         net::features::kDeviceBoundSessionsFederatedRegistration,
-         kStandardBoundSessionCredentialsFederatedSessionsVariations,
-         "standard-device-bound-sessions-federated-sessions")},
-    {"enable-standard-device-bound-session-devtools-debugging",
-     flag_descriptions::kEnableStandardBoundSessionDevToolsDebuggingName,
-     flag_descriptions::kEnableStandardBoundSessionDevToolsDebuggingDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(features::kDeviceBoundSessionsDevTools)},
-    {"enable-standard-device-bound-session-google",
-     flag_descriptions::kEnableStandardBoundSessionsGoogleName,
-     flag_descriptions::kEnableStandardBoundSessionsGoogleDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(net::features::kDeviceBoundSessionsForRestrictedSites)},
-    {"enable-standard-device-bound-session-google-experiment-id",
-     flag_descriptions::kEnableStandardBoundSessionsGoogleExperimentIdName,
-     flag_descriptions::
-         kEnableStandardBoundSessionsGoogleExperimentIdDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         net::features::kDeviceBoundSessionsForRestrictedSitesExperimentId,
-         kDeviceBoundSessionsForRestrictedSitesExperimentIdVariations,
-         "DeviceBoundSessionsForRestrictedSitesExperimentIdVariations")},
 
     {"responsive-iframes", flag_descriptions::kResponsiveIframesName,
      flag_descriptions::kResponsiveIframesDescription, kOsAll,
@@ -5169,15 +5095,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(
          enterprise_signals::features::kProfileSignalsReportingEnabled)},
 
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-    {"use-unexportable-key-service-in-browser-process",
-     flag_descriptions::kUseUnexportableKeyServiceInBrowserProcessName,
-     flag_descriptions::kUseUnexportableKeyServiceInBrowserProcessDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(
-         network::features::kUseUnexportableKeyServiceInBrowserProcess)},
-#endif
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
     {"profile-picker-text-variations",
@@ -5222,12 +5139,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kReadAnythingOmniboxChip)},
 #endif
 
-#if BUILDFLAG(IS_MAC)
-    {"unexportable-key-deletion",
-     flag_descriptions::kUnexportableKeyDeletionName,
-     flag_descriptions::kUnexportableKeyDeletionDescription, kOsMac,
-     FEATURE_VALUE_TYPE(unexportable_keys::kUnexportableKeyDeletion)},
-#endif
 
 
 

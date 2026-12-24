@@ -48,7 +48,6 @@ namespace mojom {
 class CookieManager;
 class NetworkContext;
 class URLLoaderNetworkServiceObserver;
-class DeviceBoundSessionManager;
 }  // namespace mojom
 }  // namespace network
 
@@ -170,8 +169,6 @@ class CONTENT_EXPORT StoragePartition {
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   virtual CdmStorageDataModel* GetCdmStorageDataModel() = 0;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-  virtual network::mojom::DeviceBoundSessionManager*
-  GetDeviceBoundSessionManager() = 0;
 
   // This clears stale session cookies/storage from the current profile. This
   // must only be called after session restore has completed to ensure active

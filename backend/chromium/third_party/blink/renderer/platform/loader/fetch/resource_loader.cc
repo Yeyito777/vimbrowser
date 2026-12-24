@@ -802,32 +802,6 @@ void ResourceLoader::DidReceiveResponseInternal(
         mojom::WebFeature::kAuthorizationCoveredByWildcard);
   }
 
-  if (response.HttpHeaderField(http_names::kSecSessionRegistration) ||
-      response.HttpHeaderField(http_names::kSecureSessionRegistration)) {
-    fetcher_->GetUseCounter().CountUse(
-        WebFeature::kDeviceBoundSessionRegistered);
-  }
-
-  switch (response.DeviceBoundSessionUsage()) {
-    case network::mojom::DeviceBoundSessionUsage::kDeferred:
-      fetcher_->GetUseCounter().CountUse(
-          WebFeature::kDeviceBoundSessionRequestDeferral);
-      [[fallthrough]];
-    case network::mojom::DeviceBoundSessionUsage::kInScopeRefreshNotYetNeeded:
-    case network::mojom::DeviceBoundSessionUsage::kInScopeRefreshNotAllowed:
-    case network::mojom::DeviceBoundSessionUsage::
-        kInScopeProactiveRefreshNotPossible:
-    case network::mojom::DeviceBoundSessionUsage::
-        kInScopeProactiveRefreshAttempted:
-      fetcher_->GetUseCounter().CountUse(
-          WebFeature::kDeviceBoundSessionRequestInScope);
-      break;
-    case network::mojom::DeviceBoundSessionUsage::kNoSiteMatchNotInScope:
-    case network::mojom::DeviceBoundSessionUsage::kSiteMatchNotInScope:
-    case network::mojom::DeviceBoundSessionUsage::kUnknown:
-      break;
-  }
-
   ResourceType resource_type = resource_->GetType();
 
   const ResourceRequestHead& initial_request = resource_->GetResourceRequest();

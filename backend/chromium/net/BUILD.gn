@@ -97,7 +97,6 @@ buildflag_header("buildflags") {
     "CHROME_ROOT_STORE_OPTIONAL=$chrome_root_store_optional",
     "CHROME_ROOT_STORE_ONLY=$chrome_root_store_only",
     "CHROME_ROOT_STORE_SUPPORTED=$chrome_root_store_supported",
-    "ENABLE_DEVICE_BOUND_SESSIONS=$enable_device_bound_sessions",
     "ENABLE_BRACKETED_PROXY_URIS=$enable_bracketed_proxy_uris",
     "ENABLE_QUIC_PROXY_SUPPORT=$enable_quic_proxy_support",
   ]
@@ -134,11 +133,6 @@ buildflag_header("cronet_buildflags") {
   header = "cronet_buildflags.h"
   header_dir = "net/base"
   flags = [ "CRONET_BUILD=$is_cronet_build" ]
-}
-
-proto_library("device_bound_sessions_storage_proto") {
-  proto_in_dir = "//"
-  sources = [ "device_bound_sessions/proto/storage.proto" ]
 }
 
 source_set("net_features") {
@@ -467,29 +461,6 @@ component("net") {
     "cookies/static_cookie_policy.h",
     "cookies/unique_cookie_key.cc",
     "cookies/unique_cookie_key.h",
-    "device_bound_sessions/challenge_result.h",
-    "device_bound_sessions/cookie_craving_display.cc",
-    "device_bound_sessions/cookie_craving_display.h",
-    "device_bound_sessions/deletion_reason.h",
-    "device_bound_sessions/failed_request.cc",
-    "device_bound_sessions/failed_request.h",
-    "device_bound_sessions/inclusion_result.h",
-    "device_bound_sessions/session_access.cc",
-    "device_bound_sessions/session_access.h",
-    "device_bound_sessions/session_display.cc",
-    "device_bound_sessions/session_display.h",
-    "device_bound_sessions/session_event.cc",
-    "device_bound_sessions/session_event.h",
-    "device_bound_sessions/session_inclusion_rules_display.cc",
-    "device_bound_sessions/session_inclusion_rules_display.h",
-    "device_bound_sessions/session_key.cc",
-    "device_bound_sessions/session_key.h",
-    "device_bound_sessions/session_params.cc",
-    "device_bound_sessions/session_params.h",
-    "device_bound_sessions/session_usage.cc",
-    "device_bound_sessions/session_usage.h",
-    "device_bound_sessions/url_rule_display.cc",
-    "device_bound_sessions/url_rule_display.h",
     "disk_cache/backend_cleanup_tracker.cc",
     "disk_cache/backend_cleanup_tracker.h",
     "disk_cache/backend_experiment.cc",
@@ -1206,7 +1177,6 @@ component("net") {
     ":cronet_buildflags",
     ":net_deps",
     "//components/network_time/time_tracker",
-    "//components/unexportable_keys",
     "//net/http:transport_security_state_generated_files",
     "//third_party/simdutf",
   ]
@@ -1273,59 +1243,6 @@ component("net") {
       "reporting/reporting_target_type.h",
       "reporting/reporting_uploader.cc",
       "reporting/reporting_uploader.h",
-    ]
-  }
-
-  if (enable_device_bound_sessions) {
-    sources += [
-      "device_bound_sessions/cookie_craving.cc",
-      "device_bound_sessions/cookie_craving.h",
-      "device_bound_sessions/dbsc_request.cc",
-      "device_bound_sessions/dbsc_request.h",
-      "device_bound_sessions/host_patterns.cc",
-      "device_bound_sessions/host_patterns.h",
-      "device_bound_sessions/jwk_utils.cc",
-      "device_bound_sessions/jwk_utils.h",
-      "device_bound_sessions/refresh_result.h",
-      "device_bound_sessions/registration_fetcher.cc",
-      "device_bound_sessions/registration_fetcher.h",
-      "device_bound_sessions/registration_fetcher_param.cc",
-      "device_bound_sessions/registration_fetcher_param.h",
-      "device_bound_sessions/registration_request_param.cc",
-      "device_bound_sessions/registration_request_param.h",
-      "device_bound_sessions/registration_result.cc",
-      "device_bound_sessions/registration_result.h",
-      "device_bound_sessions/session.cc",
-      "device_bound_sessions/session.h",
-      "device_bound_sessions/session_binding_utils.cc",
-      "device_bound_sessions/session_binding_utils.h",
-      "device_bound_sessions/session_challenge_param.cc",
-      "device_bound_sessions/session_challenge_param.h",
-      "device_bound_sessions/session_error.cc",
-      "device_bound_sessions/session_error.h",
-      "device_bound_sessions/session_inclusion_rules.cc",
-      "device_bound_sessions/session_inclusion_rules.h",
-      "device_bound_sessions/session_json_utils.cc",
-      "device_bound_sessions/session_json_utils.h",
-      "device_bound_sessions/session_service.cc",
-      "device_bound_sessions/session_service.h",
-      "device_bound_sessions/session_service_impl.cc",
-      "device_bound_sessions/session_service_impl.h",
-      "device_bound_sessions/session_store.cc",
-      "device_bound_sessions/session_store.h",
-      "device_bound_sessions/session_store_impl.cc",
-      "device_bound_sessions/session_store_impl.h",
-      "device_bound_sessions/unexportable_key_service_factory.cc",
-      "device_bound_sessions/unexportable_key_service_factory.h",
-      "device_bound_sessions/url_fetcher.cc",
-      "device_bound_sessions/url_fetcher.h",
-    ]
-
-    deps += [
-      ":device_bound_sessions_storage_proto",
-      "//build:branding_buildflags",
-      "//components/sqlite_proto",
-      "//sql",
     ]
   }
 

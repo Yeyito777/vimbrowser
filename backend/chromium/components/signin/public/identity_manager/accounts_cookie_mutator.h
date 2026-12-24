@@ -17,9 +17,6 @@ class GoogleServiceAuthError;
 
 namespace network::mojom {
 class CookieManager;
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-class DeviceBoundSessionManager;
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 }
 
 namespace signin {
@@ -52,11 +49,6 @@ class AccountsCookieMutator {
     // nullptr.
     virtual std::unique_ptr<BoundSessionOAuthMultiLoginDelegate>
     CreateBoundSessionOAuthMultiLoginDelegateForPartition();
-
-    // Returns the DeviceBoundSessionManager for the partition. If the
-    // partition does not support standard cookie binding, returns nullptr.
-    virtual network::mojom::DeviceBoundSessionManager*
-    GetDeviceBoundSessionManagerForPartition() = 0;
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
   };
 

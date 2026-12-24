@@ -146,10 +146,6 @@ BASE_FEATURE(kCopyFromSurfaceAlwaysCallCallback,
 // https://github.com/WICG/client-hints-infrastructure/blob/master/reliability.md#critical-ch
 BASE_FEATURE(kCriticalClientHint, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// This feature controls whether Dev Tools supports debugging Device Bound
-// Sessions.
-BASE_FEATURE(kDeviceBoundSessionsDevTools, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // This feature enables the fix for double releases of
 // WorkerOrWorkletDevToolsAgentHost to prevent UAF.
 BASE_FEATURE(kWorkerOrWorkletAgentDoubleReleaseFix,

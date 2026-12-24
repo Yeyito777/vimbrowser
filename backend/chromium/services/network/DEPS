@@ -12,7 +12,6 @@ include_rules = [
   # than to store user preferences.
   "+components/prefs",
   "+components/privacy_sandbox/privacy_sandbox_features.h",
-  "+components/unexportable_keys",
   "+components/url_matcher",
   "+components/url_pattern",
   "+components/version_info",

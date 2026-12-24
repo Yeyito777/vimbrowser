@@ -126,9 +126,7 @@ class URLLoaderFactoryParamsHelper {
       mojo::PendingRemote<network::mojom::TrustTokenAccessObserver>
           trust_token_observer,
       mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
-          shared_dictionary_observer,
-      mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-          device_bound_session_observer);
+          shared_dictionary_observer);
 
   // Called when the main frame navigation finishes, this should update the
   // recently accessed origin set.

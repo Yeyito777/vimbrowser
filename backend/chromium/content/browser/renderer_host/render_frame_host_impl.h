@@ -298,7 +298,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       public ui::AXActionHandlerBase,
       public network::mojom::TrustTokenAccessObserver,
       public network::mojom::SharedDictionaryAccessObserver,
-      public network::mojom::DeviceBoundSessionAccessObserver,
       public LockManager<storage::BucketId>::Observer,
       public BucketContext,
       public base::MemoryPressureListener {
@@ -1544,36 +1543,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     CookieChangeInfo cookie_change_info_;
   };
 
-  class DeviceBoundSessionObserver
-      : public network::mojom::DeviceBoundSessionAccessObserver {
-   public:
-    DeviceBoundSessionObserver(StoragePartition* storage_partition, GURL& url);
-    ~DeviceBoundSessionObserver() override;
-    DeviceBoundSessionObserver(const DeviceBoundSessionObserver&) = delete;
-    DeviceBoundSessionObserver& operator=(const DeviceBoundSessionObserver&) =
-        delete;
-
-    bool IsTerminated() const { return is_terminated_; }
-    void SetTerminatedCallback(base::OnceClosure callback) {
-      terminated_callback_ = std::move(callback);
-    }
-
-   private:
-    // network::mojom::DeviceBoundSessionAccessObserver
-    void OnDeviceBoundSessionAccessed(
-        const net::device_bound_sessions::SessionAccess& access) override;
-    void Clone(
-        mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-            observer) override;
-
-    mojo::Receiver<network::mojom::DeviceBoundSessionAccessObserver> receiver_{
-        this};
-
-    bool is_terminated_ = false;
-
-    base::OnceClosure terminated_callback_;
-  };
-
   // Indicates that a navigation is ready to commit and can be
   // handled by this RenderFrame.
   // |subresource_loader_params| is used in network service land to pass
@@ -2654,9 +2623,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
   CreateSharedDictionaryAccessObserver();
 
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-  CreateDeviceBoundSessionObserver();
-
   // Emits cookie warnings/metrics and calls OnCookiesAccessed() on the
   // RenderFrameHostDelegate, for all cookies in `details_vector`. Every
   // `CookieAccessDetails` passed to `OnCookiesAccessed()` will have its source
@@ -2672,10 +2638,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // network::mojom::SharedDictionaryAccessObserver:
   void OnSharedDictionaryAccessed(
       network::mojom::SharedDictionaryAccessDetailsPtr details) override;
-
-  // network::mojom::DeviceBoundSessionAccessObserver
-  void OnDeviceBoundSessionAccessed(
-      const net::device_bound_sessions::SessionAccess& access) override;
 
   void GetSavableResourceLinksFromRenderer();
 
@@ -2990,10 +2952,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // last committed document.
   CookieChangeListener::CookieChangeInfo GetCookieChangeInfo();
 
-  // Retrieves the whether a device bound session on the last committed
-  // document has been terminated.
-  bool IsDeviceBoundSessionTerminated();
-
   // Records metrics on sudden termination handlers found in this frame and
   // subframes.
   void RecordNavigationSuddenTerminationHandlers();
@@ -3115,13 +3073,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   const std::map<std::string, base::WeakPtr<ServiceWorkerClient>>&
   service_worker_clients_for_testing() const {
     return service_worker_clients_;
-  }
-
-  void SetDeviceBoundSessionTerminatedCallback(base::OnceClosure callback) {
-    if (device_bound_session_observer_) {
-      device_bound_session_observer_->SetTerminatedCallback(
-          std::move(callback));
-    }
   }
 
   // Called when a fetch keepalive request is created in this RenderFrameHost.
@@ -3534,11 +3485,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // network::mojom::SharedDictionaryAccessObserver
   void Clone(
       mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
-          observer) override;
-
-  // network::mojom::DeviceBoundSessionAccessObserver
-  void Clone(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
           observer) override;
 
   // Resets any waiting state of this RenderFrameHost that is no longer
@@ -5095,18 +5041,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       shared_dictionary_observers_;
 
 
-  // Observers listening to device bound session access notifications
-  // (https://github.com/WICG/dbsc/blob/main/README.md) for the current
-  // document in this RenderFrameHost. Note: at the moment this set is
-  // not cleared when a new document is created in this
-  // RenderFrameHost. This is done because the first observer is created
-  // before the navigation actually commits and because the old
-  // routing-id based behaved in the same way as well. This problem
-  // should go away with RenderDocument in any case.
-  // TODO(crbug.com/40615943): Remove this warning after the RD ships.
-  mojo::ReceiverSet<network::mojom::DeviceBoundSessionAccessObserver>
-      device_bound_session_observers_;
-
   // Indicates whether this frame is an outer delegate frame for some other
   // RenderFrameHost. This will be a valid ID if so, and invalid otherwise.
   FrameTreeNodeId inner_tree_main_frame_tree_node_id_;
@@ -5294,9 +5228,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // the destruction of the document. See the comments of the
   // `cookie_change_listener_` in `NavigationRequest`.
   std::unique_ptr<CookieChangeListener> cookie_change_listener_;
-
-  // Listens for changes to DeviceBoundSessions on this page.
-  std::unique_ptr<DeviceBoundSessionObserver> device_bound_session_observer_;
 
 
   // Tracks the page that initiates Protected Audience auction. This is set

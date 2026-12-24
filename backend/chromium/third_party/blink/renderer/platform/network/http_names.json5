@@ -131,8 +131,6 @@
     {name: "sec-ch-viewport-height", Symbol: "kViewportHeight"},
     {name: "sec-ch-viewport-width", Symbol: "kViewportWidth"},
     {name: "sec-ch-width", Symbol: "kResourceWidth"},
-    {name: "sec-session-registration", Symbol: "kSecSessionRegistration"},
-    {name: "secure-session-registration", Symbol: "kSecureSessionRegistration"},
     {name: "set-cookie", Symbol: "kLowerSetCookie"},
     {name: "signature", Symbol: "kSignature"},
     {name: "signature-input", Symbol: "kSignatureInput"},

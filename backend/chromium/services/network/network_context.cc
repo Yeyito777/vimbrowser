@@ -55,7 +55,6 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/pref_service_factory.h"
-#include "components/unexportable_keys/mojom/unexportable_key_service_proxied.h"
 #include "components/url_matcher/url_matcher.h"
 #include "components/url_matcher/url_util.h"
 #include "components/url_pattern/simple_url_pattern_matcher.h"
@@ -77,7 +76,6 @@
 #include "net/cookies/cookie_constants.h"
 #include "net/cookies/cookie_monster.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "net/device_bound_sessions/session_service.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/dns/host_cache.h"
 #include "net/dns/mapped_host_resolver.h"
@@ -111,7 +109,6 @@
 #include "services/network/cookie_manager.h"
 #include "services/network/cors/cors_url_loader_factory.h"
 #include "services/network/data_remover_util.h"
-#include "services/network/device_bound_session_manager.h"
 #include "services/network/disk_cache/mojo_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/encrypted_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/os_crypt_cache_encryption_delegate.h"
@@ -709,10 +706,6 @@ NetworkContext::NetworkContext(
         base::MakeRefCounted<MojoBackendFileOperationsFactory>(
             std::move(params_->http_cache_file_operations_factory));
   }
-
-  device_bound_session_manager_ = DeviceBoundSessionManager::Create(
-      url_request_context_->device_bound_session_service(),
-      cookie_manager_.get());
 }
 
 NetworkContext::NetworkContext(
@@ -2837,34 +2830,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   }
 
 
-  if (params_->device_bound_sessions_enabled) {
-    builder.set_has_device_bound_session_service(true);
-    builder.set_device_bound_sessions_restricted_sites(
-        params_->device_bound_sessions_restricted_sites);
-
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-    if (params_->bound_sessions_unexportable_key_service.is_valid()) {
-      builder.set_unexportable_key_service(
-          std::make_unique<unexportable_keys::UnexportableKeyServiceProxied>(
-              std::move(params_->bound_sessions_unexportable_key_service)));
-    }
-#endif
-
-    if (base::FeatureList::IsEnabled(
-            net::features::kPersistDeviceBoundSessions)) {
-      base::FilePath device_bound_sessions_file_path;
-      if (GetFullDataFilePath(params_->file_paths,
-                              &network::mojom::NetworkContextFilePaths::
-                                  device_bound_sessions_database_name,
-                              device_bound_sessions_file_path)) {
-        // Network-bound NetworkContexts should not persist state on disk.
-        CHECK(!is_network_bound);
-        builder.set_device_bound_sessions_file_path(
-            device_bound_sessions_file_path);
-      }
-    }
-  }
-
 
   if (on_url_request_context_builder_configured) {
     std::move(on_url_request_context_builder_configured).Run(&builder);
@@ -3298,15 +3263,6 @@ void NetworkContext::ExemptUrlFromNetworkRevocationForNonce(
 void NetworkContext::GetBoundNetworkForTesting(
     GetBoundNetworkForTestingCallback callback) {
   std::move(callback).Run(url_request_context()->bound_network());
-}
-
-void NetworkContext::GetDeviceBoundSessionManager(
-    mojo::PendingReceiver<network::mojom::DeviceBoundSessionManager>
-        device_bound_session_manager) {
-  if (device_bound_session_manager_) {
-    device_bound_session_manager_->AddReceiver(
-        std::move(device_bound_session_manager));
-  }
 }
 
 void NetworkContext::AddQuicHints(

@@ -16,6 +16,7 @@ import time
 from urllib.parse import urlsplit
 
 from engine_harness import launch, until
+from engine_popup_race_test import Pages
 
 
 # Every peer answers a URL on the message port it came with.
@@ -487,6 +488,26 @@ def verify_lifecycle(b, tab, server, root):
     assert not hit("/restarted") and not hit("/after-redirect")
 
 
+def verify_devtools(b, url):
+    """DevTools gets a request's raw headers and cookies from the network
+    service, and the Application panel asks the browser for a site's name."""
+    with Pages(b) as pages:
+        page = pages.attach(url)
+        site = pages.call("Network.fetchSchemefulSite", page,
+                          origin="https://a.b.example.co.uk:444")
+        assert site == {"schemefulSite": "https://example.co.uk"}, site
+        pages.call("Network.enable", page)
+        pages.send("Runtime.evaluate", page, expression="""
+            document.cookie = 'raw=1'; fetch('/echo/devtools'); 1""")
+        while True:  # The socket has a timeout.
+            event = json.loads(pages.sock.recv())
+            sent = event.get("params", {})
+            if (event.get("method") == "Network.requestWillBeSentExtraInfo" and
+                    "raw=1" in sent["headers"].get("Cookie", "")):
+                break
+        assert "raw" in [c["cookie"]["name"] for c in sent["associatedCookies"]], sent
+
+
 def run(binary, wrap):
     with fixture() as server:
         root = f"http://127.0.0.1:{server.server_port}"
@@ -582,6 +603,7 @@ def run(binary, wrap):
                     raise AssertionError("evicted record still present")
             net("capture", "off")
             verify_lifecycle(b, tab, server, root)
+            verify_devtools(b, url)
         with launch(binary, url=url, switches=(*flags, "--disable-vimbrowser-content-blocking",
                                                "--enable-vimbrowser-network-capture")) as b:
             tab = b.json("tabs")["active_tabid"]
@@ -602,7 +624,7 @@ def run(binary, wrap):
             assert "error" in get(tracker + "/unsafe") and not hit("/unsafe")
             assert "error" in get("/redirect") and hit("/redirect")
             assert not hit("/after-redirect")
-    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
+    print("PASS network blocking, redirect, DevTools requests, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
           + (", ring rollover" if wrap else ""))
 
 

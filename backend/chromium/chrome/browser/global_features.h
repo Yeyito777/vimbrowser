@@ -27,12 +27,6 @@ class InstallerDownloaderController;
 
 
 
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-namespace unexportable_keys {
-class UnexportableKeyObsoleteProfileGarbageCollector;
-}  // namespace unexportable_keys
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-
 namespace local_network_access {
 class IPAddressSpaceOverridesPrefsObserver;
 }  // namespace local_network_access
@@ -124,11 +118,6 @@ class GlobalFeatures {
       ip_address_space_overrides_prefs_observer_;
 
 
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-  std::unique_ptr<
-      unexportable_keys::UnexportableKeyObsoleteProfileGarbageCollector>
-      unexportable_key_obsolete_profile_garbage_collector_;
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
 };
 
 #endif  // CHROME_BROWSER_GLOBAL_FEATURES_H_
