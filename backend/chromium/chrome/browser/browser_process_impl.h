@@ -42,7 +42,6 @@ class RemoteDebuggingServer;
 class PrefRegistrySimple;
 class SecureOriginPrefsObserver;
 class SiteIsolationPrefsObserver;
-class SystemNotificationHelper;
 class ChromeFeatureListCreator;
 
 
@@ -125,7 +124,6 @@ class BrowserProcessImpl : public BrowserProcess,
   PrefService* local_state() override;
   const variations::CountryCodes* country_codes() override;
   BrowserProcessPlatformPart* platform_part() override;
-  NotificationUIManager* notification_ui_manager() override;
   policy::ChromeBrowserPolicyConnector* browser_policy_connector() override;
   policy::PolicyService* policy_service() override;
   IconManager* icon_manager() override;
@@ -160,7 +158,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   void CreateProfileManager();
   void CreateIconManager();
-  void CreateNotificationUIManager();
   void InitializeNetworkTimeTracker();
 
   void ApplyDefaultBrowserPolicy();
@@ -205,17 +202,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<GpuModeManager> gpu_mode_manager_;
 
   std::unique_ptr<RemoteDebuggingServer> remote_debugging_server_;
-
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-  // Manager for desktop notification UI.
-  bool created_notification_ui_manager_ = false;
-  std::unique_ptr<NotificationUIManager> notification_ui_manager_;
-#endif
-
-
-
-  // Use SystemNotificationHelper::GetInstance to get this instance.
-  std::unique_ptr<SystemNotificationHelper> system_notification_helper_;
 
   bool shutting_down_ = false;
 

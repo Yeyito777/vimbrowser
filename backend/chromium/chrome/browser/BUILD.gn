@@ -350,17 +350,8 @@ static_library("browser") {
     "net/system_network_context_manager.h",
     "net_benchmarking.cc",
     "net_benchmarking.h",
-    "notifications/notification_display_service.cc",
-    "notifications/notification_display_service_factory.cc",
-    "notifications/notification_display_service_impl.cc",
-    "notifications/notification_display_service_impl.h",
-    "notifications/notification_handler.cc",
     "notifications/notification_permission_context.cc",
     "notifications/notification_permission_context.h",
-    "notifications/platform_notification_service_factory.cc",
-    "notifications/platform_notification_service_factory.h",
-    "notifications/platform_notification_service_impl.cc",
-    "notifications/platform_notification_service_impl.h",
     "performance_manager/chrome_browser_main_extra_parts_performance_manager.cc",
     "performance_manager/chrome_content_browser_client_performance_manager_part.cc",
     "performance_manager/decorators/helpers/page_mirrored_state_helper.cc",
@@ -645,9 +636,7 @@ static_library("browser") {
     # headers get componentized:
     # - c/b/browser_features.h"
     # - c/b/net/referrer.h"
-    # - c/b/notifications/system_notification_helper.h"
     # - c/b/profiles/profile_manager.h"
-    "//chrome/browser/notifications:system_notification_helper_impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following
     # headers are componentized:
@@ -749,9 +738,6 @@ static_library("browser") {
     "//chrome/browser/metrics",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/navigation_predictor:impl",
-    "//chrome/browser/notifications",
-    "//chrome/browser/notifications:system_notification_helper",
-    "//chrome/browser/notifications:system_notification_helper_impl",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/picture_in_picture:impl",
@@ -1121,8 +1107,6 @@ static_library("browser") {
     "//ui/gl",
     "//ui/gl:buildflags",
     "//ui/menus",
-    "//ui/message_center",
-    "//ui/message_center/public/cpp",
     "//ui/resources",
     "//ui/shell_dialogs",
     "//ui/snapshot",
@@ -1644,10 +1628,6 @@ static_library("browser") {
       "media/cdm_document_service_impl.cc",
       "media/cdm_document_service_impl.h",
     ]
-  }
-
-  if (enable_chrome_notifications) {
-    assert(enable_message_center)
   }
 
   if (enable_offline_pages) {

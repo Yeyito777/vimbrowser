@@ -38,7 +38,6 @@ class DownloadStatusUpdater;
 class GlobalFeatures;
 class GpuModeManager;
 class IconManager;
-class NotificationUIManager;
 class PrefService;
 class ProfileManager;
 class StatusTray;
@@ -122,10 +121,6 @@ class BrowserProcess {
   virtual const variations::CountryCodes* country_codes() = 0;
 
   virtual BrowserProcessPlatformPart* platform_part() = 0;
-
-  // Returns the legacy manager for desktop notifications. Vimbrowser builds
-  // without Chrome notifications, so implementations return nullptr.
-  virtual NotificationUIManager* notification_ui_manager() = 0;
 
   // Replacement for IOThread. It owns and manages the
   // NetworkContext which will use the network service when the network service

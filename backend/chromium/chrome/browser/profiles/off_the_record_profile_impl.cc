@@ -304,12 +304,6 @@ OffTheRecordProfileImpl::GetSpecialStoragePolicy() {
   return NULL;
 }
 
-content::PlatformNotificationService*
-OffTheRecordProfileImpl::GetPlatformNotificationService() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return nullptr;
-}
-
 content::StorageNotificationService*
 OffTheRecordProfileImpl::GetStorageNotificationService() {
   return nullptr;

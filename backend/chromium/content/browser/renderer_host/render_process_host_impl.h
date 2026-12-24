@@ -720,18 +720,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       const url::Origin& origin,
       mojo::PendingReceiver<blink::mojom::PermissionService> receiver) override;
 
-  // Binds `creator_type`, `origin`, `receiver` and the information obtained
-  // from the (possibly empty) `rfh_id` to the NotificationService instance
-  // owned by `storage_partition_impl_`, and is used by documents and workers
-  // via BrowserInterfaceBroker.
-  void CreateNotificationService(
-      GlobalRenderFrameHostId rfh_id,
-      RenderProcessHost::NotificationServiceCreatorType creator_type,
-      const blink::StorageKey& storage_key,
-      mojo::PendingReceiver<blink::mojom::NotificationService> receiver)
-      override;
-
-
 #if BUILDFLAG(IS_P2P_ENABLED)
   void BindP2PSocketManager(
       net::NetworkAnonymizationKey isolation_key,
