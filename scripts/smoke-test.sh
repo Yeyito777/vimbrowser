@@ -12,6 +12,11 @@
 set -uo pipefail
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+if [[ -z "${SMOKE_DISPLAY:-}" ]]; then
+  exec "${repo_dir}/scripts/private-display.sh" \
+    bash -c 'SMOKE_DISPLAY=$DISPLAY exec "$@"' _ "${repo_dir}/scripts/smoke-test.sh" "$@"
+fi
+export DISPLAY=${SMOKE_DISPLAY}
 build_dir=$(cd "${1:-${repo_dir}/build-source}" && pwd)
 out_dir=${2:-${repo_dir}/build-smoke}
 mkdir -p "${out_dir}"
@@ -38,16 +43,6 @@ check() { # name, command...
 ipc() { timeout -k 5 "${SMOKE_IPC_TIMEOUT:-20}" "${ipc_bin}" "$@"; }
 : > "${out_dir}/summary.txt"
 
-xvfb_pid=
-if [[ -n "${SMOKE_DISPLAY:-}" ]]; then
-  export DISPLAY=${SMOKE_DISPLAY}
-else
-  export DISPLAY=:${SMOKE_DISPLAY_NUM:-97}
-  Xvfb "${DISPLAY}" -screen 0 1600x1000x24 -nolisten tcp >/dev/null 2>&1 &
-  xvfb_pid=$!
-  sleep 1
-fi
-
 cleanup() {
   # The browser runs in its own process group (setsid below): stop it and all
   # of its renderer/GPU/utility children, even if a page hangs.
@@ -56,7 +51,6 @@ cleanup() {
     sleep 1
     kill -KILL -- "-${browser_pid}" 2>/dev/null
   fi
-  [[ -n "${xvfb_pid}" ]] && kill "${xvfb_pid}" 2>/dev/null
   [[ -n "${http_pid:-}" ]] && kill "${http_pid}" 2>/dev/null
   rm -rf "${profile}"
 }

@@ -81,7 +81,7 @@ finish_checks() {
   parallel=0
 }
 private_display() {
-  run xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" "$@"
+  run scripts/private-display.sh "$@"
 }
 shell_test() {
   local name=$1
