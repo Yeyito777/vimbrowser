@@ -115,6 +115,8 @@ def run(binary):
                 assert b.js(child, """!!opener && name === 'same-window' &&
                     opener.location.pathname === sessionStorage.getItem('owner') &&
                     localStorage.getItem('owner')""") == owner, t
+                # Popups of an automated click stay behind, with the opener's activity lease.
+                until(lambda: b.js(child, "document.hasFocus()"), f"active popup of {owner}")
 
             # The same name in the same browsing context reuses its WindowProxy.
             click_button(b, other, other_tree)

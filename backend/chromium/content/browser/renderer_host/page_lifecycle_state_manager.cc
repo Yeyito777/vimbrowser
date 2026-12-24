@@ -65,7 +65,9 @@ PageLifecycleStateManager::~PageLifecycleStateManager() {
 }
 
 void PageLifecycleStateManager::DidCreateView() {
-  // CreateView also runs on cross-process navigations and crash recovery.
+  // CreateView also runs on cross-process navigations and crash recovery. For
+  // a page opened by another, the renderer makes the view and the shell hands
+  // the opener's lease to the new tab before there is a channel to send it.
   if (render_view_host_impl_->frame_tree()->has_vimbrowser_activity()) {
     SendUpdatesToRendererIfNeeded(nullptr, base::NullCallback());
   }
