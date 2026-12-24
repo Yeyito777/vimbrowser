@@ -23,7 +23,7 @@
 
 namespace perfetto {
 
-// Matches TracingServiceImpl::kMaxTracePacketSliceSize. Exposed for testing.
+// Fits in ipc::kIPCBufferSize. Exposed for testing.
 static constexpr size_t kZlibCompressSliceSize = 128 * 1024 - 512;
 
 void ZlibCompressFn(std::vector<TracePacket>*);

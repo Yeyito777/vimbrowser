@@ -501,44 +501,9 @@ class ConsumerEndpoint : public perfetto::ConsumerEndpoint,
     NOTREACHED();
   }
 
-  void CloneSession(CloneSessionArgs args) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    auto uuid =
-        base::UnguessableToken::DeserializeFromString(args.unique_session_name);
-    if (!uuid) {
-      consumer_->OnSessionCloned({
-          .success = false,
-          .error = "Session name is not an UnguessableToken",
-      });
-    }
-
-    bool privacy_filtering_enabled = false;
-    for (const auto& data_source : trace_config_.data_sources()) {
-      if (data_source.config().chrome_config().privacy_filtering_enabled()) {
-        privacy_filtering_enabled = true;
-      }
-    }
-    consumer_host_->CloneSession(
-        tracing_session_host_.BindNewPipeAndPassReceiver(),
-        tracing_session_client_.BindNewPipeAndPassRemote(), *uuid,
-        privacy_filtering_enabled,
-        base::BindOnce(
-            [](ConsumerEndpoint* endpoint, bool success,
-               const std::string& error, const base::Token& uuid) {
-              DCHECK_CALLED_ON_VALID_SEQUENCE(endpoint->sequence_checker_);
-
-              perfetto::Consumer::OnSessionClonedArgs args{
-                  .success = success,
-                  .error = std::move(error),
-                  .uuid = perfetto::base::Uuid(uuid.high(), uuid.low()),
-              };
-              endpoint->consumer_->OnSessionCloned(args);
-            },
-            base::Unretained(this)));
-    tracing_session_host_.set_disconnect_handler(base::BindOnce(
-        &ConsumerEndpoint::OnTracingFailed, base::Unretained(this)));
-    tracing_session_client_.set_disconnect_handler(base::BindOnce(
-        &ConsumerEndpoint::OnTracingFailed, base::Unretained(this)));
+  void CloneSession(CloneSessionArgs) override {
+    // The browser's tracing service can't clone sessions.
+    consumer_->OnSessionCloned({.success = false, .error = "Not supported"});
   }
 
   // tracing::mojom::TracingSessionClient implementation:

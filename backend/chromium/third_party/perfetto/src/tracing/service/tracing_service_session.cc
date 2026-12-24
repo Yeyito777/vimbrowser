@@ -16,7 +16,6 @@
 
 #include "src/tracing/service/tracing_service_session.h"
 #include "protos/perfetto/trace/perfetto/tracing_service_event.pbzero.h"
-#include "src/protozero/filtering/message_filter.h"
 #include "src/tracing/service/trace_buffer.h"
 #include "src/tracing/service/tracing_service_endpoints_impl.h"
 
@@ -30,8 +29,7 @@ TracingSession::TracingSession(TracingSessionID session_id,
       consumer_maybe_null(consumer),
       consumer_uid(consumer->uid_),
       config(new_config),
-      snapshot_periodic_task(task_runner),
-      timed_stop_task(task_runner) {
+      snapshot_periodic_task(task_runner) {
   // all_data_sources_flushed (and flush_started) is special because we store up
   // to 64 events of this type. Other events will go through the default case in
   // SnapshotLifecycleEvent() where they will be given a max history of 1.
@@ -41,20 +39,6 @@ TracingSession::TracingSession(TracingSessionID session_id,
   lifecycle_events.emplace_back(
       protos::pbzero::TracingServiceEvent::kFlushStartedFieldNumber,
       64 /* max_size */);
-}
-
-bool TracingSession::IsCloneAllowed(uid_t clone_uid) const {
-  if (clone_uid == 0)
-    return true;  // Root is always allowed to clone everything.
-  if (clone_uid == this->consumer_uid)
-    return true;  // Allow cloning if the uids match.
-#if PERFETTO_BUILDFLAG(PERFETTO_OS_ANDROID)
-  // On Android allow shell to clone sessions marked as exported for bugreport.
-  // Dumpstate (invoked by adb bugreport) invokes commands as shell.
-  if (clone_uid == AID_SHELL && this->config.bugreport_score() > 0)
-    return true;
-#endif
-  return false;
 }
 
 PacketSequenceID TracingSession::GetPacketSequenceID(MachineID machine_id,

@@ -19,7 +19,6 @@
 #include <limits>
 
 #include "perfetto/base/logging.h"
-#include "perfetto/ext/base/flags.h"
 #include "perfetto/ext/base/utils.h"
 #include "perfetto/ext/tracing/core/client_identity.h"
 #include "perfetto/ext/tracing/core/shared_memory_abi.h"
@@ -76,7 +75,6 @@ bool TraceBufferV1::Initialize(size_t size) {
     return false;
   }
   size_ = size;
-  used_size_ = 0;
   stats_.set_buffer_size(size);
   max_chunk_size_ = std::min(size, ChunkRecord::kMaxSize);
   wptr_ = begin();
@@ -99,8 +97,6 @@ void TraceBufferV1::CopyChunkUntrusted(
     bool chunk_complete,
     const uint8_t* src,
     size_t size) {
-  PERFETTO_CHECK(!read_only_);
-
   // |record_size| = |size| + sizeof(ChunkRecord), rounded up to avoid to end
   // up in a fragmented state where size_to_end() < sizeof(ChunkRecord).
   const size_t record_size =
@@ -113,7 +109,6 @@ void TraceBufferV1::CopyChunkUntrusted(
     return;
   }
 
-  has_data_ = true;
 #if PERFETTO_DCHECK_IS_ON()
   changed_since_last_read_ = true;
 #endif
@@ -409,7 +404,6 @@ bool TraceBufferV1::TryPatchChunkContents(ProducerID producer_id,
                                           const Patch* patches,
                                           size_t patches_size,
                                           bool other_patches_pending) {
-  PERFETTO_CHECK(!read_only_);
   ChunkMeta::Key key(producer_id, writer_id, chunk_id);
   auto it = index_.find(key);
   if (it == index_.end()) {
@@ -901,54 +895,6 @@ void TraceBufferV1::DiscardWrite() {
   discard_writes_ = true;
   stats_.set_chunks_discarded(stats_.chunks_discarded() + 1);
   TRACE_BUFFER_DLOG("  discarding write");
-}
-
-std::unique_ptr<TraceBuffer> TraceBufferV1::CloneReadOnly() const {
-  std::unique_ptr<TraceBufferV1> buf(new TraceBufferV1(CloneCtor(), *this));
-  if (!buf->data_.IsValid())
-    return nullptr;  // PagedMemory::Allocate() failed. We are out of memory.
-  return buf;
-}
-
-TraceBufferV1::TraceBufferV1(CloneCtor, const TraceBufferV1& src)
-    : overwrite_policy_(src.overwrite_policy_),
-      read_only_(true),
-      discard_writes_(src.discard_writes_) {
-  if (!Initialize(src.data_.size()))
-    return;  // TraceBuffer::Clone() will check |data_| and return nullptr.
-
-  // The assignments below must be done after Initialize().
-
-  EnsureCommitted(src.used_size_);
-  memcpy(data_.Get(), src.data_.Get(), src.used_size_);
-  last_chunk_id_written_ = src.last_chunk_id_written_;
-
-  stats_ = src.stats_;
-  stats_.set_bytes_read(0);
-  stats_.set_chunks_read(0);
-  stats_.set_readaheads_failed(0);
-  stats_.set_readaheads_succeeded(0);
-
-  // Copy the index of chunk metadata.
-  // NOTE: in 2025-10 the behavior of CloneReadOnly() in presence of existing
-  // reads has changed.
-  // Before: the read iterator would be reset and the cloned buffer would behave
-  //         as if no read was performed.
-  // After: the read iterators are untouched.
-  // This is done for two reasons:
-  // 1. To converge with the behavior of TraceBufferV2, which can't support the
-  //    old behavior.
-  // 2. To support properly cloning of write_into_file sessions (b/382209797).
-  index_ = ChunkMap(src.index_);
-  if constexpr (!PERFETTO_FLAGS(BUFFER_CLONE_PRESERVE_READ_ITER)) {
-    for (auto& kv : index_) {
-      ChunkMeta& chunk_meta = kv.second;
-      chunk_meta.num_fragments_read = 0;
-      chunk_meta.cur_fragment_offset = 0;
-      chunk_meta.set_last_read_packet_skipped(false);
-    }
-  }
-  read_iter_ = SequenceIterator();
 }
 
 // For the virtual base class.

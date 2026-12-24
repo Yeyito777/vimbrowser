@@ -37,8 +37,8 @@
 #include "perfetto/ext/tracing/core/tracing_service.h"
 #include "perfetto/tracing/core/forward_decls.h"
 
-// This header contains the declarations for the 3 abtract classes
-// (ProducerEndpointImpl, ConsumerEndpointImpl, RelayEndpointImpl).
+// This header contains the declarations for the 2 classes ProducerEndpointImpl
+// and ConsumerEndpointImpl.
 // These classes are the concrete implementation backed by TracingServiceImpl
 // and override the base interfaces defined at the API level (other
 // implementations exists in the various IPC layers to stub-out the calls).
@@ -52,7 +52,6 @@ namespace tracing_service {
 class TracingServiceImpl;
 struct DataSourceInstance;
 struct TracingSession;
-struct TriggerInfo;
 
 // The implementation behind the service endpoint exposed to each producer.
 class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
@@ -63,8 +62,6 @@ class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
                        base::TaskRunner*,
                        Producer*,
                        const std::string& producer_name,
-                       const std::string& machine_name,
-                       const std::string& sdk_version,
                        bool in_process,
                        bool smb_scraping_enabled);
   ~ProducerEndpointImpl() override;
@@ -79,8 +76,7 @@ class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
   void CommitData(const CommitDataRequest&, CommitDataCallback) override;
   void SetupSharedMemory(std::unique_ptr<SharedMemory>,
                          size_t page_size_bytes,
-                         bool provided_by_producer,
-                         SharedMemoryABI::ShmemMode shmem_mode);
+                         bool provided_by_producer);
   std::unique_ptr<TraceWriter> CreateTraceWriter(
       BufferID,
       BufferExhaustedPolicy) override;
@@ -115,9 +111,6 @@ class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
     return std::nullopt;
   }
 
-  bool IsShmemEmulated() { return shmem_abi_.use_shmem_emulation(); }
-
-  bool IsAndroidProcessFrozen();
   uid_t uid() const { return client_identity_.uid(); }
   pid_t pid() const { return client_identity_.pid(); }
   const ClientIdentity& client_identity() const { return client_identity_; }
@@ -139,8 +132,6 @@ class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
   size_t shmem_page_size_hint_bytes_ = 0;
   bool is_shmem_provided_by_producer_ = false;
   const std::string name_;
-  const std::string machine_name_;
-  std::string sdk_version_;
   bool in_process_;
   bool smb_scraping_enabled_;
 
@@ -200,17 +191,11 @@ class ConsumerEndpointImpl : public TracingService::ConsumerEndpoint {
                                        const DataSourceInstance&);
   void OnAllDataSourcesStarted();
 
-  base::WeakPtr<ConsumerEndpointImpl> GetWeakPtr() {
-    return weak_ptr_factory_.GetWeakPtr();
-  }
-
  private:
   friend class TracingServiceImpl;
   friend struct TracingSession;
   ConsumerEndpointImpl(const ConsumerEndpointImpl&) = delete;
   ConsumerEndpointImpl& operator=(const ConsumerEndpointImpl&) = delete;
-
-  void NotifyCloneSnapshotTrigger(const TriggerInfo& trigger_name);
 
   // Returns a pointer to an ObservableEvents object that the caller can fill
   // and schedules a task to send the ObservableEvents to the consumer.
@@ -232,59 +217,6 @@ class ConsumerEndpointImpl : public TracingService::ConsumerEndpoint {
 
   PERFETTO_THREAD_CHECKER(thread_checker_)
   base::WeakPtrFactory<ConsumerEndpointImpl> weak_ptr_factory_;  // Keep last.
-};
-
-class RelayEndpointImpl : public TracingService::RelayEndpoint {
- public:
-  using SyncMode = RelayEndpoint::SyncMode;
-  using RelayClientID = TracingService::RelayClientID;
-
-  struct SyncedClockSnapshots {
-    SyncedClockSnapshots(SyncMode _sync_mode,
-                         base::ClockSnapshotVector _client_clocks,
-                         base::ClockSnapshotVector _host_clocks)
-        : sync_mode(_sync_mode),
-          client_clocks(std::move(_client_clocks)),
-          host_clocks(std::move(_host_clocks)) {}
-    SyncMode sync_mode;
-    base::ClockSnapshotVector client_clocks;
-    base::ClockSnapshotVector host_clocks;
-  };
-
-  explicit RelayEndpointImpl(RelayClientID relay_client_id,
-                             TracingServiceImpl* service);
-  ~RelayEndpointImpl() override;
-
-  void CacheSystemInfo(std::vector<uint8_t> serialized_system_info) override {
-    serialized_system_info_ = serialized_system_info;
-  }
-
-  void SyncClocks(SyncMode sync_mode,
-                  base::ClockSnapshotVector client_clocks,
-                  base::ClockSnapshotVector host_clocks) override;
-  void Disconnect() override;
-
-  MachineID machine_id() const { return relay_client_id_.first; }
-
-  base::CircularQueue<SyncedClockSnapshots>& synced_clocks() {
-    return synced_clocks_;
-  }
-
-  std::vector<uint8_t>& serialized_system_info() {
-    return serialized_system_info_;
-  }
-
- private:
-  friend class TracingServiceImpl;
-  RelayEndpointImpl(const RelayEndpointImpl&) = delete;
-  RelayEndpointImpl& operator=(const RelayEndpointImpl&) = delete;
-
-  RelayClientID relay_client_id_;
-  TracingServiceImpl* const service_;
-  std::vector<uint8_t> serialized_system_info_;
-  base::CircularQueue<SyncedClockSnapshots> synced_clocks_;
-
-  PERFETTO_THREAD_CHECKER(thread_checker_)
 };
 
 }  // namespace tracing_service

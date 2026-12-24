@@ -41,16 +41,6 @@ class TraceBuffer {
   // See comment in the header above.
   enum OverwritePolicy { kOverwrite, kDiscard };
 
-  // Type of trace buffer implementation.
-  // TODO(primiano): remove this once TraceBufferV2 proves itself.
-  // kV2 is experimental and kV1WithV2Shadow is a testing-only class that
-  // is used to gather confidence that the two return the same results.
-  enum BufType {
-    kV1,
-    kV2,
-    kV1WithV2Shadow,
-  };
-
   // Argument for out-of-band patches applied through TryPatchChunkContents().
   struct Patch {
     // From SharedMemoryABI::kPacketHeaderSize.
@@ -109,19 +99,10 @@ class TraceBuffer {
       PacketSequenceProperties* sequence_properties,
       bool* previous_packet_on_sequence_dropped) = 0;
 
-  // Creates a read-only clone of the trace buffer. The read iterators of the
-  // new buffer will be reset, as if no Read() had been called.
-  virtual std::unique_ptr<TraceBuffer> CloneReadOnly() const = 0;
-
-  virtual void set_read_only() = 0;
   virtual const TraceStats::BufferStats& stats() const = 0;
   virtual const WriterStats& writer_stats() const = 0;
   virtual size_t size() const = 0;
-  virtual size_t used_size() const = 0;
   virtual size_t GetMemoryUsageBytes() const = 0;
-  virtual OverwritePolicy overwrite_policy() const = 0;
-  virtual bool has_data() const = 0;
-  virtual BufType buf_type() const = 0;
 
   // Exposed for test/fake_packet.{cc,h}.
   static inline constexpr size_t InlineChunkHeaderSize = 16;

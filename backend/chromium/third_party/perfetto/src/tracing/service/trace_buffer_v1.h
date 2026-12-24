@@ -247,22 +247,10 @@ class TraceBufferV1 : public TraceBuffer {
                            PacketSequenceProperties* sequence_properties,
                            bool* previous_packet_on_sequence_dropped) override;
 
-  // Creates a read-only clone of the trace buffer. Calls to
-  // CopyChunkUntrusted() and TryPatchChunkContents() on the returned cloned
-  // TraceBuffer will CHECK().
-  std::unique_ptr<TraceBuffer> CloneReadOnly() const override;
-
-  void set_read_only() override { read_only_ = true; }
   const TraceStats::BufferStats& stats() const override { return stats_; }
   const WriterStats& writer_stats() const override { return writer_stats_; }
   size_t size() const override { return size_; }
-  size_t used_size() const override { return used_size_; }
   size_t GetMemoryUsageBytes() const override { return size_; }
-  OverwritePolicy overwrite_policy() const override {
-    return overwrite_policy_;
-  }
-  bool has_data() const override { return has_data_; }
-  BufType buf_type() const override { return kV1; }
 
  private:
   friend class TraceBufferTest;
@@ -516,11 +504,6 @@ class TraceBufferV1 : public TraceBuffer {
   TraceBufferV1(const TraceBufferV1&) = delete;
   TraceBufferV1& operator=(const TraceBufferV1&) = delete;
 
-  // Not using the implicit copy ctor to avoid unintended copies.
-  // This tagged ctor should be used only for Clone().
-  struct CloneCtor {};
-  TraceBufferV1(CloneCtor, const TraceBufferV1&);
-
   bool Initialize(size_t size);
 
   // Returns an object that allows to iterate over chunks in the |index_| that
@@ -593,7 +576,6 @@ class TraceBufferV1 : public TraceBuffer {
   void EnsureCommitted(size_t size) {
     PERFETTO_DCHECK(size <= size_);
     data_.EnsureCommitted(size);
-    used_size_ = std::max(used_size_, size);
   }
 
   void DiscardWrite();
@@ -654,11 +636,6 @@ class TraceBufferV1 : public TraceBuffer {
   base::PagedMemory data_;
   size_t size_ = 0;  // Size in bytes of |data_|.
 
-  // High watermark. The number of bytes (<= |size_|) written into the buffer
-  // before the first wraparound. This increases as data is written into the
-  // buffer and then saturates at |size_|. Used for CloneReadOnly().
-  size_t used_size_ = 0;
-
   size_t max_chunk_size_ = 0;  // Max size in bytes allowed for a chunk.
   uint8_t* wptr_ = nullptr;    // Write pointer.
 
@@ -672,10 +649,6 @@ class TraceBufferV1 : public TraceBuffer {
 
   // See comments at the top of the file.
   OverwritePolicy overwrite_policy_ = kOverwrite;
-
-  // This buffer is a read-only snapshot obtained via Clone(). If this is true
-  // calls to CopyChunkUntrusted() and TryPatchChunkContents() will CHECK().
-  bool read_only_ = false;
 
   // Only used when |overwrite_policy_ == kDiscard|. This is set the first time
   // a write fails because it would overwrite unread chunks.
@@ -695,11 +668,6 @@ class TraceBufferV1 : public TraceBuffer {
 
   // Per-{Producer, Writer} statistics.
   WriterStats writer_stats_;
-
-  // Set to true upon the very first call to CopyChunkUntrusted() and never
-  // cleared. This is used to tell if the buffer has never been used since its
-  // creation (which in turn is used to optimize `clear_before_clone`).
-  bool has_data_ = false;
 
 #if PERFETTO_DCHECK_IS_ON()
   bool changed_since_last_read_ = false;

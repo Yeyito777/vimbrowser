@@ -290,15 +290,6 @@ interface ConsumerHost {
                 pending_remote<TracingSessionClient> tracing_session_client,
                 TraceConfig config,
                 mojo_base.mojom.File? output_file);
-
-  // Clones an existing tracing session and attaches to it. The session is
-  // cloned in read-only mode and can only be used to read a snapshot of an
-  // existing tracing session.
-  CloneSession(pending_receiver<TracingSessionHost> tracing_session_host,
-                pending_remote<TracingSessionClient> tracing_session_client,
-                mojo_base.mojom.UnguessableToken unguessable_name,
-                bool privacy_filtering_enabled)
-      => (bool success, string error, mojo_base.mojom.Token uuid);
 };
 
 // Represents the host side of an active tracing session. Closing this

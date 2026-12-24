@@ -107,30 +107,18 @@ ConsumerHost::TracingSession::TracingSession(
     ConsumerHost* host,
     mojo::PendingReceiver<mojom::TracingSessionHost> tracing_session_host,
     mojo::PendingRemote<mojom::TracingSessionClient> tracing_session_client,
-    bool privacy_filtering_enabled)
+    const perfetto::TraceConfig& trace_config,
+    perfetto::base::ScopedFile output_file)
     : host_(host),
       tracing_session_client_(std::move(tracing_session_client)),
-      receiver_(this, std::move(tracing_session_host)),
-      privacy_filtering_enabled_(privacy_filtering_enabled) {
+      receiver_(this, std::move(tracing_session_host)) {
   host_->service()->RegisterTracingSession(this);
 
   tracing_session_client_.set_disconnect_handler(base::BindOnce(
       &ConsumerHost::DestructTracingSession, base::Unretained(host)));
   receiver_.set_disconnect_handler(base::BindOnce(
       &ConsumerHost::DestructTracingSession, base::Unretained(host)));
-}
 
-ConsumerHost::TracingSession::TracingSession(
-    ConsumerHost* host,
-    mojo::PendingReceiver<mojom::TracingSessionHost> tracing_session_host,
-    mojo::PendingRemote<mojom::TracingSessionClient> tracing_session_client,
-    const perfetto::TraceConfig& trace_config,
-    perfetto::base::ScopedFile output_file)
-    : TracingSession(host,
-                     std::move(tracing_session_host),
-                     std::move(tracing_session_client),
-                     false) {
-  privacy_filtering_enabled_ = false;
   for (const auto& data_source : trace_config.data_sources()) {
     if (data_source.config().chrome_config().privacy_filtering_enabled()) {
       privacy_filtering_enabled_ = true;
@@ -301,17 +289,6 @@ void ConsumerHost::TracingSession::DisableTracing() {
   host_->consumer_endpoint()->DisableTracing();
 }
 
-void ConsumerHost::TracingSession::CloneSession(
-    const base::UnguessableToken& uuid,
-    CloneSessionCallback callback) {
-  // Multiple concurrent cloning isn't supported.
-  DCHECK(!on_session_cloned_callback_);
-  on_session_cloned_callback_ = std::move(callback);
-  perfetto::ConsumerEndpoint::CloneSessionArgs args;
-  args.unique_session_name = uuid.ToString();
-  host_->consumer_endpoint()->CloneSession(std::move(args));
-}
-
 void ConsumerHost::TracingSession::OnTracingDisabled(const std::string& error) {
   DCHECK(tracing_session_client_);
 
@@ -459,16 +436,6 @@ void ConsumerHost::TracingSession::OnTraceStats(
   std::move(request_buffer_usage_callback_).Run(true, percent_full, data_loss);
 }
 
-void ConsumerHost::TracingSession::OnSessionCloned(
-    const OnSessionClonedArgs& args) {
-  if (!on_session_cloned_callback_) {
-    return;
-  }
-  std::move(on_session_cloned_callback_)
-      .Run(args.success, args.error,
-           base::Token(args.uuid.lsb(), args.uuid.msb()));
-}
-
 void ConsumerHost::TracingSession::Flush(
     uint32_t timeout,
     base::OnceCallback<void(bool)> callback) {
@@ -527,21 +494,6 @@ void ConsumerHost::EnableTracing(
       trace_config, std::move(file));
 }
 
-void ConsumerHost::CloneSession(
-    mojo::PendingReceiver<mojom::TracingSessionHost> tracing_session_host,
-    mojo::PendingRemote<mojom::TracingSessionClient> tracing_session_client,
-    const base::UnguessableToken& uuid,
-    bool privacy_filtering_enabled,
-    CloneSessionCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(!tracing_session_);
-
-  tracing_session_ = std::make_unique<TracingSession>(
-      this, std::move(tracing_session_host), std::move(tracing_session_client),
-      privacy_filtering_enabled);
-  tracing_session_->CloneSession(uuid, std::move(callback));
-}
-
 void ConsumerHost::OnConnect() {}
 
 void ConsumerHost::OnDisconnect() {}
@@ -574,13 +526,6 @@ void ConsumerHost::OnTraceStats(bool success,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (tracing_session_) {
     tracing_session_->OnTraceStats(success, stats);
-  }
-}
-
-void ConsumerHost::OnSessionCloned(const OnSessionClonedArgs& args) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (tracing_session_) {
-    tracing_session_->OnSessionCloned(args);
   }
 }
 

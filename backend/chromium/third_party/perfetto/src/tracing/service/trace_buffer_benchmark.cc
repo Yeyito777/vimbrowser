@@ -24,7 +24,6 @@
 #include "perfetto/ext/tracing/core/trace_packet.h"
 #include "src/tracing/service/trace_buffer.h"
 #include "src/tracing/service/trace_buffer_v1.h"
-#include "src/tracing/service/trace_buffer_v2.h"
 #include "src/tracing/test/fake_packet.h"
 
 namespace perfetto {
@@ -230,23 +229,16 @@ static void BM_TraceBuffer_RD(benchmark::State& state) {
   state.SetBytesProcessed(static_cast<int64_t>(total_bytes_read));
 }
 
-// Instantiate benchmarks for both V1 and V2
-
 // Write benchmarks - Single writer
 BENCHMARK_TEMPLATE(BM_TraceBuffer_WR_SingleWriter, TraceBufferV1)
-    ->Apply(BmArgs);
-BENCHMARK_TEMPLATE(BM_TraceBuffer_WR_SingleWriter, TraceBufferV2)
     ->Apply(BmArgs);
 
 // Write benchmarks - Multiple writers
 BENCHMARK_TEMPLATE(BM_TraceBuffer_WR_MultipleWriters, TraceBufferV1)
     ->Apply(BmArgs);
-BENCHMARK_TEMPLATE(BM_TraceBuffer_WR_MultipleWriters, TraceBufferV2)
-    ->Apply(BmArgs);
 
 // Read benchmarks
 BENCHMARK_TEMPLATE(BM_TraceBuffer_RD, TraceBufferV1)->Apply(BmArgs);
-BENCHMARK_TEMPLATE(BM_TraceBuffer_RD, TraceBufferV2)->Apply(BmArgs);
 
 }  // namespace
 }  // namespace perfetto

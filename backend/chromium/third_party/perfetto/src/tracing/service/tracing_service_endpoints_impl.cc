@@ -16,11 +16,8 @@
 
 #include "src/tracing/service/tracing_service_endpoints_impl.h"
 #include "perfetto/base/task_runner.h"
-#include "perfetto/ext/base/file_utils.h"
 #include "perfetto/ext/base/metatrace.h"
-#include "perfetto/ext/base/string_utils.h"
 #include "perfetto/ext/base/string_view.h"
-#include "perfetto/ext/base/version.h"
 #include "perfetto/ext/tracing/core/consumer.h"
 #include "perfetto/ext/tracing/core/producer.h"
 #include "perfetto/ext/tracing/core/trace_writer.h"
@@ -29,8 +26,6 @@
 #include "src/tracing/core/shared_memory_arbiter_impl.h"
 #include "src/tracing/service/tracing_service_impl.h"
 #include "src/tracing/service/tracing_service_structs.h"
-
-#include "protos/perfetto/common/builtin_clock.pbzero.h"
 
 namespace perfetto::tracing_service {
 
@@ -155,31 +150,34 @@ void ConsumerEndpointImpl::Flush(uint32_t timeout_ms,
   service_->Flush(tracing_session_id_, timeout_ms, callback, flush_flags);
 }
 
-void ConsumerEndpointImpl::Detach(const std::string& key) {
-  PERFETTO_DCHECK_THREAD(thread_checker_);
-  bool success = service_->DetachConsumer(this, key);
-  auto weak_this = weak_ptr_factory_.GetWeakPtr();
-  task_runner_->PostTask([weak_this = std::move(weak_this), success] {
-    if (weak_this)
-      weak_this->consumer_->OnDetach(success);
-  });
+// Nothing reaches these: the consumers of this service come in through
+// ConsumerHost, whose Mojo interface has none of them.
+void ConsumerEndpointImpl::Detach(const std::string&) {
+  consumer_->OnDetach(false);
 }
 
-void ConsumerEndpointImpl::Attach(const std::string& key) {
-  PERFETTO_DCHECK_THREAD(thread_checker_);
-  bool success = service_->AttachConsumer(this, key);
-  task_runner_->PostTask([weak_this = weak_ptr_factory_.GetWeakPtr(), success] {
-    if (!weak_this)
-      return;
-    Consumer* consumer = weak_this->consumer_;
-    TracingSession* session =
-        weak_this->service_->GetTracingSession(weak_this->tracing_session_id_);
-    if (!session) {
-      consumer->OnAttach(false, TraceConfig());
-      return;
-    }
-    consumer->OnAttach(success, session->config);
-  });
+void ConsumerEndpointImpl::Attach(const std::string&) {
+  consumer_->OnAttach(false, TraceConfig());
+}
+
+void ConsumerEndpointImpl::QueryServiceState(
+    QueryServiceStateArgs,
+    QueryServiceStateCallback callback) {
+  callback(/*success=*/false, TracingServiceState());
+}
+
+void ConsumerEndpointImpl::QueryCapabilities(
+    QueryCapabilitiesCallback callback) {
+  callback(TracingServiceCapabilities());
+}
+
+void ConsumerEndpointImpl::SaveTraceForBugreport(
+    SaveTraceForBugreportCallback callback) {
+  callback(false, "Not supported");
+}
+
+void ConsumerEndpointImpl::CloneSession(CloneSessionArgs) {
+  consumer_->OnSessionCloned({false, "Not supported", {}, false});
 }
 
 void ConsumerEndpointImpl::GetTraceStats() {
@@ -257,21 +255,6 @@ void ConsumerEndpointImpl::OnAllDataSourcesStarted() {
   observable_events->set_all_data_sources_started(true);
 }
 
-void ConsumerEndpointImpl::NotifyCloneSnapshotTrigger(
-    const TriggerInfo& trigger) {
-  if (!(observable_events_mask_ & ObservableEvents::TYPE_CLONE_TRIGGER_HIT)) {
-    return;
-  }
-  auto* observable_events = AddObservableEvents();
-  auto* clone_trig = observable_events->mutable_clone_trigger_hit();
-  clone_trig->set_tracing_session_id(static_cast<int64_t>(tracing_session_id_));
-  clone_trig->set_trigger_name(trigger.trigger_name);
-  clone_trig->set_producer_name(trigger.producer_name);
-  clone_trig->set_producer_uid(static_cast<uint32_t>(trigger.producer_uid));
-  clone_trig->set_boot_time_ns(trigger.boot_time_ns);
-  clone_trig->set_trigger_delay_ms(trigger.trigger_delay_ms);
-}
-
 ObservableEvents* ConsumerEndpointImpl::AddObservableEvents() {
   PERFETTO_DCHECK_THREAD(thread_checker_);
   if (!observable_events_) {
@@ -288,121 +271,6 @@ ObservableEvents* ConsumerEndpointImpl::AddObservableEvents() {
   return observable_events_.get();
 }
 
-void ConsumerEndpointImpl::QueryServiceState(
-    QueryServiceStateArgs args,
-    QueryServiceStateCallback callback) {
-  PERFETTO_DCHECK_THREAD(thread_checker_);
-  TracingServiceState svc_state;
-
-  const auto& sessions = service_->tracing_sessions_;
-  svc_state.set_tracing_service_version(base::GetVersionString());
-  svc_state.set_num_sessions(static_cast<int>(sessions.size()));
-
-  int num_started = 0;
-  for (const auto& kv : sessions)
-    num_started += kv.second.state == TracingSession::State::STARTED ? 1 : 0;
-  svc_state.set_num_sessions_started(num_started);
-
-  for (const auto& kv : service_->producers_) {
-    if (args.sessions_only)
-      break;
-    auto* producer = svc_state.add_producers();
-    producer->set_id(static_cast<int>(kv.first));
-    producer->set_name(kv.second->name_);
-    producer->set_sdk_version(kv.second->sdk_version_);
-    producer->set_uid(static_cast<int32_t>(kv.second->uid()));
-    producer->set_pid(static_cast<int32_t>(kv.second->pid()));
-    producer->set_frozen(kv.second->IsAndroidProcessFrozen());
-  }
-
-  for (const auto& kv : service_->data_sources_) {
-    if (args.sessions_only)
-      break;
-    const auto& registered_data_source = kv.second;
-    auto* data_source = svc_state.add_data_sources();
-    *data_source->mutable_ds_descriptor() = registered_data_source.descriptor;
-    data_source->set_producer_id(
-        static_cast<int>(registered_data_source.producer_id));
-  }
-
-  svc_state.set_supports_tracing_sessions(true);
-  for (const auto& kv : service_->tracing_sessions_) {
-    const TracingSession& s = kv.second;
-    if (!s.IsCloneAllowed(uid_))
-      continue;
-    auto* session = svc_state.add_tracing_sessions();
-    session->set_id(s.id);
-    session->set_consumer_uid(static_cast<int>(s.consumer_uid));
-    session->set_duration_ms(s.config.duration_ms());
-    session->set_num_data_sources(
-        static_cast<uint32_t>(s.data_source_instances.size()));
-    session->set_unique_session_name(s.config.unique_session_name());
-    if (s.config.has_bugreport_score())
-      session->set_bugreport_score(s.config.bugreport_score());
-    if (s.config.has_bugreport_filename())
-      session->set_bugreport_filename(s.config.bugreport_filename());
-    for (const auto& snap_kv : s.initial_clock_snapshot) {
-      if (snap_kv.clock_id == protos::pbzero::BUILTIN_CLOCK_REALTIME)
-        session->set_start_realtime_ns(static_cast<int64_t>(snap_kv.timestamp));
-    }
-    for (const auto& buf : s.config.buffers())
-      session->add_buffer_size_kb(buf.size_kb());
-
-    switch (s.state) {
-      case TracingSession::State::DISABLED:
-        session->set_state("DISABLED");
-        break;
-      case TracingSession::State::CONFIGURED:
-        session->set_state("CONFIGURED");
-        break;
-      case TracingSession::State::STARTED:
-        session->set_is_started(true);
-        session->set_state("STARTED");
-        break;
-      case TracingSession::State::DISABLING_WAITING_STOP_ACKS:
-        session->set_state("STOP_WAIT");
-        break;
-      case TracingSession::State::CLONED_READ_ONLY:
-        session->set_state("CLONED_READ_ONLY");
-        break;
-    }
-  }
-  callback(/*success=*/true, svc_state);
-}
-
-void ConsumerEndpointImpl::QueryCapabilities(
-    QueryCapabilitiesCallback callback) {
-  PERFETTO_DCHECK_THREAD(thread_checker_);
-  TracingServiceCapabilities caps;
-  caps.set_has_query_capabilities(true);
-  caps.set_has_trace_config_output_path(true);
-  caps.set_has_clone_session(true);
-  caps.add_observable_events(ObservableEvents::TYPE_DATA_SOURCES_INSTANCES);
-  caps.add_observable_events(ObservableEvents::TYPE_ALL_DATA_SOURCES_STARTED);
-  caps.add_observable_events(ObservableEvents::TYPE_CLONE_TRIGGER_HIT);
-  static_assert(
-      ObservableEvents::Type_MAX == ObservableEvents::TYPE_CLONE_TRIGGER_HIT,
-      "");
-  callback(caps);
-}
-
-void ConsumerEndpointImpl::SaveTraceForBugreport(
-    SaveTraceForBugreportCallback consumer_callback) {
-  consumer_callback(false,
-                    "SaveTraceForBugreport is deprecated. Use "
-                    "CloneSession(kBugreportSessionId) instead.");
-}
-
-void ConsumerEndpointImpl::CloneSession(CloneSessionArgs args) {
-  PERFETTO_DCHECK_THREAD(thread_checker_);
-  // FlushAndCloneSession will call OnSessionCloned after the async flush.
-  base::Status result = service_->FlushAndCloneSession(this, std::move(args));
-
-  if (!result.ok()) {
-    consumer_->OnSessionCloned({false, result.message(), {}, false});
-  }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // ProducerEndpointImpl implementation
 ////////////////////////////////////////////////////////////////////////////////
@@ -414,8 +282,6 @@ ProducerEndpointImpl::ProducerEndpointImpl(
     base::TaskRunner* task_runner,
     Producer* producer,
     const std::string& producer_name,
-    const std::string& machine_name,
-    const std::string& sdk_version,
     bool in_process,
     bool smb_scraping_enabled)
     : id_(id),
@@ -423,8 +289,6 @@ ProducerEndpointImpl::ProducerEndpointImpl(
       service_(service),
       producer_(producer),
       name_(producer_name),
-      machine_name_(machine_name),
-      sdk_version_(sdk_version),
       in_process_(in_process),
       smb_scraping_enabled_(smb_scraping_enabled),
       weak_runner_(task_runner) {}
@@ -554,8 +418,7 @@ void ProducerEndpointImpl::CommitData(const CommitDataRequest& req_untrusted,
 void ProducerEndpointImpl::SetupSharedMemory(
     std::unique_ptr<SharedMemory> shared_memory,
     size_t page_size_bytes,
-    bool provided_by_producer,
-    SharedMemoryABI::ShmemMode shmem_mode) {
+    bool provided_by_producer) {
   PERFETTO_DCHECK(!shared_memory_ && !shmem_abi_.is_valid());
   PERFETTO_DCHECK(page_size_bytes % 1024 == 0);
 
@@ -565,7 +428,8 @@ void ProducerEndpointImpl::SetupSharedMemory(
 
   shmem_abi_.Initialize(reinterpret_cast<uint8_t*>(shared_memory_->start()),
                         shared_memory_->size(),
-                        shared_buffer_page_size_kb() * 1024, shmem_mode);
+                        shared_buffer_page_size_kb() * 1024,
+                        SharedMemoryABI::ShmemMode::kDefault);
   if (in_process_) {
     inproc_shmem_arbiter_.reset(new SharedMemoryArbiterImpl(
         shared_memory_->start(), shared_memory_->size(),
@@ -587,9 +451,9 @@ size_t ProducerEndpointImpl::shared_buffer_page_size_kb() const {
   return shared_buffer_page_size_kb_;
 }
 
-void ProducerEndpointImpl::ActivateTriggers(
-    const std::vector<std::string>& triggers) {
-  service_->ActivateTriggers(id_, triggers);
+void ProducerEndpointImpl::ActivateTriggers(const std::vector<std::string>&) {
+  // No session can have triggers: ConsumerHost's Mojo interface has no field
+  // for them.
 }
 
 void ProducerEndpointImpl::StopDataSource(DataSourceInstanceID ds_inst_id) {
@@ -697,69 +561,4 @@ void ProducerEndpointImpl::Sync(std::function<void()> callback) {
   weak_runner_.task_runner()->PostTask(callback);
 }
 
-bool ProducerEndpointImpl::IsAndroidProcessFrozen() {
-#if PERFETTO_BUILDFLAG(PERFETTO_OS_ANDROID)
-  if (in_process_ || uid() == base::kInvalidUid || pid() == base::kInvalidPid)
-    return false;
-
-  // As per aosp/3406861, there are three possible mount points for the cgroup.
-  // Look at all of them.
-  // - Historically everything was in /uid_xxx/pid_yyy (and still is if
-  //   PRODUCT_CGROUP_V2_SYS_APP_ISOLATION_ENABLED = false)
-  // - cgroup isolation introduces /apps /system subdirectories.
-  base::StackString<255> path_v1(
-      "/sys/fs/cgroup/uid_%" PRIu32 "/pid_%" PRIu32 "/cgroup.freeze",
-      static_cast<uint32_t>(uid()), static_cast<uint32_t>(pid()));
-  base::StackString<255> path_v2_app(
-      "/sys/fs/cgroup/apps/uid_%" PRIu32 "/pid_%" PRIu32 "/cgroup.freeze",
-      static_cast<uint32_t>(uid()), static_cast<uint32_t>(pid()));
-  base::StackString<255> path_v2_system(
-      "/sys/fs/cgroup/system/uid_%" PRIu32 "/pid_%" PRIu32 "/cgroup.freeze",
-      static_cast<uint32_t>(uid()), static_cast<uint32_t>(pid()));
-  const char* paths[] = {path_v1.c_str(), path_v2_app.c_str(),
-                         path_v2_system.c_str()};
-
-  for (const char* path : paths) {
-    char frozen = '0';
-    auto fd = base::OpenFile(path, O_RDONLY);
-    ssize_t rsize = 0;
-    if (fd) {
-      rsize = base::Read(*fd, &frozen, sizeof(frozen));
-      if (rsize > 0) {
-        return frozen == '1';
-      }
-    }
-  }
-  PERFETTO_DLOG("Failed to read cgroup.freeze from [%s, %s, %s]",
-                path_v1.c_str(), path_v2_app.c_str(), path_v2_system.c_str());
-
-#endif
-  return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// RelayEndpointImpl implementation
-////////////////////////////////////////////////////////////////////////////////
-RelayEndpointImpl::RelayEndpointImpl(RelayClientID relay_client_id,
-                                     TracingServiceImpl* service)
-    : relay_client_id_(relay_client_id),
-      service_(service),
-      serialized_system_info_({}) {}
-RelayEndpointImpl::~RelayEndpointImpl() = default;
-
-void RelayEndpointImpl::SyncClocks(SyncMode sync_mode,
-                                   base::ClockSnapshotVector client_clocks,
-                                   base::ClockSnapshotVector host_clocks) {
-  // We keep only the most recent 5 clock sync snapshots.
-  static constexpr size_t kNumSyncClocks = 5;
-  if (synced_clocks_.size() >= kNumSyncClocks)
-    synced_clocks_.pop_front();
-
-  synced_clocks_.emplace_back(sync_mode, std::move(client_clocks),
-                              std::move(host_clocks));
-}
-
-void RelayEndpointImpl::Disconnect() {
-  service_->DisconnectRelayClient(relay_client_id_);
-}
 }  // namespace perfetto::tracing_service

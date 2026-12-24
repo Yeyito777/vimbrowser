@@ -30,17 +30,12 @@
 #include "perfetto/ext/base/clock_snapshots.h"
 #include "perfetto/ext/base/periodic_task.h"
 #include "perfetto/ext/base/scoped_file.h"
-#include "perfetto/ext/base/scoped_sched_boost.h"
 #include "perfetto/ext/base/uuid.h"
 #include "perfetto/ext/tracing/core/basic_types.h"
 #include "perfetto/tracing/core/data_source_config.h"
 #include "perfetto/tracing/core/trace_config.h"
 
 #include "src/tracing/service/tracing_service_structs.h"
-
-namespace protozero {
-class MessageFilter;
-}
 
 namespace perfetto {
 
@@ -66,7 +61,6 @@ struct TracingSession {
     CONFIGURED,
     STARTED,
     DISABLING_WAITING_STOP_ACKS,
-    CLONED_READ_ONLY,
   };
 
   TracingSession(TracingSessionID,
@@ -93,10 +87,6 @@ struct TracingSession {
   bool AllDataSourceInstancesStarted();
   bool AllDataSourceInstancesStopped();
 
-  // Checks whether |clone_uid| is allowed to clone the current tracing
-  // session.
-  bool IsCloneAllowed(uid_t clone_uid) const;
-
   const TracingSessionID id;
 
   // The consumer that started the session.
@@ -107,12 +97,6 @@ struct TracingSession {
   // and does not change for the entire duration of the session. It is used to
   // prevent that a consumer re-attaches to a session from a different uid.
   uid_t const consumer_uid;
-
-  // The list of triggers this session received while alive and the time they
-  // were received at. This is used to insert 'fake' packets back to the
-  // consumer so they can tell when some event happened. The order matches the
-  // order they were received.
-  std::vector<TriggerInfo> received_triggers;
 
   // The trace config provided by the Consumer when calling
   // EnableTracing(), plus any updates performed by ChangeTraceConfig.
@@ -125,12 +109,6 @@ struct TracingSession {
   // For each Flush(N) request, keeps track of the set of producers for which
   // we are still awaiting a NotifyFlushComplete(N) ack.
   std::map<FlushRequestID, PendingFlush> pending_flushes;
-
-  // For each Clone request, keeps track of the flushes acknowledgement that
-  // we are still waiting for.
-  std::map<PendingCloneID, PendingClone> pending_clones;
-
-  PendingCloneID last_pending_clone_id_ = 0;
 
   // Maps a per-trace-session buffer index into the corresponding global
   // BufferID (shared namespace amongst all consumers). This vector has as
@@ -152,18 +130,6 @@ struct TracingSession {
   // Whether we put the initial packets (trace config, system info,
   // etc.) into the trace output yet.
   bool did_emit_initial_packets = false;
-
-  // Whether we emitted clock offsets for relay clients yet.
-  bool did_emit_remote_clock_sync_ = false;
-
-  // Whether we emitted the ProtoVM instances.
-  bool did_emit_protovm_instances_ = false;
-
-  // Whether we should compress TracePackets after reading them.
-  bool compress_deflate = false;
-
-  // The number of received triggers we've emitted into the trace output.
-  size_t num_triggers_emitted_into_trace = 0;
 
   // Packets that failed validation of the TrustedPacket.
   uint64_t invalid_packets = 0;
@@ -211,10 +177,6 @@ struct TracingSession {
 
   std::vector<ArbitraryLifecycleEvent> last_flush_events;
 
-  // If this is a cloned tracing session, the timestamp at which each buffer
-  // was cloned.
-  std::vector<int64_t> buffer_cloned_timestamps;
-
   using ClockSnapshotData = base::ClockSnapshotVector;
 
   // Initial clock snapshot, captured at trace start time (when state goes to
@@ -230,10 +192,6 @@ struct TracingSession {
 
   State state = DISABLED;
 
-  // If the consumer detached the session, this variable defines the key used
-  // for identifying the session later when reattaching.
-  std::string detach_key;
-
   // This is set when the Consumer calls sets |write_into_file| == true in the
   // TraceConfig. In this case this represents the file we should stream the
   // trace packets into, rather than returning it to the consumer via
@@ -241,52 +199,12 @@ struct TracingSession {
   base::ScopedFile write_into_file;
   uint32_t write_period_ms = 0;
 
-  // Flush strategy for the tracing session:
-  // * kDisabled: default, no periodic or on-write flushing is performed.
-  // * kOnWrite: Buffers are flushed every time data is written to the output
-  // file.
-  // * kPeriodic: Buffers are flushed periodically based on the value of
-  //              periodic_flush_ms.
-  enum class FlushStrategy : uint8_t { kDisabled, kOnWrite, kPeriodic };
-  FlushStrategy flush_strategy = FlushStrategy::kDisabled;
-  uint32_t periodic_flush_ms = 0;
-  bool fflush_post_write = false;
-  uint64_t max_file_size_bytes = 0;
-  uint64_t bytes_written_into_file = 0;
-
   // Periodic task for snapshotting service events (e.g. clocks, sync markers
   // etc)
   base::PeriodicTask snapshot_periodic_task;
 
-  // Deferred task that stops the trace when |duration_ms| expires. This is
-  // to handle the case of |prefer_suspend_clock_for_duration| which cannot
-  // use PostDelayedTask.
-  base::PeriodicTask timed_stop_task;
-
-  // When non-NULL the packets should be post-processed using the filter.
-  std::unique_ptr<protozero::MessageFilter> trace_filter;
-  uint64_t filter_input_packets = 0;
-  uint64_t filter_input_bytes = 0;
-  uint64_t filter_output_bytes = 0;
-  uint64_t filter_errors = 0;
-  uint64_t filter_time_taken_ns = 0;
-  std::vector<uint64_t> filter_bytes_discarded_per_buffer;
-
-  // A randomly generated trace identifier. Note that this does NOT always
-  // match the requested TraceConfig.trace_uuid_msb/lsb. Specifically, it does
-  // until a gap-less snapshot is requested. Each snapshot re-generates the
-  // uuid to avoid emitting two different traces with the same uuid.
+  // The requested TraceConfig.trace_uuid_msb/lsb, or a random one.
   base::Uuid trace_uuid;
-
-  // This is set when the clone operation was caused by a clone trigger.
-  std::optional<TriggerInfo> clone_trigger;
-
-  std::optional<base::ScopedSchedBoost> priority_boost;
-
-  // NOTE: when adding new fields here consider whether that state should be
-  // copied over in DoCloneSession() or not. Ask yourself: is this a
-  // "runtime state" (e.g. active data sources) or a "trace (meta)data state"?
-  // If the latter, it should be handled by DoCloneSession()).
 };
 
 }  // namespace tracing_service
