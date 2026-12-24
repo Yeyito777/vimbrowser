@@ -59,7 +59,6 @@ if (!build_with_chromium) {
         "modules/audio_processing:audio_processing_tests",
         "modules/remote_bitrate_estimator:rtp_to_text",
         "modules/rtp_rtcp:test_packet_masks_metrics",
-        "modules/video_capture:video_capture_internal_impl",
         "modules/video_coding:video_codec_perf_tests",
         "net/dcsctp:dcsctp_unittests",
         "p2p:dtls_ice_integration_bench",
@@ -89,16 +88,11 @@ if (!build_with_chromium) {
         deps += [ ":webrtc_lib_link_test" ]
       }
 
-      deps += [ "modules/video_capture:video_capture_tests" ]
-
       if (rtc_enable_protobuf) {
         deps += [
           "logging:rtc_event_log_rtp_dump",
           "tools_webrtc/perf:webrtc_dashboard_upload",
         ]
-      }
-      if ((is_linux || is_chromeos) && rtc_use_pipewire) {
-        deps += [ "modules/desktop_capture:shared_screencast_stream_test" ]
       }
     }
   }
@@ -471,7 +465,6 @@ if (!build_with_chromium) {
       "logging:rtc_event_log_api",
       "media",
       "modules",
-      "modules/video_capture:video_capture_internal_impl",
       "pc:libjingle_peerconnection",
       "pc:rtc_pc",
       "video",

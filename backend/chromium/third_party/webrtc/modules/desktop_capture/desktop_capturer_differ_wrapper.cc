@@ -16,7 +16,6 @@
 #include <memory>
 #include <utility>
 
-#include "modules/desktop_capture/desktop_capture_metadata.h"
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_capturer.h"
 #include "modules/desktop_capture/desktop_frame.h"
@@ -105,12 +104,6 @@ bool DesktopCapturerDifferWrapper::FocusOnSelectedSource() {
 bool DesktopCapturerDifferWrapper::IsOccluded(const DesktopVector& pos) {
   return base_capturer_->IsOccluded(pos);
 }
-
-#if defined(WEBRTC_USE_GIO)
-DesktopCaptureMetadata DesktopCapturerDifferWrapper::GetMetadata() {
-  return base_capturer_->GetMetadata();
-}
-#endif  // defined(WEBRTC_USE_GIO)
 
 void DesktopCapturerDifferWrapper::OnCaptureResult(
     Result result,

@@ -21,7 +21,6 @@
 // TODO(alcooper): Update include usage in downstream consumers and then change
 // this to a forward declaration.
 #include "modules/desktop_capture/delegated_source_list_controller.h"
-#include "modules/desktop_capture/desktop_capture_metadata.h"
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_frame.h"
 #include "modules/desktop_capture/desktop_geometry.h"
@@ -188,12 +187,6 @@ class RTC_EXPORT DesktopCapturer {
   // screens.
   static std::unique_ptr<DesktopCapturer> CreateGenericCapturer(
       const DesktopCaptureOptions& options);
-
-#if defined(WEBRTC_USE_GIO)
-  // Populates implementation specific metadata into the passed in pointer.
-  // Classes can choose to override it or use the default no-op implementation.
-  virtual DesktopCaptureMetadata GetMetadata() { return {}; }
-#endif  // defined(WEBRTC_USE_GIO)
 
  protected:
   // CroppingWindowCapturer needs to create raw capturers without wrappers, so
