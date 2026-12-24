@@ -8,18 +8,14 @@
 #include <stdbool.h>
 
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <variant>
-#include <vector>
 
 #include "absl/status/statusor.h"
 #include "absl/strings/string_view.h"
 #include "quiche/common/platform/api/quiche_export.h"
 #include "quiche/common/platform/api/quiche_logging.h"
 #include "quiche/common/quiche_buffer_allocator.h"
-#include "quiche/common/quiche_ip_address.h"
-#include "quiche/common/quiche_socket_address.h"
 #include "quiche/web_transport/web_transport.h"
 
 namespace quiche {
@@ -34,34 +30,6 @@ enum class CapsuleType : uint64_t {
   // <https://datatracker.ietf.org/doc/draft-ietf-webtrans-http3/>
   CLOSE_WEBTRANSPORT_SESSION = 0x2843,
   DRAIN_WEBTRANSPORT_SESSION = 0x78ae,
-
-  // RFC 9484 - Proxying IP in HTTP.
-  ADDRESS_ASSIGN = 0x01,
-  ADDRESS_REQUEST = 0x02,
-  ROUTE_ADVERTISEMENT = 0x03,
-
-  // draft-ietf-masque-connect-udp-listen-04.
-  COMPRESSION_ASSIGN = 0x1C0FE323,
-  COMPRESSION_CLOSE = 0x1C0FE324,
-
-  // <https://ietf-wg-webtrans.github.io/draft-webtransport-http2/draft-ietf-webtrans-http2.html#name-webtransport-capsules>
-  WT_RESET_STREAM = 0x190b4d39,
-  WT_STOP_SENDING = 0x190b4d3a,
-  WT_STREAM = 0x190b4d3b,
-  WT_STREAM_WITH_FIN = 0x190b4d3c,
-  // Should be removed as a result of
-  // <https://github.com/ietf-wg-webtrans/draft-webtransport-http2/issues/27>.
-  // WT_MAX_DATA = 0x190b4d3d,
-  WT_MAX_STREAM_DATA = 0x190b4d3e,
-  WT_MAX_STREAMS_BIDI = 0x190b4d3f,
-  WT_MAX_STREAMS_UNIDI = 0x190b4d40,
-
-  // TODO(b/264263113): implement those.
-  // PADDING = 0x190b4d38,
-  // WT_DATA_BLOCKED = 0x190b4d41,
-  // WT_STREAM_DATA_BLOCKED = 0x190b4d42,
-  // WT_STREAMS_BLOCKED_BIDI = 0x190b4d43,
-  // WT_STREAMS_BLOCKED_UNIDI = 0x190b4d44,
 };
 
 QUICHE_EXPORT std::string CapsuleTypeToString(CapsuleType capsule_type);
@@ -123,38 +91,6 @@ struct QUICHE_EXPORT DrainWebTransportSessionCapsule {
   bool operator==(const DrainWebTransportSessionCapsule&) const { return true; }
 };
 
-// MASQUE CONNECT-IP.
-struct QUICHE_EXPORT PrefixWithId {
-  uint64_t request_id;
-  quiche::QuicheIpPrefix ip_prefix;
-  bool operator==(const PrefixWithId& other) const;
-};
-struct QUICHE_EXPORT IpAddressRange {
-  quiche::QuicheIpAddress start_ip_address;
-  quiche::QuicheIpAddress end_ip_address;
-  uint8_t ip_protocol;
-  bool operator==(const IpAddressRange& other) const;
-};
-
-struct QUICHE_EXPORT AddressAssignCapsule {
-  std::vector<PrefixWithId> assigned_addresses;
-  bool operator==(const AddressAssignCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::ADDRESS_ASSIGN; }
-};
-struct QUICHE_EXPORT AddressRequestCapsule {
-  std::vector<PrefixWithId> requested_addresses;
-  bool operator==(const AddressRequestCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::ADDRESS_REQUEST; }
-};
-
-struct QUICHE_EXPORT RouteAdvertisementCapsule {
-  std::vector<IpAddressRange> ip_address_ranges;
-  bool operator==(const RouteAdvertisementCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::ROUTE_ADVERTISEMENT; }
-};
 struct QUICHE_EXPORT UnknownCapsule {
   uint64_t type;
   absl::string_view payload;
@@ -164,70 +100,6 @@ struct QUICHE_EXPORT UnknownCapsule {
   bool operator==(const UnknownCapsule& other) const {
     return type == other.type && payload == other.payload;
   }
-};
-
-// WebTransport over HTTP/2.
-struct QUICHE_EXPORT WebTransportStreamDataCapsule {
-  webtransport::StreamId stream_id;
-  absl::string_view data;
-  bool fin;
-
-  bool operator==(const WebTransportStreamDataCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const {
-    return fin ? CapsuleType::WT_STREAM_WITH_FIN : CapsuleType::WT_STREAM;
-  }
-};
-struct QUICHE_EXPORT WebTransportResetStreamCapsule {
-  webtransport::StreamId stream_id;
-  uint64_t error_code;
-
-  bool operator==(const WebTransportResetStreamCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::WT_RESET_STREAM; }
-};
-struct QUICHE_EXPORT WebTransportStopSendingCapsule {
-  webtransport::StreamId stream_id;
-  uint64_t error_code;
-
-  bool operator==(const WebTransportStopSendingCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::WT_STOP_SENDING; }
-};
-struct QUICHE_EXPORT WebTransportMaxStreamDataCapsule {
-  webtransport::StreamId stream_id;
-  uint64_t max_stream_data;
-
-  bool operator==(const WebTransportMaxStreamDataCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::WT_MAX_STREAM_DATA; }
-};
-struct QUICHE_EXPORT WebTransportMaxStreamsCapsule {
-  webtransport::StreamType stream_type;
-  uint64_t max_stream_count;
-
-  bool operator==(const WebTransportMaxStreamsCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const {
-    return stream_type == webtransport::StreamType::kBidirectional
-               ? CapsuleType::WT_MAX_STREAMS_BIDI
-               : CapsuleType::WT_MAX_STREAMS_UNIDI;
-  }
-};
-
-struct QUICHE_EXPORT CompressionAssignCapsule {
-  uint64_t context_id;
-  QuicheSocketAddress ip_address_port;
-
-  bool operator==(const CompressionAssignCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::COMPRESSION_ASSIGN; }
-};
-struct QUICHE_EXPORT CompressionCloseCapsule {
-  uint64_t context_id;
-  bool operator==(const CompressionCloseCapsule& other) const;
-  std::string ToString() const;
-  CapsuleType capsule_type() const { return CapsuleType::COMPRESSION_CLOSE; }
 };
 
 // Capsule from RFC 9297.
@@ -246,11 +118,6 @@ class QUICHE_EXPORT Capsule {
   static Capsule CloseWebTransportSession(
       webtransport::SessionErrorCode error_code = 0,
       absl::string_view error_message = "");
-  static Capsule AddressRequest();
-  static Capsule AddressAssign();
-  static Capsule RouteAdvertisement();
-  static Capsule CompressionAssign();
-  static Capsule CompressionClose();
   static Capsule Unknown(
       uint64_t capsule_type,
       absl::string_view unknown_capsule_data = absl::string_view());
@@ -295,67 +162,6 @@ class QUICHE_EXPORT Capsule {
       const {
     return std::get<CloseWebTransportSessionCapsule>(capsule_);
   }
-  AddressRequestCapsule& address_request_capsule() {
-    return std::get<AddressRequestCapsule>(capsule_);
-  }
-  const AddressRequestCapsule& address_request_capsule() const {
-    return std::get<AddressRequestCapsule>(capsule_);
-  }
-  AddressAssignCapsule& address_assign_capsule() {
-    return std::get<AddressAssignCapsule>(capsule_);
-  }
-  const AddressAssignCapsule& address_assign_capsule() const {
-    return std::get<AddressAssignCapsule>(capsule_);
-  }
-  RouteAdvertisementCapsule& route_advertisement_capsule() {
-    return std::get<RouteAdvertisementCapsule>(capsule_);
-  }
-  const RouteAdvertisementCapsule& route_advertisement_capsule() const {
-    return std::get<RouteAdvertisementCapsule>(capsule_);
-  }
-  CompressionAssignCapsule& compression_assign_capsule() {
-    return std::get<CompressionAssignCapsule>(capsule_);
-  }
-  const CompressionAssignCapsule& compression_assign_capsule() const {
-    return std::get<CompressionAssignCapsule>(capsule_);
-  }
-  CompressionCloseCapsule& compression_close_capsule() {
-    return std::get<CompressionCloseCapsule>(capsule_);
-  }
-  const CompressionCloseCapsule& compression_close_capsule() const {
-    return std::get<CompressionCloseCapsule>(capsule_);
-  }
-  WebTransportStreamDataCapsule& web_transport_stream_data() {
-    return std::get<WebTransportStreamDataCapsule>(capsule_);
-  }
-  const WebTransportStreamDataCapsule& web_transport_stream_data() const {
-    return std::get<WebTransportStreamDataCapsule>(capsule_);
-  }
-  WebTransportResetStreamCapsule& web_transport_reset_stream() {
-    return std::get<WebTransportResetStreamCapsule>(capsule_);
-  }
-  const WebTransportResetStreamCapsule& web_transport_reset_stream() const {
-    return std::get<WebTransportResetStreamCapsule>(capsule_);
-  }
-  WebTransportStopSendingCapsule& web_transport_stop_sending() {
-    return std::get<WebTransportStopSendingCapsule>(capsule_);
-  }
-  const WebTransportStopSendingCapsule& web_transport_stop_sending() const {
-    return std::get<WebTransportStopSendingCapsule>(capsule_);
-  }
-  WebTransportMaxStreamDataCapsule& web_transport_max_stream_data() {
-    return std::get<WebTransportMaxStreamDataCapsule>(capsule_);
-  }
-  const WebTransportMaxStreamDataCapsule& web_transport_max_stream_data()
-      const {
-    return std::get<WebTransportMaxStreamDataCapsule>(capsule_);
-  }
-  WebTransportMaxStreamsCapsule& web_transport_max_streams() {
-    return std::get<WebTransportMaxStreamsCapsule>(capsule_);
-  }
-  const WebTransportMaxStreamsCapsule& web_transport_max_streams() const {
-    return std::get<WebTransportMaxStreamsCapsule>(capsule_);
-  }
   UnknownCapsule& unknown_capsule() {
     return std::get<UnknownCapsule>(capsule_);
   }
@@ -367,12 +173,7 @@ class QUICHE_EXPORT Capsule {
   std::variant<DatagramCapsule, LegacyDatagramCapsule,
                LegacyDatagramWithoutContextCapsule,
                CloseWebTransportSessionCapsule, DrainWebTransportSessionCapsule,
-               AddressRequestCapsule, AddressAssignCapsule,
-               RouteAdvertisementCapsule, WebTransportStreamDataCapsule,
-               WebTransportResetStreamCapsule, WebTransportStopSendingCapsule,
-               WebTransportMaxStreamsCapsule, WebTransportMaxStreamDataCapsule,
-               UnknownCapsule, CompressionAssignCapsule,
-               CompressionCloseCapsule>
+               UnknownCapsule>
       capsule_;
 };
 
@@ -428,15 +229,6 @@ class QUICHE_EXPORT CapsuleParser {
 // Serializes |capsule| into a newly allocated buffer.
 QUICHE_EXPORT quiche::QuicheBuffer SerializeCapsule(
     const Capsule& capsule, quiche::QuicheBufferAllocator* allocator);
-
-// Serializes the header for a datagram of size |datagram_size|.
-QUICHE_EXPORT QuicheBuffer SerializeDatagramCapsuleHeader(
-    uint64_t datagram_size, QuicheBufferAllocator* allocator);
-
-// Serializes the header for a WT_STREAM or a WT_STREAM_WITH_FIN capsule.
-QUICHE_EXPORT QuicheBuffer SerializeWebTransportStreamCapsuleHeader(
-    webtransport::StreamId stream_id, bool fin, uint64_t write_size,
-    QuicheBufferAllocator* allocator);
 
 }  // namespace quiche
 
