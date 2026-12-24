@@ -20,12 +20,21 @@ RasterDarkModeFilterImpl& RasterDarkModeFilterImpl::Instance() {
 
 RasterDarkModeFilterImpl::RasterDarkModeFilterImpl(
     const DarkModeSettings& settings)
-    : dark_mode_filter_(std::make_unique<DarkModeFilter>(settings)) {}
+    : settings_(settings) {}
 
 sk_sp<cc::ColorFilter> RasterDarkModeFilterImpl::ApplyToImage(
     const SkPixmap& pixmap,
     const SkIRect& src) const {
-  return dark_mode_filter_->GenerateImageFilter(pixmap, src);
+  DarkModeFilter* filter;
+  {
+    base::AutoLock lock(lock_);
+    if (!dark_mode_filter_) {
+      dark_mode_filter_ = std::make_unique<DarkModeFilter>(settings_);
+    }
+    filter = dark_mode_filter_.get();
+  }
+  // Only reads the filter's immutable part, as before: no lock.
+  return filter->GenerateImageFilter(pixmap, src);
 }
 
 }  // namespace blink
