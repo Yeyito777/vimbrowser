@@ -69,7 +69,6 @@ struct WebWindowFeatures {
   //
   // TODO(apaseltiner): Investigate moving this field to a non-public struct
   // since it is only needed within //third_party/blink.
-  std::optional<std::vector<WebString>> attribution_srcs;
 };
 
 }  // namespace blink

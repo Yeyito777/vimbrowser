@@ -499,7 +499,6 @@ mojom("mojo_bindings") {
 
   public_deps = [
     "//cc/mojom",
-    "//components/attribution_reporting:mojom",
     "//content/public/common:interfaces",
     "//ipc:mojom",
     "//ipc:mojom_constants",

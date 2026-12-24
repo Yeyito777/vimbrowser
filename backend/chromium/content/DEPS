@@ -25,7 +25,6 @@ include_rules = [
   # settings, packaging details, installation or crash reporting.
 
   "+components/app_launch_prefetch",
-  "+components/attribution_reporting",
   "+components/browsing_topics/common",
   "+components/content_settings/core/common",
   "+components/history/core/browser/features.h",

@@ -1162,9 +1162,6 @@ static const char* InitiatorTypeNameToString(
   if (initiator_type_name == fetch_initiator_type_names::kAudio) {
     return "Audio";
   }
-  if (initiator_type_name == fetch_initiator_type_names::kAttributionsrc) {
-    return "Attribution resource";
-  }
   if (initiator_type_name == fetch_initiator_type_names::kCSS) {
     return "CSS resource";
   }

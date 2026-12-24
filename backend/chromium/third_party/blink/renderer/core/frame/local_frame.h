@@ -118,7 +118,6 @@ namespace blink {
 
 class AdTracker;
 class AssociatedInterfaceProvider;
-class AttributionSrcLoader;
 class AuditsIssue;
 class BackgroundColorPaintImageGenerator;
 class BoxShadowPaintImageGenerator;
@@ -535,9 +534,6 @@ class CORE_EXPORT LocalFrame final
   AdTracker* GetAdTracker() { return ad_tracker_.Get(); }
   void SetAdTrackerForTesting(AdTracker* ad_tracker);
   LCPScriptObserver* GetScriptObserver() { return script_observer_.Get(); }
-  AttributionSrcLoader* GetAttributionSrcLoader() {
-    return attribution_src_loader_.Get();
-  }
 
   enum class LazyLoadImageSetting { kDisabled, kEnabledExplicit };
   // Returns the enabled state of lazyloading of images.
@@ -1093,7 +1089,6 @@ class CORE_EXPORT LocalFrame final
   Member<AdTracker> ad_tracker_;
   Member<IdlenessDetector> idleness_detector_;
   base::OnceClosure network_idle_callback_;
-  Member<AttributionSrcLoader> attribution_src_loader_;
   Member<InspectorIssueReporter> inspector_issue_reporter_;
   Member<InspectorTraceEvents> inspector_trace_events_;
   Member<LCPScriptObserver> script_observer_;

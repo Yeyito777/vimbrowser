@@ -39,7 +39,6 @@
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom.h"
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
 #include "third_party/blink/public/mojom/broadcastchannel/broadcast_channel.mojom.h"
-#include "third_party/blink/public/mojom/conversions/conversions.mojom.h"
 #include "third_party/blink/public/mojom/frame/back_forward_cache_controller.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/manifest/manifest_observer.mojom.h"
@@ -262,13 +261,6 @@ void RenderFrameHostImpl::SetUpMojoConnection() {
             impl->delegate()->BindDisplayCutoutHost(impl, std::move(receiver));
           },
           base::Unretained(this)));
-
-  // vimbrowser: Attribution Reporting is removed; drop the receiver as
-  // upstream does when the API is off.
-  associated_registry_->AddInterface<blink::mojom::AttributionHost>(
-      base::BindRepeating(
-          [](mojo::PendingAssociatedReceiver<blink::mojom::AttributionHost>) {
-          }));
 
   associated_registry_->AddInterface<device::mojom::ScreenOrientation>(
       base::BindRepeating(

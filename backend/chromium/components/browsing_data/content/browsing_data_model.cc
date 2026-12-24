@@ -17,7 +17,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/weak_ptr.h"
-#include "components/attribution_reporting/features.h"
 #include "components/browsing_data/content/browsing_data_quota_helper.h"
 #include "components/browsing_data/content/shared_worker_info.h"
 #include "components/browsing_data/core/browsing_data_utils.h"
@@ -481,18 +480,6 @@ void OnInterestGroupsLoaded(
     model->AddBrowsingData(data_key,
                            BrowsingDataModel::StorageType::kInterestGroup,
                            kModerateAmountOfDataInBytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
-void OnAttributionReportingLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    std::set<content::AttributionDataModel::DataKey> attribution_reporting) {
-  for (const auto& data_key : attribution_reporting) {
-    model->AddBrowsingData(
-        data_key, BrowsingDataModel::StorageType::kAttributionReporting,
-        kSmallAmountOfDataInBytes);
   }
   std::move(loaded_callback).Run();
 }
@@ -998,8 +985,6 @@ void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
       network::features::kCompressionDictionaryTransport);
   bool is_interest_group_enabled =
       base::FeatureList::IsEnabled(network::features::kInterestGroupStorage);
-  bool is_attribution_reporting_enabled = base::FeatureList::IsEnabled(
-      attribution_reporting::features::kConversionMeasurement);
   bool is_private_aggregation_enabled =
       base::FeatureList::IsEnabled(blink::features::kPrivateAggregationApi);
 
@@ -1046,12 +1031,6 @@ void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
       manager->GetAllInterestGroupDataKeys(
           base::BindOnce(&OnInterestGroupsLoaded, this, completion));
     }
-  }
-
-  // Attribution Reporting
-  if (is_attribution_reporting_enabled) {
-    storage_partition_->GetAttributionDataModel()->GetAllDataKeys(
-        base::BindOnce(&OnAttributionReportingLoaded, this, completion));
   }
 
   // Private Aggregation

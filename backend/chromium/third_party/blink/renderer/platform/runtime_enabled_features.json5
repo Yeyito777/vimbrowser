@@ -585,11 +585,11 @@
       status: "stable",
     },
     {
-      // vimbrowser: Privacy Sandbox web APIs are removed.
+      // vimbrowser: Attribution Reporting is removed. The permissions policy
+      // of the same name depends on this, so that it stays unrecognized.
       name: "AttributionReporting",
       status: "test",
       base_feature: "none",
-      public: true,
     },
     {
       // The transition to "running" after construction happens asynchronously.

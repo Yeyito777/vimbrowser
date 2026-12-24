@@ -369,11 +369,6 @@ class TokenPreloadScanner::StartTagScanner {
     if (scanner_type_ == ScannerType::kInsertion)
       request->SetFromInsertionScanner(true);
 
-    if (attributionsrc_attr_set_) {
-      DCHECK(is_script || is_img);
-      request->SetAttributionReportingEligibleImgOrScript(true);
-    }
-
     if (browsing_topics_attr_set_) {
       DCHECK(is_img);
       request->SetBrowsingTopicsEligible(true);
@@ -418,8 +413,6 @@ class TokenPreloadScanner::StartTagScanner {
       SetFetchPriorityHint(attribute_value);
     } else if (Match(attribute_name, html_names::kBlockingAttr)) {
       blocking_attribute_value_ = attribute_value;
-    } else if (Match(attribute_name, html_names::kAttributionsrcAttr)) {
-      attributionsrc_attr_set_ = true;
     }
   }
 
@@ -457,8 +450,6 @@ class TokenPreloadScanner::StartTagScanner {
     } else if (loading_attr_value_ == LoadingAttributeValue::kAuto &&
                Match(attribute_name, html_names::kLoadingAttr)) {
       loading_attr_value_ = GetLoadingAttributeValue(attribute_value);
-    } else if (Match(attribute_name, html_names::kAttributionsrcAttr)) {
-      attributionsrc_attr_set_ = true;
     } else if (Match(attribute_name, html_names::kBrowsingtopicsAttr)) {
       browsing_topics_attr_set_ = true;
     } else if (use_data_src_attr_match_for_image_ &&
@@ -835,7 +826,6 @@ class TokenPreloadScanner::StartTagScanner {
   TokenPreloadScanner::ScannerType scanner_type_;
   // For explanation, see TokenPreloadScanner's declaration.
   const HashSet<String>* disabled_image_types_;
-  bool attributionsrc_attr_set_ = false;
   bool browsing_topics_attr_set_ = false;
   std::optional<float> resource_width_;
   std::optional<float> resource_height_;
