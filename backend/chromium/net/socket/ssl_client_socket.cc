@@ -30,13 +30,10 @@ namespace {
 // Returns true if |first_cert| and |second_cert| represent the same certificate
 // (with the same chain), or if they're both NULL.
 bool AreCertificatesEqual(const scoped_refptr<X509Certificate>& first_cert,
-                          const scoped_refptr<X509Certificate>& second_cert,
-                          bool include_chain = true) {
+                          const scoped_refptr<X509Certificate>& second_cert) {
   return (!first_cert && !second_cert) ||
          (first_cert && second_cert &&
-          (include_chain
-               ? first_cert->EqualsIncludingChain(second_cert.get())
-               : first_cert->EqualsExcludingChain(second_cert.get())));
+          first_cert->EqualsIncludingChain(second_cert.get()));
 }
 
 // Returns a base::DictValue value NetLog parameter with the expected format
@@ -50,22 +47,6 @@ base::DictValue NetLogClearCachedClientCertParams(
       .Set("certificates", cert ? net::NetLogX509CertificateList(cert.get())
                                 : base::Value(base::ListValue()))
       .Set("is_cleared", is_cleared);
-}
-
-// Returns a base::DictValue value NetLog parameter with the expected format
-// for events of type CLEAR_MATCHING_CACHED_CLIENT_CERT.
-base::DictValue NetLogClearMatchingCachedClientCertParams(
-    const base::flat_set<net::HostPortPair>& hosts,
-    const scoped_refptr<net::X509Certificate>& cert) {
-  base::ListValue hosts_values;
-  for (const auto& host : hosts) {
-    hosts_values.Append(host.ToString());
-  }
-
-  return base::DictValue()
-      .Set("hosts", base::Value(std::move(hosts_values)))
-      .Set("certificates", cert ? net::NetLogX509CertificateList(cert.get())
-                                : base::Value(base::ListValue()));
 }
 
 }  // namespace
@@ -348,43 +329,6 @@ void SSLClientContext::ClearClientCertificateIfNeeded(
   }
 
   NotifySSLConfigForServersChanged({host});
-}
-
-void SSLClientContext::ClearMatchingClientCertificate(
-    const scoped_refptr<net::X509Certificate>& certificate) {
-  CHECK(certificate);
-
-  base::flat_set<HostPortPair> cleared_servers;
-  for (const auto& server : ssl_client_auth_cache_.GetCachedServers()) {
-    scoped_refptr<X509Certificate> cached_certificate;
-    scoped_refptr<SSLPrivateKey> cached_private_key;
-    if (ssl_client_auth_cache_.Lookup(server, &cached_certificate,
-                                      &cached_private_key) &&
-        AreCertificatesEqual(cached_certificate, certificate,
-                             /*include_chain=*/false)) {
-      cleared_servers.insert(cleared_servers.end(), server);
-    }
-  }
-
-  net::NetLog::Get()->AddGlobalEntry(
-      NetLogEventType::CLEAR_MATCHING_CACHED_CLIENT_CERT, [&]() {
-        return NetLogClearMatchingCachedClientCertParams(cleared_servers,
-                                                         certificate);
-      });
-
-  if (cleared_servers.empty()) {
-    return;
-  }
-
-  for (const auto& server_to_clear : cleared_servers) {
-    ssl_client_auth_cache_.Remove(server_to_clear);
-  }
-
-  if (ssl_client_session_cache_) {
-    ssl_client_session_cache_->FlushForServers(cleared_servers);
-  }
-
-  NotifySSLConfigForServersChanged(cleared_servers);
 }
 
 void SSLClientContext::NotifySSLConfigChanged(SSLConfigChangeType change_type) {

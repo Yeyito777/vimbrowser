@@ -66,12 +66,6 @@ void SQLitePersistentStoreBackendBase::Close() {
   }
 }
 
-void SQLitePersistentStoreBackendBase::SetBeforeCommitCallback(
-    base::RepeatingClosure callback) {
-  base::AutoLock locked(before_commit_callback_lock_);
-  before_commit_callback_ = std::move(callback);
-}
-
 bool SQLitePersistentStoreBackendBase::InitializeDatabase() {
   DCHECK(background_task_runner_->RunsTasksInCurrentSequence());
 
@@ -147,12 +141,6 @@ void SQLitePersistentStoreBackendBase::Reset() {
 
 void SQLitePersistentStoreBackendBase::Commit() {
   DCHECK(background_task_runner_->RunsTasksInCurrentSequence());
-
-  {
-    base::AutoLock locked(before_commit_callback_lock_);
-    if (!before_commit_callback_.is_null())
-      before_commit_callback_.Run();
-  }
 
   DoCommit();
 }

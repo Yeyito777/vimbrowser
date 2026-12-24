@@ -989,9 +989,6 @@ void ProfileNetworkContextService::FlushProxyConfigMonitorForTesting() {
   proxy_config_monitor_->FlushForTesting();  // IN-TEST
 }
 
-void ProfileNetworkContextService::SetDiscardDomainReliabilityUploadsForTesting(
-    bool value) {}
-
 
 std::unique_ptr<net::ClientCertStore>
 ProfileNetworkContextService::CreateClientCertStore() {

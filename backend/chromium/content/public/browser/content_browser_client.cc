@@ -1110,12 +1110,6 @@ bool ContentBrowserClient::CanAcceptUntrustedExchangesIfNeeded() {
   return false;
 }
 
-void ContentBrowserClient::OnNetworkServiceDataUseUpdate(
-    GlobalRenderFrameHostId render_frame_host_id,
-    int32_t network_traffic_annotation_id_hash,
-    base::ByteSize recv_bytes,
-    base::ByteSize sent_bytes) {}
-
 base::FilePath ContentBrowserClient::GetSandboxedStorageServiceDataDirectory() {
   return base::FilePath();
 }

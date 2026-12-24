@@ -79,7 +79,6 @@
 #include "net/url_request/url_request_context.h"
 #include "services/network/dns_config_change_manager.h"
 #include "services/network/first_party_sets/first_party_sets_manager.h"
-#include "services/network/http_auth_cache_proxy_copier.h"
 #include "services/network/net_log_exporter.h"
 #include "services/network/net_log_proxy_sink.h"
 #include "services/network/network_context.h"
@@ -89,7 +88,6 @@
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/parsed_headers.h"
 #include "services/network/public/mojom/key_pinning.mojom.h"
-#include "services/network/public/mojom/network_service_test.mojom.h"
 #include "services/network/public/mojom/system_dns_resolution.mojom-forward.h"
 #include "services/network/restricted_cookie_manager.h"
 #include "services/network/scheduler/network_service_task_scheduler.h"
@@ -127,16 +125,6 @@ std::unique_ptr<net::NetworkChangeNotifier> CreateNetworkChangeNotifierIfNeeded(
   }
   return net::NetworkChangeNotifier::CreateIfNeeded(initial_connection_type,
                                                     initial_connection_subtype);
-}
-
-void OnGetNetworkList(std::unique_ptr<net::NetworkInterfaceList> networks,
-                      mojom::NetworkService::GetNetworkListCallback callback,
-                      bool success) {
-  if (success) {
-    std::move(callback).Run(*networks);
-  } else {
-    std::move(callback).Run(std::nullopt);
-  }
 }
 
 
@@ -351,8 +339,6 @@ void NetworkService::Initialize(mojom::NetworkServiceParamsPtr params,
       net::HostResolver::ManagerOptions(),
       net::NetworkChangeNotifier::GetSystemDnsConfigNotifier(), net_log_);
   host_resolver_factory_ = std::make_unique<net::HostResolver::Factory>();
-
-  http_auth_cache_proxy_copier_ = std::make_unique<HttpAuthCacheProxyCopier>();
 
   doh_probe_activator_ = std::make_unique<DelayedDohProbeActivator>(this);
 
@@ -680,19 +666,6 @@ void NetworkService::GetDnsConfigChangeManager(
   dns_config_change_manager_->AddReceiver(std::move(receiver));
 }
 
-void NetworkService::GetNetworkList(
-    uint32_t policy,
-    mojom::NetworkService::GetNetworkListCallback callback) {
-  auto networks = std::make_unique<net::NetworkInterfaceList>();
-  auto* raw_networks = networks.get();
-  // net::GetNetworkList may block depending on platform.
-  base::ThreadPool::PostTaskAndReplyWithResult(
-      FROM_HERE, {base::MayBlock()},
-      base::BindOnce(&net::GetNetworkList, raw_networks, policy),
-      base::BindOnce(&OnGetNetworkList, std::move(networks),
-                     std::move(callback)));
-}
-
 void NetworkService::OnTrustStoreChanged() {
   net::CertDatabase::GetInstance()->NotifyObserversTrustStoreChanged();
 }
@@ -727,10 +700,6 @@ void NetworkService::ParseHeaders(
       "NetworkService.ParsedHeaders.IPCHandleTime",
       base::ScopedUmaHistogramTimer::ScopedHistogramTiming::kMicrosecondTimes);
   std::move(callback).Run(PopulateParsedHeaders(headers.get(), url));
-}
-
-void NetworkService::EnableDataUseUpdates(bool enable) {
-  data_use_updates_enabled_ = enable;
 }
 
 void NetworkService::SetIPv6ReachabilityOverride(bool reachability_override) {
@@ -775,14 +744,6 @@ void NetworkService::UpdateKeyPinsList(mojom::PinListPtr pin_list,
   }
 }
 
-
-void NetworkService::BindTestInterfaceForTesting(
-    mojo::PendingReceiver<mojom::NetworkServiceTest> receiver) {
-  if (registry_) {
-    auto pipe = receiver.PassPipe();
-    registry_->TryBindInterface(mojom::NetworkServiceTest::Name_, &pipe);
-  }
-}
 
 void NetworkService::SetFirstPartySets(net::GlobalFirstPartySets sets) {
   first_party_sets_manager_->SetCompleteSets(std::move(sets));

@@ -271,9 +271,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void ClearNetworkErrorLogging(
       mojom::ClearDataFilterPtr filter,
       ClearNetworkErrorLoggingCallback callback) override;
-  void ClearDomainReliability(mojom::ClearDataFilterPtr filter,
-                              DomainReliabilityClearMode mode,
-                              ClearDomainReliabilityCallback callback) override;
   void CloseAllConnections(CloseAllConnectionsCallback callback) override;
   void CloseIdleConnections(CloseIdleConnectionsCallback callback) override;
   void SetNetworkConditions(
@@ -370,16 +367,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       std::vector<mojom::CorsOriginPatternPtr> allow_patterns,
       std::vector<mojom::CorsOriginPatternPtr> block_patterns,
       SetCorsOriginAccessListsForOriginCallback callback) override;
-  void EnableStaticKeyPinningForTesting(
-      EnableStaticKeyPinningForTestingCallback callback) override;
-  void VerifyCertificateForTesting(
-      const scoped_refptr<net::X509Certificate>& certificate,
-      const std::string& hostname,
-      const std::string& ocsp_response,
-      const std::string& sct_list,
-      VerifyCertificateForTestingCallback callback) override;
-  void GetTrustAnchorIDsForTesting(
-      GetTrustAnchorIDsForTestingCallback callback) override;
   void PreconnectSockets(
       uint32_t num_streams,
       const GURL& url,
@@ -415,26 +402,11 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const std::optional<base::UnguessableToken>& reporting_source,
       const net::NetworkAnonymizationKey& network_anonymization_key,
       base::DictValue body) override;
-  void QueueEnterpriseReport(const std::string& type,
-                             const std::string& group,
-                             const GURL& url,
-                             base::DictValue body) override;
   void QueueSignedExchangeReport(
       mojom::SignedExchangeReportPtr report,
       const net::NetworkAnonymizationKey& network_anonymization_key) override;
-  void AddDomainReliabilityContextForTesting(
-      const url::Origin& origin,
-      const GURL& upload_url,
-      AddDomainReliabilityContextForTestingCallback callback) override;
-  void ForceDomainReliabilityUploadsForTesting(
-      ForceDomainReliabilityUploadsForTestingCallback callback) override;
   void SetSplitAuthCacheByNetworkAnonymizationKey(
       bool split_auth_cache_by_network_anonymization_key) override;
-  void SaveHttpAuthCacheProxyEntries(
-      SaveHttpAuthCacheProxyEntriesCallback callback) override;
-  void LoadHttpAuthCacheProxyEntries(
-      const base::UnguessableToken& cache_key,
-      LoadHttpAuthCacheProxyEntriesCallback callback) override;
   void AddAuthCacheEntry(
       const net::AuthChallengeInfo& challenge,
       const net::NetworkAnonymizationKey& network_anonymization_key,
@@ -463,29 +435,17 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const std::vector<GURL>& urls,
       mojo::PendingReceiver<mojom::PreloadedSharedDictionaryInfoHandle>
           preload_handle) override;
-  void HasPreloadedSharedDictionaryInfoForTesting(
-      HasPreloadedSharedDictionaryInfoForTestingCallback callback) override;
   void FlushCachedClientCertIfNeeded(
       const net::HostPortPair& host,
-      const scoped_refptr<net::X509Certificate>& certificate) override;
-  void FlushMatchingCachedClientCert(
       const scoped_refptr<net::X509Certificate>& certificate) override;
   void FlushClientCertCache() override;
   void RevokeNetworkForNonces(
       std::vector<mojom::NonceAndAllowlistedPatternsPtr> nonces_to_patterns,
       RevokeNetworkForNoncesCallback callback) override;
   void ClearNonces(const std::vector<base::UnguessableToken>& nonces) override;
-  void ExemptUrlFromNetworkRevocationForNonce(
-      const GURL& exempted_url,
-      const base::UnguessableToken& nonce,
-      ExemptUrlFromNetworkRevocationForNonceCallback callback) override;
 
   void GetBoundNetworkForTesting(
       GetBoundNetworkForTestingCallback callback) override;
-
-  void AddQuicHints(
-      const std::vector<url::SchemeHostPort>& origins,
-      const net::NetworkAnonymizationKey& network_anonymization_key) override;
 
   void SetTLS13EarlyDataEnabled(bool enabled);
 
@@ -610,8 +570,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 #endif  // BUILDFLAG(ENABLE_REPORTING)
 
   // Checks whether network access for the partition nonce `nonce` and url
-  // `url` is allowed. See `network_revocation_nonces_` and
-  // `network_revocation_exemptions_`.
+  // `url` is allowed. See `network_revocation_nonces_`.
   bool IsNetworkForNonceAndUrlAllowed(const base::UnguessableToken& nonce,
                                       const GURL& url,
                                       bool is_redirect = false) const;
@@ -710,15 +669,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 
   bool IsAllowedToUseAllHttpAuthSchemes(
       const url::SchemeHostPort& scheme_host_port);
-
-  void QueueReportInternal(
-      const std::string& type,
-      const std::string& group,
-      const GURL& url,
-      const std::optional<base::UnguessableToken>& reporting_source,
-      const net::NetworkAnonymizationKey& network_anonymization_key,
-      base::DictValue body,
-      net::ReportingTargetType target_type);
 
   const raw_ptr<NetworkService> network_service_;
 
@@ -912,14 +862,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   std::map<base::UnguessableToken,
            std::set<std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>>>
       network_revocation_nonces_;
-
-  // A data structure that tracks urls that should be exempted from network
-  // revocation, to facilitate testing.
-  // New urls are inserted by
-  // `ExemptUrlFromNetworkRevocationForNonce`
-  // and membership is checked with `IsNetworkForNonceAndUrlAllowed`.
-  std::map<base::UnguessableToken, std::set<GURL>>
-      network_revocation_exemptions_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

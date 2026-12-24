@@ -74,8 +74,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieManager
 
   // mojom::CookieManager
   void GetAllCookies(GetAllCookiesCallback callback) override;
-  void GetAllCookiesWithAccessSemantics(
-      GetAllCookiesWithAccessSemanticsCallback callback) override;
   void GetCookieList(
       const GURL& url,
       const net::CookieOptions& cookie_options,
@@ -104,20 +102,15 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieManager
       mojo::PendingRemote<mojom::CookieChangeListener> listener) override;
   void CloneInterface(
       mojo::PendingReceiver<mojom::CookieManager> new_interface) override;
-  void SetPreCommitCallbackDelayForTesting(base::TimeDelta delay) override;
 
   size_t GetClientsBoundForTesting() const { return receivers_.size(); }
   size_t GetListenersRegisteredForTesting() const {
     return listener_registrations_.size();
   }
 
-  void FlushCookieStore(FlushCookieStoreCallback callback) override;
-  void AllowFileSchemeCookies(bool allow,
-                              AllowFileSchemeCookiesCallback callback) override;
   void SetForceKeepSessionState() override;
   void BlockThirdPartyCookies(bool block) override;
   void SetMitigationsEnabledFor3pcd(bool enable) override;
-  void SetTrackingProtectionEnabledFor3pcd(bool enable) override;
 
   // Configures |out| based on |params|. (This doesn't honor
   // allow_file_scheme_cookies, which affects the cookie store rather than the

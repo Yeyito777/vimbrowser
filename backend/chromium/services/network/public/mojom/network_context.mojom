@@ -54,7 +54,6 @@ import "services/network/public/mojom/schemeful_site.mojom";
 import "services/network/public/mojom/shared_dictionary_isolation_key.mojom";
 import "services/network/public/mojom/shared_dictionary_usage_info.mojom";
 import "services/network/public/mojom/site_for_cookies.mojom";
-import "services/network/public/mojom/socket_broker.mojom";
 import "services/network/public/mojom/ssl_config.mojom";
 import "services/network/public/mojom/storage_access_api.mojom";
 import "services/network/public/mojom/tcp_socket.mojom";
@@ -287,14 +286,6 @@ struct NetworkContextFilePaths {
   bool trigger_migration = false;
 };
 
-// Socket brokers used by the ClientSocketFactory for client sockets and
-// SocketFactory for server sockets.
-[EnableIf=is_win]
-struct SocketBrokerRemotes {
-  pending_remote<SocketBroker> client;
-  pending_remote<SocketBroker> server;
-};
-
 // Parameters for constructing a network context.
 struct NetworkContextParams {
   // The user agent string.
@@ -414,11 +405,6 @@ struct NetworkContextParams {
   // settings.
   pending_remote<ProxyErrorClient>? proxy_error_client;
 
-  // Broker used by the network service sandbox to create sockets in
-  // the browser. Set when the sandbox is enabled on Windows.
-  [EnableIf=is_win]
-  SocketBrokerRemotes? socket_brokers;
-
   // When PAC quick checking is enabled, DNS lookups for PAC script's host are
   // timed out aggressively. This prevents hanging all network request on DNS
   // lookups that are slow or are blockholed, at the cost of making it more
@@ -460,15 +446,6 @@ struct NetworkContextParams {
   // to the Network Service's store.
   [EnableIf=is_android]
   pending_receiver<CookieStoreReadyCallback>? cookie_store_ready_callback;
-
-  // Whether to enable Domain Reliability.
-  bool enable_domain_reliability = false;
-
-  // The uploader reporter name to use for Domain Reliability uploads.
-  string domain_reliability_upload_reporter;
-
-  // Whether to discard Domain Reliability uploads.
-  bool discard_domain_reliablity_uploads = false;
 
   // When reporting is enabled, this sets the delay between sending reports.
   // When omitted a default value is used.
@@ -997,16 +974,6 @@ interface NetworkContext {
   // filter.
   ClearNetworkErrorLogging(ClearDataFilter? filter) => ();
 
-  // Mirror of domain_reliability::DomainReliabilityClearMode.
-  enum DomainReliabilityClearMode {
-    CLEAR_CONTEXTS,
-    CLEAR_BEACONS,
-  };
-
-  // Clears Domain Reliability entries, specified by |mode|.
-  ClearDomainReliability(
-      ClearDataFilter? filter, DomainReliabilityClearMode mode) => ();
-
   // Clears dictionaries from the shared dictionary cache. A specific range of
   // time can be specified with `start_time` and `end_time`. This supports
   // unbounded deletes in either direction by using null Time values for either
@@ -1077,11 +1044,6 @@ interface NetworkContext {
               mojo_base.mojom.UnguessableToken? reporting_source,
               NetworkAnonymizationKey network_anonymization_key,
               mojo_base.mojom.DictionaryValue body);
-
-  QueueEnterpriseReport(string type,
-                        string group,
-                        url.mojom.Url url,
-                        mojo_base.mojom.DictionaryValue body);
 
   // Queues a signed exchange report.
   //
@@ -1379,24 +1341,6 @@ interface NetworkContext {
   SetSplitAuthCacheByNetworkAnonymizationKey(
       bool split_auth_cache_by_network_anonymization_key);
 
-  // Copies the proxy entries of this NetworkContext's auth cache and
-  // returns a key that can be used by LoadHttpAuthCache to load them into
-  // another NetworkContext's auth cache. The data referenced by the
-  // returned key is not associated with this NetworkContext, so will outlast
-  // its destruction. If there is no corresponding LoadHttpAuthCache call, the
-  // saved HttpAuthCache data will leak.
-  //
-  // TODO(crbug.com/40606065): Return a scoped handle that can automatically
-  // free the cache when it goes out of scope.
-  SaveHttpAuthCacheProxyEntries()
-      => (mojo_base.mojom.UnguessableToken cache_key);
-
-  // Loads auth cache entries previously saved by SaveHttpAuthCacheProxyEntries,
-  // and copies them into this NetworkContext's HttpAuthCache. This may only be
-  // called once for each token returned by SaveHttpAuthCacheProxyEntries().
-  LoadHttpAuthCacheProxyEntries(mojo_base.mojom.UnguessableToken cache_key)
-      => ();
-
   // Adds an entry to the HttpAuthCache. `network_anonymization_key` is the
   // NetworkAnonymizationKey to restrict the credentials to, and is only
   // respected for server (not proxy) HTTP auth and only when the NetworkService
@@ -1411,35 +1355,6 @@ interface NetworkContext {
   // https://fetch.spec.whatwg.org/#cors-non-wildcard-request-header-name is
   // supported in this network context.
   SetCorsNonWildcardRequestHeadersSupport(bool value);
-
-  // Looks up the proxy authentication credentials associated with
-  // |proxy_server|, |auth_scheme| and |realm| in the HttpAuthCache.
-  // |auth_scheme| is the authentication scheme of the challenge and it's
-  // specified as a case-insensitive string. Unlike server credentials, proxy
-  // credentials are not keyed on NetworkAnonymizationKey.
-  [EnableIf=is_chromeos]
-  LookupProxyAuthCredentials(
-      ProxyServer proxy_server, string auth_scheme, string realm)
-      => (AuthCredentials? credentials);
-
-  // Enables the checking of static PKP records.
-  EnableStaticKeyPinningForTesting() => ();
-
-  // Verifies the given certificate using the context's CertVerifier.
-  VerifyCertificateForTesting(X509Certificate certificate,
-                              string hostname,
-                              string ocsp_response,
-                              string sct_list) => (int32 error_code);
-
-  GetTrustAnchorIDsForTesting() => (array<array<uint8>> trust_anchor_ids);
-
-  // Adds a Domain Reliability Context.
-  AddDomainReliabilityContextForTesting(
-      url.mojom.Origin origin, url.mojom.Url upload_url) => ();
-
-  // Forces all pending Domain Reliability uploads to run now, even if their
-  // minimum delay has not yet passed.
-  ForceDomainReliabilityUploadsForTesting() => ();
 
   // Adds an observer that will receive Reporting Service callbacks. Generates
   // events for Reporting API reports currently stored in the reporting service.
@@ -1468,17 +1383,10 @@ interface NetworkContext {
       array<url.mojom.Url> urls,
       pending_receiver<PreloadedSharedDictionaryInfoHandle> preload_handle);
 
-  // Check if there is a preloaded shared dictionary info.
-  HasPreloadedSharedDictionaryInfoForTesting() => (bool value);
-
   // Will flush cached client certificate for `host` if `certificate`
   // doesn't match the corresponding cached certificate.
   FlushCachedClientCertIfNeeded(
       HostPortPair host, X509Certificate certificate);
-
-  // Flushes a cached client certificate preference if `certificate` matches
-  // the cached certificate.
-  FlushMatchingCachedClientCert(X509Certificate certificate);
 
   // Flushes all cached client certificate decisions. Used when client cert
   // selection policy changes (e.g., AutoSelectCertificateForUrls).
@@ -1522,22 +1430,9 @@ interface NetworkContext {
   // fenced frame is destroyed).
   ClearNonces(array<mojo_base.mojom.UnguessableToken> nonces);
 
-  // Register that network requests operating under the nonce `nonce` whose url
-  // without filename is `exempted_url` should be exempt from network
-  // revocation. This can be called before network is revoked for `nonce` with
-  // `RevokeNetworkForNonce`, and it will store the exemption so that it can
-  // take effect afterwards.
-  ExemptUrlFromNetworkRevocationForNonce(
-      url.mojom.Url exempted_url, mojo_base.mojom.UnguessableToken nonce) => ();
-
   // Returns whether this NetworkContext was bound to a network.
   // `bound_network` represents a net::handles::NetworkHandle,
   // `bound_network` == -1 means that this NetworkContext is not bound to any
   // network. Refer to NetworkContextParams::bound_network for more info.
   GetBoundNetworkForTesting() => (int64 bound_network);
-
-  // Request that the network service prioritizes QUIC connections to the given
-  // origins.
-  AddQuicHints(array<url.mojom.SchemeHostPort> origins,
-               NetworkAnonymizationKey network_anonymization_key);
 };

@@ -104,7 +104,6 @@
 #include "net/url_request/url_request.h"
 #include "net/url_request/url_request_context.h"
 #include "net/url_request/url_request_context_builder.h"
-#include "services/network/brokered_client_socket_factory.h"
 #include "services/network/connection_change_observer.h"
 #include "services/network/cookie_manager.h"
 #include "services/network/cors/cors_url_loader_factory.h"
@@ -112,7 +111,6 @@
 #include "services/network/enterprise/encryption/encrypted_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/os_crypt_cache_encryption_delegate.h"
 #include "services/network/host_resolver.h"
-#include "services/network/http_auth_cache_proxy_copier.h"
 #include "services/network/http_server_properties_pref_delegate.h"
 #include "services/network/ignore_errors_cert_verifier.h"
 #include "services/network/is_browser_initiated.h"
@@ -403,19 +401,6 @@ base::RepeatingCallback<bool(const GURL&)> BuildUrlFilter(
   return filter ? BindDoesUrlMatchFilter(filter->type, filter->origins,
                                          filter->domains)
                 : base::NullCallback();
-}
-
-
-struct TestVerifyCertState {
-  net::CertVerifyResult result;
-  std::unique_ptr<net::CertVerifier::Request> request;
-};
-
-void TestVerifyCertCallback(
-    std::unique_ptr<TestVerifyCertState> request,
-    NetworkContext::VerifyCertificateForTestingCallback callback,
-    int result) {
-  std::move(callback).Run(result);
 }
 
 std::string HashesToBase64String(
@@ -1177,37 +1162,10 @@ void NetworkContext::QueueReport(
     const std::optional<base::UnguessableToken>& reporting_source,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     base::DictValue body) {
-  QueueReportInternal(type, group, url, reporting_source,
-                      network_anonymization_key, std::move(body),
-                      net::ReportingTargetType::kDeveloper);
-}
-
-void NetworkContext::QueueEnterpriseReport(const std::string& type,
-                                           const std::string& group,
-                                           const GURL& url,
-                                           base::DictValue body) {
-  // Enterprise reports don't use a |reporting_source| or
-  // |network_anonymization_key|. Enterprise endpoints are profile-bound and not
-  // document-bound like web developer endpoints.
-  QueueReportInternal(type, group, url, /*reporting_source=*/std::nullopt,
-                      net::NetworkAnonymizationKey(), std::move(body),
-                      net::ReportingTargetType::kEnterprise);
-}
-
-void NetworkContext::QueueReportInternal(
-    const std::string& type,
-    const std::string& group,
-    const GURL& url,
-    const std::optional<base::UnguessableToken>& reporting_source,
-    const net::NetworkAnonymizationKey& network_anonymization_key,
-    base::DictValue body,
-    net::ReportingTargetType target_type) {
 #if BUILDFLAG(ENABLE_REPORTING)
   // If |reporting_source| is provided, it must not be empty.
   DCHECK(!(reporting_source.has_value() && reporting_source->is_empty()));
-  // Enterprise reports have an empty |network_anonymization_key|.
-  if (target_type == net::ReportingTargetType::kDeveloper &&
-      require_network_anonymization_key_) {
+  if (require_network_anonymization_key_) {
     DCHECK(!network_anonymization_key.IsEmpty());
   }
 
@@ -1235,7 +1193,8 @@ void NetworkContext::QueueReportInternal(
 
   reporting_service->QueueReport(
       url, reporting_source, network_anonymization_key, reported_user_agent,
-      group, type, std::move(body), 0 /* depth */, target_type);
+      group, type, std::move(body), 0 /* depth */,
+      net::ReportingTargetType::kDeveloper);
 #endif  // BUILDFLAG(ENABLE_REPORTING)
 }
 
@@ -1344,13 +1303,6 @@ void NetworkContext::OnReportingObserverDisconnect(
   }
 }
 #endif  // BUILDFLAG(ENABLE_REPORTING)
-
-void NetworkContext::ClearDomainReliability(
-    mojom::ClearDataFilterPtr filter,
-    DomainReliabilityClearMode mode,
-    ClearDomainReliabilityCallback callback) {
-  std::move(callback).Run();
-}
 
 void NetworkContext::CloseAllConnections(CloseAllConnectionsCallback callback) {
   net::HttpNetworkSession* http_session =
@@ -1835,49 +1787,6 @@ void NetworkContext::DeleteDynamicDataForHost(
       transport_security_state->DeleteDynamicDataForHost(host));
 }
 
-void NetworkContext::EnableStaticKeyPinningForTesting(
-    EnableStaticKeyPinningForTestingCallback callback) {
-  net::TransportSecurityState* state =
-      url_request_context_->transport_security_state();
-  state->EnableStaticPinsForTesting();
-  state->SetPinningListAlwaysTimelyForTesting(true);
-  std::move(callback).Run();
-}
-
-void NetworkContext::VerifyCertificateForTesting(
-    const scoped_refptr<net::X509Certificate>& certificate,
-    const std::string& hostname,
-    const std::string& ocsp_response,
-    const std::string& sct_list,
-    VerifyCertificateForTestingCallback callback) {
-  net::CertVerifier* cert_verifier = url_request_context_->cert_verifier();
-
-  auto state = std::make_unique<TestVerifyCertState>();
-  auto* request = &state->request;
-  auto* result = &state->result;
-
-  cert_verifier->Verify(
-      net::CertVerifier::RequestParams(certificate.get(), hostname, 0,
-                                       ocsp_response, sct_list),
-      result,
-      base::BindOnce(TestVerifyCertCallback, std::move(state),
-                     std::move(callback)),
-      request,
-      net::NetLogWithSource::Make(net::NetLog::Get(),
-                                  net::NetLogSourceType::NONE));
-}
-
-void NetworkContext::GetTrustAnchorIDsForTesting(
-    GetTrustAnchorIDsForTestingCallback callback) {
-  const net::SSLContextConfig& ssl_context_config =
-      url_request_context_->ssl_config_service()->GetSSLContextConfig();
-  std::vector<std::vector<uint8_t>> all_trust_anchor_ids =
-      ssl_context_config.mtc_trust_anchor_ids;
-  base::Extend(all_trust_anchor_ids,
-               base::ToVector(ssl_context_config.trust_anchor_ids));
-  std::move(callback).Run(all_trust_anchor_ids);
-}
-
 void NetworkContext::PreconnectSockets(
     uint32_t num_streams,
     const GURL& original_url,
@@ -2003,18 +1912,6 @@ void NetworkContext::CreateMdnsResponder(
 #endif  // BUILDFLAG(ENABLE_MDNS)
 }
 
-void NetworkContext::AddDomainReliabilityContextForTesting(
-    const url::Origin& origin,
-    const GURL& upload_url,
-    AddDomainReliabilityContextForTestingCallback callback) {
-  std::move(callback).Run();
-}
-
-void NetworkContext::ForceDomainReliabilityUploadsForTesting(
-    ForceDomainReliabilityUploadsForTestingCallback callback) {
-  std::move(callback).Run();
-}
-
 void NetworkContext::SetSplitAuthCacheByNetworkAnonymizationKey(
     bool split_auth_cache_by_network_anonymization_key) {
   url_request_context_->http_transaction_factory()
@@ -2022,30 +1919,6 @@ void NetworkContext::SetSplitAuthCacheByNetworkAnonymizationKey(
       ->http_auth_cache()
       ->SetKeyServerEntriesByNetworkAnonymizationKey(
           split_auth_cache_by_network_anonymization_key);
-}
-
-void NetworkContext::SaveHttpAuthCacheProxyEntries(
-    SaveHttpAuthCacheProxyEntriesCallback callback) {
-  net::HttpAuthCache* http_auth_cache =
-      url_request_context_->http_transaction_factory()
-          ->GetSession()
-          ->http_auth_cache();
-  base::UnguessableToken cache_key =
-      network_service_->http_auth_cache_proxy_copier()->SaveHttpAuthCache(
-          *http_auth_cache);
-  std::move(callback).Run(cache_key);
-}
-
-void NetworkContext::LoadHttpAuthCacheProxyEntries(
-    const base::UnguessableToken& cache_key,
-    LoadHttpAuthCacheProxyEntriesCallback callback) {
-  net::HttpAuthCache* http_auth_cache =
-      url_request_context_->http_transaction_factory()
-          ->GetSession()
-          ->http_auth_cache();
-  network_service_->http_auth_cache_proxy_copier()->LoadHttpAuthCache(
-      cache_key, http_auth_cache);
-  std::move(callback).Run();
 }
 
 void NetworkContext::AddAuthCacheEntry(
@@ -2801,13 +2674,6 @@ void NetworkContext::PreloadSharedDictionaryInfoForDocument(
   }
 }
 
-void NetworkContext::HasPreloadedSharedDictionaryInfoForTesting(
-    HasPreloadedSharedDictionaryInfoForTestingCallback callback) {
-  std::move(callback).Run(
-      shared_dictionary_manager_ &&
-      shared_dictionary_manager_->HasPreloadedSharedDictionaryInfo());
-}
-
 void NetworkContext::FlushCachedClientCertIfNeeded(
     const net::HostPortPair& host,
     const scoped_refptr<net::X509Certificate>& certificate) {
@@ -2817,17 +2683,6 @@ void NetworkContext::FlushCachedClientCertIfNeeded(
   if (http_session->ssl_client_context()) {
     http_session->ssl_client_context()->ClearClientCertificateIfNeeded(
         host, certificate);
-  }
-}
-
-void NetworkContext::FlushMatchingCachedClientCert(
-    const scoped_refptr<net::X509Certificate>& certificate) {
-  net::HttpNetworkSession* http_session =
-      url_request_context_->http_transaction_factory()->GetSession();
-  DCHECK(http_session);
-  if (http_session->ssl_client_context()) {
-    http_session->ssl_client_context()->ClearMatchingClientCertificate(
-        certificate);
   }
 }
 
@@ -2863,12 +2718,10 @@ void NetworkContext::RevokeNetworkForNonces(
       revocation_set.insert(std::move(matcher.value()));
     }
 
-    // CancelRequestsIfNonceMatchesAndUrlNotExempted is not needed for
-    // connection allowlist since there should not be any ongoing
-    // requests.
-    const std::set<GURL>& exemptions = network_revocation_exemptions_[nonce];
+    // CancelRequestsIfNonceMatches is not needed for connection allowlist since
+    // there should not be any ongoing requests.
     for (const auto& factory : url_loader_factories_) {
-      factory->CancelRequestsIfNonceMatchesAndUrlNotExempted(nonce, exemptions);
+      factory->CancelRequestsIfNonceMatches(nonce);
     }
 #if BUILDFLAG(ENABLE_WEBSOCKETS)
     if (websocket_factory_) {
@@ -2889,54 +2742,12 @@ void NetworkContext::ClearNonces(
     const std::vector<base::UnguessableToken>& nonces) {
   for (const auto& nonce : nonces) {
     network_revocation_nonces_.erase(nonce);
-    network_revocation_exemptions_.erase(nonce);
   }
-}
-
-void NetworkContext::ExemptUrlFromNetworkRevocationForNonce(
-    const GURL& exempted_url,
-    const base::UnguessableToken& nonce,
-    ExemptUrlFromNetworkRevocationForNonceCallback callback) {
-  GURL url_without_filename = exempted_url.GetWithoutFilename();
-
-  if (url_without_filename.is_valid()) {
-    network_revocation_exemptions_[nonce].insert(url_without_filename);
-  }
-
-  std::move(callback).Run();
 }
 
 void NetworkContext::GetBoundNetworkForTesting(
     GetBoundNetworkForTestingCallback callback) {
   std::move(callback).Run(url_request_context()->bound_network());
-}
-
-void NetworkContext::AddQuicHints(
-    const std::vector<url::SchemeHostPort>& origins,
-    const net::NetworkAnonymizationKey& network_anonymization_key) {
-  CHECK(url_request_context_);
-
-  for (const auto& origin : origins) {
-    url::CanonHostInfo host_info;
-    std::string canonical_host(
-        net::CanonicalizeHost(origin.host(), &host_info));
-    if (!host_info.IsIPAddress() &&
-        !net::IsCanonicalizedHostCompliant(canonical_host)) {
-      LOG(ERROR) << "Invalid QUIC hint host: " << origin.host();
-      continue;
-    }
-
-    // The AlternativeService hostname can be used to signal a change of host.
-    // By passing in an empty host, the origin's host will be used.
-    net::AlternativeService alternative_service(net::NextProto::kProtoQUIC, "",
-                                                origin.port());
-
-    url::SchemeHostPort canonical_origin(url::kHttpsScheme, canonical_host,
-                                         origin.port());
-    url_request_context_->http_server_properties()->SetQuicAlternativeService(
-        canonical_origin, network_anonymization_key, alternative_service,
-        base::Time::Max(), quic::ParsedQuicVersionVector());
-  }
 }
 
 bool NetworkContext::IsNetworkForNonceAndUrlAllowed(
@@ -2950,10 +2761,8 @@ bool NetworkContext::IsNetworkForNonceAndUrlAllowed(
 
   // For connection allowlist feature, network_revocation_nonces_ map contains
   // the allowed URL Patterns.
-  // Note that the network_revocation_exemptions_ check below which was added
-  // to enable fenced frames testing is orthogonal to this feature.
   // If there are no allowlisted URLs then it is assumed that all network URLs
-  // are restricted (unless exempted for FF testing).
+  // are restricted.
   if (base::FeatureList::IsEnabled(network::features::kConnectionAllowlists)) {
     const std::set<std::unique_ptr<url_pattern::SimpleUrlPatternMatcher>>&
         allowlisted_patterns = network_revocation_nonces_.find(nonce)->second;
@@ -2966,14 +2775,6 @@ bool NetworkContext::IsNetworkForNonceAndUrlAllowed(
     }
   }
 
-  // If network has been revoked for the nonce, but the url is exempted, it's
-  // allowed.
-  if (auto it = network_revocation_exemptions_.find(nonce);
-      it != network_revocation_exemptions_.end() &&
-      it->second.contains(url.GetWithoutFilename())) {
-    return true;
-  }
-  // The nonce was revoked and the url isn't exempted.
   return false;
 }
 

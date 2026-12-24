@@ -196,9 +196,6 @@ const char kDisableCrashpadForTesting[] = "disable-crashpad-for-testing";
 // automated testing.
 const char kDisableDefaultApps[] = "disable-default-apps";
 
-// Disables Domain Reliability Monitoring.
-const char kDisableDomainReliability[] = "disable-domain-reliability";
-
 // Disables lazy loading of images and frames.
 const char kDisableLazyLoading[] = "disable-lazy-loading";
 
@@ -253,9 +250,6 @@ const char kEnableBookmarkUndo[] = "enable-bookmark-undo";
 // Proxy component within the service process.
 const char kEnableCloudPrintProxy[] = "enable-cloud-print-proxy";
 
-
-// Enables Domain Reliability Monitoring.
-const char kEnableDomainReliability[] = "enable-domain-reliability";
 
 // Enables the experimental GreenDev UI in DevTools.
 const char kEnableDevToolsGreenDevUi[] = "devtools-greendev-ui";

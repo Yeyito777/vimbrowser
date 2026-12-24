@@ -591,17 +591,6 @@ void CookieMonster::GetAllCookiesAsync(GetAllCookiesCallback callback) {
       std::move(callback)));
 }
 
-void CookieMonster::GetAllCookiesWithAccessSemanticsAsync(
-    GetAllCookiesWithAccessSemanticsCallback callback) {
-  DoCookieCallback(base::BindOnce(
-      // base::Unretained is safe as DoCookieCallback stores
-      // the callback on |*this|, so the callback will not outlive
-      // the object.
-      &CookieMonster::GetAllCookies, base::Unretained(this),
-      base::BindOnce(&CookieMonster::AttachAccessSemanticsListForCookieList,
-                     base::Unretained(this), std::move(callback))));
-}
-
 void CookieMonster::DeleteCanonicalCookieAsync(const CanonicalCookie& cookie,
                                                DeleteCallback callback) {
   DoCookieCallback(base::BindOnce(
@@ -793,17 +782,6 @@ void CookieMonster::GetAllCookies(GetAllCookiesCallback callback) {
     cookie_list.push_back(*cookie_ptr);
 
   MaybeRunCookieCallback(std::move(callback), cookie_list);
-}
-
-void CookieMonster::AttachAccessSemanticsListForCookieList(
-    GetAllCookiesWithAccessSemanticsCallback callback,
-    const CookieList& cookie_list) {
-  std::vector<CookieAccessSemantics> access_semantics_list;
-  for (const CanonicalCookie& cookie : cookie_list) {
-    access_semantics_list.push_back(GetAccessSemanticsForCookie(cookie));
-  }
-  MaybeRunCookieCallback(std::move(callback), cookie_list,
-                         access_semantics_list);
 }
 
 void CookieMonster::GetCookieListWithOptions(

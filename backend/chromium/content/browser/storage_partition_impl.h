@@ -272,9 +272,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   void OnCanSendReportingReports(
       const std::vector<url::Origin>& origins,
       OnCanSendReportingReportsCallback callback) override;
-  void OnCanSendDomainReliabilityUpload(
-      const url::Origin& origin,
-      OnCanSendDomainReliabilityUploadCallback callback) override;
 #if BUILDFLAG(IS_ANDROID)
   void OnGenerateHttpNegotiateAuthToken(
       const std::string& server_auth_token,
@@ -320,9 +317,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       OnClearSiteDataCallback callback) override;
   void OnLoadingStateUpdate(network::mojom::LoadInfoPtr info,
                             OnLoadingStateUpdateCallback callback) override;
-  void OnDataUseUpdate(int32_t network_traffic_annotation_id_hash,
-                       base::ByteSize recv_bytes,
-                       base::ByteSize sent_bytes) override;
 
   // Can return nullptr while `this` is being destroyed.
   BrowserContext* browser_context() const;
@@ -655,8 +649,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   std::optional<blink::StorageKey> CalculateStorageKey(
       const url::Origin& origin,
       const base::UnguessableToken* nonce);
-
-  GlobalRenderFrameHostId GetRenderFrameHostIdFromNetworkContext();
 
   void DeleteStaleSessionOnlyCookiesAfterDelay();
 

@@ -405,7 +405,6 @@ URLLoader::URLLoader(
           request.trusted_params->include_request_cookies_with_response),
       include_load_timing_internal_info_with_response_(
           request.trusted_params.has_value()),
-      provide_data_use_updates_(context.DataUseUpdatesEnabled()),
       permissions_policy_(request.permissions_policy),
       durable_message_writer_(std::move(maybe_durable_message_writer)) {
   DCHECK(delete_callback_);
@@ -1504,14 +1503,10 @@ void URLLoader::CancelRequest() {
   url_request_->CancelWithError(net::ERR_SSL_CLIENT_AUTH_CERT_NEEDED);
 }
 
-void URLLoader::CancelRequestIfNonceMatchesAndUrlNotExempted(
-    const base::UnguessableToken& nonce,
-    const std::set<GURL>& exemptions) {
+void URLLoader::CancelRequestIfNonceMatches(
+    const base::UnguessableToken& nonce) {
   if (url_request_->isolation_info().nonce() == nonce) {
-    if (!exemptions.contains(
-            url_request_->original_url().GetWithoutFilename())) {
-      url_request_->CancelWithError(net::ERR_NETWORK_ACCESS_REVOKED);
-    }
+    url_request_->CancelWithError(net::ERR_NETWORK_ACCESS_REVOKED);
   }
 }
 
@@ -1538,15 +1533,6 @@ void URLLoader::NotifyCompleted(int error_code) {
   url_loader_util::MaybeRecordSharedDictionaryUsedResponseMetrics(
       error_code, request_destination_, url_request_->response_info(),
       shared_dictionary_allowed_check_passed_);
-
-  if ((total_received > 0 || total_sent > 0)) {
-    if (url_loader_network_observer_ && provide_data_use_updates_) {
-      url_loader_network_observer_->OnDataUseUpdate(
-          url_request_->traffic_annotation().unique_id_hash_code,
-          base::ByteSize(base::checked_cast<uint64_t>(total_received)),
-          base::ByteSize(base::checked_cast<uint64_t>(total_sent)));
-    }
-  }
 
   if (url_loader_client_.Get()) {
     if (consumer_handle_.is_valid())

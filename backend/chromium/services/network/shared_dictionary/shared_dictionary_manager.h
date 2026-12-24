@@ -122,7 +122,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) SharedDictionaryManager
       const std::vector<GURL>& urls,
       mojo::PendingReceiver<mojom::PreloadedSharedDictionaryInfoHandle>
           preload_handle);
-  bool HasPreloadedSharedDictionaryInfo() const;
 
  protected:
   SharedDictionaryManager();

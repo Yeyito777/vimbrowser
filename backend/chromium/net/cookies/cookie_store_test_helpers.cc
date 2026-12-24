@@ -256,15 +256,6 @@ void FlushablePersistentStore::DeleteCookie(const CanonicalCookie&) {}
 
 void FlushablePersistentStore::SetForceKeepSessionState() {}
 
-void FlushablePersistentStore::SetBeforeCommitCallback(
-    base::RepeatingClosure callback) {}
-
-void FlushablePersistentStore::Flush(base::OnceClosure callback) {
-  base::AutoLock lock(flush_count_lock_);
-  ++flush_count_;
-  std::move(callback).Run();
-}
-
 int FlushablePersistentStore::flush_count() {
   base::AutoLock lock(flush_count_lock_);
   return flush_count_;

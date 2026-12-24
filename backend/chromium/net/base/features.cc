@@ -531,18 +531,6 @@ BASE_FEATURE_PARAM(size_t,
                    "mtu",
                    quic::kDefaultMaxPacketSize);
 
-BASE_FEATURE(kConfigureQuicHints, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(std::string,
-                   kQuicHintHostPortPairs,
-                   &kConfigureQuicHints,
-                   /*name=*/"quic_hints",
-                   /*default_value=*/"");
-BASE_FEATURE_PARAM(std::string,
-                   kWildcardQuicHintHostPortPairs,
-                   &kConfigureQuicHints,
-                   /*name=*/"wildcard_quic_hints",
-                   /*default_value=*/"");
-
 BASE_FEATURE(kUpdateIsMainFrameOriginRecentlyAccessed,
              base::FEATURE_DISABLED_BY_DEFAULT);
 

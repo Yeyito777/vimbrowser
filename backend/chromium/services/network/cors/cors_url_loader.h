@@ -124,9 +124,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
   void OnComplete(const URLLoaderCompletionStatus& status) override;
 
   // Cancel the request because network revocation was triggered.
-  void CancelRequestIfNonceMatchesAndUrlNotExempted(
-      const base::UnguessableToken& nonce,
-      const std::set<GURL>& exemptions);
+  void CancelRequestIfNonceMatches(
+      const base::UnguessableToken& nonce);
 
   static network::mojom::FetchResponseType CalculateResponseTaintingForTesting(
       const GURL& url,

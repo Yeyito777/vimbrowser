@@ -83,7 +83,6 @@ class URLLoaderFactory : public mojom::URLLoaderFactory,
   scoped_refptr<ResourceSchedulerClient> GetResourceSchedulerClient()
       const override;
   orb::PerFactoryState& GetMutableOrbState() override;
-  bool DataUseUpdatesEnabled() override;
 
   // Allows starting a URLLoader with a synchronous URLLoaderClient as an
   // optimization.

@@ -222,8 +222,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
                                      const CookiePartitionKeyCollection& s,
                                      GetCookieListCallback callback) override;
   void GetAllCookiesAsync(GetAllCookiesCallback callback) override;
-  void GetAllCookiesWithAccessSemanticsAsync(
-      GetAllCookiesWithAccessSemanticsCallback callback) override;
   void DeleteCanonicalCookieAsync(const CanonicalCookie& cookie,
                                   DeleteCallback callback) override;
   void DeleteAllCreatedInTimeRangeAsync(
@@ -469,10 +467,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
                                        SetCookiesCallback callback);
 
   void GetAllCookies(GetAllCookiesCallback callback);
-
-  void AttachAccessSemanticsListForCookieList(
-      GetAllCookiesWithAccessSemanticsCallback callback,
-      const CookieList& cookie_list);
 
   void GetCookieListWithOptions(
       const GURL& url,
@@ -966,11 +960,6 @@ class NET_EXPORT CookieMonster::PersistentCookieStore
 
   // Instructs the store to not discard session only cookies on shutdown.
   virtual void SetForceKeepSessionState() = 0;
-
-  // Sets a callback that will be run before the store flushes.  If |callback|
-  // performs any async operations, the store will not wait for those to finish
-  // before flushing.
-  virtual void SetBeforeCommitCallback(base::RepeatingClosure callback) = 0;
 
   // Flushes the store and posts |callback| when complete. |callback| may be
   // NULL.

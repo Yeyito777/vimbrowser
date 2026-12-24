@@ -297,15 +297,6 @@ void NetworkServiceClient::OnLoadingStateUpdate(
   std::move(callback).Run();
 }
 
-void NetworkServiceClient::OnDataUseUpdate(
-    int32_t network_traffic_annotation_id_hash,
-    base::ByteSize recv_bytes,
-    base::ByteSize sent_bytes) {
-  GetContentClient()->browser()->OnNetworkServiceDataUseUpdate(
-      GlobalRenderFrameHostId(), network_traffic_annotation_id_hash, recv_bytes,
-      sent_bytes);
-}
-
 void NetworkServiceClient::Clone(
     mojo::PendingReceiver<network::mojom::URLLoaderNetworkServiceObserver>
         observer) {

@@ -2149,17 +2149,6 @@ void StoragePartitionImpl::OnLoadingStateUpdate(
   std::move(callback).Run();
 }
 
-void StoragePartitionImpl::OnDataUseUpdate(
-    int32_t network_traffic_annotation_id_hash,
-    base::ByteSize recv_bytes,
-    base::ByteSize sent_bytes) {
-  GlobalRenderFrameHostId render_frame_host_id =
-      GetRenderFrameHostIdFromNetworkContext();
-  GetContentClient()->browser()->OnNetworkServiceDataUseUpdate(
-      render_frame_host_id, network_traffic_annotation_id_hash, recv_bytes,
-      sent_bytes);
-}
-
 void StoragePartitionImpl::Clone(
     mojo::PendingReceiver<network::mojom::URLLoaderNetworkServiceObserver>
         observer) {
@@ -2231,22 +2220,6 @@ void StoragePartitionImpl::OnCanSendReportingReports(
   }
 
   std::move(callback).Run(origins_out);
-}
-
-void StoragePartitionImpl::OnCanSendDomainReliabilityUpload(
-    const url::Origin& origin,
-    OnCanSendDomainReliabilityUploadCallback callback) {
-  DCHECK(initialized_);
-  PermissionController& permission_controller =
-      CHECK_DEREF(browser_context_->GetPermissionController());
-  std::move(callback).Run(
-      permission_controller
-          .GetPermissionResultForOriginWithoutContext(
-              content::PermissionDescriptorUtil::
-                  CreatePermissionDescriptorForPermissionType(
-                      blink::PermissionType::BACKGROUND_SYNC),
-              origin)
-          .status == blink::mojom::PermissionStatus::GRANTED);
 }
 
 void StoragePartitionImpl::OnClearSiteData(
@@ -3113,23 +3086,6 @@ std::optional<blink::StorageKey> StoragePartitionImpl::CalculateStorageKey(
   }
 
   return frame_host->CalculateStorageKey(origin, nonce);
-}
-
-GlobalRenderFrameHostId
-StoragePartitionImpl::GetRenderFrameHostIdFromNetworkContext() {
-  URLLoaderNetworkContext context =
-      url_loader_network_observers_.current_context();
-
-  // `navigation_or_document()` can be null for `kSharedOrServiceWorkerContext`.
-  RenderFrameHost* render_frame_host =
-      context.navigation_or_document()
-          ? context.navigation_or_document()->GetDocument()
-          : nullptr;
-
-  // It can pass empty GlobalRenderFrameHostId() when the context type is
-  // not `kRenderFrameHostContext`.
-  return render_frame_host ? render_frame_host->GetGlobalId()
-                           : GlobalRenderFrameHostId();
 }
 
 void StoragePartitionImpl::IncrementActiveDocumentCount(
