@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/pch.gni")
 import("//media/media_options.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 import("//third_party/libaom/options.gni")
@@ -10,6 +11,12 @@ import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 import("//third_party/protobuf/proto_library.gni")
 
 blink_modules_sources("webcodecs") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source =
+        "//third_party/blink/renderer/modules/webcodecs/video_frame.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   sources = [
     "array_buffer_util.cc",
     "array_buffer_util.h",
