@@ -202,8 +202,6 @@ mojom("mojom_platform") {
     "webid/digital_identity_request.mojom",
     "webid/federated_auth_request.mojom",
     "webpreferences/web_preferences.mojom",
-    "webshare/share_error.mojom",
-    "webshare/webshare.mojom",
     "websockets/websocket_connector.mojom",
     "webtransport/web_transport_connector.mojom",
     "widget/device_emulation_params.mojom",

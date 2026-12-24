@@ -37,9 +37,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/native_ui_types.h"
 
-#if BUILDFLAG(IS_MAC)
-#include "third_party/blink/public/mojom/webshare/webshare.mojom.h"
-#endif  // BUILDFLAG(IS_MAC)
 
 namespace content {
 class CrossProcessFrameConnector;
@@ -184,12 +181,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   void ShowDefinitionForSelection() override;
   void SpeakSelection() override;
   void SetWindowFrameInScreen(const gfx::Rect& rect) override;
-  void ShowSharePicker(
-      const std::string& title,
-      const std::string& text,
-      const GURL& url,
-      const std::vector<std::string>& file_paths,
-      blink::mojom::ShareService::ShareCallback callback) override;
   uint64_t GetNSViewId() const override;
 #endif  // BUILDFLAG(IS_MAC)
 
