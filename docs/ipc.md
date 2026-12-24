@@ -932,7 +932,20 @@ ring of recent requests, captures headers/timing/status, and captures response
 bodies through a native `CefResponseFilter` up to a size limit. Runtime capture
 defaults off independently for every tab. The legacy startup-wide
 `VIMBROWSER_NETWORK_CAPTURE`/`--enable-vimbrowser-network-capture` switch still
-captures every request in every tab and is reported as `global_enabled`.
+enables capture for all tabs and is reported as `global_enabled`.
+
+Enable capture **before** starting the operation you want to record. The
+setting applies to new requests from the page, its subframes and its
+dedicated workers, including frames already loaded when the command runs.
+An in-flight request keeps its existing route through redirects. Enabling
+capture partway through cannot recover earlier traffic. A shared worker
+or service worker may serve several tabs. Its own requests are outside
+per-tab capture.
+
+Closing a tab ends its recording. A beacon or keepalive fetch can still
+complete after the tab closes. The browser continues to block matching
+tracker URLs through redirects even when the tab is gone. Browser shutdown
+can end any remaining requests.
 
 #### `network <tabid> capture status`
 

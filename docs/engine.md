@@ -51,6 +51,19 @@ document-specific browser interface. Keeping that origin does not enable
 general extensions. An external-PDF preference change updates the current
 page's PDF capability and its plugin aliases.
 
+The network service checks tracker URLs on requests and redirects.
+When capture is off, ordinary page resources and dedicated workers can
+go directly to the network service. Enabling capture refreshes the page's
+request factories so new requests go through the browser's CEF hooks.
+See [network debugging](ipc.md#network-debugging-commands) for the lifetime
+of each recording.
+
+The component updater requests full packages. This saves the delta patcher
+and its utility service, at the cost of larger update downloads. The
+download and signature checks still run. The Linux and Mac HTTP cache
+uses the simple backend by default. A cache written with the former
+experimental SQL backend may be rebuilt on first use.
+
 ## Layout memory
 
 The first layout result stays on its box. Fragmented layout can allocate
@@ -66,6 +79,18 @@ resize. When changing these types, check the process footprint as well
 as the live heap. The [wide-grid measurements](engine-performance.md#why-the-line-buffer-matters)
 show why those numbers can move in opposite directions.
 
+A flex or grid item can cache measured sizes for up to eight constraints.
+After a later layout supersedes a measurement, its fragment can release
+child links and inline items. It must retain the baselines and whether
+the cell had content. A cached size can serve another measurement, but
+the live layout must have valid children.
+
+Repeated elements can also share a finished style within a document.
+The comparison includes the page shader's background inputs. Adding the
+first `::first-line` rule invalidates shared styles because line layout
+can depend on the ancestor's first line. Pass
+`--disable-features=VimbrowserStyleSharing` to isolate the effect.
+
 ## Web compatibility
 
 Both desktop builds retain ordinary JavaScript and Wasm, WebGL, canvas,
@@ -77,6 +102,17 @@ background sync, Content Index, Web Share, app installation and badging,
 payment handlers and Web Speech. Pages that rely on those interfaces need
 their own fallback. Old periodic registrations are discarded independently
 of one-shot registrations, even if the tags match.
+
+The shell owns windows and tabs. A CEF page has one host and one
+platform delegate. Document picture-in-picture uses a native window.
+Closing the opener or navigating it to another document closes that
+window. Switching tabs or navigating within the document keeps it open.
+
+The PDF viewer consumes a sequential response and opens it once the body
+has arrived. The old experimental range-loading switches are gone.
+The viewer reuses link targets while scrolling within the same pages and
+recomputes them after a layout change. Keep PDF page coordinates and
+viewer CSS pixels distinct when testing rotation and HiDPI displays.
 
 ## Test a macOS build
 
@@ -152,6 +188,17 @@ private X displays. Use a CLI with `pointer --element-bound` support.
 With the desktop `xenv` tool available, also run
 `scripts/vimbrowser-key-regression --binary build-source/Release/vimbrowser`
 to exercise native window focus, the sidebar, hints and shortcuts.
+
+To compare web API exposure, run the two binaries under one private
+display. The test lists the JavaScript globals and prototype members in
+secure and insecure documents and workers, plus CSS properties, HTML
+elements and permissions policy features in documents.
+
+```sh
+xvfb-run -a python3 scripts/test-engine-exposure.py --software-gl \
+  --control /path/to/previous/Release/vimbrowser \
+  --browser build-source/Release/vimbrowser
+```
 
 For end-to-end measurements, keep the machine idle and use the same display,
 binary packaging, locale and hardware for both builds. The workload alternates
