@@ -171,18 +171,6 @@ void TextFragmentSelectorGenerator::Trace(Visitor* visitor) const {
   visitor->Trace(range_end_iterator_);
 }
 
-void TextFragmentSelectorGenerator::RecordSelectorStateUma() const {
-  base::UmaHistogramEnumeration("SharedHighlights.LinkGenerated.StateAtRequest",
-                                state_);
-}
-
-String TextFragmentSelectorGenerator::GetSelectorTargetText() const {
-  if (!range_)
-    return g_empty_string;
-
-  return PlainText(range_->ToEphemeralRange()).StripWhiteSpace();
-}
-
 void TextFragmentSelectorGenerator::DidFindMatch(const RangeInFlatTree& match,
                                                  bool is_unique) {
   finder_.Clear();

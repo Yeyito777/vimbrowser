@@ -6,7 +6,6 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_ANNOTATION_ANNOTATION_AGENT_CONTAINER_IMPL_H_
 
 #include "base/types/pass_key.h"
-#include "components/shared_highlighting/core/common/shared_highlighting_metrics.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom-blink.h"
 #include "third_party/blink/renderer/core/core_export.h"
@@ -15,29 +14,21 @@
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
-#include "third_party/blink/renderer/platform/mojo/heap_mojo_receiver_set.h"
 #include "third_party/blink/renderer/platform/supplementable.h"
 
 namespace blink {
 
-class AnnotationAgentContainerImplTest;
 class AnnotationAgentImpl;
 class AnnotationSelector;
 class LocalFrame;
-class AnnotationAgentGenerator;
-class TextFragmentSelector;
 
 // This class provides a per-Document container for AnnotationAgents. It is
 // used primarily as an entrypoint to allow clients to create an
 // AnnotationAgent in a particular document.
 //
-// Agents can either be created via Mojo, in which case they are bound to a
-// corresponding host object, or they can be created unbound from within Blink.
-//
 // The container is created lazily on demand.
 class CORE_EXPORT AnnotationAgentContainerImpl final
     : public GarbageCollected<AnnotationAgentContainerImpl>,
-      public mojom::blink::AnnotationAgentContainer,
       public Supplement<Document> {
  public:
   using PassKey = base::PassKey<AnnotationAgentContainerImpl>;
@@ -61,21 +52,14 @@ class CORE_EXPORT AnnotationAgentContainerImpl final
   // the Document.
   static AnnotationAgentContainerImpl* FromIfExists(Document&);
 
-  static void BindReceiver(
-      LocalFrame* frame,
-      mojo::PendingReceiver<mojom::blink::AnnotationAgentContainer> receiver);
-
   // Only instantiated using static From method.
   explicit AnnotationAgentContainerImpl(Document&, PassKey);
-  ~AnnotationAgentContainerImpl() override = default;
+  ~AnnotationAgentContainerImpl() = default;
 
   // Not copyable or movable
   AnnotationAgentContainerImpl(const AnnotationAgentContainerImpl&) = delete;
   AnnotationAgentContainerImpl& operator=(const AnnotationAgentContainerImpl&) =
       delete;
-
-  void Bind(
-      mojo::PendingReceiver<mojom::blink::AnnotationAgentContainer> receiver);
 
   void Trace(Visitor* visitor) const override;
 
@@ -83,62 +67,19 @@ class CORE_EXPORT AnnotationAgentContainerImpl final
   // clean lifecycle state.
   void PerformInitialAttachments();
 
-  // Removes the given agent from this container. It is an error to try and
-  // remove an agent from a container that doesn't hold it. Once removed, the
-  // agent is no longer usable and cannot be added back.
-  void RemoveAgent(AnnotationAgentImpl& agent);
-
-  // Returns all annotation agents in this container of the given type.
-  HeapHashSet<Member<AnnotationAgentImpl>> GetAgentsOfType(
-      mojom::blink::AnnotationType type);
-
-  // Use from within Blink to create an agent in this container.
-  AnnotationAgentImpl* CreateUnboundAgent(
-      mojom::blink::AnnotationType type,
-      AnnotationSelector& selector,
-      std::optional<DOMNodeId> search_range_start_node_id = std::nullopt);
-
-  // mojom::blink::AnnotationAgentContainer
-  void CreateAgent(
-      mojo::PendingRemote<mojom::blink::AnnotationAgentHost> host_remote,
-      mojo::PendingReceiver<mojom::blink::AnnotationAgent> agent_receiver,
-      mojom::blink::AnnotationType type,
-      mojom::blink::SelectorPtr selector,
-      std::optional<DOMNodeId> search_range_start_node_id =
-          std::nullopt) override;
-  void CreateAgentFromSelection(
-      mojom::blink::AnnotationType type,
-      CreateAgentFromSelectionCallback callback) override;
-
-  void OpenedContextMenuOverSelection();
+  // Creates an agent in this container.
+  AnnotationAgentImpl* CreateAgent(mojom::blink::AnnotationType type,
+                                   AnnotationSelector& selector);
 
   // Returns true if the document is in a clean state to run annotation
   // attachment. i.e. Parsing has finished and layout and style are clean.
   bool IsLifecycleCleanForAttachment() const;
 
  private:
-  friend AnnotationAgentContainerImplTest;
-
-  bool ShouldPreemptivelyGenerate();
-
-  void DidFinishSelectorGeneration(
-      CreateAgentFromSelectionCallback callback,
-      mojom::blink::AnnotationType type,
-      shared_highlighting::LinkGenerationReadyStatus ready_status,
-      const String& selected_text,
-      const TextFragmentSelector& selector,
-      shared_highlighting::LinkGenerationError error);
-
   void ScheduleBeginMainFrame();
 
   Document& GetDocument() const;
   LocalFrame& GetFrame() const;
-
-  Member<AnnotationAgentGenerator> annotation_agent_generator_;
-
-  HeapMojoReceiverSet<mojom::blink::AnnotationAgentContainer,
-                      AnnotationAgentContainerImpl>
-      receivers_;
 
   HeapVector<Member<AnnotationAgentImpl>> agents_;
 

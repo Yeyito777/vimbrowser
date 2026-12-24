@@ -29,8 +29,6 @@ Current consumers of `core/annotation` are:
 
   * [Text Fragment Directive](https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/core/fragment_directive/text_fragment_anchor.h;l=27;drc=b8dc40b0a445983b75db39504cfdd66c304d7dca)
     - Also known as scroll-to-text, allows links to scroll to a specified text snipped on loading.
-  * [Shared Highlighting](https://source.chromium.org/chromium/chromium/src/+/main:components/shared_highlighting/;drc=92e2d6aeefc1242e1b11467b994e4bfd14d17d20)
-    which enables generating and sharing scroll-to-text links.
 
 ## Concepts
 
@@ -49,9 +47,7 @@ the client with functionality and notifications to interact with the attachment.
 * _Agent Container_: Every agent is created by and stored in a container. When
 removed, the agent is disposed and all its effects (e.g. highlights) are
 removed. Containers are owned by a Document and created lazily on demand.
-Clients interact with annotation agents via the container; that is, by binding
-to the AnnotationAgentContainer mojo interface and requesting new
-AnnotationAgents from it.
+Clients interact with annotation agents via the container.
 
 * _Selector_: A selector is used to attach an annotation to some content in a
 page. A selector has enough information to uniquely identify an intended

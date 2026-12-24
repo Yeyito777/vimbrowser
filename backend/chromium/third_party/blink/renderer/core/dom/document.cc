@@ -199,7 +199,6 @@
 #include "third_party/blink/renderer/core/execution_context/window_agent.h"
 #include "third_party/blink/renderer/core/fetch/fetch_later_util.h"
 #include "third_party/blink/renderer/core/fragment_directive/fragment_directive.h"
-#include "third_party/blink/renderer/core/fragment_directive/text_fragment_handler.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/dom_visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/event_handler_registry.h"
@@ -3204,9 +3203,6 @@ void Document::Shutdown() {
   if (markers_) {
     markers_->PrepareForDestruction();
   }
-
-  if (TextFragmentHandler* handler = GetFrame()->GetTextFragmentHandler())
-    handler->DidDetachDocumentOrFrame();
 
   GetPage()->DocumentDetached(this);
 

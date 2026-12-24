@@ -100,6 +100,7 @@ def main():
         run(python, "tests/engine_paint_test.py", binary, "--gpu")
         run(python, "scripts/test-engine-pdf.py", build, "--viewer-only")
         run(python, "tests/engine_text_breaking_test.py", binary)
+        run(python, "tests/engine_text_fragment_test.py", binary)
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
         run(python, "tests/engine_https_first_test.py", binary)
         run(python, "tests/engine_google_login_test.py", binary)

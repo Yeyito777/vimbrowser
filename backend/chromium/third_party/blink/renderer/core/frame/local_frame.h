@@ -58,7 +58,6 @@
 #include "third_party/blink/public/mojom/frame/sudden_termination_disabler_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/link_to_text/link_to_text.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/navigation/renderer_content_settings.mojom.h"
 #include "third_party/blink/public/mojom/navigation/renderer_eviction_reason.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/reporting/reporting.mojom-blink-forward.h"
@@ -153,7 +152,6 @@ class SpellChecker;
 class StorageKey;
 class StyleEnvironmentVariables;
 class SystemClipboard;
-class TextFragmentHandler;
 class TextSuggestionController;
 class VirtualKeyboardOverlayChangedObserver;
 class WebAutofillClient;
@@ -810,15 +808,6 @@ class CORE_EXPORT LocalFrame final
   // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history
   bool ShouldMaintainTrivialSessionHistory() const;
 
-  TextFragmentHandler* GetTextFragmentHandler() const {
-    return text_fragment_handler_.Get();
-  }
-
-  void BindTextFragmentReceiver(
-      mojo::PendingReceiver<mojom::blink::TextFragmentReceiver> receiver);
-
-  void CreateTextFragmentHandler();
-
   // Invokes on first paint, this method could be invoked multiple times, refer
   // to FrameFirstPaint.
   void OnFirstPaint(bool text_painted, bool image_painted);
@@ -1114,11 +1103,6 @@ class CORE_EXPORT LocalFrame final
 
   using SavedScrollOffsets = GCedHeapHashMap<Member<Node>, ScrollOffset>;
   Member<SavedScrollOffsets> saved_scroll_offsets_;
-
-  // Created lazily when needed, either via the browser's SharedHighlighting
-  // binding to it or via a context menu with a selection being opened in a
-  // frame.
-  Member<TextFragmentHandler> text_fragment_handler_;
 
   // PostLayoutSnapshotClients owned by elements in this frame. The clients must
   // be registered at the actual elements as the references here are weak.

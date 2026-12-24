@@ -22,9 +22,7 @@
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/visible_units.h"
 #include "third_party/blink/renderer/core/fragment_directive/fragment_directive.h"
-#include "third_party/blink/renderer/core/fragment_directive/fragment_directive_utils.h"
 #include "third_party/blink/renderer/core/fragment_directive/text_directive.h"
-#include "third_party/blink/renderer/core/fragment_directive/text_fragment_handler.h"
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_selector.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -259,14 +257,7 @@ TextFragmentAnchor::TextFragmentAnchor(
             : mojom::blink::AnnotationType::kSharedHighlight;
 
     AnnotationAgentImpl* agent =
-        annotation_container->CreateUnboundAgent(annotation_type, *selector);
-
-    // TODO(bokan): This is a stepping stone in refactoring the
-    // TextFragmentHandler. When we replace it with a browser-side manager it
-    // may make for a better API to have components register a handler for an
-    // annotation type with AnnotationAgentContainer.
-    // https://crbug.com/1303887.
-    TextFragmentHandler::DidCreateTextFragment(*agent, *frame_->GetDocument());
+        annotation_container->CreateAgent(annotation_type, *selector);
 
     directive_annotation_pairs_.push_back(std::make_pair(directive, agent));
   }

@@ -11,8 +11,6 @@ blink_core_sources_fragment_directive = [
   "same_block_word_iterator.h",
   "fragment_directive.cc",
   "fragment_directive.h",
-  "fragment_directive_utils.cc",
-  "fragment_directive_utils.h",
   "selector_fragment_anchor.cc",
   "selector_fragment_anchor.h",
   "text_directive.cc",
@@ -27,8 +25,6 @@ blink_core_sources_fragment_directive = [
   "text_fragment_selector.h",
   "text_fragment_selector_generator.cc",
   "text_fragment_selector_generator.h",
-  "text_fragment_handler.cc",
-  "text_fragment_handler.h",
 ]
 
 blink_core_tests_fragment_directive = [
@@ -41,7 +37,6 @@ blink_core_tests_fragment_directive = [
   "text_fragment_test_util.h",
   "text_fragment_finder_test.cc",
   "text_fragment_generation_navigation_test.cc",
-  "text_fragment_handler_test.cc",
   "text_fragment_selector_generator_test.cc",
   "text_fragment_selector_test.cc",
 ]

@@ -4,11 +4,7 @@
 
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 
-#include "base/memory/scoped_refptr.h"
-#include "base/notreached.h"
-#include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/typed_macros.h"
-#include "third_party/blink/public/mojom/annotation/annotation.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/scroll/scroll_into_view_params.mojom-blink.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_container_impl.h"
@@ -71,115 +67,6 @@ bool IsValidRange(const RangeInFlatTree* range) {
   return is_valid;
 }
 
-// There are several cases where text isn't visible/presented to the user but
-// does appear findable to FindBuffer. Some use cases (see
-// `ShouldUseIsValidRangeAndMarkable` below) want to prevent offering scrolls to
-// these sections as its confusing (in fact, document Markers will avoid
-// creating a highlight for these, despite the fact we can scroll to it). We
-// probably want to do this for general SharedHighlights as well but that will
-// require some more thought and spec changes but we can experiment with this to
-// see how it works.
-bool IsValidRangeAndMarkable(const RangeInFlatTree* range) {
-  if (!IsValidRange(range)) {
-    return false;
-  }
-
-  EphemeralRangeInFlatTree ephemeral_range = range->ToEphemeralRange();
-
-  // Technically, the text could span multiple Elements, each of which could
-  // hide overflow. However, that doesn't seem to be common so do the more
-  // performant thing and check the common ancestor.
-  Node* common_node = ephemeral_range.CommonAncestorContainer();
-
-  LayoutObject* object = common_node->GetLayoutObject();
-  while (!object) {
-    common_node = FlatTreeTraversal::Parent(*common_node);
-    // We should exit this loop before this is false (i.e. there must be at
-    // least one ancestor node with a LayoutObject).
-    CHECK(common_node);
-    object = common_node->GetLayoutObject();
-  }
-
-  PhysicalRect absolute_bounding_box =
-      object->AbsoluteBoundingBoxRectForScrollIntoView();
-
-  if (LocalFrameView* view = ephemeral_range.GetDocument().View()) {
-    PhysicalRect bounding_box_in_document =
-        view->FrameToDocument(absolute_bounding_box);
-    // If the box is positioned out of the document bounds (eg: something like
-    // position: absolute; top: -9999em), it cannot be highlighted.
-    if (bounding_box_in_document.Bottom() <= 0 ||
-        bounding_box_in_document.Right() <= 0) {
-      return false;
-    }
-  }
-
-  for (; !object->IsLayoutView(); object = object->Parent()) {
-    LayoutBox* box = DynamicTo<LayoutBox>(object);
-    if (!box) {
-      continue;
-    }
-
-    // It's common for collapsible sections to be implemented by hiding
-    // collapsed text within a `height:0; overflow: hidden` box. However,
-    // FindBuffer does find this text (as typically overflow: hidden can still
-    // be programmatically scrolled).
-    if (box->HasNonVisibleOverflow()) {
-      PhysicalSize size = box->StitchedSize();
-      if (box->StyleRef().OverflowX() != EOverflow::kVisible &&
-          size.width.RawValue() <= 0) {
-        return false;
-      }
-
-      if (box->StyleRef().OverflowY() != EOverflow::kVisible &&
-          size.height.RawValue() <= 0) {
-        return false;
-      }
-    }
-
-    // If an ancestor is set to opacity 0, consider the target invisible.
-    if (box->StyleRef().Opacity() == 0) {
-      return false;
-    }
-
-    // If the range is in a fixed subtree, scrolling the view won't change its
-    // viewport-relative location so report the range as unfindable if its
-    // currently offscreen.
-    if (box->StyleRef().GetPosition() == EPosition::kFixed) {
-      PhysicalRect view_rect =
-          PhysicalRect::EnclosingRect(box->View()->AbsoluteBoundingBoxRectF());
-      if (!view_rect.Intersects(absolute_bounding_box)) {
-        return false;
-      }
-    }
-  }
-
-  return true;
-}
-
-bool ShouldUseIsValidRangeAndMarkable(mojom::blink::AnnotationType type) {
-  switch (type) {
-    case mojom::blink::AnnotationType::kTextFinder:
-      return true;
-    case mojom::blink::AnnotationType::kSharedHighlight:
-    case mojom::blink::AnnotationType::kScrollOnly:
-    case mojom::blink::AnnotationType::kUserNote:
-      return false;
-  }
-}
-
-std::optional<DocumentMarker::MarkerTypes> GetMarkerTypesForAnnotationType(
-    mojom::blink::AnnotationType annotation_type) {
-  switch (annotation_type) {
-    case mojom::blink::AnnotationType::kSharedHighlight:
-    case mojom::blink::AnnotationType::kUserNote:
-      return DocumentMarker::MarkerTypes::TextFragment();
-    case mojom::blink::AnnotationType::kTextFinder:
-    case mojom::blink::AnnotationType::kScrollOnly:
-      return std::nullopt;
-  }
-}
-
 bool HasMarkerAroundPosition(const HitTestResult& result,
                              DocumentMarker::MarkerType marker_type) {
   // Tree should be clean before accessing the position.
@@ -208,55 +95,22 @@ AnnotationAgentImpl::AnnotationAgentImpl(
     AnnotationAgentContainerImpl& owning_container,
     mojom::blink::AnnotationType annotation_type,
     AnnotationSelector& selector,
-    std::optional<DOMNodeId> search_range_start_node_id,
     AnnotationAgentContainerImpl::PassKey)
-    : agent_host_(owning_container.GetSupplementable()->GetExecutionContext()),
-      receiver_(this,
-                owning_container.GetSupplementable()->GetExecutionContext()),
-      owning_container_(&owning_container),
+    : owning_container_(&owning_container),
       selector_(&selector),
-      search_range_start_node_id_(search_range_start_node_id),
       type_(annotation_type) {
   DCHECK(!IsAttached());
-  DCHECK(!IsRemoved());
 }
 
 void AnnotationAgentImpl::Trace(Visitor* visitor) const {
-  visitor->Trace(agent_host_);
-  visitor->Trace(receiver_);
   visitor->Trace(owning_container_);
   visitor->Trace(selector_);
   visitor->Trace(attached_range_);
   visitor->Trace(pending_range_);
 }
 
-void AnnotationAgentImpl::Bind(
-    mojo::PendingRemote<mojom::blink::AnnotationAgentHost> host_remote,
-    mojo::PendingReceiver<mojom::blink::AnnotationAgent> agent_receiver) {
-  DCHECK(!IsRemoved());
-
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      owning_container_->GetSupplementable()->GetTaskRunner(
-          TaskType::kInternalDefault);
-
-  agent_host_.Bind(std::move(host_remote), task_runner);
-  receiver_.Bind(std::move(agent_receiver), task_runner);
-
-  // Breaking the mojo connection will cause this agent to remove itself from
-  // the container.
-  receiver_.set_disconnect_handler(BindOnce(
-      [](WeakPersistent<AnnotationAgentImpl> agent) {
-        if (!agent || !agent->OwningContainer()) {
-          return;
-        }
-        agent->OwningContainer()->RemoveAgent(*agent);
-      },
-      WrapWeakPersistent(this)));
-}
-
 void AnnotationAgentImpl::Attach(AnnotationAgentContainerImpl::PassKey) {
   TRACE_EVENT("blink", "AnnotationAgentImpl::Attach");
-  CHECK(!IsRemoved());
   CHECK(!IsAttached());
   CHECK(!pending_range_);
   CHECK(owning_container_->IsLifecycleCleanForAttachment());
@@ -271,20 +125,6 @@ void AnnotationAgentImpl::Attach(AnnotationAgentContainerImpl::PassKey) {
   Range* search_range = document->createRange();
   if (document->body()) {
     search_range->selectNode(document->body());
-  }
-
-  if (search_range_start_node_id_.has_value()) {
-    Node* search_range_start_node =
-        Node::FromDomNodeId(search_range_start_node_id_.value());
-    // Check if the search range start node is null, which is not in the
-    // document.
-    if (!search_range_start_node || search_range->collapsed()) {
-      needs_attachment_ = false;
-      agent_host_->DidFinishAttachment(
-          gfx::Rect(), mojom::blink::AttachmentResult::kRangeInvalid);
-      return;
-    }
-    search_range->setStart(search_range_start_node, 0);
   }
 
   needs_attachment_ = false;
@@ -303,48 +143,7 @@ bool AnnotationAgentImpl::IsAttachmentPending() const {
   return pending_range_ != nullptr;
 }
 
-bool AnnotationAgentImpl::IsBoundForTesting() const {
-  DCHECK_EQ(agent_host_.is_bound(), receiver_.is_bound());
-  return receiver_.is_bound();
-}
-
-void AnnotationAgentImpl::Reset(base::PassKey<AnnotationAgentContainerImpl>) {
-  DCHECK(!IsRemoved());
-
-  if (IsAttached()) {
-    EphemeralRange dom_range =
-        EphemeralRange(ToPositionInDOMTree(attached_range_->StartPosition()),
-                       ToPositionInDOMTree(attached_range_->EndPosition()));
-    Document* document = attached_range_->StartPosition().GetDocument();
-    DCHECK(document);
-
-    if (LocalFrame* frame = document->GetFrame()) {
-      // Markers require that layout is up to date if we're making any
-      // modifications.
-      frame->GetDocument()->UpdateStyleAndLayout(
-          DocumentUpdateReason::kFindInPage);
-
-      std::optional<DocumentMarker::MarkerTypes> marker_types =
-          GetMarkerTypesForAnnotationType(type_);
-      if (marker_types.has_value()) {
-        document->Markers().RemoveMarkersInRange(dom_range, *marker_types);
-      }
-    }
-  }
-
-  attached_range_.Clear();
-  pending_range_.Clear();
-
-  agent_host_.reset();
-  receiver_.reset();
-
-  selector_.Clear();
-  owning_container_.Clear();
-}
-
 void AnnotationAgentImpl::ScrollIntoView(bool applies_focus) const {
-  DCHECK(!IsRemoved());
-
   if (!IsAttached())
     return;
 
@@ -426,12 +225,7 @@ AnnotationAgentImpl::IsOverAnnotation(const HitTestResult& result) {
 }
 
 void AnnotationAgentImpl::DidFinishFindRange(const RangeInFlatTree* range) {
-  TRACE_EVENT("blink", "AnnotationAgentImpl::DidFinishFindRange",
-              "bound_to_host", agent_host_.is_bound());
-  if (IsRemoved()) {
-    TRACE_EVENT_INSTANT("blink", "Removed");
-    return;
-  }
+  TRACE_EVENT("blink", "AnnotationAgentImpl::DidFinishFindRange");
 
   pending_range_ = range;
 
@@ -455,12 +249,6 @@ void AnnotationAgentImpl::DidFinishFindRange(const RangeInFlatTree* range) {
 
 bool AnnotationAgentImpl::NeedsDOMMutationToAttach() const {
   if (!IsValidRange(pending_range_)) {
-    return false;
-  }
-
-  // TextFinder type is used only to determine whether a given text can be
-  // found in the page, it should have no side-effects.
-  if (type_ == mojom::blink::AnnotationType::kTextFinder) {
     return false;
   }
 
@@ -508,12 +296,7 @@ void AnnotationAgentImpl::PerformPreAttachDOMMutation() {
 void AnnotationAgentImpl::ProcessAttachmentFinished() {
   CHECK(!attached_range_);
 
-  // See IsValidRangeAndMarkable for why we treat some types differently here.
-  bool pending_range_valid = ShouldUseIsValidRangeAndMarkable(type_)
-                                 ? IsValidRangeAndMarkable(pending_range_)
-                                 : IsValidRange(pending_range_);
-
-  if (pending_range_valid) {
+  if (IsValidRange(pending_range_)) {
     attached_range_ = pending_range_;
 
     TRACE_EVENT_INSTANT("blink", "IsAttached");
@@ -524,72 +307,23 @@ void AnnotationAgentImpl::ProcessAttachmentFinished() {
     Document* document = attached_range_->StartPosition().GetDocument();
     DCHECK(document);
 
-    switch (type_) {
-      case mojom::blink::AnnotationType::kUserNote:
-      case mojom::blink::AnnotationType::kSharedHighlight: {
-        document->Markers().AddTextFragmentMarker(dom_range);
-        document->Markers().MergeOverlappingMarkers(
-            DocumentMarker::kTextFragment);
-        break;
-      }
-      case mojom::blink::AnnotationType::kTextFinder:
-      case mojom::blink::AnnotationType::kScrollOnly: {
-        // TextFinder and ScrollOnly types are used only to determine whether a
-        // given text can be found in the page (and scrolled to), they should
-        // have no marker side-effects.
-        break;
-      }
+    // Scroll-only annotations have no visible effect on the text.
+    if (type_ == mojom::blink::AnnotationType::kSharedHighlight) {
+      document->Markers().AddTextFragmentMarker(dom_range);
+      document->Markers().MergeOverlappingMarkers(
+          DocumentMarker::kTextFragment);
     }
 
-    if (type_ != mojom::blink::AnnotationType::kUserNote) {
-      Node* anchor_node = attached_range_->StartPosition().AnchorNode();
-      CHECK(anchor_node);
-      if (anchor_node->IsInShadowTree()) {
-        UseCounter::Count(document, WebFeature::kTextDirectiveInShadowDOM);
-      }
+    Node* anchor_node = attached_range_->StartPosition().AnchorNode();
+    CHECK(anchor_node);
+    if (anchor_node->IsInShadowTree()) {
+      UseCounter::Count(document, WebFeature::kTextDirectiveInShadowDOM);
     }
   } else {
     TRACE_EVENT_INSTANT("blink", "NotAttached");
   }
 
   pending_range_.Clear();
-
-  // If we're bound to one, let the host know we've finished attempting to
-  // attach.
-  // TODO(bokan): Perhaps we should keep track of whether we've called
-  // DidFinishFindRange and, if set, call the host method when binding.
-  if (agent_host_.is_bound()) {
-    gfx::Rect range_rect_in_document;
-    if (IsAttached()) {
-      gfx::Rect rect_in_frame =
-          ComputeTextRect(attached_range_->ToEphemeralRange());
-
-      Document* document = attached_range_->StartPosition().GetDocument();
-      DCHECK(document);
-
-      LocalFrameView* view = document->View();
-      DCHECK(view);
-
-      range_rect_in_document = view->FrameToDocument(rect_in_frame);
-    }
-
-    mojom::blink::AttachmentResult attachment_result =
-        IsAttached() ? mojom::blink::AttachmentResult::kSuccess
-                     : mojom::blink::AttachmentResult::kSelectorNotMatched;
-    agent_host_->DidFinishAttachment(range_rect_in_document, attachment_result);
-  }
-}
-
-bool AnnotationAgentImpl::IsRemoved() const {
-  // selector_ and owning_container_ should only ever be null if the agent was
-  // removed.
-  DCHECK_EQ(!owning_container_, !selector_);
-
-  // If the agent is removed, all its state should be cleared.
-  DCHECK(owning_container_ || !attached_range_);
-  DCHECK(owning_container_ || !agent_host_.is_bound());
-  DCHECK(owning_container_ || !receiver_.is_bound());
-  return !owning_container_;
 }
 
 mojom::blink::ScrollBehavior
@@ -606,8 +340,6 @@ AnnotationAgentImpl::ComputeScrollIntoViewBehavior() const {
 
   switch (type_) {
     case AnnotationType::kSharedHighlight:
-    case AnnotationType::kTextFinder:
-    case AnnotationType::kUserNote:
       return ScrollBehavior::kAuto;
     case AnnotationType::kScrollOnly:
       // Use kInstant to match the behavior of browser-initiated scroll

@@ -34,7 +34,6 @@
 #include "base/feature_list.h"
 #include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
-#include "components/shared_highlighting/core/common/shared_highlighting_features.h"
 #include "third_party/blink/public/common/context_menu_data/context_menu_data.h"
 #include "third_party/blink/public/common/context_menu_data/edit_flags.h"
 #include "third_party/blink/public/common/features.h"
@@ -44,7 +43,6 @@
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_plugin.h"
 #include "third_party/blink/public/web/web_text_check_client.h"
-#include "third_party/blink/renderer/core/annotation/annotation_agent_container_impl.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
@@ -63,7 +61,6 @@
 #include "third_party/blink/renderer/core/events/mouse_event.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
 #include "third_party/blink/renderer/core/exported/web_plugin_container_impl.h"
-#include "third_party/blink/renderer/core/fragment_directive/text_fragment_handler.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/picture_in_picture_controller.h"
@@ -693,13 +690,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
     // menu. For now, prefer showing it at wrong place/data than not showing.
     if (range.StartOffset() >= 0) {
       data.selection_start_offset = range.StartOffset();
-    }
-    if (!result.IsContentEditable()) {
-      TextFragmentHandler::OpenedContextMenuOverSelection(selected_frame);
-      AnnotationAgentContainerImpl* annotation_container =
-          AnnotationAgentContainerImpl::CreateIfNeeded(
-              *selected_frame->GetDocument());
-      annotation_container->OpenedContextMenuOverSelection();
     }
   }
 

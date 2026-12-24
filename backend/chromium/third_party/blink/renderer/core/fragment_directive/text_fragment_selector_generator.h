@@ -61,16 +61,7 @@ class CORE_EXPORT TextFragmentSelectorGenerator final
 
   void Trace(Visitor*) const;
 
-  // Temporary diagnostic metric recorded to help explain discrepancies in
-  // other metrics.
-  void RecordSelectorStateUma() const;
-
   LocalFrame* GetFrame() { return frame_.Get(); }
-
-  // Returns the text value of the range this generator is attempting to
-  // generate a selector for. Returns empty string if the range is invalid or
-  // if called before calling Generate().
-  String GetSelectorTargetText() const;
 
  private:
   friend class TextFragmentSelectorGeneratorTest;

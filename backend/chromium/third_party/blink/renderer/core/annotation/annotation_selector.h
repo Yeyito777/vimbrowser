@@ -9,7 +9,6 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/range.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
 
@@ -22,10 +21,6 @@ class RangeInFlatTree;
 // instance of the text string "the quick brown dog" in the page. A CSS-based
 // selector may be configured to attach an annotation to the third child of the
 // <p> element with id 'foo'.
-//
-// Annotation-related data will typically be stored by the client so selectors
-// must be able to serialize and deserialize themselves. To instantiate a
-// selector from serialized form, use the static Deserialize factory method.
 //
 // Selectors are scoped to a single Document, meaning that they will not search
 // the content of any subframes in the document. However, the search is
@@ -44,24 +39,9 @@ class CORE_EXPORT AnnotationSelector
     kAsynchronous
   };
 
-  // Tests can inject a function that will be called in place of Deserialize so
-  // that they can generate a selector implementation of their choosing.
-  using GeneratorFunc =
-      base::RepeatingCallback<AnnotationSelector*(const String&)>;
-  static void SetGeneratorForTesting(GeneratorFunc generator);
-  static void UnsetGeneratorForTesting();
-
-  // Factory method used to instantiate a selector of the correct type from
-  // serialized form.
-  static AnnotationSelector* Deserialize(const String& serialized);
-
   virtual ~AnnotationSelector() = default;
 
   virtual void Trace(Visitor* visitor) const {}
-
-  // Serializes the selector to a form that can be stored and deserialized
-  // using the Deserialize factory method.
-  virtual String Serialize() const = 0;
 
   // Applies the selector to find a Range in the given `document`. The found
   // range is returned by invoking `finished_cb`, if no content matching the

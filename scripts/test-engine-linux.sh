@@ -135,6 +135,7 @@ shell_tests=(
   workload
   style_sharing
   text_breaking
+  text_fragment
   media
   media_prompt
   rtc

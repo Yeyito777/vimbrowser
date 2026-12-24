@@ -15,10 +15,6 @@ void TextAnnotationSelector::Trace(Visitor* visitor) const {
   AnnotationSelector::Trace(visitor);
 }
 
-String TextAnnotationSelector::Serialize() const {
-  return params_.ToString();
-}
-
 void TextAnnotationSelector::FindRange(Range& search_range,
                                        SearchType type,
                                        FinishedCallback finished_cb) {

@@ -120,7 +120,6 @@ mojom("mojom_platform") {
     "keyboard_lock/keyboard_lock.mojom",
     "lcp_critical_path_predictor/lcp_critical_path_predictor.mojom",
     "leak_detector/leak_detector.mojom",
-    "link_to_text/link_to_text.mojom",
     "loader/code_cache.mojom",
     "loader/content_security_notifier.mojom",
     "loader/fetch_client_settings_object.mojom",
@@ -502,20 +501,6 @@ mojom("mojom_platform") {
         },
       ]
       traits_headers = [ "//third_party/blink/public/common/navigation/prefetched_signed_exchange_info_mojom_traits.h" ]
-    },
-    {
-      types = [
-        {
-          mojom = "blink.mojom.LinkGenerationError"
-          cpp = "::shared_highlighting::LinkGenerationError"
-        },
-        {
-          mojom = "blink.mojom.LinkGenerationReadyStatus"
-          cpp = "::shared_highlighting::LinkGenerationReadyStatus"
-        },
-      ]
-      traits_headers = [ "//third_party/blink/public/common/link_to_text/link_to_text_mojom_traits.h" ]
-      traits_public_deps = [ "//components/shared_highlighting/core/common" ]
     },
     {
       types = [

@@ -13,7 +13,6 @@
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_selector.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
-#include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
 
@@ -29,7 +28,6 @@ class CORE_EXPORT TextAnnotationSelector : public AnnotationSelector,
   void Trace(Visitor* visitor) const override;
 
   // AnnotationSelector Interface
-  String Serialize() const override;
   void FindRange(Range& search_range,
                  SearchType type,
                  FinishedCallback finished_cb) override;

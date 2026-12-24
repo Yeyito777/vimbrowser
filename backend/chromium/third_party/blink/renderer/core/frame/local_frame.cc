@@ -135,7 +135,6 @@
 #include "third_party/blink/renderer/core/execution_context/window_agent.h"
 #include "third_party/blink/renderer/core/exported/web_plugin_container_impl.h"
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
-#include "third_party/blink/renderer/core/fragment_directive/text_fragment_handler.h"
 #include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/event_handler_registry.h"
@@ -442,8 +441,6 @@ void LocalFrame::Init(
 
   CoreInitializer::GetInstance().InitLocalFrame(*this);
 
-  GetInterfaceRegistry()->AddInterface(BindRepeating(
-      &LocalFrame::BindTextFragmentReceiver, WrapWeakPersistent(this)));
   DCHECK(!mojo_handler_);
   mojo_handler_ = MakeGarbageCollected<LocalFrameMojoHandler>(*this);
 
@@ -541,7 +538,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(widget_creation_observers_);
   visitor->Trace(frame_color_overlay_);
   visitor->Trace(mojo_handler_);
-  visitor->Trace(text_fragment_handler_);
   visitor->Trace(post_layout_snapshot_clients_);
   visitor->Trace(saved_scroll_offsets_);
   visitor->Trace(background_color_paint_image_generator_);
@@ -805,9 +801,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
   if (inspector_trace_events_)
     probe_sink_->RemoveInspectorTraceEvents(inspector_trace_events_);
   inspector_task_runner_->Dispose();
-
-  if (text_fragment_handler_)
-    text_fragment_handler_->DidDetachDocumentOrFrame();
 
   frame_visibility_observers_.clear();
 
@@ -3810,21 +3803,6 @@ void LocalFrame::ExtractSmartClipDataInternal(const gfx::Rect& rect_in_viewport,
                        rect_in_viewport.y() + rect_in_viewport.height());
   clip_html = CreateMarkupInRect(this, View()->ViewportToFrame(start_point),
                                  View()->ViewportToFrame(end_point));
-}
-
-void LocalFrame::CreateTextFragmentHandler() {
-  text_fragment_handler_ = MakeGarbageCollected<TextFragmentHandler>(this);
-}
-
-void LocalFrame::BindTextFragmentReceiver(
-    mojo::PendingReceiver<mojom::blink::TextFragmentReceiver> receiver) {
-  if (IsDetached())
-    return;
-
-  if (!text_fragment_handler_)
-    CreateTextFragmentHandler();
-
-  text_fragment_handler_->BindTextFragmentReceiver(std::move(receiver));
 }
 
 SpellChecker& LocalFrame::GetSpellChecker() const {
