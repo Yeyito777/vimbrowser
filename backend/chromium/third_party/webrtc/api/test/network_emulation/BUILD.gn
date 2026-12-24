@@ -65,8 +65,6 @@ rtc_library("network_queue") {
   visibility = [ "*" ]
 
   sources = [
-    "dual_pi2_network_queue.cc",
-    "dual_pi2_network_queue.h",
     "leaky_bucket_network_queue.cc",
     "leaky_bucket_network_queue.h",
     "network_queue.h",

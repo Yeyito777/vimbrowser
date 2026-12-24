@@ -1987,54 +1987,6 @@ rtc_source_set("libjingle_peerconnection") {
   ]
 }
 
-rtc_library("datagram_connection_internal") {
-  sources = [
-    "datagram_connection_internal.cc",
-    "datagram_connection_internal.h",
-  ]
-  deps = [
-    ":dtls_srtp_transport",
-    ":dtls_transport",
-    ":ice_transport",
-    "../api:candidate",
-    "../api:datagram_connection",
-    "../api:dtls_transport_interface",
-    "../api:ice_transport_interface",
-    "../api:make_ref_counted",
-    "../api:scoped_refptr",
-    "../api:sequence_checker",
-    "../api/crypto:options",
-    "../api/environment",
-    "../api/transport:ecn_marking",
-    "../api/transport:enums",
-    "../api/units:timestamp",
-    "../call:rtp_interfaces",
-    "../call:rtp_receiver",
-    "../modules/rtp_rtcp:rtp_rtcp_format",
-    "../p2p:dtls_transport",
-    "../p2p:dtls_transport_internal",
-    "../p2p:ice_transport_internal",
-    "../p2p:p2p_constants",
-    "../p2p:p2p_transport_channel",
-    "../p2p:packet_transport_internal",
-    "../p2p:port_allocator",
-    "../p2p:transport_description",
-    "../rtc_base:async_packet_socket",
-    "../rtc_base:checks",
-    "../rtc_base:copy_on_write_buffer",
-    "../rtc_base:crypto_random",
-    "../rtc_base:logging",
-    "../rtc_base:macromagic",
-    "../rtc_base:ssl",
-    "../rtc_base:ssl_adapter",
-    "../rtc_base/network:received_packet",
-    "../rtc_base/network:sent_packet",
-    "../rtc_base/system:rtc_export",
-    "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
 if (rtc_include_tests && !build_with_chromium) {
   rtc_source_set("fake_codec_lookup_helper") {
     testonly = true
@@ -2078,7 +2030,6 @@ if (rtc_include_tests && !build_with_chromium) {
       ":audio_rtp_receiver",
       ":channel",
       ":codec_vendor",
-      ":datagram_connection_internal",
       ":dtls_srtp_transport",
       ":dtls_transport",
       ":ice_transport",
@@ -2103,11 +2054,9 @@ if (rtc_include_tests && !build_with_chromium) {
       ":video_rtp_receiver",
       "../api:audio_options_api",
       "../api:candidate",
-      "../api:datagram_connection",
       "../api:dtls_transport_interface",
       "../api:field_trials",
       "../api:field_trials_view",
-      "../api:ice_transport_factory",
       "../api:ice_transport_interface",
       "../api:jsep",
       "../api:make_ref_counted",

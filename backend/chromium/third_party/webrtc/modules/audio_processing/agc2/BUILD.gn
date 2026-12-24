@@ -195,8 +195,6 @@ rtc_library("input_volume_controller") {
   sources = [
     "input_volume_controller.cc",
     "input_volume_controller.h",
-    "speech_probability_buffer.cc",
-    "speech_probability_buffer.h",
   ]
 
   visibility = [

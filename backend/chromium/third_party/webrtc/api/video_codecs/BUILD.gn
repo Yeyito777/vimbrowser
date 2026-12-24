@@ -111,7 +111,6 @@ rtc_library("encoder_speed_controller_factory") {
   deps = [
     ":video_codecs_api",
     "../../api/units:time_delta",
-    "../../modules/video_coding:encoder_speed_controller_impl",
   ]
 }
 

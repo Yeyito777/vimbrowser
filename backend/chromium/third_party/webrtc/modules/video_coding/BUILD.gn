@@ -332,8 +332,6 @@ rtc_library("video_coding_utility") {
     "utility/framerate_controller_deprecated.cc",
     "utility/framerate_controller_deprecated.h",
     "utility/ivf_defines.h",
-    "utility/ivf_file_reader.cc",
-    "utility/ivf_file_reader.h",
     "utility/ivf_file_writer.cc",
     "utility/ivf_file_writer.h",
     "utility/qp_parser.cc",
@@ -395,22 +393,6 @@ rtc_library("video_coding_utility") {
     "svc:scalability_mode_util",
     "//third_party/abseil-cpp/absl/numeric:bits",
     "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
-rtc_library("encoder_speed_controller_impl") {
-  visibility = [ "*" ]
-  sources = [
-    "utility/encoder_speed_controller_impl.cc",
-    "utility/encoder_speed_controller_impl.h",
-  ]
-  deps = [
-    "../../api:array_view",
-    "../../api/units:time_delta",
-    "../../api/units:timestamp",
-    "../../api/video_codecs:video_codecs_api",
-    "../../rtc_base:checks",
-    "../../rtc_base:logging",
   ]
 }
 
@@ -1106,7 +1088,6 @@ if (rtc_include_tests) {
       ":chain_diff_calculator",
       ":codec_globals_headers",
       ":encoded_frame",
-      ":encoder_speed_controller_impl",
       ":frame_dependencies_calculator",
       ":frame_helpers",
       ":frame_sampler",
