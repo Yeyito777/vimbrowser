@@ -176,7 +176,6 @@ static_library("browser") {
     "browsing_data/counters/site_data_counting_helper.cc",
     "browsing_data/counters/site_data_counting_helper.h",
     "browsing_data/site_data_size_collector.h",
-    "child_process_host_flags.h",
     "chrome_browser_interface_binders.cc",
     "chrome_browser_interface_binders.h",
     "chrome_browser_interface_binders_webui.cc",

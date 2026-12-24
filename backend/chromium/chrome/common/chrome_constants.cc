@@ -66,7 +66,6 @@ const base::FilePath::CharType kFrameworkName[] =
     FPL(PRODUCT_FULLNAME_STRING " Framework.framework");
 const base::FilePath::CharType kFrameworkExecutableName[] =
     FPL(PRODUCT_FULLNAME_STRING " Framework");
-const char kMacHelperSuffixAlerts[] = " (Alerts)";
 #endif  // BUILDFLAG(IS_MAC)
 
 

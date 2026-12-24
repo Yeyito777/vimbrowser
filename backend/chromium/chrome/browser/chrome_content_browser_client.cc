@@ -61,7 +61,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
 #include "chrome/browser/btm/btm_browser_signin_detector.h"
 #include "chrome/browser/btm/stateful_bounce_counter.h"
-#include "chrome/browser/child_process_host_flags.h"
 #include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/vimbrowser_host.h"
 #include "chrome/browser/chrome_content_browser_client_binder_policies.h"
@@ -4689,16 +4688,6 @@ bool ChromeContentBrowserClient::
         content::WebContents* web_contents) {
   return IsFileOrDirectoryPickerWithoutGestureAllowed(web_contents);
 }
-
-#if BUILDFLAG(IS_MAC)
-std::string ChromeContentBrowserClient::GetChildProcessSuffix(int child_flags) {
-  if (child_flags ==
-      std::to_underlying(ChildProcessHostFlags::kChildProcessHelperAlerts)) {
-    return chrome::kMacHelperSuffixAlerts;
-  }
-  NOTREACHED() << "Unsupported child process flags!";
-}
-#endif  // BUILDFLAG(IS_MAC)
 
 bool ChromeContentBrowserClient::ShouldUseFirstPartyStorageKey(
     const url::Origin& origin) {

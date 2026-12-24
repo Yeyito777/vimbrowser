@@ -23,7 +23,7 @@ def run(*args):
 def check_helpers(app, scratch):
     frameworks = app / "Contents/Frameworks"
     names = {"vimbrowser Helper" + (f" ({role})" if role else "")
-             for role in ("", "Alerts", "GPU", "Plugin", "Renderer")}
+             for role in ("", "GPU", "Plugin", "Renderer")}
     found = {p.stem for p in frameworks.glob("vimbrowser Helper*.app")}
     if found != names:
         raise RuntimeError(f"Missing or unexpected helpers: {found ^ names}")

@@ -232,6 +232,14 @@ if(OS_MAC)
     configure_file(src/mac/helper-Info.plist.in "${output}")
   endfunction()
 
+  # CEF builds from before this helper was dropped still list it, and existing
+  # build trees still hold the bundle.
+  list(REMOVE_ITEM CEF_HELPER_APP_SUFFIXES " (Alerts):_alerts:.alerts")
+  file(REMOVE_RECURSE
+    "${CEF_TARGET_OUT_DIR}/.helpers/vimbrowser Helper (Alerts).app"
+    "${VIMBROWSER_APP}/Contents/Frameworks/vimbrowser Helper (Alerts).app"
+  )
+
   foreach(_suffix_list ${CEF_HELPER_APP_SUFFIXES})
     string(REPLACE ":" ";" _suffix_list ${_suffix_list})
     list(GET _suffix_list 0 _name_suffix)

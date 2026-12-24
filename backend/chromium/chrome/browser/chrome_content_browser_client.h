@@ -1008,10 +1008,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::unique_ptr<base::OneShotTimer> keepalive_timer_;
   base::TimeTicks keepalive_deadline_;
 
-#if BUILDFLAG(IS_MAC)
-  std::string GetChildProcessSuffix(int child_flags) override;
-#endif  // BUILDFLAG(IS_MAC)
-
   // NetworkContext used by WebContents targeting a network. Currently, due to
   // the intended use-case (captive portal login over CCT), we support only a
   // single additional NetworkContext: this simplifies the lifetime handling by

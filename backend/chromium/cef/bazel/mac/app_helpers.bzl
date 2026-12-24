@@ -49,7 +49,6 @@ def _declare_helper_app(name, info_plist, deps, helper_base_name, helper_suffix,
 
 HELPERS = {
     "HelperBase": "",
-    "HelperAlerts": "Alerts",
     "HelperGPU": "GPU",
     "HelperPlugin": "Plugin",
     "HelperRenderer": "Renderer",
@@ -189,7 +188,6 @@ def declare_main_app(name, info_plist, deps, resources, linkopts=[], **kwargs):
         name = name + "_base",
         additional_contents = {
             ":HelperBase": "Frameworks",
-            ":HelperAlerts": "Frameworks",
             ":HelperGPU": "Frameworks",
             ":HelperPlugin": "Frameworks",
             ":HelperRenderer": "Frameworks",
