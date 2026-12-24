@@ -242,8 +242,7 @@ class CONTENT_EXPORT RenderWidgetHost {
     using InputEventSource = input::InputEventSource;
     virtual ~InputEventObserver() = default;
 
-    // Called when an input event is received. `source` indicates whether the
-    // event was received from the browser or Viz process.
+    // Called when an input event is received.
     virtual void OnInputEvent(const RenderWidgetHost& host,
                               const blink::WebInputEvent& event,
                               InputEventSource source) {}

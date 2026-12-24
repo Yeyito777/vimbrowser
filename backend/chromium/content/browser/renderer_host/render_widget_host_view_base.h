@@ -488,9 +488,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   virtual TouchSelectionControllerInputObserver*
   GetTouchSelectionControllerInputObserver();
 
-  virtual RenderWidgetHost::InputEventObserver*
-  GetInputTransferHandlerObserver();
-
   // Disable the DisplayFeature emulation (if used) and restore the
   // DisplayFeature of the device (if there is).
   virtual void DisableDisplayFeatureOverrideForEmulation() = 0;

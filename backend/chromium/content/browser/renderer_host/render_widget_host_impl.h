@@ -43,7 +43,6 @@
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/frame_token_message_queue.h"
 #include "content/browser/renderer_host/input/touch_emulator_impl.h"
-#include "content/browser/renderer_host/mojo_render_input_router_delegate_impl.h"
 #include "content/browser/renderer_host/render_frame_metadata_provider_impl.h"
 #include "content/browser/renderer_host/render_widget_host_delegate.h"
 #include "content/browser/renderer_host/render_widget_host_view_base.h"
@@ -345,9 +344,7 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       mojo::PendingReceiver<viz::mojom::CompositorFrameSink>
           compositor_frame_sink_receiver,
       mojo::PendingRemote<viz::mojom::CompositorFrameSinkClient>
-          compositor_frame_sink_client,
-      mojo::PendingRemote<blink::mojom::RenderInputRouterClient>
-          viz_rir_client_remote) override;
+          compositor_frame_sink_client) override;
   void RegisterRenderFrameMetadataObserver(
       mojo::PendingReceiver<cc::mojom::RenderFrameMetadataObserverClient>
           render_frame_metadata_observer_client_receiver,
@@ -374,9 +371,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       bool& ended_delegated_ink_trail) override;
   void NotifyObserversOfInputEvent(const blink::WebInputEvent& event,
                                    bool dispatched_to_renderer) override;
-  void NotifyObserversOfInputEventWithSource(const blink::WebInputEvent& event,
-                                             input::InputEventSource source,
-                                             bool dispatched_to_renderer);
   void NotifyObserversOfInputEventAcks(
       blink::mojom::InputEventResultSource ack_source,
       blink::mojom::InputEventResultState ack_result,
@@ -425,9 +419,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   void SetView(RenderWidgetHostViewBase* view);
 
   RenderWidgetHostDelegate* delegate() const { return delegate_; }
-  MojoRenderInputRouterDelegateImpl* mojo_rir_delegate() {
-    return &mojo_rir_delegate_impl_;
-  }
 
   // Bind the provided widget interfaces.
   void BindWidgetInterfaces(
@@ -1190,8 +1181,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // changed its state of being blocked.
   void RenderProcessBlockedStateChanged(bool blocked);
 
-  void NotifyVizOfPageVisibilityUpdates();
-
   // 1. Grants permissions to URL (if any)
   // 2. Grants permissions to filenames
   // 3. Grants permissions to file system files.
@@ -1255,11 +1244,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
 
   // True if |Destroy()| has been called.
   bool destroyed_ = false;
-
-  // Handles mojo connections for RenderInputRouterDelegate[Client] interface to
-  // allow sycing information between the Browser and the GPU process for input
-  // handling with InputVizard.
-  MojoRenderInputRouterDelegateImpl mojo_rir_delegate_impl_{this};
 
   // Our delegate, which wants to know mainly about keyboard events.
   // It will remain non-null until DetachDelegate() is called.
@@ -1508,8 +1492,7 @@ class CONTENT_EXPORT RenderWidgetHostImpl
 
   // Stash a request to create a CompositorFrameSink if it arrives before we
   // have a view.
-  base::OnceCallback<void(base::UnguessableToken, const viz::FrameSinkId&)>
-      create_frame_sink_callback_;
+  base::OnceCallback<void(const viz::FrameSinkId&)> create_frame_sink_callback_;
 
   std::optional<uint16_t> screen_orientation_angle_for_testing_;
   std::optional<display::mojom::ScreenOrientation>

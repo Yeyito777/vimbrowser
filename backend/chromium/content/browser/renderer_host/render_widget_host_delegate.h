@@ -13,7 +13,6 @@
 
 #include "base/functional/callback.h"
 #include "build/build_config.h"
-#include "components/input/render_input_router.mojom.h"
 #include "components/viz/common/vertical_scroll_direction.h"
 #include "content/common/content_export.h"
 #include "content/public/common/drop_data.h"
@@ -182,8 +181,6 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
 
   // Request the renderer to Move the caret to the new position.
   virtual void MoveCaret(const gfx::Point& extent) {}
-
-  virtual base::UnguessableToken GetCompositorFrameSinkGroupingId() const;
 
   virtual input::RenderWidgetHostInputEventRouter* GetInputEventRouter();
 

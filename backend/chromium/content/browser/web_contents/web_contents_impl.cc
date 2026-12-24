@@ -57,7 +57,6 @@
 #include "components/input/features.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/input/switches.h"
-#include "components/input/utils.h"
 #include "components/url_formatter/url_formatter.h"
 #include "components/viz/common/features.h"
 #include "components/viz/host/host_frame_sink_manager.h"
@@ -1228,7 +1227,6 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
       is_overlay_content_(false),
       showing_context_menu_(false),
       prerender_host_registry_(std::make_unique<PrerenderHostRegistry>(*this)),
-      compositor_frame_sink_grouping_id_(base::UnguessableToken::Create()),
       fenced_frame_viewport_observer_(
           std::make_unique<FencedFrameViewportObserver>(this)) {
   TRACE_EVENT0("content", "WebContentsImpl::WebContentsImpl");
@@ -5796,11 +5794,6 @@ void WebContentsImpl::MoveCaret(const gfx::Point& extent) {
   }
 
   input_handler->MoveCaret(extent);
-}
-
-base::UnguessableToken WebContentsImpl::GetCompositorFrameSinkGroupingId()
-    const {
-  return compositor_frame_sink_grouping_id_;
 }
 
 void WebContentsImpl::AdjustSelectionByCharacterOffset(

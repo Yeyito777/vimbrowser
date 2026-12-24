@@ -932,8 +932,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
                         int flags,
                         bool is_spare_renderer);
 
-  void MaybeNotifyVizOfRendererBlockStateChanged(bool blocked);
-
   // Initializes a new IPC::ChannelProxy in |channel_|, which will be
   // connected to the next child process launched for this host, if any.
   void InitializeChannelProxy();

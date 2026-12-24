@@ -7,12 +7,10 @@
 
 namespace input {
 
-// The source of the input event, denoting whether it was received in the
-// browser process or in the Viz process.
+// The source of the input event.
 enum class InputEventSource {
   kUnknown,
   kBrowser,
-  kViz,
 };
 
 }  // namespace input

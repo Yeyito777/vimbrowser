@@ -1485,8 +1485,7 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // input events and ignore only events that the callback returns false for the
   // event. This however will only start ignoring input events from the next
   // input sequence, i.e., this will have no impact on the current input
-  // sequence when input is being handled on VizCompositorThread (with
-  // InputVizard). Call ResetGestureDetection explicitly if the current input
+  // sequence. Call ResetGestureDetection explicitly if the current input
   // sequence needs to be stopped. Other kind of events, such as focus event or
   // ui::Events will be always ignored without asking the callback. The given
   // callback will be invoked only while the returned ScopedIgnoreInputEvents

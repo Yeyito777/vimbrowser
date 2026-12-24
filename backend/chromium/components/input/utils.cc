@@ -17,13 +17,6 @@ using blink::WebInputEvent;
 using blink::mojom::InputEventResultState;
 using perfetto::protos::pbzero::ChromeLatencyInfo2;
 
-
-// static
-bool InputUtils::IsTransferInputToVizSupported() {
-  return false;
-}
-
-
 ChromeLatencyInfo2::InputType InputEventTypeToProto(
     blink::WebInputEvent::Type event_type) {
   switch (event_type) {

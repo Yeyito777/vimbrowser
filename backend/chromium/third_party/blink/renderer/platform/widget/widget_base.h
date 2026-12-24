@@ -139,8 +139,7 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   // mojom::blink::RenderInputRouterClient overrides;
   void GetWidgetInputHandler(
       mojo::PendingReceiver<mojom::blink::WidgetInputHandler> request,
-      mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host,
-      bool from_viz) override;
+      mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host) override;
   void ShowContextMenu(ui::mojom::blink::MenuSourceType source_type,
                        const gfx::Point& location) override;
   void BindInputTargetClient(
@@ -480,8 +479,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
 
   mojo::Receiver<mojom::blink::RenderInputRouterClient> browser_input_receiver_{
       this};
-  mojo::Receiver<mojom::blink::RenderInputRouterClient> viz_input_receiver_{
-      this};
 
   base::TimeDelta input_dispatch_duration_;
   std::unique_ptr<LayerTreeView> layer_tree_view_;
@@ -598,13 +595,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   // Tracks when the compositing setup for this widget has been torn down or
   // disconnected in preparation to destroy this widget.
   bool will_be_destroyed_ = false;
-
-  // To store Viz side `WidgetInputHandler` receiver in case it arrives before
-  // Browser side. We do not want to start processing messages on this interface
-  // until a WidgetInputHandlerHost is bound which only happens after Browser
-  // side `WidgetInputHandler` call is received.
-  std::optional<mojo::PendingReceiver<mojom::blink::WidgetInputHandler>>
-      pending_viz_widget_input_handler_ = std::nullopt;
 
   base::WeakPtrFactory<WidgetBase> weak_ptr_factory_{this};
 };

@@ -26,9 +26,7 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "components/input/render_input_router.mojom.h"
 #include "components/viz/common/constants.h"
-#include "components/viz/common/hit_test/hit_test_data_provider.h"
 #include "components/viz/common/surfaces/frame_sink_bundle_id.h"
 #include "components/viz/common/surfaces/frame_sink_id.h"
 #include "components/viz/service/display/overdraw_tracker.h"
@@ -62,7 +60,6 @@ class CapturableFrameSink;
 class CompositorFrameSinkSupport;
 class FrameSinkBundleImpl;
 class GmbVideoFramePoolContextProvider;
-class InputManager;
 class OutputSurfaceProvider;
 class SharedImageInterfaceProvider;
 struct VideoCaptureTarget;
@@ -79,8 +76,7 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       public mojom::FrameSinksMetricsRecorder,
       public mojom::FrameSinkManagerTestApi,
       public HitTestAggregatorDelegate,
-      public SurfaceManagerDelegate,
-      public HitTestDataProvider {
+      public SurfaceManagerDelegate {
  public:
   struct VIZ_SERVICE_EXPORT InitParams {
     explicit InitParams(
@@ -124,8 +120,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     shared_image_interface_provider_ = provider;
   }
 
-  void SetInputManagerForTesting(std::unique_ptr<InputManager> input_manager);
-
   // Sets up a direction connection to |client| without using Mojo.
   void SetLocalClient(
       mojom::FrameSinkManagerClient* client,
@@ -154,9 +148,7 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       const FrameSinkId& frame_sink_id,
       const std::optional<FrameSinkBundleId>& bundle_id,
       mojo::PendingReceiver<mojom::CompositorFrameSink> receiver,
-      mojo::PendingRemote<mojom::CompositorFrameSinkClient> client,
-      input::mojom::RenderInputRouterConfigPtr render_input_router_config)
-      override;
+      mojo::PendingRemote<mojom::CompositorFrameSinkClient> client) override;
   void DestroyCompositorFrameSink(
       const FrameSinkId& frame_sink_id,
       DestroyCompositorFrameSinkCallback callback) override;
@@ -195,13 +187,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       override;
   void EnableFrameSinkManagerTestApi(
       mojo::PendingReceiver<mojom::FrameSinkManagerTestApi> receiver) override;
-  void SetupRendererInputRouterDelegateRegistry(
-      mojo::PendingReceiver<mojom::RendererInputRouterDelegateRegistry>
-          receiver) override;
-  void NotifyRendererBlockStateChanged(
-      bool blocked,
-      const std::vector<FrameSinkId>& render_input_routers) override;
-  void RequestInputBack() override;
 
   // mojom::FrameSinksMetricsTracker implementation:
   void StartFrameCounting(base::TimeTicks start_time,
@@ -218,9 +203,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void SetSameDocNavigationScreenshotSize(
       const gfx::Size& result_size,
       SetSameDocNavigationScreenshotSizeCallback callback) override;
-  void GetForceEnableZoomState(
-      const FrameSinkId& frame_sink_id,
-      GetForceEnableZoomStateCallback callback) override;
   void WaitForSurfaceAnimationManager(
       const FrameSinkId& frame_sink_id,
       WaitForSurfaceAnimationManagerCallback callback) override;
@@ -229,10 +211,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   // SurfaceObserver implementation.
   void OnFirstSurfaceActivation(const SurfaceInfo& surface_info) override;
-
-  void UpdateHitTestRegionData(
-      const FrameSinkId& frame_sink_id,
-      const std::vector<AggregatedHitTestRegion>& hit_test_data);
 
   // HitTestAggregatorDelegate implementation:
   void OnAggregatedHitTestRegionListUpdated(
@@ -267,13 +245,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // Removes the `token` from the tracking set.
   void ClearSameDocViewTransitionToken(const blink::ViewTransitionToken& token);
 
-  // HitTestDataProvider implementation.
-  // This is required to allow RenderWidgetHostInputEventRouter to find target
-  // view synchronously with InputVizard.
-  void AddHitTestRegionObserver(HitTestRegionObserver* observer) override;
-  void RemoveHitTestRegionObserver(HitTestRegionObserver* observer) override;
-  const DisplayHitTestQueryMap& GetDisplayHitTestQuery() const override;
-
   // CompositorFrameSinkSupport, hierarchy, and BeginFrameSource can be
   // registered and unregistered in any order with respect to each other.
   //
@@ -298,8 +269,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   SurfaceManager* surface_manager() { return &surface_manager_; }
   const HitTestManager* hit_test_manager() { return &hit_test_manager_; }
 
-  virtual InputManager* GetInputManager();  // virtual for testing.
-
   void SubmitHitTestRegionList(
       const SurfaceId& surface_id,
       uint64_t frame_index,
@@ -323,12 +292,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
                      const BeginFrameArgs& args);
   void DidFinishFrame(const FrameSinkId& frame_sink_id,
                       const BeginFrameArgs& args);
-
-  void OnFrameSinkDeviceScaleFactorChanged(const FrameSinkId& frame_sink_id,
-                                           float device_scale_factor);
-
-  void OnFrameSinkMobileOptimizedChanged(const FrameSinkId& frame_sink_id,
-                                         bool is_mobile_optimized);
 
   // Returns ids of all FrameSinks that were registered.
   std::vector<FrameSinkId> GetRegisteredFrameSinkIds() const;
@@ -523,11 +486,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // never do anything, because the longer interval wins
   bool ThrottleIntervalHasEffect() const;
 
-  // Clears HitTestQuery stored for |frame_sink_id| in
-  // `display_hit_test_query_` when `InputOnViz` flag is enabled.
-  void MaybeEraseHitTestQuery(const FrameSinkId& frame_sink_id);
-  void MaybeAddHitTestQuery(const FrameSinkId& frame_sink_id);
-
   // Provides an output surface for CreateRootCompositorFrameSink().
   const raw_ptr<OutputSurfaceProvider> output_surface_provider_;
 
@@ -540,10 +498,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // Must be created after and destroyed before |surface_manager_|.
   HitTestManager hit_test_manager_;
 
-  // InputManager is created only when `kInputOnViz` (Android-only) flag is
-  // enabled. This is a pointer for testing.
-  std::unique_ptr<InputManager> input_manager_;
-
   // Restart id to generate unique begin frames across process restarts.  Used
   // for creating a BeginFrameSource for RootCompositorFrameSink.
   const uint32_t restart_id_;
@@ -553,11 +507,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   // This is viz-global instance of DebugRendererSettings.
   DebugRendererSettings debug_settings_;
-
-  DisplayHitTestQueryMap display_hit_test_query_;
-
-  // List of observers caring about updates to HitTest regions.
-  base::ObserverList<HitTestRegionObserver> hit_test_region_observers_;
 
   // Contains registered frame sink ids, debug labels and synchronization
   // labels. Map entries will be created when frame sink is registered and
