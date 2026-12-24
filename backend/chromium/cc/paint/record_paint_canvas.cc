@@ -244,8 +244,7 @@ void RecordPaintCanvas::drawLine(SkScalar x0,
   }
   // TODO(crbug.com/5524058): investigate if it makes sense to add support for
   // draw_path_count > 4 to the lite op.
-  if (draw_path_count_ <= 4 && AreLiteOpsEnabled() &&
-      flags.CanConvertToCorePaintFlags()) {
+  if (draw_path_count_ <= 4 && flags.CanConvertToCorePaintFlags()) {
     push<DrawLineLiteOp>(x0, y0, x1, y1, flags.ToCorePaintFlags());
     return;
   }
@@ -258,7 +257,7 @@ void RecordPaintCanvas::drawArc(const SkRect& oval,
                                 SkScalar start_angle_degrees,
                                 SkScalar sweep_angle_degrees,
                                 const PaintFlags& flags) {
-  if (AreLiteOpsEnabled() && flags.CanConvertToCorePaintFlags()) {
+  if (flags.CanConvertToCorePaintFlags()) {
     push<DrawArcLiteOp>(oval, start_angle_degrees, sweep_angle_degrees,
                         flags.ToCorePaintFlags());
     return;

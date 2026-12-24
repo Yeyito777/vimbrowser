@@ -187,9 +187,7 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   // require zero copy.
   settings.use_gpu_memory_buffer_resources = settings.use_zero_copy;
   settings.enable_elastic_overscroll_on_root = true;
-  settings.enable_elastic_overscroll_for_subscroll =
-      base::FeatureList::IsEnabled(
-          features::kOverscrollEffectOnNonRootScrollers);
+  settings.enable_elastic_overscroll_for_subscroll = true;
 #endif
 
   settings.memory_policy.bytes_limit_when_visible =

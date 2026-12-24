@@ -491,9 +491,7 @@ void ProxyImpl::RenewTreePriority() {
       host_impl_->GetActivelyScrollingType() == ActivelyScrollingType::kPrecise;
 
   const bool avoid_entering_smoothness =
-      (base::FeatureList::IsEnabled(
-           features::kNewContentForCheckerboardedScrolls) &&
-       host_impl_->PrioritizeNewContentDueToCheckerboarding()) ||
+      host_impl_->PrioritizeNewContentDueToCheckerboarding() ||
       (precise_scrolling_in_progress &&
        host_impl_->IsCurrentScrollMainRepainted());
 

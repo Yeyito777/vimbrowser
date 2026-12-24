@@ -393,22 +393,13 @@ InputHandlerScrollResult InputHandler::ScrollUpdate(
 
     accumulated_root_overscroll_ += unused_scroll_delta;
   }
-  // Reset non-root scroll delta if overscroll effect on non root scrollers is
-  // disabled. Does not modify the value in any cases if it is a root scroller.
-  if (!base::FeatureList::IsEnabled(
-          ::features::kOverscrollEffectOnNonRootScrollers) &&
-      !is_root_scroller) {
-    unused_scroll_delta = gfx::Vector2dF();
-  }
 
   // When overscroll effect on non-root scrollers is enabled,
   // ensure overscroll-behaviour: none is respected.
   // TODO(crbug.com/470393117): Investigate whether overscroll-behavior: none
   // should be respected on the root scroller. Currently, it propagates upwards,
   // but this might conflict with the spec.
-  if (base::FeatureList::IsEnabled(
-          ::features::kOverscrollEffectOnNonRootScrollers) &&
-      !is_root_scroller) {
+  if (!is_root_scroller) {
     if (scroll_node.overscroll_behavior.x == OverscrollBehavior::Type::kNone) {
       unused_scroll_delta.set_x(0.f);
     }

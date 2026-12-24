@@ -15,43 +15,13 @@
 namespace features {
 
 // Use DMSAA instead of MSAA for rastering tiles.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUseDMSAAForTiles);
-
 constexpr static int kDefaultInterestAreaSizeInPixels = 3000;
 
-// When enabled, the CC tree priority will be switched to
-// NEW_CONTENT_TAKES_PRIORITY during long scroll that cause checkerboarding.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kNewContentForCheckerboardedScrolls);
-// When kNewContentForCheckerboardedScrolls is enabled with this param, the tree
-// priority will be changed *after* a frame is drawn with checkerboarding, and
-// will remain changed until the current scroll ends.
-CC_BASE_EXPORT extern const char kNewContentForCheckerboardedScrollsPerScroll[];
-// When kNewContentForCheckerboardedScrolls is enabled with this param, the tree
-// priority will be changed *before* a frame is drawn with checkerboarding, and
-// will be reset at the first frame that is painted without checkerboarding.
-CC_BASE_EXPORT extern const char kNewContentForCheckerboardedScrollsPerFrame[];
-CC_BASE_EXPORT extern const base::FeatureParam<std::string>
-    kNewContentForCheckerboardedScrollsParam;
-
-// On devices with a high refresh rate, whether to throttle main (not impl)
-// frame production to 60Hz.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kThrottleMainFrameTo60Hz);
-
-// We only want to test the feature value if the client satisfies an eligibility
-// criteria, as testing the value enters the client into an experimental group,
-// and we only want the groups (including control) to only contain eligibilie
-// clients. This is also used for other feature that want to select from the
-// samt pool.
 CC_BASE_EXPORT bool IsEligibleForThrottleMainFrameTo60Hz();
 CC_BASE_EXPORT void SetIsEligibleForThrottleMainFrameTo60Hz(bool is_eligible);
 
 // When enabled, slim will receive CompositorFrameSink messages directly without
 // the intermediate IO-thread hop.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSlimDirectReceiverIpc);
-
-// When enabled, the overscroll effect will display on non-root scrollers.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kOverscrollEffectOnNonRootScrollers);
-
 }  // namespace features
 
 #endif  // CC_BASE_FEATURES_H_
