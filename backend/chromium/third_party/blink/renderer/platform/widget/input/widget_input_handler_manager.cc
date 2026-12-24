@@ -522,7 +522,7 @@ void WidgetInputHandlerManager::
         std::unique_ptr<WebCoalescedInputEvent> event) {
   DCHECK(input_handler_proxy_);
   input_handler_proxy_->HandleInputEventWithLatencyInfo(
-      std::move(event), nullptr, base::DoNothing());
+      std::move(event), base::DoNothing());
 }
 
 void WidgetInputHandlerManager::DispatchEventOnInputThreadForTesting(
