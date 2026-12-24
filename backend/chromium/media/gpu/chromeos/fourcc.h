@@ -131,11 +131,7 @@ class MEDIA_GPU_EXPORT Fourcc {
   static std::optional<Fourcc> FromVideoPixelFormat(
       VideoPixelFormat pixel_format,
       bool single_planar = true);
-#if BUILDFLAG(USE_V4L2_CODEC)
-  // Converts a V4L2PixFmt to Fourcc.
-  // Returns nullopt for invalid input.
-  static std::optional<Fourcc> FromV4L2PixFmt(uint32_t v4l2_pix_fmt);
-#elif BUILDFLAG(USE_VAAPI)
+#if BUILDFLAG(USE_VAAPI)
   // Converts a VAFourCC to Fourcc.
   // Returns nullopt for invalid input.
   static std::optional<Fourcc> FromVAFourCC(uint32_t va_fourcc);
@@ -145,11 +141,7 @@ class MEDIA_GPU_EXPORT Fourcc {
   // Returns the VideoPixelFormat counterpart of the value.
   // Returns PIXEL_FORMAT_UNKNOWN if no mapping is found.
   VideoPixelFormat ToVideoPixelFormat() const;
-#if BUILDFLAG(USE_V4L2_CODEC)
-  // Returns the V4L2PixFmt counterpart of the value.
-  // Returns 0 if no mapping is found.
-  uint32_t ToV4L2PixFmt() const;
-#elif BUILDFLAG(USE_VAAPI)
+#if BUILDFLAG(USE_VAAPI)
   // Returns the VAFourCC counterpart of the value.
   // Returns nullopt if no mapping is found.
   std::optional<uint32_t> ToVAFourCC() const;

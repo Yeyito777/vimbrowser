@@ -198,12 +198,10 @@ CroStatus::Or<GpuBufferLayout> PlatformVideoFramePool::Initialize(
     return CroStatus::Codes::kFourccUnknownFormat;
   }
 
-#if !BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
   if (use_protected) {
     VLOGF(1) << "Protected buffers unsupported";
     return CroStatus::Codes::kProtectedContentUnsupported;
   }
-#endif
 
   // |use_linear_buffers| does not change unless we are switching in or out of
   // using protected content.

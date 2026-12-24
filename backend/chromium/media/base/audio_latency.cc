@@ -18,8 +18,6 @@
 #include "media/base/limits.h"
 #include "media/media_buildflags.h"
 
-
-
 namespace media {
 
 // static
@@ -30,12 +28,6 @@ bool AudioLatency::IsResamplingPassthroughSupported(Type type) {
 // static
 int AudioLatency::GetHighLatencyBufferSize(int sample_rate,
                                            int preferred_buffer_size) {
-#if BUILDFLAG(USE_CRAS)
-  // Use 80ms rounded to a power of 2.
-  const double eighty_ms_size = 8.0 * sample_rate / 100;
-  const int high_latency_buffer_size =
-      std::bit_ceil(static_cast<uint32_t>(std::round(eighty_ms_size)));
-#else
   // On other platforms use the nearest higher power of two buffer size.  For a
   // given sample rate, this works out to:
   //
@@ -52,7 +44,6 @@ int AudioLatency::GetHighLatencyBufferSize(int sample_rate,
   const double twenty_ms_size = 2.0 * sample_rate / 100;
   const int high_latency_buffer_size =
       std::bit_ceil(static_cast<uint32_t>(std::round(twenty_ms_size)));
-#endif
 
   return std::max(preferred_buffer_size, high_latency_buffer_size);
 }
@@ -73,7 +64,7 @@ int AudioLatency::GetRtcBufferSize(int sample_rate, int hardware_buffer_size) {
     return frames_per_buffer;
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_APPLE)
   // On Linux, MacOS and Fuchsia, the low level IO implementations on the
   // browser side supports all buffer size the clients want. We use the native
   // peer connection buffer size (10ms) to achieve best possible performance.

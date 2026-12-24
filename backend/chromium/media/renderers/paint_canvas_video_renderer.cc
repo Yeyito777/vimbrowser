@@ -735,7 +735,6 @@ void ConvertVideoFrameToRGBPixelsTask(const VideoFrame* video_frame,
   done->Run();
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 // Valid gl texture internal format that can try to use direct uploading path.
 bool ValidFormatForDirectUploading(GrGLenum format, unsigned int type) {
   switch (format) {
@@ -757,7 +756,6 @@ bool ValidFormatForDirectUploading(GrGLenum format, unsigned int type) {
       return false;
   }
 }
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 std::tuple<SkYUVAInfo::PlaneConfig, SkYUVAInfo::Subsampling>
 VideoPixelFormatAsSkYUVAInfoValues(VideoPixelFormat format) {
@@ -806,14 +804,6 @@ bool CanCopySharedImageToGLTextureViaSkia(VideoPixelFormat video_frame_format,
                                           unsigned int dst_type,
                                           int dst_level,
                                           SkAlphaType dst_alpha_type) {
-  // NOTE: CopySharedImageToGLTextureINTERNAL() is implemented only in the
-  // passthrough command decoder, which is not yet fully rolled out on Android.
-  // Hence, disable this codepath on Android.
-  // TODO(crbug.com/40075313): Enable on Android once the passthrough command
-  // decoder is used universally there.
-#if BUILDFLAG(IS_ANDROID)
-  return false;
-#else
   bool si_usable_by_gles2_interface = shared_image_target != 0;
   // Since skia always produces premultiply alpha outputs,
   // trying direct uploading path when video format is opaque or premultiply
@@ -829,7 +819,6 @@ bool CanCopySharedImageToGLTextureViaSkia(VideoPixelFormat video_frame_format,
   // 2d array, 3d etc.
   return si_usable_by_gles2_interface && dst_level == 0 && is_premul &&
          dst_target == GL_TEXTURE_2D && supports_one_copy_format;
-#endif  // BUILDFLAG(IS_ANDROID)
 }
 
 bool CanCopyVideoFrameDirectlyToGLTexture(scoped_refptr<VideoFrame> video_frame,
@@ -1726,15 +1715,6 @@ bool PaintCanvasVideoRenderer::CopyVideoFrameYUVDataToGLTexture(
   if (!raster_context_provider) {
     return false;
   }
-#if BUILDFLAG(IS_ANDROID)
-  // TODO(crbug.com/40751207): These formats don't work with the passthrough
-  // command decoder on Android for some reason.
-  const auto format_enum = static_cast<GLenum>(internal_format);
-  if (format_enum == GL_RGB10_A2 || format_enum == GL_RGB565 ||
-      format_enum == GL_RGB5_A1 || format_enum == GL_RGBA4) {
-    return false;
-  }
-#endif
 
   if (!video_frame->HasDirectCpuAccess()) {
     return false;

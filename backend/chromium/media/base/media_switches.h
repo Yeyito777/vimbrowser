@@ -54,7 +54,6 @@ MEDIA_EXPORT extern const char kMSEAudioBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMSEVideoBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMuteAudio[];
 MEDIA_EXPORT extern const char kOverrideEnabledCdmInterfaceVersion[];
-MEDIA_EXPORT extern const char kReportVp9AsAnUnsupportedMimeType[];
 MEDIA_EXPORT extern const char
     kUnsafelyAllowProtectedMediaIdentifierForDomain[];
 MEDIA_EXPORT extern const char kUseFakeDeviceForMediaStream[];
@@ -65,21 +64,10 @@ MEDIA_EXPORT extern const char kVideoThreads[];
 MEDIA_EXPORT extern const char kAudioCodecsFromEDID[];
 #endif  // BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FREEBSD) || \
-    BUILDFLAG(IS_SOLARIS)
+#if BUILDFLAG(IS_LINUX)
 MEDIA_EXPORT extern const char kAlsaInputDevice[];
 MEDIA_EXPORT extern const char kAlsaOutputDevice[];
-#endif  // BUILDFLAG(IS_LINUX) || ...
-
-#if BUILDFLAG(USE_CRAS)
-MEDIA_EXPORT extern const char kSystemAecEnabled[];
-MEDIA_EXPORT extern const char kUseCras[];
-#endif  // BUILDFLAG(USE_CRAS)
-
-#if BUILDFLAG(USE_V4L2_CODEC)
-MEDIA_EXPORT extern const char kEnablePrimaryNodeAccessForVkmsTesting[];
-MEDIA_EXPORT extern const char kHardwareVideoDecodeFrameRate[];
-#endif  // BUILDFLAG(USE_V4L2_CODEC)
+#endif  // BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(USE_VAAPI)
 MEDIA_EXPORT extern const char kHardwareVideoDevicePath[];
@@ -105,18 +93,7 @@ MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformHEVCDecoderSupport);
 #if BUILDFLAG(IS_LINUX)
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kAcceleratedVideoDecodeLinux);
 #endif  // BUILDFLAG(IS_LINUX)
-#if defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVSyncMjpegDecoding);
-#endif  // defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kWebrtcMediaCapabilitiesParameters);
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-#if defined(ARCH_CPU_ARM_FAMILY)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseGLForScaling);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPreferGLImageProcessor);
-#endif  // defined(ARCH_CPU_ARM_FAMILY)
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
 
 // Based on a |command_line| and the current platform, returns the effective
 // autoplay policy. In other words, it will take into account the default policy

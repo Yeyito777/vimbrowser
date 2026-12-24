@@ -16,13 +16,11 @@
 #include "content/browser/media/cdm_registry_impl.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/document_user_data.h"
-#include "content/public/browser/permission_controller.h"
 #include "content/public/browser/render_frame_host.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "third_party/blink/public/mojom/permissions/permission_status.mojom.h"
 #include "third_party/blink/public/mojom/renderer_preference_watcher.mojom.h"
 
 namespace content {
@@ -61,16 +59,9 @@ class CONTENT_EXPORT KeySystemSupportImpl final
   explicit KeySystemSupportImpl(RenderFrameHost* rfh);
   DOCUMENT_USER_DATA_KEY_DECL();
 
-  // Initializes permissions values `is_protected_content_allowed_` and
-  // `is_protected_identifier_allowed_`.
+  // Initializes `is_protected_content_allowed_` and starts to listen for
+  // updates.
   void InitializePermissions();
-
-  // Sets up permission listeners for updates.
-  void SetUpPermissionListeners();
-
-  // Updates `is_protected_identifier_allowed_` with `permission_result`.
-  void OnProtectedMediaIdentifierPermissionUpdated(
-      PermissionResult permission_result);
 
   // blink::mojom::RendererPreferenceWatcher.
   void NotifyUpdate(const blink::RendererPreferences& new_prefs) override;
@@ -91,11 +82,9 @@ class CONTENT_EXPORT KeySystemSupportImpl final
   base::CallbackListSubscription cb_subscription_;
 
   bool is_protected_content_allowed_ = false;
-  bool is_protected_identifier_allowed_ = false;
   bool are_permissions_initialized_ = false;
   mojo::Receiver<blink::mojom::RendererPreferenceWatcher>
       preference_watcher_receiver_{this};
-  PermissionController::SubscriptionId permission_subscription_id_;
 
   base::WeakPtrFactory<KeySystemSupportImpl> weak_ptr_factory_{this};
 };

@@ -88,7 +88,6 @@ VideoFrameResourceType ExternalResourceTypeForHardware(
     return VideoFrameResourceType::RGB;
   }
 
-
   const VideoPixelFormat format = frame.format();
   switch (format) {
     case PIXEL_FORMAT_XRGB:
@@ -814,12 +813,6 @@ VideoFrameExternalResource VideoResourceUpdater::CreateForHardwareFrame(
     transfer_resource.synchronization_type =
         viz::TransferableResource::SynchronizationType::kGpuCommandsCompleted;
   }
-
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  transfer_resource.wants_promotion_hint =
-      video_frame->metadata().wants_promotion_hint;
-#endif
 
   external_resource.resource = std::move(transfer_resource);
   external_resource.release_callback = base::BindOnce(

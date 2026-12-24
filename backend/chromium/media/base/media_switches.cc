@@ -112,10 +112,6 @@ const char kMuteAudio[] = "mute-audio";
 const char kOverrideEnabledCdmInterfaceVersion[] =
     "override-enabled-cdm-interface-version";
 
-// Force to report VP9 as an unsupported MIME type.
-const char kReportVp9AsAnUnsupportedMimeType[] =
-    "report-vp9-as-an-unsupported-mime-type";
-
 // For automated testing of protected content, this switch allows specific
 // domains (e.g. example.com) to always allow the permission to share the
 // protected media identifier. In this context, domain does not include the
@@ -149,34 +145,12 @@ const char kVideoThreads[] = "video-threads";
 const char kAudioCodecsFromEDID[] = "audio-codecs-from-edid";
 #endif  // BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FREEBSD) || \
-    BUILDFLAG(IS_SOLARIS)
+#if BUILDFLAG(IS_LINUX)
 // The Alsa device to use when opening an audio input stream.
 const char kAlsaInputDevice[] = "alsa-input-device";
 // The Alsa device to use when opening an audio stream.
 const char kAlsaOutputDevice[] = "alsa-output-device";
-#endif  // BUILDFLAG(IS_LINUX) || ...
-
-#if BUILDFLAG(USE_CRAS)
-// Enforce system audio echo cancellation.
-const char kSystemAecEnabled[] = "system-aec-enabled";
-// Use CRAS, the ChromeOS audio server.
-const char kUseCras[] = "use-cras";
-#endif  // BUILDFLAG(USE_CRAS)
-
-#if BUILDFLAG(USE_V4L2_CODEC)
-// This is needed for V4L2 testing using VISL (virtual driver) on cros VM with
-// arm64-generic-vm. Minigbm buffer allocation is done using dumb driver with
-// vkms.
-const char kEnablePrimaryNodeAccessForVkmsTesting[] =
-    "enable-primary-node-access-for-vkms-testing";
-
-// Some (Qualcomm only at the moment) V4L2 video decoders require setting the
-// framerate so that the hardware decoder can scale the clocks efficiently.
-// This provides a mechanism during testing to lock the decoder framerate
-// to a specific value.
-const char kHardwareVideoDecodeFrameRate[] = "hardware-video-decode-framerate";
-#endif  // BUILDFLAG(USE_V4L2_CODEC)
+#endif  // BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(USE_VAAPI)
 // Allows explicitly picking a device path to find the device for VA-API video
@@ -204,7 +178,7 @@ BASE_FEATURE(kWebrtcMediaCapabilitiesParameters,
 
 // Allows usage of OS-level (platform) audio encoders.
 BASE_FEATURE(kPlatformAudioEncoder,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_MAC)
              base::FEATURE_ENABLED_BY_DEFAULT
 #else
              base::FEATURE_DISABLED_BY_DEFAULT
@@ -213,11 +187,11 @@ BASE_FEATURE(kPlatformAudioEncoder,
 
 // Tucks picture-in-picture windows while file dialogs are open.
 BASE_FEATURE(kFileDialogsTuckPictureInPicture,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
              base::FEATURE_ENABLED_BY_DEFAULT);
 #else
              base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#endif  // BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(IS_LINUX)
 // Enable vaapi/v4l2 video decoding on linux. This is already enabled by default
@@ -232,17 +206,12 @@ BASE_FEATURE(kAcceleratedVideoDecodeLinux,
 
 #endif  // BUILDFLAG(IS_LINUX)
 
-#if defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
-// Enables VSync aligned MJPEG decoding.
-BASE_FEATURE(kVSyncMjpegDecoding, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
-
 // Enables the Live Caption feature on supported devices.
 BASE_FEATURE(kLiveCaption, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Enables handling of hardware media keys for controlling media.
 BASE_FEATURE(kHardwareMediaKeyHandling,
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
              base::FEATURE_ENABLED_BY_DEFAULT
 #elif BUILDFLAG(IS_LINUX)
 #if BUILDFLAG(USE_MPRIS)
@@ -252,27 +221,8 @@ BASE_FEATURE(kHardwareMediaKeyHandling,
 #endif  // BUILDFLAG(USE_MPRIS)
 #else
              base::FEATURE_DISABLED_BY_DEFAULT
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) ||
-        // BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_LINUX)
 );
-
-// TODO(crbug.com/414430336): Consider restricting to IS_CHROMEOS.
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
-#if defined(ARCH_CPU_ARM_FAMILY)
-// Experimental support for GL based scaling for NV12 on Trogdor.
-// Normally LibYUV is used to scale these frames. This flag enables
-// an experimental GL-based scaling method.
-// Owner: bchoobineh@chromium.org
-// Expiry: When GLImageProcessor is deleted
-BASE_FEATURE(kUseGLForScaling, base::FEATURE_ENABLED_BY_DEFAULT);
-// Experimental support for GL based image processing. On some architectures,
-// the hardware accelerated video decoder outputs frames in a format not
-// understood by the display controller. We usually use LibYUV to convert these
-// frames. This flag enables an experimental GL-based conversion method.
-BASE_FEATURE(kPreferGLImageProcessor, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // defined(ARCH_CPU_ARM_FAMILY)
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 
 std::string GetEffectiveAutoplayPolicy(const base::CommandLine& command_line) {
   // Return the autoplay policy set in the command line, if any.
@@ -291,11 +241,7 @@ std::string GetEffectiveAutoplayPolicy(const base::CommandLine& command_line) {
 //   having a high MEI until there is enough local data to determine the user's
 //   preferred behaviour.
 BASE_FEATURE(kMediaEngagementBypassAutoplayPolicies,
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-             base::FEATURE_DISABLED_BY_DEFAULT
-#else
              base::FEATURE_ENABLED_BY_DEFAULT
-#endif
 );
 
 #if BUILDFLAG(IS_MAC)
@@ -312,16 +258,14 @@ bool IsMacSckSystemLoopbackCaptureSupported() {
 #endif  // BUILDFLAG(IS_MAC)
 
 bool IsSystemLoopbackCaptureSupported() {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(USE_CRAS)
-  return true;
-#elif BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   return (IsMacSckSystemLoopbackCaptureSupported() ||
           IsMacCatapSystemLoopbackCaptureSupported());
 #elif BUILDFLAG(IS_LINUX) && defined(USE_PULSEAUDIO)
   return true;
 #else
   return false;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(USE_CRAS)
+#endif  // BUILDFLAG(IS_LINUX) && defined(USE_PULSEAUDIO)
 }
 
 bool IsSystemLoopbackAsAecReferenceEnabled() {

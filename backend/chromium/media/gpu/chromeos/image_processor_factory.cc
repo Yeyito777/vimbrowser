@@ -8,16 +8,13 @@
 
 #include <algorithm>
 
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
-#include "media/base/media_switches.h"
 #include "media/base/video_types.h"
 #include "media/gpu/buildflags.h"
-#include "media/gpu/chromeos/gl_image_processor_backend.h"
 #include "media/gpu/chromeos/image_processor.h"
 #include "media/gpu/chromeos/libyuv_image_processor_backend.h"
 #include "media/gpu/macros.h"
@@ -25,10 +22,6 @@
 #if BUILDFLAG(USE_VAAPI)
 #include "media/gpu/vaapi/vaapi_image_processor_backend.h"
 #include "media/gpu/vaapi/vaapi_wrapper.h"
-#elif BUILDFLAG(USE_V4L2_CODEC)
-#include "media/gpu/v4l2/v4l2_device.h"
-#include "media/gpu/v4l2/v4l2_image_processor_backend.h"
-#include "media/gpu/v4l2/v4l2_vda_helpers.h"
 #endif
 
 namespace media {
@@ -87,167 +80,6 @@ std::unique_ptr<ImageProcessor> CreateVaapiImageProcessorWithInputCandidates(
       std::move(client_task_runner));
 }
 
-#elif BUILDFLAG(USE_V4L2_CODEC)
-
-std::unique_ptr<ImageProcessor> CreateV4L2ImageProcessorWithInputCandidates(
-    const std::vector<PixelLayoutCandidate>& input_candidates,
-    const gfx::Rect& visible_rect,
-    VideoFrame::StorageType output_storage_type,
-    size_t num_buffers,
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-    ImageProcessorFactory::PickFormatCB out_format_picker,
-    ImageProcessor::ErrorCB error_cb) {
-  // Pick a renderable output format, and try each available input format.
-  // TODO(akahuang): let |out_format_picker| return a list of supported output
-  // formats, and try all combination of input/output format, if any platform
-  // fails to create ImageProcessor via current approach.
-  const std::vector<uint32_t> supported_output_formats =
-      V4L2ImageProcessorBackend::GetSupportedOutputFormats();
-  std::vector<Fourcc> supported_fourccs;
-  for (const auto& format : supported_output_formats) {
-    const auto fourcc = Fourcc::FromV4L2PixFmt(format);
-    if (fourcc.has_value())
-      supported_fourccs.push_back(*fourcc);
-  }
-
-  const auto output_fourcc = out_format_picker.Run(
-      /*candidates=*/supported_fourccs, /*preferred_fourcc=*/std::nullopt);
-  if (!output_fourcc) {
-#if DCHECK_IS_ON()
-    std::string output_fourccs_string;
-    for (const auto fourcc : supported_fourccs) {
-      output_fourccs_string += fourcc.ToString();
-      output_fourccs_string += " ";
-    }
-    DVLOGF(1) << "None of " << output_fourccs_string << "formats is supported.";
-#endif
-    return nullptr;
-  }
-
-  const auto supported_input_pixfmts =
-      V4L2ImageProcessorBackend::GetSupportedInputFormats();
-  for (const auto& input_candidate : input_candidates) {
-    const Fourcc input_fourcc = input_candidate.fourcc;
-    const gfx::Size& input_size = input_candidate.size;
-
-    if (!std::ranges::contains(supported_input_pixfmts,
-                               input_fourcc.ToV4L2PixFmt()))
-      continue;
-
-    // Ideally the ImageProcessor would be able to scale and crop |input_size|
-    // to the |visible_rect| area of |output_size|. TryOutputFormat() below is
-    // called to verify that a given combination of fourcc values and input/
-    // output sizes are indeed supported (the driver can potentially return a
-    // different supported |output_size|). Some Image Processors(e.g. MTK8183)
-    // are not able to crop/scale correctly -- but TryOutputFormat()  doesn't
-    // return a "corrected" |output_size|. To avoid troubles (and, in general,
-    // low performance), we set |output_size| to be equal to |input_size|; the
-    // |visible_rect| will carry the information of exactly what part of the
-    // video frame contains valid pixels, and the media/compositor pipeline
-    // will take care of it.
-    gfx::Size output_size = input_size;
-    size_t num_planes = 0;
-    if (!V4L2ImageProcessorBackend::TryOutputFormat(
-            input_fourcc.ToV4L2PixFmt(), output_fourcc->ToV4L2PixFmt(),
-            input_size, &output_size, &num_planes)) {
-      VLOGF(2) << "Failed to get output size and plane count of IP";
-      continue;
-    }
-    // This is very restrictive because it assumes the IP has the same alignment
-    // criteria as the video decoder that will produce the input video frames.
-    // In practice, this applies to all Image Processors, i.e. Mediatek devices.
-    DCHECK_EQ(input_size, output_size);
-    // |visible_rect| applies equally to both |input_size| and |output_size|.
-    DCHECK(gfx::Rect(output_size).Contains(visible_rect));
-
-    return v4l2_vda_helpers::CreateImageProcessor(
-        input_fourcc, *output_fourcc, input_size, output_size, visible_rect,
-        output_storage_type, num_buffers, base::MakeRefCounted<V4L2Device>(),
-        ImageProcessor::OutputMode::IMPORT, std::move(client_task_runner),
-        std::move(error_cb));
-  }
-  return nullptr;
-}
-
-std::unique_ptr<ImageProcessor> CreateLibYUVImageProcessorWithInputCandidates(
-    const std::vector<PixelLayoutCandidate>& input_candidates,
-    const gfx::Rect& input_visible_rect,
-    const gfx::Size& output_size,
-    VideoFrame::StorageType output_storage_type,
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-    ImageProcessorFactory::PickFormatCB out_format_picker,
-    ImageProcessor::ErrorCB error_cb) {
-  if (input_candidates.empty())
-    return nullptr;
-
-  auto iter = std::ranges::find_if(
-      input_candidates, [](const PixelLayoutCandidate& candidate) {
-        return !LibYUVImageProcessorBackend::GetSupportedOutputFormats(
-                    candidate.fourcc)
-                    .empty();
-      });
-
-  if (iter == input_candidates.end())
-    return nullptr;
-
-  const auto matched_candidate = *iter;
-
-  std::vector<Fourcc> supported_output_formats =
-      LibYUVImageProcessorBackend::GetSupportedOutputFormats(
-          matched_candidate.fourcc);
-
-  auto output_format =
-      out_format_picker.Run(supported_output_formats, std::nullopt);
-
-  if (!output_format)
-    return nullptr;
-
-  ImageProcessor::PortConfig input_config(
-      matched_candidate.fourcc, matched_candidate.size, /*planes=*/{},
-      input_visible_rect, VideoFrame::STORAGE_DMABUFS);
-  ImageProcessor::PortConfig output_config(
-      *output_format, output_size, /*planes=*/{}, gfx::Rect(output_size),
-      output_storage_type);
-  return ImageProcessor::Create(
-      base::BindRepeating(&LibYUVImageProcessorBackend::Create), input_config,
-      output_config, ImageProcessor::OutputMode::IMPORT, std::move(error_cb),
-      std::move(client_task_runner));
-}
-
-#if defined(ARCH_CPU_ARM_FAMILY)
-std::unique_ptr<ImageProcessor> CreateGLImageProcessorWithInputCandidates(
-    const std::vector<PixelLayoutCandidate>& input_candidates,
-    const gfx::Rect& input_visible_rect,
-    const gfx::Size& output_size,
-    VideoFrame::StorageType output_storage_type,
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-    ImageProcessorFactory::PickFormatCB out_format_picker,
-    ImageProcessor::ErrorCB error_cb) {
-  if (input_candidates.size() != 1)
-    return nullptr;
-
-  if (input_candidates[0].fourcc != Fourcc(Fourcc::MM21) &&
-      input_candidates[0].fourcc != Fourcc(Fourcc::NV12)) {
-    return nullptr;
-  }
-
-  ImageProcessor::PortConfig input_config(
-      input_candidates[0].fourcc, input_candidates[0].size, /*planes=*/{},
-      input_visible_rect, VideoFrame::STORAGE_DMABUFS);
-  ImageProcessor::PortConfig output_config(
-      Fourcc(Fourcc::NV12), output_size, /*planes=*/{}, gfx::Rect(output_size),
-      output_storage_type);
-
-  if (!GLImageProcessorBackend::IsSupported(input_config, output_config)) {
-    return nullptr;
-  }
-
-  return ImageProcessor::Create(
-      base::BindRepeating(&GLImageProcessorBackend::Create), input_config,
-      output_config, ImageProcessor::OutputMode::IMPORT, std::move(error_cb),
-      std::move(client_task_runner));
-}
-#endif  // defined(ARCH_CPU_ARM_FAMILY)
 #endif
 
 }  // namespace
@@ -265,22 +97,8 @@ std::unique_ptr<ImageProcessor> ImageProcessorFactory::Create(
   std::vector<ImageProcessor::CreateBackendCB> create_funcs = {
 #if BUILDFLAG(USE_VAAPI)
       base::BindRepeating(&VaapiImageProcessorBackend::Create),
-#elif BUILDFLAG(USE_V4L2_CODEC)
-      base::BindRepeating(&V4L2ImageProcessorBackend::Create,
-                          base::MakeRefCounted<V4L2Device>(), num_buffers),
 #endif
       base::BindRepeating(&LibYUVImageProcessorBackend::Create)};
-
-#if defined(ARCH_CPU_ARM_FAMILY)
-  const bool use_gl_scaling =
-      (base::FeatureList::IsEnabled(media::kUseGLForScaling) &&
-       (input_config.fourcc == Fourcc(Fourcc::NV12) ||
-        input_config.fourcc == Fourcc(Fourcc::NM12)));
-  if (use_gl_scaling) {
-    create_funcs.insert(create_funcs.begin(),
-                        base::BindRepeating(&GLImageProcessorBackend::Create));
-  }
-#endif  // defined(ARCH_CPU_ARM_FAMILY)
 
     for (auto& create_func : create_funcs) {
       std::unique_ptr<ImageProcessor> image_processor = ImageProcessor::Create(
@@ -310,77 +128,9 @@ ImageProcessorFactory::CreateWithInputCandidates(
       client_task_runner, out_format_picker, error_cb);
   if (processor)
     return processor;
-#elif BUILDFLAG(USE_V4L2_CODEC)
-#if defined(ARCH_CPU_ARM_FAMILY)
-  const bool use_gl_scaling =
-      (base::FeatureList::IsEnabled(media::kUseGLForScaling) &&
-       (input_candidates[0].fourcc == Fourcc(Fourcc::NV12) ||
-        input_candidates[0].fourcc == Fourcc(Fourcc::NM12)));
-  const bool use_gl_detiling =
-      (base::FeatureList::IsEnabled(media::kPreferGLImageProcessor) &&
-       input_candidates[0].fourcc == Fourcc(Fourcc::MM21));
-  if (use_gl_scaling || use_gl_detiling) {
-    auto processor = CreateGLImageProcessorWithInputCandidates(
-        input_candidates, input_visible_rect, output_size, output_storage_type,
-        client_task_runner, out_format_picker, error_cb);
-    if (processor)
-      return processor;
-  }
-#endif  // defined(ARCH_CPU_ARM_FAMILY)
-
-  auto processor = CreateLibYUVImageProcessorWithInputCandidates(
-      input_candidates, input_visible_rect, output_size, output_storage_type,
-      client_task_runner, out_format_picker, error_cb);
-  if (processor) {
-    return processor;
-  }
-
-  auto processor = CreateV4L2ImageProcessorWithInputCandidates(
-      input_candidates, input_visible_rect, output_storage_type, num_buffers,
-      client_task_runner, out_format_picker, error_cb);
-  if (processor) {
-    return processor;
-  }
-
 #endif
 
   return nullptr;
 }
-
-#if BUILDFLAG(USE_V4L2_CODEC)
-std::unique_ptr<ImageProcessor>
-ImageProcessorFactory::CreateLibYUVImageProcessorWithInputCandidatesForTesting(
-    const std::vector<ImageProcessor::PixelLayoutCandidate>& input_candidates,
-    const gfx::Rect& input_visible_rect,
-    const gfx::Size& output_size,
-    size_t num_buffers,
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-    PickFormatCB out_format_picker,
-    ImageProcessor::ErrorCB error_cb) {
-  return CreateLibYUVImageProcessorWithInputCandidates(
-      input_candidates, input_visible_rect, output_size,
-      VideoFrame::STORAGE_MAPPABLE_SHARED_IMAGE, client_task_runner,
-      out_format_picker, error_cb);
-}
-
-std::unique_ptr<ImageProcessor>
-ImageProcessorFactory::CreateGLImageProcessorWithInputCandidatesForTesting(
-    const std::vector<ImageProcessor::PixelLayoutCandidate>& input_candidates,
-    const gfx::Rect& input_visible_rect,
-    const gfx::Size& output_size,
-    size_t num_buffers,
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-    PickFormatCB out_format_picker,
-    ImageProcessor::ErrorCB error_cb) {
-#if defined(ARCH_CPU_ARM_FAMILY)
-  return CreateGLImageProcessorWithInputCandidates(
-      input_candidates, input_visible_rect, output_size,
-      VideoFrame::STORAGE_MAPPABLE_SHARED_IMAGE, client_task_runner,
-      out_format_picker, error_cb);
-#else
-  return nullptr;
-#endif
-}
-#endif
 
 }  // namespace media

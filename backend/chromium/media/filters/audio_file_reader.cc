@@ -29,10 +29,6 @@
 #include "media/filters/ffmpeg_audio_decoder.h"
 #include "media/formats/mpeg/mpeg1_audio_stream_parser.h"
 
-#if BUILDFLAG(ENABLE_SYMPHONIA)
-#include "media/filters/symphonia_audio_decoder.h"
-#endif
-
 namespace media {
 
 namespace {
@@ -72,15 +68,6 @@ bool AudioFileReader::OpenDecoder() {
     return false;
   }
 
-  // Under a very specific set of circumstances, we can use the
-  // SymphoniaAudioDecoder.
-#if BUILDFLAG(ENABLE_SYMPHONIA)
-  if (SymphoniaAudioDecoder::IsCodecSupported(config.codec())) {
-    decoder_ = std::make_unique<SymphoniaAudioDecoder>(
-        nullptr, &media_log_,
-        SymphoniaAudioDecoder::ExecutionMode::kSynchronous);
-  }
-#endif
   // By default, use the FFmpegAudioDecoder.
   if (!decoder_) {
     decoder_ = std::make_unique<FFmpegAudioDecoder>(

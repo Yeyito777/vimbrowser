@@ -3237,7 +3237,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kRemoteDebuggingPipe,
       switches::kRemoteDebuggingPort,
       switches::kRendererStartupDialog,
-      switches::kReportVp9AsAnUnsupportedMimeType,
       switches::kSkiaFontCacheLimitMb,
       switches::kSkiaResourceCacheLimitMb,
       switches::kTargetDeviceScaleForTesting,

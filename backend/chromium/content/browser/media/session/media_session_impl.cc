@@ -48,8 +48,6 @@
 #include "ui/gfx/favicon_size.h"
 #include "url/url_constants.h"
 
-
-
 namespace content {
 
 using blink::mojom::MediaSessionPlaybackState;
@@ -243,7 +241,6 @@ MediaSessionImpl::~MediaSessionImpl() {
   DCHECK(audio_focus_state_ == State::INACTIVE);
 }
 
-
 void MediaSessionImpl::WebContentsDestroyed() {
   delegate_->ReleaseRequestId();
 
@@ -297,7 +294,7 @@ void MediaSessionImpl::DidFinishNavigation(
 void MediaSessionImpl::OnWebContentsFocused(RenderWidgetHost*) {
   focused_ = true;
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
   // If we have just gained focus and we have audio focus we should re-request
   // system audio focus. This will ensure this media session is towards the top
   // of the stack if we have multiple sessions active at the same time.
@@ -642,7 +639,6 @@ void MediaSessionImpl::RebuildAndNotifyMediaPositionChanged() {
     return;
 
   position_ = position;
-
 
   for (auto& observer : observers_)
     observer->MediaSessionPositionChanged(position_);
@@ -1050,7 +1046,7 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
   if (is_ducking_)
     info->state = MediaSessionInfo::SessionState::kDucking;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   // If this is a webapp, and instanced media controls are on, mark this session
   // as a pwa session so that the browser sessions can stay isolated. This is
   // used to differentiate webapp sessions for different handling.
@@ -1061,7 +1057,7 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
       web_contents_delegate->ShouldUseInstancedSystemMediaControls();
 #else
   info->ignore_for_active_session = false;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#endif  // BUILDFLAG(IS_MAC)
 
   if (always_ignore_for_active_session_for_testing_) {
     info->ignore_for_active_session = true;
@@ -1815,7 +1811,6 @@ void MediaSessionImpl::RebuildAndNotifyMetadataChanged() {
     pip_window_controller->MediaSessionMetadataChanged(metadata_);
   }
 }
-
 
 void MediaSessionImpl::BuildMetadata(
     media_session::MediaMetadata& metadata,
