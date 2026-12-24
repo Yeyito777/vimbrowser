@@ -26,8 +26,6 @@ rtc_source_set("environment") {
 rtc_library("deprecated_global_field_trials") {
   visibility = [
     ":environment_factory",
-    "../../sdk:peerconnectionfactory_base_objc",
-    "../../sdk/android:peerconnection_jni",
   ]
   allow_poison = [ "environment_construction" ]
   sources = [
