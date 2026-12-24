@@ -144,11 +144,17 @@ def main():
                 before = ids()
                 ipc(f"open-background-tab {url}")
                 verify_new(before, nested, baseline=baseline)
+                # A visible sidebar keeps its folder without having the focus.
+                # Hidden, a new tab goes to the active tab's folder.
                 ipc("sidebar-focus web")
+                for visibility, folder in (("on", nested), ("off", 0)):
+                    ipc(f"sidebar-visibility {visibility}")
+                    baseline = ui()
+                    before = ids()
+                    ipc(f"open-background-tab {url}")
+                    verify_new(before, folder, baseline=baseline)
+                ipc("sidebar-visibility on")
                 baseline = ui()
-                before = ids()
-                ipc(f"open-background-tab {url}")
-                verify_new(before, 0, baseline=baseline)
                 print("PASS legacy inherited placement", flush=True)
 
                 for command in normal + context:
