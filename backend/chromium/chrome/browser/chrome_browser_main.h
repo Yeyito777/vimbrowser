@@ -48,7 +48,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   int PreCreateThreads() override;
   void PostCreateThreads() override;
   int PreMainMessageLoopRun() override;
-  bool ShouldInterceptMainMessageLoopRun() override;
   void OnFirstIdle() override;
   void PostMainMessageLoopRun() override;
   void PostDestroyThreads() override;

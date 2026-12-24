@@ -77,8 +77,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
 
   void InitializeMemorySystem();
 
-  bool IsInitFeatureListEarly() override;
-
   virtual ui::ResourceBundle::Delegate* GetResourceBundleDelegate() {
     return nullptr;
   }

@@ -31,9 +31,6 @@ class CONTENT_EXPORT BrowserMainRunner {
   // the exit code for the process.
   virtual int Initialize(content::MainFunctionParams parameters) = 0;
 
-  // Perform the default run logic.
-  virtual int Run() = 0;
-
   // Shut down the browser state.
   virtual void Shutdown() = 0;
 };

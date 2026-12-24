@@ -213,10 +213,6 @@ std::string Profile::GetDebugName() const {
   return name.empty() ? "UnknownProfile" : name;
 }
 
-TestingProfile* Profile::AsTestingProfile() {
-  return nullptr;
-}
-
 ChromeZoomLevelPrefs* Profile::GetZoomLevelPrefs() {
   return nullptr;
 }

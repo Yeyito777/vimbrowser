@@ -203,28 +203,6 @@ void WebContentsViewMac::StartDragging(
       {.notify_if_restricted = true,
        .off_the_record = web_contents_->GetBrowserContext()->IsOffTheRecord()});
 
-  // TODO(crbug.com/410835513): Unify with other declarations of
-  // CreateClipboardEndpoint.
-  ClipboardEndpoint source_endpoint(
-      base::optional_ref<const ui::DataTransferEndpoint>(data_endpoint),
-      base::BindRepeating(
-          [](GlobalRenderFrameHostId rfh_id) -> BrowserContext* {
-            auto* rfh = RenderFrameHost::FromID(rfh_id);
-            if (!rfh) {
-              return nullptr;
-            }
-            return rfh->GetBrowserContext();
-          },
-          web_contents_->GetPrimaryMainFrame()->GetGlobalId()),
-      *web_contents_->GetPrimaryMainFrame());
-
-  // Checks if the drag operation is allowed by enterprise policies
-  if (!GetContentClient()->browser()->IsDragAllowedByPolicy(source_endpoint,
-                                                            drop_data)) {
-    web_contents_->SystemDragEnded(source_rwh);
-    return;
-  }
-
   NSDragOperation mask = static_cast<NSDragOperation>(allowed_operations);
 
   [drag_dest_ initiateDragWithRenderWidgetHost:source_rwh dropData:drop_data];

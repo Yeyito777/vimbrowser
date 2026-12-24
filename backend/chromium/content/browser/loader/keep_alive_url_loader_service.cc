@@ -32,17 +32,10 @@
 namespace {
 
 constexpr size_t kMaxRetryCountsCacheSize = 1000u;
+constexpr size_t kMaxRetriesPerFactory = 20;
+constexpr size_t kMaxRetriesPerNetworkIsolationKey = 50;
 
 }  // namespace
-
-namespace features {
-
-const base::FeatureParam<size_t> kMaxRetriesPerFactory{
-    &blink::features::kFetchRetry, "max_retries_per_factory", 20};
-const base::FeatureParam<size_t> kMaxRetriesPerNetworkIsolationKey{
-    &blink::features::kFetchRetry, "max_retries_per_nik", 50};
-
-}  // namespace features
 
 namespace content {
 
@@ -255,21 +248,11 @@ class KeepAliveURLLoaderService::KeepAliveURLLoaderFactoriesBase {
         base::Unretained(this), context->network_isolation_key));
     weak_ptr_loaders_.emplace(receiver_id, std::move(raw_loader->GetWeakPtr()));
 
-    if (service_->loader_test_observer_) {
-      raw_loader->SetObserverForTesting(     // IN-TEST
-          service_->loader_test_observer_);  // IN-TEST
-    }
-
     return raw_loader;
   }
 
  private:
   std::vector<std::unique_ptr<blink::URLLoaderThrottle>> CreateThrottles() {
-    if (service_->url_loader_throttles_getter_for_testing_) {
-      return service_->url_loader_throttles_getter_for_testing_
-          .Run();  // IN-TEST
-    }
-
     // These throttles are also run by `blink::ThrottlingURLLoader`. However,
     // they have to be re-run here in case of handling in-browser redirects.
     // There is already a similar use case that also runs throttles in browser
@@ -309,7 +292,7 @@ class KeepAliveURLLoaderService::KeepAliveURLLoaderFactoriesBase {
   }
 
   bool CheckRetryEligibility(const net::NetworkIsolationKey& key) {
-    if (retry_count_ < features::kMaxRetriesPerFactory.Get()) {
+    if (retry_count_ < kMaxRetriesPerFactory) {
       return service_->CheckRetryEligibility(key);
     }
     return false;
@@ -612,7 +595,7 @@ bool KeepAliveURLLoaderService::CheckRetryEligibility(
   if (it == retry_counts_.end()) {
     return true;
   }
-  return it->second < features::kMaxRetriesPerNetworkIsolationKey.Get();
+  return it->second < kMaxRetriesPerNetworkIsolationKey;
 }
 
 void KeepAliveURLLoaderService::OnRetryScheduled(

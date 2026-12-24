@@ -78,8 +78,4 @@ ContentUtilityClient* ContentMainDelegate::CreateContentUtilityClient() {
   return new ContentUtilityClient();
 }
 
-bool ContentMainDelegate::IsInitFeatureListEarly() {
-  return false;
-}
-
 }  // namespace content

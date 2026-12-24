@@ -109,7 +109,6 @@ class LookalikeUrlNavigationThrottle : public content::NavigationThrottle {
       const std::vector<lookalikes::DomainInfo>& engaged_sites);
 
   raw_ptr<Profile> profile_;
-  bool use_test_profile_ = false;
 
   // Cached results from checking if a URL host is a lookalike. Also stores the
   // match type and suggested url. The lifetime of |this| is scoped to a single

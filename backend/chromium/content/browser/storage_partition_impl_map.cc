@@ -292,11 +292,6 @@ StoragePartitionImpl* StoragePartitionImplMap::Get(
                                    relative_partition_path));
   StoragePartitionImpl* partition = partition_ptr.get();
 
-  if (partition_config.is_default()) {
-    partition->SetProtoDatabaseProvider(
-        browser_context_->TakeDefaultProtoDatabaseProvider());
-  }
-
   partitions_[partition_config] = std::move(partition_ptr);
   partition->Initialize(fallback_for_blob_urls);
 

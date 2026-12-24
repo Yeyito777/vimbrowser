@@ -15,7 +15,6 @@ class ChromeFeatureListCreator;
 // value indicates the ResouceBundle couldn't be loaded.
 std::string LoadLocalState(
     ChromeFeatureListCreator* chrome_feature_list_creator,
-    ui::ResourceBundle::Delegate* resource_bundle_delegate,
-    bool is_running_tests);
+    ui::ResourceBundle::Delegate* resource_bundle_delegate);
 
 #endif  // CHROME_BROWSER_CHROME_RESOURCE_BUNDLE_HELPER_H_

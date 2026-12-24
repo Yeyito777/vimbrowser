@@ -233,11 +233,6 @@ void BackForwardCacheMetrics::DidCommitNavigation(
       devtools_instrumentation::BackForwardCacheNotUsed(
           navigation, page_store_result_.get(), page_store_tree_result_.get());
     }
-    if (test_observer_) {
-      // This is for reporting |page_store_tree_result_| for testing.
-      test_observer_->NotifyNotRestoredReasons(
-          std::move(page_store_tree_result_));
-    }
   }
   // Save the information about the last cross-document main frame navigation
   // that uses this metrics object.

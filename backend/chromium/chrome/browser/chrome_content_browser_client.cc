@@ -769,10 +769,6 @@ ChromeContentBrowserClient::GetWebContentsViewDelegate(
   return CreateWebContentsViewDelegate(web_contents);
 }
 
-bool ChromeContentBrowserClient::AllowGpuLaunchRetryOnIOThread() {
-  return true;
-}
-
 void ChromeContentBrowserClient::RenderProcessWillLaunch(
     content::RenderProcessHost* host) {
   Profile* profile = Profile::FromBrowserContext(host->GetBrowserContext());
@@ -1019,10 +1015,6 @@ bool ChromeContentBrowserClient::MayReuseHost(
   }
 
   return true;
-}
-
-size_t ChromeContentBrowserClient::GetProcessCountToIgnoreForLimit() {
-  return 0;
 }
 
 bool ChromeContentBrowserClient::ShouldTryToUseExistingProcessHost(
@@ -2826,13 +2818,6 @@ bool ChromeContentBrowserClient::AllowRenderingMhtmlOverHttp(
 #endif
 }
 
-bool ChromeContentBrowserClient::ShouldForceDownloadResource(
-    content::BrowserContext* browser_context,
-    const GURL& url,
-    const std::string& mime_type) {
-  return false;
-}
-
 std::unique_ptr<net::ClientCertStore>
 ChromeContentBrowserClient::CreateClientCertStore(
     content::BrowserContext* browser_context) {
@@ -3120,12 +3105,6 @@ void ChromeContentBrowserClient::IsClipboardCopyAllowedByPolicy(
     std::move(callback).Run(metadata.format_type, data,
                             std::move(replacement_data));
   }
-}
-
-bool ChromeContentBrowserClient::IsDragAllowedByPolicy(
-    const content::ClipboardEndpoint& source,
-    const content::DropData& drop_data) {
-  return true;
 }
 
 bool ChromeContentBrowserClient::
@@ -3478,9 +3457,8 @@ bool ChromeContentBrowserClient::ShouldDisableOriginAgentClusterDefault(
 }
 
 bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
-  return !is_minimal_mode_ &&
-         !base::CommandLine::ForCurrentProcess()->HasSwitch(
-             switches::kDisableComponentUpdate);
+  return !base::CommandLine::ForCurrentProcess()->HasSwitch(
+      switches::kDisableComponentUpdate);
 }
 
 bool ChromeContentBrowserClient::
@@ -3551,10 +3529,6 @@ bool ChromeContentBrowserClient::
     return pref->GetValue()->GetBool();
   }
   return true;
-}
-
-void ChromeContentBrowserClient::SetIsMinimalMode(bool minimal) {
-  is_minimal_mode_ = minimal;
 }
 
 bool ChromeContentBrowserClient::

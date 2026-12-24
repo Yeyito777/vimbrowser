@@ -172,10 +172,6 @@ class CONTENT_EXPORT WebContentsViewAura
   void PrepareDropData(DropData* drop_data,
                        const ui::OSExchangeData& data) const;
 
-  // Virtual for testing.
-  virtual bool IsDragAllowedByDataControlPolicy(const ClipboardEndpoint& source,
-                                                const DropData& drop_data);
-
   virtual void EndDrag(base::WeakPtr<RenderWidgetHostImpl> source_rwh_weak_ptr,
                        ui::mojom::DragOperation op);
 

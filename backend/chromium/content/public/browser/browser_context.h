@@ -325,13 +325,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   virtual FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() = 0;
 
-  // Takes the ProtoDatabaseProvider, if any, for the default storage partition.
-  // Embedders may choose to create a ProtoDatabaseProvider early, so this
-  // provides a way to reuse it.
-  virtual std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-  TakeDefaultProtoDatabaseProvider();
-
-
  private:
   // Please don't add more fields to BrowserContext.
   //

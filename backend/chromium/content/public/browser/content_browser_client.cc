@@ -81,8 +81,8 @@
 
 namespace content {
 
-std::unique_ptr<BrowserMainParts> ContentBrowserClient::CreateBrowserMainParts(
-    bool /* is_integration_test */) {
+std::unique_ptr<BrowserMainParts>
+ContentBrowserClient::CreateBrowserMainParts() {
   return nullptr;
 }
 
@@ -106,10 +106,6 @@ ContentBrowserClient::GetWebContentsViewDelegate(WebContents* web_contents) {
 
 bool ContentBrowserClient::IsShuttingDown() {
   return false;
-}
-
-bool ContentBrowserClient::AllowGpuLaunchRetryOnIOThread() {
-  return true;
 }
 
 std::optional<GURL> ContentBrowserClient::GetEffectiveURL(
@@ -253,10 +249,6 @@ bool ContentBrowserClient::IsSuitableHost(RenderProcessHost* process_host,
 
 bool ContentBrowserClient::MayReuseHost(RenderProcessHost* process_host) {
   return true;
-}
-
-size_t ContentBrowserClient::GetProcessCountToIgnoreForLimit() {
-  return 0;
 }
 
 bool ContentBrowserClient::ShouldTryToUseExistingProcessHost(
@@ -747,13 +739,6 @@ bool ContentBrowserClient::AllowRenderingMhtmlOverHttp(
   return false;
 }
 
-bool ContentBrowserClient::ShouldForceDownloadResource(
-    content::BrowserContext* browser_context,
-    const GURL& url,
-    const std::string& mime_type) {
-  return false;
-}
-
 
 std::unique_ptr<net::ClientCertStore>
 ContentBrowserClient::CreateClientCertStore(BrowserContext* browser_context) {
@@ -933,12 +918,6 @@ void ContentBrowserClient::IsClipboardCopyAllowedByPolicy(
     const ClipboardPasteData& data,
     IsClipboardCopyAllowedCallback callback) {
   std::move(callback).Run(metadata.format_type, data, std::nullopt);
-}
-
-bool ContentBrowserClient::IsDragAllowedByPolicy(
-    const ClipboardEndpoint& source,
-    const DropData& drop_data) {
-  return true;
 }
 
 

@@ -139,8 +139,7 @@ void ChromeContentBrowserClientCef::CleanupOnUIThread() {
 }
 
 std::unique_ptr<content::BrowserMainParts>
-ChromeContentBrowserClientCef::CreateBrowserMainParts(
-    bool is_integration_test) {
+ChromeContentBrowserClientCef::CreateBrowserMainParts() {
   auto host = std::make_unique<CefVimbrowserHost>();
   host_services_ = host.get();
   return BuildBrowserMainParts(std::move(host));

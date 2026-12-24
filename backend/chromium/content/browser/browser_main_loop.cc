@@ -434,8 +434,7 @@ void BrowserMainLoop::Init() {
     parameters_.startup_data.reset();
   }
 
-  parts_ = GetContentClient()->browser()->CreateBrowserMainParts(
-      !!parameters_.ui_task);
+  parts_ = GetContentClient()->browser()->CreateBrowserMainParts();
 }
 
 // BrowserMainLoop stages ==================================================
@@ -731,11 +730,6 @@ void BrowserMainLoop::CreateStartupTasks() {
       &BrowserMainLoop::PreMainMessageLoopRun, base::Unretained(this));
   startup_task_runner_->AddTask(std::move(pre_main_message_loop_run));
 
-// On Android and iOS, the native message loop is already running when the app
-// is entered and startup tasks are run asynchronously from it.
-// InterceptMainMessageLoopRun() thus needs to be forced instead of happening
-// from MainMessageLoopRun().
-
   startup_task_runner_->RunAllTasksNow(false);
 }
 
@@ -862,39 +856,6 @@ int BrowserMainLoop::PreMainMessageLoopRun() {
   // unresponsive tasks from the UI thread.
   base::DisallowUnresponsiveTasks();
   return result_code_;
-}
-
-BrowserMainLoop::ProceedWithMainMessageLoopRun
-BrowserMainLoop::InterceptMainMessageLoopRun() {
-  // Embedders can request not to run the loop (also voids |ui_task|).
-  if (parts_ && !parts_->ShouldInterceptMainMessageLoopRun())
-    return ProceedWithMainMessageLoopRun(false);
-
-  // The |ui_task| can be injected by tests to replace the main message loop.
-  if (parameters_.ui_task) {
-    std::move(parameters_.ui_task).Run();
-    return ProceedWithMainMessageLoopRun(false);
-  }
-
-  return ProceedWithMainMessageLoopRun(true);
-}
-
-void BrowserMainLoop::RunMainMessageLoop() {
-  if (InterceptMainMessageLoopRun() != ProceedWithMainMessageLoopRun(true))
-    return;
-
-  auto main_run_loop = std::make_unique<base::RunLoop>();
-
-#if BUILDFLAG(IS_MAC)
-  // Call Recycle() here as late as possible, before going into the loop because
-  // previous steps may have added things to it (e.g. while creating the main
-  // window).
-  if (parameters_.autorelease_pool)
-    parameters_.autorelease_pool->Recycle();
-#endif  // BUILDFLAG(IS_MAC)
-
-  DCHECK(main_run_loop);
-  main_run_loop->Run();
 }
 
 void BrowserMainLoop::PreShutdown() {

@@ -257,13 +257,6 @@ class CONTENT_EXPORT ContentBrowserClient {
                               const ClipboardPasteData& data,
                               std::optional<std::u16string> replacement_data)>;
 
-  // Checks if the drag operation initiated by the renderer is allowed by
-  // enterprise policies. This mirrors `IsClipboardCopyAllowedByPolicy` but
-  // accepts the full `DropData` bundle, allowing the embedder to inspect all
-  // data types present in the drag. The default implementation allows the drag.
-  virtual bool IsDragAllowedByPolicy(const ClipboardEndpoint& source,
-                                     const struct DropData& drop_data);
-
   // Records the detailed reason for ShouldUseSpareRenderProcessHost returning
   // .
   //
@@ -285,12 +278,7 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Allows the embedder to set any number of custom BrowserMainParts
   // implementations for the browser startup code. See comments in
   // browser_main_parts.h.
-  // |is_integration_test| is true iff MainFunctionParams::ui_task was set and
-  // will thus intercept MainMessageLoopRun (i.e. in integration tests -- ref.
-  // BrowserMainParts::ShouldInterceptMainMessageLoopRun for additional control
-  // the embedder has over that).
-  virtual std::unique_ptr<BrowserMainParts> CreateBrowserMainParts(
-      bool is_integration_test);
+  virtual std::unique_ptr<BrowserMainParts> CreateBrowserMainParts();
 
   // Queues `task` until after the startup phase (for whatever definition of
   // "startup" the embedder has in mind). This may be called on any thread.
@@ -322,9 +310,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // embedder to return an (optional) delegate to customize it.
   virtual std::unique_ptr<WebContentsViewDelegate> GetWebContentsViewDelegate(
       WebContents* web_contents);
-
-  // Allow embedder control GPU process launch retry on failure behavior.
-  virtual bool AllowGpuLaunchRetryOnIOThread();
 
   // Notifies that a render process will be created. This is called before
   // the content layer adds its own BrowserMessageFilters, so that the
@@ -530,13 +515,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns whether a new view for a new site instance can be added to a
   // given |process_host|.
   virtual bool MayReuseHost(RenderProcessHost* process_host);
-
-  // Returns a number of processes to ignore when deciding whether to reuse
-  // processes when over the process limit. This is useful for embedders that
-  // may want to partly delay when normal pages start reusing processes (e.g.,
-  // if another process type has a large number of processes). Defaults to 0.
-  // Must be less than or equal to the total number of RenderProcessHosts.
-  virtual size_t GetProcessCountToIgnoreForLimit();
 
   // Returns whether a new process should be created or an existing one should
   // be reused based on the URL we want to load. This should return false,
@@ -1477,14 +1455,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool AllowRenderingMhtmlOverHttp(
       NavigationUIData* navigation_ui_data);
 
-  // Called on IO or UI thread to determine whether or not to allow load and
-  // render MHTML page from http/https URLs.
-  virtual bool ShouldForceDownloadResource(
-      content::BrowserContext* browser_context,
-      const GURL& url,
-      const std::string& mime_type);
-
-
   // Get platform ClientCertStore. May return nullptr. Called on the UI thread.
   virtual std::unique_ptr<net::ClientCertStore> CreateClientCertStore(
       BrowserContext* browser_context);
@@ -1951,10 +1921,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // cross-site navigations that create a new BrowsingContextGroup.
   virtual bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
       content::BrowserContext* browser_context);
-
-  // Set whether the browser is running in minimal mode (where most subsystems
-  // are left uninitialized).
-  virtual void SetIsMinimalMode(bool minimal) {}
 
   // Returns whether, when using SubCaptureTargets (cropTo, restrictTo),
   // the sub-capture target tokens should be associated with the *outermost*
