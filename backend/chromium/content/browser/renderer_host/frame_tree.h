@@ -356,18 +356,11 @@ class CONTENT_EXPORT FrameTree {
   // |source_new_browsing_context_state| is the BrowsingContextState used by the
   // speculative frame host, which may differ from the BrowsingContextState in
   // |source| during cross-origin cross- browsing-instance navigations.
-  //
-  // |navigation_metrics_token| is a token identifying the navigation for which
-  // these proxies are being created, if any. It allows metrics code and trace
-  // events to tie together different IPCs and events pertaining to a particular
-  // navigation. It's nullopt for non-navigation cases such as creating proxies
-  // for a new subframe.
   void CreateProxiesForSiteInstanceGroup(
       FrameTreeNode* source,
       SiteInstanceGroup* site_instance_group,
       const scoped_refptr<BrowsingContextState>&
-          source_new_browsing_context_state,
-      const std::optional<base::UnguessableToken>& navigation_metrics_token);
+          source_new_browsing_context_state);
 
   // Convenience accessor for the main frame's RenderFrameHostImpl.
   RenderFrameHostImpl* GetMainFrame() const;

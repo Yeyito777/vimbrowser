@@ -206,7 +206,6 @@ std::string RenderFrameProxyHost::ToDebugString() {
 }
 
 bool RenderFrameProxyHost::InitRenderFrameProxy(
-    const std::optional<base::UnguessableToken>& navigation_metrics_token,
     BatchedProxyIPCSender* batched_proxy_ipc_sender) {
   DCHECK(!render_frame_proxy_created_);
   // We shouldn't be creating proxies for subframes of frames in
@@ -290,12 +289,9 @@ bool RenderFrameProxyHost::InitRenderFrameProxy(
       // `BatchedProxyIPCSender::CreateAllProxies`, after all proxies
       // are created.
     } else {
-      // Note that `navigation_metrics_token` is intentionally *not* passed in
-      // this IPC. This is because in practice, this path is no longer used for
-      // creating proxies during a navigation; this is done via
-      // `batched_proxy_ipc_sender` above instead. This path is still used for
-      // non-navigation proxy creation, such as creating proxies for a newly
-      // created subframe.
+      // Proxies for a navigation are created via `batched_proxy_ipc_sender`
+      // above. This path is for other proxies, such as those of a newly created
+      // subframe.
       parent_proxy->GetAssociatedRemoteFrame()->CreateRemoteChild(
           frame_token_, opener_frame_token, frame_tree_node_->tree_scope_type(),
           frame_tree_node_->current_replication_state().Clone(),
@@ -309,7 +305,7 @@ bool RenderFrameProxyHost::InitRenderFrameProxy(
         frame_token_, opener_frame_token,
         frame_tree_node_->current_replication_state().Clone(),
         frame_tree_node_->IsLoading(), devtools_frame_token,
-        navigation_metrics_token, CreateAndBindRemoteFrameInterfaces(),
+        CreateAndBindRemoteFrameInterfaces(),
         CreateAndBindRemoteMainFrameInterfaces());
     SetRenderFrameProxyCreated(true);
   }
@@ -367,8 +363,7 @@ void RenderFrameProxyHost::UpdateOpener() {
   if (frame_tree_node_->opener()) {
     frame_tree_node_->opener()->render_manager()->CreateOpenerProxies(
         site_instance_group(), frame_tree_node_,
-        frame_tree_node_->current_frame_host()->browsing_context_state(),
-        /*navigation_metrics_token=*/std::nullopt);
+        frame_tree_node_->current_frame_host()->browsing_context_state());
   }
 
   if (!is_render_frame_proxy_live())
@@ -578,12 +573,9 @@ void RenderFrameProxyHost::RouteMessageEvent(
           // speculative or pending-commit RenderFrameHosts.
           CHECK_EQ(source_rfh,
                    source_rfh->frame_tree_node()->current_frame_host());
-          source_rfh->frame_tree_node()
-              ->render_manager()
-              ->CreateOpenerProxies(
-                  target_rfh->GetSiteInstance()->group(), nullptr,
-                  source_rfh->browsing_context_state(),
-                  /*navigation_metrics_token=*/std::nullopt);
+          source_rfh->frame_tree_node()->render_manager()->CreateOpenerProxies(
+              target_rfh->GetSiteInstance()->group(), nullptr,
+              source_rfh->browsing_context_state());
         }
       }
 

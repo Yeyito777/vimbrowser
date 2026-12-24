@@ -160,10 +160,6 @@ struct CreateViewParams {
   // https://github.com/WICG/attribution-reporting-api/blob/main/app_to_web.md
   network.mojom.AttributionSupport attribution_support;
 
-  // Identifies the navigation that triggered this view creation, if any. Used
-  // for collecting metrics.
-  mojo_base.mojom.UnguessableToken? navigation_metrics_token;
-
   // A snapshot of the history information when this view was created.
   int32 history_index = -1;
   int32 history_length = 0;
@@ -350,10 +346,6 @@ struct CreateFrameParams {
   // Set if this frame corresponds to the main frame for a non top-level
   // FrameTree (GuestView, fenced frame etc.).
   bool is_for_nested_main_frame;
-
-  // Identifies the navigation that triggered this frame creation, if any. Used
-  // for collecting metrics.
-  mojo_base.mojom.UnguessableToken? navigation_metrics_token;
 };
 
 // Provided with each call to Frame::GetSerializedHtmlWithLocalLinks() so that

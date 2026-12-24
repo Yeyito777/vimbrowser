@@ -4269,8 +4269,7 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
           /*http_response_code=*/-1,
           blink::mojom::NavigationApiHistoryEntryArrays::New(),
           /*early_hints_preloaded_resources=*/std::vector<GURL>(),
-          // This timestamp will be populated when the commit IPC is sent.
-          /*commit_sent=*/base::TimeTicks(), /*srcdoc_value=*/std::string(),
+          /*srcdoc_value=*/std::string(),
           /*should_load_data_url=*/false,
           /*ancestor_or_self_has_cspee=*/node->AncestorOrSelfHasCSPEE(),
           /*reduced_accept_language=*/std::string(),
@@ -4291,12 +4290,10 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
           node->current_frame_host()->GetCachedPermissionStatuses(),
           /*should_skip_screentshot=*/false,
           /*force_new_document_sequence_number=*/false,
-          /*navigation_metrics_token=*/base::UnguessableToken::Create(),
           /*commit_target_frame_token=*/std::nullopt,
           /*permissions_policy_override=*/std::nullopt,
           /*internal_scroll_to_text_fragment=*/
           params.internal_scroll_to_text_fragment);
-
 
   commit_params->was_activated = params.was_activated;
 

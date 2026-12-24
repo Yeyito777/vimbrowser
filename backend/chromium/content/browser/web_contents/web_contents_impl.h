@@ -1034,9 +1034,7 @@ class CONTENT_EXPORT WebContentsImpl
   bool CreateRenderViewForRenderManager(
       RenderViewHost* render_view_host,
       const std::optional<blink::FrameToken>& opener_frame_token,
-      RenderFrameProxyHost* proxy_host,
-      const std::optional<base::UnguessableToken>& navigation_metrics_token)
-      override;
+      RenderFrameProxyHost* proxy_host) override;
   void CreateRenderWidgetHostViewForRenderManager(
       RenderViewHost* render_view_host) override;
   void BeforeUnloadFiredFromRenderManager(

@@ -2830,8 +2830,7 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
       CreateParams::kInitializeAndWarmupRendererProcess) {
     if (!GetRenderManager()->current_frame_host()->IsRenderFrameLive()) {
       GetRenderManager()->InitRenderView(
-          site_instance->group(), GetRenderViewHost(), /*proxy=*/nullptr,
-          /*navigation_metrics_token=*/std::nullopt);
+          site_instance->group(), GetRenderViewHost(), /*proxy=*/nullptr);
     }
   }
 
@@ -8243,8 +8242,7 @@ void WebContentsImpl::CreateRenderWidgetHostViewForRenderManager(
 bool WebContentsImpl::CreateRenderViewForRenderManager(
     RenderViewHost* render_view_host,
     const std::optional<blink::FrameToken>& opener_frame_token,
-    RenderFrameProxyHost* proxy_host,
-    const std::optional<base::UnguessableToken>& navigation_metrics_token) {
+    RenderFrameProxyHost* proxy_host) {
   TRACE_EVENT1("browser,navigation",
                "WebContentsImpl::CreateRenderViewForRenderManager",
                "render_view_host", render_view_host);
@@ -8262,8 +8260,7 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
   // TODO(crbug.com/40166243): Given MPArch, should we pass
   // opened_by_another_window_ for non primary FrameTrees?
   if (!rvh_impl->CreateRenderView(opener_frame_token, proxy_routing_id,
-                                  opened_by_another_window_,
-                                  navigation_metrics_token)) {
+                                  opened_by_another_window_)) {
     return false;
   }
 
@@ -8294,7 +8291,6 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
 
   return true;
 }
-
 
 bool WebContentsImpl::CompletedFirstVisuallyNonEmptyPaint() {
   return GetPrimaryPage().did_first_visually_non_empty_paint();

@@ -104,7 +104,6 @@
 #include "content/renderer/render_process.h"
 #include "content/renderer/render_thread_impl.h"
 #include "content/renderer/renderer_blink_platform_impl.h"
-#include "content/renderer/renderer_navigation_metrics_manager.h"
 #include "content/renderer/service_worker/service_worker_network_provider_for_frame.h"
 #include "content/renderer/service_worker/web_service_worker_provider_impl.h"
 #include "content/renderer/skia_benchmarking_extension.h"
@@ -1082,60 +1081,6 @@ perfetto::protos::pbzero::FrameDeleteIntention FrameDeleteIntentionToProto(
   NOTREACHED();
 }
 
-void LogCommitHistograms(base::TimeTicks commit_sent,
-                         bool is_main_frame,
-                         const GURL& new_page_url) {
-  if (!base::TimeTicks::IsConsistentAcrossProcesses())
-    return;
-
-  const char* frame_type = is_main_frame ? "MainFrame" : "Subframe";
-  auto now = base::TimeTicks::Now();
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.RendererCommitDelay.", frame_type}),
-      now - commit_sent);
-  if (auto* task = base::TaskAnnotator::CurrentTaskForThread()) {
-    base::UmaHistogramTimes(
-        base::StrCat({"Navigation.RendererCommitQueueTime.", frame_type}),
-        now - task->queue_time);
-  }
-
-  // Some tests don't set the render thread.
-  if (!RenderThreadImpl::current())
-    return;
-
-  base::TimeTicks run_loop_start_time =
-      RenderThreadImpl::current()->run_loop_start_time();
-  // If the commit was sent before the run loop was started for this process,
-  // the navigation was likely delayed while waiting for the process to start.
-  if (commit_sent < run_loop_start_time) {
-    base::UmaHistogramTimes(
-        base::StrCat({"Navigation.RendererCommitProcessWaitTime.", frame_type}),
-        run_loop_start_time - commit_sent);
-  }
-
-  // We want to record the following metric just one time per process.
-  static bool is_first_commit = true;
-  if (is_first_commit) {
-    is_first_commit = false;
-    if (run_loop_start_time <= now && new_page_url.is_valid() &&
-        new_page_url.SchemeIsHTTPOrHTTPS()) {
-      const char* const name =
-          is_main_frame
-              ? "Navigation.RendererRunLoopStartToFirstCommitNavigation2."
-                "MainFrame"
-              : "Navigation.RendererRunLoopStartToFirstCommitNavigation2."
-                "Subframe";
-      const auto trace_id = perfetto::NamedTrack(
-          perfetto::StaticString(name),
-          reinterpret_cast<uintptr_t>(RenderThreadImpl::current()));
-      TRACE_EVENT_BEGIN("navigation", perfetto::StaticString(name), trace_id,
-                        run_loop_start_time, "url", new_page_url);
-      TRACE_EVENT_END("navigation", trace_id, now);
-      base::UmaHistogramLongTimes(name, now - run_loop_start_time);
-    }
-  }
-}
-
 content::mojom::WindowContainerType WindowFeaturesToContainerType(
     const blink::WebWindowFeatures& window_features) {
   if (window_features.background) {
@@ -1616,7 +1561,6 @@ void RenderFrameImpl::CreateFrame(
     base::optional_ref<const blink::FrameToken> parent_frame_token,
     base::optional_ref<const blink::FrameToken> previous_sibling_frame_token,
     const base::UnguessableToken& devtools_frame_token,
-    const std::optional<base::UnguessableToken>& navigation_metrics_token,
     blink::mojom::TreeScopeType tree_scope_type,
     blink::mojom::FrameReplicationStatePtr replicated_state,
     mojom::CreateFrameWidgetParamsPtr widget_params,
@@ -1625,8 +1569,6 @@ void RenderFrameImpl::CreateFrame(
     const blink::DocumentToken& document_token,
     blink::mojom::PolicyContainerPtr policy_container,
     bool is_for_nested_main_frame) {
-  base::ElapsedTimer timer;
-
   // TODO(danakj): Split this method into two pieces. The first block makes a
   // WebLocalFrame and collects the `blink::WebView` and RenderFrame for it. The
   // second block uses that to make a RenderWidget, if needed.
@@ -1780,10 +1722,6 @@ void RenderFrameImpl::CreateFrame(
   }
 
   render_frame->Initialize(web_frame->Parent());
-
-  RendererNavigationMetricsManager::Instance().AddCreateFrameEvent(
-      navigation_metrics_token, timer.start_time(), timer.Elapsed());
-  // Add any new code above the AddCreateFrameEvent call.
 }
 
 // static
@@ -2452,8 +2390,6 @@ void RenderFrameImpl::CommitNavigation(
     mojom::CookieManagerInfoPtr cookie_manager_info,
     mojom::StorageInfoPtr storage_info,
     mojom::NavigationClient::CommitNavigationCallback commit_callback) {
-  RendererNavigationMetricsManager::Instance().MarkCommitStart(
-      commit_params->navigation_metrics_token);
   base::ElapsedTimer timer;
   base::ScopedUmaHistogramTimer histogram_timer(kCommitRenderFrame);
   base::ScopedUmaHistogramTimer histogram_timer_frame(base::StrCat(
@@ -2463,8 +2399,6 @@ void RenderFrameImpl::CommitNavigation(
   DCHECK(navigation_client_impl_);
   DCHECK(!blink::IsRendererDebugURL(common_params->url));
   DCHECK(!NavigationTypeUtils::IsSameDocument(common_params->navigation_type));
-  LogCommitHistograms(commit_params->commit_sent, is_main_frame_,
-                      common_params->url);
 
   // Clear the `redirects` array to ensure it is not accidentally used somewhere
   // downstream of this code.
@@ -2838,8 +2772,6 @@ void RenderFrameImpl::CommitFailedNavigation(
   TRACE_EVENT1("navigation,benchmark,rail",
                "RenderFrameImpl::CommitFailedNavigation", "frame_token",
                frame_token_);
-  RendererNavigationMetricsManager::Instance().MarkCommitStart(
-      commit_params->navigation_metrics_token);
   DCHECK(navigation_client_impl_);
   DCHECK(!NavigationTypeUtils::IsSameDocument(common_params->navigation_type));
 
@@ -3026,9 +2958,6 @@ void RenderFrameImpl::CommitSameDocumentNavigation(
     blink::mojom::CommonNavigationParamsPtr common_params,
     blink::mojom::CommitNavigationParamsPtr commit_params,
     CommitSameDocumentNavigationCallback callback) {
-  RendererNavigationMetricsManager::Instance().MarkCommitStart(
-      commit_params->navigation_metrics_token);
-
   DCHECK(!blink::IsRendererDebugURL(common_params->url));
   DCHECK(!NavigationTypeUtils::IsReload(common_params->navigation_type));
   DCHECK(!commit_params->is_view_source);
@@ -4850,18 +4779,6 @@ void RenderFrameImpl::DidCommitNavigationInternal(
     main_frame_intersection_rect_.reset();
     main_frame_viewport_rect_.reset();
   }
-
-  // Record metrics and trace events for the navigation that was just committed.
-  // For the navigation start time, use `actual_navigation_start` from
-  // common_params() instead of `navigation_start`, since the latter might've
-  // been adjusted by beforeunload handling, and it's important to use the
-  // non-adjusted version for trace events.
-  RendererNavigationMetricsManager::Instance().ProcessNavigationCommit(
-      navigation_state->commit_params().navigation_metrics_token,
-      navigation_state->common_params().url,
-      navigation_state->common_params().actual_navigation_start,
-      navigation_state->commit_params().commit_sent, IsMainFrame());
-  // Add any new code above the ProcessNavigationCommit call.
 }
 
 void RenderFrameImpl::PrepareFrameForCommit(

@@ -261,7 +261,6 @@ int RendererMain(MainFunctionParams parameters) {
       TRACE_EVENT_INSTANT0("toplevel", "RendererMain.START_MSG_LOOP",
                            TRACE_EVENT_SCOPE_THREAD);
       const base::TimeTicks run_loop_start_time = base::TimeTicks::Now();
-      RenderThreadImpl::current()->set_run_loop_start_time(run_loop_start_time);
       LogTimeToStartRunLoop(command_line, run_loop_start_time);
       run_loop.Run();
     }
