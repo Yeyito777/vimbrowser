@@ -79,10 +79,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
 
   bool IsInitFeatureListEarly() override;
 
-  virtual ui::ResourceBundle::Delegate* GetResourceBundleDelegate() {
-    return nullptr;
-  }
-
   std::unique_ptr<ChromeContentBrowserClient> chrome_content_browser_client_;
   std::unique_ptr<ChromeContentUtilityClient> chrome_content_utility_client_;
 
