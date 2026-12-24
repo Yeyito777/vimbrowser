@@ -17,10 +17,11 @@ from contextlib import contextmanager
 import time
 import traceback
 
+from PIL import Image, ImageChops
 from Xlib import X, XK
 from Xlib.ext import xtest
 
-from engine_dialog import Input, active_page, prompt_buttons
+from engine_dialog import Input, active_page, box
 from engine_frames_test import frame_js, site
 from engine_harness import BrowserExited, launch, until
 from engine_permission_test import FAKE_DEVICES, answer, decisions, settled, still_waiting
@@ -38,12 +39,49 @@ ASK = """window.out = {asked: true};
     true"""
 
 
+# The prompt's size and colours, from browser_window_internal.h and theme.h.
+WIDTH, HEIGHT = 640, 124
+BORDER = ALLOW = (29, 155, 240)
+DENY = (15, 25, 60)
+
+
+def solid(image, colour):
+    """Mask of the pixels with exactly this colour."""
+    r, g, b = ImageChops.difference(image, Image.new("RGB", image.size, colour)).split()
+    return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 0 if v else 255)
+
+
+def media_buttons(image):
+    """The media prompt's allow and deny buttons, or [] without a prompt.
+
+    A blank page is as dark as the prompt, so look for its border: two lines of
+    exactly its width, one height apart.
+    """
+    mask, width = solid(image, BORDER), image.width
+    rows, line = mask.tobytes(), b"\xff" * WIDTH
+    lines = set()
+    for y in range(image.height):
+        row = rows[y * width:(y + 1) * width]
+        x = row.find(line)
+        if x >= 0 and row[x + WIDTH:x + WIDTH + 1] != b"\xff":
+            lines.add((x, y))
+    for x, y in sorted(lines):
+        if (x, y + HEIGHT - 1) not in lines:
+            continue
+        inside = (x + 1, y + 1, x + WIDTH - 1, y + HEIGHT - 1)
+        found = [box(solid(image.crop(inside), colour)) for colour in (ALLOW, DENY)]
+        if all(area and filled > 0.6 and area[2] - area[0] > 80 and area[3] - area[1] > 15
+               for area, filled in found):
+            return [(inside[0] + a[0], inside[1] + a[1], inside[0] + a[2], inside[1] + a[3])
+                    for a, _ in found]
+    return []
+
+
 class Page:
     def __init__(self, b, native, window, port):
         self.b, self.native, self.window, self.port = b, native, window, port
         self.tab, self.tree = active_page(b, "/home")
         native.focus(window)
-        self.plain = native.shot()
 
     def press(self, key):
         self.native.press(self.window, key)
@@ -69,18 +107,18 @@ class Page:
         assert self.b.js(self.tab, ASK)
 
     def shows(self):
-        return len(prompt_buttons(self.plain, self.native.shot())) == 2
+        return bool(media_buttons(self.native.shot()))
 
     def appears(self):
         """At once, so before the pause that lets a key answer."""
         until(self.shows, "media prompt")
 
     def settles(self):
-        """Up long enough to take an answer. Allow is on the left."""
-        return self.native.prompt(self.plain)
+        """Up long enough to take an answer. Returns the allow and deny buttons."""
+        return self.native.steady_buttons(media_buttons)
 
     def gone(self):
-        self.native.prompt_gone(self.plain)
+        until(lambda: not self.shows(), "media prompt closed")
 
     def unanswered(self, why):
         assert answer(self.b, self.tab) is None, (why, answer(self.b, self.tab))
@@ -295,7 +333,10 @@ def navigation(binary):
 
 
 def no_origin(binary):
-    """A sandboxed frame has no origin to show or remember, so it is refused."""
+    """A sandboxed frame has no origin to show or remember.
+
+    Chromium refuses it before the shell is asked, hence the other error.
+    """
     with opened(binary) as p:
         assert p.b.js(p.tab, """const f = document.createElement('iframe');
             f.sandbox = 'allow-scripts'; f.allow = 'microphone *'; f.src = '/sandboxed';
@@ -303,8 +344,9 @@ def no_origin(binary):
         frame = p.child("/sandboxed")
         assert frame_js(p.b, p.tab, frame, "self.origin") == "null"
         assert frame_js(p.b, p.tab, frame, ASK)
-        assert until(lambda: frame_js(p.b, p.tab, frame, "window.out.error || window.out.value"),
-                     "sandboxed request") == REFUSED["error"]
+        result = until(lambda: frame_js(p.b, p.tab, frame, "window.out.error || window.out.value"),
+                       "sandboxed request")
+        assert result in ("SecurityError", REFUSED["error"]), result
         assert not p.shows() and not decisions(p.b), decisions(p.b)
 
 
