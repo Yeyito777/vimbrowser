@@ -50,6 +50,32 @@ function checkSharedGetters(expect) {
   frame.remove();
 }
 
+// interactivity: auto in a page's styles must not undo [inert].
+function checkInert(expect) {
+  const style = document.createElement("style");
+  style.textContent = ".page { interactivity: auto !important }";
+  const box = document.createElement("div");
+  box.innerHTML = `<div><button class="page">free</button></div>
+    <div inert class="page" style="interactivity: auto"><button>held</button></div>
+    <button inert class="page" style="interactivity: auto !important">held</button>`;
+  document.body.append(style, box);
+  const [free, child, itself] = box.querySelectorAll("button");
+  const hit = button => {
+    button.scrollIntoView();
+    const r = button.getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button;
+  };
+  for (const [button, active, name] of [[free, true, "button outside [inert]"],
+                                        [child, false, "button in [inert]"], [itself, false, "[inert] button"]]) {
+    button.focus();
+    expect((document.activeElement === button) === active, name + ", focus");
+    expect(hit(button) === active, name + ", hit test");
+    button.blur();
+  }
+  box.remove();
+  style.remove();
+}
+
 // Served from loopback so secure-context checks cannot hide leaked APIs.
 async function check({dawn, requireGL, decodeHistory}) {
   const errors = [], gl = [];
@@ -81,6 +107,7 @@ async function check({dawn, requireGL, decodeHistory}) {
     expect(CSS.supports("selector(:fullscreen)") && "requestFullscreen" in Element.prototype,
            "ordinary fullscreen");
     checkSharedGetters(expect);
+    checkInert(expect);
     expect("documentPictureInPicture" in self, "document PiP");
     const video = document.createElement("video");
     expect(!("remote" in video || "disableRemotePlayback" in video), "remote video controls");
