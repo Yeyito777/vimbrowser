@@ -29,9 +29,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) VirtualKeyboardController {
   // Removes a registered observer.
   virtual void RemoveObserver(VirtualKeyboardControllerObserver* observer) = 0;
 
-  // Returns true if the virtual keyboard is currently visible.
-  virtual bool IsKeyboardVisible() = 0;
-
  protected:
   VirtualKeyboardController() = default;
 };

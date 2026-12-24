@@ -56,10 +56,6 @@ InputMethodAuraLinux::InputMethodAuraLinux(
 
 InputMethodAuraLinux::~InputMethodAuraLinux() = default;
 
-LinuxInputMethodContext* InputMethodAuraLinux::GetContextForTesting() {
-  return context_.get();
-}
-
 // Overriden from InputMethod.
 
 ui::EventDispatchDetails InputMethodAuraLinux::DispatchKeyEvent(
@@ -445,11 +441,6 @@ bool InputMethodAuraLinux::IgnoringNonKeyInput() const {
          base::TimeTicks::Now() < suppress_non_key_input_until_;
 }
 
-bool InputMethodAuraLinux::IsCandidatePopupOpen() const {
-  // There seems no way to detect candidate windows or any popups.
-  return false;
-}
-
 VirtualKeyboardController*
 InputMethodAuraLinux::GetVirtualKeyboardController() {
   // This should only be not null when set via testing.
@@ -459,10 +450,6 @@ InputMethodAuraLinux::GetVirtualKeyboardController() {
 }
 
 // Overriden from ui::LinuxInputMethodContextDelegate
-
-gfx::AcceleratedWidget InputMethodAuraLinux::GetClientWindowKey() const {
-  return widget_;
-}
 
 void InputMethodAuraLinux::OnCommit(const std::u16string& text) {
   if (IgnoringNonKeyInput() || !GetTextInputClient())
@@ -500,21 +487,8 @@ void InputMethodAuraLinux::OnCommit(const std::u16string& text) {
   }
 }
 
-void InputMethodAuraLinux::OnInsertImage(const GURL& src) {
-  if (auto* text_input_client = GetTextInputClient()) {
-    text_input_client->InsertImage(src);
-  }
-}
-
 void InputMethodAuraLinux::OnConfirmCompositionText(bool keep_selection) {
   ConfirmCompositionText(keep_selection);
-}
-
-void InputMethodAuraLinux::OnDeleteSurroundingText(size_t before,
-                                                   size_t after) {
-  auto* client = GetTextInputClient();
-  if (client && composition_.text.empty())
-    client->ExtendSelectionAndDelete(before, after);
 }
 
 void InputMethodAuraLinux::OnPreeditChanged(
@@ -526,27 +500,6 @@ void InputMethodAuraLinux::OnPreeditEnd() {
   TextInputClient* client = GetTextInputClient();
   OnPreeditUpdate(CompositionText(),
                   !is_sync_mode_ && client && client->HasCompositionText());
-}
-
-void InputMethodAuraLinux::OnSetPreeditRegion(
-    const gfx::Range& range,
-    const std::vector<ImeTextSpan>& spans) {
-  auto* text_input_client = GetTextInputClient();
-  if (!text_input_client)
-    return;
-  text_input_client->SetCompositionFromExistingText(range, spans);
-
-  std::u16string text;
-  if (text_input_client->GetTextFromRange(range, &text)) {
-    composition_changed_ |= composition_.text != text;
-    composition_.text = text;
-  }
-  last_commit_result_.reset();
-}
-
-void InputMethodAuraLinux::OnSetVirtualKeyboardOccludedBounds(
-    const gfx::Rect& screen_bounds) {
-  SetVirtualKeyboardBounds(screen_bounds);
 }
 
 // Overridden from InputMethodBase.

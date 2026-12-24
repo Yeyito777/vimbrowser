@@ -5,7 +5,6 @@
 #include "ui/base/ime/init/input_method_factory.h"
 
 #include "base/command_line.h"
-#include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "build/build_config.h"
 #include "ui/base/ime/mock_input_method.h"
@@ -20,33 +19,11 @@
 #include "ui/base/ime/input_method_minimal.h"
 #endif
 
-namespace {
-
-ui::InputMethod* g_input_method_for_testing = nullptr;
-
-bool g_input_method_set_for_testing = false;
-
-bool g_create_input_method_called = false;
-
-}  // namespace
-
 namespace ui {
 
 std::unique_ptr<InputMethod> CreateInputMethod(
     ImeKeyEventDispatcher* ime_key_event_dispatcher,
     gfx::AcceleratedWidget widget) {
-  if (!g_create_input_method_called)
-    g_create_input_method_called = true;
-
-  if (g_input_method_for_testing) {
-    ui::InputMethod* ret = g_input_method_for_testing;
-    g_input_method_for_testing = nullptr;
-    return base::WrapUnique(ret);
-  }
-
-  if (g_input_method_set_for_testing)
-    return std::make_unique<MockInputMethod>(ime_key_event_dispatcher);
-
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kHeadless))
     return base::WrapUnique(new MockInputMethod(ime_key_event_dispatcher));
 
@@ -58,29 +35,6 @@ std::unique_ptr<InputMethod> CreateInputMethod(
 #else
   return std::make_unique<InputMethodMinimal>(ime_key_event_dispatcher);
 #endif
-}
-
-void SetUpInputMethodForTesting(InputMethod* input_method) {
-  g_input_method_for_testing = input_method;
-}
-
-ScopedTestInputMethodFactory::ScopedTestInputMethodFactory() {
-  CHECK(!g_input_method_set_for_testing)
-      << "ScopedTestInputMethodFactory was created after calling "
-         "ui::SetUpInputMethodFactoryForTesting or inside another "
-         "ScopedTestInputMethodFactory lifetime.";
-
-  DLOG_IF(WARNING, g_create_input_method_called)
-      << "ui::CreateInputMethod was already called. That can happen when other "
-         "tests in the same process uses normal ui::InputMethod instance.";
-
-  g_input_method_set_for_testing = true;
-  g_create_input_method_called = false;
-}
-
-ScopedTestInputMethodFactory::~ScopedTestInputMethodFactory() {
-  g_input_method_set_for_testing = false;
-  g_create_input_method_called = false;
 }
 
 }  // namespace ui
