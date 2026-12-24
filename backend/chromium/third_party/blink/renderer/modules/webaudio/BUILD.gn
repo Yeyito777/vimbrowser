@@ -7,7 +7,7 @@ import("//third_party/blink/renderer/modules/modules.gni")
 
 blink_modules_sources("webaudio") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//third_party/blink/renderer/modules/webaudio/audio_handler.h"
+    precompiled_source = "//third_party/blink/renderer/modules/webaudio/audio_context.h"
     configs += [ "//build/config:vimbrowser_prefix" ]
   }
 
