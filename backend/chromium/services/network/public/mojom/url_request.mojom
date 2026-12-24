@@ -541,9 +541,8 @@ struct URLRequest {
   array<SourceType>? devtools_accepted_stream_types;
 
   // This field is filled and used when network service creates a new request
-  // for preflights (which happens in CorsURLLoader) and OHTTP requests (which
-  // happens in ObliviousHttpRequestHandler). This field should only be set
-  // within the network service and requires either
+  // for preflights (which happens in CorsURLLoader). This field should only be
+  // set within the network service and requires either
   // `URLLoaderFactoryParams.is_trusted` or
   // `URLLoaderFactoryParams.disable_web_security`. Setting this field by the
   // process outside the network service is currently not expected and is

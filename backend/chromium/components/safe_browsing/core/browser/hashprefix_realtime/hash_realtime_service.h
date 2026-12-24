@@ -22,9 +22,7 @@
 #include "components/safe_browsing/core/browser/db/v4_protocol_manager_util.h"
 #include "components/safe_browsing/core/browser/utils/backoff_operator.h"
 #include "components/safe_browsing/core/common/proto/safebrowsingv5.pb.h"
-#include "mojo/public/cpp/bindings/unique_receiver_set.h"
 #include "services/network/public/mojom/network_context.mojom-forward.h"
-#include "services/network/public/mojom/oblivious_http_request.mojom-forward.h"
 #include "url/gurl.h"
 
 namespace net {
@@ -357,11 +355,6 @@ class HashRealTimeService : public KeyedService {
 
   // Unowned object used for getting OHTTP key.
   raw_ptr<OhttpKeyService> ohttp_key_service_;
-
-  // All pending receivers that are sent via OHTTP but haven't received a
-  // response yet.
-  mojo::UniqueReceiverSet<network::mojom::ObliviousHttpClient>
-      ohttp_client_receivers_;
 
   // Helper object that manages backoff state.
   std::unique_ptr<BackoffOperator> backoff_operator_;

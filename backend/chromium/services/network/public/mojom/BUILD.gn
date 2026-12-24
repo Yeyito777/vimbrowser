@@ -1612,7 +1612,6 @@ mojom("mojom") {
     "network_quality_estimator_manager.mojom",
     "network_service.mojom",
     "network_service_test.mojom",
-    "oblivious_http_request.mojom",
     "originating_process_id.mojom",
     "proxy_lookup_client.mojom",
     "reporting_service.mojom",

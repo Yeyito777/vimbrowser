@@ -69,8 +69,7 @@ component("quiche") {
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_flags_impl.h",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_time_utils_impl.cc",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_time_utils_impl.h",
-            ] + quiche_core_hdrs + quiche_core_srcs + binary_http_srcs +
-            binary_http_hdrs + oblivious_http_srcs + oblivious_http_hdrs
+            ] + quiche_core_hdrs + quiche_core_srcs
 
   configs += [ ":quiche_internal_config" ]
   all_dependent_configs = [ ":quiche_config" ]
