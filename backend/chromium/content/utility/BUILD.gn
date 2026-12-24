@@ -9,7 +9,6 @@ import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//printing/buildflags/buildflags.gni")
 import("//services/accessibility/buildflags.gni")
-import("//services/screen_ai/buildflags/features.gni")
 
 source_set("utility") {
   # Only the public target should depend on this. All other targets (even
@@ -57,7 +56,6 @@ source_set("utility") {
     "//services/data_decoder:lib",
     "//services/data_decoder/public/cpp",
     "//services/network:network_service",
-    "//services/screen_ai/buildflags",
     "//services/service_manager/public/cpp",
     "//services/service_manager/public/mojom",
     "//services/tracing:lib",
@@ -94,10 +92,6 @@ source_set("utility") {
 
   # PAC execution is done in process on Android.
   deps += [ "//services/proxy_resolver:lib" ]
-
-  if (enable_screen_ai_service && (is_linux || is_chromeos)) {
-    deps += [ "//services/screen_ai:screen_ai_sandbox_hook" ]
-  }
 
   if (enable_accessibility_service) {
     deps += [ "//services/accessibility:lib" ]
