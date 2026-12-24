@@ -6,8 +6,11 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include <__algorithm/indirect_sort.h>
 #include <algorithm>
 #include <bit>
+#include <memory>
+#include <utility>
 
 _LIBCPP_BEGIN_NAMESPACE_STD
 
@@ -46,5 +49,57 @@ template void __sort<__less<float>&, float*>(float*, float*, __less<float>&);
 template void __sort<__less<double>&, double*>(double*, double*, __less<double>&);
 template void __sort<__less<long double>&, long double*>(long double*, long double*, __less<long double>&);
 // clang-format on
+
+void __sort_indices(void* range, size_t size, __indirect_less less, __indirect_permute permute) {
+  // Many ranges are sorted already.
+  size_t sorted = 1;
+  while (sorted < size && !less(range, sorted, sorted - 1))
+    ++sorted;
+  if (sorted >= size)
+    return;
+
+  constexpr size_t local_size = 64;
+  [[clang::uninitialized]] size_t local[local_size * 2];
+  unique_ptr<size_t[]> allocated;
+  size_t* order = local;
+  if (size > local_size) {
+    allocated.reset(new size_t[size * 2]);
+    order = allocated.get();
+  }
+  size_t* other = order + size;
+
+  // Insertion sort of short runs.
+  constexpr size_t run = 8;
+  for (size_t i = 0; i != size; ++i) {
+    size_t hole = i;
+    if (i >= sorted) {
+      const size_t start = i - i % run;
+      while (hole != start && less(range, i, order[hole - 1])) {
+        order[hole] = order[hole - 1];
+        --hole;
+      }
+    }
+    order[hole] = i;
+  }
+
+  // Merge neighbors until there is one run left.
+  for (size_t width = run; width < size; width *= 2) {
+    for (size_t begin = 0; begin < size; begin += width * 2) {
+      const size_t middle = std::min(begin + width, size);
+      const size_t end    = std::min(middle + width, size);
+      size_t left         = begin;
+      size_t right        = middle;
+      size_t out          = begin;
+      if (middle != end && less(range, order[middle], order[middle - 1])) {
+        while (left != middle && right != end)
+          other[out++] = less(range, order[right], order[left]) ? order[right++] : order[left++];
+      }
+      out = std::copy(order + left, order + middle, other + out) - other;
+      std::copy(order + right, order + end, other + out);
+    }
+    std::swap(order, other);
+  }
+  permute(range, order, size);
+}
 
 _LIBCPP_END_NAMESPACE_STD

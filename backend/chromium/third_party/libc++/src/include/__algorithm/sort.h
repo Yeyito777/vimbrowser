@@ -11,6 +11,7 @@
 
 #include <__algorithm/comp.h>
 #include <__algorithm/comp_ref_type.h>
+#include <__algorithm/indirect_sort.h>
 #include <__algorithm/iter_swap.h>
 #include <__algorithm/iterator_operations.h>
 #include <__algorithm/min_element.h>
@@ -925,6 +926,11 @@ _LIBCPP_HIDE_FROM_ABI void __sort_dispatch(_Type* __first, _Type* __last, ranges
 }
 #endif
 
+// Vimbrowser: elements that are expensive to move, or need a lot of code to do
+// so, are sorted through their indices.
+template <class _Tp>
+inline const bool __use_indirect_sort = !is_trivially_copyable<_Tp>::value || sizeof(_Tp) > 64;
+
 template <class _AlgPolicy, class _RandomAccessIterator, class _Comp>
 inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void
 __sort_impl(_RandomAccessIterator __first, _RandomAccessIterator __last, _Comp& __comp) {
@@ -933,6 +939,8 @@ __sort_impl(_RandomAccessIterator __first, _RandomAccessIterator __last, _Comp& 
   if (__libcpp_is_constant_evaluated()) {
     std::__partial_sort<_AlgPolicy>(
         std::__unwrap_iter(__first), std::__unwrap_iter(__last), std::__unwrap_iter(__last), __comp);
+  } else if constexpr (__use_indirect_sort<typename iterator_traits<_RandomAccessIterator>::value_type>) {
+    std::__indirect_sort<_AlgPolicy>(std::__unwrap_iter(__first), std::__unwrap_iter(__last), __comp);
   } else {
     std::__sort_dispatch<_AlgPolicy>(std::__unwrap_iter(__first), std::__unwrap_iter(__last), __comp);
   }

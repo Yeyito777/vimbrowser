@@ -43,6 +43,7 @@ def main():
     programs = {'test-platform-base.cc': [(mode, [f'--mode={mode}']) for mode in modes]}
     if not args.histograms_only:
         programs['test-platform-deque.cc'] = [('circular_deque', [])]
+        programs['test-platform-sort.cc'] = [('sort', [])]
     for source, runs in programs.items():
         check(compiler, flags, objects, Path(__file__).with_name(source), runs)
 

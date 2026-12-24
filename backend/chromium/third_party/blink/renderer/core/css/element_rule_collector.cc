@@ -1493,8 +1493,25 @@ struct ElementRuleCollector::CompareRules {
 };
 
 void ElementRuleCollector::SortMatchedRules() {
-  if (matched_rules_.size() > 1) {
+  // This runs for most elements that get styled. For the few rules they usually
+  // match, the sort of indices behind std::sort() would take longer.
+  constexpr wtf_size_t kMaxInsertionSortSize = 24;
+  if (matched_rules_.size() > kMaxInsertionSortSize) {
     std::sort(matched_rules_.begin(), matched_rules_.end(), CompareRules());
+    return;
+  }
+  const CompareRules goes_before;
+  for (wtf_size_t i = 1; i < matched_rules_.size(); ++i) {
+    if (!goes_before(matched_rules_[i], matched_rules_[i - 1])) {
+      continue;
+    }
+    MatchedRule rule = std::move(matched_rules_[i]);
+    wtf_size_t hole = i;
+    do {
+      matched_rules_[hole] = std::move(matched_rules_[hole - 1]);
+      --hole;
+    } while (hole > 0 && goes_before(rule, matched_rules_[hole - 1]));
+    matched_rules_[hole] = std::move(rule);
   }
 }
 

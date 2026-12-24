@@ -37,6 +37,7 @@ set(files
   __algorithm/in_out_out_result.h
   __algorithm/in_out_result.h
   __algorithm/includes.h
+  __algorithm/indirect_sort.h
   __algorithm/inplace_merge.h
   __algorithm/is_heap.h
   __algorithm/is_heap_until.h
