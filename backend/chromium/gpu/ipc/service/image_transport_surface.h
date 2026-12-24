@@ -26,15 +26,15 @@ struct GpuFeatureInfo;
 
 class GPU_IPC_SERVICE_EXPORT ImageTransportSurface {
  public:
-  // Creates the appropriate presenter if surfaceless presentation is supported.
-  // This will be implemented separately by each platform. On failure, a null
-  // scoped_refptr should be returned. Callers should try to fallback to
-  // presentation using GLSurface by calling `CreateNativeGLSurface` below.
+#if BUILDFLAG(IS_APPLE)
+  // Creates the presenter for on-screen surfaces, or returns null without
+  // ANGLE.
   static scoped_refptr<gl::Presenter> CreatePresenter(
       scoped_refptr<SharedContextState> context_state,
       const GpuDriverBugWorkarounds& workarounds,
       const GpuFeatureInfo& gpu_feature_info,
       SurfaceHandle surface_handle);
+#endif
 
   // Creates the appropriate native surface depending on the GL implementation.
   // This will be implemented separately by each platform. On failure, a null

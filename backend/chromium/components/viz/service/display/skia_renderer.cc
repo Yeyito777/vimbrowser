@@ -950,19 +950,13 @@ SkiaRenderer::SkiaRenderer(const RendererSettings* settings,
       current_gpu_commands_completed_fence_.get());
   this->resource_provider()->SetReleaseFence(current_release_fence_.get());
 
-  const bool want_buffer_queue = true;
-  if (want_buffer_queue &&
-      output_surface->capabilities().renderer_allocates_images) {
-    // When using dynamic frame buffer allocation we'll start with 0 buffers and
-    // let EnsureMinNumberOfBuffers() increase it later.
-    size_t number_of_buffers =
-        output_surface->capabilities().supports_dynamic_frame_buffer_allocation
-            ? 0
-            : output_surface->capabilities().number_of_buffers;
+#if BUILDFLAG(IS_APPLE)
+  if (output_surface->capabilities().renderer_allocates_images) {
     buffer_queue_ = std::make_unique<BufferQueue>(
         skia_output_surface_, skia_output_surface_->GetSurfaceHandle(),
-        number_of_buffers);
+        output_surface->capabilities().number_of_buffers);
   }
+#endif
 }
 
 SkiaRenderer::~SkiaRenderer() = default;
@@ -1021,9 +1015,11 @@ void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
       swap_frame_data.is_handling_animation;
 #endif
 
+#if BUILDFLAG(IS_APPLE)
   if (buffer_queue_) {
     buffer_queue_->SwapBuffers();
   }
+#endif
 
   skia_output_surface_->SwapBuffers(std::move(output_frame));
   swap_buffer_rect_ = gfx::Rect();
@@ -1065,6 +1061,7 @@ void SkiaRenderer::SwapBuffersComplete(
   // still ran presentation logic.
   bool did_present =
       params.swap_response.result != gfx::SwapResult::SWAP_SKIPPED;
+#if BUILDFLAG(IS_APPLE)
   if (buffer_queue_) {
     if (params.swap_response.result ==
         gfx::SwapResult::SWAP_NAK_RECREATE_BUFFERS) {
@@ -1073,6 +1070,7 @@ void SkiaRenderer::SwapBuffersComplete(
 
     buffer_queue_->SwapBuffersComplete(did_present);
   }
+#endif
 
   if (!did_present) {
     CHECK(release_fence.is_null());
@@ -2514,7 +2512,7 @@ void SkiaRenderer::ScheduleOverlays() {
 
   DCHECK(output_surface_->capabilities().supports_surfaceless);
 
-  bool has_primary_plane_overlay = false;
+  [[maybe_unused]] bool has_primary_plane_overlay = false;
 
   for (auto& overlay : current_frame()->overlay_list) {
     if (overlay.is_root_render_pass) {
@@ -2605,17 +2603,14 @@ void SkiaRenderer::ScheduleOverlays() {
   DCHECK(!current_gpu_commands_completed_fence_->was_set());
   DCHECK(!current_release_fence_->was_set());
 
-  if (!has_primary_plane_overlay) {
-    if (buffer_queue_) {
-      // If there's no primary plane on these platforms it mean's we're
-      // delegating to the system compositor, and don't need the buffers
-      // anymore. On Mac the primary plane buffers are marked as purgeable so
-      // the OS can decide if they should be destroyed or not.
 #if BUILDFLAG(IS_APPLE)
-      buffer_queue_->SetBuffersPurgeable();
-#endif
-    }
+  if (!has_primary_plane_overlay && buffer_queue_) {
+    // If there's no primary plane it means we're delegating to the system
+    // compositor, and don't need the buffers anymore. They are marked as
+    // purgeable so the OS can decide if they should be destroyed or not.
+    buffer_queue_->SetBuffersPurgeable();
   }
+#endif
 
   skia_output_surface_->ScheduleOverlays(
       std::move(current_frame()->overlay_list), std::move(sync_tokens));
@@ -3105,9 +3100,11 @@ void SkiaRenderer::FinishDrawingRenderPass() {
 
   // TODO(crbug.com/489157990) Use the render pass update rect, which contains
   // expanded backdrop filter and delegated ink damage.
+#if BUILDFLAG(IS_APPLE)
   if (buffer_queue_ && is_root_render_pass) {
     buffer_queue_->UpdateBufferDamage(current_frame()->root_damage_rect);
   }
+#endif
 
   current_canvas_ = nullptr;
   // Non-root render passes that are scheduled as overlays will be painted in
@@ -3136,7 +3133,7 @@ void SkiaRenderer::UpdateRenderPassTextures(
   for (const auto& [backing_id, backing] : render_pass_backings_) {
     // Buffer queue's root manages the root pass backing and its bookkeeping
     // separately from other render pass backings.
-    if (buffer_queue_) {
+    if (has_buffer_queue()) {
       // If a root backing exists but its id does not match the current root
       // render pass id, then it must be an old backing that should be deleted.
       // Otherwise we should not delete a root backing in case it is scheduled
@@ -3200,7 +3197,7 @@ void SkiaRenderer::UpdateRenderPassTextures(
     // Root render pass backings managed by |buffer_queue_| are not managed by
     // DisplayResourceProvider, so we should not destroy them here. This
     // reallocation is done in Reshape before drawing the frame
-    if (!(buffer_queue_ && backing.is_root)) {
+    if (!(has_buffer_queue() && backing.is_root)) {
       skia_output_surface_->DestroySharedImage(backing.mailbox);
     }
     render_pass_backings_.erase(it);
@@ -3216,6 +3213,7 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
     const RenderPassRequirements& requirements) {
   const bool is_root = render_pass_id == current_frame()->root_render_pass->id;
 
+#if BUILDFLAG(IS_APPLE)
   // Root render pass backings managed by |buffer_queue_| are not managed by
   // DisplayResourceProvider, so we should not allocate them here.
   if (buffer_queue_ && is_root) {
@@ -3231,6 +3229,7 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
     root_pass_backing.scanout_dcomp_surface = false;
     return;
   }
+#endif
 
   auto it = render_pass_backings_.find(render_pass_id);
   if (it != render_pass_backings_.end()) {
@@ -3238,7 +3237,7 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
     // A root backing should not be used for other render passes. If the root
     // pass id has changed, then it's old backing should have been deleted
     // already in UpdateRenderPassTextures().
-    DCHECK(!(buffer_queue_ && it->second.is_root));
+    DCHECK(!(has_buffer_queue() && it->second.is_root));
     return;
   }
 
@@ -3787,27 +3786,25 @@ bool SkiaRenderer::UsingSkiaForDelegatedInk() const {
 }
 
 gfx::Rect SkiaRenderer::GetCurrentFramebufferDamage() const {
+#if BUILDFLAG(IS_APPLE)
   if (buffer_queue_) {
     return buffer_queue_->CurrentBufferDamage();
-  } else {
-    return skia_output_surface_->GetCurrentFramebufferDamage();
   }
+#endif
+  return skia_output_surface_->GetCurrentFramebufferDamage();
 }
 
 void SkiaRenderer::Reshape(const OutputSurface::ReshapeParams& reshape_params) {
+#if BUILDFLAG(IS_APPLE)
   if (buffer_queue_) {
     const RenderPassAlphaType alpha_type = reshape_params.alpha_type;
     buffer_queue_->Reshape(reshape_params.size, reshape_params.color_space,
                            alpha_type, reshape_params.format);
   }
+#endif
   // Even if we have our own BufferQueue, we still need to forward the Reshape()
   // call down to the OutputPresenter.
   skia_output_surface_->Reshape(reshape_params);
-}
-
-void SkiaRenderer::EnsureMinNumberOfBuffers(int n) {
-  CHECK(buffer_queue_);
-  buffer_queue_->EnsureMinNumberOfBuffers(n);
 }
 
 #if BUILDFLAG(IS_APPLE)

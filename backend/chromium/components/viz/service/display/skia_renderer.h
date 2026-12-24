@@ -11,19 +11,23 @@
 #include <utility>
 #include <vector>
 
+#include "base/containers/circular_deque.h"
 #include "base/containers/flat_map.h"
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
 #include "components/viz/common/resources/transferable_resource.h"
 #include "components/viz/service/display/direct_renderer.h"
 #include "components/viz/service/display/display_resource_provider_skia.h"
-#include "components/viz/service/display_embedder/buffer_queue.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "ui/gfx/geometry/mask_filter_info.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/latency/latency_info.h"
+
+#if BUILDFLAG(IS_APPLE)
+#include "components/viz/service/display_embedder/buffer_queue.h"
+#endif
 
 class SkColorFilter;
 
@@ -69,7 +73,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata) override;
   gfx::Rect GetCurrentFramebufferDamage() const override;
   void Reshape(const OutputSurface::ReshapeParams& reshape_params) override;
-  void EnsureMinNumberOfBuffers(int n) override;
 
  protected:
   bool CanPartialSwap() override;
@@ -527,10 +530,17 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   bool UsingSkiaForDelegatedInk() const;
   uint32_t debug_tint_modulate_count_ = 0;
 
+#if BUILDFLAG(IS_APPLE)
+  bool has_buffer_queue() const { return !!buffer_queue_; }
+
   // Used to get mailboxes for the root render pass when
   // capabilities().renderer_allocates_images = true.
   std::unique_ptr<BufferQueue> buffer_queue_;
-
+#else
+  // No output device sets renderer_allocates_images: each one draws the root
+  // render pass into a surface of its own.
+  static constexpr bool has_buffer_queue() { return false; }
+#endif
 };
 
 }  // namespace viz

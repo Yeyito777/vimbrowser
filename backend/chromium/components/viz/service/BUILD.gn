@@ -132,28 +132,17 @@ viz_component("service") {
     "display/software_renderer.h",
     "display/surface_aggregator.cc",
     "display/surface_aggregator.h",
-    "display_embedder/buffer_queue.cc",
-    "display_embedder/buffer_queue.h",
     "display_embedder/compositor_gpu_thread.cc",
     "display_embedder/compositor_gpu_thread.h",
     "display_embedder/image_context_impl.cc",
     "display_embedder/image_context_impl.h",
-    "display_embedder/output_presenter.h",
-    "display_embedder/output_presenter_gl.cc",
-    "display_embedder/output_presenter_gl.h",
     "display_embedder/output_surface_provider.h",
     "display_embedder/output_surface_provider_impl.cc",
     "display_embedder/output_surface_provider_impl.h",
     "display_embedder/skia_output_device.cc",
     "display_embedder/skia_output_device.h",
-    "display_embedder/skia_output_device_buffer_queue.cc",
-    "display_embedder/skia_output_device_buffer_queue.h",
-    "display_embedder/skia_output_device_gl.cc",
-    "display_embedder/skia_output_device_gl.h",
     "display_embedder/skia_output_device_offscreen.cc",
     "display_embedder/skia_output_device_offscreen.h",
-    "display_embedder/skia_output_device_webview.cc",
-    "display_embedder/skia_output_device_webview.h",
     "display_embedder/skia_output_surface_dependency.h",
     "display_embedder/skia_output_surface_dependency_impl.cc",
     "display_embedder/skia_output_surface_dependency_impl.h",
@@ -320,6 +309,13 @@ viz_component("service") {
       "display/ca_layer_overlay.h",
       "display/overlay_processor_mac.cc",
       "display/overlay_processor_mac.h",
+      "display_embedder/buffer_queue.cc",
+      "display_embedder/buffer_queue.h",
+      "display_embedder/output_presenter.h",
+      "display_embedder/output_presenter_gl.cc",
+      "display_embedder/output_presenter_gl.h",
+      "display_embedder/skia_output_device_buffer_queue.cc",
+      "display_embedder/skia_output_device_buffer_queue.h",
       "display_embedder/software_output_device_mac.cc",
       "display_embedder/software_output_device_mac.h",
     ]
@@ -334,6 +330,11 @@ viz_component("service") {
         "frame_sinks/external_begin_frame_source_mojo_mac.h",
       ]
     }
+  } else {
+    sources += [
+      "display_embedder/skia_output_device_gl.cc",
+      "display_embedder/skia_output_device_gl.h",
+    ]
   }
 
   sources += [

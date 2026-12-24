@@ -246,18 +246,6 @@ gpu::Mailbox BufferQueue::GetLastSwappedBuffer() {
   return gpu::Mailbox();
 }
 
-void BufferQueue::EnsureMinNumberOfBuffers(size_t n) {
-  if (n <= number_of_buffers_) {
-    return;
-  }
-
-  // If Reshape hasn't been called yet we can't allocate the buffers.
-  if (!size_.IsEmpty() && !buffers_destroyed_) {
-    AllocateBuffers(n - number_of_buffers_);
-  }
-  number_of_buffers_ = n;
-}
-
 void BufferQueue::DestroyBuffers() {
   if (buffers_destroyed_) {
     return;

@@ -40,12 +40,8 @@
 #include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display_embedder/image_context_impl.h"
-#include "components/viz/service/display_embedder/output_presenter_gl.h"
 #include "components/viz/service/display_embedder/skia_output_device.h"
-#include "components/viz/service/display_embedder/skia_output_device_buffer_queue.h"
-#include "components/viz/service/display_embedder/skia_output_device_gl.h"
 #include "components/viz/service/display_embedder/skia_output_device_offscreen.h"
-#include "components/viz/service/display_embedder/skia_output_device_webview.h"
 #include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
 #include "components/viz/service/display_embedder/skia_output_surface_impl_on_gpu_debug_capture.h"
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
@@ -92,10 +88,16 @@
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_fence.h"
 #include "ui/gl/gl_surface.h"
-#include "ui/gl/presenter.h"
 #include "ui/gl/progress_reporter.h"
 #include "url/gurl.h"
 
+#if BUILDFLAG(IS_APPLE)
+#include "components/viz/service/display_embedder/output_presenter_gl.h"
+#include "components/viz/service/display_embedder/skia_output_device_buffer_queue.h"
+#include "ui/gl/presenter.h"
+#else
+#include "components/viz/service/display_embedder/skia_output_device_gl.h"
+#endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "components/viz/service/display_embedder/skia_output_device_vulkan.h"
@@ -359,9 +361,6 @@ SkiaOutputSurfaceImplOnGpu::~SkiaOutputSurfaceImplOnGpu() {
   DCHECK(copy_output_images_.empty() || context_state_)
       << "We must have a valid context if copy requests were serviced";
   copy_output_images_.clear();
-
-  // |presenter_| is owned by |output_device_|, so release it first.
-  presenter_ = nullptr;
 
   // |scoped_output_device_paint_| needs |output_device_|, so release it first.
   scoped_output_device_paint_.reset();
@@ -1985,10 +1984,6 @@ bool SkiaOutputSurfaceImplOnGpu::Initialize() {
     context_state_->AddContextLostObserver(this);
   }
 
-  // We do not expect a GL surface and presenter to be set at the same time. We
-  // allow neither to be set in the offscreen case.
-  DCHECK(!(gl_surface_ != nullptr && presenter_ != nullptr));
-
   return true;
 }
 
@@ -2000,64 +1995,44 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForGL() {
         shared_gpu_deps_->memory_tracker(),
         GetDidSwapBuffersCompleteCallback());
   } else {
+#if BUILDFLAG(IS_APPLE)
     scoped_refptr<gl::Presenter> presenter = dependency_->CreatePresenter();
-    presenter_ = presenter.get();
-    if (!presenter_) {
-      gl::GLSurfaceFormat format;
-      gl_surface_ = dependency_->CreateGLSurface(format);
-      if (!gl_surface_) {
-        return false;
-      }
-
-      if (gl_surface_->SupportsSwapTimestamps()) {
-        gl_surface_->SetEnableSwapTimestamps();
-      }
+    if (!presenter) {
+      return false;
     }
+    presenter->SetVSyncDisplayID(renderer_settings_.display_id);
+#else
+    gl::GLSurfaceFormat format;
+    gl_surface_ = dependency_->CreateGLSurface(format);
+    if (!gl_surface_) {
+      return false;
+    }
+    DCHECK(!gl_surface_->IsSurfaceless());
 
-#if BUILDFLAG(IS_MAC)
-    presenter_->SetVSyncDisplayID(renderer_settings_.display_id);
+    if (gl_surface_->SupportsSwapTimestamps()) {
+      gl_surface_->SetEnableSwapTimestamps();
+    }
 #endif
 
-    if (MakeCurrent(/*need_framebuffer=*/true)) {
-      if (presenter_) {
-        output_device_ = std::make_unique<SkiaOutputDeviceBufferQueue>(
-            std::make_unique<OutputPresenterGL>(std::move(presenter),
-                                                dependency_),
-            dependency_, shared_image_representation_factory_.get(),
-            shared_gpu_deps_->memory_tracker(),
-            GetDidSwapBuffersCompleteCallback(), GetReleaseOverlaysCallback());
-      } else {
-        if (dependency_->NeedsSupportForExternalStencil()) {
-          output_device_ = std::make_unique<SkiaOutputDeviceWebView>(
-              context_state_.get(), gl_surface_,
-              shared_gpu_deps_->memory_tracker(),
-              GetDidSwapBuffersCompleteCallback());
-        } else {
-          // Used by Android, Linux, and Windows (when DComp has been disabled).
-          output_device_ = std::make_unique<SkiaOutputDeviceGL>(
-              context_state_.get(), gl_surface_, feature_info_,
-              shared_gpu_deps_->memory_tracker(),
-              GetDidSwapBuffersCompleteCallback());
-        }
-      }
-    } else {
-      presenter_ = nullptr;
+    if (!MakeCurrent(/*need_framebuffer=*/true)) {
       gl_surface_ = nullptr;
       context_state_ = nullptr;
       LOG(ERROR) << "Failed to make current during initialization.";
       return false;
     }
-  }
 
-  if (dependency_->IsOffscreen()) {
-    DCHECK(!gl_surface_);
-  } else if (gl_surface_) {
-    // OnScreen GLSurfaces are never Surfaceless except on windows where a bit
-    // of work needed to make it use Presenter.
-    DCHECK(!gl_surface_->IsSurfaceless());
-  } else {
-    // If there is no gl_surface there must be presenter.
-    DCHECK(presenter_);
+#if BUILDFLAG(IS_APPLE)
+    output_device_ = std::make_unique<SkiaOutputDeviceBufferQueue>(
+        std::make_unique<OutputPresenterGL>(std::move(presenter), dependency_),
+        dependency_, shared_image_representation_factory_.get(),
+        shared_gpu_deps_->memory_tracker(), GetDidSwapBuffersCompleteCallback(),
+        GetReleaseOverlaysCallback());
+#else
+    output_device_ = std::make_unique<SkiaOutputDeviceGL>(
+        context_state_.get(), gl_surface_, feature_info_,
+        shared_gpu_deps_->memory_tracker(),
+        GetDidSwapBuffersCompleteCallback());
+#endif
   }
 
   return true;
@@ -2071,23 +2046,6 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForVulkan() {
         renderer_settings_.requires_alpha_channel,
         shared_gpu_deps_->memory_tracker(),
         GetDidSwapBuffersCompleteCallback());
-    return true;
-  }
-
-
-  std::unique_ptr<OutputPresenter> output_presenter;
-  scoped_refptr<gl::Presenter> presenter = dependency_->CreatePresenter();
-  presenter_ = presenter.get();
-  if (presenter_) {
-    output_presenter =
-        std::make_unique<OutputPresenterGL>(std::move(presenter), dependency_);
-  }
-  if (output_presenter) {
-    output_device_ = std::make_unique<SkiaOutputDeviceBufferQueue>(
-        std::move(output_presenter), dependency_,
-        shared_image_representation_factory_.get(),
-        shared_gpu_deps_->memory_tracker(), GetDidSwapBuffersCompleteCallback(),
-        GetReleaseOverlaysCallback());
     return true;
   }
 
@@ -2149,14 +2107,9 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForDawn() {
   }
   NOTREACHED();
 
-#elif BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
+#elif BUILDFLAG(IS_APPLE)
   scoped_refptr<gl::Presenter> presenter = dependency_->CreatePresenter();
-  presenter_ = presenter.get();
-
-#if BUILDFLAG(IS_MAC)
-  presenter_->SetVSyncDisplayID(renderer_settings_.display_id);
-#endif  // BUILDFLAG(IS_CHROMEOS)
-
+  presenter->SetVSyncDisplayID(renderer_settings_.display_id);
   output_device_ = std::make_unique<SkiaOutputDeviceBufferQueue>(
       std::make_unique<OutputPresenterGL>(std::move(presenter), dependency_),
       dependency_, shared_image_representation_factory_.get(),
@@ -2164,8 +2117,7 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForDawn() {
       GetReleaseOverlaysCallback());
   return true;
 
-#else  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID) ||
-       // BUILDFLAG(IS_CHROMEOS)
+#else
   NOTREACHED();
 #endif
 #else   // BUILDFLAG(SKIA_USE_DAWN)
@@ -2463,12 +2415,6 @@ void SkiaOutputSurfaceImplOnGpu::CheckReadbackCompletion() {
 
   CheckAsyncWorkCompletion();
   ScheduleCheckReadbackCompletion();
-}
-
-void SkiaOutputSurfaceImplOnGpu::PreserveChildSurfaceControls() {
-  if (presenter_) {
-    presenter_->PreserveChildSurfaceControls();
-  }
 }
 
 void SkiaOutputSurfaceImplOnGpu::InitDelegatedInkPointRendererReceiver(

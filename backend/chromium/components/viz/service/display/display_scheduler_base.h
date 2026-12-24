@@ -33,7 +33,6 @@ struct VIZ_SERVICE_EXPORT DrawAndSwapParams {
 
   BeginFrameArgs begin_frame_args;
   base::TimeTicks expected_display_time;
-  int max_pending_swaps = -1;
 };
 
 class VIZ_SERVICE_EXPORT DisplaySchedulerClient {

@@ -746,12 +746,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
         data->set_display_trace_id(display_trace_id);
       });
 
-  if (params.max_pending_swaps >= 0 && skia_output_surface_ &&
-      skia_output_surface_->capabilities()
-          .supports_dynamic_frame_buffer_allocation) {
-    renderer_->EnsureMinNumberOfBuffers(params.max_pending_swaps + 1);
-  }
-
   gfx::OverlayTransform current_display_transform = gfx::OVERLAY_TRANSFORM_NONE;
   Surface* surface = surface_manager_->GetSurfaceForId(current_surface_id_);
   if (surface->HasActiveFrame()) {
@@ -1280,12 +1274,6 @@ void Display::SetNeedsOneBeginFrame() {
 void Display::DisableGPUAccessByDefault() {
   DCHECK(resource_provider_);
   resource_provider_->SetAllowAccessToGPUThread(false);
-}
-
-void Display::PreserveChildSurfaceControls() {
-  if (skia_output_surface_) {
-    skia_output_surface_->PreserveChildSurfaceControls();
-  }
 }
 
 void Display::InitDelegatedInkPointRendererReceiver(
