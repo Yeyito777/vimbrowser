@@ -1705,19 +1705,6 @@ static_library("browser") {
 
   if (is_linux || is_win || is_mac) {
     sources += [
-      "browser_switcher/alternative_browser_driver.h",
-      "browser_switcher/browser_switcher_navigation_throttle.cc",
-      "browser_switcher/browser_switcher_navigation_throttle.h",
-      "browser_switcher/browser_switcher_prefs.cc",
-      "browser_switcher/browser_switcher_prefs.h",
-      "browser_switcher/browser_switcher_service.cc",
-      "browser_switcher/browser_switcher_service.h",
-      "browser_switcher/browser_switcher_service_factory.cc",
-      "browser_switcher/browser_switcher_service_factory.h",
-      "browser_switcher/browser_switcher_sitelist.cc",
-      "browser_switcher/browser_switcher_sitelist.h",
-      "browser_switcher/ieem_sitelist_parser.cc",
-      "browser_switcher/ieem_sitelist_parser.h",
       "enterprise/profile_management/oidc_auth_response_capture_navigation_throttle.h",
       "enterprise/profile_management/profile_management_features.cc",
       "enterprise/profile_management/profile_management_features.h",
@@ -1793,21 +1780,6 @@ static_library("browser") {
   }
 
   if (is_win || is_linux || is_chromeos) {
-  }
-
-  if (is_win || is_mac || is_linux) {
-    deps += [
-      "//chrome/browser/browser_switcher",
-      "//chrome/browser/browser_switcher:impl",
-    ]
-
-    allow_circular_includes_from += [
-      # TODO(crbug.com/353332589): Remove this circular dependency when:
-      # - c/b/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h
-      # - c/b/policy/profile_policy_connector.h
-      # get componentized.
-      "//chrome/browser/browser_switcher:impl",
-    ]
   }
 
   if (enable_downgrade_processing) {

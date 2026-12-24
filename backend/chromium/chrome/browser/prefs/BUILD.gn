@@ -129,12 +129,6 @@ source_set("impl") {
     "//services/preferences/tracked:features",
   ]
 
-  if (is_win || is_mac || is_linux) {
-    deps += [
-      "//chrome/browser/browser_switcher",
-    ]
-  }
-
   deps += [
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/search_engines",

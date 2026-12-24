@@ -112,11 +112,6 @@
 
 #include "device/fido/public/features.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#include "chrome/browser/browser_switcher/browser_switcher_service_factory.h"
-
-#endif
-
 // Feature-specific #includes, in alphabetical order.
 
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
@@ -145,9 +140,6 @@ void RegisterVimbrowserProfileServices() {
   // into consideration buildflags, repeating buildflags is ok):
   apps::AppServiceProxyFactory::GetInstance();
   BookmarkModelFactory::GetInstance();
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  browser_switcher::BrowserSwitcherServiceFactory::GetInstance();
-#endif
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   CaptivePortalServiceFactory::GetInstance();
 #endif

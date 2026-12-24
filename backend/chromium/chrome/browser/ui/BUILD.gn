@@ -721,7 +721,6 @@ static_library("ui") {
 
     deps += [
       "//chrome/app:generated_resources",
-      "//chrome/browser/browser_switcher",
       "//chrome/browser/default_browser",
       "//chrome/browser/profiles",
       "//chrome/browser/shortcuts",

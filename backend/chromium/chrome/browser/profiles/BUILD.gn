@@ -266,12 +266,6 @@ source_set("profiles_extra_parts_impl") {
 
   deps += [ ":profile_util" ]
 
-  if (is_win || is_mac || is_linux) {
-    deps += [
-      "//chrome/browser/browser_switcher",
-    ]
-  }
-
   if (enable_captive_portal_detection) {
     deps += [ "//chrome/browser/captive_portal" ]
   }
