@@ -27,6 +27,7 @@
 #include "cpu_check.h"
 #include "include/cef_app.h"
 #include "platform_compat.h"
+#include "sandbox_check.h"
 
 #if defined(__APPLE__)
 #include "include/wrapper/cef_library_loader.h"
@@ -410,6 +411,12 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 #endif
+  const vimbrowser::SandboxChoice sandbox =
+      vimbrowser::ChooseSandbox(argc, argv);
+  if (!sandbox.error.empty()) {
+    std::cerr << "vimbrowser: " << sandbox.error << std::endl;
+    return 1;
+  }
   if (const char* launch_cwd = std::getenv("VIMBROWSER_LAUNCH_CWD");
       !launch_cwd || !*launch_cwd) {
     std::error_code ec;
@@ -451,7 +458,7 @@ int main(int argc, char* argv[]) {
       new vimbrowser::App(std::move(session), config.disable_gpu));
 
   CefSettings settings;
-  settings.no_sandbox = true;
+  settings.no_sandbox = !sandbox.enabled;
   settings.remote_debugging_port = config.remote_debugging_port;
   settings.persist_session_cookies = true;
   settings.log_severity = LOGSEVERITY_WARNING;

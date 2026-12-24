@@ -156,6 +156,7 @@ set(VIMBROWSER_SRCS
   src/json_output.h
   src/musescore_page.cc
   src/origin_text.h
+  src/sandbox_check.h
   src/shortcuts.c
   src/shortcuts.h
   src/sidebar_model.h
