@@ -8,6 +8,7 @@
 #include <map>
 #include <string>
 
+#include "base/numerics/safe_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
 #include "cc/base/math_util.h"
@@ -122,9 +123,26 @@ std::vector<size_t> DisplayItemList::OffsetsOfOpsToRaster(
   std::vector<size_t> offsets;
   gfx::Rect canvas_playback_rect;
   if (GetCanvasClipBounds(canvas, &canvas_playback_rect)) {
-    rtree_.Search(canvas_playback_rect, &offsets);
+    SearchOpsByRect(canvas_playback_rect, &offsets);
   }
   return offsets;
+}
+
+void DisplayItemList::SearchOpsByRect(
+    const gfx::Rect& query,
+    std::vector<size_t>* offsets,
+    std::vector<gfx::Rect>* visual_rects) const {
+  offsets->clear();
+  if (visual_rects) {
+    visual_rects->clear();
+  }
+  rtree_.Search(query, [offsets, visual_rects](uint32_t offset,
+                                               const gfx::Rect& visual_rect) {
+    offsets->push_back(offset);
+    if (visual_rects) {
+      visual_rects->push_back(visual_rect);
+    }
+  });
 }
 
 void DisplayItemList::CaptureContent(const gfx::Rect& rect,
@@ -137,7 +155,7 @@ void DisplayItemList::CaptureContent(const gfx::Rect& rect,
     return;
   std::vector<size_t> offsets;
   std::vector<gfx::Rect> rects;
-  rtree_.Search(rect, &offsets, &rects);
+  SearchOpsByRect(rect, &offsets, &rects);
   IterateTextContentByOffsets(
       paint_op_buffer_, offsets, rects,
       [content](const DrawTextBlobOp& op, const gfx::Rect& rect) {
@@ -154,7 +172,7 @@ double DisplayItemList::AreaOfDrawText(const gfx::Rect& rect) const {
     return 0;
   std::vector<size_t> offsets;
   std::vector<gfx::Rect> rects;
-  rtree_.Search(rect, &offsets, &rects);
+  SearchOpsByRect(rect, &offsets, &rects);
   DCHECK_EQ(offsets.size(), rects.size());
 
   double area = 0;
@@ -213,7 +231,9 @@ void DisplayItemList::Finalize() {
   rtree_.Build(
       visual_rects_.size(),
       [this](size_t index) { return visual_rects_[index]; },
-      [this](size_t index) { return offsets_[index]; });
+      [this](size_t index) {
+        return base::checked_cast<uint32_t>(offsets_[index]);
+      });
   visual_rects_.clear();
   visual_rects_.shrink_to_fit();
   offsets_.clear();
@@ -270,14 +290,17 @@ void DisplayItemList::AddToValue(base::trace_event::TracedValue* state,
 
     PlaybackParams params(nullptr, SkM44());
     params.raster_inducing_scroll_offsets = &zero_scroll_offsets;
-    std::map<size_t, gfx::Rect> visual_rects = rtree_.GetAllBoundsForTracing();
+    std::map<uint32_t, gfx::Rect> visual_rects =
+        rtree_.GetAllBoundsForTracing();
     for (const PaintOp& op : paint_op_buffer_) {
       state->BeginDictionary();
       state->SetString("name", PaintOpTypeToString(op.GetType()));
 
       MathUtil::AddToTracedValue(
           "visual_rect",
-          visual_rects[paint_op_buffer_.GetOpOffsetForTracing(op)], state);
+          visual_rects[base::checked_cast<uint32_t>(
+              paint_op_buffer_.GetOpOffsetForTracing(op))],
+          state);
 
       SkPictureRecorder recorder;
       SkCanvas* canvas = recorder.beginRecording(gfx::RectToSkRect(bounds));
@@ -337,7 +360,7 @@ bool DisplayItemList::GetColorIfSolidInRect(const gfx::Rect& rect,
   std::vector<size_t>* offsets_to_use = nullptr;
   std::vector<size_t> offsets;
   if (rtree_.has_valid_bounds() && !rect.Contains(*bounds())) {
-    rtree_.Search(rect, &offsets);
+    SearchOpsByRect(rect, &offsets);
     offsets_to_use = &offsets;
   }
 
