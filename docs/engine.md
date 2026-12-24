@@ -46,6 +46,11 @@ Finch seed fetching, model delivery, Chrome session restore and the Chrome
 extension host have been removed. Local histograms, Perfetto and DevTools
 remain available. Child histogram deltas are requested from live processes.
 
+JavaScript's `Temporal` is not built (`v8_enable_temporal_support=false` in
+`scripts/build-chromium-cef.sh`); it needs 41 more Rust crates. `chrome://flags`
+does not exist; use `--enable-features`, `--disable-features` and
+`--enable-blink-features`.
+
 `navigator.registerProtocolHandler` is not supported. The method exists, but
 the shell has no place to keep or choose handlers, so the call has no effect.
 

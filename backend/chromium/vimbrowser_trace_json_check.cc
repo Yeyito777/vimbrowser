@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <fstream>
+#include <ratio>
 #include <string>
 #include <utility>
 #include <vector>
