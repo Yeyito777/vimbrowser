@@ -106,7 +106,6 @@
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/embedded_frame_sink_provider_impl.h"
 #include "content/browser/renderer_host/indexed_db_client_state_checker_factory.h"
-#include "content/browser/renderer_host/recently_destroyed_hosts.h"
 #include "content/browser/renderer_host/render_frame_host_delegate.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_message_filter.h"
@@ -1197,29 +1196,6 @@ bool IsRendererUnresponsive(RenderProcessHost* render_process_host) {
   return is_unresponsive;
 }
 
-void RecordMissedReuseOpportunityMetric(
-    SiteInstanceImpl* site_instance,
-    const ProcessAllocationContext& allocation_context) {
-  // This metric is only relevant for navigations. In other contexts,
-  // such as service worker creation, skip recording.
-  if (!allocation_context.IsForNavigation()) {
-    return;
-  }
-
-  // navigation_context is not guaranteed to be populated. In this case, we are
-  // creating a process for a main frame.
-  auto context =
-      (!allocation_context.navigation_context ||
-       allocation_context.navigation_context->is_outermost_main_frame)
-          ? RecentlyDestroyedHosts::Context::kMainFrame
-          : RecentlyDestroyedHosts::Context::kSubframe;
-
-  RecentlyDestroyedHosts::RecordMetricIfReusableHostRecentlyDestroyed(
-      context, base::TimeTicks::Now(),
-      ProcessLock::FromSiteInfo(site_instance->GetSiteInfo()),
-      site_instance->GetBrowserContext());
-}
-
 // Appends a `new_value` to a command-line switch that holds a comma-separated
 // list of values.
 void AppendToCommaSeparatedSwitch(base::CommandLine* command_line,
@@ -2073,8 +2049,6 @@ base::ScopedClosureRunner RenderProcessHostImpl::DelayProcessShutdown(
       FROM_HERE, callback,
       std::min(subframe_shutdown_timeout + unload_handler_timeout,
                kKeepAliveHandleFactoryTimeout));
-
-  time_spent_running_unload_handlers_ = unload_handler_timeout;
 
   return base::ScopedClosureRunner(callback);
 }
@@ -3620,8 +3594,6 @@ void RenderProcessHostImpl::Cleanup() {
   for (auto& observer : observers_)
     observer.RenderProcessHostDestroyed(this);
 
-  RecentlyDestroyedHosts::Add(this, time_spent_running_unload_handlers_,
-                              browser_context_);
   // Remove this host from the delayed-shutdown tracker if present, as the
   // shutdown delay has now been cancelled.
   StopTrackingProcessForShutdownDelay();
@@ -4288,12 +4260,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
     render_process_host = spare_process_manager.MaybeTakeSpare(
         browser_context, site_instance, allocation_context);
     if (render_process_host) {
-      // A spare process is being taken, which is a fallback from reusing an
-      // existing live process. Record this as a potential missed opportunity to
-      // have reused a recently destroyed process instead. This informs process
-      // keep-alive strategies.
-      RecordMissedReuseOpportunityMetric(site_instance, allocation_context);
-
       site_instance->set_process_assignment(
           SiteInstanceProcessAssignment::USED_SPARE_PROCESS);
       spare_was_taken = true;
@@ -4331,12 +4297,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
 
   // Otherwise, create a new RenderProcessHost.
   if (!render_process_host) {
-    // All other process reuse strategies have failed. Before creating a new
-    // process, which is the most expensive fallback, check if a suitable
-    // process was recently destroyed. This metric helps evaluate the
-    // effectiveness of process keep-alive heuristics.
-    RecordMissedReuseOpportunityMetric(site_instance, allocation_context);
-
     // Pass a null StoragePartition. Tests with TestBrowserContext using a
     // RenderProcessHostFactory may not instantiate a StoragePartition, and
     // creating one here with GetStoragePartition() can run into cross-thread

@@ -258,12 +258,10 @@ ServiceWorkerCacheWriter::ServiceWorkerCacheWriter(
     mojo::Remote<storage::mojom::ServiceWorkerResourceReader> copy_reader,
     mojo::Remote<storage::mojom::ServiceWorkerResourceWriter> writer,
     int64_t writer_resource_id,
-    bool pause_when_not_identical,
     ChecksumUpdateTiming checksum_update_timing)
     : state_(STATE_START),
       io_pending_(false),
       comparing_(false),
-      pause_when_not_identical_(pause_when_not_identical),
       compare_reader_(std::move(compare_reader)),
       copy_reader_(std::move(copy_reader)),
       writer_(std::move(writer)),
@@ -300,7 +298,6 @@ ServiceWorkerCacheWriter::CreateForCopy(
   return base::WrapUnique(new ServiceWorkerCacheWriter(
       std::move(null_remote) /* compare_reader */, std::move(copy_reader),
       std::move(writer), writer_resource_id,
-      /*pause_when_not_identical=*/false,
       ChecksumUpdateTiming::kCacheMismatch));
 }
 
@@ -313,7 +310,6 @@ ServiceWorkerCacheWriter::CreateForWriteBack(
   return base::WrapUnique(new ServiceWorkerCacheWriter(
       /*compare_reader=*/{}, /*copy_reader=*/{}, std::move(writer),
       writer_resource_id,
-      /*pause_when_not_identical=*/false,
       ChecksumUpdateTiming::kCacheMismatch));
 }
 
@@ -323,7 +319,6 @@ ServiceWorkerCacheWriter::CreateForComparison(
     mojo::Remote<storage::mojom::ServiceWorkerResourceReader> copy_reader,
     mojo::Remote<storage::mojom::ServiceWorkerResourceWriter> writer,
     int64_t writer_resource_id,
-    bool pause_when_not_identical,
     ChecksumUpdateTiming checksum_update_timing) {
   // |compare_reader| reads data for the comparison. |copy_reader| reads
   // data for copy.
@@ -335,7 +330,7 @@ ServiceWorkerCacheWriter::CreateForComparison(
   DCHECK(writer.is_connected());
   return base::WrapUnique(new ServiceWorkerCacheWriter(
       std::move(compare_reader), std::move(copy_reader), std::move(writer),
-      writer_resource_id, pause_when_not_identical, checksum_update_timing));
+      writer_resource_id, checksum_update_timing));
 }
 
 void ServiceWorkerCacheWriter::MaybeWriteHeaders(
@@ -428,7 +423,6 @@ void ServiceWorkerCacheWriter::MaybeWriteData(
 }
 
 void ServiceWorkerCacheWriter::Resume(OnWriteCompleteCallback callback) {
-  DCHECK(pause_when_not_identical_);
   DCHECK_EQ(STATE_PAUSING, state_);
   DCHECK(io_pending_);
   DCHECK(!IsCopying());
@@ -584,9 +578,8 @@ int ServiceWorkerCacheWriter::DoReadDataForCompareDone(int result) {
   // compare. Fail the comparison.
   if (result_bytes.is_zero() && len_to_write_.is_positive()) {
     comparing_ = false;
-    state_ =
-        pause_when_not_identical_ ? STATE_PAUSING : STATE_READ_HEADERS_FOR_COPY;
-    return pause_when_not_identical_ ? net::ERR_IO_PENDING : net::OK;
+    state_ = STATE_PAUSING;
+    return net::ERR_IO_PENDING;
   }
 
   DCHECK(data_to_read_);
@@ -607,9 +600,8 @@ int ServiceWorkerCacheWriter::DoReadDataForCompareDone(int result) {
     // |bytes_compared_| were identical, so copy the first |bytes_compared_|
     // over, then start writing network data back after the changed point.
     comparing_ = false;
-    state_ =
-        pause_when_not_identical_ ? STATE_PAUSING : STATE_READ_HEADERS_FOR_COPY;
-    return pause_when_not_identical_ ? net::ERR_IO_PENDING : net::OK;
+    state_ = STATE_PAUSING;
+    return net::ERR_IO_PENDING;
   }
 
   compare_offset_ += result_bytes;
@@ -638,9 +630,8 @@ int ServiceWorkerCacheWriter::DoReadDataForCompareDone(int result) {
   if (len_to_read_.is_zero() &&
       bytes_compared_ + compare_offset_ < cached_length_) {
     comparing_ = false;
-    state_ =
-        pause_when_not_identical_ ? STATE_PAUSING : STATE_READ_HEADERS_FOR_COPY;
-    return pause_when_not_identical_ ? net::ERR_IO_PENDING : net::OK;
+    state_ = STATE_PAUSING;
+    return net::ERR_IO_PENDING;
   }
 
   bytes_compared_ += compare_offset_;
@@ -968,7 +959,6 @@ void ServiceWorkerCacheWriter::AsyncDoLoop(int result) {
     return;
   }
   if (state_ == STATE_PAUSING) {
-    DCHECK(pause_when_not_identical_);
     OnWriteCompleteCallback callback = std::move(pending_callback_);
     std::move(callback).Run(net::ERR_IO_PENDING);
   }
