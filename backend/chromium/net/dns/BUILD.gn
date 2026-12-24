@@ -20,7 +20,6 @@ source_set("dns") {
     "//chrome/browser:test_support",
     "//chrome/test/*",
     "//components/certificate_transparency:unit_tests",
-    "//components/cronet/*",
 
     # Needed for brokering system DNS resolution out of the network service.
     "//content/browser/system_dns_resolution",
@@ -107,8 +106,6 @@ source_set("dns") {
     "resolve_context.h",
     "serial_worker.cc",
     "serial_worker.h",
-    "stale_host_resolver.cc",
-    "stale_host_resolver.h",
     "system_dns_config_change_notifier.cc",
     "system_dns_config_change_notifier.h",
     "test_dns_config_service.cc",
@@ -221,7 +218,6 @@ source_set("host_resolver") {
 
     # Network stack/service.
     "//components/certificate_transparency/*",
-    "//components/cronet/*",
     "//net/*",
     "//services/network/*",
   ]
@@ -265,9 +261,6 @@ source_set("host_resolver_manager") {
     # chromecast/browser/url_request_context_factory.cc
     # URLRequestContext creation for chromecast.
     "//chromecast/browser",
-
-    # Tests and test support.
-    "//components/cronet:cronet_common_unittests",
 
     # Network stack/service.
     "//net/*",

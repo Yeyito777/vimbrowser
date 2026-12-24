@@ -28,7 +28,6 @@
 #include "net/base/url_util.h"
 #include "net/http/alternate_protocol_usage.h"
 #include "net/http/alternative_service.h"
-#include "net/http/bidirectional_stream_impl.h"
 #include "net/http/http_stream_factory.h"
 #include "net/http/transport_security_state.h"
 #include "net/log/net_log.h"
@@ -206,16 +205,13 @@ std::unique_ptr<HttpStreamRequest> HttpStreamFactory::JobController::Start(
     WebSocketHandshakeStreamBase::CreateHelper*
         websocket_handshake_stream_create_helper,
     const NetLogWithSource& source_net_log,
-    HttpStreamRequest::StreamType stream_type,
     RequestPriority priority) {
   DCHECK(!request_);
 
-  stream_type_ = stream_type;
   priority_ = priority;
 
   auto request = std::make_unique<HttpStreamRequest>(
-      this, websocket_handshake_stream_create_helper, source_net_log,
-      stream_type);
+      this, websocket_handshake_stream_create_helper, source_net_log);
   // Keep a raw pointer but release ownership of HttpStreamRequest instance.
   request_ = request.get();
 
@@ -238,7 +234,6 @@ void HttpStreamFactory::JobController::Preconnect(int num_streams,
   DCHECK(!alternative_job_);
   DCHECK(is_preconnect_);
 
-  stream_type_ = HttpStreamRequest::HTTP_STREAM;
   num_streams_ = num_streams;
   preconnect_callback_ = std::move(callback);
 
@@ -344,7 +339,6 @@ void HttpStreamFactory::JobController::OnStreamReady(Job* job) {
     return;
   }
   DCHECK(!is_websocket_);
-  DCHECK_EQ(HttpStreamRequest::HTTP_STREAM, request_->stream_type());
   OnJobSucceeded(job);
 
   // TODO(bnc): Remove when https://crbug.com/461981 is fixed.
@@ -354,34 +348,6 @@ void HttpStreamFactory::JobController::OnStreamReady(Job* job) {
 
   HistogramProxyUsed(job->proxy_info(), /*success=*/true);
   delegate_->OnStreamReady(job->proxy_info(), std::move(stream));
-}
-
-void HttpStreamFactory::JobController::OnBidirectionalStreamImplReady(
-    Job* job,
-    const ProxyInfo& used_proxy_info) {
-  DCHECK(job);
-
-  if (IsJobOrphaned(job)) {
-    // We have bound a job to the associated HttpStreamRequest, |job| has been
-    // orphaned.
-    OnOrphanedJobComplete(job);
-    return;
-  }
-
-  MarkRequestComplete(job);
-
-  if (!request_) {
-    return;
-  }
-  std::unique_ptr<BidirectionalStreamImpl> stream =
-      job->ReleaseBidirectionalStream();
-  DCHECK(stream);
-  DCHECK(!is_websocket_);
-  DCHECK_EQ(HttpStreamRequest::BIDIRECTIONAL_STREAM, request_->stream_type());
-
-  OnJobSucceeded(job);
-  DCHECK(request_->completed());
-  delegate_->OnBidirectionalStreamImplReady(used_proxy_info, std::move(stream));
 }
 
 void HttpStreamFactory::JobController::OnWebSocketHandshakeStreamReady(
@@ -395,7 +361,6 @@ void HttpStreamFactory::JobController::OnWebSocketHandshakeStreamReady(
     return;
   }
   DCHECK(is_websocket_);
-  DCHECK_EQ(HttpStreamRequest::HTTP_STREAM, request_->stream_type());
   DCHECK(stream);
 
   OnJobSucceeded(job);
@@ -886,7 +851,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
   // Create an alternative job if alternative service is set up for this domain.
   // This is applicable even if the connection will be made via a proxy.
   advertised_alt_svc_ =
-      GetAdvertisedAltSvcFor(request_info_, delegate_, stream_type_);
+      GetAdvertisedAltSvcFor(request_info_, delegate_);
 
   quic::ParsedQuicVersion quic_version = quic::ParsedQuicVersion::Unsupported();
   if (advertised_alt_svc_.info.protocol() == NextProto::kProtoQUIC) {
@@ -1062,19 +1027,19 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
   }
 
   if (alternative_job_) {
-    alternative_job_->Start(request_->stream_type());
+    alternative_job_->Start();
   }
 
   if (dns_alpn_h3_job_) {
-    dns_alpn_h3_job_->Start(request_->stream_type());
+    dns_alpn_h3_job_->Start();
   }
 
   if (ws_over_h3_job_) {
-    ws_over_h3_job_->Start(request_->stream_type());
+    ws_over_h3_job_->Start();
   }
 
   if (main_job_) {
-    main_job_->Start(request_->stream_type());
+    main_job_->Start();
   }
   return OK;
 }
@@ -1318,14 +1283,13 @@ void HttpStreamFactory::JobController::NotifyRequestFailed(int rv) {
 HttpStreamFactory::JobController::AdvertisedAlternativeService
 HttpStreamFactory::JobController::GetAdvertisedAltSvcFor(
     const StreamRequestInfo& request_info,
-    HttpStreamRequest::Delegate* delegate,
-    HttpStreamRequest::StreamType stream_type) {
+    HttpStreamRequest::Delegate* delegate) {
   if (!enable_alternative_services_) {
     return AdvertisedAlternativeService();
   }
 
   AdvertisedAlternativeService alternative_service_info =
-      GetAdvertisedAltSvcInternal(request_info, delegate, stream_type);
+      GetAdvertisedAltSvcInternal(request_info, delegate);
   AlternativeServiceType type;
   if (alternative_service_info.info.protocol() == NextProto::kProtoUnknown) {
     type = NO_ALTERNATIVE_SERVICE;
@@ -1353,8 +1317,7 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcFor(
 HttpStreamFactory::JobController::AdvertisedAlternativeService
 HttpStreamFactory::JobController::GetAdvertisedAltSvcInternal(
     const StreamRequestInfo& request_info,
-    HttpStreamRequest::Delegate* delegate,
-    HttpStreamRequest::StreamType stream_type) {
+    HttpStreamRequest::Delegate* delegate) {
   if (!request_info.url.SchemeIs(url::kHttpsScheme)) {
     return AdvertisedAlternativeService();
   }

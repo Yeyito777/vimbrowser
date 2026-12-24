@@ -36,8 +36,6 @@
 #include "net/dns/mapped_host_resolver.h"
 #include "net/dns/public/host_resolver_results.h"
 #include "net/dns/resolve_context.h"
-#include "net/dns/stale_host_resolver.h"
-#include "stale_host_resolver.h"
 #include "url/scheme_host_port.h"
 
 
@@ -266,20 +264,18 @@ HostResolver::ManagerOptions::~ManagerOptions() = default;
 std::unique_ptr<HostResolver> HostResolver::Factory::CreateResolver(
     HostResolverManager* manager,
     std::string_view host_mapping_rules,
-    bool enable_caching,
-    bool enable_stale) {
+    bool enable_caching) {
   return HostResolver::CreateResolver(manager, host_mapping_rules,
-                                      enable_caching, enable_stale);
+                                      enable_caching);
 }
 
 std::unique_ptr<HostResolver> HostResolver::Factory::CreateStandaloneResolver(
     NetLog* net_log,
     const ManagerOptions& options,
     std::string_view host_mapping_rules,
-    bool enable_caching,
-    bool enable_stale) {
+    bool enable_caching) {
   return HostResolver::CreateStandaloneResolver(
-      net_log, options, host_mapping_rules, enable_caching, enable_stale);
+      net_log, options, host_mapping_rules, enable_caching);
 }
 
 HostResolver::ResolveHostParameters::ResolveHostParameters() = default;
@@ -340,26 +336,15 @@ std::unique_ptr<CanaryDomainService> HostResolver::CreateCanaryDomainService() {
 std::unique_ptr<HostResolver> HostResolver::CreateResolver(
     HostResolverManager* manager,
     std::string_view host_mapping_rules,
-    bool enable_caching,
-    bool enable_stale) {
+    bool enable_caching) {
   DCHECK(manager);
 
   auto resolve_context = std::make_unique<ResolveContext>(
       nullptr /* url_request_context */, enable_caching);
 
-  std::unique_ptr<ContextHostResolver> context_resolver =
+  std::unique_ptr<HostResolver> resolver =
       std::make_unique<ContextHostResolver>(manager,
                                             std::move(resolve_context));
-
-  std::unique_ptr<HostResolver> resolver;
-
-  // Wrap in StaleHostResolver if needed.
-  if (enable_stale) {
-    resolver = std::make_unique<StaleHostResolver>(
-        std::move(context_resolver), StaleHostResolver::StaleOptions());
-  } else {
-    resolver = std::move(context_resolver);
-  }
 
   // Wrap in MappedHostResolver if needed.
   if (!host_mapping_rules.empty()) {
@@ -377,21 +362,10 @@ std::unique_ptr<HostResolver> HostResolver::CreateStandaloneResolver(
     NetLog* net_log,
     std::optional<ManagerOptions> options,
     std::string_view host_mapping_rules,
-    bool enable_caching,
-    bool enable_stale) {
-  std::unique_ptr<ContextHostResolver> context_resolver =
+    bool enable_caching) {
+  std::unique_ptr<HostResolver> resolver =
       CreateStandaloneContextResolver(net_log, std::move(options),
                                       enable_caching);
-
-  std::unique_ptr<HostResolver> resolver;
-
-  // Wrap in StaleHostResolver if needed.
-  if (enable_stale) {
-    resolver = std::make_unique<StaleHostResolver>(
-        std::move(context_resolver), StaleHostResolver::StaleOptions());
-  } else {
-    resolver = std::move(context_resolver);
-  }
 
   // Wrap in MappedHostResolver if needed.
   if (!host_mapping_rules.empty()) {

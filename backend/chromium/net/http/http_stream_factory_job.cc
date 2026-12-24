@@ -29,7 +29,6 @@
 #include "net/base/url_util.h"
 #include "net/cert/cert_verifier.h"
 #include "net/dns/public/secure_dns_policy.h"
-#include "net/http/bidirectional_stream_impl.h"
 #include "net/http/http_basic_stream.h"
 #include "net/http/http_network_session.h"
 #include "net/http/http_server_properties.h"
@@ -40,7 +39,6 @@
 #include "net/log/net_log_source.h"
 #include "net/log/net_log_source_type.h"
 #include "net/proxy_resolution/proxy_resolution_service.h"
-#include "net/quic/bidirectional_stream_quic_impl.h"
 #include "net/quic/quic_http_stream.h"
 #include "net/quic/quic_session_key.h"
 #include "net/socket/client_socket_handle.h"
@@ -49,7 +47,6 @@
 #include "net/socket/next_proto.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/stream_socket.h"
-#include "net/spdy/bidirectional_stream_spdy_impl.h"
 #include "net/spdy/multiplexed_session_creation_initiator.h"
 #include "net/spdy/spdy_http_stream.h"
 #include "net/spdy/spdy_session.h"
@@ -222,9 +219,8 @@ HttpStreamFactory::Job::~Job() {
   }
 }
 
-void HttpStreamFactory::Job::Start(HttpStreamRequest::StreamType stream_type) {
+void HttpStreamFactory::Job::Start() {
   started_ = true;
-  stream_type_ = stream_type;
 
   const NetLogWithSource* delegate_net_log = delegate_->GetNetLog();
   if (delegate_net_log) {
@@ -467,15 +463,6 @@ void HttpStreamFactory::Job::OnWebSocketHandshakeStreamReadyCallback() {
   // |this| may be deleted after this call.
 }
 
-void HttpStreamFactory::Job::OnBidirectionalStreamImplReadyCallback() {
-  DCHECK(bidirectional_stream_impl_);
-
-  MaybeCopyConnectionAttemptsFromHandle();
-
-  delegate_->OnBidirectionalStreamImplReady(this, proxy_info_);
-  // |this| may be deleted after this call.
-}
-
 void HttpStreamFactory::Job::OnStreamFailedCallback(int result) {
   DCHECK_NE(job_type_, PRECONNECT);
   DCHECK_NE(job_type_, PRECONNECT_DNS_ALPN_H3);
@@ -590,17 +577,6 @@ void HttpStreamFactory::Job::RunLoop(int result) {
             FROM_HERE,
             base::BindOnce(&Job::OnWebSocketHandshakeStreamReadyCallback,
                            ptr_factory_.GetWeakPtr()));
-      } else if (stream_type_ == HttpStreamRequest::BIDIRECTIONAL_STREAM) {
-        if (!bidirectional_stream_impl_) {
-          TaskRunner(priority_)->PostTask(
-              FROM_HERE, base::BindOnce(&Job::OnStreamFailedCallback,
-                                        ptr_factory_.GetWeakPtr(), ERR_FAILED));
-        } else {
-          TaskRunner(priority_)->PostTask(
-              FROM_HERE,
-              base::BindOnce(&Job::OnBidirectionalStreamImplReadyCallback,
-                             ptr_factory_.GetWeakPtr()));
-        }
       } else {
         DCHECK(stream_.get());
         TaskRunner(priority_)->PostTask(
@@ -1076,27 +1052,16 @@ int HttpStreamFactory::Job::DoInitConnectionComplete(int result) {
       return OK;
     }
 
-    if (stream_type_ == HttpStreamRequest::BIDIRECTIONAL_STREAM) {
-      std::unique_ptr<QuicChromiumClientSession::Handle> session =
-          quic_request_.ReleaseSessionHandle();
-      if (!session) {
-        // Quic session is closed before stream can be created.
-        return ERR_CONNECTION_CLOSED;
-      }
-      bidirectional_stream_impl_ =
-          std::make_unique<BidirectionalStreamQuicImpl>(std::move(session));
-    } else {
-      std::unique_ptr<QuicChromiumClientSession::Handle> session =
-          quic_request_.ReleaseSessionHandle();
-      if (!session) {
-        // Quic session is closed before stream can be created.
-        return ERR_CONNECTION_CLOSED;
-      }
-      auto dns_aliases =
-          session->GetDnsAliasesForSessionKey(quic_request_.session_key());
-      stream_ = std::make_unique<QuicHttpStream>(std::move(session),
-                                                 std::move(dns_aliases));
+    std::unique_ptr<QuicChromiumClientSession::Handle> session =
+        quic_request_.ReleaseSessionHandle();
+    if (!session) {
+      // Quic session is closed before stream can be created.
+      return ERR_CONNECTION_CLOSED;
     }
+    auto dns_aliases =
+        session->GetDnsAliasesForSessionKey(quic_request_.session_key());
+    stream_ = std::make_unique<QuicHttpStream>(std::move(session),
+                                               std::move(dns_aliases));
     next_state_ = STATE_CREATE_STREAM_COMPLETE;
     return OK;
   }
@@ -1121,7 +1086,7 @@ int HttpStreamFactory::Job::DoWaitingUserAction(int result) {
   return ERR_IO_PENDING;
 }
 
-int HttpStreamFactory::Job::SetSpdyHttpStreamOrBidirectionalStreamImpl(
+int HttpStreamFactory::Job::SetSpdyHttpStream(
     base::WeakPtr<SpdySession> session) {
   DCHECK(using_spdy());
   auto dns_aliases = session_->spdy_session_pool()->GetDnsAliasesForSessionKey(
@@ -1143,11 +1108,6 @@ int HttpStreamFactory::Job::SetSpdyHttpStreamOrBidirectionalStreamImpl(
     websocket_stream_ =
         delegate_->websocket_handshake_stream_create_helper()
             ->CreateHttp2Stream(session, std::move(dns_aliases));
-    return OK;
-  }
-  if (stream_type_ == HttpStreamRequest::BIDIRECTIONAL_STREAM) {
-    bidirectional_stream_impl_ = std::make_unique<BidirectionalStreamSpdyImpl>(
-        session, net_log_.source());
     return OK;
   }
 
@@ -1216,8 +1176,7 @@ int HttpStreamFactory::Job::DoCreateStream() {
     }
     connection_->Reset();
 
-    int set_result =
-        SetSpdyHttpStreamOrBidirectionalStreamImpl(existing_spdy_session_);
+    int set_result = SetSpdyHttpStream(existing_spdy_session_);
     existing_spdy_session_.reset();
     return set_result;
   }
@@ -1248,9 +1207,8 @@ int HttpStreamFactory::Job::DoCreateStream() {
       SchemeHostPortForSupportsSpdy(), request_info_.network_anonymization_key,
       /*supports_spdy=*/true);
 
-  // Create a SpdyHttpStream or a BidirectionalStreamImpl attached to the
-  // session.
-  return SetSpdyHttpStreamOrBidirectionalStreamImpl(spdy_session);
+  // Create a SpdyHttpStream attached to the session.
+  return SetSpdyHttpStream(spdy_session);
 }
 
 int HttpStreamFactory::Job::DoCreateStreamComplete(int result) {

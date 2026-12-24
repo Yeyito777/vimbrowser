@@ -11,7 +11,6 @@
 #include "base/check.h"
 #include "base/notreached.h"
 #include "net/base/net_errors.h"
-#include "net/http/bidirectional_stream_impl.h"
 #include "net/http/http_stream.h"
 #include "net/proxy_resolution/proxy_info.h"
 #include "net/websockets/websocket_handshake_stream_base.h"
@@ -45,12 +44,6 @@ void MockHttpStreamRequestDelegate::OnWebSocketHandshakeStreamReady(
   used_proxy_info_ = used_proxy_info;
   websocket_stream_ = std::move(stream);
   done_run_loop_.Quit();
-}
-
-void MockHttpStreamRequestDelegate::OnBidirectionalStreamImplReady(
-    const ProxyInfo& used_proxy_info,
-    std::unique_ptr<BidirectionalStreamImpl> stream) {
-  NOTREACHED();
 }
 
 void MockHttpStreamRequestDelegate::OnStreamFailed(

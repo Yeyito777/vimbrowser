@@ -287,16 +287,14 @@ class NET_EXPORT HostResolver {
     virtual std::unique_ptr<HostResolver> CreateResolver(
         HostResolverManager* manager,
         std::string_view host_mapping_rules,
-        bool enable_caching,
-        bool enable_stale);
+        bool enable_caching);
 
     // See HostResolver::CreateStandaloneResolver.
     virtual std::unique_ptr<HostResolver> CreateStandaloneResolver(
         NetLog* net_log,
         const ManagerOptions& options,
         std::string_view host_mapping_rules,
-        bool enable_caching,
-        bool enable_stale);
+        bool enable_caching);
   };
 
   // Parameter-grouping struct for additional optional parameters for
@@ -435,31 +433,23 @@ class NET_EXPORT HostResolver {
   //
   // If `mapping_rules` is non-empty, the mapping rules will be applied to
   // requests.  See MappedHostResolver for details.
-  // if `enable_stale` is true, Stale DNS records will be used based on the
-  // default configurations in `StaleHostResolver::StaleOptions`, see
-  // `StaleHostResolver` for details.
   static std::unique_ptr<HostResolver> CreateResolver(
       HostResolverManager* manager,
       std::string_view host_mapping_rules = "",
-      bool enable_caching = true,
-      bool enable_stale = false);
+      bool enable_caching = true);
 
   // Creates a HostResolver independent of any global HostResolverManager. Only
   // for tests and standalone tools not part of the browser.
   //
   // If `mapping_rules` is non-empty, the mapping rules will be applied to
   // requests.  See MappedHostResolver for details.
-  // if `enable_stale` is true, Stale DNS records will be used based on the
-  // default configurations in `StaleHostResolver::StaleOptions`, see
-  // `StaleHostResolver` for details.
   static std::unique_ptr<HostResolver> CreateStandaloneResolver(
       NetLog* net_log,
       std::optional<ManagerOptions> options = std::nullopt,
       std::string_view host_mapping_rules = "",
-      bool enable_caching = true,
-      bool enable_stale = false);
+      bool enable_caching = true);
   // Same, but explicitly returns the implementing ContextHostResolver. Only
-  // used by tests and by StaleHostResolver in Cronet. No mapping rules can be
+  // used by tests. No mapping rules can be
   // applied because doing so requires wrapping the ContextHostResolver.
   static std::unique_ptr<ContextHostResolver> CreateStandaloneContextResolver(
       NetLog* net_log,

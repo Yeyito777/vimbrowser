@@ -67,7 +67,6 @@ class HttpStreamFactory::JobController
       WebSocketHandshakeStreamBase::CreateHelper*
           websocket_handshake_stream_create_helper,
       const NetLogWithSource& source_net_log,
-      HttpStreamRequest::StreamType stream_type,
       RequestPriority priority);
 
   void Preconnect(int num_streams, base::OnceClosure callback);
@@ -91,11 +90,6 @@ class HttpStreamFactory::JobController
   // From HttpStreamFactory::Job::Delegate.
   // Invoked when |job| has an HttpStream ready.
   void OnStreamReady(Job* job) override;
-
-  // Invoked when |job| has a BidirectionalStream ready.
-  void OnBidirectionalStreamImplReady(
-      Job* job,
-      const ProxyInfo& used_proxy_info) override;
 
   // Invoked when |job| has a WebSocketHandshakeStream ready.
   void OnWebSocketHandshakeStreamReady(
@@ -249,13 +243,11 @@ class HttpStreamFactory::JobController
 
   AdvertisedAlternativeService GetAdvertisedAltSvcFor(
       const StreamRequestInfo& request_info,
-      HttpStreamRequest::Delegate* delegate,
-      HttpStreamRequest::StreamType stream_type);
+      HttpStreamRequest::Delegate* delegate);
 
   AdvertisedAlternativeService GetAdvertisedAltSvcInternal(
       const StreamRequestInfo& request_info,
-      HttpStreamRequest::Delegate* delegate,
-      HttpStreamRequest::StreamType stream_type);
+      HttpStreamRequest::Delegate* delegate);
 
   // Just calls QuicContext::SelectQuicVersion().
   quic::ParsedQuicVersion SelectQuicVersion(
@@ -390,7 +382,6 @@ class HttpStreamFactory::JobController
   const std::vector<SSLConfig::CertAndStatus> allowed_bad_certs_;
   int num_streams_ = 0;
   base::OnceClosure preconnect_callback_;
-  HttpStreamRequest::StreamType stream_type_;
   RequestPriority priority_ = IDLE;
 
   // Used to measure how long it takes to create a stream.

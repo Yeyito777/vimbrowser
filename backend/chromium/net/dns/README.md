@@ -131,17 +131,6 @@ remapping rules to remap request hostnames to other hostnames or IP addresses.
 Used to implement the ["host-resolver-rules"](/services/network/public/cpp/network_switches.h)
 commandline flag.
 
-#### StaleHostResolver
-
-[`cronet::StaleHostResolver`](/components/cronet/stale_host_resolver.h)
-
-A wrapping implementation around another `net::HostResolver`. Returns stale
-(expired or invalidated by network changes) data from the `net::HostCache` when
-non-stale results take longer than a configurable timeout. Reduces host
-resolution latency at the expense of accuracy.
-
-Only used and created by [Cronet](/components/cronet/README.md).
-
 ### HostResolverManager
 
 [`net::HostResolverManager`](/net/dns/host_resolver_manager.h)

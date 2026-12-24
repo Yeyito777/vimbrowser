@@ -1558,8 +1558,7 @@ void NetworkContext::CreateHostResolver(
     private_internal_resolver =
         network_service_->host_resolver_factory()->CreateStandaloneResolver(
             url_request_context_->net_log(), std::move(options),
-            /* host_mapping_rules */ "", /* enable_caching */ false,
-            /* enable_stale */ false);
+            /* host_mapping_rules */ "", /* enable_caching */ false);
     private_internal_resolver->SetRequestContext(url_request_context_);
     internal_resolver = private_internal_resolver.get();
   }
