@@ -56,7 +56,6 @@ class MODULES_EXPORT ScreenOrientationController final
   void Trace(Visitor*) const override;
 
  private:
-  friend class MediaControlsOrientationLockAndRotateToFullscreenDelegateTest;
   friend class ScreenOrientationControllerTest;
 
   static display::mojom::blink::ScreenOrientation ComputeOrientation(

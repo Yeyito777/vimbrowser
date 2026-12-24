@@ -24,7 +24,6 @@
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "services/device/public/mojom/geolocation_control.mojom.h"
 #include "services/device/public/mojom/power_monitor.mojom.h"
-#include "services/device/public/mojom/screen_orientation.mojom.h"
 #include "services/device/public/mojom/sensor_provider.mojom.h"
 #include "services/device/public/mojom/serial.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
@@ -152,10 +151,6 @@ class DeviceService : public mojom::DeviceService {
 
   void BindPowerMonitor(
       mojo::PendingReceiver<mojom::PowerMonitor> receiver) override;
-
-  void BindScreenOrientationListener(
-      mojo::PendingReceiver<mojom::ScreenOrientationListener> receiver)
-      override;
 
   void BindSensorProvider(
       mojo::PendingReceiver<mojom::SensorProvider> receiver) override;

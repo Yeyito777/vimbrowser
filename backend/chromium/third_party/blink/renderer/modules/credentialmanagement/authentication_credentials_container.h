@@ -53,7 +53,6 @@ class MODULES_EXPORT AuthenticationCredentialsContainer final
                       const CredentialRequestOptions&,
                       const IdentityCredentialRequestOptions&);
 
-  class OtpRequestAbortAlgorithm;
 };
 
 }  // namespace blink

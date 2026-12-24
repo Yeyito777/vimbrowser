@@ -161,7 +161,6 @@
 #include "third_party/blink/public/mojom/render_accessibility.mojom.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom-forward.h"
 #include "third_party/blink/public/mojom/sensor/web_sensor_provider.mojom-forward.h"
-#include "third_party/blink/public/mojom/sms/webotp_service.mojom-forward.h"
 #include "third_party/blink/public/mojom/webaudio/audio_context_manager.mojom-forward.h"
 #include "third_party/blink/public/mojom/webid/digital_identity_request.mojom-forward.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-forward.h"
@@ -1938,9 +1937,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindBlobUrlStoreReceiver(
       mojo::PendingReceiver<blink::mojom::BlobURLStore> receiver);
 
-  void BindWebOTPServiceReceiver(
-      mojo::PendingReceiver<blink::mojom::WebOTPService> receiver);
-
   void BindDigitalIdentityRequestReceiver(
       mojo::PendingReceiver<blink::mojom::DigitalIdentityRequest> receiver);
 
@@ -2152,7 +2148,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void ForEachRenderFrameHostImplIncludingSpeculative(
       base::FunctionRef<void(RenderFrameHostImpl*)> on_frame);
 
-  bool DocumentUsedWebOTP() override;
 
 
   base::WeakPtr<RenderFrameHostImpl> GetWeakPtr();
@@ -4698,14 +4693,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // TODO(crbug.com/40615943): Remove this warning after the RD ships.
   CookieAccessObservers cookie_observers_;
 
-
-  // Indicates whether navigator.credentials.get({otp: {transport:"sms"}}) has
-  // been used on a document (regardless of the outcome).
-  // Note that WebOTP is not allowed in iframes for security reasons. i.e. this
-  // will not be set in such case which is expected. In addition, since the
-  // RenderFrameHost may persist across navigations, we need to reset the bit
-  // to make sure that it's used per document.
-  bool document_used_web_otp_ = false;
 
   // The browsing context's required CSP as defined by
   // https://w3c.github.io/webappsec-cspee/#required-csp,

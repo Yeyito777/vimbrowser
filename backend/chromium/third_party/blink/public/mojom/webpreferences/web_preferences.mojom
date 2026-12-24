@@ -332,15 +332,6 @@ struct WebPreferences {
   [EnableIf=is_android]
   bool spellcheck_enabled_by_default;
 
-  // If enabled, when a video goes fullscreen, the orientation should be locked.
-  [EnableIf=is_android]
-  bool video_fullscreen_orientation_lock_enabled;
-
-  // If enabled, fullscreen should be entered/exited when the device is rotated
-  // to/from the orientation of the video.
-  [EnableIf=is_android]
-  bool video_rotate_to_fullscreen_enabled;
-
   [EnableIf=is_android]
   bool embedded_media_experience_enabled;
 

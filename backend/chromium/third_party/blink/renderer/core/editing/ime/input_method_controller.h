@@ -131,7 +131,6 @@ class CORE_EXPORT InputMethodController final
   // For finding NEXT/PREVIOUS everytime during frame update is a costly
   // operation, so making it specific whenever needed by splitting from
   // TextInputFlags()
-  int ComputeWebTextInputNextPreviousFlags() const;
 
   // Call this when we will change focus.
   void WillChangeFocus();

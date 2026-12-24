@@ -1184,27 +1184,6 @@ void LocalFrameMojoHandler::AdvanceFocusInFrame(
       focus_type, source_frame, frame_);
 }
 
-void LocalFrameMojoHandler::AdvanceFocusForIME(
-    mojom::blink::FocusType focus_type) {
-  auto* focused_frame = GetPage()->GetFocusController().FocusedFrame();
-  if (focused_frame != frame_)
-    return;
-
-  DCHECK(GetDocument());
-  Element* element = GetDocument()->FocusedElement();
-  if (!element)
-    return;
-
-  Element* next_element =
-      GetPage()->GetFocusController().NextFocusableElementForImeAndAutofill(
-          element, focus_type);
-  if (!next_element)
-    return;
-
-  next_element->scrollIntoViewIfNeeded(true /*centerIfNeeded*/);
-  next_element->Focus(FocusParams(FocusTrigger::kUserGesture));
-}
-
 void LocalFrameMojoHandler::ReportContentSecurityPolicyViolation(
     network::mojom::blink::CSPViolationPtr violation) {
   auto* source_location = MakeGarbageCollected<SourceLocation>(
@@ -1555,20 +1534,6 @@ void LocalFrameMojoHandler::BindDevToolsAgent(
   DCHECK(frame_->Client());
   frame_->Client()->BindDevToolsAgent(std::move(host), std::move(receiver));
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void LocalFrameMojoHandler::ExtractSmartClipData(
-    const gfx::Rect& rect,
-    ExtractSmartClipDataCallback callback) {
-  String clip_text;
-  String clip_html;
-  gfx::Rect clip_rect;
-  frame_->ExtractSmartClipDataInternal(rect, clip_text, clip_html, clip_rect);
-  std::move(callback).Run(clip_text.IsNull() ? g_empty_string : clip_text,
-                          clip_html.IsNull() ? g_empty_string : clip_html,
-                          clip_rect);
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void LocalFrameMojoHandler::HandleRendererDebugURL(const KURL& url) {
   DCHECK(IsRendererDebugURL(GURL(url)));

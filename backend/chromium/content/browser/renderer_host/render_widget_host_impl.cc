@@ -3139,10 +3139,6 @@ void RenderWidgetHostImpl::OnUpdateElementFocusForStylusWritingHandled(
   view_->OnEditElementFocusedForStylusWriting(std::move(focus_result));
 }
 
-void RenderWidgetHostImpl::PassImeRenderWidgetHost(
-    mojo::PendingRemote<blink::mojom::ImeRenderWidgetHost> pending_remote) {
-}
-
 void RenderWidgetHostImpl::SetMouseCapture(bool capture) {
   if (!delegate_ || !delegate_->GetInputEventRouter()) {
     return;

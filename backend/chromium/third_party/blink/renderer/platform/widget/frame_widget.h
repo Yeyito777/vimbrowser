@@ -160,11 +160,6 @@ class PLATFORM_EXPORT FrameWidget {
   virtual void GetCompositionCharacterBoundsInWindow(
       Vector<gfx::Rect>* bounds_in_dips) = 0;
 
-  virtual bool HasImeRenderWidgetHost() const { return false; }
-
-  // Called to send new cursor anchor info data to the browser.
-  virtual void UpdateCursorAnchorInfo(bool update_requested) = 0;
-
   virtual gfx::Range CompositionRange() = 0;
   virtual WebTextInputInfo TextInputInfo() = 0;
   virtual ui::mojom::blink::VirtualKeyboardVisibilityRequest
@@ -175,7 +170,6 @@ class PLATFORM_EXPORT FrameWidget {
       std::optional<gfx::Rect>* control_bounds,
       std::optional<gfx::Rect>* selection_bounds) = 0;
 
-  virtual int32_t ComputeWebTextInputNextPreviousFlags() = 0;
   virtual void ResetVirtualKeyboardVisibilityRequest() = 0;
 
   // Return the selection bounds in window coordinates. Returns true if the

@@ -14,8 +14,6 @@
 #include "mojo/public/mojom/base/values.mojom-blink.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/sms/webotp_constants.h"
-#include "third_party/blink/public/mojom/sms/webotp_service.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/web_v8_value_converter.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
@@ -26,7 +24,6 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_credential_request_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_config.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_request_options.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_otp_credential_request_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_union_htmlformelement_passwordcredentialdata.h"
 #include "third_party/blink/renderer/core/dom/abort_signal.h"
 #include "third_party/blink/renderer/core/dom/dom_exception.h"
@@ -47,7 +44,6 @@
 #include "third_party/blink/renderer/modules/credentialmanagement/federated_credential.h"
 #include "third_party/blink/renderer/modules/credentialmanagement/identity_credential.h"
 #include "third_party/blink/renderer/modules/credentialmanagement/identity_credential_error.h"
-#include "third_party/blink/renderer/modules/credentialmanagement/otp_credential.h"
 #include "third_party/blink/renderer/modules/credentialmanagement/password_credential.h"
 #include "third_party/blink/renderer/modules/credentialmanagement/scoped_promise_resolver.h"
 #include "third_party/blink/renderer/platform/bindings/exception_code.h"
@@ -74,41 +70,10 @@ enum class RequiredOriginType {
   kSecure,
   // Must be a secure origin and be same-origin with all ancestor frames.
   kSecureAndSameWithAncestors,
-  // Similar to the enum above, checks the "otp-credentials" permissions policy.
-  kSecureAndPermittedByWebOTPAssertionPermissionsPolicy,
-  // Similar to the enum above, checks the "identity-credentials-get"
+  // Must be a secure origin and be allowed by the "identity-credentials-get"
   // permissions policy.
   kSecureAndPermittedByFederatedPermissionsPolicy,
 };
-
-// Returns whether the number of unique origins in the ancestor chain, including
-// the current origin are less or equal to |max_unique_origins|.
-//
-// Examples:
-// A.com = 1 unique origin
-// A.com -> A.com = 1 unique origin
-// A.com -> A.com -> B.com = 2 unique origins
-// A.com -> B.com -> B.com = 2 unique origins
-// A.com -> B.com -> A.com = 3 unique origins
-bool AreUniqueOriginsLessOrEqualTo(const Frame* frame, int max_unique_origins) {
-  const SecurityOrigin* current_origin =
-      frame->GetSecurityContext()->GetSecurityOrigin();
-  int num_unique_origins = 1;
-
-  const Frame* parent = frame->Tree().Parent();
-  while (parent) {
-    auto* parent_origin = parent->GetSecurityContext()->GetSecurityOrigin();
-    if (!parent_origin->IsSameOriginWith(current_origin)) {
-      ++num_unique_origins;
-      current_origin = parent_origin;
-    }
-    if (num_unique_origins > max_unique_origins) {
-      return false;
-    }
-    parent = parent->Tree().Parent();
-  }
-  return true;
-}
 
 const SecurityOrigin* GetSecurityOrigin(const Frame* frame) {
   const SecurityContext* frame_security_context = frame->GetSecurityContext();
@@ -134,11 +99,6 @@ bool IsSameSecurityOriginWithAncestors(const Frame* frame) {
     }
   }
   return true;
-}
-
-bool IsAncestorChainValidForWebOTP(const Frame* frame) {
-  return AreUniqueOriginsLessOrEqualTo(
-      frame, kMaxUniqueOriginInAncestorChainForWebOTP);
 }
 
 bool CheckSecurityRequirementsBeforeRequest(
@@ -170,24 +130,6 @@ bool CheckSecurityRequirementsBeforeRequest(
 
 
 
-    case RequiredOriginType::
-        kSecureAndPermittedByWebOTPAssertionPermissionsPolicy:
-      if (!resolver->GetExecutionContext()->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::kOTPCredentials)) {
-        resolver->Reject(MakeGarbageCollected<DOMException>(
-            DOMExceptionCode::kNotAllowedError,
-            "The 'otp-credentials' feature is not enabled in this document."));
-        return false;
-      }
-      if (!IsAncestorChainValidForWebOTP(
-              To<LocalDOMWindow>(resolver->GetExecutionContext())
-                  ->GetFrame())) {
-        resolver->Reject(MakeGarbageCollected<DOMException>(
-            DOMExceptionCode::kNotAllowedError,
-            "More than two unique origins are detected in the origin chain."));
-        return false;
-      }
-      break;
     case RequiredOriginType::kSecureAndPermittedByFederatedPermissionsPolicy:
       if (!resolver->GetExecutionContext()->IsFeatureEnabled(
               network::mojom::PermissionsPolicyFeature::
@@ -228,15 +170,6 @@ void AssertSecurityRequirementsBeforeResponse(
       break;
 
 
-
-    case RequiredOriginType::
-        kSecureAndPermittedByWebOTPAssertionPermissionsPolicy:
-      SECURITY_CHECK(
-          resolver->GetExecutionContext()->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::kOTPCredentials) &&
-          IsAncestorChainValidForWebOTP(
-              To<LocalDOMWindow>(resolver->GetExecutionContext())->GetFrame()));
-      break;
 
     case RequiredOriginType::kSecureAndPermittedByFederatedPermissionsPolicy:
       SECURITY_CHECK(resolver->GetExecutionContext()->IsFeatureEnabled(
@@ -351,54 +284,6 @@ void OnPreventSilentAccessComplete(
   resolver->Resolve();
 }
 
-void OnSmsReceive(ScriptPromiseResolver<IDLNullable<Credential>>* resolver,
-                  std::unique_ptr<ScopedAbortState> scoped_abort_state,
-                  base::TimeTicks start_time,
-                  mojom::blink::SmsStatus status,
-                  const String& otp) {
-  AssertSecurityRequirementsBeforeResponse(
-      resolver, resolver->GetExecutionContext()->IsFeatureEnabled(
-                    network::mojom::PermissionsPolicyFeature::kOTPCredentials)
-                    ? RequiredOriginType::
-                          kSecureAndPermittedByWebOTPAssertionPermissionsPolicy
-                    : RequiredOriginType::kSecureAndSameWithAncestors);
-  if (status == mojom::blink::SmsStatus::kUnhandledRequest) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kInvalidStateError,
-        "OTP retrieval request not handled."));
-    return;
-  }
-  if (status == mojom::blink::SmsStatus::kAborted) {
-    AbortSignal* signal =
-        scoped_abort_state ? scoped_abort_state->Signal() : nullptr;
-    if (signal && signal->aborted()) {
-      auto* script_state = resolver->GetScriptState();
-      ScriptState::Scope script_state_scope(script_state);
-      resolver->Reject(signal->reason(script_state));
-    } else {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kAbortError, "OTP retrieval was aborted."));
-    }
-    return;
-  }
-  if (status == mojom::blink::SmsStatus::kCancelled) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kAbortError, "OTP retrieval was cancelled."));
-    return;
-  }
-  if (status == mojom::blink::SmsStatus::kTimeout) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kInvalidStateError, "OTP retrieval timed out."));
-    return;
-  }
-  if (status == mojom::blink::SmsStatus::kBackendNotAvailable) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kInvalidStateError, "OTP backend unavailable."));
-    return;
-  }
-  resolver->Resolve(MakeGarbageCollected<OTPCredential>(otp));
-}
-
 
 bool IsImmediateGetRequest(const ExecutionContext& context,
                            const CredentialRequestOptions& options) {
@@ -415,33 +300,6 @@ bool IsImmediateGetRequest(const ExecutionContext& context,
 const char AuthenticationCredentialsContainer::kSupplementName[] =
     "AuthenticationCredentialsContainer";
 
-
-class AuthenticationCredentialsContainer::OtpRequestAbortAlgorithm final
-    : public AbortSignal::Algorithm {
- public:
-  explicit OtpRequestAbortAlgorithm(ScriptState* script_state)
-      : script_state_(script_state) {}
-  ~OtpRequestAbortAlgorithm() override = default;
-
-  // Abort an ongoing OtpCredential get() operation.
-  void Run() override {
-    if (!script_state_->ContextIsValid()) {
-      return;
-    }
-
-    auto* webotp_service =
-        CredentialManagerProxy::From(script_state_)->WebOTPService();
-    webotp_service->Abort();
-  }
-
-  void Trace(Visitor* visitor) const override {
-    visitor->Trace(script_state_);
-    Algorithm::Trace(visitor);
-  }
-
- private:
-  Member<ScriptState> script_state_;
-};
 
 
 CredentialsContainer* AuthenticationCredentialsContainer::credentials(
@@ -490,12 +348,8 @@ ScriptPromise<IDLNullable<Credential>> AuthenticationCredentialsContainer::get(
   }
 
   auto required_origin_type = RequiredOriginType::kSecureAndSameWithAncestors;
-  if (options->hasOtp() &&
-             RuntimeEnabledFeatures::WebOTPAssertionFeaturePolicyEnabled()) {
-    required_origin_type = RequiredOriginType::
-        kSecureAndPermittedByWebOTPAssertionPermissionsPolicy;
-  } else if (options->hasIdentity() && options->identity()->hasProviders() &&
-             options->identity()->providers().size() == 1) {
+  if (options->hasIdentity() && options->identity()->hasProviders() &&
+      options->identity()->providers().size() == 1) {
     required_origin_type =
         RequiredOriginType::kSecureAndPermittedByFederatedPermissionsPolicy;
   }
@@ -515,32 +369,6 @@ ScriptPromise<IDLNullable<Credential>> AuthenticationCredentialsContainer::get(
   if (options->hasPassword() && options->password()) {
     UseCounter::Count(context,
                       WebFeature::kCredentialManagerGetPasswordCredential);
-  }
-
-  if (options->hasOtp() && options->otp()->hasTransport()) {
-    if (!options->otp()->transport().Contains(
-            V8OTPCredentialTransportType::Enum::kSms)) {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotSupportedError,
-          "Unsupported transport type for OTP Credentials"));
-      return promise;
-    }
-
-    std::unique_ptr<ScopedAbortState> scoped_abort_state = nullptr;
-    if (auto* signal = options->getSignalOr(nullptr)) {
-      auto* handle = signal->AddAlgorithm(
-          MakeGarbageCollected<OtpRequestAbortAlgorithm>(script_state));
-      scoped_abort_state = std::make_unique<ScopedAbortState>(signal, handle);
-    }
-
-    auto* webotp_service =
-        CredentialManagerProxy::From(script_state)->WebOTPService();
-    webotp_service->Receive(
-        blink::BindOnce(&OnSmsReceive, WrapPersistent(resolver),
-                        std::move(scoped_abort_state), base::TimeTicks::Now()));
-
-    UseCounter::Count(context, WebFeature::kWebOTP);
-    return promise;
   }
 
   if (options->hasIdentity() && options->identity()->hasProviders()) {

@@ -155,10 +155,6 @@ void DeviceService::BindPowerMonitor(
   power_monitor_message_broadcaster_->Bind(std::move(receiver));
 }
 
-void DeviceService::BindScreenOrientationListener(
-    mojo::PendingReceiver<mojom::ScreenOrientationListener> receiver) {
-}
-
 void DeviceService::BindSensorProvider(
     mojo::PendingReceiver<mojom::SensorProvider> receiver) {
   if (!sensor_provider_) {

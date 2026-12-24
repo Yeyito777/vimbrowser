@@ -92,10 +92,6 @@ interface RenderAccessibility {
   // so that the browser can filter out obsolete data.
   SetMode(ax.mojom.AXMode ax_mode, uint32 reset_token);
 
-  // Kills the renderer. Sent when there is a fatal error in the accessibility
-  // tree and the maximum number of resets has been hit.
-  FatalError();
-
   // Relays a request from assistive technology to perform a hit test over the
   // accessibility object at the point passed via |point| in frame pixels.
   //

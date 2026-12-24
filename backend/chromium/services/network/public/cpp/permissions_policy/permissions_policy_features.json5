@@ -485,11 +485,6 @@
       visibility: "IsolatedContext",
     },
     {
-      name: "OTPCredentials",
-      permissions_policy_name: "otp-credentials",
-      depends_on: ["WebOTPAssertionFeaturePolicy"],
-    },
-    {
       name: "Payment",
       permissions_policy_name: "payment",
     },

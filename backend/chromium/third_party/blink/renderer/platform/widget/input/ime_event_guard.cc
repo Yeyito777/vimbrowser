@@ -8,10 +8,6 @@
 
 namespace blink {
 
-// When ThreadedInputConnection is used, we want to make sure that FROM_IME
-// is set only for OnRequestTextInputStateUpdate() so that we can distinguish
-// it from other updates so that we can wait for it safely. So it is false by
-// default.
 ImeEventGuard::ImeEventGuard(base::WeakPtr<WidgetBase> widget)
     : widget_(std::move(widget)) {
   widget_->OnImeEventGuardStart(this);

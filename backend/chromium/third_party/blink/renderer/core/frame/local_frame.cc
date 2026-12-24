@@ -149,7 +149,6 @@
 #include "third_party/blink/renderer/core/frame/reporting_context.h"
 #include "third_party/blink/renderer/core/frame/root_frame_viewport.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
-#include "third_party/blink/renderer/core/frame/smart_clip.h"
 #include "third_party/blink/renderer/core/frame/user_activation.h"
 #include "third_party/blink/renderer/core/frame/virtual_keyboard_overlay_changed_observer.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
@@ -3372,26 +3371,6 @@ void LocalFrame::DownloadURL(
   GetLocalFrameHostRemote().DownloadURL(std::move(params));
 }
 
-void LocalFrame::AdvanceFocusForIME(mojom::blink::FocusType focus_type) {
-  auto* focused_frame = GetPage()->GetFocusController().FocusedFrame();
-  if (focused_frame != this)
-    return;
-
-  DCHECK(GetDocument());
-  Element* element = GetDocument()->FocusedElement();
-  if (!element)
-    return;
-
-  Element* next_element =
-      GetPage()->GetFocusController().NextFocusableElementForImeAndAutofill(
-          element, focus_type);
-  if (!next_element)
-    return;
-
-  next_element->scrollIntoViewIfNeeded(true /*centerIfNeeded*/);
-  next_element->Focus(FocusParams(FocusTrigger::kUserGesture));
-}
-
 void LocalFrame::PostMessageEvent(
     const std::optional<RemoteFrameToken>& source_frame_token,
     scoped_refptr<const SecurityOrigin> source_origin,
@@ -3471,54 +3450,6 @@ Frame* LocalFrame::GetProvisionalOwnerFrame() {
     return Owner()->ContentFrame();
   }
   return GetPage()->MainFrame();
-}
-
-namespace {
-
-// TODO(editing-dev): We should move |CreateMarkupInRect()| to
-// "core/editing/serializers/Serialization.cpp".
-String CreateMarkupInRect(LocalFrame* frame,
-                          const gfx::Point& start_point,
-                          const gfx::Point& end_point) {
-  VisiblePosition start_visible_position = CreateVisiblePosition(
-      PositionForContentsPointRespectingEditingBoundary(start_point, frame));
-  VisiblePosition end_visible_position = CreateVisiblePosition(
-      PositionForContentsPointRespectingEditingBoundary(end_point, frame));
-
-  Position start_position = start_visible_position.DeepEquivalent();
-  Position end_position = end_visible_position.DeepEquivalent();
-
-  // document() will return null if -webkit-user-select is set to none.
-  if (!start_position.GetDocument() || !end_position.GetDocument())
-    return String();
-
-  const CreateMarkupOptions create_markup_options =
-      CreateMarkupOptions::Builder()
-          .SetShouldAnnotateForInterchange(true)
-          .SetShouldResolveURLs(kResolveNonLocalURLs)
-          .Build();
-  if (start_position.CompareTo(end_position) <= 0) {
-    return CreateMarkup(start_position, end_position, create_markup_options);
-  }
-  return CreateMarkup(end_position, start_position, create_markup_options);
-}
-
-}  // namespace
-
-void LocalFrame::ExtractSmartClipDataInternal(const gfx::Rect& rect_in_viewport,
-                                              String& clip_text,
-                                              String& clip_html,
-                                              gfx::Rect& clip_rect) {
-  // TODO(mahesh.ma): Check clip_data even after use-zoom-for-dsf is enabled.
-  SmartClipData clip_data = SmartClip(this).DataForRect(rect_in_viewport);
-  clip_text = clip_data.ClipData();
-  clip_rect = clip_data.RectInViewport();
-
-  gfx::Point start_point(rect_in_viewport.x(), rect_in_viewport.y());
-  gfx::Point end_point(rect_in_viewport.x() + rect_in_viewport.width(),
-                       rect_in_viewport.y() + rect_in_viewport.height());
-  clip_html = CreateMarkupInRect(this, View()->ViewportToFrame(start_point),
-                                 View()->ViewportToFrame(end_point));
 }
 
 InputMethodController& LocalFrame::GetInputMethodController() const {

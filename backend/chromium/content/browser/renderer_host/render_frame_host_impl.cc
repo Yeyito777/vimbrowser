@@ -12709,12 +12709,6 @@ void RenderFrameHostImpl::BindCacheStorageInternal(
       std::move(dip_reporter_remote), bucket_locator, std::move(receiver));
 }
 
-void RenderFrameHostImpl::BindWebOTPServiceReceiver(
-    mojo::PendingReceiver<blink::mojom::WebOTPService> receiver) {
-  // vimbrowser: WebOTP is removed (kWebOTP is off; the SMS sources were the
-  // removed cross-device sharing); drop the request.
-}
-
 void RenderFrameHostImpl::BindDigitalIdentityRequestReceiver(
     mojo::PendingReceiver<blink::mojom::DigitalIdentityRequest> receiver) {
   DigitalIdentityRequestImpl::CreateInstance(*this, std::move(receiver));
@@ -13910,10 +13904,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     for (auto& [receiver, source] : navigation_request->TakeCookieObservers()) {
       cookie_observers_.Add(std::move(receiver), source);
     }
-
-    // Resets when navigating to a new document. This is needed because
-    // RenderFrameHost might be reused for a new document
-    document_used_web_otp_ = false;
 
     // We only replace the `CookieChangeListener` with the one initialized by the
     // navigation request when navigating to a new document. Otherwise, the
@@ -16505,10 +16495,6 @@ void RenderFrameHostImpl::SetEmbeddingToken(
     // Clear the node id mapping on account of having a new tree.
     ax_unique_ids_.clear();
   }
-}
-
-bool RenderFrameHostImpl::DocumentUsedWebOTP() {
-  return document_used_web_otp_;
 }
 
 void RenderFrameHostImpl::SetPolicyContainerForEarlyCommitAfterCrash(

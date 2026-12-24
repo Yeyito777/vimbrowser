@@ -29,7 +29,6 @@
 #include "content/public/common/content_features.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "services/device/public/mojom/power_monitor.mojom.h"
-#include "services/device/public/mojom/screen_orientation.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
@@ -118,15 +117,6 @@ void RenderProcessHostImpl::RegisterMojoInterfaces() {
       base::BindRepeating(
           [](mojo::PendingReceiver<device::mojom::PowerMonitor> receiver) {
             GetDeviceService().BindPowerMonitor(std::move(receiver));
-          }));
-
-  AddUIThreadInterface(
-      registry.get(),
-      base::BindRepeating(
-          [](mojo::PendingReceiver<device::mojom::ScreenOrientationListener>
-                 receiver) {
-            GetDeviceService().BindScreenOrientationListener(
-                std::move(receiver));
           }));
 
   AddUIThreadInterface(

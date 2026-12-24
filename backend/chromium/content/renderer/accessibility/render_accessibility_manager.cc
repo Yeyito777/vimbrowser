@@ -84,11 +84,6 @@ void RenderAccessibilityManager::SetMode(const ui::AXMode& new_mode,
   render_frame_->NotifyAccessibilityModeChange(new_mode);
 }
 
-void RenderAccessibilityManager::FatalError() {
-  NO_CODE_FOLDING();
-  NOTREACHED() << "Invalid accessibility tree.";
-}
-
 void RenderAccessibilityManager::HitTest(
     const gfx::Point& point,
     ax::mojom::Event event_to_fire,

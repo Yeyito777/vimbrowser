@@ -568,10 +568,6 @@ BASE_FEATURE(kWebUIInProcessResourceLoading,
              base::FEATURE_ENABLED_BY_DEFAULT
 );
 
-// Enables WebOTP calls in cross-origin iframes if allowed by Permissions
-// Policy.
-BASE_FEATURE(kWebOTPAssertionFeaturePolicy, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Flag guard for fix for crbug.com/40942531.
 BASE_FEATURE(kLimitCrossOriginNonActivatedPaintHolding,
              base::FEATURE_ENABLED_BY_DEFAULT);

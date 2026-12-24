@@ -61,7 +61,6 @@ class WidgetInputHandlerImpl : public mojom::blink::WidgetInputHandler {
                      int32_t relative_cursor_position,
                      ImeCommitTextCallback callback) override;
   void ImeFinishComposingText(bool keep_selection) override;
-  void RequestTextInputStateUpdate() override;
   void RequestCompositionUpdates(bool immediate_request,
                                  bool monitor_request) override;
   void DispatchEvent(

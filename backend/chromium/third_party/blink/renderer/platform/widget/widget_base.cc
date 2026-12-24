@@ -1182,20 +1182,11 @@ void WidgetBase::UpdateCompositionInfo(bool immediate_request) {
   composition_character_bounds_ = character_bounds;
   composition_range_ = range;
 
-  // If the new pipeline for CursorAnchorInfo data is available, send data from
-  // the frame widget instead.
-  if (frame_widget->HasImeRenderWidgetHost()) {
-    frame_widget->UpdateCursorAnchorInfo(/*update_requested=*/true);
-    return;
-  }
   if (mojom::blink::WidgetInputHandlerHost* host =
           widget_input_handler_manager_->GetWidgetInputHandlerHost()) {
     host->ImeCompositionRangeChanged(composition_range_,
                                      composition_character_bounds_);
   }
-}
-
-void WidgetBase::ForceTextInputStateUpdate() {
 }
 
 void WidgetBase::RequestCompositionUpdates(bool immediate_request,
