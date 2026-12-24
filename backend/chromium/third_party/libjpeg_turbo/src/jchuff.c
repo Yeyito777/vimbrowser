@@ -38,6 +38,20 @@
 #include "jpeg_nbits.h"
 
 
+/* x86-64 always has SSE2 and arm64 always has NEON, so
+ * jsimd_can_huff_encode_one_block() is always true there: DCTSIZE and JCOEF
+ * are fixed, NO_GETENV means that nothing can switch it off, and the constants
+ * it wants aligned are aligned by the assembler.  Knowing that here drops the
+ * C version of encode_one_block().
+ */
+#if defined(WITH_SIMD) && defined(NO_GETENV) && \
+    (defined(__x86_64__) || defined(__aarch64__))
+#define HAVE_SIMD_HUFFMAN(flag)  1
+#else
+#define HAVE_SIMD_HUFFMAN(flag)  (flag)
+#endif
+
+
 /* Expanded entropy encoder object for Huffman encoding.
  *
  * The savable_state subrecord contains fields that change within an MCU,
@@ -201,7 +215,7 @@ start_pass_huff(j_compress_ptr cinfo, boolean gather_statistics)
 
   /* Initialize bit buffer to empty */
 #ifdef WITH_SIMD
-  if (entropy->simd) {
+  if (HAVE_SIMD_HUFFMAN(entropy->simd)) {
     entropy->saved.put_buffer.simd = 0;
 #if defined(__aarch64__) && !defined(NEON_INTRINSICS)
     entropy->saved.free_bits = 0;
@@ -484,7 +498,7 @@ flush_bits(working_state *state)
   int localbuf = 0;
 
 #ifdef WITH_SIMD
-  if (state->simd) {
+  if (HAVE_SIMD_HUFFMAN(state->simd)) {
 #if defined(__aarch64__) && !defined(NEON_INTRINSICS)
     put_bits = state->cur.free_bits;
 #else
@@ -512,7 +526,7 @@ flush_bits(working_state *state)
   }
 
 #ifdef WITH_SIMD
-  if (state->simd) {                    /* and reset bit buffer to empty */
+  if (HAVE_SIMD_HUFFMAN(state->simd)) {  /* and reset bit buffer to empty */
     state->cur.put_buffer.simd = 0;
 #if defined(__aarch64__) && !defined(NEON_INTRINSICS)
     state->cur.free_bits = 0;
@@ -714,7 +728,7 @@ encode_mcu_huff(j_compress_ptr cinfo, JBLOCKROW *MCU_data)
 
   /* Encode the MCU data blocks */
 #ifdef WITH_SIMD
-  if (entropy->simd) {
+  if (HAVE_SIMD_HUFFMAN(entropy->simd)) {
     for (blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
       ci = cinfo->MCU_membership[blkn];
       compptr = cinfo->cur_comp_info[ci];
