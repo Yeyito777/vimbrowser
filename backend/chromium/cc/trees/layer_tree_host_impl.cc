@@ -2049,6 +2049,15 @@ void LayerTreeHostImpl::ReclaimResources(
   // threading and possibly unknown cases where the release can jump from
   // thread to thread, this is likely a more practical solution. See
   // crbug.com/1449271 for an example.
+  //
+  // While visible there is nothing to do: SetVisible(false) posts this flush
+  // for the resources returned shortly before hiding.
+  if (!visible_) {
+    PostDelayedFlushPendingWork();
+  }
+}
+
+void LayerTreeHostImpl::PostDelayedFlushPendingWork() {
   GetTaskRunner()->PostDelayedTask(
       FROM_HERE,
       base::BindOnce(&LayerTreeHostImpl::MaybeFlushPendingWork,
@@ -3462,6 +3471,7 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
     // Call PrepareTiles to evict tiles when we become invisible.
     PrepareTiles();
     tile_manager_.decoded_image_tracker().UnlockAllImages();
+    PostDelayedFlushPendingWork();
   }
 }
 

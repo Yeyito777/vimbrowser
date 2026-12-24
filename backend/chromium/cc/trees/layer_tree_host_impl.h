@@ -922,6 +922,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   // Flush pending work if we are currently not visible.
   void MaybeFlushPendingWork();
+  void PostDelayedFlushPendingWork();
 
   // Returns whether the LayerTreeHostImpl is running on a renderer process.
   bool RunningOnRendererProcess() const;
