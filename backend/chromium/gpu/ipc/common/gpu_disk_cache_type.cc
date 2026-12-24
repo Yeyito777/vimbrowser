@@ -7,8 +7,19 @@
 #include <variant>
 
 #include "base/notreached.h"
+#include "ui/gl/buildflags.h"
 
 namespace gpu {
+
+base::span<const GpuDiskCacheType> GetRendererGpuDiskCacheTypes() {
+  static constexpr GpuDiskCacheType kTypes[] = {
+      GpuDiskCacheType::kGlShaders,
+#if BUILDFLAG(USE_DAWN)
+      GpuDiskCacheType::kDawnWebGPU,
+#endif
+  };
+  return kTypes;
+}
 
 std::ostream& operator<<(std::ostream& s, const GpuDiskCacheType& type) {
   switch (type) {

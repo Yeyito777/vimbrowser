@@ -591,10 +591,12 @@ void GpuHostImpl::DidInitialize(
       SetChannelDiskCacheHandle(gpu::kGrShaderCacheClientId,
                                 gpu::kGrShaderGpuDiskCacheHandle);
     }
+#if BUILDFLAG(SKIA_USE_DAWN)
     if (!features::kSkiaGraphiteDawnUsePersistentCache.Get()) {
       SetChannelDiskCacheHandle(gpu::kGraphiteDawnClientId,
                                 gpu::kGraphiteDawnGpuDiskCacheHandle);
     }
+#endif
   }
 }
 

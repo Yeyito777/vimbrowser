@@ -9,6 +9,7 @@
 #include "content/public/common/content_client.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/ipc/host/gpu_disk_cache.h"
+#include "skia/buildflags.h"
 
 namespace content {
 
@@ -35,12 +36,14 @@ void CreateFactoryInstance() {
       handle_to_path_map.emplace(gpu::kGrShaderGpuDiskCacheHandle,
                                  gr_cache_dir);
     }
+#if BUILDFLAG(SKIA_USE_DAWN)
     base::FilePath graphite_dawn_dir =
         GetContentClient()->browser()->GetGraphiteDawnDiskCacheDirectory();
     if (!graphite_dawn_dir.empty()) {
       handle_to_path_map.emplace(gpu::kGraphiteDawnGpuDiskCacheHandle,
                                  graphite_dawn_dir);
     }
+#endif
   }
 
   factory_instance = new gpu::GpuDiskCacheFactory(handle_to_path_map);

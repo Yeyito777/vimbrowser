@@ -1684,7 +1684,8 @@ bool RenderProcessHostImpl::Init() {
       features::IsShaderDiskCacheEnabled(
           base::CommandLine::ForCurrentProcess())) {
     if (auto* cache_factory = GetGpuDiskCacheFactorySingleton()) {
-      for (const gpu::GpuDiskCacheType type : gpu::kGpuDiskCacheTypes) {
+      for (const gpu::GpuDiskCacheType type :
+           gpu::GetRendererGpuDiskCacheTypes()) {
         auto handle = cache_factory->GetCacheHandle(
             type, storage_partition_impl_->GetPath().Append(
                       gpu::GetGpuDiskCacheSubdir(type)));
