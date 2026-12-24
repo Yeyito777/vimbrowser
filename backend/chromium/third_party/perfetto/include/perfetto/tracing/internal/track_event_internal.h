@@ -223,8 +223,6 @@ class PERFETTO_EXPORT_COMPONENT TrackEventInternal {
                      const DataSourceBase::SetupArgs&);
   void DisableTracing(uint32_t internal_instance_index);
 
-  void ResetRegistriesForTesting();
-
   static bool Initialize(
       const std::vector<const TrackEventCategoryRegistry*> registries,
       bool (*register_data_source)(const DataSourceDescriptor&));

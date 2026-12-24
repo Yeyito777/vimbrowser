@@ -164,9 +164,6 @@ if (perfetto_build_standalone) {
     "protos/perfetto/config:cpp",
     "protos/perfetto/common:cpp",
 
-    # Used in the when updating the ftrace protos
-    "protos/perfetto/trace/ftrace:descriptor",
-
     # Checks that the "fake" backend implementations build.
     "src/tracing:client_api_no_backends_compile_test",
   ]
@@ -259,7 +256,6 @@ if (build_with_chromium) {
       "protos/perfetto/common:zero",
       "protos/perfetto/trace:zero",
       "protos/perfetto/trace/chrome:zero",
-      "protos/perfetto/trace/etw:zero",
       "protos/perfetto/trace/interned_data:zero",
       "protos/perfetto/trace/profiling:zero",
       "protos/perfetto/trace/ps:zero",

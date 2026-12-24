@@ -17,6 +17,5 @@ import("../../../../gn/proto_library.gni")
 perfetto_proto_library("@TYPE@") {
   sources = [
     "process_stats.proto",
-    "process_tree.proto",
   ]
 }

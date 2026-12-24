@@ -57,12 +57,6 @@ class DataSourceDescriptor;
 class ObservableEvents;
 class TraceConfig;
 class TraceStats;
-class TracingServiceCapabilities;
-class TracingServiceState;
-class InitRelayRequest;
-class InitRelayResponse;
-class SyncClockRequest;
-class SyncClockResponse;
 
 }  // namespace gen
 }  // namespace protos
@@ -74,13 +68,6 @@ using DataSourceDescriptor = ::perfetto::protos::gen::DataSourceDescriptor;
 using ObservableEvents = ::perfetto::protos::gen::ObservableEvents;
 using TraceConfig = ::perfetto::protos::gen::TraceConfig;
 using TraceStats = ::perfetto::protos::gen::TraceStats;
-using TracingServiceCapabilities =
-    ::perfetto::protos::gen::TracingServiceCapabilities;
-using TracingServiceState = ::perfetto::protos::gen::TracingServiceState;
-using InitRelayRequest = ::perfetto::protos::gen::InitRelayRequest;
-using InitRelayResponse = ::perfetto::protos::gen::InitRelayResponse;
-using SyncClockRequest = ::perfetto::protos::gen::SyncClockRequest;
-using SyncClockResponse = ::perfetto::protos::gen::SyncClockResponse;
 
 }  // namespace perfetto
 

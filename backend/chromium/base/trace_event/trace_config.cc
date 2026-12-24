@@ -32,20 +32,10 @@ namespace {
 const char kRecordUntilFull[] = "record-until-full";
 const char kRecordContinuously[] = "record-continuously";
 const char kRecordAsMuchAsPossible[] = "record-as-much-as-possible";
-const char kTraceToConsole[] = "trace-to-console";
-const char kEnableSystrace[] = "enable-systrace";
-constexpr int kEnableSystraceLength = sizeof(kEnableSystrace) - 1;
-
-const char kEnableArgumentFilter[] = "enable-argument-filter";
 
 // String parameters that can be used to parse the trace config string.
 const char kRecordModeParam[] = "record_mode";
-const char kTraceBufferSizeInEvents[] = "trace_buffer_size_in_events";
 const char kTraceBufferSizeInKb[] = "trace_buffer_size_in_kb";
-const char kEnableSystraceParam[] = "enable_systrace";
-const char kSystraceEventsParam[] = "enable_systrace_events";
-const char kEnableArgumentFilterParam[] = "enable_argument_filter";
-const char kEnableEventPackageNameFilterParam[] = "enable_package_name_filter";
 
 // String parameters that is used to parse memory dump config in trace config
 // string.
@@ -58,11 +48,6 @@ const char kTriggerTypeParam[] = "type";
 const char kPeriodicIntervalLegacyParam[] = "periodic_interval_ms";
 const char kHeapProfilerOptions[] = "heap_profiler_options";
 const char kBreakdownThresholdBytes[] = "breakdown_threshold_bytes";
-
-// String parameters used to parse category event filters.
-const char kEventFiltersParam[] = "event_filters";
-const char kFilterPredicateParam[] = "filter_predicate";
-const char kFilterArgsParam[] = "filter_args";
 
 // String parameter used to parse process filter.
 const char kIncludedProcessesParam[] = "included_process_ids";
@@ -188,82 +173,6 @@ bool TraceConfig::ProcessFilterConfig::IsEnabled(
          included_process_ids_.count(process_id);
 }
 
-TraceConfig::EventFilterConfig::EventFilterConfig(
-    const std::string& predicate_name)
-    : predicate_name_(predicate_name) {}
-
-TraceConfig::EventFilterConfig::~EventFilterConfig() = default;
-
-TraceConfig::EventFilterConfig::EventFilterConfig(const EventFilterConfig& tc) {
-  *this = tc;
-}
-
-TraceConfig::EventFilterConfig& TraceConfig::EventFilterConfig::operator=(
-    const TraceConfig::EventFilterConfig& rhs) {
-  if (this == &rhs) {
-    return *this;
-  }
-
-  predicate_name_ = rhs.predicate_name_;
-  category_filter_ = rhs.category_filter_;
-
-  args_ = rhs.args_.Clone();
-
-  return *this;
-}
-
-bool TraceConfig::EventFilterConfig::IsEquivalentTo(
-    const EventFilterConfig& other) const {
-  return predicate_name_ == other.predicate_name_ &&
-         category_filter_.IsEquivalentTo(category_filter_) &&
-         args_ == other.args_;
-}
-
-void TraceConfig::EventFilterConfig::InitializeFromConfigDict(
-    const DictValue& event_filter) {
-  category_filter_.InitializeFromConfigDict(event_filter);
-
-  const DictValue* args_dict = event_filter.FindDict(kFilterArgsParam);
-  if (args_dict) {
-    args_ = args_dict->Clone();
-  }
-}
-
-void TraceConfig::EventFilterConfig::SetCategoryFilter(
-    const TraceConfigCategoryFilter& category_filter) {
-  category_filter_ = category_filter;
-}
-
-void TraceConfig::EventFilterConfig::ToDict(DictValue& filter_dict) const {
-  filter_dict.Set(kFilterPredicateParam, predicate_name());
-
-  category_filter_.ToDict(filter_dict);
-
-  if (!args_.empty()) {
-    filter_dict.Set(kFilterArgsParam, args_.Clone());
-  }
-}
-
-bool TraceConfig::EventFilterConfig::GetArgAsSet(
-    const char* key,
-    std::unordered_set<std::string>* out_set) const {
-  const ListValue* list = args_.FindList(key);
-  if (!list) {
-    return false;
-  }
-  for (const Value& item : *list) {
-    if (item.is_string()) {
-      out_set->insert(item.GetString());
-    }
-  }
-  return true;
-}
-
-bool TraceConfig::EventFilterConfig::IsCategoryGroupEnabled(
-    std::string_view category_group_name) const {
-  return category_filter_.IsCategoryGroupEnabled(category_group_name);
-}
-
 // static
 std::string TraceConfig::TraceRecordModeToStr(TraceRecordMode record_mode) {
   switch (record_mode) {
@@ -273,8 +182,6 @@ std::string TraceConfig::TraceRecordModeToStr(TraceRecordMode record_mode) {
       return kRecordContinuously;
     case RECORD_AS_MUCH_AS_POSSIBLE:
       return kRecordAsMuchAsPossible;
-    case ECHO_TO_CONSOLE:
-      return kTraceToConsole;
   }
   return kRecordUntilFull;
 }
@@ -316,50 +223,19 @@ TraceConfig& TraceConfig::operator=(const TraceConfig& rhs) {
   }
 
   record_mode_ = rhs.record_mode_;
-  trace_buffer_size_in_events_ = rhs.trace_buffer_size_in_events_;
   trace_buffer_size_in_bytes_ = rhs.trace_buffer_size_in_bytes_;
-  enable_systrace_ = rhs.enable_systrace_;
-  enable_argument_filter_ = rhs.enable_argument_filter_;
   category_filter_ = rhs.category_filter_;
   process_filter_config_ = rhs.process_filter_config_;
-  enable_event_package_name_filter_ = rhs.enable_event_package_name_filter_;
   memory_dump_config_ = rhs.memory_dump_config_;
-  event_filters_ = rhs.event_filters_;
   histogram_names_ = rhs.histogram_names_;
-  systrace_events_ = rhs.systrace_events_;
   return *this;
 }
 
 bool TraceConfig::IsEquivalentTo(const TraceConfig& other) const {
-  if (enable_systrace_ != other.enable_systrace_ ||
-      enable_argument_filter_ != other.enable_argument_filter_ ||
-      enable_event_package_name_filter_ !=
-          other.enable_event_package_name_filter_ ||
-      histogram_names_ != other.histogram_names_ ||
-      systrace_events_ != other.systrace_events_ ||
-      process_filter_config_ != other.process_filter_config_ ||
-      memory_dump_config_ != other.memory_dump_config_ ||
-      !category_filter_.IsEquivalentTo(other.category_filter_)) {
-    return false;
-  }
-
-  if (event_filters_.size() != other.event_filters_.size()) {
-    return false;
-  }
-  for (const auto& filter : event_filters_) {
-    bool equivalent_found = false;
-    for (const auto& other_filter : other.event_filters_) {
-      if (other_filter.IsEquivalentTo(filter)) {
-        equivalent_found = true;
-        break;
-      }
-    }
-    if (!equivalent_found) {
-      return false;
-    }
-  }
-
-  return true;
+  return histogram_names_ == other.histogram_names_ &&
+         process_filter_config_ == other.process_filter_config_ &&
+         memory_dump_config_ == other.memory_dump_config_ &&
+         category_filter_.IsEquivalentTo(other.category_filter_);
 }
 
 std::string TraceConfig::ToString() const {
@@ -383,49 +259,31 @@ bool TraceConfig::IsCategoryGroupEnabled(
 }
 
 void TraceConfig::Merge(const TraceConfig& config) {
-  if (record_mode_ != config.record_mode_ ||
-      enable_systrace_ != config.enable_systrace_ ||
-      enable_argument_filter_ != config.enable_argument_filter_ ||
-      enable_event_package_name_filter_ !=
-          config.enable_event_package_name_filter_) {
+  if (record_mode_ != config.record_mode_) {
     DLOG(ERROR) << "Attempting to merge trace config with a different "
                 << "set of options.";
   }
-  DCHECK_EQ(trace_buffer_size_in_events_, config.trace_buffer_size_in_events_)
-      << "Cannot change trace buffer size";
 
   category_filter_.Merge(config.category_filter_);
   memory_dump_config_.Merge(config.memory_dump_config_);
   process_filter_config_.Merge(config.process_filter_config_);
 
-  event_filters_.insert(event_filters_.end(), config.event_filters().begin(),
-                        config.event_filters().end());
   histogram_names_.insert(config.histogram_names().begin(),
                           config.histogram_names().end());
 }
 
 void TraceConfig::Clear() {
   record_mode_ = RECORD_UNTIL_FULL;
-  trace_buffer_size_in_events_ = 0;
   trace_buffer_size_in_bytes_ = ByteSize(0);
-  enable_systrace_ = false;
-  enable_argument_filter_ = false;
-  enable_event_package_name_filter_ = false;
   category_filter_.Clear();
   memory_dump_config_.Clear();
   process_filter_config_.Clear();
-  event_filters_.clear();
   histogram_names_.clear();
-  systrace_events_.clear();
 }
 
 void TraceConfig::InitializeDefault() {
   record_mode_ = RECORD_UNTIL_FULL;
-  trace_buffer_size_in_events_ = 0;
   trace_buffer_size_in_bytes_ = ByteSize(0);
-  enable_systrace_ = false;
-  enable_argument_filter_ = false;
-  enable_event_package_name_filter_ = false;
 }
 
 void TraceConfig::InitializeFromConfigDict(const DictValue& dict) {
@@ -436,34 +294,19 @@ void TraceConfig::InitializeFromConfigDict(const DictValue& dict) {
       record_mode_ = RECORD_UNTIL_FULL;
     } else if (*record_mode == kRecordContinuously) {
       record_mode_ = RECORD_CONTINUOUSLY;
-    } else if (*record_mode == kTraceToConsole) {
-      record_mode_ = ECHO_TO_CONSOLE;
     } else if (*record_mode == kRecordAsMuchAsPossible) {
       record_mode_ = RECORD_AS_MUCH_AS_POSSIBLE;
     }
   }
-  trace_buffer_size_in_events_ = base::saturated_cast<size_t>(
-      dict.FindInt(kTraceBufferSizeInEvents).value_or(0));
-
   int trace_buffer_size_in_kb = dict.FindInt(kTraceBufferSizeInKb).value_or(0);
   trace_buffer_size_in_bytes_ =
       trace_buffer_size_in_kb > 0
           ? KiBU(checked_cast<unsigned>(trace_buffer_size_in_kb))
           : ByteSize(0);
 
-  enable_systrace_ = dict.FindBool(kEnableSystraceParam).value_or(false);
-  enable_argument_filter_ =
-      dict.FindBool(kEnableArgumentFilterParam).value_or(false);
-  enable_event_package_name_filter_ =
-      dict.FindBool(kEnableEventPackageNameFilterParam).value_or(false);
-
   category_filter_.InitializeFromConfigDict(dict);
   process_filter_config_.InitializeFromConfigDict(dict);
 
-  const ListValue* category_event_filters = dict.FindList(kEventFiltersParam);
-  if (category_event_filters) {
-    SetEventFiltersFromConfigList(*category_event_filters);
-  }
   const ListValue* histogram_names = dict.FindList(kHistogramNamesParam);
   if (histogram_names) {
     SetHistogramNamesFromConfigList(*histogram_names);
@@ -477,16 +320,6 @@ void TraceConfig::InitializeFromConfigDict(const DictValue& dict) {
       SetMemoryDumpConfigFromConfigDict(*memory_dump_config);
     } else {
       SetDefaultMemoryDumpConfig();
-    }
-  }
-
-  systrace_events_.clear();
-  if (enable_systrace_) {
-    const ListValue* systrace_events = dict.FindList(kSystraceEventsParam);
-    if (systrace_events) {
-      for (const Value& value : *systrace_events) {
-        systrace_events_.insert(value.GetString());
-      }
     }
   }
 }
@@ -508,12 +341,7 @@ void TraceConfig::InitializeFromStrings(std::string_view category_filter_string,
   }
 
   record_mode_ = RECORD_UNTIL_FULL;
-  trace_buffer_size_in_events_ = 0;
   trace_buffer_size_in_bytes_ = ByteSize(0);
-  enable_systrace_ = false;
-  systrace_events_.clear();
-  enable_argument_filter_ = false;
-  enable_event_package_name_filter_ = false;
   if (!trace_options_string.empty()) {
     std::vector<std::string> split =
         SplitString(trace_options_string, ",", TRIM_WHITESPACE, SPLIT_WANT_ALL);
@@ -522,34 +350,8 @@ void TraceConfig::InitializeFromStrings(std::string_view category_filter_string,
         record_mode_ = RECORD_UNTIL_FULL;
       } else if (token == kRecordContinuously) {
         record_mode_ = RECORD_CONTINUOUSLY;
-      } else if (token == kTraceToConsole) {
-        record_mode_ = ECHO_TO_CONSOLE;
       } else if (token == kRecordAsMuchAsPossible) {
         record_mode_ = RECORD_AS_MUCH_AS_POSSIBLE;
-      } else if (token.find(kEnableSystrace) == 0) {
-        // Find optional events list.
-        const size_t length = token.length();
-        if (length == kEnableSystraceLength) {
-          // Use all predefined categories.
-          enable_systrace_ = true;
-          continue;
-        }
-        const auto system_events_not_trimmed =
-            token.substr(kEnableSystraceLength);
-        const auto system_events =
-            TrimString(system_events_not_trimmed, kWhitespaceASCII, TRIM_ALL);
-        if (system_events[0] != '=') {
-          LOG(ERROR) << "Failed to parse " << token;
-          continue;
-        }
-        enable_systrace_ = true;
-        const std::vector<std::string> split_systrace_events = SplitString(
-            system_events.substr(1), " ", TRIM_WHITESPACE, SPLIT_WANT_NONEMPTY);
-        for (const std::string& systrace_event : split_systrace_events) {
-          systrace_events_.insert(systrace_event);
-        }
-      } else if (token == kEnableArgumentFilter) {
-        enable_argument_filter_ = true;
       }
     }
   }
@@ -646,55 +448,16 @@ void TraceConfig::SetHistogramNamesFromConfigList(
   }
 }
 
-void TraceConfig::SetEventFiltersFromConfigList(
-    const ListValue& category_event_filters) {
-  event_filters_.clear();
-
-  for (const Value& event_filter : category_event_filters) {
-    if (!event_filter.is_dict()) {
-      continue;
-    }
-    const DictValue& event_filter_dict = event_filter.GetDict();
-
-    const std::string* predicate_name =
-        event_filter_dict.FindString(kFilterPredicateParam);
-    CHECK(predicate_name) << "Invalid predicate name in category event filter.";
-
-    EventFilterConfig new_config(*predicate_name);
-    new_config.InitializeFromConfigDict(event_filter_dict);
-    event_filters_.push_back(new_config);
-  }
-}
-
 Value TraceConfig::ToValue() const {
   DictValue dict;
   dict.Set(kRecordModeParam, TraceConfig::TraceRecordModeToStr(record_mode_));
-  dict.Set(kEnableSystraceParam, enable_systrace_);
-  dict.Set(kEnableArgumentFilterParam, enable_argument_filter_);
-  if (trace_buffer_size_in_events_ > 0) {
-    dict.Set(kTraceBufferSizeInEvents,
-             base::checked_cast<int>(trace_buffer_size_in_events_));
-  }
   if (trace_buffer_size_in_bytes_.InBytes() > 0) {
     dict.Set(kTraceBufferSizeInKb,
              base::checked_cast<int>(trace_buffer_size_in_bytes_.InKiB()));
   }
 
-  dict.Set(kEnableEventPackageNameFilterParam,
-           enable_event_package_name_filter_);
-
   category_filter_.ToDict(dict);
   process_filter_config_.ToDict(dict);
-
-  if (!event_filters_.empty()) {
-    ListValue filter_list;
-    for (const EventFilterConfig& filter : event_filters_) {
-      DictValue filter_dict;
-      filter.ToDict(filter_dict);
-      filter_list.Append(std::move(filter_dict));
-    }
-    dict.Set(kEventFiltersParam, std::move(filter_list));
-  }
 
   if (category_filter_.IsCategoryEnabled(MemoryDumpManager::kTraceCategory)) {
     ListValue allowed_modes;
@@ -742,21 +505,7 @@ Value TraceConfig::ToValue() const {
     dict.Set(kHistogramNamesParam, std::move(histogram_names));
   }
 
-  if (enable_systrace_) {
-    if (!systrace_events_.empty()) {
-      base::ListValue systrace_events;
-      for (const std::string& systrace_event : systrace_events_) {
-        systrace_events.Append(systrace_event);
-      }
-      dict.Set(kSystraceEventsParam, std::move(systrace_events));
-    }
-  }
-
   return Value(std::move(dict));
-}
-
-void TraceConfig::EnableSystraceEvent(const std::string& systrace_event) {
-  systrace_events_.insert(systrace_event);
 }
 
 void TraceConfig::EnableHistogram(const std::string& histogram_name) {
@@ -775,27 +524,6 @@ std::string TraceConfig::ToTraceOptionsString() const {
     case RECORD_AS_MUCH_AS_POSSIBLE:
       ret = kRecordAsMuchAsPossible;
       break;
-    case ECHO_TO_CONSOLE:
-      ret = kTraceToConsole;
-      break;
-  }
-  if (enable_systrace_) {
-    ret += ",";
-    ret += kEnableSystrace;
-    bool first_param = true;
-    for (const std::string& systrace_event : systrace_events_) {
-      if (first_param) {
-        ret += "=";
-        first_param = false;
-      } else {
-        ret += " ";
-      }
-      ret = ret + systrace_event;
-    }
-  }
-  if (enable_argument_filter_) {
-    ret += ",";
-    ret += kEnableArgumentFilter;
   }
   return ret;
 }

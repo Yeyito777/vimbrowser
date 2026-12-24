@@ -33,24 +33,7 @@ class BASE_EXPORT TraceLog {
   TraceLog(const TraceLog&) = delete;
   TraceLog& operator=(const TraceLog&) = delete;
 
-  // See TraceConfig comments for details on how to control which categories
-  // will be traced.
-  void SetEnabled(const TraceConfig& trace_config);
-
-  // Enable tracing using a customized Perfetto trace config. This allows, for
-  // example, enabling additional data sources and enabling protobuf output
-  // instead of the legacy JSON trace format.
-  void SetEnabled(const TraceConfig& trace_config,
-                  const perfetto::TraceConfig& perfetto_config);
-
-  // Disables tracing for all categories.
-  void SetDisabled();
-
   ProcessId process_id() const { return process_id_; }
-
-  // Exposed for unittesting:
-  // Allows clearing up our singleton instance.
-  static void ResetForTesting();
 
   void SetProcessID(ProcessId process_id);
 
@@ -60,18 +43,7 @@ class BASE_EXPORT TraceLog {
   TraceLog();
   ~TraceLog();
 
-  void SetEnabledImpl(const TraceConfig& trace_config,
-                      const perfetto::TraceConfig& perfetto_config);
-
-  void SetDisabledWhileLocked() EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // This lock protects TraceLog member accesses (except for members protected
-  // by thread_info_lock_) from arbitrary threads.
-  mutable Lock lock_;
-
   ProcessId process_id_;
-
-  std::unique_ptr<perfetto::TracingSession> tracing_session_;
 };
 
 }  // namespace trace_event

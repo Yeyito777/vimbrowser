@@ -24,9 +24,6 @@ inline base::TimeTicks ToTraceTimestamp(double seconds) {
 // This is to avoid error of passing a chromium time internal value.
 void ToTraceTimestamp(int64_t);
 
-PLATFORM_EXPORT void EnableTracing(const String& category_filter);
-PLATFORM_EXPORT void DisableTracing();
-
 using TraceSessionObserver = base::trace_event::TraceSessionObserver;
 PLATFORM_EXPORT void AddTraceSessionObserver(TraceSessionObserver*);
 PLATFORM_EXPORT void RemoveTraceSessionObserver(TraceSessionObserver*);

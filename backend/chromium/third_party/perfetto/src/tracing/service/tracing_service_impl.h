@@ -151,9 +151,6 @@ class TracingServiceImpl : public TracingService {
       Consumer*,
       uid_t) override;
 
-  std::unique_ptr<TracingService::RelayEndpoint> ConnectRelayClient(
-      RelayClientID) override;
-
   // Set whether SMB scraping should be enabled by default or not. Producers can
   // override this setting for their own SMBs.
   void SetSMBScrapingEnabled(bool enabled) override {

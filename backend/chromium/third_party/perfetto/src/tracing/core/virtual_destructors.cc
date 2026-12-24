@@ -20,7 +20,6 @@
 #include "perfetto/ext/tracing/core/shared_memory_arbiter.h"
 #include "perfetto/ext/tracing/core/tracing_service.h"
 
-#include "protos/perfetto/common/tracing_service_state.gen.h"
 
 // This translation unit contains the definitions for the destructor of pure
 // virtual interfaces for the current build target. The alternative would be
@@ -34,12 +33,9 @@ Producer::~Producer() = default;
 TracingService::~TracingService() = default;
 ConsumerEndpoint::~ConsumerEndpoint() = default;
 ProducerEndpoint::~ProducerEndpoint() = default;
-RelayEndpoint::~RelayEndpoint() = default;
 SharedMemory::~SharedMemory() = default;
 SharedMemory::Factory::~Factory() = default;
 SharedMemoryArbiter::~SharedMemoryArbiter() = default;
 
 // TODO(primiano): make pure virtual after various 3way patches.
-void Consumer::OnSessionCloned(const OnSessionClonedArgs&) {}
-
 }  // namespace perfetto

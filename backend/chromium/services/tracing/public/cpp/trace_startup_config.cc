@@ -232,7 +232,8 @@ bool TraceStartupConfig::EnableFromJsonConfigFile() {
     is_enabled_ = true;
     DLOG(WARNING) << "Use default trace config.";
     perfetto_config_ = tracing::GetDefaultPerfettoConfig(
-        base::trace_event::TraceConfig(), output_format_ != OutputFormat::kProto, "");
+        base::trace_event::TraceConfig(),
+        output_format_ != OutputFormat::kProto, "");
     perfetto_config_.set_duration_ms(kDefaultStartupDurationInSeconds * 1000);
     return true;
   }

@@ -242,10 +242,6 @@ uint64_t TrackRegistry::ComputeProcessUuid() {
   return base::FnvHasher::Combine(random, Platform::GetCurrentProcessId());
 }
 
-void TrackRegistry::ResetForTesting() {
-  instance_->tracks_.clear();
-}
-
 void TrackRegistry::UpdateTrack(Track track,
                                 const std::string& serialized_desc) {
   std::lock_guard<std::mutex> lock(mutex_);

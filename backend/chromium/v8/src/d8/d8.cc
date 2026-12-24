@@ -7205,6 +7205,7 @@ int Shell::Main(int argc, char* argv[]) {
     // to.
     perfetto::TracingInitArgs init_args;
     init_args.backends = perfetto::BackendType::kInProcessBackend;
+    init_args.platform = perfetto::Platform::GetDefaultPlatform();
     perfetto::Tracing::Initialize(init_args);
 
     tracing->InitializeForPerfetto(&trace_file);

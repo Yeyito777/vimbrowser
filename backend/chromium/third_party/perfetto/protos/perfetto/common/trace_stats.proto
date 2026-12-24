@@ -118,36 +118,6 @@ message TraceStats {
     // indicating this loss to the service -- packets lost for other reasons are
     // not reflected in this stat.
     optional uint64 trace_writer_packet_loss = 19;
-
-    // Statistics for TRACE_BUFFER_V2_SHADOW_MODE comparison.
-    // Only populated when the buffer is configured with shadow mode.
-    message ShadowBufferStats {
-      // Total num. packets read. This is not affected by capping of the hasher
-      // to 32K elements.
-      optional uint64 packets_seen = 1;
-
-      // The stats below are keps only for 32k packets. After reading 32K
-      // packets hashes are randomly evicted and that might lead to slightly
-      // inconsistent results.
-
-      // Num. packets found in both V1 and V2 buffers (matched by content hash).
-      optional uint64 packets_in_both = 2;
-      // Num. packets found only in V1 buffer but not in V2.
-      optional uint64 packets_only_v1 = 3;
-      // Num. packets found only in V2 buffer but not in V1.
-      optional uint64 packets_only_v2 = 4;
-      // Num. patch operations attempted.
-      optional uint64 patches_attempted = 5;
-      // Num. patches that succeeded on V1 buffer.
-      optional uint64 v1_patches_succeeded = 6;
-      // Num. patches that succeeded on V2 buffer.
-      optional uint64 v2_patches_succeeded = 7;
-
-      // This is to distinguish the updated calculations after fixing the
-      // hashes. This field is either empty or "2"
-      optional uint32 stats_version = 8;
-    }
-    optional ShadowBufferStats shadow_buffer_stats = 21;
   }
 
   // Stats for the TraceBuffer(s) of the current trace session.
@@ -217,24 +187,6 @@ message TraceStats {
   // Packets that failed validation of the TrustedPacket. If this is > 0, there
   // is a bug in the producer.
   optional uint64 invalid_packets = 10;
-
-  // This is set only when the TraceConfig specifies a TraceFilter.
-  message FilterStats {
-    optional uint64 input_packets = 1;
-    optional uint64 input_bytes = 2;
-    optional uint64 output_bytes = 3;
-    optional uint64 errors = 4;
-    optional uint64 time_taken_ns = 5;
-
-    // The number of bytes discarded by the filter (i.e. output - input).
-    // The array has one entry for each buffer defined in the config (unless no
-    // packets for that buffer were seen and hence filtered).
-    // Note: the SUM(bytes_discarded_per_buffer) will be <= but not == the total
-    // (output_bytes - input_bytes) because the filter might also discard
-    // server-generated synthetic packets, that have no buffer index.
-    repeated uint64 bytes_discarded_per_buffer = 20;
-  }
-  optional FilterStats filter_stats = 11;
 
   // Count of Flush() requests (either from the Consumer, or self-induced
   // periodic flushes). The final Flush() is also included in the count.
