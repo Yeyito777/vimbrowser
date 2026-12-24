@@ -33,7 +33,6 @@
 #include "net/third_party/quiche/src/quiche/http2/core/spdy_framer.h"  // TODO(willchan): Reconsider this.
 #include "net/third_party/quiche/src/quiche/http2/core/spdy_protocol.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_bandwidth.h"
-#include "net/third_party/quiche/src/quiche/quic/core/quic_server_id.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_versions.h"
 #include "url/scheme_host_port.h"
 
@@ -79,14 +78,11 @@ typedef std::vector<AlternativeService> AlternativeServiceVector;
 // has to go here instead of prevent a circular dependency.
 const int kMaxRecentlyBrokenAlternativeServiceEntries = 200;
 
-// Store at most 5 MRU QUIC servers by default. This is mainly used by cronet.
-const int kDefaultMaxQuicServerEntries = 5;
-
 // The interface for setting/retrieving the HTTP server properties.
 // Currently, this class manages servers':
 // * HTTP/2 support;
 // * Alternative Service support;
-// * QUIC data (like ServerNetworkStats and QuicServerInfo).
+// * QUIC data (like ServerNetworkStats).
 //
 // Optionally retrieves and saves properties from/to disk. This class is not
 // threadsafe.
@@ -191,34 +187,6 @@ class NET_EXPORT HttpServerProperties
     // whether the entry is removed or not, returns iterator for the next entry.
     iterator EraseIfEmpty(iterator server_info_it);
   };
-
-  struct NET_EXPORT QuicServerInfoMapKey {
-    // If |use_network_anonymization_key| is false, an empty
-    // NetworkAnonymizationKey is used instead of |network_anonymization_key|.
-    QuicServerInfoMapKey(
-        const quic::QuicServerId& server_id,
-        PrivacyMode privacy_mode,
-        const NetworkAnonymizationKey& network_anonymization_key,
-        bool use_network_anonymization_key);
-    ~QuicServerInfoMapKey();
-
-    bool operator<(const QuicServerInfoMapKey& other) const;
-
-    // Used in tests.
-    bool operator==(const QuicServerInfoMapKey& other) const;
-
-    quic::QuicServerId server_id;
-    PrivacyMode privacy_mode = PRIVACY_MODE_DISABLED;
-    NetworkAnonymizationKey network_anonymization_key;
-  };
-
-  // Max number of quic servers to store is not hardcoded and can be set.
-  // Because of this, QuicServerInfoMap will not be a subclass of LRUCache.
-  // Separate from ServerInfoMap because the key includes privacy mode (Since
-  // this is analogous to the SSL session cache, which has separate caches for
-  // privacy mode), and each entry can be quite large, so it has its own size
-  // limit, which is much smaller than the ServerInfoMap's limit.
-  typedef base::LRUCache<QuicServerInfoMapKey, std::string> QuicServerInfoMap;
 
   // If a |pref_delegate| is specified, it will be used to read/write the
   // properties to a pref file. Writes are rate limited to improve performance.
@@ -372,31 +340,6 @@ class NET_EXPORT HttpServerProperties
       const url::SchemeHostPort& server,
       const NetworkAnonymizationKey& network_anonymization_key);
 
-  // Save QuicServerInfo (in std::string form) for the given |server_id|, in the
-  // context of |network_anonymization_key|.
-  void SetQuicServerInfo(
-      const quic::QuicServerId& server_id,
-      PrivacyMode privacy_mode,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const std::string& server_info);
-
-  // Get QuicServerInfo (in std::string form) for the given |server_id|, in the
-  // context of |network_anonymization_key|.
-  const std::string* GetQuicServerInfo(
-      const quic::QuicServerId& server_id,
-      PrivacyMode privacy_mode,
-      const NetworkAnonymizationKey& network_anonymization_key);
-
-  // Returns all persistent QuicServerInfo objects.
-  const QuicServerInfoMap& quic_server_info_map() const;
-
-  // Returns the number of server configs (QuicServerInfo objects) persisted.
-  size_t max_server_configs_stored_in_properties() const;
-
-  // Sets the number of server configs (QuicServerInfo objects) to be persisted.
-  void SetMaxServerConfigsStoredInProperties(
-      size_t max_server_configs_stored_in_properties);
-
   // Returns whether HttpServerProperties is initialized.
   bool IsInitialized() const;
 
@@ -417,10 +360,6 @@ class NET_EXPORT HttpServerProperties
   void OnLastLocalAddressWhenQuicWorkedForTesting(
       const IPAddress& last_local_address_when_quic_worked) {
     OnLastLocalAddressWhenQuicWorkedLoaded(last_local_address_when_quic_worked);
-  }
-  void OnQuicServerInfoMapLoadedForTesting(
-      std::unique_ptr<QuicServerInfoMap> quic_server_info_map) {
-    OnQuicServerInfoMapLoaded(std::move(quic_server_info_map));
   }
   void OnBrokenAndRecentlyBrokenAlternativeServicesLoadedForTesting(
       std::unique_ptr<BrokenAlternativeServiceList>
@@ -450,10 +389,6 @@ class NET_EXPORT HttpServerProperties
     return broken_alternative_services_;
   }
 
-  const QuicServerInfoMap& quic_server_info_map_for_testing() const {
-    return quic_server_info_map_;
-  }
-
   // TODO(mmenke): Look into removing this.
   HttpServerPropertiesManager* properties_manager_for_testing() {
     return properties_manager_.get();
@@ -465,8 +400,6 @@ class NET_EXPORT HttpServerProperties
   friend class HttpServerPropertiesPeer;
 
   using CanonicalMap = base::flat_map<ServerInfoMapKey, url::SchemeHostPort>;
-  using QuicCanonicalMap =
-      base::flat_map<QuicServerInfoMapKey, quic::QuicServerId>;
   using CanonicalSuffixList = std::vector<std::string>;
 
   // Internal implementations of public methods. SchemeHostPort argument must be
@@ -501,13 +434,9 @@ class NET_EXPORT HttpServerProperties
       const NetworkAnonymizationKey& network_anonymization_key);
 
   // Helper functions to use the passed in parameters and
-  // |use_network_anonymization_key_| to create a [Quic]ServerInfoMapKey.
+  // |use_network_anonymization_key_| to create a ServerInfoMapKey.
   ServerInfoMapKey CreateServerInfoKey(
       const url::SchemeHostPort& server,
-      const NetworkAnonymizationKey& network_anonymization_key) const;
-  QuicServerInfoMapKey CreateQuicServerInfoKey(
-      const quic::QuicServerId& server_id,
-      PrivacyMode privacy_mode,
       const NetworkAnonymizationKey& network_anonymization_key) const;
 
   // Return the iterator for |server| in the context of
@@ -523,23 +452,11 @@ class NET_EXPORT HttpServerProperties
       const url::SchemeHostPort& server,
       const NetworkAnonymizationKey& network_anonymization_key) const;
 
-  // Return the canonical host with the same canonical suffix as |server|.
-  // The returned canonical host can be used to search for server info in
-  // |quic_server_info_map_|. Return 'end' the host doesn't exist.
-  QuicCanonicalMap::const_iterator GetCanonicalServerInfoHost(
-      const QuicServerInfoMapKey& key) const;
-
   // Remove the canonical alt-svc host for |server| with
   // |network_anonymization_key|.
   void RemoveAltSvcCanonicalHost(
       const url::SchemeHostPort& server,
       const NetworkAnonymizationKey& network_anonymization_key);
-
-  // Update |canonical_server_info_map_| with the new canonical host.
-  // The |key| should have the corresponding server info associated with it
-  // in |quic_server_info_map_|. If |canonical_server_info_map_| doesn't
-  // have an entry associated with |key|, the method will add one.
-  void UpdateCanonicalServerInfoMap(const QuicServerInfoMapKey& key);
 
   // Returns the canonical host suffix for |host|, or nullptr if none
   // exists.
@@ -547,7 +464,6 @@ class NET_EXPORT HttpServerProperties
 
   void OnPrefsLoaded(std::unique_ptr<ServerInfoMap> server_info_map,
                      const IPAddress& last_local_address_when_quic_worked,
-                     std::unique_ptr<QuicServerInfoMap> quic_server_info_map,
                      std::unique_ptr<BrokenAlternativeServiceList>
                          broken_alternative_service_list,
                      std::unique_ptr<RecentlyBrokenAlternativeServices>
@@ -559,8 +475,6 @@ class NET_EXPORT HttpServerProperties
   void OnServerInfoLoaded(std::unique_ptr<ServerInfoMap> server_info_map);
   void OnLastLocalAddressWhenQuicWorkedLoaded(
       const IPAddress& last_local_address_when_quic_worked);
-  void OnQuicServerInfoMapLoaded(
-      std::unique_ptr<QuicServerInfoMap> quic_server_info_map);
   void OnBrokenAndRecentlyBrokenAlternativeServicesLoaded(
       std::unique_ptr<BrokenAlternativeServiceList>
           broken_alternative_service_list,
@@ -617,19 +531,6 @@ class NET_EXPORT HttpServerProperties
   // Contains list of suffixes (for example ".c.youtube.com",
   // ".googlevideo.com", ".googleusercontent.com") of canonical hostnames.
   const CanonicalSuffixList canonical_suffixes_;
-
-  QuicServerInfoMap quic_server_info_map_;
-
-  // Maps canonical suffixes to host names that have the same canonical suffix
-  // and have a corresponding entry in |quic_server_info_map_|. The map can be
-  // used to quickly look for server info for hosts that share the same
-  // canonical suffix but don't have exact match in |quic_server_info_map_|. The
-  // map exists solely to improve the search performance. It only contains
-  // derived data that can be recalculated by traversing
-  // |quic_server_info_map_|.
-  QuicCanonicalMap canonical_server_info_map_;
-
-  size_t max_server_configs_stored_in_properties_;
 
   // Used to post calls to WriteProperties().
   base::OneShotTimer prefs_update_timer_;
