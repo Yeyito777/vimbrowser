@@ -22,6 +22,7 @@ class AlloyWebContentsDialogHelper
  public:
   AlloyWebContentsDialogHelper(content::WebContents* web_contents,
                                CefBrowserPlatformDelegate* browser_delegate);
+  ~AlloyWebContentsDialogHelper() override;
 
   base::RepeatingClosure GetBoundsChangedCallback();
 

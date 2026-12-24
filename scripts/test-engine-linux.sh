@@ -139,6 +139,7 @@ shell_tests=(
   permission
   https_first
   dialog_keys
+  dialog_close
   download
 )
 for name in "${shell_tests[@]}"; do
