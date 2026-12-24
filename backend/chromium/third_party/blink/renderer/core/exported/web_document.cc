@@ -41,8 +41,6 @@
 #include "third_party/blink/public/web/web_dom_event.h"
 #include "third_party/blink/public/web/web_element.h"
 #include "third_party/blink/public/web/web_element_collection.h"
-#include "third_party/blink/public/web/web_form_control_element.h"
-#include "third_party/blink/public/web/web_form_element.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/css/css_selector_watch.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
@@ -59,11 +57,8 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/html/forms/html_form_control_element.h"
-#include "third_party/blink/renderer/core/html/forms/html_form_element.h"
 #include "third_party/blink/renderer/core/html/html_all_collection.h"
 #include "third_party/blink/renderer/core/html/html_body_element.h"
-#include "third_party/blink/renderer/core/html/html_collection.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/html_element.h"
 #include "third_party/blink/renderer/core/html/html_head_element.h"
@@ -202,41 +197,8 @@ WebElementCollection WebDocument::All() const {
       const_cast<Document*>(ConstUnwrap<Document>())->all());
 }
 
-std::vector<WebFormControlElement> WebDocument::UnassociatedFormControls()
-    const {
-  std::vector<WebFormControlElement> unassociated_form_controls;
-  for (const auto& element :
-       ConstUnwrap<Document>()->UnassociatedListedElements()) {
-    if (auto* form_control =
-            blink::DynamicTo<HTMLFormControlElement>(element.Get())) {
-      unassociated_form_controls.push_back(form_control);
-    }
-  }
-  return unassociated_form_controls;
-}
-
-std::vector<WebFormElement> WebDocument::Forms() const {
-  HTMLCollection* forms =
-      const_cast<Document*>(ConstUnwrap<Document>())->forms();
-
-  std::vector<WebFormElement> form_elements;
-  form_elements.reserve(forms->length());
-  for (Element* element : *forms) {
-    form_elements.emplace_back(blink::To<HTMLFormElement>(element));
-  }
-  return form_elements;
-}
-
 WebElement WebDocument::ScrollingElement() {
   return WebElement(Unwrap<Document>()->scrollingElement());
-}
-
-std::vector<WebFormElement> WebDocument::GetTopLevelForms() const {
-  Vector<WebFormElement> web_forms;
-  HeapVector<Member<HTMLFormElement>> forms =
-      const_cast<Document*>(ConstUnwrap<Document>())->GetTopLevelForms();
-  return base::ToVector(
-      forms, [](HTMLFormElement* element) { return WebFormElement(element); });
 }
 
 WebURL WebDocument::CompleteURL(const WebString& partial_url) const {
@@ -375,34 +337,6 @@ void WebDocument::SnapshotAccessibilityTree(
 
 size_t WebDocument::ActiveResourceRequestCount() const {
   return ConstUnwrap<Document>()->Fetcher()->ActiveRequestCount();
-}
-
-bool WebDocument::IsAutofillEventEnabled() const {
-  const Document* document = ConstUnwrap<Document>();
-  CHECK(document);
-  return RuntimeEnabledFeatures::AutofillEventEnabled(
-      document->GetExecutionContext());
-}
-
-void WebDocument::DispatchAutofillEvent(
-    std::vector<std::pair<WebFormControlElement, WebString>> field_data,
-    const base::UnguessableToken& fill_id,
-    bool supports_refill) {
-  Document* document = Unwrap<Document>();
-  CHECK(document);
-
-  HeapVector<std::pair<Member<Element>, String>> converted_field_data;
-  for (auto& pair : field_data) {
-    if (pair.first.IsNull()) {
-      continue;
-    }
-    HTMLFormControlElement* control_element = pair.first;
-    converted_field_data.push_back(
-        std::make_pair(control_element, String(std::move(pair.second))));
-  }
-
-  document->DispatchAutofillEvent(std::move(converted_field_data), fill_id,
-                                  supports_refill);
 }
 
 }  // namespace blink

@@ -2208,14 +2208,6 @@ void CompositeEditCommand::AppliedEditing() {
     editor.GetUndoStack().RegisterUndoStep(EnsureUndoStep());
   }
 
-  if (Element* element = undo_step.StartingRootEditableElement()) {
-    if (element->GetDocument().IsPageVisible()) {
-      element->GetDocument()
-          .GetPage()
-          ->GetChromeClient()
-          .DidUserChangeContentEditableContent(*element);
-    }
-  }
   editor.RespondToChangedContents(new_selection.Anchor());
 }
 

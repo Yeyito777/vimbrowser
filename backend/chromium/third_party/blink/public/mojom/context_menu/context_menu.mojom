@@ -8,7 +8,6 @@ import "mojo/public/mojom/base/string16.mojom";
 import "services/network/public/mojom/referrer_policy.mojom";
 import "third_party/blink/public/mojom/annotation/annotation.mojom";
 import "third_party/blink/public/mojom/conversions/conversions.mojom";
-import "third_party/blink/public/mojom/forms/form_control_type.mojom";
 import "ui/base/mojom/menu_source_type.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "url/mojom/url.mojom";
@@ -50,20 +49,6 @@ enum CustomContextMenuItemType {
 struct Accelerator {
   uint16 key_code;
   int32 modifiers;
-};
-
-// Container for information about the form renderer id from where the context
-// menu was triggered.
-// autofill::FormRendererId
-struct FormRendererId {
-  uint64 id;
-};
-
-// Container for information about the field renderer id where the context menu
-// was triggered.
-// autofill::FieldRendererId
-struct FieldRendererId {
-  uint64 id;
 };
 
 // Container for information about entries in an HTML select popup menu and
@@ -209,26 +194,6 @@ struct UntrustworthyContextMenuParams {
   // If opened_from_interest_for is true, this will contain the DOMNodeID of the
   // link that generated the context menu.
   int32 interest_for_node_id;
-
-  // The type of the form control element on which the context menu is invoked,
-  // if any.
-  FormControlType? form_control_type;
-
-  // Indicates whether the context menu is invoked on a non-form,
-  // non-form-control element that is contenteditable. Thus, it is mutually
-  // exclusive with `form_control_type`.
-  bool is_content_editable_for_autofill;
-
-  // Identifies the element the context menu was invoked on if either
-  // `form_control_type` is engaged or `is_content_editable_for_autofill` is
-  // true.
-  // See `autofill::FieldRendererId` for the semantics of renderer IDs.
-  FieldRendererId field_renderer_id;
-
-  // Identifies form to which the field identified by `field_renderer_id` is
-  // associated.
-  // See `autofill::FormRendererId` for the semantics of renderer IDs.
-  FormRendererId form_renderer_id;
 };
 
 // Defines methods for Context menu to commnicate from the browser to the

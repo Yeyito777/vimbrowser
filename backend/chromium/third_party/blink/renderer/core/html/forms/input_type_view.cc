@@ -155,12 +155,8 @@ void InputTypeView::CreateShadowSubtreeIfNeeded(bool is_type_changing) {
       UpdateView();
     }
     // Placeholder updates are ignored. Update now if needed.
-    if (!GetElement().SuggestedValue().empty() ||
-        GetElement().FastHasAttribute(html_names::kPlaceholderAttr)) {
+    if (GetElement().FastHasAttribute(html_names::kPlaceholderAttr)) {
       GetElement().UpdatePlaceholderVisibility();
-      if (auto* placeholder = GetElement().PlaceholderElement()) {
-        GetElement().UpdatePlaceholderShadowPseudoId(*placeholder);
-      }
     }
   }
   needs_update_view_in_create_shadow_subtree_ = false;
@@ -222,7 +218,7 @@ bool InputTypeView::ShouldDrawCapsLockIndicator() const {
 
 void InputTypeView::UpdateClearButtonVisibility() {}
 
-HTMLElement* InputTypeView::UpdatePlaceholderText(bool) {
+HTMLElement* InputTypeView::UpdatePlaceholderText() {
   return nullptr;
 }
 

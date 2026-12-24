@@ -48,15 +48,11 @@
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/public/web/blink.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_console_message.h"
-#include "third_party/blink/public/web/web_form_element.h"
-#include "third_party/blink/public/web/web_input_element.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_node.h"
 #include "third_party/blink/public/web/web_plugin.h"
 #include "third_party/blink/public/web/web_popup_menu_info.h"
-#include "third_party/blink/public/web/web_record_replay_client.h"
 #include "third_party/blink/public/web/web_settings.h"
 #include "third_party/blink/public/web/web_view_client.h"
 #include "third_party/blink/public/web/web_window_features.h"
@@ -1246,145 +1242,14 @@ void ChromeClientImpl::SetPanAction(LocalFrame* frame,
   widget->SetPanAction(pan_action);
 }
 
-void ChromeClientImpl::DidChangeFormRelatedElementDynamically(
-    LocalFrame* frame,
-    HTMLElement* element,
-    WebFormRelatedChangeType form_related_change) {
-  if (auto* fill_client = AutofillClientFromFrame(frame)) {
-    fill_client->DidChangeFormRelatedElementDynamically(element,
-                                                        form_related_change);
-  }
-}
-
 void ChromeClientImpl::ShowVirtualKeyboardOnElementFocus(LocalFrame& frame) {
   WebLocalFrameImpl::FromFrame(frame)
       ->LocalRootFrameWidget()
       ->ShowVirtualKeyboardOnElementFocus();
 }
 
-void ChromeClientImpl::OnMouseDown(Node& mouse_down_node) {
-  LocalFrame* frame = mouse_down_node.GetDocument().GetFrame();
-  if (auto* fill_client = AutofillClientFromFrame(frame)) {
-    fill_client->DidReceiveLeftMouseDownOrGestureTapInNode(
-        WebNode(&mouse_down_node));
-  }
-  if (auto* record_replay_client = RecordReplayClientFromFrame(frame)) {
-    record_replay_client->DidReceiveLeftMouseDownOrGestureTapInNode(
-        WebNode(&mouse_down_node));
-  }
-}
-
-void ChromeClientImpl::HandleKeyboardEventOnTextField(
-    HTMLInputElement& input_element,
-    KeyboardEvent& event) {
-  if (auto* fill_client =
-          AutofillClientFromFrame(input_element.GetDocument().GetFrame())) {
-    fill_client->TextFieldDidReceiveKeyDown(WebInputElement(&input_element),
-                                            WebKeyboardEventBuilder(event));
-  }
-}
-
-void ChromeClientImpl::DidChangeValueInTextField(
-    HTMLFormControlElement& element) {
-  Document& doc = element.GetDocument();
-  if (auto* fill_client = AutofillClientFromFrame(doc.GetFrame())) {
-    fill_client->TextFieldValueChanged(WebFormControlElement(&element));
-  }
-
-  // Value changes caused by |document.execCommand| calls should not be
-  // interpreted as a user action. See https://crbug.com/764760.
-  if (!doc.IsRunningExecCommand()) {
-    UseCounter::Count(doc, doc.GetExecutionContext()->IsSecureContext()
-                               ? WebFeature::kFieldEditInSecureContext
-                               : WebFeature::kFieldEditInNonSecureContext);
-  }
-}
-
-void ChromeClientImpl::DidClearValueInTextField(
-    HTMLFormControlElement& element) {
-  Document& doc = element.GetDocument();
-  if (auto* fill_client = AutofillClientFromFrame(doc.GetFrame())) {
-    fill_client->TextFieldCleared(WebFormControlElement(&element));
-  }
-}
-
-void ChromeClientImpl::DidUserChangeContentEditableContent(Element& element) {
-  Document& doc = element.GetDocument();
-  // Selecting the focused element as we are only interested in changes made by
-  // the user. We assume the user must focus the field to type into it.
-  WebElement focused_element = doc.FocusedElement();
-  // If element argument is not the focused element we can assume the user
-  // was not typing (this covers cases like element.innerText = 'foo').
-  // Value changes caused by |document.execCommand| calls should not be
-  // interpreted as a user action. See https://crbug.com/764760.
-  if (!element.IsFocusedElementInDocument() || doc.IsRunningExecCommand()) {
-    return;
-  }
-  if (auto* fill_client = AutofillClientFromFrame(doc.GetFrame())) {
-    fill_client->ContentEditableDidChange(focused_element);
-  }
-}
-
-void ChromeClientImpl::DidEndEditingOnTextField(
-    HTMLInputElement& input_element) {
-  LocalFrame* frame = input_element.GetDocument().GetFrame();
-  if (auto* fill_client = AutofillClientFromFrame(frame)) {
-    fill_client->TextFieldDidEndEditing(WebInputElement(&input_element));
-  }
-  if (auto* record_replay_client = RecordReplayClientFromFrame(frame)) {
-    record_replay_client->TextFieldDidEndEditing(
-        WebInputElement(&input_element));
-  }
-}
-
-void ChromeClientImpl::OpenTextDataListChooser(HTMLInputElement& input) {
+void ChromeClientImpl::OpenTextDataListChooser(HTMLInputElement&) {
   NotifyPopupOpeningObservers();
-  if (auto* fill_client =
-          AutofillClientFromFrame(input.GetDocument().GetFrame())) {
-    fill_client->OpenTextDataListChooser(WebInputElement(&input));
-  }
-}
-
-void ChromeClientImpl::TextFieldDataListChanged(HTMLInputElement& input) {
-  if (auto* fill_client =
-          AutofillClientFromFrame(input.GetDocument().GetFrame())) {
-    fill_client->DataListOptionsChanged(WebInputElement(&input));
-  }
-}
-
-void ChromeClientImpl::DidChangeSelectionInSelectControl(
-    HTMLFormControlElement& element) {
-  LocalFrame* frame = element.GetDocument().GetFrame();
-  if (auto* fill_client = AutofillClientFromFrame(frame)) {
-    fill_client->SelectControlSelectionChanged(WebFormControlElement(&element));
-  }
-  if (auto* record_replay_client = RecordReplayClientFromFrame(frame)) {
-    record_replay_client->SelectControlSelectionChanged(
-        WebFormControlElement(&element));
-  }
-}
-
-void ChromeClientImpl::SelectFieldOptionsChanged(
-    HTMLFormControlElement& element) {
-  Document& doc = element.GetDocument();
-  if (auto* fill_client = AutofillClientFromFrame(doc.GetFrame())) {
-    fill_client->SelectFieldOptionsChanged(WebFormControlElement(&element));
-  }
-}
-
-void ChromeClientImpl::AjaxSucceeded(LocalFrame* frame) {
-  if (auto* fill_client = AutofillClientFromFrame(frame))
-    fill_client->AjaxSucceeded();
-}
-
-void ChromeClientImpl::JavaScriptChangedValue(HTMLFormControlElement& element,
-                                              const String& old_value,
-                                              bool was_autofilled) {
-  Document& doc = element.GetDocument();
-  if (auto* fill_client = AutofillClientFromFrame(doc.GetFrame())) {
-    fill_client->JavaScriptChangedValue(WebFormControlElement(&element),
-                                        old_value, was_autofilled);
-  }
 }
 
 gfx::Transform ChromeClientImpl::GetDeviceEmulationTransform() const {
@@ -1427,26 +1292,6 @@ gfx::Vector2dF ChromeClientImpl::ElasticOverscroll() const {
   return web_view_->ElasticOverscroll();
 }
 
-WebAutofillClient* ChromeClientImpl::AutofillClientFromFrame(
-    LocalFrame* frame) {
-  if (!frame) {
-    // It is possible to pass nullptr to this method. For instance the call from
-    // OnMouseDown might be nullptr. See https://crbug.com/739199.
-    return nullptr;
-  }
-
-  return WebLocalFrameImpl::FromFrame(frame)->AutofillClient();
-}
-
-WebRecordReplayClient* ChromeClientImpl::RecordReplayClientFromFrame(
-    LocalFrame* frame) {
-  if (!frame) {
-    return nullptr;
-  }
-
-  return WebLocalFrameImpl::FromFrame(frame)->RecordReplayClient();
-}
-
 void ChromeClientImpl::DidUpdateTextAutosizerPageInfo(
     const mojom::blink::TextAutosizerPageInfo& page_info) {
   DCHECK(web_view_);
@@ -1472,19 +1317,6 @@ void ChromeClientImpl::SetDelegatedInkMetadata(
     LocalFrame* frame,
     std::unique_ptr<gfx::DelegatedInkMetadata> metadata) {
   frame->GetWidgetForLocalRoot()->SetDelegatedInkMetadata(std::move(metadata));
-}
-
-void ChromeClientImpl::FormElementReset(HTMLFormElement& element) {
-  Document& doc = element.GetDocument();
-  if (auto* fill_client = AutofillClientFromFrame(doc.GetFrame()))
-    fill_client->FormElementReset(WebFormElement(&element));
-}
-
-void ChromeClientImpl::PasswordFieldReset(HTMLInputElement& element) {
-  if (auto* fill_client =
-          AutofillClientFromFrame(element.GetDocument().GetFrame())) {
-    fill_client->PasswordFieldReset(WebInputElement(&element));
-  }
 }
 
 float ChromeClientImpl::ZoomFactorForViewportLayout() {

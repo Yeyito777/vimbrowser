@@ -8,7 +8,6 @@
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/platform/web_data.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_image.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/dom/dom_token_list.h"
@@ -82,16 +81,13 @@ void InspectorAuditsAgent::Trace(Visitor* visitor) const {
   InspectorBaseAgent::Trace(visitor);
 }
 
-InspectorAuditsAgent::InspectorAuditsAgent(
-    InspectorNetworkAgent* network_agent,
-    InspectorIssueStorage* storage,
-    InspectedFrames* inspected_frames,
-    WebAutofillClient* web_autofill_client)
+InspectorAuditsAgent::InspectorAuditsAgent(InspectorNetworkAgent* network_agent,
+                                           InspectorIssueStorage* storage,
+                                           InspectedFrames* inspected_frames)
     : inspector_issue_storage_(storage),
       enabled_(&agent_state_, false),
       network_agent_(network_agent),
-      inspected_frames_(inspected_frames),
-      web_autofill_client_(web_autofill_client) {
+      inspected_frames_(inspected_frames) {
   DCHECK(network_agent);
 }
 
@@ -152,9 +148,6 @@ protocol::Response InspectorAuditsAgent::checkFormsIssues(
         out_formIssues) {
   *out_formIssues = std::make_unique<
       protocol::Array<protocol::Audits::GenericIssueDetails>>();
-  if (web_autofill_client_) {
-    web_autofill_client_->EmitFormIssuesToDevtools();
-  }
   return protocol::Response::Success();
 }
 

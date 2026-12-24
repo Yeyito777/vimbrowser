@@ -40,7 +40,6 @@
 #include "third_party/blink/public/common/navigation/impression.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom-shared.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom-shared.h"
-#include "third_party/blink/public/mojom/forms/form_control_type.mojom-shared.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
@@ -174,26 +173,6 @@ struct ContextMenuData {
   // If opened_from_interest_for is true, this will contain the DOMNodeID of the
   // link that generated the context menu.
   int interest_for_node_id = 0;
-
-  // The type of the form control element on which the context menu is invoked,
-  // if any.
-  std::optional<mojom::FormControlType> form_control_type;
-
-  // Indicates whether the context menu is invoked on a non-form,
-  // non-form-control element that is contenteditable. Thus, it is mutually
-  // exclusive with `form_control_type`.
-  bool is_content_editable_for_autofill = false;
-
-  // Identifies the element the context menu was invoked on if either
-  // `form_control_type` is engaged or `is_content_editable_for_autofill` is
-  // true.
-  // See `autofill::FieldRendererId` for the semantics of renderer IDs.
-  uint64_t field_renderer_id = 0;
-
-  // Identifies form to which the field identified by `field_renderer_id` is
-  // associated.
-  // See `autofill::FormRendererId` for the semantics of renderer IDs.
-  uint64_t form_renderer_id = 0;
 
   ContextMenuData()
       : media_type(blink::mojom::ContextMenuDataMediaType::kNone),

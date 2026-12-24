@@ -277,9 +277,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
   // Should return true if the given DragData has more than one dropped files.
   virtual bool ReceiveDroppedFiles(const DragData*);
   virtual String DroppedFileSystemId();
-  // Should return true if the corresponding layoutObject for a type can display
-  // a suggested value.
-  virtual bool CanSetSuggestedValue();
   virtual bool ShouldSendChangeEventAfterCheckedChanged();
   virtual bool CanSetValue(const String&);
   virtual void SetValue(const String&,

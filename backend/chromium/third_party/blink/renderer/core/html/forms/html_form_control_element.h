@@ -27,7 +27,6 @@
 
 #include "third_party/blink/public/mojom/forms/form_control_type.mojom-blink.h"
 #include "third_party/blink/public/platform/web_string.h"
-#include "third_party/blink/public/web/web_autofill_state.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/html/forms/form_associated.h"
 #include "third_party/blink/renderer/core/html/forms/listed_element.h"
@@ -58,8 +57,6 @@ class CORE_EXPORT HTMLFormControlElement : public HTMLElement,
 
   void Reset();
 
-  void AttachLayoutTree(AttachContext& context) override;
-  void DetachLayoutTree(bool performing_reattach) override;
 
   HTMLFormElement* formOwner() const final;
   HTMLElement* formForBinding() const final;
@@ -123,22 +120,12 @@ class CORE_EXPORT HTMLFormControlElement : public HTMLElement,
 
   bool MayTriggerVirtualKeyboard() const override;
 
-  WebAutofillState GetAutofillState() const { return autofill_state_; }
-  bool IsAutofilled() const {
-    return autofill_state_ == WebAutofillState::kAutofilled;
-  }
-  bool IsPreviewed() const {
-    return autofill_state_ == WebAutofillState::kPreviewed;
-  }
-  void SetAutofillState(WebAutofillState = WebAutofillState::kAutofilled);
-
   bool IsAutocompleteEmailUrlOrPassword() const;
 
   const AtomicString& autocapitalize() const final;
 
   static const HTMLFormControlElement* EnclosingFormControlElement(const Node*);
 
-  String NameForAutofill() const;
 
   void CloneNonAttributePropertiesFrom(const Element&,
                                        NodeCloningData&) override;
@@ -149,7 +136,6 @@ class CORE_EXPORT HTMLFormControlElement : public HTMLElement,
   bool BlocksFormSubmission() const { return blocks_form_submission_; }
   void SetBlocksFormSubmission(bool value) { blocks_form_submission_ = value; }
 
-  int32_t GetAxId() const;
 
   bool MatchesValidityPseudoClasses() const override;
 
@@ -186,7 +172,6 @@ class CORE_EXPORT HTMLFormControlElement : public HTMLElement,
   // popover triggering.
   bool IsValidPopoverTrigger();
 
-  enum WebAutofillState autofill_state_;
 
   bool blocks_form_submission_ : 1;
 };

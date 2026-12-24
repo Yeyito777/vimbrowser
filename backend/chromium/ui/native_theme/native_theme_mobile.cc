@@ -111,9 +111,6 @@ SkColor NativeThemeMobile::GetControlColor(
       return maybe_add_alpha(kHoveredBorder);
     case kPressedSliderBorder:
       return maybe_add_alpha(kPressedBorder);
-    case kAutoCompleteBackground:
-      return dark_mode ? SkColorSetARGB(0x66, 0x46, 0x5A, 0x7E)
-                       : SkColorSetRGB(0xE8, 0xF0, 0xFE);
     case kScrollbarArrow:
     case kScrollbarArrowHovered:
     case kScrollbarArrowPressed:

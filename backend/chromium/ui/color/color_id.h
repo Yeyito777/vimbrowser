@@ -554,7 +554,6 @@
   E_CPONLY(kColorWebNativeControlAccentDisabled) \
   E_CPONLY(kColorWebNativeControlAccentHovered) \
   E_CPONLY(kColorWebNativeControlAccentPressed) \
-  E_CPONLY(kColorWebNativeControlAutoCompleteBackground) \
   E_CPONLY(kColorWebNativeControlBorder) \
   E_CPONLY(kColorWebNativeControlBorderDisabled) \
   E_CPONLY(kColorWebNativeControlBorderHovered) \

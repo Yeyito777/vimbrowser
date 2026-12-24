@@ -291,22 +291,11 @@ String HTMLSelectElement::Value() const {
 }
 
 void HTMLSelectElement::setValueForBinding(const String& value) {
-  String old_value = this->Value();
-  bool was_autofilled = IsAutofilled();
-  bool value_changed = old_value != value;
-  SelectOptionByValue(value, false,
-                      was_autofilled && !value_changed
-                          ? WebAutofillState::kAutofilled
-                          : WebAutofillState::kNotFilled);
-  if (Page* page = GetDocument().GetPage(); page && value_changed) {
-    page->GetChromeClient().JavaScriptChangedValue(*this, old_value,
-                                                   was_autofilled);
-  }
+  SelectOptionByValue(value);
 }
 
 void HTMLSelectElement::SelectOptionByValue(const String& value,
-                                            bool send_events,
-                                            WebAutofillState autofill_state) {
+                                            bool send_events) {
   HTMLOptionElement* option = nullptr;
   // Find the option with value() matching the given parameter and make it the
   // current selection.
@@ -317,72 +306,14 @@ void HTMLSelectElement::SelectOptionByValue(const String& value,
     }
   }
 
-  SelectOptionByElement(option, send_events, autofill_state);
-}
-
-void HTMLSelectElement::SelectOptionByElement(HTMLOptionElement* option,
-                                              bool send_events,
-                                              WebAutofillState autofill_state) {
   HTMLOptionElement* previous_selected_option = SelectedOption();
-  SetSuggestedOption(nullptr);
   SelectOptionFlags flags = kDeselectOtherOptionsFlag | kMakeOptionDirtyFlag;
   if (send_events)
     flags |= kDispatchInputAndChangeEventFlag;
-  SelectOption(option, flags, autofill_state);
+  SelectOption(option, flags);
 
   if (send_events && previous_selected_option != option)
     select_type_->ListBoxOnChange();
-}
-
-void HTMLSelectElement::SetAutofillValue(const String& value,
-                                         WebAutofillState autofill_state) {
-  auto interacted_state = interacted_state_;
-  SelectOptionByValue(value, true, autofill_state);
-  interacted_state_ = interacted_state;
-}
-
-void HTMLSelectElement::SetAutofillOption(HTMLOptionElement* option,
-                                          WebAutofillState autofill_state) {
-  auto interacted_state = interacted_state_;
-  SelectOptionByElement(option, true, autofill_state);
-  interacted_state_ = interacted_state;
-}
-
-String HTMLSelectElement::SuggestedValue() const {
-  return suggested_option_ ? suggested_option_->value() : "";
-}
-
-void HTMLSelectElement::SetSuggestedValue(const String& value) {
-  if (value.IsNull()) {
-    SetSuggestedOption(nullptr);
-    return;
-  }
-
-  for (auto& option : GetOptionList()) {
-    if (option.value() == value) {
-      SetSuggestedOption(&option);
-      return;
-    }
-  }
-
-  SetSuggestedOption(nullptr);
-}
-
-void HTMLSelectElement::SetSuggestedOption(HTMLOptionElement* option) {
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsInCanvasSubtree()) {
-    // Hide suggested values when under canvas, to prevent leaking this
-    // information to javascript.
-    option = nullptr;
-  }
-  if (suggested_option_ == option) {
-    return;
-  }
-  SetAutofillState(option ? WebAutofillState::kPreviewed
-                          : WebAutofillState::kNotFilled);
-  suggested_option_ = option;
-
-  select_type_->DidSetSuggestedOption(option);
 }
 
 bool HTMLSelectElement::IsPresentationAttribute(
@@ -836,15 +767,6 @@ int HTMLSelectElement::SelectedListIndex() const {
   return -1;
 }
 
-void HTMLSelectElement::DidChangeIsCanvasOrInCanvasSubtree() {
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsInCanvasSubtree()) {
-    // Hide suggested values when under canvas, to prevent leaking this
-    // information to javascript.
-    SetSuggestedOption(nullptr);
-  }
-}
-
 void HTMLSelectElement::OptionSelectionStateChanged(HTMLOptionElement* option,
                                                     bool option_is_selected) {
   DCHECK_EQ(option->OwnerSelectElement(), this);
@@ -895,15 +817,6 @@ void HTMLSelectElement::OptionInserted(HTMLOptionElement& option,
   }
   SetNeedsValidityCheck();
   select_type_->ClearLastOnChangeSelection();
-
-  if (!GetDocument().IsActive())
-    return;
-
-  GetDocument()
-      .GetFrame()
-      ->GetPage()
-      ->GetChromeClient()
-      .SelectFieldOptionsChanged(*this);
 }
 
 void HTMLSelectElement::OptionRemoved(HTMLOptionElement& option) {
@@ -915,21 +828,8 @@ void HTMLSelectElement::OptionRemoved(HTMLOptionElement& option) {
   if (last_on_change_option_ == &option)
     last_on_change_option_.Clear();
   select_type_->OptionRemoved(option);
-  if (suggested_option_ == &option)
-    SetSuggestedOption(nullptr);
-  if (option.Selected())
-    SetAutofillState(WebAutofillState::kNotFilled);
   SetNeedsValidityCheck();
   select_type_->ClearLastOnChangeSelection();
-
-  if (!GetDocument().IsActive())
-    return;
-
-  GetDocument()
-      .GetFrame()
-      ->GetPage()
-      ->GetChromeClient()
-      .SelectFieldOptionsChanged(*this);
 }
 
 void HTMLSelectElement::OptGroupInsertedOrRemoved(
@@ -947,13 +847,10 @@ void HTMLSelectElement::HrInsertedOrRemoved(HTMLHRElement& hr) {
 // TODO(tkent): This function is not efficient.  It contains multiple O(N)
 // operations. crbug.com/577989.
 void HTMLSelectElement::SelectOption(HTMLOptionElement* element,
-                                     SelectOptionFlags flags,
-                                     WebAutofillState autofill_state) {
+                                     SelectOptionFlags flags) {
   TRACE_EVENT0("blink", "HTMLSelectElement::selectOption");
 
   bool should_update_popup = false;
-
-  SetAutofillState(element ? autofill_state : WebAutofillState::kNotFilled);
 
   if (element) {
     if (!element->Selected())
@@ -989,19 +886,6 @@ void HTMLSelectElement::SelectOption(HTMLOptionElement* element,
   }
 
   NotifyFormStateChanged();
-  if (GetDocument().IsActive()) {
-    GetDocument()
-        .GetPage()
-        ->GetChromeClient()
-        .DidChangeSelectionInSelectControl(*this);
-  }
-
-  // We set the Autofilled state again because setting the autofill value
-  // triggers JavaScript events and the site may override the autofilled
-  // value, which resets the autofill state. Even if the website modifies the
-  // from control element's content during the autofill operation, we want the
-  // state to show as as autofilled.
-  SetAutofillState(element ? autofill_state : WebAutofillState::kNotFilled);
 }
 
 void HTMLSelectElement::SelectOptionFromPopoverPickerOrListbox(
@@ -1468,7 +1352,6 @@ FocusgroupFlags HTMLSelectElement::NativeArrowKeyAxes() const {
 void HTMLSelectElement::Trace(Visitor* visitor) const {
   visitor->Trace(list_items_);
   visitor->Trace(last_on_change_option_);
-  visitor->Trace(suggested_option_);
   visitor->Trace(descendant_selectedcontents_);
   visitor->Trace(select_type_);
   visitor->Trace(descendants_observer_);
@@ -1876,65 +1759,6 @@ void HTMLSelectElement::SelectedContentElementRemoved(
           ->CloneContentsFromOptionElement(SelectedOption());
     }
   }
-}
-
-HTMLSelectElement::SelectAutofillPreviewElement*
-HTMLSelectElement::GetAutofillPreviewElement() const {
-  return select_type_->GetAutofillPreviewElement();
-}
-
-HTMLSelectElement::SelectAutofillPreviewElement::SelectAutofillPreviewElement(
-    Document& document,
-    HTMLSelectElement* select)
-    : HTMLDivElement(document), select_(select) {
-  CHECK(select_);
-  SetHasCustomStyleCallbacks();
-}
-
-const ComputedStyle*
-HTMLSelectElement::SelectAutofillPreviewElement::CustomStyleForLayoutObject(
-    const StyleRecalcContext& style_recalc_context) {
-  HTMLElement* button = select_->SlottedButton();
-  if (!button) {
-    button = select_;
-  }
-  if (!button || !button->GetComputedStyle()) {
-    return HTMLDivElement::CustomStyleForLayoutObject(style_recalc_context);
-  }
-
-  const ComputedStyle& button_style = button->ComputedStyleRef();
-  const ComputedStyle* original_style =
-      OriginalStyleForLayoutObject(style_recalc_context);
-  ComputedStyleBuilder style_builder(*original_style);
-  if (button_style.HasAuthorBorderRadius()) {
-    style_builder.SetBorderBottomLeftRadius(
-        button_style.BorderBottomLeftRadius());
-    style_builder.SetBorderBottomRightRadius(
-        button_style.BorderBottomRightRadius());
-    style_builder.SetBorderTopLeftRadius(button_style.BorderTopLeftRadius());
-    style_builder.SetBorderTopRightRadius(button_style.BorderTopRightRadius());
-  }
-  if (button_style.HasAuthorBorder()) {
-    style_builder.SetBorderColorFrom(button_style);
-
-    style_builder.SetBorderBottomWidth(button_style.BorderBottomWidth());
-    style_builder.SetBorderLeftWidth(button_style.BorderLeftWidth());
-    style_builder.SetBorderRightWidth(button_style.BorderRightWidth());
-    style_builder.SetBorderTopWidth(button_style.BorderTopWidth());
-
-    style_builder.SetBorderBottomStyle(button_style.BorderBottomStyle());
-    style_builder.SetBorderLeftStyle(button_style.BorderLeftStyle());
-    style_builder.SetBorderRightStyle(button_style.BorderRightStyle());
-    style_builder.SetBorderTopStyle(button_style.BorderTopStyle());
-  }
-
-  return style_builder.TakeStyle();
-}
-
-void HTMLSelectElement::SelectAutofillPreviewElement::Trace(
-    Visitor* visitor) const {
-  visitor->Trace(select_);
-  HTMLDivElement::Trace(visitor);
 }
 
 HTMLSelectedContentElement* HTMLSelectElement::selectedContentElement() const {

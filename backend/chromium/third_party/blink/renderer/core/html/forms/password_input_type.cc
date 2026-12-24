@@ -101,8 +101,6 @@ void PasswordInputType::DidSetValueByUserEdit() {
     }
     UpdatePasswordRevealButton();
   }
-
-  BaseTextInputType::DidSetValueByUserEdit();
 }
 
 void PasswordInputType::DidSetValue(const String& string, bool value_changed) {

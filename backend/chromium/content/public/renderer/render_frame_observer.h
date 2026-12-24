@@ -31,7 +31,6 @@ class GURL;
 namespace blink {
 class WebDocumentLoader;
 class WebElement;
-class WebFormElement;
 class WebString;
 class WebURLRequest;
 class WebWorkerFetchContext;
@@ -126,7 +125,6 @@ class CONTENT_EXPORT RenderFrameObserver {
                                         int32_t world_id) {}
   virtual void DidClearWindowObject() {}
   virtual void DidChangeScrollOffset() {}
-  virtual void WillSubmitForm(const blink::WebFormElement& form) {}
   virtual void DidMatchCSS(
       const std::vector<blink::WebString>& newly_matching_selectors,
       const std::vector<blink::WebString>& stopped_matching_selectors) {}

@@ -226,11 +226,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // Whether or not the navigation was started within a context menu.
   virtual bool WasStartedFromContextMenu() = 0;
 
-  // Returns the URL and encoding of an INPUT field that corresponds to a
-  // searchable form request.
-  virtual const GURL& GetSearchableFormURL() = 0;
-  virtual const std::string& GetSearchableFormEncoding() = 0;
-
   // Returns the reload type for this navigation.
   virtual ReloadType GetReloadType() const = 0;
 

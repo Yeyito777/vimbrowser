@@ -60,7 +60,7 @@
 #include "third_party/blink/public/mojom/input/input_handler.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/touch_event.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
+#include "third_party/blink/public/web/web_element.h"
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_non_composited_widget_client.h"
@@ -1611,11 +1611,6 @@ void WebFrameWidgetImpl::UpdateLifecycle(WebLifecycleUpdate requested_update,
 void WebFrameWidgetImpl::DidCompletePageScaleAnimation() {
   // Page scale animations only happen on the main frame.
   DCHECK(ForMainFrame());
-  if (auto* focused_frame = View()->FocusedFrame()) {
-    if (focused_frame->AutofillClient())
-      focused_frame->AutofillClient()->DidCompleteFocusChangeInFrame();
-  }
-
   if (page_scale_animation_for_testing_callback_)
     std::move(page_scale_animation_for_testing_callback_).Run();
 }
@@ -1708,10 +1703,6 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
   ApplyVisualPropertiesSizing(visual_properties);
 
   if (old_visible_viewport_size != widget_base_->VisibleViewportSize()) {
-    ForEachLocalFrameControlledByWidget(
-        local_root_->GetFrame(),
-        &WebLocalFrameImpl::ResetHasScrolledFocusedEditableIntoView);
-
     // Propagate changes down to child local root RenderWidgets and
     // BrowserPlugins in other frame trees/processes.
     ForEachRemoteFrameControlledByWidget(
@@ -3732,13 +3723,6 @@ void WebFrameWidgetImpl::SetEditCommandsForNextKeyEvent(
   edit_commands_ = std::move(edit_commands);
 }
 
-void WebFrameWidgetImpl::FocusChangeComplete() {
-  blink::WebLocalFrame* focused = LocalRoot()->View()->FocusedFrame();
-
-  if (focused && focused->AutofillClient())
-    focused->AutofillClient()->DidCompleteFocusChangeInFrame();
-}
-
 void WebFrameWidgetImpl::ShowVirtualKeyboardOnElementFocus() {
   widget_base_->ShowVirtualKeyboardOnElementFocus();
 }
@@ -4146,12 +4130,6 @@ void WebFrameWidgetImpl::ScrollFocusedEditableNodeIntoView() {
   WebLocalFrameImpl* local_frame = FocusedWebLocalFrameInWidget();
   if (!local_frame)
     return;
-
-  // OnSynchronizeVisualProperties does not call DidChangeVisibleViewport
-  // on OOPIFs. Since we are starting a new scroll operation now, call
-  // DidChangeVisibleViewport to ensure that we don't assume the element
-  // is already in view and ignore the scroll.
-  local_frame->ResetHasScrolledFocusedEditableIntoView();
   local_frame->ScrollFocusedEditableElementIntoView();
 }
 
@@ -4751,10 +4729,6 @@ WebPlugin* WebFrameWidgetImpl::GetFocusedPluginContainer() {
   if (auto* container = focused_frame->GetWebPluginContainer())
     return container->Plugin();
   return nullptr;
-}
-
-bool WebFrameWidgetImpl::HasPendingPageScaleAnimation() {
-  return LayerTreeHost()->HasPendingPageScaleAnimation();
 }
 
 void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(const KURL& url) {

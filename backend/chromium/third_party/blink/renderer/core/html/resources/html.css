@@ -604,40 +604,8 @@ input::-webkit-input-placeholder {
     -webkit-user-modify: read-only !important;
 }
 
-input::-internal-input-suggested {
-    text-overflow: inherit;
-    white-space: nowrap;
-    overflow: hidden;
-}
-
-input::-internal-input-suggested,
-textarea::-internal-input-suggested {
-    font: -webkit-small-control !important;
-    /* -webkit-small-control does not pin the font-feature-settings and we want
-       previews to look consistent. */
-    font-feature-settings: normal !important;
-    /* Prevent that overflow affects the scrollable area. Without this,
-       LayoutBox::*Scroll{Height,Width}() may determine the scroll width/height
-       from the scrollable area instead of from the overrides in
-       LayoutTextControl{Single,Multi}Line::Scroll{Height,Width}(). */
-    overflow: hidden !important;
-    overflow-anchor: none;
-}
-
-textarea::-internal-input-suggested {
-  font-family: monospace !important;
-}
-
 input[type="password" i] {
     -webkit-text-security: disc !important;
-}
-
-input[type="password" i]::-internal-input-suggested:not(.reveal-password) {
-    -webkit-text-security: disc !important;
-}
-
-input[type="password" i]::-internal-input-suggested.reveal-password {
-    -webkit-text-security: none;
 }
 
 input[type="password" i]::-internal-reveal {
@@ -2216,27 +2184,10 @@ select option:not(:checked)::checkmark {
   visibility: -internal-auto-base(visible, hidden);
 }
 
-select:-internal-autofill-selected,
-select::-internal-select-autofill-preview[popover] {
+select:-internal-autofill-selected {
   background-image: none;
   background-color: light-dark(#E8F0FE, rgba(70, 90, 126, 0.4));
   color: FieldText;
-}
-select::-internal-select-autofill-preview[popover]:popover-open {
-  display: grid;
-  align-items: center;
-  position-area: center;
-  height: calc(anchor-size(height) - 2px);
-  width: calc(anchor-size(width) - 2px);
-  margin: 0;
-  padding: 0;
-  border: 1px solid black;
-}
-select::-internal-select-autofill-preview-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  white-space: nowrap;
 }
 
 @supports not blink-feature(CustomizableSelectMultiplePopup) {

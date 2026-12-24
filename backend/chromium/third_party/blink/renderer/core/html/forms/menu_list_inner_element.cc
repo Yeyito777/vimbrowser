@@ -33,7 +33,7 @@ const ComputedStyle* MenuListInnerElement::CustomStyleForLayoutObject(
   style_builder.SetFlexShrink(1);
   // min-width: 0; is needed for correct shrinking.
   style_builder.SetMinWidth(Length::Fixed(0));
-  if (parent_style.ApplyControlFixedSize(OwnerShadowHost())) {
+  if (parent_style.ApplyControlFixedSize()) {
     style_builder.SetHasLineIfEmpty(true);
   }
 

@@ -243,7 +243,7 @@ String TextControlElement::StrippedPlaceholder() const {
 }
 
 bool TextControlElement::PlaceholderShouldBeVisible() const {
-  return SuggestedValue().empty() && SupportsPlaceholder() &&
+  return SupportsPlaceholder() &&
          FastHasAttribute(html_names::kPlaceholderAttr) &&
          IsInnerEditorValueEmpty();
 }
@@ -277,36 +277,12 @@ void TextControlElement::UpdatePlaceholderVisibility() {
   if (placeholder) {
     placeholder->SetInlineStyleProperty(
         CSSPropertyID::kDisplay,
-        // The placeholder "element" is used to display both the placeholder
-        // "value" and the suggested value. Which is why even if the placeholder
-        // value is not visible, we still show the placeholder element during a
-        // preview state so that the suggested value becomes visible. This
-        // mechanism will change, since Autofill previews are expected to move
-        // to the browser process (as per crbug.com/1474969).
-        IsPlaceholderVisible() || !SuggestedValue().IsNull()
-            ? CSSValueID::kBlock
-            : CSSValueID::kNone,
-        true);
+        IsPlaceholderVisible() ? CSSValueID::kBlock : CSSValueID::kNone, true);
   }
 
-  // If there was a visibility change not caused by the suggested value, set
-  // that the pseudo state changed.
-  if (place_holder_was_visible != IsPlaceholderVisible() &&
-      SuggestedValue().empty()) {
+  // If there was a visibility change, set that the pseudo state changed.
+  if (place_holder_was_visible != IsPlaceholderVisible()) {
     PseudoStateChanged(CSSSelector::kPseudoPlaceholderShown);
-  }
-}
-
-void TextControlElement::UpdatePlaceholderShadowPseudoId(
-    HTMLElement& placeholder) {
-  if (suggested_value_.empty()) {
-    // Reset the pseudo-id for placeholders to use the appropriated style
-    placeholder.SetShadowPseudoId(
-        shadow_element_names::kPseudoInputPlaceholder);
-  } else {
-    // Set the pseudo-id for suggested values to use the appropriated style.
-    placeholder.SetShadowPseudoId(
-        shadow_element_names::kPseudoInternalInputSuggested);
   }
 }
 
@@ -1220,53 +1196,11 @@ String TextControlElement::DirectionForFormData() const {
   return "ltr";
 }
 
-void TextControlElement::SetAutofillValue(const String& value,
-                                          WebAutofillState autofill_state) {
-  // Set the value trimmed to the max length of the field and dispatch the input
-  // and change events.
-  SetValue(value.Substring(0, maxLength()),
-           TextFieldEventBehavior::kDispatchInputAndChangeEvent,
-           TextControlSetValueSelection::kSetSelectionToEnd,
-           value.empty() ? WebAutofillState::kNotFilled : autofill_state);
-}
-
-void TextControlElement::SetSuggestedValue(const String& value) {
-  // Avoid calling maxLength() if possible as it's non-trivial.
-  const String new_suggested_value =
-      value.empty() ? value : value.Substring(0, maxLength());
-  if (new_suggested_value == suggested_value_) {
-    return;
-  }
-  suggested_value_ = new_suggested_value;
-
-  // A null value indicates that the inner editor value should be shown, and a
-  // non-null one indicates it should be hidden so that the suggested value can
-  // be shown.
-  if (auto* editor = InnerEditorElement()) {
-    if (!value.IsNull() && !InnerEditorValue().empty()) {
-      editor->SetVisibility(false);
-    } else if (value.IsNull()) {
-      editor->SetVisibility(true);
-    }
-  }
-
-  HTMLElement* placeholder = UpdatePlaceholderText();
-  if (!placeholder)
-    return;
-
-  UpdatePlaceholderVisibility();
-  UpdatePlaceholderShadowPseudoId(*placeholder);
-}
-
 HTMLElement* TextControlElement::CreateInnerEditorElement() {
   DCHECK(!inner_editor_);
   inner_editor_ =
       MakeGarbageCollected<TextControlInnerEditorElement>(GetDocument());
   return inner_editor_.Get();
-}
-
-const String& TextControlElement::SuggestedValue() const {
-  return suggested_value_;
 }
 
 void TextControlElement::ScheduleSelectionchangeEvent() {

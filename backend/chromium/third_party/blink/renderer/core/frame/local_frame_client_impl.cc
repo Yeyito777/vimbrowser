@@ -58,10 +58,9 @@
 #include "third_party/blink/public/platform/web_security_origin.h"
 #include "third_party/blink/public/platform/web_url.h"
 #include "third_party/blink/public/platform/web_url_error.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_dom_event.h"
-#include "third_party/blink/public/web/web_form_element.h"
+#include "third_party/blink/public/web/web_element.h"
 #include "third_party/blink/public/web/web_history_commit_type.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_manifest_manager.h"
@@ -591,7 +590,6 @@ void LocalFrameClientImpl::BeginNavigation(
     bool is_client_redirect,
     bool is_unfenced_top_navigation,
     mojom::blink::TriggeringEventInfo triggering_event_info,
-    HTMLFormElement* form,
     network::mojom::CSPDisposition
         should_check_main_world_content_security_policy,
     mojo::PendingRemote<mojom::blink::BlobURLToken> blob_url_token,
@@ -690,10 +688,6 @@ void LocalFrameClientImpl::BeginNavigation(
           ? WebNavigationInfo::ArchiveStatus::Present
           : WebNavigationInfo::ArchiveStatus::Absent;
 
-  if (form) {
-    navigation_info->form = WebFormElement(form);
-  }
-
   if (origin_frame) {
     navigation_info->is_opener_navigation =
         origin_frame->Opener() == ToCoreFrame(web_frame_);
@@ -775,10 +769,6 @@ void LocalFrameClientImpl::BeginNavigation(
       std::move(resume_defer_commit_listener));
 
   web_frame_->Client()->BeginNavigation(std::move(navigation_info));
-}
-
-void LocalFrameClientImpl::DispatchWillSendSubmitEvent(HTMLFormElement* form) {
-  web_frame_->WillSendSubmitEvent(WebFormElement(form));
 }
 
 void LocalFrameClientImpl::DidStartLoading() {
@@ -984,12 +974,6 @@ KURL LocalFrameClientImpl::OverrideFlashEmbedWithHTML(const KURL& url) {
   return web_frame_->Client()->OverrideFlashEmbedWithHTML(WebURL(url));
 }
 
-void LocalFrameClientImpl::NotifyUserActivation() {
-  if (WebAutofillClient* autofill_client = web_frame_->AutofillClient()) {
-    autofill_client->UserGestureObserved();
-  }
-}
-
 void LocalFrameClientImpl::AbortClientNavigation(bool for_new_navigation) {
   if (web_frame_->Client()) {
     web_frame_->Client()->AbortClientNavigation(for_new_navigation);
@@ -1054,7 +1038,6 @@ void LocalFrameClientImpl::DidChangeContents() {
 
 void LocalFrameClientImpl::FocusedElementChanged(Element* element) {
   DCHECK(web_frame_->Client());
-  web_frame_->ResetHasScrolledFocusedEditableIntoView();
   web_frame_->Client()->FocusedElementChanged(element);
 }
 

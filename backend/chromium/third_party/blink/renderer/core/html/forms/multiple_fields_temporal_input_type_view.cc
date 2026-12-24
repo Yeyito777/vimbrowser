@@ -585,12 +585,8 @@ void MultipleFieldsTemporalInputTypeView::UpdateView() {
       input_type_->CreateStepRange(kAnyIsDefaultStep));
 
   DateComponents date;
-  bool has_value = false;
-  if (!GetElement().SuggestedValue().IsNull())
-    has_value = input_type_->ParseToDateComponents(
-        GetElement().SuggestedValue(), &date);
-  else
-    has_value = input_type_->ParseToDateComponents(GetElement().Value(), &date);
+  const bool has_value =
+      input_type_->ParseToDateComponents(GetElement().Value(), &date);
   if (!has_value)
     input_type_->SetMillisecondToDateComponents(
         layout_parameters.step_range.Minimum().ToDouble(), &date);
