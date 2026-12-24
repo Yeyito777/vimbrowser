@@ -77,7 +77,6 @@ class NET_EXPORT_PRIVATE QuicProxyDatagramClientSocket
                    CompletionOnceCallback callback) override;
   void ApplySocketTag(const SocketTag& tag) override;
   int SetMulticastInterface(uint32_t interface_index) override;
-  void SetIOSNetworkServiceType(int ios_network_service_type) override;
 
   // DatagramSocket implementation.
   void Close() override;

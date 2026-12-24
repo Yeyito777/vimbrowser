@@ -107,7 +107,6 @@ class NET_EXPORT_PRIVATE SpdyProxyClientSocket : public ProxyClientSocket,
   void OnDataSent() override;
   void OnTrailers(const quiche::HttpHeaderBlock& trailers) override;
   void OnClose(int status) override;
-  bool CanGreaseFrameType() const override;
   NetLogSource source_dependency() const override;
 
  private:

@@ -117,37 +117,6 @@ enum class SpdyAcceptChEntries {
   kMaxValue = kBothValidAndInvalidEntries,
 };
 
-// A SpdyBufferProducer implementation that creates an HTTP/2 frame by adding
-// stream ID to greased frame parameters.
-class GreasedBufferProducer : public SpdyBufferProducer {
- public:
-  GreasedBufferProducer() = delete;
-  GreasedBufferProducer(
-      base::WeakPtr<SpdyStream> stream,
-      const SpdySessionPool::GreasedHttp2Frame* greased_http2_frame,
-      BufferedSpdyFramer* buffered_spdy_framer)
-      : stream_(stream),
-        greased_http2_frame_(greased_http2_frame),
-        buffered_spdy_framer_(buffered_spdy_framer) {}
-
-  ~GreasedBufferProducer() override = default;
-
-  std::unique_ptr<SpdyBuffer> ProduceBuffer() override {
-    const spdy::SpdyStreamId stream_id = stream_ ? stream_->stream_id() : 0;
-    spdy::SpdyUnknownIR frame(stream_id, greased_http2_frame_->type,
-                              greased_http2_frame_->flags,
-                              greased_http2_frame_->payload);
-    auto serialized_frame = std::make_unique<spdy::SpdySerializedFrame>(
-        buffered_spdy_framer_->SerializeFrame(frame));
-    return std::make_unique<SpdyBuffer>(std::move(serialized_frame));
-  }
-
- private:
-  base::WeakPtr<SpdyStream> stream_;
-  const raw_ptr<const SpdySessionPool::GreasedHttp2Frame> greased_http2_frame_;
-  raw_ptr<BufferedSpdyFramer> buffered_spdy_framer_;
-};
-
 bool IsSpdySettingAtDefaultInitialValue(spdy::SpdySettingsId setting_id,
                                         uint32_t value) {
   switch (setting_id) {
@@ -352,19 +321,6 @@ base::DictValue NetLogSpdyPriorityParams(spdy::SpdyStreamId stream_id,
       .Set("parent_stream_id", static_cast<int>(parent_stream_id))
       .Set("weight", weight)
       .Set("exclusive", exclusive);
-}
-
-base::DictValue NetLogSpdyGreasedFrameParams(spdy::SpdyStreamId stream_id,
-                                             uint8_t type,
-                                             uint8_t flags,
-                                             size_t length,
-                                             RequestPriority priority) {
-  return base::DictValue()
-      .Set("stream_id", static_cast<int>(stream_id))
-      .Set("type", type)
-      .Set("flags", flags)
-      .Set("length", static_cast<int>(length))
-      .Set("priority", RequestPriorityToString(priority));
 }
 
 // Helper function to return the total size of an array of objects
@@ -777,17 +733,11 @@ SpdySession::SpdySession(
     SSLConfigService* ssl_config_service,
     const quic::ParsedQuicVersionVector& quic_supported_versions,
     bool enable_sending_initial_data,
-    bool enable_ping_based_connection_checking,
     bool is_http2_enabled,
     bool is_quic_enabled,
     size_t session_max_recv_window_size,
     int session_max_queued_capped_frames,
     const spdy::SettingsMap& initial_settings,
-    bool enable_http2_settings_grease,
-    const std::optional<SpdySessionPool::GreasedHttp2Frame>&
-        greased_http2_frame,
-    bool http2_end_stream_with_data_frame,
-    bool enable_priority_update,
     TimeFunc time_func,
     NetworkQualityEstimator* network_quality_estimator,
     NetLog* net_log,
@@ -799,10 +749,6 @@ SpdySession::SpdySession(
       ssl_config_service_(ssl_config_service),
       stream_hi_water_mark_(kFirstStreamId),
       initial_settings_(initial_settings),
-      enable_http2_settings_grease_(enable_http2_settings_grease),
-      greased_http2_frame_(greased_http2_frame),
-      http2_end_stream_with_data_frame_(http2_end_stream_with_data_frame),
-      enable_priority_update_(enable_priority_update),
       max_concurrent_streams_(kInitialMaxConcurrentStreams),
       last_read_time_(time_func()),
       session_max_recv_window_size_(session_max_recv_window_size),
@@ -819,8 +765,6 @@ SpdySession::SpdySession(
           NetLogWithSource::Make(net_log, NetLogSourceType::HTTP2_SESSION)),
       quic_supported_versions_(quic_supported_versions),
       enable_sending_initial_data_(enable_sending_initial_data),
-      enable_ping_based_connection_checking_(
-          enable_ping_based_connection_checking),
       is_http2_enabled_(is_http2_enabled),
       is_quic_enabled_(is_quic_enabled),
       connection_at_risk_of_loss_time_(
@@ -838,12 +782,6 @@ SpdySession::SpdySession(
 
   DCHECK(initial_settings_.contains(spdy::SETTINGS_HEADER_TABLE_SIZE));
   DCHECK(initial_settings_.contains(spdy::SETTINGS_INITIAL_WINDOW_SIZE));
-
-  if (greased_http2_frame_) {
-    // See https://tools.ietf.org/html/draft-bishop-httpbis-grease-00
-    // for reserved frame types.
-    DCHECK_EQ(0x0b, greased_http2_frame_.value().type % 0x1f);
-  }
 
   // TODO(mbelshe): consider randomization of the stream_hi_water_mark.
 }
@@ -986,41 +924,6 @@ void SpdySession::EnqueueStreamWrite(
          frame_type == spdy::SpdyFrameType::DATA);
   EnqueueWrite(stream->priority(), frame_type, std::move(producer), stream,
                stream->traffic_annotation());
-}
-
-bool SpdySession::GreasedFramesEnabled() const {
-  return greased_http2_frame_.has_value();
-}
-
-void SpdySession::EnqueueGreasedFrame(const base::WeakPtr<SpdyStream>& stream) {
-  if (availability_state_ == STATE_DRAINING)
-    return;
-
-  net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_SEND_GREASED_FRAME, [&] {
-    return NetLogSpdyGreasedFrameParams(
-        stream->stream_id(), greased_http2_frame_.value().type,
-        greased_http2_frame_.value().flags,
-        greased_http2_frame_.value().payload.length(), stream->priority());
-  });
-
-  EnqueueWrite(
-      stream->priority(),
-      static_cast<spdy::SpdyFrameType>(greased_http2_frame_.value().type),
-      std::make_unique<GreasedBufferProducer>(
-          stream, &greased_http2_frame_.value(), buffered_spdy_framer_.get()),
-      stream, stream->traffic_annotation());
-}
-
-bool SpdySession::ShouldSendHttp2Priority() const {
-  return !enable_priority_update_ || !deprecate_http2_priorities_;
-}
-
-bool SpdySession::ShouldSendPriorityUpdate() const {
-  if (!enable_priority_update_) {
-    return false;
-  }
-
-  return settings_frame_received_ ? deprecate_http2_priorities_ : true;
 }
 
 int SpdySession::ConfirmHandshake(CompletionOnceCallback callback) {
@@ -2178,16 +2081,6 @@ void SpdySession::SendInitialData() {
       settings_map.insert(setting);
     }
   }
-  if (enable_http2_settings_grease_) {
-    spdy::SpdySettingsId greased_id = 0x0a0a +
-                                      0x1000 * base::RandGenerator(0xf + 1) +
-                                      0x0010 * base::RandGenerator(0xf + 1);
-    uint32_t greased_value = base::RandGenerator(
-        static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 1);
-    // Let insertion silently fail if `settings_map` already contains
-    // `greased_id`.
-    settings_map.emplace(greased_id, greased_value);
-  }
   net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_SEND_SETTINGS, [&] {
     return NetLogSpdySendSettingsParams(&settings_map);
   });
@@ -2347,8 +2240,7 @@ void SpdySession::UpdateStreamsSendWindowSize(int32_t delta_window_size) {
 }
 
 void SpdySession::MaybeSendPrefacePing() {
-  if (ping_in_flight_ || check_ping_status_pending_ ||
-      !enable_ping_based_connection_checking_) {
+  if (ping_in_flight_ || check_ping_status_pending_) {
     return;
   }
 
@@ -2470,22 +2362,6 @@ void SpdySession::EnqueueSessionWrite(
                std::make_unique<SimpleBufferProducer>(std::move(buffer)),
                base::WeakPtr<SpdyStream>(),
                kSpdySessionCommandsTrafficAnnotation);
-  if (greased_http2_frame_ && frame_type == spdy::SpdyFrameType::SETTINGS) {
-    net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_SEND_GREASED_FRAME, [&] {
-      return NetLogSpdyGreasedFrameParams(
-          /* stream_id = */ 0, greased_http2_frame_.value().type,
-          greased_http2_frame_.value().flags,
-          greased_http2_frame_.value().payload.length(), priority);
-    });
-
-    EnqueueWrite(
-        priority,
-        static_cast<spdy::SpdyFrameType>(greased_http2_frame_.value().type),
-        std::make_unique<GreasedBufferProducer>(base::WeakPtr<SpdyStream>(),
-                                                &greased_http2_frame_.value(),
-                                                buffered_spdy_framer_.get()),
-        base::WeakPtr<SpdyStream>(), kSpdySessionCommandsTrafficAnnotation);
-  }
 }
 
 void SpdySession::EnqueueWrite(

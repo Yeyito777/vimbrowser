@@ -41,10 +41,6 @@ void ClosingDelegate::OnClose(int status) {
   // The |stream_| may still be alive (if it is our delegate).
 }
 
-bool ClosingDelegate::CanGreaseFrameType() const {
-  return false;
-}
-
 NetLogSource ClosingDelegate::source_dependency() const {
   return NetLogSource();
 }
@@ -88,10 +84,6 @@ void StreamDelegateBase::OnClose(int status) {
   stream_->GetLoadTimingInfo(&load_timing_info_);
   stream_.reset();
   callback_.callback().Run(status);
-}
-
-bool StreamDelegateBase::CanGreaseFrameType() const {
-  return false;
 }
 
 NetLogSource StreamDelegateBase::source_dependency() const {

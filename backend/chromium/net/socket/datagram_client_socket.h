@@ -34,20 +34,12 @@ class NET_EXPORT_PRIVATE DatagramClientSocket : public DatagramSocket,
   // Apply |tag| to this socket.
   virtual void ApplySocketTag(const SocketTag& tag) = 0;
 
-  // Enables experimental optimization for receiving data from a socket.
-  // By default, this method is no-op.
-  virtual void EnableRecvOptimization() {}
-
   // Set interface to use for data sent to multicast groups. If
   // |interface_index| set to 0, default interface is used.
   // Must be called before Connect(), ConnectUsingNetwork() or
   // ConnectUsingDefaultNetwork().
   // Returns a network error code.
   virtual int SetMulticastInterface(uint32_t interface_index) = 0;
-
-  // Set iOS Network Service Type for socket option SO_NET_SERVICE_TYPE.
-  // No-op by default.
-  virtual void SetIOSNetworkServiceType(int ios_network_service_type) {}
 };
 
 }  // namespace net

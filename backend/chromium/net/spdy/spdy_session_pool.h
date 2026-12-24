@@ -64,16 +64,6 @@ class NET_EXPORT SpdySessionPool
  public:
   typedef base::TimeTicks (*TimeFunc)();
 
-  // Struct to hold randomly generated frame parameters to be used for sending
-  // frames on the wire to "grease" frame type.  Frame type has to be one of
-  // the reserved values defined in
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  struct GreasedHttp2Frame {
-    uint8_t type;
-    uint8_t flags;
-    std::string payload;
-  };
-
   // A request for a SpdySession with a particular SpdySessionKey. The
   // SpdySessionPool's RequestSession() creates these. The Delegate's
   // OnSpdySessionAvailable() method will be invoked when a matching SpdySession
@@ -145,16 +135,11 @@ class NET_EXPORT SpdySessionPool
                   HttpServerProperties* http_server_properties,
                   TransportSecurityState* transport_security_state,
                   const quic::ParsedQuicVersionVector& quic_supported_versions,
-                  bool enable_ping_based_connection_checking,
                   bool is_http_enabled,
                   bool is_quic_enabled,
                   size_t session_max_recv_window_size,
                   int session_max_queued_capped_frames,
                   const spdy::SettingsMap& initial_settings,
-                  bool enable_http2_settings_grease,
-                  const std::optional<GreasedHttp2Frame>& greased_http2_frame,
-                  bool http2_end_stream_with_data_frame,
-                  bool enable_priority_update,
                   SpdySessionPool::TimeFunc time_func,
                   NetworkQualityEstimator* network_quality_estimator);
 
@@ -479,7 +464,6 @@ class NET_EXPORT SpdySessionPool
 
   // Defaults to true. May be controlled via SpdySessionPoolPeer for tests.
   bool enable_sending_initial_data_ = true;
-  bool enable_ping_based_connection_checking_;
 
   const bool is_http2_enabled_;
   const bool is_quic_enabled_;
@@ -494,33 +478,6 @@ class NET_EXPORT SpdySessionPool
   // and also control SpdySession parameters like initial receive window size
   // and maximum HPACK dynamic table size.
   const spdy::SettingsMap initial_settings_;
-
-  // If true, a setting parameter with reserved identifier will be sent in every
-  // initial SETTINGS frame, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  // The setting identifier and value will be drawn independently for each
-  // connection to prevent tracking of the client.
-  const bool enable_http2_settings_grease_;
-
-  // If set, an HTTP/2 frame with a reserved frame type will be sent after
-  // every HTTP/2 SETTINGS frame and before every HTTP/2 DATA frame. See
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  const std::optional<GreasedHttp2Frame> greased_http2_frame_;
-
-  // If set, the HEADERS frame carrying a request without body will not have the
-  // END_STREAM flag set.  The stream will be closed by a subsequent empty DATA
-  // frame with END_STREAM.  Does not affect bidirectional or proxy streams.
-  // If unset, the HEADERS frame will have the END_STREAM flag set on.
-  // This is useful in conjuction with |greased_http2_frame_| so that a frame
-  // of reserved type can be sent out even on requests without a body.
-  const bool http2_end_stream_with_data_frame_;
-
-  // If true, enable sending PRIORITY_UPDATE frames until SETTINGS frame
-  // arrives.  After SETTINGS frame arrives, do not send PRIORITY_UPDATE frames
-  // any longer if SETTINGS_DEPRECATE_HTTP2_PRIORITIES is missing or has zero 0,
-  // but continue and also stop sending HTTP/2-style priority information in
-  // HEADERS frames and PRIORITY frames if it has value 1.
-  const bool enable_priority_update_;
 
   SpdySessionRequestMap spdy_session_request_map_;
 

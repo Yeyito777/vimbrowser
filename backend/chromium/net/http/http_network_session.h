@@ -82,32 +82,10 @@ struct NET_EXPORT HttpNetworkSessionParams {
   uint16_t testing_fixed_https_port = 0;
   bool enable_user_alternate_protocol_ports = false;
 
-  // Use SPDY ping frames to test for connection health after idle.
-  bool enable_spdy_ping_based_connection_checking = true;
   bool enable_http2 = true;
   size_t spdy_session_max_recv_window_size;
   // Maximum number of capped frames that can be queued at any time.
   int spdy_session_max_queued_capped_frames;
-  // If true, a setting parameter with reserved identifier will be sent in every
-  // initial SETTINGS frame, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  // The setting identifier and value will be drawn independently for each
-  // connection to prevent tracking of the client.
-  bool enable_http2_settings_grease = false;
-  // If set, an HTTP/2 frame with a reserved frame type will be sent after
-  // every HTTP/2 SETTINGS frame and before every HTTP/2 DATA frame.
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  // The same frame will be sent out on all connections to prevent the retry
-  // logic from hiding broken servers.
-  std::optional<SpdySessionPool::GreasedHttp2Frame> greased_http2_frame;
-  // If set, the HEADERS frame carrying a request without body will not have
-  // the END_STREAM flag set.  The stream will be closed by a subsequent empty
-  // DATA frame with END_STREAM.  Does not affect bidirectional or proxy
-  // streams.
-  // If unset, the HEADERS frame will have the END_STREAM flag set on.
-  // This is useful in conjunction with |greased_http2_frame| so that a frame
-  // of reserved type can be sent out even on requests without a body.
-  bool http2_end_stream_with_data_frame = false;
   // Source of time for SPDY connections.
   SpdySessionPool::TimeFunc time_func;
   // Whether to enable HTTP/2 Alt-Svc entries.
@@ -121,15 +99,6 @@ struct NET_EXPORT HttpNetworkSessionParams {
 
   bool key_auth_cache_server_entries_by_network_anonymization_key = false;
 
-  // If true, enable sending PRIORITY_UPDATE frames until SETTINGS frame
-  // arrives.  After SETTINGS frame arrives, do not send PRIORITY_UPDATE
-  // frames any longer if SETTINGS_DEPRECATE_HTTP2_PRIORITIES is missing or
-  // has zero 0, but continue and also stop sending HTTP/2-style priority
-  // information in HEADERS frames and PRIORITY frames if it has value 1.
-  bool enable_priority_update = false;
-
-  // Whether to use the ALPN information in the DNS HTTPS record.
-  bool use_dns_https_svcb_alpn = true;
 };
 
 // Structure with pointers to the dependencies of the HttpNetworkSession.

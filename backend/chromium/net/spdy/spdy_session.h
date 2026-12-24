@@ -325,17 +325,11 @@ class NET_EXPORT SpdySession
               SSLConfigService* ssl_config_service,
               const quic::ParsedQuicVersionVector& quic_supported_versions,
               bool enable_sending_initial_data,
-              bool enable_ping_based_connection_checking,
               bool is_http_enabled,
               bool is_quic_enabled,
               size_t session_max_recv_window_size,
               int session_max_queued_capped_frames,
               const spdy::SettingsMap& initial_settings,
-              bool enable_http2_settings_grease,
-              const std::optional<SpdySessionPool::GreasedHttp2Frame>&
-                  greased_http2_frame,
-              bool http2_end_stream_with_data_frame,
-              bool enable_priority_update,
               TimeFunc time_func,
               NetworkQualityEstimator* network_quality_estimator,
               NetLog* net_log,
@@ -392,37 +386,6 @@ class NET_EXPORT SpdySession
   void EnqueueStreamWrite(const base::WeakPtr<SpdyStream>& stream,
                           spdy::SpdyFrameType frame_type,
                           std::unique_ptr<SpdyBufferProducer> producer);
-
-  // Returns true if this session is configured to send greased HTTP/2 frames.
-  // For more details on greased frames, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  bool GreasedFramesEnabled() const;
-
-  // Returns true if HEADERS frames on request streams should not have the
-  // END_STREAM flag set, but instead an empty DATA frame with END_STREAM should
-  // be sent afterwards to close the stream.  Does not apply to bidirectional or
-  // proxy streams.
-  bool EndStreamWithDataFrame() const {
-    return http2_end_stream_with_data_frame_;
-  }
-
-  // Send greased frame, that is, a frame of reserved type.
-  void EnqueueGreasedFrame(const base::WeakPtr<SpdyStream>& stream);
-
-  // Returns whether HTTP/2 style priority information (stream dependency and
-  // weight fields in HEADERS frames, and PRIORITY frames) should be sent.  True
-  // unless |enable_priority_update_| is true and
-  // SETTINGS_DEPRECATE_HTTP2_PRIORITIES with value 1 has been received from
-  // server.  In particular, if it returns false, it will always return false
-  // afterwards.
-  bool ShouldSendHttp2Priority() const;
-
-  // Returns whether PRIORITY_UPDATE frames should be sent.  False if
-  // |enable_priority_update_| is false.  Otherwise, true before SETTINGS frame
-  // is received from server, and true after SETTINGS frame is received if it
-  // contained SETTINGS_DEPRECATE_HTTP2_PRIORITIES with value 1.  In particular,
-  // if it returns false, it will always return false afterwards.
-  bool ShouldSendPriorityUpdate() const;
 
   // Runs the handshake to completion to confirm the handshake with the server.
   // If ERR_IO_PENDING is returned, then when the handshake is confirmed,
@@ -1082,33 +1045,6 @@ class NET_EXPORT SpdySession
   // and maximum HPACK dynamic table size.
   const spdy::SettingsMap initial_settings_;
 
-  // If true, a setting parameter with reserved identifier will be sent in every
-  // initial SETTINGS frame, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  // The setting identifier and value will be drawn independently for each
-  // connection to prevent tracking of the client.
-  const bool enable_http2_settings_grease_;
-
-  // If set, an HTTP/2 frame with a reserved frame type will be sent after
-  // every HTTP/2 SETTINGS frame and before every HTTP/2 DATA frame. See
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  const std::optional<SpdySessionPool::GreasedHttp2Frame> greased_http2_frame_;
-
-  // If set, the HEADERS frame carrying a request without body will not have the
-  // END_STREAM flag set.  The stream will be closed by a subsequent empty DATA
-  // frame with END_STREAM.  Does not affect bidirectional or proxy streams.
-  // If unset, the HEADERS frame will have the END_STREAM flag set on.
-  // This is useful in conjuction with |greased_http2_frame_| so that a frame
-  // of reserved type can be sent out even on requests without a body.
-  const bool http2_end_stream_with_data_frame_;
-
-  // If true, enable sending PRIORITY_UPDATE frames until SETTINGS frame
-  // arrives.  After SETTINGS frame arrives, do not send PRIORITY_UPDATE frames
-  // any longer if SETTINGS_DEPRECATE_HTTP2_PRIORITIES is missing or has zero 0,
-  // but continue and also stop sending HTTP/2-style priority information in
-  // HEADERS frames and PRIORITY frames if it has value 1.
-  const bool enable_priority_update_;
-
   // The value of the last received SETTINGS_DEPRECATE_HTTP2_PRIORITIES, with 0
   // mapping to false and 1 to true.  Initial value is false.
   bool deprecate_http2_priorities_ = false;
@@ -1207,7 +1143,6 @@ class NET_EXPORT SpdySession
 
   // Outside of tests, these should always be true.
   const bool enable_sending_initial_data_;
-  const bool enable_ping_based_connection_checking_;
 
   const bool is_http2_enabled_;
   const bool is_quic_enabled_;

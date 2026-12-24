@@ -48,7 +48,6 @@ class HttpStreamFactory::JobController
                 bool is_websocket,
                 bool enable_ip_based_pooling_for_h2,
                 bool enable_alternative_services,
-                bool delay_main_job_with_available_spdy_session,
                 const std::vector<SSLConfig::CertAndStatus>& allowed_bad_certs);
 
   ~JobController() override;
@@ -338,10 +337,6 @@ class HttpStreamFactory::JobController
   base::CancelableOnceClosure resume_main_job_callback_;
   // True if the main job was blocked and has been resumed in ResumeMainJob().
   bool main_job_is_resumed_ = false;
-
-  // If true, delay main job even the request can be sent immediately on an
-  // available SPDY session.
-  bool delay_main_job_with_available_spdy_session_;
 
   // Waiting time for the main job before it is resumed.
   base::TimeDelta main_job_wait_time_;

@@ -201,9 +201,6 @@ std::unique_ptr<HttpStreamRequest> HttpStreamFactory::RequestStreamInternal(
       this, delegate, session_, job_factory_.get(), request_info,
       /* is_preconnect = */ false, is_websocket, enable_ip_based_pooling_for_h2,
       enable_alternative_services,
-      session_->context()
-          .quic_context->params()
-          ->delay_main_job_with_available_spdy_session,
       allowed_bad_certs);
   JobController* job_controller_raw_ptr = job_controller.get();
   job_controller_set_.insert(std::move(job_controller));
@@ -232,9 +229,6 @@ void HttpStreamFactory::PreconnectStreams(int num_streams,
       /*is_websocket=*/false,
       /*enable_ip_based_pooling_for_h2=*/true,
       /*enable_alternative_services=*/true,
-      session_->context()
-          .quic_context->params()
-          ->delay_main_job_with_available_spdy_session,
       /*allowed_bad_certs=*/std::vector<SSLConfig::CertAndStatus>());
   JobController* job_controller_raw_ptr = job_controller.get();
   job_controller_set_.insert(std::move(job_controller));

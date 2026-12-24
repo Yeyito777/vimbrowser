@@ -810,57 +810,9 @@ void UDPSocketPosix::LogWrite(int result,
   }
 }
 
-// TODO(crbug.com/40285166): Because InternalRecvFromConnectedSocket() uses
-// recvfrom() instead of recvmsg(), it cannot report received ECN marks for
-// QUIC ACK-ECN frames. It might be time to deprecate
-// experimental_recv_optimization_enabled_ if that experiment has run its
-// course.
 int UDPSocketPosix::InternalRecvFrom(IOBuffer* buf,
                                      int buf_len,
                                      IPEndPoint* address) {
-  // If the socket is connected and the remote address is known
-  // use the more efficient method that uses read() instead of recvmsg().
-  if (experimental_recv_optimization_enabled_ && is_connected_ &&
-      remote_address_) {
-    return InternalRecvFromConnectedSocket(buf, buf_len, address);
-  }
-  return InternalRecvFromNonConnectedSocket(buf, buf_len, address);
-}
-
-int UDPSocketPosix::InternalRecvFromConnectedSocket(IOBuffer* buf,
-                                                    int buf_len,
-                                                    IPEndPoint* address) {
-  DCHECK(is_connected_);
-  DCHECK(remote_address_);
-  int result;
-  int bytes_transferred = HANDLE_EINTR(read(socket_, buf->data(), buf_len));
-  if (bytes_transferred < 0) {
-    result = MapSystemError(errno);
-    if (result == ERR_IO_PENDING) {
-      return result;
-    }
-  } else if (bytes_transferred == buf_len) {
-    // NB: recv(..., MSG_TRUNC) would be a more reliable way to do this on
-    // Linux, but isn't supported by POSIX.
-    result = ERR_MSG_TOO_BIG;
-  } else {
-    result = bytes_transferred;
-    if (address) {
-      *address = *remote_address_.get();
-    }
-  }
-
-  SockaddrStorage sock_addr;
-  bool success =
-      remote_address_->ToSockAddr(sock_addr.addr(), &sock_addr.addr_len);
-  DCHECK(success);
-  LogRead(result, buf->data(), sock_addr.addr_len, sock_addr.addr());
-  return result;
-}
-
-int UDPSocketPosix::InternalRecvFromNonConnectedSocket(IOBuffer* buf,
-                                                       int buf_len,
-                                                       IPEndPoint* address) {
   SockaddrStorage storage;
   struct iovec iov = {
       .iov_base = buf->data(),
@@ -1276,13 +1228,6 @@ void UDPSocketPosix::ApplySocketTag(const SocketTag& tag) {
     tag.Apply(socket_);
   }
   tag_ = tag;
-}
-
-int UDPSocketPosix::SetIOSNetworkServiceType(int ios_network_service_type) {
-  if (ios_network_service_type == 0) {
-    return OK;
-  }
-  return OK;
 }
 
 }  // namespace net
