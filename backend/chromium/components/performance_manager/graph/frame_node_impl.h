@@ -109,6 +109,17 @@ class FrameNodeImpl
   int render_frame_id() const;
   perfetto::Track tracing_track() const;
 
+  // Returns false if a frame in this place cannot know its iframe element.
+  bool SetLocalIframeAttributionData(
+      mojom::IframeAttributionDataPtr iframe_attribution_data);
+  void SetIframeAttributionData(
+      mojom::IframeAttributionDataPtr iframe_attribution_data);
+
+  // The id and src attributes of the iframe element this frame is shown in, as
+  // they were when the frame was first seen. Null for main frames and until the
+  // renderer has told.
+  const mojom::IframeAttributionData* iframe_attribution_data() const;
+
   // Getters for non-const properties. These are not thread safe.
   NodeSetView<FrameNodeImpl*> child_frame_nodes() const;
 
@@ -140,25 +151,6 @@ class FrameNodeImpl
 
   base::WeakPtr<FrameNodeImpl> GetWeakPtr();
 
-  void SeverPageRelationshipsAndMaybeReparentForTesting() {
-    SeverPageRelationshipsAndMaybeReparent();
-  }
-
-  // Implementation details below this point.
-
-  // Invoked by opened pages when this frame is set/cleared as their opener.
-  // See PageNodeImpl::(Set|Clear)OpenerFrameNode.
-  void AddOpenedPage(base::PassKey<PageNodeImpl> key, PageNodeImpl* page_node);
-  void RemoveOpenedPage(base::PassKey<PageNodeImpl> key,
-                        PageNodeImpl* page_node);
-
-  // Invoked by embedded pages when this frame is set/cleared as their embedder.
-  // See PageNodeImpl::(Set|Clear)EmbedderFrameNodeAndEmbeddingType.
-  void AddEmbeddedPage(base::PassKey<PageNodeImpl> key,
-                       PageNodeImpl* page_node);
-  void RemoveEmbeddedPage(base::PassKey<PageNodeImpl> key,
-                          PageNodeImpl* page_node);
-
  private:
   friend class ProcessNodeImpl;
 
@@ -166,11 +158,8 @@ class FrameNodeImpl
   // impl use the private getters rather than the public interface.
   const FrameNode* GetParentFrameNode() const override;
   const FrameNode* GetParentOrOuterDocumentOrEmbedder() const override;
-  const PageNode* GetPageNode() const override;
   const ProcessNode* GetProcessNode() const override;
   NodeSetView<const FrameNode*> GetChildFrameNodes() const override;
-  NodeSetView<const PageNode*> GetOpenedPageNodes() const override;
-  NodeSetView<const PageNode*> GetEmbeddedPageNodes() const override;
   NodeSetView<const WorkerNode*> GetChildWorkerNodes() const override;
 
   // Properties associated with a Document, which are reset when a
@@ -182,10 +171,6 @@ class FrameNodeImpl
 
     void Reset(FrameNodeImpl* frame_node, GURL url_in, url::Origin origin_in);
 
-    // FrameNodeObserver::OnURLChanged/OnOriginChanged() is invoked when the
-    // URL/origin changes. Not using ObservedProperty here to allow updating
-    // both properties before notifying observers (see
-    // `FrameNodeImpl::DocumentProperties::Reset` implementation).
     GURL url;
     std::optional<url::Origin> origin;
 
@@ -206,15 +191,8 @@ class FrameNodeImpl
   // NodeBase:
   void OnInitializingProperties() override;
   void OnInitializingEdges() override;
-  void OnBeforeLeavingGraph() override;
   void OnUninitializingEdges() override;
   void CleanUpNodeState() override;
-
-  // Helper function to sever all opened/embedded page relationships. This is
-  // called before destroying the frame node in "OnBeforeLeavingGraph". Note
-  // that this will reparent embedded pages to this frame's parent so that
-  // tracking is maintained.
-  void SeverPageRelationshipsAndMaybeReparent();
 
   void TraceEdges();
 
@@ -264,11 +242,7 @@ class FrameNodeImpl
 
   NodeSet child_frame_nodes_;
 
-  // The set of pages that have been opened by this frame.
-  NodeSet opened_page_nodes_;
-
-  // The set of pages that have been embedded by this frame.
-  NodeSet embedded_page_nodes_;
+  mojom::IframeAttributionDataPtr iframe_attribution_data_;
 
   ObservedProperty::
       NotifiesOnlyOnChanges<bool, &FrameNodeObserver::OnIsAdFrameChanged>

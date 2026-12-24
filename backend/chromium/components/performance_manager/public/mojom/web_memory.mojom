@@ -90,3 +90,16 @@ struct WebMemoryMeasurement {
   // Memory used by Blink.
   mojo_base.mojom.ByteSize? blink_memory;
 };
+
+// Stores information about an iframe element from the point of view of the
+// document that hosts the iframe. This is used for purely informational
+// purposes in the performance.measureUserAgentSpecificMemory API to identify
+// an iframe in memory usage reports.
+struct IframeAttributionData {
+  // The value of the "id" attribute associated with the iframe element.
+  string? id;
+  // The value of the "src" attribute associated with the iframe element. We
+  // don't use an URL because we don't need to parse this, or otherwise use
+  // it as an URL, and URL objects have a large memory footprint.
+  string? src;
+};

@@ -108,10 +108,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   }
   MixedContentSettingsTabHelper::CreateForWebContents(web_contents);
   predictors::ObservePaintForPrediction(web_contents);
-  if (auto* pm_registry =
-          performance_manager::PerformanceManagerRegistry::GetInstance()) {
-    pm_registry->SetPageType(web_contents, performance_manager::PageType::kTab);
-  }
   permissions::PermissionRequestManager::CreateForWebContents(web_contents);
   blocked_content::PopupBlockerTabHelper::CreateForWebContents(web_contents);
   if (predictors::LoadingPredictorFactory::GetForProfile(profile)) {

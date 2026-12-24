@@ -24,7 +24,6 @@
 #include "components/performance_manager/graph/frame_node_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/graph/process_node_impl.h"
-#include "components/performance_manager/graph/system_node_impl.h"
 #include "components/performance_manager/graph/worker_node_impl.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -89,19 +88,8 @@ void PerformanceManagerImpl::Destroy(
 
 // static
 std::unique_ptr<PageNodeImpl> PerformanceManagerImpl::CreatePageNode(
-    base::WeakPtr<content::WebContents> web_contents,
-    const std::string& browser_context_id,
-    const GURL& visible_url,
-    PagePropertyFlags initial_property_flags) {
-  return CreateNodeImpl<PageNodeImpl>(
-      std::move(web_contents), browser_context_id, visible_url,
-      initial_property_flags);
-}
-
-// static
-std::unique_ptr<ProcessNodeImpl> PerformanceManagerImpl::CreateProcessNode(
-    BrowserProcessNodeTag tag) {
-  return CreateNodeImpl<ProcessNodeImpl>(tag);
+    bool is_visible) {
+  return CreateNodeImpl<PageNodeImpl>(is_visible);
 }
 
 // static
@@ -113,22 +101,13 @@ std::unique_ptr<ProcessNodeImpl> PerformanceManagerImpl::CreateProcessNode(
 }
 
 // static
-std::unique_ptr<ProcessNodeImpl> PerformanceManagerImpl::CreateProcessNode(
-    content::ProcessType process_type,
-    BrowserChildProcessHostProxy browser_child_process_host_proxy) {
-  return CreateNodeImpl<ProcessNodeImpl>(
-      process_type, std::move(browser_child_process_host_proxy));
-}
-
-// static
 std::unique_ptr<WorkerNodeImpl> PerformanceManagerImpl::CreateWorkerNode(
-    const std::string& browser_context_id,
     WorkerNode::WorkerType worker_type,
     ProcessNodeImpl* process_node,
     const blink::WorkerToken& worker_token,
     const url::Origin& origin) {
-  return CreateNodeImpl<WorkerNodeImpl>(browser_context_id, worker_type,
-                                        process_node, worker_token, origin);
+  return CreateNodeImpl<WorkerNodeImpl>(worker_type, process_node, worker_token,
+                                        origin);
 }
 
 // static
@@ -172,9 +151,6 @@ void PerformanceManagerImpl::BatchDeleteNodes(
         auto* worker_node = WorkerNodeImpl::FromNodeBase(node.get());
         graph->RemoveNode(worker_node);
         break;
-      }
-      case SystemNodeImpl::Type(): {
-        NOTREACHED();
       }
     }
   }

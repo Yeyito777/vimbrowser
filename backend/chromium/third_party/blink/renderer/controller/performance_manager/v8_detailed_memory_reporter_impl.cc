@@ -67,7 +67,6 @@ class FrameAssociatedMeasurementDelegate : public v8::MeasureMemoryDelegate {
         // TODO(https://crbug.com/40130181): It would be preferable to count
         // the V8SchemaRegistry context's overhead with unassociated_bytes, but
         // at present there isn't a public API that allows this distinction.
-        ++(isolate_memory_usage->num_detached_contexts);
         isolate_memory_usage->detached_memory_used += size;
         continue;
       }
@@ -106,8 +105,6 @@ v8::MeasureMemoryExecution ToV8MeasureMemoryExecution(
       return v8::MeasureMemoryExecution::kDefault;
     case V8DetailedMemoryReporterImpl::Mode::EAGER:
       return v8::MeasureMemoryExecution::kEager;
-    case V8DetailedMemoryReporterImpl::Mode::LAZY:
-      return v8::MeasureMemoryExecution::kLazy;
   }
   NOTREACHED();
 }

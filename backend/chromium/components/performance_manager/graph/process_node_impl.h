@@ -5,6 +5,7 @@
 #ifndef COMPONENTS_PERFORMANCE_MANAGER_GRAPH_PROCESS_NODE_IMPL_H_
 #define COMPONENTS_PERFORMANCE_MANAGER_GRAPH_PROCESS_NODE_IMPL_H_
 
+#include <map>
 #include <optional>
 #include <string>
 #include <variant>
@@ -20,10 +21,8 @@
 #include "components/performance_manager/graph/node_base.h"
 #include "components/performance_manager/graph/node_inline_data.h"
 #include "components/performance_manager/graph/properties.h"
-#include "components/performance_manager/public/browser_child_process_host_proxy.h"
 #include "components/performance_manager/public/graph/process_node.h"
 #include "components/performance_manager/public/mojom/coordination_unit.mojom.h"
-#include "components/performance_manager/public/mojom/v8_contexts.mojom.h"
 #include "components/performance_manager/public/render_process_host_proxy.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -36,17 +35,14 @@ class FrameNodeImpl;
 class ProcessNodeImpl;
 class WorkerNodeImpl;
 
-// Tag used to create a process node for the browser process.
-struct BrowserProcessNodeTag {};
-
-// A process node follows the lifetime of a chrome process.
+// A process node follows the lifetime of a renderer process.
 // It may reference zero or one processes at a time, but during its lifetime, it
 // may reference more than one process. This can happen if the associated
 // renderer crashes, and an associated frame is then reloaded or re-navigated.
 // The state of the process node goes through:
-// 1. Created, no PID.
-// 2. Process started, have PID - in the case where the associated render
-//    process fails to start, this state may not occur.
+// 1. Created.
+// 2. Process started - in the case where the associated render process fails to
+//    start, this state may not occur.
 // 3. Process died or failed to start, have exit status.
 // 4. Back to 2.
 class ProcessNodeImpl
@@ -63,16 +59,8 @@ class ProcessNodeImpl
   using TypedNodeBase<ProcessNodeImpl, ProcessNode, ProcessNodeObserver>::
       FromNode;
 
-  // Constructor for the browser process.
-  explicit ProcessNodeImpl(BrowserProcessNodeTag tag);
-
-  // Constructor for a renderer process.
   ProcessNodeImpl(RenderProcessHostProxy proxy,
                   base::Process::Priority priority);
-
-  // Constructor for a non-renderer child process.
-  ProcessNodeImpl(content::ProcessType process_type,
-                  BrowserChildProcessHostProxy proxy);
 
   ProcessNodeImpl(const ProcessNodeImpl&) = delete;
   ProcessNodeImpl& operator=(const ProcessNodeImpl&) = delete;
@@ -84,42 +72,32 @@ class ProcessNodeImpl
 
   // mojom::ProcessCoordinationUnit implementation:
   void SetMainThreadTaskLoadIsLow(bool main_thread_task_load_is_low) override;
-  void OnV8ContextCreated(
-      mojom::V8ContextDescriptionPtr description,
+  void SetIframeAttributionData(
+      const blink::LocalFrameToken& frame_token,
       mojom::IframeAttributionDataPtr iframe_attribution_data) override;
-  void OnV8ContextDetached(
-      const blink::V8ContextToken& v8_context_token) override;
-  void OnV8ContextDestroyed(
-      const blink::V8ContextToken& v8_context_token) override;
   void OnRemoteIframeAttached(
       const blink::LocalFrameToken& parent_frame_token,
       const blink::RemoteFrameToken& remote_frame_token,
       mojom::IframeAttributionDataPtr iframe_attribution_data) override;
-  void OnRemoteIframeDetached(
-      const blink::LocalFrameToken& parent_frame_token,
-      const blink::RemoteFrameToken& remote_frame_token) override;
 
   // Partial ProcessNode implementation:
-  content::ProcessType GetProcessType() const override;
-  base::ProcessId GetProcessId() const override;
-  const base::Process& GetProcess() const override;
-  base::TimeTicks GetLaunchTime() const override;
   std::optional<int32_t> GetExitStatus() const override;
-  const std::string& GetMetricsName() const override;
   bool GetMainThreadTaskLoadIsLow() const override;
   RenderProcessHostId GetRenderProcessHostId() const override;
   const RenderProcessHostProxy& GetRenderProcessHostProxy() const override;
-  const BrowserChildProcessHostProxy& GetBrowserChildProcessHostProxy()
-      const override;
   base::Process::Priority GetPriority() const override;
 
   // Private implementation properties.
   NodeSetView<FrameNodeImpl*> frame_nodes() const;
   perfetto::Track tracing_track() const;
 
+  // Returns what SetIframeAttributionData() got for a frame that had no node
+  // yet, or null.
+  mojom::IframeAttributionDataPtr TakePendingIframeAttributionData(
+      const blink::LocalFrameToken& frame_token);
+
   void SetProcessExitStatus(int32_t exit_status);
-  void SetProcessMetricsName(const std::string& metrics_name);
-  void SetProcess(base::Process process, base::TimeTicks launch_time);
+  void OnProcessLaunched();
 
   // Add |frame_node| to this process.
   void AddFrame(FrameNodeImpl* frame_node);
@@ -139,24 +117,7 @@ class ProcessNodeImpl
 
   static PassKey CreatePassKeyForTesting() { return PassKey(); }
 
- protected:
-  void SetProcessImpl(base::Process process,
-                      base::ProcessId process_id,
-                      base::TimeTicks launch_time);
-
  private:
-
-  using AnyChildProcessHostProxy =
-      std::variant<RenderProcessHostProxy, BrowserChildProcessHostProxy>;
-
-  static perfetto::Track GetTracingTrack(content::ProcessType process_type,
-                                         const AnyChildProcessHostProxy& proxy);
-
-  // Shared constructor for all process types.
-  ProcessNodeImpl(content::ProcessType process_type,
-                  AnyChildProcessHostProxy proxy,
-                  base::Process::Priority priority);
-
   // Rest of ProcessNode implementation. These are private so that users of the
   // impl use the private getters rather than the public interface.
   NodeSetView<const FrameNode*> GetFrameNodes() const override;
@@ -171,24 +132,16 @@ class ProcessNodeImpl
   mojo::Receiver<mojom::ProcessCoordinationUnit> render_process_receiver_
       GUARDED_BY_CONTEXT(sequence_checker_){this};
 
-  base::ProcessId process_id_ GUARDED_BY_CONTEXT(sequence_checker_) =
-      base::kNullProcessId;
-  ObservedProperty::NotifiesAlways<
-      base::Process,
-      &ProcessNodeObserver::OnProcessLifetimeChange>
-      process_ GUARDED_BY_CONTEXT(sequence_checker_);
+  // For frames the browser has not been told about yet: that message comes on
+  // another pipe.
+  std::map<blink::LocalFrameToken, mojom::IframeAttributionDataPtr>
+      pending_iframe_attribution_data_ GUARDED_BY_CONTEXT(sequence_checker_);
 
-  base::TimeTicks launch_time_ GUARDED_BY_CONTEXT(sequence_checker_);
   std::optional<int32_t> exit_status_ GUARDED_BY_CONTEXT(sequence_checker_);
-  std::string metrics_name_ GUARDED_BY_CONTEXT(sequence_checker_);
 
-  // The type of the process that this node represents.
-  const content::ProcessType process_type_;
-
-  // The proxy that allows access to either the RenderProcessHost or the
-  // BrowserChildProcessHost associated with this process, if `this` is a
-  // process node for a child process (process_type() != PROCESS_TYPE_BROWSER).
-  const AnyChildProcessHostProxy child_process_host_proxy_;
+  // The proxy that allows access to the RenderProcessHost associated with this
+  // process.
+  const RenderProcessHostProxy render_process_host_proxy_;
 
   // The Perfetto ProcessTrack for this process.
   perfetto::Track tracing_track_ GUARDED_BY_CONTEXT(sequence_checker_);

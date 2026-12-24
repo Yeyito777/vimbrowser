@@ -56,8 +56,7 @@ class WorkerWatcher : public content::DedicatedWorkerService::Observer,
                       public content::SharedWorkerService::Observer,
                       public content::ServiceWorkerContextObserver {
  public:
-  WorkerWatcher(const std::string& browser_context_id,
-                content::DedicatedWorkerService* dedicated_worker_service,
+  WorkerWatcher(content::DedicatedWorkerService* dedicated_worker_service,
                 content::SharedWorkerService* shared_worker_service,
                 ServiceWorkerContextAdapter* service_worker_context_adapter,
                 FrameNodeSource* frame_node_source);
@@ -116,11 +115,6 @@ class WorkerWatcher : public content::DedicatedWorkerService::Observer,
       int64_t version_id,
       const std::string& client_uuid,
       content::GlobalRenderFrameHostId render_frame_host_id) override;
-
-  // Searches all node maps for a WorkerNode matching the given `token`.
-  // Exposed so that accessors performance_manager.h can look up WorkerNodes on
-  // the UI thread.
-  WorkerNodeImpl* FindWorkerNodeForToken(const blink::WorkerToken& token) const;
 
  private:
   friend class WorkerWatcherTest;
@@ -202,9 +196,6 @@ class WorkerWatcher : public content::DedicatedWorkerService::Observer,
 #endif
 
   SEQUENCE_CHECKER(sequence_checker_);
-
-  // The ID of the BrowserContext who owns the shared worker service.
-  const std::string browser_context_id_;
 
   // Observes the DedicatedWorkerService for this browser context.
   base::ScopedObservation<content::DedicatedWorkerService,

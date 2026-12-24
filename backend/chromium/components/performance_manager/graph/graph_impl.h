@@ -32,7 +32,6 @@ class Node;
 class NodeBase;
 class PageNodeImpl;
 class ProcessNodeImpl;
-class SystemNodeImpl;
 class WorkerNodeImpl;
 
 // Represents a graph of the nodes representing a single browser. Maintains a
@@ -68,35 +67,24 @@ class GraphImpl : public Graph {
   void AddFrameNodeObserver(FrameNodeObserver* observer) override;
   void AddPageNodeObserver(PageNodeObserver* observer) override;
   void AddProcessNodeObserver(ProcessNodeObserver* observer) override;
-  void AddSystemNodeObserver(SystemNodeObserver* observer) override;
   void AddWorkerNodeObserver(WorkerNodeObserver* observer) override;
   void RemoveFrameNodeObserver(FrameNodeObserver* observer) override;
   void RemovePageNodeObserver(PageNodeObserver* observer) override;
   void RemoveProcessNodeObserver(ProcessNodeObserver* observer) override;
-  void RemoveSystemNodeObserver(SystemNodeObserver* observer) override;
   void RemoveWorkerNodeObserver(WorkerNodeObserver* observer) override;
   void PassToGraphImpl(std::unique_ptr<GraphOwned> graph_owned) override;
   std::unique_ptr<GraphOwned> TakeFromGraph(GraphOwned* graph_owned) override;
   void RegisterObject(GraphRegistered* object) override;
   void UnregisterObject(GraphRegistered* object) override;
-  const SystemNode* GetSystemNode() const override;
   NodeSetView<const ProcessNode*> GetAllProcessNodes() const override;
-  NodeSetView<const FrameNode*> GetAllFrameNodes() const override;
-  NodeSetView<const PageNode*> GetAllPageNodes() const override;
-  NodeSetView<const WorkerNode*> GetAllWorkerNodes() const override;
 
-  bool HasOnlySystemNode() const override;
+  bool IsEmpty() const override;
   uintptr_t GetImplType() const override;
   const void* GetImpl() const override;
 #if DCHECK_IS_ON()
   bool IsOnGraphSequence() const override;
 #endif
   GraphRegistered* GetRegisteredObject(uintptr_t type_id) override;
-
-  SystemNodeImpl* GetSystemNodeImpl() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return system_node_.get();
-  }
 
   // Returns true if |node| is in this graph.
   bool NodeInGraph(const NodeBase* node) const;
@@ -109,12 +97,6 @@ class GraphImpl : public Graph {
   void AddNewNode(NodeBase* new_node);
   void RemoveNode(NodeBase* node);
 
-  // Allows explicitly invoking SystemNode destruction for testing.
-  void ReleaseSystemNodeForTesting() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    ReleaseSystemNode();
-  }
-
   size_t GraphOwnedCountForTesting() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return graph_owned_.size();
@@ -124,6 +106,11 @@ class GraphImpl : public Graph {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return registered_objects_.size();
   }
+
+  // Provides access to per-node-class typed observers. Exposed to nodes via
+  // TypedNodeBase.
+  template <typename Observer>
+  const ObserverList<Observer>& GetObservers() const;
 
  protected:
   friend class NodeBase;
@@ -135,29 +122,7 @@ class GraphImpl : public Graph {
   // Used to implement `NodeBase::GetNodeState()` and `Node::GetNodeState()`.
   NodeState GetNodeState(const NodeBase* node) const;
 
-  // Provides access to per-node-class typed observers. Exposed to nodes via
-  // TypedNodeBase.
-  template <typename Observer>
-  const ObserverList<Observer>& GetObservers() const;
-
  private:
-  struct ProcessAndFrameId {
-    ProcessAndFrameId(RenderProcessHostId render_process_id,
-                      int render_frame_id);
-    ~ProcessAndFrameId();
-
-    ProcessAndFrameId(const ProcessAndFrameId& other);
-    ProcessAndFrameId& operator=(const ProcessAndFrameId& other);
-
-    bool operator<(const ProcessAndFrameId& other) const;
-    RenderProcessHostId render_process_id;
-    int render_frame_id;
-  };
-
-  using ProcessByPidMap = std::map<base::ProcessId, ProcessNodeImpl*>;
-  using FrameById =
-      std::map<ProcessAndFrameId, raw_ptr<FrameNodeImpl, CtnExperimental>>;
-
   void DispatchBeforeNodeAddedNotifications(NodeBase* node);
   void DispatchNodeAddedNotifications(NodeBase* node);
   void DispatchBeforeNodeRemovedNotifications(NodeBase* node);
@@ -165,23 +130,6 @@ class GraphImpl : public Graph {
 
   // Returns a new serialization ID.
   friend class NodeBase;
-
-  // Process PID map for use by ProcessNodeImpl.
-  friend class ProcessNodeImpl;
-  void BeforeProcessPidChange(ProcessNodeImpl* process,
-                              base::ProcessId new_pid);
-
-  // Frame id map for use by FrameNodeImpl.
-  friend class FrameNodeImpl;
-  void RegisterFrameNodeForId(RenderProcessHostId render_process_id,
-                              int render_frame_id,
-                              FrameNodeImpl* frame_node);
-  void UnregisterFrameNodeForId(RenderProcessHostId render_process_id,
-                                int render_frame_id,
-                                FrameNodeImpl* frame_node);
-
-  void CreateSystemNode() VALID_CONTEXT_REQUIRED(sequence_checker_);
-  void ReleaseSystemNode() VALID_CONTEXT_REQUIRED(sequence_checker_);
 
   enum class LifecycleState {
     kBeforeSetUp,
@@ -193,12 +141,8 @@ class GraphImpl : public Graph {
   // and `TearDown()`.
   LifecycleState lifecycle_state_ = LifecycleState::kBeforeSetUp;
 
-  std::unique_ptr<SystemNodeImpl> system_node_
-      GUARDED_BY_CONTEXT(sequence_checker_);
   std::array<NodeSet, kValidNodeTypeCount> nodes_
       GUARDED_BY_CONTEXT(sequence_checker_);
-  ProcessByPidMap processes_by_pid_ GUARDED_BY_CONTEXT(sequence_checker_);
-  FrameById frames_by_id_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   // Typed observers.
   ObserverList<FrameNodeObserver> frame_node_observers_
@@ -206,8 +150,6 @@ class GraphImpl : public Graph {
   ObserverList<PageNodeObserver> page_node_observers_
       GUARDED_BY_CONTEXT(sequence_checker_);
   ObserverList<ProcessNodeObserver> process_node_observers_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-  ObserverList<SystemNodeObserver> system_node_observers_
       GUARDED_BY_CONTEXT(sequence_checker_);
   ObserverList<WorkerNodeObserver> worker_node_observers_
       GUARDED_BY_CONTEXT(sequence_checker_);
@@ -226,10 +168,6 @@ class GraphImpl : public Graph {
 
   execution_context::ExecutionContextRegistryImpl
       execution_context_registry_impl_;
-
-  // The most recently assigned serialization ID.
-  int64_t current_node_serialization_id_ GUARDED_BY_CONTEXT(sequence_checker_) =
-      0u;
 
   // The identity of the node currently being added to or removed from the
   // graph, if any. This is used to prevent re-entrant notifications.

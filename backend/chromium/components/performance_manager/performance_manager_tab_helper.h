@@ -72,7 +72,6 @@ class PerformanceManagerTabHelper
       content::RenderFrameHost::LifecycleState new_state) override;
   void OnVisibilityWillChange(content::Visibility visibility) override;
   void OnVisibilityChanged(content::Visibility visibility) override;
-  void OnAudioStateChanged(bool audible) override;
   void OnFrameAudioStateChanged(content::RenderFrameHost* render_frame_host,
                                 bool is_audible) override;
   void OnFrameVisibilityChanged(
@@ -84,10 +83,6 @@ class PerformanceManagerTabHelper
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
   void WebContentsDestroyed() override;
-  void OnWebContentsFocused(
-      content::RenderWidgetHost* render_widget_host) override;
-  void OnWebContentsLostFocus(
-      content::RenderWidgetHost* render_widget_host) override;
 
   void BindDocumentCoordinationUnit(
       content::RenderFrameHost* render_frame_host,

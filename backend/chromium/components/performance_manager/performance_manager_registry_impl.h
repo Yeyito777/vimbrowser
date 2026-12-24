@@ -12,11 +12,9 @@
 #include "base/memory/raw_ptr.h"
 #include "base/observer_list.h"
 #include "base/sequence_checker.h"
-#include "components/performance_manager/browser_child_process_watcher.h"
 #include "components/performance_manager/embedder/binders.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/performance_manager/performance_manager_tab_helper.h"
-#include "components/performance_manager/public/browser_child_process_host_id.h"
 #include "components/performance_manager/render_process_user_data.h"
 #include "components/performance_manager/tab_helper_frame_node_source.h"
 #include "content/public/browser/render_process_host_creation_observer.h"
@@ -61,7 +59,6 @@ class PerformanceManagerRegistryImpl
   Binders& GetBinders() override;
   void CreatePageNodeForWebContents(
       content::WebContents* web_contents) override;
-  void SetPageType(content::WebContents* web_contents, PageType type) override;
   void NotifyBrowserContextAdded(
       content::BrowserContext* browser_context) override;
   void NotifyBrowserContextRemoved(
@@ -84,23 +81,7 @@ class PerformanceManagerRegistryImpl
   void EnsureProcessNodeForRenderProcessHost(
       content::RenderProcessHost* render_process_host);
 
-  // Gets the ProcessNode for the browser process from the
-  // BrowserChildProcessWatcher.
-  ProcessNodeImpl* GetBrowserProcessNode();
-
-  // Gets the ProcessNode for the non-renderer child process with the given `id`
-  // from the BrowserChildProcessWatcher.
-  ProcessNodeImpl* GetBrowserChildProcessNode(BrowserChildProcessHostId id);
-
-  // Searches all WorkerWatchers for a WorkerNode matching the given `token`.
-  // Exposed so that accessors in performance_manager.h can look up WorkerNodes
-  // on the UI thread.
-  WorkerNodeImpl* FindWorkerNodeForToken(const blink::WorkerToken& token);
-
  private:
-  friend class TestBrowserChildProcess;
-  friend void DeleteBrowserProcessNodeForTesting();
-
   // content::RenderProcessHostCreationObserver:
   void OnRenderProcessLaunched(content::RenderProcessHost* host) override;
 
@@ -124,9 +105,6 @@ class PerformanceManagerRegistryImpl
   // Maps each browser context to its worker watcher.
   base::flat_map<content::BrowserContext*, std::unique_ptr<WorkerWatcher>>
       worker_watchers_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-  BrowserChildProcessWatcher browser_child_process_watcher_
-      GUARDED_BY_CONTEXT(sequence_checker_);
 
   // Used by WorkerWatchers to access existing frame nodes.
   performance_manager::TabHelperFrameNodeSource frame_node_source_

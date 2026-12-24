@@ -59,10 +59,6 @@ class PerformanceManagerRegistry {
   virtual void CreatePageNodeForWebContents(
       content::WebContents* web_contents) = 0;
 
-  // Sets the page type for a WebContents.
-  virtual void SetPageType(content::WebContents* web_contents,
-                           PageType type) = 0;
-
   // Must be invoked when a BrowserContext is added/removed.
   // Registers/unregisters an observer that creates WorkerNodes when
   // SharedWorkerInstances are added in the BrowserContext.

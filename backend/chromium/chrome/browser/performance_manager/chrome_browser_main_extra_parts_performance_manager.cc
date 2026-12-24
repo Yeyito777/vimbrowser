@@ -13,7 +13,6 @@
 #include "chrome/browser/performance_manager/decorators/helpers/page_mirrored_state_helper.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "components/memory_pressure/multi_source_memory_pressure_monitor.h"
-#include "components/performance_manager/embedder/graph_features.h"
 #include "components/performance_manager/embedder/performance_manager_lifetime.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/performance_manager/graph/policies/process_priority_policy.h"
@@ -38,7 +37,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
   CHECK(g_browser_process->local_state());
   performance_manager_lifetime_ =
       std::make_unique<performance_manager::PerformanceManagerLifetime>(
-          performance_manager::GraphFeatures::WithDefault(),
           base::BindOnce(&ChromeBrowserMainExtraPartsPerformanceManager::
                              CreatePoliciesAndDecorators),
           g_browser_process->local_state());

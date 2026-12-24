@@ -6,7 +6,6 @@
 
 #include <optional>
 #include <utility>
-#include <variant>
 
 #include "base/check_op.h"
 #include "base/memory/raw_ptr.h"
@@ -14,75 +13,44 @@
 #include "components/performance_manager/graph/graph_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/graph/worker_node_impl.h"
-#include "components/performance_manager/public/execution_context/execution_context_registry.h"
-#include "components/performance_manager/v8_memory/v8_context_tracker.h"
+#include "components/performance_manager/public/performance_manager.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
+#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/tracing_support.h"
+#include "mojo/public/cpp/bindings/message.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 namespace performance_manager {
 
 namespace {
 
-// CHECK's that `process_type` is appropriate for a BrowserChildProcessHost and
-// returns it. This is called from a ProcessNodeImpl initializer so that the
-// type is checked before the constructor body.
-content::ProcessType ValidateBrowserChildProcessType(
-    content::ProcessType process_type) {
-  CHECK_NE(process_type, content::PROCESS_TYPE_BROWSER);
-  CHECK_NE(process_type, content::PROCESS_TYPE_RENDERER);
-  return process_type;
-}
-
 perfetto::StaticString PriorityToString(
     const base::Process::Priority& priority) {
   return perfetto::StaticString(base::ProcessPriorityToString(priority));
 }
 
-}  // namespace
+FrameNodeImpl* GetFrameNode(content::RenderFrameHost* render_frame_host) {
+  if (!render_frame_host) {
+    return nullptr;
+  }
+  base::WeakPtr<FrameNode> frame_node =
+      PerformanceManager::GetFrameNodeForRenderFrameHost(render_frame_host);
+  return frame_node ? FrameNodeImpl::FromNode(frame_node.get()) : nullptr;
+}
 
-ProcessNodeImpl::ProcessNodeImpl(BrowserProcessNodeTag tag)
-    : ProcessNodeImpl(content::PROCESS_TYPE_BROWSER,
-                      AnyChildProcessHostProxy{},
-                      base::Process::Priority::kMaxValue) {}
+}  // namespace
 
 ProcessNodeImpl::ProcessNodeImpl(RenderProcessHostProxy proxy,
                                  base::Process::Priority priority)
-    : ProcessNodeImpl(content::PROCESS_TYPE_RENDERER,
-                      AnyChildProcessHostProxy(std::move(proxy)),
-                      priority) {}
-
-ProcessNodeImpl::ProcessNodeImpl(content::ProcessType process_type,
-                                 BrowserChildProcessHostProxy proxy)
-    : ProcessNodeImpl(ValidateBrowserChildProcessType(process_type),
-                      AnyChildProcessHostProxy(std::move(proxy)),
-                      base::Process::Priority::kMaxValue) {}
-
-ProcessNodeImpl::ProcessNodeImpl(content::ProcessType process_type,
-                                 AnyChildProcessHostProxy proxy,
-                                 base::Process::Priority priority)
-    : process_type_(process_type),
-      child_process_host_proxy_(std::move(proxy)),
-      tracing_track_(GetTracingTrack(process_type_, child_process_host_proxy_)),
+    : render_process_host_proxy_(std::move(proxy)),
+      tracing_track_(content::GetChildProcessTracingTrack(
+          render_process_host_proxy_.child_process_id())),
       priority_(priority,
                 perfetto::NamedTrack("Priority", 0, tracing_track_),
                 PriorityToString) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  // Child process nodes must have a valid proxy.
-  switch (process_type) {
-    case content::PROCESS_TYPE_BROWSER:
-      // Do nothing.
-      break;
-    case content::PROCESS_TYPE_RENDERER:
-      CHECK(std::get<RenderProcessHostProxy>(child_process_host_proxy_)
-                .is_valid());
-      break;
-    default:
-      CHECK(std::get<BrowserChildProcessHostProxy>(child_process_host_proxy_)
-                .is_valid());
-      break;
-  }
+  CHECK(render_process_host_proxy_.is_valid());
 }
 
 ProcessNodeImpl::~ProcessNodeImpl() {
@@ -106,38 +74,27 @@ void ProcessNodeImpl::BindRenderProcessCoordinationUnit(
 void ProcessNodeImpl::SetMainThreadTaskLoadIsLow(
     bool main_thread_task_load_is_low) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
 
   main_thread_task_load_is_low_.SetAndMaybeNotify(this,
                                                   main_thread_task_load_is_low);
 }
 
-void ProcessNodeImpl::OnV8ContextCreated(
-    mojom::V8ContextDescriptionPtr description,
+void ProcessNodeImpl::SetIframeAttributionData(
+    const blink::LocalFrameToken& frame_token,
     mojom::IframeAttributionDataPtr iframe_attribution_data) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  if (auto* tracker = v8_memory::V8ContextTracker::GetFromGraph(graph())) {
-    tracker->OnV8ContextCreated(PassKey(), this, *description,
-                                std::move(iframe_attribution_data));
+  FrameNodeImpl* frame_node =
+      GetFrameNode(content::RenderFrameHost::FromFrameToken(
+          content::GlobalRenderFrameHostToken(GetRenderProcessHostId().value(),
+                                              frame_token)));
+  if (!frame_node) {
+    pending_iframe_attribution_data_.insert_or_assign(
+        frame_token, std::move(iframe_attribution_data));
+    return;
   }
-}
-
-void ProcessNodeImpl::OnV8ContextDetached(
-    const blink::V8ContextToken& v8_context_token) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  if (auto* tracker = v8_memory::V8ContextTracker::GetFromGraph(graph())) {
-    tracker->OnV8ContextDetached(PassKey(), this, v8_context_token);
-  }
-}
-
-void ProcessNodeImpl::OnV8ContextDestroyed(
-    const blink::V8ContextToken& v8_context_token) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  if (auto* tracker = v8_memory::V8ContextTracker::GetFromGraph(graph())) {
-    tracker->OnV8ContextDestroyed(PassKey(), this, v8_context_token);
+  if (!frame_node->SetLocalIframeAttributionData(
+          std::move(iframe_attribution_data))) {
+    mojo::ReportBadMessage("invalid IframeAttributionData");
   }
 }
 
@@ -146,77 +103,29 @@ void ProcessNodeImpl::OnRemoteIframeAttached(
     const blink::RemoteFrameToken& remote_frame_token,
     mojom::IframeAttributionDataPtr iframe_attribution_data) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-
-  // Only dispatch if the frame and its parent still exist when the mojo message
-  // reaches the browser process. If the frame still exists but now has no
-  // parent, we don't need to record IframeAttribution data for it since it's
-  // now unreachable.
-  //
-  // An example of this is the custom <webview> element used in Chrome UI
-  // (extensions/renderer/resources/guest_view/web_view/web_view.js). This
-  // element has an inner web contents with an opener relationship to the
-  // webview, but no parent-child relationship. However since it is a custom
-  // element implemented on top of <iframe>, the renderer has no way to
-  // distinguish it from a regular iframe. At the moment the contents is
-  // attached it has a transient parent frame, which is reported through
-  // OnRemoteIframeAttached, but the parent frame disappears shortly
-  // afterward.
-  //
-  // TODO(crbug.com/40132061): Write an end-to-end browsertest that covers
-  // this case once all parts of the measure memory API are hooked up.
-
-  if (auto* tracker = v8_memory::V8ContextTracker::GetFromGraph(graph())) {
-    auto* ec_registry =
-        execution_context::ExecutionContextRegistry::GetFromGraph(graph());
-    DCHECK(ec_registry);
-    auto* parent_frame_node =
-        ec_registry->GetFrameNodeByFrameToken(parent_frame_token);
-    if (parent_frame_node) {
-      tracker->OnRemoteIframeAttached(
-          PassKey(), FrameNodeImpl::FromNode(parent_frame_node),
-          remote_frame_token, std::move(iframe_attribution_data));
-    }
+  // RemoteFrameTokens are issued by the browser to a renderer, so if we receive
+  // an IPC from a renderer using that token, then the corresponding
+  // RenderFrameProxyHost and FrameNode should exist. If not, either a renderer
+  // is sending bad data, or the frame has subsequently been torn down (the IPC
+  // races with frame death). Since the two cases can't be distinguished, DON'T
+  // report a bad message if the token can't be resolved.
+  FrameNodeImpl* frame_node =
+      GetFrameNode(content::RenderFrameHost::FromPlaceholderToken(
+          GetRenderProcessHostId().value(), remote_frame_token));
+  if (!frame_node) {
+    return;
   }
-}
-
-void ProcessNodeImpl::OnRemoteIframeDetached(
-    const blink::LocalFrameToken& parent_frame_token,
-    const blink::RemoteFrameToken& remote_frame_token) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  if (auto* tracker = v8_memory::V8ContextTracker::GetFromGraph(graph())) {
-    auto* ec_registry =
-        execution_context::ExecutionContextRegistry::GetFromGraph(graph());
-    DCHECK(ec_registry);
-    auto* parent_frame_node =
-        ec_registry->GetFrameNodeByFrameToken(parent_frame_token);
-    if (parent_frame_node) {
-      tracker->OnRemoteIframeDetached(
-          PassKey(), FrameNodeImpl::FromNode(parent_frame_node),
-          remote_frame_token);
-    }
+  FrameNodeImpl* parent_frame_node = frame_node->parent_frame_node();
+  if (!parent_frame_node) {
+    // This may happen for custom HTML elements. Ignore such calls.
+    return;
   }
-}
-
-content::ProcessType ProcessNodeImpl::GetProcessType() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return process_type_;
-}
-
-base::ProcessId ProcessNodeImpl::GetProcessId() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return process_id_;
-}
-
-const base::Process& ProcessNodeImpl::GetProcess() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return process_.value();
-}
-
-base::TimeTicks ProcessNodeImpl::GetLaunchTime() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return launch_time_;
+  if (parent_frame_node->process_node() != this ||
+      parent_frame_node->GetFrameToken() != parent_frame_token) {
+    mojo::ReportBadMessage("OnRemoteIframeAttached has wrong parent frame");
+    return;
+  }
+  frame_node->SetIframeAttributionData(std::move(iframe_attribution_data));
 }
 
 std::optional<int32_t> ProcessNodeImpl::GetExitStatus() const {
@@ -224,14 +133,8 @@ std::optional<int32_t> ProcessNodeImpl::GetExitStatus() const {
   return exit_status_;
 }
 
-const std::string& ProcessNodeImpl::GetMetricsName() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return metrics_name_;
-}
-
 bool ProcessNodeImpl::GetMainThreadTaskLoadIsLow() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   return main_thread_task_load_is_low_.value();
 }
 
@@ -241,16 +144,7 @@ RenderProcessHostId ProcessNodeImpl::GetRenderProcessHostId() const {
 
 const RenderProcessHostProxy& ProcessNodeImpl::GetRenderProcessHostProxy()
     const {
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  return std::get<RenderProcessHostProxy>(child_process_host_proxy_);
-}
-
-const BrowserChildProcessHostProxy&
-ProcessNodeImpl::GetBrowserChildProcessHostProxy() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_NE(process_type_, content::PROCESS_TYPE_BROWSER);
-  DCHECK_NE(process_type_, content::PROCESS_TYPE_RENDERER);
-  return std::get<BrowserChildProcessHostProxy>(child_process_host_proxy_);
+  return render_process_host_proxy_;
 }
 
 base::Process::Priority ProcessNodeImpl::GetPriority() const {
@@ -260,7 +154,6 @@ base::Process::Priority ProcessNodeImpl::GetPriority() const {
 
 ProcessNode::NodeSetView<FrameNodeImpl*> ProcessNodeImpl::frame_nodes() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   return NodeSetView<FrameNodeImpl*>(frame_nodes_);
 }
 
@@ -269,61 +162,51 @@ perfetto::Track ProcessNodeImpl::tracing_track() const {
   return tracing_track_;
 }
 
+mojom::IframeAttributionDataPtr
+ProcessNodeImpl::TakePendingIframeAttributionData(
+    const blink::LocalFrameToken& frame_token) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  auto entry = pending_iframe_attribution_data_.extract(frame_token);
+  return entry ? std::move(entry.mapped()) : nullptr;
+}
+
 void ProcessNodeImpl::SetProcessExitStatus(int32_t exit_status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   // This may occur as the first event seen in the case where the process
   // fails to start or suffers a startup crash.
   exit_status_ = exit_status;
 
-  // Close the process handle to kill the zombie.
-  process_.SetAndNotify(this, base::Process());
-
   // No more message should be received from this process.
   render_process_receiver_.reset();
+  pending_iframe_attribution_data_.clear();
 }
 
-void ProcessNodeImpl::SetProcessMetricsName(const std::string& metrics_name) {
+void ProcessNodeImpl::OnProcessLaunched() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  metrics_name_ = metrics_name;
-}
-
-void ProcessNodeImpl::SetProcess(base::Process process,
-                                 base::TimeTicks launch_time) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(process.IsValid());
-  // Either this is the initial process associated with this process node,
-  // or it's a subsequent process. In the latter case, there must have been
-  // an exit status associated with the previous process.
-  DCHECK(!process_.value().IsValid() || exit_status_.has_value());
-
-  base::ProcessId pid = process.Pid();
-  SetProcessImpl(std::move(process), pid, launch_time);
+  // Clear the exit status for the previous process (if any).
+  exit_status_.reset();
 }
 
 void ProcessNodeImpl::AddFrame(FrameNodeImpl* frame_node) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   const bool inserted = frame_nodes_.insert(frame_node).second;
   DCHECK(inserted);
 }
 
 void ProcessNodeImpl::RemoveFrame(FrameNodeImpl* frame_node) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   DCHECK(frame_nodes_.contains(frame_node));
   frame_nodes_.erase(frame_node);
 }
 
 void ProcessNodeImpl::AddWorker(WorkerNodeImpl* worker_node) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   const bool inserted = worker_nodes_.insert(worker_node).second;
   DCHECK(inserted);
 }
 
 void ProcessNodeImpl::RemoveWorker(WorkerNodeImpl* worker_node) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   DCHECK(worker_nodes_.contains(worker_node));
   worker_nodes_.erase(worker_node);
 }
@@ -336,24 +219,6 @@ void ProcessNodeImpl::set_priority(base::Process::Priority priority) {
 base::WeakPtr<ProcessNodeImpl> ProcessNodeImpl::GetWeakPtr() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return weak_factory_.GetWeakPtr();
-}
-
-void ProcessNodeImpl::SetProcessImpl(base::Process process,
-                                     base::ProcessId new_pid,
-                                     base::TimeTicks launch_time) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(process.IsValid());
-
-  graph()->BeforeProcessPidChange(this, new_pid);
-
-  // Clear the exit status for the previous process (if any).
-  exit_status_.reset();
-
-  process_id_ = new_pid;
-  launch_time_ = launch_time;
-
-  // Set the process variable last, as it will fire the notification.
-  process_.SetAndNotify(this, std::move(process));
 }
 
 ProcessNode::NodeSetView<const FrameNode*> ProcessNodeImpl::GetFrameNodes()
@@ -370,17 +235,6 @@ ProcessNode::NodeSetView<const WorkerNode*> ProcessNodeImpl::GetWorkerNodes()
   return NodeSetView<const WorkerNode*>(worker_nodes_);
 }
 
-// static
-perfetto::Track ProcessNodeImpl::GetTracingTrack(
-    content::ProcessType process_type,
-    const AnyChildProcessHostProxy& proxy) {
-  if (process_type == content::PROCESS_TYPE_BROWSER) {
-    return perfetto::ProcessTrack::Current();
-  }
-  return content::GetChildProcessTracingTrack(std::visit(
-      [](const auto& proxy) { return proxy.child_process_id(); }, proxy));
-}
-
 void ProcessNodeImpl::OnInitializingProperties() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   NodeAttachedDataStorage::Create(this);
@@ -394,12 +248,6 @@ void ProcessNodeImpl::OnUninitializingEdges() {
 
 void ProcessNodeImpl::CleanUpNodeState() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Make as if we're transitioning to the null PID before we die to clear this
-  // instance from the PID map.
-  if (process_id_ != base::kNullProcessId) {
-    graph()->BeforeProcessPidChange(this, base::kNullProcessId);
-  }
-
   DestroyNodeInlineDataStorage();
 }
 
