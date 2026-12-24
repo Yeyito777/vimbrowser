@@ -30,10 +30,6 @@ namespace content {
 class WebContents;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-BASE_DECLARE_FEATURE(kAndroidMediaPicker);
-#endif
-
 // Base class for desktop media picker UI. It's used by Desktop Media API, and
 // by ARC to let user choose a desktop media source.
 //

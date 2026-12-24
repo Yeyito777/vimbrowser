@@ -50,17 +50,6 @@ using SampleCallback =
 
 namespace {
 
-// These features enable the use of ScreenCaptureKit to produce thumbnails in
-// the getDisplayMedia picker. The `kScreenCaptureKitStreamPicker*` features are
-// used to produce thumbnails of specific windows, while the
-// `kScreenCaptureKitPickerScreen` feature is used to produce thumbnails of the
-// entire screen. This is distinct from `kUseSCContentSharingPicker`, which uses
-// the native macOS picker.
-BASE_FEATURE(kScreenCaptureKitStreamPickerSonoma,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kScreenCaptureKitPickerScreen, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Default max frame rate that is used when capturing thumbnails. This is per
 // source so the combined frame rate can be higher if there are multiple
 // sources.
@@ -877,23 +866,11 @@ bool ShouldUseSCContentSharingPicker() {
 
 }  // namespace
 
-bool ShouldUseThumbnailCapturerMac(DesktopMediaList::Type type) {
+bool ShouldUseThumbnailCapturerMac() {
   // There was a bug in ScreenCaptureKit that was fixed in 14.4,
   // see b/40076027.
   if (@available(macOS 14.4, *)) {
-    switch (type) {
-      case DesktopMediaList::Type::kWindow:
-        return ShouldUseSCContentSharingPicker() ||
-               base::FeatureList::IsEnabled(
-                   kScreenCaptureKitStreamPickerSonoma);
-      case DesktopMediaList::Type::kScreen:
-        return ShouldUseSCContentSharingPicker() ||
-               base::FeatureList::IsEnabled(kScreenCaptureKitPickerScreen);
-      case DesktopMediaList::Type::kNone:
-      case DesktopMediaList::Type::kCurrentTab:
-      case DesktopMediaList::Type::kWebContents:
-        return false;
-    }
+    return true;
   }
   return false;
 }
@@ -903,7 +880,7 @@ bool ShouldUseThumbnailCapturerMac(DesktopMediaList::Type type) {
 std::unique_ptr<ThumbnailCapturer> CreateThumbnailCapturerMac(
     DesktopMediaList::Type type,
     content::WebContents* web_contents) {
-  CHECK(ShouldUseThumbnailCapturerMac(type));
+  CHECK(ShouldUseThumbnailCapturerMac());
   if (ShouldUseSCContentSharingPicker()) {
     return std::make_unique<DesktopCapturerWrapper>(
         std::make_unique<DelegatedSourceListCapturer>(

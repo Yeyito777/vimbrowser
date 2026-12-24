@@ -12,11 +12,6 @@
 #include "ui/views/layout/box_layout.h"
 
 namespace {
-// Flag to display an informational message about using the system's
-// screen-sharing picker. When disabled, only the button to open the picker is
-// shown without further instructions.
-BASE_FEATURE(kDelegatedSourceListInfoText, base::FEATURE_ENABLED_BY_DEFAULT);
-
 std::u16string GetMessageText(DesktopMediaList::Type type) {
   switch (type) {
     case DesktopMediaList::Type::kScreen:
@@ -64,10 +59,8 @@ DesktopMediaDelegatedSourceListView::DesktopMediaDelegatedSourceListView(
   layout->set_main_axis_alignment(views::BoxLayout::MainAxisAlignment::kCenter);
   layout->set_cross_axis_alignment(
       views::BoxLayout::CrossAxisAlignment::kCenter);
-  if (base::FeatureList::IsEnabled(kDelegatedSourceListInfoText)) {
-    label_ = AddChildView(std::make_unique<views::Label>());
-    label_->SetText(GetMessageText(type));
-  }
+  label_ = AddChildView(std::make_unique<views::Label>());
+  label_->SetText(GetMessageText(type));
   button_ = AddChildView(std::make_unique<views::MdTextButton>(
       base::BindRepeating(&DesktopMediaListController::ShowDelegatedList,
                           controller->GetWeakPtr())));

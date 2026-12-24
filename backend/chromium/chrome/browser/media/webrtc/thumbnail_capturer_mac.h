@@ -8,8 +8,8 @@
 #include "chrome/browser/media/webrtc/desktop_media_list.h"
 #include "chrome/browser/media/webrtc/thumbnail_capturer.h"
 
-// Returns true if the SCK thumbnail capturer is available and enabled.
-bool ShouldUseThumbnailCapturerMac(DesktopMediaList::Type type);
+// Returns true if the SCK thumbnail capturer is available.
+bool ShouldUseThumbnailCapturerMac();
 
 #include "base/functional/callback_helpers.h"
 #include "content/public/browser/global_routing_id.h"

@@ -27,13 +27,7 @@
 #include "ui/views/controls/separator.h"
 #include "ui/views/layout/box_layout.h"
 
-BASE_FEATURE(kAnimationForDesktopCapturePermissionChecker,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
-
-BASE_FEATURE(kDesktopCapturePermissionCheckerRestartMessage,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 std::u16string WithRestartMessage(int message_id) {
   return l10n_util::GetStringUTF16(message_id) + u"\n" +
@@ -44,20 +38,12 @@ std::u16string WithRestartMessage(int message_id) {
 std::u16string GetLabelText(DesktopMediaList::Type type) {
   switch (type) {
     case DesktopMediaList::Type::kScreen:
-      return base::FeatureList::IsEnabled(
-                 kDesktopCapturePermissionCheckerRestartMessage)
-                 ? WithRestartMessage(
-                       IDS_DESKTOP_MEDIA_PICKER_SCREEN_PERMISSION_TEXT_PERIOD_MAC)
-                 : l10n_util::GetStringUTF16(
-                       IDS_DESKTOP_MEDIA_PICKER_SCREEN_PERMISSION_TEXT_MAC);
+      return WithRestartMessage(
+          IDS_DESKTOP_MEDIA_PICKER_SCREEN_PERMISSION_TEXT_PERIOD_MAC);
 
     case DesktopMediaList::Type::kWindow:
-      return base::FeatureList::IsEnabled(
-                 kDesktopCapturePermissionCheckerRestartMessage)
-                 ? WithRestartMessage(
-                       IDS_DESKTOP_MEDIA_PICKER_WINDOW_PERMISSION_TEXT_PERIOD_MAC)
-                 : l10n_util::GetStringUTF16(
-                       IDS_DESKTOP_MEDIA_PICKER_WINDOW_PERMISSION_TEXT_MAC);
+      return WithRestartMessage(
+          IDS_DESKTOP_MEDIA_PICKER_WINDOW_PERMISSION_TEXT_PERIOD_MAC);
 
     case DesktopMediaList::Type::kNone:
     case DesktopMediaList::Type::kWebContents:
@@ -68,11 +54,6 @@ std::u16string GetLabelText(DesktopMediaList::Type type) {
 }
 
 std::unique_ptr<views::View> MakeToggleAnimation() {
-  if (!base::FeatureList::IsEnabled(
-          kAnimationForDesktopCapturePermissionChecker)) {
-    return nullptr;
-  }
-
   NSImage* app_icon = [NSImage imageNamed:NSImageNameApplicationIcon];
   if (!app_icon) {
     return nullptr;
