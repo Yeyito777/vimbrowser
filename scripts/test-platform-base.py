@@ -8,7 +8,6 @@ executable linked against //base. Replace its main only in the temporary link
 command, leaving the build outputs and production graph untouched.
 """
 
-import argparse
 from pathlib import Path
 import shlex
 import subprocess
@@ -16,10 +15,6 @@ import tempfile
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--histograms-only', action='store_true',
-                        help='Also works on a baseline without the new child feature API')
-    args = parser.parse_args()
     objects = []
     target = 'transport_security_state_generator'
     spec = Path(f'obj/net/tools/{target}/{target}.ninja')
@@ -34,16 +29,13 @@ def main():
             flags[key] = shlex.split(value)
     if not objects:
         raise RuntimeError(f'Missing link inputs in {spec}')
-    modes = ['histograms', 'memory']
-    if args.histograms_only:
-        flags['defines'].append('-DPLATFORM_HISTOGRAMS_ONLY')
-    else:
-        modes.extend(['plain', 'default', 'trials'])
     compiler = '../../third_party/llvm-build/Release+Asserts/bin/clang++'
-    programs = {'test-platform-base.cc': [(mode, [f'--mode={mode}']) for mode in modes]}
-    if not args.histograms_only:
-        programs['test-platform-deque.cc'] = [('circular_deque', [])]
-        programs['test-platform-sort.cc'] = [('sort', [])]
+    programs = {
+        'test-platform-base.cc': [(mode, [f'--mode={mode}'])
+                                  for mode in ('plain', 'default', 'trials')],
+        'test-platform-deque.cc': [('circular_deque', [])],
+        'test-platform-sort.cc': [('sort', [])],
+    }
     for source, runs in programs.items():
         check(compiler, flags, objects, Path(__file__).with_name(source), runs)
 

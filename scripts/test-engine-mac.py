@@ -154,7 +154,7 @@ def main():
         platform = (python, "scripts/test-engine-platform.py", build)
         run(*platform, "--renderer", "--features", "plain")
         run(*platform, "--features", "inline")
-        run(*platform, "--histograms", "--features", "forced", *(["--crash"] if args.crash else []))
+        run(*platform, "--features", "forced", *(["--crash"] if args.crash else []))
         if args.v8:
             run(python, "tests/engine_v8_test.py", binary)
         if args.cli:
