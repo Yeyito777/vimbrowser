@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/common/features.gni")
 import("//content/public/common/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
@@ -377,7 +376,6 @@ source_set("browser_sources") {
     "storage_partition_config.cc",
     "storage_partition_config.h",
     "storage_usage_info.h",
-    "surface_embed_connector.h",
     "swap_metrics_driver.h",
     "touch_selection_controller_client_manager.h",
     "tracing_controller.h",
@@ -468,7 +466,6 @@ source_set("browser_sources") {
     "//components/file_access",
     "//components/services/storage/privileged/mojom",
     "//components/services/storage/public/mojom",
-    "//components/surface_embed/buildflags",
     "//content/public/common:buildflags",
     "//content/public/common:common_sources",
     "//device/vr/buildflags",
@@ -529,10 +526,6 @@ source_set("browser_sources") {
     # include headers from each other.
     "//content/browser",
   ]
-
-  if (enable_surface_embed) {
-    sources += [ "surface_embed_connector.h" ]
-  }
 
   if (is_posix || is_fuchsia) {
     sources += [ "posix_file_descriptor_info.h" ]

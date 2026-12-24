@@ -60,10 +60,6 @@ class RenderWidgetHostViewChildFrame;
 //   process. Owned by the RenderFrameProxyHost corresponding to the parent's
 //   SiteInstance.
 //
-// - SurfaceEmbedConnectorImpl: Used for surface embed scenarios
-//   where the child frame is embedded without a RenderFrameProxyHost
-//   relationship.
-//
 class FrameConnector : public input::ChildFrameInputHelper::Delegate {
  public:
   ~FrameConnector() override = default;

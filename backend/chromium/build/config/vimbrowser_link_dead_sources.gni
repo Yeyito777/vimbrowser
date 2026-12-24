@@ -77,8 +77,6 @@ vimbrowser_link_dead_sources = [
   "//cc/trees/tracked_element_bounds.cc",
   "//cc/trees/viewport_layers.cc",
   "//cef/libcef/browser/chrome/chrome_browser_delegate.cc",
-  "//cef/libcef/browser/simple_menu_model_impl.cc",
-  "//cef/libcef/common/tracker.cc",
   "//cef/libcef_dll/ctocpp/base_ref_counted_ctocpp.cc",
   "//cef/libcef_dll/ctocpp/base_scoped_ctocpp.cc",
   "//chrome/browser/apps/user_type_filter.cc",
