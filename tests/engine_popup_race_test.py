@@ -15,7 +15,6 @@ import websocket
 
 from engine_frames_test import site, wait_page
 from engine_harness import launch, until
-from engine_popup_test import native_windows
 
 
 class Pages:
@@ -153,6 +152,7 @@ def close_picture_in_picture(browser, pages, origin, rounds):
     """A PiP window lives exactly as long as the page that opened it."""
     home = origin + "/source"
     home_tab = tab(browser, home)
+    from engine_popup_test import native_windows  # X11 only.
     with native_windows(browser) as windows:
         initial = windows()
         for n, end in itertools.product(range(rounds), ("race", "close", "navigate")):

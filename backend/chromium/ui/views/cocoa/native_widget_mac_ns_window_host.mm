@@ -714,10 +714,16 @@ base::ScopedClosureRunner NativeWidgetMacNSWindowHost::KeepCompositing() {
     return {};
   }
   ++compositing_holds_;
+  layer()->SetVisible(true);
+  compositor_->compositor()->SetVisible(true);
   compositor_->Unsuspend();
   auto release = [](base::WeakPtr<NativeWidgetMacNSWindowHost> host) {
     if (host && !--host->compositing_holds_ && !host->is_visible_ &&
         host->compositor_ && !display::Screen::Get()->IsHeadless()) {
+      // Suspending keeps the last frame, which still shows the pages, so viz
+      // would go on drawing them. Stop the display too.
+      host->layer()->SetVisible(false);
+      host->compositor_->compositor()->SetVisible(false);
       host->compositor_->Suspend();
     }
   };
@@ -1108,8 +1114,9 @@ void NativeWidgetMacNSWindowHost::OnVisibilityChanged(bool window_visible) {
   const bool was_visible_on_screen = IsVisibleOnScreen();
   is_visible_ = window_visible;
   if (compositor_) {
-    layer()->SetVisible(window_visible);
+    layer()->SetVisible(window_visible || compositing_holds_);
     if (window_visible) {
+      compositor_->compositor()->SetVisible(true);
       compositor_->Unsuspend();
       layer()->SchedulePaint(layer()->bounds());
     } else if (!compositing_holds_) {

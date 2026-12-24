@@ -1114,6 +1114,23 @@ bool ParseSyntheticKeySpec(const std::string &spec, CefKeyEvent *event) {
   } else {
     return false;
   }
+#if defined(__APPLE__)
+  // CEF reads a key without characters as a modifier change. macOS gives these
+  // keys characters of their own.
+  if (!unmodified) {
+    switch (key_code) {
+      case 0x1b: unmodified = 0x1b; break;    // Escape.
+      case 0x23: unmodified = 0xf72b; break;  // NSEndFunctionKey.
+      case 0x24: unmodified = 0xf729; break;  // NSHomeFunctionKey.
+      case 0x25: unmodified = 0xf702; break;  // NSLeftArrowFunctionKey.
+      case 0x26: unmodified = 0xf700; break;  // NSUpArrowFunctionKey.
+      case 0x27: unmodified = 0xf703; break;  // NSRightArrowFunctionKey.
+      case 0x28: unmodified = 0xf701; break;  // NSDownArrowFunctionKey.
+      case 0x2e: unmodified = 0xf728; break;  // NSDeleteFunctionKey.
+    }
+    character = unmodified;
+  }
+#endif
   event->type = KEYEVENT_RAWKEYDOWN;
   event->windows_key_code = key_code;
   event->native_key_code =

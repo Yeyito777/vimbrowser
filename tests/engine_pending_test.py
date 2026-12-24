@@ -87,7 +87,9 @@ def pending(binary, how):
 
 def works(browser, tab):
     try:
-        return browser.js(tab, "document.readyState") == "complete"
+        # A reloaded tab first has an empty document, which is complete too.
+        return browser.js(
+            tab, "location.protocol === 'http:' && document.readyState") == "complete"
     except RuntimeError as error:  # Between two documents.
         assert "ERR " in str(error), error
         return False

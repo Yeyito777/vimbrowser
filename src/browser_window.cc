@@ -57,7 +57,8 @@ class DevToolsClient final : public CefClient,
                              public CefKeyboardHandler,
                              public CefLifeSpanHandler {
 public:
-  explicit DevToolsClient(BrowserWindow *owner) : owner_(owner) {}
+  explicit DevToolsClient(base::WeakPtr<BrowserWindow> owner)
+      : owner_(std::move(owner)) {}
 
   CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
   CefRefPtr<CefKeyboardHandler> GetKeyboardHandler() override { return this; }
@@ -137,7 +138,7 @@ public:
   }
 
 private:
-  BrowserWindow *owner_ = nullptr;
+  base::WeakPtr<BrowserWindow> owner_;
 
   IMPLEMENT_REFCOUNTING(DevToolsClient);
   DISALLOW_COPY_AND_ASSIGN(DevToolsClient);
@@ -145,7 +146,8 @@ private:
 
 class DevToolsBrowserViewDelegate final : public CefBrowserViewDelegate {
 public:
-  explicit DevToolsBrowserViewDelegate(BrowserWindow *owner) : owner_(owner) {}
+  explicit DevToolsBrowserViewDelegate(base::WeakPtr<BrowserWindow> owner)
+      : owner_(std::move(owner)) {}
 
   void OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view,
                         CefRefPtr<CefBrowser> browser) override {
@@ -167,7 +169,7 @@ public:
   }
 
 private:
-  BrowserWindow *owner_ = nullptr;
+  base::WeakPtr<BrowserWindow> owner_;
 
   IMPLEMENT_REFCOUNTING(DevToolsBrowserViewDelegate);
   DISALLOW_COPY_AND_ASSIGN(DevToolsBrowserViewDelegate);
@@ -874,7 +876,8 @@ CefRefPtr<CefBrowserViewDelegate> BrowserWindow::GetDelegateForPopupBrowserView(
   }
 
   if (!devtools_browser_view_delegate_) {
-    devtools_browser_view_delegate_ = new DevToolsBrowserViewDelegate(this);
+    devtools_browser_view_delegate_ =
+        new DevToolsBrowserViewDelegate(weak_factory_.GetWeakPtr());
   }
   return devtools_browser_view_delegate_;
 }
@@ -890,7 +893,7 @@ void BrowserWindow::ShowDevToolsForClient(BrowserClient *client,
 
   CefRefPtr<CefBrowser> browser = client->browser();
   if (!devtools_client_) {
-    devtools_client_ = new DevToolsClient(this);
+    devtools_client_ = new DevToolsClient(weak_factory_.GetWeakPtr());
   }
 
   CefWindowInfo window_info;
@@ -1625,6 +1628,13 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
     ipc_server_.reset();
   }
   activity_expirations_.clear();
+  // Quitting destroys the window without waiting for its pages. Their clients
+  // still hear about the pages closing after this window is gone.
+  for (Tab& tab : tabs_) {
+    if (tab.client) {
+      tab.client->DetachOwner();
+    }
+  }
   tabs_.clear();
   media_permission_right_border_overlay_ = nullptr;
   media_permission_left_border_overlay_ = nullptr;
