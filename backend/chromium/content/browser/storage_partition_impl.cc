@@ -1709,11 +1709,6 @@ StoragePartitionImpl::GetProtoDatabaseProviderForTesting() {
   return proto_database_provider_.get();
 }
 
-storage::SharedStorageManager* StoragePartitionImpl::GetSharedStorageManager() {
-  // vimbrowser: Shared Storage is removed.
-  return nullptr;
-}
-
 PrivateAggregationDataModel*
 StoragePartitionImpl::GetPrivateAggregationDataModel() {
   // vimbrowser: Private Aggregation is removed.

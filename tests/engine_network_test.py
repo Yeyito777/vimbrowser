@@ -496,6 +496,12 @@ def verify_devtools(b, url):
         site = pages.call("Network.fetchSchemefulSite", page,
                           origin="https://a.b.example.co.uk:444")
         assert site == {"schemefulSite": "https://example.co.uk"}, site
+        # Shared Storage is gone, but its commands must still be answered.
+        wanted = pages.send("Storage.getSharedStorageEntries", page,
+                            ownerOrigin=url)
+        while (reply := json.loads(pages.sock.recv())).get("id") != wanted:
+            pass
+        assert reply["error"]["message"] == "Shared storage is disabled", reply
         pages.call("Network.enable", page)
         pages.send("Runtime.evaluate", page, expression="""
             document.cookie = 'raw=1'; fetch('/echo/devtools'); 1""")

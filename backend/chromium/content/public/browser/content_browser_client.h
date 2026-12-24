@@ -1160,49 +1160,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const url::Origin& context_origin,
       const url::Origin& reporting_origin);
 
-  // Allows the embedder to control if Shared Storage API operations can happen
-  // in a given context.
-  //
-  // If non-null, the embedder can use `out_debug_message` to relay further
-  // details about how the returned boolean result was obtained.
-  //
-  // Note that `rfh` can be nullptr.
-  //
-  // If non-null, the embedder can use `out_block_is_site_setting_specific` to
-  // relay whether or not a failure to be allowed is due to a site-specific
-  // reason.
-  virtual bool IsSharedStorageAllowed(content::BrowserContext* browser_context,
-                                      content::RenderFrameHost* rfh,
-                                      const url::Origin& top_frame_origin,
-                                      const url::Origin& accessing_origin,
-                                      std::string* out_debug_message,
-                                      bool* out_block_is_site_setting_specific);
-
-  // Allows the embedder to control if Shared Storage API `selectURL()` can
-  // happen in a given context.
-  //
-  // If non-null, the embedder can use `out_debug_message` to relay further
-  // details about how the returned boolean result was obtained.
-  //
-  // If non-null, the embedder can use `out_block_is_site_setting_specific` to
-  // relay whether or not a failure to be allowed is due to a site-specific
-  // reason.
-  virtual bool IsSharedStorageSelectURLAllowed(
-      content::BrowserContext* browser_context,
-
-      const url::Origin& top_frame_origin,
-      const url::Origin& accessing_origin,
-      std::string* out_debug_message,
-      bool* out_block_is_site_setting_specific);
-
-  // Allows the embedder to control if fenced storage read can happen in a given
-  // context.
-  virtual bool IsFencedStorageReadAllowed(
-      content::BrowserContext* browser_context,
-      content::RenderFrameHost* rfh,
-      const url::Origin& top_frame_origin,
-      const url::Origin& accessing_origin);
-
   // Allows the embedder to control if Private Aggregation API operations can
   // happen in a given context.
   //
@@ -2734,13 +2691,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::RenderFrameHost* render_frame_host,
       content::BrowserContext* browser_context,
       int32_t error_code);
-
-  // Called when a `SharedStorageWorkletHost` is created for `rfh`.
-  virtual void OnSharedStorageWorkletHostCreated(RenderFrameHost* rfh) {}
-
-  // Called when `sharedStorage.selectURL()` is called for some frame on a page
-  // whose main frame is `main_rfh`.
-  virtual void OnSharedStorageSelectURLCalled(RenderFrameHost* main_rfh) {}
 
   // Whether the outermost origin should be sent to the renderer. This is
   // needed if the outermost origin is an extension, but for normal pages

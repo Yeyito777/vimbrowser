@@ -37,9 +37,6 @@ extern const base::FilePath::CharType kCacheStorageDirectory[];
 COMPONENT_EXPORT(STORAGE_SERVICE_PUBLIC)
 extern const base::FilePath::CharType kScriptCacheDirectory[];
 
-COMPONENT_EXPORT(STORAGE_SERVICE_PUBLIC)
-extern const base::FilePath::CharType kSharedStoragePath[];
-
 // Constructs an absolute path to the local storage database using
 // `storage_partition_dir`.  For LevelDB, the path is a directory:
 //

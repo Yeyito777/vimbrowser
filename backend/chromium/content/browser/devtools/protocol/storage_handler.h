@@ -7,12 +7,10 @@
 
 #include <memory>
 #include <string>
-#include <variant>
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
-#include "components/services/storage/shared_storage/shared_storage_manager.h"
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/storage.h"
 #include "content/public/browser/global_routing_id.h"
@@ -169,8 +167,6 @@ class StorageHandler
   CacheStorageObserver* GetCacheStorageObserver();
   IndexedDBObserver* GetIndexedDBObserver();
 
-  std::variant<protocol::Response, storage::SharedStorageManager*>
-  GetSharedStorageManager();
   storage::QuotaManagerProxy* GetQuotaManagerProxy();
 
   void NotifyCacheStorageListChanged(

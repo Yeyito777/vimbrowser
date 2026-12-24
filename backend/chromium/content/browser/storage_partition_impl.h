@@ -257,7 +257,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   const std::string& GetPartitionDomain() const;
   FontAccessManager* GetFontAccessManager();
 
-  storage::SharedStorageManager* GetSharedStorageManager() override;
 
   // blink::mojom::DomStorage interface.
   void OpenLocalStorage(

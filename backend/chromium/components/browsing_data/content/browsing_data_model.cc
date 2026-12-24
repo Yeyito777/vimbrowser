@@ -21,7 +21,6 @@
 #include "components/browsing_data/content/shared_worker_info.h"
 #include "components/browsing_data/core/browsing_data_utils.h"
 #include "components/services/storage/public/mojom/storage_usage_info.mojom.h"
-#include "components/services/storage/shared_storage/shared_storage_manager.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/dom_storage_context.h"
@@ -113,7 +112,6 @@ GetDataOwner::GetOwningOriginOrHost<blink::StorageKey>(
   // coexist.
   switch (storage_type_) {
     case BrowsingDataModel::StorageType::kQuotaStorage:
-    case BrowsingDataModel::StorageType::kSharedStorage:
     case BrowsingDataModel::StorageType::kLocalStorage:
     case BrowsingDataModel::StorageType::kCdmStorage:
       return GetOwnerBasedOnScheme(data_key.origin());
@@ -251,18 +249,6 @@ void StorageRemoverHelper::Visitor::operator()<url::Origin>(
 template <>
 void StorageRemoverHelper::Visitor::operator()<blink::StorageKey>(
     const blink::StorageKey& storage_key) {
-  if (types.Has(BrowsingDataModel::StorageType::kSharedStorage)) {
-    helper->storage_partition_->GetSharedStorageManager()->Clear(
-        storage_key.origin(),
-        base::BindOnce(
-            [](base::OnceClosure complete_callback,
-               storage::SharedStorageDatabase::OperationResult result) {
-              std::move(complete_callback).Run();
-            },
-            helper->GetCompleteCallback()),
-        storage::SharedStorageDatabase::DataClearSource::kUI);
-  }
-
   if (types.Has(BrowsingDataModel::StorageType::kQuotaStorage)) {
     helper->quota_helper_->DeleteStorageKeyData(storage_key,
                                                 helper->GetCompleteCallback());
@@ -886,7 +872,6 @@ bool BrowsingDataModel::IsStorageTypeCookieLike(
     case BrowsingDataModel::StorageType::kPrivateAggregation:
     case BrowsingDataModel::StorageType::kSharedDictionary:
       return false;
-    case BrowsingDataModel::StorageType::kSharedStorage:
     case BrowsingDataModel::StorageType::kLocalStorage:
     case BrowsingDataModel::StorageType::kQuotaStorage:
     case BrowsingDataModel::StorageType::kSessionStorage:
