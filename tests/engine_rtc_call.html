@@ -394,8 +394,10 @@ async function flowing(mimeType) {
     if (mimeType && report?.mimeType !== mimeType) return -1;
     return report?.frameWidth > 0 ? report.framesDecoded : -1;
   });
-  await growing("audio", async () => {
+  await growing("audio", async note => {
     const report = await inbound(midOf("audio"));
+    note({received: report?.packetsReceived, discarded: report?.packetsDiscarded,
+          played: report?.jitterBufferEmittedCount, worker: await askWorker()});
     return report ? report.packetsReceived - report.packetsDiscarded : -1;
   });
   return (await inbound(midOf("video"))).mimeType;
