@@ -57,6 +57,10 @@ void IdlenessDetector::StartIfNeeded() {
 void IdlenessDetector::Start() {
   if (!local_frame_)
     return;
+  // Nobody waits for the documents of SVG images, and pages have many.
+  if (local_frame_->GetPage()->IsSVGImage()) {
+    return;
+  }
 
   if (!task_observer_added_) {
     Thread::Current()->AddTaskTimeObserver(this);
