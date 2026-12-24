@@ -29,6 +29,8 @@ from engine_popup_test import native_windows
 
 REFUSE, ALLOW = 0, 1
 MOVES = ("Tab", "Shift+Tab")
+# After handing a key to the page the shell lets every key through for 50 ms.
+PASS_THROUGH_MS = 100
 
 # Every way out that must not grant, each from a new prompt.
 REFUSALS = (
@@ -43,13 +45,14 @@ GRANTS = (("Tab", "space"), ("Shift+Tab", "Return"))
 class Prompt:
     """A page holding a stored file handle that it has to ask for."""
 
-    def __init__(self, b, native, window):
-        self.b, self.native, self.window = b, native, window
+    def __init__(self, b, native, window, url):
+        self.b, self.native, self.window, self.url = b, native, window, url
         self.tab, self.tree = active_page(b, "/files?again")
-        assert b.js(self.tab, """window.keys = [];
+        assert b.js(self.tab, """window.keys = []; window.lastKey = -Infinity;
             addEventListener('keydown', e => {
+              lastKey = performance.now();
               if (e.key === 'Tab') e.preventDefault();  // Focus stays put.
-              if (['Tab', ' ', 'Enter', 'Escape'].includes(e.key))
+              if (['Tab', ' ', 'Enter', 'Escape', ':'].includes(e.key))
                 keys.push((e.shiftKey ? 'Shift+' : '') + e.key);
             }, true); true""")
         load_handle(b, self.tab)
@@ -59,6 +62,31 @@ class Prompt:
     def keys(self):
         """What the page has seen since the last call."""
         return json.loads(self.b.js(self.tab, "JSON.stringify(keys.splice(0))"))
+
+    def shell(self, mode, why):
+        """Wait until the shell is in `mode`, on this page.
+
+        WEBSITE also needs the page itself to have the focus, and the shell to
+        be taking keys again after the last one it handed over.
+        """
+        want = {"mode": mode, "active_tabid": self.tab, "url": self.url}
+        page = {"url": self.url, "ready": "complete", "visible": "visible",
+                "focus": True, "taking": True}
+        last = {}
+
+        def there():
+            status = self.b.json("status")
+            last["shell"] = {name: status[name] for name in want}
+            last["page"] = json.loads(self.b.js(self.tab, f"""JSON.stringify({{
+                url: location.href, ready: document.readyState,
+                visible: document.visibilityState, focus: document.hasFocus(),
+                taking: performance.now() - lastKey > {PASS_THROUGH_MS}}})"""))
+            return last["shell"] == want and (mode != "WEBSITE" or last["page"] == page)
+        try:
+            until(there, mode, 4)
+        except AssertionError:
+            raise AssertionError(f"no {mode} mode {why}: {last}, "
+                                 f"the page saw {self.keys()}") from None
 
     def press(self, key):
         self.native.press(self.window, key)
@@ -94,11 +122,10 @@ class Prompt:
         assert got == {"value": "prompt"}, (keys, got)
         assert read_handle(self.b, self.tab) == "NotAllowedError", keys
 
-    def page_gets_tab(self, when):
-        """The shell still hands Tab to the page when no prompt is up."""
-        self.keys()
-        for key in MOVES:
-            time.sleep(0.2)  # The shell forwards one key at a time.
+    def page_gets_tab(self, when, keys=MOVES):
+        """The shell still hands Tab to the page, and has sent it no other key."""
+        for key in keys:
+            self.shell("WEBSITE", when)
             self.press(key)
             until(lambda: self.b.js(self.tab, "keys.length"), f"{key} in the page {when}")
             seen = self.keys()
@@ -109,16 +136,17 @@ class Prompt:
 def prompt(binary):
     with site() as port, tempfile.TemporaryDirectory(prefix="vb-keys-") as scratch:
         page = f"http://127.0.0.1:{port}/files"
+        again = page + "?again"
         fixture, chosen = Path(scratch, "profile"), Path(scratch, "notes.txt")
         fixture.mkdir()
         chosen.write_text("chosen by hand")
         store_handle(binary, fixture, page, chosen)
         # Another address than the tab the start restores.
-        with launch(binary, fixture=str(fixture), url=page + "?again") as b, \
+        with launch(binary, fixture=str(fixture), url=again) as b, \
                 native_windows(b) as windows, Input(b) as native:
             active_page(b, "/files?again")
             window, = until(windows, "native window")
-            yield Prompt(b, native, window)
+            yield Prompt(b, native, window, again)
 
 
 def refusals(binary):
@@ -140,15 +168,14 @@ def refusals(binary):
         assert not p.keys(), "the page saw keys meant for the prompt"
         p.page_gets_tab("after the prompts")
 
-        # The command line still completes with Tab instead of the page or views.
+        # The command line keeps its own keys. The page gets keys in order, so a
+        # Tab that leaked there would come before the Shift+Tab sent afterwards.
+        p.shell("WEBSITE", "before the command line")
         p.press("Shift+semicolon")
-        time.sleep(0.5)
+        p.shell("CMD-I", "after :")
         p.press("Tab")
-        time.sleep(0.5)
-        assert not p.keys(), "the page saw the command line's Tab"
         p.press("Escape")
-        time.sleep(0.5)
-        p.page_gets_tab("after the command line")
+        p.page_gets_tab("after the command line", ("Shift+Tab", "Tab"))
 
 
 def sidebar(binary):
@@ -156,10 +183,10 @@ def sidebar(binary):
     with prompt(binary) as p:
         p.show()
         p.press("Control+k")
+        p.shell("SIDEBAR", "after Control+k")
         p.expect(REFUSE, "moving the shell's focus to the tab list")
         p.refuse(("space",))
         p.press("Control+j")
-        time.sleep(0.5)
         p.page_gets_tab("after coming back from the tab list")
 
 

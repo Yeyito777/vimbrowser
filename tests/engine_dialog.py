@@ -17,9 +17,12 @@ from engine_harness import until
 def active_page(b, path):
     """The active tab once it shows `path` and has painted, ready for a click.
 
-    After a restart the restored tab can be active first, so use a path that
-    differs from the one it has.
+    A page drops clicks that arrive before its first paint. After a restart the
+    restored tab can be active first, so use a path that differs from its own.
     """
+    # New for each call, so an earlier paint of the same page does not count.
+    asked = time.monotonic_ns()
+
     def ready():
         tabs = b.json("tabs")
         tab = tabs["active_tabid"]
@@ -28,15 +31,15 @@ def active_page(b, path):
         tree = b.json("frame-tree", tab)
         if not any(f["main"] and f["url"].endswith(path) for f in tree.get("frames", [])):
             return None
-        shown = b.js(tab, """(() => {
+        shown = b.js(tab, f"""(() => {{
             if (document.readyState !== 'complete' ||
                 document.visibilityState !== 'visible') return false;
-            if (!window.paintAsked) {
-              window.paintAsked = true;
+            if (window.paintAsked !== '{asked}') {{
+              window.paintAsked = '{asked}';
               requestAnimationFrame(() => requestAnimationFrame(
-                  () => { window.painted = true; }));
-            }
-            return !!window.painted; })()""")
+                  () => {{ window.painted = '{asked}'; }}));
+            }}
+            return window.painted === '{asked}'; }})()""")
         return (tab, tree) if shown else None
     return until(ready, f"active, painted {path}")
 

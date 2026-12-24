@@ -23,7 +23,7 @@ import time
 import traceback
 
 from engine_dialog import Input, active_page
-from engine_frames_test import click_button, encode, site, wait_page
+from engine_frames_test import click_button, encode, site
 from engine_harness import BrowserExited, launch, until
 from engine_popup_test import native_windows
 
@@ -82,8 +82,7 @@ def media(binary, port):
         s.getTracks().forEach(t => t.stop()); return kinds; })"""
     with launch(binary, url=origin + "/media", switches=[FAKE_DEVICES]) as b, \
             native_windows(b) as windows:
-        tab = b.json("tabs")["active_tabid"]
-        tree = wait_page(b, tab, "/media")
+        tab, tree = active_page(b, "/media")
         initial = until(windows, "native window")
 
         # Dismissed: refused once, not remembered, so the next request asks again.
@@ -116,14 +115,14 @@ def media(binary, port):
         # Another origin starts with nothing, and closing its tab withdraws the prompt.
         other = b.json("open-background-context-tab-brief", "isolated",
                        f"http://localhost:{port}/other")["tab"]["id"]
-        other_tree = wait_page(b, other, "/other")
         b.ipc("tab-focus", other)
-        until(lambda: b.js(other, "document.visibilityState === 'visible'"), "other tab")
+        _, other_tree = active_page(b, "/other")
         ask(b, other, other_tree, capture % "{audio: true}")
         still_waiting(b, other, "another site must be asked for itself")
         b.ipc("tab-close", other)
         until(lambda: len(b.json("tabs")["tabs"]) == 1, "tab closed while asking")
         b.ipc("tab-focus", tab)
+        active_page(b, "/media")
         ask(b, tab, tree, capture % "{audio: true}")
         assert settled(b, tab, "prompt queue after a closed tab") == {"value": "audio"}
         assert windows() == initial, "the media prompt is part of the browser window"
@@ -134,8 +133,7 @@ def unprompted_one(binary, name):
     """One request in its own browser, so a crash or a wait affects no other."""
     with site() as port, launch(binary, url=f"http://127.0.0.1:{port}/{name}") as b, \
             native_windows(b) as windows:
-        tab = b.json("tabs")["active_tabid"]
-        tree = wait_page(b, tab, f"/{name}")
+        tab, tree = active_page(b, f"/{name}")
         initial = until(windows, "native window")
         ask(b, tab, tree, UNPROMPTED[name])
         time.sleep(1.5)
@@ -184,8 +182,7 @@ LOAD = STORE % ("readonly", "t.objectStore('h').get('file')")
 def store_handle(binary, fixture, page, chosen):
     """Pick `chosen` on `page` and leave its handle in the closed profile."""
     with launch(binary, fixture=str(fixture), url=page) as b:
-        tab = b.json("tabs")["active_tabid"]
-        wait_page(b, tab, "/files")
+        tab, _ = active_page(b, "/files")
         assert b.js(tab, """window.out = null;
             document.getElementById('popup').onclick = async () => {
               try { [window.handle] = await showOpenFilePicker();
