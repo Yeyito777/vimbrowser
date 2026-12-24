@@ -50,11 +50,6 @@
 #include "chrome/browser/pdf/pdf_viewer_host.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-#include "chrome/browser/printing/web_api/web_printing_service_binder.h"
-#include "third_party/blink/public/mojom/printing/web_printing.mojom.h"
-#endif
-
 
 namespace chrome::internal {
 
@@ -122,11 +117,6 @@ void PopulateChromeFrameBinders(
 
 #if BUILDFLAG(ENABLE_PDF)
   map->Add<pdf::mojom::ViewerHost>(&pdf::BindViewerHost);
-#endif
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  map->Add<blink::mojom::WebPrintingService>(
-      &printing::CreateWebPrintingServiceForFrame);
 #endif
 
 

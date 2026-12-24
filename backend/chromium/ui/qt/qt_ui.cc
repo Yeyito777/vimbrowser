@@ -53,10 +53,6 @@
 #include "ui/shell_dialogs/select_file_policy.h"
 #include "ui/views/controls/button/label_button_border.h"
 
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "printing/print_dialog_linux_interface.h"  // nogncheck
-#endif
-
 namespace qt {
 
 namespace {
@@ -421,19 +417,6 @@ ui::TextEditCommand QtUi::GetTextEditCommandForEvent(const ui::Event& event,
   // QT doesn't have "key themes" (eg. readline bindings) like GTK.
   return ui::TextEditCommand::INVALID_COMMAND;
 }
-
-#if BUILDFLAG(ENABLE_PRINTING)
-std::unique_ptr<printing::PrintDialogLinuxInterface> QtUi::CreatePrintDialog(
-    printing::PrintingContextLinux* context) {
-  return fallback_linux_ui_ ? fallback_linux_ui_->CreatePrintDialog(context)
-                            : nullptr;
-}
-
-gfx::Size QtUi::GetPdfPaperSize(printing::PrintingContextLinux* context) {
-  return fallback_linux_ui_ ? fallback_linux_ui_->GetPdfPaperSize(context)
-                            : gfx::Size();
-}
-#endif
 
 void QtUi::FontChanged() {
   set_default_font_settings(std::nullopt);

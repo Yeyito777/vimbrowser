@@ -7,7 +7,6 @@ import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//content/browser/devtools/features.gni")
 import("//pdf/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//third_party/closure_compiler/compile_js.gni")
 import("//tools/grit/grit_rule.gni")
 import("//tools/grit/repack.gni")
@@ -33,10 +32,6 @@ group("resources") {
 
   if (enable_pdf) {
     public_deps += [ "pdf:resources" ]
-  }
-
-  if (enable_print_preview) {
-    public_deps += [ "print_preview:resources" ]
   }
 
   # vimbrowser: the certificate viewer is always built (see chrome/browser/ui).

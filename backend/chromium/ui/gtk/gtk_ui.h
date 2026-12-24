@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
-#include "printing/buildflags/buildflags.h"
 #include "ui/base/glib/scoped_gsignal.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_key.h"

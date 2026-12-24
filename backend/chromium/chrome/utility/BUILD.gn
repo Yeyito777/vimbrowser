@@ -5,7 +5,6 @@
 import("//build/config/sysroot.gni")
 import("//chrome/common/features.gni")
 import("//pdf/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
@@ -46,7 +45,6 @@ static_library("utility") {
     "//mojo/public/cpp/bindings",
     "//net",
     "//pdf:buildflags",
-    "//printing/buildflags",
     "//services/data_decoder:lib",
     "//services/network:network_service",
     "//services/proxy_resolver:lib",

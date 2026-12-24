@@ -95,7 +95,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/net_errors.h"
 #include "pdf/buildflags.h"
-#include "printing/buildflags/buildflags.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/service_manager/public/cpp/interface_provider.h"
 #include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
@@ -140,12 +139,6 @@
 #include "chrome/renderer/pdf_viewer_bindings.h"
 #include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "chrome/renderer/printing/chrome_print_render_frame_helper_delegate.h"
-#include "components/printing/renderer/print_render_frame_helper.h"  // nogncheck
-#include "printing/metafile_agent.h"  // nogncheck
-#endif
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 #include "chrome/renderer/media/chrome_key_systems.h"
@@ -289,11 +282,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
       content_settings->SetContentSettingsManager(std::move(manager));
     }
   }
-
-#if BUILDFLAG(ENABLE_PRINTING)
-  new printing::PrintRenderFrameHelper(
-      render_frame, std::make_unique<ChromePrintRenderFrameHelperDelegate>());
-#endif
 
   new NetErrorHelper(render_frame);
 
@@ -644,9 +632,6 @@ bool ChromeContentRendererClient::IsSafeRedirectTarget(
 
 void ChromeContentRendererClient::DidSetUserAgent(
     const std::string& user_agent) {
-#if BUILDFLAG(ENABLE_PRINTING)
-  printing::SetAgent(user_agent);
-#endif
 }
 
 void ChromeContentRendererClient::AppendContentSecurityPolicy(

@@ -5,7 +5,6 @@
 #ifndef PRINTING_UNITS_H_
 #define PRINTING_UNITS_H_
 
-#include "base/component_export.h"
 #include "build/build_config.h"
 
 namespace printing {
@@ -63,11 +62,9 @@ inline constexpr float kA3WidthInch = 11.69f;
 inline constexpr float kA3HeightInch = 16.54f;
 
 // Converts from one unit system to another using integer arithmetics.
-COMPONENT_EXPORT(PRINTING_BASE)
 int ConvertUnit(float value, int old_unit, int new_unit);
 
 // Converts from one unit system to another using floats.
-COMPONENT_EXPORT(PRINTING_BASE)
 float ConvertUnitFloat(float value, float old_unit, float new_unit);
 
 }  // namespace printing

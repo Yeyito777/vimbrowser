@@ -5,7 +5,6 @@
 import("//build/config/cast.gni")
 import("//build/config/linux/pkg_config.gni")
 import("//build/config/sysroot.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//ui/qt/qt.gni")
 
 assert(use_qt)
@@ -143,7 +142,6 @@ component("qt") {
     ":qt_interface",
     "//base",
     "//cc/paint",
-    "//printing/buildflags",
     "//ui/base/ime/linux",
     "//ui/color",
     "//ui/color:mixers",
@@ -154,9 +152,6 @@ component("qt") {
     "//ui/views",
   ]
   public_deps = [ "//skia" ]
-  if (enable_printing) {
-    public_deps += [ "//printing" ]
-  }
 
   sources = [
     "native_theme_qt.cc",

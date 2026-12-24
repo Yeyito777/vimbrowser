@@ -161,7 +161,6 @@ exec_script_allowlist =
       "//chrome/version.gni",
 
       "//google_apis/BUILD.gn",
-      "//printing/BUILD.gn",
 
       "//remoting/host/installer/linux/BUILD.gn",
       "//remoting/remoting_version.gni",
