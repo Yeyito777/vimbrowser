@@ -35,8 +35,15 @@ void ContentRendererClient::SetUpWebAssemblyTrapHandler() {
   // An out-of-bounds WebAssembly access raises SIGSEGV, which V8 turns into a
   // RuntimeError. Upstream passes it on through Crashpad's signal handler. We
   // have none, so the stack dump handler has to, or the renderer would die.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableInProcessStackTraces)) {
+  // ContentMainRunnerImpl::Initialize() installs that one under this condition.
+#if defined(OFFICIAL_BUILD)
+  constexpr bool has_stack_dump_handler = false;
+#else
+  const bool has_stack_dump_handler =
+      !base::CommandLine::ForCurrentProcess()->HasSwitch(
+          switches::kDisableInProcessStackTraces);
+#endif
+  if (!has_stack_dump_handler) {
     v8::V8::EnableWebAssemblyTrapHandler(/*use_v8_signal_handler=*/true);
   } else if (base::debug::SetStackDumpFirstChanceCallback(
                  v8::TryHandleWebAssemblyTrapPosix)) {
