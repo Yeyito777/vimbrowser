@@ -138,13 +138,6 @@ class DevToolsEmbedderMessageDispatcher {
                             const std::string& trigger) = 0;
     virtual void CanShowSurvey(DispatchCallback callback,
                                const std::string& trigger) = 0;
-    virtual void DoAidaConversation(DispatchCallback callback,
-                                    const std::string& request,
-                                    int stream_id) = 0;
-    virtual void AidaCodeComplete(DispatchCallback callback,
-                                    const std::string& request) = 0;
-    virtual void RegisterAidaClientEvent(DispatchCallback callback,
-                                         const std::string& request) = 0;
     virtual void SetChromeFlag(const std::string& flag_name, bool value) = 0;
     virtual void DispatchHttpRequest(
         DispatchCallback callback,

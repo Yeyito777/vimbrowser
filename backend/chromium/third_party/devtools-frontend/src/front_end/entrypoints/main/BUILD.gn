@@ -4,14 +4,12 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/ninja/generate_css.gni")
 import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 devtools_module("main") {
   sources = [
     "ExecutionContextSelector.ts",
-    "GlobalAiButton.ts",
     "MainImpl.ts",
     "SimpleApp.ts",
   ]
@@ -26,7 +24,6 @@ devtools_module("main") {
     "../../core/sdk:bundle",
     "../../foundation:bundle",
     "../../generated:protocol",
-    "../../models/ai_assistance:bundle",
     "../../models/autofill_manager:bundle",
     "../../models/badges:bundle",
     "../../models/bindings:bundle",
@@ -39,10 +36,8 @@ devtools_module("main") {
     "../../models/persistence:bundle",
     "../../models/project_settings:bundle",
     "../../models/workspace:bundle",
-    "../../panels/ai_assistance:bundle",
     "../../panels/common:bundle",
     "../../panels/snippets:bundle",
-    "../../panels/timeline:bundle",
     "../../ui/components/buttons:bundle",
     "../../ui/components/snackbars:bundle",
     "../../ui/kit:bundle",
@@ -54,15 +49,10 @@ devtools_module("main") {
   ]
 }
 
-generate_css("css_files") {
-  sources = [ "./globalAiButton.css" ]
-}
-
 devtools_entrypoint("bundle") {
   entrypoint = "main.ts"
 
   deps = [
-    ":css_files",
     ":main",
   ]
 
@@ -70,7 +60,6 @@ devtools_entrypoint("bundle") {
     ":*",
     "../../testing/*",
     "../devtools_app:*",
-    "../greendev_floaty:*",
     "../js_app:*",
     "../ndb_app:*",
     "../node_app:*",
@@ -97,8 +86,6 @@ devtools_entrypoint("meta") {
   ]
 
   visibility = [
-    "../../panels/greendev/*",
-    "../greendev_floaty/*",
     "../shell/*",
     "../trace_app:*",
   ]
@@ -109,7 +96,6 @@ ts_library("unittests") {
 
   sources = [
     "ExecutionContextSelector.test.ts",
-    "GlobalAiButton.test.ts",
     "MainImpl.test.ts",
   ]
 

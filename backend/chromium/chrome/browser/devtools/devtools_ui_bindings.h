@@ -243,13 +243,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
                   const std::string& trigger) override;
   void CanShowSurvey(DispatchCallback callback,
                      const std::string& trigger) override;
-  void DoAidaConversation(DispatchCallback callback,
-                          const std::string& request,
-                          int stream_id) override;
-  void AidaCodeComplete(DispatchCallback callback,
-                        const std::string& request) override;
-  void RegisterAidaClientEvent(DispatchCallback callback,
-                               const std::string& request) override;
   void SetChromeFlag(const std::string& flag_name, bool value) override;
   void RequestRestart() override;
 

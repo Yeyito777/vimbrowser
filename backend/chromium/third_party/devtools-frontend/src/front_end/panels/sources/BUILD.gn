@@ -30,8 +30,6 @@ generate_css("css_files") {
 devtools_ui_module("sources") {
   sources = [
     "AddSourceMapURLDialog.ts",
-    "AiCodeCompletionPlugin.ts",
-    "AiWarningInfobarPlugin.ts",
     "BreakpointEditDialog.ts",
     "BreakpointsView.ts",
     "BreakpointsViewUtils.ts",
@@ -75,8 +73,6 @@ devtools_ui_module("sources") {
     "../../core/sdk:bundle",
     "../../entrypoints/formatter_worker:bundle",
     "../../generated:protocol",
-    "../../models/ai_assistance:bundle",
-    "../../models/ai_code_completion:bundle",
     "../../models/badges:bundle",
     "../../models/bindings:bundle",
     "../../models/breakpoints:bundle",
@@ -136,7 +132,6 @@ devtools_entrypoint("bundle") {
   visibility = [
     ":*",
     "../../entrypoints/*",
-    "../../panels/explain/*",
     "../../panels/network/*",
     "../browser_debugger/*",
   ]
@@ -169,7 +164,6 @@ devtools_ui_module("unittests") {
   testonly = true
 
   sources = [
-    "AiCodeCompletionPlugin.test.ts",
     "BreakpointEditDialog.test.ts",
     "BreakpointsView.test.ts",
     "BreakpointsViewUtils.test.ts",

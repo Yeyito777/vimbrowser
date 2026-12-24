@@ -1404,49 +1404,10 @@ void DevToolsUIBindings::GetSyncInformation(DispatchCallback callback) {
 base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   base::DictValue response_dict;
 
-  // Google's AI features need a branded build and a signed-in account.
-  base::DictValue aida_availability;
-  aida_availability.Set("enabled", false);
-  aida_availability.Set("blockedByAge", true);
-  aida_availability.Set("blockedByEnterprisePolicy", true);
-  aida_availability.Set("blockedByGeo", true);
-  aida_availability.Set("disallowLogging", true);
-  aida_availability.Set("enterprisePolicyValue", 0);
-  response_dict.Set("aidaAvailability", std::move(aida_availability));
-
   version_info::Channel channel = chrome::GetChannel();
   if (channel != version_info::Channel::UNKNOWN) {
     response_dict.Set("channel", version_info::GetChannelString(channel));
   }
-
-  // The front end asks for the model with these; an empty model ID and a
-  // temperature of -1 mean the server's choice.
-  auto ai_dict = [](bool with_user_tier) {
-    auto dict = base::DictValue()
-                    .Set("enabled", true)
-                    .Set("modelId", "")
-                    .Set("temperature", -1);
-    if (with_user_tier) {
-      dict.Set("userTier", "PUBLIC");
-    }
-    return dict;
-  };
-  response_dict.Set("devToolsConsoleInsights", ai_dict(false));
-  response_dict.Set("devToolsFreestyler",
-                    ai_dict(true)
-                        .Set("executionMode", "ALL_SCRIPTS")
-                        .Set("patching", true)
-                        .Set("multimodal", true)
-                        .Set("multimodalUploadInput", true)
-                        .Set("functionCalling", true));
-  response_dict.Set("devToolsAiAssistanceNetworkAgent", ai_dict(true));
-  response_dict.Set("devToolsAiAssistancePerformanceAgent",
-                    ai_dict(true).Set("insightsEnabled", true));
-  response_dict.Set("devToolsAiAssistanceFileAgent", ai_dict(true));
-  response_dict.Set("devToolsAiAssistanceV2",
-                    base::DictValue().Set("enabled", false));
-  response_dict.Set("devToolsAiCodeCompletion", ai_dict(true));
-  response_dict.Set("devToolsAiCodeGeneration", ai_dict(true));
 
   response_dict.Set(
       "devToolsEnableDurableMessages",
@@ -1523,9 +1484,6 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsDeepLinksViaExtensibilityApi",
                     std::move(deep_links_via_extensibility_api_dict));
 
-  response_dict.Set("devToolsAiGeneratedTimelineLabels",
-                    base::DictValue().Set("enabled", true));
-
   base::DictValue devtools_force_popover_dict;
   devtools_force_popover_dict.Set(
       "enabled", base::FeatureList::IsEnabled(
@@ -1536,18 +1494,11 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsFlexibleLayout",
                     base::DictValue().Set("verticalDrawerEnabled", true));
 
-  response_dict.Set(
-      "devToolsGlobalAiButton",
-      base::DictValue().Set("enabled", true).Set("promotionEnabled", false));
-
   response_dict.Set("devToolsGdpProfiles",
                     base::DictValue()
                         .Set("enabled", true)
                         .Set("badgesEnabled", true)
                         .Set("starterBadgeEnabled", true));
-
-  response_dict.Set("devToolsUseGcaApi",
-                    base::DictValue().Set("enabled", false));
 
   base::DictValue gdp_profiles_availability_dict;
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -1562,20 +1513,10 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsGdpProfilesAvailability",
                     std::move(gdp_profiles_availability_dict));
 
-  response_dict.Set("devToolsAiAssistanceContextSelectionAgent",
-                    base::DictValue().Set("enabled", true));
-
-  response_dict.Set(
-      "devToolsConsoleInsightsTeasers",
-      base::DictValue().Set("enabled", false).Set("allowWithoutGpu", false));
-
   response_dict.Set(
       "devToolsProtocolMonitor",
       base::DictValue().Set(
           "enabled", IsHostExperimentEnabled(kProtocolMonitorExperiment)));
-
-  response_dict.Set("devToolsGeminiRebranding",
-                    base::DictValue().Set("enabled", false));
 
   return response_dict;
 }
@@ -1901,13 +1842,6 @@ void ShowSurveyCallback(DevToolsUIBindings::DispatchCallback callback,
   std::move(callback).Run(&response);
 }
 
-void RunAidaBlocked(DevToolsUIBindings::DispatchCallback callback) {
-  base::DictValue response_dict;
-  response_dict.Set("error", "AIDA request was blocked");
-  base::Value response = base::Value(std::move(response_dict));
-  std::move(callback).Run(&response);
-}
-
 }  // namespace
 
 void DevToolsUIBindings::ShowSurvey(DispatchCallback callback,
@@ -1922,22 +1856,6 @@ void DevToolsUIBindings::CanShowSurvey(DispatchCallback callback,
   response_dict.Set("canShowSurvey", can_show);
   base::Value response = base::Value(std::move(response_dict));
   std::move(callback).Run(&response);
-}
-
-void DevToolsUIBindings::DoAidaConversation(DispatchCallback callback,
-                                            const std::string& request,
-                                            int stream_id) {
-  RunAidaBlocked(std::move(callback));
-}
-
-void DevToolsUIBindings::AidaCodeComplete(DispatchCallback callback,
-                                          const std::string& request) {
-  RunAidaBlocked(std::move(callback));
-}
-
-void DevToolsUIBindings::RegisterAidaClientEvent(DispatchCallback callback,
-                                                 const std::string& request) {
-  RunAidaBlocked(std::move(callback));
 }
 
 void DevToolsUIBindings::SetDelegate(Delegate* delegate) {

@@ -10,39 +10,21 @@ import("../visibility.gni")
 
 generate_css("css_files") {
   sources = [
-    "aiCodeCompletionDisclaimer.css",
-    "aiCodeCompletionSummaryToolbar.css",
-    "aiCodeCompletionTeaser.css",
-    "aiCodeGenerationTeaser.css",
-    "aiCodeGenerationUpgradeDialog.css",
-    "annotation.css",
     "badgeNotification.css",
     "common.css",
     "domLinkifier.css",
-    "freDialog.css",
     "gdpSignUpDialog.css",
-    "geminiRebrandPromoDialog.css",
   ]
 }
 
 devtools_ui_module("common") {
   sources = [
-    "AiCodeCompletionDisclaimer.ts",
-    "AiCodeCompletionSummaryToolbar.ts",
-    "AiCodeCompletionTeaser.ts",
-    "AiCodeGenerationTeaser.ts",
-    "AiCodeGenerationUpgradeDialog.ts",
-    "Annotation.ts",
-    "AnnotationManager.ts",
     "BadgeNotification.ts",
-    "CopyChangesToPrompt.ts",
     "DOMLinkifier.ts",
     "ExtensionPanel.ts",
     "ExtensionServer.ts",
     "ExtensionView.ts",
-    "FreDialog.ts",
     "GdpSignUpDialog.ts",
-    "GeminiRebrandPromoDialog.ts",
     "PersistenceUtils.ts",
   ]
 
@@ -55,15 +37,10 @@ devtools_ui_module("common") {
     "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../generated:protocol",
-    "../../models/ai_assistance:bundle",
-    "../../models/ai_code_completion:bundle",
-    "../../models/ai_code_generation:bundle",
-    "../../models/annotations:bundle",
     "../../models/badges:bundle",
     "../../models/bindings:bundle",
     "../../models/extensions:bundle",
     "../../models/geometry:bundle",
-    "../../models/greendev:bundle",
     "../../models/har:bundle",
     "../../models/logs:bundle",
     "../../models/persistence:bundle",
@@ -113,10 +90,6 @@ devtools_ui_module("unittests") {
   testonly = true
 
   sources = [
-    "AiCodeCompletionDisclaimer.test.ts",
-    "AiCodeCompletionSummaryToolbar.test.ts",
-    "AiCodeCompletionTeaser.test.ts",
-    "AiCodeGenerationTeaser.test.ts",
     "BadgeNotification.test.ts",
     "DOMLinkifier.test.ts",
     "ExtensionServer.test.ts",

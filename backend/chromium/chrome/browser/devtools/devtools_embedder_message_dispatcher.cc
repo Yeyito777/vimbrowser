@@ -445,12 +445,6 @@ DevToolsEmbedderMessageDispatcher::CreateForDevToolsFrontend(
   d->RegisterHandlerWithCallback("canShowSurvey", &Delegate::CanShowSurvey,
                                  delegate);
 
-  d->RegisterHandlerWithCallback("doAidaConversation",
-                                 &Delegate::DoAidaConversation, delegate);
-  d->RegisterHandlerWithCallback("aidaCodeComplete",
-                                 &Delegate::AidaCodeComplete, delegate);
-  d->RegisterHandlerWithCallback("registerAidaClientEvent",
-                                 &Delegate::RegisterAidaClientEvent, delegate);
   d->RegisterHandlerWithCallback("dispatchHttpRequest",
                                  &Delegate::DispatchHttpRequest, delegate);
   d->RegisterHandler("requestRestart", &Delegate::RequestRestart, delegate);

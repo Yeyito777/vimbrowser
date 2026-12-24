@@ -5,7 +5,6 @@
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 
-import {AiExplorerBadge} from './AiExplorerBadge.js';
 import type {Badge, BadgeAction, BadgeActionEvents, BadgeContext, TriggerOptions} from './Badge.js';
 import {CodeWhispererBadge} from './CodeWhispererBadge.js';
 import {DOMDetectiveBadge} from './DOMDetectiveBadge.js';
@@ -48,7 +47,6 @@ export class UserBadges extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     SpeedsterBadge,
     DOMDetectiveBadge,
     CodeWhispererBadge,
-    AiExplorerBadge,
   ];
 
   private constructor() {

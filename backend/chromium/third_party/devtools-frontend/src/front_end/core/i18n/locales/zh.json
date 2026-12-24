@@ -125,9 +125,6 @@
   "core/common/SettingRegistration.ts | adorner": {
     "message": "装饰器"
   },
-  "core/common/SettingRegistration.ts | ai": {
-    "message": "AI"
-  },
   "core/common/SettingRegistration.ts | appearance": {
     "message": "外观"
   },
@@ -1028,21 +1025,6 @@
   "entrypoints/js_app/js_app.ts | showNode": {
     "message": "显示脚本"
   },
-  "entrypoints/main/GlobalAiButton.ts | aiAssistance": {
-    "message": "AI 辅助"
-  },
-  "entrypoints/main/GlobalAiButton.ts | gemini": {
-    "message": "Gemini"
-  },
-  "entrypoints/main/GlobalAiButton.ts | openAiAssistance": {
-    "message": "打开 AI 辅助面板"
-  },
-  "entrypoints/main/GlobalAiButton.ts | openGemini": {
-    "message": "打开 Gemini 面板"
-  },
-  "entrypoints/main/MainImpl.ts | aiModelDownloaded": {
-    "message": "AI 模型已下载"
-  },
   "entrypoints/main/MainImpl.ts | customizeAndControlDevtools": {
     "message": "自定义和控制 DevTools"
   },
@@ -1060,9 +1042,6 @@
   },
   "entrypoints/main/MainImpl.ts | dockToRight": {
     "message": "停靠至右侧"
-  },
-  "entrypoints/main/MainImpl.ts | externalRequestReceived": {
-    "message": "DevTools收到了外部请求"
   },
   "entrypoints/main/MainImpl.ts | focusDebuggee": {
     "message": "焦点页面"
@@ -1492,18 +1471,6 @@
   },
   "generated/Deprecation.ts | XSLT": {
     "message": "XSLTProcessor 和 XSLT 处理指令已被所有浏览器弃用。这些功能很快就会从此浏览器中移除。"
-  },
-  "models/ai_assistance/AiUtils.ts | ageRestricted": {
-    "message": "此功能仅面向年满 18 周岁的用户提供。"
-  },
-  "models/ai_assistance/AiUtils.ts | notAvailableInIncognitoMode": {
-    "message": "在无痕模式或访客模式下无法使用 AI 辅助功能。"
-  },
-  "models/ai_assistance/AiUtils.ts | notLoggedIn": {
-    "message": "只有当您使用 Google 账号登录 Chrome 时，才能使用此功能。"
-  },
-  "models/ai_assistance/AiUtils.ts | offline": {
-    "message": "此功能仅在连接到网络时可用。"
   },
   "models/bindings/ContentProviderBasedProject.ts | unknownErrorLoadingFile": {
     "message": "加载文件时发生未知错误"
@@ -3067,126 +3034,6 @@
   },
   "panels/accessibility/accessibility-meta.ts | shoAccessibility": {
     "message": "显示“无障碍功能”"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | chatDeleted": {
-    "message": "已删除聊天会话"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
-    "message": "清除本地聊天记录"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
-    "message": "删除本地聊天记录"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | exportConversation": {
-    "message": "导出对话"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | followTheSteps": {
-    "message": "请按照上述步骤提问"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | help": {
-    "message": "帮助"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | history": {
-    "message": "历史记录"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | inputDisclaimerForEmptyState": {
-    "message": "这是一项实验性 AI 功能，有时可能会出错。"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | newChat": {
-    "message": "发起新聊天"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | newChatCreated": {
-    "message": "已发起新聊天"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
-    "message": "没有过往对话"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
-    "message": "回答已复制到剪贴板"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | sendFeedback": {
-    "message": "发送反馈"
-  },
-  "panels/ai_assistance/AiAssistancePanel.ts | settings": {
-    "message": "设置"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
-    "message": "AI 辅助"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | debugWithAi": {
-    "message": "使用 AI 调试"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | debugWithGemini": {
-    "message": "使用 Gemini 进行调试"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | enableAiAssistance": {
-    "message": "启用 AI 助理"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | enableGemini": {
-    "message": "启用 Gemini"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | gemini": {
-    "message": "Gemini"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | geoRestricted": {
-    "message": "此功能在您所在的地区不可用。"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | policyRestricted": {
-    "message": "此设置由您的管理员管理。"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | showAiAssistance": {
-    "message": "显示 AI 助理"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | showGemini": {
-    "message": "显示 Gemini"
-  },
-  "panels/ai_assistance/ai_assistance-meta.ts | wrongLocale": {
-    "message": "如需使用此功能，请在开发者工具设置中将语言偏好设置为英语。"
-  },
-  "panels/ai_assistance/components/ChatInput.ts | inputTextAriaDescription": {
-    "message": "您也可以使用上面建议的提示之一来开始对话"
-  },
-  "panels/ai_assistance/components/ChatInput.ts | learnAbout": {
-    "message": "了解开发者工具中的 AI 功能"
-  },
-  "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
-    "message": "在开发者工具中显示所选上下文项"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
-    "message": "在无痕模式或访客模式下无法使用 AI 辅助功能"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | notLoggedIn": {
-    "message": "只有当您使用 Google 账号登录 Chrome 时，此功能才可用"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | offline": {
-    "message": "请检查网络连接，然后重试"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | settingsLink": {
-    "message": "“设置”中的 AI 助理"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | turnOnForStyles": {
-    "message": "开启{PH1}即可获取有关理解 CSS 样式的帮助"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | turnOnForStylesAndRequests": {
-    "message": "开启{PH1}即可获取有关样式和网络请求的帮助"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | turnOnForStylesRequestsAndFiles": {
-    "message": "开启{PH1}即可获取有关样式、网络请求和文件的帮助"
-  },
-  "panels/ai_assistance/components/DisabledWidget.ts | turnOnForStylesRequestsPerformanceAndFiles": {
-    "message": "开启{PH1}即可获取有关样式、网络请求、性能和文件的帮助"
-  },
-  "panels/ai_assistance/components/WalkthroughView.ts | close": {
-    "message": "关闭"
-  },
-  "panels/ai_assistance/components/WalkthroughView.ts | showAgentWalkthrough": {
-    "message": "显示代理演示"
-  },
-  "panels/ai_assistance/components/WalkthroughView.ts | showThinking": {
-    "message": "显示思考过程"
-  },
-  "panels/ai_assistance/components/WalkthroughView.ts | title": {
-    "message": "调查步骤"
   },
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "您可以在此页面上检查和修改动画。"
@@ -6467,23 +6314,8 @@
   "panels/common/BadgeNotification.ts | viewProfile": {
     "message": "查看资料"
   },
-  "panels/common/CopyChangesToPrompt.ts | responseCopiedToClipboard": {
-    "message": "回答已复制到剪贴板"
-  },
   "panels/common/DOMLinkifier.ts | node": {
     "message": "<节点>"
-  },
-  "panels/common/FreDialog.ts | cancel": {
-    "message": "取消"
-  },
-  "panels/common/FreDialog.ts | gotIt": {
-    "message": "知道了"
-  },
-  "panels/common/FreDialog.ts | learnMore": {
-    "message": "了解详情"
-  },
-  "panels/common/FreDialog.ts | thingsToConsider": {
-    "message": "注意事项"
   },
   "panels/common/GdpSignUpDialog.ts | cancel": {
     "message": "取消"
@@ -6532,27 +6364,6 @@
   },
   "panels/common/GdpSignUpDialog.ts | termsOfService": {
     "message": "服务条款"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | detailAiCompanion": {
-    "message": "认识一下您的 AI 赋能型 Web 开发伙伴"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | detailConsoleErrors": {
-    "message": "针对控制台错误获得即时准确的答案"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | detailGenerateCode": {
-    "message": "即时生成 CSS 和 JS 代码段"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | detailPerformance": {
-    "message": "自动查找性能跟踪记录中的问题"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | dialogAriaLabel": {
-    "message": "开发者工具中的 Gemini 3 Flash"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | dismiss": {
-    "message": "关闭"
-  },
-  "panels/common/GeminiRebrandPromoDialog.ts | getStarted": {
-    "message": "开始使用"
   },
   "panels/common/PersistenceUtils.ts | linkedToS": {
     "message": "已链接到 {PH1}"
@@ -6800,24 +6611,6 @@
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
   },
-  "panels/console/ConsoleViewMessage.ts | explainThisError": {
-    "message": "了解此错误"
-  },
-  "panels/console/ConsoleViewMessage.ts | explainThisErrorWithAI": {
-    "message": "了解此错误。由 AI 技术提供支持。"
-  },
-  "panels/console/ConsoleViewMessage.ts | explainThisMessage": {
-    "message": "了解此消息"
-  },
-  "panels/console/ConsoleViewMessage.ts | explainThisMessageWithAI": {
-    "message": "了解此消息。由 AI 技术提供支持"
-  },
-  "panels/console/ConsoleViewMessage.ts | explainThisWarning": {
-    "message": "了解此警告"
-  },
-  "panels/console/ConsoleViewMessage.ts | explainThisWarningWithAI": {
-    "message": "了解此警告。由 AI 技术提供支持。"
-  },
   "panels/console/ConsoleViewMessage.ts | functionWasResolvedFromBound": {
     "message": "函数已根据绑定的函数进行解析。"
   },
@@ -6886,9 +6679,6 @@
   },
   "panels/console/console-meta.ts | console": {
     "message": "控制台"
-  },
-  "panels/console/console-meta.ts | consoleInsightTeasers": {
-    "message": "控制台消息的 AI 摘要"
   },
   "panels/console/console-meta.ts | corsErrorsInConsole": {
     "message": "控制台中的 CORS 错误"
@@ -7544,23 +7334,8 @@
   "panels/elements/ElementsTreeElement.ts | addAttribute": {
     "message": "添加属性"
   },
-  "panels/elements/ElementsTreeElement.ts | addPadding": {
-    "message": "添加内边距"
-  },
-  "panels/elements/ElementsTreeElement.ts | alignItems": {
-    "message": "对齐元素"
-  },
-  "panels/elements/ElementsTreeElement.ts | assessVisibility": {
-    "message": "评估可见性"
-  },
   "panels/elements/ElementsTreeElement.ts | captureNodeScreenshot": {
     "message": "截取节点屏幕截图"
-  },
-  "panels/elements/ElementsTreeElement.ts | centerElement": {
-    "message": "使元素居中"
-  },
-  "panels/elements/ElementsTreeElement.ts | changeParentProperties": {
-    "message": "更改父级属性"
   },
   "panels/elements/ElementsTreeElement.ts | children": {
     "message": "子元素："
@@ -7616,9 +7391,6 @@
   "panels/elements/ElementsTreeElement.ts | disableStartingStyle": {
     "message": "停用 @starting-style 模式"
   },
-  "panels/elements/ElementsTreeElement.ts | distributeItemsEvenly": {
-    "message": "均匀分布元素"
-  },
   "panels/elements/ElementsTreeElement.ts | duplicateElement": {
     "message": "复制粘贴元素"
   },
@@ -7658,30 +7430,6 @@
   "panels/elements/ElementsTreeElement.ts | expandRecursively": {
     "message": "以递归方式展开"
   },
-  "panels/elements/ElementsTreeElement.ts | explainContainerContext": {
-    "message": "解释容器上下文"
-  },
-  "panels/elements/ElementsTreeElement.ts | explainContainerQueries": {
-    "message": "解释容器查询"
-  },
-  "panels/elements/ElementsTreeElement.ts | explainContainerTypes": {
-    "message": "解释容器类型"
-  },
-  "panels/elements/ElementsTreeElement.ts | explainFlexbox": {
-    "message": "解释 Flexbox"
-  },
-  "panels/elements/ElementsTreeElement.ts | explainGridLayout": {
-    "message": "解释网格布局"
-  },
-  "panels/elements/ElementsTreeElement.ts | explainScrollbars": {
-    "message": "解释滚动条"
-  },
-  "panels/elements/ElementsTreeElement.ts | explainSubgrids": {
-    "message": "解释 subgrid"
-  },
-  "panels/elements/ElementsTreeElement.ts | findGridDefinition": {
-    "message": "查找网格定义"
-  },
   "panels/elements/ElementsTreeElement.ts | focus": {
     "message": "聚焦"
   },
@@ -7699,9 +7447,6 @@
   },
   "panels/elements/ElementsTreeElement.ts | paste": {
     "message": "粘贴"
-  },
-  "panels/elements/ElementsTreeElement.ts | removeScrollbars": {
-    "message": "移除滚动条"
   },
   "panels/elements/ElementsTreeElement.ts | reveal": {
     "message": "显示"
@@ -7721,14 +7466,8 @@
   "panels/elements/ElementsTreeElement.ts | showPopoverTarget": {
     "message": "显示与 popovertarget 属性相关联的元素"
   },
-  "panels/elements/ElementsTreeElement.ts | startAChat": {
-    "message": "发起聊天"
-  },
   "panels/elements/ElementsTreeElement.ts | stopForceOpenPopover": {
     "message": "不再让此弹出式窗口保持打开状态"
-  },
-  "panels/elements/ElementsTreeElement.ts | styleScrollbars": {
-    "message": "设置滚动条样式"
   },
   "panels/elements/ElementsTreeElement.ts | thisFrameWasIdentifiedAsAnAd": {
     "message": "此框架被确定为广告框架"
@@ -7741,9 +7480,6 @@
   },
   "panels/elements/ElementsTreeElement.ts | viewSourceCode": {
     "message": "查看源代码"
-  },
-  "panels/elements/ElementsTreeElement.ts | wrapTheseItems": {
-    "message": "包裹这些元素"
   },
   "panels/elements/ElementsTreeOutline.ts | pageDom": {
     "message": "网页 DOM"
@@ -8344,111 +8080,6 @@
   },
   "panels/event_listeners/EventListenersView.ts | toggleWhetherEventListenerIs": {
     "message": "将事件监听器状态切换为被动或屏蔽"
-  },
-  "panels/explain/components/ConsoleInsight.ts | badResponse": {
-    "message": "响应较差"
-  },
-  "panels/explain/components/ConsoleInsight.ts | closeInsight": {
-    "message": "关闭说明"
-  },
-  "panels/explain/components/ConsoleInsight.ts | consoleMessage": {
-    "message": "控制台消息"
-  },
-  "panels/explain/components/ConsoleInsight.ts | error": {
-    "message": "开发者工具遇到错误"
-  },
-  "panels/explain/components/ConsoleInsight.ts | errorBody": {
-    "message": "出了点问题。请重试。"
-  },
-  "panels/explain/components/ConsoleInsight.ts | generating": {
-    "message": "正在生成说明…"
-  },
-  "panels/explain/components/ConsoleInsight.ts | goodResponse": {
-    "message": "响应良好"
-  },
-  "panels/explain/components/ConsoleInsight.ts | inputData": {
-    "message": "用于了解此消息的数据"
-  },
-  "panels/explain/components/ConsoleInsight.ts | insight": {
-    "message": "说明"
-  },
-  "panels/explain/components/ConsoleInsight.ts | learnMore": {
-    "message": "了解详情"
-  },
-  "panels/explain/components/ConsoleInsight.ts | networkRequest": {
-    "message": "网络请求"
-  },
-  "panels/explain/components/ConsoleInsight.ts | notAvailableInIncognitoMode": {
-    "message": "在无痕模式或访客模式下无法使用 AI 辅助功能"
-  },
-  "panels/explain/components/ConsoleInsight.ts | notLoggedIn": {
-    "message": "只有当您使用 Google 账号登录 Chrome 时，才能使用此功能。"
-  },
-  "panels/explain/components/ConsoleInsight.ts | offline": {
-    "message": "请检查互联网连接情况，然后重试。"
-  },
-  "panels/explain/components/ConsoleInsight.ts | offlineHeader": {
-    "message": "开发者工具无法连接到互联网"
-  },
-  "panels/explain/components/ConsoleInsight.ts | opensInNewTab": {
-    "message": "（在新标签页中打开）"
-  },
-  "panels/explain/components/ConsoleInsight.ts | references": {
-    "message": "信息来源和相关内容"
-  },
-  "panels/explain/components/ConsoleInsight.ts | relatedCode": {
-    "message": "相关代码"
-  },
-  "panels/explain/components/ConsoleInsight.ts | relatedContent": {
-    "message": "相关内容"
-  },
-  "panels/explain/components/ConsoleInsight.ts | reloadRecommendation": {
-    "message": "请重新加载此页面，以获取此消息的相关网络请求数据，以便创建更好的数据分析。"
-  },
-  "panels/explain/components/ConsoleInsight.ts | report": {
-    "message": "举报法律问题"
-  },
-  "panels/explain/components/ConsoleInsight.ts | search": {
-    "message": "改用搜索功能"
-  },
-  "panels/explain/components/ConsoleInsight.ts | settingsLink": {
-    "message": "“设置”中的Console insights"
-  },
-  "panels/explain/components/ConsoleInsight.ts | signIn": {
-    "message": "登录"
-  },
-  "panels/explain/components/ConsoleInsight.ts | signInToUse": {
-    "message": "登录以使用此功能"
-  },
-  "panels/explain/components/ConsoleInsight.ts | stackTrace": {
-    "message": "堆栈轨迹"
-  },
-  "panels/explain/components/ConsoleInsight.ts | timedOut": {
-    "message": "生成回答用时过长，请重试。"
-  },
-  "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
-    "message": "开启{PH1}即可获得 AI 协助，以便了解和解决控制台警告和错误。"
-  },
-  "panels/explain/explain-meta.ts | enableConsoleInsights": {
-    "message": "利用 AI 了解控制台消息"
-  },
-  "panels/explain/explain-meta.ts | explainThisError": {
-    "message": "了解此错误"
-  },
-  "panels/explain/explain-meta.ts | explainThisMessage": {
-    "message": "了解此消息"
-  },
-  "panels/explain/explain-meta.ts | explainThisWarning": {
-    "message": "了解此警告"
-  },
-  "panels/explain/explain-meta.ts | geoRestricted": {
-    "message": "此功能在您所在的地区不可用。"
-  },
-  "panels/explain/explain-meta.ts | policyRestricted": {
-    "message": "此设置由您的管理员管理。"
-  },
-  "panels/explain/explain-meta.ts | wrongLocale": {
-    "message": "如需使用此功能，请在开发者工具设置中将语言偏好设置为英语。"
   },
   "panels/issues/AffectedBlockedByResponseView.ts | blockedResource": {
     "message": "已拦截的资源"
@@ -10214,9 +9845,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "确定要清除浏览器 Cookie 吗？"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "评估安全标头"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "屏蔽请求网域"
   },
@@ -10334,15 +9962,6 @@
   "panels/network/NetworkLogView.ts | dropHarFilesHere": {
     "message": "将 HAR 文件拖放到此处"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "解释失败的原因"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "解释用途"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "解释速度缓慢的原因"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "完成用时：{PH1}"
   },
@@ -10438,9 +10057,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "仅显示/隐藏请求"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "发起聊天"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "开始录制"
@@ -13277,141 +12893,6 @@
   "panels/sensors/sensors-meta.ts | userIdleScreenUnlocked": {
     "message": "用户处于空闲状态，屏幕已解锁"
   },
-  "panels/settings/AISettingsTab.ts | aIAnnotationsFeatureDescription": {
-    "message": "自动为性能跟踪记录注释生成标题"
-  },
-  "panels/settings/AISettingsTab.ts | asYouTypeCodeSuggestions": {
-    "message": "当您开始在控制台或“来源”面板中输入内容时，系统会显示代码建议。按 Tab 键即可接受建议。"
-  },
-  "panels/settings/AISettingsTab.ts | asYouTypeRelevantDataIsBeingSentToGoogle": {
-    "message": "在您输入内容时，系统会将相关数据发送给 Google，以生成代码建议。按 Tab 键即可接受建议。"
-  },
-  "panels/settings/AISettingsTab.ts | boostYourProductivity": {
-    "message": "借助 AI 提高工作效率"
-  },
-  "panels/settings/AISettingsTab.ts | codeSuggestionsSendData": {
-    "message": "为了生成代码建议，系统会将您在控制台上输入的内容、当前控制台会话的历史记录、当前检查的 CSS 以及当前所打开文件的内容分享给 Google。人工审核员可能会查看这些数据，以改进此功能。"
-  },
-  "panels/settings/AISettingsTab.ts | codeSuggestionsSendDataNoLogging": {
-    "message": "为了生成代码建议，系统会将您在控制台上输入的内容、当前控制台会话的历史记录、当前检查的 CSS 以及当前所打开文件的内容分享给 Google。这些数据不会用于改进 Google AI 模型。您的组织可能会随时更改这些设置。"
-  },
-  "panels/settings/AISettingsTab.ts | consoleInsightsSendsData": {
-    "message": "为了生成说明，系统会向 Google 发送控制台消息、关联的堆栈轨迹、相关的源代码和关联的网络标头。人工审核员可能会查看这些数据，以改进此功能。"
-  },
-  "panels/settings/AISettingsTab.ts | consoleInsightsSendsDataNoLogging": {
-    "message": "为了生成说明，系统会向 Google 发送控制台消息、关联的堆栈轨迹、相关的源代码和关联的网络标头。这些数据不会用于改进 Google AI 模型。您所属的组织可能会随时更改这些设置。"
-  },
-  "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "Google 可能会根据您所在的区域停止收集数据"
-  },
-  "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Google 可能会根据您的 Google 账号管理方式和/或所在区域停止收集数据"
-  },
-  "panels/settings/AISettingsTab.ts | describeCodeInComment": {
-    "message": "在“控制台”或“来源”中，只需在注释中描述您需要的代码，然后按 Ctrl+I 即可生成代码。"
-  },
-  "panels/settings/AISettingsTab.ts | describeCodeInCommentForMacOs": {
-    "message": "在“控制台”或“来源”中，只需在注释中描述您需要的代码，然后按 Cmd+I 即可生成代码。"
-  },
-  "panels/settings/AISettingsTab.ts | enableAiAssistance": {
-    "message": "启用 AI 助理"
-  },
-  "panels/settings/AISettingsTab.ts | enableAiCodeSuggestions": {
-    "message": "启用 AI 代码建议"
-  },
-  "panels/settings/AISettingsTab.ts | enableAiSuggestedAnnotations": {
-    "message": "为性能面板注释启用 AI 建议"
-  },
-  "panels/settings/AISettingsTab.ts | enableConsoleInsights": {
-    "message": "启用Console insights"
-  },
-  "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "这些功能使用生成式 AI，可能会提供不准确或令人反感的信息，这些信息并不代表 Google 的观点"
-  },
-  "panels/settings/AISettingsTab.ts | explainConsole": {
-    "message": "获取控制台警告和错误的说明"
-  },
-  "panels/settings/AISettingsTab.ts | explainStyling": {
-    "message": "利用依托 AI 技术的数据洞见，了解 CSS 样式"
-  },
-  "panels/settings/AISettingsTab.ts | explainStylingAndNetworkRequest": {
-    "message": "利用依托 AI 技术的数据分析，了解 CSS 样式和网络活动"
-  },
-  "panels/settings/AISettingsTab.ts | explainStylingNetworkAndFile": {
-    "message": "利用依托 AI 技术的数据分析，了解 CSS 样式、网络活动和文件来源"
-  },
-  "panels/settings/AISettingsTab.ts | explainStylingNetworkPerformanceAndFile": {
-    "message": "利用依托 AI 技术的数据分析，了解 CSS 样式、网络活动、性能瓶颈和文件来源"
-  },
-  "panels/settings/AISettingsTab.ts | freestylerSendsData": {
-    "message": "为了生成说明，您的对话消息、所检查网页可通过 Web API 查看的所有数据，以及您选择的文件、网络请求和性能跟踪记录等项目，都将发送给 Google。人工审核员可能会查看这些数据，以改进此功能。请勿在包含个人信息或敏感信息的网页上使用此功能。"
-  },
-  "panels/settings/AISettingsTab.ts | freestylerSendsDataNoLogging": {
-    "message": "为了生成说明，您的对话消息、所检查网页可通过 Web API 查看的所有数据，以及您选择的文件、网络请求和性能跟踪记录等项目，都将发送给 Google。这些数据不会用于改进 Google AI 模型。您的组织可能会随时更改这些设置。"
-  },
-  "panels/settings/AISettingsTab.ts | generatedAiAnnotationsSendData": {
-    "message": "为了生成注释建议，系统会向 Google 发送您的性能跟踪记录。人工审核员可能会查看这些数据，以改进此功能。"
-  },
-  "panels/settings/AISettingsTab.ts | generatedAiAnnotationsSendDataNoLogging": {
-    "message": "为了生成注释建议，系统会向 Google 发送您的性能跟踪记录。这些数据不会用于改进 Google AI 模型。您的组织可能会随时更改这些设置。"
-  },
-  "panels/settings/AISettingsTab.ts | helpAnnotatePerformance": {
-    "message": "使用自动生成的标签为性能跟踪记录添加注释"
-  },
-  "panels/settings/AISettingsTab.ts | helpUnderstandCodeSuggestions": {
-    "message": "借助 AI 生成的建议，更快地编写代码"
-  },
-  "panels/settings/AISettingsTab.ts | helpUnderstandConsole": {
-    "message": "帮助您理解和解决控制台警告和错误"
-  },
-  "panels/settings/AISettingsTab.ts | helpUnderstandStyling": {
-    "message": "获取有关了解 CSS 样式的帮助"
-  },
-  "panels/settings/AISettingsTab.ts | helpUnderstandStylingAndNetworkRequest": {
-    "message": "获取有关了解 CSS 样式和网络请求的帮助"
-  },
-  "panels/settings/AISettingsTab.ts | helpUnderstandStylingNetworkAndFile": {
-    "message": "获取有关了解 CSS 样式、网络请求和文件的帮助"
-  },
-  "panels/settings/AISettingsTab.ts | helpUnderstandStylingNetworkPerformanceAndFile": {
-    "message": "获取有关了解 CSS 样式、网络请求、性能和文件的帮助"
-  },
-  "panels/settings/AISettingsTab.ts | learnMore": {
-    "message": "了解详情"
-  },
-  "panels/settings/AISettingsTab.ts | privacyNotice": {
-    "message": "Google 隐私权政策"
-  },
-  "panels/settings/AISettingsTab.ts | receiveStylingSuggestions": {
-    "message": "通过上下文说明和建议改进开发工作流程"
-  },
-  "panels/settings/AISettingsTab.ts | receiveSuggestions": {
-    "message": "接收建议和代码示例，以解决这些问题"
-  },
-  "panels/settings/AISettingsTab.ts | sendsDataToGoogle": {
-    "message": "这些功能会将相关数据发送给 Google。Google 会收集这些数据和反馈，并在人工审核员的帮助下改进其产品和服务。请避免分享敏感信息或个人信息。"
-  },
-  "panels/settings/AISettingsTab.ts | sendsDataToGoogleNoLogging": {
-    "message": "人工审核员不会使用您的内容来改进 AI 技术。您的组织可能会随时更改这些设置。"
-  },
-  "panels/settings/AISettingsTab.ts | showLess": {
-    "message": "收起"
-  },
-  "panels/settings/AISettingsTab.ts | showMore": {
-    "message": "展开"
-  },
-  "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "Google 服务条款"
-  },
-  "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "使用这些功能时需遵守《{PH1}》和《{PH2}》"
-  },
-  "panels/settings/AISettingsTab.ts | thingsToConsider": {
-    "message": "注意事项"
-  },
-  "panels/settings/AISettingsTab.ts | whenOn": {
-    "message": "处于开启状态时"
-  },
   "panels/settings/EditFileSystemView.ts | enterAPath": {
     "message": "输入路径"
   },
@@ -13540,9 +13021,6 @@
   },
   "panels/settings/SettingsScreen.ts | experimentsFound": {
     "message": "{n,plural, =1{找到 # 个实验}other{找到 # 个实验}}"
-  },
-  "panels/settings/SettingsScreen.ts | greenDevUnstable": {
-    "message": "警告：所有这些功能尚处于原型阶段，非常不稳定。它们仅供用户测试，请勿依赖。"
   },
   "panels/settings/SettingsScreen.ts | learnMore": {
     "message": "了解详情"
@@ -13787,17 +13265,11 @@
   "panels/settings/emulation/emulation-meta.ts | showDevices": {
     "message": "显示设备"
   },
-  "panels/settings/settings-meta.ts | aiInnovations": {
-    "message": "AI 创新"
-  },
   "panels/settings/settings-meta.ts | documentation": {
     "message": "文档"
   },
   "panels/settings/settings-meta.ts | experiments": {
     "message": "实验"
-  },
-  "panels/settings/settings-meta.ts | greenDevProtoTypes": {
-    "message": "GreenDev"
   },
   "panels/settings/settings-meta.ts | ignoreList": {
     "message": "忽略列表"
@@ -13811,14 +13283,8 @@
   "panels/settings/settings-meta.ts | shortcuts": {
     "message": "快捷键"
   },
-  "panels/settings/settings-meta.ts | showAiInnovations": {
-    "message": "显示 AI 创新"
-  },
   "panels/settings/settings-meta.ts | showExperiments": {
     "message": "显示实验"
-  },
-  "panels/settings/settings-meta.ts | showGreenDev": {
-    "message": "显示 GreenDev"
   },
   "panels/settings/settings-meta.ts | showIgnoreList": {
     "message": "显示忽略列表"
@@ -13861,9 +13327,6 @@
   },
   "panels/sources/AddSourceMapURLDialog.ts | sourceMapUrl": {
     "message": "来源映射网址："
-  },
-  "panels/sources/AiWarningInfobarPlugin.ts | aiContentWarning": {
-    "message": "此文件包含 AI 生成的内容"
   },
   "panels/sources/BreakpointEditDialog.ts | breakpoint": {
     "message": "断点"
@@ -14447,9 +13910,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "选择放置替换项的文件夹"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "评估效果"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "继续执行到此处"
   },
@@ -14473,12 +13933,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "将工作区文件夹拖放到此处"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "解释输入处理"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "解释此脚本"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "按“已编写”/“已部署”分组"
@@ -14524,9 +13978,6 @@
   },
   "panels/sources/SourcesPanel.ts | showNavigator": {
     "message": "显示导航器"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "发起聊天"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "存储为全局变量"
@@ -15152,14 +14603,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "向忽略列表添加脚本"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "评估用途"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "已丢弃的帧"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "查找改进项"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "帧"
@@ -15176,14 +14621,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "隐藏重复的子项"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "确定花费的时间"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "空闲帧"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "标记条目"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "部分呈现的帧"
@@ -15196,9 +14635,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "重置跟踪记录"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "发起聊天"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2}时显示的{PH1}"
@@ -15298,9 +14734,6 @@
   },
   "panels/timeline/TimelinePanel.ts | exportingFailed": {
     "message": "未能导出跟踪记录"
-  },
-  "panels/timeline/TimelinePanel.ts | externalRequestReceived": {
-    "message": "DevTools收到了外部请求"
   },
   "panels/timeline/TimelinePanel.ts | fixMe": {
     "message": "修复"
@@ -16661,20 +16094,8 @@
   "panels/timeline/overlays/components/EntryLabelOverlay.ts | entryLabel": {
     "message": "条目标签"
   },
-  "panels/timeline/overlays/components/EntryLabelOverlay.ts | freDialog": {
-    "message": "获取依托 AI 技术的注释建议对话框"
-  },
-  "panels/timeline/overlays/components/EntryLabelOverlay.ts | generateLabelButton": {
-    "message": "生成标签"
-  },
   "panels/timeline/overlays/components/EntryLabelOverlay.ts | inputTextPrompt": {
     "message": "输入注释标签"
-  },
-  "panels/timeline/overlays/components/EntryLabelOverlay.ts | learnMoreAriaLabel": {
-    "message": "在设置中详细了解自动注释"
-  },
-  "panels/timeline/overlays/components/EntryLabelOverlay.ts | moreInfoAriaLabel": {
-    "message": "详细了解此功能"
   },
   "panels/timeline/overlays/components/TimeRangeOverlay.ts | timeRange": {
     "message": "时间范围"
@@ -16969,9 +16390,6 @@
   },
   "ui/components/markdown_view/CodeBlock.ts | copy": {
     "message": "复制代码"
-  },
-  "ui/components/markdown_view/CodeBlock.ts | disclaimer": {
-    "message": "谨慎使用代码段"
   },
   "ui/components/panel_feedback/FeedbackButton.ts | feedback": {
     "message": "反馈"
@@ -17305,9 +16723,6 @@
   },
   "ui/legacy/TabbedPane.ts | moveTabRight": {
     "message": "向右移动"
-  },
-  "ui/legacy/TabbedPane.ts | panelContainsAnnotation": {
-    "message": "此面板包含一个或多个注释"
   },
   "ui/legacy/TabbedPane.ts | previewFeature": {
     "message": "试用型功能"
