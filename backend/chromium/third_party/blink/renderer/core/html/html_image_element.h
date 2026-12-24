@@ -234,7 +234,6 @@ class CORE_EXPORT HTMLImageElement
   LayoutDisposition layout_disposition_;
   bool form_was_set_by_parser_ : 1;
   bool is_fallback_image_ : 1;
-  bool is_ad_related_ : 1;
   bool is_lcp_element_ : 1;
   bool is_auto_sized_ : 1;
 };
