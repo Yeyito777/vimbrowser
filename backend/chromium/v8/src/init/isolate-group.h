@@ -12,6 +12,7 @@
 #include "src/base/logging.h"
 #include "src/base/once.h"
 #include "src/base/page-allocator.h"
+#include "src/base/platform/memory.h"
 #include "src/base/platform/mutex.h"
 #include "src/codegen/external-reference-table.h"
 #include "src/common/globals.h"
@@ -177,8 +178,9 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
     // (in essence, for the read-only or shared pages).
     static constexpr uintptr_t kReadOnlyOrSharedEntryIsolateSentinel = -1;
 
-    BasePage* metadata_ = nullptr;
-    Isolate* isolate_ = nullptr;
+    // Not initialized here: IsolateGroup::operator new() returns zeroed memory.
+    BasePage* metadata_;
+    Isolate* isolate_;
   };
   static_assert(sizeof(BasePageTableEntry) == 2 * kSystemPointerSize);
 #endif  // V8_ENABLE_SANDBOX
@@ -358,6 +360,17 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
 
   IsolateGroup() = default;
   ~IsolateGroup();
+
+  // The metadata table takes 512 KB, and most processes use a few entries of
+  // it. calloc() gets that much from the system, which zeroes a page when it is
+  // first used. A constructor writing the zeros would use all of them.
+  static void* operator new(size_t size) {
+    void* memory = base::Calloc(1, size);
+    CHECK_NOT_NULL(memory);
+    return memory;
+  }
+  static void operator delete(void* memory) { base::Free(memory); }
+
   IsolateGroup(const IsolateGroup&) = delete;
   IsolateGroup& operator=(const IsolateGroup&) = delete;
 
@@ -419,7 +432,7 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
   Sandbox* sandbox_ = nullptr;
   CodePointerTable code_pointer_table_;
   BasePageTableEntry metadata_pointer_table_
-      [MemoryChunkConstants::kMetadataPointerTableSize]{};
+      [MemoryChunkConstants::kMetadataPointerTableSize];
 #ifdef V8_ENABLE_PARTITION_ALLOC
   PABackedSandboxedArrayBufferAllocator backend_allocator_;
 #else

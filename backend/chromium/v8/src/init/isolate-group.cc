@@ -264,6 +264,9 @@ void IsolateGroup::Initialize(bool process_wide) {
 #endif  // V8_ENABLE_SANDBOX
 
 // static
+// For IsolateGroup::operator new().
+static_assert(alignof(IsolateGroup) <= alignof(std::max_align_t));
+
 void IsolateGroup::InitializeOncePerProcess() {
   CHECK_NULL(default_isolate_group_);
   default_isolate_group_ = new IsolateGroup;
