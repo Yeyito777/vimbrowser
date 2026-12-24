@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import json5
+import make_runtime_features_utilities
 import os
 
 class RuntimeEnabledFeatures(object):
@@ -42,7 +43,17 @@ class RuntimeEnabledFeatures(object):
                     for entry in datastore["data"]:
                         cls._features[entry["name"]] = entry
 
+        cls._fixed_features = make_runtime_features_utilities.fixed_features(
+            list(cls._features.values()))
         cls._is_initialized = True
+
+    @classmethod
+    def is_always_enabled(cls, feature_name):
+        """Returns True if the feature can't be turned off."""
+        assert cls._is_initialized, cls._REQUIRE_INIT_MESSAGE
+        assert feature_name in cls._features, (
+            "Unknown runtime-enabled feature: {}".format(feature_name))
+        return cls._fixed_features.get(feature_name) is True
 
     @classmethod
     def is_context_dependent(cls, feature_name):

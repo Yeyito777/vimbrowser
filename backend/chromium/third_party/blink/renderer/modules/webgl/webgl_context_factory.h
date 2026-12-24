@@ -38,15 +38,6 @@ class WebGLContextFactory : public CanvasRenderingContextFactory {
   void OnError(HTMLCanvasElement*, const String& error) override;
 
  private:
-  CanvasRenderingContext* CreateInternal(
-      ExecutionContext*,
-      CanvasRenderingContextHost*,
-      const CanvasContextCreationAttributesCore&);
-  CanvasRenderingContext* CreateInternalWebGPU(
-      ExecutionContext*,
-      CanvasRenderingContextHost*,
-      const CanvasContextCreationAttributesCore&);
-
   const char* GetContextName() const;
   Platform::WebGLContextType GetContextType() const;
 

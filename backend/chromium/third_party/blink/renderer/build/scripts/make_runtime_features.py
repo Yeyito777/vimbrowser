@@ -29,12 +29,6 @@
 
 import copy
 import os
-import sys
-
-if sys.version_info.major == 2:
-    import cPickle as pickle
-else:
-    import pickle
 
 from blinkbuild.name_style_converter import NameStyleConverter
 import make_runtime_features_utilities as util
@@ -66,6 +60,7 @@ class BaseRuntimeFeatureWriter(json5_generator.Writer):
 
         self._features = self.json5_file.name_dictionaries
         origin_trial_set = util.origin_trials(self._features)
+        fixed_features = util.fixed_features(self._features)
 
         # Make sure the resulting dictionaries have all the keys we expect.
         for feature in self._features:
@@ -84,7 +79,14 @@ class BaseRuntimeFeatureWriter(json5_generator.Writer):
                 feature['base_feature'] = ''
             elif feature['base_feature'] == '':
                 feature['base_feature'] = feature['name']
+            feature['fixed_value'] = fixed_features.get(str(feature['name']))
+            if feature['fixed_value'] is not None:
+                feature['base_feature'] = ''
 
+        self._switchable_features = [
+            feature for feature in self._features
+            if feature['fixed_value'] is None
+        ]
         self._origin_trial_features = [
             feature for feature in self._features if feature['in_origin_trial']
         ]
@@ -132,8 +134,6 @@ class RuntimeFeatureWriter(BaseRuntimeFeatureWriter):
             self.generate_web_implementation,
         }
 
-        # Write features to file for bindings generation
-        self._write_features_to_pickle_file(output_dir)
         self._overridable_features = util.overridable_features(self._features)
 
         overridable_set = set()
@@ -144,30 +144,10 @@ class RuntimeFeatureWriter(BaseRuntimeFeatureWriter):
             feature['is_overridable_feature'] = str(
                 feature['name']) in overridable_set
 
-    def _write_features_to_pickle_file(self, platform_output_dir):
-        # TODO(yashard): Get the file path from args instead of hardcoding it.
-        file_name = os.path.join(platform_output_dir, '..', 'build', 'scripts',
-                                 'runtime_enabled_features.pickle')
-        features_map = {}
-        for feature in self._features:
-            features_map[str(feature['name'])] = {
-                'in_origin_trial': feature['in_origin_trial']
-            }
-        if os.path.isfile(file_name):
-            with open(os.path.abspath(file_name)) as pickle_file:
-                # pylint: disable=broad-except
-                try:
-                    if pickle.load(pickle_file) == features_map:
-                        return
-                except Exception:
-                    # If trouble unpickling, overwrite
-                    pass
-        with open(os.path.abspath(file_name), 'wb') as pickle_file:
-            pickle.dump(features_map, pickle_file)
-
     def _template_inputs(self):
         return {
             'features': self._features,
+            'switchable_features': self._switchable_features,
             'feature_sets': self._feature_sets(),
             'platforms': self._platforms(),
             'input_files': self._input_files,
@@ -201,7 +181,7 @@ class RuntimeFeatureTestHelpersWriter(BaseRuntimeFeatureWriter):
 
     def _template_inputs(self):
         return {
-            'features': self._features,
+            'features': self._switchable_features,
             'input_files': self._input_files,
             'header_guard': self._header_guard,
         }

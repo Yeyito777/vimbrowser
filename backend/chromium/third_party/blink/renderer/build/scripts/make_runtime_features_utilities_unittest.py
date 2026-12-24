@@ -23,7 +23,7 @@ def _feature(name,
 class MakeRuntimeFeaturesUtilitiesTest(unittest.TestCase):
     def test_cycle(self):
         # Cycle: 'c' => 'd' => 'e' => 'c'
-        with self.assertRaisesRegexp(
+        with self.assertRaisesRegex(
                 AssertionError, 'Cycle found in depends_on/implied_by graph'):
             util.origin_trials([
                 _feature('a', depends_on=['b']),
@@ -34,15 +34,15 @@ class MakeRuntimeFeaturesUtilitiesTest(unittest.TestCase):
             ])
 
     def test_bad_dependency(self):
-        with self.assertRaisesRegexp(AssertionError,
+        with self.assertRaisesRegex(AssertionError,
                                      'a: Depends on non-existent-feature: x'):
             util.origin_trials([_feature('a', depends_on=['x'])])
 
     def test_bad_implication(self):
-        with self.assertRaisesRegexp(AssertionError,
+        with self.assertRaisesRegex(AssertionError,
                                      'a: Implied by non-existent-feature: x'):
             util.origin_trials([_feature('a', implied_by=['x'])])
-        with self.assertRaisesRegexp(
+        with self.assertRaisesRegex(
                 AssertionError,
                 'a: A feature must be in origin trial if implied by an origin trial feature: b'
         ):
@@ -52,7 +52,7 @@ class MakeRuntimeFeaturesUtilitiesTest(unittest.TestCase):
             ])
 
     def test_both_dependency_and_implication(self):
-        with self.assertRaisesRegexp(
+        with self.assertRaisesRegex(
                 AssertionError,
                 'c: Only one of implied_by and depends_on is allowed'):
             util.origin_trials([
@@ -83,6 +83,41 @@ class MakeRuntimeFeaturesUtilitiesTest(unittest.TestCase):
             _feature('z', depends_on=['y'])
         ]
         self.assertSetEqual(util.origin_trials(features), {'b', 'c', 'y', 'z'})
+
+    def test_fixed_features(self):
+        def feature(name, status, **kwargs):
+            return {'name': name, 'status': status, **kwargs}
+
+        features = [
+            feature('on', 'stable'),
+            feature('off', 'test'),
+            feature('experimental', 'experimental'),
+            feature('no_status', None),
+            feature('mac_only', {'Mac': 'stable', 'default': 'test'}),
+            feature('not_android', {'Android': 'test', 'default': 'stable'}),
+            # Something may change these.
+            feature('switchable', 'stable', switchable=True),
+            feature('public', 'stable', public=True),
+            feature('browser', 'stable', browser_process_read_access=True),
+            feature('trial', 'stable', origin_trial_feature_name='trial'),
+            feature('own_base_feature', 'stable', base_feature='Other'),
+            # Dependencies and implications count.
+            feature('needs_on', 'stable', depends_on=['on']),
+            feature('needs_off', 'stable', depends_on=['off']),
+            feature('needs_switchable', 'stable', depends_on=['switchable']),
+            feature('needs_trial', 'test', depends_on=['trial']),
+            feature('implied_by_off', 'test', implied_by=['off']),
+            feature('implied_by_public', 'test', implied_by=['public']),
+        ]
+        self.assertDictEqual(
+            util.fixed_features(features), {
+                'on': True,
+                'off': False,
+                'not_android': True,
+                'needs_on': True,
+                'needs_off': False,
+                'implied_by_off': False,
+            })
 
 
 if __name__ == "__main__":

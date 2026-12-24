@@ -99,9 +99,14 @@
       valid_type: "bool",
     },
 
-    // settable_from_internals specifies whether a feature can be set from
-    // internals.runtimeFlags, with the default being false.
-    settable_from_internals: {
+    // vimbrowser: features that are "stable" or "test" on both Linux and Mac
+    // never change, so the generators make them constants and give them no
+    // base::Feature. switchable keeps a feature variable, which it must be if
+    // code sets it or reads its base::Feature. It is also kept for what people
+    // turn off (or on) themselves: device, identity, capture, memory and
+    // fingerprintable APIs, and input behavior. Origin trial, public and
+    // browser-controlled features are always variable.
+    switchable: {
       valid_type: "bool",
     },
 
@@ -221,7 +226,7 @@
     },
     {
       name: "Accelerated2dCanvas",
-      settable_from_internals: true,
+      switchable: true,
       status: "stable",
     },
     {
@@ -596,6 +601,7 @@
     {
       // AudioContext.playbackStats interface.
       name: "AudioContextPlaybackStats",
+      switchable: true,
       status: "stable",
     },
     {
@@ -652,7 +658,6 @@
       name: "AutomationControlled",
       base_feature: "none",
       public: true,
-      settable_from_internals: true,
     },
     {
       name: "AutoPictureInPictureVideoHeuristics",
@@ -704,6 +709,7 @@
     },
     {
       name: "BackForwardCacheUpdateNotRestoredReasonsName",
+      switchable: true,
       status: "stable",
     },
     {
@@ -774,6 +780,7 @@
       // if the corresponding OS window is not focused. Enabled in M147, can be
       // removed in M150.
       name: "BlockSelectPopupUnfocusedWindow",
+      switchable: true,
       status: "stable",
     },
     // https://crbug.com/415304289: Mouse and Pointer boundary event dispatch
@@ -862,6 +869,7 @@
       // https://github.com/WICG/html-in-canvas/blob/main/README.md
       // Note the API name has changed to `drawElementImage`.
       name: "CanvasDrawElement",
+      switchable: true,
       status: "test",
     },
     {
@@ -906,6 +914,7 @@
     },
     {
       name: "CaptureController",
+      switchable: true,
       status: {"Android": "", "default": "stable"},
     },
     {
@@ -915,11 +924,13 @@
       // capturedmousechange listener attached to it.
       // See https://github.com/screen-share/mouse-events/issues/14
       name: "CapturedMouseEvents",
+      switchable: true,
       "depends_on": ["CaptureController"],
       status: {"Android": "", "default": "test"},
     },
     {
       name: "CapturedSurfaceControl",
+      switchable: true,
       status: {"Android": "", "default": "stable"}
     },
     {
@@ -1003,6 +1014,7 @@
       // hints (from 3Ps, or itself) via the getHighEntropyValues API.
       // crbug.com/385161047
       name: "ClientHintUAHighEntropyValuesPermissionPolicy",
+      switchable: true,
       status: "stable",
     },
     {
@@ -1167,6 +1179,7 @@
     },
     {
       name: "ComputePressure",
+      switchable: true,
       status: {
         "Android": "",
         "default": "stable",
@@ -1912,6 +1925,7 @@
     },
     {
       name: "DesktopPWAsAdditionalWindowingControls",
+      switchable: true,
       status: "test",
     },
     {
@@ -1936,6 +1950,7 @@
     },
     {
       name: "DevicePosture",
+      switchable: true,
       status: "stable",
     },
     {
@@ -1982,6 +1997,7 @@
       // Experimental support for the Direct Sockets API in Service Workers.
       // https://github.com/WICG/direct-sockets
       name: "DirectSocketsInServiceWorkers",
+      switchable: true,
       status: "test",
       depends_on: ["DirectSockets"],
     },
@@ -1989,6 +2005,7 @@
       // Experimental support for the Direct Sockets API in Shared Workers.
       // https://github.com/WICG/direct-sockets
       name: "DirectSocketsInSharedWorkers",
+      switchable: true,
       status: "test",
       depends_on: ["DirectSockets"],
     },
@@ -2112,6 +2129,7 @@
     },
     {
       name: "DocumentPictureInPictureAPI",
+      switchable: true,
       status: {
         "Android": "",
         "default": "stable",
@@ -2130,6 +2148,7 @@
     // window up to its opener window and vice versa.
     {
       name: "DocumentPictureInPictureUserActivation",
+      switchable: true,
       status: {
         "Android": "",
         "default": "stable",
@@ -2151,6 +2170,7 @@
     // IncludeJSCallStacksInCrashReports. https://chromestatus.com/feature/4731248572628992
     {
       name: "DocumentPolicyIncludeJSCallStacksInCrashReports",
+      switchable: true,
       status: "stable",
     },
     // Enables Document Policy for DedicatedWorkers.
@@ -2209,7 +2229,6 @@
       // See https://crbug.com/379170477
       name: "EditContextHandleTextOrSelectionUpdateDuringComposition",
       status: "test",
-      settable_from_internals: true
     },
     {
       // Enables proper backspace handling for emoji tag sequences
@@ -2457,6 +2476,7 @@
       // The Blink runtime-enabled feature name for the API's IDL.
       // https://chromestatus.com/feature/4654499737632768
       name: "FetchLaterAPI",
+      switchable: true,
       status: "stable",
     },
     {
@@ -2521,6 +2541,7 @@
     {
       // Non-OPFS File System Access API.
       name: "FileSystemAccessLocal",
+      switchable: true,
       status: {"default": "stable"},
     },
     {
@@ -2530,6 +2551,7 @@
     {
       // OPFS File System Access API.
       name: "FileSystemAccessOriginPrivate",
+      switchable: true,
       status: "stable",
     },
     {
@@ -2538,6 +2560,7 @@
       // next write to the path.
       // See crbug.com/421690393.
       name: "FileSystemAccessRevokeReadOnRemove",
+      switchable: true,
       depends_on: ["FileSystemAccessWriteMode"],
       status: "stable",
     },
@@ -2547,6 +2570,7 @@
       // user visible APIs.
       // This flag is part of crbug.com/421690393 and crbug.com/328458680.
       name: "FileSystemAccessWriteMode",
+      switchable: true,
       status: "stable",
     },
     {
@@ -2632,6 +2656,7 @@
     {
       // Enables deal support within auctions.
       name: "FledgeAuctionDealSupport",
+      switchable: true,
       status: "test",
     },
     {
@@ -2652,6 +2677,7 @@
     },
     {
       name: "FledgeCustomMaxAuctionAdComponents",
+      switchable: true,
       status: "stable",
     },
     {
@@ -2704,6 +2730,7 @@
     },
     {
       name: "FledgeTrustedSignalsKVv1CreativeScanning",
+      switchable: true,
       status: "test",
     },
     {
@@ -2735,6 +2762,7 @@
     },
     {
       name: "FontAccess",
+      switchable: true,
       status: {"Android": "", "default": "stable"},
     },
     {
@@ -2904,6 +2932,7 @@
     },
     {
       name: "GetUserMediaEchoCancellationModes",
+      switchable: true,
       status: "stable",
     },
     {
@@ -3048,6 +3077,7 @@
     },
     {
       name: "HTMLParserYieldByUserTiming",
+      switchable: true,
       status: "test",
     },
     {
@@ -3082,7 +3112,6 @@
     {
       name: "ImplicitRootScroller",
       public: true,
-      settable_from_internals: true,
       status: {"Android": "stable"},
       base_feature: "none",
     },
@@ -3161,6 +3190,7 @@
     {
       // https://chromestatus.com/feature/5152834368700416
       name: "InstallElement",
+      switchable: true,
       status: {"Android": "", "default": "test"},
     },
     {
@@ -3225,7 +3255,6 @@
     },
     {
       name: "LangAttributeAwareFormControlUI",
-      settable_from_internals: true,
     },
     {
       // vimbrowser: built-in AI / translation web APIs are removed.
@@ -3452,6 +3481,7 @@
     },
     {
       name:"MeasureMemory",
+      switchable: true,
       status:"stable",
     },
     {
@@ -3496,7 +3526,6 @@
     {
       name: "MediaControlsOverlayPlayButton",
       public: true,
-      settable_from_internals: true,
       status: {"Android": "stable"},
       base_feature: "none",
     },
@@ -3543,6 +3572,7 @@
     },
     {
       name: "MediaStreamTrackTransfer",
+      switchable: true,
       status: "test",
       base_feature: "none",
     },
@@ -3564,6 +3594,7 @@
     // "experimental" is the support on other platforms.
     {
       name: "MiddleClickAutoscroll",
+      switchable: true,
       status: "test",
     },
     // Killswitch for crbug.com/40062462 fix.
@@ -3655,6 +3686,7 @@
     },
     {
       name: "NavigatorContentUtils",
+      switchable: true,
       // Android does not yet support NavigatorContentUtils.
       status: {"Android": "", "default": "stable"},
     },
@@ -3793,6 +3825,7 @@
     },
     {
       name: "OriginIsolationHeader",
+      switchable: true,
       status: "stable",
       base_feature: "none",
     },
@@ -3979,7 +4012,6 @@
     },
     {
       name: "PaintUnderInvalidationChecking",
-      settable_from_internals: true,
     },
     {
       // PARAKEET ad serving runtime flag/JS API.
@@ -3992,6 +4024,7 @@
     },
     {
       name: "PartitionVisitedLinkDatabaseWithSelfLinks",
+      switchable: true,
       status: {"iOS": "", "default": "stable"},
     },
     // This is to add an option to enable the Reveal button on password inputs while waiting ::reveal gets standardized.
@@ -4043,6 +4076,7 @@
     },
     {
       name: "PointerEventDeviceId",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4092,7 +4126,6 @@
     // ensure that this flag overrides the setting.
     {
       name: "PreferNonCompositedScrolling",
-      settable_from_internals: true,
     },
     {
       name: "PreferredAudioOutputDevices",
@@ -4120,6 +4153,7 @@
       //
       // It also has some feature params defined throughout the codebase.
       name: "Prerender2",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4196,6 +4230,7 @@
     },
     {
       name: "ProfilerAPI",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4317,6 +4352,7 @@
     // but we still keep this flag for future phase tests.
     {
       name: "ReduceUserAgentMinorVersion",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4356,6 +4392,7 @@
     },
     {
       name: "RemoveDataUrlInSvgUse",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4526,10 +4563,6 @@
       status: "stable",
     },
     {
-      name: "RTCRtpTransport",
-      status: "test",
-    },
-    {
       name: "RTCStatsRelativePacketArrivalDelay",
       origin_trial_feature_name: "RTCStatsRelativePacketArrivalDelay",
       status: "experimental",
@@ -4589,6 +4622,7 @@
     },
     {
       name: "ScrollbarColor",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4597,6 +4631,7 @@
     },
     {
       name: "ScrollbarWidth",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4647,6 +4682,7 @@
       // SelectAudioOutput API
       // https://chromestatus.com/feature/5164535504437248
       name: "SelectAudioOutput",
+      switchable: true,
       status: {
         "Android": "",
         "default": "test",
@@ -4698,7 +4734,6 @@
       // https://issues.chromium.org/issues/40502558
       name: "SelectionSetBaseAndExtentNonNullNode",
       status: "experimental",
-      settable_from_internals: true,
     },
     {
       // Enables skipping user-select: none content
@@ -4797,6 +4832,7 @@
     },
     {
       name: "ServiceWorkerStaticRouterTimingInfo",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4944,6 +4980,7 @@
       // renderer cc touch event filter, ensuring that events will be passed
       // onto the renderer main thread.
       name: "SkipTouchEventFilter",
+      switchable: true,
       status: "stable",
     },
     // Fix for crbug.com/41393366
@@ -4957,6 +4994,7 @@
     },
     {
       name: "SmartCard",
+      switchable: true,
       status: {
         "Android": "",
         "ChromeOS": "stable",
@@ -4976,6 +5014,7 @@
       // feature so that the Soft Navigation Heuristics Origin Trial can depend
       // on it.
       name: "SoftNavigationDetection",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4995,6 +5034,7 @@
     {
       // Source-specific multicast support in the Direct Sockets API.
       name: "SourceSpecificMulticastInDirectSockets",
+      switchable: true,
       status: "test",
       depends_on: ["DirectSockets"],
     },
@@ -5057,10 +5097,12 @@
       // Preserves the sticky user activation state after a page navigates to
       // another same-origin page. https://crbug.com/433729626
       name: "StickyUserActivationAcrossSameOriginNavigation",
+      switchable: true,
       status: "stable",
     },
     {
       name: "StorageBuckets",
+      switchable: true,
       status: "stable",
     },
     {
@@ -5084,6 +5126,7 @@
     },
     {
       name: "SubApps",
+      switchable: true,
       status: "test",
     },
     // 'pointercancel' and boundary leave ('pointerout' and 'pointerleave')
@@ -5194,6 +5237,7 @@
     },
     {
       name: "SystemDefaultAccentColors",
+      switchable: true,
       status: "stable",
       base_feature: "none",
 
@@ -5521,6 +5565,7 @@
       //
       // This feature acts as a kill switch for https://crbug.com/40580002.
       name: "TreatMhtmlInitialDocumentLoadsAsCrossDocument",
+      switchable: true,
       status: "stable",
     },
     {
@@ -5688,7 +5733,6 @@
       // Whether a video element should automatically play fullscreen unless
       // 'playsinline' is set.
       name: "VideoAutoFullscreen",
-      settable_from_internals: true,
     },
     {
       name: "VideoFrameMetadataBackgroundBlur",
@@ -5705,22 +5749,13 @@
       name: "VideoRotateToFullscreen",
     },
     {
-      name: "VideoTrackGenerator",
-      status: "test",
-    },
-    {
-      name: "VideoTrackGeneratorInWindow",
-      status: "test",
-    },
-    {
-      name: "VideoTrackGeneratorInWorker",
-    },
-    {
       name: "ViewportHeightClientHintHeader",
+      switchable: true,
       status: "stable",
     },
     {
       name: "ViewportSegments",
+      switchable: true,
       status: "stable",
     },
     {
@@ -5759,6 +5794,7 @@
       // stable, but we need to keep this feature around for code and IDLs that
       // should work with both screen and system wake locks.
       name: "WakeLock",
+      switchable: true,
       status: "stable",
       implied_by: ["SystemWakeLock"],
     },
@@ -5856,6 +5892,7 @@
     // supporting APIs, see runtime_features.cc.
     {
       name: "WebAuth",
+      switchable: true,
       status: "stable",
     },
     // When enabled adds the authenticator attachment used for registration and
@@ -5968,15 +6005,6 @@
       status: "stable",
     },
     {
-      // Switch WebGL to use an experimental implementation where WebGL calls
-      // are translated in Blink, via ANGLE, to WebGPU calls. Note that this
-      // is not marked as "experimental" because it is not an incremental
-      // addition like other experimental features but a code switch, so we
-      // don't want to enable it when testing all "experimental Web platform
-      // features".
-      name: "WebGLOnWebGPU",
-    },
-    {
       // Launch feature flag for WebGPU Compatibility Mode
       // https://chromestatus.com/feature/6436406437871616
       name: "WebGPUCompatibilityMode",
@@ -6025,6 +6053,7 @@
     },
     {
       name: "WebHID",
+      switchable: true,
       status: {"Android": "", "default": "stable"},
     },
     {
@@ -6114,6 +6143,7 @@
     },
     {
       name: "WebSocketStream",
+      switchable: true,
       status: "stable",
     },
     {

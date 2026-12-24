@@ -228,6 +228,17 @@ class ExposureMutable(Exposure):
         self._only_in_isolated_contexts = False
         self._only_in_secure_contexts = None
 
+        self._has_always_enabled_feature = False
+        self._is_coi_or_runtime_enabled = False
+
+    @property
+    def has_always_enabled_feature(self):
+        """
+        Returns whether a runtime enabled feature was left out because it can't
+        be turned off.
+        """
+        return self._has_always_enabled_feature
+
     def __getstate__(self):
         assert False, "ExposureMutable must not be pickled."
 
@@ -240,6 +251,10 @@ class ExposureMutable(Exposure):
 
     def add_runtime_enabled_feature(self, name):
         assert isinstance(name, str)
+        # All the listed features are required.
+        if RuntimeEnabledFeatures.is_always_enabled(name):
+            self._has_always_enabled_feature = True
+            return
         feature = _Feature(name)
         if feature.is_context_dependent:
             self._context_dependent_runtime_enabled_features.append(feature)
@@ -259,6 +274,12 @@ class ExposureMutable(Exposure):
 
     def add_only_in_coi_contexts_or_runtime_enabled_feature(self, name):
         assert isinstance(name, str)
+        # Any one of the listed features is enough.
+        if RuntimeEnabledFeatures.is_always_enabled(name):
+            self._is_coi_or_runtime_enabled = True
+            self._only_in_coi_contexts_or_runtime_enabled_features = []
+        if self._is_coi_or_runtime_enabled:
+            return
         self._only_in_coi_contexts_or_runtime_enabled_features.append(
             _Feature(name))
 

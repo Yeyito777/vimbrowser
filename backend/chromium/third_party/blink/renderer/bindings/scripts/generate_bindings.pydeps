@@ -27,6 +27,7 @@
 ../../../../pyjson5/src/json5/version.py
 ../../build/scripts/blinkbuild/__init__.py
 ../../build/scripts/blinkbuild/name_style_converter.py
+../../build/scripts/make_runtime_features_utilities.py
 bind_gen/__init__.py
 bind_gen/async_iterator.py
 bind_gen/blink_v8_bridge.py

@@ -810,7 +810,8 @@ class IdlCompiler(object):
 
 
                 # [RuntimeEnabled]
-                if any(not exposure.runtime_enabled_features
+                if any(not (exposure.runtime_enabled_features
+                            or exposure.has_always_enabled_feature)
                        for exposure in exposures):
                     pass  # Unconditionally exposed.
                 else:
