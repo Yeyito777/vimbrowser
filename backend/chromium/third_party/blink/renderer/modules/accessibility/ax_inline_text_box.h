@@ -61,7 +61,6 @@ class AXInlineTextBox final : public AXObject {
   void GetWordBoundaries(Vector<int>& word_starts,
                          Vector<int>& word_ends) const override;
   int TextOffsetInFormattingContext(int offset) const override;
-  int TextOffsetInContainer(int offset) const override;
   void GetRelativeBounds(AXObject** out_container,
                          gfx::RectF& out_bounds_in_container,
                          gfx::Transform& out_container_transform,

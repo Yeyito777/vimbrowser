@@ -19,8 +19,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_property.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_web_transport_connection_stats.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_web_transport_datagram_stats.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_observer.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
@@ -85,7 +83,6 @@ class MODULES_EXPORT WebTransport final
   ScriptPromise<IDLUndefined> ready(ScriptState*);
   ScriptPromise<WebTransportCloseInfo> closed(ScriptState*);
   void setDatagramWritableQueueExpirationDuration(double ms);
-  ScriptPromise<WebTransportConnectionStats> getStats(ScriptState*);
   const String& protocol();
 
   // WebTransportHandshakeClient implementation
@@ -179,7 +176,6 @@ class MODULES_EXPORT WebTransport final
                bool abruptly);
   void OnConnectionError();
   void RejectPendingStreamResolvers(v8::Local<v8::Value> error);
-  void HandlePendingGetStatsResolvers(v8::Local<v8::Value> error);
   void OnCreateSendStreamResponse(ScriptPromiseResolver<WritableStream>*,
                                   mojo::ScopedDataPipeProducerHandle,
                                   bool succeeded,
@@ -190,12 +186,8 @@ class MODULES_EXPORT WebTransport final
       mojo::ScopedDataPipeConsumerHandle,
       bool succeeded,
       uint32_t stream_id);
-  void OnGetStatsResponse(network::mojom::blink::WebTransportStatsPtr);
 
   bool DoesSubresourceFilterBlockConnection(const KURL& url);
-
-  WebTransportConnectionStats* ConvertStatsFromMojom(
-      network::mojom::blink::WebTransportStatsPtr in);
 
   Member<DatagramDuplexStream> datagrams_;
 
@@ -258,13 +250,6 @@ class MODULES_EXPORT WebTransport final
   Member<ScriptPromiseProperty<WebTransportCloseInfo, IDLAny>> closed_;
   // True if [[State]] is "connecting".
   bool connection_pending_ = true;
-
-  // The most recent result for getStats() call, used for cases when the
-  // stats are requested after the transport is closed.
-  Member<WebTransportConnectionStats> latest_stats_;
-  // Tracks resolvers for in-progress getStats() calls.
-  HeapVector<Member<ScriptPromiseResolver<WebTransportConnectionStats>>>
-      pending_get_stats_resolvers_;
 
   // Tracks resolvers for in-progress createSendStream() and
   // createBidirectionalStream() operations so they can be rejected.

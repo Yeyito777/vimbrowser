@@ -27,12 +27,6 @@ class GamepadListener {
   // connected gamepad.
   virtual void DidDisconnectGamepad(uint32_t index,
                                     const device::Gamepad& gamepad) = 0;
-
-  // Called when any raw input data (buttons, axes, touches, etc.) changes
-  // on a connected gamepad. |index| is the gamepad's index in the array,
-  // and |gamepad| is a reference to the updated gamepad state.
-  virtual void DidChangeGamepadRawInput(uint32_t index,
-                                        const device::Gamepad& gamepad) = 0;
 };
 
 }  // namespace blink

@@ -6,7 +6,6 @@
 
 #include "base/task/single_thread_task_runner.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-blink.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_directory_handle.mojom-blink.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom-blink.h"
 #include "third_party/blink/public/platform/task_type.h"
@@ -384,35 +383,6 @@ void FileSystemDirectoryHandle::IsSameEntryImpl(
                                     path.has_value() && path->empty());
           },
           std::move(callback)));
-}
-
-void FileSystemDirectoryHandle::GetUniqueIdImpl(
-    base::OnceCallback<void(mojom::blink::FileSystemAccessErrorPtr,
-                            const String&)> callback) {
-  if (!mojo_ptr_.is_bound()) {
-    std::move(callback).Run(
-        mojom::blink::FileSystemAccessError::New(
-            mojom::blink::FileSystemAccessStatus::kInvalidState,
-            base::File::Error::FILE_ERROR_FAILED, "Context Destroyed"),
-        "");
-    return;
-  }
-  mojo_ptr_->GetUniqueId(std::move(callback));
-}
-
-void FileSystemDirectoryHandle::GetCloudIdentifiersImpl(
-    base::OnceCallback<void(
-        mojom::blink::FileSystemAccessErrorPtr,
-        Vector<mojom::blink::FileSystemAccessCloudIdentifierPtr>)> callback) {
-  if (!mojo_ptr_.is_bound()) {
-    std::move(callback).Run(
-        mojom::blink::FileSystemAccessError::New(
-            mojom::blink::FileSystemAccessStatus::kInvalidState,
-            base::File::Error::FILE_ERROR_FAILED, "Context Destroyed"),
-        {});
-    return;
-  }
-  mojo_ptr_->GetCloudIdentifiers(std::move(callback));
 }
 
 PairAsyncIterable<FileSystemDirectoryHandle>::IterationSource*

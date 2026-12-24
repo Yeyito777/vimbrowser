@@ -26,10 +26,6 @@ class MODULES_EXPORT IdentityProvider : public ScriptWrappable {
       ExceptionState&);
 
   static void close(ScriptState*);
-  static ScriptPromise<IDLBoolean> registerIdentityProvider(ScriptState*,
-                                                            const String&);
-  static ScriptPromise<IDLUndefined> unregisterIdentityProvider(ScriptState*,
-                                                                const String&);
   static ScriptPromise<IDLUndefined> resolve(
       ScriptState*,
       const ScriptValue& token,

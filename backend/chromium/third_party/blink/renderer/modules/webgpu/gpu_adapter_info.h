@@ -37,7 +37,6 @@ class GPUAdapterInfo : public ScriptWrappable {
   GPUAdapterInfo(const GPUAdapterInfo&) = delete;
   GPUAdapterInfo& operator=(const GPUAdapterInfo&) = delete;
 
-  void AppendMemoryHeapInfo(GPUMemoryHeapInfo*);
   void AppendSubgroupMatrixConfig(GPUSubgroupMatrixConfig*);
 
   // gpu_adapter_info.idl {{{
@@ -51,11 +50,6 @@ class GPUAdapterInfo : public ScriptWrappable {
   const String& driver() const;
   const String& backend() const;
   const String& type() const;
-  const HeapVector<Member<GPUMemoryHeapInfo>>& memoryHeaps() const;
-  const HeapVector<Member<GPUSubgroupMatrixConfig>>& subgroupMatrixConfigs()
-      const;
-  const std::optional<uint32_t>& d3dShaderModel() const;
-  const std::optional<uint32_t>& vkDriverVersion() const;
   const String& powerPreference() const;
   // }}} End of WebIDL binding implementation.
 

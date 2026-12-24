@@ -36,7 +36,6 @@ namespace blink {
 
 MODULES_EXPORT BASE_DECLARE_FEATURE(kEnumerateDevicesRequestAudioCapabilities);
 
-class AudioOutputOptions;
 class CaptureHandleConfig;
 class CropTarget;
 class DisplayMediaStreamOptions;
@@ -112,17 +111,10 @@ class MODULES_EXPORT MediaDevices final
   ScriptPromise<MediaStream> getUserMedia(ScriptState*,
                                           const UserMediaStreamConstraints*,
                                           ExceptionState&);
-  ScriptPromise<IDLSequence<MediaStream>> getAllScreensMedia(ScriptState*,
-                                                             ExceptionState&);
 
   ScriptPromise<MediaStream> getDisplayMedia(ScriptState*,
                                              const DisplayMediaStreamOptions*,
                                              ExceptionState&);
-
-  ScriptPromise<MediaDeviceInfo> selectAudioOutput(
-      ScriptState*,
-      const AudioOutputOptions* options,
-      ExceptionState&);
 
   void setCaptureHandleConfig(ScriptState*,
                               const CaptureHandleConfig*,
@@ -217,10 +209,6 @@ class MODULES_EXPORT MediaDevices final
       ScriptPromiseResolver<IDLUndefined>* resolver,
       media::mojom::blink::OutputDeviceStatus status);
 
-  void OnSelectAudioOutputResult(
-      ScriptPromiseResolverWithTracker<AudioOutputSelectionResult,
-                                       MediaDeviceInfo>* resolver,
-      mojom::blink::SelectAudioOutputResultPtr result);
   // Manage the window of opportunity that occurs immediately after
   // display-capture starts. The application can call
   // CaptureController.setFocusBehavior() on the microtask where the

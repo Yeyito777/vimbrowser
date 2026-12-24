@@ -13,7 +13,6 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_token.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_resolve_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_user_info.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_resolve_redirect_request_method.h"
 #include "third_party/blink/renderer/core/dom/dom_exception.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
@@ -136,88 +135,6 @@ void IdentityProvider::close(ScriptState* script_state) {
   request->CloseModalDialogView();
 }
 
-void OnRegisterIdP(ScriptPromiseResolver<IDLBoolean>* resolver,
-                   RegisterIdpStatus status) {
-  switch (status) {
-    case RegisterIdpStatus::kSuccess: {
-      resolver->Resolve(true);
-      return;
-    }
-    case RegisterIdpStatus::kErrorFeatureDisabled: {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotAllowedError,
-          "FedCM IdP registration feature is disabled."));
-      return;
-    }
-    case RegisterIdpStatus::kErrorCrossOriginConfig: {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotAllowedError,
-          "Attempting to register a cross-origin config."));
-      return;
-    }
-    case RegisterIdpStatus::kErrorNoTransientActivation: {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotAllowedError,
-          "There is no transient user activation for identity provider "
-          "registration."));
-      return;
-    }
-    case RegisterIdpStatus::kErrorDeclined: {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotAllowedError,
-          "User declined the permission to register the identity provider."));
-      return;
-    }
-    case RegisterIdpStatus::kErrorInvalidConfig: {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotAllowedError,
-          "Invalid identity provider registration config."));
-      return;
-    }
-  }
-}
-
-ScriptPromise<IDLBoolean> IdentityProvider::registerIdentityProvider(
-    ScriptState* script_state,
-    const String& configURL) {
-  auto* resolver =
-      MakeGarbageCollected<ScriptPromiseResolver<IDLBoolean>>(script_state);
-  auto promise = resolver->Promise();
-
-  auto* request =
-      CredentialManagerProxy::From(script_state)->FederatedAuthRequest();
-  request->RegisterIdP(KURL(configURL),
-                       BindOnce(&OnRegisterIdP, WrapPersistent(resolver)));
-
-  return promise;
-}
-
-void OnUnregisterIdP(ScriptPromiseResolver<IDLUndefined>* resolver,
-                     bool accepted) {
-  if (!accepted) {
-    resolver->RejectWithDOMException(
-        DOMExceptionCode::kNotAllowedError,
-        "Not allowed to unregister the Identity Provider.");
-    return;
-  }
-  resolver->Resolve();
-}
-
-ScriptPromise<IDLUndefined> IdentityProvider::unregisterIdentityProvider(
-    ScriptState* script_state,
-    const String& configURL) {
-  auto* resolver =
-      MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(script_state);
-  auto promise = resolver->Promise();
-
-  auto* request =
-      CredentialManagerProxy::From(script_state)->FederatedAuthRequest();
-  request->UnregisterIdP(KURL(configURL),
-                         BindOnce(&OnUnregisterIdP, WrapPersistent(resolver)));
-
-  return promise;
-}
-
 void OnResolveTokenRequest(ScriptPromiseResolver<IDLUndefined>* resolver,
                            bool accepted) {
   if (!accepted) {
@@ -255,48 +172,6 @@ ScriptPromise<IDLUndefined> IdentityProvider::resolve(
     return promise;
   }
 
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  mojom::blink::FedCmRedirectMethod method =
-      mojom::blink::FedCmRedirectMethod::kGet;
-  std::optional<KURL> redirect_to;
-  String request_body;
-  if (options->redirect()) {
-    String url_string;
-    if (!token_value.ToString(url_string)) {
-      resolver->RejectWithDOMException(DOMExceptionCode::kDataError,
-                                       "Failed to convert value to string.");
-      return promise;
-    }
-
-    method =
-        mojo::ConvertTo<mojom::blink::FedCmRedirectMethod>(options->method());
-
-    redirect_to = context->CompleteURL(url_string);
-    if (!redirect_to->IsValid()) {
-      resolver->RejectWithDOMException(DOMExceptionCode::kDataError,
-                                       "Invalid redirect URL.");
-      return promise;
-    }
-
-    request_body = options->body();
-
-    // GET must not have a body; POST must have a body.
-    if (method == mojom::blink::FedCmRedirectMethod::kGet &&
-        !request_body.empty()) {
-      resolver->RejectWithDOMException(DOMExceptionCode::kDataError,
-                                       "GET redirects must not have a body.");
-      return promise;
-    } else if (method == mojom::blink::FedCmRedirectMethod::kPost &&
-               request_body.empty()) {
-      resolver->RejectWithDOMException(DOMExceptionCode::kDataError,
-                                       "POST redirects must have a body.");
-      return promise;
-    }
-  }
-  if (request_body.IsNull()) {
-    request_body = g_empty_string;
-  }
-
   if (!script_state->ContextIsValid()) {
     // This can happen if converting the `token` parameter had side effects
     // that destroyed the document. With an invalid context, we also can't
@@ -309,7 +184,8 @@ ScriptPromise<IDLUndefined> IdentityProvider::resolve(
   auto* request =
       CredentialManagerProxy::From(script_state)->FederatedAuthRequest();
   request->ResolveTokenRequest(
-      account_id, method, redirect_to, request_body,
+      account_id, mojom::blink::FedCmRedirectMethod::kGet,
+      /*redirect_to=*/std::nullopt, /*request_body=*/g_empty_string,
       std::move(*token_base_value),
       BindOnce(&OnResolveTokenRequest, WrapPersistent(resolver)));
 

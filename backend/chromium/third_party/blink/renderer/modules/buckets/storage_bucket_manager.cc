@@ -63,14 +63,6 @@ mojom::blink::BucketPoliciesPtr ToMojoBucketPolicies(
     policies->has_quota = true;
   }
 
-  if (options->hasDurability()) {
-    policies->durability =
-        options->durability() == V8StorageBucketDurability::Enum::kStrict
-            ? mojom::blink::BucketDurability::kStrict
-            : mojom::blink::BucketDurability::kRelaxed;
-    policies->has_durability = true;
-  }
-
   if (options->hasExpires()) {
     policies->expires =
         base::Time::FromMillisecondsSinceUnixEpoch(options->expires());

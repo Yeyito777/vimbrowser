@@ -40,7 +40,6 @@ namespace blink {
 class Event;
 class HTMLVideoElement;
 class MediaControlsMediaEventListener;
-class MediaControlsDisplayCutoutDelegate;
 class MediaControlsWindowEventListener;
 class MediaControlAnimatedArrowContainerElement;
 class MediaControlButtonPanelElement;
@@ -49,7 +48,6 @@ class MediaControlDownloadButtonElement;
 class MediaControlFullscreenButtonElement;
 class MediaControlLoadingPanelElement;
 class MediaControlMuteButtonElement;
-class MediaControlDisplayCutoutFullscreenButtonElement;
 class MediaControlOverflowMenuButtonElement;
 class MediaControlOverflowMenuListElement;
 class MediaControlOverlayEnclosureElement;
@@ -214,10 +212,8 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   friend class MediaControlsWindowEventListener;
 
   // For tests.
-  friend class MediaControlsDisplayCutoutDelegateTest;
   friend class MediaControlsImplTest;
   friend class MediaControlsImplInProductHelpTest;
-  friend class MediaControlDisplayCutoutFullscreenButtonElementTest;
   friend class MediaControlPopupMenuElementTest;
   friend class MediaControlTimelineElementTest;
 
@@ -386,12 +382,9 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
       animated_arrow_container_element_;
 
   Member<MediaControlFullscreenButtonElement> fullscreen_button_;
-  Member<MediaControlDisplayCutoutFullscreenButtonElement>
-      display_cutout_fullscreen_button_;
   Member<MediaControlDownloadButtonElement> download_button_;
 
   Member<MediaControlsMediaEventListener> media_event_listener_;
-  Member<MediaControlsDisplayCutoutDelegate> display_cutout_delegate_;
 
   HeapTaskRunnerTimer<MediaControlsImpl> hide_media_controls_timer_;
   unsigned hide_timer_behavior_flags_;

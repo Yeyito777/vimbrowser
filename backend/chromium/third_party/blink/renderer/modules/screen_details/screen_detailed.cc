@@ -94,13 +94,6 @@ bool ScreenDetailed::AreWebExposedScreenDetailedPropertiesEqual(
   return true;
 }
 
-// static
-bool ScreenDetailed::AreHdrHeadroomEqual(const display::ScreenInfo& prev,
-                                         const display::ScreenInfo& current) {
-  return prev.display_color_spaces.GetHDRMaxLuminanceRelative() ==
-         current.display_color_spaces.GetHDRMaxLuminanceRelative();
-}
-
 int ScreenDetailed::left() const {
   if (!DomWindow())
     return 0;
@@ -135,12 +128,6 @@ String ScreenDetailed::label() const {
   if (!DomWindow())
     return String();
   return String::FromUTF8(GetScreenInfo().label);
-}
-
-float ScreenDetailed::hdrHeadroom() const {
-  return std::log2(std::max(
-      GetScreenInfo().display_color_spaces.GetHDRMaxLuminanceRelative(),
-      1.f));
 }
 
 float ScreenDetailed::highDynamicRangeHeadroom() const {

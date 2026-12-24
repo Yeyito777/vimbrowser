@@ -36,7 +36,6 @@ class RTCEncodedVideoFrameDelegate
 
   V8RTCEncodedVideoFrameType::Enum Type() const;
   uint32_t RtpTimestamp() const;
-  std::optional<webrtc::Timestamp> PresentationTimestamp() const;
   DOMArrayBuffer* CreateDataBuffer(v8::Isolate* isolate) const;
   void SetData(const DOMArrayBuffer* data);
   std::optional<uint8_t> PayloadType() const;

@@ -150,13 +150,6 @@ void ScreenDetails::UpdateScreenInfosImpl(LocalDOMWindow* window,
           screen->EnqueueEvent(*Event::Create(event_type_names::kChange),
                                TaskType::kMiscPlatformAPI);
         }
-        if (RuntimeEnabledFeatures::ScreenDetailedHdrHeadroomEnabled()) {
-          if (!ScreenDetailed::AreHdrHeadroomEqual(*old_it, *new_it)) {
-            screen->EnqueueEvent(
-                *Event::Create(event_type_names::kHdrheadroomchange),
-                TaskType::kMiscPlatformAPI);
-          }
-        }
       }
     }
   }

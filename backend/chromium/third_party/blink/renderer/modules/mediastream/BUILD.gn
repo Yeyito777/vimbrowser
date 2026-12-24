@@ -101,8 +101,6 @@ blink_modules_sources("mediastream") {
     "restriction_target.h",
     "scoped_media_stream_tracer.cc",
     "scoped_media_stream_tracer.h",
-    "screen_capture_media_stream_track.cc",
-    "screen_capture_media_stream_track.h",
     "sub_capture_target.cc",
     "sub_capture_target.h",
     "track_audio_renderer.cc",

@@ -3450,11 +3450,9 @@ bool WebGLRenderingContextBase::ExtensionTracker::MatchesName(
 
 bool WebGLRenderingContextBase::ExtensionSupportedAndAllowed(
     const ExtensionTracker* tracker) {
-  if (tracker->Draft() &&
-      !RuntimeEnabledFeatures::WebGLDraftExtensionsEnabled())
+  if (tracker->Draft())
     return false;
-  if (tracker->Developer() &&
-      !RuntimeEnabledFeatures::WebGLDeveloperExtensionsEnabled())
+  if (tracker->Developer())
     return false;
   return tracker->Supported(this);
 }

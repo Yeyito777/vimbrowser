@@ -5,9 +5,5 @@
 // https://github.com/WICG/web-codecs
 
 dictionary VideoFrameMetadata {
-  // Possible members are recorded in the VideoFrame Metadata Registry.
-  [RuntimeEnabled="VideoFrameMetadataBackgroundBlur"]
-  BackgroundBlur backgroundBlur;
-
   unsigned long rtpTimestamp;
 };

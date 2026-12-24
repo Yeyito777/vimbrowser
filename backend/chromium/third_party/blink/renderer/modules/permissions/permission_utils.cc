@@ -271,12 +271,9 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
       return CreatePermissionDescriptor(PermissionName::PERSISTENT_STORAGE);
 
     case V8PermissionName::Enum::kAmbientLightSensor:
-      if (!RuntimeEnabledFeatures::SensorExtraClassesEnabled()) {
-        exception_state.ThrowTypeError(
-            "GenericSensorExtraClasses flag is not enabled.");
-        return nullptr;
-      }
-      [[fallthrough]];
+      exception_state.ThrowTypeError(
+          "GenericSensorExtraClasses flag is not enabled.");
+      return nullptr;
     case V8PermissionName::Enum::kAccelerometer:
     case V8PermissionName::Enum::kGyroscope:
     case V8PermissionName::Enum::kMagnetometer:
@@ -286,12 +283,8 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
       return CreatePermissionDescriptor(PermissionName::SCREEN_WAKE_LOCK);
 
     case V8PermissionName::Enum::kNfc: {
-      if (!RuntimeEnabledFeatures::WebNFCEnabled(
-              ExecutionContext::From(script_state))) {
-        exception_state.ThrowTypeError("Web NFC is not enabled.");
-        return nullptr;
-      }
-      return CreatePermissionDescriptor(PermissionName::NFC);
+      exception_state.ThrowTypeError("Web NFC is not enabled.");
+      return nullptr;
     }
 
     case V8PermissionName::Enum::kDisplayCapture:
@@ -325,12 +318,8 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
       return CreatePermissionDescriptor(PermissionName::IDLE_DETECTION);
 
     case V8PermissionName::Enum::kSystemWakeLock: {
-      if (!RuntimeEnabledFeatures::SystemWakeLockEnabled(
-              ExecutionContext::From(script_state))) {
-        exception_state.ThrowTypeError("System Wake Lock is not enabled.");
-        return nullptr;
-      }
-      return CreatePermissionDescriptor(PermissionName::SYSTEM_WAKE_LOCK);
+      exception_state.ThrowTypeError("System Wake Lock is not enabled.");
+      return nullptr;
     }
 
     case V8PermissionName::Enum::kStorageAccess:
@@ -368,13 +357,9 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
     }
 
     case V8PermissionName::Enum::kSpeakerSelection: {
-      if (!RuntimeEnabledFeatures::SpeakerSelectionEnabled(
-              ExecutionContext::From(script_state))) {
-        exception_state.ThrowTypeError(
-            "The Speaker Selection API is not enabled.");
-        return nullptr;
-      }
-      return CreatePermissionDescriptor(PermissionName::SPEAKER_SELECTION);
+      exception_state.ThrowTypeError(
+          "The Speaker Selection API is not enabled.");
+      return nullptr;
     }
 
     case V8PermissionName::Enum::kKeyboardLock: {

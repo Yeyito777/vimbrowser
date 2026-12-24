@@ -355,9 +355,6 @@ struct MediaTrackConstraintSetPlatform {
 
   // W3C Media Capture Extensions
   BooleanConstraint background_blur;
-  BooleanConstraint background_segmentation_mask;
-  BooleanConstraint eye_gaze_correction;
-  BooleanConstraint face_framing;
 
   // Constraints not exposed in Blink at the moment, only through
   // the legacy name interface.

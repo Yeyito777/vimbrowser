@@ -348,13 +348,6 @@ ImageBitmap* OffscreenCanvasRenderingContext2D::TransferToImageBitmap(
   WebFeature feature = WebFeature::kOffscreenCanvasTransferToImageBitmap2D;
   UseCounter::Count(ExecutionContext::From(script_state), feature);
 
-  if (layer_count_ != 0) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "`transferToImageBitmap()` cannot be called while layers are opened.");
-    return nullptr;
-  }
-
   if (!GetOrCreateResourceProvider()) {
     return nullptr;
   }
@@ -425,7 +418,7 @@ void OffscreenCanvasRenderingContext2D::WillDraw(
   } else {
     Host()->DidDraw(dirty_rect_for_commit_);
   }
-  if (layer_count_ == 0 && resource_provider_ != nullptr) [[likely]] {
+  if (resource_provider_ != nullptr) [[likely]] {
     // TODO(crbug.com/1246486): Make auto-flushing layer friendly.
     resource_provider_->FlushIfRecordingLimitExceeded();
   }

@@ -7,14 +7,11 @@
 #include "base/numerics/checked_math.h"
 #include "gpu/command_buffer/client/webgpu_interface.h"
 #include "third_party/blink/renderer/modules/webgpu/gpu_device.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
 bool IsWebGPUMultithreadedWorker(ExecutionContext* execution_context) {
-  return RuntimeEnabledFeatures::WebGPUMultithreadDawnWireOnWorkersEnabled(
-             execution_context) &&
-         execution_context->IsWorkerGlobalScope();
+  return false;
 }
 
 // DawnObjectBase

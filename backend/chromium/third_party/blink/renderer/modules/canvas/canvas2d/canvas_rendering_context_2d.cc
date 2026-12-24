@@ -340,18 +340,7 @@ bool CanvasRenderingContext2D::WritePixels(const SkImageInfo& orig_info,
   if (x <= 0 && y <= 0 && x + orig_info.width() >= host->Size().width() &&
       y + orig_info.height() >= host->Size().height()) {
     MemoryManagedPaintRecorder* recorder = Recorder();
-    if (recorder->HasSideRecording()) {
-      // Even with opened layers, WritePixels would write to the main canvas
-      // surface under the layers. We can therefore clear the paint ops recorded
-      // before the first `beginLayer`, but the layers themselves must be kept
-      // untouched. Note that this operation makes little sense and is actually
-      // disabled in `putImageData` by raising an exception if layers are
-      // opened. Still, it's preferable to handle this scenario here because the
-      // alternative would be to crash or leave the canvas in an invalid state.
-      recorder->ReleaseMainRecording();
-    } else {
-      recorder->RestartRecording();
-    }
+    recorder->RestartRecording();
   } else {
     provider->FlushCanvas();
 
@@ -454,10 +443,7 @@ MemoryManagedPaintCanvas* CanvasRenderingContext2D::GetOrCreatePaintCanvas() {
   if (provider != nullptr) [[likely]] {
     // If we already had a provider, we can check whether it recorded ops passed
     // the autoflush limit.
-    if (layer_count_ == 0) [[likely]] {
-      // TODO(crbug.com/1246486): Make auto-flushing layer friendly.
-      provider->FlushIfRecordingLimitExceeded();
-    }
+    provider->FlushIfRecordingLimitExceeded();
   } else {
     // If we have no provider, try creating one.
     provider = GetOrCreateResourceProvider();
@@ -513,7 +499,7 @@ void CanvasRenderingContext2D::WillDraw(
 
   // Always draw everything during printing.
   if (CanvasResourceProvider* provider = GetResourceProvider();
-      layer_count_ == 0 && provider != nullptr) [[likely]] {
+      provider != nullptr) [[likely]] {
     // TODO(crbug.com/1246486): Make auto-flushing layer friendly.
     provider->FlushIfRecordingLimitExceeded();
   }
@@ -847,14 +833,6 @@ DOMMatrix* CanvasRenderingContext2D::drawElementImage(
     ExceptionState& exception_state) {
   return DrawElementInternal(element, sx, sy, swidth, sheight, dx, dy, dwidth,
                              dheight, exception_state);
-}
-
-void CanvasRenderingContext2D::EnableAccelerationIfPossible() {
-  if (canvas()->GetRasterModeForCanvas2D() == RasterMode::kCPU &&
-      SharedGpuContext::AllowSoftwareToAcceleratedCanvasUpgrade()) {
-    canvas()->SetPreferred2DRasterMode(RasterModeHint::kPreferGPU);
-    DropAndRecreateExistingResourceProvider();
-  }
 }
 
 DOMMatrix* CanvasRenderingContext2D::DrawElementInternal(

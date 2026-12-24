@@ -205,7 +205,6 @@ SourceBuffer::SourceBuffer(std::unique_ptr<WebSourceBuffer> web_source_buffer,
       ExecutionContextLifecycleObserver(source->GetExecutionContext()),
       web_source_buffer_(std::move(web_source_buffer)),
       source_(source),
-      track_defaults_(MakeGarbageCollected<TrackDefaultList>()),
       async_event_queue_(async_event_queue),
       updating_(false),
       timestamp_offset_(0),
@@ -1064,24 +1063,6 @@ void SourceBuffer::ChangeType_Locked(
   // parser will expect an initialization segment first).
 }
 
-void SourceBuffer::setTrackDefaults(TrackDefaultList* track_defaults,
-                                    ExceptionState& exception_state) {
-  // Per 02 Dec 2014 Editor's Draft
-  // http://w3c.github.io/media-source/#widl-SourceBuffer-trackDefaults
-  // 1. If this object has been removed from the sourceBuffers attribute of
-  //    the parent media source, then throw an InvalidStateError exception
-  //    and abort these steps.
-  // 2. If the updating attribute equals true, then throw an InvalidStateError
-  //    exception and abort these steps.
-  if (ThrowExceptionIfRemovedOrUpdating(IsRemoved(), updating_,
-                                        exception_state)) {
-    return;
-  }
-
-  // 3. Update the attribute to the new value.
-  track_defaults_ = track_defaults;
-}
-
 void SourceBuffer::CancelRemove() {
   DCHECK(updating_);
   DCHECK_NE(pending_remove_start_, -1);
@@ -1327,58 +1308,6 @@ T* FindExistingTrackById(const TrackListBase<T>& track_list, const String& id) {
   return track_list.getTrackById(id);
 }
 
-const TrackDefault* SourceBuffer::GetTrackDefault(
-    V8TrackDefaultType::Enum track_type,
-    const AtomicString& byte_stream_track_id) const {
-  // This is a helper for implementation of default track label and default
-  // track language algorithms.
-  // defaultTrackLabel spec:
-  // https://w3c.github.io/media-source/#sourcebuffer-default-track-label
-  // defaultTrackLanguage spec:
-  // https://w3c.github.io/media-source/#sourcebuffer-default-track-language
-
-  // 1. If trackDefaults contains a TrackDefault object with a type attribute
-  //    equal to type and a byteStreamTrackID attribute equal to
-  //    byteStreamTrackID, then return the value of the label/language attribute
-  //    on this matching object and abort these steps.
-  // 2. If trackDefaults contains a TrackDefault object with a type attribute
-  //    equal to type and a byteStreamTrackID attribute equal to an empty
-  //    string, then return the value of the label/language attribute on this
-  //    matching object and abort these steps.
-  // 3. Return an empty string to the caller
-  const TrackDefault* track_default_with_empty_bytestream_id = nullptr;
-  for (unsigned i = 0; i < track_defaults_->length(); ++i) {
-    const TrackDefault* track_default = track_defaults_->item(i);
-    if (track_default->type() != track_type)
-      continue;
-    if (track_default->byteStreamTrackID() == byte_stream_track_id)
-      return track_default;
-    if (!track_default_with_empty_bytestream_id &&
-        track_default->byteStreamTrackID() == "")
-      track_default_with_empty_bytestream_id = track_default;
-  }
-  return track_default_with_empty_bytestream_id;
-}
-
-AtomicString SourceBuffer::DefaultTrackLabel(
-    V8TrackDefaultType::Enum track_type,
-    const AtomicString& byte_stream_track_id) const {
-  // Spec: https://w3c.github.io/media-source/#sourcebuffer-default-track-label
-  const TrackDefault* track_default =
-      GetTrackDefault(track_type, byte_stream_track_id);
-  return track_default ? AtomicString(track_default->label()) : g_empty_atom;
-}
-
-AtomicString SourceBuffer::DefaultTrackLanguage(
-    V8TrackDefaultType::Enum track_type,
-    const AtomicString& byte_stream_track_id) const {
-  // Spec:
-  // https://w3c.github.io/media-source/#sourcebuffer-default-track-language
-  const TrackDefault* track_default =
-      GetTrackDefault(track_type, byte_stream_track_id);
-  return track_default ? AtomicString(track_default->language()) : g_empty_atom;
-}
-
 void SourceBuffer::AddPlaceholderCrossThreadTracks(
     const std::vector<MediaTrackInfo>& new_tracks,
     scoped_refptr<MediaSourceAttachmentSupplement> attachment) {
@@ -1405,14 +1334,12 @@ void SourceBuffer::AddPlaceholderCrossThreadTracks(
     if (track_info.track_type == WebMediaPlayer::kAudioTrack) {
       WebString label = track_info.label;
       if (label.IsEmpty()) {
-        label = DefaultTrackLabel(V8TrackDefaultType::Enum::kAudio,
-                                  track_info.byte_stream_track_id);
+        label = WebString(g_empty_string);
       }
 
       WebString language = track_info.language;
       if (language.IsEmpty()) {
-        language = DefaultTrackLanguage(V8TrackDefaultType::Enum::kAudio,
-                                        track_info.byte_stream_track_id);
+        language = WebString(g_empty_string);
       }
 
       attachment->AddMainThreadAudioTrackToMediaElement(
@@ -1427,14 +1354,12 @@ void SourceBuffer::AddPlaceholderCrossThreadTracks(
     } else if (track_info.track_type == WebMediaPlayer::kVideoTrack) {
       WebString label = track_info.label;
       if (label.IsEmpty()) {
-        label = DefaultTrackLabel(V8TrackDefaultType::Enum::kVideo,
-                                  track_info.byte_stream_track_id);
+        label = WebString(g_empty_string);
       }
 
       WebString language = track_info.language;
       if (language.IsEmpty()) {
-        language = DefaultTrackLanguage(V8TrackDefaultType::Enum::kVideo,
-                                        track_info.byte_stream_track_id);
+        language = WebString(g_empty_string);
       }
       attachment->AddMainThreadVideoTrackToMediaElement(
           track_info.id, track_info.kind, std::move(label), std::move(language),
@@ -1642,8 +1567,7 @@ bool SourceBuffer::InitializationSegmentReceived(
       //       to "audio" and assign the value returned by the algorithm to
       //       audio language.
       if (language.IsEmpty() || language == "und")
-        language = DefaultTrackLanguage(V8TrackDefaultType::Enum::kAudio,
-                                        byte_stream_track_id);
+        language = WebString(g_empty_string);
       // 5.2.4 Let audio label be a label specified in the initialization
       //       segment for this track or an empty string if no label info is
       //       present.
@@ -1653,8 +1577,7 @@ bool SourceBuffer::InitializationSegmentReceived(
       //       track ID and type set to "audio" and assign the value returned by
       //       the algorithm to audio label.
       if (label.IsEmpty())
-        label = DefaultTrackLabel(V8TrackDefaultType::Enum::kAudio,
-                                  byte_stream_track_id);
+        label = WebString(g_empty_string);
       // 5.2.6 Let audio kinds be an array of kind strings specified in the
       //       initialization segment for this track or an empty array if no
       //       kind information is provided.
@@ -1705,8 +1628,7 @@ bool SourceBuffer::InitializationSegmentReceived(
       //       to "video" and assign the value returned by the algorithm to
       //       video language.
       if (language.IsEmpty() || language == "und")
-        language = DefaultTrackLanguage(V8TrackDefaultType::Enum::kVideo,
-                                        byte_stream_track_id);
+        language = WebString(g_empty_string);
       // 5.3.4 Let video label be a label specified in the initialization
       //       segment for this track or an empty string if no label info is
       //       present.
@@ -1716,8 +1638,7 @@ bool SourceBuffer::InitializationSegmentReceived(
       //       track ID and type set to "video" and assign the value returned by
       //       the algorithm to video label.
       if (label.IsEmpty())
-        label = DefaultTrackLabel(V8TrackDefaultType::Enum::kVideo,
-                                  byte_stream_track_id);
+        label = WebString(g_empty_string);
       // 5.3.6 Let video kinds be an array of kind strings specified in the
       //       initialization segment for this track or an empty array if no
       //       kind information is provided.
@@ -2244,7 +2165,6 @@ void SourceBuffer::AppendError(
 
 void SourceBuffer::Trace(Visitor* visitor) const {
   visitor->Trace(source_);
-  visitor->Trace(track_defaults_);
   visitor->Trace(async_event_queue_);
   visitor->Trace(append_encoded_chunks_resolver_);
   visitor->Trace(audio_tracks_);

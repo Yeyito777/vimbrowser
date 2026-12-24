@@ -43,11 +43,8 @@
 #include "third_party/blink/public/mojom/frame/color_scheme.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/idl_types.h"
 #include "third_party/blink/renderer/bindings/core/v8/native_value_traits_impl.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_union_object_objectarray_string.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_begin_layer_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_fill_rule.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_typedefs.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_union_canvasfilter_string.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css/css_value.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser.h"
@@ -78,7 +75,6 @@
 #include "third_party/blink/renderer/core/typed_arrays/array_buffer_view_helpers.h"
 #include "third_party/blink/renderer/core/typed_arrays/dom_typed_array.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/cached_color.h"
-#include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_filter.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_gradient.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_image_source_util.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.h"
@@ -116,7 +112,6 @@
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/heap/visitor.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/transforms/affine_transform.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
@@ -401,8 +396,7 @@ void Canvas2DRecorderContext::save() {
   cc::PaintCanvas* canvas = GetOrCreatePaintCanvas();
 
   state_stack_.push_back(MakeGarbageCollected<CanvasRenderingContext2DState>(
-      GetState(), CanvasRenderingContext2DState::kDontCopyClipList,
-      CanvasRenderingContext2DState::SaveType::kSaveRestore));
+      GetState(), CanvasRenderingContext2DState::kDontCopyClipList));
   max_state_stack_depth_ =
       std::max(state_stack_.size(), max_state_stack_depth_);
 
@@ -424,301 +418,11 @@ void Canvas2DRecorderContext::restore(ExceptionState& exception_state) {
     return;
   }
 
-  // Verify that the top of the stack was pushed with Save.
-  if (GetState().GetSaveType() !=
-      CanvasRenderingContext2DState::SaveType::kSaveRestore) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "Called `restore()` with no matching `save()` inside layer.");
-    return;
-  }
-
   if (cc::PaintCanvas* canvas = GetOrCreatePaintCanvas()) {
     canvas->restore();
   }
 
   PopStateStack();
-  ValidateStateStack();
-}
-
-void Canvas2DRecorderContext::beginLayerImpl(ScriptState* script_state,
-                                             const BeginLayerOptions* options,
-                                             ExceptionState* exception_state) {
-  if (isContextLost()) [[unlikely]] {
-    return;
-  }
-
-  sk_sp<PaintFilter> filter;
-  if (options != nullptr) {
-    CHECK(exception_state != nullptr);
-    if (const V8CanvasFilterInput* filter_input = options->filter();
-        filter_input != nullptr) {
-      AddLayerFilterUserCount(filter_input);
-
-      HTMLCanvasElement* canvas_for_filter = HostAsHTMLCanvasElement();
-      FilterOperations filter_operations = CanvasFilter::CreateFilterOperations(
-          *filter_input, AccessFont(canvas_for_filter), canvas_for_filter,
-          CHECK_DEREF(ExecutionContext::From(script_state)), *exception_state);
-      if (exception_state->HadException()) {
-        return;
-      }
-
-      const gfx::SizeF canvas_viewport(Width(), Height());
-      FilterEffectBuilder filter_effect_builder(
-          gfx::RectF(canvas_viewport), canvas_viewport,
-          1.0f,  // Deliberately ignore zoom on the canvas element.
-          Color::kBlack, mojom::blink::ColorScheme::kLight);
-
-      filter = paint_filter_builder::Build(
-          filter_effect_builder.BuildFilterEffect(std::move(filter_operations),
-                                                  !OriginClean()),
-          kInterpolationSpaceSRGB);
-    }
-  }
-
-  // Create the `PaintCanvas` AFTER parsing the filter. It's possible for
-  // filters to reset the canvas, using a custom object property getter for
-  // instance.
-  if (!GetOrCreatePaintCanvas()) {
-    return;
-  }
-
-  MemoryManagedPaintRecorder* recorder = Recorder();
-  if (!recorder) {
-    return;
-  }
-
-  ValidateStateStack();
-
-  if (layer_count_ == 0) {
-    recorder->BeginSideRecording();
-  }
-
-  ++layer_count_;
-
-  // Layers are recorded on a side canvas to allow flushes with unclosed layers.
-  // When calling `BeginSideRecording()` for the top level layer,
-  // `getRecordingCanvas()` goes from returning the main canvas to returning the
-  // side canvas storing layer content.
-  cc::PaintCanvas& layer_canvas = recorder->getRecordingCanvas();
-
-  const CanvasRenderingContext2DState& state = GetState();
-  CanvasRenderingContext2DState::SaveType save_type =
-      SaveLayerForState(state, filter, layer_canvas);
-  state_stack_.push_back(MakeGarbageCollected<CanvasRenderingContext2DState>(
-      state, CanvasRenderingContext2DState::kDontCopyClipList, save_type));
-  max_state_stack_depth_ =
-      std::max(state_stack_.size(), max_state_stack_depth_);
-
-  ValidateStateStack();
-
-  // Reset compositing attributes.
-  setShadowOffsetX(0);
-  setShadowOffsetY(0);
-  setShadowBlur(0);
-  CanvasRenderingContext2DState& layer_state = GetState();
-  layer_state.SetShadowColor(Color::kTransparent);
-  DCHECK(!layer_state.ShouldDrawShadows());
-  setGlobalAlpha(1.0);
-  setGlobalCompositeOperation("source-over");
-  setFilter(script_state,
-            MakeGarbageCollected<V8UnionCanvasFilterOrString>("none"));
-}
-
-void Canvas2DRecorderContext::AddLayerFilterUserCount(
-    const V8CanvasFilterInput* filter_input) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvas2DLayersFilters);
-  if (filter_input->GetContentType() ==
-      V8CanvasFilterInput::ContentType::kString) {
-    UseCounter::Count(GetTopExecutionContext(),
-                      WebFeature::kCanvas2DLayersCSSFilters);
-  } else {
-    UseCounter::Count(GetTopExecutionContext(),
-                      WebFeature::kCanvas2DLayersFilterObjects);
-  }
-}
-
-class ScopedResetCtm {
- public:
-  ScopedResetCtm(const CanvasRenderingContext2DState& state,
-                 cc::PaintCanvas& canvas)
-      : canvas_(canvas) {
-    if (!state.GetTransform().IsIdentity()) {
-      ctm_to_restore_ = canvas_->getLocalToDevice();
-      canvas_->save();
-      canvas_->setMatrix(SkM44());
-    }
-  }
-  ~ScopedResetCtm() {
-    if (ctm_to_restore_.has_value()) {
-      canvas_->setMatrix(*ctm_to_restore_);
-    }
-  }
-
- private:
-  const raw_ref<cc::PaintCanvas> canvas_;
-  std::optional<SkM44> ctm_to_restore_;
-};
-
-namespace {
-sk_sp<PaintFilter> CombineFilters(sk_sp<PaintFilter> first,
-                                  sk_sp<PaintFilter> second) {
-  if (second) {
-    return sk_make_sp<ComposePaintFilter>(std::move(first), std::move(second));
-  }
-  return first;
-}
-}  // namespace
-
-CanvasRenderingContext2DState::SaveType
-Canvas2DRecorderContext::SaveLayerForState(
-    const CanvasRenderingContext2DState& state,
-    sk_sp<PaintFilter> layer_filter,
-    cc::PaintCanvas& canvas) {
-  if (!IsTransformInvertible()) {
-    canvas.saveLayerAlphaf(1.0f);
-    return CanvasRenderingContext2DState::SaveType::kBeginEndLayerOneSave;
-  }
-
-  const int initial_save_count = canvas.getSaveCount();
-  bool needs_compositing = state.GlobalComposite() != SkBlendMode::kSrcOver;
-  sk_sp<PaintFilter> context_filter = StateGetFilter();
-
-  // The "copy" globalCompositeOperation replaces everything that was in the
-  // canvas. We therefore have to clear the canvas before proceeding. Since the
-  // shadow and foreground are composited one after the other, the foreground
-  // gets composited over the shadow itself. This means that in "copy"
-  // compositing mode, drawing the foreground will clear the shadow. There's
-  // therefore no need to draw the shadow at all.
-  //
-  // Global states must be applied on the result of the layer's filter, so the
-  // filter has to go in a nested layer.
-  //
-  // For globalAlpha + (shadows or compositing), we must use two nested layers.
-  // The inner one applies the alpha and the outer one applies the shadow and/or
-  // compositing. This is needed to get a transparent foreground, as the alpha
-  // would otherwise be applied to the result of foreground+background.
-  if (state.GlobalComposite() == SkBlendMode::kSrc) {
-    canvas.clear(HasAlpha() ? SkColors::kTransparent : SkColors::kBlack);
-    if (context_filter) {
-      ScopedResetCtm scoped_reset_ctm(state, canvas);
-      cc::PaintFlags flags;
-      flags.setImageFilter(std::move(context_filter));
-      canvas.saveLayer(flags);
-    }
-    needs_compositing = false;
-  } else if (bool should_draw_shadow = state.ShouldDrawShadows(),
-             needs_composited_draw = BlendModeRequiresCompositedDraw(state);
-             context_filter || should_draw_shadow || needs_composited_draw) {
-    if (should_draw_shadow && (context_filter || needs_composited_draw)) {
-      ScopedResetCtm scoped_reset_ctm(state, canvas);
-      // According to the WHATWG spec, the shadow and foreground need to be
-      // composited independently to the canvas, one after the other
-      // (https://html.spec.whatwg.org/multipage/canvas.html#drawing-model).
-      // This is done by drawing twice, once for the background and once more
-      // for the foreground. For layers, we can do this by passing two filters
-      // that will each do a composite pass of the input to the destination.
-      // Passing `nullptr` for the second pass means no filter is applied to the
-      // foreground.
-      cc::PaintFlags flags;
-      flags.setBlendMode(state.GlobalComposite());
-      sk_sp<PaintFilter> shadow_filter =
-          CombineFilters(state.ShadowOnlyImageFilter(), context_filter);
-      canvas.saveLayerFilters(
-          {{std::move(shadow_filter), std::move(context_filter)}}, flags);
-    } else if (should_draw_shadow) {
-      ScopedResetCtm scoped_reset_ctm(state, canvas);
-      cc::PaintFlags flags;
-      flags.setImageFilter(state.ShadowAndForegroundImageFilter());
-      flags.setBlendMode(state.GlobalComposite());
-      canvas.saveLayer(flags);
-    } else if (context_filter) {
-      ScopedResetCtm scoped_reset_ctm(state, canvas);
-      cc::PaintFlags flags;
-      flags.setBlendMode(state.GlobalComposite());
-      flags.setImageFilter(std::move(context_filter));
-      canvas.saveLayer(flags);
-    } else {
-      cc::PaintFlags flags;
-      flags.setBlendMode(state.GlobalComposite());
-      canvas.saveLayer(flags);
-    }
-    needs_compositing = false;
-  }
-
-  if (layer_filter || needs_compositing) {
-    cc::PaintFlags flags;
-    flags.setAlphaf(static_cast<float>(state.GlobalAlpha()));
-    flags.setImageFilter(layer_filter);
-    if (needs_compositing) {
-      flags.setBlendMode(state.GlobalComposite());
-    }
-    canvas.saveLayer(flags);
-  } else if (state.GlobalAlpha() != 1 ||
-             initial_save_count == canvas.getSaveCount()) {
-    canvas.saveLayerAlphaf(state.GlobalAlpha());
-  }
-
-  const int save_diff = canvas.getSaveCount() - initial_save_count;
-  return CanvasRenderingContext2DState::LayerSaveCountToSaveType(save_diff);
-}
-
-void Canvas2DRecorderContext::endLayer(ExceptionState& exception_state) {
-  if (isContextLost()) [[unlikely]] {
-    return;
-  }
-
-  ValidateStateStack();
-  if (state_stack_.size() <= 1 || layer_count_ <= 0) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "Called `endLayer()` with no matching `beginLayer()`.");
-    return;
-  }
-
-  // Verify that the top of the stack was pushed with `beginLayer`.
-  if (!GetState().IsLayerSaveType()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "Called `endLayer()` with no matching `beginLayer()` inside parent "
-        "`save()`/`restore()` pair.");
-    return;
-  }
-
-  // Make sure we have a recorder and paint canvas.
-  if (!GetOrCreatePaintCanvas()) {
-    return;
-  }
-
-  MemoryManagedPaintRecorder* recorder = Recorder();
-  if (!recorder) {
-    return;
-  }
-
-  cc::PaintCanvas& layer_canvas = recorder->getRecordingCanvas();
-  for (int i = 0, to_restore = state_stack_.back()->LayerSaveCount();
-       i < to_restore; ++i) {
-    layer_canvas.restore();
-  }
-
-  PopStateStack();
-
-  --layer_count_;
-  if (layer_count_ == 0) {
-    recorder->EndSideRecording();
-  }
-
-  // Layers are recorded on a side canvas to allow flushes with unclosed layers.
-  // When calling `EndSideRecording()` for the lop layer, `getRecordingCanvas()`
-  // goes from returning the side canvas storing the layers content to returning
-  // the main canvas.
-  cc::PaintCanvas& parent_canvas = recorder->getRecordingCanvas();
-  SkIRect clip_bounds;
-  if (parent_canvas.getDeviceClipBounds(&clip_bounds)) {
-    WillDraw(clip_bounds, CanvasPerformanceMonitor::DrawType::kOther);
-  }
-
   ValidateStateStack();
 }
 
@@ -740,33 +444,12 @@ void Canvas2DRecorderContext::PopStateStack() {
 void Canvas2DRecorderContext::ValidateStateStackImpl(
     const cc::PaintCanvas* canvas) const {
   DCHECK_GE(state_stack_.size(), 1u);
-  DCHECK_GT(state_stack_.size(), base::checked_cast<wtf_size_t>(layer_count_));
-
-  using SaveType = CanvasRenderingContext2DState::SaveType;
-  DCHECK_EQ(state_stack_[0]->GetSaveType(), SaveType::kInitial);
-
-  int actual_layer_count = 0;
-  int extra_layer_saves = 0;
-  for (wtf_size_t i = 1; i < state_stack_.size(); ++i) {
-    if (RuntimeEnabledFeatures::Canvas2dLayersEnabled()) {
-      DCHECK_NE(state_stack_[i]->GetSaveType(), SaveType::kInitial);
-    } else {
-      DCHECK_EQ(state_stack_[i]->GetSaveType(), SaveType::kSaveRestore);
-    }
-
-    if (state_stack_[i]->IsLayerSaveType()) {
-      ++actual_layer_count;
-      extra_layer_saves += state_stack_[i]->LayerSaveCount() - 1;
-    }
-  }
-  DCHECK_EQ(layer_count_, actual_layer_count);
 
   if (const MemoryManagedPaintRecorder* recorder = Recorder();
       recorder != nullptr) {
     if (canvas == nullptr) {
       canvas = &recorder->GetMainCanvas();
     }
-    const cc::PaintCanvas* layer_canvas = recorder->GetSideCanvas();
 
     // The canvas should always have an initial save frame, to support
     // resetting the top level matrix and clip.
@@ -776,12 +459,11 @@ void Canvas2DRecorderContext::ValidateStateStackImpl(
       // Recording canvases always starts with a baseline save that we have to
       // account for here.
       int main_saves = canvas->getSaveCount() - 1;
-      int layer_saves = layer_canvas ? layer_canvas->getSaveCount() - 1 : 0;
 
       // The state stack depth should match the number of saves in the
-      // recording (taking in to account that some layers require two saves).
-      DCHECK_EQ(base::checked_cast<wtf_size_t>(main_saves + layer_saves),
-                state_stack_.size() + extra_layer_saves);
+      // recording.
+      DCHECK_EQ(base::checked_cast<wtf_size_t>(main_saves),
+                state_stack_.size());
     }
   }
 }
@@ -792,12 +474,6 @@ void Canvas2DRecorderContext::RestoreMatrixClipStack(cc::PaintCanvas* c) const {
   }
   AffineTransform prev_transform;
   for (const Member<CanvasRenderingContext2DState>& curr_state : state_stack_) {
-    if (curr_state->IsLayerSaveType()) {
-      // Layers are stored in a separate recording that never gets flushed, so
-      // we are done restoring the main recording.
-      break;
-    }
-
     c->save();
 
     if (curr_state->HasClip()) {
@@ -821,7 +497,6 @@ void Canvas2DRecorderContext::ResetInternal() {
   ValidateStateStack();
   state_stack_.resize(1);
   state_stack_.front() = MakeGarbageCollected<CanvasRenderingContext2DState>();
-  layer_count_ = 0;
   SetIsTransformInvertible(true);
 
   CanvasPath::Clear();
@@ -1269,17 +944,6 @@ void Canvas2DRecorderContext::setGlobalAlpha(double alpha) {
   state.SetGlobalAlpha(alpha);
 }
 
-double Canvas2DRecorderContext::globalHDRHeadroom() const {
-  return GetState().GlobalHDRHeadroom();
-}
-
-void Canvas2DRecorderContext::setGlobalHDRHeadroom(double h) {
-  if (h < 0.f || std::isnan(h)) {
-    return;
-  }
-  GetState().SetGlobalHDRHeadroom(h);
-}
-
 String Canvas2DRecorderContext::globalCompositeOperation() const {
   auto [composite_op, blend_mode] =
       CompositeAndBlendOpsFromSkBlendMode(GetState().GlobalComposite());
@@ -1301,50 +965,32 @@ void Canvas2DRecorderContext::setGlobalCompositeOperation(
   state.SetGlobalComposite(sk_blend_mode);
 }
 
-const V8UnionCanvasFilterOrString* Canvas2DRecorderContext::filter() const {
-  const CanvasRenderingContext2DState& state = GetState();
-  if (CanvasFilter* filter = state.GetCanvasFilter()) {
-    return MakeGarbageCollected<V8UnionCanvasFilterOrString>(filter);
-  }
-  return MakeGarbageCollected<V8UnionCanvasFilterOrString>(
-      state.UnparsedCSSFilter());
+String Canvas2DRecorderContext::filter() const {
+  return GetState().UnparsedCSSFilter();
 }
 
-void Canvas2DRecorderContext::setFilter(
-    ScriptState* script_state,
-    const V8UnionCanvasFilterOrString* input) {
-  if (!input) {
+void Canvas2DRecorderContext::setFilter(ScriptState* script_state,
+                                        const String& filter_string) {
+  if (filter_string.IsNull()) {
     return;
   }
 
   CanvasRenderingContext2DState& state = GetState();
-  switch (input->GetContentType()) {
-    case V8UnionCanvasFilterOrString::ContentType::kCanvasFilter:
-      UseCounter::Count(GetTopExecutionContext(),
-                        WebFeature::kCanvasRenderingContext2DCanvasFilter);
-      state.SetCanvasFilter(input->GetAsCanvasFilter());
-      SnapshotStateForFilter();
-      break;
-    case V8UnionCanvasFilterOrString::ContentType::kString: {
-      const String& filter_string = input->GetAsString();
-      if (!state.GetCanvasFilter() && !state.IsFontDirtyForFilter() &&
-          filter_string == state.UnparsedCSSFilter()) {
-        return;
-      }
-      const CSSValue* css_value = CSSParser::ParseSingleValue(
-          CSSPropertyID::kFilter, filter_string,
-          MakeGarbageCollected<CSSParserContext>(
-              kHTMLStandardMode,
-              ExecutionContext::From(script_state)->GetSecureContextMode()));
-      if (!css_value || css_value->IsCSSWideKeyword()) {
-        return;
-      }
-      state.SetUnparsedCSSFilter(filter_string);
-      state.SetCSSFilter(css_value);
-      SnapshotStateForFilter();
-      break;
-    }
+  if (!state.IsFontDirtyForFilter() &&
+      filter_string == state.UnparsedCSSFilter()) {
+    return;
   }
+  const CSSValue* css_value = CSSParser::ParseSingleValue(
+      CSSPropertyID::kFilter, filter_string,
+      MakeGarbageCollected<CSSParserContext>(
+          kHTMLStandardMode,
+          ExecutionContext::From(script_state)->GetSecureContextMode()));
+  if (!css_value || css_value->IsCSSWideKeyword()) {
+    return;
+  }
+  state.SetUnparsedCSSFilter(filter_string);
+  state.SetCSSFilter(css_value);
+  SnapshotStateForFilter();
 }
 
 void Canvas2DRecorderContext::scale(double sx, double sy) {
@@ -2266,13 +1912,6 @@ void Canvas2DRecorderContext::drawImage(CanvasImageSource* image_source,
           DOMExceptionCode::kInvalidStateError,
           "The HTMLImageElement provided is in the 'broken' state.");
     }
-    if (source_image_status == kLayersOpenInCanvasSource) {
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kInvalidStateError,
-          "`drawImage()` with a canvas as a source cannot be called while "
-          "layers are open in the the source canvas.");
-      return;
-    }
     if (!image || !image->width() || !image->height()) {
       return;
     }
@@ -2469,12 +2108,6 @@ CanvasPattern* Canvas2DRecorderContext::createPattern(
       break;
     case kIncompleteSourceImageStatus:
       return nullptr;
-    case kLayersOpenInCanvasSource:
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kInvalidStateError,
-          "`createPattern()` with a canvas as a source cannot be called while "
-          "layers are open in the source canvas.");
-      return nullptr;
     default:
       NOTREACHED();
   }
@@ -2569,12 +2202,6 @@ void Canvas2DRecorderContext::drawMesh(
       exception_state.ThrowDOMException(
           DOMExceptionCode::kInvalidStateError,
           "The HTMLImageElement provided is in the 'broken' state.");
-      return;
-    case kLayersOpenInCanvasSource:
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kInvalidStateError,
-          "`drawMesh()` with a canvas as a source cannot be called while "
-          "layers are open in the the source canvas.");
       return;
     default:
       break;
@@ -2740,7 +2367,7 @@ void Canvas2DRecorderContext::WillOverwriteCanvas(
   }
 
   if (MemoryManagedPaintRecorder* recorder = Recorder(); recorder != nullptr) {
-    recorder->RestartCurrentLayer();
+    recorder->DropDrawOps();
   }
 }
 

@@ -314,14 +314,6 @@ class MODULES_EXPORT AudioContext final
   // Record the current autoplay metrics.
   void RecordAutoplayMetrics();
 
-  // Schedule an async task to transition the context state to "running".
-  void ScheduleInitialTransitionToRunning();
-  void PerformInitialTransitionToRunning();
-
-  // Schedule an async task to transition the context state to "suspended".
-  void ScheduleTransitionToSuspended();
-  void PerformTransitionToSuspended();
-
   // Starts rendering via AudioDestinationNode. This sets the self-referencing
   // pointer to this object.
   void StartRendering() override;

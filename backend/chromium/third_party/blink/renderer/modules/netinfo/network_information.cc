@@ -9,7 +9,6 @@
 #include "base/time/time.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-blink.h"
 #include "third_party/blink/public/platform/task_type.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_connection_type.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_effective_connection_type.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -18,7 +17,6 @@
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/modules/event_target_modules.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/supplementable.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -26,30 +24,6 @@
 namespace blink {
 
 namespace {
-
-V8ConnectionType::Enum ConnectionTypeToEnum(WebConnectionType type) {
-  switch (type) {
-    case kWebConnectionTypeCellular2G:
-    case kWebConnectionTypeCellular3G:
-    case kWebConnectionTypeCellular4G:
-      return V8ConnectionType::Enum::kCellular;
-    case kWebConnectionTypeBluetooth:
-      return V8ConnectionType::Enum::kBluetooth;
-    case kWebConnectionTypeEthernet:
-      return V8ConnectionType::Enum::kEthernet;
-    case kWebConnectionTypeWifi:
-      return V8ConnectionType::Enum::kWifi;
-    case kWebConnectionTypeWimax:
-      return V8ConnectionType::Enum::kWimax;
-    case kWebConnectionTypeOther:
-      return V8ConnectionType::Enum::kOther;
-    case kWebConnectionTypeNone:
-      return V8ConnectionType::Enum::kNone;
-    case kWebConnectionTypeUnknown:
-      return V8ConnectionType::Enum::kUnknown;
-  }
-  NOTREACHED();
-}
 
 V8EffectiveConnectionType::Enum EffectiveConnectionTypeToEnum(
     WebEffectiveConnectionType type) {
@@ -81,33 +55,6 @@ NetworkInformation::~NetworkInformation() {
 
 bool NetworkInformation::IsObserving() const {
   return !!connection_observer_handle_;
-}
-
-V8ConnectionType NetworkInformation::type() const {
-  if (RuntimeEnabledFeatures::NetInfoConstantTypeEnabled()) {
-    return V8ConnectionType(V8ConnectionType::Enum::kUnknown);
-  }
-
-  // type_ is only updated when listening for events, so ask
-  // networkStateNotifier if not listening (crbug.com/379841).
-  if (!IsObserving()) {
-    return V8ConnectionType(
-        ConnectionTypeToEnum(GetNetworkStateNotifier().ConnectionType()));
-  }
-
-  // If observing, return m_type which changes when the event fires, per spec.
-  return V8ConnectionType(ConnectionTypeToEnum(type_));
-}
-
-double NetworkInformation::downlinkMax() const {
-  if (RuntimeEnabledFeatures::NetInfoConstantTypeEnabled()) {
-    return std::numeric_limits<double>::infinity();
-  }
-
-  if (!IsObserving())
-    return GetNetworkStateNotifier().MaxBandwidth();
-
-  return downlink_max_mbps_;
 }
 
 V8EffectiveConnectionType NetworkInformation::effectiveType() {
@@ -199,26 +146,12 @@ void NetworkInformation::ConnectionChange(
   }
 
   // This can happen if the observer removes and then adds itself again
-  // during notification, or if |transport_rtt| was the only metric that
-  // changed.
-  if (type_ == type && downlink_max_mbps_ == downlink_max_mbps &&
-      !network_quality_estimate_changed && save_data_ == save_data) {
+  // during notification, or if |transport_rtt|, |type| or |downlink_max_mbps|
+  // were the only metrics that changed.
+  if (!network_quality_estimate_changed && save_data_ == save_data) {
     return;
   }
 
-  // If the NetInfoDownlinkMaxEnabled is not enabled, then |type| and
-  // |downlink_max_mbps| should not be checked for change.
-  if (!RuntimeEnabledFeatures::NetInfoDownlinkMaxEnabled() &&
-      !network_quality_estimate_changed && save_data_ == save_data) {
-    return;
-  }
-
-  bool type_changed =
-      RuntimeEnabledFeatures::NetInfoDownlinkMaxEnabled() &&
-      (type_ != type || downlink_max_mbps_ != downlink_max_mbps);
-
-  type_ = type;
-  downlink_max_mbps_ = downlink_max_mbps;
   if (network_quality_estimate_changed) {
     effective_type_ = effective_type;
     http_rtt_msec_ = new_http_rtt_msec;
@@ -226,8 +159,6 @@ void NetworkInformation::ConnectionChange(
   }
   save_data_ = save_data;
 
-  if (type_changed)
-    DispatchEvent(*Event::Create(event_type_names::kTypechange));
   DispatchEvent(*Event::Create(event_type_names::kChange));
 }
 
@@ -275,7 +206,6 @@ void NetworkInformation::ContextDestroyed() {
 
 void NetworkInformation::StartObserving() {
   if (!IsObserving() && !context_stopped_) {
-    type_ = GetNetworkStateNotifier().ConnectionType();
     DCHECK(!connection_observer_handle_);
     connection_observer_handle_ =
         GetNetworkStateNotifier().AddConnectionObserver(
@@ -310,11 +240,13 @@ NetworkInformation::NetworkInformation(NavigatorBase& navigator)
       ExecutionContextLifecycleObserver(navigator.GetExecutionContext()),
       web_holdback_console_message_shown_(false),
       context_stopped_(false) {
+  WebConnectionType type;
+  double downlink_max_mbps;
   std::optional<base::TimeDelta> http_rtt;
   std::optional<double> downlink_mbps;
 
   GetNetworkStateNotifier().GetMetricsWithWebHoldback(
-      &type_, &downlink_max_mbps_, &effective_type_, &http_rtt, &downlink_mbps,
+      &type, &downlink_max_mbps, &effective_type_, &http_rtt, &downlink_mbps,
       &save_data_);
 
   http_rtt_msec_ = GetNetworkStateNotifier().RoundRtt(Host(), http_rtt);

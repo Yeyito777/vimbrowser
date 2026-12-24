@@ -76,12 +76,9 @@ class MODULES_EXPORT AXNodeObject : public AXObject {
   // The ARIA role, not taking the native role into account.
   ax::mojom::blink::Role aria_role_ = ax::mojom::blink::Role::kUnknown;
 
-  bool HasCustomElementTreeProcessing() const;
-  bool ShouldIncludeCustomElement() const;
   AXObjectInclusion ShouldIncludeBasedOnSemantics(
       IgnoredReasons* = nullptr) const;
   bool ComputeIsIgnored(IgnoredReasons*) const override;
-  bool ComputeIsIgnoredAsInsideInactiveScrollMarkerTab() const override;
   ax::mojom::blink::Role DetermineRoleValue() override;
   ax::mojom::blink::Role NativeRoleIgnoringAria() const override;
   void AlterSliderOrSpinButtonValue(bool increase);

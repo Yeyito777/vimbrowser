@@ -4,14 +4,8 @@
 
 // https://github.com/WICG/storage-buckets
 
-enum StorageBucketDurability {
-  "strict",
-  "relaxed"
-};
-
 dictionary StorageBucketOptions {
   boolean persisted;
-  [RuntimeEnabled=StorageBucketsDurability] StorageBucketDurability durability;
   [EnforceRange] unsigned long long quota;
   DOMHighResTimeStamp expires;
 };

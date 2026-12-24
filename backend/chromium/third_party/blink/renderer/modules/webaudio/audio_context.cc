@@ -540,14 +540,7 @@ AudioContext* AudioContext::Create(ExecutionContext* context,
     TRACE_EVENT1("webaudio", "AudioContext::Create - allowed to start",
                  "UUID", audio_context->Uuid());
     audio_context->StartRendering();
-    if (RuntimeEnabledFeatures::AudioContextAsyncStateTransitionsEnabled()) {
-      // The state of AudioContext is "suspended" immediately after construction
-      // and transitions to "running" asynchronously.
-      // https://webaudio.github.io/web-audio-api/#AudioContext-constructors
-      audio_context->ScheduleInitialTransitionToRunning();
-    } else {
-      audio_context->SetContextState(V8AudioContextState::Enum::kRunning);
-    }
+    audio_context->SetContextState(V8AudioContextState::Enum::kRunning);
   } else {
     TRACE_EVENT1("webaudio", "AudioContext::Create - NOT allowed to start",
                  "UUID", audio_context->Uuid());
@@ -750,31 +743,6 @@ ScriptPromise<IDLUndefined> AudioContext::suspendContext(
                           "Cannot suspend a closed AudioContext."));
   }
 
-  if (RuntimeEnabledFeatures::AudioContextAsyncStateTransitionsEnabled()) {
-    // The transition to "suspended" is executed asynchronously to prevent race
-    // conditions when suspend() is called immediately after construction.
-    // https://webaudio.github.io/web-audio-api/#dom-audiocontext-suspend
-    auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(
-        script_state, exception_state.GetContext());
-    auto promise = resolver->Promise();
-
-    {
-      DeferredTaskHandler::GraphAutoLocker locker(this);
-      pending_suspend_resolvers_.push_back(resolver);
-    }
-
-    // If resume() is called before the async transition to "suspended" runs,
-    // it will clear this flag to make that task a no-op.
-    suspended_by_user_ = true;
-
-    // Probe reports the user action to the inspector synchronously.
-    probe::DidSuspendAudioContext(GetExecutionContext());
-
-    // The actual state transition will happen asynchronously.
-    ScheduleTransitionToSuspended();
-    return promise;
-  }
-
   suspended_by_user_ = true;
 
   // Stop rendering now.
@@ -960,88 +928,6 @@ void AudioContext::DidClose() {
 
 bool AudioContext::IsContextCleared() const {
   return close_resolver_ || BaseAudioContext::IsContextCleared();
-}
-
-void AudioContext::ScheduleInitialTransitionToRunning() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
-  DCHECK(!pending_initial_transition_to_running_);
-
-  pending_initial_transition_to_running_ = true;
-
-  // Track pages creating an AudioContext with async state transitions enabled.
-  // Two other counters will measure state reads during pending transitions.
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kAudioContextAsyncStateTransitions);
-
-  GetExecutionContext()
-      ->GetTaskRunner(TaskType::kMediaElementEvent)
-      ->PostTask(
-          FROM_HERE,
-          blink::BindOnce(&AudioContext::PerformInitialTransitionToRunning,
-                          WrapWeakPersistent(this)));
-}
-
-void AudioContext::PerformInitialTransitionToRunning() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
-
-  if (!pending_initial_transition_to_running_) {
-    return;  // Cancelled by DidClose().
-  }
-  pending_initial_transition_to_running_ = false;
-
-  if (ContextState() == V8AudioContextState::Enum::kSuspended) {
-    SetContextState(V8AudioContextState::Enum::kRunning);
-  }
-
-  // Resolve pending resume() promises now that we are in the "running" state.
-  HeapVector<Member<ScriptPromiseResolver<IDLUndefined>>> resolvers;
-  {
-    DeferredTaskHandler::GraphAutoLocker locker(this);
-    resolvers.swap(pending_promises_resolvers_);
-    is_resolving_resume_promises_ = false;
-  }
-  for (auto& resolver : resolvers) {
-    resolver->Resolve();
-  }
-}
-
-void AudioContext::ScheduleTransitionToSuspended() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
-
-  GetExecutionContext()
-      ->GetTaskRunner(TaskType::kMediaElementEvent)
-      ->PostTask(FROM_HERE,
-                 blink::BindOnce(&AudioContext::PerformTransitionToSuspended,
-                                 WrapWeakPersistent(this)));
-}
-
-void AudioContext::PerformTransitionToSuspended() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
-
-  HeapVector<Member<ScriptPromiseResolver<IDLUndefined>>> resolvers;
-  {
-    DeferredTaskHandler::GraphAutoLocker locker(this);
-    resolvers.swap(pending_suspend_resolvers_);
-  }
-
-  // If the context has already been closed, reject pending suspend promises.
-  if (ContextState() == V8AudioContextState::Enum::kClosed) {
-    for (auto& resolver : resolvers) {
-      resolver->Reject(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kInvalidStateError,
-          "Cannot suspend a closed AudioContext."));
-    }
-    return;
-  }
-
-  // Stop rendering unless resume() was called after this task was scheduled.
-  if (suspended_by_user_ && destination()) {
-    SuspendRendering();
-  }
-
-  for (auto& resolver : resolvers) {
-    resolver->Resolve();
-  }
 }
 
 void AudioContext::StartRendering() {
