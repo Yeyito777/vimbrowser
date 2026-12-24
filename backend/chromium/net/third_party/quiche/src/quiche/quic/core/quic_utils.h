@@ -33,14 +33,6 @@ class QUICHE_EXPORT QuicUtils {
  public:
   QuicUtils() = delete;
 
-  // Returns the 64 bit FNV1a hash of the data.  See
-  // http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-param
-  static uint64_t FNV1a_64_Hash(absl::string_view data);
-
-  // Returns the 128 bit FNV1a hash of the data.  See
-  // http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-param
-  static absl::uint128 FNV1a_128_Hash(absl::string_view data);
-
   // Returns the 128 bit FNV1a hash of the three sequences of data.  See
   // http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-param
   static absl::uint128 FNV1a_128_Hash_Three(absl::string_view data1,
@@ -87,9 +79,6 @@ class QUICHE_EXPORT QuicUtils {
   // Returns true if |frame| is a handshake frame in version |version|.
   static bool IsHandshakeFrame(const QuicFrame& frame,
                                QuicTransportVersion transport_version);
-
-  // Return true if any frame in |frames| is of |type|.
-  static bool ContainsFrameType(const QuicFrames& frames, QuicFrameType type);
 
   // Returns packet state corresponding to |retransmission_type|.
   static SentPacketState RetransmissionTypeToPacketState(
@@ -169,10 +158,6 @@ class QUICHE_EXPORT QuicUtils {
   static bool IsConnectionIdValidForVersion(
       const QuicConnectionId& connection_id,
       QuicTransportVersion transport_version);
-
-  // Generates a 128bit stateless reset token based on a connection ID.
-  static StatelessResetToken GenerateStatelessResetToken(
-      const QuicConnectionId& connection_id);
 
   // Determines packet number space from |encryption_level|.
   static PacketNumberSpace GetPacketNumberSpace(

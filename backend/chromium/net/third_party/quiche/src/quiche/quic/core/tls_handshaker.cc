@@ -434,8 +434,6 @@ void TlsHandshaker::MessageCallback(bool is_write, int /*version*/,
     // separately.
     if (is_write) {
       handshaker_delegate_->OnEncryptedClientHelloSent(data);
-    } else {
-      handshaker_delegate_->OnEncryptedClientHelloReceived(data);
     }
   }
 }

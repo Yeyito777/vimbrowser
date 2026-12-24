@@ -46,7 +46,6 @@ using QuicByteCount = uint64_t;
 using QuicPacketCount = uint64_t;
 using QuicPublicResetNonceProof = uint64_t;
 using QuicStreamOffset = uint64_t;
-using DiversificationNonce = std::array<char, 32>;
 using PacketTimeVector = std::vector<std::pair<QuicPacketNumber, QuicTime>>;
 
 enum : size_t { kStatelessResetTokenLength = 16 };
@@ -246,10 +245,8 @@ enum QuicFrameType : uint8_t {
   PADDING_FRAME = 0,
   RST_STREAM_FRAME = 1,
   CONNECTION_CLOSE_FRAME = 2,
-  GOAWAY_FRAME = 3,
   WINDOW_UPDATE_FRAME = 4,
   BLOCKED_FRAME = 5,
-  STOP_WAITING_FRAME = 6,
   PING_FRAME = 7,
   CRYPTO_FRAME = 8,
   // TODO(b/157935330): stop hard coding this when deprecate T050.
@@ -259,8 +256,6 @@ enum QuicFrameType : uint8_t {
   // the wire and their values do not need to be stable.
   STREAM_FRAME,
   ACK_FRAME,
-  // The path MTU discovery frame is encoded as a PING frame on the wire.
-  MTU_DISCOVERY_FRAME,
 
   // These are for IETF-specific frames for which there is no mapping
   // from Google QUIC frames. These are valid/allowed if and only if IETF-
@@ -277,7 +272,6 @@ enum QuicFrameType : uint8_t {
   RETIRE_CONNECTION_ID_FRAME,
   ACK_FREQUENCY_FRAME,
   IMMEDIATE_ACK_FRAME,
-  RESET_STREAM_AT_FRAME,
 
   NUM_FRAME_TYPES
 };

@@ -26,14 +26,7 @@ QuicIdleNetworkDetector::QuicIdleNetworkDetector(Delegate* delegate,
 
 void QuicIdleNetworkDetector::OnAlarm() {
   if (handshake_timeout_.IsInfinite()) {
-    if (last_alarm_type_ != AlarmType::kMemoryReductionTimeout) {
-      delegate_->OnIdleNetworkDetected();
-    } else {
-      QUICHE_DCHECK(last_alarm_type_ == AlarmType::kMemoryReductionTimeout);
-      delegate_->OnMemoryReductionTimeout();
-      // Rearms the alarm to idle network deadline.
-      UpdateAlarm(AlarmType::kIdleNetworkTimeout, GetIdleNetworkDeadline());
-    }
+    delegate_->OnIdleNetworkDetected();
     return;
   }
   if (idle_network_timeout_.IsInfinite()) {
@@ -60,23 +53,16 @@ void QuicIdleNetworkDetector::StopDetection() {
   alarm_.PermanentCancel();
   handshake_timeout_ = QuicTime::Delta::Infinite();
   idle_network_timeout_ = QuicTime::Delta::Infinite();
-  memory_reduction_timeout_ = QuicTime::Delta::Infinite();
-  last_alarm_type_ = AlarmType::kUnknown;
   stopped_ = true;
 }
 
-void QuicIdleNetworkDetector::OnPacketSent(QuicTime now,
-                                           QuicTime::Delta pto_delay) {
+void QuicIdleNetworkDetector::OnPacketSent(QuicTime now) {
   if (time_of_first_packet_sent_after_receiving_ >
       time_of_last_received_packet_) {
     return;
   }
   time_of_first_packet_sent_after_receiving_ =
       std::max(time_of_first_packet_sent_after_receiving_, now);
-  if (shorter_idle_timeout_on_sent_packet_) {
-    MaybeSetAlarmOnSentPacket(pto_delay);
-    return;
-  }
 
   SetAlarm();
 }
@@ -85,26 +71,6 @@ void QuicIdleNetworkDetector::OnPacketReceived(QuicTime now) {
   time_of_last_received_packet_ = std::max(time_of_last_received_packet_, now);
 
   SetAlarm();
-}
-
-bool QuicIdleNetworkDetector::ShouldMemoryReductionTimeoutBeUsed() const {
-  if (shorter_idle_timeout_on_sent_packet_) {
-    // No benefit to consider memory reduction if shorter idle timeout on sent
-    // packet is enabled.
-    return false;
-  }
-  if (!handshake_timeout_.IsInfinite()) {
-    // No benefit to consider memory reduction if handshake has not completed.
-    return false;
-  }
-  if (memory_reduction_timeout_ >= idle_network_timeout_ ||
-      (idle_network_timeout_ - memory_reduction_timeout_ <
-       QuicTime::Delta::FromSeconds(60))) {
-    // No benefit to consider memory reduction if memory reduction timeout is
-    // too close to idle network timeout.
-    return false;
-  }
-  return true;
 }
 
 void QuicIdleNetworkDetector::SetAlarm() {
@@ -117,10 +83,8 @@ void QuicIdleNetworkDetector::SetAlarm() {
     return;
   }
   // Set alarm to the nearer deadline.
-  AlarmType alarm_type = AlarmType::kUnknown;
   QuicTime new_deadline = QuicTime::Zero();
   if (!handshake_timeout_.IsInfinite()) {
-    alarm_type = AlarmType::kHandshakeTimeout;
     new_deadline = start_time_ + handshake_timeout_;
   }
   if (!idle_network_timeout_.IsInfinite()) {
@@ -130,32 +94,8 @@ void QuicIdleNetworkDetector::SetAlarm() {
     } else {
       new_deadline = idle_network_deadline;
     }
-    if (new_deadline == idle_network_deadline) {
-      alarm_type = AlarmType::kIdleNetworkTimeout;
-    }
   }
-  if (!memory_reduction_timeout_.IsInfinite() &&
-      ShouldMemoryReductionTimeoutBeUsed()) {
-    alarm_type = AlarmType::kMemoryReductionTimeout;
-    new_deadline = last_network_activity_time() + memory_reduction_timeout_;
-  }
-  UpdateAlarm(alarm_type, new_deadline);
-}
-
-void QuicIdleNetworkDetector::MaybeSetAlarmOnSentPacket(
-    QuicTime::Delta pto_delay) {
-  QUICHE_DCHECK(shorter_idle_timeout_on_sent_packet_);
-  if (!handshake_timeout_.IsInfinite() || !alarm_.IsSet()) {
-    SetAlarm();
-    return;
-  }
-  // Make sure connection will be alive for another PTO.
-  const QuicTime deadline = alarm_.deadline();
-  const QuicTime min_deadline = last_network_activity_time() + pto_delay;
-  if (deadline > min_deadline) {
-    return;
-  }
-  UpdateAlarm(AlarmType::kPtoDelay, min_deadline);
+  alarm_.Update(new_deadline, kAlarmGranularity);
 }
 
 QuicTime QuicIdleNetworkDetector::GetIdleNetworkDeadline() const {

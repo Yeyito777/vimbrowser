@@ -109,20 +109,23 @@ QuicPacketCreator::QuicPacketCreator(QuicConnectionId server_connection_id,
                         delegate) {}
 
 QuicPacketCreator::QuicPacketCreator(QuicConnectionId server_connection_id,
-                                     QuicFramer* framer, QuicRandom* random,
+                                     QuicFramer* framer,
+                                     QuicRandom* random,
                                      DelegateInterface* delegate)
     : delegate_(delegate),
       debug_delegate_(nullptr),
       framer_(framer),
       random_(random),
-      have_diversification_nonce_(false),
       max_packet_length_(0),
       next_max_packet_length_(0),
       server_connection_id_included_(CONNECTION_ID_PRESENT),
       packet_size_(0),
       server_connection_id_(server_connection_id),
       client_connection_id_(EmptyQuicConnectionId()),
-      packet_(QuicPacketNumber(), PACKET_1BYTE_PACKET_NUMBER, nullptr, 0, false,
+      packet_(QuicPacketNumber(),
+              PACKET_1BYTE_PACKET_NUMBER,
+              nullptr,
+              0,
               false),
       pending_padding_bytes_(0),
       needs_full_padding_(false),
@@ -210,13 +213,6 @@ void QuicPacketCreator::SetSoftMaxPacketLength(QuicByteCount length) {
   latched_hard_max_packet_length_ = max_packet_length_;
   max_packet_length_ = length;
   max_plaintext_size_ = framer_->GetMaxPlaintextSize(length);
-}
-
-void QuicPacketCreator::SetDiversificationNonce(
-    const DiversificationNonce& nonce) {
-  QUICHE_DCHECK(!have_diversification_nonce_) << ENDPOINT;
-  have_diversification_nonce_ = true;
-  diversification_nonce_ = nonce;
 }
 
 void QuicPacketCreator::UpdatePacketNumberLength(
@@ -372,14 +368,12 @@ bool QuicPacketCreator::HasRoomForDatagramFrame(QuicByteCount length) {
 size_t QuicPacketCreator::StreamFramePacketOverhead(
     QuicTransportVersion version, uint8_t destination_connection_id_length,
     uint8_t source_connection_id_length, bool include_version,
-    bool include_diversification_nonce,
     QuicPacketNumberLength packet_number_length,
     quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
     quiche::QuicheVariableLengthIntegerLength length_length,
     QuicStreamOffset offset) {
   return GetPacketHeaderSize(version, destination_connection_id_length,
                              source_connection_id_length, include_version,
-                             include_diversification_nonce,
                              packet_number_length, retry_token_length_length, 0,
                              length_length) +
 
@@ -394,14 +388,14 @@ void QuicPacketCreator::CreateStreamFrame(QuicStreamId id, size_t data_size,
                                           QuicFrame* frame) {
   // Make sure max_packet_length_ is greater than the largest possible overhead
   // or max_packet_length_ is set to the soft limit.
-  QUICHE_DCHECK(
-      max_packet_length_ >
-          StreamFramePacketOverhead(
-              framer_->transport_version(), GetDestinationConnectionIdLength(),
-              GetSourceConnectionIdLength(), kIncludeVersion,
-              IncludeNonceInPublicHeader(), PACKET_6BYTE_PACKET_NUMBER,
-              GetRetryTokenLengthLength(), GetLengthLength(), offset) ||
-      latched_hard_max_packet_length_ > 0)
+  QUICHE_DCHECK(max_packet_length_ >
+                    StreamFramePacketOverhead(
+                        framer_->transport_version(),
+                        GetDestinationConnectionIdLength(),
+                        GetSourceConnectionIdLength(), kIncludeVersion,
+                        PACKET_6BYTE_PACKET_NUMBER, GetRetryTokenLengthLength(),
+                        GetLengthLength(), offset) ||
+                latched_hard_max_packet_length_ > 0)
       << ENDPOINT;
 
   QUIC_BUG_IF(quic_bug_12398_3, !HasRoomForStreamFrame(id, offset, data_size))
@@ -483,13 +477,11 @@ void QuicPacketCreator::OnSerializedPacket() {
 
 void QuicPacketCreator::ClearPacket() {
   packet_.has_ack = false;
-  packet_.has_stop_waiting = false;
   packet_.has_ack_ecn = false;
   packet_.has_crypto_handshake = NOT_HANDSHAKE;
   packet_.transmission_type = NOT_RETRANSMISSION;
   packet_.encrypted_buffer = nullptr;
   packet_.encrypted_length = 0;
-  packet_.has_ack_frequency = false;
   packet_.has_datagram = false;
   packet_.fate = SEND_TO_WRITER;
   QUIC_BUG_IF(quic_bug_12398_6, packet_.release_encrypted_buffer != nullptr)
@@ -583,8 +575,7 @@ void QuicPacketCreator::CreateAndSerializeStreamFrame(
   // Write out the packet header
   QuicPacketHeader header;
   FillPacketHeader(&header);
-  packet_.fate = delegate_->GetSerializedPacketFate(
-      /*is_mtu_discovery=*/false, packet_.encryption_level);
+  packet_.fate = delegate_->GetSerializedPacketFate(packet_.encryption_level);
   QUIC_DVLOG(1) << ENDPOINT << "fate of packet " << packet_.packet_number
                 << ": " << SerializedPacketFateToString(packet_.fate) << " of "
                 << EncryptionLevelToString(packet_.encryption_level);
@@ -644,8 +635,9 @@ void QuicPacketCreator::CreateAndSerializeStreamFrame(
     needs_padding = false;
   }
   bool omit_frame_length = !needs_padding;
-  if (!framer_->AppendTypeByte(QuicFrame(frame), omit_frame_length, &writer)) {
-    QUIC_BUG(quic_bug_10752_10) << ENDPOINT << "AppendTypeByte failed";
+  if (!framer_->AppendIetfFrameType(QuicFrame(frame), omit_frame_length,
+                                    &writer)) {
+    QUIC_BUG(quic_bug_10752_10) << ENDPOINT << "AppendIetfFrameType failed";
     return;
   }
   if (!framer_->AppendStreamFrame(frame, omit_frame_length, &writer)) {
@@ -798,10 +790,7 @@ bool QuicPacketCreator::SerializePacket(QuicOwnedPacketBuffer encrypted_buffer,
     packet_.initial_header = header;
   }
   if (delegate_ != nullptr) {
-    packet_.fate = delegate_->GetSerializedPacketFate(
-        /*is_mtu_discovery=*/QuicUtils::ContainsFrameType(queued_frames_,
-                                                          MTU_DISCOVERY_FRAME),
-        packet_.encryption_level);
+    packet_.fate = delegate_->GetSerializedPacketFate(packet_.encryption_level);
     QUIC_DVLOG(1) << ENDPOINT << "fate of packet " << packet_.packet_number
                   << ": " << SerializedPacketFateToString(packet_.fate)
                   << " of "
@@ -915,7 +904,7 @@ QuicPacketCreator::SerializePathChallengeConnectivityProbingPacket(
   std::unique_ptr<SerializedPacket> serialize_packet(
       new SerializedPacket(header.packet_number, header.packet_number_length,
                            buffer.release(), encrypted_length,
-                           /*has_ack=*/false, /*has_stop_waiting=*/false));
+                           /*has_ack=*/false));
 
   serialize_packet->release_encrypted_buffer = [](const char* p) {
     delete[] p;
@@ -954,7 +943,7 @@ QuicPacketCreator::SerializePathResponseConnectivityProbingPacket(
   std::unique_ptr<SerializedPacket> serialize_packet(
       new SerializedPacket(header.packet_number, header.packet_number_length,
                            buffer.release(), encrypted_length,
-                           /*has_ack=*/false, /*has_stop_waiting=*/false));
+                           /*has_ack=*/false));
 
   serialize_packet->release_encrypted_buffer = [](const char* p) {
     delete[] p;
@@ -1012,7 +1001,7 @@ QuicPacketCreator::SerializeLargePacketNumberConnectionClosePacket(
   std::unique_ptr<SerializedPacket> serialize_packet(
       new SerializedPacket(header.packet_number, header.packet_number_length,
                            buffer.release(), encrypted_length,
-                           /*has_ack=*/false, /*has_stop_waiting=*/false));
+                           /*has_ack=*/false));
 
   serialize_packet->release_encrypted_buffer = [](const char* p) {
     delete[] p;
@@ -1190,8 +1179,8 @@ size_t QuicPacketCreator::PacketHeaderSize() const {
   return GetPacketHeaderSize(
       framer_->transport_version(), GetDestinationConnectionIdLength(),
       GetSourceConnectionIdLength(), IncludeVersionInHeader(),
-      IncludeNonceInPublicHeader(), GetPacketNumberLength(),
-      GetRetryTokenLengthLength(), GetRetryToken().length(), GetLengthLength());
+      GetPacketNumberLength(), GetRetryTokenLengthLength(),
+      GetRetryToken().length(), GetLengthLength());
 }
 
 quiche::QuicheVariableLengthIntegerLength
@@ -1592,36 +1581,6 @@ size_t QuicPacketCreator::ConsumeCryptoData(EncryptionLevel level,
   return total_bytes_consumed;
 }
 
-void QuicPacketCreator::GenerateMtuDiscoveryPacket(QuicByteCount target_mtu) {
-  // MTU discovery frames must be sent by themselves.
-  if (!CanSetMaxPacketLength()) {
-    QUIC_BUG(quic_bug_10752_27)
-        << ENDPOINT
-        << "MTU discovery packets should only be sent when no other "
-        << "frames needs to be sent.";
-    return;
-  }
-  const QuicByteCount current_mtu = max_packet_length();
-
-  // The MTU discovery frame is allocated on the stack, since it is going to be
-  // serialized within this function.
-  QuicMtuDiscoveryFrame mtu_discovery_frame;
-  QuicFrame frame(mtu_discovery_frame);
-
-  // Send the probe packet with the new length.
-  SetMaxPacketLength(target_mtu);
-  const bool success = AddPaddedSavedFrame(frame, next_transmission_type_);
-  FlushCurrentPacket();
-  // The only reason AddFrame can fail is that the packet is too full to fit in
-  // a ping.  This is not possible for any sane MTU.
-  QUIC_BUG_IF(quic_bug_10752_28, !success)
-      << ENDPOINT << "Failed to send path MTU target_mtu:" << target_mtu
-      << " transmission_type:" << next_transmission_type_;
-
-  // Reset the packet length back.
-  SetMaxPacketLength(current_mtu);
-}
-
 bool QuicPacketCreator::FlushAckFrame(const QuicFrames& frames) {
   QUIC_BUG_IF(quic_bug_10752_30, !flusher_attached_)
       << ENDPOINT
@@ -1633,8 +1592,7 @@ bool QuicPacketCreator::FlushAckFrame(const QuicFrames& frames) {
       << ENDPOINT << "Trying to flush " << quiche::PrintElements(frames)
       << " when there is ACK queued";
   for (const auto& frame : frames) {
-    QUICHE_DCHECK(frame.type == ACK_FRAME || frame.type == STOP_WAITING_FRAME)
-        << ENDPOINT;
+    QUICHE_DCHECK(frame.type == ACK_FRAME) << ENDPOINT;
     if (HasPendingFrames()) {
       if (AddFrame(frame, next_transmission_type_)) {
         // There is pending frames and current frame fits.
@@ -1678,14 +1636,6 @@ void QuicPacketCreator::SendRemainingPendingPadding() {
       pending_padding_bytes() > 0 && !HasPendingFrames() &&
       delegate_->ShouldGeneratePacket(NO_RETRANSMITTABLE_DATA, NOT_HANDSHAKE)) {
     FlushCurrentPacket();
-  }
-}
-
-void QuicPacketCreator::SetServerConnectionIdLength(uint32_t length) {
-  if (length == 0) {
-    SetServerConnectionIdIncluded(CONNECTION_ID_ABSENT);
-  } else {
-    SetServerConnectionIdIncluded(CONNECTION_ID_PRESENT);
   }
 }
 
@@ -1741,13 +1691,6 @@ void QuicPacketCreator::FillPacketHeader(QuicPacketHeader* header) {
   header->source_connection_id_included = GetSourceConnectionIdIncluded();
   header->reset_flag = false;
   header->version_flag = IncludeVersionInHeader();
-  if (IncludeNonceInPublicHeader()) {
-    QUICHE_DCHECK_EQ(Perspective::IS_SERVER, framer_->perspective())
-        << ENDPOINT;
-    header->nonce = &diversification_nonce_;
-  } else {
-    header->nonce = nullptr;
-  }
   packet_.packet_number = NextSendingPacketNumber();
   header->packet_number = packet_.packet_number;
   header->packet_number_length = GetPacketNumberLength();
@@ -1811,19 +1754,14 @@ bool QuicPacketCreator::AddFrame(const QuicFrame& frame,
   QUICHE_DCHECK(
       packet_.encryption_level == ENCRYPTION_ZERO_RTT ||
       packet_.encryption_level == ENCRYPTION_FORWARD_SECURE ||
-      (frame.type != GOAWAY_FRAME && frame.type != WINDOW_UPDATE_FRAME &&
-       frame.type != HANDSHAKE_DONE_FRAME &&
-       frame.type != NEW_CONNECTION_ID_FRAME &&
-       frame.type != MAX_STREAMS_FRAME && frame.type != STREAMS_BLOCKED_FRAME &&
+      (frame.type != WINDOW_UPDATE_FRAME && frame.type != MAX_STREAMS_FRAME &&
+       frame.type != STREAMS_BLOCKED_FRAME &&
        frame.type != PATH_RESPONSE_FRAME &&
        frame.type != PATH_CHALLENGE_FRAME && frame.type != STOP_SENDING_FRAME &&
-       frame.type != DATAGRAM_FRAME && frame.type != NEW_TOKEN_FRAME &&
-       frame.type != RETIRE_CONNECTION_ID_FRAME &&
-       frame.type != ACK_FREQUENCY_FRAME))
+       frame.type != DATAGRAM_FRAME &&
+       frame.type != RETIRE_CONNECTION_ID_FRAME))
       << ENDPOINT << frame.type << " not allowed at "
       << packet_.encryption_level;
-  QUICHE_DCHECK(packet_.encryption_level == ENCRYPTION_FORWARD_SECURE ||
-                frame.type != IMMEDIATE_ACK_FRAME);
 
   if (frame.type == STREAM_FRAME) {
     if (MaybeCoalesceStreamFrame(frame.stream_frame)) {
@@ -1885,10 +1823,6 @@ bool QuicPacketCreator::AddFrame(const QuicFrame& frame,
     if (frame.ack_frame->ecn_counters.has_value()) {
       packet_.has_ack_ecn = true;
     }
-  } else if (frame.type == STOP_WAITING_FRAME) {
-    packet_.has_stop_waiting = true;
-  } else if (frame.type == ACK_FREQUENCY_FRAME) {
-    packet_.has_ack_frequency = true;
   } else if (frame.type == DATAGRAM_FRAME) {
     packet_.has_datagram = true;
   }
@@ -2032,11 +1966,6 @@ void QuicPacketCreator::MaybeAddPadding() {
   }
 }
 
-bool QuicPacketCreator::IncludeNonceInPublicHeader() const {
-  return have_diversification_nonce_ &&
-         packet_.encryption_level == ENCRYPTION_ZERO_RTT;
-}
-
 bool QuicPacketCreator::IncludeVersionInHeader() const {
   return packet_.encryption_level < ENCRYPTION_FORWARD_SECURE;
 }
@@ -2057,16 +1986,6 @@ bool QuicPacketCreator::StreamFrameIsClientHello(
   return packet_.encryption_level == ENCRYPTION_INITIAL;
 }
 
-void QuicPacketCreator::SetServerConnectionIdIncluded(
-    QuicConnectionIdIncluded server_connection_id_included) {
-  QUICHE_DCHECK(server_connection_id_included == CONNECTION_ID_PRESENT ||
-                server_connection_id_included == CONNECTION_ID_ABSENT)
-      << ENDPOINT;
-  QUICHE_DCHECK(server_connection_id_included != CONNECTION_ID_ABSENT)
-      << ENDPOINT;
-  server_connection_id_included_ = server_connection_id_included;
-}
-
 void QuicPacketCreator::SetServerConnectionId(
     QuicConnectionId server_connection_id) {
   server_connection_id_ = server_connection_id;
@@ -2081,7 +2000,7 @@ QuicPacketLength QuicPacketCreator::GetCurrentLargestDatagramPayload() const {
   const size_t packet_header_size = GetPacketHeaderSize(
       framer_->transport_version(), GetDestinationConnectionIdLength(),
       GetSourceConnectionIdLength(), IncludeVersionInHeader(),
-      IncludeNonceInPublicHeader(), GetPacketNumberLength(),
+      GetPacketNumberLength(),
       // No Retry token on packets containing application data.
       quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0, 0, GetLengthLength());
   // This is the largest possible datagram payload when the length field is
@@ -2100,16 +2019,13 @@ QuicPacketLength QuicPacketCreator::GetCurrentLargestDatagramPayload() const {
 
 QuicPacketLength QuicPacketCreator::GetGuaranteedLargestDatagramPayload()
     const {
-  // QUIC Crypto server packets may include a diversification nonce.
-  const bool may_include_nonce = false;
   // IETF QUIC long headers include a length on client 0RTT packets.
   quiche::QuicheVariableLengthIntegerLength length_length =
-      quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0;
-  length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_2;
+      quiche::VARIABLE_LENGTH_INTEGER_LENGTH_2;
   const size_t packet_header_size = GetPacketHeaderSize(
       framer_->transport_version(), GetDestinationConnectionIdLength(),
       // Assume CID lengths don't change, but version may be present.
-      GetSourceConnectionIdLength(), kIncludeVersion, may_include_nonce,
+      GetSourceConnectionIdLength(), kIncludeVersion,
       PACKET_4BYTE_PACKET_NUMBER,
       // No Retry token on packets containing application data.
       quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0, 0, length_length);

@@ -967,27 +967,6 @@ QuicStreamId QuicSpdySession::GetStreamIdForHttp3Goaway(bool immediate) const {
   return stream_id + QuicUtils::StreamIdDelta(transport_version());
 }
 
-void QuicSpdySession::BeforeConnectionCloseSent() {
-  if (!IsEncryptionEstablished()) {
-    return;
-  }
-
-  QUICHE_DCHECK_EQ(perspective(), Perspective::IS_SERVER);
-
-  QuicStreamId stream_id = GetStreamIdForHttp3Goaway(/*immediate=*/true);
-
-  if (last_sent_http3_goaway_id_.has_value() &&
-      *last_sent_http3_goaway_id_ <= stream_id) {
-    // Do not send GOAWAY frame with a higher id, because it is forbidden.
-    // Do not send one with same stream id as before, since frames on the
-    // control stream are guaranteed to be processed in order.
-    return;
-  }
-
-  send_control_stream_->SendGoAway(stream_id);
-  last_sent_http3_goaway_id_ = stream_id;
-}
-
 void QuicSpdySession::MaybeBundleOpportunistically() {
   if (qpack_decoder_ != nullptr) {
     qpack_decoder_->FlushDecoderStream();

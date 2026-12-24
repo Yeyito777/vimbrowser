@@ -53,20 +53,4 @@ std::unique_ptr<QuicDecrypter> QuicDecrypter::CreateFromCipherSuite(
   }
 }
 
-// static
-void QuicDecrypter::DiversifyPreliminaryKey(absl::string_view preliminary_key,
-                                            absl::string_view nonce_prefix,
-                                            const DiversificationNonce& nonce,
-                                            size_t key_size,
-                                            size_t nonce_prefix_size,
-                                            std::string* out_key,
-                                            std::string* out_nonce_prefix) {
-  QuicHKDF hkdf((std::string(preliminary_key)) + (std::string(nonce_prefix)),
-                absl::string_view(nonce.data(), nonce.size()),
-                "QUIC key diversification", 0, key_size, 0, nonce_prefix_size,
-                0);
-  *out_key = std::string(hkdf.server_write_key());
-  *out_nonce_prefix = std::string(hkdf.server_write_iv());
-}
-
 }  // namespace quic

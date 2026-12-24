@@ -15,7 +15,7 @@
 #include <map>
 #include <memory>
 
-#include "quiche/quic/core/congestion_control/send_algorithm_interface.h"
+#include "quiche/quic/core/congestion_control/tcp_cubic_sender_bytes.h"
 #include "quiche/quic/core/quic_bandwidth.h"
 #include "quiche/quic/core/quic_config.h"
 #include "quiche/quic/core/quic_packets.h"
@@ -37,33 +37,20 @@ class QUICHE_EXPORT PacingSender {
 
   // Sets the underlying sender. Does not take ownership of |sender|. |sender|
   // must not be null. This must be called before any of the
-  // SendAlgorithmInterface wrapper methods are called.
-  void set_sender(SendAlgorithmInterface* sender);
+  // TcpCubicSenderBytes wrapper methods are called.
+  void set_sender(TcpCubicSenderBytes* sender);
 
   void set_max_pacing_rate(QuicBandwidth max_pacing_rate) {
     max_pacing_rate_ = max_pacing_rate;
   }
 
-  void set_application_driven_pacing_rate(
-      QuicBandwidth application_driven_pacing_rate) {
-    // Soft pacing suggestion from application layer. Experimental, see
-    // b/364614652 for more context.
-
-    application_driven_pacing_rate_ = application_driven_pacing_rate;
-    sender_->SetApplicationDrivenPacingRate(application_driven_pacing_rate_);
-  }
-
-  QuicBandwidth application_driven_pacing_rate() const {
-    return application_driven_pacing_rate_;
-  }
-
   QuicBandwidth max_pacing_rate() const { return max_pacing_rate_; }
 
-  void OnCongestionEvent(bool rtt_updated, QuicByteCount bytes_in_flight,
+  void OnCongestionEvent(bool rtt_updated,
+                         QuicByteCount bytes_in_flight,
                          QuicTime event_time,
                          const AckedPacketVector& acked_packets,
-                         const LostPacketVector& lost_packets,
-                         QuicPacketCount num_ect, QuicPacketCount num_ce);
+                         const LostPacketVector& lost_packets);
 
   void OnPacketSent(QuicTime sent_time, QuicByteCount bytes_in_flight,
                     QuicPacketNumber packet_number, QuicByteCount bytes,
@@ -83,29 +70,17 @@ class QUICHE_EXPORT PacingSender {
     return {ideal_next_packet_send_time_, allow_burst};
   }
 
-  uint32_t initial_burst_size() const { return initial_burst_size_; }
-
- protected:
-  uint32_t lumpy_tokens() const { return lumpy_tokens_; }
-
  private:
   friend class test::QuicSentPacketManagerPeer;
 
   // Underlying sender. Not owned.
-  SendAlgorithmInterface* sender_;
+  TcpCubicSenderBytes* sender_;
   // If not QuicBandidth::Zero, the maximum rate the PacingSender will use.
   QuicBandwidth max_pacing_rate_;
-
-  // Keep track of the application driven pacing rate used by sender_.
-  // Experimental, see b/364614652 for more context. This signals application
-  // bandwidth needs to the underlying BBR sender, so that we can back off
-  // accordingly when congestion is detected.
-  QuicBandwidth application_driven_pacing_rate_;
 
   // Number of unpaced packets to be sent before packets are delayed.
   uint32_t burst_tokens_;
   QuicTime ideal_next_packet_send_time_;  // When can the next packet be sent.
-  uint32_t initial_burst_size_;
 
   // Number of unpaced packets to be sent before packets are delayed. This token
   // is consumed after burst_tokens_ ran out.

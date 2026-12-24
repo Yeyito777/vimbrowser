@@ -32,8 +32,6 @@ class QuicConnection;
 
 enum class PathValidationReason {
   kReasonUnknown,
-  kMultiPort,
-  kReversePathValidation,
   kServerPreferredAddressMigration,
   kPortMigration,
   kConnectionMigration,
@@ -174,20 +172,11 @@ class QUICHE_EXPORT QuicPathValidator {
 
   QuicPathValidationContext* GetContext() const;
 
-  // Pass the ownership of path_validation context to the caller and reset the
-  // validator.
-  std::unique_ptr<QuicPathValidationContext> ReleaseContext();
-
   PathValidationReason GetPathValidationReason() const { return reason_; }
 
   // Send another PATH_CHALLENGE on the same path. After retrying
   // |kMaxRetryTimes| times, fail the current path validation.
   void OnRetryTimeout();
-
-  // Called to send packet to |peer_address| if the path validation to this
-  // address is pending.
-  void MaybeWritePacketToAddress(const char* buffer, size_t buf_len,
-                                 const QuicSocketAddress& peer_address);
 
  private:
   friend class test::QuicPathValidatorPeer;

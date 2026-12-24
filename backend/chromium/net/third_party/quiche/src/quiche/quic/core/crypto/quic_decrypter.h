@@ -33,22 +33,6 @@ class QUICHE_EXPORT QuicDecrypter : public QuicCrypter {
   static std::unique_ptr<QuicDecrypter> CreateFromCipherSuite(
       uint32_t cipher_suite);
 
-  // Sets the encryption key. Returns true on success, false on failure.
-  // |DecryptPacket| may not be called until |SetDiversificationNonce| is
-  // called and the preliminary keying material will be combined with that
-  // nonce in order to create the actual key and nonce-prefix.
-  //
-  // If this function is called, neither |SetKey| nor |SetNoncePrefix| may be
-  // called.
-  virtual bool SetPreliminaryKey(absl::string_view key) = 0;
-
-  // SetDiversificationNonce uses |nonce| to derive final keys based on the
-  // input keying material given by calling |SetPreliminaryKey|.
-  //
-  // Calling this function is a no-op if |SetPreliminaryKey| hasn't been
-  // called.
-  virtual bool SetDiversificationNonce(const DiversificationNonce& nonce) = 0;
-
   // Populates |output| with the decrypted |ciphertext| and populates
   // |output_length| with the length.  Returns 0 if there is an error.
   // |output| size is specified by |max_output_length| and must be
@@ -82,12 +66,6 @@ class QUICHE_EXPORT QuicDecrypter : public QuicCrypter {
   virtual absl::string_view GetKey() const = 0;
   virtual absl::string_view GetNoncePrefix() const = 0;
 
-  static void DiversifyPreliminaryKey(absl::string_view preliminary_key,
-                                      absl::string_view nonce_prefix,
-                                      const DiversificationNonce& nonce,
-                                      size_t key_size, size_t nonce_prefix_size,
-                                      std::string* out_key,
-                                      std::string* out_nonce_prefix);
 };
 
 }  // namespace quic

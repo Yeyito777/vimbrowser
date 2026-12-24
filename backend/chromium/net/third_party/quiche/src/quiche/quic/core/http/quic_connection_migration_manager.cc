@@ -749,7 +749,7 @@ void QuicConnectionMigrationManager::OnPathDegrading() {
   if (session_->IsSessionProxied()) {
     return;
   }
-  if (!path_context_factory_ || connection_->multi_port_stats()) {
+  if (!path_context_factory_) {
     return;
   }
   const bool migrate_session_early = config_.migrate_session_early &&
@@ -973,8 +973,7 @@ void QuicConnectionMigrationManager::ContinueProbing(
 
 void QuicConnectionMigrationManager::OnProbeFailed(
     std::unique_ptr<QuicPathValidationContext> path_context) {
-  connection_->OnPathValidationFailureAtClient(
-      /*is_multi_port=*/false, *path_context);
+  connection_->OnPathValidationFailureAtClient(*path_context);
   QuicNetworkHandle network = path_context->network();
   if (debug_visitor_) {
     debug_visitor_->OnProbeResult(network, connection_->peer_address(),

@@ -138,16 +138,6 @@ base::DictValue NetLogQuicAckFrameParams(const quic::QuicAckFrame* frame) {
     smallest_observed = frame->largest_acked;
   }
 
-  base::ListValue received;
-  for (const auto& packet_time : frame->received_packet_times) {
-    received.Append(
-        base::DictValue()
-            .Set("packet_number",
-                 NetLogNumberValue(packet_time.first.ToUint64()))
-            .Set("received",
-                 NetLogNumberValue(packet_time.second.ToDebuggingValue())));
-  }
-
   base::DictValue rv;
   rv.Set("largest_observed",
          NetLogNumberValue(frame->largest_acked.ToUint64()));
@@ -155,7 +145,6 @@ base::DictValue NetLogQuicAckFrameParams(const quic::QuicAckFrame* frame) {
          NetLogNumberValue(frame->ack_delay_time.ToMicroseconds()));
   rv.Set("smallest_observed", NetLogNumberValue(smallest_observed.ToUint64()));
   rv.Set("missing_packets", std::move(missing));
-  rv.Set("received_packet_times", std::move(received));
   if (frame->ecn_counters.has_value()) {
     rv.Set("ECT0", NetLogNumberValue(frame->ecn_counters->ect0));
     rv.Set("ECT1", NetLogNumberValue(frame->ecn_counters->ect1));
@@ -211,20 +200,6 @@ base::DictValue NetLogQuicWindowUpdateFrameParams(
 base::DictValue NetLogQuicBlockedFrameParams(
     const quic::QuicBlockedFrame& frame) {
   return base::DictValue().Set("stream_id", static_cast<int>(frame.stream_id));
-}
-
-base::DictValue NetLogQuicGoAwayFrameParams(
-    const quic::QuicGoAwayFrame* frame) {
-  return base::DictValue()
-      .Set("quic_error", static_cast<int>(frame->error_code))
-      .Set("last_good_stream_id", static_cast<int>(frame->last_good_stream_id))
-      .Set("reason_phrase", frame->reason_phrase);
-}
-
-base::DictValue NetLogQuicStopWaitingFrameParams(
-    const quic::QuicStopWaitingFrame* frame) {
-  return base::DictValue().Set(
-      "least_unacked", NetLogNumberValue(frame->least_unacked.ToUint64()));
 }
 
 base::DictValue NetLogQuicVersionNegotiationPacketParams(
@@ -385,11 +360,6 @@ void QuicEventLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
                 frame.connection_close_frame);
           });
       break;
-    case quic::GOAWAY_FRAME:
-      net_log_.AddEvent(NetLogEventType::QUIC_SESSION_GOAWAY_FRAME_SENT, [&] {
-        return NetLogQuicGoAwayFrameParams(frame.goaway_frame);
-      });
-      break;
     case quic::WINDOW_UPDATE_FRAME:
       net_log_.AddEvent(
           NetLogEventType::QUIC_SESSION_WINDOW_UPDATE_FRAME_SENT, [&] {
@@ -401,26 +371,9 @@ void QuicEventLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
         return NetLogQuicBlockedFrameParams(frame.blocked_frame);
       });
       break;
-    case quic::STOP_WAITING_FRAME:
-      net_log_.AddEvent(
-          NetLogEventType::QUIC_SESSION_STOP_WAITING_FRAME_SENT, [&] {
-            return NetLogQuicStopWaitingFrameParams(&frame.stop_waiting_frame);
-          });
-      break;
     case quic::PING_FRAME:
       // PingFrame has no contents to log, so just record that it was sent.
       net_log_.AddEvent(NetLogEventType::QUIC_SESSION_PING_FRAME_SENT);
-      break;
-    case quic::MTU_DISCOVERY_FRAME:
-      // MtuDiscoveryFrame is PingFrame on wire, it does not have any payload.
-      net_log_.AddEvent(NetLogEventType::QUIC_SESSION_MTU_DISCOVERY_FRAME_SENT);
-      break;
-    case quic::NEW_CONNECTION_ID_FRAME:
-      net_log_.AddEvent(
-          NetLogEventType::QUIC_SESSION_NEW_CONNECTION_ID_FRAME_SENT, [&] {
-            return NetLogQuicNewConnectionIdFrameParams(
-                frame.new_connection_id_frame);
-          });
       break;
     case quic::MAX_STREAMS_FRAME:
       net_log_.AddEvent(
@@ -463,11 +416,6 @@ void QuicEventLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
         return NetLogQuicCryptoFrameParams(frame.crypto_frame,
                                            /*has_buffer = */ false);
       });
-      break;
-    case quic::NEW_TOKEN_FRAME:
-      net_log_.AddEvent(
-          NetLogEventType::QUIC_SESSION_NEW_TOKEN_FRAME_SENT,
-          [&] { return NetLogQuicNewTokenFrameParams(frame.new_token_frame); });
       break;
     case quic::RETIRE_CONNECTION_ID_FRAME:
       net_log_.AddEvent(
@@ -651,11 +599,6 @@ void QuicEventLogger::OnWindowUpdateFrame(
 void QuicEventLogger::OnBlockedFrame(const quic::QuicBlockedFrame& frame) {
   net_log_.AddEvent(NetLogEventType::QUIC_SESSION_BLOCKED_FRAME_RECEIVED,
                     [&] { return NetLogQuicBlockedFrameParams(frame); });
-}
-
-void QuicEventLogger::OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) {
-  net_log_.AddEvent(NetLogEventType::QUIC_SESSION_GOAWAY_FRAME_RECEIVED,
-                    [&] { return NetLogQuicGoAwayFrameParams(&frame); });
 }
 
 void QuicEventLogger::OnPingFrame(

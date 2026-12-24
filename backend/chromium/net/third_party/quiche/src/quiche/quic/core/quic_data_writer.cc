@@ -37,16 +37,4 @@ bool QuicDataWriter::WriteLengthPrefixedConnectionId(
   return WriteUInt8(connection_id.length()) && WriteConnectionId(connection_id);
 }
 
-bool QuicDataWriter::WriteInsecureRandomBytes(QuicRandom* random,
-                                              size_t length) {
-  char* dest = BeginWrite(length);
-  if (!dest) {
-    return false;
-  }
-
-  random->InsecureRandBytes(dest, length);
-  IncreaseLength(length);
-  return true;
-}
-
 }  // namespace quic

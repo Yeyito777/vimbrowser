@@ -29,11 +29,8 @@ class QUICHE_EXPORT QuicConnectionAlarmsDelegate {
   virtual void OnSendAlarm() = 0;
   virtual void OnAckAlarm() = 0;
   virtual void OnRetransmissionAlarm() = 0;
-  virtual void OnMtuDiscoveryAlarm() = 0;
   virtual void OnProcessUndecryptablePacketsAlarm() = 0;
   virtual void OnDiscardPreviousOneRttKeysAlarm() = 0;
-  virtual void OnDiscardZeroRttDecryptionKeysAlarm() = 0;
-  virtual void MaybeProbeMultiPortPath() = 0;
   virtual void OnIdleDetectorAlarm() = 0;
   virtual void OnNetworkBlackholeDetectorAlarm() = 0;
   virtual void OnPingAlarm() = 0;
@@ -55,20 +52,12 @@ enum class QuicAlarmSlot : uint8_t {
   kAck,
   // An alarm that fires when a packet needs to be retransmitted.
   kRetransmission,
-  // An alarm that fires when an MTU probe should be sent.
-  kMtuDiscovery,
   // An alarm that fires to process undecryptable packets when new decryption
   // keys are available.
   kProcessUndecryptablePackets,
   // An alarm that fires to discard keys for the previous key phase some time
   // after a key update has completed.
   kDiscardPreviousOneRttKeys,
-  // An alarm that fires to discard 0-RTT decryption keys some time after the
-  // first 1-RTT packet has been decrypted. Only used on server connections with
-  // TLS handshaker.
-  kDiscardZeroRttDecryptionKeys,
-  // An alarm that fires to keep probing the multi-port path.
-  kMultiPortProbing,
   // An alarm for QuicIdleNetworkDetector.
   kIdleNetworkDetector,
   // An alarm for QuicNetworkBlackholeDetection.

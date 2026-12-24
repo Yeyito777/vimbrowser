@@ -86,28 +86,6 @@ absl::uint128 IncrementalHash(absl::uint128 hash, absl::string_view data) {
 }  // namespace
 
 // static
-uint64_t QuicUtils::FNV1a_64_Hash(absl::string_view data) {
-  static const uint64_t kOffset = UINT64_C(14695981039346656037);
-  static const uint64_t kPrime = UINT64_C(1099511628211);
-
-  const uint8_t* octets = reinterpret_cast<const uint8_t*>(data.data());
-
-  uint64_t hash = kOffset;
-
-  for (size_t i = 0; i < data.length(); ++i) {
-    hash = hash ^ octets[i];
-    hash = hash * kPrime;
-  }
-
-  return hash;
-}
-
-// static
-absl::uint128 QuicUtils::FNV1a_128_Hash(absl::string_view data) {
-  return FNV1a_128_Hash_Three(data, absl::string_view(), absl::string_view());
-}
-
-// static
 absl::uint128 QuicUtils::FNV1a_128_Hash_Three(absl::string_view data1,
                                               absl::string_view data2,
                                               absl::string_view data3) {
@@ -238,8 +216,6 @@ bool QuicUtils::IsRetransmittableFrame(QuicFrameType type) {
   switch (type) {
     case ACK_FRAME:
     case PADDING_FRAME:
-    case STOP_WAITING_FRAME:
-    case MTU_DISCOVERY_FRAME:
     case PATH_CHALLENGE_FRAME:
     case PATH_RESPONSE_FRAME:
     case IMMEDIATE_ACK_FRAME:
@@ -253,17 +229,6 @@ bool QuicUtils::IsRetransmittableFrame(QuicFrameType type) {
 bool QuicUtils::IsHandshakeFrame(const QuicFrame& frame,
                                  QuicTransportVersion transport_version) {
   return frame.type == CRYPTO_FRAME;
-}
-
-// static
-bool QuicUtils::ContainsFrameType(const QuicFrames& frames,
-                                  QuicFrameType type) {
-  for (const QuicFrame& frame : frames) {
-    if (frame.type == type) {
-      return true;
-    }
-  }
-  return false;
 }
 
 // static
@@ -448,17 +413,6 @@ bool QuicUtils::IsConnectionIdValidForVersion(
     QuicTransportVersion transport_version) {
   return IsConnectionIdLengthValidForVersion(connection_id.length(),
                                              transport_version);
-}
-
-StatelessResetToken QuicUtils::GenerateStatelessResetToken(
-    const QuicConnectionId& connection_id) {
-  static_assert(sizeof(absl::uint128) == sizeof(StatelessResetToken),
-                "bad size");
-  static_assert(alignof(absl::uint128) >= alignof(StatelessResetToken),
-                "bad alignment");
-  absl::uint128 hash = FNV1a_128_Hash(
-      absl::string_view(connection_id.data(), connection_id.length()));
-  return *reinterpret_cast<StatelessResetToken*>(&hash);
 }
 
 // static

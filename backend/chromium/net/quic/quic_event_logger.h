@@ -77,7 +77,6 @@ class NET_EXPORT_PRIVATE QuicEventLogger
   void OnWindowUpdateFrame(const quic::QuicWindowUpdateFrame& frame,
                            const quic::QuicTime& receive_time) override;
   void OnBlockedFrame(const quic::QuicBlockedFrame& frame) override;
-  void OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) override;
   void OnPingFrame(const quic::QuicPingFrame& frame,
                    quic::QuicTime::Delta ping_received_delay) override;
   void OnPaddingFrame(const quic::QuicPaddingFrame& frame) override;

@@ -21,8 +21,6 @@ class QUICHE_EXPORT UberReceivedPacketManager {
       delete;
   virtual ~UberReceivedPacketManager();
 
-  void SetFromConfig(const QuicConfig& config, Perspective perspective);
-
   // Checks if we are still waiting for the packet with |packet_number|.
   bool IsAwaitingPacket(EncryptionLevel decrypted_packet_level,
                         QuicPacketNumber packet_number) const;
@@ -43,9 +41,6 @@ class QUICHE_EXPORT UberReceivedPacketManager {
   void DontWaitForPacketsBefore(EncryptionLevel decrypted_packet_level,
                                 QuicPacketNumber least_unacked);
 
-  // Trigger an immediate ACK.
-  void OnImmediateAckFrame();
-
   // Called after header of last received packet has been successfully processed
   // to update ACK timeout.
   void MaybeUpdateAckTimeout(bool should_last_packet_instigate_acks,
@@ -56,9 +51,6 @@ class QUICHE_EXPORT UberReceivedPacketManager {
 
   // Resets ACK related states, called after an ACK is successfully sent.
   void ResetAckStates(EncryptionLevel encryption_level);
-
-  // Called to enable multiple packet number support.
-  void EnableMultiplePacketNumberSpacesSupport(Perspective perspective);
 
   // Returns true if ACK frame has been updated since GetUpdatedAckFrame was
   // last called.
@@ -77,35 +69,18 @@ class QUICHE_EXPORT UberReceivedPacketManager {
   // Return true if ack frame of |packet_number_space| is empty.
   bool IsAckFrameEmpty(PacketNumberSpace packet_number_space) const;
 
-  size_t min_received_before_ack_decimation() const;
-  void set_min_received_before_ack_decimation(size_t new_value);
-
-  void set_ack_frequency(size_t new_value);
-
-  bool supports_multiple_packet_number_spaces() const {
-    return supports_multiple_packet_number_spaces_;
-  }
-
   // For logging purposes.
-  const QuicAckFrame& ack_frame() const;
   const QuicAckFrame& GetAckFrame(PacketNumberSpace packet_number_space) const;
 
   void set_max_ack_ranges(size_t max_ack_ranges);
-
-  void OnAckFrequencyFrame(const QuicAckFrequencyFrame& frame);
-
-  void set_save_timestamps(bool save_timestamps);
 
  private:
   friend class test::QuicConnectionPeer;
   friend class test::UberReceivedPacketManagerPeer;
 
-  // One received packet manager per packet number space. If
-  // supports_multiple_packet_number_spaces_ is false, only the first (0 index)
-  // received_packet_manager is used.
+  // One received packet manager per packet number space.
   QuicReceivedPacketManager received_packet_managers_[NUM_PACKET_NUMBER_SPACES];
 
-  bool supports_multiple_packet_number_spaces_;
 };
 
 }  // namespace quic
