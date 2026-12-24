@@ -44,26 +44,20 @@ class MutationObserverInterestGroup;
 // ChildListMutationScope is the public interface.
 //
 // One ChildListMutationAccumulator for a given Node is shared between all the
-// active ChildListMutationScopes for that Node. Once the last
+// active ChildListMutationScopes for that Node. Once the outermost
 // ChildListMutationScope is destructed the accumulator enqueues a mutation
 // record for the recorded mutations and the accumulator can be garbage
 // collected.
 class ChildListMutationAccumulator final
     : public GarbageCollected<ChildListMutationAccumulator> {
  public:
-  static ChildListMutationAccumulator* GetOrCreate(Node&);
-
   ChildListMutationAccumulator(Node*, MutationObserverInterestGroup*);
 
   void ChildAdded(Node&);
   void WillRemoveChild(Node&);
 
-  bool HasObservers() const { return observers_ != nullptr; }
-
-  // Register and unregister mutation scopes that are using this mutation
-  // accumulator.
-  void EnterMutationScope() { mutation_scopes_++; }
-  void LeaveMutationScope();
+  // Called when the outermost scope of the target ends.
+  void Finish();
 
   void Trace(Visitor*) const;
 
@@ -81,8 +75,6 @@ class ChildListMutationAccumulator final
   Member<Node> last_added_;
 
   Member<MutationObserverInterestGroup> observers_;
-
-  unsigned mutation_scopes_;
 };
 
 class ChildListMutationScope final {
@@ -92,34 +84,42 @@ class ChildListMutationScope final {
   explicit ChildListMutationScope(Node& target) {
     if (target.GetDocument().HasMutationObserversOfType(
             kMutationTypeChildList)) {
-      accumulator_ = ChildListMutationAccumulator::GetOrCreate(target);
-      // Register another user of the accumulator.
-      accumulator_->EnterMutationScope();
+      Enter(target);
     }
   }
   ChildListMutationScope(const ChildListMutationScope&) = delete;
   ChildListMutationScope& operator=(const ChildListMutationScope&) = delete;
 
   ~ChildListMutationScope() {
-    if (accumulator_) {
-      // Unregister a user of the accumulator. If this is the last user
-      // the accumulator will enqueue a mutation record for the mutations.
-      accumulator_->LeaveMutationScope();
+    if (target_) {
+      Leave();
     }
   }
 
   void ChildAdded(Node& child) {
-    if (accumulator_ && accumulator_->HasObservers())
+    if (accumulator_)
       accumulator_->ChildAdded(child);
   }
 
   void WillRemoveChild(Node& child) {
-    if (accumulator_ && accumulator_->HasObservers())
+    if (accumulator_)
       accumulator_->WillRemoveChild(child);
   }
 
  private:
+  void Enter(Node& target);
+  void Leave();
+
+  // Null if no observer was interested in the target when its outermost scope
+  // began. That is the common case even in documents with observers, and the
+  // parser makes a scope for every node it adds, so nothing is allocated.
   ChildListMutationAccumulator* accumulator_ = nullptr;
+
+  // Scopes live on the stack and end in reverse order, which makes them a
+  // list. Null while the document has no observers of child lists.
+  Node* target_ = nullptr;
+  ChildListMutationScope* outer_ = nullptr;
+  bool is_outermost_for_target_ = true;
 };
 
 }  // namespace blink
