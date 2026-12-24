@@ -186,11 +186,6 @@ class CC_EXPORT LayerTreeSettings {
   // Whether Fluent scrollbar is enabled. Please check https://crbug.com/1292117
   // to find the link to the Fluent Scrollbar spec and related CLs.
   bool enable_fluent_scrollbar = false;
-  // This feature overrides enable_fluent_scrollbar by enabling them in overlay
-  // mode. Overlay Fluent scrollbars have disappearance animation transitions
-  // and are rendered over page's content.
-  // For more information please check https://crbug.com/1479146
-  bool enable_fluent_overlay_scrollbar = false;
 
   // Whether to disable the frame rate limit in the scheduler.
   bool disable_frame_rate_limit = false;
@@ -203,9 +198,6 @@ class CC_EXPORT LayerTreeSettings {
   // Whether the client supports HitTestOpaqueness::kOpaque. If yes, cc will
   // respect the flag and optimize scroll hit testing.
   bool enable_hit_test_opaqueness = false;
-
-  // Whether to use variable refresh rates when generating begin frames.
-  bool enable_variable_refresh_rate = false;
 };
 
 }  // namespace cc

@@ -143,20 +143,6 @@ void SingleScrollbarAnimationControllerThinning::DidScrollUpdate() {
 }
 
 void SingleScrollbarAnimationControllerThinning::DidMouseDown() {
-  // When invisible, Fluent scrollbars are disabled and their thumb has no
-  // dimensions, which causes mouse_is_over_scrollbar_thumb_ to always be false.
-  // This check updates the thumb variable to cover the cases where you mouse
-  // over the invisible thumb, make it appear by some mechanism (tickmarks,
-  // scrolling, etc.) and press mouse down without moving your pointer.
-  if (client_->IsFluentOverlayScrollbar() && !mouse_is_over_scrollbar_thumb_) {
-    ScrollbarLayerImplBase* scrollbar = GetScrollbar();
-    if (scrollbar) {
-      const float distance_to_scrollbar_thumb = DistanceToScrollbarThumb(
-          device_viewport_last_pointer_location_, *scrollbar);
-      mouse_is_over_scrollbar_thumb_ = distance_to_scrollbar_thumb == 0.0f;
-    }
-  }
-
   if (!mouse_is_over_scrollbar_thumb_)
     return;
 
@@ -174,8 +160,7 @@ void SingleScrollbarAnimationControllerThinning::DidMouseUp() {
   // On mouse up, Fluent scrollbars go straight to the scrollbar disappearance
   // animation (via ScrollbarAnimationController) without queueing a thinning
   // animation.
-  const bool thickness_should_decrease =
-      !client_->IsFluentOverlayScrollbar() && !mouse_is_near_scrollbar_thumb_;
+  const bool thickness_should_decrease = !mouse_is_near_scrollbar_thumb_;
 
   if (thickness_should_decrease) {
     thickness_change_ = AnimationChange::kDecrease;
@@ -191,13 +176,6 @@ void SingleScrollbarAnimationControllerThinning::DidMouseLeave() {
   mouse_is_near_scrollbar_ = false;
 
   if (captured_) {
-    return;
-  }
-
-  // If fully expanded, Fluent scrollbars don't queue a thinning animation and
-  // let the ScrollbarAnimationController make the scrollbars disappear.
-  if (client_->IsFluentOverlayScrollbar() &&
-      thickness_change_ == AnimationChange::kNone) {
     return;
   }
 
@@ -231,31 +209,11 @@ void SingleScrollbarAnimationControllerThinning::CalculateThicknessShouldChange(
   const bool mouse_is_near_scrollbar_thumb =
       distance_to_scrollbar_thumb <= MouseMoveDistanceToTriggerExpand();
   bool thickness_should_change;
-  if (client_->IsFluentOverlayScrollbar()) {
-    const bool is_visible = scrollbar->OverlayScrollbarOpacity() > 0.f;
-    const bool moved_over_scrollbar =
-        mouse_is_near_scrollbar_ != mouse_is_near_scrollbar;
-    const bool mouse_far_from_scrollbar =
-        (!mouse_is_near_scrollbar &&
-         thickness_change_ == AnimationChange::kNone);
-    // On mouse move Fluent scrollbars will queue a thinning animation iff the
-    // scrollbar is visible and either the mouse has moved over the scrollbar
-    // (increase thickness) or the mouse has moved far away from the scrollbar
-    // and there is no previously queued animation (decreasse thickness).
-    // If tickmarks are shown, the scrollbars should be and should remain in
-    // Full mode.
-    thickness_should_change =
-        !tickmarks_showing_ && is_visible &&
-        (moved_over_scrollbar || mouse_far_from_scrollbar);
-  } else {
-    thickness_should_change =
-        (mouse_is_near_scrollbar_thumb_ != mouse_is_near_scrollbar_thumb);
-  }
+  thickness_should_change =
+      (mouse_is_near_scrollbar_thumb_ != mouse_is_near_scrollbar_thumb);
 
   if (!captured_ && thickness_should_change) {
-    const bool thickness_should_increase = client_->IsFluentOverlayScrollbar()
-                                               ? mouse_is_near_scrollbar
-                                               : mouse_is_near_scrollbar_thumb;
+    const bool thickness_should_increase = mouse_is_near_scrollbar_thumb;
     thickness_change_ = thickness_should_increase ? AnimationChange::kIncrease
                                                   : AnimationChange::kDecrease;
     StartAnimation();
@@ -301,11 +259,7 @@ float SingleScrollbarAnimationControllerThinning::AdjustScale(
 float SingleScrollbarAnimationControllerThinning::
     CurrentForcedThumbThicknessScale() const {
   bool thumb_should_be_expanded;
-  if (client_->IsFluentOverlayScrollbar()) {
-    thumb_should_be_expanded = mouse_is_near_scrollbar_ || tickmarks_showing_;
-  } else {
-    thumb_should_be_expanded = mouse_is_near_scrollbar_thumb_;
-  }
+  thumb_should_be_expanded = mouse_is_near_scrollbar_thumb_;
   thumb_should_be_expanded |= captured_;
   return thumb_should_be_expanded ? 1.f : idle_thickness_scale_;
 }
@@ -346,12 +300,12 @@ void SingleScrollbarAnimationControllerThinning::UpdateTickmarksVisibility(
 
 float SingleScrollbarAnimationControllerThinning::
     MouseMoveDistanceToTriggerExpand() {
-  return client_->IsFluentOverlayScrollbar() ? 0.0f : 25.0f;
+  return 25.0f;
 }
 
 float SingleScrollbarAnimationControllerThinning::
     MouseMoveDistanceToTriggerFadeIn() {
-  return client_->IsFluentOverlayScrollbar() ? 0.0f : 30.0f;
+  return 30.0f;
 }
 
 }  // namespace cc

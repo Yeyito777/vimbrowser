@@ -39,10 +39,6 @@ namespace {
 // between the patches.
 constexpr gfx::Insets kOverlayScrollbarBorderInsets(2);
 
-// Killswitch for the changed behavior (only drawing rounded corner for form
-// controls). Should remove after M120 ships.
-BASE_FEATURE(kNewScrollbarArrowRadius, base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 gfx::Insets NativeThemeAura::GetScrollbarSolidColorThumbInsets(
@@ -174,8 +170,7 @@ void NativeThemeAura::PaintArrowButton(
   cc::PaintFlags bg_flags;
   bg_flags.setColor(bg_color);
 
-  if (base::FeatureList::IsEnabled(kNewScrollbarArrowRadius) &&
-      !extra_params.needs_rounded_corner) {
+  if (!extra_params.needs_rounded_corner) {
     canvas->drawRect(gfx::RectToSkRect(rect), bg_flags);
   } else {
     // This radius lets scrollbar arrows fit in the default rounded border of

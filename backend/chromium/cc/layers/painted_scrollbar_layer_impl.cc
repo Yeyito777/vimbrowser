@@ -87,7 +87,7 @@ void PaintedScrollbarLayerImpl::PushPropertiesTo(LayerImpl* layer) {
 }
 
 float PaintedScrollbarLayerImpl::OverlayScrollbarOpacity() const {
-  return IsFluentOverlayScrollbarEnabled() ? Opacity() : painted_opacity_;
+  return painted_opacity_;
 }
 
 void PaintedScrollbarLayerImpl::AppendQuads(
@@ -180,12 +180,6 @@ void PaintedScrollbarLayerImpl::AppendThumbQuads(
 void PaintedScrollbarLayerImpl::AppendTrackAndButtonsQuads(
     viz::CompositorRenderPass* render_pass,
     AppendQuadsData* append_quads_data) {
-  if (IsFluentOverlayScrollbarEnabled() &&
-      thumb_thickness_scale_factor() <= GetIdleThicknessScale() &&
-      !has_find_in_page_tickmarks()) {
-    return;
-  }
-
   gfx::Rect track_and_buttons_quad_rect(bounds());
   gfx::Rect visible_track_and_buttons_quad_rect =
       draw_properties().occlusion_in_content_space.GetUnoccludedContentRect(
@@ -202,19 +196,6 @@ void PaintedScrollbarLayerImpl::AppendTrackAndButtonsQuads(
       render_pass->CreateAndAppendSharedQuadState();
   PopulateScaledSharedQuadState(track_and_buttons_shared_quad_state,
                                 internal_contents_scale_, contents_opaque());
-  if (IsFluentOverlayScrollbarEnabled()) {
-    // Scale the opacity value linearly in function of the current thumb
-    // thickness. When thickness scale factor is kIdleThickness, then the
-    // track's opacity should be zero. When the thickness scale factor
-    // reaches its maximum value (1.f), then the opacity of the tracks should
-    // reach it's maximum value (1.f).
-    CHECK_GE(thumb_thickness_scale_factor(), GetIdleThicknessScale());
-    CHECK_LE(thumb_thickness_scale_factor(), 1.f);
-    const float scaled_opacity =
-        (thumb_thickness_scale_factor() - GetIdleThicknessScale()) /
-        (1.f - GetIdleThicknessScale());
-    track_and_buttons_shared_quad_state->opacity *= scaled_opacity;
-  }
 
   gfx::Rect scaled_track_and_buttons_quad_rect(internal_content_bounds_);
 
@@ -503,8 +484,7 @@ bool PaintedScrollbarLayerImpl::IsThumbResizable() const {
 
 LayerTreeSettings::ScrollbarAnimator
 PaintedScrollbarLayerImpl::GetScrollbarAnimator() const {
-  return IsFluentOverlayScrollbarEnabled() ? LayerTreeSettings::AURA_OVERLAY
-                                           : LayerTreeSettings::NO_ANIMATOR;
+  return LayerTreeSettings::NO_ANIMATOR;
 }
 
 }  // namespace cc
