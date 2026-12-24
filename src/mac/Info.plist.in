@@ -42,10 +42,18 @@
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.3</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>vimbrowser records system audio when you share it with a website.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>vimbrowser uses Bluetooth to let websites connect to nearby Bluetooth devices with your permission.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>vimbrowser uses the camera on websites you allow to use it.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSLocationUsageDescription</key>
+	<string>vimbrowser shares your location with websites you allow to use it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>vimbrowser uses the microphone on websites you allow to use it.</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 </dict>

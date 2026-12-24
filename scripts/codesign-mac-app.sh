@@ -5,13 +5,17 @@ app=${1:?usage: codesign-mac-app.sh APP IDENTITY}
 identity=${2:?usage: codesign-mac-app.sh APP IDENTITY}
 framework="${app}/Contents/Frameworks/Chromium Embedded Framework.framework"
 
-# Chromium can initialize CoreBluetooth in the browser process. macOS TCC
-# terminates the app (rather than denying access) if this declaration is absent.
-if ! bluetooth_description=$(/usr/bin/plutil -extract NSBluetoothAlwaysUsageDescription raw -expect string "${app}/Contents/Info.plist") ||
-   [[ -z "${bluetooth_description//[[:space:]]/}" ]]; then
-  echo "error: NSBluetoothAlwaysUsageDescription must be a nonempty string in ${app}/Contents/Info.plist" >&2
-  exit 1
-fi
+# macOS can terminate an app, rather than deny access, when it uses Bluetooth, the
+# camera or the microphone without such a text. Without one for location it never
+# asks the user. Chromium can initialize CoreBluetooth without a site's request.
+for access in AudioCapture BluetoothAlways Camera Location Microphone; do
+  key="NS${access}UsageDescription"
+  if ! description=$(/usr/bin/plutil -extract "${key}" raw -expect string "${app}/Contents/Info.plist") ||
+     [[ -z "${description//[[:space:]]/}" ]]; then
+    echo "error: ${key} must be a nonempty string in ${app}/Contents/Info.plist" >&2
+    exit 1
+  fi
+done
 
 if [[ ! -d "${framework}" ]]; then
   echo "error: CEF framework missing from ${app}" >&2
