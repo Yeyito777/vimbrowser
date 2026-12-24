@@ -53,8 +53,6 @@ class CORE_EXPORT HTMLVideoElement final
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  static const int kNoAlreadyUploadedFrame = -1;
-
   explicit HTMLVideoElement(Document&);
   void Trace(Visitor*) const override;
 

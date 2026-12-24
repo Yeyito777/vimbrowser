@@ -42,8 +42,6 @@ inline bool IsHashTableDeletedValue(const Member<T>& m) {
   return m == cppgc::kSentinelPointer;
 }
 
-constexpr auto kMemberDeletedValue = cppgc::kSentinelPointer;
-
 template <typename T>
 struct ThreadingTrait<blink::Member<T>> {
   STATIC_ONLY(ThreadingTrait);

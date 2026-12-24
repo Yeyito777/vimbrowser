@@ -43,10 +43,6 @@ class PLATFORM_EXPORT SharedGpuContext {
   static base::WeakPtr<WebGraphicsContext3DProviderWrapper>
   GetExistingContextProviderWrapper();
 
-  // May re-create context provider if context was lost.
-  using ContextProviderCallback = base::OnceCallback<void(
-      base::WeakPtr<WebGraphicsContext3DProviderWrapper>)>;
-
   static bool AllowSoftwareToAcceleratedCanvasUpgrade();
 
   static WebGraphicsSharedImageInterfaceProvider*

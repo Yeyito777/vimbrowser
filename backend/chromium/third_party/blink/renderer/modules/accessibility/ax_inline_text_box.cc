@@ -58,12 +58,7 @@
 #include "ui/gfx/geometry/transform.h"
 
 namespace blink {
-namespace {
-
-using AXInlineTextBoxType = std::variant<Member<AbstractInlineTextBox>,
-                                         AXBlockFlowIterator::FragmentIndex>;
-
-}  // namespace
+namespace {}  // namespace
 AXInlineTextBox::AXInlineTextBox(AbstractInlineTextBox* inline_text_box,
                                  AXObjectCacheImpl& ax_object_cache)
     : AXObject(ax_object_cache), data_(inline_text_box) {}

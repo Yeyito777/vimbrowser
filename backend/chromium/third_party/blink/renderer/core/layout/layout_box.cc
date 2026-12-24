@@ -127,9 +127,6 @@ namespace blink {
 
 using mojom::blink::FormControlType;
 
-// Used by flexible boxes when flexing this element and by table cells.
-using OverrideSizeMap = HashMap<const LayoutBox*, LayoutUnit>;
-
 // Size of border belt for autoscroll. When mouse pointer in border belt,
 // autoscroll is started.
 // TODO(crbug.com/398066579): Figure out if these can be in DIPs.

@@ -436,13 +436,9 @@ using PropertySpecificKeyframeVector =
 
 using StringKeyframeEffectModel = KeyframeEffectModel<StringKeyframe>;
 using StringKeyframeVector = StringKeyframeEffectModel::KeyframeVector;
-using StringPropertySpecificKeyframeVector =
-    StringKeyframeEffectModel::PropertySpecificKeyframeVector;
 
 using TransitionKeyframeEffectModel = KeyframeEffectModel<TransitionKeyframe>;
 using TransitionKeyframeVector = TransitionKeyframeEffectModel::KeyframeVector;
-using TransitionPropertySpecificKeyframeVector =
-    TransitionKeyframeEffectModel::PropertySpecificKeyframeVector;
 
 template <>
 struct DowncastTraits<KeyframeEffectModelBase> {

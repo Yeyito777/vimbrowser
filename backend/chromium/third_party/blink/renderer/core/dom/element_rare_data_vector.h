@@ -59,8 +59,6 @@ class ScrollTimeline;
 
 enum class ElementFlags;
 
-using TemporaryPartsList = HeapDeque<Member<Part>>;
-
 class NodeMutationObserverData final
     : public GarbageCollected<NodeMutationObserverData>,
       public ElementRareDataField {

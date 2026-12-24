@@ -79,12 +79,6 @@ using mojom::blink::PermissionName;
 using mojom::blink::PermissionObserver;
 using mojom::blink::PermissionService;
 using MojoPermissionStatus = mojom::blink::PermissionStatus;
-// A data structure that maps Permission element MessageIds to locale specific
-// MessageIds.
-// Key of the outer map: locale.
-// Key of the inner map: The base MessageId (in english).
-// Value of the outer map: The corresponding MessageId in the given locale.
-using GeneratedMessagesMap = HashMap<String, HashMap<int, int>>;
 
 namespace {
 

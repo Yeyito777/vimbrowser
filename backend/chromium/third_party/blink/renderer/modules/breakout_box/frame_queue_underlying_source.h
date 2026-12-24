@@ -26,8 +26,6 @@ MODULES_EXPORT BASE_DECLARE_FEATURE(kBreakoutBoxInsertVideoCaptureTimestamp);
 template <typename NativeFrameType>
 class FrameQueueUnderlyingSource : public UnderlyingSourceBase {
  public:
-  using TransferFramesCB = CrossThreadFunction<void(NativeFrameType)>;
-
   // Initializes a new FrameQueueUnderlyingSource with a new internal circular
   // queue that can hold up to |queue_size| elements. If a nonempty |device_id|
   // is given, it will be used as a key to monitor open frames.

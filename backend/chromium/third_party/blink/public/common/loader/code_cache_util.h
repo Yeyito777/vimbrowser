@@ -24,12 +24,6 @@ inline constexpr size_t kCodeCacheCachedMetadataHeaderSize = 16;
 // Size of the timestamp (typically a uint64_t) data stored in the code cache.
 inline constexpr size_t kCodeCacheTimestampSize = 8;
 
-// Total size of the cached metadata when only a timestamp is stored.
-// This includes the kCodeCacheCachedMetadataHeaderSize and the
-// kCodeCacheTimestampSize itself.
-inline constexpr size_t kCodeCacheTimestampCachedMetaSize =
-    kCodeCacheCachedMetadataHeaderSize + kCodeCacheTimestampSize;
-
 // The prefix prepended to a resource URL to form its code cache key.
 inline constexpr char kCodeCacheKeyPrefix[] = "_key";
 

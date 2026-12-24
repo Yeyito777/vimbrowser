@@ -56,9 +56,6 @@ constexpr float kPiFloat = static_cast<float>(M_PI);
 constexpr double kPiOverTwoDouble = M_PI_2;
 constexpr float kPiOverTwoFloat = static_cast<float>(M_PI_2);
 
-constexpr double kPiOverFourDouble = M_PI_4;
-constexpr float kPiOverFourFloat = static_cast<float>(M_PI_4);
-
 constexpr double kTwoPiDouble = kPiDouble * 2.0;
 constexpr float kTwoPiFloat = kPiFloat * 2.0f;
 

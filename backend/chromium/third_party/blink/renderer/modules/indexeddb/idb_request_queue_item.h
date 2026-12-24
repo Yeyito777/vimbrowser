@@ -222,8 +222,6 @@ class MODULES_EXPORT IDBRequestQueueItem {
   base::WeakPtrFactory<IDBRequestQueueItem> weak_factory_{this};
 };
 
-using IDBRequestQueue = Deque<std::unique_ptr<IDBRequestQueueItem>>;
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_MODULES_INDEXEDDB_IDB_REQUEST_QUEUE_ITEM_H_
