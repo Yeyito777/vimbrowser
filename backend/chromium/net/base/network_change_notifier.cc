@@ -203,17 +203,9 @@ class NetworkChangeNotifier::ObserverList {
             base::MakeRefCounted<base::ObserverListThreadSafe<
                 NetworkChangeNotifier::MaxBandwidthObserver>>(
                 base::ObserverListPolicy::EXISTING_ONLY)),
-        network_observer_list_(
-            base::MakeRefCounted<base::ObserverListThreadSafe<
-                NetworkChangeNotifier::NetworkObserver>>(
-                base::ObserverListPolicy::EXISTING_ONLY)),
         connection_cost_observer_list_(
             base::MakeRefCounted<base::ObserverListThreadSafe<
                 NetworkChangeNotifier::ConnectionCostObserver>>(
-                base::ObserverListPolicy::EXISTING_ONLY)),
-        default_network_active_observer_list_(
-            base::MakeRefCounted<
-                base::ObserverListThreadSafe<DefaultNetworkActiveObserver>>(
                 base::ObserverListPolicy::EXISTING_ONLY)) {}
 
   ObserverList(const ObserverList&) = delete;
@@ -235,15 +227,9 @@ class NetworkChangeNotifier::ObserverList {
   const scoped_refptr<
       base::ObserverListThreadSafe<NetworkChangeNotifier::MaxBandwidthObserver>>
       max_bandwidth_observer_list_;
-  const scoped_refptr<
-      base::ObserverListThreadSafe<NetworkChangeNotifier::NetworkObserver>>
-      network_observer_list_;
   const scoped_refptr<base::ObserverListThreadSafe<
       NetworkChangeNotifier::ConnectionCostObserver>>
       connection_cost_observer_list_;
-  const scoped_refptr<
-      base::ObserverListThreadSafe<DefaultNetworkActiveObserver>>
-      default_network_active_observer_list_;
 };
 
 class NetworkChangeNotifier::SystemDnsConfigObserver
@@ -422,56 +408,11 @@ double NetworkChangeNotifier::GetMaxBandwidthMbpsForConnectionSubtype(
 }
 
 // static
-bool NetworkChangeNotifier::AreNetworkHandlesSupported() {
-  if (g_network_change_notifier) {
-    return g_network_change_notifier->AreNetworkHandlesCurrentlySupported();
-  }
-  return false;
-}
-
-// static
-void NetworkChangeNotifier::GetConnectedNetworks(NetworkList* network_list) {
-  DCHECK(AreNetworkHandlesSupported());
-  if (g_network_change_notifier) {
-    g_network_change_notifier->GetCurrentConnectedNetworks(network_list);
-  } else {
-    network_list->clear();
-  }
-}
-
-// static
-NetworkChangeNotifier::ConnectionType
-NetworkChangeNotifier::GetNetworkConnectionType(
-    handles::NetworkHandle network) {
-  DCHECK(AreNetworkHandlesSupported());
-  return g_network_change_notifier
-             ? g_network_change_notifier->GetCurrentNetworkConnectionType(
-                   network)
-             : CONNECTION_UNKNOWN;
-}
-
-// static
-handles::NetworkHandle NetworkChangeNotifier::GetDefaultNetwork() {
-  DCHECK(AreNetworkHandlesSupported());
-  return g_network_change_notifier
-             ? g_network_change_notifier->GetCurrentDefaultNetwork()
-             : handles::kInvalidNetworkHandle;
-}
-
-// static
 SystemDnsConfigChangeNotifier*
 NetworkChangeNotifier::GetSystemDnsConfigNotifier() {
   if (g_network_change_notifier)
     return g_network_change_notifier->GetCurrentSystemDnsConfigNotifier();
   return nullptr;
-}
-
-// static
-bool NetworkChangeNotifier::IsDefaultNetworkActive() {
-  if (g_network_change_notifier)
-    return g_network_change_notifier->IsDefaultNetworkActiveInternal();
-  // Assume true as a "default" to avoid batching indefinitely.
-  return true;
 }
 
 // static
@@ -623,18 +564,10 @@ NetworkChangeNotifier::NetworkChangeObserver::~NetworkChangeObserver() =
 NetworkChangeNotifier::MaxBandwidthObserver::MaxBandwidthObserver() = default;
 NetworkChangeNotifier::MaxBandwidthObserver::~MaxBandwidthObserver() = default;
 
-NetworkChangeNotifier::NetworkObserver::NetworkObserver() = default;
-NetworkChangeNotifier::NetworkObserver::~NetworkObserver() = default;
-
 NetworkChangeNotifier::ConnectionCostObserver::ConnectionCostObserver() =
     default;
 NetworkChangeNotifier::ConnectionCostObserver::~ConnectionCostObserver() =
     default;
-
-NetworkChangeNotifier::DefaultNetworkActiveObserver::
-    DefaultNetworkActiveObserver() = default;
-NetworkChangeNotifier::DefaultNetworkActiveObserver::
-    ~DefaultNetworkActiveObserver() = default;
 
 void NetworkChangeNotifier::AddIPAddressObserver(IPAddressObserver* observer) {
   DCHECK(!observer->observer_list_);
@@ -669,35 +602,11 @@ void NetworkChangeNotifier::AddMaxBandwidthObserver(
   observer->observer_list_->AddObserver(observer);
 }
 
-void NetworkChangeNotifier::AddNetworkObserver(NetworkObserver* observer) {
-  base::AutoLock auto_lock(NetworkChangeNotifierCreationLock());
-  DCHECK(AreNetworkHandlesSupported());
-  DCHECK(!observer->observer_list_);
-  observer->observer_list_ = GetObserverList().network_observer_list_;
-  observer->observer_list_->AddObserver(observer);
-}
-
 void NetworkChangeNotifier::AddConnectionCostObserver(
     ConnectionCostObserver* observer) {
   DCHECK(!observer->observer_list_);
   observer->observer_list_ = GetObserverList().connection_cost_observer_list_;
   observer->observer_list_->AddObserver(observer);
-}
-
-void NetworkChangeNotifier::AddDefaultNetworkActiveObserver(
-    DefaultNetworkActiveObserver* observer) {
-  DCHECK(!observer->observer_list_);
-  observer->observer_list_ =
-      GetObserverList().default_network_active_observer_list_;
-  observer->observer_list_->AddObserver(observer);
-  base::AutoLock auto_lock(NetworkChangeNotifierCreationLock());
-  // Currently we lose DefaultNetworkActiveObserverAdded notifications for
-  // observers added prior to NCN creation. This should be a non-issue as
-  // currently only Cronet listens to this and its observers are always added
-  // after NCN creation.
-  if (g_network_change_notifier) {
-    g_network_change_notifier->DefaultNetworkActiveObserverAdded();
-  }
 }
 
 void NetworkChangeNotifier::RemoveIPAddressObserver(
@@ -739,27 +648,11 @@ void NetworkChangeNotifier::RemoveMaxBandwidthObserver(
   }
 }
 
-void NetworkChangeNotifier::RemoveNetworkObserver(NetworkObserver* observer) {
-  if (observer->observer_list_) {
-    observer->observer_list_->RemoveObserver(observer);
-    observer->observer_list_.reset();
-  }
-}
-
 void NetworkChangeNotifier::RemoveConnectionCostObserver(
     ConnectionCostObserver* observer) {
   if (observer->observer_list_) {
     observer->observer_list_->RemoveObserver(observer);
     observer->observer_list_.reset();
-  }
-}
-
-void NetworkChangeNotifier::RemoveDefaultNetworkActiveObserver(
-    DefaultNetworkActiveObserver* observer) {
-  if (observer->observer_list_) {
-    observer->observer_list_->RemoveObserver(observer);
-    observer->observer_list_.reset();
-    g_network_change_notifier->DefaultNetworkActiveObserverRemoved();
   }
 }
 
@@ -810,12 +703,6 @@ void NetworkChangeNotifier::NotifyObserversOfConnectionCostChangeForTests(
     ConnectionCost cost) {
   if (g_network_change_notifier)
     g_network_change_notifier->NotifyObserversOfConnectionCostChangeImpl(cost);
-}
-
-// static
-void NetworkChangeNotifier::NotifyObserversOfDefaultNetworkActiveForTests() {
-  if (g_network_change_notifier)
-    g_network_change_notifier->NotifyObserversOfDefaultNetworkActiveImpl();
 }
 
 // static
@@ -885,33 +772,10 @@ void NetworkChangeNotifier::GetCurrentMaxBandwidthAndConnectionType(
           : GetMaxBandwidthMbpsForConnectionSubtype(SUBTYPE_UNKNOWN);
 }
 
-bool NetworkChangeNotifier::AreNetworkHandlesCurrentlySupported() const {
-  return false;
-}
-
-void NetworkChangeNotifier::GetCurrentConnectedNetworks(
-    NetworkList* network_list) const {
-  network_list->clear();
-}
-
-NetworkChangeNotifier::ConnectionType
-NetworkChangeNotifier::GetCurrentNetworkConnectionType(
-    handles::NetworkHandle network) const {
-  return CONNECTION_UNKNOWN;
-}
-
-handles::NetworkHandle NetworkChangeNotifier::GetCurrentDefaultNetwork() const {
-  return handles::kInvalidNetworkHandle;
-}
-
 SystemDnsConfigChangeNotifier*
 NetworkChangeNotifier::GetCurrentSystemDnsConfigNotifier() {
   DCHECK(system_dns_config_notifier_);
   return system_dns_config_notifier_;
-}
-
-bool NetworkChangeNotifier::IsDefaultNetworkActiveInternal() {
-  return true;
 }
 
 // static
@@ -962,30 +826,11 @@ void NetworkChangeNotifier::NotifyObserversOfDNSChange() {
 }
 
 // static
-void NetworkChangeNotifier::NotifyObserversOfSpecificNetworkChange(
-    NetworkChangeType type,
-    handles::NetworkHandle network) {
-  if (g_network_change_notifier &&
-      !NetworkChangeNotifier::test_notifications_only_) {
-    g_network_change_notifier->NotifyObserversOfSpecificNetworkChangeImpl(
-        type, network);
-  }
-}
-
-// static
 void NetworkChangeNotifier::NotifyObserversOfConnectionCostChange() {
   if (g_network_change_notifier &&
       !NetworkChangeNotifier::test_notifications_only_) {
     g_network_change_notifier->NotifyObserversOfConnectionCostChangeImpl(
         GetConnectionCost());
-  }
-}
-
-// static
-void NetworkChangeNotifier::NotifyObserversOfDefaultNetworkActive() {
-  if (g_network_change_notifier &&
-      !NetworkChangeNotifier::test_notifications_only_) {
-    g_network_change_notifier->NotifyObserversOfDefaultNetworkActiveImpl();
   }
 }
 
@@ -1038,44 +883,12 @@ void NetworkChangeNotifier::NotifyObserversOfMaxBandwidthChangeImpl(
       max_bandwidth_mbps, type);
 }
 
-void NetworkChangeNotifier::NotifyObserversOfSpecificNetworkChangeImpl(
-    NetworkChangeType type,
-    handles::NetworkHandle network) {
-  TRACE_EVENT_INSTANT("net", "NetworkChangeNotifier::SpecificNetworkChange",
-                      track_, "type", type, "network", network);
-  switch (type) {
-    case NetworkChangeType::kConnected:
-      GetObserverList().network_observer_list_->Notify(
-          FROM_HERE, &NetworkObserver::OnNetworkConnected, network);
-      break;
-    case NetworkChangeType::kDisconnected:
-      GetObserverList().network_observer_list_->Notify(
-          FROM_HERE, &NetworkObserver::OnNetworkDisconnected, network);
-      break;
-    case NetworkChangeType::kSoonToDisconnect:
-      GetObserverList().network_observer_list_->Notify(
-          FROM_HERE, &NetworkObserver::OnNetworkSoonToDisconnect, network);
-      break;
-    case NetworkChangeType::kMadeDefault:
-      GetObserverList().network_observer_list_->Notify(
-          FROM_HERE, &NetworkObserver::OnNetworkMadeDefault, network);
-      break;
-  }
-}
-
 void NetworkChangeNotifier::NotifyObserversOfConnectionCostChangeImpl(
     ConnectionCost cost) {
   TRACE_EVENT_INSTANT("net", "NetworkChangeNotifier::ConnectionCostChange",
                       track_, "cost", cost);
   GetObserverList().connection_cost_observer_list_->Notify(
       FROM_HERE, &ConnectionCostObserver::OnConnectionCostChanged, cost);
-}
-
-void NetworkChangeNotifier::NotifyObserversOfDefaultNetworkActiveImpl() {
-  TRACE_EVENT_INSTANT("net", "NetworkChangeNotifier::DefaultNetworkActive",
-                      track_);
-  GetObserverList().default_network_active_observer_list_->Notify(
-      FROM_HERE, &DefaultNetworkActiveObserver::OnDefaultNetworkActive);
 }
 
 NetworkChangeNotifier::DisableForTest::DisableForTest()

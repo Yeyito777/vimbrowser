@@ -14,7 +14,6 @@
 #include "build/build_config.h"
 #include "net/base/address_family.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/base/sys_addrinfo.h"
 
 namespace net {
@@ -36,8 +35,7 @@ class NET_EXPORT_PRIVATE AddrInfoGetter {
   virtual std::unique_ptr<addrinfo, FreeAddrInfoFunc> getaddrinfo(
       const std::string& host,
       const addrinfo* hints,
-      int* out_os_error,
-      handles::NetworkHandle network);
+      int* out_os_error);
 };
 
 // AddressInfo -- this encapsulates the system call to getaddrinfo and the
@@ -72,14 +70,10 @@ class NET_EXPORT_PRIVATE AddressInfo {
   // Invokes AddrInfoGetter with provided `host` and `hints`. If `getter` is
   // null, the system's getaddrinfo will be invoked. (A non-null `getter` is
   // primarily for tests).
-  // `network` is an optional parameter, when specified (!=
-  // handles::kInvalidNetworkHandle) the lookup will be performed specifically
-  // for `network` (currently only supported on Android platforms).
   static AddressInfoAndResult Get(
       const std::string& host,
       const addrinfo& hints,
-      std::unique_ptr<AddrInfoGetter> getter = nullptr,
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      std::unique_ptr<AddrInfoGetter> getter = nullptr);
 
   AddressInfo(const AddressInfo&) = delete;
   AddressInfo& operator=(const AddressInfo&) = delete;

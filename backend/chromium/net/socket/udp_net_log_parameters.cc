@@ -27,14 +27,6 @@ base::DictValue NetLogUDPDataTransferParams(int byte_count,
   return dict;
 }
 
-base::DictValue NetLogUDPConnectParams(const IPEndPoint& address,
-                                       handles::NetworkHandle network) {
-  auto dict = base::DictValue().Set("address", address.ToString());
-  if (network != handles::kInvalidNetworkHandle)
-    dict.Set("bound_to_network", static_cast<int>(network));
-  return dict;
-}
-
 }  // namespace
 
 void NetLogUDPDataTransfer(const NetLogWithSource& net_log,
@@ -49,9 +41,8 @@ void NetLogUDPDataTransfer(const NetLogWithSource& net_log,
   });
 }
 
-base::DictValue CreateNetLogUDPConnectParams(const IPEndPoint& address,
-                                             handles::NetworkHandle network) {
-  return NetLogUDPConnectParams(address, network);
+base::DictValue CreateNetLogUDPConnectParams(const IPEndPoint& address) {
+  return base::DictValue().Set("address", address.ToString());
 }
 
 }  // namespace net

@@ -10,7 +10,6 @@
 #include "base/memory/ref_counted.h"
 #include "net/base/address_family.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 
 namespace net {
 
@@ -44,15 +43,6 @@ class NET_EXPORT HostResolverProc
                       HostResolverFlags host_resolver_flags,
                       AddressList* addrlist,
                       int* os_error) = 0;
-
-  // Same as above but requires an additional `network` parameter. Differently
-  // from above the lookup will be performed specifically for `network`.
-  virtual int Resolve(const std::string& host,
-                      AddressFamily address_family,
-                      HostResolverFlags host_resolver_flags,
-                      AddressList* addrlist,
-                      int* os_error,
-                      handles::NetworkHandle network);
 
  protected:
   friend class base::RefCountedThreadSafe<HostResolverProc>;

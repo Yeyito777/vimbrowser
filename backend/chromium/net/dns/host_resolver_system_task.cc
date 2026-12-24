@@ -97,16 +97,15 @@ int ResolveOnWorkerThread(scoped_refptr<HostResolverProc> resolver_proc,
                           std::optional<std::string> hostname,
                           AddressFamily address_family,
                           HostResolverFlags flags,
-                          handles::NetworkHandle network,
                           AddressList* addrlist,
                           int* os_error) {
   std::string hostname_str = hostname ? *std::move(hostname) : GetHostName();
   if (resolver_proc) {
     return resolver_proc->Resolve(hostname_str, address_family, flags, addrlist,
-                                  os_error, network);
+                                  os_error);
   } else {
     return SystemHostResolverCall(hostname_str, address_family, flags, addrlist,
-                                  os_error, network);
+                                  os_error);
   }
 }
 
@@ -133,8 +132,7 @@ using SystemDnsResolverOverrideCallback =
     base::RepeatingCallback<void(const std::optional<std::string>& host,
                                  AddressFamily address_family,
                                  HostResolverFlags host_resolver_flags,
-                                 SystemDnsResultsCallback results_cb,
-                                 handles::NetworkHandle network)>;
+                                 SystemDnsResultsCallback results_cb)>;
 
 SystemDnsResolverOverrideCallback& GetSystemDnsResolverOverride() {
   static base::NoDestructor<SystemDnsResolverOverrideCallback> dns_override;
@@ -183,10 +181,9 @@ std::unique_ptr<HostResolverSystemTask> HostResolverSystemTask::Create(
     AddressFamily address_family,
     HostResolverFlags flags,
     const Params& params,
-    const NetLogWithSource& job_net_log,
-    handles::NetworkHandle network) {
+    const NetLogWithSource& job_net_log) {
   return std::make_unique<HostResolverSystemTask>(
-      std::move(hostname), address_family, flags, params, job_net_log, network);
+      std::move(hostname), address_family, flags, params, job_net_log);
 }
 
 // static
@@ -195,10 +192,9 @@ HostResolverSystemTask::CreateForOwnHostname(
     AddressFamily address_family,
     HostResolverFlags flags,
     const Params& params,
-    const NetLogWithSource& job_net_log,
-    handles::NetworkHandle network) {
+    const NetLogWithSource& job_net_log) {
   return std::make_unique<HostResolverSystemTask>(
-      std::nullopt, address_family, flags, params, job_net_log, network);
+      std::nullopt, address_family, flags, params, job_net_log);
 }
 
 HostResolverSystemTask::HostResolverSystemTask(
@@ -206,14 +202,12 @@ HostResolverSystemTask::HostResolverSystemTask(
     AddressFamily address_family,
     HostResolverFlags flags,
     const Params& params,
-    const NetLogWithSource& job_net_log,
-    handles::NetworkHandle network)
+    const NetLogWithSource& job_net_log)
     : hostname_(std::move(hostname)),
       address_family_(address_family),
       flags_(flags),
       params_(params),
-      net_log_(job_net_log),
-      network_(network) {
+      net_log_(job_net_log) {
   if (hostname_) {
     // `hostname` should be a valid domain name. HostResolverManager has checks
     // to fail early if this is not the case.
@@ -278,13 +272,13 @@ void HostResolverSystemTask::StartLookupAttempt() {
   // to a worker thread.
   if (GetSystemDnsResolverOverride()) {
     GetSystemDnsResolverOverride().Run(hostname_, address_family_, flags_,
-                                       std::move(lookup_complete_cb), network_);
+                                       std::move(lookup_complete_cb));
     // Do not add code below. `lookup_complete_cb` may have already deleted
     // `this`.
   } else {
     base::OnceCallback<int(AddressList * addrlist, int* os_error)> resolve_cb =
         base::BindOnce(&ResolveOnWorkerThread, params_.resolver_proc, hostname_,
-                       address_family_, flags_, network_);
+                       address_family_, flags_);
     PostSystemDnsResolutionTaskAndReply(std::move(resolve_cb),
                                         std::move(lookup_complete_cb));
   }
@@ -357,8 +351,7 @@ int SystemHostResolverCall(const std::string& host,
                            AddressFamily address_family,
                            HostResolverFlags host_resolver_flags,
                            AddressList* addrlist,
-                           int* os_error_opt,
-                           handles::NetworkHandle network) {
+                           int* os_error_opt) {
   struct addrinfo hints = {0};
   hints.ai_family = AddressFamilyToAF(address_family);
 
@@ -393,7 +386,7 @@ int SystemHostResolverCall(const std::string& host,
                                                 base::BlockingType::WILL_BLOCK);
   DnsReloaderMaybeReload();
 
-  auto [ai, err, os_error] = AddressInfo::Get(host, hints, nullptr, network);
+  auto [ai, err, os_error] = AddressInfo::Get(host, hints);
   bool should_retry = false;
   // If the lookup was restricted (either by address family, or address
   // detection), and the results where all localhost of a single family,
@@ -412,7 +405,7 @@ int SystemHostResolverCall(const std::string& host,
   }
   if (should_retry) {
     std::tie(ai, err, os_error) =
-        AddressInfo::Get(host, hints, nullptr, network);
+        AddressInfo::Get(host, hints);
   }
 
   if (os_error_opt)

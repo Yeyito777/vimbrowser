@@ -33,7 +33,6 @@
 #include "build/buildflag.h"
 #include "net/base/net_export.h"
 #include "net/base/network_delegate.h"
-#include "net/base/network_handle.h"
 #include "net/base/proxy_delegate.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/dns/host_resolver.h"
@@ -357,17 +356,6 @@ class NET_EXPORT URLRequestContextBuilder {
   void set_cache_encryption_delegate(
       std::unique_ptr<net::CacheEncryptionDelegate> cache_encryption_delegate);
 
-  // Binds the context to `network`. All requests scheduled through the context
-  // built by this builder will be sent using `network`. Requests will fail if
-  // `network` disconnects. `options` allows to specify the ManagerOptions that
-  // will be passed to the special purpose HostResolver created internally.
-  // This also imposes some limitations on the context capabilities:
-  // * By design, QUIC connection migration will be turned off.
-  // Only implemented for Android (API level > 23).
-  void BindToNetwork(
-      handles::NetworkHandle network,
-      std::optional<HostResolver::ManagerOptions> options = std::nullopt);
-
   // Creates a mostly self-contained URLRequestContext. May only be called once
   // per URLRequestContextBuilder. After this is called, the Builder can be
   // safely destroyed.
@@ -423,7 +411,6 @@ class NET_EXPORT URLRequestContextBuilder {
   bool cookie_store_set_by_client_ = false;
   bool suppress_setting_socket_performance_watcher_factory_for_testing_ = false;
 
-  handles::NetworkHandle bound_network_ = handles::kInvalidNetworkHandle;
   // Used only if the context is bound to a network to customize the
   // HostResolver created internally.
   HostResolver::ManagerOptions manager_options_;

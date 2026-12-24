@@ -21,7 +21,6 @@
 #include "net/base/io_buffer.h"
 #include "net/base/ip_endpoint.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/log/net_log_with_source.h"
 #include "net/socket/datagram_socket.h"
 #include "net/socket/diff_serv_code_point.h"
@@ -54,13 +53,6 @@ class NET_EXPORT UDPSocketPosix {
   // Opens the socket.
   // Returns a net error code.
   int Open(AddressFamily address_family);
-
-  // Binds this socket to |network|. All data traffic on the socket will be sent
-  // and received via |network|. Must be called before Connect(). This call will
-  // fail if |network| has disconnected. Communication using this socket will
-  // fail if |network| disconnects.
-  // Returns a net error code.
-  int BindToNetwork(handles::NetworkHandle network);
 
   // Connects the socket to connect with a certain |address|.
   // Should be called after Open().
@@ -455,9 +447,6 @@ class NET_EXPORT UDPSocketPosix {
   CompletionOnceCallback write_callback_;
 
   NetLogWithSource net_log_;
-
-  // Network that this socket is bound to via BindToNetwork().
-  handles::NetworkHandle bound_network_;
 
   // Current socket tag if |socket_| is valid, otherwise the tag to apply when
   // |socket_| is opened.

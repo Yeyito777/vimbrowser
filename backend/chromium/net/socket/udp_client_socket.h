@@ -27,13 +27,11 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
   UDPClientSocket(
       DatagramSocket::BindType bind_type,
       net::NetLog* net_log,
-      const net::NetLogSource& source,
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      const net::NetLogSource& source);
 
   UDPClientSocket(
       DatagramSocket::BindType bind_type,
-      NetLogWithSource source_net_log,
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      NetLogWithSource source_net_log);
 
   UDPClientSocket(const UDPClientSocket&) = delete;
   UDPClientSocket& operator=(const UDPClientSocket&) = delete;
@@ -42,19 +40,10 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
 
   // DatagramClientSocket implementation.
   int Connect(const IPEndPoint& address) override;
-  int ConnectUsingNetwork(handles::NetworkHandle network,
-                          const IPEndPoint& address) override;
-  int ConnectUsingDefaultNetwork(const IPEndPoint& address) override;
   int ConnectAsync(const IPEndPoint& address,
                    CompletionOnceCallback callback) override;
-  int ConnectUsingNetworkAsync(handles::NetworkHandle network,
-                               const IPEndPoint& address,
-                               CompletionOnceCallback callback) override;
-  int ConnectUsingDefaultNetworkAsync(const IPEndPoint& address,
-                                      CompletionOnceCallback callback) override;
   DscpAndEcn GetLastTos() const override;
 
-  handles::NetworkHandle GetBoundNetwork() const override;
   void ApplySocketTag(const SocketTag& tag) override;
   int Read(IOBuffer* buf,
            int buf_len,
@@ -103,8 +92,6 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
   bool adopted_opened_socket_ = false;
   bool connect_called_ = false;
   // The network the socket is currently bound to.
-  handles::NetworkHandle network_ = handles::kInvalidNetworkHandle;
-  handles::NetworkHandle connect_using_network_;
 };
 
 }  // namespace net

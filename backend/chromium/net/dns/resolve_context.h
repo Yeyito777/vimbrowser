@@ -19,7 +19,6 @@
 #include "base/timer/timer.h"
 #include "net/base/isolation_info.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/dns/dns_attempt.h"
 #include "net/dns/dns_config.h"
 #include "net/dns/dns_http_attempt.h"
@@ -216,11 +215,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   // metadata about the DoH server itself will not be cached across restarts
   // (alternative service info if it supports QUIC, for instance).
   const IsolationInfo& isolation_info() const { return isolation_info_; }
-
-  // Network to perform the DNS lookups for. When equal to
-  // handles::kInvalidNetworkHandle the decision of which one to target is left
-  // to the resolver. Virtual for testing.
-  virtual handles::NetworkHandle GetTargetNetwork() const;
 
   base::SafeRef<ResolveContext> AsSafeRef() {
     return weak_ptr_factory_.GetSafeRef();

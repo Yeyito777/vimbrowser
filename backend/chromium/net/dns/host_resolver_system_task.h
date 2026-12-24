@@ -16,7 +16,6 @@
 #include "base/time/time.h"
 #include "net/base/address_list.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/dns/host_resolver_proc.h"
 #include "net/log/net_log_with_source.h"
 
@@ -96,8 +95,7 @@ class NET_EXPORT HostResolverSystemTask {
       AddressFamily address_family,
       HostResolverFlags flags,
       const Params& params = Params(nullptr, 0),
-      const NetLogWithSource& job_net_log = NetLogWithSource(),
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      const NetLogWithSource& job_net_log = NetLogWithSource());
 
   // Same as above but resolves the result of GetHostName() (the machine's own
   // hostname).
@@ -105,8 +103,7 @@ class NET_EXPORT HostResolverSystemTask {
       AddressFamily address_family,
       HostResolverFlags flags,
       const Params& params = Params(nullptr, 0),
-      const NetLogWithSource& job_net_log = NetLogWithSource(),
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      const NetLogWithSource& job_net_log = NetLogWithSource());
 
   // If `hostname` is std::nullopt, resolves the result of GetHostName().
   // Prefer using the above 2 static functions for constructing a
@@ -116,8 +113,7 @@ class NET_EXPORT HostResolverSystemTask {
       AddressFamily address_family,
       HostResolverFlags flags,
       const Params& params = Params(nullptr, 0),
-      const NetLogWithSource& job_net_log = NetLogWithSource(),
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      const NetLogWithSource& job_net_log = NetLogWithSource());
 
   HostResolverSystemTask(const HostResolverSystemTask&) = delete;
   HostResolverSystemTask& operator=(const HostResolverSystemTask&) = delete;
@@ -168,9 +164,6 @@ class NET_EXPORT HostResolverSystemTask {
 
   NetLogWithSource net_log_;
 
-  // Network to perform DNS lookups for.
-  const handles::NetworkHandle network_;
-
   SEQUENCE_CHECKER(sequence_checker_);
 
   // Used to loop back from the blocking lookup attempt tasks as well as from
@@ -188,9 +181,6 @@ NET_EXPORT void EnsureSystemHostResolverCallReady();
 // `addrlist` with a list of socket addresses. Otherwise returns a
 // network error code, and fills `os_error` with a more specific error if it
 // was non-NULL.
-// `network` is an optional parameter, when specified (!=
-// handles::kInvalidNetworkHandle) the lookup will be performed specifically for
-// `network`.
 //
 // This should NOT be called in a sandboxed process.
 NET_EXPORT_PRIVATE int SystemHostResolverCall(
@@ -198,8 +188,7 @@ NET_EXPORT_PRIVATE int SystemHostResolverCall(
     AddressFamily address_family,
     HostResolverFlags host_resolver_flags,
     AddressList* addrlist,
-    int* os_error,
-    handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+    int* os_error);
 
 // Sets the task runner that system DNS resolution will run on, which is mostly
 // useful for tests and fuzzers that need reproducibilty of failures.
@@ -215,8 +204,7 @@ NET_EXPORT void SetSystemDnsResolverOverride(
     base::RepeatingCallback<void(const std::optional<std::string>& host,
                                  AddressFamily address_family,
                                  HostResolverFlags host_resolver_flags,
-                                 SystemDnsResultsCallback results_cb,
-                                 handles::NetworkHandle network)> dns_override);
+                                 SystemDnsResultsCallback results_cb)> dns_override);
 
 }  // namespace net
 

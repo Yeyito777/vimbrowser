@@ -25,37 +25,22 @@ base::DictValue CreateNetLogUDPConnectParams(const IPEndPoint& address,
   return params;
 }
 
-base::DictValue CreateNetLogUDPBindToNetworkParams(
-    handles::NetworkHandle network,
-    int net_error) {
-  DCHECK_NE(ERR_IO_PENDING, net_error);
-  auto params = base::DictValue().Set("network", static_cast<int>(network));
-  if (net_error < 0) {
-    params.Set("net_error", net_error);
-  }
-  return params;
-}
-
 }  // namespace
 
 UDPClientSocket::UDPClientSocket(DatagramSocket::BindType bind_type,
                                  net::NetLog* net_log,
-                                 const net::NetLogSource& source,
-                                 handles::NetworkHandle network)
+                                 const net::NetLogSource& source)
     : net_log_(
           NetLogWithSource::Make(net_log, NetLogSourceType::UDP_CLIENT_SOCKET)),
-      socket_(bind_type, net_log, net_log_.source()),
-      connect_using_network_(network) {
+      socket_(bind_type, net_log, net_log_.source()) {
   net_log_.BeginEventReferencingSource(NetLogEventType::SOCKET_ALIVE, source);
 }
 
 UDPClientSocket::UDPClientSocket(DatagramSocket::BindType bind_type,
-                                 NetLogWithSource source_net_log,
-                                 handles::NetworkHandle network)
+                                 NetLogWithSource source_net_log)
     : net_log_(NetLogWithSource::Make(source_net_log.net_log(),
                                       NetLogSourceType::UDP_CLIENT_SOCKET)),
-      socket_(bind_type, net_log_),
-      connect_using_network_(network) {
+      socket_(bind_type, net_log_) {
   net_log_.BeginEventReferencingSource(NetLogEventType::SOCKET_ALIVE,
                                        source_net_log.source());
 }
@@ -66,9 +51,6 @@ UDPClientSocket::~UDPClientSocket() {
 
 int UDPClientSocket::Connect(const IPEndPoint& address) {
   CHECK(!connect_called_);
-  if (connect_using_network_ != handles::kInvalidNetworkHandle)
-    return ConnectUsingNetwork(connect_using_network_, address);
-
   connect_called_ = true;
   int rv = OK;
   if (!adopted_opened_socket_) {
@@ -77,76 +59,6 @@ int UDPClientSocket::Connect(const IPEndPoint& address) {
   }
   if (rv != OK)
     return rv;
-  rv = socket_.Connect(address);
-  net_log_.AddEvent(NetLogEventType::SOCKET_CONNECT,
-                    [&] { return CreateNetLogUDPConnectParams(address, rv); });
-  return rv;
-}
-
-int UDPClientSocket::ConnectUsingNetwork(handles::NetworkHandle network,
-                                         const IPEndPoint& address) {
-  CHECK(!connect_called_);
-  connect_called_ = true;
-  if (!NetworkChangeNotifier::AreNetworkHandlesSupported())
-    return ERR_NOT_IMPLEMENTED;
-  int rv = OK;
-  if (!adopted_opened_socket_) {
-    rv = socket_.Open(address.GetFamily());
-    net_log_.AddEventWithNetErrorCode(NetLogEventType::SOCKET_OPEN, rv);
-  }
-  if (rv != OK) {
-    return rv;
-  }
-  rv = socket_.BindToNetwork(network);
-  net_log_.AddEvent(NetLogEventType::SOCKET_BIND_TO_NETWORK, [&] {
-    return CreateNetLogUDPBindToNetworkParams(network, rv);
-  });
-  if (rv != OK)
-    return rv;
-  network_ = network;
-  rv = socket_.Connect(address);
-  net_log_.AddEvent(NetLogEventType::SOCKET_CONNECT,
-                    [&] { return CreateNetLogUDPConnectParams(address, rv); });
-  return rv;
-}
-
-int UDPClientSocket::ConnectUsingDefaultNetwork(const IPEndPoint& address) {
-  CHECK(!connect_called_);
-  connect_called_ = true;
-  if (!NetworkChangeNotifier::AreNetworkHandlesSupported())
-    return ERR_NOT_IMPLEMENTED;
-  int rv = OK;
-  if (!adopted_opened_socket_) {
-    rv = socket_.Open(address.GetFamily());
-    net_log_.AddEventWithNetErrorCode(NetLogEventType::SOCKET_OPEN, rv);
-  }
-  if (rv != OK)
-    return rv;
-  // Calling connect() will bind a socket to the default network, however there
-  // is no way to determine what network the socket got bound to.  The
-  // alternative is to query what the default network is and bind the socket to
-  // that network explicitly, however this is racy because the default network
-  // can change in between when we query it and when we bind to it.  This is
-  // rare but should be accounted for.  Since changes of the default network
-  // should not come in quick succession, we can simply try again.
-  handles::NetworkHandle network;
-  for (int attempt = 0; attempt < 2; attempt++) {
-    network = NetworkChangeNotifier::GetDefaultNetwork();
-    if (network == handles::kInvalidNetworkHandle)
-      return ERR_INTERNET_DISCONNECTED;
-    rv = socket_.BindToNetwork(network);
-    net_log_.AddEvent(NetLogEventType::SOCKET_BIND_TO_NETWORK, [&] {
-      return CreateNetLogUDPBindToNetworkParams(network, rv);
-    });
-    // |network| may have disconnected between the call to GetDefaultNetwork()
-    // and the call to BindToNetwork(). Loop only if this is the case (|rv| will
-    // be ERR_NETWORK_CHANGED).
-    if (rv != ERR_NETWORK_CHANGED)
-      break;
-  }
-  if (rv != OK)
-    return rv;
-  network_ = network;
   rv = socket_.Connect(address);
   net_log_.AddEvent(NetLogEventType::SOCKET_CONNECT,
                     [&] { return CreateNetLogUDPConnectParams(address, rv); });
@@ -157,24 +69,6 @@ int UDPClientSocket::ConnectAsync(const IPEndPoint& address,
                                   CompletionOnceCallback callback) {
   DCHECK(callback);
   return Connect(address);
-}
-
-int UDPClientSocket::ConnectUsingNetworkAsync(handles::NetworkHandle network,
-                                              const IPEndPoint& address,
-                                              CompletionOnceCallback callback) {
-  DCHECK(callback);
-  return ConnectUsingNetwork(network, address);
-}
-
-int UDPClientSocket::ConnectUsingDefaultNetworkAsync(
-    const IPEndPoint& address,
-    CompletionOnceCallback callback) {
-  DCHECK(callback);
-  return ConnectUsingDefaultNetwork(address);
-}
-
-handles::NetworkHandle UDPClientSocket::GetBoundNetwork() const {
-  return network_;
 }
 
 void UDPClientSocket::ApplySocketTag(const SocketTag& tag) {

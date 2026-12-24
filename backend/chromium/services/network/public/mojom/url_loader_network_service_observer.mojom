@@ -37,16 +37,6 @@ enum TransportType {
   kCachedFromProxy,
 };
 
-// Loading info.
-struct LoadInfo {
-  mojo_base.mojom.TimeTicks timestamp;
-  string host;
-  uint32 load_state;  // net::LoadState enum
-  mojo_base.mojom.String16 state_param;
-  uint64 upload_position;
-  uint64 upload_size;
-};
-
 // This interface enables the UI to send client certificate selections back to
 // the network service.
 //
@@ -176,12 +166,6 @@ interface URLLoaderNetworkServiceObserver {
                   int32 load_flags,
                   CookiePartitionKey? cookie_partition_key,
                   bool partitioned_state_allowed_only) => ();
-
-  // Called periodically to update the client about progress of the current
-  // loads. To avoid flooding the client, it has to ack the update before it can
-  // receive the next update. This will only be called if the
-  // URLLoaderFactory has requested it in the URLLoaderFactoryParams.
-  OnLoadingStateUpdate(LoadInfo info) => ();
 
   // Used by the NetworkService to create a copy of this observer.
   // (e.g. when creating an observer for URLLoader from URLLoaderFactory's

@@ -430,9 +430,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const scoped_refptr<net::X509Certificate>& certificate) override;
   void FlushClientCertCache() override;
 
-  void GetBoundNetworkForTesting(
-      GetBoundNetworkForTestingCallback callback) override;
-
   void SetTLS13EarlyDataEnabled(bool enabled);
 
   // Destroys |request| when a proxy lookup completes.
@@ -500,11 +497,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   size_t num_url_loader_factories_for_testing() const {
     return url_loader_factories_.size();
   }
-
-  // Returns whether all URLLoaderFactories owned by `this` are bound to
-  // `bound_network`.
-  bool AllURLLoaderFactoriesAreBoundToNetworkForTesting(
-      net::handles::NetworkHandle bound_network) const;
 
   WebBundleManager& GetWebBundleManager() { return web_bundle_manager_; }
 
@@ -576,8 +568,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
           url_loader_factory_for_cert_net_fetcher,
       scoped_refptr<SessionCleanupCookieStore>,
       OnURLRequestContextBuilderConfiguredCallback
-          on_url_request_context_builder_configured,
-      net::handles::NetworkHandle bound_network);
+          on_url_request_context_builder_configured);
   scoped_refptr<SessionCleanupCookieStore> MakeSessionCleanupCookieStore()
       const;
 

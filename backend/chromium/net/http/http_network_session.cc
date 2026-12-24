@@ -159,11 +159,8 @@ HttpNetworkSession::HttpNetworkSession(const HttpNetworkSessionParams& params,
                          params.greased_http2_frame,
                          params.http2_end_stream_with_data_frame,
                          params.enable_priority_update,
-                         params.spdy_go_away_on_ip_change,
                          params.time_func,
-                         context.network_quality_estimator,
-                         // cleanup_sessions_on_ip_address_changed
-                         !params.ignore_ip_address_changes),
+                         context.network_quality_estimator),
       http_stream_factory_(std::make_unique<HttpStreamFactory>(this)),
       params_(params),
       context_(context) {
@@ -175,16 +172,12 @@ HttpNetworkSession::HttpNetworkSession(const HttpNetworkSessionParams& params,
   normal_socket_pool_manager_ = std::make_unique<ClientSocketPoolManagerImpl>(
       CreateCommonConnectJobParams(false /* for_websockets */),
       CreateCommonConnectJobParams(true /* for_websockets */),
-      NORMAL_SOCKET_POOL,
-      // cleanup_on_ip_address_change
-      !params.ignore_ip_address_changes);
+      NORMAL_SOCKET_POOL);
   websocket_socket_pool_manager_ =
       std::make_unique<ClientSocketPoolManagerImpl>(
           CreateCommonConnectJobParams(false /* for_websockets */),
           CreateCommonConnectJobParams(true /* for_websockets */),
-          WEBSOCKET_SOCKET_POOL,
-          // cleanup_on_ip_address_change
-          !params.ignore_ip_address_changes);
+          WEBSOCKET_SOCKET_POOL);
 
   if (params_.enable_http2) {
     next_protos_.push_back(NextProto::kProtoHTTP2);

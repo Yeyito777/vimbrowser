@@ -468,15 +468,6 @@ struct NetworkContextParams {
   // called to obtain a valid set of keys for cookie encryption.
   pending_remote<CookieEncryptionProvider>? cookie_encryption_provider;
 
-  // Represents a net::handles::NetworkHandle.
-  // If != net::handles::kInvalidNetworkHandle (== -1), then the NetworkContext
-  // built out of this will own a URLRequestContext bound to that network (refer
-  // to net::UrlRequestContextBuilder::bindToNetwork documentation). This
-  // effectively means that URLLoaderFactories, returned by the NetworkContext
-  // created out of this, will perform all network request using only
-  // |bound_network|.
-  int64 bound_network = -1;
-
   // Modifies the default value of the QUIC connection timeout, this value
   // gets applied while constructing NetworkContext by updating the quic_params.
   int64? quic_idle_connection_timeout_seconds;
@@ -1283,10 +1274,4 @@ interface NetworkContext {
   // Flushes all cached client certificate decisions. Used when client cert
   // selection policy changes (e.g., AutoSelectCertificateForUrls).
   FlushClientCertCache();
-
-  // Returns whether this NetworkContext was bound to a network.
-  // `bound_network` represents a net::handles::NetworkHandle,
-  // `bound_network` == -1 means that this NetworkContext is not bound to any
-  // network. Refer to NetworkContextParams::bound_network for more info.
-  GetBoundNetworkForTesting() => (int64 bound_network);
 };

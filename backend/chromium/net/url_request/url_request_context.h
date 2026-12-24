@@ -20,7 +20,6 @@
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/base/request_priority.h"
 #include "net/disk_cache/cache_encryption_delegate.h"
 #include "net/log/net_log_source.h"
@@ -206,10 +205,6 @@ class NET_EXPORT URLRequestContext final {
     return require_network_anonymization_key_;
   }
 
-  // If != handles::kInvalidNetworkHandle, the network which this
-  // context has been bound to.
-  handles::NetworkHandle bound_network() const { return bound_network_; }
-
   void AssertCalledOnValidThread() {
     DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   }
@@ -270,9 +265,6 @@ class NET_EXPORT URLRequestContext final {
   void set_require_network_anonymization_key(
       bool require_network_anonymization_key) {
     require_network_anonymization_key_ = require_network_anonymization_key;
-  }
-  void set_bound_network(handles::NetworkHandle network) {
-    bound_network_ = network;
   }
 
   void set_transport_security_persister(
@@ -335,8 +327,6 @@ class NET_EXPORT URLRequestContext final {
   // Triggers a DCHECK if a NetworkAnonymizationKey/IsolationInfo is not
   // provided to a request when true.
   bool require_network_anonymization_key_ = false;
-
-  handles::NetworkHandle bound_network_;
 
   THREAD_CHECKER(thread_checker_);
 };

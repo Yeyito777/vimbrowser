@@ -27,7 +27,6 @@ class SystemDnsResolverMojoImpl : public network::mojom::SystemDnsResolver {
   void Resolve(const std::optional<std::string>& hostname,
                net::AddressFamily addr_family,
                int32_t flags,
-               uint64_t network,
                ResolveCallback callback) override;
 };
 

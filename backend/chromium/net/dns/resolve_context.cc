@@ -345,10 +345,6 @@ void ResolveContext::UnregisterDohStatusObserver(
 void ResolveContext::InvalidateCachesAndPerSessionData(
     const DnsSession* new_session,
     bool network_change) {
-  // Network-bound ResolveContexts should never receive a cache invalidation due
-  // to a network change.
-  DCHECK(GetTargetNetwork() == handles::kInvalidNetworkHandle ||
-         !network_change);
   if (host_cache_) {
     host_cache_->Invalidate();
   }
@@ -409,13 +405,6 @@ void ResolveContext::StartDohAutoupgradeSuccessTimer(
       FROM_HERE, ResolveContext::kDohAutoupgradeSuccessMetricTimeout,
       base::BindOnce(&ResolveContext::EmitDohAutoupgradeSuccessMetrics,
                      base::Unretained(this)));
-}
-
-handles::NetworkHandle ResolveContext::GetTargetNetwork() const {
-  if (!url_request_context())
-    return handles::kInvalidNetworkHandle;
-
-  return url_request_context()->bound_network();
 }
 
 size_t ResolveContext::FirstServerIndex(bool doh_server,

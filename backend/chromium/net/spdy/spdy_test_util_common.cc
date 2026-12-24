@@ -265,14 +265,11 @@ base::WeakPtr<SpdyStream> CreateStreamSynchronously(
     const base::WeakPtr<SpdySession>& session,
     const GURL& url,
     RequestPriority priority,
-    const NetLogWithSource& net_log,
-    bool detect_broken_connection,
-    base::TimeDelta heartbeat_interval) {
+    const NetLogWithSource& net_log) {
   SpdyStreamRequest stream_request;
   int rv = stream_request.StartRequest(
       type, session, url, false /* no early data */, priority, SocketTag(),
-      net_log, CompletionOnceCallback(), TRAFFIC_ANNOTATION_FOR_TESTS,
-      detect_broken_connection, heartbeat_interval);
+      net_log, CompletionOnceCallback(), TRAFFIC_ANNOTATION_FOR_TESTS);
 
   return
       (rv == OK) ? stream_request.ReleaseStream() : base::WeakPtr<SpdyStream>();
@@ -377,8 +374,6 @@ HttpNetworkSessionParams SpdySessionDependencies::CreateSessionParams(
   params.key_auth_cache_server_entries_by_network_anonymization_key =
       session_deps->key_auth_cache_server_entries_by_network_anonymization_key;
   params.enable_priority_update = session_deps->enable_priority_update;
-  params.spdy_go_away_on_ip_change = session_deps->go_away_on_ip_change;
-  params.ignore_ip_address_changes = session_deps->ignore_ip_address_changes;
   return params;
 }
 

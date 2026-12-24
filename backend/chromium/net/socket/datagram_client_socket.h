@@ -6,7 +6,6 @@
 #define NET_SOCKET_DATAGRAM_CLIENT_SOCKET_H_
 
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/socket/datagram_socket.h"
 #include "net/socket/socket.h"
 
@@ -26,48 +25,11 @@ class NET_EXPORT_PRIVATE DatagramClientSocket : public DatagramSocket,
   // TODO(liza): Remove this method once consumers have been updated.
   virtual int Connect(const IPEndPoint& address) = 0;
 
-  // Binds this socket to |network| and initializes socket as a client socket
-  // to server at |address|. All data traffic on the socket will be sent and
-  // received via |network|. This call will fail if |network| has disconnected.
-  // Communication using this socket will fail if |network| disconnects. Like
-  // Connect, this method can only be called once. Returns a net error code.
-  // TODO(liza): Remove this method once consumers have been updated.
-  virtual int ConnectUsingNetwork(handles::NetworkHandle network,
-                                  const IPEndPoint& address) = 0;
-
-  // Same as ConnectUsingNetwork, except that the current default network is
-  // used. Like Connect, this method can only be called once. Returns a net
-  // error code.
-  // TODO(liza): Remove this method once consumers have been updated.
-  virtual int ConnectUsingDefaultNetwork(const IPEndPoint& address) = 0;
-
   // Same as Connect, but it can run asynchronously or synchronously. Returns a
   // network error code.
   // TODO(liza): Rename this to Connect once consumers have been updated.
   virtual int ConnectAsync(const IPEndPoint& address,
                            CompletionOnceCallback callback) = 0;
-
-  // Same as ConnectUsingNetwork, but it can run asynchronously or
-  // synchronously. Returns a network error code.
-  // TODO(liza): Rename this to ConnectUsingNetwork once consumers have been
-  // updated.
-  virtual int ConnectUsingNetworkAsync(handles::NetworkHandle network,
-                                       const IPEndPoint& address,
-                                       CompletionOnceCallback callback) = 0;
-
-  // Same as ConnectUsConnectUsingDefaultNetworkingNetwork, but it can run
-  // asynchronously or synchronously. Returns a network error code.
-  // TODO(liza): Rename this to ConnectUsingDefaultNetwork once consumers have
-  // been updated.
-  virtual int ConnectUsingDefaultNetworkAsync(
-      const IPEndPoint& address,
-      CompletionOnceCallback callback) = 0;
-
-  // Returns the network that either ConnectUsingNetwork() or
-  // ConnectUsingDefaultNetwork() bound this socket to. Returns
-  // handles::kInvalidNetworkHandle if not explicitly bound via
-  // ConnectUsingNetwork() or ConnectUsingDefaultNetwork().
-  virtual handles::NetworkHandle GetBoundNetwork() const = 0;
 
   // Apply |tag| to this socket.
   virtual void ApplySocketTag(const SocketTag& tag) = 0;

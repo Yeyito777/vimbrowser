@@ -48,19 +48,6 @@ int FuzzedDatagramClientSocket::Connect(const IPEndPoint& address) {
   return data_provider_->PickValueInArray(kConnectErrors);
 }
 
-int FuzzedDatagramClientSocket::ConnectUsingNetwork(
-    handles::NetworkHandle network,
-    const IPEndPoint& address) {
-  CHECK(!connected_);
-  return ERR_NOT_IMPLEMENTED;
-}
-
-int FuzzedDatagramClientSocket::FuzzedDatagramClientSocket::
-    ConnectUsingDefaultNetwork(const IPEndPoint& address) {
-  CHECK(!connected_);
-  return ERR_NOT_IMPLEMENTED;
-}
-
 int FuzzedDatagramClientSocket::ConnectAsync(const IPEndPoint& address,
                                              CompletionOnceCallback callback) {
   CHECK(!connected_);
@@ -72,25 +59,6 @@ int FuzzedDatagramClientSocket::ConnectAsync(const IPEndPoint& address,
     return ERR_IO_PENDING;
   }
   return rv;
-}
-
-int FuzzedDatagramClientSocket::ConnectUsingNetworkAsync(
-    handles::NetworkHandle network,
-    const IPEndPoint& address,
-    CompletionOnceCallback callback) {
-  CHECK(!connected_);
-  return ERR_NOT_IMPLEMENTED;
-}
-
-int FuzzedDatagramClientSocket::ConnectUsingDefaultNetworkAsync(
-    const IPEndPoint& address,
-    CompletionOnceCallback callback) {
-  CHECK(!connected_);
-  return ERR_NOT_IMPLEMENTED;
-}
-
-handles::NetworkHandle FuzzedDatagramClientSocket::GetBoundNetwork() const {
-  return handles::kInvalidNetworkHandle;
 }
 
 void FuzzedDatagramClientSocket::ApplySocketTag(const SocketTag& tag) {}

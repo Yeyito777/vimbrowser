@@ -16,7 +16,6 @@
 #include "net/base/completion_once_callback.h"
 #include "net/base/ip_endpoint.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/log/net_log_with_source.h"
 #include "net/socket/socket_descriptor.h"
 #include "net/socket/socket_performance_watcher.h"
@@ -172,13 +171,6 @@ class NET_EXPORT TCPSocketPosix {
   SocketPerformanceWatcher* socket_performance_watcher() const {
     return socket_performance_watcher_.get();
   }
-
-  // Binds this socket to `network`. All data traffic on the socket will be sent
-  // and received via `network`. Must be called after Open() but before
-  // Connect() and/or Bind(). This call will fail if `network` has disconnected.
-  // Communication using this socket will fail if `network` disconnects.
-  // Returns a net error code.
-  int BindToNetwork(handles::NetworkHandle network);
 
  private:
   TCPSocketPosix(

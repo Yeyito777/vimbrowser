@@ -31,7 +31,6 @@
 #include "net/base/host_port_pair.h"
 #include "net/base/network_anonymization_key.h"
 #include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 #include "net/base/prioritized_dispatcher.h"
 #include "net/dns/dns_config.h"
 #include "net/dns/host_cache.h"
@@ -132,17 +131,6 @@ class NET_EXPORT HostResolverManager
   // the host resolutions are cancelled, and the completion callbacks will not
   // be called.
   ~HostResolverManager() override;
-
-  // Same as constructor above, but binds the HostResolverManager to
-  // `target_network`: all DNS requests will be performed for `target_network`
-  // only, requests will fail if `target_network` disconnects. Only
-  // HostResolvers bound to the same network will be able to use this.
-  // Only implemented for Android.
-  static std::unique_ptr<HostResolverManager>
-  CreateNetworkBoundHostResolverManager(
-      const HostResolver::ManagerOptions& options,
-      handles::NetworkHandle target_network,
-      NetLog* net_log);
 
   // Creates a host resolution request. `resolve_context` must have already been
   // added via RegisterResolveContext(). If `optional_parameters` specifies any
@@ -249,17 +237,6 @@ class NET_EXPORT HostResolverManager
   size_t num_jobs_for_testing() const { return jobs_.size(); }
 
   bool check_ipv6_on_wifi_for_testing() const { return check_ipv6_on_wifi_; }
-
-  handles::NetworkHandle target_network_for_testing() const {
-    return target_network_;
-  }
-
-  // Public to be called from std::make_unique. Not to be called directly.
-  HostResolverManager(base::PassKey<HostResolverManager>,
-                      const HostResolver::ManagerOptions& options,
-                      SystemDnsConfigChangeNotifier* system_dns_config_notifier,
-                      handles::NetworkHandle target_network,
-                      NetLog* net_log);
 
   bool InvalidationInProgress() const { return invalidation_in_progress_; }
 
@@ -473,7 +450,7 @@ class NET_EXPORT HostResolverManager
   // specific network with ERR_NETWORK_CHANGED and notifies their requests.
   // Aborts only running jobs if `in_progress_only` is true. Might start new
   // jobs.
-  void AbortJobsWithoutTargetNetwork(bool in_progress_only);
+  void AbortAllJobs(bool in_progress_only);
 
   // Aborts all in progress insecure DnsTasks. In-progress jobs will fall back
   // to HostResolverSystemTasks if able and otherwise abort with |error|. Might
@@ -512,10 +489,6 @@ class NET_EXPORT HostResolverManager
 
   void UpdateConnectionType(NetworkChangeNotifier::ConnectionType type);
 
-  bool IsBoundToNetwork() const {
-    return target_network_ != handles::kInvalidNetworkHandle;
-  }
-
   // Returns |nullptr| if DoH probes are currently not allowed (due to
   // configuration or current connection state).
   std::unique_ptr<DnsProbeRunner> CreateDohProbeRunner(
@@ -544,8 +517,6 @@ class NET_EXPORT HostResolverManager
   std::unique_ptr<DnsClient> dns_client_;
 
   raw_ptr<SystemDnsConfigChangeNotifier> system_dns_config_notifier_;
-
-  handles::NetworkHandle target_network_;
 
   // False if IPv6 should not be attempted and assumed unreachable when on a
   // WiFi connection. See https://crbug.com/696569 for further context.

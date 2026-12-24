@@ -39,7 +39,6 @@
 #include "content/public/common/buildflags.h"
 #include "content/public/common/stop_find_action.h"
 #include "ipc/constants.mojom-forward.h"
-#include "net/base/network_handle.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/find_in_page.mojom-forward.h"
@@ -83,7 +82,6 @@ class WakeLockContext;
 
 namespace net {
 class HttpRequestHeaders;
-struct LoadStateWithParam;
 }  // namespace net
 
 namespace service_manager {
@@ -293,13 +291,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
     // Options specific to WebContents created for picture-in-picture windows.
     std::optional<blink::mojom::PictureInPictureWindowOptions>
         picture_in_picture_options;
-
-    // The network handle bound to a target network, is used to handle the
-    // loading requests over that specific network for the WebContents to be
-    // created. The value `kInvalidNetworkHandle` indicates that the current
-    // default network will be used.
-    net::handles::NetworkHandle target_network =
-        net::handles::kInvalidNetworkHandle;
   };
 
   // Token that causes input to be blocked on this WebContents for at least as
@@ -703,15 +694,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Returns whether this WebContents's primary frame tree node is navigating,
   // i.e. it has an associated NavigationRequest.
   virtual bool HasUncommittedNavigationInPrimaryMainFrame() = 0;
-
-  // Returns the current load state and the URL associated with it.
-  // The load state is only updated while IsLoading() is true.
-  virtual const net::LoadStateWithParam& GetLoadState() = 0;
-  virtual const std::u16string& GetLoadStateHost() = 0;
-
-  // Returns the upload progress.
-  virtual uint64_t GetUploadSize() = 0;
-  virtual uint64_t GetUploadPosition() = 0;
 
   // Returns the character encoding of the page.
   virtual const std::string& GetEncoding() = 0;
@@ -1453,11 +1435,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // the platform.
   virtual BackForwardTransitionAnimationManager*
   GetBackForwardTransitionAnimationManager() = 0;
-
-  // Returns the network handle targeting to a specific network. The value
-  // `kInvalidNetworkHandle` indicates that the current default network will
-  // be bound.
-  virtual net::handles::NetworkHandle GetTargetNetwork() = 0;
 
   // Returns the window open disposition that was originally requested
   // when this WebContents was created.

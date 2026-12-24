@@ -312,8 +312,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       const std::optional<net::CookiePartitionKey>& cookie_partition_key,
       bool partitioned_state_allowed_only,
       OnClearSiteDataCallback callback) override;
-  void OnLoadingStateUpdate(network::mojom::LoadInfoPtr info,
-                            OnLoadingStateUpdateCallback callback) override;
 
   // Can return nullptr while `this` is being destroyed.
   BrowserContext* browser_context() const;

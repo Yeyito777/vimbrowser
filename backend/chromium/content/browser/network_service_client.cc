@@ -279,12 +279,6 @@ void NetworkServiceClient::OnClearSiteData(
   std::move(callback).Run();
 }
 
-void NetworkServiceClient::OnLoadingStateUpdate(
-    network::mojom::LoadInfoPtr info,
-    OnLoadingStateUpdateCallback callback) {
-  std::move(callback).Run();
-}
-
 void NetworkServiceClient::Clone(
     mojo::PendingReceiver<network::mojom::URLLoaderNetworkServiceObserver>
         observer) {

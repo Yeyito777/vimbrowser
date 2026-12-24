@@ -17,7 +17,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 #if BUILDFLAG(IS_LINUX)
@@ -288,66 +287,6 @@ class NET_EXPORT NetworkChangeNotifier {
         observer_list_;
   };
 
-  // A list of networks.
-  typedef std::vector<handles::NetworkHandle> NetworkList;
-
-  // An interface that when implemented and added via AddNetworkObserver(),
-  // provides notifications when networks come and go.
-  // Only implemented for Android (Lollipop and newer), no callbacks issued when
-  // unimplemented.
-  class NET_EXPORT NetworkObserver {
-   public:
-    NetworkObserver(const NetworkObserver&) = delete;
-    NetworkObserver& operator=(const NetworkObserver&) = delete;
-
-    // Called when device connects to |network|. For example device associates
-    // with a WiFi access point. This does not imply the network has Internet
-    // access as it may well be behind a captive portal.
-    virtual void OnNetworkConnected(handles::NetworkHandle network) = 0;
-    // Called when device disconnects from |network|.
-    virtual void OnNetworkDisconnected(handles::NetworkHandle network) = 0;
-    // Called when device determines the connection to |network| is no longer
-    // preferred, for example when a device transitions from cellular to WiFi
-    // it might deem the cellular connection no longer preferred. The device
-    // will disconnect from |network| in a period of time (30s on Android),
-    // allowing network communications via |network| to wrap up.
-    virtual void OnNetworkSoonToDisconnect(handles::NetworkHandle network) = 0;
-    // Called when |network| is made the default network for communication.
-    virtual void OnNetworkMadeDefault(handles::NetworkHandle network) = 0;
-
-   protected:
-    NetworkObserver();
-    virtual ~NetworkObserver();
-
-   private:
-    friend NetworkChangeNotifier;
-    scoped_refptr<base::ObserverListThreadSafe<NetworkObserver>> observer_list_;
-  };
-
-  // An interface that when implemented and added via
-  // AddDefaultNetworkActiveObserver(), provides notifications when the system
-  // default network has gone in to a high power state.
-  // Only implemented for Android (Lollipop and newer), no callbacks issued when
-  // unimplemented.
-  class NET_EXPORT DefaultNetworkActiveObserver {
-   public:
-    DefaultNetworkActiveObserver(const DefaultNetworkActiveObserver&) = delete;
-    DefaultNetworkActiveObserver& operator=(
-        const DefaultNetworkActiveObserver&) = delete;
-
-    // Called when device default network goes in to a high power state.
-    virtual void OnDefaultNetworkActive() = 0;
-
-   protected:
-    DefaultNetworkActiveObserver();
-    virtual ~DefaultNetworkActiveObserver();
-
-   private:
-    friend NetworkChangeNotifier;
-    scoped_refptr<base::ObserverListThreadSafe<DefaultNetworkActiveObserver>>
-        observer_list_;
-  };
-
   static constexpr ConnectionType kDefaultInitialConnectionType =
       CONNECTION_NONE;
   static constexpr ConnectionSubtype kDefaultInitialConnectionSubtype =
@@ -420,38 +359,6 @@ class NET_EXPORT NetworkChangeNotifier {
   static double GetMaxBandwidthMbpsForConnectionSubtype(
       ConnectionSubtype subtype);
 
-  // Returns true if the platform supports use of APIs based on
-  // handles::NetworkHandles. Public methods that use handles::NetworkHandles
-  // are GetNetworkConnectionType(), GetNetworkConnectionType(),
-  // GetDefaultNetwork(), AddNetworkObserver(), RemoveNetworkObserver(), and all
-  // public NetworkObserver methods.
-  static bool AreNetworkHandlesSupported();
-
-  // Sets |network_list| to a list of all networks that are currently connected.
-  // Only implemented for Android (Lollipop and newer), leaves |network_list|
-  // empty when unimplemented. Requires handles::NetworkHandles support, see
-  // AreNetworkHandlesSupported().
-  static void GetConnectedNetworks(NetworkList* network_list);
-
-  // Returns the type of connection |network| uses. Note that this may vary
-  // slightly over time (e.g. CONNECTION_2G to CONNECTION_3G). If |network|
-  // is no longer connected, it will return CONNECTION_UNKNOWN.
-  // Only implemented for Android (Lollipop and newer), returns
-  // CONNECTION_UNKNOWN when unimplemented. Requires handles::NetworkHandles
-  // support, see AreNetworkHandlesSupported().
-  static ConnectionType GetNetworkConnectionType(
-      handles::NetworkHandle network);
-
-  // Returns the device's current default network connection. This is the
-  // network used for newly created socket communication for sockets that are
-  // not explicitly bound to a particular network (e.g. via
-  // DatagramClientSocket.BindToNetwork). Returns |kInvalidNetworkHandle| if
-  // there is no default connected network.
-  // Only implemented for Android (Lollipop and newer), returns
-  // |kInvalidNetworkHandle| when unimplemented.
-  // Requires handles::NetworkHandles support, see AreNetworkHandlesSupported().
-  static handles::NetworkHandle GetDefaultNetwork();
-
   // Get the underlying SystemDnsConfigChangeNotifier, or null if there is none.
   // Only intended for code building HostResolverManagers. Other code intending
   // to watch for DNS config changes should use
@@ -459,13 +366,6 @@ class NET_EXPORT NetworkChangeNotifier {
   // underlying system config changes and effective changes added on top by
   // Chrome net code.
   static SystemDnsConfigChangeNotifier* GetSystemDnsConfigNotifier();
-
-  // Returns true if the device default network is currently in a high power
-  // state.
-  // Only implemented for Android (Lollipop and newer). Always returns true
-  // when unimplemented, required in order to avoid indefinitely batching
-  // packets sent lazily.
-  static bool IsDefaultNetworkActive();
 
 #if BUILDFLAG(IS_LINUX)
   // Returns the AddressTrackerLinux if present.
@@ -517,10 +417,7 @@ class NET_EXPORT NetworkChangeNotifier {
   static void AddDNSObserver(DNSObserver* observer);
   static void AddNetworkChangeObserver(NetworkChangeObserver* observer);
   static void AddMaxBandwidthObserver(MaxBandwidthObserver* observer);
-  static void AddNetworkObserver(NetworkObserver* observer);
   static void AddConnectionCostObserver(ConnectionCostObserver* observer);
-  static void AddDefaultNetworkActiveObserver(
-      DefaultNetworkActiveObserver* observer);
 
   // Unregisters |observer| from receiving notifications.  This must be called
   // on the same thread on which AddObserver() was called.  Like AddObserver(),
@@ -539,10 +436,7 @@ class NET_EXPORT NetworkChangeNotifier {
   static void RemoveDNSObserver(DNSObserver* observer);
   static void RemoveNetworkChangeObserver(NetworkChangeObserver* observer);
   static void RemoveMaxBandwidthObserver(MaxBandwidthObserver* observer);
-  static void RemoveNetworkObserver(NetworkObserver* observer);
   static void RemoveConnectionCostObserver(ConnectionCostObserver* observer);
-  static void RemoveDefaultNetworkActiveObserver(
-      DefaultNetworkActiveObserver* observer);
 
   // Called to signify a non-system DNS config change.
   static void TriggerNonSystemDnsChange();
@@ -559,7 +453,6 @@ class NET_EXPORT NetworkChangeNotifier {
       ConnectionType type);
   static void NotifyObserversOfConnectionCostChangeForTests(
       ConnectionCost cost);
-  static void NotifyObserversOfDefaultNetworkActiveForTests();
 
   // Enables or disables notifications from the host. After setting to true, be
   // sure to pump the RunLoop until idle to finish any preexisting
@@ -595,15 +488,6 @@ class NET_EXPORT NetworkChangeNotifier {
   };
 
  protected:
-  // Types of network changes specified to
-  // NotifyObserversOfSpecificNetworkChange.
-  enum class NetworkChangeType {
-    kConnected,
-    kDisconnected,
-    kSoonToDisconnect,
-    kMadeDefault
-  };
-
   // NetworkChanged signal is calculated from the IPAddressChanged and
   // ConnectionTypeChanged signals. Delay parameters control how long to delay
   // producing NetworkChanged signal after particular input signals so as to
@@ -654,14 +538,7 @@ class NET_EXPORT NetworkChangeNotifier {
   virtual void GetCurrentMaxBandwidthAndConnectionType(
       double* max_bandwidth_mbps,
       ConnectionType* connection_type) const;
-  virtual bool AreNetworkHandlesCurrentlySupported() const;
-  virtual void GetCurrentConnectedNetworks(NetworkList* network_list) const;
-  virtual ConnectionType GetCurrentNetworkConnectionType(
-      handles::NetworkHandle network) const;
-  virtual handles::NetworkHandle GetCurrentDefaultNetwork() const;
   virtual SystemDnsConfigChangeNotifier* GetCurrentSystemDnsConfigNotifier();
-
-  virtual bool IsDefaultNetworkActiveInternal();
 
   // Broadcasts a notification to all registered observers.  Note that this
   // happens asynchronously, even for observers on the current thread, even in
@@ -673,11 +550,7 @@ class NET_EXPORT NetworkChangeNotifier {
   static void NotifyObserversOfNetworkChange(ConnectionType type);
   static void NotifyObserversOfMaxBandwidthChange(double max_bandwidth_mbps,
                                                   ConnectionType type);
-  static void NotifyObserversOfSpecificNetworkChange(
-      NetworkChangeType type,
-      handles::NetworkHandle network);
   static void NotifyObserversOfConnectionCostChange();
-  static void NotifyObserversOfDefaultNetworkActive();
 
   // Infer connection type from |GetNetworkList|. If all network interfaces
   // have the same type, return it, otherwise return CONNECTION_UNKNOWN.
@@ -691,12 +564,6 @@ class NET_EXPORT NetworkChangeNotifier {
   // as early as possible in the destructor to prevent races.
   void ClearGlobalPointer();
 
-  // Listening for notifications of this type is expensive as they happen
-  // frequently. For this reason, we report {de}registration to the
-  // implementation class, so that it can decide to only listen to this type of
-  // Android system notifications when there are observers interested.
-  virtual void DefaultNetworkActiveObserverAdded() {}
-  virtual void DefaultNetworkActiveObserverRemoved() {}
 
  private:
   friend class HostResolverManagerDnsTest;
@@ -716,11 +583,7 @@ class NET_EXPORT NetworkChangeNotifier {
   void NotifyObserversOfNetworkChangeImpl(ConnectionType type);
   void NotifyObserversOfMaxBandwidthChangeImpl(double max_bandwidth_mbps,
                                                ConnectionType type);
-  void NotifyObserversOfSpecificNetworkChangeImpl(
-      NetworkChangeType type,
-      handles::NetworkHandle network);
   void NotifyObserversOfConnectionCostChangeImpl(ConnectionCost cost);
-  void NotifyObserversOfDefaultNetworkActiveImpl();
 
   const perfetto::NamedTrack track_;
 

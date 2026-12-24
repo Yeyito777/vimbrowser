@@ -49,7 +49,6 @@
 #include "net/quic/quic_context.h"
 #include "net/quic/quic_session_pool.h"
 #include "net/shared_dictionary/shared_dictionary_network_transaction_factory.h"
-#include "net/socket/network_binding_client_socket_factory.h"
 #include "net/ssl/ssl_config_service_defaults.h"
 #include "net/url_request/static_http_user_agent_settings.h"
 #include "net/url_request/url_request_context.h"
@@ -243,12 +242,6 @@ void URLRequestContextBuilder::set_cache_encryption_delegate(
   cache_encryption_delegate_ = std::move(cache_encryption_delegate);
 }
 
-void URLRequestContextBuilder::BindToNetwork(
-    handles::NetworkHandle network,
-    std::optional<HostResolver::ManagerOptions> options) {
-  NOTIMPLEMENTED();
-}
-
 std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
   auto context = std::make_unique<URLRequestContext>(
       base::PassKey<URLRequestContextBuilder>());
@@ -278,29 +271,6 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
     context->set_net_log(net_log_);
   } else {
     context->set_net_log(NetLog::Get());
-  }
-
-  if (bound_network_ != handles::kInvalidNetworkHandle) {
-    DCHECK(!client_socket_factory_raw_);
-    DCHECK(!host_resolver_);
-    DCHECK(!host_resolver_manager_);
-    DCHECK(!host_resolver_factory_);
-
-    context->set_bound_network(bound_network_);
-
-    // All sockets created for this context will need to be bound to
-    // `bound_network_`.
-    auto client_socket_factory =
-        std::make_unique<NetworkBindingClientSocketFactory>(bound_network_);
-    set_client_socket_factory(client_socket_factory.get());
-    context->set_client_socket_factory(std::move(client_socket_factory));
-
-    host_resolver_ = HostResolver::CreateStandaloneNetworkBoundResolver(
-        context->net_log(), bound_network_, manager_options_);
-
-    // Objects used by network sessions for this context shouldn't listen to
-    // network changes.
-    http_network_session_params_.ignore_ip_address_changes = true;
   }
 
   if (client_socket_factory_) {

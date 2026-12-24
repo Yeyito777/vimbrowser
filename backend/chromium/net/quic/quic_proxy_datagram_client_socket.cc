@@ -102,30 +102,6 @@ int QuicProxyDatagramClientSocket::ConnectAsync(
   NOTREACHED();
 }
 
-int QuicProxyDatagramClientSocket::ConnectUsingDefaultNetworkAsync(
-    const IPEndPoint& address,
-    CompletionOnceCallback callback) {
-  NOTREACHED();
-}
-
-int QuicProxyDatagramClientSocket::ConnectUsingNetwork(
-    handles::NetworkHandle network,
-    const IPEndPoint& address) {
-  NOTREACHED();
-}
-
-int QuicProxyDatagramClientSocket::ConnectUsingDefaultNetwork(
-    const IPEndPoint& address) {
-  NOTREACHED();
-}
-
-int QuicProxyDatagramClientSocket::ConnectUsingNetworkAsync(
-    handles::NetworkHandle network,
-    const IPEndPoint& address,
-    CompletionOnceCallback callback) {
-  NOTREACHED();
-}
-
 void QuicProxyDatagramClientSocket::Close() {
   connect_callback_.Reset();
   read_callback_.Reset();
@@ -207,11 +183,6 @@ void QuicProxyDatagramClientSocket::OnHttp3Datagram(
 void QuicProxyDatagramClientSocket::OnUnknownCapsule(
     quic::QuicStreamId stream_id,
     const quiche::UnknownCapsule& capsule) {}
-
-// Proxied connections are not on any specific network.
-handles::NetworkHandle QuicProxyDatagramClientSocket::GetBoundNetwork() const {
-  return handles::kInvalidNetworkHandle;
-}
 
 // TODO(crbug.com/41497362): Implement method.
 void QuicProxyDatagramClientSocket::ApplySocketTag(const SocketTag& tag) {}

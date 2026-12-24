@@ -11,12 +11,11 @@ import "services/network/public/mojom/address_list.mojom";
 // results of the platform-specific API.
 interface SystemDnsResolver {
   // Perform a system DNS resolution for `hostname`. `flags` is the bitfield
-  // net::HostResolverFlags and `network` is a net::handles::NetworkHandle.
+  // net::HostResolverFlags.
   // If `hostname` is null, performs a resolution for the machine's own
   // hostname.
   Resolve(string? hostname,
           AddressFamily addr_family,
-          int32 flags,
-          uint64 network) => (network.mojom.AddressList addr_list,
+          int32 flags) => (network.mojom.AddressList addr_list,
                               int32 os_error, int32 net_error);
 };

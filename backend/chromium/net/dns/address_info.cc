@@ -49,14 +49,13 @@ const addrinfo& AddressInfo::const_iterator::operator*() const {
 AddressInfo::AddressInfoAndResult AddressInfo::Get(
     const std::string& host,
     const addrinfo& hints,
-    std::unique_ptr<AddrInfoGetter> getter,
-    handles::NetworkHandle network) {
+    std::unique_ptr<AddrInfoGetter> getter) {
   if (getter == nullptr)
     getter = std::make_unique<AddrInfoGetter>();
   int err = OK;
   int os_error = 0;
   std::unique_ptr<addrinfo, FreeAddrInfoFunc> ai =
-      getter->getaddrinfo(host, &hints, &os_error, network);
+      getter->getaddrinfo(host, &hints, &os_error);
 
   if (!ai) {
     err = ERR_NAME_NOT_RESOLVED;
@@ -162,8 +161,7 @@ AddrInfoGetter::~AddrInfoGetter() = default;
 std::unique_ptr<addrinfo, FreeAddrInfoFunc> AddrInfoGetter::getaddrinfo(
     const std::string& host,
     const addrinfo* hints,
-    int* out_os_error,
-    handles::NetworkHandle network) {
+    int* out_os_error) {
   addrinfo* ai;
   // We wrap freeaddrinfo() in a lambda just in case some operating systems use
   // a different signature for it.
@@ -171,14 +169,7 @@ std::unique_ptr<addrinfo, FreeAddrInfoFunc> AddrInfoGetter::getaddrinfo(
 
   std::unique_ptr<addrinfo, FreeAddrInfoFunc> rv = {nullptr, deleter};
 
-  if (network != handles::kInvalidNetworkHandle) {
-    // Currently, only Android supports lookups for a specific network.
-    errno = ENOSYS;
-    *out_os_error = EAI_SYSTEM;
-    return rv;
-  } else {
-    *out_os_error = ::getaddrinfo(host.c_str(), nullptr, hints, &ai);
-  }
+  *out_os_error = ::getaddrinfo(host.c_str(), nullptr, hints, &ai);
 
   if (*out_os_error) {
     return rv;

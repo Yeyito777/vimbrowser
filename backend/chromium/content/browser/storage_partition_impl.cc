@@ -2067,18 +2067,6 @@ void StoragePartitionImpl::OnSSLCertificateError(
       context.navigation_or_document(), net_error, ssl_info, fatal);
 }
 
-void StoragePartitionImpl::OnLoadingStateUpdate(
-    network::mojom::LoadInfoPtr info,
-    OnLoadingStateUpdateCallback callback) {
-  auto* web_contents =
-      url_loader_network_observers_.current_context().GetWebContents();
-  if (web_contents) {
-    static_cast<WebContentsImpl*>(web_contents)
-        ->LoadStateChanged(std::move(info));
-  }
-  std::move(callback).Run();
-}
-
 void StoragePartitionImpl::Clone(
     mojo::PendingReceiver<network::mojom::URLLoaderNetworkServiceObserver>
         observer) {
