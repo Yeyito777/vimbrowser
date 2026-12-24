@@ -69,7 +69,6 @@ constexpr auto kDumpProviderAllowlist =
         "LevelDB",
         "LeveldbValueStore",
         "LocalStorage",
-        "MadvFreeDiscardableMemoryAllocator",
         "Malloc",
         "ManualFillingCache",
         "MemoryCache",

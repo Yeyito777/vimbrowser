@@ -178,9 +178,6 @@ class BASE_EXPORT FilePath {
   // The character used to identify a file extension.
   static constexpr CharType kExtensionSeparator = FILE_PATH_LITERAL('.');
 
-  // Initializes features for this class. See `base::features::Init()`.
-  static void InitializeFeatures();
-
   FilePath();
   FilePath(const FilePath& that);
   explicit FilePath(StringViewType path);
@@ -509,8 +506,6 @@ class BASE_EXPORT FilePath {
   // Returns `kSeparators` as a `span` (without the terminating NUL character).
   static span<const CharType> SeparatorsAsSpan();
 
-  bool IsParentFast(const FilePath& child) const;
-  bool IsParentSlow(const FilePath& child) const;
 
   StringType path_;
 };

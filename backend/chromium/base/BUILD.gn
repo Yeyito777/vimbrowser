@@ -662,7 +662,6 @@ component("base") {
     "task/single_thread_task_runner.cc",
     "task/single_thread_task_runner.h",
     "task/single_thread_task_runner_thread_mode.h",
-    "task/task_features.cc",
     "task/task_features.h",
     "task/task_observer.h",
     "task/task_runner.cc",
@@ -761,7 +760,6 @@ component("base") {
     "threading/thread_local_storage.h",
     "threading/thread_restrictions.cc",
     "threading/thread_restrictions.h",
-    "threading/threading_features.h",
     "threading/watchdog.cc",
     "threading/watchdog.h",
     "time/clock.cc",
@@ -934,7 +932,6 @@ component("base") {
 
   deps = [
     ":check_version_internal",
-    ":simdutf_shim",
     "//base/allocator:buildflags",
     "//base/third_party/cityhash",
     "//base/third_party/cityhash_v103",
@@ -1156,7 +1153,6 @@ component("base") {
     "memory/discardable_memory.h",
     "memory/discardable_memory_allocator.cc",
     "memory/discardable_memory_allocator.h",
-    "memory/discardable_memory_internal.h",
     "native_library.h",
     "path_service.cc",
     "path_service.h",
@@ -1188,10 +1184,6 @@ component("base") {
   if (is_posix) {
     sources += [
       "base_paths_posix.h",
-      "memory/madv_free_discardable_memory_allocator_posix.cc",
-      "memory/madv_free_discardable_memory_allocator_posix.h",
-      "memory/madv_free_discardable_memory_posix.cc",
-      "memory/madv_free_discardable_memory_posix.h",
       "posix/unix_domain_socket.cc",
       "posix/unix_domain_socket.h",
       "rand_util_posix.cc",
@@ -1675,23 +1667,6 @@ component("base") {
 # A separate source_set for this header to avoid circular dependencies.
 source_set("compiler_specific") {
   public = [ "compiler_specific.h" ]
-}
-
-# Separate simdutf from ":base", so simdutf cannot accidentally affect the
-# build config for ":base".
-source_set("simdutf_shim") {
-  visibility = [ ":base" ]
-  configs += [
-    "//build/config/compiler:wexit_time_destructors",
-    "//build/config/compiler:wglobal_constructors",
-  ]
-
-  # Generates -Werror,-Wsign-conversion
-  configs += [ "//build/config/compiler:prevent_unsafe_narrowing" ]
-
-  public = [ "simdutf_shim.h" ]
-  sources = [ "simdutf_shim.cc" ]
-  deps = [ "//third_party/simdutf" ]
 }
 
 rust_bindgen("logging_log_severity_bindgen") {

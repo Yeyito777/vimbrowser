@@ -19,7 +19,6 @@
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/containers/flat_map.h"
-#include "base/feature_list.h"
 #include "base/files/file.h"
 #include "base/files/file_enumerator.h"
 #include "base/files/file_path.h"
@@ -36,7 +35,6 @@
 #include "base/synchronization/lock.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/task/task_features.h"
 #include "base/task/task_runner.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
@@ -92,9 +90,7 @@ base::FilePath GetLevelDBPath(const base::FilePath& data_path,
 // store. See https://crbug.com/329221141 for notes on task priority.
 base::TaskTraits GetTaskTraits() {
   return {base::MayBlock(), base::WithBaseSyncPrimitives(),
-          base::FeatureList::IsEnabled(base::kUseUtilityThreadGroup)
-              ? base::TaskPriority::USER_BLOCKING
-              : base::TaskPriority::USER_VISIBLE,
+          base::TaskPriority::USER_VISIBLE,
           // BLOCK_SHUTDOWN to support clearing session-only storage.
           base::TaskShutdownBehavior::BLOCK_SHUTDOWN};
 }

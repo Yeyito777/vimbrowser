@@ -54,7 +54,6 @@ void BrowserIOThreadDelegate::BindToCurrentThread() {
   sequence_manager_->BindToMessagePump(
       base::MessagePump::Create(base::MessagePumpType::IO));
   sequence_manager_->SetDefaultTaskRunner(GetDefaultTaskRunner());
-  sequence_manager_->EnableCrashKeys("io_scheduler_async_stack");
 }
 
 void BrowserIOThreadDelegate::AddTaskObserver(base::TaskObserver* observer) {

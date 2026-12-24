@@ -8,7 +8,6 @@
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
-#include "base/features.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/location.h"
@@ -22,7 +21,12 @@
 
 namespace base {
 namespace {
+
+// Machines with at most this much memory are low-end devices.
+constexpr ByteSize kLowMemoryDeviceThreshold = MiBU(2048);
+
 std::optional<ByteSize> g_amount_of_physical_memory_for_testing;
+
 }  // namespace
 
 // static
@@ -55,12 +59,11 @@ ByteSize SysInfo::AmountOfAvailablePhysicalMemory() {
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kEnableLowEndDeviceMode)) {
     // Estimate the available memory by subtracting our memory used estimate
-    // from the fake |kLowMemoryDeviceThresholdMB| limit.
+    // from the fake |kLowMemoryDeviceThreshold| limit.
     const ByteSize memory_used =
         ByteSize::FromByteSizeDelta(AmountOfTotalPhysicalMemoryImpl() -
                                     AmountOfAvailablePhysicalMemoryImpl());
-    const ByteSize memory_limit = MiBU(
-        checked_cast<unsigned>(features::kLowMemoryDeviceThresholdMB.Get()));
+    const ByteSize memory_limit = kLowMemoryDeviceThreshold;
     // |memory_used| can be > |memory_limit|.
     const ByteSizeDelta memory_available = memory_limit - memory_used;
     return memory_available.is_positive() ? memory_available.AsByteSize()
@@ -105,9 +108,7 @@ bool DetectLowEndDevice() {
   }
 
   ByteSize ram_size = SysInfo::AmountOfTotalPhysicalMemory();
-  return ram_size > ByteSize(0) &&
-         ram_size <= MiBU(checked_cast<unsigned>(
-                         features::kLowMemoryDeviceThresholdMB.Get()));
+  return ram_size > ByteSize(0) && ram_size <= kLowMemoryDeviceThreshold;
   // LINT.ThenChange(//base/android/java/src/org/chromium/base/SysUtils.java)
 }
 

@@ -346,10 +346,6 @@ class ChildThreadImpl::IOThreadState
   }
 
   void SetBatterySaverMode(bool battery_saver_mode_enabled) override {
-    if (battery_saver_mode_enabled) {
-    } else {
-      base::MessagePump::ResetAlignWakeUpsState();
-    }
     main_thread_task_runner_->PostTask(
         FROM_HERE,
         base::BindOnce(&ChildThreadImpl::SetBatterySaverMode, weak_main_thread_,

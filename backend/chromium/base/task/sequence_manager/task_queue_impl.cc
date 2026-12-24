@@ -14,13 +14,14 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
+#include "base/debug/crash_logging.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/sequence_token.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/common/scoped_defer_task_posting.h"
 #include "base/task/default_delayed_task_handle_delegate.h"
@@ -61,10 +62,6 @@ class CurrentDefaultHandleOverrideForRunOrPostTask {
 };
 
 namespace {
-
-// An atomic is used here because the value is queried from other threads when
-// tasks are posted cross-thread, which can race with its initialization.
-std::atomic<base::TimeDelta> g_max_precise_delay{kDefaultMaxPreciseDelay};
 
 void RunTaskSynchronously(AssociatedThreadId* associated_thread,
                           scoped_refptr<SingleThreadTaskRunner> task_runner,
@@ -230,11 +227,6 @@ bool TaskQueueImpl::TaskRunner::RunsTasksInCurrentSequence() const {
   return false;
 }
 
-// static
-void TaskQueueImpl::InitializeFeatures() {
-  g_max_precise_delay = kMaxPreciseDelay.Get();
-}
-
 TaskQueueImpl::TaskQueueImpl(SequenceManagerImpl* sequence_manager,
                              WakeUpQueue* wake_up_queue,
                              const TaskQueue::Spec& spec)
@@ -252,7 +244,6 @@ TaskQueueImpl::TaskQueueImpl(SequenceManagerImpl* sequence_manager,
       should_monitor_quiescence_(spec.should_monitor_quiescence),
       should_notify_observers_(spec.should_notify_observers),
       delayed_fence_allowed_(spec.delayed_fence_allowed),
-      scoped_execution_fence_allowed_(spec.scoped_execution_fence_allowed),
       default_task_runner_(CreateTaskRunner(kTaskTypeNone)) {
   UpdateCrossThreadQueueStateLocked();
   // SequenceManager can't be set later, so we need to prevent task runners
@@ -1050,8 +1041,7 @@ Task TaskQueueImpl::MakeDelayedTask(PostedTask delayed_task,
             lazy_now->Now();
   }
   delayed_task.delay_policy = subtle::MaybeOverrideDelayPolicy(
-      delayed_task.delay_policy, delay,
-      g_max_precise_delay.load(std::memory_order_relaxed));
+      delayed_task.delay_policy, delay, kMaxPreciseDelay);
   // leeway isn't specified yet since this may be called from any thread.
   return Task(std::move(delayed_task), sequence_number, EnqueueOrder(),
               lazy_now->Now());
@@ -1575,10 +1565,6 @@ void TaskQueueImpl::RemoveCancelledTasks() {
   debug::SetCrashKeyString(
       post_remove_cancelled_tasks_delayed_work_queue_size,
       NumberToString(main_thread_only_.delayed_work_queue->Size()));
-}
-
-bool TaskQueueImpl::IsBlockedByScopedExecutionFences() {
-  return scoped_execution_fence_allowed_;
 }
 
 void TaskQueueImpl::AddQueueEnabledVoter(bool voter_is_enabled,

@@ -46,7 +46,6 @@ vimbrowser_link_dead_sources = [
   "//base/hash/legacy_hash.cc",
   "//base/json/json_value_converter.cc",
   "//base/memory/available_memory_monitor.cc",
-  "//base/memory/madv_free_discardable_memory_allocator_posix.cc",
   "//base/memory/safety_checks.cc",
   "//base/power_monitor/power_monitor_features.cc",
   "//base/scoped_add_feature_flags.cc",

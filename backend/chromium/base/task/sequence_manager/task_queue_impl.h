@@ -78,10 +78,6 @@ class WakeUpQueue;
 // tasks (normally the most common type) don't starve out immediate work.
 class BASE_EXPORT TaskQueueImpl : public TaskQueue {
  public:
-  // Initializes the state of all the task queue features. Must be invoked
-  // after FeatureList initialization and while Chrome is still single-threaded.
-  static void InitializeFeatures();
-
   TaskQueueImpl(SequenceManagerImpl* sequence_manager,
                 WakeUpQueue* wake_up_queue,
                 const TaskQueue::Spec& spec);
@@ -147,7 +143,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
   void SetTaskExecutionTraceLogger(TaskExecutionTraceLogger logger) override;
   std::unique_ptr<QueueEnabledVoter> CreateQueueEnabledVoter() override;
   void RemoveCancelledTasks() override;
-  bool IsBlockedByScopedExecutionFences() override;
 
   void SetQueueEnabled(bool enabled);
   void UnregisterTaskQueue();
@@ -606,7 +601,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
   const bool should_monitor_quiescence_;
   const bool should_notify_observers_;
   const bool delayed_fence_allowed_;
-  const bool scoped_execution_fence_allowed_;
 
   const scoped_refptr<SingleThreadTaskRunner> default_task_runner_;
 

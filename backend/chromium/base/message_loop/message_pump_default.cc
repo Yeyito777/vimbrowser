@@ -17,7 +17,6 @@
 #include "base/apple/mach_logging.h"
 #include "base/apple/scoped_mach_port.h"
 #include "base/apple/scoped_nsautorelease_pool.h"
-#include "base/threading/threading_features.h"
 #endif
 
 namespace base {

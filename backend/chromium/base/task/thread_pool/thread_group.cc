@@ -12,7 +12,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/strings/stringprintf.h"
-#include "base/task/task_features.h"
 #include "base/task/thread_pool/task_tracker.h"
 #include "build/build_config.h"
 
@@ -325,56 +324,6 @@ void ThreadGroup::PushTaskSourceAndWakeUpWorkersImpl(
   transaction.Release();
   priority_queue_.Push(std::move(task_source), sort_key);
   EnsureEnoughWorkersLockRequired(executor);
-}
-
-void ThreadGroup::EnqueueAllTaskSources(PriorityQueue* new_priority_queue) {
-  CheckedAutoLock lock(lock_);
-  while (!new_priority_queue->IsEmpty()) {
-    TaskSourceSortKey top_sort_key = new_priority_queue->PeekSortKey();
-    RegisteredTaskSource task_source = new_priority_queue->PopTaskSource();
-    priority_queue_.Push(std::move(task_source), top_sort_key);
-  }
-}
-
-void ThreadGroup::HandoffTaskSourcesToOtherThreadGroupAtLeastThreadType(
-    ThreadType min_thread_type,
-    ThreadGroup* destination_thread_group) {
-  PriorityQueue new_priority_queue;
-  TaskSourceSortKey top_sort_key;
-  {
-    // Since tasks are ordered by decreasing priority, this is implemented by
-    // moving all tasks with priority higher or equal to `min_thread_type` to a
-    // `new_priority_queue`.
-    CheckedAutoLock current_thread_group_lock(lock_);
-    while (!priority_queue_.IsEmpty() &&
-           (top_sort_key = priority_queue_.PeekSortKey()).thread_type() >=
-               min_thread_type) {
-      new_priority_queue.Push(priority_queue_.PopTaskSource(), top_sort_key);
-    }
-  }
-  destination_thread_group->EnqueueAllTaskSources(&new_priority_queue);
-}
-
-void ThreadGroup::HandoffTaskSourcesToOtherThreadGroupAtMostThreadType(
-    ThreadType max_thread_type,
-    ThreadGroup* destination_thread_group) {
-  PriorityQueue new_priority_queue;
-  TaskSourceSortKey top_sort_key;
-  {
-    // Since tasks are ordered by decreasing priority, this is implemented by
-    // moving all tasks with priority higher than `max_thread_type` to a new
-    // queue, and then swapping it with `priority_queue_`. Thus all tasks with
-    // priority lower or equal to `max_thread_type` will end up in
-    // `new_priority_queue`.
-    CheckedAutoLock current_thread_group_lock(lock_);
-    while (!priority_queue_.IsEmpty() &&
-           (top_sort_key = priority_queue_.PeekSortKey()).thread_type() >
-               max_thread_type) {
-      new_priority_queue.Push(priority_queue_.PopTaskSource(), top_sort_key);
-    }
-    new_priority_queue.swap(priority_queue_);
-  }
-  destination_thread_group->EnqueueAllTaskSources(&new_priority_queue);
 }
 
 bool ThreadGroup::ShouldYield(TaskSourceSortKey sort_key) {

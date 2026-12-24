@@ -7,12 +7,10 @@
 #include <string.h>
 
 #include <algorithm>
-#include <atomic>
 #include <string_view>
 
 #include "base/check_op.h"
 #include "base/containers/span.h"
-#include "base/features.h"
 #include "base/files/safe_base_name.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/pickle.h"
@@ -265,19 +263,7 @@ ExtractFirstComponent(FilePath::StringViewType path, bool can_be_drive_letter) {
   return {first_component, remainder};
 }
 
-// State of the `FastFilePathIsParent` feature, to be updated after the feature
-// list is available.
-std::atomic_bool g_fast_file_path_is_parent{false};
-
 }  // namespace
-
-void FilePath::InitializeFeatures() {
-  // `std::memory_order_relaxed` because there are no dependencies with other
-  // memory operations.
-  g_fast_file_path_is_parent.store(
-      FeatureList::IsEnabled(features::kFastFilePathIsParent),
-      std::memory_order_relaxed);
-}
 
 FilePath::FilePath() = default;
 
@@ -351,16 +337,6 @@ std::vector<FilePath::StringType> FilePath::GetComponents() const {
 }
 
 bool FilePath::IsParent(const FilePath& child) const {
-  // `std::memory_order_relaxed` because there are no dependencies with other
-  // memory operations.
-  if (g_fast_file_path_is_parent.load(std::memory_order_relaxed)) {
-    return IsParentFast(child);
-  }
-
-  return IsParentSlow(child);
-}
-
-bool FilePath::IsParentFast(const FilePath& child) const {
   StringViewType parent_view = path_;
   StringViewType child_view = child.path_;
 
@@ -431,10 +407,6 @@ bool FilePath::IsParentFast(const FilePath& child) const {
     parent_view = parent_remainder;
     child_view = child_remainder;
   }
-}
-
-bool FilePath::IsParentSlow(const FilePath& child) const {
-  return AppendRelativePath(child, nullptr);
 }
 
 bool FilePath::AppendRelativePath(const FilePath& child, FilePath* path) const {

@@ -22,8 +22,6 @@ namespace base {
 
 namespace internal {
 
-BASE_EXPORT bool IsFeatureParamWithCacheEnabled();
-
 // A traits struct to manage the type for the default value in the following
 // FeatureParam<> template. `std::string` needs to use a string literal instead
 // of `std::string` to realize compile time construction.
@@ -115,7 +113,7 @@ struct FeatureParam {
   // Calling Get() or GetWithoutCache() will activate the field trial associated
   // with |feature|. See GetFieldTrialParamValueByFeature() for more details.
   BASE_EXPORT T Get() const {
-    if (internal::IsFeatureParamWithCacheEnabled() && cache_getter) {
+    if (cache_getter) {
       return cache_getter(this);
     }
     return GetWithoutCache();
@@ -220,7 +218,7 @@ struct FeatureParam<Enum, true> {
   // Calling Get() or GetWithoutCache() will activate the field trial associated
   // with |feature|. See GetFieldTrialParamValueByFeature() for more details.
   Enum Get() const {
-    if (internal::IsFeatureParamWithCacheEnabled() && cache_getter) {
+    if (cache_getter) {
       return cache_getter(this);
     }
     return GetWithoutCache();
