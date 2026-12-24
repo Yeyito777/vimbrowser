@@ -11,6 +11,7 @@
 namespace blink {
 
 LayoutListItem::LayoutListItem(Element* element) : LayoutBlockFlow(element) {
+  SetKind(kKindListItem);
   SetInline(false);
 
   SetConsumesSubtreeChangeNotification();

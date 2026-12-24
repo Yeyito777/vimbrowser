@@ -173,6 +173,7 @@ LayoutText::LayoutText(Node* node, String str)
       is_text_fragment_(false),
       has_abstract_inline_text_box_(false),
       text_(std::move(str)) {
+  AddTypes(kTypeText);
   DCHECK(text_);
   DCHECK(!node || !node->IsDocumentNode());
 

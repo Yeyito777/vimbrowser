@@ -55,7 +55,7 @@ class LayoutSVGForeignObject final : public LayoutSVGBlock {
   bool UpdateAfterSVGLayout(const SVGLayoutInfo&, bool bounds_changed);
 
   const char* GetName() const override;
-  bool IsSVGForeignObject() const final {
+  bool IsSVGForeignObject() const {
     NOT_DESTROYED();
     return true;
   }

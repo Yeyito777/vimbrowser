@@ -81,6 +81,7 @@ struct SameSizeAsLayoutBlock : public LayoutBox {
 ASSERT_SIZE(LayoutBlock, SameSizeAsLayoutBlock);
 
 LayoutBlock::LayoutBlock(ContainerNode* node) : LayoutBox(node) {
+  AddTypes(kTypeBlock);
   // LayoutBlockFlow calls setChildrenInline(true).
   // By default, subclasses do not have inline children.
 }

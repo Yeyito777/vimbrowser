@@ -196,7 +196,7 @@ class LayoutSVGShape : public LayoutSVGModelObject {
                     const WindRule fill_rule = RULE_NONZERO);
   bool StrokeContains(const HitTestLocation&, bool requires_stroke = true);
 
-  bool IsSVGShape() const final {
+  bool IsSVGShape() const {
     NOT_DESTROYED();
     return true;
   }

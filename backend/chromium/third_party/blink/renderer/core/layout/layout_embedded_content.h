@@ -71,7 +71,7 @@ class CORE_EXPORT LayoutEmbeddedContent : public LayoutReplaced {
   void UpdateOnEmbeddedContentViewChange();
   void UpdateGeometry(EmbeddedContentView&);
 
-  bool IsLayoutEmbeddedContent() const final {
+  bool IsLayoutEmbeddedContent() const {
     NOT_DESTROYED();
     return true;
   }

@@ -91,6 +91,7 @@ LayoutView::LayoutView(ContainerNode* document)
       hit_test_cache_(MakeGarbageCollected<HitTestCache>()),
       autosize_h_scrollbar_mode_(mojom::blink::ScrollbarMode::kAuto),
       autosize_v_scrollbar_mode_(mojom::blink::ScrollbarMode::kAuto) {
+  SetKind(kKindView);
   DCHECK(document->IsDocumentNode());
   // init LayoutObject attributes
   SetInline(false);

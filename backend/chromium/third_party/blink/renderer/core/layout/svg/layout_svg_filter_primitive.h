@@ -53,7 +53,7 @@ class LayoutSVGFilterPrimitive final : public LayoutObject {
     NOT_DESTROYED();
     return "LayoutSVGFilterPrimitive";
   }
-  bool IsSVG() const final {
+  bool IsSVG() const {
     NOT_DESTROYED();
     return true;
   }

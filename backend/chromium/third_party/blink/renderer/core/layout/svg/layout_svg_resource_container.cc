@@ -68,7 +68,9 @@ float ObjectBoundingBoxUnitToUserUnits(const Length& length,
 LayoutSVGResourceContainer::LayoutSVGResourceContainer(SVGElement* node)
     : LayoutSVGHiddenContainer(node),
       completed_invalidations_mask_(0),
-      is_invalidating_(false) {}
+      is_invalidating_(false) {
+  SetKind(kKindSVGResourceContainer);
+}
 
 LayoutSVGResourceContainer::~LayoutSVGResourceContainer() = default;
 

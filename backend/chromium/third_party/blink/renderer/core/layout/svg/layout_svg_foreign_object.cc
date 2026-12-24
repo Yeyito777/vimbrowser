@@ -20,6 +20,7 @@ namespace blink {
 
 LayoutSVGForeignObject::LayoutSVGForeignObject(Element* element)
     : LayoutSVGBlock(element) {
+  SetKind(kKindSVGForeignObject);
   DCHECK(IsA<SVGForeignObjectElement>(element));
 }
 

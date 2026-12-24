@@ -39,7 +39,7 @@ class LayoutSVGText final : public LayoutSVGBlock {
   bool UpdateAfterSVGLayout(const SVGLayoutInfo&, bool bounds_changed);
 
   const char* GetName() const override;
-  bool IsSVGText() const final {
+  bool IsSVGText() const {
     NOT_DESTROYED();
     return true;
   }

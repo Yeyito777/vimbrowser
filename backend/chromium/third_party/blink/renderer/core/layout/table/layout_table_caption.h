@@ -26,7 +26,7 @@ class CORE_EXPORT LayoutTableCaption final : public LayoutBlockFlow {
     return true;
   }
 
-  bool IsTableCaption() const final {
+  bool IsTableCaption() const {
     NOT_DESTROYED();
     return true;
   }

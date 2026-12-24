@@ -76,7 +76,7 @@ class LayoutSVGBlock : public LayoutBlockFlow {
   bool needs_transform_update_ : 1;
   bool transform_uses_reference_box_ : 1;
 
-  bool IsSVG() const final {
+  bool IsSVG() const {
     NOT_DESTROYED();
     return true;
   }

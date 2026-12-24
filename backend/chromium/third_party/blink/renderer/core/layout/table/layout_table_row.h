@@ -84,7 +84,7 @@ class CORE_EXPORT LayoutTableRow : public LayoutBlock {
   unsigned RowIndex() const;
 
  private:
-  bool IsTableRow() const final {
+  bool IsTableRow() const {
     NOT_DESTROYED();
     return true;
   }

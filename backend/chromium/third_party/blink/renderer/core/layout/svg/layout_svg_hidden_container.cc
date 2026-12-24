@@ -24,7 +24,9 @@
 namespace blink {
 
 LayoutSVGHiddenContainer::LayoutSVGHiddenContainer(SVGElement* element)
-    : LayoutSVGContainer(element) {}
+    : LayoutSVGContainer(element) {
+  SetKind(kKindSVGHiddenContainer);
+}
 
 SVGLayoutResult LayoutSVGHiddenContainer::UpdateSVGLayout(
     const SVGLayoutInfo& layout_info) {

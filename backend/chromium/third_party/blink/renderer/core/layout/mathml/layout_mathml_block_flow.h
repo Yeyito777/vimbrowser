@@ -21,7 +21,7 @@ class LayoutMathMLBlockFlow final : public LayoutBlockFlow {
   }
 
  private:
-  bool IsMathML() const final {
+  bool IsMathML() const {
     NOT_DESTROYED();
     return true;
   }

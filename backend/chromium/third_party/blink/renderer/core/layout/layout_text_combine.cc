@@ -22,7 +22,9 @@
 
 namespace blink {
 
-LayoutTextCombine::LayoutTextCombine() : LayoutBlockFlow(nullptr) {}
+LayoutTextCombine::LayoutTextCombine() : LayoutBlockFlow(nullptr) {
+  SetKind(kKindTextCombine);
+}
 
 LayoutTextCombine::~LayoutTextCombine() = default;
 

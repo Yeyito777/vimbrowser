@@ -37,7 +37,9 @@ inline bool NeedsTableSection(const LayoutObject& object) {
 
 }  // namespace
 
-LayoutTable::LayoutTable(Element* element) : LayoutBlock(element) {}
+LayoutTable::LayoutTable(Element* element) : LayoutBlock(element) {
+  SetKind(kKindTable);
+}
 
 LayoutTable::~LayoutTable() = default;
 

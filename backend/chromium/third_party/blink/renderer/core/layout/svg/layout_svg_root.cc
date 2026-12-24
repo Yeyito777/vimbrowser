@@ -60,7 +60,10 @@ LayoutSVGRoot::LayoutSVGRoot(SVGElement* node)
     : LayoutReplaced(node),
       needs_transform_update_(true),
       has_non_isolated_blending_descendants_(false),
-      has_non_isolated_blending_descendants_dirty_(false) {}
+      has_non_isolated_blending_descendants_dirty_(false) {
+  AddTypes(kTypeSVG);
+  SetKind(kKindSVGRoot);
+}
 
 LayoutSVGRoot::~LayoutSVGRoot() = default;
 

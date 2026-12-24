@@ -42,7 +42,7 @@ class LayoutSVGHiddenContainer : public LayoutSVGContainer {
  protected:
   SVGLayoutResult UpdateSVGLayout(const SVGLayoutInfo&) override;
 
-  bool IsSVGHiddenContainer() const final {
+  bool IsSVGHiddenContainer() const {
     NOT_DESTROYED();
     return true;
   }

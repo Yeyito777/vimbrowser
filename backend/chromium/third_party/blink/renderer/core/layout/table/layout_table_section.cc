@@ -12,7 +12,9 @@
 namespace blink {
 
 LayoutTableSection::LayoutTableSection(Element* element)
-    : LayoutBlock(element) {}
+    : LayoutBlock(element) {
+  SetKind(kKindTableSection);
+}
 
 LayoutTableSection* LayoutTableSection::CreateAnonymousWithParent(
     const LayoutObject& parent) {

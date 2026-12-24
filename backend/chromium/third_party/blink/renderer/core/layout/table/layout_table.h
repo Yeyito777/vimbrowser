@@ -202,7 +202,7 @@ class CORE_EXPORT LayoutTable : public LayoutBlock {
   unsigned EffectiveColumnCount() const;
 
  private:
-  bool IsTable() const final {
+  bool IsTable() const {
     NOT_DESTROYED();
     return true;
   }

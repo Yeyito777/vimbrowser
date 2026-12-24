@@ -11,7 +11,9 @@
 
 namespace blink {
 
-LayoutMathMLBlock::LayoutMathMLBlock(Element* element) : LayoutBlock(element) {}
+LayoutMathMLBlock::LayoutMathMLBlock(Element* element) : LayoutBlock(element) {
+  SetKind(kKindMathML);
+}
 
 bool LayoutMathMLBlock::IsMathMLRoot() const {
   NOT_DESTROYED();

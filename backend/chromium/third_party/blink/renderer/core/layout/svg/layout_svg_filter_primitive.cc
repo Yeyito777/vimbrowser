@@ -38,7 +38,9 @@ namespace blink {
 
 LayoutSVGFilterPrimitive::LayoutSVGFilterPrimitive(
     SVGFilterPrimitiveStandardAttributes* filter_primitive_element)
-    : LayoutObject(filter_primitive_element) {}
+    : LayoutObject(filter_primitive_element) {
+  AddTypes(kTypeSVG);
+}
 
 static bool CurrentColorChanged(StyleDifference diff, const StyleColor& color) {
   return diff.text_decoration_or_color_changed && color.IsCurrentColor();

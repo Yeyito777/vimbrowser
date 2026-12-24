@@ -157,7 +157,7 @@ class CORE_EXPORT LayoutReplaced : public LayoutBox {
 
   PositionWithAffinity PositionForPoint(const PhysicalOffset&) const override;
 
-  bool IsLayoutReplaced() const final {
+  bool IsLayoutReplaced() const {
     NOT_DESTROYED();
     return true;
   }

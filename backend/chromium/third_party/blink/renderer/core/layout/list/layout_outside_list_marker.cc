@@ -12,7 +12,9 @@
 namespace blink {
 
 LayoutOutsideListMarker::LayoutOutsideListMarker(Element* element)
-    : LayoutBlockFlow(element) {}
+    : LayoutBlockFlow(element) {
+  SetKind(kKindOutsideListMarker);
+}
 
 void LayoutOutsideListMarker::WillCollectInlines() {
   list_marker_.UpdateMarkerTextIfNeeded(*this);

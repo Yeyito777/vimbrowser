@@ -37,7 +37,7 @@ class CORE_EXPORT LayoutOutsideListMarker final : public LayoutBlockFlow {
   bool IsMonolithic() const final;
 
  private:
-  bool IsLayoutOutsideListMarker() const final {
+  bool IsLayoutOutsideListMarker() const {
     NOT_DESTROYED();
     return true;
   }

@@ -52,7 +52,10 @@ static String NormalizeWhitespace(String string) {
 
 LayoutSVGInlineText::LayoutSVGInlineText(Node* n, String string)
     : LayoutText(n, NormalizeWhitespace(std::move(string))),
-      scaling_factor_(1) {}
+      scaling_factor_(1) {
+  AddTypes(kTypeSVG);
+  SetKind(kKindSVGInlineText);
+}
 
 void LayoutSVGInlineText::TextDidChange() {
   NOT_DESTROYED();

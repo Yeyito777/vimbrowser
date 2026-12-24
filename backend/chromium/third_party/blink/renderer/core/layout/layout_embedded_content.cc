@@ -49,6 +49,7 @@ namespace blink {
 
 LayoutEmbeddedContent::LayoutEmbeddedContent(HTMLFrameOwnerElement* element)
     : LayoutReplaced(element) {
+  SetKind(kKindEmbeddedContent);
   DCHECK(element);
   SetInline(false);
 }

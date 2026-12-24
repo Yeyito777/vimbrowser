@@ -19,7 +19,7 @@ class LayoutMathMLBlock : public LayoutBlock {
   }
 
  private:
-  bool IsMathML() const final {
+  bool IsMathML() const {
     NOT_DESTROYED();
     return true;
   }

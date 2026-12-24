@@ -94,7 +94,7 @@ class LayoutSVGContainer : public LayoutSVGModelObject {
     return content_;
   }
 
-  bool IsSVGContainer() const final {
+  bool IsSVGContainer() const {
     NOT_DESTROYED();
     return true;
   }

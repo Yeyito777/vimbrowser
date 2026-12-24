@@ -60,7 +60,7 @@ class LayoutSVGResourceContainer : public LayoutSVGHiddenContainer {
   }
 
   SVGLayoutResult UpdateSVGLayout(const SVGLayoutInfo&) override;
-  bool IsSVGResourceContainer() const final {
+  bool IsSVGResourceContainer() const {
     NOT_DESTROYED();
     return true;
   }

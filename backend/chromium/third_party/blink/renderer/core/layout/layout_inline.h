@@ -272,7 +272,7 @@ class CORE_EXPORT LayoutInline : public LayoutBoxModelObject {
     return &children_;
   }
 
-  bool IsLayoutInline() const final {
+  bool IsLayoutInline() const {
     NOT_DESTROYED();
     return true;
   }

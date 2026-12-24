@@ -46,6 +46,7 @@ LayoutSVGText::LayoutSVGText(Element* element)
     : LayoutSVGBlock(element),
       needs_update_bounding_box_(true),
       needs_text_metrics_update_(true) {
+  SetKind(kKindSVGText);
   DCHECK(IsA<SVGTextElement>(element));
 }
 

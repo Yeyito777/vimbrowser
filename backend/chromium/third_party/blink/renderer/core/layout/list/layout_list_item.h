@@ -43,7 +43,7 @@ class CORE_EXPORT LayoutListItem final : public LayoutBlockFlow {
   }
 
  private:
-  bool IsLayoutListItem() const final {
+  bool IsLayoutListItem() const {
     NOT_DESTROYED();
     return true;
   }
