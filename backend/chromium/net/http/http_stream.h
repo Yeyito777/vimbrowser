@@ -19,7 +19,6 @@
 #include <string_view>
 
 #include "net/base/completion_once_callback.h"
-#include "net/base/connection_migration_information.h"
 #include "net/base/idempotency.h"
 #include "net/base/net_error_details.h"
 #include "net/base/net_errors.h"
@@ -224,7 +223,6 @@ class NET_EXPORT_PRIVATE HttpStream {
   // Represents details for QUIC connections.
   struct QuicConnectionDetails {
     QuicErrorDetails error;
-    ConnectionMigrationInformation connection_migration_info;
   };
 
   // If `this` is using a QUIC stream, returns error details of the QUIC stream.

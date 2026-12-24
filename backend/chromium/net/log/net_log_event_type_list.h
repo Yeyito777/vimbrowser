@@ -1813,14 +1813,6 @@ EVENT_TYPE(QUIC_SESSION_POOL_USE_EXISTING_SESSION)
 //   }
 EVENT_TYPE(QUIC_SESSION_POOL_ATTACH_HTTP_STREAM_JOB_TO_EXISTING_SESSION)
 
-// This event is emitted whenever a platform notification is received that
-// could possibly trigger connection migration.
-//   {
-//     "signal": <Type of the platform notification>,
-//     "network": <The network that triggered the notification>,
-//   }
-EVENT_TYPE(QUIC_SESSION_POOL_PLATFORM_NOTIFICATION)
-
 // These events track QuicSessionPool's handling of OnIPAddressChanged and
 // whether QuicSessions are closed or marked as going away.
 
@@ -1911,11 +1903,6 @@ EVENT_TYPE(QUIC_SESSION_POOL_PROXY_JOB_CONNECT)
 
 // Measures the time taken by a ProxyJob to establish a session to the proxy.
 EVENT_TYPE(QUIC_SESSION_POOL_PROXY_JOB_CREATE_PROXY_SESSION)
-
-// This event indicates that the connection on the default network has failed
-// before the handshake completed and a new connection on the alternate network
-// will be attempted soon.
-EVENT_TYPE(QUIC_SESSION_POOL_JOB_RETRY_ON_ALTERNATE_NETWORK)
 
 // This event indicates that the stale host result is used to try connecting.
 EVENT_TYPE(QUIC_SESSION_POOL_JOB_STALE_HOST_TRIED_ON_CONNECTION)
@@ -2594,18 +2581,6 @@ EVENT_TYPE(QUIC_CHROMIUM_CLIENT_STREAM_READ_RESPONSE_TRAILERS)
 // ------------------------------------------------------------------------
 // QuicConnectionMigration
 // ------------------------------------------------------------------------
-// Records the QUIC connection migration mode.
-//  {
-//     "connection_migration_mode": <The connection migration mode>
-//  }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_MODE)
-
-// Records that QUIC connection migration has been triggered.
-//  {
-//     "trigger": <The reason for the migration attempt>
-//  }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_TRIGGERED)
-
 // Records a failed QUIC connection migration attempt of the session
 // identified by connection_id.
 //  {
@@ -2621,112 +2596,8 @@ EVENT_TYPE(QUIC_CONNECTION_MIGRATION_FAILURE)
 //  }
 EVENT_TYPE(QUIC_CONNECTION_MIGRATION_SUCCESS)
 
-// Records that a QUIC connection migration attempt due to new network
-// being connected.
-// {
-//     "connected_network": <The network we will try to migrate to>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_ON_NETWORK_CONNECTED)
-
-// Records that a QUIC connection migration attempt due to new network
-// being marked as default network.
-// {
-//     "new_default_network": <The new default network>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_ON_NETWORK_MADE_DEFAULT)
-
-// Records that a QUIC connection migration attempt due to old network
-// being disconnected.
-// {
-//     "disconnected_network": <The network which was disconnected>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_ON_NETWORK_DISCONNECTED)
-
-// Records that a QUIC connection migration attempt due to encountering
-// packet write error on the current network.
-// {
-//     "network": <Current network where we encountered the write error>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_ON_WRITE_ERROR)
-
-// Records that no alternate networks were available after either the default
-// network was or a we encountered a packet write error.
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_WAITING_FOR_NEW_NETWORK)
-
-// Records that a QUIC connection migration attempt due to path
-// degrading on the current network.
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_ON_PATH_DEGRADING)
-
-// Records that a QUIC connection migration attempt due to efforts to
-// migrate back to the default network.
-// {
-//     "retry_count": <Number of attempts to migrate back so far>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_ON_MIGRATE_BACK)
-
 // Records a QUIC connection migration failure after probing.
 EVENT_TYPE(QUIC_CONNECTION_MIGRATION_FAILURE_AFTER_PROBING)
-
-// Records a QUIC connection migration success after probing.
-// {
-//     "migrate_to_network": <The network the probe was successful for>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_SUCCESS_AFTER_PROBING)
-
-// Records a QUIC connection migration timeout while waiting for a new network.
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_FAILURE_WAITING_FOR_NETWORK)
-
-// Records that a new network was found before QUIC connection migration timed
-// out.
-// {
-//     "network": <The network that was found and we will try to migrate to>
-// }
-EVENT_TYPE(QUIC_CONNECTION_MIGRATION_SUCCESS_WAITING_FOR_NETWORK)
-
-// ------------------------------------------------------------------------
-// QuicConnectivityProbingManager
-// ------------------------------------------------------------------------
-
-// Records that QUIC connectivity probing manager starts probing for the
-// following path:
-//  {
-//     "network": <ID of the network being probed>
-//     "peer_address": <Peer address being probed>
-//     "initial_timeout_ms": <Initial timeout in milliseconds>
-//  }
-EVENT_TYPE(QUIC_CONNECTIVITY_PROBING_MANAGER_START_PROBING)
-
-// Records that QUIC connectivity probing manager cancels probing for the
-// following path:
-//  {
-//     "network": <ID of the network being probed>
-//     "peer_address": <Peer address being probed>
-//  }
-EVENT_TYPE(QUIC_CONNECTIVITY_PROBING_MANAGER_CANCEL_PROBING)
-
-// Records that QUIC connectivity probing manager sends a probe.
-//  {
-//     "retry_count": <Number of the trial to send probe>
-//  }
-EVENT_TYPE(QUIC_CONNECTIVITY_PROBING_MANAGER_PROBE_SENT)
-
-// Records that QUIC connectivity probing manager receives a probe on the
-// following path:
-//  {
-//     "network": <ID of the network being probed>
-//     "self_address": <Self address on the probed path>
-//     "peer_address": <Peer address on the probed path>
-//  }
-EVENT_TYPE(QUIC_CONNECTIVITY_PROBING_MANAGER_PROBE_RECEIVED)
-
-// Records that QUIC connectivity probing manager receives STATLESS_RESET on the
-// following path:
-//  {
-//     "network": <ID of the network being probed>
-//     "self_address": <Self address on the probed path>
-//     "peer_address": <Peer address on the probed path>
-//  }
-EVENT_TYPE(QUIC_CONNECTIVITY_PROBING_MANAGER_STATELESS_RESET_RECEIVED)
 
 // ------------------------------------------------------------------------
 // QuicPortMigration

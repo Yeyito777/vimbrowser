@@ -460,17 +460,6 @@ void HttpStreamFactory::JobController::OnStreamFailed(Job* job, int status) {
                             job->proxy_info(), job->resolve_error_info());
 }
 
-void HttpStreamFactory::JobController::OnFailedOnDefaultNetwork(Job* job) {
-  if (job->job_type() == ALTERNATIVE) {
-    DCHECK_EQ(alternative_job_.get(), job);
-    alternative_job_failed_on_default_network_ = true;
-  } else {
-    DCHECK_EQ(job->job_type(), DNS_ALPN_H3);
-    DCHECK_EQ(dns_alpn_h3_job_.get(), job);
-    dns_alpn_h3_job_failed_on_default_network_ = true;
-  }
-}
-
 void HttpStreamFactory::JobController::OnCertificateError(
     Job* job,
     int status,
@@ -621,9 +610,7 @@ void HttpStreamFactory::JobController::ResumeMainJob() {
 void HttpStreamFactory::JobController::ResetErrorStatusForJobs() {
   main_job_net_error_ = OK;
   alternative_job_net_error_ = OK;
-  alternative_job_failed_on_default_network_ = false;
   dns_alpn_h3_job_net_error_ = OK;
-  dns_alpn_h3_job_failed_on_default_network_ = false;
 }
 
 bool HttpStreamFactory::JobController::
@@ -1116,18 +1103,15 @@ void HttpStreamFactory::JobController::OrphanUnboundJob() {
   }
 
   if (bound_job_->job_type() == ALTERNATIVE) {
-    if (!alternative_job_failed_on_default_network_ && !dns_alpn_h3_job_) {
+    if (!dns_alpn_h3_job_) {
       // |request_| is bound to the alternative job and the alternative job
-      // succeeds on the default network, and there is no DNS alt job. This
+      // succeeds, and there is no DNS alt job. This
       // means that the main job is no longer needed, so cancel it now. Pending
       // ConnectJobs will return established sockets to socket pools if
       // applicable.
       // https://crbug.com/757548.
-      // The main job still needs to run if the alternative job succeeds on the
-      // alternate network in order to figure out whether QUIC should be marked
-      // as broken until the default network changes. And also the main job
-      // still needs to run if the DNS alt job exists to figure out whether
-      // the DNS alpn service is broken.
+      // The main job still needs to run if the DNS alt job exists to figure
+      // out whether the DNS alpn service is broken.
       DCHECK(!main_job_ || (alternative_job_net_error_ == OK));
       main_job_.reset();
     }
@@ -1140,7 +1124,7 @@ void HttpStreamFactory::JobController::OrphanUnboundJob() {
     }
   }
   if (bound_job_->job_type() == DNS_ALPN_H3) {
-    if (!dns_alpn_h3_job_failed_on_default_network_ && !alternative_job_) {
+    if (!alternative_job_) {
       DCHECK(!main_job_ || (dns_alpn_h3_job_net_error_ == OK));
       main_job_.reset();
     }
@@ -1199,11 +1183,9 @@ void HttpStreamFactory::JobController::MarkRequestComplete(Job* job) {
 void HttpStreamFactory::JobController::MaybeReportBrokenAlternativeService(
     const AlternativeService& alt_service,
     int alt_job_net_error,
-    bool alt_job_failed_on_default_network,
     const std::string& histogram_name_for_failure) {
-  // If alternative job succeeds on the default network, no brokenness to
-  // report.
-  if (alt_job_net_error == OK && !alt_job_failed_on_default_network) {
+  // If alternative job succeeds, no brokenness to report.
+  if (alt_job_net_error == OK) {
     return;
   }
 
@@ -1214,16 +1196,6 @@ void HttpStreamFactory::JobController::MaybeReportBrokenAlternativeService(
 
   // No need to record DNS_NO_MATCHING_SUPPORTED_ALPN error.
   if (alt_job_net_error == ERR_DNS_NO_MATCHING_SUPPORTED_ALPN) {
-    return;
-  }
-
-  if (alt_job_failed_on_default_network && alt_job_net_error == OK) {
-    // Alternative job failed on the default network but succeeds on the
-    // non-default network, mark alternative service broken until the default
-    // network changes.
-    session_->http_server_properties()
-        ->MarkAlternativeServiceBrokenUntilDefaultNetworkChanges(
-            alt_service, request_info_.network_anonymization_key);
     return;
   }
 
@@ -1253,13 +1225,11 @@ void HttpStreamFactory::JobController::MaybeNotifyFactoryOfCompletion() {
   // Report brokenness for the alternate jobs if apply.
   MaybeReportBrokenAlternativeService(
       advertised_alt_svc_.info.alternative_service(),
-      alternative_job_net_error_, alternative_job_failed_on_default_network_,
-      "Net.AlternateServiceFailed");
+      alternative_job_net_error_, "Net.AlternateServiceFailed");
   // Report for the DNS alt job if apply.
   MaybeReportBrokenAlternativeService(
       GetAlternativeServiceForDnsJob(request_info_.url),
-      dns_alpn_h3_job_net_error_, dns_alpn_h3_job_failed_on_default_network_,
-      "Net.AlternateServiceForDnsAlpnH3Failed");
+      dns_alpn_h3_job_net_error_, "Net.AlternateServiceForDnsAlpnH3Failed");
 
   // Reset error status for Jobs after reporting brokenness to avoid redundant
   // reporting.

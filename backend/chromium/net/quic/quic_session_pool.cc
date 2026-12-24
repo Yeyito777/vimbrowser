@@ -40,7 +40,6 @@
 #include "net/base/ip_address.h"
 #include "net/base/net_errors.h"
 #include "net/base/network_anonymization_key.h"
-#include "net/base/network_handle.h"
 #include "net/base/proxy_delegate.h"
 #include "net/base/reconnect_notifier.h"
 #include "net/base/session_usage.h"
@@ -167,26 +166,6 @@ enum class QuicSessionKeyMismatchedFieldCombination {
   kMaxValue = kPrivacyModeAndNetworkAnonymizationKeyRequireDNSHttpsAlpn
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyMismatchedFieldCombination)
-
-std::string QuicPlatformNotificationToString(
-    QuicPlatformNotification notification) {
-  switch (notification) {
-    case NETWORK_CONNECTED:
-      return "OnNetworkConnected";
-    case NETWORK_MADE_DEFAULT:
-      return "OnNetworkMadeDefault";
-    case NETWORK_DISCONNECTED:
-      return "OnNetworkDisconnected";
-    case NETWORK_SOON_TO_DISCONNECT:
-      return "OnNetworkSoonToDisconnect";
-    case NETWORK_IP_ADDRESS_CHANGED:
-      return "OnIPAddressChanged";
-    default:
-      QUICHE_NOTREACHED();
-      break;
-  }
-  return "InvalidNotification";
-}
 
 const char* AllActiveSessionsGoingAwayReasonToString(
     AllActiveSessionsGoingAwayReason reason) {
@@ -406,7 +385,6 @@ int QuicSessionRequest::Request(
     NetErrorDetails* net_error_details,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     std::optional<ConnectionManagementConfig> management_config,
-    CompletionOnceCallback failed_on_default_network_callback,
     CompletionOnceCallback callback) {
   DCHECK_EQ(quic_version.IsKnown(), !require_dns_https_alpn);
   DCHECK(net_error_details);
@@ -415,8 +393,6 @@ int QuicSessionRequest::Request(
   DCHECK(pool_);
 
   net_error_details_ = net_error_details;
-  failed_on_default_network_callback_ =
-      std::move(failed_on_default_network_callback);
 
   // Note that `disable_cert_verification_network_fetches` must be true for
   // proxies to avoid deadlock. See comment on
@@ -500,12 +476,6 @@ void QuicSessionRequest::OnQuicSessionCreationComplete(int rv) {
 void QuicSessionRequest::OnRequestComplete(int rv) {
   pool_ = nullptr;
   std::move(callback_).Run(rv);
-}
-
-void QuicSessionRequest::OnConnectionFailedOnDefaultNetwork() {
-  if (!failed_on_default_network_callback_.is_null()) {
-    std::move(failed_on_default_network_callback_).Run(OK);
-  }
 }
 
 base::TimeDelta QuicSessionRequest::GetTimeDelayForWaitingJob() const {
@@ -653,8 +623,6 @@ QuicSessionPool::QuicSessionPool(
       yield_after_packets_(kQuicYieldAfterPacketsRead),
       yield_after_duration_(quic::QuicTime::Delta::FromMilliseconds(
           kQuicYieldAfterDurationMilliseconds)),
-      default_network_(handles::kInvalidNetworkHandle),
-      connectivity_monitor_(default_network_),
       task_runner_(base::SequencedTaskRunner::GetCurrentDefault()),
       tick_clock_(base::DefaultTickClock::GetInstance()),
       ssl_config_service_(ssl_config_service),
@@ -670,7 +638,13 @@ QuicSessionPool::QuicSessionPool(
   if (params_.disable_tls_zero_rtt) {
     SetQuicFlag(quic_disable_client_tls_zero_rtt, true);
   }
-  InitializeMigrationOptions();
+  // At most one of these two may be set.
+  DCHECK(!(params_.close_sessions_on_ip_change &&
+           params_.goaway_sessions_on_ip_change));
+  if (params_.close_sessions_on_ip_change ||
+      params_.goaway_sessions_on_ip_change) {
+    NetworkChangeNotifier::AddIPAddressObserver(this);
+  }
   cert_verifier_->AddObserver(this);
   CertDatabase::GetInstance()->AddObserver(this);
 }
@@ -697,9 +671,6 @@ QuicSessionPool::~QuicSessionPool() {
   if (params_.close_sessions_on_ip_change ||
       params_.goaway_sessions_on_ip_change) {
     NetworkChangeNotifier::RemoveIPAddressObserver(this);
-  }
-  if (NetworkChangeNotifier::AreNetworkHandlesSupported()) {
-    NetworkChangeNotifier::RemoveNetworkObserver(this);
   }
 }
 
@@ -859,8 +830,7 @@ int QuicSessionPool::RequestSession(
     job = std::make_unique<DirectJob>(
         this, quic_version, host_resolver_, std::move(key),
         CreateCryptoConfigHandle(QuicCryptoClientConfigKey(session_key)),
-        params_.retry_on_alternate_network_before_handshake, priority,
-        use_dns_aliases, session_key.require_dns_https_alpn(),
+        priority, use_dns_aliases, session_key.require_dns_https_alpn(),
         cert_verify_flags, session_creation_initiator, management_config,
         net_log);
   } else {
@@ -1037,26 +1007,15 @@ void QuicSessionPool::ClearCachedStatesInCryptoConfig(
 void QuicSessionPool::ConnectAndConfigureSocket(CompletionOnceCallback callback,
                                                 DatagramClientSocket* socket,
                                                 IPEndPoint addr,
-                                                handles::NetworkHandle network,
                                                 const SocketTag& socket_tag) {
   socket->UseNonBlockingIO();
 
-  int rv;
   auto split_callback = base::SplitOnceCallback(std::move(callback));
   CompletionOnceCallback connect_callback =
       base::BindOnce(&QuicSessionPool::FinishConnectAndConfigureSocket,
                      weak_factory_.GetWeakPtr(),
                      std::move(split_callback.first), socket, socket_tag);
-  if (!params_.migrate_sessions_on_network_change_v2) {
-    rv = socket->ConnectAsync(addr, std::move(connect_callback));
-  } else if (network == handles::kInvalidNetworkHandle) {
-    // If caller leaves network unspecified, use current default network.
-    rv = socket->ConnectUsingDefaultNetworkAsync(addr,
-                                                 std::move(connect_callback));
-  } else {
-    rv = socket->ConnectUsingNetworkAsync(network, addr,
-                                          std::move(connect_callback));
-  }
+  int rv = socket->ConnectAsync(addr, std::move(connect_callback));
   // Both callbacks within `split_callback` will always be run asynchronously,
   // even if a Connect call returns synchronously. Therefore we always return
   // ERR_IO_PENDING.
@@ -1174,19 +1133,10 @@ void QuicSessionPool::DoCallback(CompletionOnceCallback callback, int rv) {
 
 int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
                                      IPEndPoint addr,
-                                     handles::NetworkHandle network,
                                      const SocketTag& socket_tag) {
   socket->UseNonBlockingIO();
 
-  int rv;
-  if (!params_.migrate_sessions_on_network_change_v2) {
-    rv = socket->Connect(addr);
-  } else if (network == handles::kInvalidNetworkHandle) {
-    // If caller leaves network unspecified, use current default network.
-    rv = socket->ConnectUsingDefaultNetwork(addr);
-  } else {
-    rv = socket->ConnectUsingNetwork(network, addr);
-  }
+  int rv = socket->Connect(addr);
   if (rv != OK) {
     HistogramCreateSessionFailure(CREATION_ERROR_CONNECTING_SOCKET);
     return rv;
@@ -1242,19 +1192,6 @@ int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
   return OK;
 }
 
-handles::NetworkHandle QuicSessionPool::FindAlternateNetwork(
-    handles::NetworkHandle old_network) {
-  // Find a new network that sessions bound to |old_network| can be migrated to.
-  NetworkChangeNotifier::NetworkList network_list;
-  NetworkChangeNotifier::GetConnectedNetworks(&network_list);
-  for (handles::NetworkHandle new_network : network_list) {
-    if (new_network != old_network) {
-      return new_network;
-    }
-  }
-  return handles::kInvalidNetworkHandle;
-}
-
 std::unique_ptr<DatagramClientSocket> QuicSessionPool::CreateSocket(
     NetLog* net_log,
     const NetLogSource& source) {
@@ -1269,21 +1206,12 @@ std::unique_ptr<DatagramClientSocket> QuicSessionPool::CreateSocket(
 void QuicSessionPool::OnIPAddressChanged(
     NetworkChangeNotifier::IPAddressChangeType change_type) {
   net_log_.AddEvent(NetLogEventType::QUIC_SESSION_POOL_ON_IP_ADDRESS_CHANGED);
-  CollectDataOnPlatformNotification(NETWORK_IP_ADDRESS_CHANGED,
-                                    handles::kInvalidNetworkHandle);
-  // Do nothing if connection migration is turned on.
-  if (params_.migrate_sessions_on_network_change_v2) {
-    return;
-  }
-
   // Ignore changes to randomly generated IPv6 temporary addresses.
   if (!base::FeatureList::IsEnabled(
           net::features::kMaintainConnectionsOnIpv6TempAddrChange) &&
       change_type == NetworkChangeNotifier::IP_ADDRESS_CHANGE_IPV6_TEMPADDR) {
     return;
   }
-
-  connectivity_monitor_.OnIPAddressChanged();
 
   set_has_quic_ever_worked_on_current_network(false);
   if (params_.close_sessions_on_ip_change) {
@@ -1292,98 +1220,6 @@ void QuicSessionPool::OnIPAddressChanged(
     DCHECK(params_.goaway_sessions_on_ip_change);
     MarkAllActiveSessionsGoingAway(kIPAddressChanged);
   }
-}
-
-void QuicSessionPool::OnNetworkConnected(handles::NetworkHandle network) {
-  CollectDataOnPlatformNotification(NETWORK_CONNECTED, network);
-  if (params_.migrate_sessions_on_network_change_v2) {
-    net_log_.AddEvent(NetLogEventType::QUIC_SESSION_POOL_PLATFORM_NOTIFICATION,
-                      [&] {
-                        base::DictValue dict;
-                        dict.Set("signal", "OnNetworkConnected");
-                        dict.Set("network", base::NumberToString(network));
-                        return dict;
-                      });
-  }
-  // Broadcast network connected to all sessions.
-  // If migration is not turned on, session will not migrate but collect data.
-  auto it = all_sessions_.begin();
-  // Sessions may be deleted while iterating through the set.
-  while (it != all_sessions_.end()) {
-    QuicChromiumClientSession* session = it->get();
-    ++it;
-    session->OnNetworkConnected(network);
-  }
-  NotifyOnNetworkEvent(net::NetworkChangeEvent::kConnected);
-}
-
-void QuicSessionPool::OnNetworkDisconnected(handles::NetworkHandle network) {
-  CollectDataOnPlatformNotification(NETWORK_DISCONNECTED, network);
-  if (params_.migrate_sessions_on_network_change_v2) {
-    net_log_.AddEvent(NetLogEventType::QUIC_SESSION_POOL_PLATFORM_NOTIFICATION,
-                      [&] {
-                        base::DictValue dict;
-                        dict.Set("signal", "OnNetworkDisconnected");
-                        dict.Set("network", base::NumberToString(network));
-                        return dict;
-                      });
-  }
-  // Broadcast network disconnected to all sessions.
-  // If migration is not turned on, session will not migrate but collect data.
-  auto it = all_sessions_.begin();
-  // Sessions may be deleted while iterating through the set.
-  while (it != all_sessions_.end()) {
-    QuicChromiumClientSession* session = it->get();
-    ++it;
-    session->OnNetworkDisconnectedV2(/*disconnected_network*/ network);
-  }
-  NotifyOnNetworkEvent(net::NetworkChangeEvent::kDisconnected);
-}
-
-// This method is expected to only be called when migrating from Cellular to
-// WiFi on Android, and should always be preceded by OnNetworkMadeDefault().
-void QuicSessionPool::OnNetworkSoonToDisconnect(
-    handles::NetworkHandle network) {
-  CollectDataOnPlatformNotification(NETWORK_SOON_TO_DISCONNECT, network);
-  NotifyOnNetworkEvent(net::NetworkChangeEvent::kSoonToDisconnect);
-}
-
-void QuicSessionPool::OnNetworkMadeDefault(handles::NetworkHandle network) {
-  CollectDataOnPlatformNotification(NETWORK_MADE_DEFAULT, network);
-  connectivity_monitor_.OnDefaultNetworkUpdated(network);
-
-  // Clear alternative services that were marked as broken until default network
-  // changes.
-  if (params_.retry_on_alternate_network_before_handshake &&
-      default_network_ != handles::kInvalidNetworkHandle &&
-      network != default_network_) {
-    http_server_properties_->OnDefaultNetworkChanged();
-  }
-
-  DCHECK_NE(handles::kInvalidNetworkHandle, network);
-  default_network_ = network;
-
-  if (params_.migrate_sessions_on_network_change_v2) {
-    net_log_.AddEvent(NetLogEventType::QUIC_SESSION_POOL_PLATFORM_NOTIFICATION,
-                      [&] {
-                        base::DictValue dict;
-                        dict.Set("signal", "OnNetworkMadeDefault");
-                        dict.Set("network", base::NumberToString(network));
-                        return dict;
-                      });
-  }
-
-  auto it = all_sessions_.begin();
-  // Sessions may be deleted while iterating through the set.
-  while (it != all_sessions_.end()) {
-    QuicChromiumClientSession* session = it->get();
-    ++it;
-    session->OnNetworkMadeDefault(network);
-  }
-  if (params_.migrate_sessions_on_network_change_v2) {
-    set_has_quic_ever_worked_on_current_network(false);
-  }
-  NotifyOnNetworkEvent(net::NetworkChangeEvent::kDefaultNetworkChanged);
 }
 
 void QuicSessionPool::OnTrustStoreChanged() {
@@ -1694,7 +1530,6 @@ int QuicSessionPool::CreateSessionSync(
     base::TimeTicks dns_resolution_end_time,
     const NetLogWithSource& net_log,
     raw_ptr<QuicChromiumClientSession>* session,
-    handles::NetworkHandle* network,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     std::optional<ConnectionManagementConfig> connection_management_config) {
   *session = nullptr;
@@ -1703,26 +1538,23 @@ int QuicSessionPool::CreateSessionSync(
   std::unique_ptr<DatagramClientSocket> socket(
       CreateSocket(net_log.net_log(), net_log.source()));
 
-  // If migrate_sessions_on_network_change_v2 is on, passing in
-  // handles::kInvalidNetworkHandle will bind the socket to the default network.
-  int rv = ConfigureSocket(socket.get(), peer_address, *network,
+  int rv = ConfigureSocket(socket.get(), peer_address,
                            key.session_key().socket_tag());
   if (rv != OK) {
     return rv;
   }
-  base::expected<QuicSessionAttempt::CreateSessionResult, int> result =
+  base::expected<QuicChromiumClientSession*, int> result =
       CreateSessionHelper(
           std::move(key), quic_version, cert_verify_flags, require_confirmation,
           std::move(peer_address), std::move(metadata),
           dns_resolution_start_time, dns_resolution_end_time,
-          /*session_max_packet_length=*/0, net_log, *network, std::move(socket),
+          /*session_max_packet_length=*/0, net_log, std::move(socket),
           session_creation_initiator, connection_management_config);
   if (!result.has_value()) {
     return result.error();
   }
 
-  *session = result->session;
-  *network = result->network;
+  *session = result.value();
   return OK;
 }
 
@@ -1737,7 +1569,6 @@ int QuicSessionPool::CreateSessionAsync(
     base::TimeTicks dns_resolution_start_time,
     base::TimeTicks dns_resolution_end_time,
     const NetLogWithSource& net_log,
-    handles::NetworkHandle network,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     std::optional<ConnectionManagementConfig> connection_management_config) {
   // TODO(crbug.com/40256842): This logic only knows how to try one IP
@@ -1750,13 +1581,11 @@ int QuicSessionPool::CreateSessionAsync(
       std::move(callback), std::move(key), quic_version, cert_verify_flags,
       require_confirmation, peer_address, std::move(metadata),
       dns_resolution_start_time, dns_resolution_end_time,
-      /*session_max_packet_length=*/0, net_log, network, std::move(socket),
+      /*session_max_packet_length=*/0, net_log, std::move(socket),
       session_creation_initiator, connection_management_config);
 
-  // If migrate_sessions_on_network_change_v2 is on, passing in
-  // handles::kInvalidNetworkHandle will bind the socket to the default network.
   ConnectAndConfigureSocket(std::move(connect_and_configure_callback),
-                            socket_ptr, std::move(peer_address), network,
+                            socket_ptr, std::move(peer_address),
                             key.session_key().socket_tag());
   return ERR_IO_PENDING;
 }
@@ -1771,8 +1600,7 @@ int QuicSessionPool::CreateSessionOnProxyStream(
     IPEndPoint proxy_peer_address,
     std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream,
     std::string user_agent,
-    const NetLogWithSource& net_log,
-    handles::NetworkHandle network) {
+    const NetLogWithSource& net_log) {
   // Use the host and port from the proxy server along with the example URI
   // template in https://datatracker.ietf.org/doc/html/rfc9298#section-2.
   const ProxyChain& proxy_chain = key.session_key().proxy_chain();
@@ -1792,10 +1620,8 @@ int QuicSessionPool::CreateSessionOnProxyStream(
 
   socket->ApplySocketTag(key.session_key().socket_tag());
 
-  // No host resolution took place, so pass an empty metadata,
-  // pretend resolution started and ended right now, and pass an
-  // invalid network handle. Connections on an invalid network will
-  // not be migrated due to network changes.
+  // No host resolution took place, so pass an empty metadata, and
+  // pretend resolution started and ended right now.
   ConnectionEndpointMetadata metadata;
   auto dns_resolution_time = base::TimeTicks::Now();
 
@@ -1822,7 +1648,7 @@ int QuicSessionPool::CreateSessionOnProxyStream(
           std::move(callback), std::move(key), quic_version, cert_verify_flags,
           require_confirmation, proxy_peer_address, std::move(metadata),
           dns_resolution_time, dns_resolution_time, session_max_packet_length,
-          net_log, network, std::move(socket),
+          net_log, std::move(socket),
           MultiplexedSessionCreationInitiator::kUnknown,
           /*connection_management_config=*/std::nullopt));
 
@@ -1851,7 +1677,6 @@ void QuicSessionPool::FinishCreateSession(
     base::TimeTicks dns_resolution_end_time,
     quic::QuicPacketLength session_max_packet_length,
     const NetLogWithSource& net_log,
-    handles::NetworkHandle network,
     std::unique_ptr<DatagramClientSocket> socket,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     std::optional<ConnectionManagementConfig> connection_management_config,
@@ -1861,17 +1686,17 @@ void QuicSessionPool::FinishCreateSession(
     std::move(callback).Run(base::unexpected(rv));
     return;
   }
-  base::expected<QuicSessionAttempt::CreateSessionResult, int> result =
+  base::expected<QuicChromiumClientSession*, int> result =
       CreateSessionHelper(
           std::move(key), quic_version, cert_verify_flags, require_confirmation,
           std::move(peer_address), std::move(metadata),
           dns_resolution_start_time, dns_resolution_end_time,
-          session_max_packet_length, net_log, network, std::move(socket),
+          session_max_packet_length, net_log, std::move(socket),
           session_creation_initiator, connection_management_config);
   std::move(callback).Run(std::move(result));
 }
 
-base::expected<QuicSessionAttempt::CreateSessionResult, int>
+base::expected<QuicChromiumClientSession*, int>
 QuicSessionPool::CreateSessionHelper(
     QuicSessionAliasKey key,
     quic::ParsedQuicVersion quic_version,
@@ -1883,26 +1708,10 @@ QuicSessionPool::CreateSessionHelper(
     base::TimeTicks dns_resolution_end_time,
     quic::QuicPacketLength session_max_packet_length,
     const NetLogWithSource& net_log,
-    handles::NetworkHandle network,
     std::unique_ptr<DatagramClientSocket> socket,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     std::optional<ConnectionManagementConfig> connection_management_config) {
   const quic::QuicServerId& server_id = key.server_id();
-
-  if (params_.migrate_sessions_on_network_change_v2 &&
-      network == handles::kInvalidNetworkHandle) {
-    network = socket->GetBoundNetwork();
-    if (default_network_ == handles::kInvalidNetworkHandle) {
-      // QuicSessionPool may miss the default network signal before its
-      // creation, update |default_network_| when the first socket is bound
-      // to the default network.
-      default_network_ = network;
-      connectivity_monitor_.SetInitialDefaultNetwork(default_network_);
-    } else {
-      UMA_HISTOGRAM_BOOLEAN("Net.QuicStreamFactory.DefaultNetworkMatch",
-                            default_network_ == network);
-    }
-  }
 
   if (!helper_.get()) {
     helper_ = std::make_unique<QuicChromiumConnectionHelper>(clock_,
@@ -2005,14 +1814,7 @@ QuicSessionPool::CreateSessionHelper(
       connection, std::move(socket), this, quic_crypto_client_stream_factory_,
       clock_, transport_security_state_, ssl_config_service_,
       std::move(server_info), std::move(key), require_confirmation,
-      params_.migrate_sessions_early_v2,
-      params_.migrate_sessions_on_network_change_v2, default_network_,
-      retransmittable_on_wire_timeout_, params_.migrate_idle_sessions,
-      params_.allow_port_migration, params_.idle_session_migration_period,
-      params_.multi_port_probing_interval,
-      params_.max_time_on_non_default_network,
-      params_.max_migrations_to_non_default_network_on_write_error,
-      params_.max_migrations_to_non_default_network_on_path_degrading,
+      retransmittable_on_wire_timeout_, params_.multi_port_probing_interval,
       yield_after_packets_, yield_after_duration_, cert_verify_flags, config,
       std::move(crypto_config_handle),
       network_connection_.connection_description(), dns_resolution_start_time,
@@ -2024,7 +1826,6 @@ QuicSessionPool::CreateSessionHelper(
 
   all_sessions_.insert(std::move(new_session));
   writer->set_delegate(session);
-  session->AddConnectivityObserver(&connectivity_monitor_);
 
   net_log.AddEventReferencingSource(
       NetLogEventType::QUIC_SESSION_POOL_JOB_RESULT,
@@ -2043,7 +1844,7 @@ QuicSessionPool::CreateSessionHelper(
     DLOG(DFATAL) << "Session closed during initialize";
     return base::unexpected(ERR_CONNECTION_CLOSED);
   }
-  return QuicSessionAttempt::CreateSessionResult{session, network};
+  return session;
 }
 
 void QuicSessionPool::ActivateSession(const QuicSessionAliasKey& key,
@@ -2070,11 +1871,6 @@ void QuicSessionPool::MarkAllActiveSessionsGoingAway(
       active_sessions_.size());
   while (!active_sessions_.empty()) {
     QuicChromiumClientSession* session = active_sessions_.begin()->second;
-    // If IP address change is detected, disable session's connectivity
-    // monitoring by remove the Delegate.
-    if (reason == kIPAddressChanged) {
-      connectivity_monitor_.OnSessionGoingAwayOnIPAddressChange(session);
-    }
     OnSessionGoingAway(session);
   }
 }
@@ -2143,86 +1939,6 @@ bool QuicSessionPool::WasQuicRecentlyBroken(
                                           session_key.server_id().port()));
   return http_server_properties_->WasAlternativeServiceRecentlyBroken(
       alternative_service, session_key.network_anonymization_key());
-}
-
-void QuicSessionPool::InitializeMigrationOptions() {
-  // The following list of options cannot be set immediately until
-  // prerequisites are met. Cache the initial setting in local variables and
-  // reset them in |params_|.
-  bool migrate_sessions_on_network_change =
-      params_.migrate_sessions_on_network_change_v2;
-  bool migrate_sessions_early = params_.migrate_sessions_early_v2;
-  bool retry_on_alternate_network_before_handshake =
-      params_.retry_on_alternate_network_before_handshake;
-  bool migrate_idle_sessions = params_.migrate_idle_sessions;
-  bool allow_port_migration = params_.allow_port_migration;
-  params_.migrate_sessions_on_network_change_v2 = false;
-  params_.migrate_sessions_early_v2 = false;
-  params_.allow_port_migration = false;
-  params_.retry_on_alternate_network_before_handshake = false;
-  params_.migrate_idle_sessions = false;
-
-  // TODO(zhongyi): deprecate |goaway_sessions_on_ip_change| if the experiment
-  // is no longer needed.
-  // goaway_sessions_on_ip_change and close_sessions_on_ip_change should never
-  // be simultaneously set to true.
-  DCHECK(!(params_.close_sessions_on_ip_change &&
-           params_.goaway_sessions_on_ip_change));
-
-  bool handle_ip_change = params_.close_sessions_on_ip_change ||
-                          params_.goaway_sessions_on_ip_change;
-  // If IP address changes are handled explicitly, connection migration should
-  // not be set.
-  DCHECK(!(handle_ip_change && migrate_sessions_on_network_change));
-
-  if (handle_ip_change) {
-    NetworkChangeNotifier::AddIPAddressObserver(this);
-  }
-
-  if (allow_port_migration) {
-    params_.allow_port_migration = true;
-    if (migrate_idle_sessions) {
-      params_.migrate_idle_sessions = true;
-    }
-  }
-
-  if (!NetworkChangeNotifier::AreNetworkHandlesSupported()) {
-    return;
-  }
-
-  NetworkChangeNotifier::AddNetworkObserver(this);
-  // Perform checks on the connection migration options.
-  if (!migrate_sessions_on_network_change) {
-    DCHECK(!migrate_sessions_early);
-    return;
-  }
-
-  // Enable migration on platform notifications.
-  params_.migrate_sessions_on_network_change_v2 = true;
-
-  if (!migrate_sessions_early) {
-    DCHECK(!retry_on_alternate_network_before_handshake);
-    return;
-  }
-
-  // Enable migration on path degrading.
-  params_.migrate_sessions_early_v2 = true;
-  // Set retransmittable on wire timeout for migration on path degrading if no
-  // value is specified.
-  if (retransmittable_on_wire_timeout_.IsZero()) {
-    retransmittable_on_wire_timeout_ = quic::QuicTime::Delta::FromMicroseconds(
-        kDefaultRetransmittableOnWireTimeout.InMicroseconds());
-  }
-
-  // Enable retry on alternate network before handshake.
-  if (retry_on_alternate_network_before_handshake) {
-    params_.retry_on_alternate_network_before_handshake = true;
-  }
-
-  // Enable migration for idle sessions.
-  if (migrate_idle_sessions) {
-    params_.migrate_idle_sessions = true;
-  }
 }
 
 void QuicSessionPool::InitializeCachedStateInCryptoConfig(
@@ -2404,15 +2120,6 @@ void QuicSessionPool::OnAllCryptoClientRefReleased(
   recent_crypto_config_map_.Put(map_iterator->first,
                                 std::move(map_iterator->second));
   active_crypto_config_map_.erase(map_iterator);
-}
-
-void QuicSessionPool::CollectDataOnPlatformNotification(
-    enum QuicPlatformNotification notification,
-    handles::NetworkHandle affected_network) const {
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.PlatformNotification",
-                            notification, NETWORK_NOTIFICATION_MAX);
-  connectivity_monitor_.RecordConnectivityStatsToHistograms(
-      QuicPlatformNotificationToString(notification), affected_network);
 }
 
 void QuicSessionPool::CheckQuicSessionKeyMismatch(

@@ -8,7 +8,6 @@
 #include "base/trace_event/trace_event.h"
 #include "net/base/completion_once_callback.h"
 #include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 #include "net/base/request_priority.h"
 #include "net/base/trace_constants.h"
 #include "net/dns/host_resolver.h"
@@ -29,7 +28,6 @@ QuicSessionPool::DirectJob::DirectJob(
     HostResolver* host_resolver,
     QuicSessionAliasKey key,
     std::unique_ptr<CryptoClientConfigHandle> client_config_handle,
-    bool retry_on_alternate_network_before_handshake,
     RequestPriority priority,
     bool use_dns_aliases,
     bool require_dns_https_alpn,
@@ -50,8 +48,6 @@ QuicSessionPool::DirectJob::DirectJob(
       use_dns_aliases_(use_dns_aliases),
       require_dns_https_alpn_(require_dns_https_alpn),
       cert_verify_flags_(cert_verify_flags),
-      retry_on_alternate_network_before_handshake_(
-          retry_on_alternate_network_before_handshake),
       session_creation_initiator_(session_creation_initiator),
       connection_management_config_(connection_management_config) {
   // TODO(davidben): `require_dns_https_alpn_` only exists to be `DCHECK`ed
@@ -209,7 +205,7 @@ int QuicSessionPool::DirectJob::DoAttemptSession() {
       this, endpoint_result.ip_endpoints.front(), endpoint_result.metadata,
       std::move(quic_version_used), cert_verify_flags_,
       dns_resolution_start_time_, dns_resolution_end_time_,
-      retry_on_alternate_network_before_handshake_, use_dns_aliases_,
+      use_dns_aliases_,
       std::move(dns_aliases), /*crypto_client_config_handle=*/nullptr,
       session_creation_initiator_, connection_management_config_);
 

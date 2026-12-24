@@ -74,30 +74,6 @@ inline base::TimeDelta GetIdleConnectionTimeout() {
   return base::Seconds(30);
 }
 
-// Sessions can migrate if they have been idle for less than this period.
-constexpr base::TimeDelta kDefaultIdleSessionMigrationPeriod =
-    base::Seconds(30);
-
-// The default maximum time allowed to have no retransmittable packets on the
-// wire (after sending the first retransmittable packet) if
-// |migrate_session_early_v2_| is true. PING frames will be sent as needed to
-// enforce this.
-constexpr base::TimeDelta kDefaultRetransmittableOnWireTimeout =
-    base::Milliseconds(200);
-
-// The default maximum time QUIC session could be on non-default network before
-// migrate back to default network.
-inline constexpr base::TimeDelta kMaxTimeOnNonDefaultNetwork =
-    base::Seconds(128);
-
-// The default maximum number of migrations to non default network on write
-// error per network.
-const int64_t kMaxMigrationsToNonDefaultNetworkOnWriteError = 5;
-
-// The default maximum number of migrations to non default network on path
-// degrading per network.
-const int64_t kMaxMigrationsToNonDefaultNetworkOnPathDegrading = 5;
-
 // QUIC's socket receive buffer size.
 // We should adaptively set this buffer size, but for now, we'll use a size
 // that seems large enough to receive data at line rate for most connections,
@@ -170,45 +146,10 @@ struct NET_EXPORT QuicParams {
   // Maximum idle time before the crypto handshake has completed.
   base::TimeDelta max_idle_time_before_crypto_handshake =
       base::Seconds(quic::kInitialIdleTimeoutSecs);
-  // If true, connection migration v2 will be used to migrate existing
-  // sessions to network when the platform indicates that the default network
-  // is changing.
-  // Use the value of the flag as the default value. This is needed because unit
-  // tests does not go through network_session_configuration which causes
-  // discrepancy.
-  bool migrate_sessions_on_network_change_v2 =
-      base::FeatureList::IsEnabled(features::kMigrateSessionsOnNetworkChangeV2);
-  // If true, connection migration v2 may be used to migrate active QUIC
-  // sessions to alternative network if current network connectivity is poor.
-  bool migrate_sessions_early_v2 = false;
-  // If true, a new connection may be kicked off on an alternate network when
-  // a connection fails on the default network before handshake is confirmed.
-  bool retry_on_alternate_network_before_handshake = false;
-  // If true, an idle session will be migrated within the idle migration
-  // period.
-  bool migrate_idle_sessions = false;
-  // If true, sessions with open streams will attempt to migrate to a different
-  // port when the current path is poor.
-  bool allow_port_migration = true;
-  // A session can be migrated if its idle time is within this period.
-  base::TimeDelta idle_session_migration_period =
-      kDefaultIdleSessionMigrationPeriod;
   // Probing frequency for the multi-port alt path, represented in the number of
   // seconds. When this param is 0, quiche will ignore it and use its own
   // default.
   int multi_port_probing_interval = 0;
-  // Maximum time the session could be on the non-default network before
-  // migrates back to default network. Defaults to
-  // kMaxTimeOnNonDefaultNetwork.
-  base::TimeDelta max_time_on_non_default_network = kMaxTimeOnNonDefaultNetwork;
-  // Maximum number of migrations to the non-default network on write error
-  // per network for each session.
-  int max_migrations_to_non_default_network_on_write_error =
-      kMaxMigrationsToNonDefaultNetworkOnWriteError;
-  // Maximum number of migrations to the non-default network on path
-  // degrading per network for each session.
-  int max_migrations_to_non_default_network_on_path_degrading =
-      kMaxMigrationsToNonDefaultNetworkOnPathDegrading;
   // If true, allows migration of QUIC connections to a server-specified
   // alternate server address.
   bool allow_server_migration = true;

@@ -116,10 +116,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientStream
     // Called to notify the stream when the final incoming data is read.
     void OnFinRead();
 
-    // Prevents the connection from migrating to a cellular network while this
-    // stream is open.
-    void DisableConnectionMigrationToCellularNetwork();
-
     // Sets the precedence of the stream to |priority|.
     void SetPriority(const quic::QuicStreamPriority& priority);
 
@@ -153,9 +149,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientStream
     base::TimeTicks headers_received_start_time() const {
       return headers_received_start_time_;
     }
-
-    // TODO(rch): Move this test-only method to a peer, or else remove.
-    bool can_migrate_to_cellular_network();
 
     const NetLogWithSource& net_log() const;
 
@@ -311,14 +304,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientStream
 
   const NetLogWithSource& net_log() const { return net_log_; }
 
-  // Prevents this stream from migrating to a cellular network. May be reset
-  // when connection migrates to a cellular network.
-  void DisableConnectionMigrationToCellularNetwork();
-
-  bool can_migrate_to_cellular_network() {
-    return can_migrate_to_cellular_network_;
-  }
-
   // True if the underlying QUIC session supports HTTP/3 Datagrams.
   bool SupportsH3Datagram() const;
 
@@ -362,10 +347,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientStream
   raw_ptr<quic::QuicSpdyClientSessionBase> session_;
   const quic::QuicServerId server_id_;
   quic::QuicTransportVersion quic_version_;
-
-  // Set to false if this stream should not be migrated to a cellular network
-  // during connection migration.
-  bool can_migrate_to_cellular_network_ = true;
 
   // True if non-informational (non-1xx) initial headers have arrived.
   bool initial_headers_arrived_ = false;

@@ -8,7 +8,6 @@
 #include "base/trace_event/trace_event.h"
 #include "net/base/completion_once_callback.h"
 #include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 #include "net/base/request_priority.h"
 #include "net/base/trace_constants.h"
 #include "net/log/net_log_with_source.h"
@@ -192,7 +191,6 @@ int QuicSessionPool::ProxyJob::DoCreateProxySession() {
       proxy_server_cert_verify_flags, GURL("https://" + last_server.ToString()),
       net_log(), &net_error_details_, session_creation_initiator_,
       connection_management_config_,
-      /*failed_on_default_network_callback=*/CompletionOnceCallback(),
       io_callback_);
 }
 

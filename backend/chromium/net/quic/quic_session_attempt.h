@@ -15,7 +15,6 @@
 #include "net/base/ip_endpoint.h"
 #include "net/base/net_error_details.h"
 #include "net/base/net_export.h"
-#include "net/base/network_handle.h"
 #include "net/quic/quic_chromium_client_session.h"
 #include "net/quic/quic_session_alias_key.h"
 #include "net/spdy/multiplexed_session_creation_initiator.h"
@@ -30,17 +29,9 @@ class QuicSessionPool;
 
 // Handles a single attempt to create a new QUIC session for an endpoint.
 // On success, the new session is activated unless another session has been
-// activated for the same endpoint. When failed on the default network, it may
-// retry on an alternate network if the system supports non-default networks.
+// activated for the same endpoint.
 class NET_EXPORT_PRIVATE QuicSessionAttempt {
  public:
-  // Represents a successful QUIC session creation. Used for QUIC session
-  // creations that could complete asynchronously.
-  struct CreateSessionResult {
-    raw_ptr<QuicChromiumClientSession> session;
-    handles::NetworkHandle network = handles::kInvalidNetworkHandle;
-  };
-
   class Delegate {
    public:
     virtual ~Delegate() = default;
@@ -54,9 +45,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
 
     // Returns the NetLogWithSource that the attempt should use.
     virtual const NetLogWithSource& GetNetLog() = 0;
-
-    // Called when the attempt is failed on the default network.
-    virtual void OnConnectionFailedOnDefaultNetwork() {}
 
     // Called when the attempt completed creating the session.
     virtual void OnQuicSessionCreationComplete(int rv) {}
@@ -75,7 +63,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
       int cert_verify_flags,
       base::TimeTicks dns_resolution_start_time,
       base::TimeTicks dns_resolution_end_time,
-      bool retry_on_alternate_network_before_handshake,
       bool use_dns_aliases,
       std::set<std::string> dns_aliases,
       std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle,
@@ -132,7 +119,8 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
   int DoCryptoConnect(int rv);
   int DoConfirmConnection(int rv);
 
-  void OnCreateSessionComplete(base::expected<CreateSessionResult, int> result);
+  void OnCreateSessionComplete(
+      base::expected<QuicChromiumClientSession*, int> result);
   void OnCryptoConnectComplete(int rv);
 
   void MaybeInvokeCallback(int rv);
@@ -149,7 +137,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
   const base::TimeTicks dns_resolution_start_time_;
   const base::TimeTicks dns_resolution_end_time_;
   const bool was_alternative_service_recently_broken_;
-  const bool retry_on_alternate_network_before_handshake_;
   const bool use_dns_aliases_;
   std::set<std::string> dns_aliases_;
   std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle_;
@@ -167,17 +154,12 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
 
   raw_ptr<QuicChromiumClientSession> session_ = nullptr;
   bool session_creation_finished_ = false;
-  bool connection_retried_ = false;
 
   // Used to populate NetErrorDetails after we reset `session_`.
   HttpConnectionInfo connection_info_ = HttpConnectionInfo::kUNKNOWN;
   quic::QuicErrorCode quic_connection_error_ = quic::QUIC_NO_ERROR;
 
   base::TimeTicks quic_connection_start_time_;
-
-  // If connection migraiton is supported, |network_| denotes the network on
-  // which |session_| is created.
-  handles::NetworkHandle network_ = handles::kInvalidNetworkHandle;
 
   CompletionOnceCallback callback_;
 

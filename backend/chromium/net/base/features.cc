@@ -256,14 +256,6 @@ BASE_FEATURE_PARAM(size_t,
 
 BASE_FEATURE(kRelatedWebsitePartitionAPI, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Network-change migration requires NetworkHandle support, which are currently
-// only supported on Android (see
-// NetworkChangeNotifier::AreNetworkHandlesSupported).
-inline constexpr auto kMigrateSessionsOnNetworkChangeV2Default =
-    base::FEATURE_DISABLED_BY_DEFAULT;
-BASE_FEATURE(kMigrateSessionsOnNetworkChangeV2,
-             kMigrateSessionsOnNetworkChangeV2Default);
-
 #if BUILDFLAG(IS_LINUX)
 BASE_FEATURE(kAddressTrackerLinuxIsProxied, base::FEATURE_ENABLED_BY_DEFAULT);
 #endif  // BUILDFLAG(IS_LINUX)

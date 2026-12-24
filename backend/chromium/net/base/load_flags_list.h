@@ -79,9 +79,7 @@ LOAD_FLAG(IGNORE_LIMITS, 1 << 10)
 // be honored, but that other forms of authority may be used.
 LOAD_FLAG(DO_NOT_USE_EMBEDDED_IDENTITY, 1 << 11)
 
-// Indicates that this request is not to be migrated to a cellular network when
-// QUIC connection migration is enabled.
-LOAD_FLAG(DISABLE_CONNECTION_MIGRATION_TO_CELLULAR, 1 << 12)
+// 1 << 12 is unused.
 
 // The creator of this URLRequest wishes to receive stale responses when allowed
 // by the "Cache-Control: stale-while-revalidate" directive and is able to issue

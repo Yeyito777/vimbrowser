@@ -8,8 +8,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/trace_event/trace_event.h"
 #include "net/base/completion_once_callback.h"
-#include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 #include "net/base/proxy_chain.h"
 #include "net/base/request_priority.h"
 #include "net/base/trace_constants.h"
@@ -103,12 +101,6 @@ const QuicSessionAliasKey& QuicSessionPool::Job::GetKey() {
 
 const NetLogWithSource& QuicSessionPool::Job::GetNetLog() {
   return net_log();
-}
-
-void QuicSessionPool::Job::OnConnectionFailedOnDefaultNetwork() {
-  for (QuicSessionRequest* request : requests()) {
-    request->OnConnectionFailedOnDefaultNetwork();
-  }
 }
 
 void QuicSessionPool::Job::OnQuicSessionCreationComplete(int rv) {

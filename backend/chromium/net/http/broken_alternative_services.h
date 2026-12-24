@@ -98,16 +98,7 @@ class NET_EXPORT_PRIVATE BrokenAlternativeServices {
 
   // Marks |broken_alternative_service| as broken until an expiration delay
   // (determined by how many consecutive times it's been marked broken before).
-  // After the delay, it will be in the recently broken state. However, when the
-  // default network changes, the service will immediately be in the working
-  // state.
-  void MarkBrokenUntilDefaultNetworkChanges(
-      const BrokenAlternativeService& broken_alternative_service);
-
-  // Marks |broken_alternative_service| as broken until an expiration delay
-  // (determined by how many consecutive times it's been marked broken before).
-  // After the delay, it will be in the recently broken state. When the default
-  // network changes, the brokenness state of this service remains unchanged.
+  // After the delay, it will be in the recently broken state.
   void MarkBroken(const BrokenAlternativeService& broken_alternative_service);
 
   // Marks |broken_alternative_service| as recently broken. Being recently
@@ -136,12 +127,6 @@ class NET_EXPORT_PRIVATE BrokenAlternativeServices {
 
   // Changes the alternative service to be considered as working.
   void Confirm(const BrokenAlternativeService& broken_alternative_service);
-
-  // Clears all alternative services which were marked as broken until the
-  // default network changed, those services will now be considered working.
-  // Returns true if there was any broken alternative service affected by this
-  // network change.
-  bool OnDefaultNetworkChanged();
 
   // Sets broken and recently broken alternative services.
   // |broken_alternative_service_list|, |recently_broken_alternative_services|
@@ -183,13 +168,6 @@ class NET_EXPORT_PRIVATE BrokenAlternativeServices {
                    BrokenAlternativeServiceList::iterator>
       BrokenMap;
 
-  // Helper method that marks |broken_alternative_service| as broken until
-  // an expiration delay (determined by how many consecutive times it's been
-  // marked broken before). After the delay, it will be in the recently broken
-  // state.
-  void MarkBrokenImpl(
-      const BrokenAlternativeService& broken_alternative_service);
-
   // Inserts |broken_alternative_service| and its |expiration| time into
   // |broken_alternative_service_list_| and |broken_alternative_service_map_|.
   // |it| is the position in |broken_alternative_service_list_| where it was
@@ -210,10 +188,6 @@ class NET_EXPORT_PRIVATE BrokenAlternativeServices {
   // A map from broken alt-svcs to their iterator pointing to that alt-svc's
   // position in |broken_alternative_service_list_|.
   BrokenMap broken_alternative_service_map_;
-  // A set of broken alternative services on the current default
-  // network. This will be cleared every time the default network changes.
-  std::set<BrokenAlternativeService>
-      broken_alternative_services_on_default_network_;
 
   // Maps broken alternative services to how many times they've been marked
   // broken.

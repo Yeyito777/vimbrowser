@@ -301,34 +301,12 @@ bool ShouldQuicEstimateInitialRtt(
       GetVariationParam(quic_trial_params, "estimate_initial_rtt"), "true");
 }
 
-bool ShouldQuicMigrateSessionsOnNetworkChangeV2(
-    const VariationParameters& quic_trial_params) {
-  return GetVariationBoolParamOrFeatureSetting(
-      quic_trial_params, "migrate_sessions_on_network_change_v2",
-      base::FeatureList::IsEnabled(
-          net::features::kMigrateSessionsOnNetworkChangeV2),
-      "true");
-}
-
 bool ShouldQuicUseNewAlpsCodepoint(
     const VariationParameters& quic_trial_params) {
   return !GetVariationBoolParamOrFeatureSetting(
       quic_trial_params, "use_new_alps_codepoint",
       !base::FeatureList::IsEnabled(net::features::kUseNewAlpsCodepointQUIC),
       "false");
-}
-
-bool ShouldQuicMigrateSessionsEarlyV2(
-    const VariationParameters& quic_trial_params) {
-  return base::EqualsCaseInsensitiveASCII(
-      GetVariationParam(quic_trial_params, "migrate_sessions_early_v2"),
-      "true");
-}
-
-bool ShouldQuicAllowPortMigration(
-    const VariationParameters& quic_trial_params) {
-  return !base::EqualsCaseInsensitiveASCII(
-      GetVariationParam(quic_trial_params, "allow_port_migration"), "false");
 }
 
 int GetMultiPortProbingInterval(const VariationParameters& quic_trial_params) {
@@ -339,32 +317,6 @@ int GetMultiPortProbingInterval(const VariationParameters& quic_trial_params) {
     return value;
   }
   return 0;
-}
-
-bool ShouldQuicRetryOnAlternateNetworkBeforeHandshake(
-    const VariationParameters& quic_trial_params) {
-  return base::EqualsCaseInsensitiveASCII(
-      GetVariationParam(quic_trial_params,
-                        "retry_on_alternate_network_before_handshake"),
-      "true");
-}
-
-int GetQuicMaxTimeOnNonDefaultNetworkSeconds(
-    const VariationParameters& quic_trial_params) {
-  int value;
-  if (base::StringToInt(
-          GetVariationParam(quic_trial_params,
-                            "max_time_on_non_default_network_seconds"),
-          &value)) {
-    return value;
-  }
-  return 0;
-}
-
-bool ShouldQuicMigrateIdleSessions(
-    const VariationParameters& quic_trial_params) {
-  return base::EqualsCaseInsensitiveASCII(
-      GetVariationParam(quic_trial_params, "migrate_idle_sessions"), "true");
 }
 
 bool ShouldQuicDisableTlsZeroRtt(const VariationParameters& quic_trial_params) {
@@ -396,44 +348,6 @@ bool ShouldQuicAllowDebuggingSniInTransportParam(
       GetVariationParam(quic_trial_params,
                         "enable_debugging_sni_in_transport_param"),
       "true");
-}
-
-int GetQuicIdleSessionMigrationPeriodSeconds(
-    const VariationParameters& quic_trial_params) {
-  int value;
-  if (base::StringToInt(
-          GetVariationParam(quic_trial_params,
-                            "idle_session_migration_period_seconds"),
-          &value)) {
-    return value;
-  }
-  return 0;
-}
-
-int GetQuicMaxNumMigrationsToNonDefaultNetworkOnWriteError(
-    const VariationParameters& quic_trial_params) {
-  int value;
-  if (base::StringToInt(
-          GetVariationParam(
-              quic_trial_params,
-              "max_migrations_to_non_default_network_on_write_error"),
-          &value)) {
-    return value;
-  }
-  return 0;
-}
-
-int GetQuicMaxNumMigrationsToNonDefaultNetworkOnPathDegrading(
-    const VariationParameters& quic_trial_params) {
-  int value;
-  if (base::StringToInt(
-          GetVariationParam(
-              quic_trial_params,
-              "max_migrations_to_non_default_network_on_path_degrading"),
-          &value)) {
-    return value;
-  }
-  return 0;
 }
 
 int GetQuicInitialRttForHandshakeMilliseconds(
@@ -647,16 +561,8 @@ void ConfigureQuicParams(const base::CommandLine& command_line,
     }
     quic_params->estimate_initial_rtt =
         ShouldQuicEstimateInitialRtt(quic_trial_params);
-    quic_params->migrate_sessions_on_network_change_v2 =
-        ShouldQuicMigrateSessionsOnNetworkChangeV2(quic_trial_params);
     quic_params->use_new_alps_codepoint =
         ShouldQuicUseNewAlpsCodepoint(quic_trial_params);
-    quic_params->migrate_sessions_early_v2 =
-        ShouldQuicMigrateSessionsEarlyV2(quic_trial_params);
-    quic_params->allow_port_migration =
-        ShouldQuicAllowPortMigration(quic_trial_params);
-    quic_params->retry_on_alternate_network_before_handshake =
-        ShouldQuicRetryOnAlternateNetworkBeforeHandshake(quic_trial_params);
     int initial_rtt_for_handshake_milliseconds =
         GetQuicInitialRttForHandshakeMilliseconds(quic_trial_params);
     if (initial_rtt_for_handshake_milliseconds > 0) {
@@ -680,38 +586,10 @@ void ConfigureQuicParams(const base::CommandLine& command_line,
     quic_params->enable_debugging_sni_in_transport_param =
         ShouldQuicAllowDebuggingSniInTransportParam(quic_trial_params);
 
-    quic_params->migrate_idle_sessions =
-        ShouldQuicMigrateIdleSessions(quic_trial_params);
-    int idle_session_migration_period_seconds =
-        GetQuicIdleSessionMigrationPeriodSeconds(quic_trial_params);
-    if (idle_session_migration_period_seconds > 0) {
-      quic_params->idle_session_migration_period =
-          base::Seconds(idle_session_migration_period_seconds);
-    }
     int multi_port_probing_interval =
         GetMultiPortProbingInterval(quic_trial_params);
     if (multi_port_probing_interval > 0) {
       quic_params->multi_port_probing_interval = multi_port_probing_interval;
-    }
-    int max_time_on_non_default_network_seconds =
-        GetQuicMaxTimeOnNonDefaultNetworkSeconds(quic_trial_params);
-    if (max_time_on_non_default_network_seconds > 0) {
-      quic_params->max_time_on_non_default_network =
-          base::Seconds(max_time_on_non_default_network_seconds);
-    }
-    int max_migrations_to_non_default_network_on_write_error =
-        GetQuicMaxNumMigrationsToNonDefaultNetworkOnWriteError(
-            quic_trial_params);
-    if (max_migrations_to_non_default_network_on_write_error > 0) {
-      quic_params->max_migrations_to_non_default_network_on_write_error =
-          max_migrations_to_non_default_network_on_write_error;
-    }
-    int max_migrations_to_non_default_network_on_path_degrading =
-        GetQuicMaxNumMigrationsToNonDefaultNetworkOnPathDegrading(
-            quic_trial_params);
-    if (max_migrations_to_non_default_network_on_path_degrading > 0) {
-      quic_params->max_migrations_to_non_default_network_on_path_degrading =
-          max_migrations_to_non_default_network_on_path_degrading;
     }
     params->quic_host_allowlist = GetQuicHostAllowlist(quic_trial_params);
     const int initial_delay_for_broken_alternative_service_seconds =
