@@ -2683,7 +2683,7 @@ void RenderFrameHostImpl::RequestVideoFrameAtWithBoundsHint(
       std::move(callback));
 }
 
-bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
+void RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
   // Factory config below is based on the last committed navigation, under the
@@ -2696,7 +2696,7 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
   auto subresource_loader_factories_config =
       SubresourceLoaderFactoriesConfig::ForLastCommittedNavigation(*this);
 
-  return CreateNetworkServiceDefaultFactoryAndObserve(
+  CreateNetworkServiceDefaultFactoryAndObserve(
       CreateURLLoaderFactoryParamsForMainWorld(
           subresource_loader_factories_config,
           "RFHI::CreateNetworkServiceDefaultFactory"),
@@ -6482,10 +6482,9 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
           *this);
 
   mojo::PendingRemote<network::mojom::URLLoaderFactory> default_factory_remote;
-  bool bypass_redirect_checks = false;
   if (recreate_default_url_loader_factory_after_network_service_crash_) {
     DCHECK(!IsOutOfProcessNetworkService() || factory_reset_subscription_);
-    bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
+    CreateNetworkServiceDefaultFactoryAndObserve(
         CreateURLLoaderFactoryParamsForMainWorld(
             subresource_loader_factories_config,
             "RFHI::UpdateSubresourceLoaderFactories"),
@@ -6501,7 +6500,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
               CreateURLLoaderFactoriesForIsolatedWorlds(
                   subresource_loader_factories_config,
                   isolated_worlds_requiring_separate_url_loader_factory_),
-              /*local_resource_loader_config=*/nullptr, bypass_redirect_checks);
+              /*local_resource_loader_config=*/nullptr);
 
   GetMojomFrameInRenderer()->UpdateSubresourceLoaderFactories(
       std::move(subresource_loader_factories));
@@ -6516,9 +6515,8 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   // its own bundle.
   auto update = [](blink::URLLoaderFactoryBundle& bundle, auto create) {
     auto factories = std::make_unique<blink::PendingURLLoaderFactoryBundle>();
-    factories->set_bypass_redirect_checks(
-        create(factories->pending_default_factory()
-                   .InitWithNewPipeAndPassReceiver()));
+    create(
+        factories->pending_default_factory().InitWithNewPipeAndPassReceiver());
     bundle.Update(std::move(factories));
   };
   if (NavigationRequest* committing =
@@ -6526,7 +6524,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
       committing && committing->subresource_proxying_factory_bundle()) {
     update(*committing->subresource_proxying_factory_bundle(),
            [&](auto receiver) {
-             return CreateNetworkServiceDefaultFactoryAndObserve(
+             CreateNetworkServiceDefaultFactoryAndObserve(
                  CreateURLLoaderFactoryParamsForMainWorld(
                      subresource_loader_factories_config,
                      "RFHI::UpdateSubresourceLoaderFactories"),
@@ -6536,7 +6534,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   }
   if (auto* factories = document_associated_data_->proxying_factories()) {
     update(*factories, [&](auto receiver) {
-      return CreateNetworkServiceDefaultFactory(std::move(receiver));
+      CreateNetworkServiceDefaultFactory(std::move(receiver));
     });
     // Cross-origin prefetches have a factory of their own, made on demand.
     if (auto* context = document_associated_data_->proxying_context();
@@ -8029,12 +8027,11 @@ RenderFrameHostImpl::CreateCrossOriginPrefetchLoaderFactoryBundle() {
           subresource_loader_factories_config.cookie_setting_overrides());
 
   mojo::PendingRemote<network::mojom::URLLoaderFactory> pending_default_factory;
-  bool bypass_redirect_checks = false;
   // Passing an empty IsolationInfo ensures the factory is not initialized with
   // a IsolationInfo. This is necessary for a cross-origin prefetch factory
   // because the factory must use the value provided by requests going through
   // it.
-  bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
+  CreateNetworkServiceDefaultFactoryAndObserve(
       std::move(factory_params),
       subresource_loader_factories_config.ukm_source_id(),
       pending_default_factory.InitWithNewPipeAndPassReceiver());
@@ -8045,7 +8042,7 @@ RenderFrameHostImpl::CreateCrossOriginPrefetchLoaderFactoryBundle() {
       CreateURLLoaderFactoriesForIsolatedWorlds(
           subresource_loader_factories_config,
           isolated_worlds_requiring_separate_url_loader_factory_),
-      /*local_resource_loader_config=*/nullptr, bypass_redirect_checks);
+      /*local_resource_loader_config=*/nullptr);
 }
 
 base::WeakPtr<RenderFrameHostImpl> RenderFrameHostImpl::GetWeakPtr() {
@@ -9890,15 +9887,11 @@ void RenderFrameHostImpl::CommitNavigation(
 
       // Otherwise default to a Network Service-backed loader from the
       // appropriate NetworkContext.
-      bool bypass_redirect_checks =
-          CreateNetworkServiceDefaultFactoryAndObserve(
-              CreateURLLoaderFactoryParamsForMainWorld(
-                  subresource_loader_factories_config,
-                  "RFHI::CommitNavigation"),
-              subresource_loader_factories_config.ukm_source_id(),
-              pending_default_factory.InitWithNewPipeAndPassReceiver());
-      subresource_loader_factories->set_bypass_redirect_checks(
-          bypass_redirect_checks);
+      CreateNetworkServiceDefaultFactoryAndObserve(
+          CreateURLLoaderFactoryParamsForMainWorld(
+              subresource_loader_factories_config, "RFHI::CommitNavigation"),
+          subresource_loader_factories_config.ukm_source_id(),
+          pending_default_factory.InitWithNewPipeAndPassReceiver());
     }
 
     DCHECK(pending_default_factory);
@@ -10174,7 +10167,7 @@ void RenderFrameHostImpl::FailedNavigation(
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
       subresource_loader_factories;
   mojo::PendingRemote<network::mojom::URLLoaderFactory> default_factory_remote;
-  bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
+  CreateNetworkServiceDefaultFactoryAndObserve(
       CreateURLLoaderFactoryParamsForMainWorld(
           SubresourceLoaderFactoriesConfig::ForPendingNavigation(
               *navigation_request),
@@ -10186,7 +10179,7 @@ void RenderFrameHostImpl::FailedNavigation(
           std::move(default_factory_remote),
           blink::PendingURLLoaderFactoryBundle::SchemeMap(),
           blink::PendingURLLoaderFactoryBundle::OriginMap(),
-          /*local_resource_loader_config=*/nullptr, bypass_redirect_checks);
+          /*local_resource_loader_config=*/nullptr);
   recreate_default_url_loader_factory_after_network_service_crash_ = true;
 
   mojom::NavigationClient* navigation_client =
@@ -10979,12 +10972,12 @@ RenderFrameHostImpl::CreateURLLoaderFactoryParamsForMainWorld(
       config.cookie_setting_overrides(), debug_tag);
 }
 
-bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
+void RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
     network::mojom::URLLoaderFactoryParamsPtr params,
     ukm::SourceIdObj ukm_source_id,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
-  bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryInternal(
+  CreateNetworkServiceDefaultFactoryInternal(
       std::move(params), ukm_source_id, std::move(default_factory_receiver));
 
   if (IsOutOfProcessNetworkService() && !factory_reset_subscription_) {
@@ -10993,10 +10986,9 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
             &RenderFrameHostImpl::UpdateSubresourceLoaderFactories,
             weak_ptr_factory_.GetWeakPtr()));
   }
-  return bypass_redirect_checks;
 }
 
-bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
+void RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
     network::mojom::URLLoaderFactoryParamsPtr params,
     ukm::SourceIdObj ukm_source_id,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
@@ -11006,7 +10998,6 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
       params->request_initiator_origin_lock.value();
   const net::IsolationInfo isolation_info = params->isolation_info;
 
-  bool bypass_redirect_checks = false;
   url_loader_factory::CreateAndConnectToPendingReceiver(
       std::move(default_factory_receiver),
       ContentBrowserClient::URLLoaderFactoryType::kDocumentSubResource,
@@ -11017,11 +11008,9 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
           url_loader_factory::DisableSecureDnsOption::kAllow),
       url_loader_factory::ContentClientParams(
           GetBrowserContext(), this, GetProcess()->GetDeprecatedID(),
-          request_initiator, isolation_info, ukm_source_id,
-          &bypass_redirect_checks),
+          request_initiator, isolation_info, ukm_source_id),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
           this));
-  return bypass_redirect_checks;
 }
 
 bool RenderFrameHostImpl::CanExecuteJavaScript() {

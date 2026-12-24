@@ -154,8 +154,7 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
   CreateNetworkLoaderFactory(BrowserContext* browser_context,
                              StoragePartitionImpl* storage_partition,
                              FrameTreeNode* frame_tree_node,
-                             const ukm::SourceIdObj& ukm_id,
-                             bool* bypass_redirect_checks);
+                             const ukm::SourceIdObj& ukm_id);
 
   void CreateInterceptors();
 
@@ -300,11 +299,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
   // is already called while we are transferring the `url_loader_` and
   // response body to download code.
   std::optional<network::URLLoaderCompletionStatus> status_;
-
-  // True when a proxy will handle the redirect checks, or when an interceptor
-  // intentionally returned unsafe redirect response
-  // (eg: NavigationLoaderInterceptor for loading a local Web Bundle file).
-  bool bypass_redirect_checks_ = false;
 
   mojo::ScopedDataPipeConsumerHandle response_body_;
 

@@ -288,7 +288,7 @@ class CONTENT_EXPORT SharedWorkerHost
   // Creates a network factory for subresource requests from this worker. The
   // network factory is meant to be passed to the renderer.
   mojo::PendingRemote<network::mojom::URLLoaderFactory>
-  CreateNetworkFactoryForSubresources(bool* bypass_redirect_checks);
+  CreateNetworkFactoryForSubresources();
 
   StoragePartitionImpl* GetStoragePartitionImpl();
 

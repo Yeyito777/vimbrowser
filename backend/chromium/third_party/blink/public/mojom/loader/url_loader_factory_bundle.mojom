@@ -31,10 +31,6 @@ struct URLLoaderFactoryBundle {
   map<url.mojom.Origin, pending_remote<network.mojom.URLLoaderFactory>>
       isolated_world_factories;
 
-  // Whether redirect checks should be bypassed, since they are happening in the
-  // browser.
-  bool bypass_redirect_checks = false;
-
   // Resource metadata which enables a WebUI renderer process to retrieve a
   // resource entirely in-process given a URL.
   LocalResourceLoaderConfig? local_resource_loader_config;

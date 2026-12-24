@@ -538,12 +538,8 @@ void DedicatedWorkerHost::DidStartScriptLoad(
   }
 
   // Set up the default network loader factory.
-  bool bypass_redirect_checks = false;
   result->subresource_loader_factories->pending_default_factory() =
-      CreateNetworkFactoryForSubresources(ancestor_render_frame_host,
-                                          &bypass_redirect_checks);
-  result->subresource_loader_factories->set_bypass_redirect_checks(
-      bypass_redirect_checks);
+      CreateNetworkFactoryForSubresources(ancestor_render_frame_host);
 
   blink::mojom::ServiceWorkerContainerInfoForClientPtr container_info;
   blink::mojom::ControllerServiceWorkerInfoPtr controller;
@@ -607,11 +603,9 @@ StoragePartitionImpl* DedicatedWorkerHost::GetStoragePartitionImpl() {
 
 mojo::PendingRemote<network::mojom::URLLoaderFactory>
 DedicatedWorkerHost::CreateNetworkFactoryForSubresources(
-    RenderFrameHostImpl* ancestor_render_frame_host,
-    bool* bypass_redirect_checks) {
+    RenderFrameHostImpl* ancestor_render_frame_host) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(ancestor_render_frame_host);
-  DCHECK(bypass_redirect_checks);
 
   mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
       coep_reporter;
@@ -652,8 +646,7 @@ DedicatedWorkerHost::CreateNetworkFactoryForSubresources(
           worker_process_host_->GetDeprecatedID(), GetStorageKey().origin(),
           isolation_info_,
           ukm::SourceIdObj::FromInt64(
-              ancestor_render_frame_host->GetPageUkmSourceId()),
-          bypass_redirect_checks),
+              ancestor_render_frame_host->GetPageUkmSourceId())),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
           ancestor_render_frame_host));
 }
@@ -929,12 +922,8 @@ void DedicatedWorkerHost::UpdateSubresourceLoaderFactories() {
           /*filesystem_url_support=*/true, creator_render_frame_host,
           storage_key_);
 
-  bool bypass_redirect_checks = false;
   subresource_loader_factories->pending_default_factory() =
-      CreateNetworkFactoryForSubresources(ancestor_render_frame_host,
-                                          &bypass_redirect_checks);
-  subresource_loader_factories->set_bypass_redirect_checks(
-      bypass_redirect_checks);
+      CreateNetworkFactoryForSubresources(ancestor_render_frame_host);
 
   subresource_loader_updater_->UpdateSubresourceLoaderFactories(
       std::move(subresource_loader_factories));

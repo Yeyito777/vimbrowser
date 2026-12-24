@@ -36,8 +36,6 @@ struct BLINK_COMMON_EXPORT
   static blink::PendingURLLoaderFactoryBundle::OriginMap
   isolated_world_factories(BundleInfoType& bundle);
 
-  static bool bypass_redirect_checks(BundleInfoType& bundle);
-
   static blink::mojom::LocalResourceLoaderConfigPtr
   local_resource_loader_config(BundleInfoType& bundle);
 
