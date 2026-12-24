@@ -72,7 +72,12 @@ def main():
         window, = until(windows, "native window")
 
         def number():
-            return b.js(tab, "document.getElementById('n').textContent")
+            try:
+                return b.js(tab, "document.getElementById('n').textContent")
+            except RuntimeError as error:
+                if "frame disconnected" in str(error):  # Asked while the page changed.
+                    return None
+                raise
 
         # Not from a form: reloads at once.
         b.ipc("reload", tab)
