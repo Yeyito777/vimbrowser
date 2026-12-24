@@ -7560,8 +7560,10 @@ url::Origin NavigationRequest::GetOriginForURLLoaderFactoryBeforeResponse(
   if (!origin.GetURL().IsStandard()) {
     // Always return an opaque origin for non-standard URLs. Otherwise, the
     // CanAccessDataForOrigin() check may fail for unregistered custom
-    // scheme requests in CEF.
-    use_opaque_origin = true;
+    // scheme requests in CEF. An origin that is opaque already keeps its nonce:
+    // about:srcdoc and about:blank inherit it from a page with an opaque
+    // origin, and the renderer checks that both sides chose the same one.
+    use_opaque_origin |= !origin.opaque();
     if (cef_nonstandard) {
       *cef_nonstandard = true;
     }
