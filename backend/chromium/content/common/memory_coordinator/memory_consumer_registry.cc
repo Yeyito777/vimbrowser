@@ -15,9 +15,8 @@ namespace content {
 // MemoryConsumerRegistry::ConsumerGroup ---------------------------------------
 
 MemoryConsumerRegistry::ConsumerGroup::ConsumerGroup(
-    std::optional<base::MemoryConsumerTraits> traits,
-    std::string_view consumer_name)
-    : traits_(traits), consumer_name_(consumer_name) {}
+    std::optional<base::MemoryConsumerTraits> traits)
+    : traits_(traits) {}
 
 MemoryConsumerRegistry::ConsumerGroup::~ConsumerGroup() {
   CHECK(memory_consumers_.empty());
@@ -30,6 +29,9 @@ void MemoryConsumerRegistry::ConsumerGroup::ReleaseMemory() {
 }
 
 void MemoryConsumerRegistry::ConsumerGroup::UpdateMemoryLimit(int percentage) {
+  if (percentage == memory_limit_) {
+    return;
+  }
   memory_limit_ = percentage;
   for (base::RegisteredMemoryConsumer& consumer : memory_consumers_) {
     consumer.UpdateMemoryLimit(memory_limit_);
@@ -56,31 +58,31 @@ void MemoryConsumerRegistry::ConsumerGroup::RemoveMemoryConsumer(
 
 // MemoryConsumerRegistry ------------------------------------------------------
 
-MemoryConsumerRegistry::MemoryConsumerRegistry(
-    ProcessType process_type,
-    ChildProcessId child_process_id,
-    MemoryConsumerGroupController& controller)
-    : process_type_(process_type),
-      child_process_id_(child_process_id),
-      controller_(controller) {
-  controller_->AddMemoryConsumerGroupHost(child_process_id_, this);
-}
+MemoryConsumerRegistry::MemoryConsumerRegistry()
+    : memory_pressure_registration_(
+          base::MemoryPressureListenerTag::kMemoryPressureListenerPolicy,
+          this) {}
 
 MemoryConsumerRegistry::~MemoryConsumerRegistry() {
   NotifyDestruction();
-  controller_->RemoveMemoryConsumerGroupHost(child_process_id_);
   CHECK(consumer_groups_.empty());
 }
 
-void MemoryConsumerRegistry::UpdateConsumers(
-    std::vector<MemoryConsumerUpdate> updates) {
-  for (const auto& update : updates) {
-    auto it = consumer_groups_.find(update.consumer_id);
-    CHECK(it != consumer_groups_.end());
-    if (update.percentage) {
-      it->second->UpdateMemoryLimit(*update.percentage);
+void MemoryConsumerRegistry::OnMemoryPressure(base::MemoryPressureLevel level) {
+  // Consumers may add or remove other groups while they release memory.
+  std::vector<uint32_t> consumer_ids;
+  consumer_ids.reserve(consumer_groups_.size());
+  for (const auto& [consumer_id, group] : consumer_groups_) {
+    consumer_ids.push_back(consumer_id);
+  }
+  const int limit = GetMemoryLimit();
+  for (uint32_t consumer_id : consumer_ids) {
+    if (auto it = consumer_groups_.find(consumer_id);
+        it != consumer_groups_.end()) {
+      it->second->UpdateMemoryLimit(limit);
     }
-    if (update.release_memory) {
+    if (auto it = consumer_groups_.find(consumer_id);
+        it != consumer_groups_.end()) {
       it->second->ReleaseMemory();
     }
   }
@@ -96,10 +98,7 @@ void MemoryConsumerRegistry::OnMemoryConsumerAdded(
 
   if (inserted) {
     // First time seeing a consumer with this ID.
-    consumer_group = std::make_unique<ConsumerGroup>(traits, consumer_name);
-
-    controller_->OnConsumerGroupAdded(consumer_id, consumer_name, traits,
-                                      process_type_, child_process_id_);
+    consumer_group = std::make_unique<ConsumerGroup>(traits);
   }
 
   CHECK(consumer_group->traits() == traits);
@@ -118,9 +117,6 @@ void MemoryConsumerRegistry::OnMemoryConsumerRemoved(
 
   if (consumer_group.empty()) {
     // Last consumer with this ID.
-    controller_->OnConsumerGroupRemoved(consumer_id, child_process_id_);
-
-    // Also remove the group.
     consumer_groups_.erase(it);
   }
 }
