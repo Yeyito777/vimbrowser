@@ -1275,8 +1275,6 @@ static_library("browser") {
     "policy/managed_account_policy_handler.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
-    "resources_integrity.cc",
-    "resources_integrity.h",
     "sessions/restore_on_startup_policy_handler.cc",
     "sessions/restore_on_startup_policy_handler.h",
     "ssl/ssl_client_auth_observer.cc",
@@ -1446,9 +1444,6 @@ static_library("browser") {
     # gets componentized.
   ]
 
-  # On Windows, the hashes are embedded in //chrome:chrome_initial rather
-  # than here in :chrome_dll.
-  deps += [ "//chrome:packed_resources_integrity_header" ]
   sources += [
     "chrome_browser_main_posix.cc",
     "chrome_browser_main_posix.h",

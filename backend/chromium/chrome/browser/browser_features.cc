@@ -119,14 +119,6 @@ BASE_FEATURE(kTriggerNetworkDataMigration,
 // descriptor.
 BASE_FEATURE(kWebUsbDeviceDetection, base::FEATURE_ENABLED_BY_DEFAULT);
 
-
-// This flag controls whether to perform Pak integrity check on startup to
-// report statistics for on-disk corruption.
-// Disabled on ChromeOS, as dm-verity enforces integrity and the check would
-// be redundant.
-BASE_FEATURE(kReportPakFileIntegrity,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // This flag enables the removal of IWAs surface captures from Chrome Tabs
 // category in getDisplayMedia() API. When disabled, IWAs surface captures
 // show both in Chrome Tabs and Windows.

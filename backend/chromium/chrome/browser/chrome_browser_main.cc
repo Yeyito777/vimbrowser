@@ -102,7 +102,6 @@
 // Per-platform #include blocks, in alphabetical order.
 
 #include "components/headless/clipboard/headless_clipboard.h"
-#include "chrome/browser/resources_integrity.h"
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 #include "base/check_op.h"
@@ -552,10 +551,6 @@ void ChromeBrowserMainParts::PreBrowserStart() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreBrowserStart");
   if (headless::IsHeadlessMode()) {
     headless::SetHeadlessClipboardForCurrentThread();
-  }
-
-  if (base::FeatureList::IsEnabled(features::kReportPakFileIntegrity)) {
-    CheckPakFileIntegrity();
   }
 }
 
