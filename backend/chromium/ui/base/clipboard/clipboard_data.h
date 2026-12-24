@@ -57,15 +57,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ClipboardData {
   // Bitmask of ClipboardInternalFormat types.
   int format() const { return format_; }
 
-  // Returns the size of the data in clipboard of `format`, or total size of the
-  // clipboard data if `format` is empty. When `format` is kCustom,
-  // `custom_data_format` identifies which custom data item to calculate the
-  // size of. Returns std::nullopt if size can't be determined, such as when
-  // `format` is kFilenames.
-  std::optional<size_t> CalculateSize(
-      const std::optional<ClipboardInternalFormat>& format,
-      const std::optional<ClipboardFormatType>& custom_data_format) const;
-
   const std::string& text() const { return text_; }
   void set_text(std::string text) {
     text_ = std::move(text);
