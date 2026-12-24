@@ -157,21 +157,10 @@ class OldLargeObjectSpace : public LargeObjectSpace {
                                                      AllocationHint hint);
 };
 
-class SharedLargeObjectSpace : public OldLargeObjectSpace {
- public:
-  explicit SharedLargeObjectSpace(Heap* heap);
-};
-
 // Similar to the TrustedSpace, but for large objects.
 class TrustedLargeObjectSpace : public OldLargeObjectSpace {
  public:
   explicit TrustedLargeObjectSpace(Heap* heap);
-};
-
-// Similar to the TrustedLargeObjectSpace, but for shared objects.
-class SharedTrustedLargeObjectSpace : public OldLargeObjectSpace {
- public:
-  explicit SharedTrustedLargeObjectSpace(Heap* heap);
 };
 
 class NewLargeObjectSpace : public LargeObjectSpace {

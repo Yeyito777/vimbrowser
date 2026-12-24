@@ -1222,34 +1222,6 @@ DEFINE_WEAK_IMPLICATION(trace_baseline, trace_baseline_batch_compilation)
 #undef FLAG
 #define FLAG FLAG_FULL
 
-// Internalize into a shared string table in the shared isolate
-DEFINE_BOOL(shared_strings, false, "allow sharing of strings")
-DEFINE_IMPLICATION(shared_strings, shared_heap)
-DEFINE_EXPERIMENTAL_FEATURE(shared_string_table,
-                            "internalize strings into shared table")
-DEFINE_IMPLICATION(shared_string_table, shared_strings)
-DEFINE_BOOL_READONLY(always_use_string_forwarding_table, false,
-                     "use string forwarding table instead of thin strings for "
-                     "all strings (experimental)")
-DEFINE_IMPLICATION(always_use_string_forwarding_table, experimental)
-// With --always-use-string-forwarding-table, we can have young generation
-// string entries in the forwarding table, requiring table updates when these
-// strings get promoted to old space. Parallel GCs in client isolates
-// (enabled by --shared-string-table) are not supported using a single shared
-// forwarding table.
-DEFINE_NEG_IMPLICATION(shared_string_table, always_use_string_forwarding_table)
-
-DEFINE_BOOL(transition_strings_during_gc_with_stack, false,
-            "Transition strings during a full GC with stack")
-
-DEFINE_SIZE_T(initial_shared_heap_size, 0,
-              "initial size of the shared heap (in Mbytes); "
-              "other heap size flags (e.g. initial_heap_size) take precedence")
-DEFINE_SIZE_T(
-    max_shared_heap_size, 0,
-    "max size of the shared heap (in Mbytes); "
-    "other heap size flags (e.g. max_shared_heap_size) take precedence")
-
 DEFINE_BOOL(concurrent_builtin_generation, false,
             "generate builtins concurrently on separate threads in mksnapshot")
 
@@ -3811,14 +3783,6 @@ DEFINE_BOOL(parallel_pause_for_gc_in_background, true,
             "Use parallel threads in the atomic pause for background GCs")
 DEFINE_BOOL(incremental_marking_for_gc_in_background, true,
             "Use parallel threads in the atomic pause for background GCs")
-
-#if V8_CAN_CREATE_SHARED_HEAP_BOOL
-DEFINE_EXPERIMENTAL_FEATURE(shared_heap,
-                            "Enables a shared heap between isolates.")
-#else
-DEFINE_BOOL_READONLY(shared_heap, false,
-                     "Enables a shared heap between isolates.")
-#endif
 
 DEFINE_BOOL(proto_assign_seq_opt, true,
             "Enable optimizing a sequence of `Class_X.prototype.[key] = ...`"

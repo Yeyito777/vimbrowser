@@ -19,17 +19,10 @@ namespace internal {
 #ifdef VERIFY_HEAP
 
 void EvacuationVerifier::VerifyHeapObjectImpl(Tagged<HeapObject> heap_object) {
-  if (!ShouldVerifyObject(heap_object)) return;
   CHECK_IMPLIES(
       HeapLayout::InYoungGeneration(heap_object),
       Heap::InToPage(heap_object));
   CHECK(!MarkCompactCollector::IsOnEvacuationCandidate(heap_object));
-}
-
-bool EvacuationVerifier::ShouldVerifyObject(Tagged<HeapObject> heap_object) {
-  const bool in_shared_heap = HeapLayout::InWritableSharedSpace(heap_object);
-  return heap_->isolate()->is_shared_space_isolate() ? in_shared_heap
-                                                     : !in_shared_heap;
 }
 
 template <typename TSlot>

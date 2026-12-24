@@ -78,8 +78,7 @@ RELEASE_ACQUIRE_ACCESSORS(
 ACCESSORS_CHECKED2(Map, prototype, Tagged<JSPrototype>, kPrototypeOffset, true,
                    IsNull(value) || IsJSProxy(value) || IsWasmObject(value) ||
                        (IsJSObject(value) &&
-                        (HeapLayout::InWritableSharedSpace(value) ||
-                         value->map()->is_prototype_map())))
+                        (value->map()->is_prototype_map())))
 
 DEF_GETTER(Map, prototype_info,
            Tagged<UnionOf<Smi, PrototypeInfo, PrototypeSharedClosureInfo>>) {

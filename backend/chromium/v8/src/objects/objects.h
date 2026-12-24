@@ -557,20 +557,6 @@ class Object : public AllStatic {
   static bool CheckContextualStoreToJSGlobalObject(
       LookupIterator* it, Maybe<ShouldThrow> should_throw);
 
-  // Returns an equivalent value that's safe to share across Isolates if
-  // possible. Acts as the identity function when value->IsShared().
-  template <typename T, template <typename> typename HandleType>
-    requires(std::is_convertible_v<HandleType<T>, DirectHandle<T>>)
-  static inline typename HandleType<Object>::MaybeType Share(
-      Isolate* isolate, HandleType<T> value,
-      ShouldThrow throw_if_cannot_be_shared);
-
-  template <template <typename> typename HandleType>
-    requires(std::is_convertible_v<HandleType<Object>, DirectHandle<Object>>)
-  static typename HandleType<Object>::MaybeType ShareSlow(
-      Isolate* isolate, HandleType<HeapObject> value,
-      ShouldThrow throw_if_cannot_be_shared);
-
   // Whether this Object can be held weakly, i.e. whether it can be used as a
   // key in WeakMap, as a key in WeakSet, as the target of a WeakRef, or as a
   // target or unregister token of a FinalizationRegistry.
@@ -743,7 +729,7 @@ V8_INLINE bool IsWasmObject(T obj, Isolate* = nullptr) {
 }
 #endif
 
-// Returns true for JS and Wasm objects not on the shared heap.
+// Returns true for JS and Wasm objects.
 V8_INLINE bool IsAnyObjectThatCanBeTrackedAsPrototype(Tagged<Object> obj);
 V8_INLINE bool IsAnyObjectThatCanBeTrackedAsPrototype(Tagged<HeapObject> obj);
 // Same, but only permits JS objects.
@@ -758,16 +744,6 @@ STRUCT_LIST(DECL_STRUCT_PREDICATE)
 
 V8_INLINE bool IsNaN(Tagged<Object> obj);
 V8_INLINE bool IsMinusZero(Tagged<Object> obj);
-
-// Returns whether the object is safe to share across Isolates.
-//
-// Currently, the following kinds of values can be safely shared across
-// Isolates:
-// - Smis
-// - Objects in RO space when the RO space is shared
-// - HeapNumbers in the shared old space
-// - Strings for which String::IsShared() is true
-inline bool IsShared(Tagged<Object> obj);
 
 // Prints this object without details.
 V8_EXPORT_PRIVATE void ShortPrint(Tagged<Object> obj, FILE* out = stdout);
@@ -935,40 +911,6 @@ class BooleanBit : public AllStatic {
       value &= ~(1 << bit_position);
     }
     return value;
-  }
-};
-
-// This is an RAII helper class to emit a store-store memory barrier when
-// publishing objects allocated in the shared heap.
-//
-// This helper must be used in every Factory method that allocates a shared
-// JSObject visible user JS code. This is also used in Object::ShareSlow when
-// publishing newly shared JS primitives.
-//
-// While there is no default ordering guarantee for shared JS objects
-// (e.g. without the use of Atomics methods or postMessage, data races on
-// fields are observable), the internal VM state of a JS object must be safe
-// for publishing so that other threads do not crash.
-//
-// This barrier does not provide synchronization for publishing JS shared
-// objects. It only ensures the weaker "do not crash the VM" guarantee.
-//
-// In particular, note that memory barriers are invisible to TSAN. When
-// concurrent marking is active, field accesses are performed with relaxed
-// atomics, and TSAN is unable to detect data races in shared JS objects. When
-// concurrent marking is inactive, unordered publishes of shared JS objects in
-// JS code are reported as data race warnings by TSAN.
-class V8_NODISCARD SharedObjectSafePublishGuard final {
- public:
-  ~SharedObjectSafePublishGuard() {
-    // A release fence is used to prevent store-store reorderings of stores to
-    // VM-internal state of shared objects past any subsequent stores (i.e. the
-    // publish).
-    //
-    // On the loading side, we rely on neither the compiler nor the CPU
-    // reordering loads that are dependent on observing the address of the
-    // published shared object, like fields of the shared object.
-    std::atomic_thread_fence(std::memory_order_release);
   }
 };
 

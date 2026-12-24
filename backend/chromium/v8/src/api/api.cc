@@ -69,7 +69,6 @@
 #include "src/execution/vm-state-inl.h"
 #include "src/handles/global-handles.h"
 #include "src/handles/persistent-handles.h"
-#include "src/handles/shared-object-conveyor-handles.h"
 #include "src/handles/traced-handles-inl.h"
 #include "src/heap/heap-inl.h"
 #include "src/heap/heap-layout-inl.h"
@@ -3484,21 +3483,6 @@ MaybeLocal<String> JSON::Stringify(Local<Context> context,
 
 // --- V a l u e   S e r i a l i z a t i o n ---
 
-SharedValueConveyor::SharedValueConveyor(SharedValueConveyor&& other) noexcept
-    : private_(std::move(other.private_)) {}
-
-SharedValueConveyor::~SharedValueConveyor() = default;
-
-SharedValueConveyor& SharedValueConveyor::operator=(
-    SharedValueConveyor&& other) noexcept {
-  private_ = std::move(other.private_);
-  return *this;
-}
-
-SharedValueConveyor::SharedValueConveyor(Isolate* v8_isolate)
-    : private_(std::make_unique<i::SharedObjectConveyorHandles>(
-          reinterpret_cast<i::Isolate*>(v8_isolate))) {}
-
 Maybe<bool> ValueSerializer::Delegate::WriteHostObject(Isolate* v8_isolate,
                                                        Local<Object> object) {
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
@@ -3531,15 +3515,6 @@ Maybe<uint32_t> ValueSerializer::Delegate::GetSharedArrayBufferId(
 Maybe<uint32_t> ValueSerializer::Delegate::GetWasmModuleTransferId(
     Isolate* v8_isolate, Local<WasmModuleObject> module) {
   return {};
-}
-
-bool ValueSerializer::Delegate::AdoptSharedValueConveyor(
-    Isolate* v8_isolate, SharedValueConveyor&& conveyor) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
-  i_isolate->Throw(*i_isolate->factory()->NewError(
-      i_isolate->error_function(), i::MessageTemplate::kDataCloneError,
-      i_isolate->factory()->NewStringFromAsciiChecked("shared value")));
-  return false;
 }
 
 void* ValueSerializer::Delegate::ReallocateBufferMemory(void* old_buffer,
@@ -3636,15 +3611,6 @@ ValueDeserializer::Delegate::GetSharedArrayBufferFromId(Isolate* v8_isolate,
       i_isolate->error_function(),
       i::MessageTemplate::kDataCloneDeserializationError));
   return {};
-}
-
-const SharedValueConveyor* ValueDeserializer::Delegate::GetSharedValueConveyor(
-    Isolate* v8_isolate) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
-  i_isolate->Throw(*i_isolate->factory()->NewError(
-      i_isolate->error_function(),
-      i::MessageTemplate::kDataCloneDeserializationError));
-  return nullptr;
 }
 
 struct ValueDeserializer::PrivateData {
@@ -4982,11 +4948,7 @@ Local<String> v8::Object::GetConstructorName() {
   // TODO(v8:12547): Consider adding GetConstructorName(Local<Context>).
   auto self = Utils::OpenDirectHandle(this);
   i::Isolate* i_isolate;
-  if (i::HeapLayout::InWritableSharedSpace(*self)) {
-    i_isolate = i::Isolate::Current();
-  } else {
-    i_isolate = i::Isolate::Current();
-  }
+  i_isolate = i::Isolate::Current();
   i::DirectHandle<i::String> name =
       i::JSReceiver::GetConstructorName(i_isolate, self);
   return Utils::ToLocal(name);
@@ -5898,54 +5860,16 @@ size_t String::WriteUtf8V2(Isolate* v8_isolate, char* buffer, size_t capacity,
                               processed_characters_return);
 }
 
-namespace {
-
-bool HasExternalStringResource(i::Tagged<i::String> string) {
-  return i::StringShape(string).IsExternal() ||
-         string->HasExternalForwardingIndex(kAcquireLoad);
-}
-
-v8::String::ExternalStringResourceBase* GetExternalResourceFromForwardingTable(
-    i::Tagged<i::String> string, uint32_t raw_hash, bool* is_one_byte) {
-  DCHECK(i::String::IsExternalForwardingIndex(raw_hash));
-  const int index = i::String::ForwardingIndexValueBits::decode(raw_hash);
-  // Note that with a shared heap the main and worker isolates all share the
-  // same forwarding table.
-  auto resource =
-      i::Isolate::Current()->string_forwarding_table()->GetExternalResource(
-          index, is_one_byte);
-  DCHECK_NOT_NULL(resource);
-  return resource;
-}
-
-}  // namespace
-
 bool v8::String::IsExternal() const {
-  return HasExternalStringResource(*Utils::OpenDirectHandle(this));
+  return i::StringShape(*Utils::OpenDirectHandle(this)).IsExternal();
 }
 
 bool v8::String::IsExternalTwoByte() const {
-  auto str = Utils::OpenDirectHandle(this);
-  if (i::StringShape(*str).IsExternalTwoByte()) return true;
-  uint32_t raw_hash_field = str->raw_hash_field(kAcquireLoad);
-  if (i::String::IsExternalForwardingIndex(raw_hash_field)) {
-    bool is_one_byte;
-    GetExternalResourceFromForwardingTable(*str, raw_hash_field, &is_one_byte);
-    return !is_one_byte;
-  }
-  return false;
+  return i::StringShape(*Utils::OpenDirectHandle(this)).IsExternalTwoByte();
 }
 
 bool v8::String::IsExternalOneByte() const {
-  auto str = Utils::OpenDirectHandle(this);
-  if (i::StringShape(*str).IsExternalOneByte()) return true;
-  uint32_t raw_hash_field = str->raw_hash_field(kAcquireLoad);
-  if (i::String::IsExternalForwardingIndex(raw_hash_field)) {
-    bool is_one_byte;
-    GetExternalResourceFromForwardingTable(*str, raw_hash_field, &is_one_byte);
-    return is_one_byte;
-  }
-  return false;
+  return i::StringShape(*Utils::OpenDirectHandle(this)).IsExternalOneByte();
 }
 
 Local<v8::String> v8::String::InternalizeString(Isolate* v8_isolate) {
@@ -5975,17 +5899,9 @@ void v8::String::VerifyExternalStringResourceBase(
     expected = reinterpret_cast<const ExternalStringResourceBase*>(resource);
     expectedEncoding = TWO_BYTE_ENCODING;
   } else {
-    uint32_t raw_hash_field = str->raw_hash_field(kAcquireLoad);
-    if (i::String::IsExternalForwardingIndex(raw_hash_field)) {
-      bool is_one_byte;
-      expected = GetExternalResourceFromForwardingTable(str, raw_hash_field,
-                                                        &is_one_byte);
-      expectedEncoding = is_one_byte ? ONE_BYTE_ENCODING : TWO_BYTE_ENCODING;
-    } else {
-      expected = nullptr;
-      expectedEncoding = str->IsOneByteRepresentation() ? ONE_BYTE_ENCODING
-                                                        : TWO_BYTE_ENCODING;
-    }
+    expected = nullptr;
+    expectedEncoding =
+        str->IsOneByteRepresentation() ? ONE_BYTE_ENCODING : TWO_BYTE_ENCODING;
   }
   CHECK_EQ(expected, value);
   CHECK_EQ(expectedEncoding, encoding);
@@ -6028,15 +5944,6 @@ String::ExternalStringResourceBase* String::GetExternalStringResourceBaseSlow(
       i::StringShape(str).IsExternalTwoByte()) {
     i::Address value = i::Cast<i::ExternalString>(str)->resource_as_address();
     resource = reinterpret_cast<ExternalStringResourceBase*>(value);
-  } else {
-    uint32_t raw_hash_field = str->raw_hash_field();
-    if (i::String::IsExternalForwardingIndex(raw_hash_field)) {
-      bool is_one_byte;
-      resource = GetExternalResourceFromForwardingTable(str, raw_hash_field,
-                                                        &is_one_byte);
-      *encoding_out = is_one_byte ? Encoding::ONE_BYTE_ENCODING
-                                  : Encoding::TWO_BYTE_ENCODING;
-    }
   }
   return resource;
 }

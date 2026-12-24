@@ -656,18 +656,11 @@ void SerializedScriptValue::RegisterMemoryAllocatedWithCurrentScriptContext() {
   external_memory_accounter_.Increase(isolate_.get(), DataLengthInBytes());
 }
 
-const v8::SharedValueConveyor*
-SerializedScriptValue::MaybeGetSharedValueConveyor() const {
-  return base::OptionalToPtr(shared_value_conveyor_);
-}
-
 bool SerializedScriptValue::IsLockedToAgentCluster() const {
   return !wasm_modules_.empty() || !shared_array_buffers_contents_.empty() ||
-         std::ranges::any_of(attachments_,
-                             [](const auto& entry) {
-                               return entry.value->IsLockedToAgentCluster();
-                             }) ||
-         shared_value_conveyor_.has_value();
+         std::ranges::any_of(attachments_, [](const auto& entry) {
+           return entry.value->IsLockedToAgentCluster();
+         });
 }
 
 bool SerializedScriptValue::IsOriginCheckRequired() const {

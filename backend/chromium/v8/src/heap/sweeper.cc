@@ -114,14 +114,8 @@ class Sweeper::MajorSweeperJob final : public JobTask {
   MajorSweeperJob& operator=(const MajorSweeperJob&) = delete;
 
   void Run(JobDelegate* delegate) final {
-    DCHECK_IMPLIES(
-        delegate->IsJoiningThread(),
-        sweeper_->heap_->IsMainThread() ||
-            (!sweeper_->heap_->isolate()->is_shared_space_isolate() &&
-             sweeper_->heap_->isolate()
-                 ->shared_space_isolate()
-                 ->heap()
-                 ->IsMainThread()));
+    DCHECK_IMPLIES(delegate->IsJoiningThread(),
+                   sweeper_->heap_->IsMainThread());
     RunImpl(delegate,
             delegate->IsJoiningThread() && sweeper_->heap_->IsMainThread());
   }
@@ -373,15 +367,9 @@ void Sweeper::FinishMajorJobs() {
   if (!sweeping_in_progress()) return;
 
   {
-    const bool is_main_thread = heap_->IsMainThread();
-    DCHECK_IMPLIES(
-        !is_main_thread,
-        heap_->isolate()->shared_space_isolate()->heap()->IsMainThread());
+    DCHECK(heap_->IsMainThread());
     TRACE_GC_EPOCH_WITH_FLOW(
-        heap_->tracer(),
-        is_main_thread ? GCTracer::Scope::MC_SWEEP
-                       : GCTracer::Scope::MC_BACKGROUND_SWEEPING,
-        is_main_thread ? ThreadKind::kMain : ThreadKind::kBackground,
+        heap_->tracer(), GCTracer::Scope::MC_SWEEP, ThreadKind::kMain,
         major_sweeping_state_.trace_id(),
         TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
     ForAllSweepingSpaces([this](AllocationSpace space) {
@@ -548,13 +536,6 @@ V8_INLINE void Sweeper::CleanupRememberedSetEntriesForFreedMemory(
     DCHECK_NULL(page->slot_set<TRUSTED_TO_TRUSTED>());
   }
 
-  // Old-to-shared isn't reset after a full GC, so needs to be cleaned both
-  // during and after a full GC.
-  RememberedSet<OLD_TO_SHARED>::RemoveRange(page, free_start, free_end,
-                                            SlotSet::KEEP_EMPTY_BUCKETS);
-  RememberedSet<TRUSTED_TO_SHARED_TRUSTED>::RemoveRange(
-      page, free_start, free_end, SlotSet::KEEP_EMPTY_BUCKETS);
-
   if (record_free_ranges) {
     MemoryChunk* chunk = page->Chunk();
     free_ranges_map->insert(std::pair<uint32_t, uint32_t>(
@@ -566,9 +547,6 @@ V8_INLINE void Sweeper::CleanupRememberedSetEntriesForFreedMemory(
 void Sweeper::CleanupTypedSlotsInFreeMemory(
     NormalPage* page, const TypedSlotSet::FreeRangesMap& free_ranges_map,
     SweepingMode sweeping_mode) {
-  // No support for typed trusted-to-shared-trusted pointers.
-  DCHECK_NULL(page->typed_slot_set<TRUSTED_TO_SHARED_TRUSTED>());
-
   if (sweeping_mode == SweepingMode::kEagerDuringGC) {
     page->ClearTypedSlotsInFreeMemory<OLD_TO_NEW>(free_ranges_map);
 
@@ -576,7 +554,6 @@ void Sweeper::CleanupTypedSlotsInFreeMemory(
     // Also code objects are never right-trimmed, so there cannot be any slots
     // in a free range.
     page->AssertNoTypedSlotsInFreeMemory<OLD_TO_OLD>(free_ranges_map);
-    page->ClearTypedSlotsInFreeMemory<OLD_TO_SHARED>(free_ranges_map);
     return;
   }
 
@@ -586,7 +563,6 @@ void Sweeper::CleanupTypedSlotsInFreeMemory(
   // could create new slots but not in a free range.
   page->AssertNoTypedSlotsInFreeMemory<OLD_TO_NEW>(free_ranges_map);
   DCHECK_NULL(page->typed_slot_set<OLD_TO_OLD>());
-  page->ClearTypedSlotsInFreeMemory<OLD_TO_SHARED>(free_ranges_map);
 }
 
 void Sweeper::ClearMarkBitsAndHandleLivenessStatistics(NormalPage* page,
@@ -605,9 +581,7 @@ void Sweeper::RawSweep(NormalPage* p,
   Space* space = p->owner();
   DCHECK_NOT_NULL(space);
   DCHECK(space->identity() == OLD_SPACE || space->identity() == CODE_SPACE ||
-         space->identity() == SHARED_SPACE ||
-         space->identity() == TRUSTED_SPACE ||
-         space->identity() == SHARED_TRUSTED_SPACE);
+         space->identity() == TRUSTED_SPACE);
   DCHECK(!p->Chunk()->IsEvacuationCandidate());
   DCHECK(!p->SweepingDone());
   DCHECK(!p->is_black_allocated());
@@ -631,8 +605,7 @@ void Sweeper::RawSweep(NormalPage* p,
   size_t live_bytes = 0;
 
   bool record_free_ranges = (p->typed_slot_set<OLD_TO_NEW>() != nullptr ||
-                             p->typed_slot_set<OLD_TO_OLD>() != nullptr ||
-                             p->typed_slot_set<OLD_TO_SHARED>() != nullptr) ||
+                             p->typed_slot_set<OLD_TO_OLD>() != nullptr) ||
                             DEBUG_BOOL;
 
   // The free ranges map is used for filtering typed slots.

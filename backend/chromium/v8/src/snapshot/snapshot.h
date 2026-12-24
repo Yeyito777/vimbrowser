@@ -19,7 +19,7 @@ namespace internal {
 class Context;
 class Isolate;
 class JSGlobalProxy;
-class SafepointScope;
+class IsolateSafepointScope;
 class SnapshotData;
 
 class Snapshot : public AllStatic {
@@ -71,7 +71,7 @@ class Snapshot : public AllStatic {
       Isolate* isolate, std::vector<Tagged<Context>>* contexts,
       const std::vector<SerializeEmbedderFieldsCallback>&
           embedder_fields_serializers,
-      const SafepointScope& safepoint_scope,
+      const IsolateSafepointScope& safepoint_scope,
       const DisallowGarbageCollection& no_gc,
       SerializerFlags flags = kDefaultSerializerFlags);
 

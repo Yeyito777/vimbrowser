@@ -57,11 +57,7 @@ TrustedPointerTable::Space* IsolateForSandbox::GetTrustedPointerTableSpaceFor(
 
 ExternalPointerTag IsolateForSandbox::GetExternalPointerTableTagFor(
     Tagged<HeapObject> witness, ExternalPointerHandle handle) {
-  if (HeapLayout::InWritableSharedSpace(witness)) {
-    return isolate_->shared_external_pointer_table().GetTag(handle);
-  } else {
-    return isolate_->external_pointer_table().GetTag(handle);
-  }
+  return isolate_->external_pointer_table().GetTag(handle);
 }
 
 bool IsolateForSandbox::SharesPointerTablesWith(IsolateForSandbox other) const {

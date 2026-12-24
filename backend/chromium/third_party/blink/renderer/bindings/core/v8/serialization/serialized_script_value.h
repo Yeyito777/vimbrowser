@@ -306,8 +306,6 @@ class CORE_EXPORT SerializedScriptValue
 
   StreamArray& GetStreams() { return streams_; }
 
-  const v8::SharedValueConveyor* MaybeGetSharedValueConveyor() const;
-
   bool IsLockedToAgentCluster() const;
 
   // Returns true after serializing script values that remote origins cannot
@@ -436,7 +434,6 @@ class CORE_EXPORT SerializedScriptValue
   FileSystemAccessTokensArray file_system_access_tokens_;
   HashMap<const void* const*, std::unique_ptr<Attachment>> attachments_;
 
-  std::optional<v8::SharedValueConveyor> shared_value_conveyor_;
   raw_ptr<v8::Isolate> isolate_;
   bool has_registered_external_allocation_;
 #if DCHECK_IS_ON()

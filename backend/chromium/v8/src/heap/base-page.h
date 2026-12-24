@@ -213,10 +213,6 @@ class BasePage {
   bool is_trusted() const { return IsTrustedField::decode(flags_); }
 #endif
 
-  bool is_writable_shared() const {
-    return IsWritableSharedSpaceField::decode(flags_);
-  }
-
   bool is_black_allocated() const {
     const bool black_allocated = IsBlackAllocated::decode(flags_);
     return black_allocated;
@@ -347,10 +343,8 @@ class BasePage {
   // enabled, the trusted space is located outside of the sandbox and so its
   // content cannot be corrupted by an attacker.
   using IsTrustedField = ForceEvacuationCandidateForTestingField::Next<bool, 1>;
-  // The memory chunk belongs to the shared space.
-  using IsWritableSharedSpaceField = IsTrustedField::Next<bool, 1>;
   // The memory chunk belongs to a sealed read-only space.
-  using IsSealedReadOnlySpaceField = IsWritableSharedSpaceField::Next<bool, 1>;
+  using IsSealedReadOnlySpaceField = IsTrustedField::Next<bool, 1>;
   // The memory chunk belongs to a read-only space.
   using IsReadOnlyPageField = IsSealedReadOnlySpaceField::Next<bool, 1>;
   // The memory chunk has been black allocated

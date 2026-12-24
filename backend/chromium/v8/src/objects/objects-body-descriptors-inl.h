@@ -713,10 +713,7 @@ class Foreign::BodyDescriptor final : public BodyDescriptorBase {
   template <typename ObjectVisitor>
   static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
                                  int object_size, ObjectVisitor* v) {
-    ExternalPointerTagRange tag_range =
-        HeapLayout::InWritableSharedSpace(obj)
-            ? kAnySharedManagedExternalPointerTagRange
-            : kAnyForeignExternalPointerTagRange;
+    ExternalPointerTagRange tag_range = kAnyForeignExternalPointerTagRange;
     v->VisitExternalPointer(
         obj, obj->RawExternalPointerField(kForeignAddressOffset, tag_range));
   }
@@ -1059,7 +1056,7 @@ class WasmTrustedInstanceData::BodyDescriptor final
   template <typename ObjectVisitor>
   static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
                                  int object_size, ObjectVisitor* v) {
-    bool shared = HeapLayout::InAnySharedSpace(obj);
+    bool shared = HeapLayout::InReadOnlySpace(obj);
     IndirectPointerTag tag =
         shared ? kSharedWasmTrustedInstanceDataIndirectPointerTag
                : kWasmTrustedInstanceDataIndirectPointerTag;
@@ -1142,7 +1139,7 @@ class WasmDispatchTable::BodyDescriptor final : public BodyDescriptorBase {
   template <typename ObjectVisitor>
   static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
                                  int object_size, ObjectVisitor* v) {
-    bool shared = HeapLayout::InAnySharedSpace(obj);
+    bool shared = HeapLayout::InReadOnlySpace(obj);
     IndirectPointerTag tag = shared ? kSharedWasmDispatchTableIndirectPointerTag
                                     : kWasmDispatchTableIndirectPointerTag;
     IterateSelfIndirectPointer(obj, tag, v);

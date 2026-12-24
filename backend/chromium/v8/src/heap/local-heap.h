@@ -154,10 +154,9 @@ class V8_EXPORT_PRIVATE LocalHeap {
   // Make all LABs iterable.
   void MakeLinearAllocationAreasIterable();
 
-  // Free all LABs and reset free-lists except for the new and shared space.
+  // Free all LABs and reset free-lists except for the new space.
   // Used on black allocation.
   void FreeLinearAllocationAreasAndResetFreeLists();
-  void FreeSharedLinearAllocationAreasAndResetFreeLists();
 
   // Fetches a pointer to the current LocalHeap from the TLS variable or returns
   // nullptr if not set.
@@ -388,7 +387,6 @@ class V8_EXPORT_PRIVATE LocalHeap {
   void SetUpMainThread();
 
   void SetUpMarkingBarrier();
-  void SetUpSharedMarking();
 
   Heap* heap_;
   V8_NO_UNIQUE_ADDRESS PtrComprCageAccessScope ptr_compr_cage_access_scope_;
@@ -429,7 +427,6 @@ class V8_EXPORT_PRIVATE LocalHeap {
 #endif  // V8_VERIFY_WRITE_BARRIERS
 
   friend class CollectionBarrier;
-  friend class GlobalSafepoint;
   friend class Heap;
   friend class Isolate;
   friend class IsolateSafepoint;

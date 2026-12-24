@@ -118,7 +118,7 @@ struct kUniqueMapRangeOfStringType {
       StaticReadOnlyRoot::kExternalOneByteStringMap};
   static constexpr TaggedAddressRange kUncachedExternalString = {
       StaticReadOnlyRoot::kUncachedExternalInternalizedTwoByteStringMap,
-      StaticReadOnlyRoot::kSharedUncachedExternalOneByteStringMap};
+      StaticReadOnlyRoot::kUncachedExternalOneByteStringMap};
   static constexpr TaggedAddressRange kConsString = {
       StaticReadOnlyRoot::kConsTwoByteStringMap,
       StaticReadOnlyRoot::kConsOneByteStringMap};
@@ -128,12 +128,6 @@ struct kUniqueMapRangeOfStringType {
   static constexpr TaggedAddressRange kThinString = {
       StaticReadOnlyRoot::kThinTwoByteStringMap,
       StaticReadOnlyRoot::kThinOneByteStringMap};
-  static constexpr TaggedAddressRange kSharedSeqString = {
-      InstanceTypeChecker::kStringMapLowerBound,
-      StaticReadOnlyRoot::kSharedSeqOneByteStringMap};
-  static constexpr TaggedAddressRange kSharedExternalString = {
-      StaticReadOnlyRoot::kSharedUncachedExternalTwoByteStringMap,
-      StaticReadOnlyRoot::kSharedExternalOneByteStringMap};
   static constexpr TaggedAddressRange kDirectString = {
       InstanceTypeChecker::kStringMapLowerBound,
       StaticReadOnlyRoot::kExternalOneByteStringMap};
@@ -442,30 +436,6 @@ V8_INLINE bool IsTwoByteString(Tagged<Map> map_object) {
   return (ptr & kStringMapEncodingMask) == kTwoByteStringMapBit;
 #else
   return IsTwoByteString(map_object->instance_type());
-#endif
-}
-
-V8_INLINE bool IsSharedString(InstanceType instance_type) {
-  DCHECK(IsString(instance_type));
-  // TODO(v8:12007): Set is_shared to true on internalized string when
-  // v8_flags.shared_string_table is removed.
-  return (instance_type & kSharedStringMask) == kSharedStringTag ||
-         (v8_flags.shared_string_table && IsInternalizedString(instance_type));
-}
-
-V8_INLINE bool IsSharedString(Tagged<Map> map_object) {
-#if V8_STATIC_ROOTS_BOOL
-  DCHECK(IsStringMap(map_object));
-  // TODO(v8:12007): Set is_shared to true on internalized string when
-  // v8_flags.shared_string_table is removed.
-  return (CheckInstanceMapRange(kUniqueMapRangeOfStringType::kSharedSeqString,
-                                map_object) ||
-          CheckInstanceMapRange(
-              kUniqueMapRangeOfStringType::kSharedExternalString,
-              map_object)) ||
-         (v8_flags.shared_string_table && IsInternalizedString(map_object));
-#else
-  return IsSharedString(map_object->instance_type());
 #endif
 }
 

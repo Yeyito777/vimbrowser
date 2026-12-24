@@ -14,7 +14,6 @@
 #include "src/heap/new-spaces.h"
 #include "src/heap/visit-object.h"
 #include "src/objects/objects-inl.h"
-#include "src/objects/string-forwarding-table-inl.h"
 #include "src/objects/visitors-inl.h"
 
 namespace v8 {
@@ -33,8 +32,7 @@ void MarkingVerifierBase::VisitMapPointer(Tagged<HeapObject> object) {
 }
 
 void MarkingVerifierBase::VerifyRoots() {
-  heap_->IterateRootsIncludingClients(this,
-                                      base::EnumSet<SkipRoot>{SkipRoot::kWeak});
+  heap_->IterateRoots(this, base::EnumSet<SkipRoot>{SkipRoot::kWeak});
 }
 
 void MarkingVerifierBase::VerifyMarkingOnPage(const NormalPage* page,
@@ -114,21 +112,6 @@ void ExternalStringTableCleanerVisitor::VisitRootPointers(
   }
 }
 
-StringForwardingTableCleanerBase::StringForwardingTableCleanerBase(Heap* heap)
-    : isolate_(heap->isolate()),
-      marking_state_(heap->non_atomic_marking_state()),
-      marking_visitor_(heap->mark_compact_collector()->marking_visitor_.get()) {
-}
-
-void StringForwardingTableCleanerBase::DisposeExternalResource(
-    StringForwardingTable::Record* record) {
-  Address resource = record->ExternalResourceAddress();
-  if (resource != kNullAddress && disposed_resources_.count(resource) == 0) {
-    record->DisposeExternalResource();
-    disposed_resources_.insert(resource);
-  }
-}
-
 bool IsCppHeapMarkingFinished(
     Heap* heap, MarkingWorklists::Local* local_marking_worklists) {
   const auto* cpp_heap = CppHeap::From(heap->cpp_heap());
@@ -172,15 +155,10 @@ void VerifyRememberedSetsAfterEvacuation(Heap* heap,
     // Old-to-shared slots may survive GC but there should never be any slots in
     // new or shared spaces.
     AllocationSpace id = chunk->owner_identity();
-    if (IsAnyWritableSharedSpace(id) || IsAnyNewSpace(id)) {
-      DCHECK_NULL((chunk->slot_set<OLD_TO_SHARED, AccessMode::ATOMIC>()));
-      DCHECK_NULL((chunk->typed_slot_set<OLD_TO_SHARED, AccessMode::ATOMIC>()));
-      DCHECK_NULL(
-          (chunk->slot_set<TRUSTED_TO_SHARED_TRUSTED, AccessMode::ATOMIC>()));
+    if (IsAnyNewSpace(id)) {
     }
 
     // No support for trusted-to-shared-trusted typed slots.
-    DCHECK_NULL((chunk->typed_slot_set<TRUSTED_TO_SHARED_TRUSTED>()));
   }
 
 }

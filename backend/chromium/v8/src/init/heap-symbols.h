@@ -1030,7 +1030,6 @@
   F(MC_CLEAR_JS_WEAK_REFERENCES)                \
   F(MC_CLEAR_MAPS)                              \
   F(MC_CLEAR_SLOTS_BUFFER)                      \
-  F(MC_CLEAR_STRING_FORWARDING_TABLE)           \
   F(MC_CLEAR_SWEEP_CODE_POINTER_TABLE)          \
   F(MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE)      \
   F(MC_CLEAR_SWEEP_JS_DISPATCH_TABLE)           \
@@ -1054,14 +1053,12 @@
   F(MC_EVACUATE_PROLOGUE)                       \
   F(MC_EVACUATE_REBALANCE)                      \
   F(MC_EVACUATE_UPDATE_POINTERS)                \
-  F(MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS)   \
   F(MC_EVACUATE_UPDATE_POINTERS_PARALLEL)       \
   F(MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN)     \
   F(MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS)   \
   F(MC_EVACUATE_UPDATE_POINTERS_WEAK)           \
   F(MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES) \
   F(MC_FINISH_SWEEP_ARRAY_BUFFERS)              \
-  F(MC_MARK_CLIENT_HEAPS)                       \
   F(MC_MARK_EMBEDDER_PROLOGUE)                  \
   F(MC_MARK_EMBEDDER_TRACING)                   \
   F(MC_MARK_FINISH_INCREMENTAL)                 \
@@ -1081,8 +1078,6 @@
   F(MC_SWEEP_NEW)                               \
   F(MC_SWEEP_NEW_LO)                            \
   F(MC_SWEEP_OLD)                               \
-  F(MC_SWEEP_SHARED)                            \
-  F(MC_SWEEP_SHARED_LO)                         \
   F(MC_SWEEP_TRUSTED)                           \
   F(MC_SWEEP_TRUSTED_LO)                        \
   F(MC_SWEEP_START_JOBS)                        \
@@ -1104,7 +1099,6 @@
   MC_MAIN_THREAD_SCOPES(F)               \
   F(SAFEPOINT)                           \
   SCAVENGER_MAIN_THREAD_SCOPES(F)        \
-  F(TIME_TO_GLOBAL_SAFEPOINT)            \
   F(TIME_TO_SAFEPOINT)                   \
   F(UNPARK)                              \
   F(YOUNG_ARRAY_BUFFER_SWEEP)            \

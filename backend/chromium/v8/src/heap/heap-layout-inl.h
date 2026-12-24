@@ -61,19 +61,6 @@ bool HeapLayout::InYoungGeneration(const HeapObjectLayout* object) {
 }
 
 // static
-bool HeapLayout::InWritableSharedSpace(Tagged<HeapObject> object) {
-  return MemoryChunk::FromHeapObject(object)->InWritableSharedSpace();
-}
-
-// static
-bool HeapLayout::InAnySharedSpace(Tagged<HeapObject> object) {
-  if (HeapLayout::InReadOnlySpace(object)) {
-    return true;
-  }
-  return HeapLayout::InWritableSharedSpace(object);
-}
-
-// static
 bool HeapLayout::InAnyLargeSpace(Tagged<HeapObject> object) {
   return MemoryChunk::FromHeapObject(object)->IsLargePage();
 }

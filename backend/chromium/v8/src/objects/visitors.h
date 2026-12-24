@@ -20,7 +20,6 @@ class Code;
 #define ROOT_ID_LIST(V)                                        \
   V(kBootstrapper, "(Bootstrapper)")                           \
   V(kBuiltins, "(Builtins)")                                   \
-  V(kClientHeap, "(Client heap)")                              \
   V(kCodeFlusher, "(Code flusher)")                            \
   V(kCompilationCache, "(Compilation cache)")                  \
   V(kDebug, "(Debugger)")                                      \

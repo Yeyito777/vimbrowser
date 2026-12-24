@@ -30,8 +30,7 @@ class V8_EXPORT_PRIVATE CombinedHeapObjectIterator final {
 
 V8_WARN_UNUSED_RESULT inline bool IsValidHeapObject(Heap* heap,
                                                     Tagged<HeapObject> object) {
-  return ReadOnlyHeap::Contains(object) || heap->Contains(object) ||
-         heap->SharedHeapContains(object);
+  return ReadOnlyHeap::Contains(object) || heap->Contains(object);
 }
 
 V8_WARN_UNUSED_RESULT inline bool IsValidCodeObject(Heap* heap,

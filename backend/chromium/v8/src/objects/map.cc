@@ -2598,8 +2598,7 @@ void Map::SetPrototype(Isolate* isolate, DirectHandle<Map> map,
     JSObject::OptimizeAsPrototype(prototype_jsobj, enable_prototype_setup_mode);
   } else {
     DCHECK(IsNull(*prototype, isolate) || IsJSProxy(*prototype) ||
-           IsWasmObject(*prototype) ||
-           HeapLayout::InWritableSharedSpace(*prototype));
+           IsWasmObject(*prototype));
   }
 
   WriteBarrierMode wb_mode =

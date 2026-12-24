@@ -629,8 +629,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(IsUndefinedDoubleEnabled, 0, 1)                                      \
   F(IsMaglevEnabled, 0, 1)                                               \
   F(IsSameHeapObject, 2, 1)                                              \
-  F(IsSharedString, 1, 1)                                                \
-  F(IsInWritableSharedSpace, 1, 1)                                       \
   F(IsSparkplugEnabled, 0, 1)                                            \
   F(IsTurbofanEnabled, 0, 1)                                             \
   F(IsWasmTieringPredictable, 0, 1)                                      \
@@ -662,8 +660,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(SetBatterySaverMode, 1, 1)                                           \
   F(SetForceSlowPath, 1, 1)                                              \
   F(SetIteratorProtector, 0, 1)                                          \
-  F(SharedGC, 0, 1)                                                      \
-  F(ShareObject, 1, 1)                                                   \
   F(SimulateNewspaceFull, 0, 1)                                          \
   F(StringIsFlat, 1, 1)                                                  \
   F(StringIteratorProtector, 0, 1)                                       \

@@ -316,8 +316,7 @@ template <class IsolateT>
 Handle<TrustedFixedArray> TrustedFixedArray::New(IsolateT* isolate,
                                                  uint32_t capacity,
                                                  AllocationType allocation) {
-  DCHECK(allocation == AllocationType::kTrusted ||
-         allocation == AllocationType::kSharedTrusted);
+  DCHECK(allocation == AllocationType::kTrusted);
 
   if (V8_UNLIKELY(capacity > TrustedFixedArray::kMaxLength)) {
     base::FatalNoSecurityImpact(
@@ -339,8 +338,7 @@ Handle<TrustedFixedArray> TrustedFixedArray::New(IsolateT* isolate,
 // static
 template <class IsolateT>
 Handle<ProtectedFixedArray> ProtectedFixedArray::New(IsolateT* isolate,
-                                                     uint32_t capacity,
-                                                     bool shared) {
+                                                     uint32_t capacity) {
   if (V8_UNLIKELY(capacity > ProtectedFixedArray::kMaxLength)) {
     base::FatalNoSecurityImpact(
         "Fatal JavaScript invalid size error %d (see crbug.com/1201626)",
@@ -348,10 +346,8 @@ Handle<ProtectedFixedArray> ProtectedFixedArray::New(IsolateT* isolate,
   }
 
   std::optional<DisallowGarbageCollection> no_gc;
-  Handle<ProtectedFixedArray> result =
-      TrustedCast<ProtectedFixedArray>(Allocate(
-          isolate, capacity, &no_gc,
-          shared ? AllocationType::kSharedTrusted : AllocationType::kTrusted));
+  Handle<ProtectedFixedArray> result = TrustedCast<ProtectedFixedArray>(
+      Allocate(isolate, capacity, &no_gc, AllocationType::kTrusted));
   MemsetTagged((*result)->RawFieldOfFirstElement(), Smi::zero(), capacity);
   return result;
 }
@@ -853,8 +849,7 @@ void ByteArray::set_int(int offset, uint32_t value) {
 template <class IsolateT>
 Handle<TrustedByteArray> TrustedByteArray::New(IsolateT* isolate, int length,
                                                AllocationType allocation_type) {
-  DCHECK(allocation_type == AllocationType::kTrusted ||
-         allocation_type == AllocationType::kSharedTrusted);
+  DCHECK(allocation_type == AllocationType::kTrusted);
   if (V8_UNLIKELY(static_cast<uint32_t>(length) > kMaxLength)) {
     base::FatalNoSecurityImpact("Fatal JavaScript invalid size error %d",
                                 length);

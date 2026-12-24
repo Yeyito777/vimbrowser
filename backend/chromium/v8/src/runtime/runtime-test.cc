@@ -204,19 +204,11 @@ RUNTIME_FUNCTION(Runtime_ConstructInternalizedString) {
       isolate->factory()->InternalizeString(string);
   // The argument was either already an internalized string or it is now a thin
   // string to an internalized string.
-  // For shared strings, one of the following happens:
-  // 1) With `--shared-string-table` the string is inserted into the
-  //    `StringForwardingTable` to reduce the overhead of repeated
-  //    internalization.
-  // 2) Without `--shared-string-table` the original string gets copied on each
-  //    internalization inte the unshared heap and from there it needs to be
-  //    internalized each time.
-  // In either case, the input shared string does not change its shape on
-  // internalization.
+  // A read-only string that is not internalized keeps its shape.
   CHECK(IsInternalizedString(*string) ||
         (IsThinString(*string) &&
          IsInternalizedString(Cast<ThinString>(*string)->actual())) ||
-        HeapLayout::InAnySharedSpace(*string));
+        HeapLayout::InReadOnlySpace(*string));
   CHECK(IsInternalizedString(*internalized));
   return *internalized;
 }
@@ -2131,41 +2123,6 @@ RUNTIME_FUNCTION(Runtime_IsSameHeapObject) {
   return isolate->heap()->ToBoolean(obj1->address() == obj2->address());
 }
 
-RUNTIME_FUNCTION(Runtime_IsSharedString) {
-  HandleScope scope(isolate);
-  CHECK_UNLESS_FUZZING(args.length() == 1);
-  CHECK_UNLESS_FUZZING(IsHeapObject(args[0]));
-  DirectHandle<HeapObject> obj = args.at<HeapObject>(0);
-  return isolate->heap()->ToBoolean(IsString(*obj) &&
-                                    Cast<String>(obj)->IsShared());
-}
-
-RUNTIME_FUNCTION(Runtime_IsInWritableSharedSpace) {
-  HandleScope scope(isolate);
-  CHECK_UNLESS_FUZZING(args.length() == 1);
-  if (!IsHeapObject(args[0])) return ReadOnlyRoots(isolate).false_value();
-  DirectHandle<HeapObject> obj = args.at<HeapObject>(0);
-  return isolate->heap()->ToBoolean(HeapLayout::InWritableSharedSpace(*obj));
-}
-
-RUNTIME_FUNCTION(Runtime_ShareObject) {
-  HandleScope scope(isolate);
-  CHECK_UNLESS_FUZZING(args.length() == 1);
-  CHECK_UNLESS_FUZZING(v8_flags.shared_heap);
-  // String sharing needs to be enabled explicitly. For simplicity, this runtime
-  // function only shares any object if shared strings are enabled.
-  CHECK_UNLESS_FUZZING(v8_flags.shared_strings);
-  if (IsSmi(args[0])) return args[0];
-  CHECK_UNLESS_FUZZING(IsHeapObject(args[0]));
-  Handle<HeapObject> obj = args.at<HeapObject>(0);
-  ShouldThrow should_throw = v8_flags.fuzzing ? kDontThrow : kThrowOnError;
-  MaybeDirectHandle<Object> maybe_shared =
-      Object::Share(isolate, obj, should_throw);
-  DirectHandle<Object> shared;
-  CHECK_UNLESS_FUZZING(maybe_shared.ToHandle(&shared));
-  return *shared;
-}
-
 RUNTIME_FUNCTION(Runtime_IsInPlaceInternalizableString) {
   HandleScope scope(isolate);
   CHECK_UNLESS_FUZZING(args.length() == 1);
@@ -2217,14 +2174,6 @@ RUNTIME_FUNCTION(Runtime_StringUtf8Value) {
           .ToHandleChecked();
   memcpy(result->backing_store(), *value, value.length());
   return *result;
-}
-
-RUNTIME_FUNCTION(Runtime_SharedGC) {
-  SealHandleScope scope(isolate);
-  CHECK_UNLESS_FUZZING(isolate->has_shared_space());
-  isolate->heap()->CollectGarbageShared(isolate->main_thread_local_heap(),
-                                        GarbageCollectionReason::kTesting);
-  return ReadOnlyRoots(isolate).undefined_value();
 }
 
 RUNTIME_FUNCTION(Runtime_GetWeakCollectionSize) {

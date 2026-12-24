@@ -79,26 +79,6 @@ const uint32_t kIsNotInternalizedMask = 1 << 5;
 const uint32_t kNotInternalizedTag = 1 << 5;
 const uint32_t kInternalizedTag = 0;
 
-// For strings, bit 6 indicates that the string is accessible by more than one
-// thread. Note that a string that is allocated in the shared heap is not
-// accessible by more than one thread until it is explicitly shared (e.g. by
-// postMessage).
-//
-// Runtime code that shares strings with other threads directly need to manually
-// set this bit.
-//
-// TODO(v8:12007): External strings cannot be shared yet.
-//
-// TODO(v8:12007): This bit is currently ignored on internalized strings, which
-// are either always shared or always not shared depending on
-// v8_flags.shared_string_table. This will be hardcoded once
-// v8_flags.shared_string_table is removed.
-const uint32_t kSharedStringMask = 1 << 6;
-const uint32_t kSharedStringTag = 1 << 6;
-
-constexpr uint32_t kStringRepresentationEncodingAndSharedMask =
-    kStringRepresentationAndEncodingMask | kSharedStringMask;
-
 // A ConsString with an empty string as the right side is a candidate
 // for being shortcut by the garbage collector. We don't allocate any
 // non-flat internalized strings, so we do not shortcut them thereby
@@ -153,16 +133,6 @@ enum InstanceType : uint16_t {
       kTwoByteStringTag | kThinStringTag | kNotInternalizedTag,
   THIN_ONE_BYTE_STRING_TYPE =
       kOneByteStringTag | kThinStringTag | kNotInternalizedTag,
-  SHARED_SEQ_TWO_BYTE_STRING_TYPE = SEQ_TWO_BYTE_STRING_TYPE | kSharedStringTag,
-  SHARED_SEQ_ONE_BYTE_STRING_TYPE = SEQ_ONE_BYTE_STRING_TYPE | kSharedStringTag,
-  SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE =
-      EXTERNAL_TWO_BYTE_STRING_TYPE | kSharedStringTag,
-  SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE =
-      EXTERNAL_ONE_BYTE_STRING_TYPE | kSharedStringTag,
-  SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE =
-      UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE | kSharedStringTag,
-  SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE =
-      UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE | kSharedStringTag,
 
 // Most instance types are defined in Torque, with the exception of the string
 // types above. They are ordered by inheritance hierarchy so that we can easily

@@ -222,48 +222,6 @@ class VerifyReadOnlyPointersVisitor : public VerifyPointersVisitor {
   }
 };
 
-class VerifySharedHeapObjectVisitor : public VerifyPointersVisitor {
- public:
-  explicit VerifySharedHeapObjectVisitor(Heap* heap)
-      : VerifyPointersVisitor(heap),
-        shared_space_(heap->shared_space()),
-        shared_trusted_space_(heap->shared_trusted_space()),
-        shared_lo_space_(heap->shared_lo_space()),
-        shared_trusted_lo_space_(heap->shared_trusted_lo_space()) {
-    CHECK_NOT_NULL(shared_space_);
-    CHECK_NOT_NULL(shared_lo_space_);
-  }
-
- protected:
-  void VerifyPointers(Tagged<HeapObject> host, MaybeObjectSlot start,
-                      MaybeObjectSlot end) override {
-    if (!host.is_null()) {
-      Tagged<Map> map = host->map();
-      CHECK(ReadOnlyHeap::Contains(map) || shared_space_->Contains(map));
-    }
-    VerifyPointersVisitor::VerifyPointers(host, start, end);
-
-    for (MaybeObjectSlot current = start; current < end; ++current) {
-      Tagged<HeapObject> heap_object;
-      if ((*current).GetHeapObject(&heap_object)) {
-        MemoryChunk* chunk = MemoryChunk::FromHeapObject(heap_object);
-        CHECK(chunk->InReadOnlySpace() || chunk->InWritableSharedSpace());
-        CHECK(ReadOnlyHeap::Contains(heap_object) ||
-              shared_space_->Contains(heap_object) ||
-              shared_lo_space_->Contains(heap_object) ||
-              shared_trusted_space_->Contains(heap_object) ||
-              shared_trusted_lo_space_->Contains(heap_object));
-      }
-    }
-  }
-
- private:
-  SharedSpace* shared_space_;
-  SharedTrustedSpace* shared_trusted_space_;
-  SharedLargeObjectSpace* shared_lo_space_;
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_space_;
-};
-
 class HeapVerification final : public SpaceVerificationVisitor {
  public:
   explicit HeapVerification(Heap* heap)
@@ -271,7 +229,6 @@ class HeapVerification final : public SpaceVerificationVisitor {
 
   void Verify();
   void VerifyReadOnlyHeap();
-  void VerifySharedHeap(Isolate* initiator);
 
  private:
   void VerifySpace(BaseSpace* space);
@@ -285,30 +242,20 @@ class HeapVerification final : public SpaceVerificationVisitor {
   void VerifyObject(Tagged<HeapObject> object) final;
   void VerifyObjectMap(Tagged<HeapObject> object);
   void VerifyOutgoingPointers(Tagged<HeapObject> object);
-  // Verifies OLD_TO_NEW, OLD_TO_NEW_BACKGROUND and OLD_TO_SHARED remembered
-  // sets for this object.
+  // Verifies the OLD_TO_NEW and OLD_TO_NEW_BACKGROUND remembered sets for this
+  // object.
   void VerifyRememberedSetFor(Tagged<HeapObject> object);
 
   ReadOnlySpace* read_only_space() const { return heap_->read_only_space(); }
   NewSpace* new_space() const { return heap_->new_space(); }
   OldSpace* old_space() const { return heap_->old_space(); }
-  SharedSpace* shared_space() const { return heap_->shared_space(); }
   CodeSpace* code_space() const { return heap_->code_space(); }
   LargeObjectSpace* lo_space() const { return heap_->lo_space(); }
-  SharedLargeObjectSpace* shared_lo_space() const {
-    return heap_->shared_lo_space();
-  }
   CodeLargeObjectSpace* code_lo_space() const { return heap_->code_lo_space(); }
   NewLargeObjectSpace* new_lo_space() const { return heap_->new_lo_space(); }
   TrustedSpace* trusted_space() const { return heap_->trusted_space(); }
-  SharedTrustedSpace* shared_trusted_space() const {
-    return heap_->shared_trusted_space();
-  }
   TrustedLargeObjectSpace* trusted_lo_space() const {
     return heap_->trusted_lo_space();
-  }
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_space() const {
-    return heap_->shared_trusted_lo_space();
   }
 
   Isolate* isolate() const { return isolate_; }
@@ -328,10 +275,7 @@ class HeapVerification final : public SpaceVerificationVisitor {
 void HeapVerification::Verify() {
   CHECK(heap()->HasBeenSetUp());
   AllowGarbageCollection allow_gc;
-  SafepointKind safepoint_kind = isolate()->is_shared_space_isolate()
-                                     ? SafepointKind::kGlobal
-                                     : SafepointKind::kIsolate;
-  SafepointScope safepoint_scope(isolate(), safepoint_kind);
+  IsolateSafepointScope safepoint_scope(isolate()->heap());
   HandleScope scope(isolate());
 
   heap()->MakeHeapIterable(CompleteSweepingReason::kTesting);
@@ -379,18 +323,14 @@ void HeapVerification::Verify() {
   VerifySpace(new_space());
 
   VerifySpace(old_space());
-  VerifySpace(shared_space());
   VerifySpace(code_space());
 
   VerifySpace(lo_space());
   VerifySpace(new_lo_space());
-  VerifySpace(shared_lo_space());
   VerifySpace(code_lo_space());
 
   VerifySpace(trusted_space());
-  VerifySpace(shared_trusted_space());
   VerifySpace(trusted_lo_space());
-  VerifySpace(shared_trusted_lo_space());
 
   isolate()->string_table()->VerifyIfOwnedBy(isolate());
 
@@ -480,15 +420,6 @@ void HeapVerification::VerifyOutgoingPointers(Tagged<HeapObject> object) {
       break;
     }
 
-    case SHARED_SPACE:
-    case SHARED_TRUSTED_SPACE:
-    case SHARED_LO_SPACE:
-    case SHARED_TRUSTED_LO_SPACE: {
-      VerifySharedHeapObjectVisitor visitor(heap());
-      visitor.Visit(object);
-      break;
-    }
-
     case NEW_SPACE:
     case OLD_SPACE:
     case TRUSTED_SPACE:
@@ -511,8 +442,7 @@ void HeapVerification::VerifyObjectMap(Tagged<HeapObject> object) {
   CHECK(!map_word.IsForwardingAddress());
   Tagged<Map> map = map_word.ToMap();
   CHECK(IsMap(map, cage_base_));
-  CHECK(ReadOnlyHeap::Contains(map) || old_space()->Contains(map) ||
-        (shared_space() && shared_space()->Contains(map)));
+  CHECK(ReadOnlyHeap::Contains(map) || old_space()->Contains(map));
 
   if (HeapLayout::InYoungGeneration(object)) {
     // The object should not be code or a map.
@@ -672,24 +602,6 @@ class OldToNewSlotVerifyingVisitor : public SlotVerifyingVisitor {
   EphemeronRememberedSet::TableMap* ephemeron_remembered_set_;
 };
 
-class OldToSharedSlotVerifyingVisitor : public SlotVerifyingVisitor {
- public:
-  OldToSharedSlotVerifyingVisitor(Isolate* isolate, std::set<Address>* untyped,
-                                  std::set<std::pair<SlotType, Address>>* typed,
-                                  std::set<Address>* protected_pointer)
-      : SlotVerifyingVisitor(isolate, untyped, typed, protected_pointer) {}
-
-  bool ShouldHaveBeenRecorded(Tagged<HeapObject> host,
-                              Tagged<MaybeObject> target) override {
-    Tagged<HeapObject> target_heap_object;
-    return target.GetHeapObject(&target_heap_object) &&
-           HeapLayout::InWritableSharedSpace(target_heap_object) &&
-           !(TrustedHeapLayout::InBlackAllocatedPage(target_heap_object)) &&
-           !HeapLayout::InYoungGeneration(host) &&
-           !HeapLayout::InWritableSharedSpace(host);
-  }
-};
-
 template <RememberedSetType direction>
 void CollectSlots(MutablePage* chunk, Address start, Address end,
                   std::set<Address>* untyped,
@@ -788,35 +700,8 @@ void HeapVerification::VerifyRememberedSetFor(Tagged<HeapObject> object) {
       heap()->ephemeron_remembered_set()->tables());
   old_to_new_visitor.Visit(object);
 
-  std::set<Address> old_to_shared;
-  std::set<std::pair<SlotType, Address>> typed_old_to_shared;
-  CollectSlots<OLD_TO_SHARED>(chunk, start, end, &old_to_shared,
-                              &typed_old_to_shared);
-  std::set<Address> trusted_to_shared_trusted;
-  CollectSlots<TRUSTED_TO_SHARED_TRUSTED>(chunk, start, end,
-                                          &trusted_to_shared_trusted, nullptr);
-  OldToSharedSlotVerifyingVisitor old_to_shared_visitor(
-      isolate(), &old_to_shared, &typed_old_to_shared,
-      &trusted_to_shared_trusted);
-  old_to_shared_visitor.Visit(object);
-
   if (!MemoryChunk::FromHeapObject(object)->Metadata()->is_trusted()) {
     CHECK_NULL(chunk->slot_set<TRUSTED_TO_TRUSTED>());
-    CHECK_NULL(chunk->slot_set<TRUSTED_TO_SHARED_TRUSTED>());
-  }
-
-  if (HeapLayout::InWritableSharedSpace(object)) {
-    CHECK_NULL(chunk->slot_set<OLD_TO_SHARED>());
-    CHECK_NULL(chunk->typed_slot_set<OLD_TO_SHARED>());
-
-    CHECK_NULL(chunk->slot_set<TRUSTED_TO_SHARED_TRUSTED>());
-    CHECK_NULL(chunk->typed_slot_set<TRUSTED_TO_SHARED_TRUSTED>());
-
-    CHECK_NULL(chunk->slot_set<OLD_TO_NEW>());
-    CHECK_NULL(chunk->typed_slot_set<OLD_TO_NEW>());
-
-    CHECK_NULL(chunk->slot_set<OLD_TO_NEW_BACKGROUND>());
-    CHECK_NULL(chunk->typed_slot_set<OLD_TO_NEW_BACKGROUND>());
   }
 
   if (HeapLayout::InYoungGeneration(object)) {
@@ -828,9 +713,6 @@ void HeapVerification::VerifyRememberedSetFor(Tagged<HeapObject> object) {
 
     CHECK_NULL(chunk->slot_set<OLD_TO_OLD>());
     CHECK_NULL(chunk->typed_slot_set<OLD_TO_OLD>());
-
-    CHECK_NULL(chunk->slot_set<OLD_TO_SHARED>());
-    CHECK_NULL(chunk->typed_slot_set<OLD_TO_SHARED>());
   }
 
   // TODO(v8:11797): Add old to old slot set verification once all weak objects
@@ -852,22 +734,7 @@ void HeapVerifier::VerifyReadOnlyHeap(Heap* heap) {
 
 // static
 void HeapVerifier::VerifyObjectLayoutChangeIsAllowed(
-    Heap* heap, Tagged<HeapObject> object) {
-  if (HeapLayout::InWritableSharedSpace(object)) {
-    // Out of objects in the shared heap, only strings can change layout.
-    CHECK(IsString(object));
-    // Shared strings only change layout under GC, never concurrently.
-    if (IsShared(object)) {
-      Isolate* isolate = heap->isolate();
-      Isolate* shared_space_isolate = isolate->is_shared_space_isolate()
-                                          ? isolate
-                                          : isolate->shared_space_isolate();
-      shared_space_isolate->global_safepoint()->AssertActive();
-    }
-    // Non-shared strings in the shared heap are allowed to change layout
-    // outside of GC like strings in non-shared heaps.
-  }
-}
+    Heap* heap, Tagged<HeapObject> object) {}
 
 // static
 void HeapVerifier::SetPendingLayoutChangeObject(Heap* heap,
@@ -920,16 +787,6 @@ void HeapVerifier::VerifySafeMapTransition(Heap* heap,
     // When transitioning a string to ThinString,
     // Heap::NotifyObjectLayoutChange doesn't need to be invoked because only
     // tagged fields are introduced.
-    return;
-  }
-
-  if (v8_flags.shared_string_table && IsString(object, cage_base) &&
-      InstanceTypeChecker::IsInternalizedString(new_map->instance_type())) {
-    // In-place internalization does not change a string's fields.
-    //
-    // When sharing the string table, the setting and re-setting of maps below
-    // can race when there are parallel internalization operations, causing
-    // CHECKs to fail.
     return;
   }
 
