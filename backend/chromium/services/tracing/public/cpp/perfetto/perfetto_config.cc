@@ -280,8 +280,7 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
   metadata_buffer_config->set_fill_policy(
       perfetto::TraceConfig::BufferConfig::DISCARD);
 
-  AdaptBuiltinDataSourcesConfig(perfetto_config.mutable_builtin_data_sources(),
-                                privacy_filtering_enabled);
+  AdaptBuiltinDataSourcesConfig(perfetto_config.mutable_builtin_data_sources());
 
   perfetto_config.mutable_incremental_state_config()->set_clear_period_ms(
       kDefaultIncrementalStateClearPeriodMs);
