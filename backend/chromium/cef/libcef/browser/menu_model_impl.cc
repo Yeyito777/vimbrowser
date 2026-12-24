@@ -16,7 +16,6 @@
 #include "cef/libcef/common/task_runner_impl.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom.h"
 #include "ui/base/models/image_model.h"
-#include "ui/gfx/geometry/point.h"
 
 namespace {
 
@@ -111,10 +110,6 @@ class CefSimpleMenuModel : public ui::MenuModel {
       return static_cast<CefMenuModelImpl*>(submenu.get())->model();
     }
     return nullptr;
-  }
-
-  void MouseOutsideMenu(const gfx::Point& screen_point) override {
-    impl_->MouseOutsideMenu(screen_point);
   }
 
   void UnhandledOpenSubmenu(bool is_rtl) override {
@@ -368,18 +363,6 @@ void CefMenuModelImpl::ActivatedAt(size_t index,
   }
 }
 
-void CefMenuModelImpl::MouseOutsideMenu(const gfx::Point& screen_point) {
-  if (!VerifyContext()) {
-    return;
-  }
-
-  // Allow the callstack to unwind before notifying the delegate since it may
-  // result in the menu being destroyed.
-  CefTaskRunnerImpl::GetCurrentTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&CefMenuModelImpl::OnMouseOutsideMenu, this,
-                                screen_point));
-}
-
 void CefMenuModelImpl::UnhandledOpenSubmenu(bool is_rtl) {
   if (!VerifyContext()) {
     return;
@@ -516,12 +499,6 @@ void CefMenuModelImpl::ValidateItem(const Item& item) {
     DCHECK_GE(item.command_id_, 0);
   }
 #endif
-}
-
-void CefMenuModelImpl::OnMouseOutsideMenu(const gfx::Point& screen_point) {
-  if (delegate_) {
-    delegate_->MouseOutsideMenu(this, screen_point);
-  }
 }
 
 void CefMenuModelImpl::OnUnhandledOpenSubmenu(bool is_rtl) {

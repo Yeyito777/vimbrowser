@@ -21,7 +21,6 @@
 
 namespace gfx {
 class FontList;
-class Point;
 }
 
 namespace ui {
@@ -171,10 +170,6 @@ class COMPONENT_EXPORT(UI_BASE) MenuModel {
   // (for the case where the activation involves a navigation).
   // |event_flags| is a bit mask of ui::EventFlags.
   virtual void ActivatedAt(size_t index, int event_flags);
-
-  // Called when the user moves the mouse outside the menu and over the owning
-  // window.
-  virtual void MouseOutsideMenu(const gfx::Point& screen_point) {}
 
   // Called on unhandled open/close submenu keyboard commands. |is_rtl| will be
   // true if the menu is displaying a right-to-left language.

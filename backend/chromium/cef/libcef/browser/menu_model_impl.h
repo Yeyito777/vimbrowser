@@ -25,11 +25,6 @@ class CefMenuModelImpl : public CefMenuModel {
                                 int command_id,
                                 cef_event_flags_t event_flags) = 0;
 
-    // Called when the user moves the mouse outside the menu and over the owning
-    // window.
-    virtual void MouseOutsideMenu(CefRefPtr<CefMenuModelImpl> source,
-                                  const gfx::Point& screen_point) {}
-
     // Called on unhandled open/close submenu keyboard commands. |is_rtl| will
     // be true if the menu is displaying a right-to-left language.
     virtual void UnhandledOpenSubmenu(CefRefPtr<CefMenuModelImpl> source,
@@ -84,7 +79,6 @@ class CefMenuModelImpl : public CefMenuModel {
 
   // Callbacks from the ui::MenuModel implementation.
   void ActivatedAt(size_t index, cef_event_flags_t event_flags);
-  void MouseOutsideMenu(const gfx::Point& screen_point);
   void UnhandledOpenSubmenu(bool is_rtl);
   void UnhandledCloseSubmenu(bool is_rtl);
   void MenuWillShow();
@@ -118,7 +112,6 @@ class CefMenuModelImpl : public CefMenuModel {
   void ValidateItem(const Item& item);
 
   // Notify the delegate asynchronously.
-  void OnMouseOutsideMenu(const gfx::Point& screen_point);
   void OnUnhandledOpenSubmenu(bool is_rtl);
   void OnUnhandledCloseSubmenu(bool is_rtl);
   void OnMenuClosed();
