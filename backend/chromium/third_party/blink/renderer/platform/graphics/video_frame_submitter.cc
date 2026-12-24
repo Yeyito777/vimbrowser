@@ -340,6 +340,13 @@ void VideoFrameSubmitter::DidReceiveCompositorFrameAck(
   }
 
   --waiting_for_compositor_ack_;
+
+  // A paused seek can arrive while the previous frame is in flight. There
+  // won't be a playback tick to submit the new frame when the sink is ready.
+  // SubmitSingleFrame reads the latest frame and skips an unchanged ID.
+  if (waiting_for_compositor_ack_ == 0 && !is_rendering_ && ShouldSubmit()) {
+    SubmitSingleFrame();
+  }
 }
 
 void VideoFrameSubmitter::OnBeginFrame(
