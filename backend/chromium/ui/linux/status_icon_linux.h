@@ -56,11 +56,6 @@ class COMPONENT_EXPORT(LINUX_UI) StatusIconLinux {
   // subclass should destroy the existing native context menu on this call.
   virtual void UpdatePlatformContextMenu(ui::MenuModel* model) = 0;
 
-  // Update all the enabled/checked states and the dynamic labels. Some status
-  // icon implementations do not refresh the native menu before showing so we
-  // need to manually refresh it when the menu model changes.
-  virtual void RefreshPlatformContextMenu();
-
   virtual void OnSetDelegate();
 
   void SetDelegate(Delegate* delegate);

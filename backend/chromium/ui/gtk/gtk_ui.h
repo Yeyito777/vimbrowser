@@ -18,7 +18,6 @@
 #include "ui/gfx/font_render_params.h"
 #include "ui/gtk/gtk_ui_platform.h"
 #include "ui/linux/linux_ui.h"
-#include "ui/linux/window_frame_provider.h"
 #include "ui/views/window/frame_buttons.h"
 
 typedef struct _GParamSpec GParamSpec;
@@ -69,15 +68,10 @@ class GtkUi : public ui::LinuxUiAndTheme {
                                                  int text_flags) override;
   gfx::FontRenderParams GetDefaultFontRenderParams() override;
   bool AnimationsEnabled() const override;
-  void AddWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
-  void RemoveWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
   WindowFrameAction GetWindowFrameAction(
       WindowFrameActionSource source) override;
   bool PrimaryPasteEnabled() const override;
   int GetWindowDragThresholdPx() const override;
-  std::vector<std::string> GetCmdLineFlagsForCopy() const override;
 
   // ui::LinuxUiTheme:
   ui::NativeTheme* GetNativeTheme() const override;
@@ -86,13 +80,8 @@ class GtkUi : public ui::LinuxUiAndTheme {
   void GetActiveSelectionFgColor(SkColor* color) const override;
   void GetInactiveSelectionBgColor(SkColor* color) const override;
   void GetInactiveSelectionFgColor(SkColor* color) const override;
-  bool PreferDarkTheme() const override;
   void SetDarkTheme(bool dark) override;
   void SetAccentColor(std::optional<SkColor> accent_color) override;
-  std::unique_ptr<ui::NavButtonProvider> CreateNavButtonProvider() override;
-  ui::WindowFrameProvider* GetWindowFrameProvider(bool solid_frame,
-                                                  bool tiled,
-                                                  bool maximized) override;
 
  private:
   void OnCursorThemeNameChanged(GtkSettings* settings, GtkParamSpec* param);
@@ -150,20 +139,6 @@ class GtkUi : public ui::LinuxUiAndTheme {
   // The action to take when middle, double, or right clicking the titlebar.
   base::flat_map<WindowFrameActionSource, WindowFrameAction>
       window_frame_actions_;
-
-  // Paints a native window frame.  Typically only one of these will be
-  // non-null.  The exception is when the user starts or stops their compositor
-  // while Chrome is running.  This 3D array is indexed first by whether the
-  // frame is translucent (0) or solid(1), then by whether the frame is normal
-  // (0) or tiled (1), then by whether the frame is maximized (0) or not (1).
-  std::array<
-      std::array<std::array<std::unique_ptr<ui::WindowFrameProvider>, 2>, 2>,
-      2>
-      frame_providers_;
-
-  // Objects to notify when the window frame button order changes.
-  base::ObserverList<ui::WindowButtonOrderObserver>::Unchecked
-      window_button_order_observer_list_;
 
   std::vector<ScopedGSignal> signals_;
   // Two signals are registered for each monitor, so keep them in a pair.
