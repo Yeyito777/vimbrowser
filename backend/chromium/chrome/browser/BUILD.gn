@@ -180,7 +180,6 @@ static_library("browser") {
     "component_updater/pki_metadata_component_installer_policy.h",
     "component_updater/privacy_sandbox_attestations_component_installer.cc",
     "component_updater/privacy_sandbox_attestations_component_installer.h",
-    "component_updater/recovery_improved_component_installer.h",
     "component_updater/registration.cc",
     "component_updater/registration.h",
     "component_updater/ssl_error_assistant_component_installer.cc",
@@ -851,8 +850,6 @@ static_library("browser") {
     "//chrome/browser/webid",
     "//chrome/browser/webid:impl",
     "//chrome/common:buildflags",
-    "//components/activity_reporter",
-    "//components/activity_reporter:buildflags",
     "//components/browser_apis/tab_strip:mojom",
     "//components/browser_apis/ui_controllers/toolbar:mojom",
     "//components/content_settings/browser/ui",
@@ -877,7 +874,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/about:impl",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
     "//chrome/browser/ui/zoom",
-    "//chrome/browser/updater",
     "//chrome/browser/web_share_target",
     "//chrome/common:channel_info",
     "//chrome/common:version_header",
@@ -1431,12 +1427,6 @@ static_library("browser") {
       "enterprise/platform_auth/platform_auth_provider_manager.h",
     ]
 
-    # Support for the recovery improved component.
-    sources += [
-      "component_updater/updater_state.cc",
-      "component_updater/updater_state.h",
-    ]
-
     deps += [ "//chrome/common/notifications" ]
 
     # Any circular includes must depend on the target
@@ -1464,8 +1454,6 @@ static_library("browser") {
       "browser_process_platform_part_mac.mm",
       "chrome_browser_main_mac.h",
       "chrome_browser_main_mac.mm",
-      "component_updater/recovery_improved_component_installer_mac.cc",
-      "component_updater/updater_state_mac.mm",
       "download/download_status_updater_mac.mm",
       "enterprise/platform_auth/extensible_enterprise_sso_entra.h",
       "enterprise/platform_auth/extensible_enterprise_sso_entra.mm",
@@ -1577,8 +1565,6 @@ static_library("browser") {
       "profiles/guest_mode_policy_handler.h",
     ]
     deps += [
-      "//chrome/browser/ui/webui/updater:mojo_bindings",
-      "//chrome/updater:browser_sources",
       "//components/supervised_user/core/common:features",
       "//components/themes:policy",
     ]

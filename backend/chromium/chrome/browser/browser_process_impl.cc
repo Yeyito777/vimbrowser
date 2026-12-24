@@ -53,7 +53,6 @@
 #include "chrome/browser/download/download_request_limiter.h"
 #include "chrome/browser/download/download_status_updater.h"
 #include "chrome/browser/global_features.h"
-#include "chrome/browser/google/google_brand.h"
 #include "chrome/browser/gpu/gpu_mode_manager.h"
 #include "chrome/browser/icon_manager.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
@@ -75,7 +74,6 @@
 #include "chrome/browser/ssl/secure_origin_prefs_observer.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/update_client/chrome_update_query_params_delegate.h"
-#include "chrome/browser/updater/updater.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -86,7 +84,6 @@
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/installer/util/google_update_settings.h"
-#include "components/activity_reporter/activity_reporter.h"
 #include "components/application_locale_storage/application_locale_storage.h"
 #include "components/component_updater/component_updater_service.h"
 #include "components/component_updater/timer_update_scheduler.h"
@@ -104,7 +101,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/safe_browsing/content/browser/safe_browsing_service_interface.h"
 #include "components/sessions/core/session_id_generator.h"
-#include "components/update_client/net/network_chromium.h"
 #include "components/update_client/update_query_params.h"
 #include "components/variations/service/country_codes.h"
 #include "components/web_resource/web_resource_pref_names.h"
@@ -700,26 +696,6 @@ StatusTray* BrowserProcessImpl::status_tray() {
   return nullptr;
 }
 
-
-activity_reporter::ActivityReporter* BrowserProcessImpl::activity_reporter() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!activity_reporter_) {
-    activity_reporter_ = activity_reporter::CreateActivityReporter(
-        base::BindRepeating(
-            [](PrefService* pref_service) { return pref_service; },
-            local_state()),
-        base::MakeRefCounted<update_client::NetworkFetcherChromiumFactory>(
-            system_network_context_manager()->GetSharedURLLoaderFactory(),
-            // Never send cookies for activity reports.
-            base::BindRepeating([](const GURL& url) { return false; })),
-        base::BindRepeating(&chrome::GetChannel),
-        base::BindRepeating(&updater::SetActive),
-        false
-    );
-  }
-  return activity_reporter_.get();
-}
-
 component_updater::ComponentUpdateService*
 BrowserProcessImpl::component_updater() {
   if (component_updater_) {
@@ -733,13 +709,11 @@ BrowserProcessImpl::component_updater() {
   std::unique_ptr<component_updater::UpdateScheduler> scheduler =
       std::make_unique<component_updater::TimerUpdateScheduler>();
 
-  std::string brand;
-  google_brand::GetBrand(&brand);
   component_updater_ = component_updater::ComponentUpdateServiceFactory(
       component_updater::MakeChromeComponentUpdaterConfigurator(
           base::CommandLine::ForCurrentProcess(),
           g_browser_process->local_state()),
-      std::move(scheduler), brand);
+      std::move(scheduler), /*brand=*/std::string());
 
   return component_updater_.get();
 }

@@ -677,8 +677,6 @@ static_library("ui") {
       "//chrome/browser/default_browser",
       "//chrome/browser/profiles",
       "//chrome/browser/shortcuts",
-      "//chrome/enterprise_companion:constants_prod",
-      "//chrome/enterprise_companion:installer_paths",
       "//components/capture_mode",
       "//components/country_codes",
       "//services/audio/public/mojom",

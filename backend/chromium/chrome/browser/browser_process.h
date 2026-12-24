@@ -60,10 +60,6 @@ namespace variations {
 struct CountryCodes;
 }
 
-namespace activity_reporter {
-class ActivityReporter;
-}
-
 namespace component_updater {
 class ComponentUpdateService;
 }
@@ -186,8 +182,6 @@ class BrowserProcess {
   // on this platform (or this is a unit test).
   virtual StatusTray* status_tray() = 0;
 
-
-  virtual activity_reporter::ActivityReporter* activity_reporter() = 0;
 
   virtual component_updater::ComponentUpdateService* component_updater() = 0;
 

@@ -24,7 +24,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/first_run/first_run_features.h"
 #include "chrome/browser/first_run/first_run_internal.h"
-#include "chrome/browser/google/google_brand.h"
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -166,16 +165,6 @@ void SetupInitialPrefsFromInstallPrefs(
                         &out_prefs->eula_required);
 #endif  // BUILDFLAG(IS_LINUX)
 }
-
-// -- Platform-specific functions --
-
-#if !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_BSD)
-bool IsOrganicFirstRun() {
-  std::string brand;
-  google_brand::GetBrand(&brand);
-  return google_brand::IsOrganicFirstRun(brand);
-}
-#endif
 
 FirstRunState DetermineFirstRunState(bool has_sentinel,
                                      bool force_first_run,

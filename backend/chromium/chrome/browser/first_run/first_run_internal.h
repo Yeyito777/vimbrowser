@@ -53,10 +53,6 @@ void SetupInitialPrefsFromInstallPrefs(
 
 // -- Platform-specific functions --
 
-// This function has a common implementationin for all non-linux platforms, and
-// a linux specific implementation.
-bool IsOrganicFirstRun();
-
 // Shows the EULA dialog if required. Returns true if the EULA is accepted,
 // returns false if the EULA has not been accepted, in which case the browser
 // should exit.

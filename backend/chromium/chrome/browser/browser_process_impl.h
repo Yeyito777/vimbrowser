@@ -25,7 +25,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/buildflags.h"
-#include "components/activity_reporter/activity_reporter.h"
 #include "components/keep_alive_registry/keep_alive_state_observer.h"
 #include "components/metrics/cloned_install_detector.h"
 #include "components/prefs/persistent_pref_store.h"
@@ -148,8 +147,6 @@ class BrowserProcessImpl : public BrowserProcess,
   DownloadRequestLimiter* download_request_limiter() override;
   StatusTray* status_tray() override;
 
-
-  activity_reporter::ActivityReporter* activity_reporter() override;
   component_updater::ComponentUpdateService* component_updater() override;
   network_time::NetworkTimeTracker* network_time_tracker() override;
 
@@ -250,8 +247,6 @@ class BrowserProcessImpl : public BrowserProcess,
   // notifications are properly added and removed.
   PrefChangeRegistrar pref_change_registrar_;
 
-
-  std::unique_ptr<activity_reporter::ActivityReporter> activity_reporter_;
 
   // component updater is normally not used under ChromeOS due
   // to concerns over integrity of data shared between profiles,
