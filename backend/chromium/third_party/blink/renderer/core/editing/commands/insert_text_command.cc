@@ -182,15 +182,6 @@ void InsertTextCommand::DoApply(EditingState* editing_state) {
 
   GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kEditing);
 
-  // When the flag is turned on, `CanonicalPosition` directly returns the
-  // visually equivalent position, no need for this check.
-  // See https://issues.chromium.org/issues/40547104 for more details.
-  if (!RuntimeEnabledFeatures::
-          UsePositionIfIsVisuallyEquivalentCandidateEnabled()) {
-    // Reached by InsertTextCommandTest.NoVisibleSelectionAfterDeletingSelection
-    ABORT_EDITING_COMMAND_IF(EndingVisibleSelection().IsNone());
-  }
-
   Position start_position(EndingVisibleSelection().Start());
 
   Position placeholder = ComputePlaceholderToCollapseAt(start_position);
@@ -281,8 +272,7 @@ void InsertTextCommand::DoApply(EditingState* editing_state) {
 
   SelectionInDOMTree::Builder builder;
   const VisibleSelection& selection = EndingVisibleSelection();
-  if (RuntimeEnabledFeatures::CaretWithTextAffinityUpstreamEnabled() &&
-      text_ == " " && !IsRichlyEditablePosition(start_position)) {
+  if (text_ == " " && !IsRichlyEditablePosition(start_position)) {
     builder.SetAffinity(TextAffinity::kUpstreamIfPossible);
   } else {
     builder.SetAffinity(selection.Affinity());

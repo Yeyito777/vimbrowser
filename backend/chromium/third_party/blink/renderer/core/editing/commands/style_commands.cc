@@ -326,9 +326,7 @@ bool StyleCommands::ExecuteToggleStyleInList(LocalFrame& frame,
   // When toggling off a decoration in an empty element, clear the typing style
   // completely rather than setting it to "none". This prevents stale decoration
   // properties from being applied to subsequently typed text.
-  if (RuntimeEnabledFeatures::
-          FixStrikethroughToggleInEmptyContentEditableEnabled() &&
-      new_style == "none" &&
+  if (new_style == "none" &&
       property_id == CSSPropertyID::kWebkitTextDecorationsInEffect) {
     const VisibleSelection& selection =
         frame.Selection().ComputeVisibleSelectionInDOMTree();

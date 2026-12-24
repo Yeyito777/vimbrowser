@@ -48,8 +48,7 @@ const LayoutBlockFlow* GetInlineFormattingContext(const Node& node) {
   const LayoutBlockFlow* block_flow =
       OffsetMapping::GetInlineFormattingContextOf(*node.GetLayoutObject());
   // For <textarea>, ignore internal anonymous IFCs for backward compatibility.
-  if (RuntimeEnabledFeatures::FindAcrossParagraphsInTextareaEnabled() &&
-      block_flow && block_flow->IsAnonymous() &&
+  if (block_flow && block_flow->IsAnonymous() &&
       node.IsInUserAgentShadowRoot()) {
     for (const LayoutBlock* parent = block_flow->ContainingBlock(); parent;
          parent = parent->ContainingBlock()) {
@@ -328,8 +327,7 @@ const Node& FindBuffer::GetFirstBlockLevelAncestorInclusive(const Node& node) {
   for (const Node& ancestor : FlatTreeTraversal::InclusiveAncestorsOf(node)) {
     if (!ancestor.GetLayoutObject())
       continue;
-    if (RuntimeEnabledFeatures::FindAcrossParagraphsInTextareaEnabled() &&
-        ancestor.GetLayoutObject()->IsAnonymous() &&
+    if (ancestor.GetLayoutObject()->IsAnonymous() &&
         node.IsInUserAgentShadowRoot()) {
       continue;
     }
@@ -626,9 +624,7 @@ void FindBuffer::AddTextToBuffer(const Text& text_node,
                                  HeapVector<BufferNodeMapping>* mappings) {
   LayoutBlockFlow& block_flow = *OffsetMapping::GetInlineFormattingContextOf(
       *text_node.GetLayoutObject());
-  if (!offset_mapping_ ||
-      (RuntimeEnabledFeatures::FindAcrossParagraphsInTextareaEnabled() &&
-       text_node.IsInUserAgentShadowRoot())) {
+  if (!offset_mapping_ || text_node.IsInUserAgentShadowRoot()) {
     offset_mapping_ = InlineNode::GetOffsetMapping(&block_flow);
 
     if (!offset_mapping_) [[unlikely]] {

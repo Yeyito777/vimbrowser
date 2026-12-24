@@ -281,13 +281,11 @@ static Element* HighestAncestorToWrapMarkup(
       // Retain MathML structure by including ancestor <math> elements.
       // This ensures that when copying MathML content, the semantic context
       // is preserved even for partial selections within math expressions.
-      if (RuntimeEnabledFeatures::MathMLSerializationOnCopyEnabled()) {
-        if (auto* highest_math_element =
-                To<MathMLElement>(HighestEnclosingNodeOfType(
-                    first_node_position, IsMathMLMathElement,
-                    kCanCrossEditingBoundary))) {
-          special_common_ancestor = highest_math_element;
-        }
+      if (auto* highest_math_element =
+              To<MathMLElement>(HighestEnclosingNodeOfType(
+                  first_node_position, IsMathMLMathElement,
+                  kCanCrossEditingBoundary))) {
+        special_common_ancestor = highest_math_element;
       }
     }
   }
@@ -727,8 +725,7 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
       // newly-created elements are using the same registry as the tree scope.
       // If they're the same, we don't need to set registry on the descendants
       // as the descendants can look up the registry from tree scope like usual.
-      if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() &&
-          registry != context_element->GetTreeScope().customElementRegistry()) {
+      if (registry != context_element->GetTreeScope().customElementRegistry()) {
         for (Element& element : ElementTraversal::DescendantsOf(*fragment)) {
           element.SetCustomElementRegistry(registry);
         }
@@ -820,7 +817,6 @@ DocumentFragment* ParseHTMLFragment(const String& markup,
       options.sanitizer_init() ||
       (config.sanitizer_mode == Sanitizer::Mode::kSafe);
 
-  CHECK(!should_sanitize || RuntimeEnabledFeatures::SanitizerAPIEnabled());
   DocumentFragment* fragment = CreateFragmentForInnerOuterHTML(
       markup, config.context_element, content_policy,
       config.parse_declarative_shadows, config.force_html,
@@ -1005,10 +1001,7 @@ DocumentFragment* CreateContextualFragment(const String& html,
           .interface_name = trusted_types_names::kRange,
           .property_name = trusted_types_names::kCreateContextualFragment,
           .context_element = element,
-          .registry =
-              RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()
-                  ? element->customElementRegistry()
-                  : element->GetDocument().customElementRegistry(),
+          .registry = element->customElementRegistry(),
       },
       FragmentParserOptions(FragmentParserOptions::RunScripts::kRunScripts),
       exception_state);

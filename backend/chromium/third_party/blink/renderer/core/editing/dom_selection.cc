@@ -207,10 +207,10 @@ String DOMSelection::direction() const {
       DocumentUpdateReason::kSelection);
 
   if (!Selection().IsDirectional() ||
-      (RuntimeEnabledFeatures::SelectionCollapsedDirectionNoneEnabled() &&
-       // Use IsCaret() instead of isCollapsed() so that directionality is still
-       // reported for selections that cross shadow boundaries.
-       Selection().GetSelectionInDOMTree().IsCaret()) ||
+
+      // Use IsCaret() instead of isCollapsed() so that directionality is
+      // still reported for selections that cross shadow boundaries.
+      Selection().GetSelectionInDOMTree().IsCaret() ||
       Selection().ComputeVisibleSelectionInDOMTree().IsNone()) {
     return "none";
   }
@@ -539,12 +539,8 @@ void DOMSelection::extend(Node* node,
 
   // 3. Let oldAnchor and oldFocus be the context object's anchor and focus, and
   // let newFocus be the boundary point (node, offset).
-  Position old_anchor(anchorNode(), anchorOffset());
-  if (RuntimeEnabledFeatures::
-          UseSelectionInDOMTreeAnchorInExtendSelectionEnabled()) {
-    old_anchor =
-        Selection().GetSelectionInDOMTree().Anchor().ToOffsetInAnchor();
-  }
+  const Position old_anchor =
+      Selection().GetSelectionInDOMTree().Anchor().ToOffsetInAnchor();
 
   DCHECK(!old_anchor.IsNull());
   const Position new_focus(node, offset);
@@ -731,10 +727,8 @@ void DOMSelection::removeRange(Range* range, ExceptionState& exception_state) {
   if (IsAvailable() && range == temp_range.GetRange()) {
     Selection().Clear();
   } else {
-    if (RuntimeEnabledFeatures::SelectionRemoveRangeNotFoundErrorEnabled()) {
-      exception_state.ThrowDOMException(DOMExceptionCode::kNotFoundError,
-                                        "Range not found.");
-    }
+    exception_state.ThrowDOMException(DOMExceptionCode::kNotFoundError,
+                                      "Range not found.");
   }
 }
 
@@ -890,9 +884,7 @@ String DOMSelection::toString() {
   TextIteratorBehavior::Builder behavior_builder;
   behavior_builder.SetForSelectionToString(true);
 
-  if (RuntimeEnabledFeatures::SelectionToStringSkipsUserSelectNoneEnabled()) {
-    behavior_builder.SetSkipsUnselectableContent(true);
-  }
+  behavior_builder.SetSkipsUnselectableContent(true);
 
   return PlainText(range, behavior_builder.Build());
 }

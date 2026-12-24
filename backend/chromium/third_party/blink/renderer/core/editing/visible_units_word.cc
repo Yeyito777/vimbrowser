@@ -139,8 +139,7 @@ PositionInFlatTree NextWordPositionInternal(
           // Windows: Return accumulated punctuation boundary if it was
           // preceded by whitespace, even if immediately followed by a line
           // break.
-          if (RuntimeEnabledFeatures::WordSkipSpacesPunctuationFixEnabled() &&
-              has_pending_punctuation) {
+          if (has_pending_punctuation) {
             return SkipWhitespaceIfNeeded(text, punct_runner);
           }
           return SkipWhitespaceIfNeeded(text, runner);
