@@ -314,10 +314,6 @@ class CONTENT_EXPORT ServiceWorkerClient final
       const network::ResourceRequest& resource_request);
 
   // For service worker clients.
-  // The type of `ongoing_navigation_frame_tree_node_id_` (if any) for metrics.
-  std::string GetFrameTreeNodeTypeStringBeforeCommit() const;
-
-  // For service worker clients.
   const std::string& client_uuid() const;
 
   // The client ID used as `FetchEvent.resultingClientID`.

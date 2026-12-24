@@ -11,7 +11,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "content/browser/service_worker/service_worker_metrics.h"
 #include "content/common/content_export.h"
 #include "services/network/public/mojom/cross_origin_embedder_policy.mojom-forward.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
@@ -35,10 +34,6 @@ class CONTENT_EXPORT ServiceWorkerProcessManager {
   struct AllocatedProcessInfo {
     // Same as RenderProcessHost::GetDeprecatedID().
     int process_id;
-
-    // This must be one of NEW_PROCESS, EXISTING_UNREADY_PROCESS or
-    // EXISTING_READY_PROCESS.
-    ServiceWorkerMetrics::StartSituation start_situation;
   };
 
   // |*this| must be owned by a ServiceWorkerContextWrapper.

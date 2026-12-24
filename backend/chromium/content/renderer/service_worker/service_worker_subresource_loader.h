@@ -164,46 +164,6 @@ class CONTENT_EXPORT ServiceWorkerSubresourceLoader
 
   bool IsMainResourceLoader() override;
 
-  // Record loading milestones. Called after a response is completed or
-  // a request is fall back to network. Never called when an error is
-  // occurred.
-  bool InitRecordTimingMetricsIfEligible(
-      const net::LoadTimingInfo& load_timing);
-  // Called when the fetch handler handles the request.
-  void RecordTimingMetricsForFetchHandlerHandledCase();
-  // Called when the fetch handler doesn't handle the requset (i.e. network
-  // fallback case).
-  void RecordTimingMetricsForNetworkFallbackCase();
-  // Called when the response from RaceNetworkRequest is faster than the
-  // response from the fetch handler.
-  void RecordTimingMetricsForRaceNetworkReqestCase();
-  // Time between the request is made and the request is routed to this loader.
-  void RecordStartToForwardServiceWorkerTiming(
-      const net::LoadTimingInfo& load_timing);
-  // Mojo message delay. If the controller service worker lives in the same
-  // process this captures service worker thread -> background thread delay.
-  // Otherwise, this captures IPC delay (this renderer process -> other
-  // renderer process).
-  void RecordFetchHandlerEndToResponseReceivedTiming(
-      const net::LoadTimingInfo& load_timing);
-  // Time spent reading response body.
-  void RecordResponseReceivedToCompletedTiming(
-      const net::LoadTimingInfo& load_timing);
-
-  // Time spent for service worker startup including mojo message delay.
-  void RecordForwardServiceWorkerToWorkerReadyTiming(
-      const net::LoadTimingInfo& load_timing);
-  // Time spent by fetch handlers.
-  void RecordWorkerReadyToFetchHandlerEndTiming(
-      const net::LoadTimingInfo& load_timing);
-  // Renderer -> Browser IPC delay (network fallback case).
-  void RecordFetchHandlerEndToFallbackNetworkTiming(
-      const net::LoadTimingInfo& load_timing);
-  // Time between the request is made and complete reading response body.
-  void RecordStartToCompletedTiming(const net::LoadTimingInfo& load_timing);
-
-  base::TimeTicks completion_time_;
-
   void TransitionToStatus(Status new_status);
 
   // Returns false if fails to start race network request.
@@ -272,9 +232,6 @@ class CONTENT_EXPORT ServiceWorkerSubresourceLoader
 
   base::WeakPtr<ServiceWorkerSubresourceLoaderFactory>
       service_worker_subresource_loader_factory_;
-
-  blink::mojom::ServiceWorkerFetchEventTimingPtr fetch_event_timing_;
-  network::mojom::FetchResponseSource response_source_;
 
   scoped_refptr<network::SharedURLLoaderFactory>
       race_network_request_url_loader_factory_;

@@ -696,7 +696,6 @@ void ServiceWorkerRegistration::OnActivateEventFinished(
   // tabs close.
   bool is_shutdown =
       !context_ || context_->wrapper()->process_manager()->IsShutdown();
-  ServiceWorkerMetrics::RecordActivateEventStatus(status, is_shutdown);
 
   if (!context_ || activating_version != active_version() ||
       activating_version->status() != ServiceWorkerVersion::ACTIVATING) {

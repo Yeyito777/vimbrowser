@@ -321,8 +321,7 @@ ServiceWorkerSubresourceLoader::ServiceWorkerSubresourceLoader(
       fallback_factory_(std::move(fallback_factory)),
       task_runner_(std::move(task_runner)),
       service_worker_subresource_loader_factory_(
-          std::move(service_worker_subresource_loader_factory)),
-      response_source_(network::mojom::FetchResponseSource::kUnspecified) {
+          std::move(service_worker_subresource_loader_factory)) {
   DCHECK(controller_connector_);
   response_head_->request_start = base::TimeTicks::Now();
   response_head_->load_timing.request_start = base::TimeTicks::Now();
@@ -767,7 +766,6 @@ void ServiceWorkerSubresourceLoader::OnFallback(
   // has a ref to fallback_factory_ but in that case the web context that made
   // the request is dead so the request is moot.
   TransitionToStatus(Status::kCompleted);
-  RecordTimingMetricsForNetworkFallbackCase();
   delete this;
 }
 
@@ -792,7 +790,6 @@ void ServiceWorkerSubresourceLoader::UpdateResponseTiming(
     response_head_->load_timing.service_worker_respond_with_settled =
         timing->respond_with_settled_time;
   }
-  fetch_event_timing_ = std::move(timing);
 }
 
 void ServiceWorkerSubresourceLoader::StartResponse(
@@ -838,7 +835,6 @@ void ServiceWorkerSubresourceLoader::StartResponse(
   response_head_->load_timing.receive_headers_start = base::TimeTicks::Now();
   response_head_->load_timing.receive_headers_end =
       response_head_->load_timing.receive_headers_start;
-  response_source_ = response->response_source;
 
   // Constructed subresource responses are always same-origin as the requesting
   // client.
@@ -976,17 +972,8 @@ void ServiceWorkerSubresourceLoader::CommitCompleted(int error_code,
 
   TransitionToStatus(Status::kCompleted);
   if (error_code == net::OK) {
-    switch (commit_responsibility()) {
-      case FetchResponseFrom::kNoResponseYet:
-      case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
-        NOTREACHED();
-      case FetchResponseFrom::kServiceWorker:
-        RecordTimingMetricsForFetchHandlerHandledCase();
-        break;
-      case FetchResponseFrom::kWithoutServiceWorker:
-        RecordTimingMetricsForRaceNetworkReqestCase();
-        break;
-    }
+    CHECK(commit_responsibility() == FetchResponseFrom::kServiceWorker ||
+          commit_responsibility() == FetchResponseFrom::kWithoutServiceWorker);
   }
 
   DCHECK(url_loader_client_.is_bound());
@@ -1020,162 +1007,6 @@ void ServiceWorkerSubresourceLoader::HandleRedirect(
   response_head->encoded_data_length = 0;
   url_loader_client_->OnReceiveRedirect(*redirect_info_, response_head.Clone());
   TransitionToStatus(Status::kSentRedirect);
-}
-
-void ServiceWorkerSubresourceLoader::
-    RecordTimingMetricsForFetchHandlerHandledCase() {
-  if (!InitRecordTimingMetricsIfEligible(response_head_->load_timing)) {
-    return;
-  }
-
-  RecordForwardServiceWorkerToWorkerReadyTiming(response_head_->load_timing);
-  RecordWorkerReadyToFetchHandlerEndTiming(response_head_->load_timing);
-  RecordFetchHandlerEndToResponseReceivedTiming(response_head_->load_timing);
-  RecordResponseReceivedToCompletedTiming(response_head_->load_timing);
-  RecordStartToCompletedTiming(response_head_->load_timing);
-}
-
-void ServiceWorkerSubresourceLoader::
-    RecordTimingMetricsForNetworkFallbackCase() {
-  if (!InitRecordTimingMetricsIfEligible(response_head_->load_timing)) {
-    return;
-  }
-
-  RecordForwardServiceWorkerToWorkerReadyTiming(response_head_->load_timing);
-  RecordWorkerReadyToFetchHandlerEndTiming(response_head_->load_timing);
-  RecordFetchHandlerEndToFallbackNetworkTiming(response_head_->load_timing);
-  RecordStartToCompletedTiming(response_head_->load_timing);
-}
-
-void ServiceWorkerSubresourceLoader::
-    RecordTimingMetricsForRaceNetworkReqestCase() {
-  DCHECK(race_network_request_loader_client_);
-  if (!InitRecordTimingMetricsIfEligible(
-          race_network_request_loader_client_->GetLoadTimingInfo())) {
-    return;
-  }
-  RecordStartToCompletedTiming(
-      race_network_request_loader_client_->GetLoadTimingInfo());
-}
-
-bool ServiceWorkerSubresourceLoader::InitRecordTimingMetricsIfEligible(
-    const net::LoadTimingInfo& load_timing) {
-  // |devtools_request_id| is set when DevTools is attached. Don't record
-  // metrics when DevTools is attached to reduce noise.
-  if (resource_request_.devtools_request_id.has_value()) {
-    return false;
-  }
-
-  // |fetch_event_timing_| can be recorded in different process. We can get
-  // reasonable metrics only when TimeTicks are consistent across processes.
-  if (!base::TimeTicks::IsHighResolution() ||
-      !base::TimeTicks::IsConsistentAcrossProcesses()) {
-    return false;
-  }
-
-  TRACE_EVENT_BEGIN("ServiceWorker", "ServiceWorker.LoadTiming.Subresource",
-                    perfetto::Track::FromPointer(this),
-                    load_timing.request_start, "url", resource_request_.url);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  completion_time_);
-
-  if (!ShouldRecordServiceWorkerFetchStart()) {
-    return false;
-  }
-
-  return true;
-}
-
-void ServiceWorkerSubresourceLoader::
-    RecordForwardServiceWorkerToWorkerReadyTiming(
-        const net::LoadTimingInfo& load_timing) {
-  UMA_HISTOGRAM_TIMES(
-      "ServiceWorker.LoadTiming.Subresource."
-      "ForwardServiceWorkerToWorkerReady",
-      load_timing.service_worker_ready_time -
-          load_timing.service_worker_start_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "ForwardServiceWorkerToWorkerReady",
-                    perfetto::Track::FromPointer(this),
-                    load_timing.service_worker_start_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  load_timing.service_worker_ready_time);
-}
-
-void ServiceWorkerSubresourceLoader::RecordWorkerReadyToFetchHandlerEndTiming(
-    const net::LoadTimingInfo& load_timing) {
-  DCHECK(fetch_event_timing_);
-  UMA_HISTOGRAM_TIMES(
-      "ServiceWorker.LoadTiming.Subresource."
-      "WorkerReadyToFetchHandlerEnd",
-      fetch_event_timing_->respond_with_settled_time -
-          load_timing.service_worker_ready_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "WorkerReadyToFetchHandlerEnd",
-                    perfetto::Track::FromPointer(this),
-                    load_timing.service_worker_ready_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  fetch_event_timing_->respond_with_settled_time);
-}
-
-void ServiceWorkerSubresourceLoader::
-    RecordFetchHandlerEndToResponseReceivedTiming(
-        const net::LoadTimingInfo& load_timing) {
-  DCHECK(fetch_event_timing_);
-  UMA_HISTOGRAM_TIMES(
-      "ServiceWorker.LoadTiming.Subresource."
-      "FetchHandlerEndToResponseReceived",
-      load_timing.receive_headers_end -
-          fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "FetchHandlerEndToResponseReceived",
-                    perfetto::Track::FromPointer(this),
-                    fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  load_timing.receive_headers_end);
-}
-
-void ServiceWorkerSubresourceLoader::RecordResponseReceivedToCompletedTiming(
-    const net::LoadTimingInfo& load_timing) {
-  DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-      "ServiceWorker.LoadTiming.Subresource."
-      "ResponseReceivedToCompleted2",
-      completion_time_ - load_timing.receive_headers_end);
-  TRACE_EVENT_BEGIN(
-      "ServiceWorker", "ResponseReceivedToCompleted",
-      perfetto::Track::FromPointer(this), load_timing.receive_headers_end,
-      "fetch_response_source",
-      blink::ServiceWorkerLoaderHelpers::FetchResponseSourceToSuffix(
-          response_source_));
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  completion_time_);
-  // Same as above, breakdown by response source.
-  base::UmaHistogramMediumTimes(
-      base::StrCat(
-          {"ServiceWorker.LoadTiming.Subresource."
-           "ResponseReceivedToCompleted2.",
-           blink::ServiceWorkerLoaderHelpers::FetchResponseSourceToSuffix(
-               response_source_)}),
-      completion_time_ - load_timing.receive_headers_end);
-}
-
-void ServiceWorkerSubresourceLoader::
-    RecordFetchHandlerEndToFallbackNetworkTiming(
-        const net::LoadTimingInfo& load_timing) {
-  DCHECK(fetch_event_timing_);
-  UMA_HISTOGRAM_TIMES(
-      "ServiceWorker.LoadTiming.Subresource."
-      "FetchHandlerEndToFallbackNetwork",
-      completion_time_ - fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_BEGIN("ServiceWorker", "FetchHandlerEndToFallbackNetwork",
-                    perfetto::Track::FromPointer(this),
-                    fetch_event_timing_->respond_with_settled_time);
-  TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this),
-                  completion_time_);
-}
-
-void ServiceWorkerSubresourceLoader::RecordStartToCompletedTiming(
-    const net::LoadTimingInfo& load_timing) {
-  base::UmaHistogramMediumTimes(
-      "ServiceWorker.LoadTiming.Subresource.StartToCompleted",
-      completion_time_ - load_timing.request_start);
 }
 
 // ServiceWorkerSubresourceLoader: URLLoader implementation -----------------
@@ -1434,10 +1265,6 @@ void ServiceWorkerSubresourceLoader::TransitionToStatus(Status new_status) {
 #endif  // DCHECK_IS_ON()
 
   status_ = new_status;
-
-  if (new_status == Status::kCompleted) {
-    completion_time_ = base::TimeTicks::Now();
-  }
 }
 
 void ServiceWorkerSubresourceLoader::DidCacheStorageMatch(

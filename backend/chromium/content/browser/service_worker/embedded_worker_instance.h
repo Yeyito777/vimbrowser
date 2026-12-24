@@ -18,7 +18,6 @@
 #include "base/observer_list.h"
 #include "base/unguessable_token.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
-#include "content/browser/service_worker/service_worker_metrics.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/content_browser_client.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
@@ -201,12 +200,6 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
     return network_accessed_for_script_;
   }
 
-  ServiceWorkerMetrics::StartSituation start_situation() const {
-    DCHECK(status() == blink::EmbeddedWorkerStatus::kStarting ||
-           status() == blink::EmbeddedWorkerStatus::kRunning);
-    return start_situation_;
-  }
-
   // Called when the main script load accessed the network.
   void OnNetworkAccessedForScriptLoad();
 
@@ -278,7 +271,6 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
       /*reentrancy=*/
       base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>::Unchecked
       ListenerList;
-  struct StartInfo;
   class WorkerProcessHandle;
   friend class EmbeddedWorkerInstanceTestHarness;
   FRIEND_TEST_ALL_PREFIXES(EmbeddedWorkerInstanceTest, StartAndStop);
@@ -288,8 +280,7 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
                                ServiceWorkerNewScriptLoaderTest,
                            AccessedNetwork);
 
-  void OnProcessAllocated(std::unique_ptr<WorkerProcessHandle> handle,
-                          ServiceWorkerMetrics::StartSituation start_situation);
+  void OnProcessAllocated(std::unique_ptr<WorkerProcessHandle> handle);
   void OnRegisteredToDevToolsManager(
       std::unique_ptr<DevToolsProxy> devtools_proxy);
   // Sends the StartWorker message to the renderer.
@@ -389,13 +380,8 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
   ListenerList listener_list_;
   std::unique_ptr<DevToolsProxy> devtools_proxy_;
 
-  // Contains info to be recorded on completing StartWorker sequence.
-  // Set on Start() and cleared on OnStarted().
-  std::unique_ptr<StartInfo> inflight_start_info_;
-
-  // This is valid only after a process is allocated for the worker.
-  ServiceWorkerMetrics::StartSituation start_situation_ =
-      ServiceWorkerMetrics::StartSituation::UNKNOWN;
+  // True from Start() until OnStarted() or until the process is released.
+  bool start_in_flight_ = false;
 
   std::unique_ptr<ServiceWorkerContentSettingsProxyImpl> content_settings_;
 

@@ -209,21 +209,4 @@ bool ServiceWorkerLoaderHelpers::IsMainRequestDestination(
          destination == network::mojom::RequestDestination::kSharedWorker;
 }
 
-// static
-const char* ServiceWorkerLoaderHelpers::FetchResponseSourceToSuffix(
-    network::mojom::FetchResponseSource source) {
-  // Don't change these returned strings. They are used for recording UMAs.
-  switch (source) {
-    case network::mojom::FetchResponseSource::kUnspecified:
-      return "Unspecified";
-    case network::mojom::FetchResponseSource::kNetwork:
-      return "Network";
-    case network::mojom::FetchResponseSource::kHttpCache:
-      return "HttpCache";
-    case network::mojom::FetchResponseSource::kCacheStorage:
-      return "CacheStorage";
-  }
-  NOTREACHED();
-}
-
 }  // namespace blink

@@ -112,15 +112,11 @@ class CONTENT_EXPORT ServiceWorkerControlleeRequestHandler final {
                            ActivateWaitingVersion);
 
   void ContinueWithRegistration(
-      // True when FindRegistrationForClientUrl() is called for navigation.
-      bool is_for_navigation,
-      base::TimeTicks find_registration_start_time,
       blink::ServiceWorkerStatusCode status,
       scoped_refptr<ServiceWorkerRegistration> registration);
   void ContinueWithActivatedVersion(
       scoped_refptr<ServiceWorkerRegistration> registration,
-      scoped_refptr<ServiceWorkerVersion> version,
-      base::TimeTicks find_registration_start_time);
+      scoped_refptr<ServiceWorkerVersion> version);
 
   // For forced update.
   void DidUpdateRegistration(
@@ -133,8 +129,7 @@ class CONTENT_EXPORT ServiceWorkerControlleeRequestHandler final {
       scoped_refptr<ServiceWorkerVersion> version);
 
   void CompleteWithoutLoader();
-  void CreateLoaderAndStartRequest(
-      base::TimeTicks find_registration_start_time);
+  void CreateLoaderAndStartRequest();
 
   // Schedules a service worker update to occur shortly after the page and its
   // initial subresources load, if this handler was for a navigation.

@@ -161,11 +161,9 @@ void ServiceWorkerControlleeRequestHandler::MaybeCreateLoader(
   // request interception, or if the context is gone so we have to bypass
   // anyway.
   if (skip_service_worker_ || !context_) {
-    ServiceWorkerMetrics::RecordSkipServiceWorkerOnNavigation(true);
     CompleteWithoutLoader();
     return;
   }
-  ServiceWorkerMetrics::RecordSkipServiceWorkerOnNavigation(false);
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   // Fall back for the subsequent offline page interceptor to load the offline
@@ -196,33 +194,12 @@ void ServiceWorkerControlleeRequestHandler::MaybeCreateLoader(
       service_worker_client_->url(), service_worker_client_->key(),
       base::BindOnce(
           &ServiceWorkerControlleeRequestHandler::ContinueWithRegistration,
-          weak_factory_.GetWeakPtr(), /*is_for_navigation=*/true,
-          base::TimeTicks::Now()));
+          weak_factory_.GetWeakPtr()));
 }
 
 void ServiceWorkerControlleeRequestHandler::ContinueWithRegistration(
-    bool is_for_navigation,
-    base::TimeTicks find_registration_start_time,
     blink::ServiceWorkerStatusCode status,
     scoped_refptr<ServiceWorkerRegistration> registration) {
-  if (is_for_navigation) {
-    DCHECK(!find_registration_start_time.is_null());
-    auto now = base::TimeTicks::Now();
-
-    ServiceWorkerMetrics::RecordFindRegistrationForClientUrlTime(
-        now - find_registration_start_time);
-
-    base::UmaHistogramBoolean(
-        "ServiceWorker.FoundServiceWorkerRegistrationOnNavigation",
-        status == blink::ServiceWorkerStatusCode::kOk);
-
-    TRACE_EVENT_BEGIN(
-        "ServiceWorker",
-        "ServiceWorker.MaybeCreateLoaderToContinueWithRegistration",
-        perfetto::Track::FromPointer(this), find_registration_start_time);
-    TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this), now);
-  }
-
   if (status != blink::ServiceWorkerStatusCode::kOk) {
     TRACE_EVENT(
         "ServiceWorker",
@@ -341,8 +318,7 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithRegistration(
   if (active_version->status() == ServiceWorkerVersion::ACTIVATING) {
     registration->active_version()->RegisterStatusChangeCallback(base::BindOnce(
         &ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion,
-        weak_factory_.GetWeakPtr(), registration, active_version,
-        std::move(find_registration_start_time)));
+        weak_factory_.GetWeakPtr(), registration, active_version));
     TRACE_EVENT(
         "ServiceWorker",
         "ServiceWorkerControlleeRequestHandler::ContinueWithRegistration",
@@ -356,14 +332,12 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithRegistration(
               perfetto::Flow::FromPointer(this));
 
   ContinueWithActivatedVersion(std::move(registration),
-                               std::move(active_version),
-                               std::move(find_registration_start_time));
+                               std::move(active_version));
 }
 
 void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
     scoped_refptr<ServiceWorkerRegistration> registration,
-    scoped_refptr<ServiceWorkerVersion> active_version,
-    base::TimeTicks find_registration_start_time) {
+    scoped_refptr<ServiceWorkerVersion> active_version) {
   if (!context_ || !service_worker_client_) {
     TRACE_EVENT(
         "ServiceWorker",
@@ -425,7 +399,7 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
   // If the router evaluation is needed, always forward to the service worker.
   // Because the router evaluation is done in ServiceWorkerMainResourceLoader.
   if (active_version->NeedRouterEvaluate()) {
-    CreateLoaderAndStartRequest(std::move(find_registration_start_time));
+    CreateLoaderAndStartRequest();
     return;
   }
 
@@ -477,15 +451,14 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
 
   // Finally, we want to forward to the service worker! Make a
   // ServiceWorkerMainResourceLoader which does that work.
-  CreateLoaderAndStartRequest(std::move(find_registration_start_time));
+  CreateLoaderAndStartRequest();
 }
 
-void ServiceWorkerControlleeRequestHandler::CreateLoaderAndStartRequest(
-    base::TimeTicks find_registration_start_time) {
+void ServiceWorkerControlleeRequestHandler::CreateLoaderAndStartRequest() {
   loader_wrapper_ = std::make_unique<ServiceWorkerMainResourceLoaderWrapper>(
       std::make_unique<ServiceWorkerMainResourceLoader>(
           std::move(fallback_callback_), fetch_event_client_id_,
-          service_worker_client_, std::move(find_registration_start_time)));
+          service_worker_client_));
   std::move(loader_callback_)
       .Run(NavigationLoaderInterceptor::Result(
           base::MakeRefCounted<network::SingleRequestURLLoaderFactory>(
@@ -527,8 +500,7 @@ void ServiceWorkerControlleeRequestHandler::DidUpdateRegistration(
         service_worker_client_->url(), service_worker_client_->key(),
         base::BindOnce(
             &ServiceWorkerControlleeRequestHandler::ContinueWithRegistration,
-            weak_factory_.GetWeakPtr(),
-            /*is_for_navigation=*/false, base::TimeTicks()));
+            weak_factory_.GetWeakPtr()));
     TRACE_EVENT("ServiceWorker",
                 "ServiceWorkerControlleeRequestHandler::DidUpdateRegistration",
                 perfetto::Flow::FromPointer(this), "Info",
@@ -579,8 +551,7 @@ void ServiceWorkerControlleeRequestHandler::OnUpdatedVersionStatusChanged(
         service_worker_client_->url(), service_worker_client_->key(),
         base::BindOnce(
             &ServiceWorkerControlleeRequestHandler::ContinueWithRegistration,
-            weak_factory_.GetWeakPtr(),
-            /*is_for_navigation=*/false, base::TimeTicks()));
+            weak_factory_.GetWeakPtr()));
     return;
   }
   version->RegisterStatusChangeCallback(base::BindOnce(
