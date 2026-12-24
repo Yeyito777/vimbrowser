@@ -459,8 +459,6 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
     return g_empty_string;
   }
 
-  Frame* FindFrame(const AtomicString& name) const override;
-
   scoped_refptr<WebWorkerFetchContext> CreateWorkletFetchContext() override {
     return base::MakeRefCounted<EmptyWebWorkerFetchContext>();
   }

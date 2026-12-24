@@ -415,8 +415,7 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
             mojo::PendingAssociatedRemote<mojom::blink::RemoteFrameHost>
                 remote_frame_host,
             mojo::PendingAssociatedReceiver<mojom::blink::RemoteFrame>
-                remote_frame_receiver,
-            const std::optional<base::UnguessableToken>& devtools_frame_token);
+                remote_frame_receiver);
 
   // Removes the given child from this frame.
   void RemoveChild(Frame* child);
@@ -522,8 +521,7 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
       mojo::PendingAssociatedRemote<mojom::blink::RemoteFrameHost>
           remote_frame_host,
       mojo::PendingAssociatedReceiver<mojom::blink::RemoteFrame>
-          remote_frame_receiver,
-      const std::optional<base::UnguessableToken>& devtools_frame_token);
+          remote_frame_receiver);
 
   // Notifies a specific frame that it now has user activation. Used to prevent
   // duplicated logic in `NotifyUserActivationInFrameTree()`, which notifies

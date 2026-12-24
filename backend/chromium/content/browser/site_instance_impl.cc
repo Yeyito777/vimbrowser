@@ -220,26 +220,6 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForServiceWorker(
 }
 
 // static
-scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForGuest(
-    BrowserContext* browser_context,
-    const StoragePartitionConfig& partition_config) {
-  DCHECK(browser_context);
-  DCHECK(!partition_config.is_default());
-
-  auto guest_site_info =
-      SiteInfo::CreateForGuest(browser_context, partition_config);
-  scoped_refptr<SiteInstanceImpl> site_instance =
-      base::WrapRefCounted(new SiteInstanceImpl(new BrowsingInstance(
-          browser_context, guest_site_info.web_exposed_isolation_info(),
-          /*is_guest=*/true,
-          /*is_fenced=*/false,
-          /*is_fixed_storage_partition=*/true)));
-
-  site_instance->SetSiteInfoInternal(guest_site_info);
-  return site_instance;
-}
-
-// static
 scoped_refptr<SiteInstanceImpl>
 SiteInstanceImpl::CreateForFixedStoragePartition(
     BrowserContext* browser_context,
@@ -1046,14 +1026,6 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForURL(
   return SiteInstanceImpl::CreateForUrlInfo(
       browser_context, UrlInfo(UrlInfoInit(url)), /*is_guest=*/false,
       /*is_fenced=*/false, /*is_fixed_storage_partition=*/false);
-}
-
-// static
-scoped_refptr<SiteInstance> SiteInstance::CreateForGuest(
-    BrowserContext* browser_context,
-    const StoragePartitionConfig& partition_config) {
-  DCHECK(browser_context);
-  return SiteInstanceImpl::CreateForGuest(browser_context, partition_config);
 }
 
 // static

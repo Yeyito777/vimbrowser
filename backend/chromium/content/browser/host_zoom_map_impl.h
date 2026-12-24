@@ -172,10 +172,7 @@ class CONTENT_EXPORT HostZoomMapImpl : public HostZoomMap {
   TemporaryZoomLevels temporary_zoom_levels_;
   // Used to track which FrameTreeNodes have independent zoom. A FrameTreeNode
   // can have a zoom level that is independent from the main frame when it is
-  // displaying content in a GuestView (or possibly a PDF in a OOPIF without a
-  // GuestView), and features::kGuestViewMPArch is enabled. When this feature is
-  // not enabled it means that GuestViews will have their own WebContents, and
-  // so the use of a single zoom level for an entire WebContents suffices.
+  // displaying a PDF in a OOPIF.
   IndependentZoomFrameTreeNodes independent_zoom_frame_tree_nodes_;
 
 

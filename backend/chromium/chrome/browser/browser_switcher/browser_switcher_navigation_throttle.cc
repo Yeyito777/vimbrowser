@@ -68,13 +68,6 @@ void MaybeLaunchAlternativeBrowser(
     return;
   }
 
-  // This check is for GuestViews in particular. This works because we can only
-  // navigate a guest after attaching to the outer WebContents.
-  if (navigation_handle->GetWebContents()->GetOuterWebContents()) {
-    std::move(result_callback).Run(false);
-    return;
-  }
-
   // If no-state prefetching, don't launch the alternative browser but abort the
   // navigation.
   prerender::NoStatePrefetchContents* no_state_prefetch_contents =

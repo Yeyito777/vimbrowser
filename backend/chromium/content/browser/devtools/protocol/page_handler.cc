@@ -1559,7 +1559,7 @@ Response PageHandler::BringToFront() {
   WebContentsImpl* web_contents =
       static_cast<WebContentsImpl*>(WebContents::FromRenderFrameHost(host_));
   web_contents->Activate();
-  web_contents->GetOutermostWebContents()->Focus();
+  web_contents->Focus();
   return Response::Success();
 }
 

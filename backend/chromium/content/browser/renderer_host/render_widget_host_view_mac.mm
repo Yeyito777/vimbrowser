@@ -49,7 +49,6 @@
 #import "content/browser/renderer_host/text_input_client_mac.h"
 #include "content/browser/renderer_host/visible_time_request_trigger.h"
 #include "content/public/browser/browser_context.h"
-#include "content/public/browser/browser_plugin_guest_manager.h"
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/page_visibility_state.h"
@@ -2275,20 +2274,7 @@ void RenderWidgetHostViewMac::SyncIsSpeaking(SyncIsSpeakingCallback callback) {
 }
 
 void RenderWidgetHostViewMac::StartSpeaking() {
-  RenderWidgetHostView* target = this;
-  WebContents* web_contents = GetWebContents();
-  if (web_contents) {
-    content::BrowserPluginGuestManager* guest_manager =
-        web_contents->GetBrowserContext()->GetGuestManager();
-    if (guest_manager) {
-      content::WebContents* guest =
-          guest_manager->GetFullPageGuest(web_contents);
-      if (guest) {
-        target = guest->GetRenderWidgetHostView();
-      }
-    }
-  }
-  target->SpeakSelection();
+  SpeakSelection();
 }
 
 void RenderWidgetHostViewMac::StopSpeaking() {

@@ -15,7 +15,6 @@
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/web_contents/web_contents_impl.h"
-#include "content/public/common/content_features.h"
 
 namespace content {
 
@@ -84,10 +83,8 @@ class WebContentsDevToolsAgentHost::AutoAttacher
           [&hosts](RenderFrameHost* rfh) { AddFrame(hosts, rfh); });
       // In case the primary main frame has been filtered out by some criteria
       // in AddFrame(), ensure it's added.
-      if (!base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-        hosts.insert(RenderFrameDevToolsAgentHost::GetOrCreateFor(
-            rfh->frame_tree_node()));
-      }
+      hosts.insert(
+          RenderFrameDevToolsAgentHost::GetOrCreateFor(rfh->frame_tree_node()));
     }
     DispatchSetAttachedTargetsOfType(hosts, DevToolsAgentHost::kTypePage);
     return hosts;
@@ -101,16 +98,11 @@ class WebContentsDevToolsAgentHost::AutoAttacher
       return;
     FrameTreeNode* ftn = rfhi->frame_tree_node();
     // We're interested only in main frames, with the exception of fenced frames
-    // and (MPArch-based) guests that are reported as regular subframes via
-    // FrameAutoAttacher.
+    // that are reported as regular subframes via FrameAutoAttacher.
     if (!ftn->IsMainFrame())
       return;
     if (ftn->IsFencedFrameRoot())
       return;
-    // Ignore other kinds of embedders such as GuestViews.
-    if (ftn->render_manager()->GetOuterDelegateNode()) {
-      return;
-    }
 
     hosts.insert(RenderFrameDevToolsAgentHost::GetOrCreateFor(ftn));
   }

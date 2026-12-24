@@ -676,17 +676,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   virtual void VirtualKeyboardModeChanged(ui::mojom::VirtualKeyboardMode mode) {
   }
 
-  // Notifies that an inner WebContents instance has been created with the
-  // observed WebContents as its container. |inner_web_contents| has not been
-  // added to the WebContents tree at this point, but can be observed safely.
-  virtual void InnerWebContentsCreated(WebContents* inner_web_contents) {}
-
-  // Notifies that an |inner_web_contents| instance has been attached to the
-  // provided |render_frame_host|. By the time this is called the
-  // |inner_web_contents| will have been added to the WebContents tree.
-  virtual void InnerWebContentsAttached(WebContents* inner_web_contents,
-                                        RenderFrameHost* render_frame_host) {}
-
   // Invoked when WebContents::Clone() was used to clone a WebContents.
   virtual void DidCloneToNewWebContents(WebContents* old_web_contents,
                                         WebContents* new_web_contents) {}

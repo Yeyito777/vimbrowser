@@ -188,8 +188,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->accessibility_viewport_collapse = data.accessibility_viewport_collapse();
   out->touch_drag_drop_enabled = data.touch_drag_drop_enabled();
   out->touch_dragend_context_menu = data.touch_dragend_context_menu();
-  out->renderer_wide_named_frame_lookup =
-      data.renderer_wide_named_frame_lookup();
   out->modal_context_menu = data.modal_context_menu();
   out->subapps_apis_require_user_gesture_and_authorization =
       data.require_transient_activation_and_user_confirmation_for_subapps_api();

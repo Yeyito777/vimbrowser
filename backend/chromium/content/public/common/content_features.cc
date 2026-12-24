@@ -126,11 +126,6 @@ const base::FeatureParam<bool>
         &kAndroidWarmUpSpareRendererWithTimeout,
         "only_warmup_after_web_page_loaded", false};
 
-// Whether to allow attaching an inner WebContents not owned by the outer
-// WebContents. This is for prototyping purposes and should not be enabled in
-// production.
-BASE_FEATURE(kAttachUnownedInnerWebContents, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Launches the audio service on the browser startup.
 BASE_FEATURE(kAudioServiceLaunchOnStartup, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -430,10 +425,6 @@ BASE_FEATURE(kFractionalScrollOffsets, base::FEATURE_DISABLED_BY_DEFAULT);
 // set by the experiment (regardless of the actual quality).
 BASE_FEATURE(kNetworkQualityEstimatorWebHoldback,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Whether GuestViews (see components/guest_view/README.md) are implemented
-// using MPArch inner pages. See https://crbug.com/40202416
-BASE_FEATURE(kGuestViewMPArch, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // This flag unconditionally enables the SQLite backing store. Used for
 // about:flags.

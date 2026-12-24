@@ -105,9 +105,6 @@ class RenderViewHostDelegate {
   // associated with this RenderViewHost.
   virtual blink::ColorProviderColorMaps GetColorProviderColorMaps() const = 0;
 
-  // Returns true if the render view is rendering a guest.
-  virtual bool IsGuest();
-
   // Called on `blink::WebView` creation to get the initial base background
   // color for this `blink::WebView`. Nullopt means a color is not set, and the
   // blink default color should be used.

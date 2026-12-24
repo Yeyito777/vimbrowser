@@ -11,7 +11,6 @@
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/navigation_request.h"
 #include "content/browser/web_contents/web_contents_impl.h"
-#include "content/public/common/content_features.h"
 
 namespace content {
 
@@ -243,9 +242,7 @@ void FrameAutoAttacher::UpdateFrames() {
           // |root|.
           FrameTreeNode* node = rfh->frame_tree_node();
           bool should_create =
-              !node->IsMainFrame() || node->IsFencedFrameRoot() ||
-              (base::FeatureList::IsEnabled(features::kGuestViewMPArch) &&
-               node->GetFrameType() == FrameType::kGuestMainFrame);
+              !node->IsMainFrame() || node->IsFencedFrameRoot();
           if (should_create) {
             scoped_refptr<DevToolsAgentHost> new_host =
                 RenderFrameDevToolsAgentHost::GetOrCreateFor(node);

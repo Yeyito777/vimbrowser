@@ -1139,14 +1139,6 @@ void CreateAndAddNavigationThrottles(NavigationThrottleRegistry& registry) {
       NavigationRequest::From(navigation_handle)->frame_tree_node();
   FrameTreeNode* parent = FrameTreeNode::From(frame_tree_node->parent());
 
-  if (!parent) {
-    FrameTreeNode* outer_delegate_node =
-        frame_tree_node->render_manager()->GetOuterDelegateNode();
-    if (outer_delegate_node && frame_tree_node->IsFencedFrameRoot()) {
-      parent = outer_delegate_node->parent()->frame_tree_node();
-    }
-  }
-
   if (parent) {
     if (auto* agent_host = RenderFrameDevToolsAgentHost::GetFor(parent)) {
       agent_host->auto_attacher()->CreateAndAddNavigationThrottles(registry);

@@ -156,8 +156,8 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // tree.
   virtual bool IsInFencedFrameTree() const = 0;
 
-  // Returns true if the navigation is taking place in a GuestView main frame.
-  virtual bool IsGuestViewMainFrame() const = 0;
+  // There are no guest pages in this browser, so this is always false.
+  bool IsGuestViewMainFrame() const { return false; }
 
   // Returns the type of the frame in which this navigation is taking place.
   virtual FrameType GetNavigatingFrameType() const = 0;

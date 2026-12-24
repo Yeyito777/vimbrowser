@@ -2099,7 +2099,7 @@ const FeatureEntry::FeatureVariation
 
 
 constexpr char kWebiumFlag[] = "webium";
-constexpr char kWebiumFeatures[] = "Webium,AttachUnownedInnerWebContents";
+constexpr char kWebiumFeatures[] = "Webium";
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_CHROMEOS)

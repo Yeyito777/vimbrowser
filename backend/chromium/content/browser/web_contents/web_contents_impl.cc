@@ -64,8 +64,6 @@
 #include "content/browser/bad_message.h"
 #include "content/browser/browser_context_impl.h"
 #include "content/browser/browser_main_loop.h"
-#include "content/browser/browser_plugin/browser_plugin_embedder.h"
-#include "content/browser/browser_plugin/browser_plugin_guest.h"
 #include "content/browser/btm/btm_bounce_detector.h"
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/closewatcher/close_listener_manager.h"
@@ -80,7 +78,6 @@
 #include "content/browser/download/save_package.h"
 #include "content/browser/find_request_manager.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
-#include "content/browser/guest_page_holder_impl.h"
 #include "content/browser/host_zoom_map_impl.h"
 #include "content/browser/media/audio_stream_monitor.h"
 #include "content/browser/media/media_web_contents_observer.h"
@@ -120,13 +117,11 @@
 #include "content/browser/web_contents/java_script_dialog_commit_deferring_condition.h"
 #include "content/browser/web_contents/slow_web_preference_cache.h"
 #include "content/browser/web_contents/web_contents_view.h"
-#include "content/browser/web_contents/web_contents_view_child_frame.h"
 #include "content/browser/webui/web_ui_controller_factory_registry.h"
 #include "content/browser/webui/web_ui_impl.h"
 #include "content/common/content_switches_internal.h"
 #include "content/common/features.h"
 #include "content/public/browser/browser_context.h"
-#include "content/public/browser/browser_plugin_guest_manager.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/color_chooser.h"
 #include "content/public/browser/content_browser_client.h"
@@ -253,10 +248,6 @@ enum class CrashRepHandlingOutcome {
 // The window which we dobounce load info updates in.
 constexpr auto kUpdateLoadStatesInterval = base::Milliseconds(250);
 
-// Kill switch for inner WebContents visibility updates.
-BASE_FEATURE(kUpdateInnerWebContentsVisibility,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 using LifecycleState = RenderFrameHost::LifecycleState;
 using LifecycleStateImpl = RenderFrameHostImpl::LifecycleStateImpl;
 
@@ -271,10 +262,7 @@ bool HasMatchingWidgetHost(FrameTree* tree, RenderWidgetHostImpl* host) {
     return false;
   }
 
-  for (FrameTreeNode* node : tree->NodesIncludingInnerTreeNodes()) {
-    // We might cross a WebContents boundary here, but it's fine as we are only
-    // comparing the RWHI with the given `host`, which is always guaranteed to
-    // belong to the same WebContents as `tree`.
+  for (FrameTreeNode* node : tree->Nodes()) {
     if (node->current_frame_host()->GetRenderWidgetHost() == host) {
       DCHECK_EQ(WebContentsImpl::FromFrameTreeNode(node),
                 WebContentsImpl::FromRenderWidgetHostImpl(host));
@@ -384,36 +372,15 @@ void RecordMaxFrameCountUMA(size_t max_frame_count) {
 }
 
 // Returns the set of all WebContentses that are reachable from |web_contents|
-// by applying some combination of
-// WebContents::GetFirstWebContentsInLiveOriginalOpenerChain() and
-// WebContents::GetOuterWebContents(). The |web_contents| parameter will be
-// included in the returned set.
+// through WebContents::GetFirstWebContentsInLiveOriginalOpenerChain(). The
+// |web_contents| parameter will be included in the returned set.
 base::flat_set<WebContentsImpl*> GetAllOpeningWebContents(
     WebContentsImpl* web_contents) {
   base::flat_set<WebContentsImpl*> result;
-  base::flat_set<WebContentsImpl*> current;
-
-  current.insert(web_contents);
-
-  while (!current.empty()) {
-    WebContentsImpl* current_contents = *current.begin();
-    current.erase(current.begin());
-    auto insert_result = result.insert(current_contents);
-
-    if (insert_result.second) {
-      if (WebContents* opener_contents =
-              current_contents
-                  ->GetFirstWebContentsInLiveOriginalOpenerChain()) {
-        current.insert(static_cast<WebContentsImpl*>(opener_contents));
-      }
-
-      WebContentsImpl* outer_contents = current_contents->GetOuterWebContents();
-      if (outer_contents) {
-        current.insert(outer_contents);
-      }
-    }
+  while (web_contents && result.insert(web_contents).second) {
+    web_contents = static_cast<WebContentsImpl*>(
+        web_contents->GetFirstWebContentsInLiveOriginalOpenerChain());
   }
-
   return result;
 }
 
@@ -584,7 +551,7 @@ class DefaultColorProviderSource : public ui::ColorProviderSource,
 
 size_t GetFrameTreeSize(FrameTree* frame_tree) {
   size_t tree_size = 0;
-  FrameTree::NodeRange node_range = frame_tree->NodesIncludingInnerTreeNodes();
+  FrameTree::NodeRange node_range = frame_tree->Nodes();
   FrameTree::NodeIterator node_iter = node_range.begin();
   while (node_iter != node_range.end()) {
     // Skip over collapsed frame trees.
@@ -738,20 +705,7 @@ std::unique_ptr<WebContents> WebContents::CreateWithSessionStorage(
                                                              it.second.get());
   }
 
-  WebContentsImpl* outer_web_contents = nullptr;
-  if (params.guest_delegate) {
-    // This makes |new_contents| act as a guest.
-    // For more info, see comment above class BrowserPluginGuest.
-    BrowserPluginGuest::CreateInWebContents(new_contents.get(),
-                                            params.guest_delegate);
-    outer_web_contents = static_cast<WebContentsImpl*>(
-        params.guest_delegate->GetOwnerWebContents());
-  }
-
   new_contents->Init(params, blink::FramePolicy());
-  if (outer_web_contents) {
-    outer_web_contents->InnerWebContentsCreated(new_contents.get());
-  }
   return new_contents;
 }
 
@@ -881,189 +835,6 @@ class WebContentsImpl::WebContentsDestructionObserver
 };
 
 
-// WebContentsImpl::WebContentsTreeNode ----------------------------------------
-WebContentsImpl::WebContentsTreeNode::WebContentsTreeNode(
-    WebContentsImpl* current_web_contents)
-    : current_web_contents_(current_web_contents),
-      outer_web_contents_(nullptr) {}
-
-WebContentsImpl::WebContentsTreeNode::~WebContentsTreeNode() = default;
-
-void WebContentsImpl::WebContentsTreeNode::AttachInnerWebContents(
-    WebContents* inner_web_contents,
-    RenderFrameHostImpl* render_frame_host,
-    bool should_take_ownership) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsTreeNode::AttachInnerWebContents");
-  WebContentsImpl* inner_web_contents_impl =
-      static_cast<WebContentsImpl*>(inner_web_contents);
-  WebContentsTreeNode& inner_web_contents_node = inner_web_contents_impl->node_;
-
-  inner_web_contents_node.outer_web_contents_ = current_web_contents_;
-  inner_web_contents_node.outer_contents_frame_tree_node_id_ =
-      render_frame_host->frame_tree_node()->frame_tree_node_id();
-
-  if (should_take_ownership) {
-    inner_web_contents->SetOwnerLocationForDebug(FROM_HERE);
-    owned_inner_web_contents_.push_back(base::WrapUnique(inner_web_contents));
-  } else {
-    unowned_inner_web_contents_.push_back(inner_web_contents);
-  }
-
-  render_frame_host->frame_tree_node()->AddObserver(&inner_web_contents_node);
-  current_web_contents_->InnerWebContentsAttached(inner_web_contents_impl);
-}
-
-void WebContentsImpl::WebContentsTreeNode::DetachInnerWebContents(
-    WebContents* inner_web_contents) {
-  OPTIONAL_TRACE_EVENT0(
-      "content",
-      "WebContentsImpl::WebContentsTreeNode::DetachInnerWebContents");
-  CHECK_EQ(inner_web_contents->GetOuterWebContents(), current_web_contents_);
-
-  auto* inner_web_contents_impl =
-      static_cast<WebContentsImpl*>(inner_web_contents);
-  if (IsUnownedInnerWebContents(inner_web_contents)) {
-    DetachUnownedInnerWebContents(inner_web_contents_impl);
-  } else {
-    DestroyOwnedInnerWebContents(inner_web_contents_impl);
-  }
-}
-
-bool WebContentsImpl::WebContentsTreeNode::IsUnownedInnerWebContents(
-    WebContents* inner_web_contents) const {
-  CHECK_EQ(inner_web_contents->GetOuterWebContents(), current_web_contents_);
-  return std::ranges::contains(unowned_inner_web_contents_, inner_web_contents);
-}
-
-void WebContentsImpl::WebContentsTreeNode::DetachUnownedInnerWebContents(
-    WebContentsImpl* inner_web_contents) {
-  std::erase(unowned_inner_web_contents_, inner_web_contents);
-
-  // Detach WebContents tree node and frame tree node.
-  bool was_inner_web_contents_focused =
-      inner_web_contents->ContainsOrIsFocusedWebContents();
-  FrameTree* focused_frame_tree = inner_web_contents->GetFocusedFrameTree();
-  WebContentsTreeNode& inner_web_contents_node = inner_web_contents->node_;
-  inner_web_contents_node.outer_web_contents_ = nullptr;
-  FrameTreeNode* outer_contents_frame_tree_node =
-      inner_web_contents_node.OuterContentsFrameTreeNode();
-  outer_contents_frame_tree_node->RemoveObserver(&inner_web_contents_node);
-  outer_contents_frame_tree_node->current_frame_host()
-      ->set_inner_tree_main_frame_tree_node_id(FrameTreeNodeId());
-  outer_contents_frame_tree_node->render_manager()
-      ->set_detach_inner_delegate_complete();
-  inner_web_contents_node.outer_contents_frame_tree_node_id_ =
-      FrameTreeNodeId();
-
-  // Reset inner WebContents's focused frame tree.
-  // When attached, only the outermost WebContents retains a focused tree. After
-  // detaching, the inner WebContents becomes the outermost WebContents from its
-  // perspective, so its focused frame tree needs to be set.
-  inner_web_contents_node.SetFocusedFrameTree(
-      was_inner_web_contents_focused
-          ? focused_frame_tree
-          : &inner_web_contents->GetPrimaryFrameTree());
-  // Reset the outermost WebContents's focused frame tree if the inner
-  // WebContents was focused before detaching.
-  if (was_inner_web_contents_focused) {
-    current_web_contents_->SetAsFocusedWebContentsIfNecessary();
-  }
-
-  current_web_contents_->InnerWebContentsDetached(inner_web_contents);
-}
-
-void WebContentsImpl::WebContentsTreeNode::DestroyOwnedInnerWebContents(
-    WebContentsImpl* inner_web_contents) {
-  std::unique_ptr<WebContents> inner_web_contents_to_delete;
-  for (std::unique_ptr<WebContents>& web_contents : owned_inner_web_contents_) {
-    if (web_contents.get() == inner_web_contents) {
-      // Remove the WebContents from the list of owned WebContents.
-      inner_web_contents_to_delete = std::move(web_contents);
-      std::swap(web_contents, owned_inner_web_contents_.back());
-      owned_inner_web_contents_.pop_back();
-      break;
-    }
-  }
-  CHECK(inner_web_contents_to_delete);
-  inner_web_contents->SetOwnerLocationForDebug(std::nullopt);
-  current_web_contents_->InnerWebContentsDetached(inner_web_contents);
-  inner_web_contents_to_delete.reset();
-}
-
-FrameTreeNode*
-WebContentsImpl::WebContentsTreeNode::OuterContentsFrameTreeNode() const {
-  return FrameTreeNode::GloballyFindByID(outer_contents_frame_tree_node_id_);
-}
-
-void WebContentsImpl::WebContentsTreeNode::OnFrameTreeNodeDestroyed(
-    FrameTreeNode* node) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsTreeNode::OnFrameTreeNodeDestroyed");
-  DCHECK_EQ(outer_contents_frame_tree_node_id_, node->frame_tree_node_id())
-      << "WebContentsTreeNode should only receive notifications for the "
-         "FrameTreeNode in its outer WebContents that hosts it.";
-
-  node->RemoveObserver(this);
-
-  if (outer_web_contents_->node_.IsUnownedInnerWebContents(
-          current_web_contents_)) {
-    // Detach at all levels (WebContentsTreeNode and FrameTreeNode,
-    // RenderFrameProxyHost, etc.). This will not delete `this` (the inner
-    // WebContents).
-    outer_web_contents_->DetachUnownedInnerWebContents(current_web_contents_);
-  } else {
-    // Detach only at the WebContentsTreeNode level. This will delete `this` (
-    // the inner WebContents).
-    outer_web_contents_->node_.DetachInnerWebContents(current_web_contents_);
-  }
-}
-
-FrameTree* WebContentsImpl::WebContentsTreeNode::focused_frame_tree() {
-  CHECK(focused_frame_tree_);
-  return focused_frame_tree_;
-}
-
-void WebContentsImpl::WebContentsTreeNode::SetFocusedFrameTree(
-    FrameTree* frame_tree) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsTreeNode::SetFocusedFrameTree");
-  DCHECK(!outer_web_contents())
-      << "Only the outermost WebContents tracks focus.";
-  focused_frame_tree_ = frame_tree;
-}
-
-WebContentsImpl*
-WebContentsImpl::WebContentsTreeNode::GetInnerWebContentsInFrame(
-    const FrameTreeNode* frame) {
-  auto ftn_id = frame->frame_tree_node_id();
-  for (auto& contents : owned_inner_web_contents_) {
-    WebContentsImpl* impl = static_cast<WebContentsImpl*>(contents.get());
-    if (impl->node_.outer_contents_frame_tree_node_id() == ftn_id) {
-      return impl;
-    }
-  }
-  for (auto& contents : unowned_inner_web_contents_) {
-    WebContentsImpl* impl = static_cast<WebContentsImpl*>(contents);
-    if (impl->node_.outer_contents_frame_tree_node_id() == ftn_id) {
-      return impl;
-    }
-  }
-  return nullptr;
-}
-
-std::vector<WebContentsImpl*>
-WebContentsImpl::WebContentsTreeNode::GetInnerWebContents() const {
-  std::vector<WebContentsImpl*> inner_web_contents;
-  for (auto& contents : owned_inner_web_contents_) {
-    inner_web_contents.push_back(static_cast<WebContentsImpl*>(contents.get()));
-  }
-  for (auto& contents : unowned_inner_web_contents_) {
-    inner_web_contents.push_back(static_cast<WebContentsImpl*>(contents));
-  }
-
-  return inner_web_contents;
-}
-
 // WebContentsObserverList -----------------------------------------------------
 WebContentsImpl::WebContentsObserverList::WebContentsObserverList() = default;
 WebContentsImpl::WebContentsObserverList::~WebContentsObserverList() = default;
@@ -1182,7 +953,6 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
       delegate_(nullptr),
       render_view_host_delegate_view_(nullptr),
       opened_by_another_window_(false),
-      node_(this),
       primary_frame_tree_(browser_context,
                           this,
                           this,
@@ -1219,7 +989,6 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
       showing_context_menu_(false) {
   TRACE_EVENT0("content", "WebContentsImpl::WebContentsImpl");
   WebContentsOfBrowserContext::Attach(*this);
-  node_.SetFocusedFrameTree(&primary_frame_tree_);
 
   auto* const native_theme = ui::NativeTheme::GetInstanceForWeb();
   native_theme_observation_.Observe(native_theme);
@@ -1266,31 +1035,12 @@ WebContentsImpl::~WebContentsImpl() {
 
   rwh_input_event_router_.reset();
 
-  WebContentsImpl* outermost = GetOutermostWebContents();
-  if (this != outermost && ContainsOrIsFocusedWebContents()) {
-    // If the current WebContents is in focus, unset it.
-    outermost->SetAsFocusedWebContentsIfNecessary();
-  }
-
-  if (GetOuterWebContents() &&
-      GetOuterWebContents()->node_.IsUnownedInnerWebContents(this)) {
-    GetOuterWebContents()->DetachUnownedInnerWebContents(this);
-  }
-
   if (pointer_lock_widget_) {
     pointer_lock_widget_->RejectPointerLockOrUnlockIfNecessary(
         blink::mojom::PointerLockResult::kElementDestroyed);
-
-    // Normally, the call above clears mouse_lock_widget_ pointers on the
-    // entire WebContents chain, since it results in calling LostPointerLock()
-    // when the mouse lock is already active. However, this doesn't work for
-    // <webview> guests if the mouse lock request is still pending while the
-    // <webview> is destroyed. Hence, ensure that all mouse lock widget
-    // pointers are cleared. See https://crbug.com/1346245.
-    for (WebContentsImpl* current = this; current;
-         current = current->GetOuterWebContents()) {
-      current->pointer_lock_widget_ = nullptr;
-    }
+    // The call above clears it only when the lock is already active, not while
+    // the request is pending. See https://crbug.com/1346245.
+    pointer_lock_widget_ = nullptr;
   }
 
   for (auto& itr : created_widgets_) {
@@ -1325,9 +1075,6 @@ WebContentsImpl::~WebContentsImpl() {
     is_currently_audible_ = false;
     observers_.NotifyObservers(&WebContentsObserver::OnAudioStateChanged,
                                false);
-    if (GetOuterWebContents()) {
-      GetOuterWebContents()->OnAudioStateChanged();
-    }
   }
 
   // |save_package_| is refcounted so make sure we clear the page before
@@ -1388,16 +1135,6 @@ std::unique_ptr<WebContentsImpl> WebContentsImpl::CreateWithOpener(
     new_contents->opened_by_another_window_ = true;
   }
 
-  WebContentsImpl* outer_web_contents = nullptr;
-  if (params.guest_delegate) {
-    // This makes |new_contents| act as a guest.
-    // For more info, see comment above class BrowserPluginGuest.
-    BrowserPluginGuest::CreateInWebContents(new_contents.get(),
-                                            params.guest_delegate);
-    outer_web_contents = static_cast<WebContentsImpl*>(
-        params.guest_delegate->GetOwnerWebContents());
-  }
-
   // Multi-network CCT relies on the following invariant: WebContents associated
   // with a CCT tab targeting a network will always have
   // WebContents::GetTargetNetwork == that target network. We MUST set the
@@ -1423,9 +1160,6 @@ std::unique_ptr<WebContentsImpl> WebContentsImpl::CreateWithOpener(
   }
 
   new_contents->Init(params, frame_policy);
-  if (outer_web_contents) {
-    outer_web_contents->InnerWebContentsCreated(new_contents.get());
-  }
   return new_contents;
 }
 
@@ -1488,17 +1222,6 @@ WebContents* WebContentsImpl::FromRenderFrameHostID(int render_process_host_id,
                                                     int render_frame_host_id) {
   return FromRenderFrameHostID(
       GlobalRenderFrameHostId(render_process_host_id, render_frame_host_id));
-}
-
-// static
-WebContentsImpl* WebContentsImpl::FromOuterFrameTreeNode(
-    const FrameTreeNode* frame_tree_node) {
-  OPTIONAL_TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
-                        "WebContentsImpl::FromOuterFrameTreeNode",
-                        "frame_tree_node",
-                        static_cast<const void*>(frame_tree_node));
-  return WebContentsImpl::FromFrameTreeNode(frame_tree_node)
-      ->node_.GetInnerWebContentsInFrame(frame_tree_node);
 }
 
 std::string WebContentsImpl::GetTitleForMediaControls() {
@@ -1597,24 +1320,8 @@ PageImpl& WebContentsImpl::GetPrimaryPage() {
 }
 
 RenderFrameHostImpl* WebContentsImpl::GetFocusedFrame() {
-  // If this method is called on an inner WebContents, don't return frames from
-  // outside of the inner WebContents's subtree.
-  if (GetOuterWebContents() && !ContainsOrIsFocusedWebContents()) {
-    return nullptr;
-  }
-
-  FrameTreeNode* focused_node = GetFocusedFrameTree()->GetFocusedFrame();
-  if (!focused_node) {
-    return nullptr;
-  }
-
-  // If an inner frame tree has focus, we should return a RenderFrameHost from
-  // the inner frame tree and not the placeholder RenderFrameHost.
-  DCHECK(focused_node->current_frame_host()
-             ->inner_tree_main_frame_tree_node_id()
-             .is_null());
-
-  return focused_node->current_frame_host();
+  FrameTreeNode* focused_node = primary_frame_tree_.GetFocusedFrame();
+  return focused_node ? focused_node->current_frame_host() : nullptr;
 }
 
 RenderFrameHostImpl* WebContentsImpl::UnsafeFindFrameByFrameTreeNodeId(
@@ -1708,38 +1415,9 @@ void WebContentsImpl::ForEachRenderFrameHostImpl(
 
 void WebContentsImpl::ForEachFrameTree(
     FrameTreeIterationCallback on_frame_tree) {
-  // Consider all outermost frame trees, and for each, iterate through their
-  // FrameTreeNodes to find any inner frame trees.
-  for (FrameTree* outermost_frame_tree : GetOutermostFrameTrees()) {
-    FrameTree::NodeRange node_range =
-        outermost_frame_tree->NodesIncludingInnerTreeNodes();
-    FrameTree::NodeIterator node_iter = node_range.begin();
-    while (node_iter != node_range.end()) {
-      FrameTreeNode* node = *node_iter;
-      if (FromFrameTreeNode(node) != this) {
-        // Exclude any inner frame trees based on multi-WebContents
-        // architecture.
-        node_iter.AdvanceSkippingChildren();
-      } else {
-        if (node->IsMainFrame()) {
-          on_frame_tree(node->frame_tree());
-        }
-        ++node_iter;
-      }
-    }
+  if (!IsBeingDestroyed()) {
+    on_frame_tree(primary_frame_tree_);
   }
-}
-
-std::vector<FrameTree*> WebContentsImpl::GetOutermostFrameTrees() {
-  // If the WebContentsImpl is being destroyed, then we should not
-  // perform the tree traversal.
-  if (IsBeingDestroyed()) {
-    return {};
-  }
-
-  std::vector<FrameTree*> result;
-  result.push_back(&GetPrimaryFrameTree());
-  return result;
 }
 
 std::vector<RenderFrameHostImpl*> WebContentsImpl::GetOutermostMainFrames() {
@@ -1750,49 +1428,8 @@ std::vector<RenderFrameHostImpl*> WebContentsImpl::GetOutermostMainFrames() {
 
   std::vector<RenderFrameHostImpl*> result;
 
-  for (FrameTree* outermost_frame_tree : GetOutermostFrameTrees()) {
-    DCHECK(outermost_frame_tree->GetMainFrame());
-    result.push_back(outermost_frame_tree->GetMainFrame());
-  }
-
-  for (const auto& entry : GetController().GetBackForwardCache().GetEntries()) {
-    result.push_back(entry->render_frame_host());
-  }
-
-  // In the case of inner WebContents, we still allow this method to be called,
-  // but the semantics of the values being returned are "outermost
-  // within this WebContents" as opposed to truly outermost. When this method is
-  // called for an inner WebContents in a normal browser, we would not expect
-  // any other outermost pages besides the primary page.
-  //
-  // Note that for an inner WebContents in a WebUIBrowser (detectable here when
-  // the AttachUnownedInnerWebContents feature is enabled), `result.size()` may
-  // sometimes exceed 1. For example, for WebUIBrowser, when a prerendering code
-  // path is triggered, a prerender frame tree is generated, but the path to
-  // activate or discard it does not run before this point.
-  DCHECK(
-      !GetOuterWebContents() || (result.size() == 1) ||
-      base::FeatureList::IsEnabled(features::kAttachUnownedInnerWebContents));
-
-  return result;
-}
-
-std::vector<RenderFrameHostImpl*>
-WebContentsImpl::GetOutermostMainFramesForViewChange() {
-  // Do nothing if the WebContents is currently being initialized or destroyed.
-  if (!GetPrimaryMainFrame()) {
-    return {};
-  }
-
-  std::vector<RenderFrameHostImpl*> result;
-
-  result.push_back(GetPrimaryMainFrame());
-
-  if (auto* speculative_rfh = GetPrimaryFrameTree()
-                                  .root()
-                                  ->render_manager()
-                                  ->speculative_frame_host()) {
-    result.push_back(speculative_rfh);
+  if (!IsBeingDestroyed()) {
+    result.push_back(GetPrimaryMainFrame());
   }
 
   for (const auto& entry : GetController().GetBackForwardCache().GetEntries()) {
@@ -1835,9 +1472,6 @@ void WebContentsImpl::CancelActiveAndPendingDialogs() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::CancelActiveAndPendingDialogs");
   CancelDialogManagerDialogs(/*reset_state=*/false);
-  if (browser_plugin_embedder_) {
-    browser_plugin_embedder_->CancelGuestDialogs();
-  }
 }
 
 void WebContentsImpl::ClosePage() {
@@ -1851,9 +1485,6 @@ RenderWidgetHostView* WebContentsImpl::GetRenderWidgetHostView() {
 }
 
 RenderWidgetHostView* WebContentsImpl::GetTopLevelRenderWidgetHostView() {
-  if (GetOuterWebContents()) {
-    return GetOuterWebContents()->GetTopLevelRenderWidgetHostView();
-  }
   return GetRenderManager()->GetRenderWidgetHostView();
 }
 
@@ -1869,9 +1500,6 @@ std::vector<RenderWidgetHostView*> WebContentsImpl::GetPopupWidgets() {
 }
 
 RenderWidgetHost* WebContentsImpl::FindWidgetAtPoint(const gfx::PointF& point) {
-  if (GetOuterWebContents()) {
-    return GetOuterWebContents()->FindWidgetAtPoint(point);
-  }
   gfx::PointF transformed_point;
   input::RenderWidgetHostViewInput* rwhvi =
       GetInputEventRouter()->GetRenderWidgetHostViewInputAtPoint(
@@ -1974,25 +1602,11 @@ void WebContentsImpl::SetAccessibilityMode(ui::AXMode mode) {
 
   accessibility_mode_ = mode;
 
-  // Update state for all frames in this tree and inner trees, including
-  // speculative frame hosts and those in the back-forward cache. Take care not
-  // to touch frame hosts that belong to another WebContents (e.g., guest views)
-  // -- it is the responsibility of other WebContents' to update their own
-  // frames. Note that content::BrowserAccessibilityState will propagate mode
-  // flag changes that target the whole process (CreateScopedModeForProcess) or
-  // a BrowserContext (CreateScopedModeForBrowserContext) to all relevant
-  // WebContents, so inner WebContents will automatically receive the same mode
-  // flag changes. In cases where mode flag changes apply to a specific
-  // WebContents (via CreateScopedModeForWebContents), it is the responsibility
-  // of the owner of the ScopedAccessibilityMode to choose whether or not to
-  // create scopers for inner WebContents.
-  ForEachRenderFrameHostImplIncludingSpeculativeWithAction(
-      [this](RenderFrameHostImpl* frame_host) {
-        if (WebContentsImpl::FromRenderFrameHostImpl(frame_host) == this) {
-          frame_host->UpdateAccessibilityMode();
-          return FrameIterationAction::kContinue;
-        }
-        return FrameIterationAction::kSkipChildren;
+  // Update state for all frames, including speculative frame hosts and those in
+  // the back-forward cache.
+  ForEachRenderFrameHostImplIncludingSpeculative(
+      [](RenderFrameHostImpl* frame_host) {
+        frame_host->UpdateAccessibilityMode();
       });
 }
 
@@ -2003,16 +1617,11 @@ void WebContentsImpl::DidCapturedSurfaceControl() {
 }
 
 void WebContentsImpl::ResetAccessibility() {
-  // Reset accessibility for all frames in this tree and inner trees, including
-  // speculative frame hosts and those in the back-forward cache. See comment in
-  // `SetAccessibilityMode()` for more details.
-  ForEachRenderFrameHostImplIncludingSpeculativeWithAction(
-      [this](RenderFrameHostImpl* frame_host) {
-        if (WebContentsImpl::FromRenderFrameHostImpl(frame_host) == this) {
-          frame_host->AccessibilityReset();
-          return FrameIterationAction::kContinue;
-        }
-        return FrameIterationAction::kSkipChildren;
+  // Reset accessibility for all frames, including speculative frame hosts and
+  // those in the back-forward cache.
+  ForEachRenderFrameHostImplIncludingSpeculative(
+      [](RenderFrameHostImpl* frame_host) {
+        frame_host->AccessibilityReset();
       });
 }
 
@@ -2157,18 +1766,6 @@ void WebContentsImpl::UpdateZoomIfNecessary(const std::string& scheme,
   UpdateZoom(rfh->GetGlobalId());
 }
 
-std::vector<WebContentsImpl*> WebContentsImpl::GetWebContentsAndAllInner() {
-  std::vector<WebContentsImpl*> all_contents(1, this);
-
-  for (size_t i = 0; i != all_contents.size(); ++i) {
-    for (auto* inner_contents : all_contents[i]->GetInnerWebContents()) {
-      all_contents.push_back(static_cast<WebContentsImpl*>(inner_contents));
-    }
-  }
-
-  return all_contents;
-}
-
 void WebContentsImpl::OnManifestUrlChanged(PageImpl& page) {
   std::optional<GURL> manifest_url = page.GetManifestUrl();
   if (!manifest_url.has_value()) {
@@ -2282,10 +1879,6 @@ const blink::UserAgentOverride& WebContentsImpl::GetUserAgentOverride() {
 
 const blink::UserAgentOverride& WebContentsImpl::GetUserAgentOverride(
     FrameTree& frame_tree) {
-  if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(
-          *frame_tree.GetMainFrame())) {
-    return guest->GetRendererPrefs().user_agent_override;
-  }
   return renderer_preferences_.user_agent_override;
 }
 
@@ -2513,17 +2106,6 @@ void WebContentsImpl::SetAudioMuted(bool mute) {
 
   GetAudioStreamFactory()->SetMuted(mute);
 
-  // Notfiy all guest page holders that we are muting.
-  ForEachFrameTree([mute](FrameTree& frame_tree) {
-    if (frame_tree.is_guest()) {
-      GuestPageHolderImpl* guest_page_holder =
-          GuestPageHolderImpl::FromRenderFrameHost(
-              *frame_tree.root()->current_frame_host());
-      CHECK(guest_page_holder);
-      guest_page_holder->SetAudioMutedFromWebContents(mute);
-    }
-  });
-
   observers_.NotifyObservers(&WebContentsObserver::DidUpdateAudioMutingState,
                              mute);
   // Notification for UI updates in response to the changed muting state.
@@ -2667,10 +2249,6 @@ void WebContentsImpl::NotifyNavigationStateChanged(
   if (delegate_) {
     delegate_->NavigationStateChanged(this, changed_flags);
   }
-
-  if (GetOuterWebContents()) {
-    GetOuterWebContents()->NotifyNavigationStateChanged(changed_flags);
-  }
 }
 
 void WebContentsImpl::OnVerticalScrollDirectionChanged(
@@ -2709,22 +2287,7 @@ bool WebContentsImpl::ShouldDoLearning() {
 }
 
 void WebContentsImpl::OnAudioStateChanged() {
-  // This notification can come from any embedded contents or from this
-  // WebContents' stream monitor. Aggregate these signals to get the actual
-  // state.
-  //
-  // Note that guests may not be attached as inner contents, and so may need to
-  // be checked separately.  This intentionally does not do a recursive search,
-  // since the state is aggregated in each inner WebContents and reflects that
-  // whole subtree.
-  bool is_currently_audible =
-      audio_stream_monitor_.IsCurrentlyAudible() ||
-      (browser_plugin_embedder_ &&
-       browser_plugin_embedder_->AreAnyGuestsCurrentlyAudible()) ||
-      std::ranges::any_of(GetInnerWebContents(),
-                          [](WebContents* inner_contents) {
-                            return inner_contents->IsCurrentlyAudible();
-                          });
+  bool is_currently_audible = audio_stream_monitor_.IsCurrentlyAudible();
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::OnAudioStateChanged",
                         "is_currently_audible", is_currently_audible,
                         "was_audible", is_currently_audible_);
@@ -2744,12 +2307,6 @@ void WebContentsImpl::OnAudioStateChanged() {
 
   // Notification for UI updates in response to the changed audio state.
   NotifyNavigationStateChanged(INVALIDATE_TYPE_AUDIO);
-
-  // Ensure that audio state changes propagate from innermost to outermost
-  // WebContents.
-  if (GetOuterWebContents()) {
-    GetOuterWebContents()->OnAudioStateChanged();
-  }
 
   observers_.NotifyObservers(&WebContentsObserver::OnAudioStateChanged,
                              is_currently_audible_);
@@ -2928,377 +2485,6 @@ void WebContentsImpl::DispatchBeforeUnload(bool auto_cancel) {
   GetPrimaryMainFrame()->DispatchBeforeUnload(before_unload_type, false);
 }
 
-bool WebContentsImpl::IsInnerWebContentsForGuest() {
-  return IsGuest();
-}
-
-void WebContentsImpl::AttachInnerWebContents(
-    std::unique_ptr<WebContents> inner_web_contents,
-    RenderFrameHost* render_frame_host,
-    bool is_full_page) {
-  // Not reachable with MPArch based guest view.
-  CHECK(!base::FeatureList::IsEnabled(features::kGuestViewMPArch));
-  AttachInnerWebContentsImpl(inner_web_contents.release(), render_frame_host,
-                             is_full_page,
-                             /*should_take_ownership=*/true);
-}
-
-void WebContentsImpl::AttachUnownedInnerWebContents(
-    base::PassKey<UnownedInnerWebContentsClient>,
-    WebContents* inner_web_contents,
-    RenderFrameHost* render_frame_host) {
-  AttachInnerWebContentsImpl(inner_web_contents, render_frame_host,
-                             /*is_full_page=*/false,
-                             /*should_take_ownership=*/false);
-}
-
-void WebContentsImpl::AttachInnerWebContentsImpl(
-    WebContents* inner_web_contents,
-    RenderFrameHost* render_frame_host,
-    bool is_full_page,
-    bool should_take_ownership) {
-  OPTIONAL_TRACE_EVENT("content", "WebContentsImpl::AttachInnerWebContents",
-                       "inner_web_contents",
-                       static_cast<void*>(inner_web_contents), "is_full_page",
-                       is_full_page, "should_take_ownership",
-                       should_take_ownership);
-  WebContentsImpl* inner_web_contents_impl =
-      static_cast<WebContentsImpl*>(inner_web_contents);
-  DCHECK(!inner_web_contents_impl->node_.outer_web_contents());
-  auto* render_frame_host_impl =
-      static_cast<RenderFrameHostImpl*>(render_frame_host);
-  DCHECK_EQ(this, WebContents::FromRenderFrameHost(render_frame_host_impl));
-  DCHECK(render_frame_host_impl->GetParent());
-
-  RenderFrameHostManager* inner_render_manager =
-      inner_web_contents_impl->GetRenderManager();
-  RenderFrameHostImpl* inner_main_frame =
-      inner_render_manager->current_frame_host();
-  auto* outer_render_manager =
-      render_frame_host_impl->frame_tree_node()->render_manager();
-
-  // Make |render_frame_host_impl| an outer delegate frame.
-  render_frame_host_impl->set_inner_tree_main_frame_tree_node_id(
-      inner_main_frame->frame_tree_node()->frame_tree_node_id());
-
-  // When attaching a WebContents as an inner WebContents, we need to replace
-  // the Webcontents' view with a WebContentsViewChildFrame.
-  inner_web_contents_impl->view_ = std::make_unique<WebContentsViewChildFrame>(
-      inner_web_contents_impl,
-      GetContentClient()->browser()->GetWebContentsViewDelegate(
-          inner_web_contents_impl),
-      &inner_web_contents_impl->render_view_host_delegate_view_);
-
-  // Update views for all outermost main frames impacted by the view change of
-  // the inner WebContents, including speculative render frame host and the
-  // ones in prerender and BFCache.
-  for (auto* rfh :
-       inner_web_contents_impl->GetOutermostMainFramesForViewChange()) {
-    // On platforms where destroying the WebContents' view does not also destroy
-    // the platform RenderWidgetHostView, we need to destroy it if it exists.
-    // TODO(mcnee): Should all platforms' WebContentsView destroy the platform
-    // RWHV?
-    if (RenderWidgetHostViewBase* prev_rwhv =
-            static_cast<RenderWidgetHostViewBase*>(rfh->GetView())) {
-      if (prev_rwhv && !prev_rwhv->IsRenderWidgetHostViewChildFrame()) {
-        prev_rwhv->Destroy();
-      }
-    }
-
-    // When the WebContents being initialized has not already navigated, the
-    // browser side Render{View,Frame}Host must be initialized and the
-    // RenderWidgetHostView created. This is needed because the usual
-    // initialization happens during the first navigation, but not all guest
-    // types navigate before attaching. If the browser side is already
-    // initialized, the calls below will just early return.
-    auto* render_manager = rfh->frame_tree_node()->render_manager();
-    RenderViewHostImpl* rvh = rfh->render_view_host();
-    render_manager->InitRenderView(rfh->GetSiteInstance()->group(), rvh,
-                                   /*proxy=*/nullptr,
-                                   /*navigation_metrics_token=*/std::nullopt);
-    if (!rfh->GetView()) {
-      inner_web_contents_impl->CreateRenderWidgetHostViewForRenderManager(rvh);
-    }
-  }
-
-  inner_web_contents_impl->RecursivelyUnregisterRenderWidgetHostViews();
-
-  // Create a link to our outer WebContents.
-  node_.AttachInnerWebContents(inner_web_contents, render_frame_host_impl,
-                               should_take_ownership);
-
-  // Create a proxy in top-level RenderFrameHostManager, pointing to the
-  // SiteInstanceGroup of the outer WebContents. The proxy will be used to send
-  // postMessage to the inner WebContents.
-  auto* proxy =
-      inner_main_frame->browsing_context_state()->CreateOuterDelegateProxy(
-          render_frame_host_impl->GetSiteInstance()->group(),
-          inner_main_frame->frame_tree_node(), blink::RemoteFrameToken());
-  // Since the inner WebContents is created from the browser side we do
-  // not have RemoteFrame mojo channels. New channels will be bound when the
-  // `CreateView` IPC is sent.
-
-  // When attaching a GuestView as an inner WebContents, there should already be
-  // a live RenderFrame, which has to be swapped.
-  if (render_frame_host_impl->IsRenderFrameLive()) {
-    inner_render_manager->SwapOuterDelegateFrame(
-        render_frame_host_impl, proxy,
-        inner_main_frame->devtools_frame_token());
-
-    inner_web_contents_impl->ReattachToOuterWebContentsFrame();
-  }
-
-  if (primary_frame_tree_.GetFocusedFrame() ==
-      render_frame_host_impl->frame_tree_node()) {
-    inner_web_contents_impl->SetFocusedFrame(
-        inner_web_contents_impl->primary_frame_tree_.root(),
-        render_frame_host_impl->GetSiteInstance()->group());
-  }
-  outer_render_manager->set_attach_inner_delegate_complete();
-
-  // If the inner WebContents is full frame, give it focus.
-  if (is_full_page) {
-    // There should only ever be one inner WebContents when |is_full_page| is
-    // true, and it is the one we just attached.
-    DCHECK_EQ(1u, node_.GetInnerWebContents().size());
-    inner_web_contents_impl->SetAsFocusedWebContentsIfNecessary();
-  }
-
-  observers_.NotifyObservers(&WebContentsObserver::InnerWebContentsAttached,
-                             inner_web_contents_impl, render_frame_host);
-
-  // Make sure that the inner web contents and its outer delegate get properly
-  // linked via the embedding token now that inner web contents are attached.
-  inner_main_frame->PropagateEmbeddingTokenToParentFrame();
-}
-
-void WebContentsImpl::DetachUnownedInnerWebContents(
-    base::PassKey<UnownedInnerWebContentsClient>,
-    WebContents* inner_web_contents) {
-  DetachUnownedInnerWebContents(inner_web_contents);
-}
-
-void WebContentsImpl::DetachUnownedInnerWebContents(
-    WebContents* inner_web_contents) {
-  CHECK(base::FeatureList::IsEnabled(features::kAttachUnownedInnerWebContents));
-  CHECK(node_.IsUnownedInnerWebContents(inner_web_contents));
-
-  WebContentsImpl* inner_web_contents_impl =
-      static_cast<WebContentsImpl*>(inner_web_contents);
-  // Unregister and destroy RenderWidgetHostViewChildFrame.
-  inner_web_contents_impl->RecursivelyUnregisterRenderWidgetHostViews();
-
-  // RenderWidgetHostView are of type RenderWidgetHostViewChildFrame and they
-  // need to be re-created with appropriate platform views.
-  // Do this for all outermost main frames including speculative render frame
-  // host and the ones in prerender and BFCache.
-  std::vector<RenderViewHostImpl*> list_of_rvh_with_rwhv;
-  for (auto* rfh :
-       inner_web_contents_impl->GetOutermostMainFramesForViewChange()) {
-    RenderViewHostImpl* rvh = rfh->render_view_host();
-    if (rvh->GetWidget() && rvh->GetWidget()->GetView()) {
-      // While in theory only child frame RWHVs should exist at this stage,
-      // in practice, a race with navigation cleanup could result in a main
-      // frame RWHV that is pending deletion still existing here.
-      // This might happen when a WebContents is destroyed immediately
-      // after it navigates and then attaches to an outer WebContents.
-      if (rvh->GetWidget()->GetView()->IsRenderWidgetHostViewChildFrame()) {
-        list_of_rvh_with_rwhv.push_back(rvh);
-      }
-      rvh->GetWidget()->GetView()->Destroy();
-    }
-  }
-
-  // Destroy WebContentsViewChildFrame.
-  inner_web_contents_impl->render_view_host_delegate_view_ = nullptr;
-  inner_web_contents_impl->view_ = nullptr;
-
-  // Reset proxy.
-  RenderFrameHostManager* inner_render_manager =
-      inner_web_contents_impl->GetRenderManager();
-  RenderFrameHostImpl* inner_main_frame =
-      inner_render_manager->current_frame_host();
-  RenderFrameProxyHost* proxy = inner_render_manager->GetProxyToOuterDelegate();
-  if (proxy) {
-    inner_main_frame->browsing_context_state()->DeleteRenderFrameProxyHost(
-        proxy->site_instance_group(),
-        BrowsingContextState::ProxyAccessMode::kAllowOuterDelegate);
-  }
-
-  node_.DetachInnerWebContents(inner_web_contents_impl);
-
-  // Recreate WebContentsView.
-  inner_web_contents_impl->view_ = CreateWebContentsView(
-      inner_web_contents_impl,
-      GetContentClient()->browser()->GetWebContentsViewDelegate(
-          inner_web_contents_impl),
-      &inner_web_contents_impl->render_view_host_delegate_view_);
-  inner_web_contents_impl->view_->CreateView(gfx::NativeView());
-
-  // Recreate and register RenderWidgetHostView. Don't do this if the
-  // WebContents is being destroyed because it will cause a CHECK failure in
-  // SendScreenRects().
-  if (!inner_web_contents_impl->IsBeingDestroyed()) {
-    for (RenderViewHostImpl* rvh : list_of_rvh_with_rwhv) {
-      inner_web_contents_impl->CreateRenderWidgetHostViewForRenderManager(rvh);
-    }
-    inner_web_contents_impl->RecursivelyRegisterRenderWidgetHostViews();
-  }
-
-  inner_main_frame->UpdateAXTreeData();
-}
-
-void WebContentsImpl::AttachGuestPage(
-    std::unique_ptr<GuestPageHolder> guest_page,
-    RenderFrameHost* outer_render_frame_host) {
-  CHECK(base::FeatureList::IsEnabled(features::kGuestViewMPArch));
-
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::AttachGuestPage",
-                        "guest_page", static_cast<void*>(guest_page.get()));
-  auto* outer_render_frame_host_impl =
-      static_cast<RenderFrameHostImpl*>(outer_render_frame_host);
-  CHECK_EQ(this,
-           WebContents::FromRenderFrameHost(outer_render_frame_host_impl));
-  CHECK(outer_render_frame_host_impl->GetParent());
-
-  auto* guest_page_impl = static_cast<GuestPageHolderImpl*>(guest_page.get());
-  outer_render_frame_host_impl->GetParent()->TakeGuestOwnership(
-      base::WrapUnique(
-          static_cast<GuestPageHolderImpl*>(guest_page.release())));
-
-  FrameTree& inner_frame_tree = guest_page_impl->frame_tree();
-  RenderFrameHostManager* inner_render_manager =
-      inner_frame_tree.root()->render_manager();
-  RenderFrameHostImpl* inner_main_frame =
-      inner_render_manager->current_frame_host();
-  RenderViewHostImpl* inner_render_view_host =
-      inner_main_frame->render_view_host();
-  auto* outer_render_manager =
-      outer_render_frame_host_impl->frame_tree_node()->render_manager();
-
-  if (RenderWidgetHostViewBase* prev_rwhv =
-          inner_render_manager->GetRenderWidgetHostView()) {
-    // Ensure that if there is an existing RenderWidgetHostView, it's valid to
-    // embed.
-    CHECK(prev_rwhv->IsRenderWidgetHostViewChildFrame());
-    static_cast<RenderWidgetHostViewChildFrame*>(prev_rwhv)
-        ->UnregisterFrameSinkId();
-  }
-
-  // Make `outer_render_frame_host_impl` the placeholder for the inner frame
-  // tree.
-  outer_render_frame_host_impl->set_inner_tree_main_frame_tree_node_id(
-      inner_main_frame->frame_tree_node()->frame_tree_node_id());
-  guest_page_impl->set_outer_frame_tree_node_id(
-      outer_render_frame_host_impl->frame_tree_node()->frame_tree_node_id());
-
-  // When the guest page being initialized has not already navigated, the
-  // browser side Render{View,Frame}Host must be initialized and the
-  // RenderWidgetHostView created. This is needed because the usual
-  // initialization happens during the first navigation, but not all guest types
-  // navigate before attaching. If the browser side is already initialized, the
-  // call below will just early return.
-  inner_render_manager->InitRenderView(
-      inner_main_frame->GetSiteInstance()->group(), inner_render_view_host,
-      /*proxy=*/nullptr, /*navigation_metrics_token=*/std::nullopt);
-
-  // If we are reusing the RenderViewHost and it doesn't already have a
-  // RenderWidgetHostView, we need to create one if this is the main frame.
-  if (!inner_render_view_host->GetWidget()->GetView()) {
-    // TODO(crbug.com/40162510): The RenderWidgetHostView should be created
-    // *before* we create the renderer-side objects through InitRenderView().
-    // Then we should remove the null-check for the RenderWidgetHostView in
-    // RenderWidgetHostImpl::RendererWidgetCreated().
-    CreateRenderWidgetHostViewForRenderManager(inner_render_view_host);
-  }
-
-  RenderFrameProxyHost* proxy =
-      inner_main_frame->browsing_context_state()->CreateOuterDelegateProxy(
-          outer_render_frame_host_impl->GetSiteInstance()->group(),
-          inner_main_frame->frame_tree_node(), blink::RemoteFrameToken());
-  // Since the inner page is created from the browser side we do
-  // not have RemoteFrame mojo channels. New channels will be bound when the
-  // `CreateView` IPC is sent.
-
-  // When attaching a GuestView as an inner frame tree, there should already be
-  // a live RenderFrame, which has to be swapped.
-  if (outer_render_frame_host_impl->IsRenderFrameLive()) {
-    inner_render_manager->SwapOuterDelegateFrame(
-        outer_render_frame_host_impl, proxy,
-        inner_main_frame->devtools_frame_token());
-  }
-
-  RenderWidgetHostViewBase* child_rwhvb =
-      inner_render_manager->GetRenderWidgetHostView();
-  CHECK(child_rwhvb);
-  CHECK(child_rwhvb->IsRenderWidgetHostViewChildFrame());
-  RenderWidgetHostViewChildFrame* child_rwhv =
-      static_cast<RenderWidgetHostViewChildFrame*>(child_rwhvb);
-  inner_render_manager->SetRWHViewForInnerFrameTree(child_rwhv);
-  child_rwhv->RegisterFrameSinkId();
-
-  outer_render_manager->set_attach_inner_delegate_complete();
-  inner_main_frame->PropagateEmbeddingTokenToParentFrame();
-  // TODO(crbug.com/40202416): Determine if anything else is needed here.
-}
-
-void WebContentsImpl::RecursivelyRegisterRenderWidgetHostViews() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::RecursivelyRegisterRenderWidgetHostViews");
-
-  auto* text_input_manager = GetTextInputManager();
-  for (auto* view : GetRenderWidgetHostViewsInWebContentsTree()) {
-    if (text_input_manager) {
-      // Use RenderWidgetHostView::GetTextInputManager() for its side effects,
-      // rather than registering the view directly; the view caches the
-      // TextInputManager.
-      //
-      // TODO(crbug.com/40212969): This probably could be made more symmetrical
-      // with unregistration. Getting rid of lazy registration might also allow
-      // eliminating some special cases in TextInputManager.
-      auto* text_input_manager_for_view = view->GetTextInputManager();
-      DCHECK_EQ(text_input_manager, text_input_manager_for_view);
-    }
-
-    if (view->IsRenderWidgetHostViewChildFrame()) {
-      static_cast<RenderWidgetHostViewChildFrame*>(view)->RegisterFrameSinkId();
-    }
-  }
-}
-
-void WebContentsImpl::RecursivelyUnregisterRenderWidgetHostViews() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::RecursivelyUnregisterRenderWidgetHostViews");
-
-  auto* text_input_manager = GetTextInputManager();
-  for (auto* view : GetRenderWidgetHostViewsInWebContentsTree()) {
-    if (text_input_manager) {
-      // The RenderWidgetHostView will drop the cached TextInputManager itself.
-      text_input_manager->Unregister(view);
-    }
-
-    if (view->IsRenderWidgetHostViewChildFrame()) {
-      static_cast<RenderWidgetHostViewChildFrame*>(view)
-          ->UnregisterFrameSinkId();
-    }
-  }
-}
-
-void WebContentsImpl::ReattachToOuterWebContentsFrame() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::ReattachToOuterWebContentsFrame");
-  DCHECK(node_.outer_web_contents());
-  auto* render_manager = GetRenderManager();
-  auto* child_rwhv = render_manager->GetRenderWidgetHostView();
-  DCHECK(child_rwhv);
-  DCHECK(child_rwhv->IsRenderWidgetHostViewChildFrame());
-  render_manager->SetRWHViewForInnerFrameTree(
-      static_cast<RenderWidgetHostViewChildFrame*>(child_rwhv));
-
-  RecursivelyRegisterRenderWidgetHostViews();
-  GetPrimaryMainFrame()->UpdateAXTreeData();
-}
-
 void WebContentsImpl::DidChangeVisibleSecurityState() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::DidChangeVisibleSecurityState");
@@ -3446,10 +2632,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   }
 
 
-  // GuestViews in the same StoragePartition need to find each other's frames.
-  prefs.renderer_wide_named_frame_lookup =
-      IsGuest() || main_frame->frame_tree()->is_guest();
-
   if (command_line.HasSwitch(switches::kHideScrollbars)) {
     prefs.hide_scrollbars = true;
   }
@@ -3480,12 +2662,6 @@ void WebContentsImpl::OnWebPreferencesChanged() {
   }
   updating_web_preferences_ = true;
   SetWebPreferences(ComputeWebPreferences(GetPrimaryMainFrame()));
-
-
-  // Update inner WebContents.
-  for (WebContents* inner : GetInnerWebContents()) {
-    static_cast<WebContentsImpl*>(inner)->OnWebPreferencesChanged();
-  }
 
   updating_web_preferences_ = false;
 }
@@ -3687,13 +2863,8 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   std::unique_ptr<WebContentsViewDelegate> delegate =
       GetContentClient()->browser()->GetWebContentsViewDelegate(this);
 
-  if (browser_plugin_guest_) {
-    view_ = std::make_unique<WebContentsViewChildFrame>(
-        this, std::move(delegate), &render_view_host_delegate_view_);
-  } else {
-    view_ = CreateWebContentsView(this, std::move(delegate),
-                                  &render_view_host_delegate_view_);
-  }
+  view_ = CreateWebContentsView(this, std::move(delegate),
+                                &render_view_host_delegate_view_);
   CHECK(render_view_host_delegate_view_);
   CHECK(view_.get());
 
@@ -3717,12 +2888,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   BtmWebContentsObserver::MaybeCreateForWebContents(this);
   RedirectHeuristicTabHelper::CreateForWebContents(this);
   OpenerHeuristicTabHelper::CreateForWebContents(this);
-
-  // BrowserPluginGuest::Init needs to be called after this WebContents has
-  // a RenderWidgetHostViewChildFrame. That is, |view_->CreateView| above.
-  if (browser_plugin_guest_) {
-    browser_plugin_guest_->Init();
-  }
 
   g_created_callbacks.Get().Notify(this);
 
@@ -3846,32 +3011,6 @@ void WebContentsImpl::RemoveObserver(WebContentsObserver* observer) {
   observers_.RemoveObserver(observer);
 }
 
-std::set<RenderWidgetHostViewBase*>
-WebContentsImpl::GetRenderWidgetHostViewsInWebContentsTree() {
-  std::set<RenderWidgetHostViewBase*> result;
-  // Views for speculative render frame host, prerender and BFCache could also
-  // be frame sink id owner and should move frame sink id registration from
-  // inner WebContents to outer WebContents when WebContents is
-  // attached/detached.
-  auto* speculative_main_frame =
-      GetPrimaryFrameTree().root()->render_manager()->speculative_frame_host();
-  for (auto* main_frame : GetOutermostMainFramesForViewChange()) {
-    if (main_frame == speculative_main_frame) {
-      // Skip speculative main frame host as it will be handled by
-      // main_frame->ForEachRenderFrameHostImplIncludingSpeculative.
-      continue;
-    }
-    main_frame->ForEachRenderFrameHostImplIncludingSpeculative(
-        [&result](RenderFrameHostImpl* rfh) {
-          if (auto* view =
-                  static_cast<RenderWidgetHostViewBase*>(rfh->GetView())) {
-            result.insert(view);
-          }
-        });
-  }
-  return result;
-}
-
 void WebContentsImpl::Activate() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::Activate");
   if (delegate_) {
@@ -3972,19 +3111,6 @@ KeyboardEventProcessingResult WebContentsImpl::PreHandleKeyboardEvent(
     const input::NativeWebKeyboardEvent& event) {
   OPTIONAL_TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
                         "WebContentsImpl::PreHandleKeyboardEvent");
-  auto* outermost_contents = GetOutermostWebContents();
-  // TODO(wjmaclean): Generalize this to forward all key events to the outermost
-  // delegate's handler.
-  if (outermost_contents != this && IsFullscreen() &&
-      event.windows_key_code == ui::VKEY_ESCAPE) {
-    // When an inner WebContents has focus and is fullscreen, redirect <esc>
-    // key events to the outermost WebContents so it can be handled by that
-    // WebContents' delegate.
-    if (outermost_contents->PreHandleKeyboardEvent(event) ==
-        KeyboardEventProcessingResult::HANDLED) {
-      return KeyboardEventProcessingResult::HANDLED;
-    }
-  }
   return delegate_ ? delegate_->PreHandleKeyboardEvent(this, event)
                    : KeyboardEventProcessingResult::NOT_HANDLED;
 }
@@ -3996,14 +3122,13 @@ bool WebContentsImpl::HandleMouseEvent(const blink::WebMouseEvent& event) {
   // process is done with the event. This ensures all renderer-initiated history
   // navigations can be treated consistently.
   if (event.GetType() == blink::WebInputEvent::Type::kMouseUp) {
-    WebContentsImpl* outermost = GetOutermostWebContents();
     if (event.button == blink::WebPointerProperties::Button::kBack &&
-        outermost->GetController().CanGoBack()) {
-      outermost->GetController().GoBack();
+        GetController().CanGoBack()) {
+      GetController().GoBack();
       return true;
     } else if (event.button == blink::WebPointerProperties::Button::kForward &&
-               outermost->GetController().CanGoForward()) {
-      outermost->GetController().GoForward();
+               GetController().CanGoForward()) {
+      GetController().GoForward();
       return true;
     }
   }
@@ -4014,10 +3139,6 @@ bool WebContentsImpl::HandleKeyboardEvent(
     const input::NativeWebKeyboardEvent& event) {
   OPTIONAL_TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
                         "WebContentsImpl::HandleKeyboardEvent");
-  if (browser_plugin_embedder_ &&
-      browser_plugin_embedder_->HandleKeyboardEvent(event)) {
-    return true;
-  }
   return delegate_ && delegate_->HandleKeyboardEvent(this, event);
 }
 
@@ -4074,10 +3195,6 @@ bool WebContentsImpl::PreHandleGestureEvent(
 input::RenderWidgetHostInputEventRouter*
 WebContentsImpl::GetInputEventRouter() {
   if (!IsBeingDestroyed()) {
-    if (GetOuterWebContents()) {
-      return GetOuterWebContents()->GetInputEventRouter();
-    }
-
     if (!rwh_input_event_router_.get()) {
       rwh_input_event_router_ =
           MakeRefCounted<input::RenderWidgetHostInputEventRouter>(
@@ -4115,9 +3232,7 @@ RenderWidgetHostImpl* WebContentsImpl::GetFocusedRenderWidgetHost(
     return receiving_widget;
   }
 
-  // If the focused WebContents is a guest WebContents, then get the focused
-  // frame in the embedder WebContents instead.
-  FrameTreeNode* focused_frame = GetFocusedFrameTree()->GetFocusedFrame();
+  FrameTreeNode* focused_frame = primary_frame_tree_.GetFocusedFrame();
 
   if (!focused_frame) {
     return receiving_widget;
@@ -4136,10 +3251,7 @@ RenderWidgetHostImpl* WebContentsImpl::GetFocusedRenderWidgetHost(
 }
 
 RenderWidgetHostImpl* WebContentsImpl::GetRenderWidgetHostWithPageFocus() {
-  FrameTree* focused_frame_tree = GetFocusedFrameTree();
-  return focused_frame_tree->root()
-      ->current_frame_host()
-      ->GetRenderWidgetHost();
+  return GetPrimaryMainFrame()->GetRenderWidgetHost();
 }
 
 bool WebContentsImpl::CanEnterFullscreenMode(
@@ -4162,7 +3274,6 @@ void WebContentsImpl::EnterFullscreenMode(
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::EnterFullscreenMode");
   DCHECK(CanEnterFullscreenMode(requesting_frame));
   DCHECK(requesting_frame->IsActive());
-  DCHECK(ContainsOrIsFocusedWebContents());
   // Ensure the window is made active to take input focus. The window may be
   // inactive when sites request fullscreen via capability delegation, consume
   // transient activation from a gesture made before another window was focused,
@@ -4451,18 +3562,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
       base::BindRepeating(
           [](PageVisibilityState page_visibility,
              RenderViewHostImpl* render_view_host) {
-            // If we are a guest frame tree, allow the visibility (ie
-            // display:none) to override the page visibility.
-            if (render_view_host->frame_tree()->is_guest()) {
-              RenderFrameProxyHost* proxy = render_view_host->frame_tree()
-                                                ->root()
-                                                ->render_manager()
-                                                ->GetProxyToOuterDelegate();
-              if (proxy && proxy->cross_process_frame_connector()->IsHidden()) {
-                page_visibility = PageVisibilityState::kHidden;
-              }
-            }
-
             render_view_host->SetFrameTreeVisibility(page_visibility);
           },
           page_visibility);
@@ -4509,19 +3608,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
   }
   SetVisibilityAndNotifyObservers(new_visibility);
 
-  if (base::FeatureList::IsEnabled(kUpdateInnerWebContentsVisibility)) {
-    // Inner WebContents are skipped in ForEachRenderViewHost() above, which
-    // causes inner WebContents to not be notified of visibility changes.
-    //
-    // Note: An inner WebContents that is hidden within the embedder could
-    // spuriously be set to visible (e.g. if its parent is display:none), but
-    // this is ignored here for now.
-    for (WebContents* inner : GetInnerWebContents()) {
-      static_cast<WebContentsImpl*>(inner)
-          ->UpdateVisibilityAndNotifyPageAndView(new_visibility, is_activity);
-    }
-  }
-
   if (!is_never_composited_ && hide_or_reveal &&
       new_visibility == Visibility::HIDDEN) {
     BrowserAccessibilityStateImpl::GetInstance()->OnWebContentsHidden(this);
@@ -4544,17 +3630,15 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
   // transitioned to the visible state. See crbug.com/383189046 for details.
   GetController().SetActive(page_visibility != PageVisibilityState::kHidden);
 
-  // DelegateWasShown() keeps track of crash metrics. This is safe to call for
-  // GuestViews, and inner frame trees. Call this only after visibility changes
+  // DelegateWasShown() keeps track of crash metrics. Call this only after visibility changes
   // and navigations have been processed to ensure clients have all information
   // necessary to log the correct crash metrics.
   if (page_visibility != PageVisibilityState::kHidden) {
     for (FrameTreeNode* node :
-         FrameTree::SubtreeAndInnerTreeNodes(GetPrimaryMainFrame())) {
-      if (RenderFrameProxyHost* proxy_to_parent_or_outer_delegate =
-              node->render_manager()->GetProxyToParentOrOuterDelegate()) {
-        proxy_to_parent_or_outer_delegate->cross_process_frame_connector()
-            ->DelegateWasShown();
+         FrameTree::DescendantNodes(GetPrimaryMainFrame())) {
+      if (RenderFrameProxyHost* proxy_to_parent =
+              node->render_manager()->GetProxyToParent()) {
+        proxy_to_parent->cross_process_frame_connector()->DelegateWasShown();
       }
     }
   }
@@ -4588,13 +3672,10 @@ void WebContentsImpl::RequestToLockPointer(
                        bad_message::WCI_REQUEST_LOCK_MOUSE_FENCED_FRAME);
     return;
   }
-  for (WebContentsImpl* current = this; current;
-       current = current->GetOuterWebContents()) {
-    if (current->pointer_lock_widget_) {
-      render_widget_host->GotResponseToPointerLockRequest(
-          blink::mojom::PointerLockResult::kAlreadyLocked);
-      return;
-    }
+  if (pointer_lock_widget_) {
+    render_widget_host->GotResponseToPointerLockRequest(
+        blink::mojom::PointerLockResult::kAlreadyLocked);
+    return;
   }
 
   bool widget_in_frame_tree = false;
@@ -4607,10 +3688,7 @@ void WebContentsImpl::RequestToLockPointer(
   }
 
   if (widget_in_frame_tree && delegate_) {
-    for (WebContentsImpl* current = this; current;
-         current = current->GetOuterWebContents()) {
-      current->pointer_lock_widget_ = render_widget_host;
-    }
+    pointer_lock_widget_ = render_widget_host;
     observers_.NotifyObservers(&WebContentsObserver::PointerLockRequested);
     delegate_->RequestPointerLock(this, user_gesture, last_unlocked_by_target);
   } else {
@@ -4639,10 +3717,7 @@ void WebContentsImpl::LostPointerLock(
   }
 
   pointer_lock_widget_->SendPointerLockLost();
-  for (WebContentsImpl* current = this; current;
-       current = current->GetOuterWebContents()) {
-    current->pointer_lock_widget_ = nullptr;
-  }
+  pointer_lock_widget_ = nullptr;
 
   if (delegate_) {
     delegate_->LostPointerLock();
@@ -4678,17 +3753,6 @@ bool WebContentsImpl::RequestKeyboardLock(
     NOTREACHED();
   }
 
-  // KeyboardLock is only supported when called by the top-level browsing
-  // context and is not supported in embedded content scenarios such as
-  // GuestView guests (<webview> tags, PDF viewer). However, some embedders
-  // (e.g. WebUIBrowserWindow) attach top-level tabs as inner WebContents and
-  // opt in via AllowKeyboardLockForInnerContents().
-  if (GetOuterWebContents() &&
-      (!delegate_ || !delegate_->AllowKeyboardLockForInnerContents(this))) {
-    render_widget_host->GotResponseToKeyboardLockRequest(false);
-    return false;
-  }
-
   esc_key_locked_ = esc_key_locked;
   keyboard_lock_widget_ = render_widget_host;
 
@@ -4719,40 +3783,6 @@ void WebContentsImpl::CancelKeyboardLock(
 
 RenderWidgetHostImpl* WebContentsImpl::GetKeyboardLockWidget() {
   return keyboard_lock_widget_;
-}
-
-bool WebContentsImpl::OnRenderFrameProxyVisibilityChanged(
-    RenderFrameProxyHost* render_frame_proxy_host,
-    blink::mojom::FrameVisibility visibility) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::OnRenderFrameProxyVisibilityChanged",
-                        "visibility", static_cast<int>(visibility));
-
-  // Check that we are responsible for the RenderFrameProxyHost by checking that
-  // its FrameTreeNode matches our `primary_frame_tree_` root. Otherwise this is
-  // not a visibility change that affects all frames in an inner WebContents.
-  if (render_frame_proxy_host->frame_tree_node() !=
-      primary_frame_tree_.root()) {
-    return false;
-  }
-
-  // Not reachable with MPArch based guests.
-  CHECK(!base::FeatureList::IsEnabled(features::kGuestViewMPArch));
-
-  DCHECK(GetOuterWebContents());
-
-  switch (visibility) {
-    case blink::mojom::FrameVisibility::kRenderedInViewport:
-      WasShown();
-      break;
-    case blink::mojom::FrameVisibility::kNotRendered:
-      WasHidden();
-      break;
-    case blink::mojom::FrameVisibility::kRenderedOutOfViewport:
-      WasOccluded();
-      break;
-  }
-  return true;
 }
 
 FrameTree* WebContentsImpl::CreateNewWindow(
@@ -4792,7 +3822,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     CHECK(session_storage_namespace_impl->IsFromContext(dom_storage_context));
   }
 
-  // TODO(crbug.com/40202416): Support a way for MPArch guests to support this.
   if (delegate_ &&
       delegate_->IsWebContentsCreationOverridden(
           opener, source_site_instance, params.window_container_type,
@@ -4815,13 +3844,8 @@ FrameTree* WebContentsImpl::CreateNewWindow(
   bool renderer_started_hidden =
       params.disposition == WindowOpenDisposition::NEW_BACKGROUND_TAB;
 
-  bool is_guest =
-      base::FeatureList::IsEnabled(features::kGuestViewMPArch)
-          ? opener->GetOutermostMainFrame()->frame_tree()->is_guest()
-          : IsGuest();
-  // While some guest types do not have a guest SiteInstance, the ones that
-  // don't all override WebContents creation above.
-  CHECK_EQ(source_site_instance->GetSecurityPrincipal().IsGuest(), is_guest);
+  // Nothing creates a SiteInstance for a guest.
+  CHECK(!source_site_instance->GetSecurityPrincipal().IsGuest());
 
   // We usually create the new window in the same BrowsingInstance (group of
   // script-related windows), by passing in the current SiteInstance.  However,
@@ -4829,26 +3853,9 @@ FrameTree* WebContentsImpl::CreateNewWindow(
   // SiteInstance is created in a new BrowsingInstance.
   scoped_refptr<SiteInstance> site_instance;
   if (params.opener_suppressed) {
-    if (is_guest) {
-      // For guests, noopener windows can be created in a new BrowsingInstance
-      // as long as they preserve the guest's StoragePartition.
-      site_instance =
-          SiteInstance::CreateForGuest(GetBrowserContext(), partition_config);
-    } else {
-      site_instance = SiteInstance::Create(GetBrowserContext());
-    }
+    site_instance = SiteInstance::Create(GetBrowserContext());
   } else {
     site_instance = source_site_instance;
-  }
-
-  if (is_guest && base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(*opener)) {
-      return guest->CreateNewWindow(
-          params.disposition, params.target_url, params.frame_name,
-          std::move(site_instance),
-          !params.opener_suppressed ? opener : nullptr);
-    }
-    return nullptr;
   }
 
   // Create the new web contents. This will automatically create the new
@@ -4873,14 +3880,9 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     create_params.picture_in_picture_options = *(params.pip_options);
   }
 
-  std::unique_ptr<WebContentsImpl> new_contents;
-  if (!is_guest) {
-    create_params.context = view_->GetNativeView();
-    new_contents = WebContentsImpl::Create(create_params);
-  } else {
-    new_contents =
-        GetBrowserPluginGuest()->CreateNewGuestWindow(create_params);
-  }
+  create_params.context = view_->GetNativeView();
+  std::unique_ptr<WebContentsImpl> new_contents =
+      WebContentsImpl::Create(create_params);
   new_contents->GetController().SetSessionStorageNamespace(
       partition_config, session_storage_namespace);
 
@@ -4903,19 +3905,17 @@ FrameTree* WebContentsImpl::CreateNewWindow(
   // Save the window for later if we're not suppressing the opener (since it
   // will be shown immediately).
   if (!params.opener_suppressed) {
-    if (!is_guest) {
-      WebContentsView* new_view = new_contents_impl->view_.get();
+    WebContentsView* new_view = new_contents_impl->view_.get();
 
-      // TODO(brettw): It seems bogus that we have to call this function on the
-      // newly created object and give it one of its own member variables.
-      RenderWidgetHostView* widget_view = new_view->CreateViewForWidget(
-          new_contents_impl->GetRenderViewHost()->GetWidget());
-      view_->SetOverscrollControllerEnabled(CanOverscrollContent());
-      if (!renderer_started_hidden) {
-        // RenderWidgets for frames always initialize as hidden. If the renderer
-        // created this window as visible, then we show it here.
-        widget_view->Show();
-      }
+    // TODO(brettw): It seems bogus that we have to call this function on the
+    // newly created object and give it one of its own member variables.
+    RenderWidgetHostView* widget_view = new_view->CreateViewForWidget(
+        new_contents_impl->GetRenderViewHost()->GetWidget());
+    view_->SetOverscrollControllerEnabled(CanOverscrollContent());
+    if (!renderer_started_hidden) {
+      // RenderWidgets for frames always initialize as hidden. If the renderer
+      // created this window as visible, then we show it here.
+      widget_view->Show();
     }
     // Save the created window associated with the route so we can show it
     // later.
@@ -5012,16 +4012,13 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     load_params->download_policy = params.download_policy;
     load_params->started_by_ad = params.started_by_ad;
 
-    if (delegate_ && !is_guest &&
-        !delegate_->ShouldResumeRequestsForCreatedWindow()) {
+    if (delegate_ && !delegate_->ShouldResumeRequestsForCreatedWindow()) {
       // We are in asynchronous add new contents path, delay navigation.
       DCHECK(!contents_to_load->delayed_open_url_params_);
       contents_to_load->delayed_load_url_params_ = std::move(load_params);
     } else {
       contents_to_load->GetController().LoadURLWithParams(*load_params.get());
-      if (!is_guest) {
-        contents_to_load->Focus();
-      }
+      contents_to_load->Focus();
     }
   }
 
@@ -5105,11 +4102,6 @@ WebContents* WebContentsImpl::ShowCreatedWindow(
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::ShowCreatedWindow",
                         "opener", opener, "main_frame_widget_route_id",
                         main_frame_widget_route_id);
-
-  if (GuestPageHolderImpl::FromRenderFrameHost(*opener)) {
-    // opened from a guest with MPArch, we don't need to do anything.
-    return nullptr;
-  }
 
   // This method is the renderer requesting an existing top level window to
   // show a new top level window that the renderer created. Each top level
@@ -5201,42 +4193,6 @@ void WebContentsImpl::ShowCreatedWidget(int process_id,
     return;
   }
 
-  // GetOutermostWebContents() returns |this| if there are no outer WebContents.
-  auto* outer_web_contents = GetOuterWebContents();
-  auto* outermost_web_contents = GetOutermostWebContents();
-  RenderWidgetHostView* view =
-      outermost_web_contents->GetRenderWidgetHostView();
-  // It's not entirely obvious why we need the transform only in the case where
-  // the outer webcontents is not the same as the outermost webcontents. It may
-  // be due to the fact that oopifs that are children of the mainframe get
-  // correct values for their screenrects, but deeper cross-process frames do
-  // not. Hopefully this can be resolved with https://crbug.com/928825.
-  // Handling these cases separately is needed for http://crbug.com/1015298.
-  bool needs_transform = this != outermost_web_contents &&
-                         outermost_web_contents != outer_web_contents;
-
-  gfx::Rect transformed_rect(initial_rect);
-  gfx::Rect transformed_anchor_rect(initial_anchor_rect);
-  RenderWidgetHostView* this_view = GetRenderWidgetHostView();
-  if (needs_transform) {
-    // We need to transform the coordinates of initial_rect.
-    gfx::Point origin =
-        this_view->TransformPointToRootCoordSpace(initial_rect.origin());
-    gfx::Point bottom_right =
-        this_view->TransformPointToRootCoordSpace(initial_rect.bottom_right());
-    transformed_rect =
-        gfx::Rect(origin.x(), origin.y(), bottom_right.x() - origin.x(),
-                  bottom_right.y() - origin.y());
-
-    origin =
-        this_view->TransformPointToRootCoordSpace(initial_anchor_rect.origin());
-    bottom_right = this_view->TransformPointToRootCoordSpace(
-        initial_anchor_rect.bottom_right());
-    transformed_anchor_rect =
-        gfx::Rect(origin.x(), origin.y(), bottom_right.x() - origin.x(),
-                  bottom_right.y() - origin.y());
-  }
-
   RenderWidgetHostImpl* render_widget_host_impl = widget_host_view->host();
 
   // A background tab cannot show a popup over the active tab.
@@ -5247,15 +4203,15 @@ void WebContentsImpl::ShowCreatedWidget(int process_id,
 
   auto permission_exclusion_area_bounds =
       PermissionControllerImpl::FromBrowserContext(GetBrowserContext())
-          ->GetExclusionAreaBoundsInScreen(outermost_web_contents);
+          ->GetExclusionAreaBoundsInScreen(this);
   if (permission_exclusion_area_bounds &&
-      permission_exclusion_area_bounds->Intersects(transformed_rect)) {
+      permission_exclusion_area_bounds->Intersects(initial_rect)) {
     render_widget_host_impl->ShutdownAndDestroyWidget(true);
     return;
   }
 
-  widget_host_view->InitAsPopup(view, transformed_rect,
-                                transformed_anchor_rect);
+  widget_host_view->InitAsPopup(GetRenderWidgetHostView(), initial_rect,
+                                initial_anchor_rect);
 
   // Renderer-owned popup widgets wait for the renderer to request for them
   // to be shown. We signal that this condition is satisfied by calling Init().
@@ -5282,11 +4238,6 @@ std::optional<CreatedWindow> WebContentsImpl::GetCreatedWindow(
   WebContentsImpl* new_contents = result.contents.get();
   pending_contents_.erase(key);
   RemoveWebContentsDestructionObserver(new_contents);
-
-  // Don't initialize the guest WebContents immediately.
-  if (new_contents->IsGuest()) {
-    return result;
-  }
 
   if (!new_contents->GetPrimaryMainFrame()
            ->GetProcess()
@@ -5337,15 +4288,7 @@ void WebContentsImpl::RequestMediaAccessPermission(
                         "render_process_id", request.render_process_id,
                         "render_frame_id", request.render_frame_id);
 
-  if (GuestPageHolderImpl* guest =
-          render_frame_host
-              ? GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)
-              : nullptr) {
-    if (auto* delegate = guest->delegate()) {
-      delegate->GuestRequestMediaAccessPermission(request, std::move(callback));
-      return;
-    }
-  } else if (delegate_) {
+  if (delegate_) {
     delegate_->RequestMediaAccessPermission(this, request, std::move(callback));
     return;
   }
@@ -5380,14 +4323,6 @@ bool WebContentsImpl::CheckMediaAccessPermission(
   DCHECK(type == blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE ||
          type == blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE);
 
-  if (auto* guest =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    if (auto* delegate = guest->delegate()) {
-      return delegate->GuestCheckMediaAccessPermission(render_frame_host,
-                                                       security_origin, type);
-    }
-    return false;
-  }
   return delegate_ && delegate_->CheckMediaAccessPermission(
                           render_frame_host, security_origin, type);
 }
@@ -5564,11 +4499,7 @@ TextInputManager* WebContentsImpl::GetTextInputManager() {
     return nullptr;
   }
 
-  if (GetOuterWebContents()) {
-    return GetOuterWebContents()->GetTextInputManager();
-  }
-
-  if (!text_input_manager_ && !browser_plugin_guest_) {
+  if (!text_input_manager_) {
     text_input_manager_ = std::make_unique<TextInputManager>();
   }
 
@@ -5700,19 +4631,6 @@ void WebContentsImpl::ResizeDueToAutoResize(
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::ResizeDueToAutoResize",
                         "render_widget_host", render_widget_host);
 
-  // If we are a guest frame tree and the RenderWidgetHost is the same as the
-  // guest's main frame widget, then send the guest a notification about the
-  // resize.
-  if (render_widget_host->frame_tree()->is_guest() &&
-      render_widget_host->frame_tree()->GetMainFrame()->GetRenderWidgetHost() ==
-          render_widget_host) {
-    if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(
-            *render_widget_host->frame_tree()->GetMainFrame())) {
-      guest->delegate()->GuestResizeDueToAutoResize(new_size);
-    }
-    return;
-  }
-
   if (render_widget_host != GetRenderViewHost()->GetWidget()) {
     return;
   }
@@ -5785,17 +4703,6 @@ WebContents* WebContentsImpl::OpenURL(
     } else {
       // If the node doesn't exist it was probably removed from its frame tree.
       // In that case, abort since continuing would navigate the root frame.
-      return nullptr;
-    }
-  }
-
-  if (source_render_frame_host &&
-      base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(
-            *source_render_frame_host)) {
-      if (auto* delegate = guest->delegate()) {
-        delegate->GuestOpenURL(params, std::move(navigation_handle_callback));
-      }
       return nullptr;
     }
   }
@@ -6154,23 +5061,6 @@ void WebContentsImpl::SaveFrameWithHeaders(
 
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SaveFrameWithHeaders",
                         "url", url, "headers", headers);
-  // Check and see if the guest can handle this.
-  if (delegate_) {
-    WebContents* guest_web_contents = nullptr;
-    if (browser_plugin_embedder_) {
-      BrowserPluginGuest* guest = browser_plugin_embedder_->GetFullPageGuest();
-      if (guest) {
-        guest_web_contents = guest->GetWebContents();
-      }
-    } else if (browser_plugin_guest_) {
-      guest_web_contents = this;
-    }
-
-    if (guest_web_contents && delegate_->GuestSaveFrame(guest_web_contents)) {
-      return;
-    }
-  }
-
   if (!GetLastCommittedURL().is_valid()) {
     return;
   }
@@ -6403,10 +5293,7 @@ bool WebContentsImpl::GotResponseToPointerLockRequest(
     }
   }
 
-  for (WebContentsImpl* current = this; current;
-       current = current->GetOuterWebContents()) {
-    current->pointer_lock_widget_ = nullptr;
-  }
+  pointer_lock_widget_ = nullptr;
 
   return false;
 }
@@ -6421,10 +5308,7 @@ void WebContentsImpl::DropPointerLockForTesting() {
   if (pointer_lock_widget_) {
     pointer_lock_widget_->RejectPointerLockOrUnlockIfNecessary(
         blink::mojom::PointerLockResult::kUnknownError);
-    for (WebContentsImpl* current = this; current;
-         current = current->GetOuterWebContents()) {
-      current->pointer_lock_widget_ = nullptr;
-    }
+    pointer_lock_widget_ = nullptr;
   }
 }
 
@@ -6439,16 +5323,6 @@ bool WebContentsImpl::GotResponseToKeyboardLockRequest(bool allowed) {
   // the dtor for `this`.
   if (WebContentsImpl::FromRenderWidgetHostImpl(keyboard_lock_widget_) !=
       this) {
-    return false;
-  }
-  // KeyboardLock is only supported when called by the top-level browsing
-  // context and is not supported in embedded content scenarios such as
-  // GuestView guests (<webview> tags, PDF viewer). However, some embedders
-  // (e.g. WebUIBrowserWindow) attach top-level tabs as inner WebContents and
-  // opt in via AllowKeyboardLockForInnerContents().
-  if (GetOuterWebContents() &&
-      (!delegate_ || !delegate_->AllowKeyboardLockForInnerContents(this))) {
-    keyboard_lock_widget_->GotResponseToKeyboardLockRequest(false);
     return false;
   }
   keyboard_lock_widget_->GotResponseToKeyboardLockRequest(allowed);
@@ -6894,10 +5768,6 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
     BrowserAccessibilityStateImpl::GetInstance()->OnPageNavigationComplete();
   }
 
-  // TODO(crbug.com/40202416): MPArch GuestView: We might need to look up the
-  // preferences for the navigation here and adjust the guest, but for now
-  // SetWebPreferences does not adjust the guest frame tree so we look for the
-  // preferences matching the primary main frame.
   if (web_preferences_) {
     // Update the WebPreferences for this WebContents that depends on changes
     // that might occur during navigation. This will only update the preferences
@@ -7484,16 +6354,6 @@ void WebContentsImpl::PrintCrossProcessSubframe(
     RenderFrameHostImpl* subframe_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::PrintCrossProcessSubframe",
                         "subframe", subframe_host);
-  auto* outer_contents = GetOuterWebContents();
-  if (outer_contents) {
-    // When an extension or app page is printed, the content should be
-    // composited with outer content, so the outer contents should handle the
-    // print request.
-    outer_contents->PrintCrossProcessSubframe(rect, document_cookie,
-                                              subframe_host);
-    return;
-  }
-
   // If there is no delegate such as in tests or during deletion, do nothing.
   if (!delegate_) {
     return;
@@ -7774,10 +6634,6 @@ void WebContentsImpl::OnFirstVisuallyNonEmptyPaint(PageImpl& page) {
   }
 }
 
-bool WebContentsImpl::IsGuest() {
-  return !!browser_plugin_guest_;
-}
-
 void WebContentsImpl::NotifyBeforeFormRepostWarningShow() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::NotifyBeforeFormRepostWarningShow");
@@ -7922,17 +6778,6 @@ void WebContentsImpl::NotifyViewSwapped(RenderViewHost* old_view,
   observers_.NotifyObservers(&WebContentsObserver::RenderViewHostChanged,
                              old_view, new_view);
   view_->RenderViewHostChanged(old_view, new_view);
-
-  // If this is an inner WebContents that has swapped views, we need to reattach
-  // it to its outer WebContents.
-  if (node_.outer_web_contents()) {
-    ReattachToOuterWebContentsFrame();
-  }
-
-  // Ensure that the associated embedder gets cleared after a RenderViewHost
-  // gets swapped, so we don't reuse the same embedder next time a
-  // RenderViewHost is attached to this WebContents.
-  RemoveBrowserPluginEmbedder();
 }
 
 void WebContentsImpl::NotifyFrameSwapped(RenderFrameHostImpl* old_frame,
@@ -8049,17 +6894,6 @@ void WebContentsImpl::ShowContextMenu(
 
   ContextMenuParams context_menu_params(params);
 
-  // Give guest a first crack at the context menu.
-  if (GuestPageHolderImpl* guest_holder =
-          GuestPageHolderImpl::FromRenderFrameHost(render_frame_host)) {
-    if (auto* guest_delegate = guest_holder->delegate()) {
-      if (guest_delegate->GuestHandleContextMenu(render_frame_host,
-                                                 context_menu_params)) {
-        return;
-      }
-    }
-  }
-
   // Allow WebContentsDelegates to handle the context menu operation first.
   if (delegate_ &&
       delegate_->HandleContextMenu(render_frame_host, context_menu_params)) {
@@ -8128,13 +6962,7 @@ void WebContentsImpl::RunJavaScriptDialog(
 
   bool should_suppress = false;
   JavaScriptDialogManager* dialog_manager = nullptr;
-  // Give guest a first crack at the dialog.
-  if (GuestPageHolderImpl* guest_holder =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    if (auto* guest_delegate = guest_holder->delegate()) {
-      dialog_manager = guest_delegate->GuestGetJavascriptDialogManager();
-    }
-  } else if (delegate_) {
+  if (delegate_) {
     dialog_manager = delegate_->GetJavaScriptDialogManager(this);
     should_suppress = delegate_->ShouldSuppressDialogs(this);
   }
@@ -8217,13 +7045,6 @@ void WebContentsImpl::NotifyOnJavaScriptDialogDismiss(
 }
 
 void WebContentsImpl::Close(RenderFrameHostImpl* render_frame_host) {
-  if (GuestPageHolderImpl* guest_holder =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    if (auto* guest_delegate = guest_holder->delegate()) {
-      guest_delegate->GuestClose();
-    }
-    return;
-  }
   Close();
 }
 
@@ -8261,13 +7082,7 @@ void WebContentsImpl::RunBeforeUnloadConfirm(
 
   JavaScriptDialogManager* dialog_manager = nullptr;
   bool should_suppress = false;
-  // Give guest a first crack at the dialog.
-  if (GuestPageHolderImpl* guest_holder =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    if (auto* guest_delegate = guest_holder->delegate()) {
-      dialog_manager = guest_delegate->GuestGetJavascriptDialogManager();
-    }
-  } else if (delegate_) {
+  if (delegate_) {
     dialog_manager = delegate_->GetJavaScriptDialogManager(this);
     should_suppress = delegate_->ShouldSuppressDialogs(this);
   }
@@ -8451,10 +7266,6 @@ RenderViewHostDelegateView* WebContentsImpl::GetDelegateView() {
 
 const blink::RendererPreferences& WebContentsImpl::GetRendererPrefs(
     RenderViewHostImpl* render_view_host) {
-  if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(
-          *render_view_host->frame_tree()->GetMainFrame())) {
-    return guest->GetRendererPrefs();
-  }
   RenderViewHostImpl::GetPlatformSpecificPrefs(&renderer_preferences_);
   return renderer_preferences_;
 }
@@ -8462,36 +7273,7 @@ const blink::RendererPreferences& WebContentsImpl::GetRendererPrefs(
 const blink::web_pref::WebPreferences&
 WebContentsImpl::GetOrCreateWebPreferences(
     RenderViewHostImpl* render_view_host) {
-  if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(
-          *render_view_host->frame_tree()->GetMainFrame())) {
-    return guest->GetWebPreferences();
-  }
   return GetOrCreateWebPreferences();
-}
-
-RenderFrameHostImpl* WebContentsImpl::GetOuterWebContentsFrame() {
-  if (GetOuterDelegateFrameTreeNodeId().is_null()) {
-    return nullptr;
-  }
-
-  FrameTreeNode* outer_node =
-      FrameTreeNode::GloballyFindByID(GetOuterDelegateFrameTreeNodeId());
-  // The outer node should be in the outer WebContents.
-  DCHECK_EQ(&outer_node->frame_tree(),
-            &GetOuterWebContents()->GetPrimaryFrameTree());
-  return outer_node->parent();
-}
-
-WebContentsImpl* WebContentsImpl::GetOuterWebContents() {
-  return node_.outer_web_contents();
-}
-
-std::vector<WebContents*> WebContentsImpl::GetInnerWebContents() {
-  std::vector<WebContents*> all_inner_contents;
-  const auto& inner_contents = node_.GetInnerWebContents();
-  all_inner_contents.insert(all_inner_contents.end(), inner_contents.begin(),
-                            inner_contents.end());
-  return all_inner_contents;
 }
 
 WebContentsImpl* WebContentsImpl::GetResponsibleWebContents() {
@@ -8507,66 +7289,14 @@ WebContentsImpl* WebContentsImpl::GetResponsibleWebContents() {
       GetPrimaryMainFrame()->GetOutermostMainFrameOrEmbedder());
 }
 
-WebContentsImpl* WebContentsImpl::GetFocusedWebContents() {
-  return WebContentsImpl::FromFrameTreeNode(GetFocusedFrameTree()->root());
-}
-
 FrameTree* WebContentsImpl::GetFocusedFrameTree() {
-  return GetOutermostWebContents()->node_.focused_frame_tree();
+  return &primary_frame_tree_;
 }
 
 void WebContentsImpl::SetFocusToLocationBar() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetFocusToLocationBar");
   if (delegate_) {
     delegate_->SetFocusToLocationBar();
-  }
-}
-
-bool WebContentsImpl::ContainsOrIsFocusedWebContents() {
-  for (WebContentsImpl* focused_contents = GetFocusedWebContents();
-       focused_contents;
-       focused_contents = focused_contents->GetOuterWebContents()) {
-    if (focused_contents == this) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-void WebContentsImpl::RemoveBrowserPluginEmbedder() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::RemoveBrowserPluginEmbedder");
-  browser_plugin_embedder_.reset();
-}
-
-WebContentsImpl* WebContentsImpl::GetOutermostWebContents() {
-  WebContentsImpl* root = this;
-  while (root->GetOuterWebContents()) {
-    root = root->GetOuterWebContents();
-  }
-  return root;
-}
-
-void WebContentsImpl::InnerWebContentsCreated(WebContents* inner_web_contents) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::InnerWebContentsCreated");
-  observers_.NotifyObservers(&WebContentsObserver::InnerWebContentsCreated,
-                             inner_web_contents);
-}
-
-void WebContentsImpl::InnerWebContentsAttached(
-    WebContents* inner_web_contents) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::InnerWebContentsAttached");
-  if (inner_web_contents->IsCurrentlyAudible()) {
-    OnAudioStateChanged();
-  }
-}
-
-void WebContentsImpl::InnerWebContentsDetached(
-    WebContents* inner_web_contents) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::InnerWebContentsDetached");
-  if (!IsBeingDestroyed()) {
-    OnAudioStateChanged();
   }
 }
 
@@ -8612,17 +7342,6 @@ void WebContentsImpl::RenderViewTerminated(RenderViewHost* rvh,
   auto* rvh_impl = static_cast<RenderViewHostImpl*>(rvh);
   if (IsBeingDestroyed() || rvh_impl->frame_tree()->IsBeingDestroyed()) {
     return;
-  }
-
-  // If we are a guest frame tree and the RenderViewHost is the main frame's RVH
-  // then notify that the guest's main frame process went away.
-  if (rvh_impl->frame_tree()->is_guest() &&
-      rvh_impl->frame_tree()->GetMainFrame()->render_view_host() == rvh_impl) {
-    if (auto* guest = GuestPageHolderImpl::FromRenderFrameHost(
-            *rvh_impl->frame_tree()->GetMainFrame())) {
-      guest->delegate()->GuestMainFrameProcessGone(status);
-      return;
-    }
   }
 
   if (rvh != GetRenderViewHost()) {
@@ -8740,12 +7459,6 @@ void WebContentsImpl::UpdateWindowPreferredSize(
     RenderFrameHostImpl* render_frame_host,
     const gfx::Size& pref_size) {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::UpdatePreferredSize");
-  if (auto* guest =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    guest->delegate()->GuestUpdateWindowPreferredSize(pref_size);
-    return;
-  }
-
   CHECK(render_frame_host->IsInPrimaryMainFrame());
 
   const gfx::Size old_size = GetPreferredSize();
@@ -8934,15 +7647,11 @@ void WebContentsImpl::DidChangeLoadProgressForMainFrame(
   DCHECK(render_frame_host->is_main_frame());
   if (!render_frame_host->IsOutermostMainFrame()) {
     // If this main frame isn't an outermost main frame but an embedded
-    // main frame then return. ie. a fenced frame inside a guest.
+    // main frame then return. i.e. a fenced frame.
     return;
   }
 
-  if (auto* guest =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    guest->delegate()->GuestDidChangeLoadProgress(
-        render_frame_host->frame_tree()->GetLoadProgress());
-  } else if (render_frame_host->IsInPrimaryMainFrame()) {
+  if (render_frame_host->IsInPrimaryMainFrame()) {
     double load_progress = GetLoadProgress();
 
     // The delegate is notified immediately for the first and last updates.
@@ -9120,15 +7829,11 @@ void WebContentsImpl::DocumentOnLoadCompleted(
   DCHECK(render_frame_host->is_main_frame());
   if (!render_frame_host->IsOutermostMainFrame()) {
     // If this main frame isn't an outermost main frame but an embedded
-    // main frame then return. )ie. a fenced frame inside a guest).
+    // main frame then return. i.e. a fenced frame.
     return;
   }
 
-  if (auto* guest =
-          GuestPageHolderImpl::FromRenderFrameHost(*render_frame_host)) {
-    ShowInsecureLocalhostWarningIfNeeded(render_frame_host->GetPage());
-    guest->delegate()->GuestDocumentOnLoadCompleted();
-  } else if (render_frame_host->IsInPrimaryMainFrame()) {
+  if (render_frame_host->IsInPrimaryMainFrame()) {
     // Don't dispatch DocumentOnLoadCompletedInPrimaryMainFrame for non-primary
     // main frames. As most of the observers are interested only in the onload
     // completion of the current document in the primary main frame. Since the
@@ -9230,64 +7935,14 @@ void WebContentsImpl::UpdateTargetURL(RenderFrameHostImpl* render_frame_host,
   }
 }
 
-void WebContentsImpl::SetAsFocusedWebContentsIfNecessary() {
-  SetFocusedFrameTree(&GetPrimaryFrameTree());
-}
-
-void WebContentsImpl::SetFocusedFrameTree(FrameTree* frame_tree_to_focus) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetFocusedFrameTree");
-  DCHECK(frame_tree_to_focus);
-
-  // Only change focus if we are not currently focused.
-  FrameTree* old_focused_frame_tree = GetFocusedFrameTree();
-  if (old_focused_frame_tree == frame_tree_to_focus) {
-    return;
-  }
-
-  GetOutermostWebContents()->node_.SetFocusedFrameTree(frame_tree_to_focus);
-
-  // Send a page level blur to the `old_focused_frame_tree` so that it displays
-  // inactive UI and focus `frame_tree_to_focus` to activate it.
-  if (old_focused_frame_tree) {
-    old_focused_frame_tree->root()
-        ->current_frame_host()
-        ->GetRenderWidgetHost()
-        ->SetPageFocus(false);
-  }
-
-  // Make sure the outer frame trees knows our frame is focused. Otherwise, the
-  // outer renderer could have the element before or after the frame element
-  // focused which would return early without actually advancing focus.
-  RenderFrameHostImpl::UpdateAXFocusDeferScope focus_defer_scope(
-      *frame_tree_to_focus->root()
-           ->current_frame_host()
-           ->GetOutermostMainFrameOrEmbedder());
-  if (frame_tree_to_focus->GetFocusedFrame() &&
-      frame_tree_to_focus->GetFocusedFrame()
-          ->current_frame_host()
-          ->inner_tree_main_frame_tree_node_id()) {
-    // If an inner frame tree, in `frame_tree_to_focus`, had focus, the
-    // placeholder RenderFrameHost needs to be unset as the focused frame in
-    // `frame_tree_to_focus`.
-    frame_tree_to_focus->SetFocusedFrame(frame_tree_to_focus->root(), nullptr);
-  }
-  frame_tree_to_focus->FocusOuterFrameTrees();
-
-  frame_tree_to_focus->root()
-      ->current_frame_host()
-      ->GetRenderWidgetHost()
-      ->SetPageFocus(true);
-}
-
 void WebContentsImpl::SetFocusedFrame(FrameTreeNode* node,
                                       SiteInstanceGroup* source) {
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SetFocusedFrame",
                         "frame_tree_node", node, "source_site_instance_group",
                         source);
 
-  if (GetFocusedFrameTree()->GetFocusedFrame()) {
-    RenderFrameHostImpl* focused_rfh =
-        GetFocusedFrameTree()->GetFocusedFrame()->current_frame_host();
+  if (FrameTreeNode* focused_node = primary_frame_tree_.GetFocusedFrame()) {
+    RenderFrameHostImpl* focused_rfh = focused_node->current_frame_host();
     // This is only enforced for focus changes that cross a fenced frame
     // boundary.
     if (!node->current_frame_host()->VerifyFencedFrameFocusChange(
@@ -9296,69 +7951,10 @@ void WebContentsImpl::SetFocusedFrame(FrameTreeNode* node,
     }
   }
 
-  // Focus will not be in a consistent state until the focused frame tree is
-  // also updated (if necessary).
   RenderFrameHostImpl::UpdateAXFocusDeferScope focus_defer_scope(
       *node->current_frame_host()->GetOutermostMainFrameOrEmbedder());
 
   node->frame_tree().SetFocusedFrame(node, source);
-
-  auto* inner_contents = node_.GetInnerWebContentsInFrame(node);
-
-  // We currently do not need to descend into inner frame trees that
-  // are not an inner WebContents for focus. If `inner_contents` is null,
-  // then the only supported inner frame tree type would be fenced frames.
-  // An embedding frame focusing a fenced frame is not allowed since that would
-  // be an information leak.  If a renderer attempts to do that, that should be
-  // blocked by `RenderFrameProxyHost::DidFocusFrame()`.
-  //
-  // TODO(https://crbug.com/376085320): MPArch based <webview> allows focus on
-  // the inner frame tree node. For now, disable this DCHECK when the flag is
-  // enabled.
-  DCHECK(base::FeatureList::IsEnabled(features::kGuestViewMPArch) ||
-         inner_contents ||
-         node->current_frame_host()
-             ->inner_tree_main_frame_tree_node_id()
-             .is_null());
-
-  if (inner_contents) {
-    // An inner WebContents is not created from Fenced Frames so we
-    // shouldn't end up in this branch.
-    DCHECK(!node->IsInFencedFrameTree());
-
-    // |this| is an outer WebContents and |node| represents an inner
-    // WebContents. Transfer the focus to the inner contents if |this| is
-    // focused.
-    if (GetFocusedWebContents() == this) {
-      inner_contents->SetAsFocusedWebContentsIfNecessary();
-    }
-  } else if (node_.OuterContentsFrameTreeNode() &&
-             node_.OuterContentsFrameTreeNode()
-                     ->current_frame_host()
-                     ->GetSiteInstance()
-                     ->group() == source) {
-    // A GuestView embedding a fenced frame will have an
-    // OuterContentsFrameTreeNode. However, it will not have the same site
-    // instance because a FencedFrame creates a new BrowsingInstance.
-    DCHECK(!node->IsInFencedFrameTree());
-
-    // |this| is an inner WebContents, |node| is its main FrameTreeNode and
-    // the outer WebContents FrameTreeNode is at |source|'s SiteInstance.
-    // Transfer the focus to the inner WebContents if the outer WebContents is
-    // focused. This branch is used when an inner WebContents is focused through
-    // its RenderFrameProxyHost (via FrameFocused mojo call, used to
-    // implement the window.focus() API).
-    if (GetFocusedWebContents() == GetOuterWebContents()) {
-      SetFocusedFrameTree(&node->frame_tree());
-    }
-  } else if (!GetOuterWebContents() || GetFocusedWebContents() == this) {
-    // This is an outermost WebContents or we are currently focused so allow
-    // the requested node's frame tree to be focused. The
-    // (GetFocusedWebContents() == this) is needed when there are multiple
-    // frame trees within an inner WebContents (ie. a GuestView with fenced
-    // frames).
-    SetFocusedFrameTree(&node->frame_tree());
-  }
 
   CloseListenerManager::DidChangeFocusedFrame(this);
 
@@ -9403,20 +7999,6 @@ void WebContentsImpl::DidCallFocus() {
   // The other contents is independent of this contents, so release the
   // fullscreen block.
   fullscreen_block.RunAndReset();
-}
-
-void WebContentsImpl::OnAdvanceFocus(RenderFrameHostImpl* source_rfh) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::OnAdvanceFocus",
-                        "render_frame_host", source_rfh);
-  // When a RenderFrame needs to advance focus to a `blink::RemoteFrame` (by
-  // hitting TAB), the `blink::RemoteFrame` sends an IPC to
-  // RenderFrameProxyHost. When this RenderFrameProxyHost represents an inner
-  // WebContents, the outer WebContents needs to focus the inner WebContents.
-  if (GetOuterWebContents() &&
-      GetOuterWebContents() == WebContents::FromRenderFrameHost(source_rfh) &&
-      GetFocusedWebContents() == GetOuterWebContents()) {
-    SetAsFocusedWebContentsIfNecessary();
-  }
 }
 
 void WebContentsImpl::OnFocusedElementChangedInFrame(
@@ -9517,51 +8099,16 @@ bool WebContentsImpl::ShouldIgnoreWebInputEvents(
       return true;
     }
   }
-  WebContentsImpl* web_contents = GetOuterWebContents();
-  if (!web_contents) {
-    return false;
-  }
-  return web_contents->ShouldIgnoreWebInputEvents(event);
+  return false;
 }
 
 bool WebContentsImpl::ShouldIgnoreInputEvents() {
-  if (ignore_input_events_count_ > 0 ||
-      !web_input_event_audit_callbacks_.empty()) {
-    return true;
-  }
-  WebContentsImpl* web_contents = GetOuterWebContents();
-  if (!web_contents) {
-    return false;
-  }
-  return web_contents->ShouldIgnoreInputEvents();
+  return ignore_input_events_count_ > 0 ||
+         !web_input_event_audit_callbacks_.empty();
 }
 
 bool WebContentsImpl::ShouldIgnoreA11yInputEvents() {
-  if (ignore_a11y_input_count_ > 0) {
-    return true;
-  }
-  WebContentsImpl* web_contents = GetOuterWebContents();
-  if (!web_contents) {
-    return false;
-  }
-  return web_contents->ShouldIgnoreA11yInputEvents();
-}
-
-void WebContentsImpl::FocusOwningWebContents(
-    RenderWidgetHostImpl* render_widget_host) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::FocusOwningWebContents",
-                        "render_widget_host", render_widget_host);
-  RenderWidgetHostImpl* main_frame_widget_host =
-      GetPrimaryMainFrame()->GetRenderWidgetHost();
-  RenderWidgetHostImpl* focused_widget =
-      GetFocusedRenderWidgetHost(main_frame_widget_host);
-
-  if (focused_widget != render_widget_host &&
-      (!focused_widget ||
-       focused_widget->delegate() != render_widget_host->delegate())) {
-    SetAsFocusedWebContentsIfNecessary();
-  } else {
-  }
+  return ignore_a11y_input_count_ > 0;
 }
 
 void WebContentsImpl::OnIgnoredUIEvent() {
@@ -9672,10 +8219,6 @@ void WebContentsImpl::CancelModalDialogsForRenderManager() {
   // deferrer would prevent us from swapping out. We also clear the state
   // because this is a cross-process navigation, which means that it's a new
   // site that should not have to pay for the sins of its predecessor.
-  //
-  // Note that we don't bother telling |browser_plugin_embedder_| because the
-  // cross-process navigation will either destroy the browser plugins or not
-  // require their dialogs to close.
   CancelDialogManagerDialogs(/*reset_state=*/true);
 }
 
@@ -9757,33 +8300,10 @@ void WebContentsImpl::CreateRenderWidgetHostViewForRenderManager(
       "content", "WebContentsImpl::CreateRenderWidgetHostViewForRenderManager",
       "render_view_host", render_view_host);
 
-  bool is_inner_frame_tree = [&]() {
-    FrameTree* frame_tree =
-        static_cast<RenderViewHostImpl*>(render_view_host)->frame_tree();
-    switch (frame_tree->type()) {
-      case FrameTree::Type::kPrimary:
-        return false;
-      case FrameTree::Type::kFencedFrame:
-      case FrameTree::Type::kGuest:
-        return true;
-    }
-  }();
-
-  if (is_inner_frame_tree) {
-    WebContentsViewChildFrame::CreateRenderWidgetHostViewForInnerFrameTree(
-        this, render_view_host->GetWidget());
-  } else {
-    RenderWidgetHostViewBase* rwh_view =
-        view_->CreateViewForWidget(render_view_host->GetWidget());
-    view_->SetOverscrollControllerEnabled(CanOverscrollContent());
-    rwh_view->SetSize(GetSizeForMainFrame());
-  }
-}
-
-void WebContentsImpl::ReattachOuterDelegateIfNeeded() {
-  if (node_.outer_web_contents()) {
-    ReattachToOuterWebContentsFrame();
-  }
+  RenderWidgetHostViewBase* rwh_view =
+      view_->CreateViewForWidget(render_view_host->GetWidget());
+  view_->SetOverscrollControllerEnabled(CanOverscrollContent());
+  rwh_view->SetSize(GetSizeForMainFrame());
 }
 
 bool WebContentsImpl::CreateRenderViewForRenderManager(
@@ -9824,16 +8344,6 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
             ->GetPage()
             .text_autosizer_page_info()
             .Clone());
-  }
-
-  // If `render_view_host` is for an inner WebContents, ensure that its
-  // RenderWidgetHostView is properly reattached to the outer WebContents. Note
-  // that this should only be done when `render_view_host` is already the
-  // current RenderViewHost in this WebContents.  If it isn't, the reattachment
-  // will happen later when `render_view_host` becomes current as part of
-  // committing the speculative RenderFrameHost it's associated with.
-  if (!proxy_host && render_view_host == GetRenderViewHost()) {
-    ReattachOuterDelegateIfNeeded();
   }
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
@@ -9941,18 +8451,6 @@ RenderFrameHostManager* WebContentsImpl::GetRenderManager() {
   return primary_frame_tree_.root()->render_manager();
 }
 
-BrowserPluginGuest* WebContentsImpl::GetBrowserPluginGuest() const {
-  return browser_plugin_guest_.get();
-}
-
-void WebContentsImpl::SetBrowserPluginGuest(
-    std::unique_ptr<BrowserPluginGuest> guest) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetBrowserPluginGuest");
-  DCHECK(!browser_plugin_guest_);
-  DCHECK(guest);
-  browser_plugin_guest_ = std::move(guest);
-}
-
 base::UnguessableToken WebContentsImpl::GetAudioGroupId() {
   return GetAudioStreamFactory()->group_id();
 }
@@ -9971,19 +8469,6 @@ void WebContentsImpl::Resize(const gfx::Rect& new_bounds) {
 
 gfx::Size WebContentsImpl::GetSize() {
   return view_ ? view_->GetSize() : gfx::Size();
-}
-
-BrowserPluginEmbedder* WebContentsImpl::GetBrowserPluginEmbedder() const {
-  return browser_plugin_embedder_.get();
-}
-
-void WebContentsImpl::CreateBrowserPluginEmbedderIfNecessary() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::CreateBrowserPluginEmbedderIfNecessary");
-  if (browser_plugin_embedder_) {
-    return;
-  }
-  browser_plugin_embedder_.reset(BrowserPluginEmbedder::Create(this));
 }
 
 gfx::Size WebContentsImpl::GetSizeForMainFrame() {
@@ -10006,16 +8491,6 @@ gfx::Size WebContentsImpl::GetSizeForMainFrame() {
 void WebContentsImpl::OnFrameTreeNodeDestroyed(FrameTreeNode* node) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::OnFrameTreeNodeDestroyed",
                         "node", node);
-  // If we are the focused frame tree and are destroying the root node
-  // reassign the focused frame tree node.
-  if (!node->parent() && GetFocusedFrameTree() == &node->frame_tree() &&
-      &node->frame_tree() != &primary_frame_tree_) {
-    FrameTreeNode* frame_in_embedder =
-        node->render_manager()->GetOuterDelegateNode();
-    SetFocusedFrameTree(frame_in_embedder ? &frame_in_embedder->frame_tree()
-                                          : &primary_frame_tree_);
-  }
-
   observers_.NotifyObservers(&WebContentsObserver::FrameDeleted,
                              node->frame_tree_node_id());
 }
@@ -10032,40 +8507,13 @@ void WebContentsImpl::OnPreferredSizeChanged(const gfx::Size& old_size) {
 }
 
 FindRequestManager* WebContentsImpl::GetFindRequestManager() {
-  for (auto* contents = this; contents;
-       contents = contents->GetOuterWebContents()) {
-    if (contents->find_request_manager_) {
-      return contents->find_request_manager_.get();
-    }
-  }
-
-  return nullptr;
+  return find_request_manager_.get();
 }
 
 FindRequestManager* WebContentsImpl::GetOrCreateFindRequestManager() {
-  if (FindRequestManager* manager = GetFindRequestManager()) {
-    return manager;
+  if (!find_request_manager_) {
+    find_request_manager_ = std::make_unique<FindRequestManager>(this);
   }
-
-  DCHECK(!browser_plugin_guest_ || GetOuterWebContents());
-
-  // No existing FindRequestManager found, so one must be created.
-  find_request_manager_ = std::make_unique<FindRequestManager>(this);
-
-  // Concurrent find sessions must not overlap, so destroy any existing
-  // FindRequestManagers in any inner WebContentses.
-  for (WebContents* contents : GetWebContentsAndAllInner()) {
-    auto* web_contents_impl = static_cast<WebContentsImpl*>(contents);
-    if (web_contents_impl == this) {
-      continue;
-    }
-    if (web_contents_impl->find_request_manager_) {
-      web_contents_impl->find_request_manager_->StopFinding(
-          STOP_FIND_ACTION_CLEAR_SELECTION);
-      web_contents_impl->find_request_manager_.release();
-    }
-  }
-
   return find_request_manager_.get();
 }
 
@@ -10458,12 +8906,6 @@ ForwardingAudioStreamFactory* WebContentsImpl::GetAudioStreamFactory() {
 }
 
 std::unique_ptr<ForwardingAudioStreamFactory>
-WebContentsImpl::CreateAudioStreamFactory(
-    base::PassKey<GuestPageHolderImpl> pass_key) {
-  return CreateAudioStreamFactory();
-}
-
-std::unique_ptr<ForwardingAudioStreamFactory>
 WebContentsImpl::CreateAudioStreamFactory() {
   std::unique_ptr<AudioStreamBrokerFactory> broker_factory;
   if (delegate_) {
@@ -10599,38 +9041,6 @@ void WebContentsImpl::OnFrameIsCapturingMediaStreamChanged(
   observers_.NotifyObservers(
       &WebContentsObserver::OnFrameIsCapturingMediaStreamChanged, host,
       is_capturing_media_stream);
-}
-
-// Cf. `GetProspectiveOuterDocument` which applies to the same situation, but is
-// for ascending.
-std::vector<FrameTreeNode*> WebContentsImpl::GetUnattachedOwnedNodes(
-    RenderFrameHostImpl* owner) {
-  if (owner->GetParent()) {
-    return {};
-  }
-  BrowserPluginGuestManager* guest_manager =
-      GetBrowserContext()->GetGuestManager();
-  if (!guest_manager) {
-    return {};
-  }
-  std::vector<FrameTreeNode*> unattached_owned_nodes;
-  if (base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    guest_manager->ForEachUnattachedGuestPage(
-        owner->GetPage(), [&](GuestPageHolder& guest_page) {
-          unattached_owned_nodes.push_back(
-              static_cast<GuestPageHolderImpl&>(guest_page)
-                  .frame_tree()
-                  .root());
-        });
-  } else if (owner == GetPrimaryMainFrame()) {
-    guest_manager->ForEachUnattachedGuestContents(
-        this, [&](WebContents* guest_contents) {
-          unattached_owned_nodes.push_back(
-              static_cast<WebContentsImpl*>(guest_contents)
-                  ->primary_frame_tree_.root());
-        });
-  }
-  return unattached_owned_nodes;
 }
 
 void WebContentsImpl::IsClipboardPasteAllowedByPolicy(
@@ -11008,28 +9418,6 @@ void WebContentsImpl::NotifyPageBecamePrimary(PageImpl& page) {
   SetSupportsDraggableRegions(supports_draggable_regions_);
 
   observers_.NotifyObservers(&WebContentsObserver::PrimaryPageChanged, page);
-}
-
-FrameTreeNodeId WebContentsImpl::GetOuterDelegateFrameTreeNodeId() {
-  return node_.outer_contents_frame_tree_node_id();
-}
-
-// Cf. `GetUnattachedOwnedNodes` which applies to the same situation, but is for
-// descending.
-RenderFrameHostImpl* WebContentsImpl::GetProspectiveOuterDocument() {
-  // If the outer WebContents is already known, then there was no need to call
-  // this method.
-  DCHECK(!GetOuterWebContents());
-
-  RenderFrameHostImpl* unattached_guest_owner =
-      browser_plugin_guest_
-          ? browser_plugin_guest_->GetProspectiveOuterDocument()
-          : nullptr;
-  if (unattached_guest_owner) {
-    return unattached_guest_owner;
-  }
-
-  return nullptr;
 }
 
 void WebContentsImpl::RenderFrameHostStateChanged(

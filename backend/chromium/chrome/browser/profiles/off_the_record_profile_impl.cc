@@ -306,10 +306,6 @@ OffTheRecordProfileImpl::GetURLLoaderFactory() {
   return GetDefaultStoragePartition()->GetURLLoaderFactoryForBrowserProcess();
 }
 
-content::BrowserPluginGuestManager* OffTheRecordProfileImpl::GetGuestManager() {
-  return NULL;
-}
-
 storage::SpecialStoragePolicy*
 OffTheRecordProfileImpl::GetSpecialStoragePolicy() {
   return NULL;

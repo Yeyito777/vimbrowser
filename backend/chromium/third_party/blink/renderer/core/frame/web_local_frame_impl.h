@@ -349,7 +349,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   gfx::Point GetPositionInViewportForTesting() const override;
   void WasHidden() override;
   void WasShown() override;
-  void SetAllowsCrossBrowsingInstanceFrameLookup() override;
   void NotifyUserActivation(
       mojom::blink::UserActivationNotificationType notification_type) override;
   bool HasStickyUserActivation() override;

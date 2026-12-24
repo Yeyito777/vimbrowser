@@ -14,10 +14,6 @@ bool RenderViewHostDelegate::IsNeverComposited() {
   return false;
 }
 
-bool RenderViewHostDelegate::IsGuest() {
-  return false;
-}
-
 std::optional<SkColor> RenderViewHostDelegate::GetBaseBackgroundColor() {
   return std::nullopt;
 }

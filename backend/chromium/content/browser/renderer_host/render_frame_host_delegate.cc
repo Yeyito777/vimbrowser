@@ -100,10 +100,6 @@ bool RenderFrameHostDelegate::CanUseWindowingControls(RenderFrameHostImpl*) {
 }
 #endif
 
-bool RenderFrameHostDelegate::IsInnerWebContentsForGuest() {
-  return false;
-}
-
 RenderFrameHostImpl* RenderFrameHostDelegate::GetFocusedFrame() {
   return nullptr;
 }
@@ -137,11 +133,6 @@ bool RenderFrameHostDelegate::ShouldAllowRunningInsecureContent(
 
 Visibility RenderFrameHostDelegate::GetVisibility() {
   return Visibility::HIDDEN;
-}
-
-std::vector<FrameTreeNode*> RenderFrameHostDelegate::GetUnattachedOwnedNodes(
-    RenderFrameHostImpl* owner) {
-  return {};
 }
 
 void RenderFrameHostDelegate::IsClipboardPasteAllowedByPolicy(

@@ -211,7 +211,7 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
 
   // Indicates whether the current RenderProcessHost is exclusively hosting
   // guest RenderFrames. Not all guest RenderFrames are created equal.  A guest,
-  // as indicated by BrowserPluginGuest::IsGuest, may coexist with other
+  // as indicated by its SiteInstance, may coexist with other
   // non-guest RenderFrames in the same process if IsForGuestsOnly() is false.
   virtual bool IsForGuestsOnly() = 0;
 

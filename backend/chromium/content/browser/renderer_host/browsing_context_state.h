@@ -237,14 +237,6 @@ class CONTENT_EXPORT BrowsingContextState
       ProxyAccessMode proxy_access_mode = ProxyAccessMode::kRegular,
       const blink::RemoteFrameToken& frame_token = blink::RemoteFrameToken());
 
-  // Called on the RFHM of the inner WebContents to create a
-  // RenderFrameProxyHost in its outer WebContents' SiteInstanceGroup,
-  // |outer_contents_site_instance_group|.
-  RenderFrameProxyHost* CreateOuterDelegateProxy(
-      SiteInstanceGroup* outer_contents_site_instance_group,
-      FrameTreeNode* frame_tree_node,
-      const blink::RemoteFrameToken& frame_token);
-
   // Deletes any proxy hosts associated with this node. Used during destruction
   // of WebContentsImpl.
   void ResetProxyHosts();
@@ -262,8 +254,7 @@ class CONTENT_EXPORT BrowsingContextState
 
   void ExecuteRemoteFramesBroadcastMethod(
       base::FunctionRef<void(RenderFrameProxyHost*)> callback,
-      SiteInstanceGroup* group_to_skip,
-      RenderFrameProxyHost* outer_delegate_proxy);
+      SiteInstanceGroup* group_to_skip);
 
   using TraceProto = perfetto::protos::pbzero::BrowsingContextState;
   // Write a representation of this object into a trace.

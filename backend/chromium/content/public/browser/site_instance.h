@@ -258,13 +258,6 @@ class CONTENT_EXPORT SiteInstance : public base::RefCounted<SiteInstance> {
       BrowserContext* browser_context,
       const GURL& url);
 
-  // Factory method to create a SiteInstance for a <webview> guest in a new
-  // BrowsingInstance. A guest requires a non-default StoragePartitionConfig
-  // which should be passed in via `partition_config`.
-  static scoped_refptr<SiteInstance> CreateForGuest(
-      BrowserContext* browser_context,
-      const StoragePartitionConfig& partition_config);
-
   // Factory method to create a SiteInstance in a new BrowsingInstance with a
   // custom StoragePartition that is preserved across navigations.
   // `partition_config` needs to be for a non-default StoragePartition.

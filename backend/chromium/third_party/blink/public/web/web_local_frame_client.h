@@ -276,11 +276,6 @@ class BLINK_EXPORT WebLocalFrameClient {
     return nullptr;
   }
 
-  // Called when Blink cannot find a frame with the given name in the frame's
-  // browsing instance.  This gives the embedder a chance to return a frame
-  // from outside of the browsing instance.
-  virtual WebFrame* FindFrame(const WebString& name) { return nullptr; }
-
   // Notification that the frame is being detached and sends the current frame's
   // navigation state to the browser. Note that WebLocalFrame lifetime is not
   // identical to the lifetime of a "browsing context" in the HTML standard.

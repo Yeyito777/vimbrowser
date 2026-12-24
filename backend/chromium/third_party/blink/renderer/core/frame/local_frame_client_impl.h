@@ -226,8 +226,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
 
   void DidChangeContents() override;
 
-  Frame* FindFrame(const AtomicString& name) const override;
-
   void FocusedElementChanged(Element* element) override;
 
   void OnMainFrameIntersectionChanged(

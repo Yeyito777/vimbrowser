@@ -814,21 +814,6 @@ RenderWidgetHostViewBase* RenderFrameHostManager::GetRenderWidgetHostView()
   return nullptr;
 }
 
-bool RenderFrameHostManager::IsMainFrameForInnerDelegate() {
-  return frame_tree_node_->IsMainFrame() &&
-         frame_tree_node_->frame_tree()
-             .delegate()
-             ->GetOuterDelegateFrameTreeNodeId();
-}
-
-FrameTreeNode* RenderFrameHostManager::GetOuterDelegateNode() const {
-  FrameTreeNodeId outer_contents_frame_tree_node_id =
-      frame_tree_node_->frame_tree()
-          .delegate()
-          ->GetOuterDelegateFrameTreeNodeId();
-  return FrameTreeNode::GloballyFindByID(outer_contents_frame_tree_node_id);
-}
-
 RenderFrameProxyHost* RenderFrameHostManager::GetProxyToParent() {
   if (frame_tree_node_->IsMainFrame())
     return nullptr;
@@ -836,38 +821,6 @@ RenderFrameProxyHost* RenderFrameHostManager::GetProxyToParent() {
   return frame_tree_node_->GetBrowsingContextStateForSubframe()
       ->GetRenderFrameProxyHost(
           frame_tree_node_->parent()->GetSiteInstance()->group());
-}
-
-RenderFrameProxyHost* RenderFrameHostManager::GetProxyToOuterDelegate() {
-  // Only the main frame should be able to reach the outer WebContents.
-  DCHECK(frame_tree_node_->IsMainFrame());
-  FrameTreeNode* outer_contents_frame_tree_node = GetOuterDelegateNode();
-  if (!outer_contents_frame_tree_node ||
-      !outer_contents_frame_tree_node->parent()) {
-    return nullptr;
-  }
-
-  // We will create an outer delegate proxy in each BrowsingContextState in this
-  // frame so it doesn't matter which BCS is used here.
-  return render_frame_host_->browsing_context_state()->GetRenderFrameProxyHost(
-      outer_contents_frame_tree_node->parent()->GetSiteInstance()->group(),
-      BrowsingContextState::ProxyAccessMode::kAllowOuterDelegate);
-}
-
-RenderFrameProxyHost*
-RenderFrameHostManager::GetProxyToParentOrOuterDelegate() {
-  return IsMainFrameForInnerDelegate() ? GetProxyToOuterDelegate()
-                                       : GetProxyToParent();
-}
-
-void RenderFrameHostManager::RemoveOuterDelegateFrame() {
-  // Removing the outer delegate frame will destroy the inner WebContents. This
-  // should only be called on the main frame.
-  DCHECK(frame_tree_node_->IsMainFrame());
-  FrameTreeNode* outer_delegate_frame_tree_node = GetOuterDelegateNode();
-  DCHECK(outer_delegate_frame_tree_node->parent());
-  outer_delegate_frame_tree_node->frame_tree().RemoveFrame(
-      outer_delegate_frame_tree_node);
 }
 
 void RenderFrameHostManager::Stop() {
@@ -885,18 +838,6 @@ void RenderFrameHostManager::SetIsLoading(bool is_loading) {
 }
 
 void RenderFrameHostManager::BeforeUnloadCompleted(bool proceed) {
-  // If beforeunload was dispatched as part of preparing this frame for
-  // attaching an inner delegate, continue attaching now.
-  if (is_attaching_inner_delegate()) {
-    DCHECK(frame_tree_node_->parent());
-    if (proceed) {
-      CreateNewFrameForInnerDelegateAttachIfNecessary();
-    } else {
-      NotifyPrepareForInnerDelegateAttachComplete(false /* success */);
-    }
-    return;
-  }
-
   bool proceed_to_fire_unload = false;
   delegate_->BeforeUnloadFiredFromRenderManager(proceed,
                                                 &proceed_to_fire_unload);
@@ -2510,18 +2451,6 @@ void RenderFrameHostManager::DiscardSpeculativeRenderFrameHostForShutdown() {
 }
 
 void RenderFrameHostManager::OnDidChangeCollapsedState(bool collapsed) {
-  // If we are a MPArch fenced frame root then ask the outer delegate node
-  // to collapse the frame. Note `IsFencedFrameRoot` returns true for
-  // ShadowDOM as well so we need to check the `FrameTree::Type` as well.
-  if (frame_tree_node_->IsFencedFrameRoot() &&
-      frame_tree_node_->IsInFencedFrameTree()) {
-    if (GetProxyToOuterDelegate()->is_render_frame_proxy_live()) {
-      GetProxyToOuterDelegate()->GetAssociatedRemoteFrame()->Collapse(
-          collapsed);
-    }
-    return;
-  }
-
   DCHECK(frame_tree_node_->parent());
   SiteInstanceGroup* parent_group =
       frame_tree_node_->parent()->GetSiteInstance()->group();
@@ -2612,8 +2541,7 @@ void RenderFrameHostManager::UpdateUserActivationState(
     blink::mojom::UserActivationUpdateType update_type,
     blink::mojom::UserActivationNotificationType notification_type) {
   // Don't propagate user activations out of fenced frame trees.
-  FrameTreeNode* root = frame_tree_node_->frame_tree().root();
-  if (root->IsFencedFrameRoot()) {
+  if (frame_tree_node_->frame_tree().root()->IsFencedFrameRoot()) {
     return;
   }
 
@@ -2624,25 +2552,6 @@ void RenderFrameHostManager::UpdateUserActivationState(
       proxy->GetAssociatedRemoteFrame()->UpdateUserActivationState(
           update_type, notification_type);
     }
-  }
-
-  // If any frame in an inner delegate is activated, then the FrameTreeNode that
-  // embeds the inner delegate in the outer delegate should be activated as well
-  // (crbug.com/1013447).
-  //
-  // TODO(mustaq): We should add activation consumption propagation from inner
-  // to outer delegates, and also all state propagation from outer to inner
-  // delegates. crbug.com/1026617.
-  RenderFrameProxyHost* outer_delegate_proxy =
-      root->render_manager()->GetProxyToOuterDelegate();
-  if (outer_delegate_proxy &&
-      outer_delegate_proxy->is_render_frame_proxy_live() &&
-      update_type ==
-          blink::mojom::UserActivationUpdateType::kNotifyActivation) {
-    outer_delegate_proxy->GetAssociatedRemoteFrame()->UpdateUserActivationState(
-        update_type, notification_type);
-    GetOuterDelegateNode()->UpdateUserActivationState(update_type,
-                                                      notification_type);
   }
 }
 
@@ -3361,28 +3270,6 @@ bool RenderFrameHostManager::InitializeMainRenderFrameForImmediateUse() {
   delegate_->NotifyMainFrameSwappedFromRenderManager(nullptr,
                                                      render_frame_host_.get());
   return true;
-}
-
-void RenderFrameHostManager::PrepareForInnerDelegateAttach(
-    RenderFrameHost::PrepareForInnerWebContentsAttachCallback callback) {
-  CHECK(frame_tree_node_->parent());
-  attach_inner_delegate_callback_ = std::move(callback);
-  DCHECK_EQ(attach_to_inner_delegate_state_, AttachToInnerDelegateState::NONE);
-  attach_to_inner_delegate_state_ = AttachToInnerDelegateState::PREPARE_FRAME;
-
-  // TODO(crbug.com/40249634): Some of these may no longer be necessary
-  // now that MimeHandlerView's embedded case uses the same code path as the
-  // full page case.
-  if (current_frame_host()->ShouldDispatchBeforeUnload(
-          false /* check_subframes_only */)) {
-    // If there are beforeunload handlers in the frame or a nested subframe we
-    // should first dispatch the event and wait for the ACK form the renderer
-    // before proceeding with CreateNewFrameForInnerDelegateAttachIfNecessary.
-    current_frame_host()->DispatchBeforeUnload(
-        RenderFrameHostImpl::BeforeUnloadType::INNER_DELEGATE_ATTACH, false);
-    return;
-  }
-  CreateNewFrameForInnerDelegateAttachIfNecessary();
 }
 
 RenderFrameHostManager::SiteInstanceDescriptor
@@ -4334,18 +4221,6 @@ bool RenderFrameHostManager::CreateSpeculativeRenderFrameHost(
                 ->current_replication_state()
                 .Clone(),
             frame_tree_node_->parent(), new_instance->GetBrowsingInstanceId());
-
-        // Add a proxy to the outer delegate if one exists, as this is not
-        // copied over to the new BrowsingContextState otherwise.
-        FrameTreeNode* outer_contents_frame_tree_node = GetOuterDelegateNode();
-        if (outer_contents_frame_tree_node) {
-          DCHECK(outer_contents_frame_tree_node->parent());
-          browsing_context_state->CreateOuterDelegateProxy(
-              outer_contents_frame_tree_node->parent()
-                  ->GetSiteInstance()
-                  ->group(),
-              frame_tree_node_, blink::RemoteFrameToken());
-        }
       }
     }
   }
@@ -4446,14 +4321,6 @@ RenderFrameHostManager::CreateSpeculativeRenderFrame(
       // Then we should remove the null-check for the RenderWidgetHostView in
       // RenderWidgetHostImpl::RendererWidgetCreated().
       delegate_->CreateRenderWidgetHostViewForRenderManager(render_view_host);
-      // If we are recovering a crashed frame in the same SiteInstanceGroup and
-      // we are not skipping early commit then we will create a proxy and that
-      // will prevent the regular outer delegate reattach path in
-      // CreateRenderViewForRenderManager() from working.
-      if (recovering_without_early_commit &&
-          render_frame_host_->GetSiteInstance()->group() == instance->group()) {
-        delegate_->ReattachOuterDelegateIfNeeded();
-      }
     }
     // And since we are reusing the RenderViewHost make sure it is hidden, like
     // a new RenderViewHost would be, until navigation commits.
@@ -4575,8 +4442,6 @@ void RenderFrameHostManager::CreateProxiesForChildFrame(FrameTreeNode* child) {
   TRACE_EVENT_INSTANT(
       "navigation", "RenderFrameHostManager::CreateProxiesForChildFrame_Child",
       ChromeTrackEvent::kFrameTreeNodeInfo, *child);
-  RenderFrameProxyHost* outer_delegate_proxy =
-      IsMainFrameForInnerDelegate() ? GetProxyToOuterDelegate() : nullptr;
 
   // Initial document in the child frame always belongs to the same SiteInstance
   // as its parent document, so we iterate over the proxies in the parent frame
@@ -4589,14 +4454,6 @@ void RenderFrameHostManager::CreateProxiesForChildFrame(FrameTreeNode* child) {
         "navigation",
         "RenderFrameHostManager::CreateProxiesForChildFrame_ProxyHost",
         ChromeTrackEvent::kRenderFrameProxyHost, *pair.second);
-    // Do not create proxies for subframes in the outer delegate's process,
-    // since the outer delegate does not need to interact with them.
-    //
-    // TODO(alexmos): This is potentially redundant with the
-    // IsRelatedSiteInstanceGroup() check below.  Verify this and remove if so.
-    if (pair.second.get() == outer_delegate_proxy)
-      continue;
-
     // Do not create proxies for subframes for SiteInstances belonging to a
     // different BrowsingInstance. This may happen in several cases:
     // - When creating a frame in a BrowsingInstance that is in the same
@@ -4645,32 +4502,6 @@ void RenderFrameHostManager::EnsureRenderViewInitialized(
     return;
 
   InitRenderView(group, render_view_host, proxy, navigation_metrics_token);
-}
-
-void RenderFrameHostManager::SwapOuterDelegateFrame(
-    RenderFrameHostImpl* render_frame_host,
-    RenderFrameProxyHost* proxy,
-    const base::UnguessableToken& devtools_frame_token) {
-  // Swap the outer WebContents's frame with the proxy to inner WebContents.
-  //
-  // We are in the outer WebContents, and its FrameTree would never see
-  // a load start for any of its inner WebContents. Eventually, that also makes
-  // the FrameTree never see the matching load stop. Therefore, we always pass
-  // false to |is_loading| below.
-  // TODO(lazyboy): This |is_loading| behavior might not be what we want,
-  // investigate and fix.
-  DCHECK_EQ(render_frame_host->GetSiteInstance()->group(),
-            proxy->site_instance_group());
-  render_frame_host->SwapOuterDelegateFrame(proxy, devtools_frame_token);
-  proxy->SetRenderFrameProxyCreated(true);
-}
-
-void RenderFrameHostManager::SetRWHViewForInnerFrameTree(
-    RenderWidgetHostViewChildFrame* child_rwhv) {
-  DCHECK(IsMainFrameForInnerDelegate());
-  DCHECK(GetProxyToOuterDelegate());
-  GetProxyToOuterDelegate()->SetChildRWHView(child_rwhv, nullptr,
-                                             /*allow_paint_holding=*/false);
 }
 
 bool RenderFrameHostManager::InitRenderView(
@@ -5384,12 +5215,9 @@ void RenderFrameHostManager::CommitPending(
     for (auto& it :
          render_frame_host_->browsing_context_state()->proxy_hosts()) {
       const auto& proxy = it.second;
-      // The outer delegate proxy is *always* cross-browsing context group, but
-      // it is the only proxy we must preserve.
       if (!render_frame_host_->GetSiteInstance()
                ->group()
-               ->IsRelatedSiteInstanceGroup(proxy->site_instance_group()) &&
-          proxy.get() != GetProxyToOuterDelegate()) {
+               ->IsRelatedSiteInstanceGroup(proxy->site_instance_group())) {
         removed_proxies.push_back(proxy.get());
       }
     }
@@ -5409,18 +5237,16 @@ void RenderFrameHostManager::CommitPending(
     }
   }
 
-  // If this is a subframe or inner frame tree, it should have a
-  // CrossProcessFrameConnector created already.  Use it to link the new RFH's
+  // If this is a subframe, it should have a CrossProcessFrameConnector created
+  // already.  Use it to link the new RFH's
   // view to the proxy that belongs to the parent frame's SiteInstance. If this
   // navigation causes an out-of-process frame to return to the same process as
   // its parent, the proxy would have been removed from
   // render_frame_host_->browsing_context_state()->proxy_hosts() above.
   // Note: We do this after unloading the old RFH because that may create
   // the proxy we're looking for.
-  RenderFrameProxyHost* proxy_to_parent_or_outer_delegate =
-      GetProxyToParentOrOuterDelegate();
-  if (proxy_to_parent_or_outer_delegate) {
-    proxy_to_parent_or_outer_delegate->SetChildRWHView(
+  if (RenderFrameProxyHost* proxy_to_parent = GetProxyToParent()) {
+    proxy_to_parent->SetChildRWHView(
         static_cast<RenderWidgetHostViewChildFrame*>(new_view),
         old_size ? &*old_size : nullptr, allow_paint_holding);
   }
@@ -5688,14 +5514,8 @@ void RenderFrameHostManager::ExecutePageBroadcastMethod(
     SiteInstanceGroup* group_to_skip) {
   DCHECK(!frame_tree_node_->parent());
 
-  // When calling a PageBroadcast Mojo method for an inner WebContents, we don't
-  // want to also call it for the outer WebContent's frame as well.
-  RenderFrameProxyHost* outer_delegate_proxy =
-      IsMainFrameForInnerDelegate() ? GetProxyToOuterDelegate() : nullptr;
   for (const auto& pair :
        render_frame_host_->browsing_context_state()->proxy_hosts()) {
-    if (outer_delegate_proxy == pair.second.get())
-      continue;
     if (pair.second->site_instance_group() == group_to_skip) {
       continue;
     }
@@ -5718,14 +5538,8 @@ void RenderFrameHostManager::ExecuteRemoteFramesBroadcastMethod(
     SiteInstanceGroup* group_to_skip) {
   DCHECK(!frame_tree_node_->parent());
 
-  // When calling a ExecuteRemoteFramesBroadcastMethod() for an inner
-  // WebContents, we don't want to also call it for the outer WebContent's
-  // frame as well.
-  RenderFrameProxyHost* outer_delegate_proxy =
-      IsMainFrameForInnerDelegate() ? GetProxyToOuterDelegate() : nullptr;
   render_frame_host_->browsing_context_state()
-      ->ExecuteRemoteFramesBroadcastMethod(callback, group_to_skip,
-                                           outer_delegate_proxy);
+      ->ExecuteRemoteFramesBroadcastMethod(callback, group_to_skip);
 }
 
 void RenderFrameHostManager::EnsureRenderFrameHostVisibilityConsistent() {
@@ -5749,94 +5563,6 @@ void RenderFrameHostManager::EnsureRenderFrameHostPageFocusConsistent() {
           ->current_frame_host()
           ->GetRenderWidgetHost()
           ->is_focused());
-}
-
-void RenderFrameHostManager::CreateNewFrameForInnerDelegateAttachIfNecessary() {
-  TRACE_EVENT(
-      "navigation",
-      "RenderFrameHostManager::CreateNewFrameForInnerDelegateAttachIfNecessary",
-      ChromeTrackEvent::kFrameTreeNodeInfo, *frame_tree_node_);
-  DCHECK(is_attaching_inner_delegate());
-  // There should be no navigations happening on the frame to attach the inner
-  // delegate to. This is guaranteed by `is_attaching_inner_delegate()` state
-  // checks, which will prevent NavigationRequests from being created on this
-  // frame. Since that state will be set synchronously after we got the
-  // RenderFrameCreated notification for this frame, no navigation should be
-  // able to start on the frame.
-  if (current_frame_host()->HasPendingCommitNavigation() ||
-      frame_tree_node_->navigation_request() ||
-      speculative_render_frame_host_) {
-    NOTREACHED();
-  }
-  // Reset the loading state. Even though there should be no navigations in the
-  // injected frame, it might not have received a DidStopLoading call.
-  // See also https://crbug.com/1400157.
-  current_frame_host()->ResetLoadingState();
-
-  DCHECK(!current_frame_host()->is_main_frame());
-  if (current_frame_host()->GetSiteInstance() ==
-      current_frame_host()->GetParent()->GetSiteInstance()) {
-    // At this point the beforeunload is dispatched and the result has been to
-    // proceed with attaching. There are also no upcoming navigations which
-    // would interfere with the upcoming attach. If the frame is in the same
-    // SiteInstance as its parent it can be safely used for attaching an inner
-    // Delegate.
-    NotifyPrepareForInnerDelegateAttachComplete(true /* success */);
-    return;
-  }
-
-  // TODO(crbug.com/40249634): Some of these may no longer be necessary
-  // now that MimeHandlerView's embedded case uses the same code path as the
-  // full page case.
-
-  // We need a new RenderFrameHost in its parent's SiteInstance to be able to
-  // safely use the WebContentsImpl attach API.
-  // The parent SiteInstance should be already bound to a process so a process
-  // allocation is not expected.
-  DCHECK(!speculative_render_frame_host_);
-  if (!CreateSpeculativeRenderFrameHost(
-          current_frame_host()->GetSiteInstance(),
-          current_frame_host()->GetParent()->GetSiteInstance(),
-          /*recovering_without_early_commit=*/false,
-          ProcessAllocationContext{
-              ProcessAllocationSource::kNoProcessCreationExpected},
-          /*navigation_metrics_token=*/std::nullopt)) {
-    NotifyPrepareForInnerDelegateAttachComplete(false /* success */);
-    return;
-  }
-  // Swap in the speculative frame. It will later be replaced when
-  // WebContents::AttachToOuterWebContentsFrame is called.
-  speculative_render_frame_host_->SwapIn();
-  const RenderFrameHostManager::ViewTransitionCommitInfo
-      view_transition_commit_info(nullptr,
-                                  /*delay_layer_tree_view_deletion=*/false);
-  CommitPending(std::move(speculative_render_frame_host_),
-                /*pending_stored_page=*/nullptr,
-                /*clear_proxies_on_commit=*/false,
-                /*allow_paint_holding=*/false, view_transition_commit_info,
-                /*navigation_request_url=*/std::nullopt,
-                /*is_backward_navigation=*/false);
-  NotifyPrepareForInnerDelegateAttachComplete(true /* success */);
-}
-
-void RenderFrameHostManager::NotifyPrepareForInnerDelegateAttachComplete(
-    bool success) {
-  DCHECK(is_attaching_inner_delegate());
-  int32_t process_id = success
-                           ? render_frame_host_->GetProcess()->GetDeprecatedID()
-                           : ChildProcessHost::kInvalidUniqueID;
-  int32_t routing_id =
-      success ? render_frame_host_->GetRoutingID() : IPC::mojom::kRoutingIdNone;
-  // Invoking the callback asynchronously to meet the APIs promise.
-  GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          [](RenderFrameHost::PrepareForInnerWebContentsAttachCallback callback,
-             int32_t process_id, int32_t routing_id) {
-            std::move(callback).Run(
-                RenderFrameHostImpl::FromID(process_id, routing_id));
-          },
-          std::move(attach_inner_delegate_callback_), process_id, routing_id));
 }
 
 NavigationControllerImpl& RenderFrameHostManager::GetNavigationController() {

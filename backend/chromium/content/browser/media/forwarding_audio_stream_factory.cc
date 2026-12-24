@@ -12,7 +12,6 @@
 #include "base/location.h"
 #include "base/no_destructor.h"
 #include "base/trace_event/trace_event.h"
-#include "content/browser/guest_page_holder_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/audio_service.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -205,12 +204,6 @@ ForwardingAudioStreamFactory* ForwardingAudioStreamFactory::ForFrame(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (!frame) {
     return nullptr;
-  }
-
-  GuestPageHolderImpl* guest_holder = GuestPageHolderImpl::FromRenderFrameHost(
-      static_cast<RenderFrameHostImpl&>(*frame));
-  if (guest_holder) {
-    return guest_holder->GetAudioStreamFactory();
   }
 
   auto* contents =

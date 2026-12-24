@@ -1065,11 +1065,6 @@ void LocalFrameClientImpl::DidChangeContents() {
   }
 }
 
-Frame* LocalFrameClientImpl::FindFrame(const AtomicString& name) const {
-  DCHECK(web_frame_->Client());
-  return ToCoreFrame(web_frame_->Client()->FindFrame(name));
-}
-
 void LocalFrameClientImpl::FocusedElementChanged(Element* element) {
   DCHECK(web_frame_->Client());
   web_frame_->ResetHasScrolledFocusedEditableIntoView();

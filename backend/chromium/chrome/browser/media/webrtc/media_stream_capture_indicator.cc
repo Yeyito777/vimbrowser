@@ -567,11 +567,6 @@ bool MediaStreamCaptureIndicator::CheckUsage(
     return true;
   }
 
-  for (auto* inner_contents : web_contents->GetInnerWebContents()) {
-    if (CheckUsage(inner_contents, pred))
-      return true;
-  }
-
   return false;
 }
 
@@ -632,8 +627,6 @@ void MediaStreamCaptureIndicator::StopMediaCapturing(
   if (it != usage_map_.end()) {
     it->second->StopMediaCapturing(media_type);
   }
-  for (auto* inner_contents : web_contents->GetInnerWebContents())
-    StopMediaCapturing(inner_contents, media_type);
 }
 
 void MediaStreamCaptureIndicator::UnregisterWebContents(

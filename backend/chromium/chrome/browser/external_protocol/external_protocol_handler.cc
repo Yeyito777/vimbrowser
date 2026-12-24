@@ -213,9 +213,6 @@ void OnDefaultSchemeClientWorkerFinished(
       return;
     }
 
-    // Anchor to the outermost WebContents, for e.g. embedded <webview>s.
-    web_contents = web_contents->GetOutermostWebContents();
-
     // Skip if the WebContents instance is not prepared to show a dialog.
     if (!web_modal::WebContentsModalDialogManager::FromWebContents(
             web_contents)) {

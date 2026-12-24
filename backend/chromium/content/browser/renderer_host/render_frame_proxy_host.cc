@@ -139,20 +139,16 @@ RenderFrameProxyHost::RenderFrameProxyHost(
   CHECK(GetTokenFrameProxyMap()
             .insert(std::make_pair(frame_token_, this))
             .second);
-  CHECK(render_view_host_ ||
-        frame_tree_node_->render_manager()->IsMainFrameForInnerDelegate());
+  CHECK(render_view_host_);
 
   bool is_proxy_to_parent =
       !frame_tree_node_->IsMainFrame() &&
       frame_tree_node_->parent()->GetSiteInstance()->group() ==
           site_instance_group;
-  bool is_proxy_to_outer_delegate =
-      frame_tree_node_->render_manager()->IsMainFrameForInnerDelegate();
 
-  // If this is a proxy to parent frame or this proxy is for the inner
-  // WebContents's FrameTreeNode in outer WebContents's SiteInstance, then we
-  // need a CrossProcessFrameConnector.
-  if (is_proxy_to_parent || is_proxy_to_outer_delegate) {
+  // If this is a proxy to parent frame then we need a
+  // CrossProcessFrameConnector.
+  if (is_proxy_to_parent) {
     // The RenderFrameHost navigating cross-process is destroyed and a proxy for
     // it is created in the parent's process. CrossProcessFrameConnector
     // initialization only needs to happen on an initial cross-process
@@ -399,12 +395,7 @@ void RenderFrameProxyHost::ScrollRectToVisible(
 }
 
 void RenderFrameProxyHost::Detach() {
-  if (frame_tree_node_->render_manager()->IsMainFrameForInnerDelegate()) {
-    frame_tree_node_->render_manager()->RemoveOuterDelegateFrame();
-    return;
-  }
-
-  // For a main frame with no outer delegate, no further work is needed. In this
+  // For a main frame, no further work is needed. In this
   // case, detach can only be triggered by closing the entire RenderViewHost.
   // Instead, this cleanup relies on the destructors of RenderFrameHost and
   // RenderFrameProxyHost decrementing the refcounts of their associated
@@ -456,16 +447,6 @@ void RenderFrameProxyHost::DidFocusFrame() {
   TRACE_EVENT("navigation", "RenderFrameProxyHost::DidFocusFrame",
               ChromeTrackEvent::kFrameTreeNodeInfo, *frame_tree_node_,
               ChromeTrackEvent::kSiteInstanceGroup, *site_instance_group());
-  // If a fenced frame has requested focus something wrong has gone on. We do
-  // not support programmatic focus between the embedder and embeddee because
-  // that could be a side channel.
-  if (frame_tree_node_->IsInFencedFrameTree() &&
-      frame_tree_node_->render_manager()->GetProxyToOuterDelegate() == this) {
-    bad_message::ReceivedBadMessage(GetProcess(),
-                                    bad_message::RFPH_FOCUSED_FENCED_FRAME);
-    return;
-  }
-
   RenderFrameHostImpl* render_frame_host =
       frame_tree_node_->current_frame_host();
   // Do not focus inactive RenderFrameHost.
@@ -498,15 +479,7 @@ void RenderFrameProxyHost::RouteMessageEvent(
     blink::TransferableMessage message) {
   RenderFrameHostImpl* target_rfh = frame_tree_node()->current_frame_host();
   if (!target_rfh->IsRenderFrameLive()) {
-    // Check if there is an inner delegate involved; if so target its main
-    // frame or otherwise return since there is no point in forwarding the
-    // message.
-    FrameTreeNode* target_ftn = FrameTreeNode::GloballyFindByID(
-        target_rfh->inner_tree_main_frame_tree_node_id());
-    target_rfh = target_ftn ? target_ftn->current_frame_host() : nullptr;
-
-    if (!target_rfh || !target_rfh->IsRenderFrameLive())
-      return;
+    return;
   }
 
   // |serialized_target_origin| argument of postMessage is already checked by
@@ -531,47 +504,9 @@ void RenderFrameProxyHost::RouteMessageEvent(
 
   SiteInstanceGroup* target_group = target_rfh->GetSiteInstance()->group();
 
-  bool is_embedder_to_guest_communication = false;
-  // An embedder could only target a guest's main frame, so it's enough to check
-  // for the `target_rfh` having an embedder RFH.
-  if (!target_rfh->GetParentOrOuterDocument()) {
-    RenderFrameHostImpl* target_embedder_rfh =
-        target_rfh->GetParentOrOuterDocumentOrEmbedder();
-    // Note that this is not checking that the source and target are related,
-    // but that the source is related to the embedder, allowing frames related
-    // to the embedder to also message the guest.
-    if (target_embedder_rfh &&
-        site_instance_group()->IsRelatedSiteInstanceGroup(
-            target_embedder_rfh->GetSiteInstance()->group())) {
-      is_embedder_to_guest_communication = true;
-    }
-  }
-
-  bool is_guest_to_embedder_communication = false;
-  if (source_frame_token) {
-    RenderFrameHostImpl* source_rfh = RenderFrameHostImpl::FromFrameToken(
-        GetProcess()->GetDeprecatedID(), source_frame_token.value());
-    if (source_rfh) {
-      RenderFrameHostImpl* source_outermost_rfh =
-          source_rfh->GetOutermostMainFrame();
-      RenderFrameHostImpl* source_embedder_rfh =
-          source_outermost_rfh->GetParentOrOuterDocumentOrEmbedder();
-      // Note that this is not checking that the source and target are related,
-      // but that the target is related to the embedder.
-      if (source_embedder_rfh &&
-          target_group->IsRelatedSiteInstanceGroup(
-              source_embedder_rfh->GetSiteInstance()->group())) {
-        is_guest_to_embedder_communication = true;
-      }
-    }
-  }
-
   // Only deliver the message if the request came from a RenderFrameHost in the
-  // same BrowsingInstance or if this is a message between a guest and its
-  // embedder.
-  if (!target_group->IsRelatedSiteInstanceGroup(site_instance_group()) &&
-      !is_embedder_to_guest_communication &&
-      !is_guest_to_embedder_communication) {
+  // same BrowsingInstance.
+  if (!target_group->IsRelatedSiteInstanceGroup(site_instance_group())) {
     return;
   }
 
@@ -605,75 +540,50 @@ void RenderFrameProxyHost::RouteMessageEvent(
             ->SynchronizeVisualPropertiesIgnoringPendingAck();
       }
 
-      if (is_embedder_to_guest_communication) {
-        // We create a RenderFrameProxyHost for the embedder in the guest's
-        // render process but we intentionally do not expose the embedder's
-        // opener chain to it.
-        // TODO(crbug.com/40261772): Using the main frame will lead to a null
-        // event.source if a subframe posts a message to the guest. See also
-        // https://crbug.com/41172969
-        CHECK(target_rfh->is_main_frame());
-        source_rfh->GetMainFrame()
-            ->frame_tree_node()
-            ->render_manager()
-            ->CreateRenderFrameProxy(
-                target_rfh->GetSiteInstance()->group(),
-                source_rfh->GetMainFrame()->browsing_context_state(),
-                /*navigation_metrics_token=*/std::nullopt);
-      } else if (is_guest_to_embedder_communication) {
-        // A RenderFrameProxyHost was already created when the guest was
-        // attached.
-        // We do not create proxies for the subframes of a guest. Note that the
-        // computation of `is_embedder_to_guest_communication` above assumes
-        // that guest subframes are not targetable.
-      } else {
-        // Ensure that we have a proxy for the source frame in the target
-        // SiteInstance. If it doesn't exist, create it on demand and also
-        // create its opener chain, since that will also be accessible to the
-        // target page. This may be needed in rare cases such as a popup sending
-        // a postMessage to a subframe of its opener, where the subframe has no
-        // prior references to the popup.
-        //
-        // All cases where a proxy might be missing must involve a message being
-        // sent across different FrameTrees, since all frames within the same
-        // FrameTree always have references to one another; therefore, only run
-        // proxy creation code for those cases as an optimization. For inner
-        // frame trees, guests are already handled above, and fenced frames
-        // disallow postMessage to/from their embedder.
-        if (&source_rfh->frame_tree_node()->frame_tree() !=
-            &target_rfh->frame_tree_node()->frame_tree()) {
-          // Subtle: postMessages may be sent between frames after their page
-          // has entered the back-forward cache (e.g., when dispatched from
-          // pagehide events) - see
-          // BackForwardCacheBrowserTest.PostMessageDelivered. (These messages
-          // are subsequently deferred by the target renderer until the cached
-          // page is re-activated.) In that case, it's neither correct nor
-          // possible to create proxies, as that requires going through
-          // FrameTreeNode and RenderFrameHostManager, where the current
-          // RenderFrameHost is no longer `source_rfh` but rather some other RFH
-          // in an unrelated SiteInstance. Fortunately, back-forward cache
-          // restricts GetRelatedActiveContentsCount to 1, and new on-demand
-          // proxies shouldn't ever be needed within a single FrameTree, where
-          // all frames already have references to one another. So, this case
-          // can simply be skipped. The same constraint would also apply to
-          // pending deletion RenderFrameHosts where messages could be sent from
-          // unload handlers, where it's also incorrect to create proxies in a
-          // FrameTreeNode that has moved on to some other unrelated RFH.
-          if (!source_rfh->IsInBackForwardCache() &&
-              !source_rfh->IsPendingDeletion()) {
-            // After skipping back-forward cache and pending deletion cases, we
-            // should only get here when source_rfh is the current RFH in its
-            // FrameTreeNode, since we shouldn't receive messages from
-            // speculative or pending-commit RenderFrameHosts.
-            CHECK_EQ(source_rfh,
-                     source_rfh->frame_tree_node()->current_frame_host());
-            source_rfh->frame_tree_node()
-                ->render_manager()
-                ->CreateOpenerProxies(
-                    target_rfh->GetSiteInstance()->group(), nullptr,
-                    source_rfh->browsing_context_state(),
-                    /*navigation_metrics_token=*/std::nullopt);
-          }
+      // Ensure that we have a proxy for the source frame in the target
+      // SiteInstance. If it doesn't exist, create it on demand and also
+      // create its opener chain, since that will also be accessible to the
+      // target page. This may be needed in rare cases such as a popup sending
+      // a postMessage to a subframe of its opener, where the subframe has no
+      // prior references to the popup.
+      //
+      // All cases where a proxy might be missing must involve a message being
+      // sent across different FrameTrees, since all frames within the same
+      // FrameTree always have references to one another; therefore, only run
+      // proxy creation code for those cases as an optimization.
+      if (&source_rfh->frame_tree_node()->frame_tree() !=
+          &target_rfh->frame_tree_node()->frame_tree()) {
+        // Subtle: postMessages may be sent between frames after their page
+        // has entered the back-forward cache (e.g., when dispatched from
+        // pagehide events) - see
+        // BackForwardCacheBrowserTest.PostMessageDelivered. (These messages
+        // are subsequently deferred by the target renderer until the cached
+        // page is re-activated.) In that case, it's neither correct nor
+        // possible to create proxies, as that requires going through
+        // FrameTreeNode and RenderFrameHostManager, where the current
+        // RenderFrameHost is no longer `source_rfh` but rather some other RFH
+        // in an unrelated SiteInstance. Fortunately, back-forward cache
+        // restricts GetRelatedActiveContentsCount to 1, and new on-demand
+        // proxies shouldn't ever be needed within a single FrameTree, where
+        // all frames already have references to one another. So, this case
+        // can simply be skipped. The same constraint would also apply to
+        // pending deletion RenderFrameHosts where messages could be sent from
+        // unload handlers, where it's also incorrect to create proxies in a
+        // FrameTreeNode that has moved on to some other unrelated RFH.
+        if (!source_rfh->IsInBackForwardCache() &&
+            !source_rfh->IsPendingDeletion()) {
+          // After skipping back-forward cache and pending deletion cases, we
+          // should only get here when source_rfh is the current RFH in its
+          // FrameTreeNode, since we shouldn't receive messages from
+          // speculative or pending-commit RenderFrameHosts.
+          CHECK_EQ(source_rfh,
+                   source_rfh->frame_tree_node()->current_frame_host());
+          source_rfh->frame_tree_node()
+              ->render_manager()
+              ->CreateOpenerProxies(
+                  target_rfh->GetSiteInstance()->group(), nullptr,
+                  source_rfh->browsing_context_state(),
+                  /*navigation_metrics_token=*/std::nullopt);
         }
       }
 
@@ -682,8 +592,6 @@ void RenderFrameProxyHost::RouteMessageEvent(
       // actual non-empty value for |translated_source_token|. Otherwise (if the
       // proxy wasn't created), use an empty |translated_source_token| (see
       // https://crbug.com/485520 for discussion on why this is ok).
-      // The proxy may be in a different BrowsingContextState in the case of
-      // postMessages exchanged across inner and outer delegates.
       RenderFrameProxyHost* source_proxy_in_target_group =
           source_rfh->browsing_context_state()->GetRenderFrameProxyHost(
               target_group,
@@ -880,10 +788,8 @@ void RenderFrameProxyHost::AdvanceFocus(
     // Do not advance focus if target renderer is gone and continue
     // focus traversal in the source frame.
     source_rfh->AdvanceFocus(focus_type, this);
-    source_rfh->delegate()->OnAdvanceFocus(target_rfh);
   } else {
     target_rfh->AdvanceFocus(focus_type, source_proxy);
-    target_rfh->delegate()->OnAdvanceFocus(source_rfh);
   }
 }
 

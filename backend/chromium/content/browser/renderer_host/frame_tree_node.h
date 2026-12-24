@@ -552,18 +552,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   // is in a fenced frame tree, otherwise returns `kDefault`.
   blink::FencedFrame::DeprecatedFencedFrameMode GetDeprecatedFencedFrameMode();
 
-  // Helper for GetParentOrOuterDocument/GetParentOrOuterDocumentOrEmbedder.
-  // Do not use directly.
-  // `escape_guest_view` determines whether to iterate out of guest views and is
-  // the behaviour distinction between GetParentOrOuterDocument and
-  // GetParentOrOuterDocumentOrEmbedder. See the comment on
-  // GetParentOrOuterDocumentOrEmbedder for details.
-  // `include_prospective` includes embedders which own our frame tree, but have
-  // not yet attached it to the outer frame tree.
-  RenderFrameHostImpl* GetParentOrOuterDocumentHelper(
-      bool escape_guest_view,
-      bool include_prospective) const;
-
   // Sets the unique_name and name fields on replication_state_. To be used in
   // prerender activation to make sure the FrameTreeNode replication state is
   // correct after the RenderFrameHost is moved between FrameTreeNodes. The
@@ -740,10 +728,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
                            ChildOfCredentiallessIsCredentialless);
   FRIEND_TEST_ALL_PREFIXES(ContentPasswordManagerDriverTest,
                            PasswordAutofillDisabledOnCredentiallessIframe);
-
-  // Called by the destructor. When `this` is an outer dummy FrameTreeNode
-  // representing an inner FrameTree, this method destroys said inner FrameTree.
-  void DestroyInnerFrameTreeIfExists();
 
   class OpenerDestroyedObserver;
 

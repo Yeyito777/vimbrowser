@@ -249,7 +249,6 @@ class FileSystemManagerImpl;
 class FrameTree;
 class FrameTreeNode;
 class GeolocationServiceImpl;
-class GuestPageHolderImpl;
 class NavigationEarlyHintsManager;
 class NavigationRequest;
 class PeerConnectionTrackerHost;
@@ -544,8 +543,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool IsSandboxed(network::mojom::WebSandboxFlags flags) override;
   void FlushNetworkAndNavigationInterfacesForTesting(
       bool do_nothing_if_no_network_service_connection) override;
-  void PrepareForInnerWebContentsAttach(
-      PrepareForInnerWebContentsAttachCallback callback) override;
   blink::FrameOwnerElementType GetFrameOwnerElementType() override;
   bool HasTransientUserActivation() override;
   bool FocusSourceHasTransientUserActivation();
@@ -1165,12 +1162,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // local<->local swap.
   void UndoCommitNavigation(RenderFrameProxyHost& proxy, bool is_loading);
 
-  // Unload this frame for the proxy. Similar to `Unload()` but without
-  // managing the lifecycle of this object.
-  void SwapOuterDelegateFrame(
-      RenderFrameProxyHost* proxy,
-      const base::UnguessableToken& devtools_frame_token);
-
   // Process the acknowledgment of the unload of this frame from the renderer.
   void OnUnloadACK();
 
@@ -1342,10 +1333,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     // the confirmation dialog will not be displayed and the discard will
     // automatically be canceled.
     DISCARD,
-    // This reason is used when preparing a FrameTreeNode for attaching an inner
-    // delegate. In this case beforeunload is dispatched in the frame and all
-    // the nested child frames.
-    INNER_DELEGATE_ATTACH,
   };
 
   // Runs the beforeunload handler for this frame and its subframes. |type|
@@ -1787,11 +1774,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void NavigationRequestCancelled(NavigationRequest* navigation_request,
                                   NavigationDiscardReason reason);
 
-  void TakeGuestOwnership(std::unique_ptr<GuestPageHolderImpl> guest_page);
-  void DestroyGuestPage(const FrameTreeNode* child_frame_tree_node);
-  GuestPageHolderImpl* FindGuestPageHolder(
-      const FrameTreeNode* child_frame_tree_node);
-
   blink::mojom::FrameVisibility visibility() const { return visibility_; }
 
   // A CommitCallbackInterceptor is used to modify parameters for or cancel a
@@ -2167,13 +2149,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // enumerations.
   const std::string& GetMediaDeviceIDSaltBase() const {
     return media_device_id_salt_base_;
-  }
-
-  void set_inner_tree_main_frame_tree_node_id(FrameTreeNodeId id) {
-    inner_tree_main_frame_tree_node_id_ = id;
-  }
-  FrameTreeNodeId inner_tree_main_frame_tree_node_id() const {
-    return inner_tree_main_frame_tree_node_id_;
   }
 
   // These are the content internal equivalents of
@@ -2615,18 +2590,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
   CreateSubresourceLoaderFactoriesForInitialEmptyDocument();
 
-  // Versions of `GetParentOrOuterDocumentOrEmbedder` and
-  // `GetOutermostMainFrameOrEmbedder` which exclude embedders which own, but
-  // have not yet attached, our frame tree for rendering. These should be
-  // avoided in favor of `GetParentOrOuterDocumentOrEmbedder` and
-  // `GetOutermostMainFrameOrEmbedder`. This distinction should only matter for
-  // cases which implement a view hierarchy such as the implementation of
-  // RenderWidgetHostView.
-  RenderFrameHostImpl*
-  GetParentOrOuterDocumentOrEmbedderExcludingProspectiveOwners() const;
-  RenderFrameHostImpl*
-  GetOutermostMainFrameOrEmbedderExcludingProspectiveOwners();
-
   // Computes the nonce to be used for isolation info and storage key.
   // For navigations, populate `fenced_frame_nonce_for_navigation` with
   // `NavigationRequest::ComputeFencedFrameNonce()`.
@@ -2685,11 +2648,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Retrieve proxies in a way that is no longer dependent on access to
   // FrameTreeNode or RenderFrameHostManager.
   RenderFrameProxyHost* GetProxyToParent();
-
-  // Returns the proxy representing `this` to its outer document's SiteInstance.
-  // Note that this can only be called for active main RenderFrameHosts. Returns
-  // nullptr if `this` is not the main frame of an inner frame tree.
-  RenderFrameProxyHost* GetProxyToOuterDelegate();
 
   void DidChangeReferrerPolicy(network::mojom::ReferrerPolicy referrer_policy);
 
@@ -4732,9 +4690,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Keeps the track of the latest ServiceWorkerClient.
   base::WeakPtr<ServiceWorkerClient> last_committed_service_worker_client_;
 
-  // The guest frame trees owned by this document.
-  std::vector<std::unique_ptr<GuestPageHolderImpl>> guest_pages_;
-
   // Force renderer process foregrounded during initial loading phase
   // (crbug/351953350).
   bool boost_render_process_for_loading_ = false;
@@ -4830,10 +4785,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   mojo::ReceiverSet<network::mojom::SharedDictionaryAccessObserver>
       shared_dictionary_observers_;
 
-
-  // Indicates whether this frame is an outer delegate frame for some other
-  // RenderFrameHost. This will be a valid ID if so, and invalid otherwise.
-  FrameTreeNodeId inner_tree_main_frame_tree_node_id_;
 
   // Indicates whether navigator.credentials.get({otp: {transport:"sms"}}) has
   // been used on a document (regardless of the outcome).

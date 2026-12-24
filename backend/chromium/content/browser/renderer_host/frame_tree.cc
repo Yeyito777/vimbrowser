@@ -64,19 +64,6 @@ std::set<SiteInstanceGroup*> CollectSiteInstanceGroups(FrameTree* tree) {
   return groups;
 }
 
-// If |node| is the placeholder FrameTreeNode for an embedded frame tree,
-// returns the inner tree's main frame's FrameTreeNode. Otherwise, returns null.
-FrameTreeNode* GetInnerTreeMainFrameNode(FrameTreeNode* node) {
-  FrameTreeNode* inner_main_frame_tree_node = FrameTreeNode::GloballyFindByID(
-      node->current_frame_host()->inner_tree_main_frame_tree_node_id());
-
-  if (inner_main_frame_tree_node) {
-    DCHECK_NE(&node->frame_tree(), &inner_main_frame_tree_node->frame_tree());
-  }
-
-  return inner_main_frame_tree_node;
-}
-
 }  // namespace
 
 FrameTree::NodeIterator::NodeIterator(const NodeIterator& other) = default;
@@ -90,30 +77,7 @@ FrameTree::NodeIterator& FrameTree::NodeIterator::operator++() {
     queue_.reserve(queue_.size() + current_node_->child_count());
 
     for (size_t i = 0; i < current_node_->child_count(); ++i) {
-      FrameTreeNode* child = current_node_->child_at(i);
-      FrameTreeNode* inner_tree_main_ftn = GetInnerTreeMainFrameNode(child);
-      if (should_descend_into_inner_trees_ && inner_tree_main_ftn) {
-        if (include_delegate_nodes_for_inner_frame_trees_)
-          queue_.push_back(child);
-        queue_.push_back(inner_tree_main_ftn);
-      } else {
-        queue_.push_back(child);
-      }
-    }
-
-    if (should_descend_into_inner_trees_) {
-      auto unattached_nodes =
-          current_node_->current_frame_host()
-              ->delegate()
-              ->GetUnattachedOwnedNodes(current_node_->current_frame_host());
-
-      // Reserve enough space in the queue to accommodate the nodes we're
-      // going to add.
-      queue_.reserve(queue_.size() + unattached_nodes.size());
-
-      for (auto* unattached_node : unattached_nodes) {
-        queue_.push_back(unattached_node);
-      }
+      queue_.push_back(current_node_->child_at(i));
     }
   }
 
@@ -142,19 +106,10 @@ void FrameTree::NodeIterator::AdvanceNode() {
 FrameTree::NodeIterator::NodeIterator(
     const std::vector<raw_ptr<FrameTreeNode, VectorExperimental>>&
         starting_nodes,
-    const FrameTreeNode* root_of_subtree_to_skip,
-    bool should_descend_into_inner_trees,
-    bool include_delegate_nodes_for_inner_frame_trees)
+    const FrameTreeNode* root_of_subtree_to_skip)
     : current_node_(nullptr),
       root_of_subtree_to_skip_(root_of_subtree_to_skip),
-      should_descend_into_inner_trees_(should_descend_into_inner_trees),
-      include_delegate_nodes_for_inner_frame_trees_(
-          include_delegate_nodes_for_inner_frame_trees),
       queue_(std::from_range, starting_nodes) {
-  // If `include_delegate_nodes_for_inner_frame_trees_` is true then
-  // `should_descend_into_inner_trees_` must be true.
-  DCHECK(!include_delegate_nodes_for_inner_frame_trees_ ||
-         should_descend_into_inner_trees_);
   AdvanceNode();
 }
 
@@ -165,27 +120,19 @@ FrameTree::NodeIterator FrameTree::NodeRange::begin() {
     return ftn->current_frame_host();
   }));
 
-  return NodeIterator(starting_nodes_, root_of_subtree_to_skip_,
-                      should_descend_into_inner_trees_,
-                      include_delegate_nodes_for_inner_frame_trees_);
+  return NodeIterator(starting_nodes_, root_of_subtree_to_skip_);
 }
 
 FrameTree::NodeIterator FrameTree::NodeRange::end() {
-  return NodeIterator({}, nullptr, should_descend_into_inner_trees_,
-                      include_delegate_nodes_for_inner_frame_trees_);
+  return NodeIterator({}, nullptr);
 }
 
 FrameTree::NodeRange::NodeRange(
     const std::vector<raw_ptr<FrameTreeNode, VectorExperimental>>&
         starting_nodes,
-    const FrameTreeNode* root_of_subtree_to_skip,
-    bool should_descend_into_inner_trees,
-    bool include_delegate_nodes_for_inner_frame_trees)
+    const FrameTreeNode* root_of_subtree_to_skip)
     : starting_nodes_(starting_nodes),
-      root_of_subtree_to_skip_(root_of_subtree_to_skip),
-      should_descend_into_inner_trees_(should_descend_into_inner_trees),
-      include_delegate_nodes_for_inner_frame_trees_(
-          include_delegate_nodes_for_inner_frame_trees) {}
+      root_of_subtree_to_skip_(root_of_subtree_to_skip) {}
 
 FrameTree::NodeRange::NodeRange(const NodeRange&) = default;
 FrameTree::NodeRange::~NodeRange() = default;
@@ -303,65 +250,20 @@ FrameTree::NodeRange FrameTree::Nodes() {
 }
 
 FrameTree::NodeRange FrameTree::SubtreeNodes(FrameTreeNode* subtree_root) {
-  return NodeRange({subtree_root}, nullptr,
-                   /*should_descend_into_inner_trees=*/false,
-                   /*include_delegate_nodes_for_inner_frame_trees=*/false);
+  return NodeRange({subtree_root}, nullptr);
 }
 
-FrameTree::NodeRange FrameTree::NodesIncludingInnerTreeNodes() {
-  return NodeRange({&root_}, nullptr,
-                   /*should_descend_into_inner_trees=*/true,
-                   /*include_delegate_nodes_for_inner_frame_trees=*/false);
-}
-
-std::vector<FrameTreeNode*> FrameTree::CollectNodesForIsLoading() {
-  FrameTree::NodeRange node_range = NodesIncludingInnerTreeNodes();
-  FrameTree::NodeIterator node_iter = node_range.begin();
-  std::vector<FrameTreeNode*> nodes;
-
-  CHECK(node_iter != node_range.end());
-  FrameTree* root_loading_tree = root_.frame_tree().LoadingTree();
-  while (node_iter != node_range.end()) {
-    // Skip over frame trees and children which belong to inner web contents
-    // i.e., when nodes doesn't point to the same loading frame tree.
-    if ((*node_iter)->frame_tree().LoadingTree() != root_loading_tree) {
-      node_iter.AdvanceSkippingChildren();
-    } else {
-      nodes.push_back(*node_iter);
-      ++node_iter;
-    }
-  }
-  return nodes;
-}
-
-FrameTree::NodeRange FrameTree::SubtreeAndInnerTreeNodes(
-    RenderFrameHostImpl* parent,
-    bool include_delegate_nodes_for_inner_frame_trees) {
+FrameTree::NodeRange FrameTree::DescendantNodes(RenderFrameHostImpl* parent) {
   std::vector<raw_ptr<FrameTreeNode, VectorExperimental>> starting_nodes;
   starting_nodes.reserve(parent->child_count());
   for (size_t i = 0; i < parent->child_count(); ++i) {
-    FrameTreeNode* child = parent->child_at(i);
-    FrameTreeNode* inner_tree_main_ftn = GetInnerTreeMainFrameNode(child);
-    if (inner_tree_main_ftn) {
-      if (include_delegate_nodes_for_inner_frame_trees)
-        starting_nodes.push_back(child);
-      starting_nodes.push_back(inner_tree_main_ftn);
-    } else {
-      starting_nodes.push_back(child);
-    }
+    starting_nodes.push_back(parent->child_at(i));
   }
-  const std::vector<FrameTreeNode*> unattached_owned_nodes =
-      parent->delegate()->GetUnattachedOwnedNodes(parent);
-  starting_nodes.insert(starting_nodes.end(), unattached_owned_nodes.begin(),
-                        unattached_owned_nodes.end());
-  return NodeRange(starting_nodes, nullptr,
-                   /* should_descend_into_inner_trees */ true,
-                   include_delegate_nodes_for_inner_frame_trees);
+  return NodeRange(starting_nodes, nullptr);
 }
 
 FrameTree::NodeRange FrameTree::NodesExceptSubtree(FrameTreeNode* node) {
-  return NodeRange({&root_}, node, /*should_descend_into_inner_trees=*/false,
-                   /*include_delegate_nodes_for_inner_frame_trees=*/false);
+  return NodeRange({&root_}, node);
 }
 
 FrameTree* FrameTree::LoadingTree() {
@@ -391,20 +293,11 @@ FrameTreeNode* FrameTree::AddFrame(
     const blink::mojom::FrameOwnerProperties& frame_owner_properties,
     bool was_discarded,
     blink::FrameOwnerElementType owner_type,
-    bool is_dummy_frame_for_inner_tree,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
   CHECK_NE(new_routing_id, IPC::mojom::kRoutingIdNone);
-  // Normally this path is for blink adding a child local frame. But fenced
-  // frames add a dummy child frame that never gets a corresponding
-  // RenderFrameImpl in any renderer process, and therefore its `frame_remote`
-  // is invalid. Also its RenderFrameHostImpl is exempt from having
-  // `RenderFrameCreated()` called on it (see later in this method, as well as
-  // `WebContentsObserverConsistencyChecker::RenderFrameHostChanged()`).
-  DCHECK_NE(frame_remote.is_valid(), is_dummy_frame_for_inner_tree);
-  DCHECK_NE(browser_interface_broker_receiver.is_valid(),
-            is_dummy_frame_for_inner_tree);
-  DCHECK_NE(associated_interface_provider_receiver.is_valid(),
-            is_dummy_frame_for_inner_tree);
+  DCHECK(frame_remote.is_valid());
+  DCHECK(browser_interface_broker_receiver.is_valid());
+  DCHECK(associated_interface_provider_receiver.is_valid());
 
   // A child frame always starts with an initial empty document, which means
   // it is in the same SiteInstance as the parent frame. Ensure that the process
@@ -468,11 +361,7 @@ FrameTreeNode* FrameTree::AddFrame(
   // exists in the renderer process.
   // For consistency with navigating to a new RenderFrameHost case, we dispatch
   // RenderFrameCreated before RenderFrameHostChanged.
-  if (!is_dummy_frame_for_inner_tree) {
-    // The outer dummy FrameTreeNode for fenced frames does not have a live
-    // RenderFrame in the renderer process.
-    added_node->current_frame_host()->RenderFrameCreated();
-  }
+  added_node->current_frame_host()->RenderFrameCreated();
 
   // Notify the delegate of the creation of the current RenderFrameHost.
   // This is only for subframes, as the main frame case is taken care of by
@@ -545,17 +434,6 @@ void FrameTree::CreateProxiesForSiteInstanceGroup(
     }
   }
 
-  // Check whether we're in an inner delegate and the |site_instance_group|
-  // corresponds to the outer delegate. Subframe proxies aren't needed if this
-  // is the case.
-  bool is_site_instance_group_for_outer_delegate = false;
-  RenderFrameProxyHost* outer_delegate_proxy =
-      root()->render_manager()->GetProxyToOuterDelegate();
-  if (outer_delegate_proxy) {
-    is_site_instance_group_for_outer_delegate =
-        (site_instance_group == outer_delegate_proxy->site_instance_group());
-  }
-
   // Proxies are created in the FrameTree in response to a node navigating to a
   // new SiteInstanceGroup. Since |source|'s navigation will replace the
   // currently loaded document, the entire subtree under |source| will be
@@ -592,14 +470,6 @@ void FrameTree::CreateProxiesForSiteInstanceGroup(
         //
         // TODO(fergal): Consider creating a proxy for |source| here rather than
         // in CreateProxiesForNewRenderFrameHost for case (2) above.
-        continue;
-      }
-
-      // Do not create proxies for subframes in the outer delegate's
-      // SiteInstanceGroup, since there is no need to expose these subframes to
-      // the outer delegate.  See also comments in CreateProxiesForChildFrame()
-      // and https://crbug.com/1013553.
-      if (!node->IsMainFrame() && is_site_instance_group_for_outer_delegate) {
         continue;
       }
 
@@ -856,7 +726,7 @@ LoadingState FrameTree::GetLoadingState(bool exclude_ad_subframes) const {
   // in the root frame. If so, we are loading, but we don't want to show
   // loading UI.
   for (const FrameTreeNode* node_to_check :
-       const_cast<FrameTree*>(this)->CollectNodesForIsLoading()) {
+       const_cast<FrameTree*>(this)->Nodes()) {
     if (node_to_check->IsLoading()) {
       if (exclude_ad_subframes &&
           node_to_check->current_frame_host()->IsAdFrame()) {
@@ -1084,33 +954,6 @@ void FrameTree::Shutdown() {
 
 base::SafeRef<FrameTree> FrameTree::GetSafeRef() {
   return weak_ptr_factory_.GetSafeRef();
-}
-
-void FrameTree::FocusOuterFrameTrees() {
-  OPTIONAL_TRACE_EVENT0("content", "FrameTree::FocusOuterFrameTrees");
-
-  FrameTree* frame_tree_to_focus = this;
-  while (true) {
-    FrameTreeNode* outer_node = FrameTreeNode::GloballyFindByID(
-        frame_tree_to_focus->delegate()->GetOuterDelegateFrameTreeNodeId());
-    if (!outer_node || !outer_node->current_frame_host()->IsActive()) {
-      // Don't set focus on an inactive FrameTreeNode.
-      return;
-    }
-    outer_node->frame_tree().SetFocusedFrame(outer_node, nullptr);
-
-    // For a browser initiated focus change, let embedding renderer know of the
-    // change. Otherwise, if the currently focused element is just across a
-    // process boundary in focus order, it will not be possible to move across
-    // that boundary. This is because the target element will already be focused
-    // (that renderer was not notified) and drop the event.
-    if (auto* proxy_to_outer_delegate = frame_tree_to_focus->root()
-                                            ->render_manager()
-                                            ->GetProxyToOuterDelegate()) {
-      proxy_to_outer_delegate->SetFocusedFrame();
-    }
-    frame_tree_to_focus = &outer_node->frame_tree();
-  }
 }
 
 void FrameTree::Discard(base::OnceClosure on_discarded_cb) {

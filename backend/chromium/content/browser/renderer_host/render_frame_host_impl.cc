@@ -93,7 +93,6 @@
 #include "content/browser/font_access/font_access_manager.h"
 #include "content/browser/generic_sensor/frame_sensor_provider_proxy.h"
 #include "content/browser/geolocation/geolocation_service_impl.h"
-#include "content/browser/guest_page_holder_impl.h"
 #include "content/browser/loader/file_url_loader_factory.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
 #include "content/browser/loader/navigation_early_hints_manager.h"
@@ -2902,9 +2901,6 @@ RenderFrameHostImpl::~RenderFrameHostImpl() {
   // otherwise it might cause dangling pointer.
   geolocation_service_.reset();
 
-  // Deleting the children would have deleted any guests.
-  CHECK(guest_pages_.empty());
-
   // Matches the pair of TRACE_EVENT_BEGINS in the constructor: one for
   // "RenderFrameHostImpl" slice itself, one for the slice with the lifecycle
   // state name.
@@ -2974,9 +2970,7 @@ void RenderFrameHostImpl::DidEnterBackForwardCache() {
   // time.
   StartBackForwardCacheEvictionTimer();
 
-  for (FrameTreeNode* node : FrameTree::SubtreeAndInnerTreeNodes(
-           this,
-           /*include_delegate_nodes_for_inner_frame_trees=*/true)) {
+  for (FrameTreeNode* node : FrameTree::DescendantNodes(this)) {
     RenderFrameHostImpl* subframe = node->current_frame_host();
     // The subframe can be pending deletion if the unload handlers or the
     // cleanup didn't complete by the time the main frame enters the BFCache. If
@@ -2991,11 +2985,6 @@ void RenderFrameHostImpl::DidEnterBackForwardCache() {
 void RenderFrameHostImpl::DidEnterBackForwardCacheInternal() {
   DCHECK_EQ(lifecycle_state(), LifecycleStateImpl::kActive);
   SetLifecycleState(LifecycleStateImpl::kInBackForwardCache);
-
-  // If we are a delegate node we don't need to do anything else.
-  if (inner_tree_main_frame_tree_node_id_) {
-    return;
-  }
 
   for (auto& entry : service_worker_clients_) {
     if (base::WeakPtr<ServiceWorkerClient> service_worker_client =
@@ -3026,9 +3015,7 @@ void RenderFrameHostImpl::WillLeaveBackForwardCache() {
   }
 
   WillLeaveBackForwardCacheInternal();
-  for (FrameTreeNode* node : FrameTree::SubtreeAndInnerTreeNodes(
-           this,
-           /*include_delegate_nodes_for_inner_frame_trees=*/true)) {
+  for (FrameTreeNode* node : FrameTree::DescendantNodes(this)) {
     RenderFrameHostImpl* subframe = node->current_frame_host();
     if (subframe && !subframe->IsPendingDeletion()) {
       subframe->WillLeaveBackForwardCacheInternal();
@@ -3039,11 +3026,6 @@ void RenderFrameHostImpl::WillLeaveBackForwardCache() {
 void RenderFrameHostImpl::WillLeaveBackForwardCacheInternal() {
   DCHECK_EQ(lifecycle_state(), LifecycleStateImpl::kInBackForwardCache);
   DCHECK(!back_forward_cache_eviction_timer_.IsRunning());
-
-  // If we are a delegate node we don't need to do anything else.
-  if (inner_tree_main_frame_tree_node_id_) {
-    return;
-  }
 
   for (auto& entry : service_worker_clients_) {
     if (base::WeakPtr<ServiceWorkerClient> service_worker_client =
@@ -3252,7 +3234,7 @@ void RenderFrameHostImpl::ForEachRenderFrameHostImpl(
     return;
   }
 
-  FrameTree::NodeRange ftn_range = FrameTree::SubtreeAndInnerTreeNodes(this);
+  FrameTree::NodeRange ftn_range = FrameTree::DescendantNodes(this);
   FrameTree::NodeIterator it = ftn_range.begin();
   const FrameTree::NodeIterator end = ftn_range.end();
 
@@ -4019,10 +4001,9 @@ bool RenderFrameHostImpl::AccessibilityIsRootFrame() const {
   // Frame trees may be nested so it can be the case that is_main_frame() is
   // true, but is not the outermost RenderFrameHost (it only checks for nullity
   // of |parent_|. In particular, !is_main_frame() cannot be used to check if
-  // this RenderFrameHost is embedded. In addition, IsOutermostMainFrame()
-  // does not escape guest views. Therefore, we must check for any kind of
+  // this RenderFrameHost is embedded. Therefore, we must check for any kind of
   // parent document or embedder.
-  return !GetParentOrOuterDocumentOrEmbedderExcludingProspectiveOwners();
+  return !GetParentOrOuterDocumentOrEmbedder();
 }
 
 WebContentsAccessibility*
@@ -4680,16 +4661,6 @@ RenderFrameProxyHost* RenderFrameHostImpl::GetProxyToParent() {
       GetParent()->GetSiteInstance()->group());
 }
 
-RenderFrameProxyHost* RenderFrameHostImpl::GetProxyToOuterDelegate() {
-  // Precondition:RFH in subframe, in pending deletion, speculative, or in the
-  // BFCache are not expected to access the outer WebContents.
-  CHECK_EQ(lifecycle_state_, LifecycleStateImpl::kActive);
-  DCHECK(is_main_frame());
-
-  CHECK(owner_);  // See `owner_` invariants about `lifecycle_state_`.
-  return owner_->GetRenderFrameHostManager().GetProxyToOuterDelegate();
-}
-
 void RenderFrameHostImpl::DidChangeReferrerPolicy(
     network::mojom::ReferrerPolicy referrer_policy) {
   if (!IsActive()) {
@@ -4700,18 +4671,11 @@ void RenderFrameHostImpl::DidChangeReferrerPolicy(
 }
 
 void RenderFrameHostImpl::PropagateEmbeddingTokenToParentFrame() {
-  // Protect against calls from WebContentsImpl::AttachInnerWebContents() that
-  // happen before RFHI::SetEmbeddingToken() gets called, which is where the
-  // token gets set. It's safe to early return in those cases since this method
-  // will get called anyway by RFHI::SetEmbeddingToken(), at which time the
-  // outer delegate for the inner web contents will have been created already.
   if (!embedding_token_) {
     return;
   }
 
-  // We need to propagate the token to the parent frame if it's either remote or
-  // part of an outer web contents, therefore we need to figure out the right
-  // proxy to send the token to, if any.
+  // We need to propagate the token to the parent frame if it's remote.
   // For local parents the propagation occurs within the renderer process. The
   // token is also present on the main frame for generalization when the main
   // frame in embedded in another context (e.g. browser UI). The main frame is
@@ -4723,10 +4687,6 @@ void RenderFrameHostImpl::PropagateEmbeddingTokenToParentFrame() {
     // This subframe should have a remote parent frame.
     target_render_frame_proxy = GetProxyToParent();
     DCHECK(target_render_frame_proxy);
-  } else if (is_main_frame()) {
-    // The main frame in an inner web contents could have a delegate in the
-    // outer web contents, so we need to account for that as well.
-    target_render_frame_proxy = GetProxyToOuterDelegate();
   }
 
   // Propagate the token to the right process, if a proxy was found.
@@ -4906,7 +4866,7 @@ void RenderFrameHostImpl::OnCreateChildFrame(
       frame_unique_name, is_created_by_script, frame_token,
       devtools_frame_token, document_token, frame_policy,
       frame_owner_properties, was_discarded_, owner_type,
-      /*is_dummy_frame_for_inner_tree=*/false, std::move(sandbox_origin_token));
+      std::move(sandbox_origin_token));
 }
 
 void RenderFrameHostImpl::CreateChildFrame(
@@ -6300,8 +6260,7 @@ void RenderFrameHostImpl::Unload(RenderFrameProxyHost* proxy, bool is_loading) {
           is_loading,
           proxy->frame_tree_node()->current_replication_state().Clone(),
           proxy->GetFrameToken(), proxy->CreateAndBindRemoteFrameInterfaces(),
-          proxy->CreateAndBindRemoteMainFrameInterfaces(),
-          /*devtools_frame_token=*/std::nullopt);
+          proxy->CreateAndBindRemoteMainFrameInterfaces());
       // Remember that a `blink::RemoteFrame` was created as part of processing
       // the Unload message above.
       proxy->SetRenderFrameProxyCreated(true);
@@ -6359,37 +6318,6 @@ void RenderFrameHostImpl::UndoCommitNavigation(RenderFrameProxyHost& proxy,
   }
 
   SetLifecycleState(LifecycleStateImpl::kReadyToBeDeleted);
-}
-
-void RenderFrameHostImpl::SwapOuterDelegateFrame(
-    RenderFrameProxyHost* proxy,
-    const base::UnguessableToken& devtools_frame_token) {
-  // Note: At this point the placeholder iframe for embedding the guest has
-  // been initialized with a devtools_frame_token that is different from the
-  // guest's main frame (that is about to be attached to it). When we swap
-  // the LocalFrame with a RemoteFrame below; we also update its
-  // devtools_frame_token to the guest main frame's devtools_frame_token (i.e.
-  // `devtools_frame_token`) to indicate to DevTools clients that the guest has
-  // been attached to this placeholder iframe.
-  const bool should_swap_devtools_frame_token =
-      base::FeatureList::IsEnabled(features::kGuestViewMPArch);
-  GetMojomFrameInRenderer()->Unload(
-      /*is_loading=*/false,
-      browsing_context_state_->current_replication_state().Clone(),
-      proxy->GetFrameToken(), proxy->CreateAndBindRemoteFrameInterfaces(),
-      proxy->CreateAndBindRemoteMainFrameInterfaces(),
-      should_swap_devtools_frame_token
-          ? std::make_optional(devtools_frame_token)
-          : std::nullopt);
-
-  // Drop all accessibility state for this frame to release resources and ensure
-  // that any in-flight tree updates received before the unload ACK are ignored.
-  last_ax_mode_ = ui::AXMode();
-  render_accessibility_.reset();
-  browser_accessibility_manager_.reset();
-  ax_unique_ids_.clear();
-  accessibility_reset_token_.reset();
-  ax_tree_data_ = ui::AXTreeData();
 }
 
 void RenderFrameHostImpl::DetachFromProxy() {
@@ -6612,23 +6540,6 @@ bool RenderFrameHostImpl::BeforeUnloadTimedOut() const {
 void RenderFrameHostImpl::OnUnloadACK() {
   // Give the tests a chance to override this sequence.
   if (unload_ack_callback_ && unload_ack_callback_.Run()) {
-    return;
-  }
-
-  // This method should be called in the pending deletion state except the
-  // placeholder RFHs for an inner WebContents that use unload without changing
-  // lifecycle states. When attaching a GuestView as the inner WebContents,
-  // `RFH::SwapOuterDelegateFrame()` is called for the placeholder RFH so that
-  // it makes its renderer send this message. `owner_` is non null since this
-  // attachment can only happen for subframes and pending deletion is the only
-  // case where subframes may have a null `owner_`.
-  RenderFrameHostOwner* owner =
-      IsPendingDeletion() ? GetFrameTreeNodeForUnload() : owner_;
-  if (!is_main_frame() &&
-      owner->GetRenderFrameHostManager().is_attaching_inner_delegate()) {
-    // This RFH was unloaded while attaching an inner delegate. The RFH
-    // will stay around but it will no longer be associated with a RenderFrame.
-    RenderFrameDeleted();
     return;
   }
 
@@ -7019,28 +6930,6 @@ void RenderFrameHostImpl::TakeFocus(bool reverse) {
   // Do not update the parent on behalf of the inactive document.
   if (IsInactiveAndDisallowActivation(
           DisallowActivationReasonId::kDispatchLoad)) {
-    return;
-  }
-
-  // If we are representing an inner frame tree call advance on our outer
-  // delegate's parent's RenderFrameHost.
-  RenderFrameHostImpl* parent_or_outer_document =
-      GetParentOrOuterDocumentOrEmbedder();
-  if (parent_or_outer_document) {
-    RenderFrameProxyHost* proxy_host = GetProxyToOuterDelegate();
-    DCHECK(proxy_host);
-
-    if (HasTransientUserActivation() ||
-        FocusSourceHasTransientUserActivation()) {
-      parent_or_outer_document->ActivateFocusSourceUserActivation();
-      focus_source_user_activation_state_.Deactivate();
-    }
-
-    parent_or_outer_document->DidFocusFrame();
-    parent_or_outer_document->AdvanceFocus(
-        reverse ? blink::mojom::FocusType::kBackward
-                : blink::mojom::FocusType::kForward,
-        proxy_host);
     return;
   }
 
@@ -7603,14 +7492,6 @@ void RenderFrameHostImpl::FlushNetworkAndNavigationInterfacesForTesting(
   DCHECK(IsRenderFrameLive());
   DCHECK(frame_);
   frame_.FlushForTesting();  // IN-TEST
-}
-
-void RenderFrameHostImpl::PrepareForInnerWebContentsAttach(
-    PrepareForInnerWebContentsAttachCallback callback) {
-  // TODO(crbug.com/40252449) Explain why `owner_` exists.
-  CHECK(owner_);
-  owner_->GetRenderFrameHostManager().PrepareForInnerDelegateAttach(
-      std::move(callback));
 }
 
 // UpdateSubresourceLoaderFactories may be called (internally/privately), when
@@ -8890,25 +8771,7 @@ void RenderFrameHostImpl::ScrollRectToVisibleInParentFrame(
     return;
   }
 
-  RenderFrameProxyHost* proxy = nullptr;
-
-  if (IsFencedFrameRoot()) {
-    // TODO(bokan): This is overly trusting of the renderer. We'll need some way
-    // to verify that the browser is the one that initiated this
-    // ScrollFocusedEditable process.
-    // https://crbug.com/1123606. I&S tracker row 191.
-    if (!params->for_focused_editable) {
-      local_frame_host_receiver_.ReportBadMessage(
-          "ScrollRectToVisibleInParentFrame can only be used for "
-          "is_for_editable from a fenced frame");
-      return;
-    }
-
-    proxy = GetProxyToOuterDelegate();
-  } else {
-    proxy = GetProxyToParent();
-  }
-
+  RenderFrameProxyHost* proxy = GetProxyToParent();
   if (!proxy) {
     return;
   }
@@ -8928,8 +8791,7 @@ void RenderFrameHostImpl::BubbleLogicalScrollInParentFrame(
   // TODO(bokan): This is overly trusting of the renderer. Ideally we'd check
   // that a keyboard event was recently sent. https://crbug.com/1123606. I&S
   // tracker row 191.
-  RenderFrameProxyHost* proxy =
-      IsFencedFrameRoot() ? GetProxyToOuterDelegate() : GetProxyToParent();
+  RenderFrameProxyHost* proxy = GetProxyToParent();
 
   if (!proxy) {
     // Only frames with an out-of-process parent frame should be sending this
@@ -9273,9 +9135,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
 
     // There are some relevant parameter changes to note:
     // Change the navigation target to the outermost frame.
-    // This does not escape GuestViews.
-    // - We don't want _unfencedTop navigations to escape a GuestView
-    //   (<webview>) and affect their embedder.
     RenderFrameHostImpl* target_frame = GetOutermostMainFrame();
 
     // Change `should_replace_current_entry` to false.
@@ -9769,35 +9628,8 @@ void RenderFrameHostImpl::SendLegacyTechEvent(
       code_location->line, code_location->column, std::nullopt);
 }
 
-void RenderFrameHostImpl::TakeGuestOwnership(
-    std::unique_ptr<GuestPageHolderImpl> guest_page) {
-  guest_pages_.push_back(std::move(guest_page));
-}
-
-void RenderFrameHostImpl::DestroyGuestPage(
-    const FrameTreeNode* child_frame_tree_node) {
-  CHECK_EQ(this, child_frame_tree_node->parent());
-  std::erase_if(guest_pages_, [&](const auto& guest_page) {
-    return child_frame_tree_node->frame_tree_node_id() ==
-           guest_page->GetOuterDelegateFrameTreeNodeId();
-  });
-}
-
-GuestPageHolderImpl* RenderFrameHostImpl::FindGuestPageHolder(
-    const FrameTreeNode* child_frame_tree_node) {
-  CHECK_EQ(this, child_frame_tree_node->parent());
-  for (const std::unique_ptr<GuestPageHolderImpl>& guest_page : guest_pages_) {
-    if (child_frame_tree_node->frame_tree_node_id() ==
-        guest_page->GetOuterDelegateFrameTreeNodeId()) {
-      return guest_page.get();
-    }
-  }
-  return nullptr;
-}
-
 void RenderFrameHostImpl::CalculateUntrustedNetworkStatus() {
-  FrameTree::NodeRange node_range =
-      frame_tree()->NodesIncludingInnerTreeNodes();
+  FrameTree::NodeRange node_range = frame_tree()->Nodes();
   std::vector<FrameTreeNode*> subframe_nodes(std::next(node_range.begin()),
                                              node_range.end());
   std::ranges::reverse(subframe_nodes);
@@ -10088,11 +9920,6 @@ void RenderFrameHostImpl::BeginNavigation(
   // `IsInactiveAndDisallowActivation()` check cause both pending deletion and
   // bfcached states to return early.
   DCHECK(owner_);
-  if (owner_->GetRenderFrameHostManager().is_attaching_inner_delegate()) {
-    // Avoid starting any new navigations since this frame is in the process of
-    // attaching an inner delegate.
-    return;
-  }
 
   DCHECK(navigation_client.is_valid());
 
@@ -10334,8 +10161,6 @@ void RenderFrameHostImpl::HandleAXEvents(
                           GetProcess()->IsInitializedAndNotDead());
     SCOPED_CRASH_KEY_NUMBER("ax", "render_frame_state",
                             static_cast<int>(render_frame_state_));
-    SCOPED_CRASH_KEY_NUMBER("ax", "inner_tree_main_frame_tree_node_id",
-                            inner_tree_main_frame_tree_node_id_.value());
     // TODO: crbug.com/40069097 - switch to CHECK.
     DUMP_WILL_BE_CHECK(false);
   }
@@ -10421,8 +10246,7 @@ void RenderFrameHostImpl::HandleAXLocationChanges(
     mojo::ReportBadMessageCallback report_bad_message_callback) {
   if (!render_accessibility_) {
     // This message arrived from `RenderAccessibilityHost` posting a task to the
-    // UI thread but our mojo connection has been reset. An example of where
-    // this occurs is `SwapOuterDelegateFrame`.
+    // UI thread but our mojo connection has been reset.
     return;
   }
 
@@ -10709,15 +10533,12 @@ void RenderFrameHostImpl::DispatchBeforeUnload(BeforeUnloadType type,
   bool for_navigation =
       type == BeforeUnloadType::BROWSER_INITIATED_NAVIGATION ||
       type == BeforeUnloadType::RENDERER_INITIATED_NAVIGATION;
-  bool for_inner_delegate_attach =
-      type == BeforeUnloadType::INNER_DELEGATE_ATTACH;
-  DCHECK(for_navigation || for_inner_delegate_attach || !is_reload);
+  DCHECK(for_navigation || !is_reload);
 
   // TAB_CLOSE and DISCARD should only dispatch beforeunload on outermost main
   // frames.
   DCHECK(type == BeforeUnloadType::BROWSER_INITIATED_NAVIGATION ||
          type == BeforeUnloadType::RENDERER_INITIATED_NAVIGATION ||
-         type == BeforeUnloadType::INNER_DELEGATE_ATTACH ||
          IsOutermostMainFrame());
 
   CHECK(owner_);  // Only active documents are subject to BeforeUnload.
@@ -12762,7 +12583,7 @@ RenderFrameHost* RenderFrameHost::FromPlaceholderToken(
 }
 
 ui::AXTreeID RenderFrameHostImpl::GetParentAXTreeID() {
-  auto* parent = GetParentOrOuterDocumentOrEmbedderExcludingProspectiveOwners();
+  auto* parent = GetParentOrOuterDocumentOrEmbedder();
   if (!parent) {
     DCHECK(AccessibilityIsRootFrame())
         << "Child frame requires a parent, root=" << GetLastCommittedURL();
@@ -16639,38 +16460,18 @@ RenderFrameHostImpl::GetClipboardTypesIfPolicyApplied(
 }
 
 RenderFrameHostImpl* RenderFrameHostImpl::GetParentOrOuterDocument() const {
-  return frame_tree_node()->GetParentOrOuterDocumentHelper(
-      /*escape_guest_view=*/false, /*include_prospective=*/true);
+  return parent_;
 }
 
 RenderFrameHostImpl* RenderFrameHostImpl::GetParentOrOuterDocumentOrEmbedder()
     const {
-  return frame_tree_node()->GetParentOrOuterDocumentHelper(
-      /*escape_guest_view=*/true, /*include_prospective=*/true);
+  return parent_;
 }
 
 RenderFrameHostImpl* RenderFrameHostImpl::GetOutermostMainFrameOrEmbedder() {
   RenderFrameHostImpl* current = this;
   while (RenderFrameHostImpl* parent =
              current->GetParentOrOuterDocumentOrEmbedder()) {
-    current = parent;
-  }
-  return current;
-}
-
-RenderFrameHostImpl* RenderFrameHostImpl::
-    GetParentOrOuterDocumentOrEmbedderExcludingProspectiveOwners() const {
-  return frame_tree_node()->GetParentOrOuterDocumentHelper(
-      /*escape_guest_view=*/true, /*include_prospective=*/false);
-}
-
-RenderFrameHostImpl* RenderFrameHostImpl::
-    GetOutermostMainFrameOrEmbedderExcludingProspectiveOwners() {
-  RenderFrameHostImpl* current = this;
-  while (
-      RenderFrameHostImpl* parent =
-          current
-              ->GetParentOrOuterDocumentOrEmbedderExcludingProspectiveOwners()) {
     current = parent;
   }
   return current;
@@ -16747,18 +16548,11 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
     }
     if (IsOutermostMainFrame() &&
         lifecycle_state() == LifecycleStateImpl::kInBackForwardCache) {
-      // We mark all the children, including inner FrameTrees and delegate
-      // nodes to have the same lifecycle state.
-      FrameTree::NodeRange node_range = FrameTree::SubtreeAndInnerTreeNodes(
-          this,
-          /*include_delegate_nodes_for_inner_frame_trees=*/true);
+      // We mark all the children to have the same lifecycle state.
+      FrameTree::NodeRange node_range = FrameTree::DescendantNodes(this);
       FrameTree::NodeIterator node_iter = node_range.begin();
       while (node_iter != node_range.end()) {
         FrameTreeNode* ftn = *node_iter;
-
-        // We should not encounter an Inner WebContents.
-        CHECK(!ftn->IsOutermostMainFrame());
-
         RenderFrameHostImpl* subframe = ftn->current_frame_host();
         // Do not reset the subframe lifecycle state back to active if it's
         // pending deletion. This can happen if an unload handler didn't finish

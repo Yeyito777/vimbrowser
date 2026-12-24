@@ -205,9 +205,6 @@ class CONTENT_EXPORT RenderFrame :
   virtual void SetRenderFrameMediaPlaybackOptions(
       const RenderFrameMediaPlaybackOptions& opts) = 0;
 
-  // Sets that cross browsing instance frame lookup is allowed.
-  virtual void SetAllowsCrossBrowsingInstanceFrameLookup() = 0;
-
   // Converts the |rect| to Window coordinates which are device scale
   // independent. The bounds have been adjusted to include any transformations,
   // including page scale.

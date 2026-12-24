@@ -96,9 +96,7 @@ class CONTENT_EXPORT FrameTree {
 
     NodeIterator(const std::vector<raw_ptr<FrameTreeNode, VectorExperimental>>&
                      starting_nodes,
-                 const FrameTreeNode* root_of_subtree_to_skip,
-                 bool should_descend_into_inner_trees,
-                 bool include_delegate_nodes_for_inner_frame_trees);
+                 const FrameTreeNode* root_of_subtree_to_skip);
 
     void AdvanceNode();
 
@@ -108,8 +106,6 @@ class CONTENT_EXPORT FrameTree {
     RAW_PTR_EXCLUSION FrameTreeNode* current_node_;
     RAW_PTR_EXCLUSION const FrameTreeNode* const root_of_subtree_to_skip_;
 
-    const bool should_descend_into_inner_trees_;
-    const bool include_delegate_nodes_for_inner_frame_trees_;
     base::circular_deque<FrameTreeNode*> queue_;
   };
 
@@ -126,15 +122,11 @@ class CONTENT_EXPORT FrameTree {
 
     NodeRange(const std::vector<raw_ptr<FrameTreeNode, VectorExperimental>>&
                   starting_nodes,
-              const FrameTreeNode* root_of_subtree_to_skip,
-              bool should_descend_into_inner_trees,
-              bool include_delegate_nodes_for_inner_frame_trees);
+              const FrameTreeNode* root_of_subtree_to_skip);
 
     const std::vector<raw_ptr<FrameTreeNode, VectorExperimental>>
         starting_nodes_;
     const raw_ptr<const FrameTreeNode> root_of_subtree_to_skip_;
-    const bool should_descend_into_inner_trees_;
-    const bool include_delegate_nodes_for_inner_frame_trees_;
   };
 
   class CONTENT_EXPORT Delegate {
@@ -170,26 +162,7 @@ class CONTENT_EXPORT FrameTree {
     // Returns true when the active RenderWidgetHostView should be hidden.
     virtual bool IsHidden() = 0;
 
-    // If the FrameTree using this delegate is an inner/nested FrameTree, then
-    // there may be a FrameTreeNode in the outer FrameTree that is considered
-    // our outer delegate FrameTreeNode. This method returns the outer delegate
-    // FrameTreeNode ID if one exists. If we don't have a an outer delegate
-    // FrameTreeNode, this method returns an invalid value.
-    virtual FrameTreeNodeId GetOuterDelegateFrameTreeNodeId() = 0;
-
-    // If the FrameTree using this delegate is an inner/nested FrameTree that
-    // has not yet been attached to an outer FrameTreeNode, returns the parent
-    // RenderFrameHost of the intended outer FrameTreeNode to which the inner
-    // frame tree will be attached. This is usually the RenderFrameHost that is
-    // the outer document once attachment occurs, however in the case of some
-    // kinds of GuestView, the outer document may end up being a same-origin
-    // subframe of the RenderFrameHost returned by this method (see the
-    // `testNewWindowAttachInSubFrame` webview test for an example of this).
-    // Otherwise, returns null.
-    virtual RenderFrameHostImpl* GetProspectiveOuterDocument() = 0;
-
-    // Set the `node` frame as focused in its own FrameTree as well as possibly
-    // changing the focused frame tree in the case of inner/outer FrameTrees.
+    // Set the `node` frame as focused in its FrameTree.
     virtual void SetFocusedFrame(FrameTreeNode* node,
                                  SiteInstanceGroup* source) = 0;
 
@@ -200,16 +173,6 @@ class CONTENT_EXPORT FrameTree {
     // Returns this FrameTree's opener if this FrameTree represents a
     // document picture-in-picture window.
     virtual FrameTree* GetDocumentPictureInPictureOpenerFrameTree() = 0;
-
-    // Called when the visibility of the RenderFrameProxyHost changes.
-    // This method should only handle visibility for inner WebContents and
-    // will eventually notify all the RenderWidgetHostViews belonging to that
-    // WebContents. If this is not an inner WebContents or the inner WebContents
-    // FrameTree root does not match `render_frame_proxy_host` FrameTreeNode it
-    // should return false.
-    virtual bool OnRenderFrameProxyVisibilityChanged(
-        RenderFrameProxyHost* render_frame_proxy_host,
-        blink::mojom::FrameVisibility visibility) = 0;
   };
 
   // Type of FrameTree instance.
@@ -226,14 +189,6 @@ class CONTENT_EXPORT FrameTree {
     // frame will be kFencedFrame, but the RenderFrameHosts inside of it will
     // have their lifecycle state indicate that they are bfcached.
     kFencedFrame,
-
-    // This FrameTree is used to host the contents of a guest page. Guests are
-    // kinds of embedded pages, but their semantics are mostly delegated outside
-    // of the content/ layer. See components/guest_view/README.md.
-    // The implementation of guests is being migrated from using a separate
-    // WebContents to using this FrameTree Type. This type is used with the
-    // `features::kGuestViewMPArch` flag.
-    kGuest,
   };
 
   // A set of delegates are remembered here so that we can create
@@ -279,7 +234,6 @@ class CONTENT_EXPORT FrameTree {
   // Pages are never prerendered in this browser.
   static constexpr bool is_prerendering() { return false; }
   bool is_fenced_frame() const { return type_ == Type::kFencedFrame; }
-  bool is_guest() const { return type_ == Type::kGuest; }
 
   Delegate* delegate() { return delegate_; }
 
@@ -342,19 +296,10 @@ class CONTENT_EXPORT FrameTree {
   // frame tree, starting from |subtree_root|.
   NodeRange SubtreeNodes(FrameTreeNode* subtree_root);
 
-  // Returns a range to iterate over all FrameTreeNodes in this frame tree, as
-  // well as any FrameTreeNodes of inner frame trees. Note that this includes
-  // inner frame trees of inner WebContents as well.
-  NodeRange NodesIncludingInnerTreeNodes();
-
   // Returns a range to iterate over all FrameTreeNodes in a subtree, starting
-  // from, but not including |parent|, as well as any FrameTreeNodes of inner
-  // frame trees. Note that this includes inner frame trees of inner WebContents
-  // as well. If `include_delegate_nodes_for_inner_frame_trees` is true the
-  // delegate RenderFrameHost owning the inner frame tree will also be returned.
-  static NodeRange SubtreeAndInnerTreeNodes(
-      RenderFrameHostImpl* parent,
-      bool include_delegate_nodes_for_inner_frame_trees = false);
+  // from, but not including |parent|. Unlike SubtreeNodes(), this also works
+  // for a page in the back/forward cache, which has left its FrameTreeNode.
+  static NodeRange DescendantNodes(RenderFrameHostImpl* parent);
 
   // Adds a new child frame to the frame tree. |process_id| is required to
   // disambiguate |new_routing_id|, and it must match the process of the
@@ -367,10 +312,7 @@ class CONTENT_EXPORT FrameTree {
   // binding Blink's policy container to the new RenderFrameHost's
   // PolicyContainerHost. This is only needed if this frame is the result of the
   // CreateChildFrame mojo call, which also delivers the
-  // |policy_container_bind_params|. |is_dummy_frame_for_inner_tree| is true if
-  // the added frame is only to serve as a placeholder for an inner frame tree
-  // (e.g. fenced frames) and will not have a live RenderFrame of its
-  // own.
+  // |policy_container_bind_params|.
   FrameTreeNode* AddFrame(
       RenderFrameHostImpl* parent,
       int process_id,
@@ -392,7 +334,6 @@ class CONTENT_EXPORT FrameTree {
       const blink::mojom::FrameOwnerProperties& frame_owner_properties,
       bool was_discarded,
       blink::FrameOwnerElementType owner_type,
-      bool is_dummy_frame_for_inner_tree,
       std::unique_ptr<base::UnguessableToken> sandbox_origin_token = nullptr);
 
   // Removes a frame from the frame tree. |child|, its children, and objects
@@ -598,10 +539,6 @@ class CONTENT_EXPORT FrameTree {
 
   base::SafeRef<FrameTree> GetSafeRef();
 
-  // Walks up the FrameTree chain and focuses the FrameTreeNode where
-  // each inner FrameTree is attached.
-  void FocusOuterFrameTrees();
-
   // Discards the frame tree. The root frame is transitioned to an empty
   // document in blink and BFCache entries are cleared. The tree is configured
   // to reload when activated.
@@ -618,16 +555,6 @@ class CONTENT_EXPORT FrameTree {
   // breadth-first traversal order, skipping the subtree rooted at
   // |node|, but including |node| itself.
   NodeRange NodesExceptSubtree(FrameTreeNode* node);
-
-  // Returns all FrameTreeNodes in this frame tree, as well as any
-  // FrameTreeNodes of inner frame trees. Note that this doesn't include inner
-  // frame trees of inner delegates. This is used to find the aggregate
-  // IsLoading value for a frame tree.
-  //
-  // TODO(crbug.com/1261928, crbug.com/1261928): Remove this method and directly
-  // rely on GetOutermostMainFrame() and NodesIncludingInnerTreeNodes() once
-  // guest views are migrated to MPArch.
-  std::vector<FrameTreeNode*> CollectNodesForIsLoading();
 
   const raw_ptr<Delegate> delegate_;
 

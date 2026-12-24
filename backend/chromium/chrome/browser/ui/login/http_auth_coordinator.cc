@@ -29,7 +29,6 @@ HttpAuthCoordinator::CreateLoginDelegate(
     bool is_request_for_navigation,
     const GURL& url,
     scoped_refptr<net::HttpResponseHeaders> response_headers,
-    content::GuestPageHolder* guest,
     content::LoginDelegate::LoginAuthRequiredCallback auth_required_callback) {
   auto flow_owned = std::make_unique<Flow>(
       this, web_contents, auth_info, request_id,
@@ -38,7 +37,7 @@ HttpAuthCoordinator::CreateLoginDelegate(
   Flow* flow = flow_owned.get();
   flows_[flow] = std::move(flow_owned);
 
-  if (!flow->ForwardToExtension(guest, browser_context)) {
+  if (!flow->ForwardToExtension(browser_context)) {
     base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
         FROM_HERE, base::BindOnce(&Flow::ShowDialog, flow->GetWeakPtr()));
   }
@@ -100,7 +99,6 @@ void HttpAuthCoordinator::Flow::WrapperDestroyed() {
 }
 
 bool HttpAuthCoordinator::Flow::ForwardToExtension(
-    content::GuestPageHolder* guest,
     content::BrowserContext* browser_context) {
   // vimbrowser: no extension webRequest handlers can answer auth requests.
   (void)is_request_for_navigation_;

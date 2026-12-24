@@ -46,11 +46,8 @@ struct CaptureAccessHandlerBase::Session {
   void SetWebContents(int render_process_id, int render_frame_id) {
     auto* web_contents = content::WebContents::FromRenderFrameHost(
         content::RenderFrameHost::FromID(render_process_id, render_frame_id));
-    // Use the outermost WebContents in the WebContents tree, if possible.
     // If we can't find the WebContents, clear |target_web_contents|.
-    target_web_contents =
-        web_contents ? web_contents->GetOutermostWebContents()->GetWeakPtr()
-                     : nullptr;
+    target_web_contents = web_contents ? web_contents->GetWeakPtr() : nullptr;
   }
 
   content::WebContents* GetWebContents() const {
@@ -291,7 +288,7 @@ bool CaptureAccessHandlerBase::MatchesSession(const Session& session,
           content::RenderFrameHost::FromID(target_process_id, target_frame_id));
       if (!web_contents)
         return false;
-      return target_web_contents == web_contents->GetOutermostWebContents();
+      return target_web_contents == web_contents;
   }
 
   NOTREACHED();

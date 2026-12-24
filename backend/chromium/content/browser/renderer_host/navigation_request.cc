@@ -6809,20 +6809,6 @@ net::Error NavigationRequest::CheckContentSecurityPolicy(
   const PolicyContainerPolicies* parent_policies =
       policy_container_builder_->ParentPolicies();
   DCHECK(!parent == !parent_policies);
-  bool set_parent_for_nested_frame_tree =
-      !parent && frame_tree_node()->IsFencedFrameRoot() &&
-      frame_tree_node()->render_manager()->GetOuterDelegateNode();
-  if (set_parent_for_nested_frame_tree) {
-    parent = frame_tree_node()
-                 ->render_manager()
-                 ->GetOuterDelegateNode()
-                 ->current_frame_host()
-                 ->GetParent();
-    // TODO(antoniosartori): If we want to keep checking frame-src for fenced
-    // frames, consider storing a snapshot of the parent policies in the
-    // `policy_container_builder_` at the beginning of the navigation.
-    parent_policies = &parent->policy_container_host()->policies();
-  }
 
   const PolicyContainerPolicies* initiator_policies =
       policy_container_builder_->InitiatorPolicies();
@@ -8711,7 +8697,6 @@ bool NavigationRequest::IsInPrimaryMainFrame() const {
 bool NavigationRequest::IsInOutermostMainFrame() const {
   switch (GetNavigatingFrameType()) {
     case FrameType::kPrimaryMainFrame:
-    case FrameType::kGuestMainFrame:
       return true;
     case FrameType::kSubframe:
     case FrameType::kFencedFrameRoot:
@@ -8721,10 +8706,6 @@ bool NavigationRequest::IsInOutermostMainFrame() const {
 
 bool NavigationRequest::IsInFencedFrameTree() const {
   return frame_tree_node()->IsInFencedFrameTree();
-}
-
-bool NavigationRequest::IsGuestViewMainFrame() const {
-  return GetNavigatingFrameType() == content::FrameType::kGuestMainFrame;
 }
 
 FrameType NavigationRequest::GetNavigatingFrameType() const {
@@ -9468,14 +9449,7 @@ NavigationRequest::BuildClientSecurityStateForNavigationFetch() {
     // `ClientSecurityState`.
     //
     // [1] https://fetch.spec.whatwg.org/#concept-request-client
-    //
-    // The `kPrimaryMainFrame` case also covers guest views
-    // (https://crbug.com/1261928) when the MPArch implementation is not being
-    // used.
-    //
-    // TODO(crbug.com/40258826): Determine how to treat guest views.
-    case FrameType::kPrimaryMainFrame:
-    case FrameType::kGuestMainFrame: {
+    case FrameType::kPrimaryMainFrame: {
       if (!policy_container_builder_->InitiatorPolicies()) {
         return nullptr;
       }

@@ -10,7 +10,6 @@
 #include "base/containers/queue.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/notimplemented.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "content/browser/find_in_page_client.h"
@@ -19,51 +18,24 @@
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/common/content_client.h"
-#include "content/public/common/content_features.h"
 
 namespace content {
 
 namespace {
 
-// The following functions allow traversal over all RenderFrameHosts, including
-// those across WebContentses.
-//
-// An inner WebContents may be embedded in an outer WebContents via an inner
-// WebContentsTreeNode of the outer WebContents's WebContentsTreeNode.
-std::vector<RenderFrameHostImpl*> GetChildren(RenderFrameHostImpl* rfh) {
-  std::vector<RenderFrameHostImpl*> children;
-  children.reserve(rfh->child_count());
-  for (size_t i = 0; i != rfh->child_count(); ++i) {
-    if (auto* contents = static_cast<WebContentsImpl*>(
-            WebContentsImpl::FromOuterFrameTreeNode(rfh->child_at(i)))) {
-      // If the child is used for an inner WebContents then add the inner
-      // WebContents.
-      children.push_back(
-          contents->GetPrimaryFrameTree().root()->current_frame_host());
-    } else {
-      children.push_back(rfh->child_at(i)->current_frame_host());
-    }
-  }
-
-  return children;
-}
+// The following functions allow traversal over all RenderFrameHosts.
 
 // Returns the first child RenderFrameHostImpl under |rfh|, if |rfh| has a
 // child, or nullptr otherwise.
 RenderFrameHostImpl* GetFirstChild(RenderFrameHostImpl* rfh) {
-  auto children = GetChildren(rfh);
-  if (!children.empty())
-    return children.front();
-  return nullptr;
+  return rfh->child_count() ? rfh->child_at(0)->current_frame_host() : nullptr;
 }
 
 // Returns the last child RenderFrameHostImpl under |rfh|, if |rfh| has a
 // child, or nullptr otherwise.
 RenderFrameHostImpl* GetLastChild(RenderFrameHostImpl* rfh) {
-  auto children = GetChildren(rfh);
-  if (!children.empty())
-    return children.back();
-  return nullptr;
+  const size_t count = rfh->child_count();
+  return count ? rfh->child_at(count - 1)->current_frame_host() : nullptr;
 }
 
 // Returns the deepest last child frame under |rfh| in the frame tree.
@@ -85,42 +57,15 @@ RenderFrameHostImpl* GetAncestor(RenderFrameHostImpl* rfh) {
 // Returns the previous sibling RenderFrameHostImpl of |rfh|, if one exists,
 // or nullptr otherwise.
 RenderFrameHostImpl* GetPreviousSibling(RenderFrameHostImpl* rfh) {
-  if (rfh->PreviousSibling()) {
-    return rfh->PreviousSibling()->current_frame_host();
-  }
-
-  // The previous sibling may be in another WebContents.
-  if (RenderFrameHostImpl* parent = GetAncestor(rfh)) {
-    auto children = GetChildren(parent);
-    auto it = std::ranges::find(children, rfh);
-    // It is odd that this rfh may not be a child of its parent, but this is
-    // actually possible during teardown, hence the need for the check for
-    // "it != children.end()".
-    if (it != children.end() && it != children.begin())
-      return *--it;
-  }
-
-  return nullptr;
+  FrameTreeNode* sibling = rfh->PreviousSibling();
+  return sibling ? sibling->current_frame_host() : nullptr;
 }
 
 // Returns the next sibling RenderFrameHostImpl of |rfh|, if one exists, or
 // nullptr otherwise.
 RenderFrameHostImpl* GetNextSibling(RenderFrameHostImpl* rfh) {
-  if (rfh->NextSibling())
-    return rfh->NextSibling()->current_frame_host();
-
-  // The next sibling may be in another WebContents.
-  if (RenderFrameHostImpl* parent = GetAncestor(rfh)) {
-    auto children = GetChildren(parent);
-    auto it = std::ranges::find(children, rfh);
-    // It is odd that this RenderFrameHost may not be a child of its parent, but
-    // this is actually possible during teardown, hence the need for the check
-    // for "it != children.end()".
-    if (it != children.end() && ++it != children.end())
-      return *it;
-  }
-
-  return nullptr;
+  FrameTreeNode* sibling = rfh->NextSibling();
+  return sibling ? sibling->current_frame_host() : nullptr;
 }
 
 // Returns the RenderFrameHostImpl directly after |rfh| in the rfh tree in
@@ -167,21 +112,6 @@ RenderFrameHostImpl* TraverseFrame(RenderFrameHostImpl* rfh,
 bool IsFindInPageDisabled(RenderFrameHost* rfh) {
   return rfh && GetContentClient()->browser()->IsFindInPageDisabledForOrigin(
                     rfh->GetLastCommittedOrigin());
-}
-
-bool IsUnattachedGuestView(RenderFrameHost* rfh) {
-  if (base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    NOTIMPLEMENTED();
-    return false;
-  } else {
-    WebContentsImpl* web_contents =
-        static_cast<WebContentsImpl*>(WebContents::FromRenderFrameHost(rfh));
-    if (!web_contents->IsGuest()) {
-      return false;
-    }
-
-    return !web_contents->GetOuterWebContents();
-  }
 }
 
 // kMinKeystrokesWithoutDelay should be high enough that script in the page
@@ -686,8 +616,7 @@ void FindRequestManager::FindInternal(const FindRequest& request) {
 
     // The find next request will be directed at the focused frame if there is
     // one, or the first frame with matches otherwise.
-    RenderFrameHost* target_rfh =
-        contents_->GetFocusedWebContents()->GetFocusedFrame();
+    RenderFrameHost* target_rfh = contents_->GetFocusedFrame();
     if (!target_rfh || !CheckFrame(target_rfh))
       target_rfh = GetInitialFrame(request.options->forward);
 
@@ -819,8 +748,7 @@ RenderFrameHost* FindRequestManager::Traverse(RenderFrameHost* from_rfh,
 }
 
 void FindRequestManager::AddFrame(RenderFrameHost* rfh, bool force) {
-  if (!rfh || !rfh->IsRenderFrameLive() || !rfh->IsActive() ||
-      IsUnattachedGuestView(rfh)) {
+  if (!rfh || !rfh->IsRenderFrameLive() || !rfh->IsActive()) {
     return;
   }
 
@@ -897,9 +825,7 @@ void FindRequestManager::FinalUpdateReceived(int request_id,
     // next frame with matches after this one.
     target_rfh = Traverse(rfh, current_request_.options->forward,
                           true /* matches_only */, true /* wrap */);
-  } else if ((target_rfh =
-                  contents_->GetFocusedWebContents()->GetFocusedFrame()) !=
-             nullptr) {
+  } else if ((target_rfh = contents_->GetFocusedFrame()) != nullptr) {
     // Otherwise, if there is a focused frame, then the active match will be in
     // the next frame with matches after that one.
     target_rfh = Traverse(target_rfh, current_request_.options->forward,

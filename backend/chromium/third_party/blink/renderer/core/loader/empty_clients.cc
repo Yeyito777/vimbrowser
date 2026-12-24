@@ -164,10 +164,6 @@ void EmptyLocalFrameClient::SetTextCheckerClientForTesting(
   text_check_client_ = client;
 }
 
-Frame* EmptyLocalFrameClient::FindFrame(const AtomicString& name) const {
-  return nullptr;
-}
-
 AssociatedInterfaceProvider*
 EmptyLocalFrameClient::GetRemoteNavigationAssociatedInterfaces() {
   if (!associated_interface_provider_) {

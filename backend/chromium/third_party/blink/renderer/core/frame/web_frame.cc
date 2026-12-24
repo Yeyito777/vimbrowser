@@ -40,11 +40,9 @@ bool WebFrame::Swap(
         remote_frame_host,
     CrossVariantMojoAssociatedReceiver<mojom::blink::RemoteFrameInterfaceBase>
         remote_frame_receiver,
-    blink::mojom::FrameReplicationStatePtr replicated_state,
-    const std::optional<base::UnguessableToken>& devtools_frame_token) {
+    blink::mojom::FrameReplicationStatePtr replicated_state) {
   bool res = ToCoreFrame(*this)->Swap(frame, std::move(remote_frame_host),
-                                      std::move(remote_frame_receiver),
-                                      devtools_frame_token);
+                                      std::move(remote_frame_receiver));
   if (!res)
     return false;
 

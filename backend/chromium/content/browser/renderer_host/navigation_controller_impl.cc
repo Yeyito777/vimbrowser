@@ -4218,12 +4218,6 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
     CHECK(!frame_entry || url_to_load == frame_entry->url());
   }
 
-  if (node->render_manager()->is_attaching_inner_delegate()) {
-    // Avoid starting any new navigations since this node is now preparing for
-    // attaching an inner delegate.
-    return nullptr;
-  }
-
   if (!IsValidURLForNavigation(node, virtual_url, url_to_load)) {
     return nullptr;
   }
@@ -4406,12 +4400,6 @@ NavigationControllerImpl::CreateNavigationRequestFromEntry(
   DCHECK(!entry->IsInitialEntryNotForSynchronousAboutBlank());
 
   Referrer dest_referrer = frame_entry->referrer();
-
-  if (frame_tree_node->render_manager()->is_attaching_inner_delegate()) {
-    // Avoid starting any new navigations since this node is now preparing for
-    // attaching an inner delegate.
-    return nullptr;
-  }
 
   if (!IsValidURLForNavigation(frame_tree_node, entry->GetVirtualURL(),
                                dest_url)) {

@@ -238,11 +238,6 @@ void WebContentsDelegate::RequestPointerLock(WebContents* web_contents,
       blink::mojom::PointerLockResult::kUnknownError);
 }
 
-bool WebContentsDelegate::AllowKeyboardLockForInnerContents(
-    WebContents* web_contents) {
-  return false;
-}
-
 void WebContentsDelegate::RequestKeyboardLock(WebContents* web_contents,
                                               bool esc_key_locked) {
   // Notify `web_contents` that the request is accepted and the JavaScript
@@ -343,10 +338,6 @@ void WebContentsDelegate::Detach(WebContents* web_contents) {
 gfx::Size WebContentsDelegate::GetSizeForNewRenderView(
     WebContents* web_contents) {
   return gfx::Size();
-}
-
-bool WebContentsDelegate::GuestSaveFrame(WebContents* guest_web_contents) {
-  return false;
 }
 
 bool WebContentsDelegate::SaveFrame(const GURL& url,

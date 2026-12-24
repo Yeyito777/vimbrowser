@@ -836,14 +836,10 @@ std::vector<viz::SurfaceId> RenderViewHostImpl::CollectSurfaceIdsForEviction() {
     FrameTreeNode* root = rfh->frame_tree_node();
     FrameTree& tree = root->frame_tree();
 
-    // Inner tree nodes are used for several purposes, e.g. fenced frames,
-    // <webview>, and PDF. These may have a compositor surface as well,
-    // in which case we need to explore not the outer node only, but the inner
-    // ones as well.
-    FrameTree::NodeRange node_range = tree.NodesIncludingInnerTreeNodes();
+    FrameTree::NodeRange node_range = tree.Nodes();
     CollectSurfaceIdsForEvictionForFrameTreeNodeRange(node_range, ids);
   } else if (is_in_back_forward_cache_) {
-    // `FrameTree::SubtreeAndInnerTreeNodes` starts with the children of `rfh`
+    // `FrameTree::DescendantNodes` starts with the children of `rfh`
     // so we need to add our current viz::SurfaceId to ensure it is evicted.
     if (render_widget_host_) {
       auto* view = render_widget_host_->GetView();
@@ -866,16 +862,12 @@ std::vector<viz::SurfaceId> RenderViewHostImpl::CollectSurfaceIdsForEviction() {
       // While `is_in_back_forward_cache_` there is no `main_frame_routing_id_`
       // so there is no `GetMainRenderFrameHost`. Furthermore the root of the
       // `FrameTree` is now associated to the foreground
-      // `RenderWidgetHostView*`. Due to this `NodesIncludingInnerTreeNodes`
-      // does not find the children nodes associated with the BFCache entry.
+      // `RenderWidgetHostView*`. Due to this `Nodes` does not find the
+      // children nodes associated with the BFCache entry.
       //
       // Instead we build a `FrameTree::NodeRange` that starts with the children
-      // of `rfh`. This will also be equivalent to
-      // `should_descend_into_inner_trees=true`. Thus finding all the compositor
-      // surfaces in the BFCache.
-      FrameTree::NodeRange node_range = FrameTree::SubtreeAndInnerTreeNodes(
-          rfh,
-          /*include_delegate_nodes_for_inner_frame_trees=*/true);
+      // of `rfh`, thus finding all the compositor surfaces in the BFCache.
+      FrameTree::NodeRange node_range = FrameTree::DescendantNodes(rfh);
       CollectSurfaceIdsForEvictionForFrameTreeNodeRange(node_range, ids);
     }
   }
@@ -920,13 +912,10 @@ mojom::ViewWidgetType RenderViewHostImpl::ViewWidgetType() {
     return *view_widget_type_;
   }
 
-  bool is_guest_view = frame_tree_->is_guest() || delegate_->IsGuest();
   bool is_fenced_frame = frame_tree_->is_fenced_frame();
 
   if (is_fenced_frame) {
     view_widget_type_ = mojom::ViewWidgetType::kFencedFrame;
-  } else if (is_guest_view) {
-    view_widget_type_ = mojom::ViewWidgetType::kGuestView;
   } else {
     view_widget_type_ = mojom::ViewWidgetType::kTopLevel;
   }

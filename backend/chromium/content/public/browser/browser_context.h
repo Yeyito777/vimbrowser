@@ -68,7 +68,6 @@ namespace content {
 class BackgroundSyncController;
 class BlobHandle;
 class BrowserContextImpl;
-class BrowserPluginGuestManager;
 class BrowsingDataRemover;
 class BrowsingDataRemoverDelegate;
 class ClientHintsControllerDelegate;
@@ -306,9 +305,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // BrowserContext, since it needs to be alive in ~BrowserContext.
   // It's valid to return nullptr.
   virtual DownloadManagerDelegate* GetDownloadManagerDelegate() = 0;
-
-  // Returns the guest manager for this context.
-  virtual BrowserPluginGuestManager* GetGuestManager() = 0;
 
   // Returns a special storage policy implementation, or nullptr.
   virtual storage::SpecialStoragePolicy* GetSpecialStoragePolicy() = 0;

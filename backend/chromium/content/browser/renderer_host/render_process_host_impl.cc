@@ -3774,14 +3774,6 @@ bool RenderProcessHostImpl::HasOnlyNonLiveRenderFrameHosts() {
       found_rfh_count++;
       if (rfh->IsRenderFrameLive())
         return false;
-
-      // If this process contains a frame from an inner WebContents, skip the
-      // process leak cleanup for now. Inner WebContents attachment can break
-      // if the process it starts with goes away before it attaches.
-      // TODO(crbug.com/40214326): Remove in favor of tracking pending
-      // guest initializations instead.
-      if (rfh->delegate()->IsInnerWebContentsForGuest())
-        return false;
     }
   }
 

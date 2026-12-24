@@ -223,7 +223,6 @@ class ClientCertificateDelegate;
 class DevToolsManagerDelegate;
 class BtmService;
 class FontAccessDelegate;
-class GuestPageHolder;
 class HidDelegate;
 class IdentityRequestDialogController;
 class LoginDelegate;
@@ -2114,8 +2113,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // for a navigation of the primary main frame.
   // |is_request_for_navigation| is whether the request is for a navigation.
   // |first_auth_attempt| is needed by AwHttpAuthHandler constructor.
-  // |guest_page_holder| is set if the auth is occurring in the context of
-  // a guest view.
   // |auth_required_callback| is used to transfer auth credentials to
   // URLRequest::SetAuth(). The credentials parameter of the callback
   // is std::nullopt if the request should be cancelled; otherwise
@@ -2154,7 +2151,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const GURL& url,
       scoped_refptr<net::HttpResponseHeaders> response_headers,
       bool first_auth_attempt,
-      GuestPageHolder* guest_page_holder,
       LoginDelegate::LoginAuthRequiredCallback auth_required_callback);
 
   // Launches the url for the given tab. Returns true if an attempt to handle

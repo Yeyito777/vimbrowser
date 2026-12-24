@@ -83,9 +83,6 @@ class PerformanceManagerTabHelper
       bool is_capturing_media_stream) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-  void InnerWebContentsAttached(
-      content::WebContents* inner_web_contents,
-      content::RenderFrameHost* render_frame_host) override;
   void WebContentsDestroyed() override;
   void OnWebContentsFocused(
       content::RenderWidgetHost* render_widget_host) override;

@@ -395,21 +395,6 @@ void PerformanceManagerTabHelper::DidFinishNavigation(
       render_frame_host->GetLastCommittedURL());
 }
 
-void PerformanceManagerTabHelper::InnerWebContentsAttached(
-    content::WebContents* inner_web_contents,
-    content::RenderFrameHost* render_frame_host) {
-  auto* helper = FromWebContents(inner_web_contents);
-  CHECK(helper);
-  auto* page = helper->page_node_.get();
-  CHECK(page);
-  auto* frame = GetFrameNode(render_frame_host);
-
-  // For a guest view, the RFH should already have been seen.
-  // Note that guest views can simultaneously have openers *and* be embedded.
-  CHECK(frame);
-  page->SetEmbedderFrameNode(frame);
-}
-
 void PerformanceManagerTabHelper::WebContentsDestroyed() {
   TearDownAndSelfDelete();
   // `this` is now invalid.

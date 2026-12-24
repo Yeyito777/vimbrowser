@@ -235,10 +235,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
     // to see what it should do.
     virtual bool FocusLocationBarByDefault() = 0;
 
-    // If the delegate is an inner WebContents, reattach it to the outer
-    // WebContents.
-    virtual void ReattachOuterDelegateIfNeeded() = 0;
-
     // Called when a FrameTreeNode is destroyed.
     virtual void OnFrameTreeNodeDestroyed(FrameTreeNode* node) = 0;
 
@@ -344,35 +340,11 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // there is no current one.
   RenderWidgetHostViewBase* GetRenderWidgetHostView() const;
 
-  // Returns whether this manager is a main frame and belongs to a FrameTreeNode
-  // that belongs to an inner WebContents or inner FrameTree.
-  bool IsMainFrameForInnerDelegate();
-
-  // If this is a RenderFrameHostManager for a main frame, this method returns
-  // the FrameTreeNode for the frame in the outer WebContents (if any) that
-  // contains the inner WebContents.
-  FrameTreeNode* GetOuterDelegateNode() const;
-
   // Return a proxy for this frame in the parent frame's SiteInstance.  Returns
   // nullptr if this is a main frame or if such a proxy does not exist (for
   // example, if this frame is same-site with its parent OR if this frame will
   // be deleted soon and we are just waiting for the frame's unload handler).
   RenderFrameProxyHost* GetProxyToParent();
-
-  // If this is a RenderFrameHostManager for a main frame, returns the proxy
-  // representing this main frame to its outer document's SiteInstance. Returns
-  // nullptr if this is not the main frame of an inner frame tree.
-  RenderFrameProxyHost* GetProxyToOuterDelegate();
-
-  // If this is a main frame for an inner delegate, return the
-  // GetProxyToOuterDelegate, otherwise return GetProxyToParent.
-  RenderFrameProxyHost* GetProxyToParentOrOuterDelegate();
-
-  // If this is a RenderFrameHostManager for a main frame, removes the
-  // FrameTreeNode in the outer WebContents that represents this FrameTreeNode.
-  // TODO(lazyboy): This does not belong to RenderFrameHostManager, move it to
-  // somewhere else.
-  void RemoveOuterDelegateFrame();
 
   // Returns the speculative RenderFrameHost, or null if there is no speculative
   // one.
@@ -599,21 +571,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   std::optional<blink::FrameToken> GetOpenerFrameToken(
       SiteInstanceGroup* group);
 
-  // Tells the |render_frame_host|'s renderer that its RenderFrame is being
-  // swapped for a frame in another process, and that it should create a
-  // `blink::RemoteFrame` to replace it using the |proxy| RenderFrameProxyHost.
-  // The `blink::RemoteFrame` will use |devtools_frame_token| as its
-  // devtools_frame_token (which will match the value used by the embedded
-  // frame tree's main frame).
-  void SwapOuterDelegateFrame(
-      RenderFrameHostImpl* render_frame_host,
-      RenderFrameProxyHost* proxy,
-      const base::UnguessableToken& devtools_frame_token);
-
-  // Sets the child RenderWidgetHostView for this frame, which must be part of
-  // an inner FrameTree.
-  void SetRWHViewForInnerFrameTree(RenderWidgetHostViewChildFrame* child_rwhv);
-
   // Executes a PageBroadcast Mojo method to every `blink::WebView` in the
   // FrameTree. This should only be called in the top-level
   // RenderFrameHostManager. The `callback` is called synchronously and the
@@ -697,29 +654,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // RenderDocument. This is a no-op if the frame is already initialized.
   bool InitializeMainRenderFrameForImmediateUse();
 
-  // Prepares the FrameTreeNode for attaching an inner WebContents. This step
-  // may involve replacing |current_frame_host()| with a new RenderFrameHost
-  // in the same SiteInstance as the parent frame. Calling this method will
-  // dispatch beforeunload event if necessary.
-  void PrepareForInnerDelegateAttach(
-      RenderFrameHost::PrepareForInnerWebContentsAttachCallback callback);
-
-  // When true the FrameTreeNode is preparing a RenderFrameHost for attaching an
-  // inner Delegate. During this phase new navigation requests are ignored.
-  bool is_attaching_inner_delegate() const {
-    return attach_to_inner_delegate_state_ != AttachToInnerDelegateState::NONE;
-  }
-
-  // Called by the delegate at the end of the attaching process.
-  void set_attach_inner_delegate_complete() {
-    attach_to_inner_delegate_state_ = AttachToInnerDelegateState::ATTACHED;
-  }
-
-  // Called by the delegate at the end of the detaching process.
-  void set_detach_inner_delegate_complete() {
-    attach_to_inner_delegate_state_ = AttachToInnerDelegateState::NONE;
-  }
-
   Delegate* delegate() { return delegate_; }
 
   const blink::mojom::FrameReplicationState& current_replication_state() const {
@@ -766,16 +700,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
     // browsing instance as the current. Only used when |existing_site_instance|
     // is specified.
     PREEXISTING,
-  };
-
-  enum class AttachToInnerDelegateState {
-    // There is no inner delegate attached through FrameTreeNode and no
-    // attaching is in progress.
-    NONE,
-    // A frame is being prepared for attaching.
-    PREPARE_FRAME,
-    // An inner delegate attached to the delegate of this manager.
-    ATTACHED
   };
 
   // Stores information regarding a SiteInstance targeted at a specific UrlInfo
@@ -1153,18 +1077,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // RenderWidget know about page focus.
   void EnsureRenderFrameHostPageFocusConsistent();
 
-  // When current RenderFrameHost is not in its parent SiteInstance, this method
-  // will destroy the frame and replace it with a new RenderFrameHost in the
-  // parent frame's SiteInstance. Either way, this will eventually invoke
-  // |attach_inner_delegate_callback_| with a pointer to |render_frame_host_|
-  // which is then safe for use with WebContents::AttachToOuterWebContentsFrame.
-  void CreateNewFrameForInnerDelegateAttachIfNecessary();
-
-  // Called when the result of preparing the FrameTreeNode for attaching an
-  // inner delegate is known. When successful, |render_frame_host_| can be used
-  // for attaching the inner Delegate.
-  void NotifyPrepareForInnerDelegateAttachComplete(bool success);
-
   NavigationControllerImpl& GetNavigationController();
 
   void PrepareForCollectingPage(
@@ -1212,13 +1124,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // After being set in RestorePage(), the stored page is immediately consumed
   // in CommitPending().
   std::unique_ptr<StoredPage> stored_page_to_restore_;
-
-  // This callback is used when attaching an inner Delegate to |delegate_|
-  // through |frame_tree_node_|.
-  RenderFrameHost::PrepareForInnerWebContentsAttachCallback
-      attach_inner_delegate_callback_;
-  AttachToInnerDelegateState attach_to_inner_delegate_state_ =
-      AttachToInnerDelegateState::NONE;
 
   base::WeakPtrFactory<RenderFrameHostManager> weak_factory_{this};
 };

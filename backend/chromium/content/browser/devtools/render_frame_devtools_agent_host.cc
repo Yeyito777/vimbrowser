@@ -72,7 +72,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/common/child_process_id_util.h"
-#include "content/public/common/content_features.h"
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom.h"
@@ -228,11 +227,6 @@ bool RenderFrameDevToolsAgentHost::IsDebuggerAttached(
 void RenderFrameDevToolsAgentHost::AddAllAgentHosts(
     DevToolsAgentHost::List* result) {
   for (WebContentsImpl* wc : WebContentsImpl::GetAllWebContents()) {
-    // Inner web contents such as guestviews are already handled by
-    // ForEachRenderFrameHostImpl.
-    // TODO(crbug.com/40202416): Remove this after migration is complete.
-    if (wc->GetOutermostWebContents() != wc)
-      continue;
     wc->GetPrimaryMainFrame()->ForEachRenderFrameHostImpl(
         [result](RenderFrameHostImpl* render_frame_host) {
           FrameTreeNode* node = FrameTreeNode::From(render_frame_host);
@@ -721,27 +715,6 @@ std::string RenderFrameDevToolsAgentHost::GetParentId() {
         ->GetId();
   }
 
-  WebContentsImpl* contents = static_cast<WebContentsImpl*>(web_contents());
-  if (!contents) {
-    return std::string();
-  }
-
-  if (!base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    if (WebContents* outer_contents = contents->GetOuterWebContents()) {
-      auto* delegate = DevToolsManager::GetInstance()->delegate();
-      if (delegate &&
-          delegate->ShouldReportAsTabTarget(web_contents()).value_or(false)) {
-        // Delegates wants to report it as Tab, report as top level target.
-        return std::string();
-      }
-      return DevToolsAgentHost::GetOrCreateFor(outer_contents)->GetId();
-    }
-  } else {
-    if (frame_tree_node_ &&
-        frame_tree_node_->GetFrameType() == FrameType::kGuestMainFrame) {
-      return DevToolsAgentHost::GetOrCreateFor(contents)->GetId();
-    }
-  }
   return std::string();
 }
 
@@ -779,24 +752,6 @@ std::string RenderFrameDevToolsAgentHost::GetType() {
     return kTypeFrame;
   if (frame_tree_node_ && frame_tree_node_->IsFencedFrameRoot())
     return kTypeFrame;
-  if (!base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    if (web_contents() &&
-        static_cast<WebContentsImpl*>(web_contents())->GetOuterWebContents()) {
-      auto* delegate = DevToolsManager::GetInstance()->delegate();
-      // If delegate does not indicate that it should be reported as Tab, report
-      // the default kTypeGuest. Otherwise, continue with code below to get
-      // target type from delegate.
-      if (!delegate ||
-          !delegate->ShouldReportAsTabTarget(web_contents()).value_or(false)) {
-        return kTypeGuest;
-      }
-    }
-  } else {
-    if (frame_tree_node_ &&
-        frame_tree_node_->GetFrameType() == FrameType::kGuestMainFrame) {
-      return kTypeGuest;
-    }
-  }
   DevToolsManager* manager = DevToolsManager::GetInstance();
   if (manager->delegate() && web_contents()) {
     std::string type = manager->delegate()->GetTargetType(web_contents());
@@ -925,7 +880,6 @@ std::string RenderFrameDevToolsAgentHost::GetSubtype() {
 
   switch (frame_tree_node_->GetFrameType()) {
     case FrameType::kPrimaryMainFrame:
-    case FrameType::kGuestMainFrame:
     // TODO(caseq): figure out what's best to return for subframes in a tree
     // other than primary.
     case FrameType::kSubframe:
@@ -946,10 +900,6 @@ void RenderFrameDevToolsAgentHost::MainThreadDebuggerPaused() {
     return;
   }
 
-  if (GetWebContents() != GetWebContents()->GetOutermostWebContents()) {
-    return;
-  }
-
   url::Origin our_origin =
       url::Origin::Create(GetWebContents()->GetLastCommittedURL());
 
@@ -958,10 +908,6 @@ void RenderFrameDevToolsAgentHost::MainThreadDebuggerPaused() {
   for (const auto& entry : GetAgentHostInstances()) {
     RenderFrameDevToolsAgentHost* agent_host = entry.second;
     if (agent_host == this || !agent_host->GetWebContents()) {
-      continue;
-    }
-    if (agent_host->GetWebContents() !=
-        agent_host->GetWebContents()->GetOutermostWebContents()) {
       continue;
     }
     if (!our_origin.IsSameOriginWith(

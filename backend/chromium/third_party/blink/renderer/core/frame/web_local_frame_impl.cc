@@ -3168,17 +3168,6 @@ void WebLocalFrameImpl::WasShown() {
     frame_->WasShown();
 }
 
-void WebLocalFrameImpl::SetAllowsCrossBrowsingInstanceFrameLookup() {
-  DCHECK(GetFrame());
-
-  // Allow the frame's security origin to access other SecurityOrigins
-  // that match everything except the agent cluster check. This is needed
-  // for embedders that hand out frame references outside of a browsing
-  // instance, for example extensions and webview tag.
-  auto* window = GetFrame()->DomWindow();
-  window->GetMutableSecurityOrigin()->GrantCrossAgentClusterAccess();
-}
-
 WebHistoryItem WebLocalFrameImpl::GetCurrentHistoryItem() const {
   return WebHistoryItem(current_history_item_);
 }

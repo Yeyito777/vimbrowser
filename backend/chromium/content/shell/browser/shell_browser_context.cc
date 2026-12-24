@@ -105,10 +105,6 @@ DownloadManagerDelegate* ShellBrowserContext::GetDownloadManagerDelegate()  {
   return download_manager_delegate_.get();
 }
 
-BrowserPluginGuestManager* ShellBrowserContext::GetGuestManager() {
-  return nullptr;
-}
-
 storage::SpecialStoragePolicy* ShellBrowserContext::GetSpecialStoragePolicy() {
   return nullptr;
 }

@@ -28,7 +28,6 @@
 #include "base/process/kill.h"
 #include "base/scoped_observation.h"
 #include "base/time/time.h"
-#include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/input/render_widget_host_input_event_router.h"
@@ -129,8 +128,6 @@ class NativeTheme;
 
 namespace content {
 class BeforeUnloadBlockingDelegate;  // content_browser_test_utils_internal.h
-class BrowserPluginEmbedder;
-class BrowserPluginGuest;
 class FindRequestManager;
 class JavaScriptDialogDismissNotifier;
 class MediaSession;
@@ -219,8 +216,6 @@ class CONTENT_EXPORT WebContentsImpl
   static WebContents* FromRenderFrameHostID(int render_process_host_id,
                                             int render_frame_host_id);
   static WebContents* FromFrameTreeNodeId(FrameTreeNodeId frame_tree_node_id);
-  static WebContentsImpl* FromOuterFrameTreeNode(
-      const FrameTreeNode* frame_tree_node);
   static WebContentsImpl* FromRenderWidgetHostImpl(RenderWidgetHostImpl* rwh);
   static WebContentsImpl* FromRenderFrameHostImpl(RenderFrameHostImpl* rfh);
 
@@ -234,29 +229,10 @@ class CONTENT_EXPORT WebContentsImpl
   // Returns the SavePackage which manages the page saving job. May be NULL.
   SavePackage* save_package() const { return save_package_.get(); }
 
-  // Sets a BrowserPluginGuest object for this WebContents. If this WebContents
-  // has a BrowserPluginGuest then that implies that it is being hosted by
-  // a BrowserPlugin object in an embedder renderer process.
-  void SetBrowserPluginGuest(std::unique_ptr<BrowserPluginGuest> guest);
-
-  // Returns embedder browser plugin object, or NULL if this WebContents is not
-  // an embedder.
-  BrowserPluginEmbedder* GetBrowserPluginEmbedder() const;
-
-  // Returns guest browser plugin object, or nullptr if this WebContents is not
-  // for guest.
-  BrowserPluginGuest* GetBrowserPluginGuest() const;
-
-  // Creates a BrowserPluginEmbedder object for this WebContents if one doesn't
-  // already exist.
-  void CreateBrowserPluginEmbedderIfNecessary();
-
-  // Cancels modal dialogs in this WebContents, as well as in any browser
-  // plugins it is hosting.
+  // Cancels modal dialogs in this WebContents.
   void CancelActiveAndPendingDialogs();
 
-  // Informs the render view host and the BrowserPluginEmbedder, if present, of
-  // a Drag Source End.
+  // Informs the render view host of a Drag Source End.
   void DragSourceEndedAt(float client_x,
                          float client_y,
                          float screen_x,
@@ -305,7 +281,7 @@ class CONTENT_EXPORT WebContentsImpl
   void UpdateZoom();
 
   // Sets the zoom level for frames associated with the subtree for which
-  // `rfh_id` is a local root. Used by guest views and oopif-pdfs.
+  // `rfh_id` is a local root. Used by oopif-pdfs.
   void UpdateZoom(const GlobalRenderFrameHostId& rfh_id);
 
   // Sets the zoom level for frames associated with this WebContents if it
@@ -318,27 +294,14 @@ class CONTENT_EXPORT WebContentsImpl
                              const std::string& host,
                              RenderFrameHostImpl* rfh);
 
-  // Returns the focused WebContents.
-  // If there are multiple inner/outer WebContents (when embedding <webview>,
-  // <guestview>, ...) returns the single one containing the currently focused
-  // frame. Otherwise, returns this WebContents.
-  WebContentsImpl* GetFocusedWebContents();
-
-  // Returns the focused FrameTree. For MPArch we may return a different
-  // focused frame tree even though the focused WebContents is the same.
+  // Returns the focused FrameTree, which is the primary one.
   FrameTree* GetFocusedFrameTree();
 
   // TODO(lukasza): Maybe this method can be removed altogether (so that the
   // focus of the location bar is only set in the //chrome layer).
   void SetFocusToLocationBar();
 
-  // Returns a vector containing this WebContents and all inner WebContents
-  // within it (recursively).
-  std::vector<WebContentsImpl*> GetWebContentsAndAllInner();
-
-  // Returns the primary FrameTree for this WebContents (as opposed to the
-  // ones held by MPArch features like Prerender or Fenced Frame).
-  // See docs/frame_trees.md for more details.
+  // Returns the primary FrameTree for this WebContents.
   FrameTree& GetPrimaryFrameTree() { return primary_frame_tree_; }
 
   // Whether the initial empty page of this view has been accessed by another
@@ -466,23 +429,6 @@ class CONTENT_EXPORT WebContentsImpl
   Visibility GetVisibility() override;
   bool NeedToFireBeforeUnloadOrUnloadEvents() override;
   void DispatchBeforeUnload(bool auto_cancel) override;
-  void AttachInnerWebContents(std::unique_ptr<WebContents> inner_web_contents,
-                              RenderFrameHost* render_frame_host,
-                              bool is_full_page) override;
-  void AttachUnownedInnerWebContents(
-      base::PassKey<UnownedInnerWebContentsClient>,
-      WebContents* inner_web_contents,
-      RenderFrameHost* render_frame_host) override;
-  void DetachUnownedInnerWebContents(
-      base::PassKey<UnownedInnerWebContentsClient>,
-      WebContents* inner_web_contents) override;
-  void AttachGuestPage(std::unique_ptr<GuestPageHolder> guest_page,
-                       RenderFrameHost* outer_render_frame_host) override;
-  bool IsInnerWebContentsForGuest() override;
-  RenderFrameHostImpl* GetOuterWebContentsFrame() override;
-  WebContentsImpl* GetOuterWebContents() override;
-  WebContentsImpl* GetOutermostWebContents() override;
-  std::vector<WebContents*> GetInnerWebContents() override;
   WebContentsImpl* GetResponsibleWebContents() override;
   void DidChangeVisibleSecurityState() override;
   void SyncRendererPrefs() override;
@@ -748,7 +694,6 @@ class CONTENT_EXPORT WebContentsImpl
       const gfx::Rect& bounds_in_root_view,
       blink::mojom::FocusType focus_type,
       blink::mojom::EditablePurpose purpose) override;
-  void OnAdvanceFocus(RenderFrameHostImpl* source_rfh) override;
   FrameTree* CreateNewWindow(
       RenderFrameHostImpl* opener,
       const mojom::CreateNewWindowParams& params,
@@ -809,8 +754,6 @@ class CONTENT_EXPORT WebContentsImpl
   void OnFrameIsCapturingMediaStreamChanged(
       RenderFrameHostImpl* host,
       bool is_capturing_media_stream) override;
-  std::vector<FrameTreeNode*> GetUnattachedOwnedNodes(
-      RenderFrameHostImpl* owner) override;
   void RegisterProtocolHandler(RenderFrameHostImpl* source,
                                const std::string& protocol,
                                const GURL& url,
@@ -940,7 +883,6 @@ class CONTENT_EXPORT WebContentsImpl
                                   blink::mojom::MediaStreamType type) override;
   bool IsJavaScriptDialogShowing() const override;
   bool ShouldIgnoreUnresponsiveRenderer() override;
-  bool IsGuest() override;
   std::optional<SkColor> GetBaseBackgroundColor() override;
   void SetOwnerLocationForDebug(
       std::optional<base::Location> owner_location) override;
@@ -1066,8 +1008,6 @@ class CONTENT_EXPORT WebContentsImpl
   RenderWidgetHostImpl* GetFocusedRenderWidgetHost(
       RenderWidgetHostImpl* receiving_widget) override;
   RenderWidgetHostImpl* GetRenderWidgetHostWithPageFocus() override;
-  void FocusOwningWebContents(
-      RenderWidgetHostImpl* render_widget_host) override;
   void RendererUnresponsive(
       RenderWidgetHostImpl* render_widget_host,
       base::RepeatingClosure hang_monitor_restarter) override;
@@ -1090,9 +1030,6 @@ class CONTENT_EXPORT WebContentsImpl
   void LostPointerLock(RenderWidgetHostImpl* render_widget_host) override;
   bool HasPointerLock(RenderWidgetHostImpl* render_widget_host) override;
   RenderWidgetHostImpl* GetPointerLockWidget() override;
-  bool OnRenderFrameProxyVisibilityChanged(
-      RenderFrameProxyHost* render_frame_proxy_host,
-      blink::mojom::FrameVisibility visibility) override;
   void SendScreenRects() override;
   void SendActiveState(bool active) override;
   TextInputManager* GetTextInputManager() override;
@@ -1113,7 +1050,6 @@ class CONTENT_EXPORT WebContentsImpl
       RenderFrameProxyHost* proxy_host,
       const std::optional<base::UnguessableToken>& navigation_metrics_token)
       override;
-  void ReattachOuterDelegateIfNeeded() override;
   void CreateRenderWidgetHostViewForRenderManager(
       RenderViewHost* render_view_host) override;
   void BeforeUnloadFiredFromRenderManager(
@@ -1159,8 +1095,6 @@ class CONTENT_EXPORT WebContentsImpl
   void DidStartLoading(FrameTreeNode* frame_tree_node) override;
   void DidStopLoading() override;
   bool IsHidden() override;
-  FrameTreeNodeId GetOuterDelegateFrameTreeNodeId() override;
-  RenderFrameHostImpl* GetProspectiveOuterDocument() override;
   FrameTree* LoadingTree() override;
   void SetFocusedFrame(FrameTreeNode* node, SiteInstanceGroup* source) override;
   FrameTree* GetOwnedDocumentPictureInPictureFrameTree() override;
@@ -1202,12 +1136,6 @@ class CONTENT_EXPORT WebContentsImpl
   AudioStreamMonitor* audio_stream_monitor() { return &audio_stream_monitor_; }
 
   ForwardingAudioStreamFactory* GetAudioStreamFactory();
-
-  // Creates a new ForwardingAudioStreamFactory. This can only be used by
-  // GuestPageHolders, if you are looking for the audio stream factory you
-  // likely want to use GetAudioStreamFactory();
-  std::unique_ptr<ForwardingAudioStreamFactory> CreateAudioStreamFactory(
-      base::PassKey<GuestPageHolderImpl> pass_key);
 
   // Called by MediaWebContentsObserver when playback starts or stops.  See the
   // WebContentsObserver function stubs for more details.
@@ -1309,18 +1237,6 @@ class CONTENT_EXPORT WebContentsImpl
   // |IsFullscreen| must return |true| when this method is called.
   bool IsPictureInPictureAllowedForFullscreenVideo() const;
 
-  // Set this WebContents's `primary_frame_tree_` as the focused frame tree.
-  // `primary_frame_tree_`'s main frame RenderWidget (and all of its
-  // subframe widgets) will be activated. GetFocusedRenderWidgetHost will search
-  // this WebContentsImpl for a focused RenderWidgetHost. The previously focused
-  // WebContentsImpl, if any, will have its RenderWidgetHosts deactivated.
-  void SetAsFocusedWebContentsIfNecessary();
-
-  // Sets the focused frame tree to be the `frame_tree_to_focus`.
-  // `frame_tree_to_focus` must be either this WebContents's frame tree or
-  // contained within it (but not owned by another WebContents).
-  void SetFocusedFrameTree(FrameTree* frame_tree_to_focus);
-
   // Notifies the Picture-in-Picture controller that there is a new video player
   // entering video Picture-in-Picture. (This is not used for document
   // Picture-in-Picture,
@@ -1372,14 +1288,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Returns the current FindRequestManager associated with the WebContents;
   // this won't create one if none exists.
   FindRequestManager* GetFindRequestManagerForTesting();
-
-  // Convenience method to notify observers that an inner WebContents was
-  // created with |this| WebContents as its owner. This does *not* immediately
-  // guarantee that |inner_web_contents| has been added to the WebContents tree.
-  void InnerWebContentsCreated(WebContents* inner_web_contents);
-
-  // Reattaches this inner WebContents to its outer WebContents.
-  virtual void ReattachToOuterWebContentsFrame();
 
   void OnServiceWorkerAccessed(RenderFrameHost* render_frame_host,
                                const GURL& scope,
@@ -1562,8 +1470,6 @@ class CONTENT_EXPORT WebContentsImpl
                            ClearAllowlistOnNavigate);
   FRIEND_TEST_ALL_PREFIXES(PluginContentOriginAllowlistTest,
                            SubframeInheritsAllowlist);
-  FRIEND_TEST_ALL_PREFIXES(PointerLockBrowserTest,
-                           PointerLockInnerContentsCrashes);
   FRIEND_TEST_ALL_PREFIXES(PointerLockBrowserTest, PointerLockOopifCrashes);
   FRIEND_TEST_ALL_PREFIXES(WebContentsImplBrowserTest,
                            PopupWindowBrowserNavResumeLoad);
@@ -1580,82 +1486,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   class RenderWidgetHostDestructionObserver;
   class WebContentsDestructionObserver;
-
-  // Represents a WebContents node in a tree of WebContents structure.
-  //
-  // Two WebContents with separate FrameTrees can be connected by
-  // outer/inner relationship using this class. Note that their FrameTrees
-  // still remain disjoint.
-  // The parent is referred to as "outer WebContents" and the descendents are
-  // referred to as "inner WebContents".
-  // For each inner WebContents, the outer WebContents will have a
-  // corresponding FrameTreeNode.
-  class WebContentsTreeNode final : public FrameTreeNode::Observer {
-   public:
-    explicit WebContentsTreeNode(WebContentsImpl* current_web_contents);
-    ~WebContentsTreeNode() final;
-
-    // Attaches `inner_web_contents` to the `render_frame_host` within this
-    // WebContents. If `should_take_ownership` is true, this WebContents will
-    // take ownership of `inner_web_contents`.
-    void AttachInnerWebContents(WebContents* inner_web_contents,
-                                RenderFrameHostImpl* render_frame_host,
-                                bool should_take_ownership);
-
-    // Detaches `inner_web_contents` from the outer WebContents.
-    void DetachInnerWebContents(WebContents* inner_web_contents);
-
-    // Returns true if `inner_web_contents` is attached but not owned by this
-    // WebContentsTreeNode. This function will CHECK fail if
-    // `inner_web_contents` is not attached to this WebContentsTreeNode.
-    bool IsUnownedInnerWebContents(WebContents* inner_web_contents) const;
-
-    WebContentsImpl* outer_web_contents() const { return outer_web_contents_; }
-    FrameTreeNodeId outer_contents_frame_tree_node_id() const {
-      return outer_contents_frame_tree_node_id_;
-    }
-    FrameTreeNode* OuterContentsFrameTreeNode() const;
-
-    FrameTree* focused_frame_tree();
-    void SetFocusedFrameTree(FrameTree* frame_tree);
-
-    // Returns the inner WebContents within |frame|, if one exists, or nullptr
-    // otherwise.
-    WebContentsImpl* GetInnerWebContentsInFrame(const FrameTreeNode* frame);
-
-    std::vector<WebContentsImpl*> GetInnerWebContents() const;
-
-   private:
-    void DetachUnownedInnerWebContents(WebContentsImpl* inner_web_contents);
-    void DestroyOwnedInnerWebContents(WebContentsImpl* inner_web_contents);
-
-    // FrameTreeNode::Observer implementation.
-    void OnFrameTreeNodeDestroyed(FrameTreeNode* node) final;
-
-    // The WebContents that owns this WebContentsTreeNode.
-    const raw_ptr<WebContentsImpl, DanglingUntriaged> current_web_contents_;
-
-    // The outer WebContents of |current_web_contents_|, or nullptr if
-    // |current_web_contents_| is the outermost WebContents.
-    raw_ptr<WebContentsImpl, DanglingUntriaged> outer_web_contents_;
-
-    // The ID of the FrameTreeNode in the |outer_web_contents_| that hosts
-    // |current_web_contents_| as an inner WebContents.
-    FrameTreeNodeId outer_contents_frame_tree_node_id_;
-
-    // List of inner WebContents that we host and own.
-    std::vector<std::unique_ptr<WebContents>> owned_inner_web_contents_;
-
-    // List of inner WebContents that we host but don't own.
-    std::vector<raw_ptr<WebContents>> unowned_inner_web_contents_;
-
-    // Only the root node should have this set. This indicates the FrameTree
-    // that has the focused frame. The FrameTree tree could be arbitrarily deep.
-    // An inner WebContents if focused is responsible for setting this back to
-    // another valid during its destruction. See WebContentsImpl destructor.
-    // TODO(crbug.com/40200744): Support clearing this for inner frame trees.
-    raw_ptr<FrameTree> focused_frame_tree_;
-  };
 
   // Container for WebContentsObservers, which knows when we are iterating over
   // observer set.
@@ -1746,11 +1576,6 @@ class CONTENT_EXPORT WebContentsImpl
   // watching `web_contents`. No-op if there is no such observer.
   void RemoveWebContentsDestructionObserver(WebContentsImpl* web_contents);
 
-  // Traverses all the WebContents in the WebContentsTree and creates a set of
-  // all the unique RenderWidgetHostViews.
-  std::set<RenderWidgetHostViewBase*>
-  GetRenderWidgetHostViewsInWebContentsTree();
-
   // Called with the result of a DownloadImage() request.
   void OnDidDownloadImage(base::WeakPtr<RenderFrameHostImpl> rfh,
                           ImageDownloadCallback callback,
@@ -1793,48 +1618,6 @@ class CONTENT_EXPORT WebContentsImpl
   //     RenderWidgetTargeter::RenderWidgetHostAtPointCallback callback,
   //     base::WeakPtr<RenderWidgetHostViewInput> view,
   //     std::optional<gfx::PointF> point) ;
-
-  // Inner WebContents Helpers -------------------------------------------------
-  //
-  // These functions are helpers in managing a hierarchy of WebContents
-  // involved in rendering inner WebContents.
-
-  // The following functions update registrations for all RenderWidgetHostViews
-  // rooted at this WebContents. They are used when attaching/detaching an inner
-  // WebContents.
-  //
-  // Some properties of RenderWidgetHostViews, such as the FrameSinkId and
-  // TextInputManager, depend on the outermost WebContents, and must be updated
-  // during attach/detach.
-  void RecursivelyRegisterRenderWidgetHostViews();
-  void RecursivelyUnregisterRenderWidgetHostViews();
-
-  // When multiple WebContents are present within a tab or window, a single one
-  // is focused and will route keyboard events in most cases to a RenderWidget
-  // contained within it. |GetFocusedWebContents()|'s main frame widget will
-  // receive page focus and blur events when the containing window changes focus
-  // state.
-
-  // Returns true if |this| is the focused WebContents or an ancestor of the
-  // focused WebContents.
-  bool ContainsOrIsFocusedWebContents();
-
-  // Internal implementation of AttachInnerWebContents() and
-  // AttachUnownedInnerWebContents().
-  void AttachInnerWebContentsImpl(WebContents* inner_web_contents,
-                                  RenderFrameHost* render_frame_host,
-                                  bool is_full_page,
-                                  bool should_take_ownership);
-
-  // Internal implementation of DetachUnownedInnerWebContents() that does not
-  // require a pass key. Called by ~WebContentsImpl.
-  void DetachUnownedInnerWebContents(WebContents* inner_web_contents);
-
-  // Called just after an inner web contents is attached.
-  void InnerWebContentsAttached(WebContents* inner_web_contents);
-
-  // Called just after an inner web contents is detached.
-  void InnerWebContentsDetached(WebContents* inner_web_contents);
 
   // Navigation helpers --------------------------------------------------------
   //
@@ -1889,9 +1672,6 @@ class CONTENT_EXPORT WebContentsImpl
   // render manager to return.  For now, we just return the root's.
   RenderFrameHostManager* GetRenderManager();
 
-  // Removes browser plugin embedder if there is one.
-  void RemoveBrowserPluginEmbedder();
-
   // Returns the size that the main frame should be sized to.
   gfx::Size GetSizeForMainFrame();
 
@@ -1900,13 +1680,10 @@ class CONTENT_EXPORT WebContentsImpl
   // |delegate_|.
   void OnPreferredSizeChanged(const gfx::Size& old_size);
 
-  // Returns the FindRequestManager, which may be found in an outer WebContents.
+  // Returns the FindRequestManager, if there is one.
   FindRequestManager* GetFindRequestManager();
 
-  // Returns the FindRequestManager, or tries to create one if it doesn't
-  //  already exist. The FindRequestManager may be found in an outer
-  // WebContents. If this is an inner WebContents which is not yet attached to
-  // an outer WebContents the method will return nullptr.
+  // Returns the FindRequestManager, creating it if it doesn't already exist.
   FindRequestManager* GetOrCreateFindRequestManager();
 
   // Prints a console warning when visiting a localhost site with a bad
@@ -1991,31 +1768,12 @@ class CONTENT_EXPORT WebContentsImpl
       base::FunctionRef<FrameIterationAction(RenderFrameHostImpl*)> on_frame,
       bool include_speculative);
 
-  // Calls |on_frame_tree| for every FrameTree in this WebContents.
-  // This does not descend into inner WebContents, but does include inner frame
-  // trees based on MPArch.
+  // Calls |on_frame_tree| for the FrameTree of this WebContents.
   void ForEachFrameTree(FrameTreeIterationCallback on_frame_tree);
 
-  // Returns the primary frame tree, followed by any other outermost frame trees
-  // in this WebContents. Outermost frame trees include, for example,
-  // prerendering frame trees, and do not include, for example, fenced frames.
-  // Also note that bfcached pages do not have a distinct frame tree,
-  // so the primary frame tree in the result would be the only FrameTree
-  // representing any bfcached pages.
-  std::vector<FrameTree*> GetOutermostFrameTrees();
-
-  // Returns the primary main frame, followed by the main frames of any other
-  // outermost frame trees in this WebContents and the main frames of any
-  // bfcached pages. Note that unlike GetOutermostFrameTrees, bfcached pages
-  // have a distinct RenderFrameHostImpl in this result.
+  // Returns the primary main frame, followed by the main frames of any bfcached
+  // pages.
   std::vector<RenderFrameHostImpl*> GetOutermostMainFrames();
-
-  // Returns the main frames that should have their views updated when
-  // WebContents's view changes. This includes the primary main frame, its
-  // associated speculative render frame host, main frames of prerendering frame
-  // trees, and main frames of any bfcached pages. Used when attaching
-  // WebContents to an embedder or detaching from one.
-  std::vector<RenderFrameHostImpl*> GetOutermostMainFramesForViewChange();
 
   // Called when the base::ScopedClosureRunner returned by
   // IncrementCapturerCount() is destructed.
@@ -2134,23 +1892,9 @@ class CONTENT_EXPORT WebContentsImpl
   bool is_being_destroyed_ = false;
 
 
-  // Manages the embedder state for browser plugins, if this WebContents is an
-  // embedder; NULL otherwise.
-  std::unique_ptr<BrowserPluginEmbedder> browser_plugin_embedder_;
-
-  // Manages the guest state for browser plugin, if this WebContents is a guest;
-  // NULL otherwise.
-  std::unique_ptr<BrowserPluginGuest> browser_plugin_guest_;
-
   // Helper classes ------------------------------------------------------------
 
-  // Contains information about the WebContents tree structure.
-  WebContentsTreeNode node_;
-
-  // Primary FrameTree of this WebContents instance. This WebContents might have
-  // additional FrameTrees for features like prerendering and fenced frames,
-  // which either might be standalone (prerendering) to nested within a
-  // different FrameTree (fenced frame).
+  // The FrameTree of this WebContents instance.
   FrameTree primary_frame_tree_;
 
   // SavePackage, lazily created.
@@ -2405,11 +2149,7 @@ class CONTENT_EXPORT WebContentsImpl
   std::unique_ptr<TouchEmulatorImpl> touch_emulator_;
 
   // TextInputManager tracks the IME-related state for all the
-  // RenderWidgetHostViews on this WebContents. Only exists on the outermost
-  // WebContents and is automatically destroyed when a WebContents becomes an
-  // inner WebContents by attaching to an outer WebContents. Then the
-  // IME-related state for RenderWidgetHosts on the inner WebContents is tracked
-  // by the TextInputManager in the outer WebContents.
+  // RenderWidgetHostViews on this WebContents.
   std::unique_ptr<TextInputManager> text_input_manager_;
 
   // Tests can set this to true in order to force this web contents to always

@@ -161,41 +161,6 @@ FrameTreeNode::FrameTreeNode(
   CHECK(result.second);
 }
 
-void FrameTreeNode::DestroyInnerFrameTreeIfExists() {
-  if (!current_frame_host() ||
-      !current_frame_host()->inner_tree_main_frame_tree_node_id()) {
-    return;
-  }
-
-  FrameTreeNode* inner_tree_main_frame_tree_node =
-      FrameTreeNode::GloballyFindByID(
-          current_frame_host()->inner_tree_main_frame_tree_node_id());
-  if (!inner_tree_main_frame_tree_node) {
-    return;
-  }
-
-  // If `this` is an dummy outer delegate node, then we really are representing
-  // an inner FrameTree for one of the following consumers:
-  //   - `FencedFrame`
-  //   - `GuestView`
-  switch (inner_tree_main_frame_tree_node->GetFrameType()) {
-    case FrameType::kSubframe:
-      NOTREACHED();
-    case FrameType::kPrimaryMainFrame:
-      // This is possible for inner WebContents based GuestViews. The lifetimes
-      // of inner WebContents are dealt with separately.
-      // TODO(crbug.com/40202416): Once inner WebContents are removed, this can
-      // be NOTREACHED.
-      break;
-    case FrameType::kFencedFrameRoot:
-      // Nothing creates fenced frame trees.
-      break;
-    case FrameType::kGuestMainFrame:
-      parent()->DestroyGuestPage(this);
-      break;
-  }
-}
-
 FrameTreeNode::~FrameTreeNode() {
   TRACE_EVENT("navigation", "FrameTreeNode::~FrameTreeNode");
   if (current_frame_host()) {
@@ -206,8 +171,6 @@ FrameTreeNode::~FrameTreeNode() {
   }
 
   frame_tree_->FrameRemoved(this);
-
-  DestroyInnerFrameTreeIfExists();
 
   devtools_instrumentation::OnFrameTreeNodeDestroyed(*this);
   // Do not dispatch notification for the root frame as ~WebContentsImpl already
@@ -307,49 +270,11 @@ bool FrameTreeNode::IsOutermostMainFrame() const {
 }
 
 RenderFrameHostImpl* FrameTreeNode::GetParentOrOuterDocument() const {
-  return GetParentOrOuterDocumentHelper(/*escape_guest_view=*/false,
-                                        /*include_prospective=*/true);
+  return parent_;
 }
 
 RenderFrameHostImpl* FrameTreeNode::GetParentOrOuterDocumentOrEmbedder() {
-  return GetParentOrOuterDocumentHelper(/*escape_guest_view=*/true,
-                                        /*include_prospective=*/true);
-}
-
-RenderFrameHostImpl* FrameTreeNode::GetParentOrOuterDocumentHelper(
-    bool escape_guest_view,
-    bool include_prospective) const {
-  // Find the parent in the FrameTree (iframe).
-  if (parent_) {
-    return parent_;
-  }
-
-  if (!escape_guest_view) {
-    // If we are not a fenced frame root then return early.
-    // This code does not escape GuestViews.
-    if (!IsFencedFrameRoot()) {
-      return nullptr;
-    }
-  }
-
-  // Find the parent in the outer embedder (GuestView or Fenced Frame).
-  FrameTreeNode* frame_in_embedder = render_manager()->GetOuterDelegateNode();
-  if (frame_in_embedder) {
-    return frame_in_embedder->current_frame_host()->GetParent();
-  }
-
-  // Consider embedders which own our frame tree, but have not yet attached it
-  // to the outer frame tree.
-  if (include_prospective) {
-    RenderFrameHostImpl* prospective_outer_document =
-        frame_tree_->delegate()->GetProspectiveOuterDocument();
-    if (prospective_outer_document) {
-      return prospective_outer_document;
-    }
-  }
-
-  // No parent found.
-  return nullptr;
+  return parent_;
 }
 
 FrameType FrameTreeNode::GetFrameType() const {
@@ -361,8 +286,6 @@ FrameType FrameTreeNode::GetFrameType() const {
       return FrameType::kPrimaryMainFrame;
     case FrameTree::Type::kFencedFrame:
       return FrameType::kFencedFrameRoot;
-    case FrameTree::Type::kGuest:
-      return FrameType::kGuestMainFrame;
   }
 }
 

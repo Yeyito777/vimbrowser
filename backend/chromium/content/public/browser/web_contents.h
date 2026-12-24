@@ -109,8 +109,6 @@ namespace content {
 
 class BackForwardTransitionAnimationManager;
 class BrowserContext;
-class BrowserPluginGuestDelegate;
-class GuestPageHolder;
 class NavigationController;
 class NavigationEntry;
 class Page;
@@ -120,7 +118,6 @@ class RenderWidgetHost;
 class RenderWidgetHostView;
 class ScreenOrientationDelegate;
 class SiteInstance;
-class UnownedInnerWebContentsClient;
 class WebContentsDelegate;
 class WebUI;
 struct DropData;
@@ -211,9 +208,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
     // True if newly created WebContents should defer all autofill to the
     // platform.
     bool initially_use_platform_autofill = false;
-
-    // If non-null then this WebContents will be hosted by a BrowserPlugin.
-    raw_ptr<BrowserPluginGuestDelegate> guest_delegate = nullptr;
 
     // Used to specify the location context which display the new view should
     // belong. This can be unset if not needed.
@@ -934,75 +928,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // and no dialog will be shown to the user. This is used to interrupt a
   // potential discard without causing the dialog to appear.
   virtual void DispatchBeforeUnload(bool auto_cancel) = 0;
-
-  // Attaches |inner_web_contents| to the container frame |render_frame_host|,
-  // which must be in a FrameTree for this WebContents. This outer WebContents
-  // takes ownership of |inner_web_contents|.
-  // Note: |render_frame_host| will be swapped out and destroyed during the
-  // process. Generally a frame same-process with its parent is the right choice
-  // but ideally it should be "about:blank" to avoid problems with beforeunload.
-  // To ensure sane usage of this API users first should call the async API
-  // RenderFrameHost::PrepareForInnerWebContentsAttach first.
-  // Note: If |is_full_page| is true, focus will be given to the inner
-  // WebContents.
-  virtual void AttachInnerWebContents(
-      std::unique_ptr<WebContents> inner_web_contents,
-      RenderFrameHost* render_frame_host,
-      bool is_full_page) = 0;
-
-  // The unowned version of AttachInnerWebContents(). The caller should manage
-  // the lifetime of the inner WebContents.
-  // WARNING: this is for prototyping purposes only. You should not use this in
-  // production. In the long term, the concept of inner WebContents should
-  // probably be removed from the WebContents API.
-  // TODO(crbug.com/416609971): Remove this method once we find a way to attach
-  // inner WebContents without using WebContents trees.
-  virtual void AttachUnownedInnerWebContents(
-      base::PassKey<UnownedInnerWebContentsClient>,
-      WebContents* inner_web_contents,
-      RenderFrameHost* render_frame_host) = 0;
-
-  // Detaches the unowned `inner_web_contents` from this outer WebContents.
-  // WARNING: this is for prototyping purposes only. You should not use this in
-  // production.
-  // TODO(crbug.com/416609971): Remove this method once we find a way to attach
-  // inner WebContents without using WebContents trees.
-  virtual void DetachUnownedInnerWebContents(
-      base::PassKey<UnownedInnerWebContentsClient>,
-      WebContents* inner_web_contents) = 0;
-
-  // Attaches `guest_page` to the container frame `outer_render_frame_host`,
-  // which must be in a FrameTree for this WebContents. Note:
-  // `outer_render_frame_host` will be swapped out and destroyed during the
-  // process. Generally a frame same-process with its parent is the right choice
-  // but ideally it should be "about:blank" to avoid problems with beforeunload.
-  // To ensure sane usage of this API users first should call the async API
-  // RenderFrameHost::PrepareForInnerWebContentsAttach first.
-  // TODO(crbug.com/40202416): This method is the MPArch equivalent of
-  // `AttachInnerWebContents`. Once `features::kGuestViewMPArch` ships,
-  // `AttachInnerWebContents` will be removable.
-  virtual void AttachGuestPage(std::unique_ptr<GuestPageHolder> guest_page,
-                               RenderFrameHost* outer_render_frame_host) = 0;
-
-  // Returns whether this WebContents is an inner WebContents for a guest.
-  // Important: please avoid using this in new callsites, and use
-  // GetOuterWebContents instead.
-  virtual bool IsInnerWebContentsForGuest() = 0;
-
-  // Returns the outer WebContents frame, the same frame that this WebContents
-  // was attached in AttachToOuterWebContentsFrame().
-  virtual RenderFrameHost* GetOuterWebContentsFrame() = 0;
-
-  // Returns the outer WebContents of this WebContents if any.
-  // Otherwise, return nullptr.
-  virtual WebContents* GetOuterWebContents() = 0;
-
-  // Returns the root WebContents of the WebContents tree. Always returns
-  // non-null value.
-  virtual WebContents* GetOutermostWebContents() = 0;
-
-  // Returns a vector to the inner WebContents within this WebContents.
-  virtual std::vector<WebContents*> GetInnerWebContents() = 0;
 
   // Returns the user-visible WebContents that is responsible for the UI
   // activity in the provided WebContents. For example, this delegate may be

@@ -269,12 +269,6 @@ ContentRendererClient::CreateURLLoaderThrottleProvider(
   return nullptr;
 }
 
-blink::WebFrame* ContentRendererClient::FindFrame(
-    blink::WebLocalFrame* relative_to_frame,
-    const std::string& name) {
-  return nullptr;
-}
-
 bool ContentRendererClient::IsSafeRedirectTarget(
     const GURL& from_url,
     const GURL& to_url,

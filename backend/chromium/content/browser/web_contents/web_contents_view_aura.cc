@@ -29,7 +29,6 @@
 #include "build/build_config.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/viz/common/features.h"
-#include "content/browser/browser_plugin/browser_plugin_guest.h"
 #include "content/browser/download/drag_download_util.h"
 #include "content/browser/renderer_host/dip_util.h"
 #include "content/browser/renderer_host/input/touch_selection_controller_client_aura.h"
@@ -433,11 +432,8 @@ class WebContentsViewAura::WindowObserver
 
  private:
   bool ShouldNotifyOfBoundsChanges() const {
-    // Do not notify of bounds changes for guests as guests' window bounds are
-    // supposed to come from its embedder.
-    // We also do not handle bounds changes during destruction.
-    return !view_->web_contents_->IsBeingDestroyed() &&
-           !view_->web_contents_->IsGuest();
+    // Do not handle bounds changes during destruction.
+    return !view_->web_contents_->IsBeingDestroyed();
   }
 
   // Used to avoid multiple calls to SendScreenRects(). In particular, when

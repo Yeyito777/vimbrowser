@@ -95,8 +95,7 @@ class BLINK_EXPORT WebFrame {
           remote_frame_host,
       CrossVariantMojoAssociatedReceiver<mojom::RemoteFrameInterfaceBase>
           receiver,
-      mojom::FrameReplicationStatePtr replicated_state,
-      const std::optional<base::UnguessableToken>& devtools_frame_token);
+      mojom::FrameReplicationStatePtr replicated_state);
 
   // This method closes and deletes the WebFrame. This is typically called by
   // the embedder in response to a frame detached callback to the WebFrame

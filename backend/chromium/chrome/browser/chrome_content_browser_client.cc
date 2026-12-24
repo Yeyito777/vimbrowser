@@ -533,14 +533,6 @@ blink::mojom::AutoplayPolicy DetermineWebContentsAutoplayPolicy(
                : blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
   }
 
-  // If the domain policy allows autoplay and has delegated that to an iframe,
-  // allow autoplay within the iframe. Only allow a nesting of single depth.
-  if (web_contents->GetPrimaryMainFrame()->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kAutoplay) &&
-      IsAutoplayAllowedByPolicy(web_contents->GetOuterWebContents(), prefs)) {
-    return blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
-  }
-
   // Allow Autoplay if the user provided mic/cam access. This is for cases such
   // as received-video-call rings occurring before the user interacted with the
   // page.
@@ -3755,7 +3747,6 @@ ChromeContentBrowserClient::CreateLoginDelegate(
     const GURL& url,
     scoped_refptr<net::HttpResponseHeaders> response_headers,
     bool first_auth_attempt,
-    content::GuestPageHolder* guest,
     content::LoginDelegate::LoginAuthRequiredCallback auth_required_callback) {
 
   if (!http_auth_coordinator_) {
@@ -3764,7 +3755,7 @@ ChromeContentBrowserClient::CreateLoginDelegate(
   return http_auth_coordinator_->CreateLoginDelegate(
       web_contents, browser_context, auth_info, request_id,
       is_request_for_primary_main_frame_navigation, is_request_for_navigation,
-      url, response_headers, guest, std::move(auth_required_callback));
+      url, response_headers, std::move(auth_required_callback));
 }
 
 bool ChromeContentBrowserClient::HandleExternalProtocol(

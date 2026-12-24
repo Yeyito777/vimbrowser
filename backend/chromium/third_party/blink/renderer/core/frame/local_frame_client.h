@@ -316,8 +316,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
 
   virtual void DidChangeContents() {}
 
-  virtual Frame* FindFrame(const AtomicString& name) const = 0;
-
   virtual void OnOverlayPopupAdDetected() {}
 
   virtual void OnLargeStickyAdDetected() {}

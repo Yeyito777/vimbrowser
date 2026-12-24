@@ -709,10 +709,6 @@ ProfileImpl::GetURLLoaderFactory() {
   return GetDefaultStoragePartition()->GetURLLoaderFactoryForBrowserProcess();
 }
 
-content::BrowserPluginGuestManager* ProfileImpl::GetGuestManager() {
-  return NULL;
-}
-
 DownloadManagerDelegate* ProfileImpl::GetDownloadManagerDelegate() {
   return DownloadCoreServiceFactory::GetForBrowserContext(this)
       ->GetDownloadManagerDelegate();

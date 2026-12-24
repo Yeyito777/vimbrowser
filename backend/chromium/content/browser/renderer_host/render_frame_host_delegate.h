@@ -368,16 +368,8 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   // The frame called |window.focus()|.
   virtual void DidCallFocus() {}
 
-  // Returns whether this delegate is an inner WebContents for a guest.
-  // TODO(crbug.com/40214326): Remove in favor of tracking pending guest
-  // initializations instead.
-  virtual bool IsInnerWebContentsForGuest();
-
-  // Returns the focused frame if it exists, potentially in an inner frame tree.
+  // Returns the focused frame if it exists.
   virtual RenderFrameHostImpl* GetFocusedFrame();
-
-  // Called by when |source_rfh| advances focus to a RenderFrameProxyHost.
-  virtual void OnAdvanceFocus(RenderFrameHostImpl* source_rfh) {}
 
   // Called by |frame| to notify that it has received an update on focused
   // element. |bounds_in_root_view| is the rectangle containing the element that
@@ -527,12 +519,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual void OnFrameIsCapturingMediaStreamChanged(
       RenderFrameHostImpl* host,
       bool is_capturing_media_stream) {}
-
-  // Returns FrameTreeNodes that are logically owned by another frame even
-  // though this relationship is not yet reflected in their frame trees. This
-  // can happen, for example, with unattached guests.
-  virtual std::vector<FrameTreeNode*> GetUnattachedOwnedNodes(
-      RenderFrameHostImpl* owner);
 
   // Registers a new URL handler for the given protocol.
   virtual void RegisterProtocolHandler(RenderFrameHostImpl* host,

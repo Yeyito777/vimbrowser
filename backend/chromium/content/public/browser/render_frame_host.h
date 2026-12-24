@@ -972,34 +972,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   virtual void FlushNetworkAndNavigationInterfacesForTesting(
       bool do_nothing_if_no_network_service_connection) = 0;
 
-  using PrepareForInnerWebContentsAttachCallback =
-      base::OnceCallback<void(RenderFrameHost*)>;
-  // This API is used to provide the caller with a RenderFrameHost which is safe
-  // for usage in WebContents::AttachToOuterWebContentsFrame API. The final
-  // frame returned with |callback| will share the same FrameTreeNodeId with
-  // this RenderFrameHost but might not necessarily be the same RenderFrameHost.
-  // IMPORTANT: This method can only be called on a child frame. It does not
-  // make sense to attach an inner WebContents to the outer WebContents main
-  // frame.
-  // Essentially, this method will:
-  //  1- Dispatch beforeunload event on this frame and all of the frame's
-  //     subframes, and wait for all beforeunload events to complete.
-  //  2- Will create and return a new RenderFrameHost (destroying this one) if
-  //     this RenderFrameHost is a cross-process subframe. (Note: This might not
-  //     be needed anymore now that MimeHandlerView's embedded case uses the
-  //     same code path as the full page case. See https://crbug.com/1398111).
-  // After steps 1-2 are completed, the callback is invoked asynchronously with
-  // the RenderFrameHost which can be safely used for attaching. This
-  // RenderFrameHost could be different than |this| which is the case if this
-  // RenderFrameHost is for a cross-process frame. The callback could also be
-  // invoked with nullptr. This happens if:
-  //  1- This frame has beforeunload handlers under it and the user decides to
-  //     remain on the page in response to beforeunload prompt.
-  //  2- Preparations happened successfully but the frame was somehow removed (
-  //     e.g. parent frame detached).
-  virtual void PrepareForInnerWebContentsAttach(
-      PrepareForInnerWebContentsAttachCallback callback) = 0;
-
   // Returns the type of frame owner element for the FrameTreeNode associated
   // with this RenderFrameHost (e.g., <iframe>, <object>, etc). Note that it
   // returns blink::FrameOwnerElementType::kNone if the RenderFrameHost

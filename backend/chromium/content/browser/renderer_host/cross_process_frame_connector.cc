@@ -421,18 +421,6 @@ void CrossProcessFrameConnector::OnVisibilityChanged(
   CHECK(current_child_frame_host());
   current_child_frame_host()->VisibilityChanged(visibility_);
 
-  // If there is an inner WebContents, it should be notified of the change in
-  // the visibility. The Show/Hide methods will not be called if an inner
-  // WebContents exists since the corresponding WebContents will itself call
-  // Show/Hide on all the RenderWidgetHostViews (including this) one.
-  if (view_->host()
-          ->frame_tree()
-          ->delegate()
-          ->OnRenderFrameProxyVisibilityChanged(frame_proxy_in_parent_renderer_,
-                                                visibility_)) {
-    return;
-  }
-
   if (visible && !view_->host()->frame_tree()->IsHidden()) {
     view_->Show();
   } else if (!visible) {
@@ -461,7 +449,7 @@ CrossProcessFrameConnector::GetRootRenderWidgetHostView() {
 
   RenderFrameHostImpl* root =
       current_child_frame_host()
-          ->GetOutermostMainFrameOrEmbedderExcludingProspectiveOwners();
+          ->GetOutermostMainFrameOrEmbedder();
   return static_cast<RenderWidgetHostViewBase*>(root->GetView());
 }
 
@@ -472,7 +460,7 @@ CrossProcessFrameConnector::GetParentRenderWidgetHostView() {
   RenderFrameHostImpl* parent =
       current_child_frame_host()
           ? current_child_frame_host()
-                ->GetParentOrOuterDocumentOrEmbedderExcludingProspectiveOwners()
+                ->GetParentOrOuterDocumentOrEmbedder()
           : nullptr;
   return parent ? static_cast<RenderWidgetHostViewBase*>(parent->GetView())
                 : nullptr;

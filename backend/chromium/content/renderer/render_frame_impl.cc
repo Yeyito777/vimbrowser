@@ -2074,8 +2074,7 @@ void RenderFrameImpl::Unload(
     blink::mojom::FrameReplicationStatePtr replicated_frame_state,
     const blink::RemoteFrameToken& proxy_frame_token,
     blink::mojom::RemoteFrameInterfacesFromBrowserPtr remote_frame_interfaces,
-    blink::mojom::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces,
-    const std::optional<base::UnguessableToken>& devtools_frame_token) {
+    blink::mojom::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces) {
   TRACE_EVENT1("navigation,rail", "RenderFrameImpl::UnloadFrame", "frame_token",
                frame_token_);
   DCHECK(!base::RunLoop::IsNestedOnCurrentThread());
@@ -2099,7 +2098,7 @@ void RenderFrameImpl::Unload(
   if (!SwapOutAndDeleteThis(
           is_loading, std::move(replicated_frame_state), proxy_frame_token,
           std::move(remote_frame_interfaces),
-          std::move(remote_main_frame_interfaces), devtools_frame_token)) {
+          std::move(remote_main_frame_interfaces))) {
     // The swap is cancelled because running the unload handlers ended up
     // detaching this frame.
     return;
@@ -2192,8 +2191,7 @@ void RenderFrameImpl::UndoCommitNavigation(
   // `DidCommitNavigation()`).
   SwapOutAndDeleteThis(is_loading, std::move(replicated_frame_state),
                        proxy_frame_token, std::move(remote_frame_interfaces),
-                       std::move(remote_main_frame_interfaces),
-                       /*devtools_frame_token=*/std::nullopt);
+                       std::move(remote_main_frame_interfaces));
 }
 
 void RenderFrameImpl::SnapshotAccessibilityTree(
@@ -3629,19 +3627,6 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
   return web_frame;
 }
 
-blink::WebFrame* RenderFrameImpl::FindFrame(const blink::WebString& name) {
-  if (GetBlinkPreferences().renderer_wide_named_frame_lookup) {
-    for (const auto& it : g_frame_map.Get()) {
-      WebLocalFrame* frame = it.second->GetWebFrame();
-      if (frame->AssignedName() == name)
-        return frame;
-    }
-  }
-
-  return GetContentClient()->renderer()->FindFrame(this->GetWebFrame(),
-                                                   name.Utf8());
-}
-
 void RenderFrameImpl::WillDetach(blink::DetachReason detach_reason) {
   if (detach_reason == blink::DetachReason::kNavigation) {
     if (navigation_client_impl_ &&
@@ -4180,8 +4165,7 @@ bool RenderFrameImpl::SwapOutAndDeleteThis(
     blink::mojom::FrameReplicationStatePtr replicated_frame_state,
     const blink::RemoteFrameToken& proxy_frame_token,
     blink::mojom::RemoteFrameInterfacesFromBrowserPtr remote_frame_interfaces,
-    blink::mojom::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces,
-    const std::optional<base::UnguessableToken>& devtools_frame_token) {
+    blink::mojom::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces) {
   TRACE_EVENT1("navigation,rail", "RenderFrameImpl::SwapOutAndDeleteThis",
                "frame_token", frame_token_);
   DCHECK(!base::RunLoop::IsNestedOnCurrentThread());
@@ -4205,7 +4189,7 @@ bool RenderFrameImpl::SwapOutAndDeleteThis(
   bool success =
       frame_->Swap(remote_frame, std::move(remote_frame_interfaces->frame_host),
                    std::move(remote_frame_interfaces->frame_receiver),
-                   std::move(replicated_frame_state), devtools_frame_token);
+                   std::move(replicated_frame_state));
 
   // WARNING: Do not access 'this' past this point!
 
@@ -4931,9 +4915,6 @@ void RenderFrameImpl::DidCommitNavigationInternal(
     previous_page_state = GetWebFrame()->CurrentHistoryItemToPageState();
   }
   UpdateStateForCommit(commit_type, transition, navigation_state);
-
-  if (GetBlinkPreferences().renderer_wide_named_frame_lookup)
-    GetWebFrame()->SetAllowsCrossBrowsingInstanceFrameLookup();
 
   auto params = MakeDidCommitProvisionalLoadParams(
       commit_type, transition, navigation_state, permissions_policy_header,
@@ -6362,10 +6343,6 @@ RenderFrameImpl::GetRenderFrameMediaPlaybackOptions() {
 void RenderFrameImpl::SetRenderFrameMediaPlaybackOptions(
     const RenderFrameMediaPlaybackOptions& opts) {
   renderer_media_playback_options_ = opts;
-}
-
-void RenderFrameImpl::SetAllowsCrossBrowsingInstanceFrameLookup() {
-  GetWebFrame()->SetAllowsCrossBrowsingInstanceFrameLookup();
 }
 
 bool RenderFrameImpl::IsAccessibilityEnabled() const {

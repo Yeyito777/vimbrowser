@@ -283,10 +283,6 @@ void MHTMLGenerationManager::Job::initializeJob(WebContents* web_contents) {
   for (FrameTreeNode* node : static_cast<WebContentsImpl*>(web_contents)
                                  ->GetPrimaryFrameTree()
                                  .Nodes()) {
-    if (node->current_frame_host()->inner_tree_main_frame_tree_node_id()) {
-      // Skip inner tree placeholder nodes.
-      continue;
-    }
     pending_frame_tree_node_ids_.push(node->frame_tree_node_id());
   }
 

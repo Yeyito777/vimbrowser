@@ -156,17 +156,6 @@ RenderFrameProxyHost* BrowsingContextState::CreateRenderFrameProxyHost(
   return proxy_host;
 }
 
-RenderFrameProxyHost* BrowsingContextState::CreateOuterDelegateProxy(
-    SiteInstanceGroup* outer_contents_site_instance_group,
-    FrameTreeNode* frame_tree_node,
-    const blink::RemoteFrameToken& frame_token) {
-  // We only get here when Delegate for this manager is an inner delegate.
-  return CreateRenderFrameProxyHost(outer_contents_site_instance_group,
-                                    /*rvh=*/nullptr, frame_tree_node,
-                                    ProxyAccessMode::kAllowOuterDelegate,
-                                    frame_token);
-}
-
 size_t BrowsingContextState::GetProxyCount() {
   return proxy_hosts_.size();
 }
@@ -197,7 +186,7 @@ bool BrowsingContextState::UpdateFramePolicyHeaders(
               replication_state_->active_sandbox_flags,
               replication_state_->permissions_policy_header);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
   return changed;
 }
@@ -264,7 +253,7 @@ void BrowsingContextState::SetFrameName(const std::string& name,
           proxy->GetAssociatedRemoteFrame()->SetReplicatedName(name,
                                                                unique_name);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
   replication_state_->unique_name = unique_name;
   replication_state_->name = name;
@@ -289,7 +278,7 @@ void BrowsingContextState::SetCurrentOrigin(
           proxy->GetAssociatedRemoteFrame()->SetReplicatedOrigin(
               origin, is_potentially_trustworthy_unique_origin);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
 
   replication_state_->origin = origin;
@@ -309,7 +298,7 @@ void BrowsingContextState::SetInsecureRequestPolicy(
           proxy->GetAssociatedRemoteFrame()->EnforceInsecureRequestPolicy(
               policy);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
   replication_state_->insecure_request_policy = policy;
 }
@@ -328,7 +317,7 @@ void BrowsingContextState::SetInsecureNavigationsSet(
           proxy->GetAssociatedRemoteFrame()->EnforceInsecureNavigationsSet(
               insecure_navigations_set);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
   replication_state_->insecure_navigations_set = insecure_navigations_set;
 }
@@ -345,7 +334,7 @@ void BrowsingContextState::OnSetHadStickyUserActivationBeforeNavigation(
           proxy->GetAssociatedRemoteFrame()
               ->SetHadStickyUserActivationBeforeNavigation(value);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
   replication_state_->has_received_user_gesture_before_nav = value;
 }
@@ -363,7 +352,7 @@ void BrowsingContextState::SetIsAdFrame(bool is_ad_frame) {
           proxy->GetAssociatedRemoteFrame()->SetReplicatedIsAdFrame(
               is_ad_frame);
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
 }
 
@@ -434,7 +423,7 @@ void BrowsingContextState::SendFramePolicyUpdatesToProxies(
         }
         proxy->GetAssociatedRemoteFrame()->DidUpdateFramePolicy(frame_policy);
       },
-      /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+      /*group_to_skip=*/nullptr);
 }
 
 void BrowsingContextState::OnDidStartLoading() {
@@ -444,7 +433,7 @@ void BrowsingContextState::OnDidStartLoading() {
       [](RenderFrameProxyHost* proxy) {
         proxy->GetAssociatedRemoteFrame()->DidStartLoading();
       },
-      /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+      /*group_to_skip=*/nullptr);
 }
 
 void BrowsingContextState::OnDidStopLoading() {
@@ -453,7 +442,7 @@ void BrowsingContextState::OnDidStopLoading() {
       [](RenderFrameProxyHost* proxy) {
         proxy->GetAssociatedRemoteFrame()->DidStopLoading();
       },
-      /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+      /*group_to_skip=*/nullptr);
 }
 
 void BrowsingContextState::ResetProxyHosts() {
@@ -493,19 +482,16 @@ void BrowsingContextState::OnDidUpdateFrameOwnerProperties(
           proxy->GetAssociatedRemoteFrame()->SetFrameOwnerProperties(
               properties.Clone());
         },
-        /*group_to_skip=*/nullptr, /*outer_delegate_proxy=*/nullptr);
+        /*group_to_skip=*/nullptr);
   }
 }
 
 void BrowsingContextState::ExecuteRemoteFramesBroadcastMethod(
     base::FunctionRef<void(RenderFrameProxyHost*)> callback,
-    SiteInstanceGroup* group_to_skip,
-    RenderFrameProxyHost* outer_delegate_proxy) {
+    SiteInstanceGroup* group_to_skip) {
   TRACE_EVENT("navigation",
               "BrowsingContextState::ExecuteRemoteFramesBroadcastMethod");
   for (const auto& pair : proxy_hosts_) {
-    if (outer_delegate_proxy == pair.second.get())
-      continue;
     if (pair.second->site_instance_group() == group_to_skip) {
       continue;
     }

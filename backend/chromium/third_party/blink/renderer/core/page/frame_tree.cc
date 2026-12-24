@@ -337,15 +337,7 @@ Frame* FrameTree::FindFrameForNavigationInternal(
     }
   }
 
-  // Ask the embedder as a fallback.
-  Frame* named_frame = current_frame->Client()->FindFrame(name);
-  // The embedder can return a frame from another agent cluster. Make sure
-  // that the returned frame, if any, has explicitly allowed cross-agent
-  // cluster access.
-  DCHECK(!named_frame || current_frame->DomWindow()
-                             ->GetSecurityOrigin()
-                             ->IsGrantedCrossAgentClusterAccess());
-  return named_frame;
+  return nullptr;
 }
 
 bool FrameTree::IsDescendantOf(const Frame* ancestor) const {
