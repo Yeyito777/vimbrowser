@@ -150,12 +150,8 @@ class BLINK_COMMON_EXPORT Manifest {
     explicit LaunchHandler(std::optional<ClientMode> client_mode);
 
     ClientMode parsed_client_mode() const;
-    bool client_mode_valid_and_specified() const;
 
     bool operator==(const LaunchHandler& other) const;
-
-    bool TargetsExistingClients() const;
-    bool NeverNavigateExistingClients() const;
 
    private:
     friend struct mojo::StructTraits<

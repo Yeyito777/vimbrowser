@@ -210,13 +210,6 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
     // Called when the frame reference is released after encode.
     void FrameReleased(scoped_refptr<media::VideoFrame> frame);
 
-    // A helper function to convert the given |frame| to an I420 video frame.
-    // Used mainly by the software encoders since I420 is the only supported
-    // pixel format.  The function is best-effort.  If for any reason the
-    // conversion fails, the original |frame| will be returned.
-    scoped_refptr<media::VideoFrame> ConvertToI420ForSoftwareEncoder(
-        scoped_refptr<media::VideoFrame> frame);
-
     const scoped_refptr<base::SequencedTaskRunner> encoding_task_runner_;
     size_t frame_buffer_pool_limit_ = 0;
 

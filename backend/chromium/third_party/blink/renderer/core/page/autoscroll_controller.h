@@ -61,7 +61,6 @@ class CORE_EXPORT AutoscrollController final
   void Animate();
   bool SelectionAutoscrollInProgress() const;
   bool AutoscrollInProgressFor(const LayoutBox*) const;
-  bool AutoscrollInProgress() const;
   void StartAutoscrollForSelection(LayoutObject*);
   void StopAutoscroll();
   void StopAutoscrollIfNeeded(LayoutObject*);
@@ -70,9 +69,6 @@ class CORE_EXPORT AutoscrollController final
                          base::TimeTicks event_time);
 
  private:
-  // For test.
-  bool IsAutoscrolling() const;
-
   Member<Page> page_;
   AutoscrollType autoscroll_type_ = kNoAutoscroll;
   bool scroll_result_ = true;

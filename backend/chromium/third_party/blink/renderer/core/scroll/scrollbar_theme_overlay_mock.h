@@ -51,10 +51,6 @@ class CORE_EXPORT ScrollbarThemeOverlayMock
     return base::TimeDelta();
   }
 
-  void SetOverlayScrollbarFadeOutDelay(base::TimeDelta delay) {
-    delay_ = delay;
-  }
-
   bool ShouldSnapBackToDragOrigin(const Scrollbar& scrollbar,
                                   const WebMouseEvent& evt) const override {
     return false;

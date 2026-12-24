@@ -176,7 +176,6 @@ class CORE_EXPORT HTMLCanvasElement final
   bool IsDisplayed() const { return is_displayed_; }
 
   cc::TextureLayer* GetOrCreateCcLayerForCanvas2DIfNeeded();
-  cc::TextureLayer* GetCanvas2DCcLayerForTesting() { return cc_layer_.get(); }
   void ClearCanvas2DLayerTexture() override;
 
   void SetNeedsPushProperties();

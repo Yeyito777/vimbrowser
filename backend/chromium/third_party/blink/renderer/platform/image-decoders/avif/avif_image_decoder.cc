@@ -495,12 +495,6 @@ bool AVIFImageDecoder::MatchesAVIFSignature(
   return crabbyavif::crabby_avifPeekCompatibleFileType(&input);
 }
 
-gfx::ColorSpace AVIFImageDecoder::GetColorSpaceForTesting() const {
-  const auto* image = GetDecoderImage();
-  CHECK(image);
-  return GetColorSpace(image);
-}
-
 void AVIFImageDecoder::ParseMetadata() {
   if (!UpdateDemuxer()) {
     SetFailed();

@@ -293,23 +293,6 @@ std::string UniqueNameHelper::UpdateLegacyNameFromV24(
   return legacy_name;
 }
 
-std::string UniqueNameHelper::CalculateLegacyNameForTesting(
-    const FrameAdapter* frame,
-    const std::string& name) {
-  return CalculateNameInternal(frame, name);
-}
-
 // static
-void UniqueNameHelper::PreserveStableUniqueNameForTesting() {
-  g_preserve_stable_unique_name_for_testing = true;
-}
-
-std::string UniqueNameHelper::ExtractStableNameForTesting(
-    std::string_view unique_name) {
-  size_t i = unique_name.rfind(kDynamicFrameMarker);
-  if (i == std::string::npos)
-    return std::string(unique_name);
-  return std::string(unique_name.substr(0, i));
-}
 
 }  // namespace blink

@@ -691,10 +691,6 @@ bool WebPagePopupImpl::HandleOwnerKeyDown(const WebKeyboardEvent& event) {
   return !closing_ && popup_client_->HandleOwnerKeyDown(event);
 }
 
-cc::LayerTreeHost* WebPagePopupImpl::LayerTreeHostForTesting() {
-  return widget_base_->LayerTreeHost();
-}
-
 void WebPagePopupImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
   if (!page_)
     return;

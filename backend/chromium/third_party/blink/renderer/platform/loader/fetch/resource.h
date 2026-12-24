@@ -284,7 +284,6 @@ class PLATFORM_EXPORT Resource : public GarbageCollected<Resource>,
       std::unique_ptr<ParkableStringImpl::SecureDigest> digest) {}
   void SetResponse(const ResourceResponse&);
   const ResourceResponse& GetResponse() const { return response_; }
-  ResourceResponse& GetMutableResponseForTesting() { return response_; }
 
   // Sets the serialized metadata retrieved from the platform's cache.
   // The default implementation does nothing. Subclasses interested in the data
@@ -445,10 +444,6 @@ class PLATFORM_EXPORT Resource : public GarbageCollected<Resource>,
   // The caller owns the |clock| which must outlive the Resource.
   static void SetClockForTesting(const base::Clock* clock);
 
-  size_t CalculateOverheadSizeForTest() const {
-    return CalculateOverheadSize();
-  }
-
   // Sets the ResourceRequest to be tagged as an ad.
   void SetIsAdResource(AdProvenance ad_provenance);
 
@@ -519,9 +514,6 @@ class PLATFORM_EXPORT Resource : public GarbageCollected<Resource>,
   const HeapHashCountedSet<WeakMember<ResourceClient>>& Clients() const {
     return clients_;
   }
-
-  void SetCachePolicyBypassingCache();
-  void ClearRangeRequestHeader();
 
   SharedBuffer* Data() const { return data_.get(); }
   void ClearData();

@@ -57,8 +57,6 @@ CORE_EXPORT gfx::Rect AbsoluteCaretBoundsOf(
     const PositionInFlatTreeWithAffinity&,
     CaretShape = CaretShape::kBar);
 
-CORE_EXPORT gfx::Rect AbsoluteSelectionBoundsOf(const VisiblePosition&);
-
 // Exposed to tests only. Implemented in local_caret_rect_test.cc.
 bool operator==(const LocalCaretRect&, const LocalCaretRect&);
 std::ostream& operator<<(std::ostream&, const LocalCaretRect&);

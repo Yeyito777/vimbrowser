@@ -1438,13 +1438,6 @@ void WidgetBase::UpdateScreenInfo(
                              CompositorViewportRect(), new_screen_infos);
 }
 
-void WidgetBase::UpdateCompositorViewportAndScreenInfo(
-    const gfx::Rect& compositor_viewport_pixel_rect,
-    const display::ScreenInfos& new_screen_infos) {
-  UpdateSurfaceAndScreenInfo(local_surface_id_from_parent_,
-                             compositor_viewport_pixel_rect, new_screen_infos);
-}
-
 void WidgetBase::UpdateCompositorViewportRect(
     const gfx::Rect& compositor_viewport_pixel_rect) {
   UpdateSurfaceAndScreenInfo(local_surface_id_from_parent_,

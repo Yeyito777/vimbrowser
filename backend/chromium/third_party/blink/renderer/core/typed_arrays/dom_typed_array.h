@@ -99,12 +99,6 @@ class DOMTypedArray final : public DOMArrayBufferView {
         base::span(static_cast<ValueType*>(Data()), length()));
   }
 
-  base::span<ValueType> AsSpanMaybeShared() const {
-    // SAFETY: DataMaybeShared() and length() guarantee the span is valid
-    return UNSAFE_BUFFERS(
-        base::span(static_cast<ValueType*>(DataMaybeShared()), length()));
-  }
-
   size_t length() const { return !IsDetached() ? raw_length_ : 0; }
 
   size_t byteLength() const final { return length() * sizeof(ValueType); }

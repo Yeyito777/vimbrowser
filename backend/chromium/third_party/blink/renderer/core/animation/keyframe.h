@@ -164,7 +164,6 @@ class CORE_EXPORT Keyframe : public GarbageCollected<Keyframe> {
       easing_ = LinearTimingFunction::Shared();
   }
   TimingFunction& Easing() const { return *easing_; }
-  void CopyEasing(const Keyframe& other) { SetEasing(other.easing_); }
 
   // Track the original positioning in the list for tiebreaking during sort
   // when two keyframes have the same offset.

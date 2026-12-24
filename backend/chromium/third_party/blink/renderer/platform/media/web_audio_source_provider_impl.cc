@@ -340,11 +340,6 @@ void WebAudioSourceProviderImpl::ClearCopyAudioCallback() {
   has_copy_audio_callback_ = false;
 }
 
-int WebAudioSourceProviderImpl::RenderForTesting(media::AudioBus* audio_bus) {
-  return tee_filter_->Render(base::TimeDelta(), base::TimeTicks::Now(), {},
-                             audio_bus);
-}
-
 bool WebAudioSourceProviderImpl::IsAudioBeingCaptured() const {
   return has_copy_audio_callback_ || client_;
 }

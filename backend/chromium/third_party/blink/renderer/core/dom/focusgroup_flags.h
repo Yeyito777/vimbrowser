@@ -95,10 +95,6 @@ CORE_EXPORT Element* FindFocusgroupOwner(const Element* element);
 CORE_EXPORT FocusgroupData ParseFocusgroup(const Element* element,
                                            const AtomicString& input);
 
-// Exported helper for tests and logging to obtain a string form.
-CORE_EXPORT String FocusgroupDataToStringForTesting(const FocusgroupData& data);
-CORE_EXPORT String FocusgroupFlagsToStringForTesting(FocusgroupFlags flags);
-
 // Returns true if the parsed data represents an actual focusgroup (i.e. not
 // the empty sentinel and not explicitly opted out via kOptOut).
 CORE_EXPORT bool IsActualFocusgroup(const FocusgroupData& data);

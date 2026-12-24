@@ -304,8 +304,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
     return has_revert_;
   }
 
-  bool HasNamedRangeKeyframes() { return has_named_range_keyframes_; }
-
   bool RequiresPropertyNode() const;
 
   // Update properties used in resolving logical properties. Returns true if
@@ -479,11 +477,6 @@ inline const StringKeyframeEffectModel* ToStringKeyframeEffectModel(
 inline StringKeyframeEffectModel* ToStringKeyframeEffectModel(
     EffectModel* base) {
   return To<StringKeyframeEffectModel>(To<KeyframeEffectModelBase>(base));
-}
-
-inline TransitionKeyframeEffectModel* ToTransitionKeyframeEffectModel(
-    EffectModel* base) {
-  return To<TransitionKeyframeEffectModel>(To<KeyframeEffectModelBase>(base));
 }
 
 template <>

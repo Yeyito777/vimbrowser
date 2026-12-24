@@ -841,20 +841,12 @@ bool EqualIgnoringFragmentIdentifier(const KURL& a, const KURL& b) {
   return true;
 }
 
-unsigned KURL::HostStart() const {
-  return parsed_.CountCharactersBefore(url::Parsed::HOST, false);
-}
-
 unsigned KURL::HostEnd() const {
   return parsed_.CountCharactersBefore(url::Parsed::PORT, true);
 }
 
 unsigned KURL::PathStart() const {
   return parsed_.CountCharactersBefore(url::Parsed::PATH, false);
-}
-
-unsigned KURL::PathEnd() const {
-  return parsed_.CountCharactersBefore(url::Parsed::QUERY, true);
 }
 
 unsigned KURL::PathAfterLastSlash() const {

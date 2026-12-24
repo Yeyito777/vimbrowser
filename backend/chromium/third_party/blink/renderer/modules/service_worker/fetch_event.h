@@ -72,9 +72,6 @@ class MODULES_EXPORT FetchEvent final
   void ResolveHandledPromise();
   void RejectHandledPromise(const String& error_message);
 
-  void addPerformanceEntry(PerformanceMark*);
-  void addPerformanceEntry(PerformanceMeasure*);
-
   void OnNavigationPreloadResponse(ScriptState*,
                                    std::unique_ptr<WebURLResponse>,
                                    mojo::ScopedDataPipeConsumerHandle);

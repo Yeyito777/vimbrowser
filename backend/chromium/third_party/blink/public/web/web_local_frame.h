@@ -330,13 +330,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
                                             const WebScriptSource&,
                                             BackForwardCacheAware) = 0;
 
-  // `world_id` must be > kMainDOMWorldId and < kEmbedderWorldIdLimit (a
-  // high number used internally).
-  [[nodiscard]] virtual v8::Local<v8::Value>
-  ExecuteScriptInIsolatedWorldAndReturnValue(int32_t world_id,
-                                             const WebScriptSource&,
-                                             BackForwardCacheAware) = 0;
-
   // Clears the isolated world CSP stored for |world_id| by this frame's
   // Document.
   virtual void ClearIsolatedWorldCSPForTesting(int32_t world_id) = 0;

@@ -480,16 +480,8 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void SelectedVideoTrackChanged(
       std::optional<WebMediaPlayer::TrackId> selected_track_id);
 
-  // Overrides the pipeline statistics returned by GetPiplineStatistics() for
-  // tests.
-  void SetPipelineStatisticsForTest(const media::PipelineStatistics& stats);
-
   // Returns the pipeline statistics or the value overridden by tests.
   media::PipelineStatistics GetPipelineStatistics() const;
-
-  // Overrides the pipeline media duration returned by
-  // GetPipelineMediaDuration() for tests.
-  void SetPipelineMediaDurationForTest(base::TimeDelta duration);
 
   // Returns the pipeline media duration or the value overridden by tests.
   base::TimeDelta GetPipelineMediaDuration() const;

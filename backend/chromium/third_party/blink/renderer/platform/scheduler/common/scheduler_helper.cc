@@ -57,12 +57,6 @@ void SchedulerHelper::Shutdown() {
   sequence_manager_ = nullptr;
 }
 
-void SchedulerHelper::SetWorkBatchSizeForTesting(int work_batch_size) {
-  CheckOnValidThread();
-  DCHECK(sequence_manager_);
-  sequence_manager_->SetWorkBatchSize(work_batch_size);
-}
-
 bool SchedulerHelper::GetAndClearSystemIsQuiescentBit() {
   CheckOnValidThread();
   DCHECK(sequence_manager_);

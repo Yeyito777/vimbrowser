@@ -208,10 +208,6 @@ inline constexpr FontSelectionValue kExtraLightWeightValue =
 
 inline constexpr FontSelectionValue kThinWeightValue = FontSelectionValue(100);
 
-static constexpr inline bool isFontWeightBold(FontSelectionValue fontWeight) {
-  return fontWeight >= kBoldThreshold;
-}
-
 inline constexpr FontSelectionValue kUpperWeightSearchThreshold =
     FontSelectionValue(500);
 

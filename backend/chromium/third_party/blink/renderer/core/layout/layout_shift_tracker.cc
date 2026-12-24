@@ -853,11 +853,6 @@ void LayoutShiftTracker::Dispose() {
   timer_.Stop();
 }
 
-void LayoutShiftTracker::ResetTimerForTesting() {
-  most_recent_input_processing_timestamp_ = base::TimeTicks();
-  timer_.Stop();
-}
-
 void LayoutShiftTracker::Trace(Visitor* visitor) const {
   visitor->Trace(frame_view_);
   visitor->Trace(timer_);

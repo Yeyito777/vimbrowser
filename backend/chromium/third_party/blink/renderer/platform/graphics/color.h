@@ -492,8 +492,6 @@ class PLATFORM_EXPORT Color {
 // For unit tests and similar.
 PLATFORM_EXPORT std::ostream& operator<<(std::ostream& os, const Color& color);
 
-PLATFORM_EXPORT int DifferenceSquared(const Color&, const Color&);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_COLOR_H_

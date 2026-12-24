@@ -229,10 +229,6 @@ class CORE_EXPORT ElementRuleCollector {
   // aggregated per-rule for the entire style recalc pass.
   static void DumpAndClearRulesPerfMap();
 
-  const HeapVector<MatchedRule, 32>& MatchedRulesForTest() const {
-    return matched_rules_;
-  }
-
   // For SVG <use> shadow trees, stylesheets from the referenced subtree are
   // applied as if they belong to the same scope as the elements for cascading
   // purposes, and for populating tree-scoped names and references.

@@ -100,7 +100,6 @@ class CORE_EXPORT StyleSheetCollection
     return !style_sheet_candidate_nodes_.IsEmpty();
   }
 
-  bool IsShadowTreeStyleSheetCollection() const { return is_shadow_tree_; }
   void UpdateStyleSheetList();
 
   // Updates pending_active_style_sheets_ but not active_style_sheets_.
@@ -111,9 +110,6 @@ class CORE_EXPORT StyleSheetCollection
 
  private:
   friend class StyleCascadeTest;
-  void AddPendingActiveStyleSheetForTest(CSSStyleSheet* sheet) {
-    pending_active_style_sheets_.push_back(std::pair(sheet, nullptr));
-  }
 
   Document& GetDocument() const { return tree_scope_->GetDocument(); }
 

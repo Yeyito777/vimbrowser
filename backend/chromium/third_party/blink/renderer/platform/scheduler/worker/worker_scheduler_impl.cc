@@ -245,20 +245,6 @@ VirtualTimeController* WorkerSchedulerImpl::GetVirtualTimeController() {
   return thread_scheduler_;
 }
 
-scoped_refptr<NonMainThreadTaskQueue>
-WorkerSchedulerImpl::UnpausableTaskQueue() {
-  return unpausable_task_queue_.get();
-}
-
-scoped_refptr<NonMainThreadTaskQueue> WorkerSchedulerImpl::PausableTaskQueue() {
-  return pausable_task_queue_.get();
-}
-
-scoped_refptr<NonMainThreadTaskQueue>
-WorkerSchedulerImpl::ThrottleableTaskQueue() {
-  return throttleable_task_queue_.get();
-}
-
 void WorkerSchedulerImpl::OnStartedUsingNonStickyFeature(
     SchedulingPolicy::Feature feature,
     const SchedulingPolicy& policy,

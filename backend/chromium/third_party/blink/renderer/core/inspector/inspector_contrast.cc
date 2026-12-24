@@ -168,26 +168,6 @@ void InspectorContrast::CollectNodesAndBuildRTreeIfNeeded() {
   rtree_built_ = true;
 }
 
-std::vector<ContrastInfo> InspectorContrast::GetElementsWithContrastIssues(
-    bool report_aaa,
-    size_t max_elements = 0) {
-  TRACE_EVENT0("devtools.contrast",
-               "InspectorContrast::GetElementsWithContrastIssues");
-  CollectNodesAndBuildRTreeIfNeeded();
-  std::vector<ContrastInfo> result;
-  for (Node* node : elements_) {
-    auto info = GetContrast(To<Element>(node));
-    if (info.able_to_compute_contrast &&
-        ((info.contrast_ratio < info.threshold_aa) ||
-         (info.contrast_ratio < info.threshold_aaa && report_aaa))) {
-      result.push_back(std::move(info));
-      if (max_elements && result.size() >= max_elements)
-        return result;
-    }
-  }
-  return result;
-}
-
 static bool IsLargeFont(const TextInfo& text_info) {
   String font_size_css = text_info.font_size;
   String font_weight = text_info.font_weight;

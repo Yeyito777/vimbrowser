@@ -79,8 +79,6 @@ class CORE_EXPORT SVGMatrixTearOff final : public ScriptWrappable {
   SVGMatrixTearOff* inverse(ExceptionState&);
   SVGMatrixTearOff* rotateFromVector(double x, double y, ExceptionState&);
 
-  SVGTransformTearOff* ContextTransform() { return context_transform_.Get(); }
-
   const AffineTransform& Value() const;
 
   void Trace(Visitor*) const override;

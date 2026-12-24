@@ -768,17 +768,6 @@ InputDeviceCapabilitiesConstants* DOMWindow::GetInputDeviceCapabilities() {
   return input_capabilities_.Get();
 }
 
-void DOMWindow::PostMessageForTesting(
-    scoped_refptr<SerializedScriptValue> message,
-    const MessagePortArray& ports,
-    const String& target_origin,
-    LocalDOMWindow* source,
-    ExceptionState& exception_state) {
-  WindowPostMessageOptions* options = WindowPostMessageOptions::Create();
-  options->setTargetOrigin(target_origin);
-  DoPostMessage(std::move(message), ports, options, source, exception_state);
-}
-
 void DOMWindow::InstallCoopAccessMonitor(
     LocalFrame* accessing_frame,
     network::mojom::blink::CrossOriginOpenerPolicyReporterParamsPtr

@@ -234,9 +234,6 @@ class CORE_EXPORT Node : public EventTarget {
   Node* getRootNode(const GetRootNodeOptions*) const;
   Node& TreeRoot() const;
   Node& ShadowIncludingRoot() const;
-  // closed-shadow-hidden is defined at
-  // https://dom.spec.whatwg.org/#concept-closed-shadow-hidden
-  bool IsClosedShadowHiddenFrom(const Node&) const;
 
   // ParentNode interface. These functions are only actually web-exposed on
   // interfaces that include ParentNode in their idl.
@@ -438,10 +435,6 @@ class CORE_EXPORT Node : public EventTarget {
   bool IsScrollControlPseudoElement() const {
     return IsScrollMarkerPseudoElement() || IsScrollButtonPseudoElement();
   }
-
-  // Traverses the ancestors of this node and returns true if any of them are
-  // either a MediaControlElement or MediaControls.
-  bool HasMediaControlAncestor() const;
 
   // StyledElements allow inline style (style="border: 1px"), presentational
   // attributes (ex. color), class names (ex. class="foo bar") and other
@@ -1040,7 +1033,6 @@ class CORE_EXPORT Node : public EventTarget {
   void IncrementConnectedSubframeCount();
   void DecrementConnectedSubframeCount();
 
-  StaticNodeList* getDestinationInsertionPoints();
   HTMLSlotElement* AssignedSlot() const;
   HTMLSlotElement* assignedSlotForBinding();
   HTMLSlotElement* AssignedSlotWithoutRecalc() const;

@@ -403,16 +403,6 @@ Glyph HarfBuzzFace::HbGlyphForCharacter(UChar32 character) {
   return glyph;
 }
 
-hb_codepoint_t HarfBuzzFace::HarfBuzzGetGlyphForTesting(
-    UChar32 character,
-    UChar32 variation_selector) {
-  hb_codepoint_t glyph = 0;
-  HarfBuzzGetGlyph(harfbuzz_font_data_->unscaled_font_.get(),
-                   harfbuzz_font_data_, character, variation_selector, &glyph,
-                   nullptr);
-  return glyph;
-}
-
 bool HarfBuzzFace::ShouldSubpixelPosition() {
   return harfbuzz_font_data_->font_.isSubpixel();
 }

@@ -56,8 +56,6 @@ typedef uintptr_t PlatformThreadId;
 struct PLATFORM_EXPORT ThreadCreationParams {
   explicit ThreadCreationParams(ThreadType);
 
-  ThreadCreationParams& SetThreadNameForTest(const char* name);
-
   // Sets a scheduler for the context which was responsible for the creation
   // of this thread.
   ThreadCreationParams& SetFrameOrWorkerScheduler(FrameOrWorkerScheduler*);

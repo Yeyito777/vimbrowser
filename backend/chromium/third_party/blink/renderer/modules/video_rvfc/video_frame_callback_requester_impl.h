@@ -64,11 +64,6 @@ class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
       double high_res_now_ms,
       std::unique_ptr<WebMediaPlayer::VideoFramePresentationMetadata>);
 
-  // Register a non-V8 callback for testing. Also sets |pending_execution_| to
-  // true, to allow calling into ExecuteFrameCallbacks() directly.
-  void RegisterCallbackForTest(
-      VideoFrameRequestCallbackCollection::VideoFrameCallback*);
-
   // Queue the callbacks for the next rendering step, before window.rAF.
   void ScheduleExecution();
 

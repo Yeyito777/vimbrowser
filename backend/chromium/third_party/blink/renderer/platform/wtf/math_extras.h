@@ -87,12 +87,6 @@ constexpr double Turn2grad(double t) {
 constexpr double Grad2turn(double g) {
   return g * (1.0 / 400.0);
 }
-constexpr double Rad2turn(double r) {
-  return r * (1.0 / kTwoPiDouble);
-}
-constexpr double Turn2rad(double t) {
-  return t * kTwoPiDouble;
-}
 
 constexpr float Deg2rad(float d) {
   return d * (kPiFloat / 180.0f);
@@ -327,11 +321,6 @@ constexpr LimitType ClampToWithNaNTo0(
     return 0;
   }
   return ClampTo<LimitType, ValueType>(value);
-}
-
-constexpr bool IsWithinIntRange(float x) {
-  return x > static_cast<float>(std::numeric_limits<int>::min()) &&
-         x < static_cast<float>(std::numeric_limits<int>::max());
 }
 
 static constexpr size_t GreatestCommonDivisor(size_t a, size_t b) {

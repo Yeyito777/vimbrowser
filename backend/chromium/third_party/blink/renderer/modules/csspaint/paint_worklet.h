@@ -75,27 +75,10 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
       Vector<AtomicString> custom_properties,
       double alpha);
 
-  HeapVector<Member<WorkletGlobalScopeProxy>>& GetGlobalScopesForTesting() {
-    return proxies_;
-  }
-
-  void AddGlobalScopeForTesting() { proxies_.push_back(CreateGlobalScope()); }
-
-  bool NeedsToCreateGlobalScopeForTesting() {
-    return NeedsToCreateGlobalScope();
-  }
-
-  void SetProxyClientForTesting(PaintWorkletProxyClient* proxy_client) {
-    proxy_client_ = proxy_client;
-  }
-
-  void ResetIsPaintOffThreadForTesting();
-
  protected:
   // Since paint worklet has more than one global scope, we MUST override this
   // function and provide our own selection logic.
   wtf_size_t SelectGlobalScope() final;
-  wtf_size_t GetActiveGlobalScopeForTesting() { return active_global_scope_; }
 
  private:
   friend class PaintWorkletTest;

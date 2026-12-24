@@ -354,11 +354,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   // Similar to UpdateSurfaceAndScreenInfo but the surface allocation
   // and compositor viewport rect remains the same.
   void UpdateScreenInfo(const display::ScreenInfos& new_screen_infos);
-  // Similar to UpdateSurfaceAndScreenInfo but the surface allocation
-  // remains the same.
-  void UpdateCompositorViewportAndScreenInfo(
-      const gfx::Rect& compositor_viewport_pixel_rect,
-      const display::ScreenInfos& new_screen_infos);
   // Similar to UpdateSurfaceAndScreenInfo but the surface allocation and screen
   // info remains the same.
   void UpdateCompositorViewportRect(

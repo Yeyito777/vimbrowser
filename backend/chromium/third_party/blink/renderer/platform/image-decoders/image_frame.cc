@@ -184,39 +184,6 @@ void ImageFrame::ZeroFillFrameRect(const gfx::Rect& rect) {
   SetHasAlpha(true);
 }
 
-static void BlendRGBAF16Buffer(ImageFrame::PixelDataF16* dst,
-                               ImageFrame::PixelDataF16* src,
-                               size_t num_pixels,
-                               SkAlphaType dst_alpha_type) {
-  // Source is always unpremul, but the blending result might be premul or
-  // unpremul, depending on the alpha type of the destination pixel passed to
-  // this function.
-  SkImageInfo info = SkImageInfo::Make(base::checked_cast<int>(num_pixels), 1,
-                                       kRGBA_F16_SkColorType, dst_alpha_type,
-                                       SkColorSpace::MakeSRGBLinear());
-  sk_sp<SkSurface> surface =
-      SkSurfaces::WrapPixels(info, dst, info.minRowBytes());
-
-  SkPixmap src_pixmap(info.makeAlphaType(kUnpremul_SkAlphaType), src,
-                      info.minRowBytes());
-  sk_sp<SkImage> src_image =
-      SkImages::RasterFromPixmap(src_pixmap, nullptr, nullptr);
-
-  surface->getCanvas()->drawImage(src_image, 0, 0);
-}
-
-void ImageFrame::BlendRGBARawF16Buffer(PixelDataF16* dst,
-                                       PixelDataF16* src,
-                                       size_t num_pixels) {
-  BlendRGBAF16Buffer(dst, src, num_pixels, kUnpremul_SkAlphaType);
-}
-
-void ImageFrame::BlendRGBAPremultipliedF16Buffer(PixelDataF16* dst,
-                                                 PixelDataF16* src,
-                                                 size_t num_pixels) {
-  BlendRGBAF16Buffer(dst, src, num_pixels, kPremul_SkAlphaType);
-}
-
 static uint8_t BlendChannel(uint8_t src,
                             uint8_t src_a,
                             uint8_t dst,
@@ -247,14 +214,6 @@ static uint32_t BlendSrcOverDstNonPremultiplied(uint32_t src, uint32_t dst) {
                                  dst_factor_a, scale);
 
   return SkPMColorSetARGB(blend_a, blend_r, blend_g, blend_b);
-}
-
-void ImageFrame::BlendRGBARaw(PixelData* dest,
-                              unsigned r,
-                              unsigned g,
-                              unsigned b,
-                              unsigned a) {
-  *dest = BlendSrcOverDstNonPremultiplied(SkPMColorSetARGB(a, r, g, b), *dest);
 }
 
 void ImageFrame::BlendSrcOverDstRaw(PixelData* src, PixelData dst) {

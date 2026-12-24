@@ -44,8 +44,6 @@ class PLATFORM_EXPORT IdleTimeEstimator : public base::TaskObserver {
 
   void AddCompositorTaskQueue(
       scoped_refptr<MainThreadTaskQueue> compositor_task_queue);
-  void RemoveCompositorTaskQueue(
-      scoped_refptr<MainThreadTaskQueue> compositor_task_queue);
 
  private:
   cc::RollingTimeDeltaHistory per_frame_compositor_task_runtime_;

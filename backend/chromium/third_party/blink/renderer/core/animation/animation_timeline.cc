@@ -69,11 +69,6 @@ std::optional<double> AnimationTimeline::CurrentTimeMilliseconds() {
   return result ? std::make_optional(result->InMillisecondsF()) : std::nullopt;
 }
 
-std::optional<double> AnimationTimeline::CurrentTimeSeconds() {
-  std::optional<base::TimeDelta> result = CurrentPhaseAndTime().time;
-  return result ? std::make_optional(result->InSecondsF()) : std::nullopt;
-}
-
 V8CSSNumberish* AnimationTimeline::duration() {
   return nullptr;
 }

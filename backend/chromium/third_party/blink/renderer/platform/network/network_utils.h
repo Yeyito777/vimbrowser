@@ -23,8 +23,6 @@ enum PrivateRegistryFilter {
   kExcludePrivateRegistries,
 };
 
-PLATFORM_EXPORT bool IsReservedIPAddress(const StringView& host);
-
 PLATFORM_EXPORT String GetDomainAndRegistry(const StringView& host,
                                             PrivateRegistryFilter);
 

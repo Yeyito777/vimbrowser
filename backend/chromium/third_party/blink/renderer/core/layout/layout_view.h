@@ -83,16 +83,6 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
   bool HitTestNoLifecycleUpdate(const HitTestLocation& location,
                                 HitTestResult&);
 
-  // Returns the total count of calls to HitTest, for testing.
-  unsigned HitTestCount() const {
-    NOT_DESTROYED();
-    return hit_test_count_;
-  }
-  unsigned HitTestCacheHits() const {
-    NOT_DESTROYED();
-    return hit_test_cache_hits_;
-  }
-
   void ClearHitTestCache();
 
   const char* GetName() const override {

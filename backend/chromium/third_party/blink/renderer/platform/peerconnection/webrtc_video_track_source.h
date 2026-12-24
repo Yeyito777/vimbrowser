@@ -51,11 +51,6 @@ class PLATFORM_EXPORT WebRtcVideoTrackSource
   WebRtcVideoTrackSource& operator=(const WebRtcVideoTrackSource&) = delete;
   ~WebRtcVideoTrackSource() override;
 
-  void SetCustomFrameAdaptationParamsForTesting(
-      const FrameAdaptationParams& params);
-
-  void SetSinkWantsForTesting(const webrtc::VideoSinkWants& sink_wants);
-
   SourceState state() const override;
 
   bool remote() const override;

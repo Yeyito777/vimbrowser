@@ -92,7 +92,6 @@ class CORE_EXPORT Blob : public ScriptWrappable,
   scoped_refptr<BlobDataHandle> GetBlobDataHandle() const {
     return blob_data_handle_;
   }
-  scoped_refptr<BlobDataHandle> GetBlobDataHandleWithKnownSize() const;
 
   // True for all File instances, including the user-built ones.
   virtual bool IsFile() const { return false; }

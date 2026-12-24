@@ -741,14 +741,6 @@ std::unique_ptr<protocol::CSS::CSSStyle> InspectorStyle::BuildObjectForStyle(
   return result;
 }
 
-bool InspectorStyle::StyleText(String* result) {
-  if (!source_data_) {
-    return false;
-  }
-
-  return TextForRange(source_data_->rule_declarations_range, result);
-}
-
 bool InspectorStyle::TextForRange(const SourceRange& range, String* result) {
   String style_sheet_text;
   bool success = parent_style_sheet_->GetText(&style_sheet_text);

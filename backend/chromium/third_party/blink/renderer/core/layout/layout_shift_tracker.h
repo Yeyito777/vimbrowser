@@ -90,14 +90,7 @@ class CORE_EXPORT LayoutShiftTracker final
   void NotifyBrowserInitiatedSameDocumentNavigation();
   bool IsActive() const { return is_active_; }
   double Score() const { return score_; }
-  double WeightedScore() const { return weighted_score_; }
-  float OverallMaxDistance() const { return overall_max_distance_; }
-  bool ObservedInputOrScroll() const { return observed_input_or_scroll_; }
   void Dispose();
-  base::TimeTicks MostRecentInputTimestamp() {
-    return most_recent_input_timestamp_;
-  }
-  void ResetTimerForTesting();
   void Trace(Visitor* visitor) const;
 
   // Saves and restores geometry on layout boxes when a layout tree is rebuilt

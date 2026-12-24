@@ -81,10 +81,6 @@ class CORE_EXPORT CSSNumericValueType {
     return !HasNonZeroEntries() && !HasPercentHint();
   }
 
-  bool MatchesNumberPercentage() const {
-    return !HasNonZeroEntries() || IsOnlyNonZeroEntry(BaseType::kPercent, 1);
-  }
-
  private:
   bool HasNonZeroEntries() const { return num_non_zero_entries_ > 0; }
   bool IsOnlyNonZeroEntry(BaseType base_type, int value) const {

@@ -299,15 +299,4 @@ scoped_refptr<Hyphenation> Hyphenation::PlatformGetHyphenation(
   return hyphenation;
 }
 
-scoped_refptr<HyphenationMinikin> HyphenationMinikin::FromFileForTesting(
-    const AtomicString& locale,
-    base::File file) {
-  scoped_refptr<HyphenationMinikin> hyphenation(
-      base::AdoptRef(new HyphenationMinikin));
-  if (!hyphenation->OpenDictionary(std::move(file)))
-    return nullptr;
-  hyphenation->Initialize(locale);
-  return hyphenation;
-}
-
 }  // namespace blink

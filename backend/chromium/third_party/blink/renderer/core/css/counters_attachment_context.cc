@@ -121,23 +121,6 @@ bool CountersAttachmentContext::ElementGeneratesListItemCounter(
          IsA<HTMLDirectoryElement>(element);
 }
 
-CountersAttachmentContext CountersAttachmentContext::DeepClone() const {
-  CountersAttachmentContext clone(*this);
-  clone.counter_inheritance_table_ =
-      MakeGarbageCollected<CounterInheritanceTable>(
-          *counter_inheritance_table_);
-  for (auto& [counter_name, stack] : *clone.counter_inheritance_table_) {
-    stack = MakeGarbageCollected<CounterStack>(*stack);
-    for (Member<CounterEntry>& entry : *stack) {
-      // Containment boundaries are nullptr.
-      if (entry) {
-        entry = MakeGarbageCollected<CounterEntry>(*entry);
-      }
-    }
-  }
-  return clone;
-}
-
 void CountersAttachmentContext::EnterObject(const LayoutObject& layout_object) {
   if (!attachment_root_is_document_element_) {
     return;

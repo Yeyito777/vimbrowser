@@ -59,9 +59,6 @@ class MODULES_EXPORT ManifestManager
   bool ManifestUseCredentials() const;
 
   void RequestManifestForTesting(WebManifestManager::Callback callback);
-  void SetManifestChangeNotifierForTest(ManifestChangeNotifier* notifier) {
-    manifest_change_notifier_ = notifier;
-  }
 
   // mojom::blink::ManifestManager implementation.
   void RequestManifest(RequestManifestCallback callback) override;

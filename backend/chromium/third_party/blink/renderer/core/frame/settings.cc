@@ -30,9 +30,4 @@ namespace blink {
 
 Settings::Settings() = default;
 
-void Settings::SetPreferCompositingToLCDTextForTesting(bool enabled) {
-  SetLCDTextPreference(enabled ? LCDTextPreference::kIgnored
-                               : LCDTextPreference::kStronglyPreferred);
-}
-
 }  // namespace blink

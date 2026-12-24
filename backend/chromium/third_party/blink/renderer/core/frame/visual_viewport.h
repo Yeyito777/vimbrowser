@@ -222,7 +222,6 @@ class CORE_EXPORT VisualViewport : public GarbageCollected<VisualViewport>,
   void UpdateScrollOffset(const ScrollOffset&,
                           mojom::blink::ScrollType,
                           cc::ScrollSourceType) override;
-  cc::Layer* LayerForScrolling() const;
   cc::Layer* LayerForHorizontalScrollbar() const override;
   cc::Layer* LayerForVerticalScrollbar() const override;
   bool ScheduleAnimation() override;
@@ -302,10 +301,6 @@ class CORE_EXPORT VisualViewport : public GarbageCollected<VisualViewport>,
   bool IsActiveViewport() const;
 
   OverscrollType GetOverscrollType() const { return overscroll_type_; }
-  void SetOverscrollTypeForTesting(OverscrollType type) {
-    overscroll_type_ = type;
-    SetNeedsPaintPropertyUpdate();
-  }
   std::optional<blink::Color> CSSScrollbarThumbColor() const;
 
   void DropCompositorScrollDeltaNextCommit() override;

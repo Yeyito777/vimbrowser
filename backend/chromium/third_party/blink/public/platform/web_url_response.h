@@ -239,8 +239,6 @@ class BLINK_PLATFORM_EXPORT WebURLResponse {
   // TODO(https://crbug.com/1268378): Remove this once preflights are enforced.
   network::mojom::PrivateNetworkAccessPreflightResult
   PrivateNetworkAccessPreflightResult() const;
-  void SetPrivateNetworkAccessPreflightResult(
-      network::mojom::PrivateNetworkAccessPreflightResult);
 
   // ALPN negotiated protocol of the socket which fetched this resource.
   bool WasAlpnNegotiated() const;
@@ -290,8 +288,6 @@ class BLINK_PLATFORM_EXPORT WebURLResponse {
 
   void SetShouldUseSourceHashForJSCodeCache(bool);
   bool ShouldUseSourceHashForJSCodeCache() const;
-
-  void SetWasFetchedViaCache(bool);
 
   void SetUnencodedDigests(std::vector<network::IntegrityMetadata>);
 

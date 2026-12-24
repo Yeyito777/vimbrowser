@@ -1093,18 +1093,4 @@ CORE_EXPORT ReadableStream* CreateCrossRealmTransformReadable(
       /*high_water_mark=*/0);
 }
 
-ReadableStream* CreateConcatenatedReadableStream(
-    ScriptState* script_state,
-    UnderlyingSourceBase* source1,
-    UnderlyingSourceBase* source2) {
-  auto* const stream1 =
-      ReadableStream::CreateWithCountQueueingStrategy(script_state, source1,
-                                                      /*high_water_mark=*/0);
-  return ReadableStream::CreateWithCountQueueingStrategy(
-      script_state,
-      MakeGarbageCollected<ConcatenatingUnderlyingSource>(script_state, stream1,
-                                                          source2),
-      /*high_water_mark=*/0);
-}
-
 }  // namespace blink

@@ -167,10 +167,4 @@ void WebGPURecyclableResourceCache::StartResourceCleanUpTimer() {
   }
 }
 
-wtf_size_t
-WebGPURecyclableResourceCache::CleanUpResourcesAndReturnSizeForTesting() {
-  ReleaseStaleResources();
-  return unused_providers_.size();
-}
-
 }  // namespace blink

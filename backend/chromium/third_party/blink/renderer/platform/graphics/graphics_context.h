@@ -188,8 +188,6 @@ class PLATFORM_EXPORT GraphicsContext {
   DarkModeFilter* GetDarkModeFilterForImage(
       const ImageAutoDarkMode& auto_dark_mode);
 
-  void UpdateDarkModeSettingsForTest(const DarkModeSettings&);
-
   // ---------- State management methods -----------------
   void Save();
   void Restore();

@@ -155,16 +155,6 @@ class MODULES_EXPORT MediaCapabilities final
   // mapping in |pending_cb_map_|.
   int CreateCallbackId();
 
-  void set_webrtc_decoding_info_handler_for_test(
-      WebrtcDecodingInfoHandler* handler) {
-    webrtc_decoding_info_handler_for_test_ = handler;
-  }
-
-  void set_webrtc_encoding_info_handler_for_test(
-      WebrtcEncodingInfoHandler* handler) {
-    webrtc_encoding_info_handler_for_test_ = handler;
-  }
-
   HeapMojoRemote<media::mojom::blink::VideoDecodePerfHistory>
       decode_history_service_;
 

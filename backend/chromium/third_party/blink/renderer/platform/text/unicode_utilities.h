@@ -45,8 +45,6 @@ PLATFORM_EXPORT void FoldQuoteMarksAndSoftHyphens(String&);
 PLATFORM_EXPORT bool CheckOnlyKanaLettersInStrings(
     base::span<const UChar> first_data,
     base::span<const UChar> second_data);
-PLATFORM_EXPORT bool CheckKanaStringsEqual(base::span<const UChar> first_data,
-                                           base::span<const UChar> second_data);
 
 }  // namespace blink
 

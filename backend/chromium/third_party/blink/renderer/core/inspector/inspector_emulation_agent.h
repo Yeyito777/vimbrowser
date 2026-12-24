@@ -139,7 +139,6 @@ class CORE_EXPORT InspectorEmulationAgent final
   protocol::Response AssertPage();
   void VirtualTimeBudgetExpired();
   void InnerEnable();
-  void SetSystemThemeState();
 
   Member<WebLocalFrameImpl> web_local_frame_;
   VirtualTimeController& virtual_time_controller_;

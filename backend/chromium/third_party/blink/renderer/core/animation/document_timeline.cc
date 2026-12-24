@@ -176,10 +176,6 @@ void DocumentTimeline::ResetForTesting() {
   last_current_phase_and_time_.reset();
 }
 
-void DocumentTimeline::SetTimingForTesting(PlatformTiming* timing) {
-  timing_ = timing;
-}
-
 AnimationTimeline::PhaseAndTime DocumentTimeline::CurrentPhaseAndTime() {
   if (!IsActive()) {
     return {TimelinePhase::kInactive, /*current_time*/ std::nullopt};
@@ -191,13 +187,6 @@ AnimationTimeline::PhaseAndTime DocumentTimeline::CurrentPhaseAndTime() {
           : (CurrentAnimationTime(GetDocument()) - CalculateZeroTime()) *
                 playback_rate_;
   return {TimelinePhase::kActive, result};
-}
-
-void DocumentTimeline::PauseAnimationsForTesting(
-    AnimationTimeDelta pause_time) {
-  for (const auto& animation : animations_needing_update_)
-    animation->PauseForTesting(pause_time);
-  ServiceAnimations(kTimingUpdateOnDemand);
 }
 
 void DocumentTimeline::SetPlaybackRate(double playback_rate) {

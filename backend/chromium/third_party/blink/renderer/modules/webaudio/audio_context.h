@@ -245,7 +245,6 @@ class MODULES_EXPORT AudioContext final
   void EndContextInterruption();
 
   // Methods for unit tests
-  void set_was_audible_for_testing(bool value) { was_audible_ = value; }
   void invoke_onrendererror_from_platform_for_testing();
   void set_clock_for_testing(const base::TickClock* clock);
 

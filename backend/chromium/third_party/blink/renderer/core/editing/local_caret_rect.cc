@@ -204,10 +204,6 @@ static gfx::Rect AbsoluteSelectionBoundsOfAlgorithm(
   return gfx::ToEnclosingRect(LocalToAbsoluteQuadOf(caret_rect).BoundingBox());
 }
 
-gfx::Rect AbsoluteSelectionBoundsOf(const VisiblePosition& visible_position) {
-  return AbsoluteSelectionBoundsOfAlgorithm<EditingStrategy>(visible_position);
-}
-
 gfx::Rect AbsoluteCaretBoundsOf(const PositionInFlatTreeWithAffinity& position,
                                 CaretShape shape) {
   return AbsoluteCaretBoundsOfAlgorithm<EditingInFlatTreeStrategy>(

@@ -36,13 +36,6 @@ WebThemeEngine* WebThemeEngineHelper::GetNativeThemeEngine() {
   return ThemeEngine().get();
 }
 
-std::unique_ptr<WebThemeEngine>
-WebThemeEngineHelper::SwapNativeThemeEngineForTesting(
-    std::unique_ptr<WebThemeEngine> new_theme) {
-  ThemeEngine().swap(new_theme);
-  return new_theme;
-}
-
 void WebThemeEngineHelper::DidUpdateRendererPreferences(
     const blink::RendererPreferences& renderer_prefs) {
 }

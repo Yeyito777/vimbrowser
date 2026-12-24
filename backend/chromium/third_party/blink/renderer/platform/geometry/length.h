@@ -367,10 +367,6 @@ class PLATFORM_EXPORT Length {
   // kCalculated, it will be resolved to kFixed and then multiplied.
   Length Multiplied(float max_value, double factor) const;
 
-  unsigned GetCalculatedCountForTest() const;
-
-  static wtf_size_t GetCalcHandleMapSizeForTest();
-
   String ToString() const;
 
   unsigned GetHash() const;

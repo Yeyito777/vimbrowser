@@ -82,23 +82,6 @@ bool DOMFileSystemBase::IsValidType(mojom::blink::FileSystemType type) {
          type == mojom::blink::FileSystemType::kExternal;
 }
 
-KURL DOMFileSystemBase::CreateFileSystemRootURL(
-    const String& origin,
-    mojom::blink::FileSystemType type) {
-  StringView type_string;
-  if (type == mojom::blink::FileSystemType::kTemporary)
-    type_string = kTemporaryPathPrefix;
-  else if (type == mojom::blink::FileSystemType::kPersistent)
-    type_string = kPersistentPathPrefix;
-  else if (type == mojom::blink::FileSystemType::kExternal)
-    type_string = kExternalPathPrefix;
-  else
-    return KURL();
-
-  String result = StrCat({"filesystem:", origin, "/", type_string, "/"});
-  return KURL(result);
-}
-
 bool DOMFileSystemBase::SupportsToURL() const {
   DCHECK(IsValidType(type_));
   return type_ != mojom::blink::FileSystemType::kIsolated;
@@ -150,27 +133,6 @@ bool DOMFileSystemBase::PathToAbsolutePath(mojom::blink::FileSystemType type,
   return (type != mojom::blink::FileSystemType::kTemporary &&
           type != mojom::blink::FileSystemType::kPersistent) ||
          DOMFilePath::IsValidPath(absolute_path);
-}
-
-bool DOMFileSystemBase::PathPrefixToFileSystemType(
-    const String& path_prefix,
-    mojom::blink::FileSystemType& type) {
-  if (path_prefix == kTemporaryPathPrefix) {
-    type = mojom::blink::FileSystemType::kTemporary;
-    return true;
-  }
-
-  if (path_prefix == kPersistentPathPrefix) {
-    type = mojom::blink::FileSystemType::kPersistent;
-    return true;
-  }
-
-  if (path_prefix == kExternalPathPrefix) {
-    type = mojom::blink::FileSystemType::kExternal;
-    return true;
-  }
-
-  return false;
 }
 
 File* DOMFileSystemBase::CreateFile(ExecutionContext* context,

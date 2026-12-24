@@ -48,24 +48,6 @@ class PLATFORM_EXPORT CallbackMethodRetriever {
     return GetFunctionOrThrow(prototype_object_, method_name, exception_state);
   }
 
-  // Returns a function extracted from the callback function, or undefined.
-  // Throws if the property is neither of function nor undefined.
-  v8::Local<v8::Value> GetStaticMethodOrUndefined(
-      const StringView& method_name,
-      ExceptionState& exception_state) {
-    return GetFunctionOrUndefined(constructor_->CallbackObject(), method_name,
-                                  exception_state);
-  }
-
-  // Returns a function extracted from the callback function, or throw a
-  // TypeError if a function doesn't exist.
-  v8::Local<v8::Function> GetStaticMethodOrThrow(
-      const StringView& method_name,
-      ExceptionState& exception_state) {
-    return GetFunctionOrThrow(constructor_->CallbackObject(), method_name,
-                              exception_state);
-  }
-
  private:
   // Gets |property| from |object|. Throws an exception if the property is
   // neither of function nor undefined.

@@ -160,9 +160,6 @@ class PLATFORM_EXPORT FetchParameters {
     options_.integrity_metadata = metadata;
   }
 
-  String ContentSecurityPolicyNonce() const {
-    return options_.content_security_policy_nonce;
-  }
   void SetContentSecurityPolicyNonce(const String& nonce) {
     options_.content_security_policy_nonce = nonce;
   }

@@ -198,7 +198,6 @@ class PLATFORM_EXPORT JSONObject : public JSONValue {
 
   bool BooleanProperty(const String& name, bool default_value) const;
   int IntegerProperty(const String& name, int default_value) const;
-  double DoubleProperty(const String& name, double default_value) const;
   void Remove(const String& name);
 
   ~JSONObject() override;
@@ -252,7 +251,6 @@ class PLATFORM_EXPORT JSONArray : public JSONValue {
   void WriteJSON(StringBuilder* output) const override;
   std::unique_ptr<JSONValue> Clone() const override;
 
-  void PushBoolean(bool);
   void PushInteger(int);
   void PushDouble(double);
   void PushString(const String&);

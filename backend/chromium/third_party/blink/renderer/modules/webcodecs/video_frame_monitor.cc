@@ -31,12 +31,6 @@ wtf_size_t VideoFrameMonitor::NumFrames(const std::string& source_id) {
   return NumFramesLocked(source_id);
 }
 
-int VideoFrameMonitor::NumRefs(const std::string& source_id,
-                               media::VideoFrame::ID frame_id) {
-  base::AutoLock locker(GetLock());
-  return NumRefsLocked(source_id, frame_id);
-}
-
 bool VideoFrameMonitor::IsEmpty() {
   base::AutoLock locker(GetLock());
   return map_.empty();

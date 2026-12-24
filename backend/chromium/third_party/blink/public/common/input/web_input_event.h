@@ -165,18 +165,6 @@ class BLINK_COMMON_EXPORT WebInputEvent {
   static const int kInputModifiers =
       kShiftKey | kControlKey | kAltKey | kMetaKey;
 
-  static constexpr base::TimeTicks GetStaticTimeStampForTests() {
-    // Note: intentionally use a relatively large delta from base::TimeTicks ==
-    // 0. Otherwise, code that tracks the time ticks of the last event that
-    // happened and computes a delta might get confused when the testing
-    // timestamp is near 0, as the computed delta may very well be under the
-    // delta threshhold.
-    //
-    // TODO(dcheng): This really shouldn't use FromInternalValue(), but
-    // constexpr support for time operations is a bit busted...
-    return base::TimeTicks::FromInternalValue(123'000'000);
-  }
-
   // Returns true if the WebInputEvent |type| is a mouse event.
   static bool IsMouseEventType(WebInputEvent::Type type) {
     return Type::kMouseTypeFirst <= type && type <= Type::kMouseTypeLast;

@@ -77,8 +77,6 @@ class CORE_EXPORT LinkHighlightImpl final : public CompositorAnimationDelegate,
     return node_ ? node_->GetLayoutObject() : nullptr;
   }
 
-  CompositorElementId ElementIdForTesting() const { return element_id_; }
-
   const EffectPaintPropertyNode& Effect() const { return *effect_; }
 
   void UpdateBeforePrePaint();
@@ -86,11 +84,6 @@ class CORE_EXPORT LinkHighlightImpl final : public CompositorAnimationDelegate,
   void Paint(GraphicsContext&);
   void UpdateAfterPaint(
       const PaintArtifactCompositor* paint_artifact_compositor);
-
-  wtf_size_t FragmentCountForTesting() const { return fragments_.size(); }
-  cc::PictureLayer* LayerForTesting(wtf_size_t index) const {
-    return fragments_[index]->Layer();
-  }
 
  private:
   void ReleaseResources();

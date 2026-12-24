@@ -105,14 +105,6 @@ class BLINK_PLATFORM_EXPORT WebVideoCaptureImplManager {
   void GetDeviceFormatsInUse(const media::VideoCaptureSessionId& id,
                              VideoCaptureDeviceFormatsCB callback);
 
-  // Make all VideoCaptureImpl instances in the input |video_devices|
-  // stop/resume delivering video frames to their clients, depends on flag
-  // |suspend|. This is called in response to a RenderView-wide
-  // PageHidden/Shown() event.
-  // To suspend/resume an individual session, please call Suspend(id) or
-  // Resume(id).
-  void SuspendDevices(const MediaStreamDevices& video_devices, bool suspend);
-
   void OnLog(const media::VideoCaptureSessionId& id, const WebString& message);
 
   // Get the feedback callback for the corresponding capture session.

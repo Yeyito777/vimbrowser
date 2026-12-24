@@ -65,7 +65,6 @@ class CORE_EXPORT ImageRecordsManager {
   explicit ImageRecordsManager(LocalFrameView*);
   ImageRecordsManager(const ImageRecordsManager&) = delete;
   ImageRecordsManager& operator=(const ImageRecordsManager&) = delete;
-  ImageRecord* LargestImage() const;
 
   inline ImageRecord* RemoveRecord(MediaRecordIdHash record_id_hash) {
     recorded_images_.erase(record_id_hash);
@@ -233,9 +232,6 @@ class CORE_EXPORT ImagePaintTimingDetector final
   // do nothing after this method is called, and is now just waiting to be
   // GarbageCollected.
   void StopRecordEntries();
-  void ResetCallbackManager(PaintTimingCallbackManager* manager) {
-    callback_manager_ = manager;
-  }
 
   void ReportPresentationTime(uint32_t last_queued_frame_index,
                               base::TimeTicks);

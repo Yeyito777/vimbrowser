@@ -3624,14 +3624,3 @@ bool HTMLElement::IsRenderedInTopLayer() const {
 }
 
 }  // namespace blink
-
-#ifndef NDEBUG
-
-// For use in the debugger
-void dumpInnerHTML(blink::HTMLElement*);
-
-void dumpInnerHTML(blink::HTMLElement* element) {
-  printf("%s\n", element->GetInnerHTMLString().Ascii().c_str());
-}
-
-#endif

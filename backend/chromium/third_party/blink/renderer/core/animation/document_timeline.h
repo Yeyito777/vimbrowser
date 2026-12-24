@@ -87,8 +87,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
     return AnimationTimeDelta(CalculateZeroTime().since_origin());
   }
 
-  void PauseAnimationsForTesting(AnimationTimeDelta);
-
   void InvalidateKeyframeEffects(const TreeScope&,
                                  const StyleChangeReasonForTracing&);
 
@@ -96,7 +94,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
   double PlaybackRate() const;
 
   void ResetForTesting();
-  void SetTimingForTesting(PlatformTiming* timing);
 
   cc::AnimationTimeline* EnsureCompositorTimeline() override;
 

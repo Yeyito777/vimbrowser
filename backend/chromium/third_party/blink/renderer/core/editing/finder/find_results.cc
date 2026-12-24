@@ -67,14 +67,6 @@ MatchResultICU FindResults::back() const {
   return *last_result;
 }
 
-unsigned FindResults::CountForTesting() const {
-  unsigned result = 0;
-  for (Iterator it = begin(); it != end(); ++it) {
-    ++result;
-  }
-  return result;
-}
-
 // FindResults::Iterator implementation.
 FindResults::Iterator::Iterator(
     const FindBuffer* find_buffer,

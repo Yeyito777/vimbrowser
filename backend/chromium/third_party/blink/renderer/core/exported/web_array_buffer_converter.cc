@@ -45,14 +45,4 @@ v8::Local<v8::Value> WebArrayBufferConverter::ToV8Value(
                                           *buffer);
 }
 
-WebArrayBuffer* WebArrayBufferConverter::CreateFromV8Value(
-    v8::Local<v8::Value> value,
-    v8::Isolate* isolate) {
-  if (!value->IsArrayBuffer())
-    return nullptr;
-  NonThrowableExceptionState exception_state;
-  return new WebArrayBuffer(NativeValueTraits<DOMArrayBuffer>::NativeValue(
-      isolate, value, exception_state));
-}
-
 }  // namespace blink

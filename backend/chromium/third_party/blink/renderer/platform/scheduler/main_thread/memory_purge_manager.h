@@ -59,10 +59,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // Called when the renderer is foregrounded. Cancels any delayed purge.
   void OnRendererForegrounded();
 
-  void SetPurgeDisabledForTesting(bool disabled) {
-    purge_disabled_for_testing_ = disabled;
-  }
-
   // Default maximum time to purge after the renderer is backgrounded. Can be
   // modified by field trials. Exposed for testing.
   static constexpr base::TimeDelta kDefaultMaxTimeToPurgeAfterBackgrounded =
@@ -72,9 +68,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // other non-delayed tasks.
   static constexpr base::TimeDelta kFreezePurgeDelay =
       base::TimeDelta(base::Seconds(1));
-
-  // Records a metric indicating whether all pages are currently frozen.
-  void RecordAreAllPagesFrozenMetric(std::string_view name);
 
  private:
   // Starts `purge_timer_` to trigger a delayed memory purge if the timer is not

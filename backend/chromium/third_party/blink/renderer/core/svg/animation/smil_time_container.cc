@@ -677,11 +677,6 @@ bool SMILTimeContainer::ApplyTimedEffects(SMILTime elapsed) {
   return disable_throttling;
 }
 
-void SMILTimeContainer::AdvanceFrameForTesting() {
-  const SMILTime kFrameDuration = SMILTime::FromSecondsD(0.025);
-  SetElapsed(Elapsed() + kFrameDuration);
-}
-
 void SMILTimeContainer::Trace(Visitor* visitor) const {
   visitor->Trace(wakeup_timer_);
   visitor->Trace(animated_targets_);

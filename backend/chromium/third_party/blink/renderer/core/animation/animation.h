@@ -298,17 +298,8 @@ class CORE_EXPORT Animation : public EventTarget,
   void setId(const String& id) { id_ = id; }
   const String& id() const { return id_; }
 
-  // Pausing via this method is not reflected in the value returned by
-  // paused() and must never overlap with pausing via pause().
-  // Deprecated: Do not use in new tests.
-  void PauseForTesting(AnimationTimeDelta pause_time);
-  void DisableCompositedAnimationForTesting();
-
   // This should only be used for CSS
   void Unpause();
-  bool ResetsCurrentTimeOnResume() const {
-    return reset_current_time_on_resume_;
-  }
 
   void SetOutdated();
   bool Outdated() { return outdated_; }
@@ -389,7 +380,6 @@ class CORE_EXPORT Animation : public EventTarget,
     return compositor_state_ &&
            compositor_state_->pending_action == CompositorAction::kCancel;
   }
-  bool CompositorPendingCancelOrEffectChange() const;
 
   // Methods for handling removal and persistence of animations.
   bool IsReplaceable();
@@ -417,27 +407,12 @@ class CORE_EXPORT Animation : public EventTarget,
   // animation as pending if it changes.
   void MarkPendingIfCompositorPropertyAnimationChanges(
       const PaintArtifactCompositor*);
-  bool CompositorPropertyAnimationsHaveNoEffectForTesting() const {
-    return compositor_property_animations_have_no_effect_;
-  }
   bool AnimationHasNoEffect() const { return animation_has_no_effect_; }
 
   // A native paint worklet animation has no visible effect until the deferred
   // paint image has been generated. If the animation is not currently
   // composited we need to restart it on the compositor.
   void OnPaintWorkletImageCreated();
-
-  bool WaitingOnDeferredStartTime() {
-    return !start_time_ && (pending_play_ || pending_pause_);
-  }
-
-  // Scroll linked animations do not initialize the start time
-  // during play or pause as the start time is deferred until timeline
-  // validation.
-  void SetDeferredStartTimeForTesting(
-      AnimationTimeDelta start_time = AnimationTimeDelta()) {
-    start_time_ = start_time;
-  }
 
   enum NativePaintWorkletProperties {
     kNoPaintWorklet = 0,
@@ -505,7 +480,6 @@ class CORE_EXPORT Animation : public EventTarget,
 
  private:
   void ClearOutdated();
-  void ForceServiceOnNextFrame();
 
   AnimationTimeDelta EffectEnd() const;
   bool Limited(std::optional<AnimationTimeDelta> current_time) const;
@@ -523,9 +497,6 @@ class CORE_EXPORT Animation : public EventTarget,
                                  std::optional<AnimationTimeDelta>& time,
                                  String variable_name,
                                  ExceptionState& exception_state);
-
-  void BeginUpdatingState();
-  void EndUpdatingState();
 
   CompositorAnimations::FailureReasons
   CheckCanStartAnimationOnCompositorInternal() const;

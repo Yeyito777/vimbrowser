@@ -32,10 +32,6 @@ class CSSTextIndentNonInterpolableValue : public NonInterpolableValue {
     visitor->Trace(length_non_interpolable_value_);
   }
 
-  const NonInterpolableValue* LengthNonInterpolableValue() const {
-    return length_non_interpolable_value_.Get();
-  }
-
   TextIndentFlags Flags() const { return flags_; }
 
   bool IsCompatibleWith(const CSSTextIndentNonInterpolableValue& other) const {

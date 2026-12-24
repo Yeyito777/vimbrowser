@@ -167,8 +167,6 @@ class CORE_EXPORT XMLHttpRequest final
   void Trace(Visitor*) const override;
   const char* GetHumanReadableName() const override { return "XMLHttpRequest"; }
 
-  bool HasRequestHeaderForTesting(AtomicString name) const;
-
  private:
   class BlobLoader;
 
@@ -276,8 +274,6 @@ class CORE_EXPORT XMLHttpRequest final
 
   void UpdateContentTypeAndCharset(const AtomicString& content_type,
                                    const String& charset);
-
-  XMLHttpRequestProgressEventThrottle& ProgressEventThrottle();
 
   // Report the memory usage associated with this object to V8 so that V8 can
   // schedule GC accordingly.  This function should be called whenever the

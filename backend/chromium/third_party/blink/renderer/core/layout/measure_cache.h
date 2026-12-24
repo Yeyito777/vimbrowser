@@ -53,8 +53,6 @@ class MeasureCache final : public GarbageCollected<MeasureCache> {
   // have stopped using these fragments as its layout.
   void ReleaseStaleStorage(const LayoutBox& box);
 
-  const LayoutResult* GetLastForTesting() const;
-
  private:
   HeapVector<Member<const LayoutResult>, 2> cache_;
 };

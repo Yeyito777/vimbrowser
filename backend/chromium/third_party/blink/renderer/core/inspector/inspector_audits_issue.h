@@ -203,10 +203,6 @@ class CORE_EXPORT AuditsIssue {
       std::optional<std::string> devtools_request_id,
       const KURL& affected_request_url);
 
-  static void ReportUserReidentificationCanvasNoisedIssue(
-      SourceLocation* source_location,
-      ExecutionContext* execution_context);
-
   static void ReportPermissionElementIssue(
       ExecutionContext* execution_context,
       DOMNodeId node_id,

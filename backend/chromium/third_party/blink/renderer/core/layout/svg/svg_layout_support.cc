@@ -100,16 +100,6 @@ gfx::RectF SVGLayoutSupport::LocalVisualRect(const LayoutObject& object) {
   return visual_rect;
 }
 
-PhysicalRect SVGLayoutSupport::VisualRectInAncestorSpace(
-    const LayoutObject& object,
-    const LayoutBoxModelObject& ancestor,
-    VisualRectFlags flags) {
-  PhysicalRect rect;
-  MapToVisualRectInAncestorSpace(object, &ancestor, LocalVisualRect(object),
-                                 rect, flags);
-  return rect;
-}
-
 static gfx::RectF MapToSVGRootIncludingFilter(
     const LayoutObject& object,
     const gfx::RectF& local_visual_rect) {

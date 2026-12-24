@@ -53,8 +53,6 @@ class BLINK_EXPORT WebLabelElement final : public WebElement {
 
   void Assign(const WebLabelElement& element) { WebElement::Assign(element); }
 
-  WebElement CorrespondingControl();
-
 #if INSIDE_BLINK
   WebLabelElement(HTMLLabelElement*);
   WebLabelElement& operator=(HTMLLabelElement*);

@@ -222,12 +222,6 @@ class PodRedBlackTree {
       DumpFromNode(root_, 0);
   }
 
-  // Turns on or off verbose debugging of the tree, causing many
-  // messages to be logged during insertion and other operations in
-  // debug mode.
-  void SetVerboseDebugging(bool verbose_debugging) {
-    verbose_debugging_ = verbose_debugging;
-  }
 #endif
 
   enum NodeColor { kRed = 1, kBlack };

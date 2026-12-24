@@ -220,9 +220,4 @@ void MediaInspectorContextImpl::NotifyPlayerMessages(
   probe::PlayerMessagesLogged(GetSupplementable(), player_id, vector);
 }
 
-HeapHashMap<String, Member<MediaPlayer>>*
-MediaInspectorContextImpl::GetPlayersForTesting() {
-  return &players_;
-}
-
 }  // namespace blink

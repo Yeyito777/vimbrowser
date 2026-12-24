@@ -269,27 +269,6 @@ Node* ContextMenuController::GetContextMenuNodeWithImageContents() {
   return found_image_node;
 }
 
-Node* ContextMenuController::ContextMenuImageNodeForFrame(LocalFrame* frame) {
-  ImageSelectionRetrievalOutcome outcome;
-  // We currently will fail to retrieve an image if another hit test is made
-  // on a non-image node is made before retrieval of the image.
-  if (!image_selection_cached_result_) {
-    outcome = ImageSelectionRetrievalOutcome::kImageNotFound;
-  } else if (image_selection_cached_result_->GetDocument().GetFrame() !=
-             frame) {
-    outcome = ImageSelectionRetrievalOutcome::kCrossFrameRetrieval;
-  } else {
-    outcome = ImageSelectionRetrievalOutcome::kImageFound;
-  }
-
-  base::UmaHistogramEnumeration(
-      "Blink.ContextMenu.ImageSelection.RetrievalOutcome", outcome);
-
-  return outcome == ImageSelectionRetrievalOutcome::kImageFound
-             ? image_selection_cached_result_
-             : nullptr;
-}
-
 // TODO(crbug.com/1184297) Cache image node when the context menu is shown and
 //    return that rather than refetching.
 Node* ContextMenuController::ContextMenuNodeForFrame(LocalFrame* frame) {

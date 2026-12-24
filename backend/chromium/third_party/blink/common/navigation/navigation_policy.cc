@@ -30,22 +30,6 @@ bool NavigationDownloadPolicy::IsType(NavigationDownloadType type) const {
   return observed_types.test(static_cast<size_t>(type));
 }
 
-ResourceInterceptPolicy NavigationDownloadPolicy::GetResourceInterceptPolicy()
-    const {
-  if (disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kSandbox)) ||
-      disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kOpenerCrossOrigin)) ||
-      disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kAdFrame)) ||
-      disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kAdFrameNoGesture))) {
-    return ResourceInterceptPolicy::kAllowPluginOnly;
-  }
-  return disallowed_types.any() ? ResourceInterceptPolicy::kAllowNone
-                                : ResourceInterceptPolicy::kAllowAll;
-}
-
 bool NavigationDownloadPolicy::IsDownloadAllowed() const {
   return disallowed_types.none();
 }

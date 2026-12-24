@@ -48,16 +48,8 @@ double AffineTransform::XScaleSquared() const {
   return transform_[0] * transform_[0] + transform_[1] * transform_[1];
 }
 
-double AffineTransform::XScale() const {
-  return sqrt(XScaleSquared());
-}
-
 double AffineTransform::YScaleSquared() const {
   return transform_[2] * transform_[2] + transform_[3] * transform_[3];
-}
-
-double AffineTransform::YScale() const {
-  return sqrt(YScaleSquared());
 }
 
 double AffineTransform::Det() const {

@@ -161,9 +161,6 @@ class CORE_EXPORT TextFragmentSelectorGenerator final
   // Called when selector generation is complete.
   void OnSelectorReady(const TextFragmentSelector& selector);
 
-  // Called by tests to change default parameters. A negative value will reset
-  // the override.
-  static void OverrideExactTextMaxCharsForTesting(int value);
   unsigned GetExactTextMaxChars();
 
   Member<LocalFrame> frame_;

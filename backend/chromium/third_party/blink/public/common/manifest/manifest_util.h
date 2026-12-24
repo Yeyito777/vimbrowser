@@ -36,18 +36,6 @@ BLINK_COMMON_EXPORT bool IsDefaultManifest(const mojom::ManifestPtr& manifest,
 BLINK_COMMON_EXPORT std::optional<blink::mojom::Manifest_TextDirection>
 TextDirectionFromString(const std::string& dir);
 
-// Converts a blink::mojom::Manifest_TextDirection to a string. Returns one of
-// https://www.w3.org/TR/appmanifest/#dfn-text-directions. Return values are
-// lowercase.
-BLINK_COMMON_EXPORT std::string TextDirectionToString(
-    blink::mojom::Manifest_TextDirection direction);
-
-// Converts a blink::mojom::DisplayMode to a string. Returns one of
-// https://www.w3.org/TR/appmanifest/#dfn-display-modes-values. Return values
-// are lowercase. Returns an empty string for DisplayMode::kUndefined.
-BLINK_COMMON_EXPORT std::string DisplayModeToString(
-    blink::mojom::DisplayMode display);
-
 // Returns the blink::mojom::DisplayMode which matches |display|.
 // |display| should be one of
 // https://www.w3.org/TR/appmanifest/#dfn-display-modes-values. |display| is
@@ -61,13 +49,6 @@ BLINK_COMMON_EXPORT blink::mojom::DisplayMode DisplayModeFromString(
 // differentiates the basic display modes from enhanced display modes that can
 // be declared in the display_overrides member of the manifest.
 BLINK_COMMON_EXPORT bool IsBasicDisplayMode(blink::mojom::DisplayMode display);
-
-// Converts a device::mojom::ScreenOrientationLockType to a string. Returns one
-// of https://www.w3.org/TR/screen-orientation/#orientationlocktype-enum. Return
-// values are lowercase. Returns an empty string for
-// device::mojom::ScreenOrientationLockType::DEFAULT.
-BLINK_COMMON_EXPORT std::string WebScreenOrientationLockTypeToString(
-    device::mojom::ScreenOrientationLockType);
 
 // Returns the device::mojom::ScreenOrientationLockType which matches
 // |orientation|. |orientation| should be one of

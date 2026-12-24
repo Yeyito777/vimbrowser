@@ -76,7 +76,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   SizeAvailability DataChanged(bool all_data_received) override;
 
   bool IsAllDataReceived() const { return all_data_received_; }
-  bool HasColorProfile() const;
 
   void ResetAnimation() override;
   bool MaybeAnimated() override;
@@ -91,11 +90,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   size_t FrameCount() override;
   PaintImage PaintImageForCurrentFrame() override;
   ImageOrientation Orientation() const override;
-
-  PaintImage PaintImageForTesting();
-  void SetDecoderForTesting(std::unique_ptr<DeferredImageDecoder> decoder) {
-    decoder_ = std::move(decoder);
-  }
 
   // Records the decoded image type in a UseCounter. |use_counter| may be a null
   // pointer.

@@ -49,12 +49,6 @@ class PLATFORM_EXPORT CPUTimeBudgetPool : public BudgetPool {
   // queues even if they are allowed to run with increased budget level.
   void GrantAdditionalBudget(base::TimeTicks now, base::TimeDelta budget_level);
 
-  // Set callback which will be called every time when this budget pool
-  // is throttled. Throttling duration (time until the queue is allowed
-  // to run again) is passed as a parameter to callback.
-  void SetReportingCallback(
-      base::RepeatingCallback<void(base::TimeDelta)> reporting_callback);
-
   // BudgetPool implementation:
   void RecordTaskRunTime(base::TimeTicks start_time,
                          base::TimeTicks end_time) final;

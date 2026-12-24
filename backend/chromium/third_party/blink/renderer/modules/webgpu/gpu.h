@@ -99,9 +99,6 @@ class MODULES_EXPORT GPU final : public ScriptWrappable,
     return mappable_buffer_handles_.get();
   }
 
-  void SetDawnControlClientHolderForTesting(
-      scoped_refptr<DawnControlClientHolder> dawn_control_client);
-
  private:
   void OnRequestAdapterCallback(
       ScriptState* script_state,

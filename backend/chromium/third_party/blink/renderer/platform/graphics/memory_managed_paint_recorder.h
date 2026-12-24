@@ -53,7 +53,6 @@ class PLATFORM_EXPORT MemoryManagedPaintRecorder {
   void DisableLineDrawingAsPaths();
 
   cc::PaintRecord ReleaseMainRecording();
-  cc::PaintRecord CopyMainRecording();
 
   // Drop all the recorded draw ops. This is used when we are about to draw over
   // the whole canvas, masking away all previously recorded paint ops.
@@ -70,9 +69,6 @@ class PLATFORM_EXPORT MemoryManagedPaintRecorder {
   }
   size_t TotalOpCount() const {
     return main_canvas_.TotalOpCount();
-  }
-  size_t TotalOpBytesUsed() const {
-    return main_canvas_.OpBytesUsed();
   }
   size_t ReleasableOpBytesUsed() const { return main_canvas_.OpBytesUsed(); }
   size_t ReleasableImageBytesUsed() const {

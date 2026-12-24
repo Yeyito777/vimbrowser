@@ -1830,12 +1830,6 @@ void WebFrameWidgetImpl::SetMaxSafeAreaInsets(
   widget_base_->LayerTreeHost()->SetMaxSafeAreaInsets(max_safe_area_insets);
 }
 
-void WebFrameWidgetImpl::SynchronouslyCompositeForTesting(
-    base::TimeTicks frame_time) {
-  widget_base_->LayerTreeHost()->CompositeForTest(frame_time, false,
-                                                  base::OnceClosure());
-}
-
 void WebFrameWidgetImpl::SetDeviceColorSpaceForTesting(
     const gfx::ColorSpace& color_space) {
   DCHECK(ForMainFrame());
@@ -1935,11 +1929,6 @@ void WebFrameWidgetImpl::SetViewportIntersection(
 
   if (visual_properties.has_value())
     UpdateVisualProperties(visual_properties.value());
-  ApplyViewportIntersection(std::move(intersection_state));
-}
-
-void WebFrameWidgetImpl::ApplyViewportIntersectionForTesting(
-    mojom::blink::ViewportIntersectionStatePtr intersection_state) {
   ApplyViewportIntersection(std::move(intersection_state));
 }
 
@@ -3947,15 +3936,7 @@ void WebFrameWidgetImpl::CalculateSelectionBounds(
   }
 }
 
-const viz::LocalSurfaceId& WebFrameWidgetImpl::LocalSurfaceIdFromParent() {
-  return widget_base_->local_surface_id_from_parent();
-}
-
 cc::LayerTreeHost* WebFrameWidgetImpl::LayerTreeHost() {
-  return widget_base_->LayerTreeHost();
-}
-
-cc::LayerTreeHost* WebFrameWidgetImpl::LayerTreeHostForTesting() const {
   return widget_base_->LayerTreeHost();
 }
 
@@ -4287,10 +4268,6 @@ void WebFrameWidgetImpl::SetMayThrottleIfUndrawnFrames(
 int WebFrameWidgetImpl::GetVirtualKeyboardResizeHeight() const {
   DCHECK(!virtual_keyboard_resize_height_device_px_ || ForMainFrame());
   return virtual_keyboard_resize_height_device_px_;
-}
-
-void WebFrameWidgetImpl::SetVirtualKeyboardResizeHeightForTesting(int height) {
-  virtual_keyboard_resize_height_device_px_ = height;
 }
 
 bool WebFrameWidgetImpl::GetMayThrottleIfUndrawnFramesForTesting() {

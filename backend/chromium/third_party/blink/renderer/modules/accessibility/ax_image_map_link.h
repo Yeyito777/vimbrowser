@@ -65,8 +65,6 @@ class AXImageMapLink final : public AXNodeObject {
   Element* ActionElement() const override;
   KURL Url() const override;
   bool IsLinked() const override { return true; }
-  // For an <area>, return an <img> that should be used as its parent, or null.
-  static AXObject* GetAXObjectForImageMap(AXObjectCacheImpl& cache, Node* area);
   void GetRelativeBounds(AXObject** out_container,
                          gfx::RectF& out_bounds_in_container,
                          gfx::Transform& out_container_transform,

@@ -199,7 +199,6 @@ class CORE_EXPORT HTMLMediaElement
   String preload() const;
   void setPreload(const AtomicString&);
   WebMediaPlayer::Preload PreloadType() const;
-  String EffectivePreload() const;
   WebMediaPlayer::Preload EffectivePreloadType() const;
 
   WebTimeRanges BufferedInternal() const;
@@ -352,17 +351,6 @@ class CORE_EXPORT HTMLMediaElement
   WebMediaPlayer::LoadType GetLoadType() const;
 
   bool HasMediaSource() const { return media_source_attachment_.get(); }
-
-  void SetCcLayerForTesting(cc::Layer* layer) { SetCcLayer(layer); }
-  void AddTrackForTesting(const media::MediaTrack& t) { AddTrack(t); }
-  void SetTrackStateForTesting(const media::MediaTrack& t,
-                               media::MediaTrack::State s) {
-    SetTrackState(t, s);
-  }
-
-  // This should be called directly after creation.
-  void SetMediaPlayerHostForTesting(
-      mojo::PendingAssociatedRemote<media::mojom::blink::MediaPlayerHost> host);
 
   bool IsShowPosterFlagSet() const { return show_poster_flag_; }
 

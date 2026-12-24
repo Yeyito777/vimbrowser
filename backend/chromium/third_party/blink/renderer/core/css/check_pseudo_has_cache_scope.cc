@@ -370,19 +370,4 @@ CheckPseudoHasCacheScope::Context::EnsureFastRejectFilter(Element* element,
   return *entry.stored_value->value.get();
 }
 
-size_t
-CheckPseudoHasCacheScope::Context::GetBloomFilterAllocationCountForTesting()
-    const {
-  if (!cache_allowed_) {
-    return 0;
-  }
-  size_t bloom_filter_allocation_count = 0;
-  for (const auto& iterator : *fast_reject_filter_map_) {
-    if (iterator.value->BloomFilterAllocated()) {
-      bloom_filter_allocation_count++;
-    }
-  }
-  return bloom_filter_allocation_count;
-}
-
 }  // namespace blink

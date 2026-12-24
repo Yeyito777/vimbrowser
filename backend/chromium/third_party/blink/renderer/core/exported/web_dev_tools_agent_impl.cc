@@ -127,12 +127,6 @@ class ClientMessageLoopAdapter : public MainThreadDebugger::ClientMessageLoop {
         ->BringDevToolsWindowToFocus();
   }
 
-  static void ContinueProgram() {
-    // Release render thread if necessary.
-    if (instance_)
-      instance_->QuitNow();
-  }
-
   static void PauseForPageWait(WebLocalFrameImpl* frame) {
     if (instance_)
       instance_->RunForPageWait(frame);
@@ -551,13 +545,6 @@ bool WebDevToolsAgentImpl::IsInspectorLayer(const cc::Layer* layer) {
       return true;
   }
   return false;
-}
-
-String WebDevToolsAgentImpl::EvaluateInOverlayForTesting(const String& script) {
-  String result;
-  for (auto& it : overlay_agents_)
-    result = it.value->EvaluateInOverlayForTest(script);
-  return result;
 }
 
 void WebDevToolsAgentImpl::UpdateOverlaysPrePaint() {

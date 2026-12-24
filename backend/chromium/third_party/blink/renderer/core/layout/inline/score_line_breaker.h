@@ -74,8 +74,6 @@ class CORE_EXPORT ScoreLineBreaker {
   void BalanceBreakPoints(const LeadingFloats& leading_floats,
                           ScoreLineBreakContext& context);
 
-  void SetScoresOutForTesting(Vector<float>* scores_out);
-
  private:
   struct LineBreakScore {
     float score = 0;            // best score found for this break

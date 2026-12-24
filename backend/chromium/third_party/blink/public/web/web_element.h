@@ -84,9 +84,7 @@ class BLINK_EXPORT WebElement : public WebNode {
   WebString GetAttribute(const WebString&) const;
   void SetAttribute(const WebString& name, const WebString& value);
   WebString TextContent() const;
-  WebString TextContentAbridged(unsigned int max_length) const;
   WebString InnerHTML() const;
-  WebString AttributeLocalName(unsigned index) const;
   WebString AttributeValue(unsigned index) const;
   unsigned AttributeCount() const;
 
@@ -143,44 +141,21 @@ class BLINK_EXPORT WebElement : public WebNode {
   // element has no ShadowRoot or has a UA ShadowRoot.
   WebNode ShadowRoot() const;
 
-  // Returns the open shadow root or the closed shadow root.
-  WebNode OpenOrClosedShadowRoot();
-
   // Returns the bounds of the element relative to the RenderWidget (local root
   // frame + viewport transform in the main frame). The bounds have been
   // adjusted to include any transformations, including page scale. This
   // function will update the layout if required.
   gfx::Rect BoundsInWidget() const;
 
-  // Same as above but this method will clip the bounds based on any of the
-  // element's ancestor overflow or frame boxes.
-  gfx::Rect VisibleBoundsInWidget() const;
-
-  // Returns the client rects of this Element relative to the RenderWidget
-  // (local root frame + viewport transform in the main frame). The bounds have
-  // been adjusted to include any transformations, including page scale. This
-  // function will update the layout if required.
-  std::vector<gfx::Rect> ClientRectsInWidget();
-
   // Returns the image contents of this element or a null SkBitmap
   // if there isn't any.
   SkBitmap ImageContents();
-
-  // Returns a copy of original image data of this element or an empty vector
-  // if there isn't any.
-  std::vector<uint8_t> CopyOfImageData();
-
-  // Returns the original image mime type.
-  WebString ImageMimeType();
 
   // Returns the original image size.
   gfx::Size GetImageSize();
 
   // Returns {clientWidth, clientHeight}.
   gfx::Size GetClientSize() const;
-
-  // Returns {scrollWidth, scrollHeight}.
-  gfx::Size GetScrollSize() const;
 
   // Returns {scrollLeft, scrollTop}.
   gfx::Vector2dF GetScrollOffset() const;
@@ -194,30 +169,10 @@ class BLINK_EXPORT WebElement : public WebNode {
   // Scrolls the element into view if it isn't already visible.
   void ScrollIntoViewIfNeeded();
 
-  // Returns true if this element has scroll-behavior: smooth style, meaning
-  // that programmatic scrolls will animate rather than instantly jumping to the
-  // specified scroll offset.
-  bool HasScrollBehaviorSmooth() const;
-
-  // Returns whether the element has scrollable overflow and can be scrolled by
-  // the user (i.e. true for `overflow: scroll|auto` with overflow but false for
-  // `overflow: hidden`).
-  bool IsUserScrollableX() const;
-  bool IsUserScrollableY() const;
-
   // Returns the effective zoom factor for this element. This includes the zoom
   // factor coming from device scale factor and browser zoom but also the
   // cumulative effects of the CSS zoom property in ancestor elements.
   float GetEffectiveZoom() const;
-
-  // ComputedStyle property values. The following exposure is of CSS property
-  // values are part of the ComputedStyle set which is usually exposed through
-  // the Window object in WebIDL as window.getComputedStyle(element). Exposing
-  // ComputedStyle requires all of CSSComputedStyleDeclaration which is a pretty
-  // large interfaces. For now the we are exposing computed property values as
-  // strings directly to WebElement and enable public component usage through
-  // /public/web interfaces.
-  WebString GetComputedValue(const WebString& property_name);
 
 #if INSIDE_BLINK
   WebElement(Element*);
@@ -226,7 +181,6 @@ class BLINK_EXPORT WebElement : public WebNode {
 #endif
 
  private:
-  LayoutBox* GetScrollingBox() const;
   Image* GetImage();
 };
 

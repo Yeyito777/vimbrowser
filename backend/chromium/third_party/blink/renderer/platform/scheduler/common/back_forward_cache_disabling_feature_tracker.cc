@@ -130,17 +130,6 @@ HashSet<SchedulingPolicy::Feature> BackForwardCacheDisablingFeatureTracker::
   return result;
 }
 
-BFCacheBlockingFeatureAndLocations& BackForwardCacheDisablingFeatureTracker::
-    GetActiveNonStickyFeaturesTrackedForBackForwardCache() {
-  return non_sticky_features_and_js_locations_;
-}
-
-const BFCacheBlockingFeatureAndLocations&
-BackForwardCacheDisablingFeatureTracker::
-    GetActiveStickyFeaturesTrackedForBackForwardCache() const {
-  return sticky_features_and_js_locations_;
-}
-
 void BackForwardCacheDisablingFeatureTracker::
     NotifyDelegateAboutFeaturesAfterCurrentTask(
         TracingType tracing_type,

@@ -34,7 +34,6 @@ class PLATFORM_EXPORT ScrollbarThemeSettings {
   friend class WebThemeEngineDefault;
   friend class WebThemeEngineHelper;
 
-  static void SetMockScrollbarsEnabled(bool);
   static bool MockScrollbarsEnabled();
 
   static void SetOverlayScrollbarsEnabled(bool);

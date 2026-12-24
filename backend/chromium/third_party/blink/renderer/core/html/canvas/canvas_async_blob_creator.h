@@ -69,8 +69,6 @@ class CORE_EXPORT CanvasAsyncBlobCreator
   virtual void Trace(Visitor*) const;
 
  protected:
-  static ImageEncodeOptions* GetImageEncodeOptionsForMimeType(
-      ImageEncodingMimeType);
   // Methods are virtual for unit testing
   virtual void ScheduleInitiateEncoding(double quality);
   virtual void IdleEncodeRows(base::TimeTicks deadline);

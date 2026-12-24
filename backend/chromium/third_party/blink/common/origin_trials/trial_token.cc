@@ -278,10 +278,6 @@ bool TrialToken::ValidateOrigin(const url::Origin& origin) const {
   return origin == origin_;
 }
 
-bool TrialToken::ValidateFeatureName(std::string_view feature_name) const {
-  return feature_name == feature_name_;
-}
-
 bool TrialToken::ValidateDate(const base::Time& now) const {
   return expiry_time_ > now;
 }
@@ -315,19 +311,5 @@ TrialToken::TrialToken(const url::Origin& origin,
       usage_restriction_(usage_restriction) {}
 
 // static
-std::unique_ptr<TrialToken> TrialToken::CreateTrialTokenForTesting(
-    const url::Origin& origin,
-    bool match_subdomains,
-    const std::string& feature_name,
-    base::Time expiry_time,
-    bool is_third_party,
-    UsageRestriction usage_restriction,
-    const std::string& signature) {
-  std::unique_ptr<TrialToken> token = base::WrapUnique(
-      new TrialToken(origin, match_subdomains, feature_name, expiry_time,
-                     is_third_party, usage_restriction));
-  token->signature_ = signature;
-  return token;
-}
 
 }  // namespace blink

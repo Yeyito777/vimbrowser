@@ -27,13 +27,6 @@
 
 namespace blink {
 
-void PaintControllerPersistentData::InvalidateAllForTesting() {
-  current_paint_artifact_ = MakeGarbageCollected<PaintArtifact>();
-  current_subsequences_.map.clear();
-  current_subsequences_.tree.clear();
-  cache_is_all_invalid_ = true;
-}
-
 size_t PaintControllerPersistentData::ApproximateUnsharedMemoryUsage() const {
   size_t memory_usage = sizeof(*this);
 
@@ -860,10 +853,6 @@ PaintController::EnsureUnderInvalidationChecker() {
     under_invalidation_checker_.emplace(*this);
   }
   return *under_invalidation_checker_;
-}
-
-bool PaintController::IsCheckingUnderInvalidationForTesting() const {
-  return IsCheckingUnderInvalidation();
 }
 
 bool PaintController::IsCheckingUnderInvalidation() const {

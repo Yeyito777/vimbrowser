@@ -560,11 +560,6 @@ MainThreadSchedulerImpl::DeprecatedDefaultTaskRunner() {
   return helper_.DeprecatedDefaultTaskRunner();
 }
 
-scoped_refptr<MainThreadTaskQueue> MainThreadSchedulerImpl::V8TaskQueue() {
-  helper_.CheckOnValidThread();
-  return v8_task_queue_;
-}
-
 scoped_refptr<base::SingleThreadTaskRunner>
 MainThreadSchedulerImpl::CleanupTaskRunner() {
   return DefaultTaskRunner();
@@ -737,19 +732,6 @@ void MainThreadSchedulerImpl::ShutdownEmptyDetachedTaskQueues(
     // The task queue is removed in `OnShutdownTaskQueue()`.
     CHECK(!main_thread_only().detached_task_queues.Contains(queue));
   }
-}
-
-scoped_refptr<MainThreadTaskQueue>
-MainThreadSchedulerImpl::NewThrottleableTaskQueueForTest(
-    FrameSchedulerImpl* frame_scheduler) {
-  return NewTaskQueue(MainThreadTaskQueue::QueueCreationParams(
-                          MainThreadTaskQueue::QueueType::kFrameThrottleable)
-                          .SetCanBePaused(true)
-                          .SetCanBeFrozen(true)
-                          .SetCanBeDeferred(true)
-                          .SetCanBeThrottled(true)
-                          .SetFrameScheduler(frame_scheduler)
-                          .SetCanRunWhenVirtualTimePaused(false));
 }
 
 void MainThreadSchedulerImpl::OnShutdownTaskQueue(
@@ -942,12 +924,6 @@ void MainThreadSchedulerImpl::SetRendererBackgrounded(bool backgrounded) {
   memory_purge_manager_.SetRendererBackgrounded(backgrounded);
 }
 
-void MainThreadSchedulerImpl::SetRendererBackgroundedForTesting(
-    bool backgrounded) {
-  SetRendererBackgrounded(backgrounded);
-}
-
-
 void MainThreadSchedulerImpl::OnAudioStateChanged() {
   bool is_audio_playing = false;
   for (PageSchedulerImpl* page_scheduler : main_thread_only().page_schedulers) {
@@ -990,16 +966,6 @@ void MainThreadSchedulerImpl::EndIdlePeriod() {
                "MainThreadSchedulerImpl::EndIdlePeriod");
   helper_.CheckOnValidThread();
   idle_helper_.EndIdlePeriod();
-}
-
-void MainThreadSchedulerImpl::EndIdlePeriodForTesting(
-    base::TimeTicks time_remaining) {
-  main_thread_only().in_idle_period_for_testing = false;
-  EndIdlePeriod();
-}
-
-bool MainThreadSchedulerImpl::PolicyNeedsUpdateForTesting() {
-  return policy_may_need_update_.IsSet();
 }
 
 void MainThreadSchedulerImpl::PerformMicrotaskCheckpoint() {
@@ -1276,15 +1242,6 @@ bool MainThreadSchedulerImpl::ShouldYieldForHighPriorityWork() {
 base::TimeTicks MainThreadSchedulerImpl::CurrentIdleTaskDeadlineForTesting()
     const {
   return idle_helper_.CurrentIdleTaskDeadlineForTesting();
-}
-
-void MainThreadSchedulerImpl::StartIdlePeriodForTesting() {
-  main_thread_only().in_idle_period_for_testing = true;
-  IdleTaskRunner()->PostIdleTask(
-      FROM_HERE,
-      base::BindOnce(&MainThreadSchedulerImpl::EndIdlePeriodForTesting,
-                     weak_factory_.GetWeakPtr()));
-  idle_helper_.EnableLongIdlePeriod();
 }
 
 void MainThreadSchedulerImpl::MaybeUpdatePolicy() {
@@ -1615,15 +1572,6 @@ bool MainThreadSchedulerImpl::CanEnterLongIdlePeriod(
   return true;
 }
 
-MainThreadSchedulerHelper*
-MainThreadSchedulerImpl::GetSchedulerHelperForTesting() {
-  return &helper_;
-}
-
-IdleTimeEstimator* MainThreadSchedulerImpl::GetIdleTimeEstimatorForTesting() {
-  return &main_thread_only().idle_time_estimator;
-}
-
 base::SequencedTaskRunner* MainThreadSchedulerImpl::GetVirtualTimeTaskRunner() {
   return virtual_time_control_task_queue_->GetTaskRunnerWithDefaultTaskType()
       .get();
@@ -1642,13 +1590,6 @@ void MainThreadSchedulerImpl::OnVirtualTimeEnabled() {
   for (auto* page_scheduler : main_thread_only().page_schedulers) {
     page_scheduler->OnVirtualTimeEnabled();
   }
-}
-
-void MainThreadSchedulerImpl::OnVirtualTimeDisabled() {
-  virtual_time_control_task_queue_->ShutdownTaskQueue();
-  virtual_time_control_task_queue_ = nullptr;
-
-  ForceUpdatePolicy();
 }
 
 void MainThreadSchedulerImpl::OnVirtualTimePaused() {
@@ -1895,11 +1836,6 @@ void MainThreadSchedulerImpl::AddRAILModeObserver(RAILModeObserver* observer) {
   observer->OnRAILModeChanged(main_thread_only().current_policy.rail_mode);
 }
 
-void MainThreadSchedulerImpl::RemoveRAILModeObserver(
-    RAILModeObserver const* observer) {
-  main_thread_only().rail_mode_observers.RemoveObserver(observer);
-}
-
 void MainThreadSchedulerImpl::ForEachMainThreadIsolate(
     base::FunctionRef<void(v8::Isolate* isolate)> function) {
   // TODO(dtapuska): For each AgentGroupScheduler's isolate invoke the function.
@@ -1960,14 +1896,6 @@ AgentGroupScheduler* MainThreadSchedulerImpl::CreateAgentGroupScheduler() {
 std::unique_ptr<WebAgentGroupScheduler>
 MainThreadSchedulerImpl::CreateWebAgentGroupScheduler() {
   return std::make_unique<WebAgentGroupScheduler>(CreateAgentGroupScheduler());
-}
-
-void MainThreadSchedulerImpl::RemoveAgentGroupScheduler(
-    AgentGroupSchedulerImpl* agent_group_scheduler) {
-  DCHECK(main_thread_only().agent_group_schedulers);
-  DCHECK(main_thread_only().agent_group_schedulers->Contains(
-      agent_group_scheduler));
-  main_thread_only().agent_group_schedulers->erase(agent_group_scheduler);
 }
 
 void MainThreadSchedulerImpl::SetV8Isolate(v8::Isolate* isolate) {
@@ -2166,12 +2094,6 @@ void MainThreadSchedulerImpl::AddTaskTimeObserver(
 void MainThreadSchedulerImpl::RemoveTaskTimeObserver(
     TaskTimeObserver* task_time_observer) {
   helper_.RemoveTaskTimeObserver(task_time_observer);
-}
-
-std::unique_ptr<CPUTimeBudgetPool>
-MainThreadSchedulerImpl::CreateCPUTimeBudgetPoolForTesting(const char* name) {
-  return std::make_unique<CPUTimeBudgetPool>(name, &tracing_controller_,
-                                             NowTicks());
 }
 
 void MainThreadSchedulerImpl::OnStart(
@@ -2427,17 +2349,6 @@ const char* MainThreadSchedulerImpl::RAILModeToString(RAILMode rail_mode) {
 }
 
 // static
-const char* MainThreadSchedulerImpl::TimeDomainTypeToString(
-    TimeDomainType domain_type) {
-  switch (domain_type) {
-    case TimeDomainType::kReal:
-      return "real";
-    case TimeDomainType::kVirtual:
-      return "virtual";
-    default:
-      NOTREACHED();
-  }
-}
 
 Vector<base::OnceClosure>&
 MainThreadSchedulerImpl::GetOnTaskCompletionCallbacks() {
@@ -2453,10 +2364,6 @@ void MainThreadSchedulerImpl::OnUrgentMessageProcessed() {
   uint64_t prev_urgent_message_count = std::atomic_fetch_sub_explicit(
       &num_pending_urgent_ipc_messages_, 1u, std::memory_order_relaxed);
   CHECK_GT(prev_urgent_message_count, 0u);
-}
-
-const IdleHelper& MainThreadSchedulerImpl::GetIdleHelperForTesting() const {
-  return idle_helper_;
 }
 
 void MainThreadSchedulerImpl::OnWidgetSchedulerWillShutdown(

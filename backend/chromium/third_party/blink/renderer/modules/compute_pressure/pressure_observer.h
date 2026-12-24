@@ -77,10 +77,6 @@ class MODULES_EXPORT PressureObserver final : public ScriptWrappable {
   void OnBindingFailed(V8PressureSource::Enum, DOMExceptionCode);
   void OnConnectionError();
 
-  ChangeRateMonitor& change_rate_monitor_for_testing() {
-    return change_rate_monitor_;
-  }
-
  private:
   // Verifies if the latest update was at least longer than the sample period.
   bool PassesRateTest(V8PressureSource::Enum, const DOMHighResTimeStamp&) const;

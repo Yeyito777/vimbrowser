@@ -36,7 +36,6 @@ class CORE_EXPORT InvalidationSetToSelectorMap final
     IndexedSelector(StyleRule* style_rule, unsigned selector_index);
     void Trace(Visitor*) const;
     StyleRule* GetStyleRule() const;
-    unsigned GetSelectorIndex() const;
     String GetSelectorText() const;
     const StyleSheetContents* GetStyleSheetContents() const;
 

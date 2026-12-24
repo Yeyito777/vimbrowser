@@ -133,9 +133,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   bool CanOpenBeforeUnloadConfirmPanel() override;
   bool OpenBeforeUnloadConfirmPanelDelegate(LocalFrame*,
                                             bool is_reload) override;
-  // Used in tests to set a mock value for a before unload confirmation dialog
-  // box. The value is cleared after being read.
-  void SetBeforeUnloadConfirmPanelResultForTesting(bool result_success);
 
   void CloseWindow() override;
   bool OpenJavaScriptAlertDelegate(LocalFrame*, const String&) override;
@@ -214,9 +211,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   void SetDelegatedInkMetadata(
       LocalFrame* frame,
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata) override;
-
-  // ChromeClientImpl:
-  void SetNewWindowNavigationPolicy(WebNavigationPolicy);
 
   // FileChooser calls this function to kick pending file chooser
   // requests.

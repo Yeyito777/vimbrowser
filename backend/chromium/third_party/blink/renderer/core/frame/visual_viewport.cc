@@ -943,11 +943,6 @@ void VisualViewport::UpdateScrollOffset(const ScrollOffset& position,
     NotifyRootFrameViewport();
 }
 
-cc::Layer* VisualViewport::LayerForScrolling() const {
-  DCHECK(!scroll_layer_ || IsActiveViewport());
-  return scroll_layer_.get();
-}
-
 cc::Layer* VisualViewport::LayerForHorizontalScrollbar() const {
   DCHECK(!scrollbar_layer_horizontal_ || IsActiveViewport());
   return scrollbar_layer_horizontal_.get();

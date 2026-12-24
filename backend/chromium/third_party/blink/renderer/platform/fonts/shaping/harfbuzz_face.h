@@ -83,9 +83,6 @@ class PLATFORM_EXPORT HarfBuzzFace final
   unsigned UnitsPerEmFromHeadTable();
   Glyph HbGlyphForCharacter(UChar32 character);
 
-  hb_codepoint_t HarfBuzzGetGlyphForTesting(UChar32 character,
-                                            UChar32 variation_selector);
-
   bool ShouldSubpixelPosition();
 
   const OpenTypeVerticalData& VerticalData() const;
@@ -97,8 +94,6 @@ class PLATFORM_EXPORT HarfBuzzFace final
   static void SetVariationSelectorMode(VariationSelectorMode value);
 
  private:
-  void PrepareHarfBuzzFontData();
-
   Member<const FontPlatformData> platform_data_;
   Member<HarfBuzzFontData> harfbuzz_font_data_;
 };

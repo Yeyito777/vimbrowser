@@ -120,10 +120,6 @@ class CORE_EXPORT ArrayBufferContents {
     DCHECK(!IsShared());
     return DataMaybeShared();
   }
-  void* DataShared() const {
-    DCHECK(IsShared());
-    return DataMaybeShared();
-  }
   void* DataMaybeShared() const {
     return backing_store_ ? backing_store_->Data() : nullptr;
   }

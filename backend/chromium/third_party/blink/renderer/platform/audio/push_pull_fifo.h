@@ -98,16 +98,6 @@ class PLATFORM_EXPORT PushPullFIFO final {
     return frames_available_;
   }
 
-  AudioBus* GetFIFOBusForTest() {
-    base::AutoLock locker(lock_);
-    return fifo_bus_.get();
-  }
-
-  size_t GetEarmarkFramesForTest() {
-    base::AutoLock locker(lock_);
-    return earmark_frames_;
-  }
-
   // For single thread unit test only. Get the current configuration that
   // consists of FIFO length, number of channels, read/write index position and
   // under/overflow count.

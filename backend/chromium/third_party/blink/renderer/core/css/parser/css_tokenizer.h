@@ -32,7 +32,6 @@ class CORE_EXPORT CSSTokenizer {
   wtf_size_t PreviousOffset() const { return prev_offset_; }
   StringView StringRangeFrom(wtf_size_t start) const;
   StringView StringRangeAt(wtf_size_t start, wtf_size_t length) const;
-  const Vector<String>& StringPool() const { return string_pool_; }
   CSSParserToken TokenizeSingle();
   CSSParserToken TokenizeSingleWithComments();
 
@@ -106,7 +105,6 @@ class CORE_EXPORT CSSTokenizer {
   StringView ConsumeName();
   UChar32 ConsumeEscape();
 
-  bool NextTwoCharsAreValidEscape();
   bool NextCharsAreNumber(UChar);
   bool NextCharsAreNumber();
   bool NextCharsAreIdentifier(UChar);

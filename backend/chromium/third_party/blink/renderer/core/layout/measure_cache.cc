@@ -84,8 +84,4 @@ void MeasureCache::ReleaseStaleStorage(const LayoutBox& box) {
   }
 }
 
-const LayoutResult* MeasureCache::GetLastForTesting() const {
-  return cache_.empty() ? nullptr : cache_.back().Get();
-}
-
 }  // namespace blink

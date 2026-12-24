@@ -36,10 +36,6 @@
 
 namespace blink {
 
-WebElement WebLabelElement::CorrespondingControl() {
-  return WebElement(Unwrap<HTMLLabelElement>()->Control());
-}
-
 WebLabelElement::WebLabelElement(HTMLLabelElement* elem) : WebElement(elem) {}
 
 DEFINE_WEB_NODE_TYPE_CASTS(WebLabelElement,

@@ -63,12 +63,6 @@ class PLATFORM_EXPORT RasterInvalidationTracking
  public:
   void Trace(Visitor*) const {}
 
-  // When RuntimeEnabledFeatures::PaintUnderInvalidationCheckingEnabled() and
-  // SimulateRasterUnderInvalidation(true) is called, all changed pixels will
-  // be reported as raster under-invalidations. Used to visually test raster
-  // under-invalidation checking feature.
-  static void SimulateRasterUnderInvalidations(bool enable);
-
   // Whether we should always track because RuntimeEnabledFeatures::
   // PaintUnderInvalidationCheckingEnabled() is true, or we are tracing
   // "disabled-by-default-blink.invalidation" category.

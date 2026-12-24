@@ -68,7 +68,6 @@ class CORE_EXPORT CSSPropertyValue {
     DCHECK_EQ(PropertyID(), CSSPropertyID::kVariable);
     return custom_name_;
   }
-  bool IsSetFromShorthand() const { return is_set_from_shorthand_; }
   CSSPropertyID ShorthandID() const;
   bool IsImportant() const { return important_; }
   void SetImportant() { important_ = true; }

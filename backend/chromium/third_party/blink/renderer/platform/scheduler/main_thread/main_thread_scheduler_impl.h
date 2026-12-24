@@ -168,13 +168,10 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   v8::Isolate* Isolate() override;
   AgentGroupScheduler* CreateAgentGroupScheduler() override;
   void AddRAILModeObserver(RAILModeObserver* observer) override;
-  void RemoveRAILModeObserver(RAILModeObserver const* observer) override;
   void ForEachMainThreadIsolate(
       base::FunctionRef<void(v8::Isolate* isolate)>) override;
   Vector<WebInputEventAttribution> GetPendingUserInputInfo(
       bool include_continuous) const override;
-  void StartIdlePeriodForTesting() override;
-  void SetRendererBackgroundedForTesting(bool backgrounded) override;
 
   // ThreadScheduler implementation:
   bool ShouldYieldForHighPriorityWork() override;
@@ -238,13 +235,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   scoped_refptr<MainThreadTaskQueue> NewTaskQueue(
       const MainThreadTaskQueue::QueueCreationParams& params);
 
-  // Returns a new throttleable task queue to be used for tests.
-  scoped_refptr<MainThreadTaskQueue> NewThrottleableTaskQueueForTest(
-      FrameSchedulerImpl* frame_scheduler);
-
-  scoped_refptr<base::sequence_manager::TaskQueue> NewTaskQueueForTest();
-
-  void RemoveAgentGroupScheduler(AgentGroupSchedulerImpl*);
   void AddPageScheduler(PageSchedulerImpl*);
   void RemovePageScheduler(PageSchedulerImpl*);
 
@@ -277,15 +267,7 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   TaskPriority ComputePriority(MainThreadTaskQueue* task_queue) const;
 
   // Test helpers.
-  MainThreadSchedulerHelper* GetSchedulerHelperForTesting();
-  IdleTimeEstimator* GetIdleTimeEstimatorForTesting();
   base::TimeTicks CurrentIdleTaskDeadlineForTesting() const;
-  void EndIdlePeriodForTesting(base::TimeTicks time_remaining);
-  bool PolicyNeedsUpdateForTesting();
-  const IdleHelper& GetIdleHelperForTesting() const;
-
-  std::unique_ptr<CPUTimeBudgetPool> CreateCPUTimeBudgetPoolForTesting(
-      const char* name);
 
   // Virtual for test.
   virtual void OnMainFramePaint();
@@ -351,7 +333,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
   scoped_refptr<MainThreadTaskQueue> ControlTaskQueue();
   scoped_refptr<MainThreadTaskQueue> DefaultTaskQueue();
-  scoped_refptr<MainThreadTaskQueue> V8TaskQueue();
 
   virtual void PerformMicrotaskCheckpoint();
 
@@ -387,11 +368,8 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   // ThreadSchedulerBase overrides
   base::SequencedTaskRunner* GetVirtualTimeTaskRunner() override;
   void OnVirtualTimeEnabled() override;
-  void OnVirtualTimeDisabled() override;
   void OnVirtualTimePaused() override;
   void OnVirtualTimeResumed() override;
-
-  static const char* TimeDomainTypeToString(TimeDomainType domain_type);
 
   void AddAgentGroupScheduler(AgentGroupSchedulerImpl*);
 
@@ -448,11 +426,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
       scoped_refptr<WidgetSchedulerImpl>);
 
   void EndIdlePeriod();
-
-  // Update a policy which increases priority for the next beginMainFrame after
-  // an input event.
-  void UpdatePrioritizeCompositingAfterInputAfterTaskCompleted(
-      MainThreadTaskQueue* queue);
 
   // Returns the serialized scheduler state for tracing.
   void WriteIntoTraceLocked(perfetto::TracedValue context,

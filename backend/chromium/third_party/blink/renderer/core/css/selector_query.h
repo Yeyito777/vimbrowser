@@ -73,10 +73,6 @@ class CORE_EXPORT SelectorQuery : public GarbageCollected<SelectorQuery> {
     unsigned slow_scan;
     unsigned slow_traversing_shadow_tree_scan;
   };
-  // Used by unit tests to get information about what paths were taken during
-  // the last query. Always reset between queries. This system is disabled in
-  // non DCHECK builds to avoid the overhead on the query process.
-  static QueryStats LastQueryStats();
 
   void Trace(Visitor* visitor) const { visitor->Trace(selector_list_); }
 

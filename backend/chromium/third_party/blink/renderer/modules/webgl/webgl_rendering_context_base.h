@@ -142,8 +142,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   virtual void InitializeNewContext();
 
-  static unsigned GetWebGLVersion(const CanvasRenderingContext*);
-
   static std::unique_ptr<WebGraphicsContext3DProvider>
   CreateWebGraphicsContext3DProvider(CanvasRenderingContextHost*,
                                      const CanvasContextCreationAttributesCore&,
@@ -553,22 +551,8 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // Utilities to restore GL state to match the rendering context's
   // saved state. Use these after contextGL()-based state changes that
   // bypass the rendering context.
-  void RestoreScissorEnabled();
-  void RestoreScissorBox();
-  void RestoreClearColor();
-  void RestoreColorMask();
-  void RestoreVertexArrayObjectBinding();
-  void RestoreProgram();
   void RestoreActiveTexture();
 
-  const gpu::Capabilities& ContextGLCapabilities() const {
-    // This should only be called in contexts where ContextGL() is guaranteed
-    // to exist.
-    CHECK(ContextGL());
-    // Note: DrawingBuffer::ContextGL() comes from
-    // DrawingBuffer::ContextProvider::ContextGL().
-    return GetDrawingBuffer()->ContextProvider()->GetCapabilities();
-  }
   gpu::SharedImageInterface* SharedImageInterface() const {
     DrawingBuffer* d = GetDrawingBuffer();
     if (!d)
@@ -716,7 +700,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   void DrawingBufferClientRestoreMaskAndClearValues() override;
   void DrawingBufferClientRestorePixelPackParameters() override;
   void DrawingBufferClientRestoreTexture2DBinding() override;
-  void DrawingBufferClientRestoreTexture2DArrayBinding() override;
   void DrawingBufferClientRestoreTextureCubeMapBinding() override;
   void DrawingBufferClientRestoreRenderbufferBinding() override;
   void DrawingBufferClientRestoreFramebufferBinding() override;
@@ -1325,13 +1308,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   virtual WebGLImageConversion::PixelStoreParams GetUnpackPixelStoreParams(
       TexImageDimension);
 
-  // Helper function for copyTex{Sub}Image, check whether the internalformat
-  // and the color buffer format of the current bound framebuffer combination
-  // is valid.
-  bool IsTexInternalFormatColorBufferCombinationValid(
-      GLenum tex_internal_format,
-      GLenum color_buffer_format);
-
   // Helper function to verify limits on the length of uniform and attribute
   // locations.
   virtual unsigned GetMaxWebGLLocationLength() const { return 256; }
@@ -1805,7 +1781,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   virtual void RestoreCurrentFramebuffer();
   void RestoreCurrentTexture2D();
-  void RestoreCurrentTexture2DArray();
   void RestoreCurrentTextureCubeMap();
 
   void FindNewMaxNonDefaultTextureUnit();
@@ -1869,8 +1844,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                                  ExceptionState&);
   static const char* GetTexImageFunctionName(TexImageFunctionID);
   static TexImageFunctionType GetTexImageFunctionType(TexImageFunctionID);
-  gfx::Rect SafeGetImageSize(Image*);
-  gfx::Rect GetImageDataSize(ImageData*);
 
   // Helper implementing readPixels for WebGL 1.0 and 2.0.
   void ReadPixelsHelper(GLint x,

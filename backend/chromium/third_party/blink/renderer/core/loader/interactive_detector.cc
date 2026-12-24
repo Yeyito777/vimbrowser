@@ -67,10 +67,6 @@ InteractiveDetector* InteractiveDetector::From(Document& document) {
   return detector;
 }
 
-const char* InteractiveDetector::SupplementName() {
-  return "InteractiveDetector";
-}
-
 InteractiveDetector::InteractiveDetector(
     Document& document,
     std::unique_ptr<NetworkActivityChecker> network_activity_checker)
@@ -162,28 +158,6 @@ std::optional<base::TimeTicks> InteractiveDetector::GetFirstScrollTimestamp()
 std::optional<base::TimeDelta> InteractiveDetector::GetFirstScrollDelay()
     const {
   return page_event_times_.frist_scroll_delay;
-}
-
-bool InteractiveDetector::PageWasBackgroundedSinceEvent(
-    base::TimeTicks event_time) {
-  DCHECK(GetSupplementable());
-  if (GetSupplementable()->hidden()) {
-    return true;
-  }
-
-  bool curr_hidden = initially_hidden_;
-  base::TimeTicks visibility_start = page_event_times_.nav_start;
-  for (auto change_event : visibility_change_events_) {
-    base::TimeTicks visibility_end = change_event.timestamp;
-    if (curr_hidden && event_time < visibility_end) {
-      // [event_time, now] intersects a backgrounded range.
-      return true;
-    }
-    curr_hidden = change_event.was_hidden;
-    visibility_start = visibility_end;
-  }
-
-  return false;
 }
 
 void InteractiveDetector::HandleForInputDelay(

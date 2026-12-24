@@ -55,10 +55,6 @@ class MODULES_EXPORT BlinkAXTreeSource
   AXObject* GetNull() const override;
   std::string GetDebugString(const AXObject* node) const override;
 
-  // Ignore code that limits based on the protocol (like https, file, etc.)
-  // to enable tests to run.
-  static void IgnoreProtocolChecksForTesting();
-
   void Trace(Visitor*) const;
 
   void Freeze();

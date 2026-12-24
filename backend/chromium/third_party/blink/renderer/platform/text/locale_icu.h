@@ -84,8 +84,6 @@ class PLATFORM_EXPORT LocaleICU : public Locale {
                               UDateFormatStyle date_style) const;
   UDateFormat* OpenDateFormatForStandAloneMonthLabels(bool is_short) const;
 
-  void InitializeCalendar();
-
   Vector<String> CreateLabelVector(const UDateFormat*,
                                    UDateFormatSymbolType,
                                    int32_t start_index,

@@ -291,7 +291,6 @@ class CORE_EXPORT ContentSecurityPolicy final
   void UsesHashAlgorithm(IntegrityAlgorithm algorithm);
 
   void SetOverrideAllowInlineStyle(bool);
-  void SetOverrideURLForSelf(const KURL&);
 
   bool IsActive() const;
   bool IsActiveForConnections() const;
@@ -397,16 +396,6 @@ class CORE_EXPORT ContentSecurityPolicy final
   const Vector<network::mojom::blink::ContentSecurityPolicyPtr>&
   GetParsedPolicies() const;
 
-  // Retrieves the parsed sandbox flags. A lot of the time the execution
-  // context will be used for all sandbox checks but there are situations
-  // (before installing the document that this CSP will bind to) when
-  // there is no execution context to enforce the sandbox flags.
-  network::mojom::blink::WebSandboxFlags GetSandboxMask() const {
-    return sandbox_mask_;
-  }
-
-  bool HasPolicyFromSource(network::mojom::ContentSecurityPolicySource) const;
-
   // Returns whether enforcing frame-ancestors CSP directives are present.
   bool HasEnforceFrameAncestorsDirectives();
 
@@ -459,11 +448,6 @@ class CORE_EXPORT ContentSecurityPolicy final
   bool ShouldBypassContentSecurityPolicy(
       const KURL&,
       SchemeRegistry::PolicyAreas = SchemeRegistry::kPolicyAreaAll) const;
-
-  // TODO: Consider replacing 'ContentSecurityPolicy::ViolationType' with the
-  // mojo enum.
-  mojom::blink::ContentSecurityPolicyViolationType BuildCSPViolationType(
-      ContentSecurityPolicyViolationType violation_type);
 
   Member<ContentSecurityPolicyDelegate> delegate_;
   bool override_inline_style_allowed_ = false;

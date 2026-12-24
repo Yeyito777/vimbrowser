@@ -107,8 +107,6 @@ class PLATFORM_EXPORT PaintControllerPersistentData
     return GetPaintArtifact().GetPaintChunks();
   }
 
-  void InvalidateAllForTesting();
-
   bool ClientCacheIsValid(const DisplayItemClient&) const;
 
   wtf_size_t GetSubsequenceIndex(DisplayItemClientId) const;
@@ -267,8 +265,6 @@ class PLATFORM_EXPORT PaintController {
   // new paintings. Returns the new paint artifact (which is mainly for
   // transient (i.e. no persistent data) usages).
   const PaintArtifact& CommitNewDisplayItems();
-
-  bool IsCheckingUnderInvalidationForTesting() const;
 
   void SetFirstPainted();
   void SetTextPainted();

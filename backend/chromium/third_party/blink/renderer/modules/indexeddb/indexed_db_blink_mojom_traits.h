@@ -108,9 +108,6 @@ struct MODULES_EXPORT
   static double number(const std::unique_ptr<blink::IDBKey>& key) {
     return key->Number();
   }
-  static bool other_invalid(const std::unique_ptr<blink::IDBKey>& key) {
-    return key->GetType() == blink::mojom::IDBKeyType::Invalid;
-  }
   static bool other_none(const std::unique_ptr<blink::IDBKey>& key) {
     return key->GetType() == blink::mojom::IDBKeyType::None;
   }

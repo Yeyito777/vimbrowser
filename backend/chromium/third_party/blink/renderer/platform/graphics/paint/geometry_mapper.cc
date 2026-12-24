@@ -633,23 +633,6 @@ void GeometryMapper::MapVisualRectAboveScrollForCompositingOverlap(
   state = ScrollContainerState(scroll_translation);
 }
 
-bool GeometryMapper::LocalToAncestorVisualRectInternalForTesting(
-    const PropertyTreeState& local_state,
-    const PropertyTreeState& ancestor_state,
-    FloatClipRect& mapping_rect) {
-  return GeometryMapper::LocalToAncestorVisualRectInternal<
-      ForCompositingOverlap::kNo>(local_state, ancestor_state, mapping_rect);
-}
-
-bool GeometryMapper::
-    LocalToAncestorVisualRectInternalForCompositingOverlapForTesting(
-        const PropertyTreeState& local_state,
-        const PropertyTreeState& ancestor_state,
-        FloatClipRect& mapping_rect) {
-  return GeometryMapper::LocalToAncestorVisualRectInternal<
-      ForCompositingOverlap::kYes>(local_state, ancestor_state, mapping_rect);
-}
-
 std::optional<gfx::RectF> GeometryMapper::VisibilityLimit(
     const PropertyTreeState& state) {
   if (state.Effect().SelfOrAncestorParticipatesInViewTransition()) {

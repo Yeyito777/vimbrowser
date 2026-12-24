@@ -45,9 +45,6 @@ class CORE_EXPORT AnimationTrigger : public ScriptWrappable {
   void UpdateBehaviorMap(Animation& animation,
                          Behavior activate_behavior,
                          Behavior deactivate_behavior);
-  const AnimationBehaviorMap& BehaviorMapForTest() const {
-    return animation_behavior_map_;
-  }
 
   static bool HasPausedCSSPlayState(Animation* animation);
 

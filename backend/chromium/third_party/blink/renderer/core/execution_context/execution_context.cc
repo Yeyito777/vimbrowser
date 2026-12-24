@@ -170,23 +170,6 @@ ExecutionContext::ContextLifecycleObserverSet() {
   return ContextLifecycleNotifier::observers();
 }
 
-unsigned ExecutionContext::ContextLifecycleStateObserverCountForTesting()
-    const {
-  DCHECK(!ContextLifecycleNotifier::observers().IsIteratingOverObservers());
-  unsigned lifecycle_state_observers = 0;
-  ContextLifecycleNotifier::observers().ForEachObserver(
-      [&](ContextLifecycleObserver* observer) {
-        if (!observer->IsExecutionContextLifecycleObserver())
-          return;
-        if (static_cast<ExecutionContextLifecycleObserver*>(observer)
-                ->ObserverType() !=
-            ExecutionContextLifecycleObserver::kStateObjectType)
-          return;
-        lifecycle_state_observers++;
-      });
-  return lifecycle_state_observers;
-}
-
 bool ExecutionContext::SharedArrayBufferTransferAllowed() const {
   // Enable transfer if cross-origin isolated, or if the feature is enabled.
   if (CrossOriginIsolatedCapability() ||
@@ -383,10 +366,6 @@ void ExecutionContext::SetContentSecurityPolicy(
 void ExecutionContext::SetRequireTrustedTypes() {
   DCHECK(require_trusted_types_ ||
          content_security_policy_->TrustedTypesRequired());
-  require_trusted_types_ = true;
-}
-
-void ExecutionContext::SetRequireTrustedTypesForTesting() {
   require_trusted_types_ = true;
 }
 

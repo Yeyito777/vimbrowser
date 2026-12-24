@@ -443,8 +443,6 @@ class PLATFORM_EXPORT MainThreadTaskQueue
 
   bool CanRunInBFCache() const { return queue_traits_.can_run_in_bfcache; }
 
-  QueueTraits GetQueueTraits() const { return queue_traits_; }
-
   QueueTraits::PrioritisationType GetPrioritisationType() const {
     return queue_traits_.prioritisation_type;
   }

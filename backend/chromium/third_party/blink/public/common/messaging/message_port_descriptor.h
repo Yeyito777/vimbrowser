@@ -55,10 +55,6 @@ class BLINK_COMMON_EXPORT MessagePortDescriptor {
   // See full class declaration below.
   class InstrumentationDelegate;
 
-  // Allows setting a singleton instrumentation delegate. This is not
-  // thread-safe and should be set in early Blink initialization.
-  static void SetInstrumentationDelegate(InstrumentationDelegate* delegate);
-
   MessagePortDescriptor();
 
   // Disallow copying, and enforce move-only semantics.
@@ -74,10 +70,6 @@ class BLINK_COMMON_EXPORT MessagePortDescriptor {
   const mojo::ScopedMessagePipeHandle& handle() const { return handle_; }
   const base::UnguessableToken& id() const { return id_; }
   uint64_t sequence_number() const { return sequence_number_; }
-
-  // Helper accessor for getting the underlying Mojo handle. Makes tests a
-  // little easier to write.
-  MojoHandle GetMojoHandleForTesting() const;
 
   // Returns true if this is a valid descriptor.
   bool IsValid() const;

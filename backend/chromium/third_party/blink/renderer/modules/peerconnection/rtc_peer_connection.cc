@@ -2890,11 +2890,6 @@ void RTCPeerConnection::Trace(Visitor* visitor) const {
 }
 
 // static
-void RTCPeerConnection::SetRtcPeerConnectionHandlerFactoryForTesting(
-    RtcPeerConnectionHandlerFactoryCallback callback) {
-  DCHECK(g_create_rpc_peer_connection_handler_callback_.Get().is_null());
-  g_create_rpc_peer_connection_handler_callback_.Get() = std::move(callback);
-}
 
 void RTCPeerConnection::DisableBackForwardCache(ExecutionContext* context) {
   LocalDOMWindow* window = To<LocalDOMWindow>(context);

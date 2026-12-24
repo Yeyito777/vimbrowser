@@ -50,16 +50,6 @@ CORE_EXPORT ReadableStream* CreateCrossRealmTransformReadable(
     std::unique_ptr<ReadableStreamTransferringOptimizer> optimizer,
     ExceptionState&);
 
-// Creates a ReadableStream that is identical to the concatenation of
-// a ReadableStream created with `source1` and a ReadableStream created with
-// `source2`.
-// The implementation is optimized with an assumption that `source2` is (much)
-// longer than `source1`.
-CORE_EXPORT ReadableStream* CreateConcatenatedReadableStream(
-    ScriptState*,
-    UnderlyingSourceBase* source1,
-    UnderlyingSourceBase* source2);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_STREAMS_TRANSFERABLE_STREAMS_H_

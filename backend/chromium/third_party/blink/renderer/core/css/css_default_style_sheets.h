@@ -86,7 +86,6 @@ class CSSDefaultStyleSheets final
   StyleSheetContents* DefaultStyleSheet() { return default_style_sheet_.Get(); }
   StyleSheetContents* QuirksStyleSheet() { return quirks_style_sheet_.Get(); }
   StyleSheetContents* SvgStyleSheet() { return svg_style_sheet_.Get(); }
-  StyleSheetContents* MathmlStyleSheet() { return mathml_style_sheet_.Get(); }
   StyleSheetContents* MediaControlsStyleSheet() {
     return media_controls_style_sheet_.Get();
   }

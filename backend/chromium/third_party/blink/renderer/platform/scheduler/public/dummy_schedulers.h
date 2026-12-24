@@ -39,8 +39,6 @@ PLATFORM_EXPORT std::unique_ptr<PageScheduler> CreateDummyPageScheduler(
     v8::Isolate* isolate = nullptr);
 PLATFORM_EXPORT AgentGroupScheduler* CreateDummyAgentGroupScheduler(
     v8::Isolate* isolate = nullptr);
-PLATFORM_EXPORT std::unique_ptr<WebThreadScheduler>
-CreateDummyWebMainThreadScheduler();
 
 // This sets up a minimally viable implementation of blink::Thread without
 // changing the current Platform. This is essentially a workaround for the

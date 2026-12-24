@@ -208,12 +208,6 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
       unsigned offset,
       const StringView& text,
       AdjustMidCluster = AdjustMidCluster::kToEnd) const;
-  LayoutUnit SnappedStartPositionForOffset(unsigned offset) const {
-    return LayoutUnit::FromFloatFloor(PositionForOffset(offset));
-  }
-  LayoutUnit SnappedEndPositionForOffset(unsigned offset) const {
-    return LayoutUnit::FromFloatCeil(PositionForOffset(offset));
-  }
 
   // Computes and caches a position data object as needed.
   void EnsurePositionData() const;
@@ -359,10 +353,6 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
   String ToString() const;
   void ToString(StringBuilder*) const;
 
-  ShapeResultRun* InsertRunForTesting(unsigned start_index,
-                                      unsigned num_characters,
-                                      TextDirection,
-                                      Vector<uint16_t> safe_break_offsets = {});
 #if DCHECK_IS_ON()
   bool operator==(const ShapeResult&) const;
   void CheckConsistency() const;

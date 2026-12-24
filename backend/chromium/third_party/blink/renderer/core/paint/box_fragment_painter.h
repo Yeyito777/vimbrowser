@@ -287,11 +287,6 @@ class CORE_EXPORT BoxFragmentPainter : public BoxPainterBase {
                            const FragmentItem& item,
                            const InlineBackwardCursor& cursor);
 
-  // Hit tests the given text fragment.
-  // @param physical_offset Physical offset of the text fragment in paint layer.
-  bool HitTestTextFragment(const HitTestContext& hit_test,
-                           const InlineBackwardCursor& cursor,
-                           const PhysicalOffset& physical_offset);
   bool HitTestTextItem(const HitTestContext& hit_test,
                        const FragmentItem& text_item,
                        const InlineBackwardCursor& cursor);

@@ -1667,27 +1667,6 @@ void ShapeResult::InsertRun(ShapeResultRun* run) {
   }
 }
 
-ShapeResultRun* ShapeResult::InsertRunForTesting(
-    unsigned start_index,
-    unsigned num_characters,
-    TextDirection direction,
-    Vector<uint16_t> safe_break_offsets) {
-  auto* run = ShapeResultRun::Create(
-      nullptr, blink::IsLtr(direction) ? HB_DIRECTION_LTR : HB_DIRECTION_RTL,
-      CanvasRotationInVertical::kRegular, HB_SCRIPT_COMMON, start_index,
-      num_characters, num_characters);
-  for (unsigned i = 0; i < run->glyph_data_.size(); i++) {
-    run->glyph_data_[i] = {0, i, SafeToBreak::kUnsafe, TextRunLayoutUnit()};
-  }
-  for (uint16_t offset : safe_break_offsets)
-    run->glyph_data_[offset].SetSafeToBreakBefore(SafeToBreak::kSafe);
-  // RTL runs have glyphs in the descending order of character_index.
-  if (IsRtl())
-    run->glyph_data_.Reverse();
-  InsertRun(run);
-  return run;
-}
-
 // Moves runs at (run_size_before, end) to the front of |runs_|.
 //
 // Runs in RTL result are in visual order, and that new runs should be

@@ -184,9 +184,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
   ThreadDebugger* GetThreadDebugger() const { return thread_debugger_.get(); }
   void SetThreadDebugger(std::unique_ptr<ThreadDebugger> thread_debugger);
 
-  void SetPasswordRegexp(ScriptRegexp*);
-  ScriptRegexp* GetPasswordRegexp();
-
   // Set the factory function used to initialize task attribution for the
   // isolate upon creating main thread `V8PerIsolateData`. This should be set
   // once per process before creating any isolates.

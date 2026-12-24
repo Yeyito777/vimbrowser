@@ -554,17 +554,6 @@ ReadableStreamDefaultReader* ReadableStream::GetDefaultReaderForTesting(
   return result->GetAsReadableStreamDefaultReader();
 }
 
-ReadableStreamBYOBReader* ReadableStream::GetBYOBReaderForTesting(
-    ScriptState* script_state,
-    ExceptionState& exception_state) {
-  auto* options = ReadableStreamGetReaderOptions::Create();
-  options->setMode(V8ReadableStreamReaderMode::Enum::kByob);
-  auto* result = getReader(script_state, options, exception_state);
-  if (!result)
-    return nullptr;
-  return result->GetAsReadableStreamBYOBReader();
-}
-
 ReadableStream* ReadableStream::pipeThrough(ScriptState* script_state,
                                             ReadableWritablePair* transform,
                                             ExceptionState& exception_state) {

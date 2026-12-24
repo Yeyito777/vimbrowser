@@ -165,8 +165,6 @@ class PLATFORM_EXPORT MainThreadEventQueue
       const std::unique_ptr<MainThreadEventQueueTask>& item) const;
   void RafFallbackTimerFired();
 
-  void ClearRafFallbackTimerForTesting();
-
   void UnblockQueuedBlockingTouchEventsIfNeeded(
       const WebInputEvent& dispatched_event,
       mojom::blink::InputEventResultState ack_result);

@@ -60,8 +60,6 @@ class WebGLTexture : public WebGLObject {
 
   bool IsTexture() const override { return true; }
 
-  int MapTargetToIndex(GLenum) const;
-
   GLenum target_;
 };
 

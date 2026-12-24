@@ -124,9 +124,6 @@ class CORE_EXPORT FormController final
 
   // This always retutrns false in production.
   bool DropReferencedFilePaths() const { return drop_referenced_file_paths_; }
-  void SetDropReferencedFilePathsForTesting() {
-    drop_referenced_file_paths_ = true;
-  }
   static Vector<String> GetReferencedFilePaths(
       const Vector<String>& state_vector);
 

@@ -94,11 +94,6 @@ class MODULES_EXPORT ServiceWorkerContainer final
   ScriptPromise<IDLSequence<ServiceWorkerRegistration>> getRegistrations(
       ScriptState*);
 
-  ScriptPromise<ServiceWorkerRegistration>
-  registerServiceWorkerWithoutTrustedTypes(ScriptState*,
-                                           const String& scriptURL,
-                                           const RegistrationOptions*);
-
   void startMessages();
 
   void ContextDestroyed() override;

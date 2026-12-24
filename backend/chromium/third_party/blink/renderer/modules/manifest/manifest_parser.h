@@ -56,8 +56,6 @@ class MODULES_EXPORT ManifestParser {
 
   ~ManifestParser();
 
-  static void SetFileHandlerExtensionLimitForTesting(int limit);
-
   // Parse the Manifest from a string using following:
   // https://w3c.github.io/manifest/#processing
   bool Parse();

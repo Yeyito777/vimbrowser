@@ -584,11 +584,6 @@ bool ParkableStringImpl::is_compression_failed_no_lock() const {
   return metadata_->compression_failed_;
 }
 
-bool ParkableStringImpl::is_parked() const {
-  base::AutoLock locker(metadata_->lock_);
-  return is_parked_no_lock();
-}
-
 bool ParkableStringImpl::is_on_disk() const {
   base::AutoLock locker(metadata_->lock_);
   return is_on_disk_no_lock();

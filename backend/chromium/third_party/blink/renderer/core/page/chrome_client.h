@@ -347,10 +347,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void SetCursor(const ui::Cursor&, LocalFrame* local_root) = 0;
   virtual void SetCursorOverridden(bool) = 0;
 
-  Node* LastSetTooltipNodeForTesting() const {
-    return last_mouse_over_node_.Get();
-  }
-
   virtual void SetCursorForPlugin(const ui::Cursor&, LocalFrame*) = 0;
 
   // Returns the scale used to convert incoming input events while emulating

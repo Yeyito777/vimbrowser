@@ -136,8 +136,6 @@ class CORE_EXPORT OffsetMapping final : public GarbageCollected<OffsetMapping> {
         : units_(offset_mapping->GetMappingUnitsForLayoutObject(layout_object)),
           last_unit_(units_.begin()) {}
 
-    unsigned TextContentOffset(unsigned offset) const;
-
    private:
     const base::span<const OffsetMappingUnit> units_;
     // These are the cache of the last used `offset` and the result, to make
@@ -255,10 +253,6 @@ class CORE_EXPORT OffsetMapping final : public GarbageCollected<OffsetMapping> {
   base::span<const OffsetMappingUnit> GetMappingUnitsForTextContentOffsetRange(
       unsigned start,
       unsigned end) const;
-
-  // Returns the first |OffsetMappingUnit| where |TextContentStart() >=
-  // offset| including unit for generated content.
-  const OffsetMappingUnit* GetFirstMappingUnit(unsigned offset) const;
 
   // Returns the last |OffsetMappingUnit| where |TextContentStart() >= offset|
   // including unit for generated content.

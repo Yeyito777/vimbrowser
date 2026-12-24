@@ -56,15 +56,8 @@ class PLATFORM_EXPORT ServiceWorkerRouterInfo
     return actual_source_type_;
   }
 
-  std::uint64_t RouteRuleNum() const { return route_rule_num_; }
-
   void SetRouteRuleNum(std::uint64_t route_rule_num) {
     route_rule_num_ = route_rule_num;
-  }
-
-  const std::optional<network::mojom::ServiceWorkerStatus>&
-  EvaluationWorkerStatus() const {
-    return evaluation_worker_status_;
   }
 
   void SetEvaluationWorkerStatus(
@@ -73,15 +66,9 @@ class PLATFORM_EXPORT ServiceWorkerRouterInfo
     evaluation_worker_status_ = evaluation_worker_status;
   }
 
-  const base::TimeDelta& RouterEvaluationTime() const {
-    return router_evaluation_time_;
-  }
-
   void SetRouterEvaluationTime(const base::TimeDelta& router_evaluation_time) {
     router_evaluation_time_ = router_evaluation_time;
   }
-
-  const base::TimeDelta& CacheLookupTime() const { return cache_lookup_time_; }
 
   void SetCacheLookupTime(const base::TimeDelta& cache_lookup_time) {
     cache_lookup_time_ = cache_lookup_time;

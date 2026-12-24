@@ -96,8 +96,6 @@ class CORE_EXPORT WindowPerformance final : public Performance,
   // ContainerTiming support is enabled
   bool IsContainerTimingEnabled();
 
-  bool FirstInputDetected() const { return !!first_input_timing_; }
-
   void WillShowModalDialog();
 
   // EventTimingProcessingStart and EventTimingProcessingEnd are together used

@@ -22,10 +22,6 @@ namespace blink {
 
 static bool g_simulate_raster_under_invalidations = false;
 
-void RasterInvalidationTracking::SimulateRasterUnderInvalidations(bool enable) {
-  g_simulate_raster_under_invalidations = enable;
-}
-
 bool RasterInvalidationTracking::ShouldAlwaysTrack() {
   return RuntimeEnabledFeatures::PaintUnderInvalidationCheckingEnabled() ||
          IsTracingRasterInvalidations();

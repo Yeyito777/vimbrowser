@@ -68,14 +68,10 @@ class PLATFORM_EXPORT UTF16TextIterator {
   unsigned Offset() const { return offset_; }
   unsigned Size() const { return size_; }
   const UChar* Characters() const { return characters_; }
-  const UChar* GlyphEnd() const {
-    return UNSAFE_TODO(characters_ + current_glyph_length_);
-  }
 
  private:
   bool IsValidSurrogatePair(UChar32&);
   bool ConsumeSurrogatePair(UChar32&);
-  void ConsumeMultipleUChar();
 
   const UChar* characters_;
   const UChar* const characters_end_;

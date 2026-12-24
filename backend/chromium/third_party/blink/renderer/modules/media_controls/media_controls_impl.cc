@@ -1887,11 +1887,6 @@ MediaControlsImpl::RemainingTimeDisplay() const {
   return *duration_display_;
 }
 
-MediaControlToggleClosedCaptionsButtonElement&
-MediaControlsImpl::ToggleClosedCaptions() {
-  return *toggle_closed_captions_button_;
-}
-
 bool MediaControlsImpl::ShouldActAsAudioControls() const {
   // A video element should act like an audio element when it has an audio track
   // but no video track.

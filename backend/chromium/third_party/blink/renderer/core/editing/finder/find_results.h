@@ -64,8 +64,6 @@ class CORE_EXPORT FindResults {
   MatchResultICU front() const;
   MatchResultICU back() const;
 
-  unsigned CountForTesting() const;
-
  private:
   String search_text_;
   const FindBuffer* find_buffer_;

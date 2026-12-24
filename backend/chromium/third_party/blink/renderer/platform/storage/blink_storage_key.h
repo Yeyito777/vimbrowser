@@ -58,9 +58,6 @@ class PLATFORM_EXPORT BlinkStorageKey {
   // (1E) Construct for the provided isolation_info.
   // Only in StorageKey, but could be added if needed.
 
-  // (1F) Construct a first-party storage key for tests.
-  static BlinkStorageKey CreateFromStringForTesting(const String& origin);
-
   // (1G) Copy, move, and destruct.
   BlinkStorageKey(const BlinkStorageKey& other) = default;
   BlinkStorageKey& operator=(const BlinkStorageKey& other) = default;
@@ -158,13 +155,6 @@ class PLATFORM_EXPORT BlinkStorageKey {
 
   // (5A) Serialize to string for use in debugging only.
   String ToDebugString() const;
-
-  // (5B) Check exact match for testing only.
-  // Checks if every single member in this key matches those in `other`.
-  // Since the *_if_third_party_enabled_ fields aren't used normally
-  // this function is only useful for testing purposes.
-  // TODO(crbug.com/1159586): Remove when no longer needed.
-  bool ExactMatchForTesting(const blink::BlinkStorageKey& other) const;
 
   // [Block 6 - Other Utility] - These don't exist in StorageKey.
 

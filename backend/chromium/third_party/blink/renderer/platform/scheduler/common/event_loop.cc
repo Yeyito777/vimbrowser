@@ -100,10 +100,6 @@ void EventLoop::DetachScheduler(FrameOrWorkerScheduler* scheduler) {
   schedulers_.erase(scheduler);
 }
 
-bool EventLoop::IsSchedulerAttachedForTest(FrameOrWorkerScheduler* scheduler) {
-  return schedulers_.Contains(scheduler);
-}
-
 // static
 void EventLoop::RunPendingMicrotask(void* data) {
   TRACE_EVENT0("renderer.scheduler", "RunPendingMicrotask");

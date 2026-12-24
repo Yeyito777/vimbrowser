@@ -48,18 +48,6 @@ void ObjectPainter::PaintOutline(const PaintInfo& paint_info,
                                     info, style_to_use);
 }
 
-void ObjectPainter::PaintInlineChildrenOutlines(const PaintInfo& paint_info) {
-  DCHECK(ShouldPaintDescendantOutlines(paint_info.phase));
-
-  PaintInfo paint_info_for_descendants = paint_info.ForDescendants();
-  for (LayoutObject* child = layout_object_.SlowFirstChild(); child;
-       child = child->NextSibling()) {
-    if (child->IsLayoutInline() &&
-        !To<LayoutInline>(child)->HasSelfPaintingLayer())
-      child->Paint(paint_info_for_descendants);
-  }
-}
-
 void ObjectPainter::PaintAllPhasesAtomically(const PaintInfo& paint_info) {
   // Pass kSelectionDragImage and kTextClip to the descendants so that
   // they will paint for selection and text clip respectively. We don't need

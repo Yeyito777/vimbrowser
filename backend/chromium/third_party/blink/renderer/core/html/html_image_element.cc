@@ -865,10 +865,6 @@ float HTMLImageElement::SourceSize(Element& element) {
   return source_size_val_res.value;
 }
 
-void HTMLImageElement::ForceReload() const {
-  GetImageLoader().UpdateFromElement(ImageLoader::kUpdateForcedReload);
-}
-
 void HTMLImageElement::SelectSourceURL(
     ImageLoader::UpdateFromElementBehavior behavior) {
   if (!GetDocument().IsActive())
@@ -946,17 +942,6 @@ void HTMLImageElement::EnsurePrimaryContent() {
 
 bool HTMLImageElement::IsCollapsed() const {
   return layout_disposition_ == LayoutDisposition::kCollapsed;
-}
-
-void HTMLImageElement::SetAutoSizesUsecounter() {
-  if (listener_ && HasLazyLoadingAttribute()) {
-    UseCounter::Count(
-        GetDocument(),
-        HasSizesAttribute()
-            ? WebFeature::kViewportDependentLazyLoadedImageWithSizesAttribute
-            : WebFeature::
-                  kViewportDependentLazyLoadedImageWithoutSizesAttribute);
-  }
 }
 
 void HTMLImageElement::SetLayoutDisposition(

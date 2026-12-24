@@ -65,7 +65,6 @@ class CORE_EXPORT ContextMenuController
 
   void CustomContextMenuItemSelected(unsigned action);
 
-  Node* ContextMenuImageNodeForFrame(LocalFrame*);
   Node* ContextMenuNodeForFrame(LocalFrame*);
 
   // mojom::blink::ContextMenuClient methods.

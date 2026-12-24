@@ -21,8 +21,6 @@ enum class FrameOriginType {
   kMaxValue = kCrossOriginToMainFrame,
 };
 
-FrameOriginType GetFrameOriginType(FrameScheduler* frame_scheduler);
-
 perfetto::StaticString FrameOriginTypeToString(FrameOriginType origin);
 
 }  // namespace scheduler

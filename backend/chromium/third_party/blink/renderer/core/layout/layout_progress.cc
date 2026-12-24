@@ -81,11 +81,6 @@ bool LayoutProgress::IsDeterminate() const {
           HTMLProgressElement::kInvalidPosition != GetPosition());
 }
 
-bool LayoutProgress::IsAnimationTimerActive() const {
-  NOT_DESTROYED();
-  return animation_timer_.IsActive();
-}
-
 bool LayoutProgress::IsAnimating() const {
   NOT_DESTROYED();
   return animating_;

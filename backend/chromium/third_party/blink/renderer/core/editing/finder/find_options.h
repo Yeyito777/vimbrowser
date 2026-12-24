@@ -67,10 +67,6 @@ class FindOptions {
     return *this;
   }
 
-  // Used for window.find() or execCommand('find').
-  // TODO(yosin) Once find UI works on flat tree and it doesn't use
-  // `rangeOfString()`, we should get rid of the FindApiCall flag.
-  bool IsFindApiCall() const { return find_api_call_; }
   constexpr FindOptions& SetFindApiCall(bool flag) {
     find_api_call_ = flag;
     return *this;

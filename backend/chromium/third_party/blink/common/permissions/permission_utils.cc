@@ -246,19 +246,6 @@ PermissionType PermissionDescriptorToPermissionType(
   return permission_type_optional.value();
 }
 
-std::vector<PermissionType> PermissionDescriptorToPermissionTypes(
-    const std::vector<PermissionDescriptorPtr>& descriptors) {
-  std::vector<PermissionType> permission_types;
-  permission_types.reserve(descriptors.size());
-
-  for (const auto& descriptor : descriptors) {
-    permission_types.emplace_back(
-        PermissionDescriptorToPermissionType(descriptor));
-  }
-
-  return permission_types;
-}
-
 std::optional<PermissionType> PermissionDescriptorInfoToPermissionType(
     mojom::PermissionName name,
     bool midi_sysex,

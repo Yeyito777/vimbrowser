@@ -83,17 +83,6 @@ class CORE_EXPORT SoftNavigationPaintAttributionTracker
     return state ? state->GetSoftNavigationContext() : nullptr;
   }
 
-  // Returns true if the node is attributable to the given context, and false
-  // otherwise. The node must be an image, text aggregation node, or something
-  // explicitly modified, otherwise this returns false.
-  bool IsAttributable(Node* node, SoftNavigationContext* context) const {
-    if (context == nullptr) {
-      return false;
-    }
-    auto* state = GetNodeState(node);
-    return state && state->GetSoftNavigationContext() == context;
-  }
-
   // Called during the pre-paint phase to propagate the `SoftNavigationContext`
   // associated with task attributable modified DOM nodes to descendant nodes.
   // Returns a `PrePaintUpdateResult` indicating whether the current

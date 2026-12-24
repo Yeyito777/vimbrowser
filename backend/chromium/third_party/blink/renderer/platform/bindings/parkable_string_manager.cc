@@ -562,17 +562,6 @@ bool ParkableStringManager::HasPendingWork() const {
   return !unparked_strings_.empty() || !parked_strings_.empty();
 }
 
-bool ParkableStringManager::IsOnParkedMapForTesting(
-    ParkableStringImpl* string) {
-  auto it = parked_strings_.find(string->digest());
-  return it != parked_strings_.end();
-}
-
-bool ParkableStringManager::IsOnDiskMapForTesting(ParkableStringImpl* string) {
-  auto it = on_disk_strings_.find(string->digest());
-  return it != on_disk_strings_.end();
-}
-
 ParkableStringManager::ParkableStringManager()
     : task_runner_(Thread::MainThread()->GetTaskRunner(
           MainThreadTaskRunnerRestricted())),

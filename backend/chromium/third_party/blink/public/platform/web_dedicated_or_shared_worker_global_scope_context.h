@@ -96,7 +96,6 @@ class BLINK_PLATFORM_EXPORT WebDedicatedOrSharedWorkerGlobalScopeContext
   virtual void set_container_is_shared_worker(bool is_sharedworker) = 0;
 
   using RewriteURLFunction = WebURL (*)(std::string_view, bool);
-  static void InstallRewriteURLFunction(RewriteURLFunction rewrite_url);
 };
 
 }  // namespace blink

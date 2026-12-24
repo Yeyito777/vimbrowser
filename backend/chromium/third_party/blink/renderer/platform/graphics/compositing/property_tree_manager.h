@@ -326,7 +326,6 @@ class PropertyTreeManager {
       const TransformPaintPropertyNode& transform,
       const EffectPaintPropertyNode* next_effect);
 
-  void CollectAnimationElementId(CompositorElementId);
   void BuildEffectNodesRecursively(const EffectPaintPropertyNode& next_effect);
   void ForceRenderSurfaceIfSyntheticRoundedCornerClip(EffectState& state);
 

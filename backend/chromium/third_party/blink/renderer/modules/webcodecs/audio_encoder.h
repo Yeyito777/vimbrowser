@@ -75,8 +75,6 @@ class MODULES_EXPORT AudioEncoder : public EncoderBase<AudioEncoderTraits> {
   static ScriptPromise<AudioEncoderSupport>
   isConfigSupported(ScriptState*, const AudioEncoderConfig*, ExceptionState&);
 
-  int GetMaxActiveEncodesForTesting() const { return kMaxActiveEncodes; }
-
  protected:
   using Base = EncoderBase<AudioEncoderTraits>;
   using ParsedConfig = AudioEncoderTraits::ParsedConfig;

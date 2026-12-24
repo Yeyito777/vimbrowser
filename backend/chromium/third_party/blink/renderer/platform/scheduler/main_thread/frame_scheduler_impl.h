@@ -219,7 +219,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   void OnPageSchedulerDeletion();
 
   void RemoveThrottleableQueueFromBudgetPools(MainThreadTaskQueue*);
-  void ApplyPolicyToThrottleableQueue();
   ThrottlingType ComputeThrottlingType();
   SchedulingLifecycleState CalculateLifecycleState(
       ObserverType type) const override;
@@ -229,10 +228,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
 
   void OnAddedAggressiveThrottlingOptOut();
   void OnRemovedAggressiveThrottlingOptOut();
-
-  FrameTaskQueueController* FrameTaskQueueControllerForTest() {
-    return frame_task_queue_controller_.get();
-  }
 
   // Create the QueueTraits for a specific TaskType. This returns std::nullopt
   // for loading tasks and non-frame-level tasks.

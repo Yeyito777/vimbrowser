@@ -122,22 +122,12 @@ class MODULES_EXPORT IDBValueWrapper {
   // WrapIfBiggerThan().
   std::unique_ptr<IDBValue> Build() &&;
 
-  size_t DataLengthBeforeWrapInBytes() { return original_data_length_; }
-
   // MIME type used for Blobs that wrap IDBValues.
   static constexpr const char* kWrapMimeType =
       "application/vnd.blink-idb-value-wrapper";
 
   // Used to serialize the wrapped value. Exposed for testing.
   static void WriteVarInt(unsigned value, Vector<char>& output);
-
-  void set_wrapping_threshold_for_test(unsigned threshold) {
-    wrapping_threshold_override_ = threshold;
-  }
-
-  void set_compression_threshold_for_test(size_t threshold) {
-    compression_threshold_override_ = threshold;
-  }
 
  private:
   // Evaluates if the specified uncompressed length merits a compression

@@ -138,11 +138,6 @@ class ParsingContext {
       const Vector<String>& origin_strings,
       const network::OriginWithPossibleWildcards::NodeType type);
 
-
-  // This function should be called after Allowlist Histograms related flags
-  // have been captured.
-  void RecordAllowlistTypeUsage(size_t origin_count);
-
   PolicyParserMessageBuffer& logger_;
   const SecurityOrigin& self_origin_;
   const SecurityOrigin* const src_origin_;
@@ -717,32 +712,6 @@ network::ParsedPermissionsPolicy PermissionsPolicyParser::ParsePolicyFromNode(
       .ParsePolicyFromNode(policy);
 }
 
-network::ParsedPermissionsPolicy
-PermissionsPolicyParser::ParseFeaturePolicyForTest(
-    const String& policy,
-    const SecurityOrigin& self_origin,
-    const SecurityOrigin* src_origin,
-    PolicyParserMessageBuffer& logger,
-    const FeatureNameMap& feature_names,
-    ExecutionContext* execution_context) {
-  return ParsingContext(logger, self_origin, src_origin, feature_names,
-                        execution_context)
-      .ParseFeaturePolicy(policy);
-}
-
-network::ParsedPermissionsPolicy
-PermissionsPolicyParser::ParsePermissionsPolicyForTest(
-    const String& policy,
-    const SecurityOrigin& self_origin,
-    const SecurityOrigin* src_origin,
-    PolicyParserMessageBuffer& logger,
-    const FeatureNameMap& feature_names,
-    ExecutionContext* execution_context) {
-  return ParsingContext(logger, self_origin, src_origin, feature_names,
-                        execution_context)
-      .ParsePermissionsPolicy(policy);
-}
-
 bool IsFeatureDeclared(network::mojom::PermissionsPolicyFeature feature,
                        const network::ParsedPermissionsPolicy& policy) {
   return std::ranges::contains(
@@ -784,18 +753,6 @@ bool AllowFeatureEverywhereIfNotPresent(
   allowlist.matches_opaque_src = true;
   policy.push_back(allowlist);
   return true;
-}
-
-void DisallowFeature(network::mojom::PermissionsPolicyFeature feature,
-                     network::ParsedPermissionsPolicy& policy) {
-  RemoveFeatureIfPresent(feature, policy);
-  DisallowFeatureIfNotPresent(feature, policy);
-}
-
-void AllowFeatureEverywhere(network::mojom::PermissionsPolicyFeature feature,
-                            network::ParsedPermissionsPolicy& policy) {
-  RemoveFeatureIfPresent(feature, policy);
-  AllowFeatureEverywhereIfNotPresent(feature, policy);
 }
 
 const Vector<String> GetAvailableFeatures(ExecutionContext* execution_context) {

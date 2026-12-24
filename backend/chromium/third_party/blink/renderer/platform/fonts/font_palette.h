@@ -133,8 +133,6 @@ class PLATFORM_EXPORT FontPalette : public RefCounted<FontPalette> {
     match_font_family_ = family_name;
   }
 
-  AtomicString GetMatchFamilyName() { return match_font_family_; }
-
   scoped_refptr<const FontPalette> GetStart() const {
     DCHECK(IsInterpolablePalette());
     return start_;

@@ -971,8 +971,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
 
   void SamplerParameter(WebGLSampler*, GLenum, GLfloat, GLint, bool);
 
-  bool IsBufferBoundToTransformFeedback(WebGLBuffer*);
-  bool IsBufferBoundToNonTransformFeedback(WebGLBuffer*);
   virtual bool ValidateBufferTargetCompatibility(const char*,
                                                  GLenum,
                                                  WebGLBuffer*);
@@ -991,8 +989,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
   bool CheckAndTranslateAttachments(const char* function_name,
                                     GLenum,
                                     Vector<GLenum>&);
-
-  gfx::Rect GetTextureSourceSubRectangle(GLsizei width, GLsizei height);
 
   /* WebGLRenderingContextBase overrides */
   unsigned GetMaxWebGLLocationLength() const override { return 1024; }
@@ -1043,10 +1039,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
                                        WebGLBuffer**,
                                        void** out_destination_data_ptr,
                                        int64_t* out_destination_byte_length);
-  const char* ValidateGetBufferSubDataBounds(const char* function_name,
-                                             WebGLBuffer*,
-                                             GLintptr source_byte_offset,
-                                             int64_t destination_byte_length);
 
   void RemoveBoundBuffer(WebGLBuffer*) override;
 

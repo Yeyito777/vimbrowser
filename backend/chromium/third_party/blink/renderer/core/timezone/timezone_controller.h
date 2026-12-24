@@ -76,8 +76,6 @@ class CORE_EXPORT TimeZoneController final
   // only if no other override is currently active.
   static TimeZoneOverrideResult SetTimeZoneOverride(const String& timezone_id);
 
-  static void ChangeTimeZoneForTesting(const String&);
-
  private:
   TimeZoneController();
   static TimeZoneController& instance();
