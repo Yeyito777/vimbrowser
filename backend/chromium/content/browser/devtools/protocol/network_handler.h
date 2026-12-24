@@ -341,9 +341,6 @@ class NetworkHandler : public DevToolsDomainHandler,
       const std::string& devtools_request_id,
       const std::vector<network::mojom::HttpRawHeaderPairPtr>&
           response_headers);
-  void OnTrustTokenOperationDone(
-      const std::string& devtools_request_id,
-      const network::mojom::TrustTokenOperationResult& result);
 
   void OnPolicyContainerHostUpdated();
   bool enabled() const { return enabled_; }

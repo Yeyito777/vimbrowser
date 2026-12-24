@@ -2504,47 +2504,6 @@ std::optional<String> GetBlockedReasonFor(
   return {protocol::Network::BlockedReasonEnum::Other};
 }
 
-String GetTrustTokenOperationType(
-    network::mojom::TrustTokenOperationType operation) {
-  switch (operation) {
-    case network::mojom::TrustTokenOperationType::kIssuance:
-      return protocol::Network::TrustTokenOperationTypeEnum::Issuance;
-    case network::mojom::TrustTokenOperationType::kRedemption:
-      return protocol::Network::TrustTokenOperationTypeEnum::Redemption;
-    case network::mojom::TrustTokenOperationType::kSigning:
-      return protocol::Network::TrustTokenOperationTypeEnum::Signing;
-  }
-}
-
-String GetTrustTokenRefreshPolicy(
-    network::mojom::TrustTokenRefreshPolicy policy) {
-  switch (policy) {
-    case network::mojom::TrustTokenRefreshPolicy::kUseCached:
-      return protocol::Network::TrustTokenParams::RefreshPolicyEnum::UseCached;
-    case network::mojom::TrustTokenRefreshPolicy::kRefresh:
-      return protocol::Network::TrustTokenParams::RefreshPolicyEnum::Refresh;
-  }
-}
-
-std::unique_ptr<protocol::Network::TrustTokenParams> BuildTrustTokenParams(
-    const network::mojom::TrustTokenParams& params) {
-  auto protocol_params =
-      protocol::Network::TrustTokenParams::Create()
-          .SetOperation(GetTrustTokenOperationType(params.operation))
-          .SetRefreshPolicy(GetTrustTokenRefreshPolicy(params.refresh_policy))
-          .Build();
-
-  if (!params.issuers.empty()) {
-    auto issuers = std::make_unique<protocol::Array<protocol::String>>();
-    for (const auto& issuer : params.issuers) {
-      issuers->push_back(issuer.Serialize());
-    }
-    protocol_params->SetIssuers(std::move(issuers));
-  }
-
-  return protocol_params;
-}
-
 }  // namespace
 
 void NetworkHandler::PrefetchRequestWillBeSent(
@@ -2667,10 +2626,6 @@ void NetworkHandler::NavigationRequestWillBeSent(
 
   const blink::mojom::BeginNavigationParams& begin_params =
       nav_request.begin_params();
-  if (begin_params.trust_token_params) {
-    request->SetTrustTokenParams(
-        BuildTrustTokenParams(*begin_params.trust_token_params));
-  }
 
   if (host_) {
     if (nav_request.frame_tree_node()->IsOutermostMainFrame()) {
@@ -2724,10 +2679,6 @@ void NetworkHandler::RequestSent(
           .Build();
   if (!url_fragment.empty())
     request_object->SetUrlFragment(url_fragment);
-  if (request_info.trust_token_params) {
-    request_object->SetTrustTokenParams(
-        BuildTrustTokenParams(*request_info.trust_token_params));
-  }
 
   if (request_info.is_ad_related) {
     request_object->SetIsAdRelated(true);
@@ -3745,12 +3696,6 @@ CreateNetworkFactoryForDevTools(
     return {};
   }
 
-  // Don't allow trust token redemption.
-  params->trust_token_redemption_policy =
-      network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-  // Don't allow trust token issuance.
-  params->trust_token_issuance_policy =
-      network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
   // Let DevTools fetch resources without CORS and ORB. Source maps are valid
   // JSON and would otherwise require a CORS fetch + correct response headers.
   // See BUG(chromium:1076435) for more context.
@@ -3851,8 +3796,6 @@ void NetworkHandler::LoadNetworkResource(
         frame->BuildClientSecurityState(),
         /*coep_reporter=*/mojo::NullRemote(),
         /*dip_reporter=*/mojo::NullRemote(), frame->GetProcess(),
-        network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
-        network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
         frame->GetCookieSettingOverrides(),
         /*network_restrictions_id=*/std::nullopt,
         "NetworkHandler::LoadNetworkResource");
@@ -3906,77 +3849,6 @@ DispatchResponse NetworkHandler::SetCookieControls(
       disable_third_party_cookie_heuristics;
 
   return Response::Success();
-}
-
-namespace {
-
-String GetTrustTokenOperationStatus(
-    network::mojom::TrustTokenOperationStatus status) {
-  switch (status) {
-    case network::mojom::TrustTokenOperationStatus::kOk:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::Ok;
-    case network::mojom::TrustTokenOperationStatus::kInvalidArgument:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          InvalidArgument;
-    case network::mojom::TrustTokenOperationStatus::kMissingIssuerKeys:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          MissingIssuerKeys;
-    case network::mojom::TrustTokenOperationStatus::kFailedPrecondition:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          FailedPrecondition;
-    case network::mojom::TrustTokenOperationStatus::kResourceExhausted:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          ResourceExhausted;
-    case network::mojom::TrustTokenOperationStatus::kAlreadyExists:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          AlreadyExists;
-    case network::mojom::TrustTokenOperationStatus::kResourceLimited:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          ResourceLimited;
-    case network::mojom::TrustTokenOperationStatus::kUnauthorized:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          Unauthorized;
-    case network::mojom::TrustTokenOperationStatus::kBadResponse:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          BadResponse;
-    case network::mojom::TrustTokenOperationStatus::kInternalError:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          InternalError;
-    case network::mojom::TrustTokenOperationStatus::kUnknownError:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          UnknownError;
-    case network::mojom::TrustTokenOperationStatus::
-        kOperationSuccessfullyFulfilledLocally:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          FulfilledLocally;
-    case network::mojom::TrustTokenOperationStatus::kSiteIssuerLimit:
-      return protocol::Network::TrustTokenOperationDone::StatusEnum::
-          SiteIssuerLimit;
-  }
-}
-
-}  // namespace
-
-void NetworkHandler::OnTrustTokenOperationDone(
-    const std::string& devtools_request_id,
-    const network::mojom::TrustTokenOperationResult& result) {
-  if (!enabled_)
-    return;
-
-  std::optional<String> top_level_origin;
-  if (result.top_level_origin) {
-    top_level_origin = result.top_level_origin->Serialize();
-  }
-  std::optional<String> issuer;
-  if (result.issuer) {
-    issuer = result.issuer->Serialize();
-  }
-
-  frontend()->TrustTokenOperationDone(
-      GetTrustTokenOperationStatus(result.status),
-      GetTrustTokenOperationType(result.operation), devtools_request_id,
-      std::move(top_level_origin), std::move(issuer),
-      result.issued_token_count);
 }
 
 void NetworkHandler::OnPolicyContainerHostUpdated() {

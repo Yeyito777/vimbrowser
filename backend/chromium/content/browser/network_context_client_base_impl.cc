@@ -19,7 +19,6 @@
 #include "content/public/common/content_client.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/net_errors.h"
-#include "services/network/public/mojom/trust_tokens.mojom.h"
 
 namespace content {
 

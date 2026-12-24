@@ -29,7 +29,6 @@
 #include "services/network/public/cpp/request_mode.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/fetch_api.mojom-blink.h"
-#include "services/network/public/mojom/trust_tokens.mojom-blink.h"
 #include "services/network/public/mojom/url_loader_factory.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/scheme_registry.h"
@@ -56,7 +55,6 @@
 #include "third_party/blink/renderer/core/fetch/form_data_bytes_consumer.h"
 #include "third_party/blink/renderer/core/fetch/place_holder_bytes_consumer.h"
 #include "third_party/blink/renderer/core/fetch/response.h"
-#include "third_party/blink/renderer/core/fetch/trust_token_to_mojom.h"
 #include "third_party/blink/renderer/core/fileapi/blob.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/frame.h"
@@ -206,31 +204,6 @@ bool HasNonEmptyLocationHeader(const FetchHeaderList* headers) {
   if (!headers->Get(http_names::kLocation, value))
     return false;
   return !value.empty();
-}
-
-const char* SerializeTrustTokenOperationType(
-    network::mojom::TrustTokenOperationType operation_type) {
-  switch (operation_type) {
-    case network::mojom::blink::TrustTokenOperationType::kIssuance:
-      return "Issuance";
-    case network::mojom::blink::TrustTokenOperationType::kRedemption:
-      return "Redemption";
-    case network::mojom::blink::TrustTokenOperationType::kSigning:
-      return "Signing";
-  }
-}
-
-// Logs a net error describing why a fetch with Trust Tokens parameters
-// failed. This is a temporary measure for debugging a surprisingly high
-// incidence of "TypeError: Failed to fetch" when executing Trust Tokens
-// issuance operations (crbug.com/1128174).
-void HistogramNetErrorForTrustTokensOperation(
-    network::mojom::blink::TrustTokenOperationType operation_type,
-    int net_error) {
-  base::UmaHistogramSparse(
-      base::StrCat({"Net.TrustTokens.NetErrorForFetchFailure", ".",
-                    SerializeTrustTokenOperationType(operation_type)}),
-      net_error);
 }
 
 class FetchManagerResourceRequestContext final : public ResourceRequestContext {
@@ -854,20 +827,6 @@ void FetchManager::Loader::DidFail(uint64_t identifier,
     RecordBlobFetchNetErrorCode(-error.ErrorCode());
   }
 
-  if (GetFetchRequestData() && GetFetchRequestData()->TrustTokenParams()) {
-    HistogramNetErrorForTrustTokensOperation(
-        GetFetchRequestData()->TrustTokenParams()->operation,
-        error.ErrorCode());
-  }
-
-  if (error.TrustTokenOperationError() !=
-      network::mojom::blink::TrustTokenOperationStatus::kOk) {
-    Failed(String(),
-           TrustTokenErrorToDOMException(error.TrustTokenOperationError()),
-           IdentifiersFactory::SubresourceRequestId(identifier));
-    return;
-  }
-
   std::optional<base::UnguessableToken> issue_id;
   std::optional<String> issue_summary;
   if (const auto& cors_error_status = error.CorsErrorStatus()) {
@@ -1117,7 +1076,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
   request.SetFetchLikeAPI(true);
   request.SetHttpMethod(fetch_request_data_->Method());
   request.SetFetchWindowId(fetch_request_data_->WindowId());
-  request.SetTrustTokenParams(fetch_request_data_->TrustTokenParams());
   request.SetMode(fetch_request_data_->Mode());
   request.SetTargetAddressSpace(fetch_request_data_->TargetAddressSpace());
 

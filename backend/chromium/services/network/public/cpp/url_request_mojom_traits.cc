@@ -27,7 +27,6 @@
 #include "services/network/public/mojom/devtools_observer.mojom.h"
 #include "services/network/public/mojom/fetch_retry_options.mojom.h"
 #include "services/network/public/mojom/ip_address_space.mojom.h"
-#include "services/network/public/mojom/trust_tokens.mojom.h"
 #include "services/network/public/mojom/url_loader.mojom-shared.h"
 #include "services/network/public/mojom/url_request.mojom.h"
 #include "services/network/public/mojom/web_bundle_handle.mojom.h"
@@ -154,16 +153,7 @@ bool StructTraits<
       !data.ReadSocketTag(&out->socket_tag) ||
       !data.ReadPermissionsPolicy(&out->permissions_policy) ||
       !data.ReadFetchRetryOptions(&out->fetch_retry_options)) {
-    // Note that data.ReadTrustTokenParams is temporarily handled below.
     return false;
-  }
-
-  // Temporarily separated from the remainder of the deserialization in order to
-  // help debug crbug.com/1062637.
-  if (!data.ReadTrustTokenParams(&out->trust_token_params.as_ptr())) {
-    // We don't return false here to avoid duplicate reports.
-    out->trust_token_params = std::nullopt;
-    base::debug::DumpWithoutCrashing();
   }
 
   out->update_first_party_url_on_redirect =

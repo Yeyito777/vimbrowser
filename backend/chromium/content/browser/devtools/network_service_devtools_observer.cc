@@ -116,16 +116,6 @@ void NetworkServiceDevToolsObserver::OnEarlyHintsResponse(
                    devtools_request_id, headers);
 }
 
-void NetworkServiceDevToolsObserver::OnTrustTokenOperationDone(
-    const std::string& devtools_request_id,
-    network::mojom::TrustTokenOperationResultPtr result) {
-  auto* host = GetDevToolsAgentHost();
-  if (!host)
-    return;
-  DispatchToAgents(host, &protocol::NetworkHandler::OnTrustTokenOperationDone,
-                   devtools_request_id, *result);
-}
-
 void NetworkServiceDevToolsObserver::OnLocalNetworkRequest(
     const std::optional<std::string>& devtools_request_id,
     const GURL& url,

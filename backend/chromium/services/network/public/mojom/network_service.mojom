@@ -34,7 +34,6 @@ import "services/network/public/mojom/parsed_headers.mojom";
 import "services/network/public/mojom/proxy_config.mojom";
 import "services/network/public/mojom/schemeful_site.mojom";
 import "services/network/public/mojom/system_dns_resolution.mojom";
-import "services/network/public/mojom/trust_tokens.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
 import "services/network/public/mojom/url_response_head.mojom";
@@ -293,13 +292,6 @@ interface NetworkService {
   // Called on state changes of the Android application.
   [EnableIf=is_android]
   OnApplicationStateChange(mojo_base.mojom.ApplicationState state);
-
-  // Sets Trust Tokens key commitment state. |raw_commitments| is the
-  // JSON-encoded string representation of a collection of issuers' key
-  // commitments according to the format specified, for now, in the Trust
-  // Tokens design doc:
-  // https://docs.google.com/document/d/1TNnya6B8pyomDK2F1R9CL3dY10OAmqWlnCxsWyOBDVQ/edit#heading=h.z52drgpfgulz.
-  SetTrustTokenKeyCommitments(string raw_commitments) => ();
 
   // Disables or enables CT Enforcement.
   [EnableIf=is_ct_supported]

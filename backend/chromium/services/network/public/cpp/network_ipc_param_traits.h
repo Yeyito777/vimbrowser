@@ -24,7 +24,6 @@
 #include "net/ssl/ssl_info.h"
 #include "services/network/public/cpp/net_ipc_param_traits.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
-#include "services/network/public/mojom/trust_tokens.mojom-shared.h"
 #include "url/ipc/url_param_traits.h"
 #include "url/origin.h"
 
@@ -45,8 +44,5 @@ IPC_ENUM_TRAITS_MAX_VALUE(network::mojom::RequestMode,
 
 IPC_ENUM_TRAITS_MAX_VALUE(network::mojom::FetchResponseType,
                           network::mojom::FetchResponseType::kMaxValue)
-
-IPC_ENUM_TRAITS_MAX_VALUE(network::mojom::TrustTokenOperationStatus,
-                          network::mojom::TrustTokenOperationStatus::kMaxValue)
 
 #endif  // SERVICES_NETWORK_PUBLIC_CPP_NETWORK_IPC_PARAM_TRAITS_H_

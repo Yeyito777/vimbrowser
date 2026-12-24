@@ -22,9 +22,6 @@ per-file unencoded_digests*=file://third_party/blink/SECURITY_OWNERS
 per-file web_sandbox_flags*=file://third_party/blink/SECURITY_OWNERS
 per-file x_frame_options*=file://third_party/blink/SECURITY_OWNERS
 
-# Files and features related to component:Internals>Network>TrustTokens
-per-file trust_token*=file://services/network/trust_tokens/OWNERS
-
 # Files related to Client Hints.
 per-file client_hints*=file://components/embedder_support/OWNERS
 

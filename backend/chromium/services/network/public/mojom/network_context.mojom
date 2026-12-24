@@ -59,7 +59,6 @@ import "services/network/public/mojom/ssl_config.mojom";
 import "services/network/public/mojom/storage_access_api.mojom";
 import "services/network/public/mojom/tcp_socket.mojom";
 import "services/network/public/mojom/transferable_directory.mojom";
-import "services/network/public/mojom/trust_tokens.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_loader_factory.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
@@ -248,15 +247,6 @@ struct NetworkContextFilePaths {
   // in-memory cookie store is used if it's empty, or if `data_directory` is
   // empty.
   mojo_base.mojom.FilePath? cookie_database_name;
-
-  // Points to the Trust Token database file name inside `data_directory`. An
-  // in-memory trust token store is used if it's empty, or if `data_directory`
-  // is empty, or (through a fallback in the initialization logic; see
-  // SQLiteTrustTokenPersister's comments) if initialization fails.
-  //
-  // Initializing the on-disk database takes place asynchronously, so requests
-  // near startup may not support Trust Tokens protocol operations.
-  mojo_base.mojom.FilePath? trust_token_database_name;
 
   // The name of the file to store cached server properties (Like HTTP2 and QUIC
   // support) inside `data_directory`. This information is used as a performance
@@ -532,9 +522,6 @@ struct NetworkContextParams {
   // for details of these behaviors.
   NetworkContextFilePaths? file_paths;
 
-  // Is true, Trust Token operations should be blocked.
-  bool block_trust_tokens;
-
   // Whether "Compression dictionary transport" feature should be enabled.
   bool shared_dictionary_enabled = false;
 
@@ -697,29 +684,6 @@ struct URLLoaderFactoryOverride {
   bool skip_cors_enabled_scheme_check = false;
 };
 
-// Type for verdict on whether to forbid a Trust Tokens operation, based on
-// permissions policy of the relevant context.
-// (https://github.com/wicg/trust-token-api).
-//
-// kForbid is for requests from subframes with the underlying operation's
-// Permissions Policy feature disabled by (1) policies inherited from their
-// parents, or (2) the frames' iframe tag attributes.
-//
-// Note: Response headers can also disable a Trust Token operation Permissions
-// Policy feature. This will not necessarily be reflected in the the enum's
-// value. The response headers' value is only available from an untrusted
-// source.
-// - If the renderer behaves correctly, renderer-side checks guarantee that
-// these operations will not be executed in frames with the policy disabled
-// via response headers.
-// - If the renderer doesn't behave correctly, there's no point in
-// propagating the renderer's untrusted report about the response headers'
-// value.
-enum TrustTokenOperationPolicyVerdict {
-  kForbid,
-  kPotentiallyPermit,
-};
-
 struct URLLoaderFactoryParams {
   // Process that will be using the URLLoaderFactory to initiate HTTP requests.
   // (This is *not* necessarily the same process that creates the factory,
@@ -822,26 +786,6 @@ struct URLLoaderFactoryParams {
 
   // Used to notify devtools about events.
   pending_remote<DevToolsObserver>? devtools_observer;
-
-  // If this equals kForbid, the context to which this loader is bound does not
-  // allow Trust Tokens (https://github.com/wicg/trust-token-api) issuance
-  // operation.
-  //
-  // TODO(crbug.com/40126948): Once Permissions Policy headers are available
-  // from a trusted source, it would be good to set this depending on the
-  // headers' values, too.
-  TrustTokenOperationPolicyVerdict trust_token_issuance_policy =
-      kPotentiallyPermit;
-
-  // If this equals kForbid, the context to which this loader is bound does not
-  // allow any Trust Tokens (https://github.com/wicg/trust-token-api)
-  // redemption or signing operations.
-  //
-  // TODO(crbug.com/40126948): Once Permissions Policy headers are available
-  // from a trusted source, it would be good to set this depending on the
-  // headers' values, too.
-  TrustTokenOperationPolicyVerdict trust_token_redemption_policy =
-      kPotentiallyPermit;
 
   // TODO(lukasza): https://crbug.com/1151008: Consider removing this
   // diagnostic aid once the bug is understood.
@@ -954,53 +898,6 @@ interface NetworkContext {
       CookieSettingOverrides cookie_setting_overrides,
       CookieSettingOverrides devtools_cookie_setting_overrides,
       pending_remote<CookieAccessObserver>? cookie_observer);
-
-  // Provides a TrustTokenQueryAnswerer scoped to the given top-frame origin
-  // (subsequent calls to its HasTrustTokens(issuer) and
-  // HasRedemptionRecord(issuer) methods will attempt to
-  // associate |issuer| with |top_frame_origin|, in the sense of
-  // TrustTokenStore::SetAssociation, and reject if |top_frame_origin| is
-  // already at its number-of-associated-issuers limit).
-  //
-  // The caller must ensure (enforced by ReportBadMessage) that
-  // |top_frame_origin| is both
-  // (1) potentially trustworthy and
-  // (2) either HTTP or HTTPS.
-  //
-  // The first is a general security requirement; the second is in order to
-  // ensure that the origin has a unique serialization (and, consequently, is
-  // suitable for keying persistent Trust Tokens state).
-  GetTrustTokenQueryAnswerer(
-      pending_receiver<TrustTokenQueryAnswerer> trust_token_query_answerer,
-      url.mojom.Origin top_frame_origin);
-
-  // Clears persistent Trust Tokens data keyed by the origins in |filter|, and
-  // by origins corresponding to the domains in |filter|.
-  //
-  // A null |filter| indicates that all Trust Tokens data should be cleared.
-  ClearTrustTokenData(ClearDataFilter? filter) => ();
-
-  // Clears session only Trust Tokens data. Depends on CookieSettings
-  // at determining which data is session only.
-  ClearTrustTokenSessionOnlyData() => (bool any_data_deleted);
-
-  // Returns the number of signed-but-not-spent Trust Tokens.
-  GetStoredTrustTokenCounts() => (array<StoredTrustTokensForIssuer> tokens);
-
-  // Returns map of issuer to list of toplevel/last redemption pairs.
-  GetPrivateStateTokenRedemptionRecords()
-      => (map<url.mojom.Origin, array<ToplevelRedemptionRecord>>
-              issuer_redemption_record_map);
-
-  // Deletes all Trust Tokens issued by |issuer|.
-  //
-  // This method is narrower as ClearTrustTokenData. ClearTrustTokenData
-  // also clears out Redemption Records.
-  DeleteStoredTrustTokens(url.mojom.Origin issuer)
-      => (DeleteStoredTrustTokensStatus status);
-
-  // Set Trust Token blocking to |block|.
-  SetBlockTrustTokens(bool block);
 
   // Clears network objects with implicit URL history information. Data related
   // to events that happened prior to |start_time| and after |end_time| may be

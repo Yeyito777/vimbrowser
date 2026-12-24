@@ -306,10 +306,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
   devtools_instrumentation::MaybeAssignResourceRequestId(
       frame_tree_node, request_info.devtools_navigation_token.ToString(),
       *new_request);
-  if (request_info.begin_params->trust_token_params) {
-    new_request->trust_token_params =
-        *request_info.begin_params->trust_token_params;
-  }
 
   new_request->storage_access_api_status =
       request_info.begin_params->storage_access_api_status;

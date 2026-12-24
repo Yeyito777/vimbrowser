@@ -10,7 +10,6 @@
 #include "services/network/public/cpp/request_destination.h"
 #include "services/network/public/cpp/request_mode.h"
 #include "services/network/public/mojom/ip_address_space.mojom-blink.h"
-#include "services/network/public/mojom/trust_tokens.mojom-blink.h"
 #include "third_party/blink/public/common/blob/blob_utils.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/platform/web_url_request.h"
@@ -21,7 +20,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_blob.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_form_data.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_ip_address_space.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_private_token.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_readable_stream.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_request_cache.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_request_destination.h"
@@ -39,7 +37,6 @@
 #include "third_party/blink/renderer/core/fetch/fetch_manager.h"
 #include "third_party/blink/renderer/core/fetch/form_data_bytes_consumer.h"
 #include "third_party/blink/renderer/core/fetch/request_util.h"
-#include "third_party/blink/renderer/core/fetch/trust_token_to_mojom.h"
 #include "third_party/blink/renderer/core/fileapi/blob.h"
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
@@ -69,8 +66,6 @@
 namespace blink {
 
 namespace {
-
-using network::mojom::blink::TrustTokenOperationType;
 
 V8RequestDestination::Enum DestinationToV8Enum(
     network::mojom::RequestDestination destination) {
@@ -180,7 +175,6 @@ FetchRequestData* CreateCopyOfFetchRequestDataForFetch(
     request->SetURLLoaderFactory(std::move(factory_clone));
   }
   request->SetWindowId(original->WindowId());
-  request->SetTrustTokenParams(original->TrustTokenParams());
   request->SetServiceWorkerRaceNetworkRequestToken(
       original->ServiceWorkerRaceNetworkRequestToken());
   if (RuntimeEnabledFeatures::FetchRetryEnabled(context) &&
@@ -209,7 +203,7 @@ static bool AreAnyMembersPresent(const RequestInit* init) {
          init->hasCache() || init->hasRedirect() || init->hasIntegrity() ||
          init->hasKeepalive() || init->hasBrowsingTopics() ||
          init->hasAdAuctionHeaders() || init->hasPriority() ||
-         init->hasSignal() || init->hasDuplex() || init->hasPrivateToken() ||
+         init->hasSignal() || init->hasDuplex() ||
          init->hasRetryOptions();
 }
 
@@ -745,30 +739,6 @@ Request* Request::CreateRequestWithRequestOrString(
   // "If |init|'s signal member is present, then set |signal| to it."
   if (init->hasSignal()) {
     signal = init->signal();
-  }
-
-  if (init->hasPrivateToken()) {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      mojom::blink::WebFeature::kTrustTokenFetch);
-
-    network::mojom::blink::TrustTokenParams params;
-    if (!ConvertTrustTokenToMojomAndCheckPermissions(
-            *init->privateToken(), GetPSTFeatures(*execution_context),
-            &exception_state, &params)) {
-      // Whenever parsing the trustToken argument fails, we expect a suitable
-      // exception to be thrown.
-      DCHECK(exception_state.HadException());
-      return nullptr;
-    }
-
-    if (!execution_context->IsSecureContext()) {
-      exception_state.ThrowTypeError(
-          "trustToken: TrustTokens operations are only available in secure "
-          "contexts.");
-      return nullptr;
-    }
-
-    request->SetTrustTokenParams(std::move(params));
   }
 
   // "Let  signals  be [|signal|] if  signal  is non-null; otherwise []."

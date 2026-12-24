@@ -570,129 +570,6 @@ void OnDataURLRetrieved(
   StartDownload(std::move(parameters), nullptr);
 }
 
-// Analyzes trusted sources of a frame's private-state-token-redemption
-// Permissions Policy feature to see if the feature is definitely disabled or
-// potentially enabled.
-//
-// This information will be bound to a URLLoaderFactory; if the answer is
-// "definitely disabled," the network service will report a bad message if it
-// receives a request from the renderer to execute a Trust Tokens redemption or
-// signing operation in the frame.
-//
-// A return value of kForbid denotes that the feature is disabled for the
-// frame. A return value of kPotentiallyPermit means that all trusted
-// information sources say that the policy is enabled.
-network::mojom::TrustTokenOperationPolicyVerdict
-DetermineWhetherToForbidTrustTokenOperation(
-    const RenderFrameHostImpl* frame,
-    const blink::mojom::CommitNavigationParams& commit_params,
-    const url::Origin& subframe_origin,
-    const network::mojom::TrustTokenOperationType& operation) {
-  std::unique_ptr<network::PermissionsPolicy> subframe_policy;
-  // TODO(crbug.com/40263106): Add WPT to test how TrustTokens behave in
-  // a FencedFrame's subframe.
-  if (frame->IsFencedFrameRoot()) {
-    const std::optional<FencedFrameProperties>& fenced_frame_properties =
-        frame->frame_tree_node()->GetFencedFrameProperties();
-    if (!fenced_frame_properties) {
-      // Without fenced frame properties, there won't be a list of
-      // effective enabled permissions or information about the embedder's
-      // permissions policies, so we create a permissions policy with every
-      // permission disabled.
-      subframe_policy = network::PermissionsPolicy::CreateFixedForFencedFrame(
-          subframe_origin, /*header_policy=*/{}, {});
-    } else if (fenced_frame_properties->parent_permissions_info().has_value()) {
-      // Fenced frames with flexible permissions are allowed to inherit certain
-      // permissions from their parent's permissions policy.
-      const network::PermissionsPolicy* parent_policy =
-          frame->GetParentOrOuterDocument()->GetPermissionsPolicy();
-      network::ParsedPermissionsPolicy container_policy =
-          commit_params.frame_policy.container_policy;
-      subframe_policy =
-          network::PermissionsPolicy::CreateFlexibleForFencedFrame(
-              parent_policy, /*header_policy=*/{}, container_policy,
-              subframe_origin);
-    } else {
-      // Fenced frames with fixed permissions have a list of required permission
-      // policies to load and can't be granted extra policies, so use the
-      // required policies instead of inheriting from its parent. Note that the
-      // parent policies must allow the required policies, which is checked
-      // separately in
-      // NavigationRequest::CheckPermissionsPoliciesForFencedFrames.
-      subframe_policy = network::PermissionsPolicy::CreateFixedForFencedFrame(
-          subframe_origin, /*header_policy=*/{},
-          fenced_frame_properties->effective_enabled_permissions());
-    }
-  } else {
-    // For main frame loads, the frame's permissions policy is determined
-    // entirely by response headers, which are provided by the renderer.
-    if (!frame->GetParent()) {
-      return network::mojom::TrustTokenOperationPolicyVerdict::
-          kPotentiallyPermit;
-    }
-
-    const network::PermissionsPolicy* parent_policy =
-        frame->GetParent()->GetPermissionsPolicy();
-    network::ParsedPermissionsPolicy container_policy =
-        commit_params.frame_policy.container_policy;
-
-    subframe_policy = network::PermissionsPolicy::CreateFromParentPolicy(
-        parent_policy, /*header_policy=*/{}, container_policy, subframe_origin);
-  }
-
-  switch (operation) {
-    case network::mojom::TrustTokenOperationType::kRedemption:
-    case network::mojom::TrustTokenOperationType::kSigning:
-      if (subframe_policy->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::
-                  kTrustTokenRedemption)) {
-        return network::mojom::TrustTokenOperationPolicyVerdict::
-            kPotentiallyPermit;
-      }
-      return network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-    case network::mojom::TrustTokenOperationType::kIssuance:
-      if (subframe_policy->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::
-                  kPrivateStateTokenIssuance)) {
-        return network::mojom::TrustTokenOperationPolicyVerdict::
-            kPotentiallyPermit;
-      }
-      return network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-  }
-  return network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-}
-
-// When a frame creates its initial subresource loaders, it needs to know
-// whether the private-state-token-redemption Permissions Policy feature will be
-// enabled after the commit finishes, which is a little involved (see
-// DetermineWhetherToForbidTrustTokenOperation). In contrast, if it needs to
-// make this decision once the frame has committted---for instance, to create
-// more loaders after the network service crashes---it can directly consult the
-// current Permissions Policy state to determine whether the feature is enabled.
-network::mojom::TrustTokenOperationPolicyVerdict
-DetermineAfterCommitWhetherToForbidTrustTokenOperation(
-    RenderFrameHostImpl& impl,
-    const network::mojom::TrustTokenOperationType& operation) {
-  switch (operation) {
-    case network::mojom::TrustTokenOperationType::kRedemption:
-    case network::mojom::TrustTokenOperationType::kSigning:
-      if (impl.IsFeatureEnabled(network::mojom::PermissionsPolicyFeature::
-                                    kTrustTokenRedemption)) {
-        return network::mojom::TrustTokenOperationPolicyVerdict::
-            kPotentiallyPermit;
-      }
-      return network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-    case network::mojom::TrustTokenOperationType::kIssuance:
-      if (impl.IsFeatureEnabled(network::mojom::PermissionsPolicyFeature::
-                                    kPrivateStateTokenIssuance)) {
-        return network::mojom::TrustTokenOperationPolicyVerdict::
-            kPotentiallyPermit;
-      }
-      return network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-  }
-  return network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-}
-
 bool IsOriginSandboxedWithAllowSameSiteNoneCookiesValue(
     network::mojom::WebSandboxFlags sandbox_flags) {
   if (sandbox_flags == network::mojom::WebSandboxFlags::kNone) {
@@ -1509,13 +1386,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
       frame.dip_reporter_->Clone(
           result.dip_reporter_.BindNewPipeAndPassReceiver());
     }
-    result.trust_token_redemption_policy_ =
-        DetermineAfterCommitWhetherToForbidTrustTokenOperation(
-            frame, network::mojom::TrustTokenOperationType::kRedemption);
-    result.trust_token_issuance_policy_ =
-        DetermineAfterCommitWhetherToForbidTrustTokenOperation(
-            frame, network::mojom::TrustTokenOperationType::kIssuance);
-
     result.ukm_source_id_ =
         ukm::SourceIdObj::FromInt64(frame.GetPageUkmSourceId());
 
@@ -1555,15 +1425,10 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
     // NavigationRequest methods (e.g. into |isolation_info_for_subresources|
     // and/or |coep_reporter| methods).
     if (navigation_request.DidEncounterError()) {
-      // Error frames gets locked down `isolation_info_`,
-      // `trust_token_redemption_policy_` and `trust_token_issuance_policy_`
-      // plus an empty/uninitialized `coep_reporter_`.
+      // Error frames gets locked down `isolation_info_` plus an
+      // empty/uninitialized `coep_reporter_`.
       result.isolation_info_ =
           net::IsolationInfo::CreateTransient(/*nonce=*/std::nullopt);
-      result.trust_token_redemption_policy_ =
-          network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
-      result.trust_token_issuance_policy_ =
-          network::mojom::TrustTokenOperationPolicyVerdict::kForbid;
     } else {
       result.isolation_info_ =
           navigation_request.isolation_info_for_subresources();
@@ -1575,17 +1440,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
         navigation_request.dip_reporter()->Clone(
             result.dip_reporter_.BindNewPipeAndPassReceiver());
       }
-      result.trust_token_redemption_policy_ =
-          DetermineWhetherToForbidTrustTokenOperation(
-              navigation_request.GetRenderFrameHost(),
-              navigation_request.commit_params(), result.origin(),
-              network::mojom::TrustTokenOperationType::kRedemption);
-      result.trust_token_issuance_policy_ =
-          DetermineWhetherToForbidTrustTokenOperation(
-              navigation_request.GetRenderFrameHost(),
-              navigation_request.commit_params(), result.origin(),
-              network::mojom::TrustTokenOperationType::kIssuance);
-
       // Determine if the frame's sandboxing policy contains the
       // `allow-same-site-none-cookies` value and a CookieSettingOverride should
       // be applied so SameSite=None cookies are included in requests from this
@@ -1670,16 +1524,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
     return p;
   }
 
-  const network::mojom::TrustTokenOperationPolicyVerdict&
-  trust_token_redemption_policy() const {
-    return trust_token_redemption_policy_;
-  }
-
-  const network::mojom::TrustTokenOperationPolicyVerdict&
-  trust_token_issuance_policy() const {
-    return trust_token_issuance_policy_;
-  }
-
   const ukm::SourceIdObj& ukm_source_id() const { return ukm_source_id_; }
 
   const net::CookieSettingOverrides& cookie_setting_overrides() const {
@@ -1700,9 +1544,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
   mojo::Remote<network::mojom::CrossOriginEmbedderPolicyReporter>
       coep_reporter_;
   mojo::Remote<network::mojom::DocumentIsolationPolicyReporter> dip_reporter_;
-  network::mojom::TrustTokenOperationPolicyVerdict trust_token_issuance_policy_;
-  network::mojom::TrustTokenOperationPolicyVerdict
-      trust_token_redemption_policy_;
   ukm::SourceIdObj ukm_source_id_;
   net::CookieSettingOverrides cookie_setting_overrides_;
   std::optional<base::UnguessableToken> network_restrictions_id_;
@@ -3209,8 +3050,6 @@ RenderFrameHostImpl::CreateURLLoaderFactoriesForIsolatedWorlds(
         URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
             this, isolated_world_origin, config.origin(),
             config.isolation_info(), config.GetClientSecurityState(),
-            config.trust_token_issuance_policy(),
-            config.trust_token_redemption_policy(),
             config.cookie_setting_overrides());
 
     mojo::PendingRemote<network::mojom::URLLoaderFactory> factory_remote;
@@ -9447,52 +9286,6 @@ void RenderFrameHostImpl::BeginNavigation(
     }
   }
 
-  // If the request is bearing Private State Tokens parameters:
-  // - it must not be a main-frame navigation, and
-  // - for redemption and signing operations, the frame's parent needs the
-  //   private-state-token-redemption Permissions Policy feature,
-  // - for issue operation, the frame's parent needs the
-  //   private-state-token-issuance Permission Policy.
-  if (begin_params->trust_token_params) {
-    // For Fenced Frame trust_token_params shouldn't be populated since that is
-    // driven by the iframe specific attribute as defined here:
-    // https://github.com/WICG/trust-token-api#extension-iframe-activation". If
-    // this changes, the code below using `GetParent()` will need to be changed.
-    if (IsFencedFrameRoot()) {
-      mojo::ReportBadMessage(
-          "RFHI: Private State Token params in fenced frame nav");
-      return;
-    }
-    if (!GetParent()) {
-      mojo::ReportBadMessage(
-          "RFHI: Private State Token params in main frame nav");
-      return;
-    }
-    RenderFrameHostImpl* parent = GetParent();
-    bool is_right_operation_policy_enabled = false;
-    const network::mojom::TrustTokenOperationType& operation =
-        begin_params->trust_token_params->operation;
-    switch (operation) {
-      case network::mojom::TrustTokenOperationType::kRedemption:
-      case network::mojom::TrustTokenOperationType::kSigning:
-        is_right_operation_policy_enabled = parent->IsFeatureEnabled(
-            network::mojom::PermissionsPolicyFeature::kTrustTokenRedemption);
-        break;
-      case network::mojom::TrustTokenOperationType::kIssuance:
-        is_right_operation_policy_enabled =
-            parent->IsFeatureEnabled(network::mojom::PermissionsPolicyFeature::
-                                         kPrivateStateTokenIssuance);
-        break;
-    }
-
-    if (!is_right_operation_policy_enabled) {
-      mojo::ReportBadMessage(
-          "RFHI: Mandatory Private State Tokens Permissions Policy feature "
-          "is absent");
-      return;
-    }
-  }
-
   // If the request was for a blob URL, but the validated URL is no longer a
   // blob URL, reset the blob_url_token to prevent hitting the ReportBadMessage
   // below, and to make sure we don't incorrectly try to use the blob_url_token.
@@ -11900,8 +11693,7 @@ RenderFrameHostImpl::CreateURLLoaderFactoryParamsForMainWorld(
       this, config.origin(), config.isolation_info(),
       config.GetClientSecurityState(), config.GetCoepReporter(),
       config.GetDipReporter(), GetProcess(),
-      config.trust_token_issuance_policy(),
-      config.trust_token_redemption_policy(), config.cookie_setting_overrides(),
+      config.cookie_setting_overrides(),
       config.network_restrictions_id(), debug_tag);
 }
 
@@ -12451,30 +12243,6 @@ void RenderFrameHostImpl::BindRestrictedCookieManagerWithOrigin(
       GetRoutingID(), cookie_setting_overrides,
       devtools_cookie_setting_overrides, std::move(receiver),
       CreateCookieAccessObserver(CookieAccessDetails::Source::kNonNavigation));
-}
-
-void RenderFrameHostImpl::BindTrustTokenQueryAnswerer(
-    mojo::PendingReceiver<network::mojom::TrustTokenQueryAnswerer> receiver) {
-  auto top_frame_origin = ComputeTopFrameOrigin(GetLastCommittedOrigin());
-
-  // A check at the callsite in the renderer ensures a correctly functioning
-  // renderer will only request this Mojo handle if the top-frame origin is
-  // potentially trustworthy and has scheme HTTP or HTTPS.
-  if ((top_frame_origin.scheme() != url::kHttpScheme &&
-       top_frame_origin.scheme() != url::kHttpsScheme) ||
-      !network::IsOriginPotentiallyTrustworthy(top_frame_origin)) {
-    mojo::ReportBadMessage(
-        "Attempted to get a TrustTokenQueryAnswerer for a non-trustworthy or "
-        "non-HTTP/HTTPS top-frame origin.");
-    return;
-  }
-
-  // TODO(crbug.com/40729410): Document.hasPrivateToken is restricted to
-  // secure contexts, so we could additionally add a check verifying that the
-  // bind request "is coming from a secure context"---but there's currently no
-  // direct way to perform such a check in the browser.
-  GetProcess()->GetStoragePartition()->CreateTrustTokenQueryAnswerer(
-      std::move(receiver), ComputeTopFrameOrigin(GetLastCommittedOrigin()));
 }
 
 void RenderFrameHostImpl::GetAudioContextManager(

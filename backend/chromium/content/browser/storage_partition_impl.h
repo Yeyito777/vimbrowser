@@ -142,9 +142,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   std::unique_ptr<network::PendingSharedURLLoaderFactory>
   GetURLLoaderFactoryForBrowserProcessIOThread() override;
   network::mojom::CookieManager* GetCookieManagerForBrowserProcess() override;
-  void CreateTrustTokenQueryAnswerer(
-      mojo::PendingReceiver<network::mojom::TrustTokenQueryAnswerer> receiver,
-      const url::Origin& top_frame_origin) override;
   mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
   CreateURLLoaderNetworkObserverForFrame(
       const content::GlobalRenderFrameHostId& frame_id) override;
@@ -781,8 +778,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   mojo::ReceiverSet<network::mojom::URLLoaderNetworkServiceObserver,
                     URLLoaderNetworkContext>
       url_loader_network_observers_;
-
-  int next_pending_trust_token_issuance_callback_key_ = 0;
 
   // Maps frame tokens to NavigationStateKeepAlives. There is one
   // NavigationStateKeepAlive per LocalFrameToken. It's possible to have

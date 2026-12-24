@@ -131,7 +131,6 @@
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
-#include "services/network/public/mojom/trust_tokens.mojom.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "storage/browser/blob/blob_url_registry.h"
 #include "storage/browser/quota/quota_client_type.h"
@@ -1371,14 +1370,6 @@ void StoragePartitionImpl::CreateRestrictedCookieManager(
         cookie_setting_overrides, devtools_cookie_setting_overrides,
         std::move(cookie_observer));
   }
-}
-
-void StoragePartitionImpl::CreateTrustTokenQueryAnswerer(
-    mojo::PendingReceiver<network::mojom::TrustTokenQueryAnswerer> receiver,
-    const url::Origin& top_frame_origin) {
-  DCHECK(initialized_);
-  GetNetworkContext()->GetTrustTokenQueryAnswerer(std::move(receiver),
-                                                  top_frame_origin);
 }
 
 storage::QuotaManager* StoragePartitionImpl::GetQuotaManager() {

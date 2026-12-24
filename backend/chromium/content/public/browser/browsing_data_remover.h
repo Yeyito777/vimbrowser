@@ -100,10 +100,6 @@ class BrowsingDataRemover {
   // TODO(crbug.com/41363015): Remove when fixed.
   static constexpr DataType DATA_TYPE_AVOID_CLOSING_CONNECTIONS = 1 << 12;
 
-  // Trust Token API (https://github.com/wicg/trust-token-api) persistent
-  // storage.
-  static constexpr DataType DATA_TYPE_TRUST_TOKENS = 1 << 13;
-
   // Attribution Reporting
   // (https://github.com/WICG/conversion-measurement-api) persistent
   // storage that was initiated by a site.
@@ -169,7 +165,7 @@ class BrowsingDataRemover {
 
   // Data stored by APIs in The Privacy Sandbox (https://privacysandbox.com/).
   static constexpr DataType DATA_TYPE_PRIVACY_SANDBOX =
-      DATA_TYPE_TRUST_TOKENS | DATA_TYPE_ATTRIBUTION_REPORTING |
+      DATA_TYPE_ATTRIBUTION_REPORTING |
       DATA_TYPE_AGGREGATION_SERVICE | DATA_TYPE_INTEREST_GROUPS |
       DATA_TYPE_SHARED_STORAGE | DATA_TYPE_PRIVATE_AGGREGATION_INTERNAL |
       DATA_TYPE_INTEREST_GROUPS_INTERNAL | DATA_TYPE_INTEREST_GROUPS_USER_CLEAR;

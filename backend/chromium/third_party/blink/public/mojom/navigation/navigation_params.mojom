@@ -12,7 +12,6 @@ import "services/network/public/mojom/content_security_policy.mojom";
 import "services/network/public/mojom/fetch_api.mojom";
 import "services/network/public/mojom/source_location.mojom";
 import "services/network/public/mojom/storage_access_api.mojom";
-import "services/network/public/mojom/trust_tokens.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_request.mojom";
 import "services/network/public/mojom/url_response_head.mojom";
@@ -151,11 +150,6 @@ struct BeginNavigationParams {
   // https://chromedevtools.github.io/devtools-protocol/tot/Network#type-Initiator
   // for details.
   mojo_base.mojom.DictionaryValue? devtools_initiator;
-
-  // Specifies whether, and how, the navigation should execute a Trust Tokens
-  // operation (https://github.com/wicg/trust-token-api) and attach headers
-  // conveying the result of the operation. Set on some child frame navigations.
-  network.mojom.TrustTokenParams? trust_token_params;
 
   // Carries optional information associated with conversion measurement for
   // this navigation. Only set on navigations originating from anchors with

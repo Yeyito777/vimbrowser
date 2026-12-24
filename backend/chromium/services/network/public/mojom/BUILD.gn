@@ -539,7 +539,6 @@ mojom("url_loader_base") {
     "sri_message_signature.mojom",
     "supports_loading_mode.mojom",
     "timing_allow_origin.mojom",
-    "trust_tokens.mojom",
     "url_loader.mojom",
     "url_loader_completion_status.mojom",
     "url_loader_network_service_observer.mojom",

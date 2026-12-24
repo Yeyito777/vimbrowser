@@ -55,13 +55,11 @@
 #include "services/network/public/mojom/ip_address_space.mojom-shared.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
-#include "services/network/public/mojom/trust_tokens.mojom-shared.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "services/network/resource_scheduler/resource_scheduler.h"
 #include "services/network/resource_scheduler/resource_scheduler_client.h"
 #include "services/network/shared_dictionary/shared_dictionary_access_checker.h"
-#include "services/network/trust_tokens/trust_token_request_helper_factory.h"
 #include "services/network/upload_progress_tracker.h"
 #include "services/network/url_loader_context.h"
 
@@ -100,7 +98,6 @@ class KeepaliveStatisticsRecorder;
 class NetToMojoPendingBuffer;
 class ScopedThrottlingToken;
 class SharedDictionaryManager;
-class TrustTokenUrlLoaderInterceptor;
 class DevtoolsDurableMessageWriter;
 
 class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
@@ -137,9 +134,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
 
   // `delete_callback` tells the URLLoader's owner to destroy the URLLoader.
   //
-  // `trust_token_helper_factory` must be non-null exactly when the request has
-  // Trust Tokens parameters.
-  //
   // The caller needs to guarantee that the pointers/references in the
   // `context` will live longer than the constructed URLLoader.  One
   // (incomplete) reason why this guarantee is true in production code is that
@@ -162,8 +156,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
       base::StrictNumeric<int32_t> request_id,
       int keepalive_request_size,
       base::WeakPtr<KeepaliveStatisticsRecorder> keepalive_statistics_recorder,
-      std::unique_ptr<TrustTokenRequestHelperFactory>
-          trust_token_helper_factory,
       SharedDictionaryManager* shared_dictionary_manager,
       std::unique_ptr<SharedDictionaryAccessChecker> shared_dictionary_checker,
       ObserverWrapper<mojom::CookieAccessObserver> cookie_observer,
@@ -336,26 +328,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   // A continuation of `OnConnected` to handle an ACCEPT_CH frame, if present.
   int ProcessAcceptCHFrameOnConnected(const net::TransportInfo& info,
                                       net::CompletionOnceCallback callback);
-
-  // If Trust Tokens parameters are present, delegates Trust Token handling
-  // to `trust_token_interceptor_`.
-  // The interceptor manages the asynchronous Begin (outbound, adding headers)
-  // and Finalize (inbound, processing headers) steps. URLLoader receives
-  // results via the OnDone... callbacks.
-  // On error during either step, the request is failed via NotifyCompleted.
-  void ProcessOutboundTrustTokenInterceptor(const ResourceRequest& request);
-  // Callback receiving result (headers or error) of the interceptor's Begin
-  // step.
-  void OnDoneBeginningTrustTokenOperation(
-      base::expected<net::HttpRequestHeaders, net::Error> result);
-  // Callback receiving result (net::OK or error) of the interceptor's Finalize
-  // step.
-  void OnDoneFinalizingTrustTokenOperation(net::Error error);
-
-  // Continuation of `OnResponseStarted` after possibly asynchronously
-  // concluding the request's Trust Tokens, Attribution, and/or Shared Storage
-  // operations.
-  void ContinueOnResponseStarted();
 
   void ScheduleStart();
   void ReadMore();
@@ -578,12 +550,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   // Handles asynchronously opening files for upload. Holds a reference to the
   // request's URL (from `url_request_`), so `url_request_` must outlive this.
   std::unique_ptr<FileOpenerForUpload> file_opener_for_upload_;
-
-  // If the request is configured for Trust Tokens
-  // (https://github.com/WICG/trust-token-api) protocol operations, annotates
-  // the request with the pertinent request headers and, on receiving the
-  // corresponding response, processes and strips Trust Tokens response headers.
-  std::unique_ptr<TrustTokenUrlLoaderInterceptor> trust_token_interceptor_;
 
   // This is used to determine whether it is allowed to use a dictionary when
   // there is a matching shared dictionary for the request.
