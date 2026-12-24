@@ -54,6 +54,10 @@ static_assert(false);
 static_assert(false);
 #endif
 
+#ifdef LIBXML_WRITER_ENABLED
+static_assert(false);
+#endif
+
 #ifdef LIBXML_XINCLUDE_ENABLED
 static_assert(false);
 #endif

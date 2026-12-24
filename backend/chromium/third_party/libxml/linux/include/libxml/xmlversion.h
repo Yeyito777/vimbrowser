@@ -86,7 +86,7 @@
 #define LIBXML_PATTERN_ENABLED
 #endif
 
-#if 1
+#if 0
 /**
  * Whether the xmlWriter saving interface is configured in
  */

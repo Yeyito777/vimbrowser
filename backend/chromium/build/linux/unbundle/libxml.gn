@@ -18,7 +18,6 @@ static_library("libxml_utils") {
   # Security Team.
   visibility = [
     ":xml_reader",
-    ":xml_writer",
     "//base/test:test_support",
     "//services/data_decoder:lib",
     "//services/data_decoder:xml_parser_fuzzer_deps",
@@ -43,17 +42,6 @@ static_library("xml_reader") {
   sources = [
     "chromium/xml_reader.cc",
     "chromium/xml_reader.h",
-  ]
-  deps = [ ":libxml_utils" ]
-}
-
-# Please keep in sync with //third_party/libxml/BUILD.gn.
-static_library("xml_writer") {
-  # The XmlWriter is considered safe to use from any target.
-  visibility = [ "*" ]
-  sources = [
-    "chromium/xml_writer.cc",
-    "chromium/xml_writer.h",
   ]
   deps = [ ":libxml_utils" ]
 }

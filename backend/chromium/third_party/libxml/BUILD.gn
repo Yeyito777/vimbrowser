@@ -90,27 +90,11 @@ static_library("xml_reader") {
 }
 
 # Please keep in sync with //build/linux/unbundle/libxml.gn.
-static_library("xml_writer") {
-  # The XmlWriter is considered safe to use from any target.
-  visibility = [ "*" ]
-  sources = [
-    "chromium/xml_writer.cc",
-    "chromium/xml_writer.h",
-  ]
-  deps = [
-    ":libxml",
-    ":libxml_utils",
-  ]
-  configs += [ ":libxml_config" ]
-}
-
-# Please keep in sync with //build/linux/unbundle/libxml.gn.
 static_library("libxml_utils") {
   # Do not expand this visibility list without first consulting with the
   # Security Team.
   visibility = [
     ":xml_reader",
-    ":xml_writer",
     "//base/test:test_support",
     "//services/data_decoder:lib",
     "//services/data_decoder:xml_parser_fuzzer_deps",
@@ -130,7 +114,6 @@ static_library("libxml") {
   visibility = [
     ":libxml_utils",
     ":xml_reader",
-    ":xml_writer",
     "//cef:*",
     "//chromecast/internal",
     "//testing/libfuzzer/*",
@@ -204,7 +187,6 @@ static_library("libxml") {
     "src/include/libxml/xmlschemastypes.h",
     "src/include/libxml/xmlstring.h",
     "src/include/libxml/xmlunicode.h",
-    "src/include/libxml/xmlwriter.h",
     "src/include/libxml/xpath.h",
     "src/include/libxml/xpathInternals.h",
     "src/include/libxml/xpointer.h",
@@ -239,7 +221,6 @@ static_library("libxml") {
     #"src/xmlschemas.c",
     #"src/xmlschemastypes.c",
     "src/xmlstring.c",
-    "src/xmlwriter.c",
     "src/xpath.c",
 
     #"src/xpointer.c",
