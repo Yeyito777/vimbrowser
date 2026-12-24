@@ -47,14 +47,6 @@ bool CloseListenerHost::IsActive() {
   return close_listener_.is_bound();
 }
 
-bool CloseListenerHost::SignalIfActive() {
-  if (!IsActive()) {
-    return false;
-  }
-  close_listener_->Signal();
-  return true;
-}
-
 DOCUMENT_USER_DATA_KEY_IMPL(CloseListenerHost);
 
 }  // namespace content

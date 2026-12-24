@@ -49,19 +49,6 @@ CONTENT_EXPORT bool ShouldAddClientHints(
     ClientHintsControllerDelegate* delegate,
     const std::optional<GURL> maybe_request_url = std::nullopt);
 
-// Returns |rtt| after adding host-specific random noise, and rounding it as
-// per the NetInfo spec to improve privacy.
-CONTENT_EXPORT unsigned long RoundRttForTesting(
-    const std::string& host,
-    const std::optional<base::TimeDelta>& rtt);
-
-// Returns downlink (in Mbps) after adding host-specific random noise to
-// |downlink_kbps| (which is in Kbps), and rounding it as per the NetInfo spec
-// to improve privacy.
-CONTENT_EXPORT double RoundKbpsToMbpsForTesting(
-    const std::string& host,
-    const std::optional<int32_t>& downlink_kbps);
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 // LINT.IfChange(CriticalHintsMissingStatus)

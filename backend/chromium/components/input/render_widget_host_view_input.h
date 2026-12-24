@@ -190,8 +190,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput
   virtual void GestureEventAck(const blink::WebGestureEvent& event,
                                blink::mojom::InputEventResultSource ack_source,
                                blink::mojom::InputEventResultState ack_result);
-  virtual void WheelEventAck(const blink::WebMouseWheelEvent& event,
-                             blink::mojom::InputEventResultState ack_result);
 
   virtual void ChildDidAckGestureEvent(
       const blink::WebGestureEvent& event,

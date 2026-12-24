@@ -53,7 +53,6 @@
 #include "third_party/blink/public/mojom/frame/back_forward_cache_controller.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/frame/media_player_action.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/reporting_observer.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/sudden_termination_disabler_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
@@ -676,10 +675,6 @@ class CORE_EXPORT LocalFrame final
       std::unique_ptr<WebPrescientNetworking> prescient_networking);
 
   void CopyImageAtViewportPoint(const gfx::Point& viewport_point);
-  void MediaPlayerActionAtViewportPoint(
-      const gfx::Point& viewport_position,
-      const blink::mojom::blink::MediaPlayerActionType type,
-      bool enable);
   void RequestVideoFrameAtWithBoundsHint(
       const gfx::Point& viewport_position,
       const gfx::Size& max_size,

@@ -178,20 +178,6 @@ class CONTENT_EXPORT MediaStreamManager
   void AddVideoCaptureObserver(media::VideoCaptureObserver* capture_observer);
   void RemoveAllVideoCaptureObservers();
 
-  // Creates a new media access request which is identified by a unique string
-  // that's returned to the caller. This will trigger the infobar and ask users
-  // for access to the device. `render_frame_host_id` is used to determine where
-  // the infobar will appear to the user. |callback| is used to send the
-  // selected device to the clients. An empty list of device will be returned if
-  // the users deny the access.
-  std::string MakeMediaAccessRequest(
-      GlobalRenderFrameHostId render_frame_host_id,
-      int requester_id,
-      int page_request_id,
-      const blink::StreamControls& controls,
-      const url::Origin& security_origin,
-      MediaAccessRequestCallback callback);
-
   // GenerateStream opens new media devices according to |controls|. It creates
   // a new request which is identified by a unique string that's returned to the
   // caller. `render_frame_host_id` is used to determine where the infobar will
@@ -257,20 +243,8 @@ class CONTENT_EXPORT MediaStreamManager
   void Aborted(blink::mojom::MediaStreamType stream_type,
                const base::UnguessableToken& capture_session_id) override;
 
-  // Returns all devices currently opened by a request with label |label|.
-  // If no request with |label| exist, an empty array is returned.
-  blink::MediaStreamDevices GetDevicesOpenedByRequest(
-      const std::string& label) const;
-
   using GetRawDeviceIdsOpenedForFrameCallback =
       base::OnceCallback<void(std::vector<std::string> active_device_ids)>;
-  // Returns all device IDs currently opened for `render_frame_host_id` and its
-  // descendants with `type`. If no request exists that matches the constraints,
-  // an empty array is returned.
-  void GetRawDeviceIdsOpenedForFrame(
-      RenderFrameHost* render_frame_host,
-      blink::mojom::MediaStreamType type,
-      GetRawDeviceIdsOpenedForFrameCallback) const;
 
   // This object gets deleted on the UI thread after the IO thread has been
   // destroyed. So we need to know when IO thread is being destroyed so that
@@ -279,14 +253,6 @@ class CONTENT_EXPORT MediaStreamManager
   // using BrowserTaskEnvironment because the notification happens too late.
   // (see http://crbug.com/247525#c14).
   void WillDestroyCurrentMessageLoop() override;
-
-  // Called by the tests to specify a factory for creating
-  // FakeMediaStreamUIProxys to be used for generated streams.
-  void UseFakeUIFactoryForTests(
-      base::RepeatingCallback<std::unique_ptr<FakeMediaStreamUIProxy>(void)>
-          fake_ui_factory,
-      bool use_for_gum_desktop_capture = true,
-      std::optional<WebContentsMediaCaptureId> captured_tab_id = std::nullopt);
 
   // Returns true if the renderer process identified with |render_process_id|
   // is allowed to access |origin|.
@@ -316,20 +282,9 @@ class CONTENT_EXPORT MediaStreamManager
   void StopRemovedDevice(blink::mojom::MediaDeviceType type,
                          const blink::WebMediaDeviceInfo& media_device_info);
 
-  void SetGenerateStreamsCallbackForTesting(
-      GenerateStreamTestCallback test_callback);
-
   void SetStateForTesting(size_t request_index,
                           blink::mojom::MediaStreamType stream_type,
                           MediaRequestState new_state);
-
-  void SetConditionalFocusWindowForTesting(base::TimeDelta window);
-
-  void SetCapturedSurfaceControllerFactoryForTesting(
-      CapturedSurfaceControllerFactoryCallback factory);
-
-  void SetPreferredAudioOutputDeviceManagerForTesting(
-      std::unique_ptr<PreferredAudioOutputDeviceManager> manager);
 
   // This method is called when all tracks are started.
   void OnStreamStarted(const std::string& label);
@@ -381,12 +336,10 @@ class CONTENT_EXPORT MediaStreamManager
   void RegisterDispatcherHost(
       std::unique_ptr<blink::mojom::MediaStreamDispatcherHost> host,
       mojo::PendingReceiver<blink::mojom::MediaStreamDispatcherHost> receiver);
-  size_t num_dispatcher_hosts() const { return dispatcher_hosts_.size(); }
 
   void RegisterVideoCaptureHost(
       std::unique_ptr<media::mojom::VideoCaptureHost> host,
       mojo::PendingReceiver<media::mojom::VideoCaptureHost> receiver);
-  size_t num_video_capture_hosts() const { return video_capture_hosts_.size(); }
 
   std::optional<url::Origin> GetOriginByVideoSessionId(
       const base::UnguessableToken& session_id);
@@ -569,8 +522,6 @@ class CONTENT_EXPORT MediaStreamManager
   void FinalizeMediaAccessRequest(
       DeviceRequests::const_iterator request_it,
       const blink::mojom::StreamDevicesSet& stream_devices_set);
-  void HandleCheckMediaAccessResponse(const std::string& label,
-                                      bool have_access);
 
   // Picks a device ID from a list of required and alternate device IDs,
   // presented as part of a TrackControls structure.
@@ -684,11 +635,6 @@ class CONTENT_EXPORT MediaStreamManager
       const MediaDeviceEnumeration& enumeration,
       DeviceRequest* request);
 
-  void GetRawDeviceIdsOpenedForFrameIds(
-      blink::mojom::MediaStreamType type,
-      GetRawDeviceIdsOpenedForFrameCallback callback,
-      base::flat_set<GlobalRenderFrameHostId> render_frame_host_ids) const;
-
   // Defines a window of opportunity for the Web-application to decide
   // whether a display-surface which it's capturing should be focused.
   // After |kConditionalFocusWindow| past the beginning of the capture,
@@ -745,9 +691,6 @@ class CONTENT_EXPORT MediaStreamManager
   CaptureHandleManager capture_handle_manager_;
 
   std::unique_ptr<AudioServiceListener> audio_service_listener_;
-
-  // Provider of system power change logging to the WebRTC logs.
-  MediaStreamPowerLogger power_logger_;
 
   mojo::UniqueReceiverSet<blink::mojom::MediaStreamDispatcherHost>
       dispatcher_hosts_;

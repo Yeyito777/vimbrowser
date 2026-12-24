@@ -151,10 +151,6 @@ class CONTENT_EXPORT BucketContext
       const storage::BucketLocator& bucket_locator,
       const base::FilePath& data_path);
 
-  // Inserts an extra step during BackingStore teardown; used for testing
-  // crbug.com/340398745.
-  static void InsertTeardownStepForTesting(base::OnceClosure on_teardown);
-
   // Returns the suffix to append to histogram names based on the backing store
   // type. `CHECK`s that the backing store exists.
   std::string_view GetHistogramSuffix() const;
@@ -182,8 +178,6 @@ class CONTENT_EXPORT BucketContext
 
   bool IsClosing() const { return closing_stage_ != ClosingState::kNotClosing; }
 
-  ClosingState closing_stage() const { return closing_stage_; }
-
   void ReportOutstandingBlobs(bool blobs_outstanding);
 
   // Called when `space_requested` bytes are about to be used by committing a
@@ -210,13 +204,10 @@ class CONTENT_EXPORT BucketContext
   BackingStore* backing_store() {
     return backing_store_ ? std::get<0>(*backing_store_).get() : nullptr;
   }
-  const DBMap& GetDatabasesForTesting() const { return databases_; }
   PartitionedLockManager& lock_manager() { return *lock_manager_; }
   const PartitionedLockManager& lock_manager() const { return *lock_manager_; }
 
   Delegate& delegate() { return delegate_; }
-
-  base::OneShotTimer* close_timer() { return &close_timer_; }
 
   base::WeakPtr<BucketContext> AsWeakPtr() {
     return weak_factory_.GetWeakPtr();
@@ -263,10 +254,6 @@ class CONTENT_EXPORT BucketContext
   // Called when the data used to populate the struct in `FillInMetadata` is
   // changed in a significant way.
   void NotifyOfIdbInternalsRelevantChange();
-
-  // This exists to facilitate unit tests. Since `this` is owned via a
-  // `SequenceBound`, it's not possible to directly grab pointer to `this`.
-  BucketContext* GetReferenceForTesting();
 
   // Called when a fatal error has occurred that should result in tearing down
   // the backing store. `BucketContext` *may* be synchronously destroyed after

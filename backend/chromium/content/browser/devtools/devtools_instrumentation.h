@@ -271,10 +271,6 @@ void OnPrefetchRequestComplete(
     FrameTreeNode* frame_tree_node,
     const std::string& request_id,
     const network::URLLoaderCompletionStatus& status);
-void OnPrefetchBodyDataReceived(FrameTreeNode* frame_tree_node,
-                                const std::string& request_id,
-                                const std::string& body,
-                                bool is_base64_encoded);
 
 // Prerender
 // Reports that a prerender attempt was refused because of `eligibility`.
@@ -421,21 +417,9 @@ void OnWorkerMainScriptLoadingFailed(
     RenderFrameHostImpl* ancestor_rfh,
     const network::URLLoaderCompletionStatus& status);
 
-// Adds a message from a worklet to the devtools console. This is specific to
-// FLEDGE auction worklet and shared storage worklet where the message may
-// contain sensitive cross-origin information, and therefore the devtools
-// logging needs to bypass the usual path through the renderer.
-void CONTENT_EXPORT
-LogWorkletMessage(RenderFrameHostImpl& frame_host,
-                  blink::mojom::ConsoleMessageLevel log_level,
-                  const std::string& message);
-
 void ApplyNetworkContextParamsOverrides(
     BrowserContext* browser_context,
     network::mojom::NetworkContextParams* network_context_params);
-
-void DidRejectCrossOriginPortalMessage(
-    RenderFrameHostImpl* render_frame_host_impl);
 
 void UpdateDeviceRequestPrompt(RenderFrameHost* render_frame_host,
                                DevtoolsDeviceRequestPromptInfo* prompt_info);

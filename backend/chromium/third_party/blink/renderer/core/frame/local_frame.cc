@@ -70,7 +70,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink.h"
-#include "third_party/blink/public/mojom/frame/media_player_action.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/reporting_observer.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-shared.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom-blink.h"
@@ -118,7 +117,6 @@
 #include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
 #include "third_party/blink/renderer/core/editing/serializers/create_markup_options.h"
 #include "third_party/blink/renderer/core/editing/serializers/serialization.h"
-#include "third_party/blink/renderer/core/editing/surrounding_text.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/editing/visible_selection.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
@@ -3176,74 +3174,6 @@ void LocalFrame::SaveImageAt(const gfx::Point& window_point) {
   params->is_context_menu_save = true;
   params->data_url_blob = DataURLToBlob(url);
   GetLocalFrameHostRemote().DownloadURL(std::move(params));
-}
-
-void LocalFrame::MediaPlayerActionAtViewportPoint(
-    const gfx::Point& viewport_position,
-    const mojom::blink::MediaPlayerActionType type,
-    bool enable) {
-  HitTestResult result = HitTestResultForVisualViewportPos(viewport_position);
-  Node* node = result.InnerNode();
-  if (!IsA<HTMLVideoElement>(*node) && !IsA<HTMLAudioElement>(*node))
-    return;
-
-  auto* media_element = To<HTMLMediaElement>(node);
-  switch (type) {
-    case mojom::blink::MediaPlayerActionType::kLoop:
-      media_element->SetLoop(enable);
-      break;
-    case mojom::blink::MediaPlayerActionType::kControls:
-      media_element->SetUserWantsControlsVisible(enable);
-      break;
-    case mojom::blink::MediaPlayerActionType::kSaveVideoFrameAs:
-      if (auto* video = DynamicTo<HTMLVideoElement>(media_element); video) {
-        auto image = video->CreateStaticBitmapImage();
-        if (!image) {
-          return;
-        }
-        auto data_buffer = ImageDataBuffer::Create(image);
-        if (!data_buffer) {
-          return;
-        }
-
-        ImageEncodingMimeType encoding_mime_type =
-            ImageEncoderUtils::ToEncodingMimeType(
-                "image/png", ImageEncoderUtils::kEncodeReasonToDataURL);
-        String data_url =
-            data_buffer->ToDataURL(encoding_mime_type, /*quality=*/0);
-
-        auto params = mojom::blink::DownloadURLParams::New();
-        params->is_context_menu_save = true;
-        // Suggested name always starts with "videoframe_", plus the timestamp
-        // of the video frame in milliseconds.
-        auto timestamp_ms = base::saturated_cast<uint32_t>(
-            media_element->currentTime() * base::Time::kMillisecondsPerSecond);
-        params->suggested_name =
-            StrCat({"videoframe_", String::Number(timestamp_ms)});
-        params->data_url_blob = DataURLToBlob(data_url);
-        GetLocalFrameHostRemote().DownloadURL(std::move(params));
-      }
-      break;
-    case mojom::blink::MediaPlayerActionType::kCopyVideoFrame:
-      if (auto* video = DynamicTo<HTMLVideoElement>(media_element); video) {
-        auto image = video->CreateStaticBitmapImage();
-        if (image) {
-          GetEditor().CopyImage(result, image);
-        }
-      }
-      break;
-    case mojom::blink::MediaPlayerActionType::kPictureInPicture:
-      if (auto* video = DynamicTo<HTMLVideoElement>(media_element); video) {
-        if (enable) {
-          PictureInPictureController::From(node->GetDocument())
-              .EnterPictureInPicture(video, /*promise=*/nullptr);
-        } else {
-          PictureInPictureController::From(node->GetDocument())
-              .ExitPictureInPicture(video, nullptr);
-        }
-      }
-      break;
-  }
 }
 
 void LocalFrame::RequestVideoFrameAtWithBoundsHint(

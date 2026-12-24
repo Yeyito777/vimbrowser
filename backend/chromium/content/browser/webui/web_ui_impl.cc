@@ -287,10 +287,6 @@ const std::u16string& WebUIImpl::GetOverriddenTitle() {
   return overridden_title_;
 }
 
-void WebUIImpl::OverrideTitle(const std::u16string& title) {
-  overridden_title_ = title;
-}
-
 BindingsPolicySet WebUIImpl::GetBindings() {
   return bindings_;
 }
@@ -301,10 +297,6 @@ void WebUIImpl::SetBindings(BindingsPolicySet bindings) {
 
 const std::vector<std::string>& WebUIImpl::GetRequestableSchemes() {
   return requestable_schemes_;
-}
-
-void WebUIImpl::AddRequestableScheme(const char* scheme) {
-  requestable_schemes_.push_back(scheme);
 }
 
 WebUIController* WebUIImpl::GetController() {
@@ -348,9 +340,6 @@ void WebUIImpl::RegisterMessageCallback(std::string_view message,
 void WebUIImpl::ProcessWebUIMessage(const GURL& source_url,
                                     const std::string& message,
                                     base::ListValue args) {
-  if (controller_->OverrideHandleWebUIMessage(source_url, message, args))
-    return;
-
   auto callback_pair = message_callbacks_.find(message);
   if (callback_pair != message_callbacks_.end()) {
     // Forward this message and content on.
@@ -362,11 +351,6 @@ void WebUIImpl::ProcessWebUIMessage(const GURL& source_url,
     DUMP_WILL_BE_NOTREACHED() << "Unhandled chrome.send(\"" << message << "\", "
                               << args << "); from " << source_url;
   }
-}
-
-std::vector<std::unique_ptr<WebUIMessageHandler>>*
-WebUIImpl::GetHandlersForTesting() {
-  return &handlers_;
 }
 
 // WebUIImpl, protected: -------------------------------------------------------

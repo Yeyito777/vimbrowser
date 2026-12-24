@@ -27,10 +27,6 @@ class WakeLockContextHost {
 
   ~WakeLockContextHost();
 
-  // This callback is passed into the DeviceService constructor in order to
-  // enable WakeLockContext to map a context ID to a Native View as necessary.
-  static gfx::NativeView GetNativeViewForContext(int context_id);
-
   // Returns the WakeLockContext* to which this instance is connected.
   device::mojom::WakeLockContext* GetWakeLockContext() {
     return wake_lock_context_ ? wake_lock_context_.get() : nullptr;

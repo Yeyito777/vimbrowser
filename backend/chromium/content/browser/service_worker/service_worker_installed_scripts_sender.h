@@ -55,16 +55,6 @@ class CONTENT_EXPORT ServiceWorkerInstalledScriptsSender
   // Starts sending installed scripts to the worker.
   void Start();
 
-  // Returns the reason for the last time the sender entered the idle state. If
-  // this sender has never reached the idle state, returns kNotFinished.
-  ServiceWorkerInstalledScriptReader::FinishedReason last_finished_reason()
-      const {
-    return last_finished_reason_;
-  }
-
-  // Set a callback function to callback when all the update finished.
-  void SetFinishCallback(base::OnceClosure callback);
-
  private:
   enum class State {
     kNotStarted,

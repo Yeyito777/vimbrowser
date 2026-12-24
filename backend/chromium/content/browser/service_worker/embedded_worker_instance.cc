@@ -374,19 +374,8 @@ void EmbeddedWorkerInstance::Start(
         params->devtools_worker_token.ToString());
   }
 
-  // To enable runtime features, the render process must be locked to the site.
-  // These features are highly privileged, so the renderer process with such
-  // features enabled shouldn't be used for other sites.
-  //
-  // WebUI schemes are process isolated already. To isolate other sites, the
-  // embedder can override ContentBrowserClient::ShouldLockProcessToSite().
-  if (rph->GetProcessLock().IsLockedToSite()) {
-    GetContentClient()
-        ->browser()
-        ->UpdateEnabledBlinkRuntimeFeaturesInIsolatedWorker(
-            context_->wrapper()->browser_context(), params->script_url,
-            params->forced_enabled_runtime_features);
-  }
+  // Forced runtime features are highly privileged: the process must be locked
+  // to the site.
   CHECK(params->forced_enabled_runtime_features.empty() ||
         rph->GetProcessLock().IsLockedToSite());
 
@@ -588,8 +577,6 @@ void EmbeddedWorkerInstance::SendStartWorker(
   client_->StartWorker(std::move(params));
 
   starting_phase_ = is_script_streaming ? SCRIPT_STREAMING : SENT_START_WORKER;
-  for (auto& observer : listener_list_)
-    observer.OnStartWorkerMessageSent();
 }
 
 void EmbeddedWorkerInstance::RequestTermination(
@@ -925,12 +912,6 @@ int EmbeddedWorkerInstance::worker_devtools_agent_route_id() const {
   if (devtools_proxy_)
     return devtools_proxy_->agent_route_id();
   return IPC::mojom::kRoutingIdNone;
-}
-
-base::UnguessableToken EmbeddedWorkerInstance::WorkerDevtoolsId() const {
-  if (devtools_proxy_)
-    return devtools_proxy_->devtools_id();
-  return base::UnguessableToken();
 }
 
 void EmbeddedWorkerInstance::AddObserver(Listener* listener) {

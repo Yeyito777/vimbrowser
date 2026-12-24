@@ -1030,11 +1030,6 @@ void ServiceWorkerRegistry::DeleteAndStartOver(StatusCallback callback) {
                      weak_factory_.GetWeakPtr(), std::move(callback)));
 }
 
-void ServiceWorkerRegistry::DisableStorageForTesting(
-    base::OnceClosure callback) {
-  GetRemoteStorageControl()->Disable(std::move(callback));
-}
-
 void ServiceWorkerRegistry::Start(base::TimeTicks start_time) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 

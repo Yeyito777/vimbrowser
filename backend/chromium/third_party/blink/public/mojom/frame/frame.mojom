@@ -45,7 +45,6 @@ import "third_party/blink/public/mojom/frame/frame_policy.mojom";
 import "third_party/blink/public/mojom/frame/frame_replication_state.mojom";
 import "third_party/blink/public/mojom/frame/fullscreen.mojom";
 import "third_party/blink/public/mojom/frame/lifecycle.mojom";
-import "third_party/blink/public/mojom/frame/media_player_action.mojom";
 import "third_party/blink/public/mojom/frame/remote_frame.mojom";
 import "third_party/blink/public/mojom/frame/reporting_observer.mojom";
 import "third_party/blink/public/mojom/frame/sudden_termination_disabler_type.mojom";
@@ -123,12 +122,6 @@ struct DownloadURLParams {
 
   // True when the download was preceded by a recent gesture from the user.
   bool has_user_gesture = false;
-};
-
-// Actions browser can ask renderer to perform on a Plugin.
-enum PluginActionType {
-  kRotate90Clockwise,
-  kRotate90Counterclockwise,
 };
 
 // The result of executing JavaScript within a frame.
@@ -766,11 +759,6 @@ enum VimbrowserControlInspectionResult {
 // Onion Soup project advances, which can potentially lead to the removal of
 // content/common/frame.mojom if enough code is moved to Blink.
 interface LocalFrame {
-  // Retrieves the text surrounding the current selection for the frame up to
-  // the length specified by |max_length|, along with its start and end offsets.
-  GetTextSurroundingSelection(uint32 max_length)
-      => (mojo_base.mojom.String16 content, uint32 start_offset,
-          uint32 end_offset);
 
   // Queues an intervention report for this frame or a specific child frame.
   //
@@ -937,11 +925,6 @@ interface LocalFrame {
           mojo_base.mojom.TimeTicks before_unload_dialog_opened_time,
           mojo_base.mojom.TimeTicks before_unload_dialog_closed_time);
 
-  // Tells the renderer to perform the given action on the media player location
-  // at the given point in the view coordinate space.
-  MediaPlayerActionAt(gfx.mojom.Point location,
-                      blink.mojom.MediaPlayerAction action);
-
   // Requests the current video frame and bounds of the media player at
   // `location`. The returned image is scaled if needed to be bounded by
   // `max_size` with aspect ratio preserved, unless the original area is already
@@ -958,10 +941,6 @@ interface LocalFrame {
                                     gfx.mojom.Size max_size,
                                     int32 max_area)
       => (skia.mojom.BitmapN32? bitmap, gfx.mojom.Rect bounds);
-
-  // Tells the renderer to perform the given action on the plugin location at
-  // the given point in the view coordinate space.
-  PluginActionAt(gfx.mojom.Point location, blink.mojom.PluginActionType action);
 
   // Request to continue running the sequential focus navigation algorithm in
   // this frame. |source_frame_token| identifies the frame that issued this
@@ -1061,13 +1040,6 @@ interface LocalFrame {
       => (JavaScriptExecutionResultType result_type,
           mojo_base.mojom.Value result);
 
-  // Same as JavaScriptExecuteRequest above except the script is run in the
-  // isolated world specified by the fourth parameter.
-  JavaScriptExecuteRequestInIsolatedWorld(
-      mojo_base.mojom.BigString16 javascript,
-      bool wants_result,
-      int32 world_id) => (mojo_base.mojom.Value result);
-
 
   // Requests the index of a character in the frame's text stream at the given
   // point. The point is in the viewport coordinate space. Replies using
@@ -1117,10 +1089,6 @@ interface LocalFrame {
 
   // Asks the renderer to handle a renderer-debug URL.
   HandleRendererDebugURL(url.mojom.Url url);
-
-  // Requests the link-rel calnonical URL. The canonical url could be null if
-  // the document of this frame doesn't have the HTMLLinkElement.
-  GetCanonicalUrlForSharing() => (url.mojom.Url? canonical_url);
 
   // Requests the OpenGraph metadata for the page. See https://ogp.me/. If the
   // page has no OpenGraph tags that are understood by this implementation, or

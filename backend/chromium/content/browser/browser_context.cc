@@ -157,21 +157,6 @@ size_t BrowserContext::GetLoadedStoragePartitionCount() {
   return partition_map ? partition_map->size() : 0;
 }
 
-void BrowserContext::AsyncObliterateStoragePartition(
-    const std::string& partition_domain,
-    base::OnceClosure on_gc_required,
-    base::OnceClosure done_callback) {
-  impl()->GetOrCreateStoragePartitionMap()->AsyncObliterate(
-      partition_domain, std::move(on_gc_required), std::move(done_callback));
-}
-
-void BrowserContext::GarbageCollectStoragePartitions(
-    std::unordered_set<base::FilePath> active_paths,
-    base::OnceClosure done) {
-  impl()->GetOrCreateStoragePartitionMap()->GarbageCollect(
-      std::move(active_paths), std::move(done));
-}
-
 StoragePartition* BrowserContext::GetDefaultStoragePartition() {
   return GetStoragePartition(StoragePartitionConfig::CreateDefault(this));
 }
@@ -206,32 +191,6 @@ mojo::PendingRemote<blink::mojom::Blob> BrowserContext::GetBlobRemote(
 
 void BrowserContext::NotifyWillBeDestroyed() {
   impl()->NotifyWillBeDestroyed();
-}
-
-void BrowserContext::EnsureResourceContextInitialized() {
-  // This will be enough to tickle initialization of BrowserContext if
-  // necessary, which initializes ResourceContext. The reason we don't call
-  // ResourceContext::InitializeResourceContext() directly here is that
-  // ResourceContext initialization may call back into BrowserContext
-  // and when that call returns it'll end rewriting its Impl. It will
-  // end up rewriting the same value but this still causes a race condition.
-  //
-  // See http://crbug.com/115678.
-  GetDefaultStoragePartition();
-}
-
-void BrowserContext::SaveSessionState() {
-  StoragePartition* storage_partition = GetDefaultStoragePartition();
-
-  storage_partition->GetCookieManagerForBrowserProcess()
-      ->SetForceKeepSessionState();
-
-  DOMStorageContextWrapper* dom_storage_context_proxy =
-      static_cast<DOMStorageContextWrapper*>(
-          storage_partition->GetDOMStorageContext());
-  dom_storage_context_proxy->SetForceKeepSessionState();
-
-  storage_partition->GetIndexedDBControl().SetForceKeepSessionState();
 }
 
 void BrowserContext::SetDownloadManagerForTesting(
@@ -327,19 +286,10 @@ BrowserContext::CreateVideoDecodePerfHistory() {
   return std::make_unique<media::VideoDecodePerfHistory>(std::move(stats_db));
 }
 
-KAnonymityServiceDelegate* BrowserContext::GetKAnonymityServiceDelegate() {
-  return nullptr;
-}
-
 std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
 BrowserContext::TakeDefaultProtoDatabaseProvider() {
   return nullptr;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-std::string BrowserContext::GetExtraHeadersForUrl(const GURL& url) {
-  return std::string();
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace content

@@ -1333,35 +1333,6 @@ void MediaStreamManager::RemoveAllVideoCaptureObservers() {
   }
 }
 
-std::string MediaStreamManager::MakeMediaAccessRequest(
-    GlobalRenderFrameHostId render_frame_host_id,
-    int requester_id,
-    int page_request_id,
-    const StreamControls& controls,
-    const url::Origin& security_origin,
-    MediaAccessRequestCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  auto request = std::make_unique<MediaAccessRequest>(
-      render_frame_host_id, requester_id, page_request_id, controls,
-      MediaDeviceSaltAndOrigin(
-          /*device_id_salt=*/std::string(), /*origin=*/security_origin,
-          /*group_id_salt=*/std::string(),
-          /*is_background=*/false),
-      std::move(callback));
-  const std::string& label = AddRequest(std::move(request))->first;
-
-  // Post a task and handle the request asynchronously. The reason is that the
-  // requester won't have a label for the request until this function returns
-  // and thus can not handle a response. Using base::Unretained is safe since
-  // MediaStreamManager is deleted on the UI thread, after the IO thread has
-  // been stopped.
-  GetIOThreadTaskRunner({})->PostTask(
-      FROM_HERE, base::BindOnce(&MediaStreamManager::SetUpRequest,
-                                base::Unretained(this), label));
-  return label;
-}
-
 void MediaStreamManager::GenerateStreams(
     GlobalRenderFrameHostId render_frame_host_id,
     int requester_id,
@@ -2300,62 +2271,6 @@ void MediaStreamManager::SetUpDesktopCaptureChangeSourceRequest(
   ReadOutputParamsAndPostRequestToUI(label, request, MediaDeviceEnumeration());
 }
 
-MediaStreamDevices MediaStreamManager::GetDevicesOpenedByRequest(
-    const std::string& label) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DeviceRequest* request = FindRequest(label);
-  if (!request) {
-    return MediaStreamDevices();
-  }
-  return blink::ToMediaStreamDevicesList(request->stream_devices_set);
-}
-
-void MediaStreamManager::GetRawDeviceIdsOpenedForFrame(
-    RenderFrameHost* render_frame_host,
-    blink::mojom::MediaStreamType type,
-    GetRawDeviceIdsOpenedForFrameCallback callback) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  base::flat_set<GlobalRenderFrameHostId> all_render_frame_host_ids;
-  render_frame_host->ForEachRenderFrameHost(
-      [&all_render_frame_host_ids](RenderFrameHost* render_frame_host) {
-        all_render_frame_host_ids.insert(render_frame_host->GetGlobalId());
-      });
-
-  GetIOThreadTaskRunner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&MediaStreamManager::GetRawDeviceIdsOpenedForFrameIds,
-                     base::Unretained(this), type, std::move(callback),
-                     std::move(all_render_frame_host_ids)));
-}
-
-void MediaStreamManager::GetRawDeviceIdsOpenedForFrameIds(
-    blink::mojom::MediaStreamType type,
-    GetRawDeviceIdsOpenedForFrameCallback callback,
-    base::flat_set<GlobalRenderFrameHostId> render_frame_host_ids) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  std::vector<std::string> device_ids;
-  for (const auto& [label, request] : requests_) {
-    if (request->state(type) != MediaRequestState::MEDIA_REQUEST_STATE_DONE) {
-      continue;
-    }
-
-    if (!render_frame_host_ids.contains(
-            request->requesting_render_frame_host_id)) {
-      continue;
-    }
-
-    if (request->audio_type() == type && request->audio_raw_id()) {
-      device_ids.push_back(request->audio_raw_id().value());
-    } else if (request->video_type() == type && request->video_raw_id()) {
-      device_ids.push_back(request->video_raw_id().value());
-    }
-  }
-
-  std::move(callback).Run(device_ids);
-}
-
 bool MediaStreamManager::FindExistingRequestedDevice(
     const DeviceRequest& new_request,
     const MediaStreamDevice& new_device,
@@ -2845,17 +2760,6 @@ void MediaStreamManager::Aborted(
       "Aborted({stream_type=%s}, {session_id=%s})",
       StreamTypeToString(stream_type), capture_session_id.ToString().c_str()));
   StopDevice(stream_type, capture_session_id);
-}
-
-void MediaStreamManager::UseFakeUIFactoryForTests(
-    base::RepeatingCallback<std::unique_ptr<FakeMediaStreamUIProxy>(void)>
-        fake_ui_factory,
-    bool use_for_gum_desktop_capture,
-    std::optional<WebContentsMediaCaptureId> captured_tab_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  fake_ui_factory_ = std::move(fake_ui_factory);
-  use_fake_ui_for_gum_desktop_capture_ = use_for_gum_desktop_capture;
-  fake_ui_factory_captured_tab_id_ = captured_tab_id;
 }
 
 void MediaStreamManager::HandleAccessRequestResponse(
@@ -3378,28 +3282,6 @@ void MediaStreamManager::SetStateForTesting(
   requests_iterator->second->SetState(stream_type, new_state);
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-void MediaStreamManager::SetConditionalFocusWindowForTesting(
-    base::TimeDelta window) {
-  conditional_focus_window_ = window;
-}
-
-void MediaStreamManager::SetCapturedSurfaceControllerFactoryForTesting(
-    CapturedSurfaceControllerFactoryCallback factory) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  captured_surface_controller_factory_ = std::move(factory);
-}
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
-void MediaStreamManager::SetGenerateStreamsCallbackForTesting(
-    GenerateStreamTestCallback test_callback) {
-  generate_stream_test_callback_ = std::move(test_callback);
-}
-
-void MediaStreamManager::SetPreferredAudioOutputDeviceManagerForTesting(
-    std::unique_ptr<PreferredAudioOutputDeviceManager> manager) {
-  preferred_audio_output_device_manager_ = std::move(manager);
-}
 
 MediaStreamDevices MediaStreamManager::ConvertToMediaStreamDevices(
     MediaStreamType stream_type,

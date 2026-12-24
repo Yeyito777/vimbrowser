@@ -27,19 +27,4 @@ blink::mojom::WindowFeaturesPtr ConvertWebWindowFeaturesToMojoWindowFeatures(
   return result;
 }
 
-blink::WebWindowFeatures ConvertMojoWindowFeaturesToWebWindowFeatures(
-    const blink::mojom::WindowFeatures& window_features) {
-  blink::WebWindowFeatures result;
-  result.x = window_features.bounds.x();
-  result.x_set = window_features.has_x;
-  result.y = window_features.bounds.y();
-  result.y_set = window_features.has_y;
-  result.width = window_features.bounds.width();
-  result.width_set = window_features.has_width;
-  result.height = window_features.bounds.height();
-  result.height_set = window_features.has_height;
-  result.is_popup = window_features.is_popup;
-  return result;
-}
-
 }  // namespace content

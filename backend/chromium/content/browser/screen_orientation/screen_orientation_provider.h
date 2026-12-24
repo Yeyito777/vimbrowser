@@ -40,30 +40,13 @@ class CONTENT_EXPORT ScreenOrientationProvider
       mojo::PendingAssociatedReceiver<device::mojom::ScreenOrientation>
           receiver);
 
-  // Return if orientation lock is enabled.  This does not guarantee that any
-  // particular call to `Lock` will succeed, but lack of support here does mean
-  // that `Lock` will definitely won't work.
-  bool IsOrientationLockSupported() const;
-
   // device::mojom::ScreenOrientation:
   void LockOrientation(device::mojom::ScreenOrientationLockType,
                        LockOrientationCallback callback) override;
   void UnlockOrientation() override;
 
-  // Inform about a screen orientation update. It is called to let the provider
-  // know if a lock has been resolved.
-  void OnOrientationChange();
-
-  // Provide a delegate which creates delegates for platform implementations.
-  // The delegate is not owned by ScreenOrientationProvider.
-  static void SetDelegate(ScreenOrientationDelegate* delegate);
-  static ScreenOrientationDelegate* GetDelegateForTesting();
-  static bool LockMatchesOrientation(
-      device::mojom::ScreenOrientationLockType lock,
-      display::mojom::ScreenOrientation orientation);
-
   // Enable/disable DevTools emulation mode for orientation lock.
-  // When enabled, LockOrientation() succeeds even without a platform delegate.
+  // When enabled, LockOrientation() succeeds.
   void SetDevToolsEmulationEnabled(bool enabled);
 
   // Callback type for notifying DevTools when orientation lock state changes.
@@ -73,20 +56,11 @@ class CONTENT_EXPORT ScreenOrientationProvider
   void SetOrientationLockChangedCallback(
       OrientationLockChangedCallback callback);
 
-  // Hook used by web test infrastructure to mirror renderer-side orientation
-  // lock state changes to DevTools emulation callbacks.
-  void NotifyOrientationLockChanged(
-      bool locked,
-      std::optional<device::mojom::ScreenOrientationLockType> orientation);
-
   // WebContentsObserver
-  void DidToggleFullscreenModeForTab(bool entered_fullscreen,
-                                     bool will_cause_resize) override;
   void PrimaryPageChanged(Page& page) override;
 
  private:
-  // Calls on |on_result_callback_| with |result|, followed by resetting
-  // |on_result_callback_| and |pending_lock_orientation_|.
+  // Calls on |on_result_callback_| with |result|.
   void NotifyLockResult(device::mojom::ScreenOrientationLockResult result);
 
   // Returns the lock type that should be associated with 'natural' lock.
@@ -94,26 +68,12 @@ class CONTENT_EXPORT ScreenOrientationProvider
   // can't be found.
   device::mojom::ScreenOrientationLockType GetNaturalLockType() const;
 
-  // Whether the passed |lock| matches the current orientation. In other words,
-  // whether the orientation will need to change to match the |lock|.
-  bool LockMatchesCurrentOrientation(
-      device::mojom::ScreenOrientationLockType lock);
-
-  // Not owned, responsible for platform implementations.
-  static ScreenOrientationDelegate* delegate_;
-
   // Whether the ScreenOrientationProvider currently has a lock applied.
   bool lock_applied_;
 
-  // Lock that require orientation changes are not completed until
-  // OnOrientationChange.
-  std::optional<device::mojom::ScreenOrientationLockType>
-      pending_lock_orientation_;
-
   LockOrientationCallback pending_callback_;
 
-  // Whether DevTools device emulation is active, allowing orientation lock
-  // even without a platform delegate.
+  // Whether DevTools device emulation is active, which allows orientation lock.
   bool devtools_emulation_enabled_ = false;
 
   // Callback to notify DevTools of orientation lock state changes.

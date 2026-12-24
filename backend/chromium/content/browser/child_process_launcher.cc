@@ -253,13 +253,6 @@ bool ChildProcessLauncher::TerminateProcess(const base::Process& process,
 }
 
 
-ChildProcessLauncher::Client* ChildProcessLauncher::ReplaceClientForTest(
-    Client* client) {
-  Client* ret = client_;
-  client_ = client;
-  return ret;
-}
-
 RenderProcessPriority::RenderProcessPriority(bool visible,
                                              bool has_media_stream,
                                              bool has_foreground_service_worker,

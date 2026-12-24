@@ -67,10 +67,6 @@ class CONTENT_EXPORT RenderFrameMetadataProviderImpl
   // submissions.
   void ReportAllFrameSubmissionsForTesting(bool enabled);
 
-  // Set |last_render_frame_metadata_| to the given |metadata| for testing
-  // purpose.
-  void SetLastRenderFrameMetadataForTest(cc::RenderFrameMetadata metadata);
-
   void DidProcessFrame(uint32_t frame_token, base::TimeTicks activation_time);
   void ResetFrameTokenMessageQueue();
 

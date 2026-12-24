@@ -67,11 +67,6 @@ class NavigationHandleUserData : public base::SupportsUserData::Data {
     return GetForNavigationHandle(navigation_handle);
   }
 
-  static void DeleteForNavigationHandle(NavigationHandle& navigation_handle) {
-    DCHECK(GetForNavigationHandle(navigation_handle));
-    navigation_handle.RemoveUserData(UserDataKey());
-  }
-
   static const void* UserDataKey() { return &T::kUserDataKey; }
 };
 

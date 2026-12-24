@@ -204,11 +204,6 @@ void UtilityThreadImpl::EnsureBlinkInitialized() {
   EnsureBlinkInitializedInternal(/*sandbox_support=*/false);
 }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-void UtilityThreadImpl::EnsureBlinkInitializedWithSandboxSupport() {
-  EnsureBlinkInitializedInternal(/*sandbox_support=*/true);
-}
-#endif
 
 void UtilityThreadImpl::HandleServiceRequest(
     mojo::GenericPendingReceiver receiver,

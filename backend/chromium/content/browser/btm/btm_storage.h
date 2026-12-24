@@ -85,16 +85,6 @@ class CONTENT_EXPORT BtmStorage {
   // std::nullopt if there has been no user activation on `url`.
   std::optional<base::Time> LastUserActivationTime(const GURL& url);
 
-  // Returns the timestamp of the last web authentication time on `url`, or
-  // std::nullopt if there has been no authentication on `url`.
-  std::optional<base::Time> LastWebAuthnAssertionTime(const GURL& url);
-
-  // Returns the timestamp of the most recent of the last user activation or
-  // authentication on `url`, or std::nullopt if there has been no user
-  // activation or authentication on `url`.
-  std::optional<base::Time> LastUserActivationOrAuthnAssertionTime(
-      const GURL& url);
-
   std::optional<base::Time> GetTimerLastFired();
   bool SetTimerLastFired(base::Time time);
 

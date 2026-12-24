@@ -82,20 +82,9 @@ class CONTENT_EXPORT RendererWebAudioDeviceImpl
   // errors. Intended to be executed via a task runner asynchronously.
   void NotifyRenderError();
 
-  void SetSilentSinkTaskRunnerForTesting(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner);
-
-  const media::AudioParameters& get_sink_params_for_testing() {
-    return current_sink_params_;
-  }
-
   // Creates a new sink if one hasn't been created yet, and returns the sink
   // status.
   media::OutputDeviceStatus MaybeCreateSinkAndGetStatus() override;
-
-  const media::AudioParameters& GetOriginalSinkParamsForTesting() const {
-    return original_sink_params_;
-  }
 
  protected:
   // Callback to get output device params (for tests).

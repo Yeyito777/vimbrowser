@@ -99,15 +99,6 @@ class CONTENT_EXPORT RenderFrame :
   // the main frame in this process is a remote frame.
   virtual RenderFrame* GetMainRenderFrame() = 0;
 
-  // Return the RenderAccessibility associated with this frame.
-  virtual RenderAccessibility* GetRenderAccessibility() = 0;
-
-  // Return an object that can take a snapshot of the accessibility tree.
-  // |ax_mode| is the accessibility mode to use, which determines which
-  // fields of AXNodeData are populated when you make a snapshot.
-  virtual std::unique_ptr<AXTreeSnapshotter> CreateAXTreeSnapshotter(
-      ui::AXMode ax_mode) = 0;
-
   // Returns the associated WebView.
   virtual blink::WebView* GetWebView() = 0;
   virtual const blink::WebView* GetWebView() const = 0;
@@ -170,24 +161,6 @@ class CONTENT_EXPORT RenderFrame :
   // Whether or not this frame is currently pasting.
   virtual bool IsPasting() = 0;
 
-  // Loads specified |html| to this frame. |base_url| is used to resolve
-  // relative urls in the document.
-  // |replace_current_item| should be true if we load html instead of the
-  // existing page. In this case |unreachable_url| might be the original url
-  // which did fail loading.
-  //
-  // This should be used only for testing. Real code should follow the
-  // navigation code path and inherit the correct security properties
-  virtual void LoadHTMLStringForTesting(std::string_view html,
-                                        const GURL& base_url,
-                                        const std::string& text_encoding,
-                                        const GURL& unreachable_url,
-                                        bool replace_current_item) = 0;
-
-  // Returns true in between the time that Blink requests navigation until the
-  // browser responds with the result.
-  virtual bool IsRequestingNavigation() = 0;
-
   // Renderer scheduler frame-specific task queues handles.
   // See third_party/WebKit/Source/platform/WebFrameScheduler.h for details.
   virtual scoped_refptr<base::SingleThreadTaskRunner> GetTaskRunner(
@@ -196,20 +169,9 @@ class CONTENT_EXPORT RenderFrame :
   // The extra bindings that have been enabled.
   virtual BindingsPolicySet GetEnabledBindings() = 0;
 
-  // Set the accessibility mode to force creation of RenderAccessibility.
-  virtual void SetAccessibilityModeForTest(ui::AXMode new_mode) = 0;
-
   // Per-frame media playback options passed to each WebMediaPlayer.
   virtual const RenderFrameMediaPlaybackOptions&
   GetRenderFrameMediaPlaybackOptions() = 0;
-  virtual void SetRenderFrameMediaPlaybackOptions(
-      const RenderFrameMediaPlaybackOptions& opts) = 0;
-
-  // Converts the |rect| to Window coordinates which are device scale
-  // independent. The bounds have been adjusted to include any transformations,
-  // including page scale.
-  [[nodiscard]] virtual gfx::Rect ConvertViewportToWindow(
-      const gfx::Rect& rect) = 0;
 
   // Returns the device scale factor of the display the render frame is in.
   virtual float GetDeviceScaleFactor() = 0;

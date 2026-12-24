@@ -196,10 +196,6 @@ void PrefetchStreamingURLLoader::DisconnectPrefetchURLLoaderMojo() {
     return;
   }
 
-  if (on_deletion_scheduled_for_tests_) {
-    std::move(on_deletion_scheduled_for_tests_).Run();
-  }
-
   // To avoid UAF bugs, post a separate task to delete this object, because this
   // can be called in one of PrefetchStreamingURLLoader callbacks.
   base::SequencedTaskRunner::GetCurrentDefault()->DeleteSoon(
@@ -208,11 +204,6 @@ void PrefetchStreamingURLLoader::DisconnectPrefetchURLLoaderMojo() {
 
 bool PrefetchStreamingURLLoader::IsDeletionScheduledForCHECK() const {
   return !self_pointer_;
-}
-
-void PrefetchStreamingURLLoader::SetOnDeletionScheduledForTests(
-    base::OnceClosure on_deletion_scheduled_for_tests) {
-  on_deletion_scheduled_for_tests_ = std::move(on_deletion_scheduled_for_tests);
 }
 
 void PrefetchStreamingURLLoader::OnReceiveEarlyHints(

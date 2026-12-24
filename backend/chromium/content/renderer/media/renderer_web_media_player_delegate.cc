@@ -37,8 +37,6 @@ RendererWebMediaPlayerDelegate::RendererWebMediaPlayerDelegate(
     content::RenderFrame* render_frame)
     : RenderFrameObserver(render_frame),
       blink::WebViewObserver(render_frame->GetWebView()),
-      allow_idle_cleanup_(
-          content::GetContentClient()->renderer()->IsIdleMediaSuspendEnabled()),
       tick_clock_(base::DefaultTickClock::GetInstance()) {
   idle_cleanup_interval_ = base::Seconds(5);
   idle_timeout_ = base::Seconds(15);
@@ -238,33 +236,6 @@ void RendererWebMediaPlayerDelegate::OnPageVisibilityChanged(
   ScheduleUpdateTask();
 }
 
-void RendererWebMediaPlayerDelegate::SetIdleCleanupParamsForTesting(
-    base::TimeDelta idle_timeout,
-    base::TimeDelta idle_cleanup_interval,
-    const base::TickClock* tick_clock,
-    bool is_low_end) {
-  idle_cleanup_interval_ = idle_cleanup_interval;
-  idle_timeout_ = idle_timeout;
-  tick_clock_ = tick_clock;
-  is_low_end_ = is_low_end;
-}
-
-bool RendererWebMediaPlayerDelegate::IsIdleCleanupTimerRunningForTesting()
-    const {
-  return idle_cleanup_timer_.IsRunning();
-}
-
-void RendererWebMediaPlayerDelegate::SetFrameHiddenForTesting(
-    bool is_frame_hidden) {
-  if (is_frame_hidden == is_frame_hidden_) {
-    return;
-  }
-
-  is_frame_hidden_ = is_frame_hidden;
-
-  ScheduleUpdateTask();
-}
-
 void RendererWebMediaPlayerDelegate::ScheduleUpdateTask() {
   if (!pending_update_task_) {
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
@@ -283,9 +254,6 @@ void RendererWebMediaPlayerDelegate::UpdateTask() {
   // between posting the task and UpdateTask() executing.
   bool has_played_video_since_last_update_task = has_played_video_;
   has_played_video_ = false;
-
-  if (!allow_idle_cleanup_)
-    return;
 
   // Clean up idle players.
   bool aggressive_cleanup = false;

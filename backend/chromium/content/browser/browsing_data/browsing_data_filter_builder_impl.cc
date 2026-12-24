@@ -345,25 +345,10 @@ BrowsingDataFilterBuilderImpl::Mode BrowsingDataFilterBuilderImpl::GetMode() {
   return mode_;
 }
 
-BrowsingDataFilterBuilderImpl::OriginMatchingMode
-BrowsingDataFilterBuilderImpl::GetOriginModeForTesting() const {
-  return origin_mode_;
-}
-
 const std::set<url::Origin>& BrowsingDataFilterBuilderImpl::GetOrigins() const {
   return origins_;
 }
 
-const std::set<std::string>&
-BrowsingDataFilterBuilderImpl::GetRegisterableDomains() const {
-  return domains_;
-}
-
-const net::CookiePartitionKeyCollection&
-BrowsingDataFilterBuilderImpl::GetCookiePartitionKeyCollectionForTesting()
-    const {
-  return cookie_partition_key_collection_;
-}
 std::unique_ptr<BrowsingDataFilterBuilder>
 BrowsingDataFilterBuilderImpl::Copy() {
   std::unique_ptr<BrowsingDataFilterBuilderImpl> copy =

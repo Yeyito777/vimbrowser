@@ -42,7 +42,6 @@ class CONTENT_EXPORT WebCursor {
   // preferred scale (if any) and its display information.
   void UpdateDisplayInfoForWindow(aura::Window* window);
 
-  bool has_custom_cursor_for_test() const { return !!custom_cursor_; }
 #endif
 
  private:

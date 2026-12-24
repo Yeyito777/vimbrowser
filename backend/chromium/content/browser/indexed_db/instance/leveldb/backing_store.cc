@@ -413,13 +413,6 @@ Status AppendBlobsToRecoveryBlobJournal(TransactionType* transaction,
                                   journal);
 }
 
-template <typename TransactionType>
-Status AppendBlobsToActiveBlobJournal(TransactionType* transaction,
-                                      const BlobJournalType& journal) {
-  return AppendBlobsToBlobJournal(transaction, ActiveBlobJournalKey::Encode(),
-                                  journal);
-}
-
 // Append a database to the specified blob journal via the supplied transaction.
 // The key must be either the recovery journal key or active journal key.
 Status MergeDatabaseIntoBlobJournal(

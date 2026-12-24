@@ -26,7 +26,6 @@
 #include "content/public/browser/child_process_host.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_view_delegate.h"
-#include "content/public/browser/web_drag_dest_delegate.h"
 #include "content/public/common/drop_data.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "ui/base/clipboard/clipboard_constants.h"
@@ -110,9 +109,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
   // Our associated WebContentsImpl. Weak reference.
   raw_ptr<content::WebContentsImpl, DanglingUntriaged> _webContents;
 
-  // Delegate; weak.
-  raw_ptr<content::WebDragDestDelegate, DanglingUntriaged> _delegate;
-
   // Tracks the current RenderWidgetHost we're dragging over.
   base::WeakPtr<content::RenderWidgetHostImpl> _currentRWHForDrag;
 
@@ -173,10 +169,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
 
 - (DropData*)currentDropData {
   return _dropDataFiltered.get();
-}
-
-- (void)setDragDelegate:(content::WebDragDestDelegate*)delegate {
-  _delegate = delegate;
 }
 
 // Helper method to cleanup drag state consistently across error paths.
@@ -321,21 +313,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
 
   NSDragOperation mask = info->operation_mask;
 
-  // Give the delegate an opportunity to cancel the drag.
-  if (auto* delegate = _webContents->GetDelegate()) {
-    _canceled = !delegate->CanDragEnter(_webContents, *dropData,
-                                        static_cast<DragOperationsMask>(mask));
-  }
-
-  if (_canceled) {
-    return;
-  }
-
-  if (_delegate) {
-    _delegate->DragInitialize(_webContents);
-    _delegate->OnDragEnter();
-  }
-
   _dropDataFiltered.swap(dropData);
 
   _currentRWHForDrag->DragTargetDragEnter(
@@ -347,8 +324,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
 - (void)draggingExited {
   if (_webContents->ShouldIgnoreInputEvents())
     return;
-
-  _webContents->PreHandleDragExit();
 
   // Invalidate all pending async callbacks by incrementing sequence numbers.
   // This prevents stale callbacks from executing after the drag has exited.
@@ -373,9 +348,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
   if (_canceled)
     return;
 
-  if (_delegate)
-    _delegate->OnDragLeave();
-
   if (_currentRWHForDrag) {
     _currentRWHForDrag->DragTargetDragLeave(gfx::PointF(), gfx::PointF());
     _currentRWHForDrag.reset();
@@ -392,11 +364,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
     // TODO(ekaramad,paulmeyer): We probably shouldn't be checking for
     // |canceled_| twice in this method.
     return NSDragOperationNone;
-  }
-
-  if (_dropDataUnfiltered) {
-    _webContents->PreHandleDragUpdate(*_dropDataUnfiltered,
-                                      info->location_in_view);
   }
 
   if (!_dropDataFiltered || !_dropDataUnfiltered) {
@@ -519,10 +486,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
   targetRWH->DragTargetDragOver(transformedPoint, info->location_in_screen,
                                 static_cast<DragOperationsMask>(mask),
                                 GetModifierFlags(), base::DoNothing());
-
-  if (_delegate) {
-    _delegate->OnDragOver();
-  }
 }
 
 - (BOOL)performDragOperation:(const DraggingInfo*)info
@@ -667,8 +630,6 @@ void OnWebContentsViewDelegatePerformingDropComplete(
     _dropInProgress = false;
     base::ScopedClosureRunner end_drag_runner(std::move(_endDragRunner));
 
-    if (_delegate)
-      _delegate->OnDrop();
     // For drops with data, send to renderer.
     if (_dropDataFiltered) {
       targetRWH->DragTargetDrop(*_dropDataFiltered, transformedPoint,
@@ -688,14 +649,10 @@ void OnWebContentsViewDelegatePerformingDropComplete(
   base::ScopedClosureRunner end_drag_runner(std::move(_endDragRunner));
 
   if (dropData.has_value()) {
-    if (_delegate)
-      _delegate->OnDrop();
     context.target_rwh->DragTargetDrop(
         dropData.value(), context.client_pt, context.screen_pt,
         context.modifier_flags, base::DoNothing());
   } else {
-    if (_delegate)
-      _delegate->OnDragLeave();
     context.target_rwh->DragTargetDragLeave(gfx::PointF(), gfx::PointF());
   }
 }

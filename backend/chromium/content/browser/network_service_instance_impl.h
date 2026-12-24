@@ -27,33 +27,6 @@ namespace content {
 inline constexpr base::FilePath::CharType kCacheDataDirectoryName[] =
     FILE_PATH_LITERAL("Cache_Data");
 
-// Creates the network::NetworkService object on the IO thread directly instead
-// of trying to go through the ServiceManager.
-// This also calls ForceInProcessNetworkService().
-CONTENT_EXPORT void ForceCreateNetworkServiceDirectlyForTesting();
-
-// Sets whether or not the network service process will crash early in process
-// bootstrap, on the next launch, for testing.
-CONTENT_EXPORT void SetNetworkServiceCrashOnNextStartupImplForTesting();
-
-// Resets the interface ptr to the network service.
-CONTENT_EXPORT void ResetNetworkServiceForTesting();
-
-using NetworkServiceProcessGoneHandler =
-    base::RepeatingCallback<void(bool crashed)>;
-
-// Registers |handler| to run (on UI thread) after mojo::Remote<NetworkService>
-// encounters an error, in which case `crashed` will be true, or after the
-// NetworkService is purposely restarted by the browser, in which case `crashed`
-// will be false.  Note that there are no ordering guarantees wrt error
-// handlers for other interfaces (e.g. mojo::Remote<NetworkContext> and/or
-// mojo::Remote<URLLoaderFactory>).
-//
-// Can only be called on the UI thread.  No-op if NetworkService is disabled.
-CONTENT_EXPORT base::CallbackListSubscription
-RegisterNetworkServiceProcessGoneHandler(
-    NetworkServiceProcessGoneHandler handler);
-
 constexpr char kSSLKeyLogFileHistogram[] = "Net.SSLKeyLogFileUse";
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -69,10 +42,6 @@ enum class SSLKeyLogFileAction {
 // process one, allowing it to shut down.
 CONTENT_EXPORT void ShutDownNetworkService();
 
-// `on_restart` will be called at the end of every RestartNetworkService().
-CONTENT_EXPORT void OnRestartNetworkServiceForTesting(
-    base::RepeatingClosure on_restart);
-
 // Returns a CertVerifierParams that can be placed into a new
 // network::mojom::NetworkContextParams.
 //
@@ -85,9 +54,6 @@ GetCertVerifierParamsWithUpdater(
         cert_verifier_creation_params,
     mojo::PendingReceiver<cert_verifier::mojom::CertVerifierServiceUpdater>
         cert_verifier_updater_remote);
-
-CONTENT_EXPORT uint64_t GetNetLogMaximumFileSizeFromCommandLineForTesting(
-    const base::CommandLine& command_line);
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_NETWORK_SERVICE_INSTANCE_IMPL_H_

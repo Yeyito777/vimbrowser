@@ -762,68 +762,12 @@ bool ServiceWorkerVersion::FinishRequest(int request_id, bool was_handled) {
   return true;
 }
 
-ServiceWorkerExternalRequestResult ServiceWorkerVersion::FinishExternalRequest(
-    const base::Uuid& request_uuid) {
-  if (running_status() == blink::EmbeddedWorkerStatus::kStarting) {
-    auto iter = pending_external_requests_.find(request_uuid);
-    if (iter == pending_external_requests_.end()) {
-      return ServiceWorkerExternalRequestResult::kBadRequestId;
-    }
-    pending_external_requests_.erase(iter);
-    return ServiceWorkerExternalRequestResult::kOk;
-  }
-
-  // If it's STOPPED, there is no request to finish. We could just consider this
-  // a success, but the caller may want to know about it. (If it's STOPPING,
-  // proceed with finishing the request as normal.)
-  if (running_status() == blink::EmbeddedWorkerStatus::kStopped) {
-    return ServiceWorkerExternalRequestResult::kWorkerNotRunning;
-  }
-
-  auto iter = external_request_uuid_to_request_id_.find(request_uuid);
-  if (iter != external_request_uuid_to_request_id_.end()) {
-    int request_id = iter->second;
-    external_request_uuid_to_request_id_.erase(iter);
-    bool ok = FinishRequest(request_id, /*was_handled=*/true);
-
-    // If an request is finished and there is no other requests, we ask event
-    // queue to check if idle timeout should be scheduled. Event queue may
-    // schedule idle timeout if there is no events at the time.
-    // Also checks running status. Idle timeout is not meaningful if the worker
-    // is stopping or stopped.
-    if (ok && !HasWorkInBrowser() &&
-        running_status() == blink::EmbeddedWorkerStatus::kRunning) {
-      // If SW event queue request termination at this very moment, then SW can
-      // be terminated before waiting for the next idle timeout. Details are
-      // described in crbug/1399324.
-      // TODO(richardzh): Complete crbug/1399324 which would resolve this issue.
-      endpoint()->ClearKeepAlive();
-    }
-
-    return ok ? ServiceWorkerExternalRequestResult::kOk
-              : ServiceWorkerExternalRequestResult::kBadRequestId;
-  }
-
-  // It is possible that the request was cancelled or timed out before and we
-  // won't find it in |external_request_uuid_to_request_id_|. Just return
-  // kOk.
-  // TODO(falken): Consider keeping track of these so we can return
-  // kBadRequestId for invalid requests ids.
-  return ServiceWorkerExternalRequestResult::kOk;
-}
-
 ServiceWorkerVersion::SimpleEventCallback
 ServiceWorkerVersion::CreateSimpleEventCallback(int request_id) {
   // The weak reference to |this| is safe because storage of the callbacks, the
   // inflight responses of blink::mojom::ServiceWorker messages, is owned by
   // |this|.
   return base::BindOnce(&ServiceWorkerVersion::OnSimpleEventFinished,
-                        base::Unretained(this), request_id);
-}
-
-ServiceWorkerVersion::PushEventCallback
-ServiceWorkerVersion::CreatePushEventCallback(int request_id) {
-  return base::BindOnce(&ServiceWorkerVersion::OnPushEventFinished,
                         base::Unretained(this), request_id);
 }
 
@@ -1306,17 +1250,9 @@ void ServiceWorkerVersion::EnsureMainScriptResponseSet(
   installed_scripts_sender_->Start();
 }
 
-void ServiceWorkerVersion::SimulatePingTimeoutForTesting() {
-  ping_controller_.SimulateTimeoutForTesting();
-}
-
 void ServiceWorkerVersion::SetTickClockForTesting(
     const base::TickClock* tick_clock) {
   tick_clock_ = tick_clock;
-}
-
-void ServiceWorkerVersion::RunUserTasksForTesting() {
-  timeout_timer_.user_task().Run();
 }
 
 bool ServiceWorkerVersion::HasNoWork() const {
@@ -1383,12 +1319,6 @@ void ServiceWorkerVersion::OnProcessAllocated() {
 void ServiceWorkerVersion::OnStarting() {
   for (auto& observer : observers_) {
     observer.OnRunningStateChanged(this);
-  }
-}
-
-void ServiceWorkerVersion::OnStartWorkerMessageSent() {
-  for (auto& observer : observers_) {
-    observer.OnStartWorkerMessageSent(this);
   }
 }
 
@@ -1897,9 +1827,6 @@ void ServiceWorkerVersion::OnSetCachedMetadataFinished(int64_t callback_id,
                   perfetto::NamedTrack(
                       "ServiceWorkerVersion::SetCachedMetadata", callback_id),
                   "result", result);
-  for (auto& observer : observers_) {
-    observer.OnCachedMetadataUpdated(this, size);
-  }
 }
 
 void ServiceWorkerVersion::OnClearCachedMetadataFinished(int64_t callback_id,
@@ -1909,9 +1836,6 @@ void ServiceWorkerVersion::OnClearCachedMetadataFinished(int64_t callback_id,
                   perfetto::NamedTrack(
                       "ServiceWorkerVersion::ClearCachedMetadata", callback_id),
                   "result", result);
-  for (auto& observer : observers_) {
-    observer.OnCachedMetadataUpdated(this, 0);
-  }
 }
 
 void ServiceWorkerVersion::OpenWindow(
@@ -2310,7 +2234,6 @@ void ServiceWorkerVersion::StartWorkerInternal() {
   worker_host_ = std::make_unique<content::ServiceWorkerHost>(
       provider_info->host_remote.InitWithNewEndpointAndPassReceiver(), *this,
       context());
-  start_worker_token_ = worker_host_->token();
 
   auto params = blink::mojom::EmbeddedWorkerStartParams::New();
   params->service_worker_version_id = version_id_;
@@ -2813,7 +2736,6 @@ void ServiceWorkerVersion::OnStoppedInternal(
     observer.OnRunningStateChanged(this);
   }
 
-  start_worker_token_.reset();
   if (should_restart) {
     StartWorkerInternal();
   } else if (!HasWorkInBrowser()) {
@@ -2854,10 +2776,6 @@ void ServiceWorkerVersion::OnNoWorkInBrowser() {
         context_->GetLiveRegistration(registration_id());
     if (registration) {
       registration->OnNoWork(this);
-    }
-
-    for (auto& observer : observers_) {
-      observer.OnNoWork(this);
     }
   }
 }

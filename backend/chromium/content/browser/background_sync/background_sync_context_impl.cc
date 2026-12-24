@@ -130,13 +130,6 @@ BackgroundSyncManager* BackgroundSyncContextImpl::background_sync_manager()
   return background_sync_manager_.get();
 }
 
-void BackgroundSyncContextImpl::set_background_sync_manager_for_testing(
-    std::unique_ptr<BackgroundSyncManager> manager) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  background_sync_manager_ = std::move(manager);
-}
-
 void BackgroundSyncContextImpl::CreateBackgroundSyncManager(
     scoped_refptr<ServiceWorkerContextWrapper> service_worker_context,
     DevToolsBackgroundServicesContextImpl& devtools_context) {

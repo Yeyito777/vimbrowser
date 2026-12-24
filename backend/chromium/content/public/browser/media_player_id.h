@@ -11,7 +11,6 @@
 namespace content {
 
 struct CONTENT_EXPORT MediaPlayerId {
-  static MediaPlayerId CreateMediaPlayerIdForTests();
   MediaPlayerId() = delete;
 
   // Construct a MediaPlayerId with the given routing and player IDs.

@@ -45,7 +45,6 @@ namespace content {
 class PrefetchedSignedExchangeCacheEntry;
 class SignedExchangeDevToolsProxy;
 class SignedExchangeHandler;
-class SignedExchangeHandlerFactory;
 class SignedExchangeReporter;
 
 // SignedExchangeLoader handles an origin-signed HTTP exchange response. It is
@@ -123,9 +122,6 @@ class CONTENT_EXPORT SignedExchangeLoader final
   std::unique_ptr<PrefetchedSignedExchangeCacheEntry>
   TakePrefetchedSignedExchangeCacheEntry();
 
-  // Set nullptr to reset the mocking.
-  static void SetSignedExchangeHandlerFactoryForTest(
-      SignedExchangeHandlerFactory* factory);
 
  private:
   // Called from |signed_exchange_handler_| when it finds an origin-signed HTTP

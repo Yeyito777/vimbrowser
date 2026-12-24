@@ -16,8 +16,6 @@ class DevToolsTraceableScreenshot
  public:
   static constexpr int kMaximumNumberOfScreenshots = 450;
 
-  static base::subtle::Atomic32 GetNumberOfInstances();
-
   DevToolsTraceableScreenshot(const SkBitmap& bitmap);
 
   DevToolsTraceableScreenshot(const DevToolsTraceableScreenshot&) = delete;

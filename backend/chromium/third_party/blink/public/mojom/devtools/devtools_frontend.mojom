@@ -22,11 +22,6 @@ interface DevToolsFrontend {
   SetupDevToolsFrontend(string api_script,
                         pending_associated_remote<DevToolsFrontendHost> host);
 
-  // Sets up a child frame to expose DevTools extension API by executing script
-  // |extension_api| on each navigation in the frame. This script provides
-  // required capabilities for DevTools extensions to function, implementing
-  // chrome.devtools extension API.
-  SetupDevToolsExtensionAPI(string extension_api);
 };
 
 // Provides embedder functionality to a frame serving as DevTools frontend.

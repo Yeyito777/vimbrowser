@@ -29,11 +29,6 @@ class PosixFileDescriptorInfoImpl : public PosixFileDescriptorInfo {
   void Transfer(int id, base::ScopedFD fd) override;
   const base::FileHandleMappingVector& GetMapping() override;
   base::FileHandleMappingVector GetMappingWithIDAdjustment(int delta) override;
-  base::PlatformFile GetFDAt(size_t i) override;
-  int GetIDAt(size_t i) override;
-  const base::MemoryMappedFile::Region& GetRegionAt(size_t i) override;
-  size_t GetMappingSize() override;
-  bool OwnsFD(base::PlatformFile file) override;
   base::ScopedFD ReleaseFD(base::PlatformFile file) override;
 
  private:

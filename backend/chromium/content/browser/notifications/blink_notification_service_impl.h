@@ -149,7 +149,6 @@ class CONTENT_EXPORT BlinkNotificationServiceImpl
 
   mojo::Receiver<blink::mojom::NotificationService> receiver_;
 
-  base::WeakPtrFactory<BlinkNotificationServiceImpl> weak_factory_for_io_{this};
   base::WeakPtrFactory<BlinkNotificationServiceImpl> weak_factory_for_ui_{this};
 };
 

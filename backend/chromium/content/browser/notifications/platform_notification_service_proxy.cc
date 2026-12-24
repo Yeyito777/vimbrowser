@@ -116,13 +116,6 @@ void PlatformNotificationServiceProxy::ScheduleNotification(
   notification_service_->ScheduleTrigger(show_trigger_timestamp);
 }
 
-base::Time PlatformNotificationServiceProxy::GetNextTrigger() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!notification_service_)
-    return base::Time::Max();
-  return notification_service_->ReadNextTriggerTimestamp();
-}
-
 void PlatformNotificationServiceProxy::RecordNotificationUkmEvent(
     const NotificationDatabaseData& data) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);

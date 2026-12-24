@@ -276,13 +276,6 @@ void FileSystemAccessWatcherManager::OnSourceBeingDestroyed(
   CHECK_EQ(count_removed, 1u);
 }
 
-void FileSystemAccessWatcherManager::RegisterSourceForTesting(
-    FileSystemAccessChangeSource* source) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  RegisterSource(source);
-}
-
 void FileSystemAccessWatcherManager::RegisterSource(
     FileSystemAccessChangeSource* source) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -332,16 +325,6 @@ void FileSystemAccessWatcherManager::RemoveQuotaManager(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   quota_managers_.erase(storage_key);
-}
-
-bool FileSystemAccessWatcherManager::HasSourceContainingScopeForTesting(
-    const FileSystemAccessWatchScope& scope) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return std::ranges::any_of(
-      all_sources_,
-      [&scope](const raw_ref<FileSystemAccessChangeSource> source) {
-        return source->scope().Contains(scope);
-      });
 }
 
 FileSystemAccessObserverQuotaManager*
@@ -430,15 +413,6 @@ void FileSystemAccessWatcherManager::DidInitializeSource(
 
   std::move(on_source_initialized)
       .Run(std::move(result), source->current_usage());
-}
-
-FileSystemAccessObserverQuotaManager::Handle
-FileSystemAccessWatcherManager::GetOrCreateQuotaManagerForTesting(
-    const blink::StorageKey& storage_key,
-    ukm::SourceId ukm_source_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return GetOrCreateQuotaManager(storage_key, ukm_source_id);
 }
 
 FileSystemAccessObserverQuotaManager::Handle

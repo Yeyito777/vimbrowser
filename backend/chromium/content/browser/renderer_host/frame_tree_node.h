@@ -63,9 +63,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
     // Invoked when a FrameTreeNode is being destroyed.
     virtual void OnFrameTreeNodeDestroyed(FrameTreeNode* node) {}
 
-    // Invoked when a FrameTreeNode becomes focused.
-    virtual void OnFrameTreeNodeFocused(FrameTreeNode* node) {}
-
     // Invoked when a FrameTreeNode moves to a different BrowsingInstance and
     // the popups it opened should be disowned.
     virtual void OnFrameTreeNodeDisownedOpenee(FrameTreeNode* node) {}
@@ -233,17 +230,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
     return render_manager_.current_replication_state().origin;
   }
 
-  // Returns the origin of the last *successfully* committed page in this
-  // frame. This may be different from current_origin() if the current page is
-  // an error page.
-  // IMPORTANT: Use current_origin() instead, as all security-relevant decisions
-  // should be made using the current origin of the frame. The last successful
-  // origin is only relevant for specific abuse mitigations that require
-  // tracking the previous state of a frame before an error page navigation.
-  const url::Origin& last_successful_origin() const {
-    return last_successful_origin_;
-  }
-
   void set_last_successful_origin(const url::Origin& origin) {
     last_successful_origin_ = origin;
   }
@@ -314,11 +300,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   const std::optional<std::string> html_src() const { return attributes_->src; }
 
   void SetAttributes(blink::mojom::IframeAttributesPtr attributes);
-
-  bool HasSameOrigin(const FrameTreeNode& node) const {
-    return render_manager_.current_replication_state().origin.IsSameOriginWith(
-        node.current_replication_state().origin);
-  }
 
   const blink::mojom::FrameReplicationState& current_replication_state() const {
     return render_manager_.current_replication_state();
@@ -542,19 +523,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   // is in a fenced frame tree, otherwise returns `kDefault`.
   blink::FencedFrame::DeprecatedFencedFrameMode GetDeprecatedFencedFrameMode();
 
-  // Sets the unique_name and name fields on replication_state_. To be used in
-  // prerender activation to make sure the FrameTreeNode replication state is
-  // correct after the RenderFrameHost is moved between FrameTreeNodes. The
-  // renderers should already have the correct value, so unlike
-  // FrameTreeNode::SetFrameName, we do not notify them here.
-  // TODO(crbug.com/40192974): Remove this once the BrowsingContextState
-  //  is implemented to utilize the new path.
-  void set_frame_name_for_activation(const std::string& unique_name,
-                                     const std::string& name) {
-    current_frame_host()->browsing_context_state()->set_frame_name(unique_name,
-                                                                   name);
-  }
-
   // Returns true if error page isolation is enabled.
   bool IsErrorPageIsolationEnabled() const;
 
@@ -732,13 +700,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   bool ConsumeTransientUserActivation();
 
   bool ClearUserActivation();
-
-  // Verify that the renderer process is allowed to set user activation on this
-  // frame by checking whether this frame's RenderWidgetHost had previously seen
-  // an input event that might lead to user activation. If user activation
-  // should be allowed, this returns true and also clears corresponding pending
-  // user activation state in the widget. Otherwise, this returns false.
-  bool VerifyUserActivation();
 
   // See `RestartBackForwardCachedNavigationAsync()`.
   void RestartBackForwardCachedNavigationImpl(int nav_entry_id);

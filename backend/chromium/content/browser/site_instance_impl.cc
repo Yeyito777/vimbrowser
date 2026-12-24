@@ -106,10 +106,6 @@ SiteInstanceImpl::SiteInstanceImpl(BrowsingInstance* browsing_instance)
 }
 
 SiteInstanceImpl::~SiteInstanceImpl() {
-  if (destruction_callback_for_testing_) {
-    std::move(destruction_callback_for_testing_).Run();
-  }
-
   // Now that no one is referencing us, we can safely remove ourselves from
   // the BrowsingInstance.  Any future visits to a page from this site
   // (within the same BrowsingInstance) can safely create a new SiteInstance.
@@ -224,65 +220,6 @@ SiteInstanceImpl::CreateForFixedStoragePartition(
 }
 
 // static
-scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForFencedFrame(
-    SiteInstanceImpl* embedder_site_instance) {
-  DCHECK(embedder_site_instance);
-  BrowserContext* browser_context = embedder_site_instance->GetBrowserContext();
-  scoped_refptr<SiteInstanceImpl> site_instance =
-      base::WrapRefCounted(new SiteInstanceImpl(new BrowsingInstance(
-          browser_context, embedder_site_instance->GetWebExposedIsolationInfo(),
-          embedder_site_instance->GetSecurityPrincipal().IsGuest(),
-          /*is_fenced=*/false,
-          embedder_site_instance->IsFixedStoragePartition())));
-
-  // Give the new fenced frame SiteInstance the same site url as its embedder's
-  // SiteInstance to allow it to reuse its embedder's process. We avoid doing
-  // this in the default SiteInstance case as the url will be invalid; process
-  // reuse will still happen below though, as the embedder's SiteInstance's
-  // process will not be locked to any site.
-  if (!embedder_site_instance->IsDefaultSiteInstance()) {
-    site_instance->SetSite(embedder_site_instance->GetSiteInfo());
-  } else if (embedder_site_instance->GetSecurityPrincipal().IsGuest()) {
-    // For guests, in the case where the embedder is not a default SiteInstance,
-    // we reuse the embedder's SiteInfo above. When the embedder is
-    // a default SiteInstance, we explicitly create a SiteInfo through
-    // CreateForGuest.
-    site_instance->SetSite(SiteInfo::CreateForGuest(
-        browser_context, embedder_site_instance->GetSecurityPrincipal()
-                             .GetStoragePartitionConfig()));
-  }
-  DCHECK_EQ(embedder_site_instance->GetSecurityPrincipal().IsGuest(),
-            site_instance->GetSecurityPrincipal().IsGuest());
-  if (embedder_site_instance->HasProcess()) {
-    site_instance->ReuseExistingProcessIfPossible(
-        embedder_site_instance->GetProcess());
-  }
-  return site_instance;
-}
-
-// static
-scoped_refptr<SiteInstanceImpl>
-SiteInstanceImpl::CreateReusableInstanceForTesting(
-    BrowserContext* browser_context,
-    const GURL& url) {
-  DCHECK(browser_context);
-  // This will create a new SiteInstance and BrowsingInstance.
-  scoped_refptr<BrowsingInstance> instance(new BrowsingInstance(
-      browser_context, WebExposedIsolationInfo::CreateNonIsolated(),
-      /*is_guest=*/false, /*is_fenced=*/false,
-      /*is_fixed_storage_partition=*/false));
-  auto site_instance = instance->GetSiteInstanceForURL(
-      UrlInfo(UrlInfoInit(url)), /* allow_default_instance */ false);
-  site_instance->set_process_reuse_policy(
-      ProcessReusePolicy::kReusePendingOrCommittedSiteSubframe);
-  // Proactively create a process since many callers of this function in tests
-  // rely on site_instance->GetProcess().
-  site_instance->GetOrCreateProcess(
-      ProcessAllocationContext{ProcessAllocationSource::kTest});
-  return site_instance;
-}
-
-// static
 scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForTesting(
     BrowserContext* browser_context,
     const GURL& url) {
@@ -363,11 +300,6 @@ bool SiteInstanceImpl::IsSiteInDefaultSiteInstance(const GURL& site_url) const {
   return default_site_instance_state_->ContainsSite(site_url);
 }
 
-SiteInstanceGroup*
-SiteInstanceImpl::DefaultSiteInstanceGroupForBrowsingInstance() const {
-  return browsing_instance()->default_site_instance_group();
-}
-
 // static
 BrowsingInstanceId SiteInstanceImpl::NextBrowsingInstanceId() {
   return BrowsingInstance::NextBrowsingInstanceId();
@@ -438,12 +370,6 @@ RenderProcessHost* SiteInstanceImpl::GetOrCreateProcess(
     base::PassKey<SiteInstanceProcessCreationClient>) {
   return GetOrCreateProcess(
       ProcessAllocationContext{ProcessAllocationSource::kEmbedder});
-}
-
-RenderProcessHost* SiteInstanceImpl::GetOrCreateProcessForTesting() {
-  CHECK_IS_TEST();
-  return GetOrCreateProcess(
-      ProcessAllocationContext{ProcessAllocationSource::kTest});
 }
 
 SiteInstanceGroupId SiteInstanceImpl::GetSiteInstanceGroupId() {
@@ -1609,10 +1535,6 @@ RenderProcessHost* SiteInstanceImpl::GetDefaultProcessForBrowsingInstance() {
     }
     return nullptr;
   }
-}
-
-void SiteInstanceImpl::SetProcessForTesting(RenderProcessHost* process) {
-  SetProcessInternal(process);
 }
 
 void SiteInstanceImpl::IncrementActiveDocumentCount(

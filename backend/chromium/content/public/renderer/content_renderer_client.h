@@ -95,22 +95,12 @@ class CONTENT_EXPORT ContentRendererClient {
   // a crash handler (such as crashpad) is already in use.
   virtual void SetUpWebAssemblyTrapHandler();
 
-  // Notifies that the RenderThread can now send sync IPC messages.
-  virtual void RenderThreadConnected() {}
-
   // Notifies that a new RenderFrame has been created.
   virtual void RenderFrameCreated(RenderFrame* render_frame) {}
 
   // Notifies that a new WebView has been created.
-  // `outermost_origin` is only set if it is an extension scheme, otherwise
-  // it will be null. It is null to avoid leaking unnecessary information into
-  // the renderer.
   virtual void WebViewCreated(blink::WebView* web_view,
-                              bool was_created_by_renderer,
-                              const url::Origin* outermost_origin) {}
-
-  // Returns the bitmap to show when a plugin crashed, or NULL for none.
-  virtual SkBitmap* GetSadPluginBitmap();
+                              bool was_created_by_renderer) {}
 
   // Returns the bitmap to show when a <webview> guest has crashed, or NULL for
   // none.
@@ -176,14 +166,6 @@ class CONTENT_EXPORT ContentRendererClient {
                               bool has_played_media_before,
                               base::OnceClosure closure);
 
-  // Allows the embedder to override the Demuxer used for certain URLs.
-  // If a non-null value is returned, the object will be used as the source of
-  // media data by the media player instance for which this method was called.
-  virtual std::unique_ptr<media::Demuxer> OverrideDemuxerForUrl(
-      RenderFrame* render_frame,
-      const GURL& url,
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
-
   // Allows the embedder to provide a WebSocketHandshakeThrottleProvider. If it
   // returns NULL then none will be used.
   virtual std::unique_ptr<blink::WebSocketHandshakeThrottleProvider>
@@ -199,13 +181,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // RendererMain at about the same time.)
   virtual void PostSandboxInitialized() {}
 
-  // Returns true if the renderer process should schedule the idle handler when
-  // all widgets are hidden.
-  virtual bool RunIdleHandlerWhenWidgetsHidden();
-
-  // Returns true if a popup window should be allowed.
-  virtual bool AllowPopup();
-
   // Service worker may react on the activity. For example, reset the idle
   // timer.
   virtual bool ShouldNotifyServiceWorkerOnWebSocketActivity(
@@ -214,21 +189,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // Returns the security level to use for Navigator.RegisterProtocolHandler().
   virtual blink::ProtocolHandlerSecurityLevel GetProtocolHandlerSecurityLevel(
       const url::Origin& origin);
-
-#if BUILDFLAG(IS_ANDROID)
-  // TODO(sgurun) This callback is deprecated and will be removed as soon
-  // as android webview completes implementation of a resource throttle based
-  // shouldoverrideurl implementation. See crbug.com/325351
-  //
-  // Returns true if the navigation was handled by the embedder and should be
-  // ignored by WebKit. This method is used by CEF and android_webview.
-  virtual bool HandleNavigation(RenderFrame* render_frame,
-                                blink::WebFrame* frame,
-                                const blink::WebURLRequest& request,
-                                blink::WebNavigationType type,
-                                blink::WebNavigationPolicy default_policy,
-                                bool is_redirect);
-#endif
 
   // Notifies the embedder that the given frame is requesting the resource at
   // `target_url`. If the function returns a valid `new_url`, the request must
@@ -303,15 +263,6 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual std::unique_ptr<blink::WebContentSettingsClient>
   CreateWorkerContentSettingsClient(RenderFrame* render_frame);
 
-  // Notifies that a document element has been inserted in the frame's document.
-  // This may be called multiple times for the same document. This method may
-  // invalidate the frame.
-  virtual void RunScriptsAtDocumentStart(RenderFrame* render_frame) {}
-
-  // Notifies that the DOM is ready in the frame's document.
-  // This method may invalidate the frame.
-  virtual void RunScriptsAtDocumentEnd(RenderFrame* render_frame) {}
-
   // Notifies that the window.onload event is about to fire.
   // This method may invalidate the frame.
   virtual void RunScriptsAtDocumentIdle(RenderFrame* render_frame) {}
@@ -329,60 +280,13 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual bool AllowScriptExtensionForServiceWorker(
       const url::Origin& script_origin);
 
-  // Notifies that a service worker context has been created. This function is
-  // called from the worker thread.
-  // |context_proxy| is valid until
-  // WillDestroyServiceWorkerContextOnWorkerThread() is called.
-  virtual void DidInitializeServiceWorkerContextOnWorkerThread(
-      blink::WebServiceWorkerContextProxy* context_proxy,
-      const GURL& service_worker_scope,
-      const GURL& script_url) {}
-
-  // Notifies that the main script of a service worker is about to evaluate.
-  // This function is called from the worker thread.
-  // |context_proxy| is valid until
-  // WillDestroyServiceWorkerContextOnWorkerThread() is called.
-  virtual void WillEvaluateServiceWorkerOnWorkerThread(
-      blink::WebServiceWorkerContextProxy* context_proxy,
-      v8::Local<v8::Context> v8_context,
-      int64_t service_worker_version_id,
-      const GURL& service_worker_scope,
-      const GURL& script_url,
-      const blink::ServiceWorkerToken& service_worker_token) {}
-
-  // Notifies that a service worker context has finished executing its top-level
-  // JavaScript. This function is called from the worker thread.
-  virtual void DidStartServiceWorkerContextOnWorkerThread(
-      int64_t service_worker_version_id,
-      const GURL& service_worker_scope,
-      const GURL& script_url,
-      const blink::ServiceWorkerToken& service_worker_token) {}
-
-  // Notifies that a service worker context will be destroyed. This function
-  // is called from the worker thread.
-  virtual void WillDestroyServiceWorkerContextOnWorkerThread(
-      v8::Local<v8::Context> context,
-      int64_t service_worker_version_id,
-      const GURL& service_worker_scope,
-      const GURL& script_url,
-      const blink::ServiceWorkerToken& service_worker_token) {}
-
   // Whether this renderer should enforce preferences related to the WebRTC
   // routing logic, i.e. allowing multiple routes and non-proxied UDP.
   virtual bool ShouldEnforceWebRTCRoutingPreferences();
 
-  // Notifies that a worker context has been created. This function is called
-  // from the worker thread.
-  virtual void DidInitializeWorkerContextOnWorkerThread(
-      v8::Local<v8::Context> context) {}
-
   // Overwrites the given URL to use an HTML5 embed if possible.
   // An empty URL is returned if the URL is not overriden.
   virtual GURL OverrideFlashEmbedWithHTML(const GURL& url);
-
-  // Whether the renderer allows idle media players to be automatically
-  // suspended after a period of inactivity.
-  virtual bool IsIdleMediaSuspendEnabled();
 
   // Allows the embedder to return a (possibly null)
   // blink::URLLoaderThrottleProvider for a frame or worker. For frames this is

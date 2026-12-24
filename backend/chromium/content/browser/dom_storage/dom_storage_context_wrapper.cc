@@ -195,21 +195,6 @@ void DOMStorageContextWrapper::PerformSessionStorageCleanup(
   session_storage_control_->CleanUpStorage(std::move(callback));
 }
 
-scoped_refptr<SessionStorageNamespace>
-DOMStorageContextWrapper::RecreateSessionStorage(
-    const std::string& namespace_id) {
-  return SessionStorageNamespaceImpl::Create(this, namespace_id);
-}
-
-void DOMStorageContextWrapper::StartScavengingUnusedSessionStorage() {
-  if (!session_storage_control_) {
-    // Shutdown() has been called.
-    return;
-  }
-
-  session_storage_control_->ScavengeUnusedNamespaces();
-}
-
 void DOMStorageContextWrapper::SetForceKeepSessionState() {
   if (!local_storage_control_) {
     // Shutdown() has been called.

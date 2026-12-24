@@ -40,8 +40,6 @@ class CONTENT_EXPORT ServiceWorkerPingController final {
   //   ping.
   void CheckPingStatus();
 
-  void SimulateTimeoutForTesting();
-
  private:
   void ClearLastPingTime();
 

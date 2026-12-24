@@ -223,29 +223,6 @@ SiteInfo SiteInfo::CreateForDefaultSiteInstance(
 }
 
 // static
-SiteInfo SiteInfo::CreateForGuest(
-    BrowserContext* browser_context,
-    const StoragePartitionConfig& partition_config) {
-  // Guests use regular site and lock URLs, and their StoragePartition
-  // information is maintained in a separate SiteInfo field.  Since this
-  // function is called when a guest SiteInstance is first created (prior to
-  // any navigations), there is no URL at this point to compute proper site and
-  // lock URLs, so leave them empty for now.  Future navigations (if any) in
-  // the guest will follow the normal process selection paths and use
-  // SiteInstances with real site and lock URLs.
-  return SiteInfo(
-      AgentClusterKey(),
-      /*site_url=*/GURL(),
-      /*is_sandboxed=*/false, UrlInfo::kInvalidUniqueSandboxId,
-      partition_config, WebExposedIsolationInfo::CreateNonIsolated(),
-      WebExposedIsolationLevel::kNotIsolated,
-      /*is_guest=*/true,
-      /*does_site_request_dedicated_process_for_coop=*/false,
-      /*is_jit_disabled=*/false, /*are_v8_optimizations_disabled=*/false,
-      /*is_pdf=*/false, /*is_fenced=*/false, browser_context->UniqueId());
-}
-
-// static
 SiteInfo SiteInfo::Create(const IsolationContext& isolation_context,
                           const UrlInfo& url_info) {
   CHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -760,12 +737,7 @@ bool SiteInfo::ShouldUseProcessPerSite(BrowserContext* browser_context) const {
 StoragePartitionConfig SiteInfo::GetStoragePartitionConfigForUrl(
     BrowserContext* browser_context,
     const GURL& site_or_regular_url) {
-  if (site_or_regular_url.is_empty()) {
-    return StoragePartitionConfig::CreateDefault(browser_context);
-  }
-
-  return GetContentClient()->browser()->GetStoragePartitionConfigForSite(
-      browser_context, site_or_regular_url);
+  return StoragePartitionConfig::CreateDefault(browser_context);
 }
 
 void SiteInfo::WriteIntoTrace(perfetto::TracedValue context) const {
@@ -1163,19 +1135,6 @@ bool SiteInfo::RequiresDedicatedProcessInternal(
   }
 
   return false;
-}
-
-// static
-GURL SiteInfo::GetSiteForURLForTest(const IsolationContext& isolation_context,
-                                    const UrlInfo& url_info,
-                                    bool should_use_effective_urls) {
-  std::optional<GURL> effective_url;
-  if (should_use_effective_urls) {
-    effective_url = GetContentClient()->browser()->GetEffectiveURL(
-        isolation_context.browser_context(), url_info.url);
-  }
-  return GetAgentClusterKeyForURL(isolation_context, url_info, effective_url)
-      .GetURL();
 }
 
 // static

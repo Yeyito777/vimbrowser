@@ -98,15 +98,6 @@ class CONTENT_EXPORT PermissionControllerImpl : public PermissionController {
   std::optional<gfx::Rect> GetExclusionAreaBoundsInScreen(
       WebContents* web_contents) const;
 
-  void add_notify_listener_observer_for_tests(base::RepeatingClosure callback) {
-    onchange_listeners_callback_for_tests_ = std::move(callback);
-  }
-
-  void set_exclusion_area_bounds_for_tests(
-      base::optional_ref<const gfx::Rect> bounds) {
-    exclusion_area_bounds_for_tests_ = bounds.CopyAsOptional();
-  }
-
  private:
   friend class PermissionControllerImplTest;
   friend class PermissionServiceImpl;
@@ -200,18 +191,11 @@ class CONTENT_EXPORT PermissionControllerImpl : public PermissionController {
       SubscriptionId subscription_id,
       PermissionResult result,
       bool ignore_status_override = false);
-  bool IsSubscribedToPermissionChangeEvent(
-      blink::PermissionType permission,
-      RenderFrameHost* render_frame_host) override;
 
   // Notifies that an onchange event listener was added.
   void NotifyEventListener();
 
   PermissionOverrides permission_overrides_;
-
-  base::RepeatingClosure onchange_listeners_callback_for_tests_;
-
-  std::optional<gfx::Rect> exclusion_area_bounds_for_tests_;
 
   // Note that SubscriptionId is distinct from
   // PermissionControllerDelegate::SubscriptionId, and the concrete ID values

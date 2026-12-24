@@ -17,9 +17,6 @@ class CONTENT_EXPORT GpuDataManagerObserver {
   // Called for any observers whenever there is a GPUInfo update.
   virtual void OnGpuInfoUpdate() {}
 
-  // Called for any observers whenever there is a GpuExtraInfo update.
-  virtual void OnGpuExtraInfoUpdate() {}
-
   // Called for any observer when the GPU process crashed.
   virtual void OnGpuProcessCrashed() {}
 

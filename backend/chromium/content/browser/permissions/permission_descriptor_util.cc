@@ -186,17 +186,4 @@ content::PermissionDescriptorUtil::CreatePermissionDescriptorForPermissionType(
   NOTREACHED();
 }
 
-// static
-std::vector<blink::mojom::PermissionDescriptorPtr>
-PermissionDescriptorUtil::CreatePermissionDescriptorForPermissionTypes(
-    const std::vector<blink::PermissionType>& permission_types) {
-  std::vector<blink::mojom::PermissionDescriptorPtr> descriptors;
-  descriptors.reserve(permission_types.size());
-  for (const auto& permission_type : permission_types) {
-    descriptors.emplace_back(
-        CreatePermissionDescriptorForPermissionType(permission_type));
-  }
-  return descriptors;
-}
-
 }  // namespace content

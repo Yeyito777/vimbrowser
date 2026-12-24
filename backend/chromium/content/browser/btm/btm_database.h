@@ -73,10 +73,6 @@ class CONTENT_EXPORT BtmDatabase {
 
   std::optional<StateValue> Read(const std::string& site);
 
-  // Note: this doesn't clear expired interactions from the database unlike
-  // the other database querying methods.
-  std::vector<std::string> GetAllSitesForTesting(const BtmDatabaseTable table);
-
   // Returns the subset of sites in `sites` WITH some property recorded, as
   // determined by the filtering condition.
   //
@@ -154,13 +150,6 @@ class CONTENT_EXPORT BtmDatabase {
   // `GetGarbageCollectOldestSitesForTesting()`'s query.
   size_t GarbageCollectOldest(const BtmDatabaseTable table, int purge_goal);
 
-  // Used for testing the intended behavior `GarbageCollectOldest()`.
-  //
-  // NOTE: The SQLITE query in this method must match that of
-  // `GarbageCollectOldest()`'s sub-query.
-  std::vector<std::string> GetGarbageCollectOldestSitesForTesting(
-      const BtmDatabaseTable table);
-
   bool in_memory() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return db_path_.empty();
@@ -169,24 +158,10 @@ class CONTENT_EXPORT BtmDatabase {
   // Checks that the internal SQLite database is initialized.
   bool CheckDBInit();
 
-  size_t GetMaxEntries() const { return max_entries_; }
-  size_t GetPurgeEntries() const { return purge_entries_; }
-
   std::optional<base::Time> GetTimerLastFired();
   bool SetTimerLastFired(base::Time time);
 
-  // Testing functions --------------------------------------------------
-  void SetMaxEntriesForTesting(size_t entries) { max_entries_ = entries; }
-  void SetPurgeEntriesForTesting(size_t entries) { purge_entries_ = entries; }
   void SetClockForTesting(base::Clock* clock) { clock_ = clock; }
-  bool ExecuteSqlForTesting(const base::cstring_view sql);
-
-  bool SetConfigValueForTesting(std::string_view name, int64_t value) {
-    return SetConfigValue(name, value);
-  }
-  std::optional<int64_t> GetConfigValueForTesting(std::string_view name) {
-    return GetConfigValue(name);
-  }
 
  protected:
   // Initialization functions --------------------------------------------------

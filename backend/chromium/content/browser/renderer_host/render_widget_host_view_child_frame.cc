@@ -798,9 +798,6 @@ void RenderWidgetHostViewChildFrame::ShowDefinitionForSelection() {
 
 void RenderWidgetHostViewChildFrame::SpeakSelection() {}
 
-void RenderWidgetHostViewChildFrame::SetWindowFrameInScreen(
-    const gfx::Rect& rect) {}
-
 uint64_t RenderWidgetHostViewChildFrame::GetNSViewId() const {
   return 0;
 }

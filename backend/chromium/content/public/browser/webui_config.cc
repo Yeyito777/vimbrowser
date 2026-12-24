@@ -17,12 +17,4 @@ bool WebUIConfig::IsWebUIEnabled(BrowserContext* browser_context) {
   return true;
 }
 
-bool WebUIConfig::ShouldHandleURL(const GURL& url) {
-  return true;
-}
-
-bool WebUIConfig::ShouldKeepVisibleUntilFirstVisuallyNonEmptyPaint() {
-  return false;
-}
-
 }  // namespace content

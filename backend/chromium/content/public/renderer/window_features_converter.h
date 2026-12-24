@@ -15,10 +15,6 @@ CONTENT_EXPORT blink::mojom::WindowFeaturesPtr
 ConvertWebWindowFeaturesToMojoWindowFeatures(
     const blink::WebWindowFeatures& web_window_features);
 
-CONTENT_EXPORT blink::WebWindowFeatures
-ConvertMojoWindowFeaturesToWebWindowFeatures(
-    const blink::mojom::WindowFeatures& window_features);
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_RENDERER_WINDOW_FEATURES_CONVERTER_H_

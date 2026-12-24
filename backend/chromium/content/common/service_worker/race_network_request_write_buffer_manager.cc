@@ -29,8 +29,6 @@ MojoResult CreateDataPipe(mojo::ScopedDataPipeProducerHandle& producer_handle,
 }
 }  // namespace
 
-uint32_t RaceNetworkRequestWriteBufferManager::data_pipe_size_for_test_ = 0;
-
 RaceNetworkRequestWriteBufferManager::RaceNetworkRequestWriteBufferManager()
     : data_pipe_buffer_size_(GetDataPipeCapacityBytes()),
       watcher_(FROM_HERE,
@@ -48,9 +46,6 @@ RaceNetworkRequestWriteBufferManager::~RaceNetworkRequestWriteBufferManager() =
     default;
 
 uint32_t RaceNetworkRequestWriteBufferManager::GetDataPipeCapacityBytes() {
-  if (data_pipe_size_for_test_ > 0) {
-    return data_pipe_size_for_test_;
-  }
   return network::GetDataPipeDefaultAllocationSize(
       network::DataPipeAllocationSize::kLargerSizeIfPossible);
 }
@@ -142,11 +137,5 @@ size_t RaceNetworkRequestWriteBufferManager::CopyAndCompleteWriteDataWithSize(
   CHECK_EQ(result, MOJO_RESULT_OK);
 
   return num_bytes_to_consume;
-}
-
-// static
-void RaceNetworkRequestWriteBufferManager::SetDataPipeCapacityBytesForTesting(
-    uint32_t size) {
-  data_pipe_size_for_test_ = size;
 }
 }  // namespace content

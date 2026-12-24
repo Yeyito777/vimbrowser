@@ -19,15 +19,6 @@ gpu::Scheduler* ContentGpuClient::GetScheduler() {
   return nullptr;
 }
 
-viz::VizCompositorThreadRunner*
-ContentGpuClient::GetVizCompositorThreadRunner() {
-  return nullptr;
-}
-
-const gpu::SharedContextState::GrContextOptionsProvider*
-ContentGpuClient::GetGrContextOptionsProvider() {
-  return nullptr;
-}
 #endif
 
 }  // namespace content

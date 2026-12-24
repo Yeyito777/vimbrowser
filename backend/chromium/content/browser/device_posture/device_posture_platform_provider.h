@@ -23,10 +23,6 @@ class DevicePosturePlatformProvider {
  public:
   class Observer : public base::CheckedObserver {
    public:
-    virtual void OnDevicePostureChanged(
-        const blink::mojom::DevicePostureType& posture) {}
-    virtual void OnDisplayFeatureBoundsChanged(
-        const gfx::Rect& display_feature_bounds) {}
   };
 
   // Returns a DevicePostureProvider for the current platform.
@@ -36,7 +32,6 @@ class DevicePosturePlatformProvider {
   virtual ~DevicePosturePlatformProvider();
 
   blink::mojom::DevicePostureType GetDevicePosture();
-  const gfx::Rect& GetDisplayFeatureBounds();
 
   DevicePosturePlatformProvider(const DevicePosturePlatformProvider&) = delete;
   DevicePosturePlatformProvider& operator=(
@@ -51,13 +46,8 @@ class DevicePosturePlatformProvider {
 
   DevicePosturePlatformProvider();
 
-  void NotifyDevicePostureChanged(
-      const blink::mojom::DevicePostureType& posture);
-  void NotifyDisplayFeatureBoundsChanged(const gfx::Rect& segments);
-
   blink::mojom::DevicePostureType current_posture_ =
       blink::mojom::DevicePostureType::kContinuous;
-  gfx::Rect current_display_feature_bounds_;
 
  private:
   // DevicePosturePlatformProvider observers are expected to unregister

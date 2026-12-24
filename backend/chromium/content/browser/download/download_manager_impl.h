@@ -124,8 +124,6 @@ class CONTENT_EXPORT DownloadManagerImpl
       bool transient) override;
   void PostInitialization(DownloadInitializationDependency dependency) override;
   bool IsManagerInitialized() override;
-  int InProgressCount() override;
-  int BlockingShutdownCount() override;
   BrowserContext* GetBrowserContext() override;
   void CheckForHistoryFilesRemoval() override;
   void OnHistoryQueryComplete(
@@ -144,13 +142,6 @@ class CONTENT_EXPORT DownloadManagerImpl
       std::unique_ptr<download::DownloadCreateInfo> info,
       std::unique_ptr<download::InputStream> stream,
       download::DownloadUrlParameters::OnStartedCallback on_started);
-
-  // For testing; specifically, accessed from TestFileErrorInjector.
-  void SetDownloadItemFactoryForTesting(
-      std::unique_ptr<download::DownloadItemFactory> item_factory);
-  void SetDownloadFileFactoryForTesting(
-      std::unique_ptr<download::DownloadFileFactory> file_factory);
-  virtual download::DownloadFileFactory* GetDownloadFileFactoryForTesting();
 
   // Continue a navigation that ends up to be a download after it reaches the
   // OnResponseStarted() step. It has to be called on the UI thread.
@@ -173,11 +164,9 @@ class CONTENT_EXPORT DownloadManagerImpl
       download::DownloadItemImpl* download_item) override;
 
  private:
-  using DownloadSet = std::set<download::DownloadItem*>;
   using DownloadGuidMap =
       std::unordered_map<std::string,
                          raw_ptr<download::DownloadItemImpl, CtnExperimental>>;
-  using DownloadItemImplVector = std::vector<download::DownloadItemImpl*>;
 
   // For testing.
   friend class DownloadManagerTest;

@@ -174,35 +174,12 @@ void BrowsingDataRemoverImpl::SetEmbedderDelegate(
   embedder_delegate_ = embedder_delegate;
 }
 
-bool BrowsingDataRemoverImpl::DoesOriginMatchMaskForTesting(
-    uint64_t origin_type_mask,
-    const url::Origin& origin,
-    storage::SpecialStoragePolicy* policy) {
-  BrowsingDataRemoverDelegate::EmbedderOriginTypeMatcher embedder_matcher;
-  if (embedder_delegate_)
-    embedder_matcher = embedder_delegate_->GetOriginTypeMatcher();
-
-  return DoesStorageKeyMatchMask(origin_type_mask, std::move(embedder_matcher),
-                                 blink::StorageKey::CreateFirstParty(origin),
-                                 policy);
-}
-
 void BrowsingDataRemoverImpl::Remove(const base::Time& delete_begin,
                                      const base::Time& delete_end,
                                      uint64_t remove_mask,
                                      uint64_t origin_type_mask) {
   RemoveInternal(delete_begin, delete_end, remove_mask, origin_type_mask,
                  std::unique_ptr<BrowsingDataFilterBuilder>(), nullptr);
-}
-
-void BrowsingDataRemoverImpl::RemoveWithFilter(
-    const base::Time& delete_begin,
-    const base::Time& delete_end,
-    uint64_t remove_mask,
-    uint64_t origin_type_mask,
-    std::unique_ptr<BrowsingDataFilterBuilder> filter_builder) {
-  RemoveInternal(delete_begin, delete_end, remove_mask, origin_type_mask,
-                 std::move(filter_builder), nullptr);
 }
 
 void BrowsingDataRemoverImpl::RemoveAndReply(const base::Time& delete_begin,
@@ -710,35 +687,6 @@ void BrowsingDataRemoverImpl::AddObserver(Observer* observer) {
 
 void BrowsingDataRemoverImpl::RemoveObserver(Observer* observer) {
   observer_list_.RemoveObserver(observer);
-}
-
-void BrowsingDataRemoverImpl::SetWouldCompleteCallbackForTesting(
-    const base::RepeatingCallback<
-        void(base::OnceClosure continue_to_completion)>& callback) {
-  would_complete_callback_ = callback;
-}
-
-void BrowsingDataRemoverImpl::OverrideStoragePartitionForTesting(
-    const StoragePartitionConfig& storage_partition_config,
-    StoragePartition* storage_partition) {
-  storage_partitions_for_testing_[storage_partition_config] = storage_partition;
-}
-
-const base::Time& BrowsingDataRemoverImpl::GetLastUsedBeginTimeForTesting() {
-  return delete_begin_;
-}
-
-uint64_t BrowsingDataRemoverImpl::GetLastUsedRemovalMaskForTesting() {
-  return remove_mask_;
-}
-
-uint64_t BrowsingDataRemoverImpl::GetLastUsedOriginTypeMaskForTesting() {
-  return origin_type_mask_;
-}
-
-std::optional<StoragePartitionConfig>
-BrowsingDataRemoverImpl::GetLastUsedStoragePartitionConfigForTesting() {
-  return storage_partition_config_;
 }
 
 uint64_t BrowsingDataRemoverImpl::GetPendingTaskCountForTesting() {

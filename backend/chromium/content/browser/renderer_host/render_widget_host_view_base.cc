@@ -282,31 +282,6 @@ void RenderWidgetHostViewBase::CopyFromSurface(
       content::CopyFromSurfaceError::kNotImplemented));
 }
 
-void RenderWidgetHostViewBase::CopyFromExactSurface(
-    const gfx::Rect& src_rect,
-    const gfx::Size& output_size,
-    base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  std::move(callback).Run(base::unexpected<content::CopyFromSurfaceError>(
-      content::CopyFromSurfaceError::kNotImplemented));
-}
-
-ui::FilteredGestureProvider*
-RenderWidgetHostViewBase::GetFilteredGestureProviderForTesting() {
-  return nullptr;
-}
-
-#if BUILDFLAG(IS_ANDROID)
-void RenderWidgetHostViewBase::CopyFromExactSurfaceWithIpcDelay(
-    const gfx::Rect& src_rect,
-    const gfx::Size& output_size,
-    base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback,
-    base::TimeDelta ipc_delay) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  std::move(callback).Run(base::unexpected<content::CopyFromSurfaceError>(
-      content::CopyFromSurfaceError::kNotImplemented));
-}
-#endif
 
 std::unique_ptr<viz::ClientFrameSinkVideoCapturer>
 RenderWidgetHostViewBase::CreateVideoCapturer() {
@@ -620,8 +595,6 @@ display::ScreenInfos RenderWidgetHostViewBase::GetScreenInfos() const {
   return screen_infos_;
 }
 
-void RenderWidgetHostViewBase::ResetGestureDetection() {}
-
 float RenderWidgetHostViewBase::GetDeviceScaleFactor() const {
   return GetScreenInfos().current().device_scale_factor;
 }
@@ -661,22 +634,6 @@ void RenderWidgetHostViewBase::OnAutoscrollStart() {
   GetMouseWheelPhaseHandler()->DispatchPendingWheelEndEvent();
 }
 
-DevicePosturePlatformProvider*
-RenderWidgetHostViewBase::GetDevicePosturePlatformProvider() {
-  if (!host() || !host()->delegate()) {
-    return nullptr;
-  }
-
-  DevicePostureProviderImpl* posture_provider =
-      static_cast<DevicePostureProviderImpl*>(
-          host()->delegate()->GetDevicePostureProvider());
-  if (!posture_provider) {
-    return nullptr;
-  }
-
-  return posture_provider->platform_provider();
-}
-
 gfx::Size RenderWidgetHostViewBase::GetVisibleViewportSize() {
   return GetViewBounds().size();
 }
@@ -687,11 +644,6 @@ gfx::Size RenderWidgetHostViewBase::GetVisibleViewportSizeDevicePx() {
 
 void RenderWidgetHostViewBase::SetInsets(const gfx::Insets& insets) {
   NOTIMPLEMENTED_LOG_ONCE();
-}
-
-const viz::LocalSurfaceId&
-RenderWidgetHostViewBase::IncrementSurfaceIdForNavigation() {
-  NOTREACHED();
 }
 
 void RenderWidgetHostViewBase::OnOldViewDidNavigatePreCommit() {}
@@ -842,11 +794,6 @@ RenderWidgetHostViewBase::GetTouchSelectionControllerClientManager() {
   return nullptr;
 }
 
-TouchSelectionControllerInputObserver*
-RenderWidgetHostViewBase::GetTouchSelectionControllerInputObserver() {
-  return nullptr;
-}
-
 void RenderWidgetHostViewBase::SynchronizeVisualProperties() {
   if (host())
     host()->SynchronizeVisualProperties();
@@ -884,11 +831,6 @@ void RenderWidgetHostViewBase::DidNavigate() {
 WebContentsAccessibility*
 RenderWidgetHostViewBase::GetWebContentsAccessibility() {
   return nullptr;
-}
-
-void RenderWidgetHostViewBase::SetTooltipObserverForTesting(
-    TooltipObserver* observer) {
-  tooltip_observer_for_testing_ = observer;
 }
 
 ui::Compositor* RenderWidgetHostViewBase::GetCompositor() {

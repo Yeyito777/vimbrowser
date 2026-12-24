@@ -28,12 +28,6 @@ CONTENT_EXPORT bool SetupSandboxParameters(
     const base::CommandLine& command_line,
     sandbox::SandboxSerializer* serializer);
 
-// Expands the SandboxType::kNetwork policy to allow reading files from
-// the specified |path|, which stores TLS certificates used by the browser
-// test web servers.
-CONTENT_EXPORT void SetNetworkTestCertsDirectoryForTesting(
-    const base::FilePath& path);
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_SANDBOX_PARAMETERS_MAC_H_

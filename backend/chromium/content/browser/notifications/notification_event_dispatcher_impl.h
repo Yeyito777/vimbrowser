@@ -49,11 +49,6 @@ class CONTENT_EXPORT NotificationEventDispatcherImpl
       const GURL& origin,
       bool by_user,
       NotificationDispatchCompleteCallback dispatch_complete_callback) override;
-  void DispatchNonPersistentShowEvent(
-      const std::string& notification_id) override;
-  void DispatchNonPersistentClickEvent(
-      const std::string& notification_id,
-      NotificationClickEventCallback callback) override;
   void DispatchNonPersistentCloseEvent(
       const std::string& notification_id,
       base::OnceClosure completed_closure) override;

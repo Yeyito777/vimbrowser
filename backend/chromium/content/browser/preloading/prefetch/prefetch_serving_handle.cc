@@ -91,32 +91,10 @@ void PrefetchServingHandle::CopyIsolatedCookies() {
   GetCurrentSingleRedirectHopToServe().CopyIsolatedCookies();
 }
 
-// The `OnIsolatedCookie*ForTesting` methods are called different from the
-// non-test code, e.g. `OnIsolatedCookieCopyCompleteForTesting()` is called on
-// a cloned handle in the non-test code, but in the tests it is called on the
-// original handle which is still used after this call. This can cause test-only
-// inconsistencies but so far the tests are passing.
-// TODO(crbug.com/480828677): Fix this.
-void PrefetchServingHandle::OnIsolatedCookieCopyStartForTesting() {
-  GetCurrentSingleRedirectHopToServe().OnIsolatedCookieCopyStart();
-}
-
 void PrefetchServingHandle::
     OnIsolatedCookiesReadCompleteAndWriteStartForTesting() {
   GetCurrentSingleRedirectHopToServe()
       .OnIsolatedCookiesReadCompleteAndWriteStart();
-}
-
-void PrefetchServingHandle::OnIsolatedCookieCopyCompleteForTesting() {
-  GetCurrentSingleRedirectHopToServe().OnIsolatedCookieCopyComplete();
-}
-
-bool PrefetchServingHandle::IsIsolatedCookieCopyInProgressForTesting() const {
-  return GetCurrentSingleRedirectHopToServe().IsIsolatedCookieCopyInProgress();
-}
-
-void PrefetchServingHandle::OnInterceptorCheckCookieCopyForTesting() {
-  GetCurrentSingleRedirectHopToServe().OnInterceptorCheckCookieCopy();
 }
 
 void PrefetchServingHandle::
@@ -198,17 +176,6 @@ PrefetchServingHandle::GetCurrentSingleRedirectHopToServe() const {
 
 const GURL& PrefetchServingHandle::GetCurrentURLToServe() const {
   return GetCurrentSingleRedirectHopToServe().url();
-}
-
-bool PrefetchServingHandle::IsIsolatedNetworkContextRequiredToServe() const {
-  const PrefetchSingleRedirectHop& this_prefetch =
-      GetCurrentSingleRedirectHopToServe();
-  return this_prefetch.is_isolated_network_context_required();
-}
-
-base::WeakPtr<PrefetchResponseReader>
-PrefetchServingHandle::GetCurrentResponseReaderToServeForTesting() {
-  return GetCurrentSingleRedirectHopToServe().response_reader().GetWeakPtr();
 }
 
 PrefetchMatchResolverAction PrefetchServingHandle::GetMatchResolverAction()
@@ -307,48 +274,6 @@ void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
 }
 
 // COOKIE VALIDATION
-
-void PrefetchServingHandle::StartCookieValidation(
-    std::unique_ptr<OnGotPrefetchToServeState> state) && {
-  WebContents* web_contents =
-      WebContents::FromFrameTreeNodeId(state->frame_tree_node_id);
-  network::mojom::CookieManager* cookie_manager =
-      web_contents->GetBrowserContext()
-          ->GetDefaultStoragePartition()
-          ->GetCookieManagerForBrowserProcess();
-  // Note: This currently relies on this being for main frame use only.
-  // The partitioning below needs to be adjusted if a subframe use were
-  // possible.
-  CHECK(FrameTreeNode::GloballyFindByID(state->frame_tree_node_id)
-            ->IsMainFrame());
-  const GURL& url = GetCurrentURLToServe();
-  net::SchemefulSite site(url);
-  cookie_manager->GetCookieList(
-      url, net::CookieOptions::MakeAllInclusive(),
-      net::CookiePartitionKeyCollection(
-          net::CookiePartitionKey::FromNetworkIsolationKey(
-              net::NetworkIsolationKey(site, site), net::SiteForCookies(site),
-              site, /*main_frame_navigation=*/true)),
-      BindOnceForRvalueMemberMethod<
-          const std::vector<net::CookieWithAccessResult>&,
-          const std::vector<net::CookieWithAccessResult>&>(
-          &PrefetchServingHandle::OnGotCookiesForValidation, std::move(*this),
-          std::move(state)));
-}
-
-void PrefetchServingHandle::OnGotCookiesForValidation(
-    std::unique_ptr<OnGotPrefetchToServeState> state,
-    const std::vector<net::CookieWithAccessResult>& cookies,
-    const std::vector<net::CookieWithAccessResult>& excluded_cookies) && {
-  std::vector<std::pair<std::string, std::string>> cookie_values;
-  cookie_values.reserve(cookies.size());
-  for (const net::CookieWithAccessResult& cookie : cookies) {
-    cookie_values.emplace_back(cookie.cookie.Name(), cookie.cookie.Value());
-  }
-
-  state->cookies_matched = IsValid() && MatchesCookieIndices(cookie_values);
-  std::move(*this).ContinueOnGotPrefetchToServe(std::move(state));
-}
 
 // ISOLATED COOKIE COPYING
 

@@ -31,11 +31,6 @@ class WebContentsViewDragSecurityInfo {
                        const DropData& drop_data);
   void OnDragEnded();
 
-  // Returns true iff the current drag was initiated by this WebContentsView.
-  // This will be false for drags originating from other WebContentsViews or
-  // from outside of the browser, as well as if there is no current drag.
-  bool did_initiate() const { return did_initiate_; }
-
   // Returns whether the image on the drag is accessible. See
   // https://crbug.com/1264873.
   bool IsImageAccessibleFromFrame() const;

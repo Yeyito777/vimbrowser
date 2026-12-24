@@ -544,30 +544,6 @@ void NotificationEventDispatcherImpl::RegisterNonPersistentNotificationListener(
                             creator_type));
 }
 
-// Only fire the notification listeners (including show, click and
-// close) when it exists in the map and the document is currently
-// not in back/forward cache.
-// See https://crbug.com/1350944
-void NotificationEventDispatcherImpl::DispatchNonPersistentShowEvent(
-    const std::string& notification_id) {
-  auto listener = GetListenerIfNotifiable(notification_id);
-  if (listener.has_value()) {
-    listener->remote->OnShow();
-  }
-}
-
-void NotificationEventDispatcherImpl::DispatchNonPersistentClickEvent(
-    const std::string& notification_id,
-    NotificationClickEventCallback callback) {
-  auto listener = GetListenerIfNotifiable(notification_id);
-  if (listener.has_value()) {
-    listener->remote->OnClick(
-        base::BindOnce(std::move(callback), true /* success */));
-  } else {
-    std::move(callback).Run(false /* success */);
-  }
-}
-
 void NotificationEventDispatcherImpl::DispatchNonPersistentCloseEvent(
     const std::string& notification_id,
     base::OnceClosure completed_closure) {

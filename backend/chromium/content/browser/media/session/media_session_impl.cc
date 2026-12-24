@@ -173,12 +173,6 @@ const base::UnguessableToken& MediaSession::GetSourceId(
   return MediaSessionData::GetOrCreate(browser_context)->source_id();
 }
 
-const base::UnguessableToken* MediaSession::MaybeGetSourceId(
-    BrowserContext* browser_context) {
-  auto* data = MediaSessionData::Get(browser_context);
-  return data ? &data->source_id() : nullptr;
-}
-
 // static
 WebContents* MediaSession::GetWebContentsFromRequestId(
     const base::UnguessableToken& request_id) {
@@ -212,13 +206,6 @@ const base::UnguessableToken& MediaSession::GetRequestIdFromWebContents(
   DCHECK(web_contents);
   MediaSessionImpl* session = MediaSessionImpl::FromWebContents(web_contents);
   return session ? session->GetRequestId() : base::UnguessableToken::Null();
-}
-
-// static
-void MediaSession::FlushObserversForTesting(WebContents* web_contents) {
-  DCHECK(web_contents);
-  MediaSessionImpl* session = MediaSessionImpl::FromWebContents(web_contents);
-  session->flush_observers_for_testing();  // IN-TEST
 }
 
 // static
@@ -780,30 +767,11 @@ bool MediaSessionImpl::IsControllable() const {
   return desired_audio_focus_type_ == AudioFocusType::kGain;
 }
 
-void MediaSessionImpl::SetDuckingVolumeMultiplier(double multiplier) {
-  ducking_volume_multiplier_ = std::clamp(multiplier, 0.0, 1.0);
-}
-
-void MediaSessionImpl::SetAudioFocusGroupId(
-    const base::UnguessableToken& group_id) {
-  audio_focus_group_id_ = group_id;
-}
-
 RenderFrameHost* MediaSessionImpl::GetRoutedFrame() {
   if (routed_service_) {
     return routed_service_->GetRenderFrameHost();
   }
   return ComputeFrameForRouting(/*ensure_service=*/false);
-}
-
-std::optional<media_session::MediaPosition>
-MediaSessionImpl::GetMediaSessionPosition() {
-  return position_;
-}
-
-const media_session::MediaMetadata&
-MediaSessionImpl::GetMediaSessionMetadata() {
-  return metadata_;
 }
 
 void MediaSessionImpl::StartDucking() {
@@ -1820,15 +1788,7 @@ void MediaSessionImpl::BuildMetadata(
   ContentClient* content_client = GetContentClient();
   const GURL& url = web_contents()->GetLastCommittedURL();
 
-  // If |url| wraps a chrome extension ID or System Web App, we can display
-  // the extension or app name instead, which is more human-readable.
   std::u16string source_title;
-  WebContentsDelegate* delegate = web_contents()->GetDelegate();
-  if (delegate) {
-    source_title =
-        base::UTF8ToUTF16(delegate->GetTitleForMediaControls(web_contents()));
-  }
-
   if (source_title.empty()) {
     // If the url is a file or a data url then we should display a placeholder.
     if (url.SchemeIsFile()) {

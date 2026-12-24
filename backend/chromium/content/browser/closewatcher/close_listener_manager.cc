@@ -42,10 +42,6 @@ void CloseListenerManager::MaybeUpdateInterceptStatus(
     return;
   }
   should_intercept_ = should_intercept;
-  auto* delegate = GetWebContents().GetDelegate();
-  if (delegate) {
-    delegate->DidChangeCloseSignalInterceptStatus();
-  }
 }
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(CloseListenerManager);

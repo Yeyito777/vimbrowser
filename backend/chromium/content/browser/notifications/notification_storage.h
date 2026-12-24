@@ -37,18 +37,6 @@ class CONTENT_EXPORT NotificationStorage {
       PlatformNotificationContext::WriteResultCallback callback,
       blink::ServiceWorkerStatusCode status);
 
-  void OnReadCompleteUpdateInteraction(
-      int64_t service_worker_registration_id,
-      PlatformNotificationContext::Interaction interaction,
-      PlatformNotificationContext::ReadResultCallback callback,
-      const std::vector<std::string>& database_data,
-      blink::ServiceWorkerStatusCode status);
-
-  void OnInteractionUpdateComplete(
-      std::unique_ptr<NotificationDatabaseData> data,
-      PlatformNotificationContext::ReadResultCallback callback,
-      blink::ServiceWorkerStatusCode status);
-
   scoped_refptr<ServiceWorkerContextWrapper> service_worker_context_;
 
   base::WeakPtrFactory<NotificationStorage> weak_ptr_factory_{

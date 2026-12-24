@@ -156,8 +156,7 @@ void MaybeParserAppendChild(Element* parent, Element* child) {
 
 bool ShouldShowPlaybackSpeedButton(HTMLMediaElement& media_element) {
   // The page disabled the button via the controlsList attribute.
-  if (media_element.ControlsListInternal()->ShouldHidePlaybackRate() &&
-      !media_element.UserWantsControlsVisible()) {
+  if (media_element.ControlsListInternal()->ShouldHidePlaybackRate()) {
     UseCounter::Count(media_element.GetDocument(),
                       WebFeature::kHTMLMediaElementControlsListNoPlaybackRate);
     return false;

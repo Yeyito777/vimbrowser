@@ -91,9 +91,6 @@ class LocalFrameMojoHandler
       mojo::PendingAssociatedReceiver<mojom::blink::LocalMainFrame> receiver);
 
   // blink::mojom::LocalFrame overrides:
-  void GetTextSurroundingSelection(
-      uint32_t max_length,
-      GetTextSurroundingSelectionCallback callback) final;
   void SendInterventionReport(
       const String& id,
       const String& message,
@@ -146,8 +143,6 @@ class LocalFrameMojoHandler
   void ReportBlinkFeatureUsage(const Vector<mojom::blink::WebFeature>&) final;
   void RenderFallbackContent() final;
   void BeforeUnload(bool is_reload, BeforeUnloadCallback callback) final;
-  void MediaPlayerActionAt(const gfx::Point& window_point,
-                           mojom::blink::MediaPlayerActionPtr action) final;
   void RequestVideoFrameAtWithBoundsHint(
       const gfx::Point& window_point,
       const gfx::Size& max_size,
@@ -187,11 +182,6 @@ class LocalFrameMojoHandler
       bool honor_js_content_settings,
       int32_t world_id,
       JavaScriptExecuteRequestForTestsCallback callback) final;
-  void JavaScriptExecuteRequestInIsolatedWorld(
-      const String& javascript,
-      bool wants_result,
-      int32_t world_id,
-      JavaScriptExecuteRequestInIsolatedWorldCallback callback) final;
 #if BUILDFLAG(IS_MAC)
   void GetCharacterIndexAtPoint(const base::UnguessableToken& request_token,
                                 const gfx::Point& point) final;
@@ -218,8 +208,6 @@ class LocalFrameMojoHandler
       final;
 
   void HandleRendererDebugURL(const KURL& url) final;
-  void GetCanonicalUrlForSharing(
-      GetCanonicalUrlForSharingCallback callback) final;
   void GetOpenGraphMetadata(GetOpenGraphMetadataCallback callback) final;
 
   void SetNavigationApiHistoryEntriesForRestore(
@@ -263,8 +251,6 @@ class LocalFrameMojoHandler
       mojom::blink::LocalMainFrame::ClosePageCallback callback) override;
   void GetFullPageSize(
       mojom::blink::LocalMainFrame::GetFullPageSizeCallback callback) override;
-  void PluginActionAt(const gfx::Point& location,
-                      mojom::blink::PluginActionType action) override;
   void SetInitialFocus(bool reverse) override;
   void EnablePreferredSizeChangedMode() override;
   void ZoomToFindInPageRect(const gfx::Rect& rect_in_root_frame) override;

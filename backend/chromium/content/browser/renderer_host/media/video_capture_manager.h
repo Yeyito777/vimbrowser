@@ -224,18 +224,6 @@ class CONTENT_EXPORT VideoCaptureManager
     return *video_capture_provider_.get();
   }
 
-  bool is_idle_close_timer_running_for_testing() const {
-    return idle_close_timer_.IsRunning();
-  }
-  void set_idle_close_timeout_for_testing(base::TimeDelta timeout) {
-    idle_close_timeout_ = timeout;
-  }
-
-  void set_desktop_capture_window_id_callback_for_testing(
-      SetDesktopCaptureWindowIdCallback callback) {
-    set_desktop_capture_window_id_callback_for_testing_ = callback;
-  }
-
  private:
   class CaptureDeviceStartRequest;
 
@@ -357,9 +345,6 @@ class CONTENT_EXPORT VideoCaptureManager
   // chosen based on UMA metrics. See https://crbug.com/1163105#c28
   base::TimeDelta idle_close_timeout_ = base::Seconds(15);
   base::OneShotTimer idle_close_timer_;
-
-  SetDesktopCaptureWindowIdCallback
-      set_desktop_capture_window_id_callback_for_testing_;
 
   base::WeakPtrFactory<VideoCaptureManager> weak_factory_{this};
 };

@@ -1374,10 +1374,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // Returns null if there is no such element.
   HTMLLinkElement* LinkManifest() const;
 
-  // Returns the HTMLLinkElement holding the canonical URL. Returns null if
-  // there is no such element.
-  HTMLLinkElement* LinkCanonical() const;
-
   void SetShouldUpdateSelectionAfterLayout(bool flag) {
     should_update_selection_after_layout_ = flag;
   }

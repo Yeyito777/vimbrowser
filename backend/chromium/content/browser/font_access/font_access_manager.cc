@@ -74,14 +74,6 @@ void FontAccessManager::EnumerateLocalFonts(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  if (skip_privacy_checks_for_testing_) {
-    DidRequestPermission(
-        std::move(callback),
-        PermissionResult(blink::mojom::PermissionStatus::GRANTED,
-                         PermissionStatusSource::UNSPECIFIED));
-    return;
-  }
-
   const BindingContext& context = receivers_.current_context();
 
   RenderFrameHostImpl* rfh = RenderFrameHostImpl::FromID(context.frame_id);

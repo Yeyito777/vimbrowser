@@ -45,12 +45,10 @@ class Origin;
 }
 
 namespace content {
-class GestureNavSimple;
 class RenderWidgetHostImpl;
 class RenderWidgetHostViewAura;
 class TouchSelectionControllerClientAura;
 class WebContentsImpl;
-class WebDragDestDelegate;
 
 class CONTENT_EXPORT WebContentsViewAura
     : public WebContentsView,
@@ -68,18 +66,8 @@ class CONTENT_EXPORT WebContentsViewAura
   // Allow the WebContentsViewDelegate to be set explicitly.
   void SetDelegateForTesting(std::unique_ptr<WebContentsViewDelegate> delegate);
 
-  // Set a flag to pass nullptr as the parent_view argument to
-  // RenderWidgetHostViewAura::InitAsChild().
-  void set_init_rwhv_with_null_parent_for_testing(bool set) {
-    init_rwhv_with_null_parent_for_testing_ = set;
-  }
-
   using RenderWidgetHostViewCreateFunction =
       RenderWidgetHostViewAura* (*)(RenderWidgetHost*);
-
-  // Used to override the creation of RenderWidgetHostViews in tests.
-  static void InstallCreateHookForTests(
-      RenderWidgetHostViewCreateFunction create_render_widget_host_view);
 
  private:
   // Just the metadata from DropTargetEvent that's safe and cheap to copy to
@@ -192,8 +180,6 @@ class CONTENT_EXPORT WebContentsViewAura
   virtual void EndDrag(base::WeakPtr<RenderWidgetHostImpl> source_rwh_weak_ptr,
                        ui::mojom::DragOperation op);
 
-  void InstallOverscrollControllerDelegate(RenderWidgetHostViewAura* view);
-
   ui::TouchSelectionController* GetSelectionController() const;
   TouchSelectionControllerClientAura* GetSelectionControllerClient() const;
 
@@ -236,12 +222,8 @@ class CONTENT_EXPORT WebContentsViewAura
   void RenderViewReady() override;
   void RenderViewHostChanged(RenderViewHost* old_host,
                              RenderViewHost* new_host) override;
-  void SetOverscrollControllerEnabled(bool enabled) override;
   void OnCapturerCountChanged() override;
   void FullscreenStateChanged(bool is_fullscreen) override;
-  BackForwardTransitionAnimationManager*
-  GetBackForwardTransitionAnimationManager() override;
-  void DestroyBackForwardTransitionAnimationManager() override;
 
   // Overridden from RenderViewHostDelegateView:
   void ShowContextMenu(RenderFrameHost& render_frame_host,
@@ -349,22 +331,6 @@ class CONTENT_EXPORT WebContentsViewAura
   // flipped to false before EndDrag runs.
   void OnDropExit();
 
-  // For unit testing, registers a callback for when a drop operation
-  // completes.
-  using DropCallbackForTesting =
-      base::OnceCallback<void(RenderWidgetHostImpl* target_rwh,
-                              const DropData& drop_data,
-                              const gfx::PointF& client_pt,
-                              const gfx::PointF& screen_pt,
-                              int key_modifiers,
-                              bool drop_allowed)>;
-  void RegisterDropCallbackForTesting(DropCallbackForTesting callback);
-
-  void SetDragDestDelegateForTesting(WebDragDestDelegate* delegate) {
-    drag_dest_delegate_ = delegate;
-  }
-
-  DropCallbackForTesting drop_callback_for_testing_;
 
   // Calls the delegate's OnPerformingDrop() if a delegate is present, otherwise
   // finishes performing the drop by calling FinishOnPerformingDrop().
@@ -389,8 +355,6 @@ class CONTENT_EXPORT WebContentsViewAura
   // like a change in the RWH.  This member is null when no drop is happening.
   std::unique_ptr<DropData> current_drag_data_;
 
-  raw_ptr<WebDragDestDelegate> drag_dest_delegate_;
-
   // We keep track of the RenderWidgetHost we're dragging over. If it changes
   // during a drag, we need to re-send the DragEnter message.
   base::WeakPtr<RenderWidgetHostImpl> current_rwh_for_drag_;
@@ -403,7 +367,6 @@ class CONTENT_EXPORT WebContentsViewAura
   WebContentsViewDragSecurityInfo drag_security_info_;
 
   // Responsible for handling gesture-nav and pull-to-refresh UI.
-  std::unique_ptr<GestureNavSimple> gesture_nav_simple_;
 
   // This is true when the drag is in process from the perspective of this
   // class. It means it gets true when drag enters and gets reset when either

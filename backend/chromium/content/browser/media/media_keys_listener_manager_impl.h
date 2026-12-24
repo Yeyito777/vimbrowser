@@ -71,8 +71,6 @@ class MediaKeysListenerManagerImpl
                             ui::MediaKeysListener::Delegate* delegate,
                             base::UnguessableToken web_app_request_id =
                                 base::UnguessableToken::Null()) override;
-  void DisableInternalMediaKeyHandling() override;
-  void EnableInternalMediaKeyHandling() override;
 
   // ui::MediaKeysListener::Delegate:
   void OnMediaKeysAccelerator(const ui::Accelerator& accelerator) override;

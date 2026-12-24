@@ -40,10 +40,6 @@ class CONTENT_EXPORT VideoCaptureDeviceLauncher {
 
   virtual ~VideoCaptureDeviceLauncher() {}
 
-  // Creates an InProcessVideoCaptureDeviceLauncher.
-  static std::unique_ptr<VideoCaptureDeviceLauncher>
-  CreateDeviceLauncherFromMediaStreamManager();
-
   // The passed-in `done_cb` must guarantee that the context relevant
   // during the asynchronous processing stays alive.
   virtual void LaunchDeviceAsync(

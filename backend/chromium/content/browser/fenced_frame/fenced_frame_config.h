@@ -239,15 +239,6 @@ class CONTENT_EXPORT FencedFrameProperties {
                kCurrentAndDescendantFrameTreesComplete;
   }
 
-  void MarkDisabledNetworkForCurrentFrameTree() {
-    CHECK(can_disable_untrusted_network_);
-    CHECK(
-        disable_untrusted_network_status_ !=
-        DisableUntrustedNetworkStatus::kCurrentAndDescendantFrameTreesComplete);
-    disable_untrusted_network_status_ =
-        DisableUntrustedNetworkStatus::kCurrentFrameTreeComplete;
-  }
-
   // Safe to call multiple times (will do nothing after the first time).
   void MarkDisabledNetworkForCurrentAndDescendantFrameTrees() {
     CHECK(can_disable_untrusted_network_);

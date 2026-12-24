@@ -298,11 +298,6 @@ void WebContentsFrameTracker::WebContentsDestroyed() {
   OnPossibleTargetChange();
 }
 
-void WebContentsFrameTracker::CaptureTargetChanged() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  OnPossibleTargetChange();
-}
-
 void WebContentsFrameTracker::SetWebContentsAndContextFromRoutingId(
     const GlobalRenderFrameHostId& id) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

@@ -61,27 +61,14 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
 
   // BrowserAccessibilityState implementation.
   ui::AXMode GetAccessibilityMode() override;
-  ui::AXMode GetAccessibilityModeForBrowserContext(
-      BrowserContext* browser_context) override;
   // Any currently running assistive tech that should prevent accessibility from
   // being auto-disabled.
   ui::AssistiveTech ActiveAssistiveTech() const override;
-  void SetPerformanceFilteringAllowed(bool enabled) override;
-  bool IsPerformanceFilteringAllowed() override;
-  base::CallbackListSubscription RegisterFocusChangedCallback(
-      FocusChangedCallback callback) override;
   std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForProcess(
-      ui::AXMode mode) override;
-  std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForBrowserContext(
-      BrowserContext* browser_context,
-      ui::AXMode mode) override;
-  std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForWebContents(
-      WebContents* web_contents,
       ui::AXMode mode) override;
   void SetAXModeChangeAllowed(bool allowed) override;
   bool IsAXModeChangeAllowed() const override;
   void SetActivationFromPlatformEnabled(bool enabled) override;
-  bool IsActivationFromPlatformEnabled() override;
   void NotifyWebContentsPreferencesChanged() const override;
 
   // ui::AXPlatform::Delegate:
@@ -113,11 +100,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // subclasses or accessibility managers when they detect the presence of
   // assistive tech via platform-specific means.
   void OnAssistiveTechFound(ui::AssistiveTech assistive_tech);
-
-  void SetDiscoverAssistiveTechnologyCallbackForTesting(
-      base::RepeatingClosure callback) {
-    discover_at_callback_for_testing_ = std::move(callback);
-  }
 
  protected:
   BrowserAccessibilityStateImpl();
@@ -154,16 +136,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // `kFromPlatform` is present in it.
   ui::AXMode FilterModeFlags(ui::AXMode mode) override;
 
-  // Handles a change to the effective accessibility mode for `browser_context`.
-  void OnModeChangedForBrowserContext(BrowserContext* browser_context,
-                                      ui::AXMode old_mode,
-                                      ui::AXMode new_mode);
-
-  // Handles a change to the effective accessibility mode for `web_contents`.
-  void OnModeChangedForWebContents(WebContents* web_contents,
-                                   ui::AXMode old_mode,
-                                   ui::AXMode new_mode);
-
   // Add the AXModes + AXMode::kFromPlatform, when corresponding platform APIs
   // are used.
   void EnableAXModeFromPlatform(ui::AXMode modes_to_add);
@@ -180,11 +152,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // Changes are disallowed while running tests or when
   // --force-renderer-accessibility is used on the command line.
   bool allow_ax_mode_changes_ = true;
-
-  // Keeps track of whether performance filtering is allowed for the device.
-  // Default is true to defer to feature flag. Value may be set to false by
-  // prefs.
-  bool performance_filtering_allowed_ = true;
 
   // Tracks whether the accessibility engine has been used in any form during
   // the current session. Toggled to true when accessibility is first enabled,
@@ -222,7 +189,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // and a screen reader isn't running.
   bool has_recently_checked_for_screen_reader_ = false;
 
-  base::RepeatingClosure discover_at_callback_for_testing_;
   friend class ui::AXPlatform;
 };
 

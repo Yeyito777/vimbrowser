@@ -1121,7 +1121,6 @@ class MHTMLPartsGenerationDelegateImpl final
   mojom::SerializeAsMHTMLParamsPtr TakeParams() { return std::move(params_); }
 
  private:
-  std::vector<std::string> digests_of_uris_to_skip_;
   mojom::SerializeAsMHTMLParamsPtr params_;
   absl::flat_hash_set<std::string> serialized_resources_uri_digests_;
 };
@@ -1653,13 +1652,6 @@ RenderFrameImpl* RenderFrameImpl::FromWebFrame(blink::WebFrame* web_frame) {
   return nullptr;
 }
 
-// static
-void RenderFrameImpl::InstallCreateHook(
-    CreateRenderFrameImplFunction create_frame) {
-  DCHECK(!g_create_render_frame_impl);
-  g_create_render_frame_impl = create_frame;
-}
-
 blink::WebURL RenderFrameImpl::OverrideFlashEmbedWithHTML(
     const blink::WebURL& url) {
   return GetContentClient()->renderer()->OverrideFlashEmbedWithHTML(url);
@@ -1997,26 +1989,12 @@ void RenderFrameImpl::SnapshotAccessibilityTree(
   std::move(callback).Run(response);
 }
 
-void RenderFrameImpl::NotifyObserversOfFailedProvisionalLoad() {
-  for (auto& observer : observers_)
-    observer.DidFailProvisionalLoad();
-}
-
 RenderFrame* RenderFrameImpl::GetMainRenderFrame() {
   WebFrame* main_frame = GetWebView()->MainFrame();
   DCHECK(main_frame);
   if (!main_frame->IsWebLocalFrame())
     return nullptr;
   return RenderFrame::FromWebFrame(main_frame->ToWebLocalFrame());
-}
-
-RenderAccessibility* RenderFrameImpl::GetRenderAccessibility() {
-  return render_accessibility_manager_->GetRenderAccessibilityImpl();
-}
-
-std::unique_ptr<AXTreeSnapshotter> RenderFrameImpl::CreateAXTreeSnapshotter(
-    ui::AXMode ax_mode) {
-  return std::make_unique<AXTreeSnapshotterImpl>(this, ax_mode);
 }
 
 blink::WebLocalFrame* RenderFrameImpl::GetWebFrame() {
@@ -2720,7 +2698,6 @@ void RenderFrameImpl::CommitFailedNavigation(
   if (commit_params->nav_entry_id == 0) {
     // For renderer initiated navigations, we send out a
     // DidFailProvisionalLoad() notification.
-    NotifyObserversOfFailedProvisionalLoad();
   }
 
   std::string error_html;
@@ -3119,10 +3096,6 @@ RenderFrameImpl::CreateWorkletFetchContext() {
   web_dedicated_or_shared_worker_global_scope_context->set_top_frame_origin(
       frame_->GetDocument().TopFrameOrigin());
 
-  for (auto& observer : observers_) {
-    observer.WillCreateWorkerFetchContext(
-        web_dedicated_or_shared_worker_global_scope_context.get());
-  }
   return web_dedicated_or_shared_worker_global_scope_context;
 }
 
@@ -3158,10 +3131,6 @@ RenderFrameImpl::CreateWorkerFetchContext(
   web_dedicated_or_shared_worker_global_scope_context->set_top_frame_origin(
       frame_->GetDocument().TopFrameOrigin());
 
-  for (auto& observer : observers_) {
-    observer.WillCreateWorkerFetchContext(
-        web_dedicated_or_shared_worker_global_scope_context.get());
-  }
   return web_dedicated_or_shared_worker_global_scope_context;
 }
 
@@ -3613,15 +3582,6 @@ void RenderFrameImpl::DidCreateDocumentElement() {
     observer.DidCreateDocumentElement();
 }
 
-void RenderFrameImpl::RunScriptsAtDocumentElementAvailable() {
-  // Wait until any RenderFrameObservers for this frame have a chance to be
-  // constructed.
-  if (!initialized_)
-    return;
-  GetContentClient()->renderer()->RunScriptsAtDocumentStart(this);
-  // Do not use |this|! ContentClient might have deleted them by now!
-}
-
 void RenderFrameImpl::DidReceiveTitle(const blink::WebString& title) {
   // Ignore all but top level navigations.
   if (!frame_->Parent() && !title.IsEmpty()) {
@@ -3655,11 +3615,6 @@ void RenderFrameImpl::DidDispatchDOMContentLoadedEvent() {
 
   // Check whether we have new encoding name.
   UpdateEncoding(frame_, frame_->View()->PageEncoding().Utf8());
-}
-
-void RenderFrameImpl::RunScriptsAtDocumentReady() {
-  DCHECK(initialized_);
-  GetContentClient()->renderer()->RunScriptsAtDocumentEnd(this);
 }
 
 void RenderFrameImpl::RunScriptsAtDocumentIdle() {
@@ -3890,7 +3845,6 @@ void RenderFrameImpl::AbortClientNavigationImpl(bool for_new_navigation) {
     mhtml_body_loader_client_->Detach();
     mhtml_body_loader_client_.reset();
   }
-  NotifyObserversOfFailedProvisionalLoad();
   // See comment in header for more information of how navigation cleanup works.
   // Note: This might not actually cancel the navigation if the navigation is
   // already in the process of committing to a different RenderFrame.
@@ -4243,11 +4197,6 @@ bool RenderFrameImpl::IsHidden() {
 
 bool RenderFrameImpl::IsLocalRoot() const {
   return !(frame_->Parent() && frame_->Parent()->IsWebLocalFrame());
-}
-
-const RenderFrameImpl* RenderFrameImpl::GetLocalRoot() const {
-  return IsLocalRoot() ? this
-                       : RenderFrameImpl::FromWebFrame(frame_->LocalRoot());
 }
 
 base::WeakPtr<RenderFrameImpl> RenderFrameImpl::GetWeakPtr() {
@@ -4757,11 +4706,6 @@ void RenderFrameImpl::DidStopLoading() {
   GetFrameHost()->DidStopLoading();
 }
 
-void RenderFrameImpl::NotifyAccessibilityModeChange(ui::AXMode new_mode) {
-  for (auto& observer : observers_)
-    observer.AccessibilityModeChanged(new_mode);
-}
-
 void RenderFrameImpl::FocusedElementChanged(const blink::WebElement& element) {
   for (auto& observer : observers_)
     observer.FocusedElementChanged(element);
@@ -5196,9 +5140,6 @@ void RenderFrameImpl::OpenURL(std::unique_ptr<blink::WebNavigationInfo> info) {
   // TODO(antoniosartori): Consider plumbing in the source location also for
   // navigations performed via OpenURL.
   params->source_location = network::mojom::SourceLocation::New();
-
-  if (GetContentClient()->renderer()->AllowPopup())
-    params->user_gesture = true;
 
   // A main frame navigation should already have consumed an activation in
   // FrameLoader::StartNavigation.
@@ -5715,22 +5656,12 @@ void RenderFrameImpl::BindMhtmlFileWriter(
 scoped_refptr<network::SharedURLLoaderFactory>
 RenderFrameImpl::GetURLLoaderFactory() {
   if (!RenderThreadImpl::current()) {
-    // Some tests (e.g. RenderViewTests) do not have RenderThreadImpl,
-    // and must create a factory override instead.
-    if (url_loader_factory_override_for_test_) {
-      return url_loader_factory_override_for_test_;
-    }
-
     // If the override does not exist, try looking in the ancestor chain since
     // we might have created child frames and asked them to create a URL loader
     // factory.
     for (auto* ancestor = GetWebFrame()->Parent(); ancestor;
          ancestor = ancestor->Parent()) {
       RenderFrameImpl* ancestor_frame = RenderFrameImpl::FromWebFrame(ancestor);
-      if (ancestor_frame &&
-          ancestor_frame->url_loader_factory_override_for_test_) {
-        return ancestor_frame->url_loader_factory_override_for_test_;
-      }
     }
     // At this point we can't create anything.
     NOTREACHED();
@@ -5776,50 +5707,6 @@ void RenderFrameImpl::OnStopLoading() {
     observer.OnStop();
 }
 
-bool RenderFrameImpl::IsRequestingNavigation() {
-  return is_requesting_navigation_;
-}
-
-void RenderFrameImpl::LoadHTMLStringForTesting(std::string_view html,
-                                               const GURL& base_url,
-                                               const std::string& text_encoding,
-                                               const GURL& unreachable_url,
-                                               bool replace_current_item) {
-  AssertNavigationCommits assert_navigation_commits(
-      this, kMayReplaceInitialEmptyDocument);
-
-  mojo::PendingRemote<network::mojom::URLLoaderFactory>
-      url_loader_factory_remote;
-  if (url_loader_factory_override_for_test_) {
-    url_loader_factory_override_for_test_->Clone(
-        url_loader_factory_remote.InitWithNewPipeAndPassReceiver());
-  } else {
-    url_loader_factory_remote =
-        network::NotImplementedURLLoaderFactory::Create();
-  }
-
-  pending_loader_factories_ = CreateLoaderFactoryBundle(
-      blink::ChildPendingURLLoaderFactoryBundle::CreateFromDefaultFactoryImpl(
-          std::move(url_loader_factory_remote)),
-      /*subresource_overrides=*/std::nullopt,
-      /*subresource_proxying_loader_factory=*/{},
-      /*keep_alive_loader_factory=*/{},
-      /*fetch_later_loader_factory=*/{});
-
-  auto navigation_params = std::make_unique<WebNavigationParams>();
-  navigation_params->url = base_url;
-  WebNavigationParams::FillStaticResponse(navigation_params.get(), "text/html",
-                                          WebString::FromUTF8(text_encoding),
-                                          html);
-  navigation_params->unreachable_url = unreachable_url;
-  navigation_params->frame_load_type =
-      replace_current_item ? blink::WebFrameLoadType::kReplaceCurrentItem
-                           : blink::WebFrameLoadType::kStandard;
-  navigation_params->service_worker_network_provider =
-      ServiceWorkerNetworkProviderForFrame::CreateInvalidInstance();
-  frame_->CommitNavigation(std::move(navigation_params), BuildDocumentState());
-}
-
 scoped_refptr<base::SingleThreadTaskRunner> RenderFrameImpl::GetTaskRunner(
     blink::TaskType task_type) {
   return GetWebFrame()->GetTaskRunner(task_type);
@@ -5829,18 +5716,9 @@ BindingsPolicySet RenderFrameImpl::GetEnabledBindings() {
   return enabled_bindings_;
 }
 
-void RenderFrameImpl::SetAccessibilityModeForTest(ui::AXMode new_mode) {
-  render_accessibility_manager_->SetMode(new_mode, 1);
-}
-
 const RenderFrameMediaPlaybackOptions&
 RenderFrameImpl::GetRenderFrameMediaPlaybackOptions() {
   return renderer_media_playback_options_;
-}
-
-void RenderFrameImpl::SetRenderFrameMediaPlaybackOptions(
-    const RenderFrameMediaPlaybackOptions& opts) {
-  renderer_media_playback_options_ = opts;
 }
 
 bool RenderFrameImpl::IsAccessibilityEnabled() const {
@@ -5873,26 +5751,13 @@ void RenderFrameImpl::AddMessageToConsoleImpl(
   frame_->AddMessageToConsole(wcm, discard_duplicates);
 }
 
-void RenderFrameImpl::SetURLLoaderFactoryOverrideForTest(
-    scoped_refptr<network::SharedURLLoaderFactory> factory) {
-  url_loader_factory_override_for_test_ = std::move(factory);
-}
-
 blink::scheduler::WebAgentGroupScheduler&
 RenderFrameImpl::GetAgentGroupScheduler() {
   return agent_scheduling_group_->agent_group_scheduler();
 }
 
-url::Origin RenderFrameImpl::GetSecurityOriginOfTopFrame() {
-  return frame_->Top()->GetSecurityOrigin();
-}
-
 base::WeakPtr<media::DecoderFactory> RenderFrameImpl::GetMediaDecoderFactory() {
   return media_factory_.GetDecoderFactory();
-}
-
-gfx::Rect RenderFrameImpl::ConvertViewportToWindow(const gfx::Rect& rect) {
-  return GetLocalRootWebFrameWidget()->BlinkSpaceToEnclosedDIPs(rect);
 }
 
 float RenderFrameImpl::GetDeviceScaleFactor() {
@@ -5918,13 +5783,6 @@ WebView* RenderFrameImpl::CreateNewWindow(
     const blink::WebURL& base_url) {
   consumed_user_gesture = false;
   mojom::CreateNewWindowParamsPtr params = mojom::CreateNewWindowParams::New();
-
-  // The user activation check is done at the browser process through
-  // |frame_host->CreateNewWindow()| call below.  But the extensions case
-  // handled through the following |if| is an exception.
-  params->allow_popup = false;
-  if (GetContentClient()->renderer()->AllowPopup())
-    params->allow_popup = true;
 
   params->window_container_type = WindowFeaturesToContainerType(features);
 

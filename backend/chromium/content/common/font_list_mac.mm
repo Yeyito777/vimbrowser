@@ -42,26 +42,6 @@ class FontFamilyResolver {
   FontFamilyResolver(const FontFamilyResolver&) = delete;
   FontFamilyResolver& operator=(const FontFamilyResolver&) = delete;
 
-  // Returns a localized font family name for the given family name.
-  base::apple::ScopedCFTypeRef<CFStringRef> CopyLocalizedFamilyName(
-      CFStringRef family_name) {
-    DCHECK(family_name);
-
-    CFDictionarySetValue(font_descriptor_attributes_.get(),
-                         kCTFontFamilyNameAttribute, family_name);
-    base::apple::ScopedCFTypeRef<CTFontDescriptorRef> raw_descriptor(
-        CTFontDescriptorCreateWithAttributes(
-            font_descriptor_attributes_.get()));
-    DCHECK(raw_descriptor)
-        << "CTFontDescriptorCreateWithAttributes returned null";
-
-    base::apple::ScopedCFTypeRef<CFArrayRef> normalized_descriptors(
-        CTFontDescriptorCreateMatchingFontDescriptors(
-            raw_descriptor.get(), mandatory_attributes_.get()));
-    return CopyLocalizedFamilyNameFrom(family_name,
-                                       normalized_descriptors.get());
-  }
-
  private:
   // Returns the first font descriptor matching the given family name.
   //
@@ -178,54 +158,5 @@ class FontFamilyResolver {
 };
 
 }  // namespace
-
-base::ListValue GetFontList_SlowBlocking() {
-  @autoreleasepool {
-    FontFamilyResolver resolver;
-
-    NSArray* family_names = base::apple::CFToNSOwnershipCast(
-        CTFontManagerCopyAvailableFontFamilyNames());
-    DCHECK(family_names != nil)
-        << "CTFontManagerCopyAvailableFontFamilyNames returned null";
-
-    // Maps localized font family names to non-localized names.
-    NSMutableDictionary* family_name_map =
-        [NSMutableDictionary dictionaryWithCapacity:family_names.count];
-    for (NSString* family_name in family_names) {
-      DCHECK(family_name != nil)
-          << "CTFontManagerCopyAvailableFontFamilyNames returned an array with "
-          << "a null element";
-
-      base::apple::ScopedCFTypeRef<CFStringRef> cf_normalized_family_name =
-          resolver.CopyLocalizedFamilyName(
-              base::apple::NSToCFPtrCast(family_name));
-      DCHECK(cf_normalized_family_name)
-          << "FontFamilyResolver::CopyLocalizedFamilyName returned null";
-      family_name_map[base::apple::CFToNSPtrCast(
-          cf_normalized_family_name.get())] = family_name;
-    }
-
-    // The Apple documentation for CTFontManagerCopyAvailableFontFamilyNames
-    // states that it returns family names sorted for user interface display.
-    // https://developer.apple.com/documentation/coretext/1499494-ctfontmanagercopyavailablefontfa
-    //
-    // This doesn't seem to be the case, at least on macOS 10.15.3.
-    NSArray* sorted_localized_family_names = [family_name_map
-        keysSortedByValueUsingSelector:@selector(localizedStandardCompare:)];
-
-    base::ListValue font_list;
-    for (NSString* localized_family_name in sorted_localized_family_names) {
-      NSString* family_name = family_name_map[localized_family_name];
-
-      base::ListValue font_list_item;
-      font_list_item.reserve(2);
-      font_list_item.Append(base::SysNSStringToUTF8(family_name));
-      font_list_item.Append(base::SysNSStringToUTF8(localized_family_name));
-      font_list.Append(std::move(font_list_item));
-    }
-
-    return font_list;
-  }
-}
 
 }  // namespace content

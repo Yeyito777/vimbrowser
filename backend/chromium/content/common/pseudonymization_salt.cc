@@ -46,10 +46,6 @@ void SetPseudonymizationSalt(uint32_t salt) {
   g_salt.store(salt);
 }
 
-void ResetSaltForTesting() {
-  g_salt.store(0);
-}
-
 bool IsSaltInitialized() {
   return g_salt.load(std::memory_order_acquire) != 0;
 }

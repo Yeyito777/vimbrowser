@@ -53,7 +53,6 @@ class CONTENT_EXPORT AncestorThrottle : public NavigationThrottle {
                                network::mojom::XFrameOptionsValue disposition);
   void ConsoleErrorXFrameOptions(
       network::mojom::XFrameOptionsValue disposition);
-  void ConsoleErrorEmbeddingRequiresOptIn();
   void AddMessageToConsole(blink::mojom::ConsoleMessageLevel level,
                            std::string message);
   CheckResult EvaluateXFrameOptions(LoggingDisposition logging);

@@ -18,14 +18,4 @@ url::Origin SandboxedOpaqueOriginCreator::CreateOriginForSandboxedFrame(
       base::PassKey<SandboxedOpaqueOriginCreator>(), nonce, tuple);
 }
 
-// static
-url::Origin
-SandboxedOpaqueOriginCreator::CreateOriginForSandboxedFrameForTesting(
-    base::PassKey<SandboxedOpaqueOriginCreatorTest>,
-    const base::UnguessableToken& nonce,
-    const url::SchemeHostPort& tuple) {
-  return url::Origin::CreateWithNonce(
-      base::PassKey<SandboxedOpaqueOriginCreator>(), nonce, tuple);  // IN-TEST
-}
-
 }  // namespace content

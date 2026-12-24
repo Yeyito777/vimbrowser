@@ -54,16 +54,6 @@ DevToolsFrontendHostImpl::CreateForTesting(
 }
 
 // static
-void DevToolsFrontendHost::SetupExtensionsAPI(
-    RenderFrameHost* frame_host,
-    const std::string& extension_api) {
-  DCHECK(frame_host->GetParent());
-  mojo::AssociatedRemote<blink::mojom::DevToolsFrontend> frontend;
-  frame_host->GetRemoteAssociatedInterfaces()->GetInterface(&frontend);
-  frontend->SetupDevToolsExtensionAPI(extension_api);
-}
-
-// static
 scoped_refptr<base::RefCountedMemory>
 DevToolsFrontendHost::GetFrontendResourceBytes(std::string_view path) {
   for (const auto& [resource_path, id, filepath] : kDevtoolsResources) {
@@ -97,16 +87,6 @@ DevToolsFrontendHostImpl::DevToolsFrontendHostImpl(
 }
 
 DevToolsFrontendHostImpl::~DevToolsFrontendHostImpl() = default;
-
-void DevToolsFrontendHostImpl::BadMessageReceived() {
-  if (!web_contents()) {
-    return;
-  }
-
-  bad_message::ReceivedBadMessage(
-      web_contents()->GetPrimaryMainFrame()->GetProcess(),
-      bad_message::DFH_BAD_EMBEDDER_MESSAGE);
-}
 
 void DevToolsFrontendHostImpl::DispatchEmbedderMessage(
     base::DictValue message) {

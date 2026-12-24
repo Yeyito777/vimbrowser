@@ -114,9 +114,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
   bool SetNavigationTimeout(base::TimeDelta timeout) override;
   void CancelNavigationTimeout() override;
 
-  void TriggerTimeoutForTesting();
-  const network::ResourceRequest& GetResourceRequestForTesting() const;
-
  private:
   // Creates a terminal URLLoaderFactory only for a known non-network scheme.
   static mojo::PendingRemote<network::mojom::URLLoaderFactory>
@@ -159,10 +156,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
                              FrameTreeNode* frame_tree_node,
                              const ukm::SourceIdObj& ukm_id,
                              bool* bypass_redirect_checks);
-
-  void BindAndInterceptNonNetworkURLLoaderFactoryReceiver(
-      const GURL& url,
-      mojo::PendingReceiver<network::mojom::URLLoaderFactory> factory_receiver);
 
   void CreateInterceptors();
 

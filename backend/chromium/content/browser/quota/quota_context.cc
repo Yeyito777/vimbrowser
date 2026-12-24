@@ -65,9 +65,4 @@ void QuotaContext::BindQuotaManagerHostOnIOThread(
   receivers_.Add(host_ptr, std::move(receiver), std::move(host));
 }
 
-void QuotaContext::OverrideQuotaManagerForTesting(
-    scoped_refptr<storage::QuotaManager> new_manager) {
-  quota_manager_ = std::move(new_manager);
-}
-
 }  // namespace content

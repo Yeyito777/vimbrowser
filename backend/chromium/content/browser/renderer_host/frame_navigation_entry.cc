@@ -112,30 +112,6 @@ void FrameNavigationEntry::UpdateEntry(
   protect_url_in_navigation_api_ = protect_url_in_navigation_api;
 }
 
-void FrameNavigationEntry::set_item_sequence_number(
-    int64_t item_sequence_number) {
-  // Once assigned, the item sequence number shouldn't change.
-  DCHECK(item_sequence_number_ == -1 ||
-         item_sequence_number_ == item_sequence_number);
-  item_sequence_number_ = item_sequence_number;
-}
-
-void FrameNavigationEntry::set_document_sequence_number(
-    int64_t document_sequence_number) {
-  // Once assigned, the document sequence number shouldn't change.
-  DCHECK(document_sequence_number_ == -1 ||
-         document_sequence_number_ == document_sequence_number);
-  document_sequence_number_ = document_sequence_number;
-}
-
-void FrameNavigationEntry::set_navigation_api_key(
-    const std::string& navigation_api_key) {
-  // Once assigned, the navigation API key shouldn't change.
-  DCHECK(navigation_api_key_.empty() ||
-         navigation_api_key_ == navigation_api_key);
-  navigation_api_key_ = navigation_api_key;
-}
-
 void FrameNavigationEntry::SetPageState(const blink::PageState& page_state) {
   page_state_ = page_state;
 

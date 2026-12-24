@@ -151,7 +151,6 @@ class FileURLDirectoryLoader
       network::mojom::FetchResponseType response_type,
       mojo::PendingReceiver<network::mojom::URLLoader> loader,
       mojo::PendingRemote<network::mojom::URLLoaderClient> client_remote,
-      std::unique_ptr<FileURLLoaderObserver> observer,
       scoped_refptr<net::HttpResponseHeaders> response_headers) {
     // Owns itself. Will live as long as its URLLoader and URLLoaderClient
     // bindings are alive - essentially until either the client gives up or all
@@ -159,7 +158,7 @@ class FileURLDirectoryLoader
     auto* file_url_loader = new FileURLDirectoryLoader;
     file_url_loader->Start(profile_path, request, response_type,
                            std::move(loader), std::move(client_remote),
-                           std::move(observer), std::move(response_headers));
+                           std::move(response_headers));
   }
 
   FileURLDirectoryLoader(const FileURLDirectoryLoader&) = delete;
@@ -183,7 +182,6 @@ class FileURLDirectoryLoader
              network::mojom::FetchResponseType response_type,
              mojo::PendingReceiver<network::mojom::URLLoader> loader,
              mojo::PendingRemote<network::mojom::URLLoaderClient> client_remote,
-             std::unique_ptr<FileURLLoaderObserver> observer,
              scoped_refptr<net::HttpResponseHeaders> response_headers) {
     receiver_.Bind(std::move(loader));
     receiver_.set_disconnect_handler(base::BindOnce(
@@ -379,7 +377,6 @@ class FileURLLoader : public network::mojom::URLLoader {
       DirectoryLoadingPolicy directory_loading_policy,
       FileAccessPolicy file_access_policy,
       LinkFollowingPolicy link_following_policy,
-      std::unique_ptr<FileURLLoaderObserver> observer,
       scoped_refptr<net::HttpResponseHeaders> extra_response_headers) {
     // Owns itself. Will live as long as its URLLoader and URLLoaderClient
     // bindings are alive - essentially until either the client gives up or all
@@ -388,7 +385,7 @@ class FileURLLoader : public network::mojom::URLLoader {
     file_url_loader->Start(profile_path, request, response_type,
                            std::move(loader), std::move(client_remote),
                            directory_loading_policy, file_access_policy,
-                           link_following_policy, std::move(observer),
+                           link_following_policy,
                            std::move(extra_response_headers));
   }
 
@@ -408,7 +405,6 @@ class FileURLLoader : public network::mojom::URLLoader {
       FileURLDirectoryLoader::CreateAndStart(
           redirect_data->profile_path, redirect_data->request,
           redirect_data->response_type, receiver_.Unbind(), client_.Unbind(),
-          std::move(redirect_data->observer),
           std::move(redirect_data->extra_response_headers));
     } else {
       FileURLLoader::CreateAndStart(
@@ -417,7 +413,6 @@ class FileURLLoader : public network::mojom::URLLoader {
           redirect_data->directory_loading_policy,
           redirect_data->file_access_policy,
           redirect_data->link_following_policy,
-          std::move(redirect_data->observer),
           std::move(redirect_data->extra_response_headers));
     }
     MaybeDeleteSelf();
@@ -440,7 +435,6 @@ class FileURLLoader : public network::mojom::URLLoader {
     FileAccessPolicy file_access_policy = FileAccessPolicy::kRestricted;
     LinkFollowingPolicy link_following_policy =
         LinkFollowingPolicy::kDoNotFollow;
-    std::unique_ptr<FileURLLoaderObserver> observer;
     scoped_refptr<net::HttpResponseHeaders> extra_response_headers;
   };
 
@@ -455,7 +449,6 @@ class FileURLLoader : public network::mojom::URLLoader {
              DirectoryLoadingPolicy directory_loading_policy,
              FileAccessPolicy file_access_policy,
              LinkFollowingPolicy link_following_policy,
-             std::unique_ptr<FileURLLoaderObserver> observer,
              scoped_refptr<net::HttpResponseHeaders> extra_response_headers) {
     // ClusterFuzz depends on the following VLOG to get resource dependencies.
     // See crbug.com/715656.
@@ -474,19 +467,19 @@ class FileURLLoader : public network::mojom::URLLoader {
 
     base::FilePath path;
     if (!net::FileURLToFilePath(request.url, &path)) {
-      OnClientComplete(net::ERR_FAILED, std::move(observer));
+      OnClientComplete(net::ERR_FAILED);
       return;
     }
 
     base::File::Info info;
     if (!base::GetFileInfo(path, &info)) {
-      OnClientComplete(net::ERR_FILE_NOT_FOUND, std::move(observer));
+      OnClientComplete(net::ERR_FILE_NOT_FOUND);
       return;
     }
 
     if (info.is_directory) {
       if (directory_loading_policy == DirectoryLoadingPolicy::kFail) {
-        OnClientComplete(net::ERR_FILE_NOT_FOUND, std::move(observer));
+        OnClientComplete(net::ERR_FILE_NOT_FOUND);
         return;
       }
 
@@ -509,7 +502,6 @@ class FileURLLoader : public network::mojom::URLLoader {
       redirect_data_->file_access_policy = file_access_policy;
       redirect_data_->link_following_policy = link_following_policy;
       redirect_data_->request.url = redirect_info.new_url;
-      redirect_data_->observer = std::move(observer);
       redirect_data_->response_type = response_type;
       redirect_data_->extra_response_headers =
           std::move(extra_response_headers);
@@ -523,7 +515,7 @@ class FileURLLoader : public network::mojom::URLLoader {
     if (file_access_policy == FileAccessPolicy::kRestricted &&
         !GetContentClient()->browser()->IsFileAccessAllowed(path, full_path,
                                                             profile_path)) {
-      OnClientComplete(net::ERR_ACCESS_DENIED, std::move(observer));
+      OnClientComplete(net::ERR_ACCESS_DENIED);
       return;
     }
 
@@ -542,7 +534,7 @@ class FileURLLoader : public network::mojom::URLLoader {
 
     if (mojo::CreateDataPipe(data_pipe_size, producer_handle,
                              consumer_handle) != MOJO_RESULT_OK) {
-      OnClientComplete(net::ERR_FAILED, std::move(observer));
+      OnClientComplete(net::ERR_FAILED);
       return;
     }
 
@@ -551,9 +543,6 @@ class FileURLLoader : public network::mojom::URLLoader {
     // path didn't have a trailing path separator. In that case we finish with
     // a redirect above which will in turn be handled by FileURLDirectoryLoader.
     DCHECK(!info.is_directory);
-    if (observer) {
-      observer->OnStart();
-    }
 
     auto file_data_source = std::make_unique<mojo::FileDataSource>(
         base::File(path, base::File::FLAG_OPEN | base::File::FLAG_READ |
@@ -564,20 +553,12 @@ class FileURLLoader : public network::mojom::URLLoader {
         file_data_source->Read(0u, base::span<char>(initial_read_buffer));
     if (read_result.result != MOJO_RESULT_OK) {
       // This can happen when the file is unreadable (which can happen during
-      // corruption). We need to be sure to inform the observer that we've
-      // finished reading so that it can proceed.
-      if (observer) {
-        observer->OnRead(base::span<char>(), &read_result);
-        observer->OnDone();
-      }
+      // corruption).
       client_->OnComplete(network::URLLoaderCompletionStatus(
           ConvertMojoResultToNetError(read_result.result)));
       client_.reset();
       MaybeDeleteSelf();
       return;
-    }
-    if (observer) {
-      observer->OnRead(base::span<char>(initial_read_buffer), &read_result);
     }
 
     uint64_t initial_read_size = read_result.bytes_read;
@@ -600,8 +581,7 @@ class FileURLLoader : public network::mojom::URLLoader {
       }
 
       if (fail) {
-        OnClientComplete(net::ERR_REQUEST_RANGE_NOT_SATISFIABLE,
-                         std::move(observer));
+        OnClientComplete(net::ERR_REQUEST_RANGE_NOT_SATISFIABLE);
         return;
       }
     }
@@ -634,7 +614,7 @@ class FileURLLoader : public network::mojom::URLLoader {
           bytes_to_write, MOJO_WRITE_DATA_FLAG_NONE, actually_written_bytes);
       if (result != MOJO_RESULT_OK ||
           actually_written_bytes != bytes_to_write.size()) {
-        OnFileWritten(std::move(observer), result);
+        OnFileWritten(result);
         return;
       }
 
@@ -653,14 +633,11 @@ class FileURLLoader : public network::mojom::URLLoader {
     // If the mime type is still empty, try to sniff it from the file contents.
     if (head->mime_type.empty()) {
       if (!net::GetMimeTypeFromFile(full_path, &head->mime_type)) {
-        net::SniffMimeType(
-            std::string_view(initial_read_buffer.data(),
-                             read_result.bytes_read),
-            request.url, /*type_hint=*/std::string(),
-            GetContentClient()->browser()->ForceSniffingFileUrlsForHtml()
-                ? net::ForceSniffFileUrlsForHtml::kEnabled
-                : net::ForceSniffFileUrlsForHtml::kDisabled,
-            &head->mime_type);
+        net::SniffMimeType(std::string_view(initial_read_buffer.data(),
+                                            read_result.bytes_read),
+                           request.url, /*type_hint=*/std::string(),
+                           net::ForceSniffFileUrlsForHtml::kDisabled,
+                           &head->mime_type);
         head->did_mime_sniff = true;
       }
       head->headers->AddHeader(net::HttpRequestHeaders::kContentType,
@@ -676,7 +653,7 @@ class FileURLLoader : public network::mojom::URLLoader {
 
     if (total_bytes_to_send == 0) {
       // There's definitely no more data, so we're already done.
-      OnFileWritten(std::move(observer), MOJO_RESULT_OK);
+      OnFileWritten(MOJO_RESULT_OK);
       return;
     }
 
@@ -685,16 +662,12 @@ class FileURLLoader : public network::mojom::URLLoader {
     // (i.e., no range request) this Seek is effectively a no-op.
     file_data_source->SetRange(first_byte_to_send,
                                first_byte_to_send + total_bytes_to_send);
-    if (observer) {
-      observer->OnSeekComplete(first_byte_to_send);
-    }
 
     data_producer_ =
         std::make_unique<mojo::DataPipeProducer>(std::move(producer_handle));
-    data_producer_->Write(std::make_unique<mojo::FilteredDataSource>(
-                              std::move(file_data_source), std::move(observer)),
-                          base::BindOnce(&FileURLLoader::OnFileWritten,
-                                         base::Unretained(this), nullptr));
+    data_producer_->Write(
+        std::move(file_data_source),
+        base::BindOnce(&FileURLLoader::OnFileWritten, base::Unretained(this)));
   }
 
   void OnMojoDisconnect() {
@@ -704,18 +677,9 @@ class FileURLLoader : public network::mojom::URLLoader {
     MaybeDeleteSelf();
   }
 
-  void OnClientComplete(net::Error net_error,
-                        std::unique_ptr<FileURLLoaderObserver> observer) {
+  void OnClientComplete(net::Error net_error) {
     client_->OnComplete(network::URLLoaderCompletionStatus(net_error));
     client_.reset();
-    if (observer) {
-      if (net_error != net::OK) {
-        mojo::DataPipeProducer::DataSource::ReadResult result;
-        result.result = ConvertNetErrorToMojoResult(net_error);
-        observer->OnRead(base::span<char>(), &result);
-      }
-      observer->OnDone();
-    }
     MaybeDeleteSelf();
   }
 
@@ -725,14 +689,10 @@ class FileURLLoader : public network::mojom::URLLoader {
     }
   }
 
-  void OnFileWritten(std::unique_ptr<FileURLLoaderObserver> observer,
-                     MojoResult result) {
+  void OnFileWritten(MojoResult result) {
     // All the data has been written now. Close the data pipe. The consumer will
     // be notified that there will be no more data to read from now.
     data_producer_.reset();
-    if (observer) {
-      observer->OnDone();
-    }
 
     if (result == MOJO_RESULT_OK) {
       network::URLLoaderCompletionStatus status(net::OK);
@@ -857,8 +817,7 @@ void FileURLLoaderFactory::CreateLoaderAndStartInternal(
         FROM_HERE,
         base::BindOnce(&FileURLDirectoryLoader::CreateAndStart, profile_path_,
                        request, response_type, std::move(loader),
-                       std::move(client),
-                       std::unique_ptr<FileURLLoaderObserver>(), nullptr));
+                       std::move(client), nullptr));
   } else {
     task_runner_->PostTask(
         FROM_HERE,
@@ -867,7 +826,6 @@ void FileURLLoaderFactory::CreateLoaderAndStartInternal(
                        DirectoryLoadingPolicy::kRespondWithListing,
                        FileAccessPolicy::kRestricted,
                        LinkFollowingPolicy::kFollow,
-                       std::unique_ptr<FileURLLoaderObserver>(),
                        nullptr /* extra_response_headers */));
   }
 }
@@ -888,39 +846,6 @@ FileURLLoaderFactory::Create(
       pending_remote.InitWithNewPipeAndPassReceiver());
 
   return pending_remote;
-}
-
-void CreateFileURLLoaderBypassingSecurityChecks(
-    const network::ResourceRequest& request,
-    mojo::PendingReceiver<network::mojom::URLLoader> loader,
-    mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-    std::unique_ptr<FileURLLoaderObserver> observer,
-    bool allow_directory_listing,
-    scoped_refptr<net::HttpResponseHeaders> extra_response_headers) {
-  // TODO(crbug.com/41436919): Re-evaluate how TaskPriority is set here and in
-  // other file URL-loading-related code. Some callers require USER_VISIBLE
-  // (i.e., BEST_EFFORT is not enough).
-  base::FilePath path;
-  if (net::FileURLToFilePath(request.url, &path)) {
-    auto task_runner = base::ThreadPool::CreateSequencedTaskRunner(
-        {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
-         base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN});
-    task_runner->PostTask(
-        FROM_HERE,
-        base::BindOnce(&FileURLLoader::CreateAndStart, base::FilePath(),
-                       request, network::mojom::FetchResponseType::kBasic,
-                       std::move(loader), std::move(client),
-                       allow_directory_listing
-                           ? DirectoryLoadingPolicy::kRespondWithListing
-                           : DirectoryLoadingPolicy::kFail,
-                       FileAccessPolicy::kUnrestricted,
-                       LinkFollowingPolicy::kDoNotFollow, std::move(observer),
-                       std::move(extra_response_headers)));
-  } else {
-    mojo::Remote<network::mojom::URLLoaderClient>(std::move(client))
-        ->OnComplete(network::URLLoaderCompletionStatus(net::ERR_INVALID_URL));
-    return;
-  }
 }
 
 mojo::PendingRemote<network::mojom::URLLoaderFactory>

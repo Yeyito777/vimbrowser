@@ -721,11 +721,6 @@ void FileSystemAccessFileHandleImpl::CreateClonedSwapFile(
       weak_factory_.GetWeakPtr(), count, swap_url, std::move(lock),
       std::move(swap_lock), std::move(callback));
 
-  if (swap_file_cloning_will_fail_for_testing_) {
-    std::move(after_clone_callback).Run(base::File::Error::FILE_ERROR_ABORT);
-    return;
-  }
-
   base::ThreadPool::PostTaskAndReplyWithResult(
       FROM_HERE, {base::MayBlock()},
       base::BindOnce(&CreateCowSwapFile, url(), swap_url),

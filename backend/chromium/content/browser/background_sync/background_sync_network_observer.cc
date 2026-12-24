@@ -17,12 +17,6 @@ namespace content {
 // static
 bool BackgroundSyncNetworkObserver::ignore_network_changes_ = false;
 
-// static
-void BackgroundSyncNetworkObserver::SetIgnoreNetworkChangesForTests(
-    bool ignore) {
-  ignore_network_changes_ = ignore;
-}
-
 BackgroundSyncNetworkObserver::BackgroundSyncNetworkObserver(
     base::RepeatingClosure connection_changed_callback)
     : network_connection_tracker_(GetNetworkConnectionTracker()),
@@ -61,11 +55,6 @@ void BackgroundSyncNetworkObserver::OnConnectionChanged(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (ignore_network_changes_)
     return;
-  NotifyManagerIfConnectionChanged(connection_type);
-}
-
-void BackgroundSyncNetworkObserver::NotifyManagerIfConnectionChangedForTesting(
-    net::NetworkChangeNotifier::ConnectionType connection_type) {
   NotifyManagerIfConnectionChanged(connection_type);
 }
 

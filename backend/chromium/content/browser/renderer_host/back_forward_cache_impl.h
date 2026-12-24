@@ -374,12 +374,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   void Flush() override;
   void Flush(NotRestoredReason reason) override;
   size_t Prune(size_t limit, NotRestoredReason reason) override;
-  void SetEmbedderSuppliedCacheSize(
-      size_t embedder_supplied_cache_size) override;
-  void SetEmbedderSuppliedTimeToLive(
-      base::TimeDelta embedder_supplied_time_to_live) override;
-  void SetEmbedderSuppliedCacheForwardEntriesAllowed(
-      bool embedder_supplied_cache_forward_entries_allowed) override;
   void DisableForTesting(DisableForTestingReason reason) override;
 
   // Evict all entries from the BackForwardCache that match the removal filter.
@@ -504,10 +498,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   size_t EnforceCacheSizeLimitInternal(
       size_t limit,
       BackForwardCacheMetrics::NotRestoredReason reason);
-
-  static BlockListedFeatures GetAllowedFeatures(
-      RequestedFeatures requested_features,
-      CacheControlNoStoreContext ccns_context);
 
   static BlockListedFeatures GetDisallowedFeatures(
       RequestedFeatures requested_features,
@@ -656,20 +646,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   FRIEND_TEST_ALL_PREFIXES(BackForwardCacheDefaultSizeTest, DefaultCacheSize);
 };
 
-// Allow external code to be notified when back-forward cache is disabled for a
-// RenderFrameHost. This should be used only by the testing infrastructure which
-// want to know the exact reason why the cache was disabled. There can be only
-// one observer.
-class CONTENT_EXPORT BackForwardCacheTestDelegate {
- public:
-  BackForwardCacheTestDelegate();
-  virtual ~BackForwardCacheTestDelegate();
-
-  virtual void OnDisabledForFrameWithReason(
-      GlobalRenderFrameHostId id,
-      BackForwardCache::DisabledReason reason) = 0;
-};
-
 // Represents the reasons that a subtree cannot enter BFCache as a tree with a
 // node for every document in the subtree, in frame tree order. It also includes
 // documents that have no blocking reason.
@@ -695,12 +671,6 @@ class CONTENT_EXPORT BackForwardCacheCanStoreTreeResult {
   // The reasons for this subtree's root document.
   const BackForwardCacheCanStoreDocumentResult& GetDocumentResult() const {
     return document_result_;
-  }
-
-  // The blocking details map for this subtree's root document.
-  const BackForwardCacheCanStoreDocumentResult::BlockingDetailsMap&
-  GetBlockingDetailsMap() const {
-    return document_result_.blocking_details_map();
   }
 
   // Populate NotRestoredReasons mojom struct based on the existing tree of

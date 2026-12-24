@@ -39,9 +39,6 @@ class UtilityThreadImpl : public UtilityThread,
   // UtilityThread:
   void ReleaseProcess() override;
   void EnsureBlinkInitialized() override;
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  void EnsureBlinkInitializedWithSandboxSupport() override;
-#endif
 
   // Handles an incoming service interface receiver from a browser-side
   // ServiceProcessHost. This is called only if `receiver` didn't first match

@@ -124,7 +124,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   void SetActive(bool active) override;
   void ShowDefinitionForSelection() override;
   void SpeakSelection() override;
-  void SetWindowFrameInScreen(const gfx::Rect& rect) override;
   void TakeFallbackContentFrom(RenderWidgetHostView* view) override;
   bool IsHTMLFormPopup() const override;
   uint64_t GetNSViewId() const override;
@@ -158,7 +157,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
       base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback)
       override;
   void EnsureSurfaceSynchronizedForWebTest() override;
-  ui::FilteredGestureProvider* GetFilteredGestureProviderForTesting() override;
   void FocusedNodeChanged(bool is_editable_node,
                           const gfx::Rect& node_bounds_in_screen) override;
   void InvalidateLocalSurfaceIdAndAllocationGroup() override;
@@ -294,10 +292,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   // see.
   void SetBackgroundLayerColor(SkColor color);
 
-  bool HasPendingWheelEndEventForTesting() {
-    return mouse_wheel_phase_handler_.HasPendingWheelEndEvent();
-  }
-
   // These member variables should be private, but the associated ObjC class
   // needs access to them and can't be made a friend.
 
@@ -308,19 +302,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   }
 
   MouseWheelPhaseHandler mouse_wheel_phase_handler_;
-
-  // Used to set the mouse_wheel_phase_handler_ timer timeout for testing.
-  void set_mouse_wheel_wheel_phase_handler_timeout(base::TimeDelta timeout) {
-    mouse_wheel_phase_handler_.set_mouse_wheel_end_dispatch_timeout(timeout);
-  }
-
-  // Used to get the max amount of time to wait after a phase end event for a
-  // momentum phase began event.
-  const base::TimeDelta
-  max_time_between_phase_ended_and_momentum_phase_began_for_test() {
-    return mouse_wheel_phase_handler_
-        .max_time_between_phase_ended_and_momentum_phase_began();
-  }
 
   // RenderWidgetHostNSViewHostHelper implementation.
   id GetAccessibilityElement() override;
@@ -513,9 +494,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   // invoke it from the message loop.
   void ShutdownHost();
 
-  // Send updated vsync parameters to the top level display.
-  void UpdateDisplayVSyncParameters();
-
   void SendSyntheticWheelEventWithPhaseEnded(
       blink::WebMouseWheelEvent wheel_event,
       bool should_route_event);
@@ -614,10 +592,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   // Our child popup host. NULL if we do not have a child popup.
   raw_ptr<RenderWidgetHostViewMac> popup_child_host_view_;
 
-  // Whether or not the background is opaque as determined by calls to
-  // SetBackgroundColor. The default value is opaque.
-  bool background_is_opaque_ = true;
-
   // The color of the background CALayer, stored as a SkColor for efficient
   // comparison. Initially transparent so that the embedding NSView shows
   // through.
@@ -705,11 +679,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   // Factory used to safely scope delayed calls to ShutdownHost().
   base::WeakPtrFactory<RenderWidgetHostViewMac> weak_factory_;
 };
-
-// RenderWidgetHostViewCocoa is not exported outside of content. This helper
-// method provides the tests with the class object so that they can override the
-// methods according to the tests' requirements.
-CONTENT_EXPORT Class GetRenderWidgetHostViewCocoaClassForTesting();
 
 }  // namespace content
 

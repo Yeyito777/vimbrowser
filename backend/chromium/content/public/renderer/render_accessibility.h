@@ -26,8 +26,6 @@ class CONTENT_EXPORT RenderAccessibility {
  public:
   virtual bool HasActiveDocument() const = 0;
   virtual ui::AXMode GetAXMode() const = 0;
-  virtual void SetPluginAXTreeActionTargetAdapter(
-      PluginAXTreeActionTargetAdapter* adapter) = 0;
 
  protected:
   ~RenderAccessibility() {}

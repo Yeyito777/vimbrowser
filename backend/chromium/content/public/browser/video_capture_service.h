@@ -20,12 +20,6 @@ namespace content {
 CONTENT_EXPORT video_capture::mojom::VideoCaptureService&
 GetVideoCaptureService();
 
-// Provides an override for the reference returned by
-// |GetVideoCaptureService()|. Call again with null to cancel the override
-// before |service| is destroyed.
-CONTENT_EXPORT void OverrideVideoCaptureServiceForTesting(
-    video_capture::mojom::VideoCaptureService* service);
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_VIDEO_CAPTURE_SERVICE_H_

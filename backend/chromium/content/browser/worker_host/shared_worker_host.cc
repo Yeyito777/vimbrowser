@@ -801,31 +801,6 @@ void SharedWorkerHost::OnReportException(
   }
 }
 
-// [spec]:
-// https://html.spec.whatwg.org/C/#check-a-global-object's-embedder-policy
-bool SharedWorkerHost::CheckCrossOriginEmbedderPolicy(
-    network::CrossOriginEmbedderPolicy creator_cross_origin_embedder_policy,
-    network::CrossOriginEmbedderPolicy worker_cross_origin_embedder_policy) {
-  // [spec]: 4. If ownerPolicy's report-only value is "require-corp" or
-  // "credentialless" and policy's value is "unsafe-none", then queue a
-  // cross-origin embedder policy inheritance violation with response, "worker
-  // initialization", owner's policy's report only reporting endpoint,
-  // "reporting", and owner.
-  // TODO(crbug.com/40122193): Add reporters.
-
-  // [spec]: 5. If ownerPolicy's value is "unsafe-none" or policy's value is
-  // "require-corp" or "credentialless", then return true.
-  if (!network::CompatibleWithCrossOriginIsolated(
-          creator_cross_origin_embedder_policy) ||
-      network::CompatibleWithCrossOriginIsolated(
-          worker_cross_origin_embedder_policy)) {
-    return true;
-  }
-
-  // [spec]: 7. Return false.
-  return false;
-}
-
 void SharedWorkerHost::OnFeatureUsed(blink::mojom::WebFeature feature) {
   // Avoid reporting a feature more than once, and enable any new clients to
   // observe features that were historically used.
@@ -1038,19 +1013,6 @@ void SharedWorkerHost::FreezeIfNoActiveClient() {
 
 const base::UnguessableToken& SharedWorkerHost::GetDevToolsToken() const {
   return devtools_handle_->dev_tools_token();
-}
-
-mojo::Remote<blink::mojom::SharedWorker>
-SharedWorkerHost::TerminateRemoteWorkerForTesting() {
-  mojo::Remote<blink::mojom::SharedWorker> worker = std::move(worker_);
-
-  // Tell the remote worker to terminate.
-  if (worker && worker.is_connected()) {
-    worker.reset_on_disconnect();
-    worker->Terminate();
-  }
-
-  return worker;
 }
 
 void SharedWorkerHost::OnClientConnectionLost() {

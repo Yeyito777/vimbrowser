@@ -77,11 +77,6 @@ class CONTENT_EXPORT URLDataManagerBackend
   // its embedder).
   static std::vector<std::string> GetWebUISchemes();
 
-  // When this is true, GetWebUISchemes() bypasses the caching of its result
-  // and always recomputes the list of WebUI schemes.  This should be used in
-  // tests that inject custom WebUI schemes, which may otherwise not be seen.
-  static void SetDisallowWebUISchemeCachingForTesting(bool disallow_caching);
-
  private:
   // Custom sources of data, keyed by source path (e.g. "favicon").
   DataSourceMap data_sources_;

@@ -33,19 +33,6 @@ base::TimeDelta GetBackForwardCacheEntryTimeout() {
 
 namespace content {
 
-PageLifecycleStateManager::TestDelegate::TestDelegate() = default;
-
-PageLifecycleStateManager::TestDelegate::~TestDelegate() = default;
-
-void PageLifecycleStateManager::TestDelegate::OnLastAcknowledgedStateChanged(
-    const blink::mojom::PageLifecycleState& old_state,
-    const blink::mojom::PageLifecycleState& new_state) {}
-
-void PageLifecycleStateManager::TestDelegate::OnUpdateSentToRenderer(
-    const blink::mojom::PageLifecycleState& new_state) {}
-
-void PageLifecycleStateManager::TestDelegate::OnDeleted() {}
-
 PageLifecycleStateManager::PageLifecycleStateManager(
     RenderViewHostImpl* render_view_host_impl,
     blink::mojom::PageVisibilityState frame_tree_visibility)
@@ -56,8 +43,6 @@ PageLifecycleStateManager::PageLifecycleStateManager(
 }
 
 PageLifecycleStateManager::~PageLifecycleStateManager() {
-  if (test_delegate_)
-    test_delegate_->OnDeleted();
 }
 
 void PageLifecycleStateManager::DidCreateView() {
@@ -221,8 +206,6 @@ void PageLifecycleStateManager::SendUpdatesToRendererIfNeeded(
   last_state_sent_to_renderer_ = new_state.Clone();
   auto state = new_state.Clone();
 
-  if (test_delegate_)
-    test_delegate_->OnUpdateSentToRenderer(*last_state_sent_to_renderer_);
 
   render_view_host_impl_->GetAssociatedPageBroadcast()->SetPageLifecycleState(
       std::move(state), std::move(page_restore_params),
@@ -319,10 +302,6 @@ void PageLifecycleStateManager::OnPageLifecycleStateChanged(
     back_forward_cache_timeout_monitor_.Stop();
   }
 
-  if (test_delegate_) {
-    test_delegate_->OnLastAcknowledgedStateChanged(*old_state,
-                                                   *last_acknowledged_state_);
-  }
 }
 
 void PageLifecycleStateManager::OnSetPageLifecycleStateResponse(
@@ -337,12 +316,6 @@ void PageLifecycleStateManager::OnBackForwardCacheTimeout() {
   DCHECK(!last_acknowledged_state_->is_in_back_forward_cache);
   render_view_host_impl_->OnBackForwardCacheTimeout();
   back_forward_cache_timeout_monitor_.Stop();
-}
-
-void PageLifecycleStateManager::SetDelegateForTesting(
-    PageLifecycleStateManager::TestDelegate* test_delegate) {
-  DCHECK(!test_delegate_ || !test_delegate);
-  test_delegate_ = test_delegate;
 }
 
 std::ostream& operator<<(

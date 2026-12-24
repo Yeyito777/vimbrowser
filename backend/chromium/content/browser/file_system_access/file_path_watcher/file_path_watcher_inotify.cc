@@ -1342,10 +1342,6 @@ size_t GetMaxNumberOfInotifyWatches() {
   return max;
 }
 
-size_t GetQuotaLimitFromSystemLimitForTesting(size_t system_limit) {
-  return GetQuotaLimitFromSystemLimit(system_limit);
-}
-
 FilePathWatcher::FilePathWatcher()
     : FilePathWatcher(std::make_unique<FilePathWatcherImpl>()) {}
 

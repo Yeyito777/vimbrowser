@@ -45,8 +45,6 @@ namespace {
 constexpr char kPrefetchLoadResultHistogram[] =
     "SignedExchange.Prefetch.LoadResult2";
 
-SignedExchangeHandlerFactory* g_signed_exchange_factory_for_testing_ = nullptr;
-
 net::IsolationInfo CreateIsolationInfoForCertFetch(
     const network::ResourceRequest& outer_request) {
   if (!outer_request.trusted_params ||
@@ -103,37 +101,27 @@ SignedExchangeLoader::SignedExchangeLoader(
       CreateIsolationInfoForCertFetch(outer_request_),
       outer_request_.request_initiator);
 
-  if (g_signed_exchange_factory_for_testing_) {
-    signed_exchange_handler_ = g_signed_exchange_factory_for_testing_->Create(
-        outer_request_.url,
-        std::make_unique<network::DataPipeToSourceStream>(
-            std::move(outer_response_body)),
-        base::BindOnce(&SignedExchangeLoader::OnHTTPExchangeFound,
-                       weak_factory_.GetWeakPtr()),
-        std::move(cert_fetcher_factory));
-  } else {
-    // Can't use HttpResponseHeaders::GetMimeType() because
-    // SignedExchangeHandler checks "v=" parameter.
-    std::optional<std::string_view> content_type =
-        outer_response_head_->headers->EnumerateHeader(nullptr, "content-type");
+  // Can't use HttpResponseHeaders::GetMimeType() because
+  // SignedExchangeHandler checks "v=" parameter.
+  std::optional<std::string_view> content_type =
+      outer_response_head_->headers->EnumerateHeader(nullptr, "content-type");
 
-    signed_exchange_handler_ = std::make_unique<SignedExchangeHandler>(
-        network::IsUrlPotentiallyTrustworthy(outer_request_.url),
-        web_package::HasNoSniffHeader(*outer_response_head_),
-        content_type.value_or(std::string_view()),
-        std::make_unique<network::DataPipeToSourceStream>(
-            std::move(outer_response_body)),
-        base::BindOnce(&SignedExchangeLoader::OnHTTPExchangeFound,
-                       weak_factory_.GetWeakPtr()),
-        std::move(cert_fetcher_factory),
-        keep_entry_for_prefetch_cache
-            ? std::nullopt
-            : std::make_optional(outer_request_.trusted_params->isolation_info),
-        outer_request_.load_flags, outer_response_head_->remote_endpoint,
-        std::make_unique<blink::WebPackageRequestMatcher>(
-            outer_request_.headers, accept_langs),
-        std::move(devtools_proxy), reporter_.get(), frame_tree_node_id);
-  }
+  signed_exchange_handler_ = std::make_unique<SignedExchangeHandler>(
+      network::IsUrlPotentiallyTrustworthy(outer_request_.url),
+      web_package::HasNoSniffHeader(*outer_response_head_),
+      content_type.value_or(std::string_view()),
+      std::make_unique<network::DataPipeToSourceStream>(
+          std::move(outer_response_body)),
+      base::BindOnce(&SignedExchangeLoader::OnHTTPExchangeFound,
+                     weak_factory_.GetWeakPtr()),
+      std::move(cert_fetcher_factory),
+      keep_entry_for_prefetch_cache
+          ? std::nullopt
+          : std::make_optional(outer_request_.trusted_params->isolation_info),
+      outer_request_.load_flags, outer_response_head_->remote_endpoint,
+      std::make_unique<blink::WebPackageRequestMatcher>(outer_request_.headers,
+                                                        accept_langs),
+      std::move(devtools_proxy), reporter_.get(), frame_tree_node_id);
 
   // Bind the endpoint with |this| to get the body DataPipe.
   url_loader_client_receiver_.Bind(std::move(endpoints->url_loader_client));
@@ -359,11 +347,6 @@ void SignedExchangeLoader::ReportLoadResult(SignedExchangeLoadResult result) {
 
   if (reporter_)
     reporter_->ReportLoadResultAndFinish(result);
-}
-
-void SignedExchangeLoader::SetSignedExchangeHandlerFactoryForTest(
-    SignedExchangeHandlerFactory* factory) {
-  g_signed_exchange_factory_for_testing_ = factory;
 }
 
 }  // namespace content

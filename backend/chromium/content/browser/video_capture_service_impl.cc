@@ -153,9 +153,4 @@ video_capture::mojom::VideoCaptureService& GetVideoCaptureService() {
   return *remote.get();
 }
 
-void OverrideVideoCaptureServiceForTesting(  // IN-TEST
-    video_capture::mojom::VideoCaptureService* service) {
-  g_service_override = service;
-}
-
 }  // namespace content

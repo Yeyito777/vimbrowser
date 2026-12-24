@@ -70,12 +70,6 @@ class CONTENT_EXPORT URLDataSource {
   // string to specify no mime type.
   virtual std::string GetMimeType(const GURL& url) = 0;
 
-  // Returns true if the URLDataSource should replace an existing URLDataSource
-  // with the same name that has already been registered. The default is true.
-  //
-  // TODO: nuke this and convert all callers to not replace.
-  virtual bool ShouldReplaceExistingSource();
-
   // Returns true if responses from this URLDataSource can be cached.
   virtual bool AllowCaching();
 

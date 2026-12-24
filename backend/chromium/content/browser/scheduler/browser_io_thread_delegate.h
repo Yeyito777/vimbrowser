@@ -45,14 +45,6 @@ class CONTENT_EXPORT BrowserIOThreadDelegate : public base::Thread::Delegate {
 
   void AddTaskObserver(base::TaskObserver* observer) override;
 
-  bool allow_blocking_for_testing() const {
-    return allow_blocking_for_testing_;
-  }
-
-  // Call this before handing this over to a base::Thread to allow blocking in
-  // tests.
-  void SetAllowBlockingForTesting() { allow_blocking_for_testing_ = true; }
-
   scoped_refptr<Handle> GetHandle() { return task_queues_->GetHandle(); }
 
  private:
@@ -64,7 +56,6 @@ class CONTENT_EXPORT BrowserIOThreadDelegate : public base::Thread::Delegate {
   // SequenceManager.
   void Init();
 
-  bool allow_blocking_for_testing_ = false;
   // Owned SequenceManager, null if instance created via CreateForTesting.
   const std::unique_ptr<base::sequence_manager::SequenceManager>
       owned_sequence_manager_;

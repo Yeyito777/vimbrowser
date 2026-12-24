@@ -11,17 +11,4 @@
 
 namespace content {
 
-// static
-std::unique_ptr<VideoCaptureDeviceLauncher>
-VideoCaptureDeviceLauncher::CreateDeviceLauncherFromMediaStreamManager() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  MediaStreamManager* msm = MediaStreamManager::GetInstance();
-  if (!msm || !msm->video_capture_manager()) {
-    return nullptr;
-  }
-  return msm->video_capture_manager()
-      ->video_capture_provider()
-      .CreateDeviceLauncher();
-}
-
 }  // namespace content

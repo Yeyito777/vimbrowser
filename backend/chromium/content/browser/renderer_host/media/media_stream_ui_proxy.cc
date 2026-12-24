@@ -506,18 +506,6 @@ void FakeMediaStreamUIProxy::AddAvailableDevices(
   devices_.insert(devices_.end(), devices.begin(), devices.end());
 }
 
-void FakeMediaStreamUIProxy::SetMicAccess(bool access) {
-  mic_access_ = access;
-}
-
-void FakeMediaStreamUIProxy::SetCameraAccess(bool access) {
-  camera_access_ = access;
-}
-
-void FakeMediaStreamUIProxy::SetAudioShare(bool audio_share) {
-  audio_share_ = audio_share;
-}
-
 void FakeMediaStreamUIProxy::RequestAccess(
     std::unique_ptr<MediaStreamRequest> request,
     ResponseCallback response_callback) {

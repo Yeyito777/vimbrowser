@@ -55,12 +55,6 @@ void ServiceWorkerPingController::CheckPingStatus() {
   version_->RestartTick(&last_ping_time_);
 }
 
-void ServiceWorkerPingController::SimulateTimeoutForTesting() {
-  version_->PingWorker();
-  ping_state_ = PingState::kPingTimedOut;
-  version_->OnPingTimeout();
-}
-
 void ServiceWorkerPingController::ClearLastPingTime() {
   last_ping_time_ = base::TimeTicks();
 }

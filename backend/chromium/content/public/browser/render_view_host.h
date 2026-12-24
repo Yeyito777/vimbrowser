@@ -65,9 +65,6 @@ class CONTENT_EXPORT RenderViewHost {
   // change.
   virtual int GetRoutingID() const = 0;
 
-  // Instructs the `blink::WebView` to send back updates to the preferred size.
-  virtual void EnablePreferredSizeMode() = 0;
-
   using TraceProto = perfetto::protos::pbzero::RenderViewHost;
   // Write a representation of this object into a trace.
   virtual void WriteIntoTrace(

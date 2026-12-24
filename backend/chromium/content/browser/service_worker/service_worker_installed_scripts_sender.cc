@@ -302,9 +302,4 @@ bool ServiceWorkerInstalledScriptsSender::IsSendingMainScript() const {
   return !sent_main_script_ && current_sending_url_ == main_script_url_;
 }
 
-void ServiceWorkerInstalledScriptsSender::SetFinishCallback(
-    base::OnceClosure callback) {
-  finish_callback_ = std::move(callback);
-}
-
 }  // namespace content

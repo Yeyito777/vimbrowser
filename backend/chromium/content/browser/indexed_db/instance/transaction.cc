@@ -357,11 +357,6 @@ void Transaction::Start() {
   bucket_context_->QueueRunTasks();
 }
 
-// static
-void Transaction::DisableInactivityTimeoutForTesting() {
-  g_inactivity_timeout_enabled = false;
-}
-
 void Transaction::CreateObjectStore(int64_t object_store_id,
                                     const std::u16string& name,
                                     const IndexedDBKeyPath& key_path,

@@ -281,13 +281,11 @@ void Navigator::DidNavigate(
   //
   // See https://issues.chromium.org/40942531 for reasons we limit paint
   // holding.
-  ContentBrowserClient* client = GetContentClient()->browser();
   const bool allow_main_frame_paint_holding =
       !navigation_request->was_initiated_by_animated_transition() &&
       (was_on_initial_empty_document ||
        old_frame_origin.IsSameOriginWith(params.origin) ||
-       old_frame_host->HasStickyUserActivation() ||
-       client->AllowNonActivatedCrossOriginPaintHolding());
+       old_frame_host->HasStickyUserActivation());
 
   // Only allow subframe paint holding for same origin.
   const bool allow_subframe_paint_holding =
@@ -729,10 +727,6 @@ void Navigator::NavigateFromFrameProxy(
     return;
   }
 
-  if (!will_navigate_from_frame_proxy_callback_for_testing_.is_null()) {
-    will_navigate_from_frame_proxy_callback_for_testing_.Run();
-  }
-
   controller_.NavigateFromFrameProxy(
       render_frame_host, url, initiator_frame_token, initiator_process_id,
       initiator_origin, initiator_base_url, is_renderer_initiated,
@@ -744,11 +738,6 @@ void Navigator::NavigateFromFrameProxy(
       navigation_start_time, is_embedder_initiated_fenced_frame_navigation,
       is_unfenced_top_navigation, force_new_browsing_instance,
       is_container_initiated, has_rel_opener, storage_access_api_status);
-}
-
-void Navigator::SetWillNavigateFromFrameProxyCallbackForTesting(
-    const base::RepeatingClosure& callback) {
-  will_navigate_from_frame_proxy_callback_for_testing_ = callback;
 }
 
 void Navigator::BeforeUnloadCompleted(FrameTreeNode* frame_tree_node,

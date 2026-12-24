@@ -42,7 +42,6 @@
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/input/synthetic_gesture_target_aura.h"
 #include "content/browser/renderer_host/input/touch_selection_controller_client_aura.h"
-#include "content/browser/renderer_host/overscroll_controller.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_view_host_delegate.h"
 #include "content/browser/renderer_host/render_view_host_delegate_view.h"
@@ -654,10 +653,6 @@ bool RenderWidgetHostViewAura::ShouldSkipCursorUpdate() const {
   return false;
 }
 
-bool RenderWidgetHostViewAura::ShouldShowStaleContentOnEviction() {
-  return host() && host()->ShouldShowStaleContentOnEviction();
-}
-
 gfx::Rect RenderWidgetHostViewAura::GetViewBounds() {
   return window_->GetBoundsInScreen();
 }
@@ -672,27 +667,6 @@ void RenderWidgetHostViewAura::UpdateBackgroundColor() {
   window_->layer()->SetColor(color);
 }
 
-
-void RenderWidgetHostViewAura::OnDisplayFeatureBoundsChanged(
-    const gfx::Rect& display_feature_bounds) {
-  if (display_feature_overridden_for_emulation_) {
-    return;
-  }
-
-  display_feature_ = std::nullopt;
-  display_feature_bounds_ = gfx::Rect();
-  if (display_feature_bounds.IsEmpty()) {
-    SynchronizeVisualProperties(cc::DeadlinePolicy::UseDefaultDeadline(),
-                                window_->GetLocalSurfaceId());
-    return;
-  }
-
-  display_feature_bounds_ = display_feature_bounds;
-  ComputeDisplayFeature();
-
-  SynchronizeVisualProperties(cc::DeadlinePolicy::UseDefaultDeadline(),
-                              window_->GetLocalSurfaceId());
-}
 
 void RenderWidgetHostViewAura::ComputeDisplayFeature() {
   if (display_feature_bounds_.IsEmpty() ||
@@ -928,14 +902,6 @@ void RenderWidgetHostViewAura::CopyFromSurface(
       std::move(callback));
 }
 
-ui::FilteredGestureProvider*
-RenderWidgetHostViewAura::GetFilteredGestureProviderForTesting() {
-  if (!window_ || !window_->provider()) {
-    return nullptr;
-  }
-  return &(window_->provider()->filtered_gesture_provider());
-}
-
 
 gfx::NativeViewAccessible
 RenderWidgetHostViewAura::GetParentNativeViewAccessible() {
@@ -1000,20 +966,8 @@ gfx::Rect RenderWidgetHostViewAura::GetBoundsInRootWindow() {
   return bounds;
 }
 
-void RenderWidgetHostViewAura::WheelEventAck(
-    const blink::WebMouseWheelEvent& event,
-    blink::mojom::InputEventResultState ack_result) {
-  if (overscroll_controller_) {
-    overscroll_controller_->ReceivedEventACK(
-        event, (blink::mojom::InputEventResultState::kConsumed == ack_result));
-  }
-}
-
 void RenderWidgetHostViewAura::DidOverscroll(
-    const ui::DidOverscrollParams& params) {
-  if (overscroll_controller_)
-    overscroll_controller_->OnDidOverscroll(params);
-}
+    const ui::DidOverscrollParams& params) {}
 
 void RenderWidgetHostViewAura::GestureEventAck(
     const blink::WebGestureEvent& event,
@@ -1027,24 +981,6 @@ void RenderWidgetHostViewAura::GestureEventAck(
     if (host()->delegate()) {
       host()->delegate()->SetTopControlsGestureScrollInProgress(
           event_type == blink::WebGestureEvent::Type::kGestureScrollBegin);
-    }
-  }
-
-  if (overscroll_controller_) {
-    overscroll_controller_->ReceivedEventACK(
-        event, (blink::mojom::InputEventResultState::kConsumed == ack_result));
-    // Terminate an active fling when the ACK for a GSU generated from the fling
-    // progress (GSU with inertial state) is consumed and the overscrolling mode
-    // is not |OVERSCROLL_NONE|. The early fling termination generates a GSE
-    // which completes the overscroll action. Without this change the overscroll
-    // action would complete at the end of the active fling progress which
-    // causes noticeable delay in cases that the fling velocity is large.
-    // https://crbug.com/797855
-    if (event_type == blink::WebInputEvent::Type::kGestureScrollUpdate &&
-        event.data.scroll_update.inertial_phase ==
-            blink::WebGestureEvent::InertialPhaseState::kMomentum &&
-        overscroll_controller_->overscroll_mode() != OVERSCROLL_NONE) {
-      StopFling();
     }
   }
 
@@ -1135,9 +1071,6 @@ blink::mojom::InputEventResultState RenderWidgetHostViewAura::FilterInputEvent(
       consumed = true;
     }
   }
-
-  if (overscroll_controller_)
-    consumed |= overscroll_controller_->WillHandleEvent(input_event);
 
   // Touch events should always propagate to the renderer.
   if (WebTouchEvent::IsTouchEventType(input_event.GetType()))
@@ -1786,10 +1719,6 @@ void RenderWidgetHostViewAura::OnWindowDestroying(aura::Window* window) {
   // to the input method).
   DetachFromInputMethod(true);
 
-  if (overscroll_controller_) {
-    overscroll_controller_->Reset();
-  }
-
 }
 
 void RenderWidgetHostViewAura::OnWindowDestroyed(aura::Window* window) {
@@ -1972,9 +1901,6 @@ void RenderWidgetHostViewAura::OnWindowFocused(aura::Window* gained_focus,
   // that has just become focused? So far it doesn't appear to be a problem,
   // but we should keep an eye on it.
   selection_controller_->HideAndDisallowShowingAutomatically();
-
-  if (overscroll_controller_)
-    overscroll_controller_->Cancel();
 
   ui::BrowserAccessibilityManager* manager =
       host()->GetRootBrowserAccessibilityManager();
@@ -2269,23 +2195,6 @@ bool RenderWidgetHostViewAura::IsHTMLFormPopup() const {
   return !!popup_parent_host_view_;
 }
 
-void RenderWidgetHostViewAura::ResetGestureDetection() {
-  // TODO(bokan): See the Android implementation - Aura likely needs to
-  // implement this as well so that suppressing input
-  // (WebContentsImpl::IgnoreInputEvents) doesn't continue to generate gestures
-  // which can confuse event validation.
-}
-
-bool RenderWidgetHostViewAura::FocusedFrameHasStickyActivation() const {
-  // Unless user has interacted with the iframe, we shouldn't be displaying VK
-  // or fire geometrychange event.
-  RenderFrameHostImpl* frame = GetFocusedFrame();
-  if (!frame)
-    return false;
-
-  return frame->frame_tree_node()->HasStickyUserActivation();
-}
-
 TouchSelectionControllerClientManager*
 RenderWidgetHostViewAura::GetTouchSelectionControllerClientManager() {
   return selection_controller_client_.get();
@@ -2322,19 +2231,6 @@ void RenderWidgetHostViewAura::NotifyRendererOfCursorVisibilityState(
 
   cursor_visibility_state_in_renderer_ = is_visible ? VISIBLE : NOT_VISIBLE;
   host()->OnCursorVisibilityStateChanged(is_visible);
-}
-
-void RenderWidgetHostViewAura::SetOverscrollControllerEnabled(bool enabled) {
-  if (!enabled)
-    overscroll_controller_.reset();
-  else if (!overscroll_controller_)
-    overscroll_controller_ = std::make_unique<OverscrollController>();
-}
-
-void RenderWidgetHostViewAura::SetSelectionControllerClientForTest(
-    std::unique_ptr<TouchSelectionControllerClientAura> client) {
-  selection_controller_client_.swap(client);
-  CreateSelectionController();
 }
 
 void RenderWidgetHostViewAura::InternalSetBounds(const gfx::Rect& rect) {
@@ -2717,8 +2613,6 @@ RenderWidgetHostViewAura::GetFrameWidgetInputHandlerForFocusedWidget() {
 void RenderWidgetHostViewAura::SetTooltipText(
     const std::u16string& tooltip_text) {
   tooltip_ = tooltip_text;
-  if (tooltip_observer_for_testing_)
-    tooltip_observer_for_testing_->OnTooltipTextUpdated(tooltip_text);
 }
 
 ui::Compositor* RenderWidgetHostViewAura::GetCompositor() {

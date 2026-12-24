@@ -57,18 +57,10 @@ class CONTENT_EXPORT SharedWorkerServiceImpl : public SharedWorkerService {
   // SharedWorkerService implementation.
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
-  void EnumerateSharedWorkers(Observer* observer) override;
-  bool TerminateWorker(const GURL& url,
-                       const std::string& name,
-                       const blink::StorageKey& storage_key,
-                       const blink::mojom::SharedWorkerSameSiteCookies
-                           same_site_cookies) override;
   void Shutdown() override;
 
   // Uses |url_loader_factory| to load workers' scripts instead of
   // StoragePartition's ReconnectableURLLoaderFactoryForIOThread.
-  void SetURLLoaderFactoryForTesting(
-      scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
 
   // Creates the worker if necessary or connects to an already existing worker.
   // `storage_key_override` is used to grant access to unpartitioned workers
@@ -160,7 +152,6 @@ class CONTENT_EXPORT SharedWorkerServiceImpl : public SharedWorkerService {
   // |storage_partition_| owns |this|.
   const raw_ptr<StoragePartitionImpl> storage_partition_;
   scoped_refptr<ServiceWorkerContextWrapper> service_worker_context_;
-  scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_override_;
 
   // Keeps a reference count of each worker-client pair so as to not send
   // duplicate OnClientAdded() notifications if the same frame connects multiple

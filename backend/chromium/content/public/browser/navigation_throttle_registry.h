@@ -31,14 +31,6 @@ class CONTENT_EXPORT NavigationThrottleRegistry {
       std::unique_ptr<NavigationThrottle> navigation_throttle,
       bool first = false) = 0;
 
-  // Checks if the registry contains a throttle with the given name. Returns
-  // true if the throttle is found.
-  virtual bool HasThrottle(const std::string& name) = 0;
-
-  // Erases the throttle with the given name from the registry. This is only
-  // used for testing. Returns true if the throttle is found and erased.
-  virtual bool EraseThrottleForTesting(const std::string& name) = 0;
-
   // Attribute check APIs follow. Recommend to use them instead of directly
   // accessing the NavigationHandle as they could be optimized for repeated
   // queries.

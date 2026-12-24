@@ -223,13 +223,6 @@ void LocalFrameClientImpl::DocumentElementAvailable() {
   }
 }
 
-void LocalFrameClientImpl::RunScriptsAtDocumentElementAvailable() {
-  if (web_frame_->Client()) {
-    web_frame_->Client()->RunScriptsAtDocumentElementAvailable();
-  }
-  // The callback might have deleted the frame, do not use |this|!
-}
-
 void LocalFrameClientImpl::RunScriptsAtDocumentReady(bool document_is_empty) {
   if (!document_is_empty && IsLoadedAsMHTMLArchive(web_frame_->GetFrame())) {
     // For MHTML pages, recreate the shadow DOM contents from the templates that
@@ -269,11 +262,6 @@ createShadowRootWithin(document.body);
         ->RunScript(web_frame_->GetFrame()->DomWindow(),
                     ExecuteScriptPolicy::kExecuteScriptWhenScriptsDisabled);
   }
-
-  if (web_frame_->Client()) {
-    web_frame_->Client()->RunScriptsAtDocumentReady();
-  }
-  // The callback might have deleted the frame, do not use |this|!
 }
 
 void LocalFrameClientImpl::RunScriptsAtDocumentIdle() {

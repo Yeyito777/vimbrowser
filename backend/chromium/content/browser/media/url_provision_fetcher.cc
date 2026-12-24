@@ -140,12 +140,4 @@ std::unique_ptr<media::ProvisionFetcher> CreateProvisionFetcher(
   return std::make_unique<URLProvisionFetcher>(std::move(url_loader_factory));
 }
 
-std::unique_ptr<media::ProvisionFetcher> CreateProvisionFetcherWithUserAgent(
-    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-    std::string_view user_agent) {
-  DCHECK(url_loader_factory);
-  return std::make_unique<URLProvisionFetcher>(std::move(url_loader_factory),
-                                               user_agent);
-}
-
 }  // namespace content

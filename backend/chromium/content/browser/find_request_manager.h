@@ -88,10 +88,6 @@ class FindRequestManager {
   // Tells active frame to clear the active match highlighting.
   void ClearActiveFindMatch();
 
-  // Runs the delayed find task if present. Returns true if there was a task
-  // which got run. Returns false if there was no delayed task.
-  bool CONTENT_EXPORT RunDelayedFindTaskForTesting();
-
 #if BUILDFLAG(IS_ANDROID)
   // Selects and zooms to the find result nearest to the point (x, y), defined
   // in find-in-page coordinates.
@@ -114,20 +110,9 @@ class FindRequestManager {
                              const gfx::RectF& active_rect);
 #endif
 
-  const std::unordered_set<raw_ptr<RenderFrameHost, CtnExperimental>>
-  render_frame_hosts_pending_initial_reply_for_testing() const {
-    return pending_initial_replies_;
-  }
-
-  gfx::Rect GetSelectionRectForTesting() { return selection_rect_; }
-
   using CreateFindInPageClientFunction = std::unique_ptr<FindInPageClient> (*)(
       FindRequestManager* find_request_manager,
       RenderFrameHostImpl* rfh);
-  void SetCreateFindInPageClientFunctionForTesting(
-      CreateFindInPageClientFunction create_func) {
-    create_find_in_page_client_for_testing_ = create_func;
-  }
 
  private:
   friend class FindRequestManagerFencedFrameTest;

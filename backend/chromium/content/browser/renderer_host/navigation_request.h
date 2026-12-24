@@ -232,20 +232,6 @@ class CONTENT_EXPORT NavigationRequest
     kPostCommit,
   };
 
-  // Creates a request for a browser-initiated navigation.
-  static std::unique_ptr<NavigationRequest> CreateBrowserInitiated(
-      FrameTreeNode* frame_tree_node,
-      blink::mojom::CommonNavigationParamsPtr common_params,
-      blink::mojom::CommitNavigationParamsPtr commit_params,
-      bool was_opener_suppressed,
-      const std::string& extra_headers,
-      FrameNavigationEntry* frame_entry,
-      NavigationEntryImpl* entry,
-      bool is_form_submission,
-      std::unique_ptr<NavigationUIData> navigation_ui_data,
-      bool is_pdf,
-      bool is_embedder_initiated_fenced_frame_navigation = false);
-
   // Creates a request for either a browser-initiated navigation or a
   // renderer-initiated navigation. Returns nullptr if the navigation could not
   // be started, such as when network access has been revoked (see
@@ -344,13 +330,6 @@ class CONTENT_EXPORT NavigationRequest
   // is at (or past) WILL_PROCESS_RESPONSE.
   bool HasCommittingOrigin(const url::Origin& origin);
 
-  // Returns true if this navigation's COOP header implies that the destination
-  // site of this navigation should be site-isolated.  In addition to checking
-  // for eligible COOP header values, this function also verifies other
-  // criteria, such as whether this feature is enabled on the device (e.g.,
-  // above memory threshold) or whether the site is already isolated.
-  bool ShouldRequestSiteIsolationForCOOP();
-
   // NavigationHandle implementation:
   int64_t GetNavigationId() const override;
   ukm::SourceId GetNextPageUkmSourceId() override;
@@ -370,9 +349,7 @@ class CONTENT_EXPORT NavigationRequest
   RenderFrameHostImpl* GetParentFrame() override;
   RenderFrameHostImpl* GetParentFrameOrOuterDocument() override;
   base::TimeTicks NavigationStart() override;
-  base::TimeTicks NavigationInputStart() override;
   bool IsPost() override;
-  std::string GetRequestMethod() override;
   const blink::mojom::Referrer& GetReferrer() override;
   void SetReferrer(blink::mojom::ReferrerPtr referrer) override;
   bool HasUserGesture() override;
@@ -380,14 +357,9 @@ class CONTENT_EXPORT NavigationRequest
   bool StartedByAd() override;
   ui::PageTransition GetPageTransition() override;
   NavigationUIData* GetNavigationUIData() override;
-  bool IsExternalProtocol() override;
   net::Error GetNetErrorCode() override;
-  int GetNetExtendedErrorCode() override;
-  std::optional<ErrorNavigationTrigger> GetErrorNavigationTrigger() override;
   RenderFrameHostImpl* GetRenderFrameHost() const override;
   bool IsSameDocument() const override;
-  std::optional<base::UnguessableToken> GetSameDocumentMetricsToken()
-      const override;
   bool IsHistory() const override;
   bool HasCommitted() const override;
   bool IsErrorPage() const override;
@@ -411,11 +383,6 @@ class CONTENT_EXPORT NavigationRequest
   const std::optional<net::AuthChallengeInfo>& GetAuthChallengeInfo() override;
   net::ResolveErrorInfo GetResolveErrorInfo() override;
   net::IsolationInfo GetIsolationInfo() override;
-  void RegisterThrottleForTesting(
-      std::unique_ptr<NavigationThrottle> navigation_throttle) override;
-  bool IsDeferredForTesting() override;
-  bool IsCommitDeferringConditionDeferredForTesting() override;
-  CommitDeferringCondition* GetCommitDeferringConditionForTesting() override;
   bool WasStartedFromContextMenu() override;
   ReloadType GetReloadType() const override;
   RestoreType GetRestoreType() const override;
@@ -425,7 +392,6 @@ class CONTENT_EXPORT NavigationRequest
   bool IsFormSubmission() override;
   bool WasInitiatedByLinkClick() override;
   bool IsSignedExchangeInnerResponse() override;
-  bool HasPrefetchedAlternativeSubresourceSignedExchange() override;
   bool WasResponseCached() override;
   bool NetworkAccessed() override;
   const std::string& GetHrefTranslate() override;
@@ -435,7 +401,6 @@ class CONTENT_EXPORT NavigationRequest
   const std::optional<url::Origin>& GetInitiatorOrigin() override;
   const std::optional<GURL>& GetInitiatorBaseUrl() override;
   const std::vector<std::string>& GetDnsAliases() override;
-  bool IsSameProcess() override;
   ProcessSelectionUserData& GetProcessSelectionUserData() override;
   NavigationEntry* GetNavigationEntry() const override;
   int GetNavigationEntryOffset() const override;
@@ -445,10 +410,7 @@ class CONTENT_EXPORT NavigationRequest
   ChildProcessId GetExpectedRenderProcessHostId() override;
   bool IsServedFromBackForwardCache() const override;
   void SetIsOverridingUserAgent(bool override_ua) override;
-  void SetSilentlyIgnoreErrors() override;
   void SetVisitedLinkSalt(uint64_t salt) override;
-  network::mojom::WebSandboxFlags SandboxFlagsInitiator() override;
-  network::mojom::WebSandboxFlags SandboxFlagsInherited() override;
   network::mojom::WebSandboxFlags SandboxFlagsToCommit() override;
   bool IsWaitingToCommit() override;
   bool WasResourceHintsReceived() override;
@@ -458,31 +420,14 @@ class CONTENT_EXPORT NavigationRequest
   void CancelNavigationTimeout() override;
   void SetAllowCookiesFromBrowser(bool allow_cookies_from_browser) override;
   void GetResponseBody(ResponseBodyCallback callback) override;
-#if BUILDFLAG(IS_ANDROID)
-  const base::android::JavaRef<jobject>& GetJavaNavigationHandle() override;
-#endif
   base::SafeRef<NavigationHandle> GetSafeRef() override;
-  bool ExistingDocumentWasDiscarded() const override;
-  blink::RuntimeFeatureStateContext& GetMutableRuntimeFeatureStateContext()
-      override;
   void SetContentSettings(
       blink::mojom::RendererContentSettingsPtr content_settings) override;
-  blink::mojom::RendererContentSettingsPtr GetContentSettingsForTesting()
-      override;
-  void SetIsAdTagged() override;
   std::optional<NavigationDiscardReason> GetNavigationDiscardReason() override;
   // NOTE: Read function comments in NavigationHandle before use!
   std::optional<url::Origin> GetOriginToCommit() override;
   bool NeedsUrlLoader() override;
   // End of NavigationHandle implementation.
-
-  void RegisterCommitDeferringConditionForTesting(
-      std::unique_ptr<CommitDeferringCondition> condition);
-
-  // Used by tests that want to control the timing of cookie access
-  // notifications.
-  void SetCookieAccessObserversForTesting(
-      std::unique_ptr<CookieAccessObservers> cookie_access_observers);
 
   // Called on the UI thread by the Navigator to start the navigation.
   // The NavigationRequest can be deleted while BeginNavigation() is called.
@@ -510,8 +455,6 @@ class CONTENT_EXPORT NavigationRequest
     commit_params_->is_cross_site_cross_browsing_context_group =
         is_cross_site_cross_browsing_context_group;
   }
-
-  NavigationURLLoader* loader_for_testing() const { return loader_.get(); }
 
   NavigationState state() const { return state_; }
 
@@ -556,21 +499,12 @@ class CONTENT_EXPORT NavigationRequest
     return response_body_.get();
   }
 
-  mojo::ScopedDataPipeConsumerHandle& mutable_response_body_for_testing() {
-    return response_body_;
-  }
-
   void SetWaitingForRendererResponse();
 
   // Notifies the NavigatorDelegate the navigation started. This should be
   // called after any previous NavigationRequest for the FrameTreeNode has been
   // destroyed.
   void StartNavigation();
-
-  void set_on_start_checks_complete_closure_for_testing(
-      base::OnceClosure closure) {
-    on_start_checks_complete_closure_ = std::move(closure);
-  }
 
   // Updates the destination SiteInfo for this navigation. This is called on
   // redirects. |post_redirect_process| is the renderer process that should
@@ -645,14 +579,6 @@ class CONTENT_EXPORT NavigationRequest
   void CancelDeferredNavigation(NavigationThrottle* cancelling_throttle,
                                 NavigationThrottle::ThrottleCheckResult result);
 
-  // Returns the underlying NavigationThrottleRegistry for tests to manipulate.
-  NavigationThrottleRegistryImpl* GetNavigationThrottleRegistryForTesting() {
-    return throttle_registry_.get();
-  }
-
-  // Simulates renderer cancelling the navigation.
-  void RendererRequestedNavigationCancellationForTesting();
-
   typedef base::OnceCallback<bool(NavigationThrottle::ThrottleCheckResult)>
       ThrottleChecksFinishedCallback;
 
@@ -677,20 +603,9 @@ class CONTENT_EXPORT NavigationRequest
     navigation_type_ = navigation_type;
   }
 
-  void set_browser_initiated_error_navigation_type(
-      BrowserInitiatedErrorNavigationType type) {
-    browser_initiated_error_navigation_type_ = type;
-  }
-
   BrowserInitiatedErrorNavigationType
   browser_initiated_error_navigation_type() {
     return browser_initiated_error_navigation_type_;
-  }
-
-  void set_error_page_html(const std::string& error_page_html) {
-    CHECK(browser_initiated_error_navigation_type_ !=
-          BrowserInitiatedErrorNavigationType::kNone);
-    error_page_html_ = error_page_html;
   }
 
   void set_from_download_cross_origin_redirect(
@@ -721,31 +636,9 @@ class CONTENT_EXPORT NavigationRequest
   // navigation being committed (e.g. canceled navigations).
   virtual bool DidEncounterError() const;
 
-  void set_begin_navigation_callback_for_testing(base::OnceClosure callback) {
-    begin_navigation_callback_for_testing_ = std::move(callback);
-  }
-
-  void set_complete_callback_for_testing(
-      ThrottleChecksFinishedCallback callback) {
-    complete_callback_for_testing_ = std::move(callback);
-  }
-
-  network::mojom::URLLoaderClientEndpointsPtr&
-  mutable_url_loader_client_endpoints_for_testing() {
-    return url_loader_client_endpoints_;
-  }
-
-  void set_ready_to_commit_callback_for_testing(base::OnceClosure callback) {
-    ready_to_commit_callback_for_testing_ = std::move(callback);
-  }
-
   // Whether this navigation is queued, waiting for an existing pending commit
   // RenderFrameHost to finish navigating.
   bool IsQueued() const { return !!resume_commit_closure_; }
-
-  // Sets the READY_TO_COMMIT -> DID_COMMIT timeout. Resets the timeout to the
-  // default value if |timeout| is zero.
-  static void SetCommitTimeoutForTesting(const base::TimeDelta& timeout);
 
   // Returns the `rfh_restored_from_back_forward_cache_` if the navigation is
   // a BFCache restore, or nullptr otherwise.
@@ -813,10 +706,6 @@ class CONTENT_EXPORT NavigationRequest
   network::mojom::ContentSecurityPolicyPtr TakeRequiredCSP();
 
   bool is_credentialless() const { return is_credentialless_; }
-
-  // Returns a pointer to the policies copied from the navigation initiator.
-  // Returns nullptr if this navigation had no initiator.
-  const PolicyContainerPolicies* GetInitiatorPolicyContainerPolicies() const;
 
   // The DocumentToken that should be used for the document created as a result
   // of committing this navigation.
@@ -896,12 +785,6 @@ class CONTENT_EXPORT NavigationRequest
   // case of downloads or 204 responses). Prefer to use GetOriginToCommit if
   // possible.
   url::Origin GetTentativeOriginAtRequestTime();
-
-  // If this navigation fails with net::ERR_BLOCKED_BY_CLIENT, act as if it were
-  // cancelled by the user and do not commit an error page.
-  void SetSilentlyIgnoreBlockedByClient() {
-    silently_ignore_blocked_by_client_ = true;
-  }
 
   // Returns the current url from GetURL() packaged with other state required to
   // properly determine SiteInstances and process allocation. The returned
@@ -1056,17 +939,7 @@ class CONTENT_EXPORT NavigationRequest
   void set_keep_alive_url_loader_factory_context(
       base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> factory_context);
 
-  base::WeakPtr<KeepAliveURLLoaderService::FactoryContext>
-  fetch_later_loader_factory_context() {
-    return fetch_later_loader_factory_context_;
-  }
-
   void set_fetch_later_loader_factory_context(
-      base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> factory_context);
-
-  void SetKeepAliveURLLoaderFactoryContextForTesting(
-      base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> factory_context);
-  void SetFetchLaterLoaderFactoryContextForTesting(
       base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> factory_context);
 
   // Helper for logging crash keys related to a NavigationRequest (e.g.
@@ -1257,9 +1130,6 @@ class CONTENT_EXPORT NavigationRequest
       EarlyRenderFrameHostSwapType type) {
     early_render_frame_host_swap_type_ = type;
   }
-  EarlyRenderFrameHostSwapType early_render_frame_host_swap_type() const {
-    return early_render_frame_host_swap_type_;
-  }
 
   void set_previous_render_frame_host_id(GlobalRenderFrameHostId id) {
     previous_render_frame_host_id_ = id;
@@ -1290,11 +1160,6 @@ class CONTENT_EXPORT NavigationRequest
     return did_encounter_cross_origin_redirect_;
   }
 
-  // Determines whether this navigation request was initiated by an animated
-  // transition.
-  void set_was_initiated_by_animated_transition() {
-    was_initiated_by_animated_transition_ = true;
-  }
   bool was_initiated_by_animated_transition() const {
     return was_initiated_by_animated_transition_;
   }
@@ -1303,11 +1168,6 @@ class CONTENT_EXPORT NavigationRequest
       NavigationDiscardReason navigation_discard_reason) {
     CHECK(!navigation_discard_reason_.has_value());
     navigation_discard_reason_ = navigation_discard_reason;
-  }
-
-  void set_extended_error_code(int extended_error_code) {
-    CHECK(!extended_error_code_);
-    extended_error_code_ = extended_error_code;
   }
 
   void set_error_navigation_trigger(
@@ -1322,10 +1182,6 @@ class CONTENT_EXPORT NavigationRequest
   NavigationDiscardReason GetTypeForNavigationDiscardReason();
 
   void set_force_no_https_upgrade() { force_no_https_upgrade_ = true; }
-
-  bool was_reset_for_cross_document_restart() const {
-    return was_reset_for_cross_document_restart_;
-  }
 
   // Returns the document sequence number from the associated
   // FrameNavigationEntry, if this NavigationRequest corresponds to a session
@@ -1642,15 +1498,6 @@ class CONTENT_EXPORT NavigationRequest
   // AreOriginAgentClustersEnabledByDefault() is false.
   bool IsOriginAgentClusterOptOutRequested();
 
-  // Returns whether this NavigationRequest should use an origin-keyed agent
-  // cluster, specifically in cases where no Origin-Agent-Cluster header has
-  // been observed, either because no response has yet been received or because
-  // it had no such header. (Returns false if the header is observed.)
-  //
-  // Note that an origin-keyed process may be used if this returns true, if
-  // kOriginKeyedProcessesByDefault is enabled.
-  bool IsIsolationImplied();
-
   // This function computes the AgentClusterKey that must be passed to the
   // renderer process for commit.
   void DetermineAgentClusterKeyForCommit();
@@ -1810,13 +1657,6 @@ class CONTENT_EXPORT NavigationRequest
   // (e.g. `https://user:pass@example.com/page.html`). Check whether the
   // request should be allowed to continue or should be blocked.
   CredentialedSubresourceCheckResult CheckCredentialedSubresource() const;
-
-  // This enum describes the result of the legacy protocol check for
-  // the request.
-  enum class LegacyProtocolInSubresourceCheckResult {
-    ALLOW_REQUEST,
-    BLOCK_REQUEST,
-  };
 
   // Block about:srcdoc navigation that aren't expected to happen. For instance,
   // main frame navigations or about:srcdoc#foo.
@@ -2005,8 +1845,6 @@ class CONTENT_EXPORT NavigationRequest
   // already have a value and RequiresInitiatorBasedSourceSiteInstance() returns
   // true.
   void SetSourceSiteInstanceToInitiatorIfNeeded();
-
-  void ForceEnableOriginTrials(const std::vector<std::string>& trials) override;
 
   void CreateCoepReporter(StoragePartition* storage_partition);
   void CreateDipReporter(StoragePartition* storage_partition);
@@ -2229,19 +2067,6 @@ class CONTENT_EXPORT NavigationRequest
   // would also create ServiceWorkerClient and cause conflict.
   void InheritServiceWorkerControllerFromParentIfNeeded();
 
-  // If this navigation has a FrameNavigationEntry with a committed origin,
-  // ensure that it matches the origin_to_commit when origin-sensitive state
-  // (such as page_state) is being sent to the renderer.
-  //
-  // This invariant guards against scenarios where session history has been
-  // unintentionally or maliciously corrupted, causing a document to commit
-  // in a renderer under the wrong origin. This would violate site isolation
-  // guarantees and could lead to security vulnerabilities.
-  //
-  // See https://crbug.com/41487933 for more background on the types of bugs
-  // this protects against.
-  void ValidateCommitOrigin(const url::Origin& origin_to_commit);
-
   // Never null. The pointee node owns this navigation request instance.
   // This field is not a raw_ptr because of incompatibilities with tracing
   // (TRACE_EVENT*), perfetto::TracedDictionary::Add and gmock/EXPECT_THAT.
@@ -2315,9 +2140,6 @@ class CONTENT_EXPORT NavigationRequest
 
   bool navigation_visible_to_embedder_ = false;
 #if BUILDFLAG(IS_ANDROID)
-  // For each C++ NavigationHandle, there is a Java counterpart. It is the JNI
-  // bridge in between the two.
-  std::unique_ptr<NavigationHandleProxy> navigation_handle_proxy_;
 #endif
 
   // These next items are used in browser-initiated navigations to store
@@ -2568,19 +2390,6 @@ class CONTENT_EXPORT NavigationRequest
   // shown as the content of the resulting error page.
   std::string error_page_html_;
 
-  // This test-only callback will be run when BeginNavigation() is called.
-  base::OnceClosure begin_navigation_callback_for_testing_;
-
-  // This test-only callback will be run when all throttle checks have been
-  // performed. If the callback returns true, On*ChecksComplete functions are
-  // skipped, and only the test callback is being performed.
-  // TODO(clamy): Revisit the unit test architecture.
-  ThrottleChecksFinishedCallback complete_callback_for_testing_;
-
-  // Test-only callback. Called when we're ready to call CommitNavigation.
-  // Unlike above, this is informational only; it does not affect the request.
-  base::OnceClosure ready_to_commit_callback_for_testing_;
-
   // Unique id that identifies the navigation for which this NavigationRequest
   // is created.
   const int64_t navigation_id_ = ++unique_id_counter_;
@@ -2828,11 +2637,6 @@ class CONTENT_EXPORT NavigationRequest
   // See also `keep_alive_url_loader_factory_context_` for the timing to update.
   base::WeakPtr<KeepAliveURLLoaderService::FactoryContext>
       fetch_later_loader_factory_context_;
-
-  // Set to true when the loaders above are set by unittests that want to avoid
-  // setting a real connection to the renderer.
-  bool did_set_keep_alive_url_loader_factory_context_for_testing_ = false;
-  bool did_set_fetch_later_url_loader_factory_context_for_testing_ = false;
 
   scoped_refptr<NavigationOrDocumentHandle> navigation_or_document_handle_;
 

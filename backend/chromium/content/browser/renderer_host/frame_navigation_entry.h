@@ -96,9 +96,6 @@ class CONTENT_EXPORT FrameNavigationEntry
   // This is unique relative to other frames in the same page, but not among
   // other pages (i.e., not globally unique).
   const std::string& frame_unique_name() const { return frame_unique_name_; }
-  void set_frame_unique_name(const std::string& frame_unique_name) {
-    frame_unique_name_ = frame_unique_name;
-  }
 
   // Keeps track of where this entry belongs in the frame's session history.
   // The item sequence number identifies each stop in the back/forward history
@@ -106,14 +103,11 @@ class CONTENT_EXPORT FrameNavigationEntry
   // new document and is also globally unique.  In-page navigations get a new
   // item sequence number but the same document sequence number.  These numbers
   // should not change once assigned.
-  void set_item_sequence_number(int64_t item_sequence_number);
   int64_t item_sequence_number() const { return item_sequence_number_; }
-  void set_document_sequence_number(int64_t document_sequence_number);
   int64_t document_sequence_number() const { return document_sequence_number_; }
 
   // Identifies a "slot" in the frame's session history for the
   // window.navigation API.
-  void set_navigation_api_key(const std::string& navigation_api_key);
   const std::string& navigation_api_key() const { return navigation_api_key_; }
 
   // The SiteInstance, as assigned at commit time, responsible for rendering
@@ -157,12 +151,6 @@ class CONTENT_EXPORT FrameNavigationEntry
     return initiator_base_url_;
   }
 
-  // The origin of the document the frame has committed. It is optional, since
-  // pending entries do not have an origin associated with them and the real
-  // origin is set at commit time.
-  void set_committed_origin(const url::Origin& origin) {
-    committed_origin_ = origin;
-  }
   const std::optional<url::Origin>& committed_origin() const {
     return committed_origin_;
   }
@@ -228,10 +216,6 @@ class CONTENT_EXPORT FrameNavigationEntry
   }
   void set_protect_url_in_navigation_api(bool protect) {
     protect_url_in_navigation_api_ = protect;
-  }
-
-  void set_item_sequence_number_for_testing(int64_t item_sequence_number) {
-    item_sequence_number_ = item_sequence_number;
   }
 
  private:

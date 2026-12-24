@@ -23,7 +23,6 @@ class NamedTrack;
 
 namespace content {
 class BrowserContext;
-enum class FedCmIdpSigninStatusMode;
 class FederatedIdentityApiPermissionContextDelegate;
 class FederatedIdentityPermissionContextDelegate;
 enum class IdpSigninStatus;
@@ -130,8 +129,6 @@ RequestPageData* GetPageData(Page& page);
 void MaybeAddResponseCodeToConsole(RenderFrameHost& render_frame_host,
                                    const char* fetch_description,
                                    int response_code);
-
-bool DidNavigationHandleHaveActivation(NavigationHandle* handle);
 
 // Creates a Perfetto track for the class pointed to by `class_pointer`.
 perfetto::NamedTrack CreatePerfettoTrackForFedCM(void* class_pointer);

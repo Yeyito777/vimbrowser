@@ -164,12 +164,6 @@ void SignedExchangeHandler::SetNetworkContextForTesting(
   g_network_context_for_testing = network_context;
 }
 
-// static
-void SignedExchangeHandler::SetShouldIgnoreCertValidityPeriodErrorForTesting(
-    bool ignore) {
-  g_should_ignore_cert_validity_period_error = ignore;
-}
-
 SignedExchangeHandler::SignedExchangeHandler(
     bool is_secure_transport,
     bool has_nosniff,

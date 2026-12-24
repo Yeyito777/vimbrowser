@@ -58,8 +58,6 @@ const char kChromeURLXFrameOptionsHeaderValue[] = "DENY";
 const char kNetworkErrorKey[] = "netError";
 const char kURLDataManagerBackendKeyName[] = "url_data_manager_backend";
 
-bool g_disallow_webui_scheme_caching_for_testing = false;
-
 std::vector<std::string> GetWebUISchemesSlow() {
   std::vector<std::string> schemes = {kChromeUIScheme,
                                       kChromeUIUntrustedScheme};
@@ -115,10 +113,6 @@ URLDataManagerBackend* URLDataManagerBackend::GetForBrowserContext(
 
 void URLDataManagerBackend::AddDataSource(URLDataSourceImpl* source) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!source->source()->ShouldReplaceExistingSource() &&
-      data_sources_.contains(source->source_name())) {
-    return;
-  }
   data_sources_[source->source_name()] = source;
   source->backend_ = weak_factory_.GetWeakPtr();
 }
@@ -280,16 +274,7 @@ bool URLDataManagerBackend::IsValidNetworkErrorCode(int error_code) {
 }
 
 std::vector<std::string> URLDataManagerBackend::GetWebUISchemes() {
-  if (g_disallow_webui_scheme_caching_for_testing) {
-    return GetWebUISchemesSlow();
-  }
-
   return GetWebUISchemesCached();
-}
-
-void URLDataManagerBackend::SetDisallowWebUISchemeCachingForTesting(
-    bool disallow_caching) {
-  g_disallow_webui_scheme_caching_for_testing = disallow_caching;
 }
 
 }  // namespace content

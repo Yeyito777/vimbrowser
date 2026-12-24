@@ -95,11 +95,6 @@ NavigationPolicyContainerBuilder::ParentPolicies() const {
   return parent_policies_.get();
 }
 
-const PolicyContainerPolicies*
-NavigationPolicyContainerBuilder::HistoryPolicies() const {
-  return history_policies_.get();
-}
-
 void NavigationPolicyContainerBuilder::SetIPAddressSpace(
     network::mojom::IPAddressSpace address_space) {
   DCHECK(!HasComputedPolicies());
@@ -171,13 +166,6 @@ void NavigationPolicyContainerBuilder::SetIntegrityPolicyReportOnly(
   DCHECK(!HasComputedPolicies());
 
   delivered_policies_.integrity_policy_report_only = std::move(ip);
-}
-
-const PolicyContainerPolicies&
-NavigationPolicyContainerBuilder::DeliveredPoliciesForTesting() const {
-  DCHECK(!HasComputedPolicies());
-
-  return delivered_policies_;
 }
 
 void NavigationPolicyContainerBuilder::ComputePoliciesForError() {

@@ -198,10 +198,6 @@ void FakeIdentityRequestDialogController::WebContentsDestroyed() {
   popup_window_ = nullptr;
 }
 
-bool FakeIdentityRequestDialogController::DidShowUi() const {
-  return did_show_ui_;
-}
-
 void FakeIdentityRequestDialogController::PostTask(
     const base::Location& from_here,
     base::OnceClosure task) {

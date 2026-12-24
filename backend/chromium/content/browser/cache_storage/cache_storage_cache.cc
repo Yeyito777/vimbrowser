@@ -1034,12 +1034,6 @@ size_t CacheStorageCache::EstimatedStructSize(
 
 CacheStorageCache::~CacheStorageCache() = default;
 
-void CacheStorageCache::SetSchedulerForTesting(
-    std::unique_ptr<CacheStorageScheduler> scheduler) {
-  DCHECK(!scheduler_->ScheduledOperations());
-  scheduler_ = std::move(scheduler);
-}
-
 CacheStorageCache::CacheStorageCache(
     const storage::BucketLocator& bucket_locator,
     storage::mojom::CacheStorageOwner owner,
@@ -2111,18 +2105,6 @@ void CacheStorageCache::PutComplete(std::unique_ptr<PutContext> put_context,
   }
 
   UpdateCacheSize(base::BindOnce(std::move(put_context->callback), error));
-}
-
-void CacheStorageCache::CalculateCacheSizePadding(
-    SizePaddingCallback got_sizes_callback) {
-  auto split_callback = base::SplitOnceCallback(base::BindOnce(
-      &CacheStorageCache::CalculateCacheSizePaddingGotSize,
-      weak_ptr_factory_.GetWeakPtr(), std::move(got_sizes_callback)));
-
-  int64_t rv =
-      backend_->CalculateSizeOfAllEntries(std::move(split_callback.first));
-  if (rv != net::ERR_IO_PENDING)
-    std::move(split_callback.second).Run(rv);
 }
 
 void CacheStorageCache::CalculateCacheSizePaddingGotSize(

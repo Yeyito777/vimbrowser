@@ -337,19 +337,4 @@ bool IsPathRestrictionSatisfied(
                                             error_message);
 }
 
-bool IsPathRestrictionSatisfiedWithoutHeader(const GURL& scope,
-                                             const GURL& script_url,
-                                             std::string* error_message) {
-  return IsPathRestrictionSatisfiedInternal(scope, script_url, false,
-                                            std::nullopt, error_message);
-}
-
-const base::flat_set<std::string> FetchHandlerBypassedHashStrings() {
-  const static base::NoDestructor<base::flat_set<std::string>> result(
-      base::SplitString(std::string(), ",", base::TRIM_WHITESPACE,
-                        base::SPLIT_WANT_NONEMPTY));
-
-  return *result;
-}
-
 }  // namespace content::service_worker_loader_helpers

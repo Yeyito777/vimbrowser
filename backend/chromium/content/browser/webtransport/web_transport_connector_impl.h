@@ -57,18 +57,6 @@ class WebTransportConnectorImpl final
           handshake_client,
       std::unique_ptr<WebTransportThrottleContext::Tracker> tracker);
 
-  void OnWillCreateWebTransportCompleted(
-      const GURL& url,
-      std::vector<network::mojom::WebTransportCertificateFingerprintPtr>
-          fingerprints,
-      const std::vector<std::string>& application_protocols,
-      mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
-          url_loader_network_observer,
-      network::mojom::ClientSecurityStatePtr client_security_state,
-      mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-          handshake_client,
-      std::optional<network::mojom::WebTransportErrorPtr> error);
-
   const int process_id_;
   const base::WeakPtr<RenderFrameHostImpl> frame_;
   const url::Origin origin_;

@@ -56,7 +56,6 @@ const char kBrowserTest[] = "browser-test";
 // Valid values are "enable" or "disable".
 const char kChangeStackGuardOnFork[] = "change-stack-guard-on-fork";
 const char kChangeStackGuardOnForkEnabled[] = "enable";
-const char kChangeStackGuardOnForkDisabled[] = "disable";
 
 // Disable antialiasing on 2d canvas.
 const char kDisable2dCanvasAntialiasing[]   = "disable-canvas-aa";
@@ -80,9 +79,6 @@ const char kDisableAcceleratedVideoDecode[] =
 const char kDisableAcceleratedVideoEncode[] =
     "disable-accelerated-video-encode";
 
-// Disable limits on the number of backing stores. Can prevent blinking for
-// users with many windows/tabs and lots of memory.
-const char kDisableBackingStoreLimit[]      = "disable-backing-store-limit";
 
 // Disable backgrounding renders for occluded windows. Done for tests to avoid
 // nondeterministic behavior.
@@ -171,8 +167,6 @@ const char kDisableLocalStorage[]           = "disable-local-storage";
 // builds.
 const char kDisableLogging[]                = "disable-logging";
 
-// Disables using CODECAPI_AVLowLatencyMode when creating DXVA decoders.
-const char kDisableLowLatencyDxva[]         = "disable-low-latency-dxva";
 
 // Disables renaming the main browser thread to "CrBrowserMain" during browser
 // startup. The internally mapped thread name is being emitted to Perfetto
@@ -209,9 +203,6 @@ const char kDisableRemoteFonts[]            = "disable-remote-fonts";
 // Prevent renderer process backgrounding when set.
 const char kDisableRendererBackgrounding[]  = "disable-renderer-backgrounding";
 
-// Whether the ResourceScheduler is disabled.  Note this is only useful for C++
-// Headless embedders who need to implement their own resource scheduling.
-const char kDisableResourceScheduler[] = "disable-resource-scheduler";
 
 // Disable shared workers.
 const char kDisableSharedWorkers[]          = "disable-shared-workers";
@@ -237,8 +228,6 @@ const char kDisableV8IdleTasks[]            = "disable-v8-idle-tasks";
 // embedder) is also present.
 const char kDisableWebSecurity[]            = "disable-web-security";
 
-// Disable the video decoder from drawing directly to a texture.
-const char kDisableZeroCopyDxgiVideo[]      = "disable-zero-copy-dxgi-video";
 
 // Disable antialiasing on 2d canvas clips
 const char kDisable2dCanvasClipAntialiasing[] = "disable-2d-canvas-clip-aa";
@@ -290,8 +279,6 @@ const char kEnableIsolatedWebAppsInRenderer[] =
 // builds.
 const char kEnableLogging[]                 = "enable-logging";
 
-// Disables the video decoder from drawing to an NV12 textures instead of ARGB.
-const char kDisableNv12DxgiVideo[] = "disable-nv12-dxgi-video";
 
 // Enables testing features of the Plugin Placeholder. For internal use only.
 const char kEnablePluginPlaceholderTesting[] =
@@ -300,10 +287,6 @@ const char kEnablePluginPlaceholderTesting[] =
 // Set options to cache V8 data. (none, code, or default)
 const char kV8CacheOptions[] = "v8-cache-options";
 
-// If true the ServiceProcessLauncher is used to launch services. This allows
-// for service binaries to be loaded rather than using the utility process. This
-// is only useful for tests.
-const char kEnableServiceBinaryLauncher[] = "enable-service-binary-launcher";
 
 // On platforms that support it, enables smooth scroll animation.
 const char kEnableSmoothScrolling[]         = "enable-smooth-scrolling";
@@ -316,19 +299,7 @@ const char kEnableSpatialNavigation[]       = "enable-spatial-navigation";
 const char kEnableStrictMixedContentChecking[] =
     "enable-strict-mixed-content-checking";
 
-// When specified along with a value in the range (0,1] will --enable-tracing
-// for (roughly) that percentage of tests being run. This is done in a stable
-// manner such that the same tests are chosen each run, and under the assumption
-// that tests hash equally across the range of possible values.
-// The flag will enable all tracing categories for those tests, and none for the
-// rest. This flag could be used with other tracing switches like
-// --enable-tracing-format, but any other switches that will enable tracing will
-// turn tracing on for all tests.
-const char kEnableTracingFraction[] = "enable-tracing-fraction";
 
-// Enable screen capturing support for MediaStream API.
-const char kEnableUserMediaScreenCapturing[] =
-    "enable-usermedia-screen-capturing";
 
 // Enables the use of the @viewport CSS rule, which allows
 // pages to control aspects of their own layout. This also turns on touch-screen
@@ -343,11 +314,6 @@ const char kEnableVtune[]                   = "enable-vtune-support";
 // file:///alias/some/path.html into file:///replacement/some/path.html.
 const char kFileUrlPathAlias[] = "file-url-path-alias";
 
-// This forces pages to be loaded as presentation receivers.  Useful for testing
-// behavior specific to presentation receivers.
-// Spec: https://www.w3.org/TR/presentation-api/#interface-presentationreceiver
-const char kForcePresentationReceiverForTesting[] =
-    "force-presentation-receiver-for-testing";
 
 // Extra command line options for launching the GPU process (normally used
 // for debugging). Use like renderer-cmd-prefix.
@@ -378,8 +344,6 @@ const char kIPCConnectionTimeout[]          = "ipc-connection-timeout";
 //   --isolate-origins=https://www.foo.com,https://www.bar.com
 const char kIsolateOrigins[] = "isolate-origins";
 
-// Flag to launch tests in the browser process.
-const char kLaunchAsBrowser[] = "as-browser";
 
 #if BUILDFLAG(LOAD_WEBUI_FROM_DISK)
 // Flag used to load WebUI files directly from disk instead of pak files. Meant
@@ -420,8 +384,6 @@ const char kMessageLoopTypeUi[] = "message-loop-type-ui";
 const char kMockCertVerifierDefaultResultForTesting[] =
     "mock-cert-verifier-default-result-for-testing";
 
-// Use a Mojo-based LocalStorage implementation.
-const char kMojoLocalStorage[]              = "mojo-local-storage";
 
 // Disables the unsandboxed zygote.
 // Note: this flag should not be used on most platforms. It is introduced
@@ -438,9 +400,6 @@ const char kNoZygote[] = "no-zygote";
 // Renderer process that runs the non-PPAPI PDF plugin.
 const char kPdfRenderer[] = "pdf-renderer";
 
-// Causes the Private Aggregation API to run without reporting delays.
-const char kPrivateAggregationDeveloperMode[] =
-    "private-aggregation-developer-mode";
 
 // Enable the "Process Per Site" process model for all domains. This mode
 // consolidates same-site pages so that they share a single process.
@@ -453,24 +412,11 @@ const char kPrivateAggregationDeveloperMode[] =
 // isolation, not consolidation). You probably want the other one.
 const char kProcessPerSite[]                = "process-per-site";
 
-// Runs each set of script-connected tabs (i.e., a BrowsingInstance) in its own
-// renderer process.  We default to using a renderer process for each
-// site instance (i.e., group of pages from the same registered domain with
-// script connections to each other).
-// TODO(creis): This flag is currently a no-op.  We should refactor it to avoid
-// "unnecessary" process swaps for cross-site navigations but still swap when
-// needed for security (e.g., isolated origins).
-const char kProcessPerTab[]                 = "process-per-tab";
 
 // The value of this switch determines whether the process is started as a
 // renderer or plugin host.  If it's empty, it's the browser.
 const char kProcessType[]                   = "type";
 
-// Causes Protected Audiences Bidding and Auction API to supply the provided
-// debugging key to the trusted auction server. This tells the server that it
-// okay to log information about this user's auction to help with debugging.
-const char kProtectedAudiencesConsentedDebugToken[] =
-    "protected-audiences-consented-debug-token";
 
 // Handle to shared memory containing the pseudonymization salt, passed to
 // child processes at launch. See https://crbug.com/40850085.
@@ -518,14 +464,7 @@ const char kRendererProcessLimit[]          = "renderer-process-limit";
 // that's needed to show a dialog.
 const char kRendererStartupDialog[]         = "renderer-startup-dialog";
 
-// Manual tests only run when --run-manual is specified. This allows writing
-// tests that don't run automatically but are still in the same test binary.
-// This is useful so that a team that wants to run a few tests doesn't have to
-// add a new binary that must be compiled on all builds.
-const char kRunManualTestsFlag[] = "run-manual";
 
-// Causes the process to run as a sandbox IPC subprocess.
-const char kSandboxIPCProcess[]             = "sandbox-ipc";
 
 // Enables shared array buffer on desktop, gated by an Enterprise Policy.
 // TODO(crbug.com/40155376) Remove when migration to COOP+COEP is complete.
@@ -576,9 +515,6 @@ const char kSitePerProcess[]                = "site-per-process";
 // backcompatibility of chrome://flags.
 const char kDisableSiteIsolation[] = "disable-site-isolation-trials";
 
-// Specifies if the browser should start in fullscreen mode, like if the user
-// had pressed F11 right after startup.
-const char kStartFullscreen[] = "start-fullscreen";
 
 // Specifies the max number of bytes that should be used by the skia font cache.
 // If the cache needs to allocate more, skia will purge previous entries.
@@ -623,14 +559,8 @@ const char kUseFakeUIForFedCM[] = "use-fake-ui-for-fedcm";
 // with screen/tab capture.
 const char kUseFakeUIForMediaStream[]     = "use-fake-ui-for-media-stream";
 
-// Texture target for CHROMIUM_image backed video frame textures.
-const char kVideoImageTextureTarget[] = "video-image-texture-target";
 
 #if BUILDFLAG(IS_ANDROID) && BUILDFLAG(INCLUDE_BOTH_V8_SNAPSHOTS)
-// Switch supplied to the renderer if the feature `kUseContextSnapshot` is
-// enabled. A switch is used as at the time the renderer needs this information
-// features have not yet been loaded.
-const char kUseContextSnapshotSwitch[] = "use-context-snapshot";
 #endif
 
 // Use the MockCertVerifier. This only works in test code.
@@ -669,8 +599,6 @@ const char kWaitForDebuggerChildren[]       = "wait-for-debugger-children";
 // continue execution.
 const char kWaitForDebuggerOnNavigation[] = "wait-for-debugger-on-navigation";
 
-// Flag used by WebUI test runners to wait for debugger to be attached.
-const char kWaitForDebuggerWebUI[] = "wait-for-debugger-webui";
 
 // Set the antialiasing method used for webgl. (none, explicit, implicit)
 const char kWebglAntialiasingMode[] = "webgl-antialiasing-mode";
@@ -691,9 +619,6 @@ const char kZygoteProcess[] = "zygote";
 // ignores this switch on its stable and beta channels.
 const char kDisableWebRtcEncryption[]      = "disable-webrtc-encryption";
 
-// Override WebRTC IP handling policy to mimic the behavior when WebRTC IP
-// handling policy is specified in Preferences.
-const char kForceWebRtcIPHandlingPolicy[] = "force-webrtc-ip-handling-policy";
 
 // Override the maximum framerate as can be specified in calls to getUserMedia.
 // This flag expects a value.  Example: --max-gum-fps=17.5

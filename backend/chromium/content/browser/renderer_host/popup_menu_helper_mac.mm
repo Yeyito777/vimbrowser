@@ -126,9 +126,4 @@ void PopupMenuHelper::PopupMenuClosed(std::optional<uint32_t> selected_item) {
   delegate_->OnMenuClosed();  // May delete |this|.
 }
 
-// As declared in //content/public/browser/popup_menu.h.
-CONTENT_EXPORT void DontShowPopupMenus() {
-  g_allow_showing_popup_menus = false;
-}
-
 }  // namespace content

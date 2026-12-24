@@ -53,10 +53,6 @@ void ContentRendererClient::SetUpWebAssemblyTrapHandler() {
 #endif
 }
 
-SkBitmap* ContentRendererClient::GetSadPluginBitmap() {
-  return nullptr;
-}
-
 SkBitmap* ContentRendererClient::GetSadWebViewBitmap() {
   return nullptr;
 }
@@ -104,13 +100,6 @@ bool ContentRendererClient::DeferMediaLoad(RenderFrame* render_frame,
   return false;
 }
 
-std::unique_ptr<media::Demuxer> ContentRendererClient::OverrideDemuxerForUrl(
-    RenderFrame* render_frame,
-    const GURL& url,
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  return nullptr;
-}
-
 std::unique_ptr<blink::WebSocketHandshakeThrottleProvider>
 ContentRendererClient::CreateWebSocketHandshakeThrottleProvider() {
   return nullptr;
@@ -119,14 +108,6 @@ ContentRendererClient::CreateWebSocketHandshakeThrottleProvider() {
 bool ContentRendererClient::ShouldUseCodeCacheWithHashing(
     const blink::WebURL& request_url) const {
   return true;
-}
-
-bool ContentRendererClient::RunIdleHandlerWhenWidgetsHidden() {
-  return true;
-}
-
-bool ContentRendererClient::AllowPopup() {
-  return false;
 }
 
 bool ContentRendererClient::ShouldNotifyServiceWorkerOnWebSocketActivity(
@@ -244,10 +225,6 @@ bool ContentRendererClient::ShouldEnforceWebRTCRoutingPreferences() {
 
 GURL ContentRendererClient::OverrideFlashEmbedWithHTML(const GURL& url) {
   return GURL();
-}
-
-bool ContentRendererClient::IsIdleMediaSuspendEnabled() {
-  return true;
 }
 
 std::unique_ptr<blink::URLLoaderThrottleProvider>

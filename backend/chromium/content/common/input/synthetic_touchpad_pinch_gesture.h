@@ -39,8 +39,6 @@ class CONTENT_EXPORT SyntheticTouchpadPinchGesture
   void ForwardGestureEvents(const base::TimeTicks& timestamp,
                             SyntheticGestureTarget* target);
 
-  void UpdateTouchPoints(const base::TimeTicks& timestamp);
-
   void CalculateEndTime(SyntheticGestureTarget* target);
   float CalculateTargetScale(const base::TimeTicks& timestamp) const;
   base::TimeTicks ClampTimestamp(const base::TimeTicks& timestamp) const;

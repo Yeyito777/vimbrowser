@@ -201,12 +201,6 @@ void HistogramsMessageHandler::RegisterMessages() {
 
 }  // namespace
 
-#if BUILDFLAG(IS_MAC)
-base::CallbackListSubscription RegisterAppShimHistogramFetcher(
-    base::RepeatingClosure fetch) {
-  return AppShimHistogramFetchers().Add(std::move(fetch));
-}
-#endif
 
 HistogramsInternalsUI::HistogramsInternalsUI(WebUI* web_ui)
     : WebUIController(web_ui) {
