@@ -60,7 +60,6 @@ class BitmapCursor : public PlatformCursor {
 
   // For theme cursors.
   void* platform_data() { return platform_data_; }
-  void clear_platform_data() { platform_data_ = nullptr; }
 
   float cursor_image_scale_factor() const { return cursor_image_scale_factor_; }
 

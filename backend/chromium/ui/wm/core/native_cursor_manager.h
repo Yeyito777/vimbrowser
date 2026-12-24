@@ -6,15 +6,10 @@
 #define UI_WM_CORE_NATIVE_CURSOR_MANAGER_H_
 
 #include "base/component_export.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/wm/core/native_cursor_manager_delegate.h"
 
 namespace display {
 class Display;
-}
-
-namespace ui {
-enum class CursorSize;
 }
 
 namespace wm {
@@ -41,29 +36,8 @@ class COMPONENT_EXPORT(UI_WM) NativeCursorManager {
   // A request to set the visibility of the cursor. At minimum, implementer
   // should call NativeCursorManagerDelegate::CommitVisibility() with whatever
   // the visibility is.
-  virtual void SetVisibility(
-    bool visible,
-    NativeCursorManagerDelegate* delegate) = 0;
-
-  // A request to set the cursor size.
-  virtual void SetCursorSize(ui::CursorSize cursor_size,
+  virtual void SetVisibility(bool visible,
                              NativeCursorManagerDelegate* delegate) = 0;
-
-  // A request to set the ui::CursorSize::kLarge dimensions in DIPs.
-  virtual void SetLargeCursorSizeInDip(
-      int large_cursor_size_in_dip,
-      NativeCursorManagerDelegate* delegate) = 0;
-
-  // A request to set whether mouse events are disabled. At minimum,
-  // implementer should call NativeCursorManagerDelegate::
-  // CommitMouseEventsEnabled() with whether mouse events are actually enabled.
-  virtual void SetMouseEventsEnabled(
-      bool enabled,
-      NativeCursorManagerDelegate* delegate) = 0;
-
-  // A request to set the color of the cursor.
-  virtual void SetCursorColor(SkColor color,
-                              NativeCursorManagerDelegate* delegate) = 0;
 };
 
 }  // namespace wm

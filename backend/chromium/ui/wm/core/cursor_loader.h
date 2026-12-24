@@ -14,7 +14,6 @@
 #include "ui/aura/client/cursor_shape_client.h"
 #include "ui/base/cursor/cursor.h"
 #include "ui/base/cursor/cursor_factory.h"
-#include "ui/base/cursor/cursor_size.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom-forward.h"
 #include "ui/display/display.h"
 
@@ -33,31 +32,12 @@ class COMPONENT_EXPORT(UI_WM) CursorLoader
   CursorLoader& operator=(const CursorLoader&) = delete;
   ~CursorLoader() override;
 
-  // ui::CursorFactoryObserver:
-  void OnThemeLoaded() override;
-
   // Returns the rotation of the currently loaded cursor.
   display::Display::Rotation rotation() const { return rotation_; }
 
   // Sets the rotation and scale the cursors are loaded for.
   // Returns true if the cursor needs to be reset.
   bool SetDisplay(const display::Display& display);
-
-  // Sets the size of the mouse cursor icon.
-  void SetSize(ui::CursorSize size);
-
-  // Returns the size of the currently loaded cursor.
-  ui::CursorSize size() const { return size_; }
-
-  // Sets the large cursor size in dip. Only used when
-  // `size` is `ui::CursorSize::kLarge`.
-  void SetLargeCursorSizeInDip(int large_cursor_size_in_dip);
-
-  // Returns the large cursor size in dip.
-  int large_cursor_size_in_dip() const { return large_cursor_size_in_dip_; }
-
-  // Sets the color of the cursor.
-  void SetColor(SkColor color);
 
   // Sets the platform cursor based on the type of |cursor|.
   void SetPlatformCursor(ui::Cursor* cursor);
@@ -69,7 +49,6 @@ class COMPONENT_EXPORT(UI_WM) CursorLoader
  private:
   // Resets the cursor cache.
   void UnloadCursors();
-  void ApplyColorAndLargeSize(ui::CursorData& data_in_and_out) const;
   scoped_refptr<ui::PlatformCursor> CursorFromType(ui::mojom::CursorType type);
   scoped_refptr<ui::PlatformCursor> LoadCursorFromAsset(
       ui::mojom::CursorType type);
@@ -92,15 +71,6 @@ class COMPONENT_EXPORT(UI_WM) CursorLoader
 
   // The current rotation of the mouse cursor icon.
   display::Display::Rotation rotation_ = display::Display::ROTATE_0;
-
-  // The preferred size of the mouse cursor icon.
-  ui::CursorSize size_ = ui::CursorSize::kNormal;
-
-  // The target cursor size in dip for large cursor.
-  int large_cursor_size_in_dip_ = ui::kDefaultLargeCursorSize;
-
-  // The current color set to the mouse cursor icon.
-  SkColor color_ = ui::kDefaultCursorColor;
 };
 
 }  // namespace wm
