@@ -129,7 +129,6 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
   bool IsEGLSurfacelessContextSupported();
   bool IsEGLContextPrioritySupported();
   bool IsAndroidNativeFenceSyncSupported();
-  bool IsANGLEExternalContextAndSurfaceSupported();
 
   bool Initialize(bool supports_angle,
                   std::vector<DisplayType> init_displays,

@@ -290,14 +290,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glBlitFramebufferNV(GLint srcX0,
                               dstY1, mask, filter);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glBlobCacheCallbacksANGLE(GLSETBLOBPROCANGLE set,
-                                                GLGETBLOBPROCANGLE get,
-                                                const void* userData) {
-  MakeGlMockFunctionUnique("glBlobCacheCallbacksANGLE");
-  interface_->BlobCacheCallbacksANGLE(set, get, userData);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glBufferData(GLenum target,
                                                         GLsizeiptr size,
                                                         const void* data,
@@ -490,21 +482,6 @@ MockGLInterface::Mock_glCompressedTexImage2DRobustANGLE(GLenum target,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glCompressedTexImage3D(GLenum target,
-                                             GLint level,
-                                             GLenum internalformat,
-                                             GLsizei width,
-                                             GLsizei height,
-                                             GLsizei depth,
-                                             GLint border,
-                                             GLsizei imageSize,
-                                             const void* data) {
-  MakeGlMockFunctionUnique("glCompressedTexImage3D");
-  interface_->CompressedTexImage3D(target, level, internalformat, width, height,
-                                   depth, border, imageSize, data);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glCompressedTexImage3DRobustANGLE(GLenum target,
                                                         GLint level,
                                                         GLenum internalformat,
@@ -551,24 +528,6 @@ MockGLInterface::Mock_glCompressedTexSubImage2DRobustANGLE(GLenum target,
   interface_->CompressedTexSubImage2DRobustANGLE(target, level, xoffset,
                                                  yoffset, width, height, format,
                                                  imageSize, dataSize, data);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glCompressedTexSubImage3D(GLenum target,
-                                                GLint level,
-                                                GLint xoffset,
-                                                GLint yoffset,
-                                                GLint zoffset,
-                                                GLsizei width,
-                                                GLsizei height,
-                                                GLsizei depth,
-                                                GLenum format,
-                                                GLsizei imageSize,
-                                                const void* data) {
-  MakeGlMockFunctionUnique("glCompressedTexSubImage3D");
-  interface_->CompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset,
-                                      width, height, depth, format, imageSize,
-                                      data);
 }
 
 void GL_BINDING_CALL
@@ -864,12 +823,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glDisable(GLenum cap) {
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glDisableExtensionANGLE(const char* name) {
-  MakeGlMockFunctionUnique("glDisableExtensionANGLE");
-  interface_->DisableExtensionANGLE(name);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glDisableVertexAttribArray(GLuint index) {
   MakeGlMockFunctionUnique("glDisableVertexAttribArray");
   interface_->DisableVertexAttribArray(index);
@@ -1023,14 +976,6 @@ MockGLInterface::Mock_glDrawRangeElements(GLenum mode,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glEGLImageTargetRenderbufferStorageOES(
-    GLenum target,
-    GLeglImageOES image) {
-  MakeGlMockFunctionUnique("glEGLImageTargetRenderbufferStorageOES");
-  interface_->EGLImageTargetRenderbufferStorageOES(target, image);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glEGLImageTargetTexture2DOES(GLenum target,
                                                    GLeglImageOES image) {
   MakeGlMockFunctionUnique("glEGLImageTargetTexture2DOES");
@@ -1059,12 +1004,6 @@ MockGLInterface::Mock_glEndPixelLocalStorageANGLE(GLsizei n,
                                                   const GLenum* storeops) {
   MakeGlMockFunctionUnique("glEndPixelLocalStorageANGLE");
   interface_->EndPixelLocalStorageANGLE(n, storeops);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glEndPixelLocalStorageImplicitANGLE() {
-  MakeGlMockFunctionUnique("glEndPixelLocalStorageImplicitANGLE");
-  interface_->EndPixelLocalStorageImplicitANGLE();
 }
 
 void GL_BINDING_CALL MockGLInterface::Mock_glEndQuery(GLenum target) {
@@ -1123,16 +1062,6 @@ MockGLInterface::Mock_glFlushMappedBufferRangeEXT(GLenum target,
                                                   GLsizeiptr length) {
   MakeGlMockFunctionUnique("glFlushMappedBufferRangeEXT");
   interface_->FlushMappedBufferRange(target, offset, length);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glFramebufferMemorylessPixelLocalStorageANGLE(
-    GLint plane,
-    GLenum internalformat,
-    GLbitfield usage) {
-  MakeGlMockFunctionUnique("glFramebufferMemorylessPixelLocalStorageANGLE");
-  interface_->FramebufferMemorylessPixelLocalStorageANGLE(plane, internalformat,
-                                                          usage);
 }
 
 void GL_BINDING_CALL
@@ -1409,15 +1338,6 @@ MockGLInterface::Mock_glGetActiveUniformsiv(GLuint program,
                                   params);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetAttachedShaders(GLuint program,
-                                           GLsizei maxcount,
-                                           GLsizei* count,
-                                           GLuint* shaders) {
-  MakeGlMockFunctionUnique("glGetAttachedShaders");
-  interface_->GetAttachedShaders(program, maxcount, count, shaders);
-}
-
 GLint GL_BINDING_CALL
 MockGLInterface::Mock_glGetAttribLocation(GLuint program, const char* name) {
   MakeGlMockFunctionUnique("glGetAttribLocation");
@@ -1440,17 +1360,6 @@ MockGLInterface::Mock_glGetBooleanvRobustANGLE(GLenum pname,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glGetBufferParameteri64vRobustANGLE(GLenum target,
-                                                          GLenum pname,
-                                                          GLsizei bufSize,
-                                                          GLsizei* length,
-                                                          GLint64* params) {
-  MakeGlMockFunctionUnique("glGetBufferParameteri64vRobustANGLE");
-  interface_->GetBufferParameteri64vRobustANGLE(target, pname, bufSize, length,
-                                                params);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glGetBufferParameteriv(GLenum target,
                                              GLenum pname,
                                              GLint* params) {
@@ -1467,17 +1376,6 @@ MockGLInterface::Mock_glGetBufferParameterivRobustANGLE(GLenum target,
   MakeGlMockFunctionUnique("glGetBufferParameterivRobustANGLE");
   interface_->GetBufferParameterivRobustANGLE(target, pname, bufSize, length,
                                               params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetBufferPointervRobustANGLE(GLenum target,
-                                                     GLenum pname,
-                                                     GLsizei bufSize,
-                                                     GLsizei* length,
-                                                     void** params) {
-  MakeGlMockFunctionUnique("glGetBufferPointervRobustANGLE");
-  interface_->GetBufferPointervRobustANGLE(target, pname, bufSize, length,
-                                           params);
 }
 
 GLuint GL_BINDING_CALL
@@ -1499,13 +1397,6 @@ GLenum GL_BINDING_CALL MockGLInterface::Mock_glGetError(void) {
   return interface_->GetError();
 }
 
-void GL_BINDING_CALL MockGLInterface::Mock_glGetFenceivNV(GLuint fence,
-                                                          GLenum pname,
-                                                          GLint* params) {
-  MakeGlMockFunctionUnique("glGetFenceivNV");
-  interface_->GetFenceivNV(fence, pname, params);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glGetFloatv(GLenum pname,
                                                        GLfloat* params) {
   MakeGlMockFunctionUnique("glGetFloatv");
@@ -1519,12 +1410,6 @@ MockGLInterface::Mock_glGetFloatvRobustANGLE(GLenum pname,
                                              GLfloat* data) {
   MakeGlMockFunctionUnique("glGetFloatvRobustANGLE");
   interface_->GetFloatvRobustANGLE(pname, bufSize, length, data);
-}
-
-GLint GL_BINDING_CALL
-MockGLInterface::Mock_glGetFragDataIndexEXT(GLuint program, const char* name) {
-  MakeGlMockFunctionUnique("glGetFragDataIndexEXT");
-  return interface_->GetFragDataIndex(program, name);
 }
 
 GLint GL_BINDING_CALL
@@ -1557,16 +1442,6 @@ MockGLInterface::Mock_glGetFramebufferAttachmentParameterivRobustANGLE(
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glGetFramebufferPixelLocalStorageParameterfvANGLE(
-    GLint plane,
-    GLenum pname,
-    GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetFramebufferPixelLocalStorageParameterfvANGLE");
-  interface_->GetFramebufferPixelLocalStorageParameterfvANGLE(plane, pname,
-                                                              params);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glGetFramebufferPixelLocalStorageParameterfvRobustANGLE(
     GLint plane,
     GLenum pname,
@@ -1577,16 +1452,6 @@ MockGLInterface::Mock_glGetFramebufferPixelLocalStorageParameterfvRobustANGLE(
       "glGetFramebufferPixelLocalStorageParameterfvRobustANGLE");
   interface_->GetFramebufferPixelLocalStorageParameterfvRobustANGLE(
       plane, pname, bufSize, length, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetFramebufferPixelLocalStorageParameterivANGLE(
-    GLint plane,
-    GLenum pname,
-    GLint* params) {
-  MakeGlMockFunctionUnique("glGetFramebufferPixelLocalStorageParameterivANGLE");
-  interface_->GetFramebufferPixelLocalStorageParameterivANGLE(plane, pname,
-                                                              params);
 }
 
 void GL_BINDING_CALL
@@ -1612,13 +1477,6 @@ GLenum GL_BINDING_CALL MockGLInterface::Mock_glGetGraphicsResetStatusKHR(void) {
   return interface_->GetGraphicsResetStatusARB();
 }
 
-void GL_BINDING_CALL MockGLInterface::Mock_glGetInteger64i_v(GLenum target,
-                                                             GLuint index,
-                                                             GLint64* data) {
-  MakeGlMockFunctionUnique("glGetInteger64i_v");
-  interface_->GetInteger64i_v(target, index, data);
-}
-
 void GL_BINDING_CALL
 MockGLInterface::Mock_glGetInteger64i_vRobustANGLE(GLenum target,
                                                    GLuint index,
@@ -1642,13 +1500,6 @@ MockGLInterface::Mock_glGetInteger64vRobustANGLE(GLenum pname,
                                                  GLint64* data) {
   MakeGlMockFunctionUnique("glGetInteger64vRobustANGLE");
   interface_->GetInteger64vRobustANGLE(pname, bufSize, length, data);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glGetIntegeri_v(GLenum target,
-                                                           GLuint index,
-                                                           GLint* data) {
-  MakeGlMockFunctionUnique("glGetIntegeri_v");
-  interface_->GetIntegeri_v(target, index, data);
 }
 
 void GL_BINDING_CALL
@@ -1677,18 +1528,6 @@ MockGLInterface::Mock_glGetIntegervRobustANGLE(GLenum pname,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glGetInternalformatSampleivNV(GLenum target,
-                                                    GLenum internalformat,
-                                                    GLsizei samples,
-                                                    GLenum pname,
-                                                    GLsizei bufSize,
-                                                    GLint* params) {
-  MakeGlMockFunctionUnique("glGetInternalformatSampleivNV");
-  interface_->GetInternalformatSampleivNV(target, internalformat, samples,
-                                          pname, bufSize, params);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glGetInternalformativ(GLenum target,
                                             GLenum internalformat,
                                             GLenum pname,
@@ -1709,41 +1548,6 @@ MockGLInterface::Mock_glGetInternalformativRobustANGLE(GLenum target,
   MakeGlMockFunctionUnique("glGetInternalformativRobustANGLE");
   interface_->GetInternalformativRobustANGLE(target, internalformat, pname,
                                              bufSize, length, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetMultisamplefvRobustANGLE(GLenum pname,
-                                                    GLuint index,
-                                                    GLsizei bufSize,
-                                                    GLsizei* length,
-                                                    GLfloat* val) {
-  MakeGlMockFunctionUnique("glGetMultisamplefvRobustANGLE");
-  interface_->GetMultisamplefvRobustANGLE(pname, index, bufSize, length, val);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetObjectLabelKHR(GLenum identifier,
-                                          GLuint name,
-                                          GLsizei bufSize,
-                                          GLsizei* length,
-                                          char* label) {
-  MakeGlMockFunctionUnique("glGetObjectLabelKHR");
-  interface_->GetObjectLabelKHR(identifier, name, bufSize, length, label);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetObjectPtrLabelKHR(void* ptr,
-                                             GLsizei bufSize,
-                                             GLsizei* length,
-                                             char* label) {
-  MakeGlMockFunctionUnique("glGetObjectPtrLabelKHR");
-  interface_->GetObjectPtrLabelKHR(ptr, bufSize, length, label);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glGetPointervKHR(GLenum pname,
-                                                            void** params) {
-  MakeGlMockFunctionUnique("glGetPointervKHR");
-  interface_->GetPointervKHR(pname, params);
 }
 
 void GL_BINDING_CALL
@@ -1800,50 +1604,11 @@ MockGLInterface::Mock_glGetQueryObjecti64vEXT(GLuint id,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glGetQueryObjecti64vRobustANGLE(GLuint id,
-                                                      GLenum pname,
-                                                      GLsizei bufSize,
-                                                      GLsizei* length,
-                                                      GLint64* params) {
-  MakeGlMockFunctionUnique("glGetQueryObjecti64vRobustANGLE");
-  interface_->GetQueryObjecti64vRobustANGLE(id, pname, bufSize, length, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetQueryObjectivEXT(GLuint id,
-                                            GLenum pname,
-                                            GLint* params) {
-  MakeGlMockFunctionUnique("glGetQueryObjectivEXT");
-  interface_->GetQueryObjectiv(id, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetQueryObjectivRobustANGLE(GLuint id,
-                                                    GLenum pname,
-                                                    GLsizei bufSize,
-                                                    GLsizei* length,
-                                                    GLint* params) {
-  MakeGlMockFunctionUnique("glGetQueryObjectivRobustANGLE");
-  interface_->GetQueryObjectivRobustANGLE(id, pname, bufSize, length, params);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glGetQueryObjectui64vEXT(GLuint id,
                                                GLenum pname,
                                                GLuint64* params) {
   MakeGlMockFunctionUnique("glGetQueryObjectui64vEXT");
   interface_->GetQueryObjectui64v(id, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetQueryObjectui64vRobustANGLE(GLuint id,
-                                                       GLenum pname,
-                                                       GLsizei bufSize,
-                                                       GLsizei* length,
-                                                       GLuint64* params) {
-  MakeGlMockFunctionUnique("glGetQueryObjectui64vRobustANGLE");
-  interface_->GetQueryObjectui64vRobustANGLE(id, pname, bufSize, length,
-                                             params);
 }
 
 void GL_BINDING_CALL MockGLInterface::Mock_glGetQueryObjectuiv(GLuint id,
@@ -1861,16 +1626,6 @@ MockGLInterface::Mock_glGetQueryObjectuivEXT(GLuint id,
   interface_->GetQueryObjectuiv(id, pname, params);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetQueryObjectuivRobustANGLE(GLuint id,
-                                                     GLenum pname,
-                                                     GLsizei bufSize,
-                                                     GLsizei* length,
-                                                     GLuint* params) {
-  MakeGlMockFunctionUnique("glGetQueryObjectuivRobustANGLE");
-  interface_->GetQueryObjectuivRobustANGLE(id, pname, bufSize, length, params);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glGetQueryiv(GLenum target,
                                                         GLenum pname,
                                                         GLint* params) {
@@ -1883,16 +1638,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glGetQueryivEXT(GLenum target,
                                                            GLint* params) {
   MakeGlMockFunctionUnique("glGetQueryivEXT");
   interface_->GetQueryiv(target, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetQueryivRobustANGLE(GLenum target,
-                                              GLenum pname,
-                                              GLsizei bufSize,
-                                              GLsizei* length,
-                                              GLint* params) {
-  MakeGlMockFunctionUnique("glGetQueryivRobustANGLE");
-  interface_->GetQueryivRobustANGLE(target, pname, bufSize, length, params);
 }
 
 void GL_BINDING_CALL
@@ -1915,14 +1660,6 @@ MockGLInterface::Mock_glGetRenderbufferParameterivRobustANGLE(GLenum target,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glGetSamplerParameterfv(GLuint sampler,
-                                              GLenum pname,
-                                              GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetSamplerParameterfv");
-  interface_->GetSamplerParameterfv(sampler, pname, params);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glGetSamplerParameterfvRobustANGLE(GLuint sampler,
                                                          GLenum pname,
                                                          GLsizei bufSize,
@@ -1931,14 +1668,6 @@ MockGLInterface::Mock_glGetSamplerParameterfvRobustANGLE(GLuint sampler,
   MakeGlMockFunctionUnique("glGetSamplerParameterfvRobustANGLE");
   interface_->GetSamplerParameterfvRobustANGLE(sampler, pname, bufSize, length,
                                                params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetSamplerParameteriv(GLuint sampler,
-                                              GLenum pname,
-                                              GLint* params) {
-  MakeGlMockFunctionUnique("glGetSamplerParameteriv");
-  interface_->GetSamplerParameteriv(sampler, pname, params);
 }
 
 void GL_BINDING_CALL
@@ -1970,14 +1699,6 @@ MockGLInterface::Mock_glGetShaderPrecisionFormat(GLenum shadertype,
                                        precision);
 }
 
-void GL_BINDING_CALL MockGLInterface::Mock_glGetShaderSource(GLuint shader,
-                                                             GLsizei bufsize,
-                                                             GLsizei* length,
-                                                             char* source) {
-  MakeGlMockFunctionUnique("glGetShaderSource");
-  interface_->GetShaderSource(shader, bufsize, length, source);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glGetShaderiv(GLuint shader,
                                                          GLenum pname,
                                                          GLint* params) {
@@ -2004,65 +1725,6 @@ const GLubyte* GL_BINDING_CALL
 MockGLInterface::Mock_glGetStringi(GLenum name, GLuint index) {
   MakeGlMockFunctionUnique("glGetStringi");
   return interface_->GetStringi(name, index);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glGetSynciv(GLsync sync,
-                                                       GLenum pname,
-                                                       GLsizei bufSize,
-                                                       GLsizei* length,
-                                                       GLint* values) {
-  MakeGlMockFunctionUnique("glGetSynciv");
-  interface_->GetSynciv(sync, pname, bufSize, length, values);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetTexLevelParameterfvANGLE(GLenum target,
-                                                    GLint level,
-                                                    GLenum pname,
-                                                    GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetTexLevelParameterfvANGLE");
-  interface_->GetTexLevelParameterfvANGLE(target, level, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetTexLevelParameterfvRobustANGLE(GLenum target,
-                                                          GLint level,
-                                                          GLenum pname,
-                                                          GLsizei bufSize,
-                                                          GLsizei* length,
-                                                          GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetTexLevelParameterfvRobustANGLE");
-  interface_->GetTexLevelParameterfvRobustANGLE(target, level, pname, bufSize,
-                                                length, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetTexLevelParameterivANGLE(GLenum target,
-                                                    GLint level,
-                                                    GLenum pname,
-                                                    GLint* params) {
-  MakeGlMockFunctionUnique("glGetTexLevelParameterivANGLE");
-  interface_->GetTexLevelParameterivANGLE(target, level, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetTexLevelParameterivRobustANGLE(GLenum target,
-                                                          GLint level,
-                                                          GLenum pname,
-                                                          GLsizei bufSize,
-                                                          GLsizei* length,
-                                                          GLint* params) {
-  MakeGlMockFunctionUnique("glGetTexLevelParameterivRobustANGLE");
-  interface_->GetTexLevelParameterivRobustANGLE(target, level, pname, bufSize,
-                                                length, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glGetTexParameterfv(GLenum target,
-                                          GLenum pname,
-                                          GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetTexParameterfv");
-  interface_->GetTexParameterfv(target, pname, params);
 }
 
 void GL_BINDING_CALL
@@ -2139,13 +1801,6 @@ MockGLInterface::Mock_glGetUniformLocation(GLuint program, const char* name) {
   return interface_->GetUniformLocation(program, name);
 }
 
-void GL_BINDING_CALL MockGLInterface::Mock_glGetUniformfv(GLuint program,
-                                                          GLint location,
-                                                          GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetUniformfv");
-  interface_->GetUniformfv(program, location, params);
-}
-
 void GL_BINDING_CALL
 MockGLInterface::Mock_glGetUniformfvRobustANGLE(GLuint program,
                                                 GLint location,
@@ -2157,13 +1812,6 @@ MockGLInterface::Mock_glGetUniformfvRobustANGLE(GLuint program,
                                       params);
 }
 
-void GL_BINDING_CALL MockGLInterface::Mock_glGetUniformiv(GLuint program,
-                                                          GLint location,
-                                                          GLint* params) {
-  MakeGlMockFunctionUnique("glGetUniformiv");
-  interface_->GetUniformiv(program, location, params);
-}
-
 void GL_BINDING_CALL
 MockGLInterface::Mock_glGetUniformivRobustANGLE(GLuint program,
                                                 GLint location,
@@ -2173,13 +1821,6 @@ MockGLInterface::Mock_glGetUniformivRobustANGLE(GLuint program,
   MakeGlMockFunctionUnique("glGetUniformivRobustANGLE");
   interface_->GetUniformivRobustANGLE(program, location, bufSize, length,
                                       params);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glGetUniformuiv(GLuint program,
-                                                           GLint location,
-                                                           GLuint* params) {
-  MakeGlMockFunctionUnique("glGetUniformuiv");
-  interface_->GetUniformuiv(program, location, params);
 }
 
 void GL_BINDING_CALL
@@ -2235,14 +1876,6 @@ MockGLInterface::Mock_glGetVertexAttribPointervRobustANGLE(GLuint index,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glGetVertexAttribfv(GLuint index,
-                                          GLenum pname,
-                                          GLfloat* params) {
-  MakeGlMockFunctionUnique("glGetVertexAttribfv");
-  interface_->GetVertexAttribfv(index, pname, params);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glGetVertexAttribfvRobustANGLE(GLuint index,
                                                      GLenum pname,
                                                      GLsizei bufSize,
@@ -2286,45 +1919,11 @@ MockGLInterface::Mock_glImportMemoryFdEXT(GLuint memory,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glImportMemoryWin32HandleEXT(GLuint memory,
-                                                   GLuint64 size,
-                                                   GLenum handleType,
-                                                   void* handle) {
-  MakeGlMockFunctionUnique("glImportMemoryWin32HandleEXT");
-  interface_->ImportMemoryWin32HandleEXT(memory, size, handleType, handle);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glImportMemoryZirconHandleANGLE(GLuint memory,
-                                                      GLuint64 size,
-                                                      GLenum handleType,
-                                                      GLuint handle) {
-  MakeGlMockFunctionUnique("glImportMemoryZirconHandleANGLE");
-  interface_->ImportMemoryZirconHandleANGLE(memory, size, handleType, handle);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glImportSemaphoreFdEXT(GLuint semaphore,
                                              GLenum handleType,
                                              GLint fd) {
   MakeGlMockFunctionUnique("glImportSemaphoreFdEXT");
   interface_->ImportSemaphoreFdEXT(semaphore, handleType, fd);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glImportSemaphoreWin32HandleEXT(GLuint semaphore,
-                                                      GLenum handleType,
-                                                      void* handle) {
-  MakeGlMockFunctionUnique("glImportSemaphoreWin32HandleEXT");
-  interface_->ImportSemaphoreWin32HandleEXT(semaphore, handleType, handle);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glImportSemaphoreZirconHandleANGLE(GLuint semaphore,
-                                                         GLenum handleType,
-                                                         GLuint handle) {
-  MakeGlMockFunctionUnique("glImportSemaphoreZirconHandleANGLE");
-  interface_->ImportSemaphoreZirconHandleANGLE(semaphore, handleType, handle);
 }
 
 void GL_BINDING_CALL
@@ -2355,12 +1954,6 @@ MockGLInterface::Mock_glInvalidateSubFramebuffer(GLenum target,
                                        y, width, height);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glInvalidateTextureANGLE(GLenum target) {
-  MakeGlMockFunctionUnique("glInvalidateTextureANGLE");
-  interface_->InvalidateTextureANGLE(target);
-}
-
 GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsBuffer(GLuint buffer) {
   MakeGlMockFunctionUnique("glIsBuffer");
   return interface_->IsBuffer(buffer);
@@ -2369,12 +1962,6 @@ GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsBuffer(GLuint buffer) {
 GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsEnabled(GLenum cap) {
   MakeGlMockFunctionUnique("glIsEnabled");
   return interface_->IsEnabled(cap);
-}
-
-GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsEnablediOES(GLenum target,
-                                                                GLuint index) {
-  MakeGlMockFunctionUnique("glIsEnablediOES");
-  return interface_->IsEnablediOES(target, index);
 }
 
 GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsFenceNV(GLuint fence) {
@@ -2391,16 +1978,6 @@ MockGLInterface::Mock_glIsFramebuffer(GLuint framebuffer) {
 GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsProgram(GLuint program) {
   MakeGlMockFunctionUnique("glIsProgram");
   return interface_->IsProgram(program);
-}
-
-GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsQuery(GLuint query) {
-  MakeGlMockFunctionUnique("glIsQuery");
-  return interface_->IsQuery(query);
-}
-
-GLboolean GL_BINDING_CALL MockGLInterface::Mock_glIsQueryEXT(GLuint query) {
-  MakeGlMockFunctionUnique("glIsQueryEXT");
-  return interface_->IsQuery(query);
 }
 
 GLboolean GL_BINDING_CALL
@@ -2574,14 +2151,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glObjectLabelKHR(GLenum identifier,
   interface_->ObjectLabelKHR(identifier, name, length, label);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glObjectPtrLabelKHR(void* ptr,
-                                          GLsizei length,
-                                          const char* label) {
-  MakeGlMockFunctionUnique("glObjectPtrLabelKHR");
-  interface_->ObjectPtrLabelKHR(ptr, length, label);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glPatchParameteriOES(GLenum pname,
                                                                 GLint value) {
   MakeGlMockFunctionUnique("glPatchParameteriOES");
@@ -2602,12 +2171,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glPixelStorei(GLenum pname,
                                                          GLint param) {
   MakeGlMockFunctionUnique("glPixelStorei");
   interface_->PixelStorei(pname, param);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glPointParameteri(GLenum pname,
-                                                             GLint param) {
-  MakeGlMockFunctionUnique("glPointParameteri");
-  interface_->PointParameteri(pname, param);
 }
 
 void GL_BINDING_CALL MockGLInterface::Mock_glPolygonMode(GLenum face,
@@ -2644,12 +2207,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glPopDebugGroupKHR() {
 void GL_BINDING_CALL MockGLInterface::Mock_glPopGroupMarkerEXT(void) {
   MakeGlMockFunctionUnique("glPopGroupMarkerEXT");
   interface_->PopGroupMarkerEXT();
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glPrimitiveRestartIndex(GLuint index) {
-  MakeGlMockFunctionUnique("glPrimitiveRestartIndex");
-  interface_->PrimitiveRestartIndex(index);
 }
 
 void GL_BINDING_CALL MockGLInterface::Mock_glProgramBinary(GLuint program,
@@ -2734,11 +2291,6 @@ MockGLInterface::Mock_glReadPixelsRobustANGLE(GLint x,
   MakeGlMockFunctionUnique("glReadPixelsRobustANGLE");
   interface_->ReadPixelsRobustANGLE(x, y, width, height, format, type, bufSize,
                                     length, columns, rows, pixels);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glReleaseShaderCompiler(void) {
-  MakeGlMockFunctionUnique("glReleaseShaderCompiler");
-  interface_->ReleaseShaderCompiler();
 }
 
 void GL_BINDING_CALL
@@ -2840,23 +2392,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glSamplerParameterf(GLuint sampler,
   interface_->SamplerParameterf(sampler, pname, param);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glSamplerParameterfv(GLuint sampler,
-                                           GLenum pname,
-                                           const GLfloat* params) {
-  MakeGlMockFunctionUnique("glSamplerParameterfv");
-  interface_->SamplerParameterfv(sampler, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glSamplerParameterfvRobustANGLE(GLuint sampler,
-                                                      GLenum pname,
-                                                      GLsizei bufSize,
-                                                      const GLfloat* param) {
-  MakeGlMockFunctionUnique("glSamplerParameterfvRobustANGLE");
-  interface_->SamplerParameterfvRobustANGLE(sampler, pname, bufSize, param);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glSamplerParameteri(GLuint sampler,
                                                                GLenum pname,
                                                                GLint param) {
@@ -2872,15 +2407,6 @@ MockGLInterface::Mock_glSamplerParameteriv(GLuint sampler,
   interface_->SamplerParameteriv(sampler, pname, params);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glSamplerParameterivRobustANGLE(GLuint sampler,
-                                                      GLenum pname,
-                                                      GLsizei bufSize,
-                                                      const GLint* param) {
-  MakeGlMockFunctionUnique("glSamplerParameterivRobustANGLE");
-  interface_->SamplerParameterivRobustANGLE(sampler, pname, bufSize, param);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glScissor(GLint x,
                                                      GLint y,
                                                      GLsizei width,
@@ -2893,15 +2419,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glSetFenceNV(GLuint fence,
                                                         GLenum condition) {
   MakeGlMockFunctionUnique("glSetFenceNV");
   interface_->SetFenceNV(fence, condition);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glShaderBinary(GLsizei n,
-                                                          const GLuint* shaders,
-                                                          GLenum binaryformat,
-                                                          const void* binary,
-                                                          GLsizei length) {
-  MakeGlMockFunctionUnique("glShaderBinary");
-  interface_->ShaderBinary(n, shaders, binaryformat, binary, length);
 }
 
 void GL_BINDING_CALL
@@ -3030,20 +2547,6 @@ void GL_BINDING_CALL MockGLInterface::Mock_glTexImage2D(GLenum target,
 }
 
 void GL_BINDING_CALL
-MockGLInterface::Mock_glTexImage2DExternalANGLE(GLenum target,
-                                                GLint level,
-                                                GLint internalformat,
-                                                GLsizei width,
-                                                GLsizei height,
-                                                GLint border,
-                                                GLenum format,
-                                                GLenum type) {
-  MakeGlMockFunctionUnique("glTexImage2DExternalANGLE");
-  interface_->TexImage2DExternalANGLE(target, level, internalformat, width,
-                                      height, border, format, type);
-}
-
-void GL_BINDING_CALL
 MockGLInterface::Mock_glTexImage2DRobustANGLE(GLenum target,
                                               GLint level,
                                               GLint internalformat,
@@ -3058,21 +2561,6 @@ MockGLInterface::Mock_glTexImage2DRobustANGLE(GLenum target,
   interface_->TexImage2DRobustANGLE(target, level, internalformat, width,
                                     height, border, format, type, bufSize,
                                     pixels);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glTexImage3D(GLenum target,
-                                                        GLint level,
-                                                        GLint internalformat,
-                                                        GLsizei width,
-                                                        GLsizei height,
-                                                        GLsizei depth,
-                                                        GLint border,
-                                                        GLenum format,
-                                                        GLenum type,
-                                                        const void* pixels) {
-  MakeGlMockFunctionUnique("glTexImage3D");
-  interface_->TexImage3D(target, level, internalformat, width, height, depth,
-                         border, format, type, pixels);
 }
 
 void GL_BINDING_CALL
@@ -3108,15 +2596,6 @@ MockGLInterface::Mock_glTexParameterfv(GLenum target,
   interface_->TexParameterfv(target, pname, params);
 }
 
-void GL_BINDING_CALL
-MockGLInterface::Mock_glTexParameterfvRobustANGLE(GLenum target,
-                                                  GLenum pname,
-                                                  GLsizei bufSize,
-                                                  const GLfloat* params) {
-  MakeGlMockFunctionUnique("glTexParameterfvRobustANGLE");
-  interface_->TexParameterfvRobustANGLE(target, pname, bufSize, params);
-}
-
 void GL_BINDING_CALL MockGLInterface::Mock_glTexParameteri(GLenum target,
                                                            GLenum pname,
                                                            GLint param) {
@@ -3130,15 +2609,6 @@ MockGLInterface::Mock_glTexParameteriv(GLenum target,
                                        const GLint* params) {
   MakeGlMockFunctionUnique("glTexParameteriv");
   interface_->TexParameteriv(target, pname, params);
-}
-
-void GL_BINDING_CALL
-MockGLInterface::Mock_glTexParameterivRobustANGLE(GLenum target,
-                                                  GLenum pname,
-                                                  GLsizei bufSize,
-                                                  const GLint* params) {
-  MakeGlMockFunctionUnique("glTexParameterivRobustANGLE");
-  interface_->TexParameterivRobustANGLE(target, pname, bufSize, params);
 }
 
 void GL_BINDING_CALL MockGLInterface::Mock_glTexStorage2D(GLenum target,
@@ -3229,22 +2699,6 @@ MockGLInterface::Mock_glTexSubImage2DRobustANGLE(GLenum target,
   MakeGlMockFunctionUnique("glTexSubImage2DRobustANGLE");
   interface_->TexSubImage2DRobustANGLE(target, level, xoffset, yoffset, width,
                                        height, format, type, bufSize, pixels);
-}
-
-void GL_BINDING_CALL MockGLInterface::Mock_glTexSubImage3D(GLenum target,
-                                                           GLint level,
-                                                           GLint xoffset,
-                                                           GLint yoffset,
-                                                           GLint zoffset,
-                                                           GLsizei width,
-                                                           GLsizei height,
-                                                           GLsizei depth,
-                                                           GLenum format,
-                                                           GLenum type,
-                                                           const void* pixels) {
-  MakeGlMockFunctionUnique("glTexSubImage3D");
-  interface_->TexSubImage3D(target, level, xoffset, yoffset, zoffset, width,
-                            height, depth, format, type, pixels);
 }
 
 void GL_BINDING_CALL
@@ -3803,9 +3257,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glBlitFramebufferANGLE);
   if (strcmp(name, "glBlitFramebufferNV") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glBlitFramebufferNV);
-  if (strcmp(name, "glBlobCacheCallbacksANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glBlobCacheCallbacksANGLE);
   if (strcmp(name, "glBufferData") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glBufferData);
   if (strcmp(name, "glBufferSubData") == 0)
@@ -3852,8 +3303,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glCompressedTexImage2DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glCompressedTexImage2DRobustANGLE);
-  if (strcmp(name, "glCompressedTexImage3D") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glCompressedTexImage3D);
   if (strcmp(name, "glCompressedTexImage3DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glCompressedTexImage3DRobustANGLE);
@@ -3863,9 +3312,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glCompressedTexSubImage2DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glCompressedTexSubImage2DRobustANGLE);
-  if (strcmp(name, "glCompressedTexSubImage3D") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glCompressedTexSubImage3D);
   if (strcmp(name, "glCompressedTexSubImage3DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glCompressedTexSubImage3DRobustANGLE);
@@ -3947,9 +3393,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glDetachShader);
   if (strcmp(name, "glDisable") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glDisable);
-  if (strcmp(name, "glDisableExtensionANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glDisableExtensionANGLE);
   if (strcmp(name, "glDisableVertexAttribArray") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glDisableVertexAttribArray);
@@ -3993,9 +3436,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
         Mock_glDrawElementsInstancedBaseVertexBaseInstanceEXT);
   if (strcmp(name, "glDrawRangeElements") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glDrawRangeElements);
-  if (strcmp(name, "glEGLImageTargetRenderbufferStorageOES") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glEGLImageTargetRenderbufferStorageOES);
   if (strcmp(name, "glEGLImageTargetTexture2DOES") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glEGLImageTargetTexture2DOES);
@@ -4009,10 +3449,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glEndPixelLocalStorageANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glEndPixelLocalStorageANGLE);
-  if (strcmp(name, "glEndPixelLocalStorageImplicitANGLE") == 0) {
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glEndPixelLocalStorageImplicitANGLE);
-  }
   if (strcmp(name, "glEndQuery") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glEndQuery);
   if (strcmp(name, "glEndQueryEXT") == 0)
@@ -4035,9 +3471,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glFlushMappedBufferRangeEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glFlushMappedBufferRangeEXT);
-  if (strcmp(name, "glFramebufferMemorylessPixelLocalStorageANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glFramebufferMemorylessPixelLocalStorageANGLE);
   if (strcmp(name, "glFramebufferParameteriMESA") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glFramebufferParameteriMESA);
@@ -4120,8 +3553,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
         Mock_glGetActiveUniformBlockivRobustANGLE);
   if (strcmp(name, "glGetActiveUniformsiv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetActiveUniformsiv);
-  if (strcmp(name, "glGetAttachedShaders") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetAttachedShaders);
   if (strcmp(name, "glGetAttribLocation") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetAttribLocation);
   if (strcmp(name, "glGetBooleanv") == 0)
@@ -4129,30 +3560,20 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetBooleanvRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetBooleanvRobustANGLE);
-  if (strcmp(name, "glGetBufferParameteri64vRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetBufferParameteri64vRobustANGLE);
   if (strcmp(name, "glGetBufferParameteriv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetBufferParameteriv);
   if (strcmp(name, "glGetBufferParameterivRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetBufferParameterivRobustANGLE);
-  if (strcmp(name, "glGetBufferPointervRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetBufferPointervRobustANGLE);
   if (strcmp(name, "glGetDebugMessageLogKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetDebugMessageLogKHR);
   if (strcmp(name, "glGetError") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetError);
-  if (strcmp(name, "glGetFenceivNV") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetFenceivNV);
   if (strcmp(name, "glGetFloatv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetFloatv);
   if (strcmp(name, "glGetFloatvRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetFloatvRobustANGLE);
-  if (strcmp(name, "glGetFragDataIndexEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetFragDataIndexEXT);
   if (strcmp(name, "glGetFragDataLocation") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetFragDataLocation);
   if (strcmp(name, "glGetFramebufferAttachmentParameteriv") == 0)
@@ -4161,16 +3582,10 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetFramebufferAttachmentParameterivRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetFramebufferAttachmentParameterivRobustANGLE);
-  if (strcmp(name, "glGetFramebufferPixelLocalStorageParameterfvANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetFramebufferPixelLocalStorageParameterfvANGLE);
   if (strcmp(name, "glGetFramebufferPixelLocalStorageParameterfvRobustANGLE") ==
       0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetFramebufferPixelLocalStorageParameterfvRobustANGLE);
-  if (strcmp(name, "glGetFramebufferPixelLocalStorageParameterivANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetFramebufferPixelLocalStorageParameterivANGLE);
   if (strcmp(name, "glGetFramebufferPixelLocalStorageParameterivRobustANGLE") ==
       0)
     return reinterpret_cast<GLFunctionPointerType>(
@@ -4181,8 +3596,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetGraphicsResetStatusKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetGraphicsResetStatusKHR);
-  if (strcmp(name, "glGetInteger64i_v") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetInteger64i_v);
   if (strcmp(name, "glGetInteger64i_vRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetInteger64i_vRobustANGLE);
@@ -4191,8 +3604,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetInteger64vRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetInteger64vRobustANGLE);
-  if (strcmp(name, "glGetIntegeri_v") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetIntegeri_v);
   if (strcmp(name, "glGetIntegeri_vRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetIntegeri_vRobustANGLE);
@@ -4201,23 +3612,11 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetIntegervRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetIntegervRobustANGLE);
-  if (strcmp(name, "glGetInternalformatSampleivNV") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetInternalformatSampleivNV);
   if (strcmp(name, "glGetInternalformativ") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetInternalformativ);
   if (strcmp(name, "glGetInternalformativRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetInternalformativRobustANGLE);
-  if (strcmp(name, "glGetMultisamplefvRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetMultisamplefvRobustANGLE);
-  if (strcmp(name, "glGetObjectLabelKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetObjectLabelKHR);
-  if (strcmp(name, "glGetObjectPtrLabelKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetObjectPtrLabelKHR);
-  if (strcmp(name, "glGetPointervKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetPointervKHR);
   if (strcmp(name, "glGetProgramBinary") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetProgramBinary);
   if (strcmp(name, "glGetProgramBinaryOES") == 0)
@@ -4232,49 +3631,26 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetQueryObjecti64vEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetQueryObjecti64vEXT);
-  if (strcmp(name, "glGetQueryObjecti64vRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetQueryObjecti64vRobustANGLE);
-  if (strcmp(name, "glGetQueryObjectivEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetQueryObjectivEXT);
-  if (strcmp(name, "glGetQueryObjectivRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetQueryObjectivRobustANGLE);
   if (strcmp(name, "glGetQueryObjectui64vEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetQueryObjectui64vEXT);
-  if (strcmp(name, "glGetQueryObjectui64vRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetQueryObjectui64vRobustANGLE);
   if (strcmp(name, "glGetQueryObjectuiv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetQueryObjectuiv);
   if (strcmp(name, "glGetQueryObjectuivEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetQueryObjectuivEXT);
-  if (strcmp(name, "glGetQueryObjectuivRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetQueryObjectuivRobustANGLE);
   if (strcmp(name, "glGetQueryiv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetQueryiv);
   if (strcmp(name, "glGetQueryivEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetQueryivEXT);
-  if (strcmp(name, "glGetQueryivRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetQueryivRobustANGLE);
   if (strcmp(name, "glGetRenderbufferParameteriv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetRenderbufferParameteriv);
   if (strcmp(name, "glGetRenderbufferParameterivRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetRenderbufferParameterivRobustANGLE);
-  if (strcmp(name, "glGetSamplerParameterfv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetSamplerParameterfv);
   if (strcmp(name, "glGetSamplerParameterfvRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetSamplerParameterfvRobustANGLE);
-  if (strcmp(name, "glGetSamplerParameteriv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetSamplerParameteriv);
   if (strcmp(name, "glGetSamplerParameterivRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetSamplerParameterivRobustANGLE);
@@ -4283,8 +3659,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetShaderPrecisionFormat") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetShaderPrecisionFormat);
-  if (strcmp(name, "glGetShaderSource") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetShaderSource);
   if (strcmp(name, "glGetShaderiv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetShaderiv);
   if (strcmp(name, "glGetShaderivRobustANGLE") == 0)
@@ -4294,22 +3668,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetString);
   if (strcmp(name, "glGetStringi") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetStringi);
-  if (strcmp(name, "glGetSynciv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetSynciv);
-  if (strcmp(name, "glGetTexLevelParameterfvANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetTexLevelParameterfvANGLE);
-  if (strcmp(name, "glGetTexLevelParameterfvRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetTexLevelParameterfvRobustANGLE);
-  if (strcmp(name, "glGetTexLevelParameterivANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetTexLevelParameterivANGLE);
-  if (strcmp(name, "glGetTexLevelParameterivRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glGetTexLevelParameterivRobustANGLE);
-  if (strcmp(name, "glGetTexParameterfv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetTexParameterfv);
   if (strcmp(name, "glGetTexParameterfvRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetTexParameterfvRobustANGLE);
@@ -4330,18 +3688,12 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetUniformIndices);
   if (strcmp(name, "glGetUniformLocation") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glGetUniformLocation);
-  if (strcmp(name, "glGetUniformfv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetUniformfv);
   if (strcmp(name, "glGetUniformfvRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetUniformfvRobustANGLE);
-  if (strcmp(name, "glGetUniformiv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetUniformiv);
   if (strcmp(name, "glGetUniformivRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetUniformivRobustANGLE);
-  if (strcmp(name, "glGetUniformuiv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetUniformuiv);
   if (strcmp(name, "glGetUniformuivRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetUniformuivRobustANGLE);
@@ -4357,8 +3709,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glGetVertexAttribPointervRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetVertexAttribPointervRobustANGLE);
-  if (strcmp(name, "glGetVertexAttribfv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glGetVertexAttribfv);
   if (strcmp(name, "glGetVertexAttribfvRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glGetVertexAttribfvRobustANGLE);
@@ -4371,20 +3721,8 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glHint);
   if (strcmp(name, "glImportMemoryFdEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glImportMemoryFdEXT);
-  if (strcmp(name, "glImportMemoryWin32HandleEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glImportMemoryWin32HandleEXT);
-  if (strcmp(name, "glImportMemoryZirconHandleANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glImportMemoryZirconHandleANGLE);
   if (strcmp(name, "glImportSemaphoreFdEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glImportSemaphoreFdEXT);
-  if (strcmp(name, "glImportSemaphoreWin32HandleEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glImportSemaphoreWin32HandleEXT);
-  if (strcmp(name, "glImportSemaphoreZirconHandleANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glImportSemaphoreZirconHandleANGLE);
   if (strcmp(name, "glInsertEventMarkerEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glInsertEventMarkerEXT);
   if (strcmp(name, "glInvalidateFramebuffer") == 0)
@@ -4393,25 +3731,16 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glInvalidateSubFramebuffer") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glInvalidateSubFramebuffer);
-  if (strcmp(name, "glInvalidateTextureANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glInvalidateTextureANGLE);
   if (strcmp(name, "glIsBuffer") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glIsBuffer);
   if (strcmp(name, "glIsEnabled") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glIsEnabled);
-  if (strcmp(name, "glIsEnablediOES") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glIsEnablediOES);
   if (strcmp(name, "glIsFenceNV") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glIsFenceNV);
   if (strcmp(name, "glIsFramebuffer") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glIsFramebuffer);
   if (strcmp(name, "glIsProgram") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glIsProgram);
-  if (strcmp(name, "glIsQuery") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glIsQuery);
-  if (strcmp(name, "glIsQueryEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glIsQueryEXT);
   if (strcmp(name, "glIsRenderbuffer") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glIsRenderbuffer);
   if (strcmp(name, "glIsSampler") == 0)
@@ -4464,8 +3793,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
         Mock_glMultiDrawElementsInstancedBaseVertexBaseInstanceANGLE);
   if (strcmp(name, "glObjectLabelKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glObjectLabelKHR);
-  if (strcmp(name, "glObjectPtrLabelKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glObjectPtrLabelKHR);
   if (strcmp(name, "glPatchParameteriOES") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glPatchParameteriOES);
   if (strcmp(name, "glPauseTransformFeedback") == 0)
@@ -4476,8 +3803,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
         Mock_glPixelLocalStorageBarrierANGLE);
   if (strcmp(name, "glPixelStorei") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glPixelStorei);
-  if (strcmp(name, "glPointParameteri") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glPointParameteri);
   if (strcmp(name, "glPolygonMode") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glPolygonMode);
   if (strcmp(name, "glPolygonModeANGLE") == 0)
@@ -4491,9 +3816,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glPopDebugGroupKHR);
   if (strcmp(name, "glPopGroupMarkerEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glPopGroupMarkerEXT);
-  if (strcmp(name, "glPrimitiveRestartIndex") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glPrimitiveRestartIndex);
   if (strcmp(name, "glProgramBinary") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glProgramBinary);
   if (strcmp(name, "glProgramBinaryOES") == 0)
@@ -4515,9 +3837,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glReadPixelsRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glReadPixelsRobustANGLE);
-  if (strcmp(name, "glReleaseShaderCompiler") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glReleaseShaderCompiler);
   if (strcmp(name, "glReleaseTexturesANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glReleaseTexturesANGLE);
   if (strcmp(name, "glRenderbufferStorage") == 0)
@@ -4547,24 +3866,14 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glSampleCoverage);
   if (strcmp(name, "glSamplerParameterf") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glSamplerParameterf);
-  if (strcmp(name, "glSamplerParameterfv") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glSamplerParameterfv);
-  if (strcmp(name, "glSamplerParameterfvRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glSamplerParameterfvRobustANGLE);
   if (strcmp(name, "glSamplerParameteri") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glSamplerParameteri);
   if (strcmp(name, "glSamplerParameteriv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glSamplerParameteriv);
-  if (strcmp(name, "glSamplerParameterivRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glSamplerParameterivRobustANGLE);
   if (strcmp(name, "glScissor") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glScissor);
   if (strcmp(name, "glSetFenceNV") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glSetFenceNV);
-  if (strcmp(name, "glShaderBinary") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glShaderBinary);
   if (strcmp(name, "glShaderSource") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glShaderSource);
   if (strcmp(name, "glSignalSemaphoreEXT") == 0)
@@ -4595,14 +3904,9 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexBufferRangeOES);
   if (strcmp(name, "glTexImage2D") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexImage2D);
-  if (strcmp(name, "glTexImage2DExternalANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glTexImage2DExternalANGLE);
   if (strcmp(name, "glTexImage2DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glTexImage2DRobustANGLE);
-  if (strcmp(name, "glTexImage3D") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glTexImage3D);
   if (strcmp(name, "glTexImage3DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glTexImage3DRobustANGLE);
@@ -4610,16 +3914,10 @@ MockGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexParameterf);
   if (strcmp(name, "glTexParameterfv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexParameterfv);
-  if (strcmp(name, "glTexParameterfvRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glTexParameterfvRobustANGLE);
   if (strcmp(name, "glTexParameteri") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexParameteri);
   if (strcmp(name, "glTexParameteriv") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexParameteriv);
-  if (strcmp(name, "glTexParameterivRobustANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_glTexParameterivRobustANGLE);
   if (strcmp(name, "glTexStorage2D") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_glTexStorage2D);
   if (strcmp(name, "glTexStorage2DEXT") == 0)
@@ -4636,8 +3934,6 @@ MockGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "glTexSubImage2DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glTexSubImage2DRobustANGLE);
-  if (strcmp(name, "glTexSubImage3D") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_glTexSubImage3D);
   if (strcmp(name, "glTexSubImage3DRobustANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_glTexSubImage3DRobustANGLE);

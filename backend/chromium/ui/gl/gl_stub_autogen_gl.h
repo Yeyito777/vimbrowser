@@ -83,9 +83,6 @@ void glBlitFramebufferFn(GLint srcX0,
                          GLint dstY1,
                          GLbitfield mask,
                          GLenum filter) override {}
-void glBlobCacheCallbacksANGLEFn(GLSETBLOBPROCANGLE set,
-                                 GLGETBLOBPROCANGLE get,
-                                 const void* userData) override {}
 void glBufferDataFn(GLenum target,
                     GLsizeiptr size,
                     const void* data,
@@ -163,15 +160,6 @@ void glCompressedTexImage2DRobustANGLEFn(GLenum target,
                                          GLsizei imageSize,
                                          GLsizei dataSize,
                                          const void* data) override {}
-void glCompressedTexImage3DFn(GLenum target,
-                              GLint level,
-                              GLenum internalformat,
-                              GLsizei width,
-                              GLsizei height,
-                              GLsizei depth,
-                              GLint border,
-                              GLsizei imageSize,
-                              const void* data) override {}
 void glCompressedTexImage3DRobustANGLEFn(GLenum target,
                                          GLint level,
                                          GLenum internalformat,
@@ -201,17 +189,6 @@ void glCompressedTexSubImage2DRobustANGLEFn(GLenum target,
                                             GLsizei imageSize,
                                             GLsizei dataSize,
                                             const void* data) override {}
-void glCompressedTexSubImage3DFn(GLenum target,
-                                 GLint level,
-                                 GLint xoffset,
-                                 GLint yoffset,
-                                 GLint zoffset,
-                                 GLsizei width,
-                                 GLsizei height,
-                                 GLsizei depth,
-                                 GLenum format,
-                                 GLsizei imageSize,
-                                 const void* data) override {}
 void glCompressedTexSubImage3DRobustANGLEFn(GLenum target,
                                             GLint level,
                                             GLint xoffset,
@@ -319,7 +296,6 @@ void glDepthRangeFn(GLclampd zNear, GLclampd zFar) override {}
 void glDepthRangefFn(GLclampf zNear, GLclampf zFar) override {}
 void glDetachShaderFn(GLuint program, GLuint shader) override {}
 void glDisableFn(GLenum cap) override {}
-void glDisableExtensionANGLEFn(const char* name) override {}
 void glDisableiOESFn(GLenum target, GLuint index) override {}
 void glDisableVertexAttribArrayFn(GLuint index) override {}
 void glDiscardFramebufferEXTFn(GLenum target,
@@ -360,8 +336,6 @@ void glDrawRangeElementsFn(GLenum mode,
                            GLsizei count,
                            GLenum type,
                            const void* indices) override {}
-void glEGLImageTargetRenderbufferStorageOESFn(GLenum target,
-                                              GLeglImageOES image) override {}
 void glEGLImageTargetTexture2DOESFn(GLenum target,
                                     GLeglImageOES image) override {}
 void glEnableFn(GLenum cap) override {}
@@ -369,7 +343,6 @@ void glEnableiOESFn(GLenum target, GLuint index) override {}
 void glEnableVertexAttribArrayFn(GLuint index) override {}
 void glEndPixelLocalStorageANGLEFn(GLsizei n, const GLenum* storeops) override {
 }
-void glEndPixelLocalStorageImplicitANGLEFn() override {}
 void glEndQueryFn(GLenum target) override {}
 void glEndTilingQCOMFn(GLbitfield preserveMask) override {}
 void glEndTransformFeedbackFn() override {}
@@ -380,10 +353,6 @@ void glFlushFn() override {}
 void glFlushMappedBufferRangeFn(GLenum target,
                                 GLintptr offset,
                                 GLsizeiptr length) override {}
-void glFramebufferMemorylessPixelLocalStorageANGLEFn(
-    GLint plane,
-    GLenum internalformat,
-    GLbitfield usage) override {}
 void glFramebufferParameteriMESAFn(GLenum target,
                                    GLenum pname,
                                    GLint param) override {}
@@ -474,21 +443,12 @@ void glGetActiveUniformsivFn(GLuint program,
                              const GLuint* uniformIndices,
                              GLenum pname,
                              GLint* params) override {}
-void glGetAttachedShadersFn(GLuint program,
-                            GLsizei maxcount,
-                            GLsizei* count,
-                            GLuint* shaders) override {}
 GLint glGetAttribLocationFn(GLuint program, const char* name) override;
 void glGetBooleanvFn(GLenum pname, GLboolean* params) override {}
 void glGetBooleanvRobustANGLEFn(GLenum pname,
                                 GLsizei bufSize,
                                 GLsizei* length,
                                 GLboolean* data) override {}
-void glGetBufferParameteri64vRobustANGLEFn(GLenum target,
-                                           GLenum pname,
-                                           GLsizei bufSize,
-                                           GLsizei* length,
-                                           GLint64* params) override {}
 void glGetBufferParameterivFn(GLenum target,
                               GLenum pname,
                               GLint* params) override {}
@@ -497,11 +457,6 @@ void glGetBufferParameterivRobustANGLEFn(GLenum target,
                                          GLsizei bufSize,
                                          GLsizei* length,
                                          GLint* params) override {}
-void glGetBufferPointervRobustANGLEFn(GLenum target,
-                                      GLenum pname,
-                                      GLsizei bufSize,
-                                      GLsizei* length,
-                                      void** params) override {}
 GLuint glGetDebugMessageLogKHRFn(GLuint count,
                                  GLsizei bufSize,
                                  GLenum* sources,
@@ -511,13 +466,11 @@ GLuint glGetDebugMessageLogKHRFn(GLuint count,
                                  GLsizei* lengths,
                                  char* messageLog) override;
 GLenum glGetErrorFn() override;
-void glGetFenceivNVFn(GLuint fence, GLenum pname, GLint* params) override {}
 void glGetFloatvFn(GLenum pname, GLfloat* params) override {}
 void glGetFloatvRobustANGLEFn(GLenum pname,
                               GLsizei bufSize,
                               GLsizei* length,
                               GLfloat* data) override {}
-GLint glGetFragDataIndexFn(GLuint program, const char* name) override;
 GLint glGetFragDataLocationFn(GLuint program, const char* name) override;
 void glGetFramebufferAttachmentParameterivEXTFn(GLenum target,
                                                 GLenum attachment,
@@ -530,20 +483,12 @@ void glGetFramebufferAttachmentParameterivRobustANGLEFn(
     GLsizei bufSize,
     GLsizei* length,
     GLint* params) override {}
-void glGetFramebufferPixelLocalStorageParameterfvANGLEFn(
-    GLint plane,
-    GLenum pname,
-    GLfloat* params) override {}
 void glGetFramebufferPixelLocalStorageParameterfvRobustANGLEFn(
     GLint plane,
     GLenum pname,
     GLsizei bufSize,
     GLsizei* length,
     GLfloat* params) override {}
-void glGetFramebufferPixelLocalStorageParameterivANGLEFn(
-    GLint plane,
-    GLenum pname,
-    GLint* params) override {}
 void glGetFramebufferPixelLocalStorageParameterivRobustANGLEFn(
     GLint plane,
     GLenum pname,
@@ -551,7 +496,6 @@ void glGetFramebufferPixelLocalStorageParameterivRobustANGLEFn(
     GLsizei* length,
     GLint* params) override {}
 GLenum glGetGraphicsResetStatusARBFn() override;
-void glGetInteger64i_vFn(GLenum target, GLuint index, GLint64* data) override {}
 void glGetInteger64i_vRobustANGLEFn(GLenum target,
                                     GLuint index,
                                     GLsizei bufSize,
@@ -562,7 +506,6 @@ void glGetInteger64vRobustANGLEFn(GLenum pname,
                                   GLsizei bufSize,
                                   GLsizei* length,
                                   GLint64* data) override {}
-void glGetIntegeri_vFn(GLenum target, GLuint index, GLint* data) override {}
 void glGetIntegeri_vRobustANGLEFn(GLenum target,
                                   GLuint index,
                                   GLsizei bufSize,
@@ -584,27 +527,6 @@ void glGetInternalformativRobustANGLEFn(GLenum target,
                                         GLsizei bufSize,
                                         GLsizei* length,
                                         GLint* params) override {}
-void glGetInternalformatSampleivNVFn(GLenum target,
-                                     GLenum internalformat,
-                                     GLsizei samples,
-                                     GLenum pname,
-                                     GLsizei bufSize,
-                                     GLint* params) override {}
-void glGetMultisamplefvRobustANGLEFn(GLenum pname,
-                                     GLuint index,
-                                     GLsizei bufSize,
-                                     GLsizei* length,
-                                     GLfloat* val) override {}
-void glGetObjectLabelKHRFn(GLenum identifier,
-                           GLuint name,
-                           GLsizei bufSize,
-                           GLsizei* length,
-                           char* label) override {}
-void glGetObjectPtrLabelKHRFn(void* ptr,
-                              GLsizei bufSize,
-                              GLsizei* length,
-                              char* label) override {}
-void glGetPointervKHRFn(GLenum pname, void** params) override {}
 void glGetProgramBinaryFn(GLuint program,
                           GLsizei bufSize,
                           GLsizei* length,
@@ -621,38 +543,12 @@ void glGetProgramivRobustANGLEFn(GLuint program,
                                  GLsizei* length,
                                  GLint* params) override {}
 void glGetQueryivFn(GLenum target, GLenum pname, GLint* params) override {}
-void glGetQueryivRobustANGLEFn(GLenum target,
-                               GLenum pname,
-                               GLsizei bufSize,
-                               GLsizei* length,
-                               GLint* params) override {}
 void glGetQueryObjecti64vFn(GLuint id, GLenum pname, GLint64* params) override {
 }
-void glGetQueryObjecti64vRobustANGLEFn(GLuint id,
-                                       GLenum pname,
-                                       GLsizei bufSize,
-                                       GLsizei* length,
-                                       GLint64* params) override {}
-void glGetQueryObjectivFn(GLuint id, GLenum pname, GLint* params) override {}
-void glGetQueryObjectivRobustANGLEFn(GLuint id,
-                                     GLenum pname,
-                                     GLsizei bufSize,
-                                     GLsizei* length,
-                                     GLint* params) override {}
 void glGetQueryObjectui64vFn(GLuint id,
                              GLenum pname,
                              GLuint64* params) override {}
-void glGetQueryObjectui64vRobustANGLEFn(GLuint id,
-                                        GLenum pname,
-                                        GLsizei bufSize,
-                                        GLsizei* length,
-                                        GLuint64* params) override {}
 void glGetQueryObjectuivFn(GLuint id, GLenum pname, GLuint* params) override {}
-void glGetQueryObjectuivRobustANGLEFn(GLuint id,
-                                      GLenum pname,
-                                      GLsizei bufSize,
-                                      GLsizei* length,
-                                      GLuint* params) override {}
 void glGetRenderbufferParameterivEXTFn(GLenum target,
                                        GLenum pname,
                                        GLint* params) override {}
@@ -661,17 +557,11 @@ void glGetRenderbufferParameterivRobustANGLEFn(GLenum target,
                                                GLsizei bufSize,
                                                GLsizei* length,
                                                GLint* params) override {}
-void glGetSamplerParameterfvFn(GLuint sampler,
-                               GLenum pname,
-                               GLfloat* params) override {}
 void glGetSamplerParameterfvRobustANGLEFn(GLuint sampler,
                                           GLenum pname,
                                           GLsizei bufSize,
                                           GLsizei* length,
                                           GLfloat* params) override {}
-void glGetSamplerParameterivFn(GLuint sampler,
-                               GLenum pname,
-                               GLint* params) override {}
 void glGetSamplerParameterivRobustANGLEFn(GLuint sampler,
                                           GLenum pname,
                                           GLsizei bufSize,
@@ -691,40 +581,8 @@ void glGetShaderPrecisionFormatFn(GLenum shadertype,
                                   GLenum precisiontype,
                                   GLint* range,
                                   GLint* precision) override {}
-void glGetShaderSourceFn(GLuint shader,
-                         GLsizei bufsize,
-                         GLsizei* length,
-                         char* source) override {}
 const GLubyte* glGetStringFn(GLenum name) override;
 const GLubyte* glGetStringiFn(GLenum name, GLuint index) override;
-void glGetSyncivFn(GLsync sync,
-                   GLenum pname,
-                   GLsizei bufSize,
-                   GLsizei* length,
-                   GLint* values) override {}
-void glGetTexLevelParameterfvANGLEFn(GLenum target,
-                                     GLint level,
-                                     GLenum pname,
-                                     GLfloat* params) override {}
-void glGetTexLevelParameterfvRobustANGLEFn(GLenum target,
-                                           GLint level,
-                                           GLenum pname,
-                                           GLsizei bufSize,
-                                           GLsizei* length,
-                                           GLfloat* params) override {}
-void glGetTexLevelParameterivANGLEFn(GLenum target,
-                                     GLint level,
-                                     GLenum pname,
-                                     GLint* params) override {}
-void glGetTexLevelParameterivRobustANGLEFn(GLenum target,
-                                           GLint level,
-                                           GLenum pname,
-                                           GLsizei bufSize,
-                                           GLsizei* length,
-                                           GLint* params) override {}
-void glGetTexParameterfvFn(GLenum target,
-                           GLenum pname,
-                           GLfloat* params) override {}
 void glGetTexParameterfvRobustANGLEFn(GLenum target,
                                       GLenum pname,
                                       GLsizei bufSize,
@@ -751,9 +609,6 @@ void glGetTranslatedShaderSourceANGLEFn(GLuint shader,
                                         char* source) override {}
 GLuint glGetUniformBlockIndexFn(GLuint program,
                                 const char* uniformBlockName) override;
-void glGetUniformfvFn(GLuint program,
-                      GLint location,
-                      GLfloat* params) override {}
 void glGetUniformfvRobustANGLEFn(GLuint program,
                                  GLint location,
                                  GLsizei bufSize,
@@ -763,24 +618,17 @@ void glGetUniformIndicesFn(GLuint program,
                            GLsizei uniformCount,
                            const char* const* uniformNames,
                            GLuint* uniformIndices) override {}
-void glGetUniformivFn(GLuint program, GLint location, GLint* params) override {}
 void glGetUniformivRobustANGLEFn(GLuint program,
                                  GLint location,
                                  GLsizei bufSize,
                                  GLsizei* length,
                                  GLint* params) override {}
 GLint glGetUniformLocationFn(GLuint program, const char* name) override;
-void glGetUniformuivFn(GLuint program,
-                       GLint location,
-                       GLuint* params) override {}
 void glGetUniformuivRobustANGLEFn(GLuint program,
                                   GLint location,
                                   GLsizei bufSize,
                                   GLsizei* length,
                                   GLuint* params) override {}
-void glGetVertexAttribfvFn(GLuint index,
-                           GLenum pname,
-                           GLfloat* params) override {}
 void glGetVertexAttribfvRobustANGLEFn(GLuint index,
                                       GLenum pname,
                                       GLsizei bufSize,
@@ -816,23 +664,9 @@ void glImportMemoryFdEXTFn(GLuint memory,
                            GLuint64 size,
                            GLenum handleType,
                            GLint fd) override {}
-void glImportMemoryWin32HandleEXTFn(GLuint memory,
-                                    GLuint64 size,
-                                    GLenum handleType,
-                                    void* handle) override {}
-void glImportMemoryZirconHandleANGLEFn(GLuint memory,
-                                       GLuint64 size,
-                                       GLenum handleType,
-                                       GLuint handle) override {}
 void glImportSemaphoreFdEXTFn(GLuint semaphore,
                               GLenum handleType,
                               GLint fd) override {}
-void glImportSemaphoreWin32HandleEXTFn(GLuint semaphore,
-                                       GLenum handleType,
-                                       void* handle) override {}
-void glImportSemaphoreZirconHandleANGLEFn(GLuint semaphore,
-                                          GLenum handleType,
-                                          GLuint handle) override {}
 void glInsertEventMarkerEXTFn(GLsizei length, const char* marker) override {}
 void glInvalidateFramebufferFn(GLenum target,
                                GLsizei numAttachments,
@@ -844,14 +678,11 @@ void glInvalidateSubFramebufferFn(GLenum target,
                                   GLint y,
                                   GLint width,
                                   GLint height) override {}
-void glInvalidateTextureANGLEFn(GLenum target) override {}
 GLboolean glIsBufferFn(GLuint buffer) override;
 GLboolean glIsEnabledFn(GLenum cap) override;
-GLboolean glIsEnablediOESFn(GLenum target, GLuint index) override;
 GLboolean glIsFenceNVFn(GLuint fence) override;
 GLboolean glIsFramebufferEXTFn(GLuint framebuffer) override;
 GLboolean glIsProgramFn(GLuint program) override;
-GLboolean glIsQueryFn(GLuint query) override;
 GLboolean glIsRenderbufferEXTFn(GLuint renderbuffer) override;
 GLboolean glIsSamplerFn(GLuint sampler) override;
 GLboolean glIsShaderFn(GLuint shader) override;
@@ -910,14 +741,10 @@ void glObjectLabelKHRFn(GLenum identifier,
                         GLuint name,
                         GLsizei length,
                         const char* label) override {}
-void glObjectPtrLabelKHRFn(void* ptr,
-                           GLsizei length,
-                           const char* label) override {}
 void glPatchParameteriOESFn(GLenum pname, GLint value) override {}
 void glPauseTransformFeedbackFn() override {}
 void glPixelLocalStorageBarrierANGLEFn() override {}
 void glPixelStoreiFn(GLenum pname, GLint param) override {}
-void glPointParameteriFn(GLenum pname, GLint param) override {}
 void glPolygonModeFn(GLenum face, GLenum mode) override {}
 void glPolygonModeANGLEFn(GLenum face, GLenum mode) override {}
 void glPolygonOffsetFn(GLfloat factor, GLfloat units) override {}
@@ -926,7 +753,6 @@ void glPolygonOffsetClampEXTFn(GLfloat factor,
                                GLfloat clamp) override {}
 void glPopDebugGroupKHRFn() override {}
 void glPopGroupMarkerEXTFn() override {}
-void glPrimitiveRestartIndexFn(GLuint index) override {}
 void glProgramBinaryFn(GLuint program,
                        GLenum binaryFormat,
                        const GLvoid* binary,
@@ -959,7 +785,6 @@ void glReadPixelsRobustANGLEFn(GLint x,
                                GLsizei* columns,
                                GLsizei* rows,
                                void* pixels) override {}
-void glReleaseShaderCompilerFn() override {}
 void glReleaseTexturesANGLEFn(GLuint numTextures,
                               const GLuint* textures,
                               GLenum* layouts) override {}
@@ -989,29 +814,13 @@ void glSampleCoverageFn(GLclampf value, GLboolean invert) override {}
 void glSamplerParameterfFn(GLuint sampler,
                            GLenum pname,
                            GLfloat param) override {}
-void glSamplerParameterfvFn(GLuint sampler,
-                            GLenum pname,
-                            const GLfloat* params) override {}
-void glSamplerParameterfvRobustANGLEFn(GLuint sampler,
-                                       GLenum pname,
-                                       GLsizei bufSize,
-                                       const GLfloat* param) override {}
 void glSamplerParameteriFn(GLuint sampler, GLenum pname, GLint param) override {
 }
 void glSamplerParameterivFn(GLuint sampler,
                             GLenum pname,
                             const GLint* params) override {}
-void glSamplerParameterivRobustANGLEFn(GLuint sampler,
-                                       GLenum pname,
-                                       GLsizei bufSize,
-                                       const GLint* param) override {}
 void glScissorFn(GLint x, GLint y, GLsizei width, GLsizei height) override {}
 void glSetFenceNVFn(GLuint fence, GLenum condition) override {}
-void glShaderBinaryFn(GLsizei n,
-                      const GLuint* shaders,
-                      GLenum binaryformat,
-                      const void* binary,
-                      GLsizei length) override {}
 void glShaderSourceFn(GLuint shader,
                       GLsizei count,
                       const char* const* str,
@@ -1057,14 +866,6 @@ void glTexImage2DFn(GLenum target,
                     GLenum format,
                     GLenum type,
                     const void* pixels) override {}
-void glTexImage2DExternalANGLEFn(GLenum target,
-                                 GLint level,
-                                 GLint internalformat,
-                                 GLsizei width,
-                                 GLsizei height,
-                                 GLint border,
-                                 GLenum format,
-                                 GLenum type) override {}
 void glTexImage2DRobustANGLEFn(GLenum target,
                                GLint level,
                                GLint internalformat,
@@ -1075,16 +876,6 @@ void glTexImage2DRobustANGLEFn(GLenum target,
                                GLenum type,
                                GLsizei bufSize,
                                const void* pixels) override {}
-void glTexImage3DFn(GLenum target,
-                    GLint level,
-                    GLint internalformat,
-                    GLsizei width,
-                    GLsizei height,
-                    GLsizei depth,
-                    GLint border,
-                    GLenum format,
-                    GLenum type,
-                    const void* pixels) override {}
 void glTexImage3DRobustANGLEFn(GLenum target,
                                GLint level,
                                GLint internalformat,
@@ -1100,18 +891,10 @@ void glTexParameterfFn(GLenum target, GLenum pname, GLfloat param) override {}
 void glTexParameterfvFn(GLenum target,
                         GLenum pname,
                         const GLfloat* params) override {}
-void glTexParameterfvRobustANGLEFn(GLenum target,
-                                   GLenum pname,
-                                   GLsizei bufSize,
-                                   const GLfloat* params) override {}
 void glTexParameteriFn(GLenum target, GLenum pname, GLint param) override {}
 void glTexParameterivFn(GLenum target,
                         GLenum pname,
                         const GLint* params) override {}
-void glTexParameterivRobustANGLEFn(GLenum target,
-                                   GLenum pname,
-                                   GLsizei bufSize,
-                                   const GLint* params) override {}
 void glTexStorage2DEXTFn(GLenum target,
                          GLsizei levels,
                          GLenum internalformat,
@@ -1159,17 +942,6 @@ void glTexSubImage2DRobustANGLEFn(GLenum target,
                                   GLenum type,
                                   GLsizei bufSize,
                                   const void* pixels) override {}
-void glTexSubImage3DFn(GLenum target,
-                       GLint level,
-                       GLint xoffset,
-                       GLint yoffset,
-                       GLint zoffset,
-                       GLsizei width,
-                       GLsizei height,
-                       GLsizei depth,
-                       GLenum format,
-                       GLenum type,
-                       const void* pixels) override {}
 void glTexSubImage3DRobustANGLEFn(GLenum target,
                                   GLint level,
                                   GLint xoffset,

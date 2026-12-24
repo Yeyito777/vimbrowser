@@ -179,11 +179,6 @@ GL_FUNCTIONS = [
                'GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, '
                'GLbitfield mask, GLenum filter', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glBlobCacheCallbacksANGLE',
-                'extensions': ['GL_ANGLE_blob_cache']}],
-  'arguments':
-      'GLSETBLOBPROCANGLE set, GLGETBLOBPROCANGLE get, const void* userData', },
-{ 'return_type': 'void',
   'names': ['glBufferData'],
   'arguments':
       'GLenum target, GLsizeiptr size, const void* data, GLenum usage', },
@@ -275,12 +270,6 @@ GL_FUNCTIONS = [
       'GLsizei height, GLint border, GLsizei imageSize, GLsizei dataSize, '
       'const void* data', },
 { 'return_type': 'void',
-  'versions': [{ 'name': 'glCompressedTexImage3D' }],
-  'arguments':
-      'GLenum target, GLint level, GLenum internalformat, GLsizei width, '
-      'GLsizei height, GLsizei depth, GLint border, GLsizei imageSize, '
-      'const void* data', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glCompressedTexImage3DRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
@@ -300,12 +289,6 @@ GL_FUNCTIONS = [
       'GLenum target, GLint level, GLint xoffset, GLint yoffset, '
       'GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, '
       'GLsizei dataSize, const void* data', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glCompressedTexSubImage3D' }],
-  'arguments':
-      'GLenum target, GLint level, GLint xoffset, GLint yoffset, '
-      'GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, '
-      'GLenum format, GLsizei imageSize, const void* data', },
 { 'return_type': 'void',
   'versions': [{'name': 'glCompressedTexSubImage3DRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -449,10 +432,6 @@ GL_FUNCTIONS = [
   'names': ['glDisable'],
   'arguments': 'GLenum cap', },
 { 'return_type': 'void',
-  'versions': [{ 'name': 'glDisableExtensionANGLE',
-                 'extensions': ['GL_ANGLE_request_extension'] }],
-  'arguments': 'const char* name', },
-{ 'return_type': 'void',
   'known_as': 'glDisableiOES',
   'versions': [
     { 'name': 'glDisableiOES', 'extensions': ['GL_OES_draw_buffers_indexed'] }
@@ -512,9 +491,6 @@ GL_FUNCTIONS = [
   'arguments': 'GLenum mode, GLuint start, GLuint end, GLsizei count, '
                'GLenum type, const void* indices', },
 { 'return_type': 'void',
-  'names': ['glEGLImageTargetRenderbufferStorageOES'],
-  'arguments': 'GLenum target, GLeglImageOES image', },
-{ 'return_type': 'void',
   'names': ['glEGLImageTargetTexture2DOES'],
   'arguments': 'GLenum target, GLeglImageOES image', },
 { 'return_type': 'void',
@@ -533,10 +509,6 @@ GL_FUNCTIONS = [
   'versions': [{'name': 'glEndPixelLocalStorageANGLE',
                 'extensions': ['GL_ANGLE_shader_pixel_local_storage']}],
   'arguments': 'GLsizei n, const GLenum* storeops', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glEndPixelLocalStorageImplicitANGLE',
-                'extensions': ['GL_ANGLE_shader_pixel_local_storage']}],
-  'arguments': '', },
 { 'return_type': 'void',
   'versions': [{ 'name': 'glEndQuery' },
                { 'name': 'glEndQueryEXT',
@@ -564,10 +536,6 @@ GL_FUNCTIONS = [
 { 'return_type': 'void',
   'names': ['glFlushMappedBufferRange', 'glFlushMappedBufferRangeEXT'],
   'arguments': 'GLenum target, GLintptr offset, GLsizeiptr length', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glFramebufferMemorylessPixelLocalStorageANGLE',
-                'extensions': ['GL_ANGLE_shader_pixel_local_storage']}],
-  'arguments': 'GLint plane, GLenum internalformat, GLbitfield usage', },
 { 'return_type': 'void',
   'versions': [{'name': 'glFramebufferParameteriMESA',
                 'extensions': ['GL_MESA_framebuffer_flip_y']}],
@@ -696,10 +664,6 @@ GL_FUNCTIONS = [
   'versions': [{ 'name': 'glGetActiveUniformsiv' }],
   'arguments': 'GLuint program, GLsizei uniformCount, '
                'const GLuint* uniformIndices, GLenum pname, GLint* params', },
-{ 'return_type': 'void',
-  'names': ['glGetAttachedShaders'],
-  'arguments':
-      'GLuint program, GLsizei maxcount, GLsizei* count, GLuint* shaders', },
 { 'return_type': 'GLint',
   'names': ['glGetAttribLocation'],
   'arguments': 'GLuint program, const char* name', },
@@ -712,12 +676,6 @@ GL_FUNCTIONS = [
   'arguments':
       'GLenum pname, GLsizei bufSize, GLsizei* length, GLboolean* data', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glGetBufferParameteri64vRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'GLint64* params', },
-{ 'return_type': 'void',
   'names': ['glGetBufferParameteriv'],
   'arguments': 'GLenum target, GLenum pname, GLint* params', },
 { 'return_type': 'void',
@@ -726,12 +684,6 @@ GL_FUNCTIONS = [
   'arguments':
       'GLenum target, GLenum pname, GLsizei bufSize, GLsizei* length, '
       'GLint* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetBufferPointervRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'void** params', },
 { 'return_type': 'GLuint',
   'versions': [{ 'name': 'glGetDebugMessageLogKHR',
                  'extensions': ['GL_KHR_debug'] }],
@@ -742,9 +694,6 @@ GL_FUNCTIONS = [
   'names': ['glGetError'],
   'arguments': 'void', },
 { 'return_type': 'void',
-  'names': ['glGetFenceivNV'],
-  'arguments': 'GLuint fence, GLenum pname, GLint* params', },
-{ 'return_type': 'void',
   'names': ['glGetFloatv'],
   'arguments': 'GLenum pname, GLfloat* params', },
 { 'return_type': 'void',
@@ -752,11 +701,6 @@ GL_FUNCTIONS = [
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
       'GLenum pname, GLsizei bufSize, GLsizei* length, GLfloat* data', },
-{ 'return_type': 'GLint',
-  'known_as': 'glGetFragDataIndex',
-  'versions': [{'name': 'glGetFragDataIndexEXT',
-                'extensions': ['GL_EXT_blend_func_extended']}],
-  'arguments': 'GLuint program, const char* name', },
 { 'return_type': 'GLint',
   'versions': [{ 'name': 'glGetFragDataLocation' }],
   'arguments': 'GLuint program, const char* name', },
@@ -772,22 +716,12 @@ GL_FUNCTIONS = [
       'GLenum target, GLenum attachment, GLenum pname, GLsizei bufSize, '
       'GLsizei* length, GLint* params', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glGetFramebufferPixelLocalStorageParameterfvANGLE',
-                'extensions': ['GL_ANGLE_shader_pixel_local_storage']}],
-  'arguments':
-      'GLint plane, GLenum pname, GLfloat* params', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glGetFramebufferPixelLocalStorageParameterfvRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory',
                                'GL_ANGLE_shader_pixel_local_storage']}],
   'arguments':
       'GLint plane, GLenum pname, GLsizei bufSize, GLsizei* length, '
       'GLfloat* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetFramebufferPixelLocalStorageParameterivANGLE',
-                'extensions': ['GL_ANGLE_shader_pixel_local_storage']}],
-  'arguments':
-      'GLint plane, GLenum pname, GLint* params', },
 { 'return_type': 'void',
   'versions': [{'name': 'glGetFramebufferPixelLocalStorageParameterivRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory',
@@ -800,9 +734,6 @@ GL_FUNCTIONS = [
   'names': ['glGetGraphicsResetStatusKHR',
             'glGetGraphicsResetStatusEXT'],
   'arguments': 'void', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glGetInteger64i_v' }],
-  'arguments': 'GLenum target, GLuint index, GLint64* data', },
 { 'return_type': 'void',
   'versions': [{'name': 'glGetInteger64i_vRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -817,9 +748,6 @@ GL_FUNCTIONS = [
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
       'GLenum pname, GLsizei bufSize, GLsizei* length, GLint64* data', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glGetIntegeri_v' }],
-  'arguments': 'GLenum target, GLuint index, GLint* data', },
 { 'return_type': 'void',
   'versions': [{'name': 'glGetIntegeri_vRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -845,31 +773,6 @@ GL_FUNCTIONS = [
       'GLenum target, GLenum internalformat, GLenum pname, GLsizei bufSize, '
       'GLsizei* length, GLint* params', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glGetInternalformatSampleivNV',
-                'extensions': ['GL_NV_internalformat_sample_query']}],
-  'arguments': 'GLenum target, GLenum internalformat, GLsizei samples, '
-               'GLenum pname, GLsizei bufSize, GLint* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetMultisamplefvRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum pname, GLuint index, GLsizei bufSize, GLsizei* length, '
-      'GLfloat* val', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glGetObjectLabelKHR',
-                 'extensions': ['GL_KHR_debug'] }],
-  'arguments':
-    'GLenum identifier, GLuint name, GLsizei bufSize, GLsizei* length, '
-    'char* label', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glGetObjectPtrLabelKHR',
-                 'extensions': ['GL_KHR_debug'] }],
-  'arguments': 'void* ptr, GLsizei bufSize, GLsizei* length, char* label', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glGetPointervKHR',
-                 'extensions': ['GL_KHR_debug'] }],
-  'arguments': 'GLenum pname, void** params', },
-{ 'return_type': 'void',
   'versions': [{ 'name': 'glGetProgramBinary' },
                { 'name': 'glGetProgramBinaryOES' }],
   'arguments': 'GLuint program, GLsizei bufSize, GLsizei* length, '
@@ -893,52 +796,18 @@ GL_FUNCTIONS = [
                  'extensions': ['GL_EXT_occlusion_query_boolean'] }],
   'arguments': 'GLenum target, GLenum pname, GLint* params', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glGetQueryivRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'GLint* params', },
-{ 'return_type': 'void',
   'known_as': 'glGetQueryObjecti64v',
   'names': ['glGetQueryObjecti64vEXT'],
   'arguments': 'GLuint id, GLenum pname, GLint64* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetQueryObjecti64vRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLuint id, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'GLint64* params', },
-{ 'return_type': 'void',
-  'known_as': 'glGetQueryObjectiv',
-  'names': ['glGetQueryObjectivEXT'],
-  'arguments': 'GLuint id, GLenum pname, GLint* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetQueryObjectivRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLuint id, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'GLint* params', },
 { 'return_type': 'void',
   'known_as': 'glGetQueryObjectui64v',
   'names': ['glGetQueryObjectui64vEXT'],
   'arguments': 'GLuint id, GLenum pname, GLuint64* params', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glGetQueryObjectui64vRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLuint id, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'GLuint64* params', },
-{ 'return_type': 'void',
   'versions': [{ 'name': 'glGetQueryObjectuiv' },
                { 'name': 'glGetQueryObjectuivEXT',
                  'extensions': ['GL_EXT_occlusion_query_boolean'] }],
   'arguments': 'GLuint id, GLenum pname, GLuint* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetQueryObjectuivRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLuint id, GLenum pname, GLsizei bufSize, GLsizei* length, '
-      'GLuint* params', },
 { 'return_type': 'void',
   'known_as': 'glGetRenderbufferParameterivEXT',
   'names': ['glGetRenderbufferParameteriv'],
@@ -950,17 +819,11 @@ GL_FUNCTIONS = [
       'GLenum target, GLenum pname, GLsizei bufSize, GLsizei* length, '
       'GLint* params', },
 { 'return_type': 'void',
-  'names': ['glGetSamplerParameterfv'],
-  'arguments': 'GLuint sampler, GLenum pname, GLfloat* params', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glGetSamplerParameterfvRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
       'GLuint sampler, GLenum pname, GLsizei bufSize, GLsizei* length, '
       'GLfloat* params', },
-{ 'return_type': 'void',
-  'names': ['glGetSamplerParameteriv'],
-  'arguments': 'GLuint sampler, GLenum pname, GLint* params', },
 { 'return_type': 'void',
   'versions': [{'name': 'glGetSamplerParameterivRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -984,10 +847,6 @@ GL_FUNCTIONS = [
   'names': ['glGetShaderPrecisionFormat'],
   'arguments': 'GLenum shadertype, GLenum precisiontype, '
                'GLint* range, GLint* precision', },
-{ 'return_type': 'void',
-  'names': ['glGetShaderSource'],
-  'arguments':
-      'GLuint shader, GLsizei bufsize, GLsizei* length, char* source', },
 { 'return_type': 'const GLubyte*',
   'names': ['glGetString'],
   'arguments': 'GLenum name', },
@@ -997,34 +856,6 @@ GL_FUNCTIONS = [
   'versions': [{ 'name': 'glGetStringi',
                  'extensions': ['GL_CHROMIUM_glgetstringi_hack'] }],
   'arguments': 'GLenum name, GLuint index', },
-{ 'return_type': 'void',
-  'names': ['glGetSynciv'],
-  'arguments':
-    'GLsync sync, GLenum pname, GLsizei bufSize, GLsizei* length,'
-    'GLint* values', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetTexLevelParameterfvANGLE',
-                'extensions': ['GL_ANGLE_get_tex_level_parameter']}],
-  'arguments': 'GLenum target, GLint level, GLenum pname, GLfloat* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetTexLevelParameterfvRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLint level, GLenum pname, GLsizei bufSize, '
-      'GLsizei* length, GLfloat* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetTexLevelParameterivANGLE',
-                'extensions': ['GL_ANGLE_get_tex_level_parameter']}],
-  'arguments': 'GLenum target, GLint level, GLenum pname, GLint* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glGetTexLevelParameterivRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLint level, GLenum pname, GLsizei bufSize, '
-      'GLsizei* length, GLint* params', },
-{ 'return_type': 'void',
-  'names': ['glGetTexParameterfv'],
-  'arguments': 'GLenum target, GLenum pname, GLfloat* params', },
 { 'return_type': 'void',
   'versions': [{'name': 'glGetTexParameterfvRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -1052,9 +883,6 @@ GL_FUNCTIONS = [
   'versions': [{ 'name': 'glGetUniformBlockIndex' }],
   'arguments': 'GLuint program, const char* uniformBlockName', },
 { 'return_type': 'void',
-  'names': ['glGetUniformfv'],
-  'arguments': 'GLuint program, GLint location, GLfloat* params', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glGetUniformfvRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
@@ -1065,9 +893,6 @@ GL_FUNCTIONS = [
   'arguments': 'GLuint program, GLsizei uniformCount, '
                'const char* const* uniformNames, GLuint* uniformIndices', },
 { 'return_type': 'void',
-  'names': ['glGetUniformiv'],
-  'arguments': 'GLuint program, GLint location, GLint* params', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glGetUniformivRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
@@ -1077,17 +902,11 @@ GL_FUNCTIONS = [
   'names': ['glGetUniformLocation'],
   'arguments': 'GLuint program, const char* name', },
 { 'return_type': 'void',
-  'names': ['glGetUniformuiv'],
-  'arguments': 'GLuint program, GLint location, GLuint* params', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glGetUniformuivRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
       'GLuint program, GLint location, GLsizei bufSize, GLsizei* length, '
       'GLuint* params', },
-{ 'return_type': 'void',
-  'names': ['glGetVertexAttribfv'],
-  'arguments': 'GLuint index, GLenum pname, GLfloat* params', },
 { 'return_type': 'void',
   'versions': [{'name': 'glGetVertexAttribfvRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -1131,23 +950,8 @@ GL_FUNCTIONS = [
   'names': ['glImportMemoryFdEXT'],
   'arguments': 'GLuint memory, GLuint64 size, GLenum handleType, GLint fd', },
 { 'return_type': 'void',
-  'names': ['glImportMemoryWin32HandleEXT'],
-  'arguments': 'GLuint memory, GLuint64 size, GLenum handleType, void* handle',
-  },
-{ 'return_type': 'void',
-  'arguments': 'GLuint memory, GLuint64 size, GLenum handleType, GLuint handle',
-  'versions': [{'name': 'glImportMemoryZirconHandleANGLE',
-                'extensions': ['GL_ANGLE_memory_object_fuchsia']}]},
-{ 'return_type': 'void',
   'names': ['glImportSemaphoreFdEXT'],
   'arguments': 'GLuint semaphore, GLenum handleType, GLint fd', },
-{ 'return_type': 'void',
-  'names': ['glImportSemaphoreWin32HandleEXT'],
-  'arguments': 'GLuint semaphore, GLenum handleType, void* handle', },
-{ 'return_type': 'void',
-  'arguments': 'GLuint semaphore, GLenum handleType, GLuint handle',
-  'versions': [{'name': 'glImportSemaphoreZirconHandleANGLE',
-                'extensions': ['GL_ANGLE_semaphore_fuchsia']}]},
 { 'return_type': 'void',
   'names': ['glInsertEventMarkerEXT'],
   'arguments': 'GLsizei length, const char* marker', },
@@ -1160,22 +964,12 @@ GL_FUNCTIONS = [
   'arguments':
       'GLenum target, GLsizei numAttachments, const GLenum* attachments, '
       'GLint x, GLint y, GLint width, GLint height', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glInvalidateTextureANGLE',
-                 'extensions': ['GL_ANGLE_texture_external_update'] } ],
-  'arguments': 'GLenum target', },
 { 'return_type': 'GLboolean',
   'names': ['glIsBuffer'],
   'arguments': 'GLuint buffer', },
 { 'return_type': 'GLboolean',
   'names': ['glIsEnabled'],
   'arguments': 'GLenum cap', },
-{ 'return_type': 'GLboolean',
-  'known_as': 'glIsEnablediOES',
-  'versions': [
-    { 'name': 'glIsEnablediOES', 'extensions': ['GL_OES_draw_buffers_indexed'] }
-  ],
-  'arguments': 'GLenum target, GLuint index', },
 { 'return_type': 'GLboolean',
   'names': ['glIsFenceNV'],
   'arguments': 'GLuint fence', },
@@ -1186,11 +980,6 @@ GL_FUNCTIONS = [
 { 'return_type': 'GLboolean',
   'names': ['glIsProgram'],
   'arguments': 'GLuint program', },
-{ 'return_type': 'GLboolean',
-  'versions': [{ 'name': 'glIsQuery' },
-               { 'name': 'glIsQueryEXT',
-                 'extensions': ['GL_EXT_occlusion_query_boolean'] }],
-  'arguments': 'GLuint query', },
 { 'return_type': 'GLboolean',
   'known_as': 'glIsRenderbufferEXT',
   'names': ['glIsRenderbuffer'],
@@ -1283,10 +1072,6 @@ GL_FUNCTIONS = [
   'arguments':
     'GLenum identifier, GLuint name, GLsizei length, const char* label', },
 { 'return_type': 'void',
-  'versions': [{ 'name': 'glObjectPtrLabelKHR',
-                 'extensions': ['GL_KHR_debug'] }],
-  'arguments': 'void* ptr, GLsizei length, const char* label', },
-{ 'return_type': 'void',
   'versions': [{ 'name': 'glPatchParameteriOES',
                  'extensions': ['GL_OES_tessellation_shader'] }],
   'arguments': 'GLenum pname, GLint value', },
@@ -1299,9 +1084,6 @@ GL_FUNCTIONS = [
   'arguments': '', },
 { 'return_type': 'void',
   'names': ['glPixelStorei'],
-  'arguments': 'GLenum pname, GLint param', },
-{ 'return_type': 'void',
-  'names': ['glPointParameteri'],
   'arguments': 'GLenum pname, GLint param', },
 { 'return_type': 'void',
   'names': ['glPolygonMode'],
@@ -1324,9 +1106,6 @@ GL_FUNCTIONS = [
 { 'return_type': 'void',
   'names': ['glPopGroupMarkerEXT'],
   'arguments': 'void', },
-{ 'return_type': 'void',
-  'names': ['glPrimitiveRestartIndex'],
-  'arguments': 'GLuint index', },
 { 'return_type': 'void',
   'names': ['glProgramBinary', 'glProgramBinaryOES'],
   'arguments': 'GLuint program, GLenum binaryFormat, '
@@ -1365,9 +1144,6 @@ GL_FUNCTIONS = [
       'GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, '
       'GLenum type, GLsizei bufSize, GLsizei* length, GLsizei* columns, '
       'GLsizei* rows, void* pixels', },
-{ 'return_type': 'void',
-  'names': ['glReleaseShaderCompiler'],
-  'arguments': 'void', },
 { 'return_type': 'void',
   'versions': [{ 'name': 'glReleaseTexturesANGLE',
                  'extensions': ['GL_ANGLE_vulkan_image'] }],
@@ -1412,34 +1188,17 @@ GL_FUNCTIONS = [
   'names': ['glSamplerParameterf'],
   'arguments': 'GLuint sampler, GLenum pname, GLfloat param', },
 { 'return_type': 'void',
-  'names': ['glSamplerParameterfv'],
-  'arguments': 'GLuint sampler, GLenum pname, const GLfloat* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glSamplerParameterfvRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLuint sampler, GLenum pname, GLsizei bufSize, const GLfloat* param', },
-{ 'return_type': 'void',
   'names': ['glSamplerParameteri'],
   'arguments': 'GLuint sampler, GLenum pname, GLint param', },
 { 'return_type': 'void',
   'names': ['glSamplerParameteriv'],
   'arguments': 'GLuint sampler, GLenum pname, const GLint* params', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glSamplerParameterivRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLuint sampler, GLenum pname, GLsizei bufSize, const GLint* param', },
-{ 'return_type': 'void',
   'names': ['glScissor'],
   'arguments': 'GLint x, GLint y, GLsizei width, GLsizei height', },
 { 'return_type': 'void',
   'names': ['glSetFenceNV'],
   'arguments': 'GLuint fence, GLenum condition', },
-{ 'return_type': 'void',
-  'names': ['glShaderBinary'],
-  'arguments': 'GLsizei n, const GLuint* shaders, GLenum binaryformat, '
-               'const void* binary, GLsizei length', },
 { 'return_type': 'void',
   'names': ['glShaderSource'],
   'arguments': 'GLuint shader, GLsizei count, const char* const* str, '
@@ -1492,24 +1251,12 @@ GL_FUNCTIONS = [
       'GLsizei height, GLint border, GLenum format, GLenum type, '
       'const void* pixels', },
 { 'return_type': 'void',
-  'versions': [{ 'name': 'glTexImage2DExternalANGLE',
-                 'extensions': ['GL_ANGLE_texture_external_update'] } ],
-  'arguments': 'GLenum target, GLint level, GLint internalformat, '
-               'GLsizei width, GLsizei height, GLint border, GLenum format, '
-               'GLenum type', },
-{ 'return_type': 'void',
   'versions': [{'name': 'glTexImage2DRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
   'arguments':
       'GLenum target, GLint level, GLint internalformat, GLsizei width, '
       'GLsizei height, GLint border, GLenum format, GLenum type, '
       'GLsizei bufSize, const void* pixels', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glTexImage3D' }],
-  'arguments':
-      'GLenum target, GLint level, GLint internalformat, GLsizei width, '
-      'GLsizei height, GLsizei depth, GLint border, GLenum format, '
-      'GLenum type, const void* pixels', },
 { 'return_type': 'void',
   'versions': [{'name': 'glTexImage3DRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -1524,21 +1271,11 @@ GL_FUNCTIONS = [
   'names': ['glTexParameterfv'],
   'arguments': 'GLenum target, GLenum pname, const GLfloat* params', },
 { 'return_type': 'void',
-  'versions': [{'name': 'glTexParameterfvRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLenum pname, GLsizei bufSize, const GLfloat* params', },
-{ 'return_type': 'void',
   'names': ['glTexParameteri'],
   'arguments': 'GLenum target, GLenum pname, GLint param', },
 { 'return_type': 'void',
   'names': ['glTexParameteriv'],
   'arguments': 'GLenum target, GLenum pname, const GLint* params', },
-{ 'return_type': 'void',
-  'versions': [{'name': 'glTexParameterivRobustANGLE',
-                'extensions': ['GL_ANGLE_robust_client_memory']}],
-  'arguments':
-      'GLenum target, GLenum pname, GLsizei bufSize, const GLint* params', },
 { 'return_type': 'void',
   'known_as': 'glTexStorage2DEXT',
   'versions': [{ 'name': 'glTexStorage2D' },
@@ -1575,12 +1312,6 @@ GL_FUNCTIONS = [
       'GLenum target, GLint level, GLint xoffset, GLint yoffset, '
       'GLsizei width, GLsizei height, GLenum format, GLenum type, '
       'GLsizei bufSize, const void* pixels', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'glTexSubImage3D' }],
-  'arguments':
-      'GLenum target, GLint level, GLint xoffset, GLint yoffset, '
-      'GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, '
-      'GLenum format, GLenum type, const void* pixels', },
 { 'return_type': 'void',
   'versions': [{'name': 'glTexSubImage3DRobustANGLE',
                 'extensions': ['GL_ANGLE_robust_client_memory']}],
@@ -1782,10 +1513,6 @@ GL_FUNCTIONS = [
 ]
 
 EGL_FUNCTIONS = [
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglAcquireExternalContextANGLE',
-                 'extensions': ['EGL_ANGLE_external_context_and_surface'] }],
-  'arguments': 'EGLDisplay dpy, EGLSurface readAndDraw' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglBindAPI'],
   'arguments': 'EGLenum api', },
@@ -1797,9 +1524,6 @@ EGL_FUNCTIONS = [
   'arguments': 'EGLDisplay dpy, const EGLint* attrib_list, EGLConfig* configs, '
                'EGLint config_size, EGLint* num_config', },
 { 'return_type': 'EGLint',
-  'names': ['eglClientWaitSync'],
-  'arguments': 'EGLDisplay dpy, EGLSync sync, EGLint flags, EGLTime timeout' },
-{ 'return_type': 'EGLint',
   'versions': [{ 'name': 'eglClientWaitSyncKHR',
                  'extensions': [
                    'EGL_KHR_fence_sync',
@@ -1807,10 +1531,6 @@ EGL_FUNCTIONS = [
                  ] }],
   'arguments': 'EGLDisplay dpy, EGLSyncKHR sync, EGLint flags, '
       'EGLTimeKHR timeout' },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglCopyBuffers'],
-  'arguments':
-      'EGLDisplay dpy, EGLSurface surface, EGLNativePixmapType target', },
 { 'return_type': 'void*',
   'versions': [{ 'name': 'eglCopyMetalSharedEventANGLE',
                  'extensions': [
@@ -1821,11 +1541,6 @@ EGL_FUNCTIONS = [
   'names': ['eglCreateContext'],
   'arguments': 'EGLDisplay dpy, EGLConfig config, EGLContext share_context, '
               'const EGLint* attrib_list', },
-{ 'return_type': 'EGLImage',
-  'names': ['eglCreateImage'],
-  'arguments':
-      'EGLDisplay dpy, EGLContext ctx, EGLenum target, EGLClientBuffer buffer, '
-      'const EGLAttrib* attrib_list' },
 { 'return_type': 'EGLImageKHR',
   'versions': [{ 'name': 'eglCreateImageKHR',
                  'extensions':
@@ -1845,24 +1560,6 @@ EGL_FUNCTIONS = [
   'names': ['eglCreatePixmapSurface'],
   'arguments': 'EGLDisplay dpy, EGLConfig config, EGLNativePixmapType pixmap, '
                'const EGLint* attrib_list', },
-{ 'return_type': 'EGLSurface',
-  'names': ['eglCreatePlatformPixmapSurface'],
-  'arguments': 'EGLDisplay dpy, EGLConfig config, void* native_pixmap, '
-               'const EGLAttrib* attrib_list', },
-{ 'return_type': 'EGLSurface',
-  'names': ['eglCreatePlatformWindowSurface'],
-  'arguments': 'EGLDisplay dpy, EGLConfig config, void* native_window, '
-               'const EGLAttrib* attrib_list', },
-{ 'return_type': 'EGLStreamKHR',
-  'versions': [{ 'name': 'eglCreateStreamKHR',
-                 'extensions': ['EGL_KHR_stream'] }],
-  'arguments': 'EGLDisplay dpy, const EGLint* attrib_list' },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{'name': 'eglCreateStreamProducerD3DTextureANGLE',
-                  'extensions':
-                      ['EGL_ANGLE_stream_producer_d3d_texture']}],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream, EGLAttrib* attrib_list', },
 { 'return_type': 'EGLSync',
   'names': ['eglCreateSync'],
   'arguments': 'EGLDisplay dpy, EGLenum type, const EGLAttrib* attrib_list' },
@@ -1886,16 +1583,9 @@ EGL_FUNCTIONS = [
   'names': ['eglDestroyContext'],
   'arguments': 'EGLDisplay dpy, EGLContext ctx', },
 { 'return_type': 'EGLBoolean',
-  'names': ['eglDestroyImage'],
-  'arguments': 'EGLDisplay dpy, EGLImage image' },
-{ 'return_type': 'EGLBoolean',
   'versions': [{ 'name' : 'eglDestroyImageKHR',
                  'extensions': ['EGL_KHR_image_base'] }],
   'arguments': 'EGLDisplay dpy, EGLImageKHR image' },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglDestroyStreamKHR',
-                 'extensions': ['EGL_KHR_stream'] }],
-  'arguments': 'EGLDisplay dpy, EGLStreamKHR stream' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglDestroySurface'],
   'arguments': 'EGLDisplay dpy, EGLSurface surface', },
@@ -1919,22 +1609,6 @@ EGL_FUNCTIONS = [
   'arguments':
       'EGLDisplay dpy, EGLSyncKHR sync' },
 { 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglExportDMABUFImageMESA',
-                 'extensions': ['EGL_MESA_image_dma_buf_export'] }],
-  'arguments': 'EGLDisplay dpy, EGLImageKHR image, int* fds, EGLint* strides, '
-               'EGLint* offsets', },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglExportDMABUFImageQueryMESA',
-                 'extensions': ['EGL_MESA_image_dma_buf_export'] }],
-  'arguments': 'EGLDisplay dpy, EGLImageKHR image, int* fourcc, '
-               'int* num_planes, EGLuint64KHR* modifiers', },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{'name': 'eglExportVkImageANGLE',
-                  'extensions':
-                      ['EGL_ANGLE_vulkan_image']}],
-  'arguments': 'EGLDisplay dpy, EGLImageKHR image, void* vk_image, '
-               'void* vk_image_create_info', },
-{ 'return_type': 'EGLBoolean',
   'versions': [{ 'name': 'eglGetCompositorTimingANDROID',
                  'extensions': [
                    'EGL_ANDROID_get_frame_timestamps'
@@ -1951,10 +1625,6 @@ EGL_FUNCTIONS = [
   'names': ['eglGetConfigAttrib'],
   'arguments':
       'EGLDisplay dpy, EGLConfig config, EGLint attribute, EGLint* value', },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglGetConfigs'],
-  'arguments': 'EGLDisplay dpy, EGLConfig* configs, EGLint config_size, '
-               'EGLint* num_config', },
 { 'return_type': 'EGLContext',
   'names': ['eglGetCurrentContext'],
   'arguments': 'void', },
@@ -1992,10 +1662,6 @@ EGL_FUNCTIONS = [
   'arguments':
       'EGLDisplay dpy, EGLSurface surface, '
       'EGLint* numerator, EGLint* denominator', },
-{ 'return_type': 'EGLClientBuffer',
-  'versions': [{ 'name': 'eglGetNativeClientBufferANDROID',
-                 'extensions': ['EGL_ANDROID_get_native_client_buffer'], }],
-  'arguments': 'const struct AHardwareBuffer* ahardwarebuffer', },
 { 'return_type': 'EGLBoolean',
   'versions': [{ 'name': 'eglGetNextFrameIdANDROID',
                  'extensions': [
@@ -2009,10 +1675,6 @@ EGL_FUNCTIONS = [
 { 'return_type': '__eglMustCastToProperFunctionPointerType',
   'names': ['eglGetProcAddress'],
   'arguments': 'const char* procname', },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglGetSyncAttrib'],
-  'arguments': 'EGLDisplay dpy, EGLSync sync, EGLint attribute, '
-      'EGLAttrib* value' },
 { 'return_type': 'EGLBoolean',
   'versions': [{ 'name': 'eglGetSyncAttribKHR',
                  'extensions': [
@@ -2035,19 +1697,8 @@ EGL_FUNCTIONS = [
                  'extensions': ['EGL_ANGLE_power_preference'] }],
   'arguments': 'EGLDisplay dpy' },
 { 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglImageFlushExternalEXT',
-                 'extensions': ['EGL_EXT_image_flush_external'] }],
-  'arguments':
-      'EGLDisplay dpy, EGLImageKHR image, const EGLAttrib* attrib_list' },
-{ 'return_type': 'EGLBoolean',
   'names': ['eglInitialize'],
   'arguments': 'EGLDisplay dpy, EGLint* major, EGLint* minor', },
-{ 'return_type': 'EGLint',
-  'known_as': 'eglLabelObjectKHR',
-  'versions': [{ 'name': 'eglLabelObjectKHR',
-                 'client_extensions': ['EGL_KHR_debug'], }],
-  'arguments': 'EGLDisplay display, EGLenum objectType, EGLObjectKHR object, '
-    'EGLLabelKHR label', },
 { 'return_type': 'void',
     'versions': [{'name': 'eglLockVulkanQueueANGLE',
                   'extensions':
@@ -2061,23 +1712,6 @@ EGL_FUNCTIONS = [
   'names': ['eglPostSubBufferNV'],
   'arguments': 'EGLDisplay dpy, EGLSurface surface, '
     'EGLint x, EGLint y, EGLint width, EGLint height', },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{'name': 'eglPresentationTimeANDROID',
-                'extensions': ['EGL_ANDROID_presentation_time']}],
-  'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLnsecsANDROID time',
-},
-{ 'return_type': 'EGLenum',
-  'names': ['eglQueryAPI'],
-  'arguments': 'void', },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglQueryContext'],
-  'arguments':
-      'EGLDisplay dpy, EGLContext ctx, EGLint attribute, EGLint* value', },
-{ 'return_type': 'EGLBoolean',
-  'known_as': 'eglQueryDebugKHR',
-  'versions': [{ 'name': 'eglQueryDebugKHR',
-                 'client_extensions': ['EGL_KHR_debug'], }],
-  'arguments': 'EGLint attribute, EGLAttrib* value', },
 {
   'return_type': 'EGLBoolean',
   'versions': [{ 'name': 'eglQueryDeviceAttribEXT',
@@ -2103,35 +1737,6 @@ EGL_FUNCTIONS = [
   'versions': [{ 'name': 'eglQueryDisplayAttribEXT',
                  'client_extensions': ['EGL_EXT_device_query'], }],
   'arguments': 'EGLDisplay dpy, EGLint attribute, EGLAttrib* value' },
-{
-  'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglQueryDmaBufFormatsEXT',
-                 'extensions':
-                     ['EGL_EXT_image_dma_buf_import_modifiers'], }],
-  'arguments':
-      'EGLDisplay dpy, EGLint max_formats, '
-      'EGLint* formats, EGLint* num_formats' },
-{
-  'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglQueryDmaBufModifiersEXT',
-                 'extensions':
-                     ['EGL_EXT_image_dma_buf_import_modifiers'], }],
-  'arguments':
-      'EGLDisplay dpy, EGLint format, EGLint max_modifiers, '
-      'EGLuint64KHR* modifiers, EGLBoolean* external_only, '
-      'EGLint* num_modifiers' },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglQueryStreamKHR',
-                 'extensions': ['EGL_KHR_stream'] }],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream, EGLenum attribute, '
-      'EGLint* value' },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglQueryStreamu64KHR',
-                 'extensions': ['EGL_KHR_stream'] }],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream, EGLenum attribute, '
-      'EGLuint64KHR* value' },
 { 'return_type': 'const char*',
   'names': ['eglQueryString'],
   'arguments': 'EGLDisplay dpy, EGLint name', },
@@ -2152,19 +1757,12 @@ EGL_FUNCTIONS = [
                  'extensions': ['EGL_ANGLE_power_preference'] }],
   'arguments': 'EGLDisplay dpy, EGLContext ctx' },
 { 'return_type': 'void',
-  'versions': [{ 'name': 'eglReleaseExternalContextANGLE',
-                 'extensions': ['EGL_ANGLE_external_context_and_surface'] }],
-  'arguments': 'EGLDisplay dpy' },
-{ 'return_type': 'void',
   'versions': [{ 'name': 'eglReleaseHighPowerGPUANGLE',
                  'extensions': ['EGL_ANGLE_power_preference'] }],
   'arguments': 'EGLDisplay dpy, EGLContext ctx' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglReleaseTexImage'],
   'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLint buffer', },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglReleaseThread'],
-  'arguments': 'void', },
 { 'return_type': 'void',
   'versions': [{ 'name': 'eglSetBlobCacheFuncsANDROID',
                  'extensions': ['EGL_ANDROID_blob_cache'] }],
@@ -2175,38 +1773,6 @@ EGL_FUNCTIONS = [
                  'extensions': ['EGL_ANGLE_no_error'] }],
   'arguments':
       'EGLBoolean validationState' },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglStreamAttribKHR',
-                 'extensions': ['EGL_KHR_stream'] }],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream, EGLenum attribute, EGLint value' },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{ 'name': 'eglStreamConsumerAcquireKHR',
-                   'extensions': ['EGL_KHR_stream_consumer_gltexture']}],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream', },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{ 'name': 'eglStreamConsumerGLTextureExternalAttribsNV',
-                   'extensions': ['EGL_NV_stream_consumer_gltexture_yuv']}],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream, EGLAttrib* attrib_list', },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{ 'name': 'eglStreamConsumerGLTextureExternalKHR',
-                   'extensions': ['EGL_KHR_stream_consumer_gltexture']}],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream', },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{ 'name': 'eglStreamConsumerReleaseKHR',
-                   'extensions': ['EGL_KHR_stream_consumer_gltexture']}],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream', },
-{ 'return_type': 'EGLBoolean',
-    'versions': [{ 'name': 'eglStreamPostD3DTextureANGLE',
-                   'extensions':
-                       ['EGL_ANGLE_stream_producer_d3d_texture']}],
-  'arguments':
-      'EGLDisplay dpy, EGLStreamKHR stream, void* texture, '
-      'const EGLAttrib* attrib_list', },
 { 'return_type': 'EGLBoolean',
   'names': ['eglSurfaceAttrib'],
   'arguments':
@@ -2229,9 +1795,6 @@ EGL_FUNCTIONS = [
                   'extensions':
                       ['EGL_ANGLE_device_vulkan']}],
   'arguments': 'EGLDisplay dpy', },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglWaitClient'],
-  'arguments': 'void', },
 { 'return_type': 'EGLBoolean',
   'names': ['eglWaitGL'],
   'arguments': 'void', },
@@ -2286,6 +1849,7 @@ EGL_EXTENSIONS_EXTRA = [
   'EGL_ANGLE_keyed_mutex',
   'EGL_ANGLE_robust_resource_initialization',
   'EGL_ANGLE_surface_orientation',
+  'EGL_ANGLE_vulkan_image',
   'EGL_ANGLE_window_fixed_size',
   'EGL_ARM_implicit_external_sync',
   'EGL_CHROMIUM_create_context_bind_generates_resource',
@@ -2293,6 +1857,7 @@ EGL_EXTENSIONS_EXTRA = [
   'EGL_EXT_gl_colorspace_display_p3',
   'EGL_EXT_gl_colorspace_display_p3_passthrough',
   'EGL_EXT_image_dma_buf_import',
+  'EGL_EXT_image_dma_buf_import_modifiers',
   'EGL_EXT_pixel_format_float',
   'EGL_IMG_context_priority',
   'EGL_KHR_create_context',

@@ -195,16 +195,6 @@ void GLStubApi::glGetQueryObjecti64vFn(GLuint id,
   }
 }
 
-void GLStubApi::glGetQueryObjectivFn(GLuint id, GLenum pname, GLint* params) {
-  switch (pname) {
-    case GL_QUERY_RESULT_AVAILABLE:
-      *params = GL_TRUE;
-      break;
-    default:
-      break;
-  }
-}
-
 void GLStubApi::glGetQueryObjectui64vFn(GLuint id,
                                         GLenum pname,
                                         GLuint64* params) {
@@ -270,10 +260,6 @@ GLboolean GLStubApi::glIsFramebufferEXTFn(GLuint framebuffer) {
 }
 
 GLboolean GLStubApi::glIsProgramFn(GLuint program) {
-  return GL_TRUE;
-}
-
-GLboolean GLStubApi::glIsQueryFn(GLuint query) {
   return GL_TRUE;
 }
 

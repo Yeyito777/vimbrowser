@@ -100,10 +100,6 @@ struct GL_EXPORT GLContextAttribs {
   // (True by default to match previous behavior.)
   bool lose_context_on_reset = true;
 
-  // If true, EGL_ANGLE_external_context_and_surface extension will be used to
-  // create ANGLE context from the current native EGL context.
-  bool angle_create_from_external_context = false;
-
   // Allow the usage of client arrays in the created context
   bool allow_client_arrays = true;
 

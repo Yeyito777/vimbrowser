@@ -598,13 +598,9 @@ bool SharedContextState::InitializeGLWithFeatureInfo(
   }
 
   bool gl_supports_memory_object =
-      gl::g_current_gl_driver->ext.b_GL_EXT_memory_object_fd ||
-      gl::g_current_gl_driver->ext.b_GL_EXT_memory_object_win32 ||
-      gl::g_current_gl_driver->ext.b_GL_ANGLE_memory_object_fuchsia;
+      gl::g_current_gl_driver->ext.b_GL_EXT_memory_object_fd;
   bool gl_supports_semaphore =
-      gl::g_current_gl_driver->ext.b_GL_EXT_semaphore_fd ||
-      gl::g_current_gl_driver->ext.b_GL_EXT_semaphore_win32 ||
-      gl::g_current_gl_driver->ext.b_GL_ANGLE_semaphore_fuchsia;
+      gl::g_current_gl_driver->ext.b_GL_EXT_semaphore_fd;
 
   bool vk_supports_external_memory = false;
   bool vk_supports_external_semaphore = false;

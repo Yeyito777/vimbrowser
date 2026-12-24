@@ -17,8 +17,6 @@
 // no-include-guard-because-multiply-included
 // NOLINT(build/header_guard)
 
-void eglAcquireExternalContextANGLEFn(EGLDisplay dpy,
-                                      EGLSurface readAndDraw) override;
 EGLBoolean eglBindAPIFn(EGLenum api) override;
 EGLBoolean eglBindTexImageFn(EGLDisplay dpy,
                              EGLSurface surface,
@@ -28,27 +26,15 @@ EGLBoolean eglChooseConfigFn(EGLDisplay dpy,
                              EGLConfig* configs,
                              EGLint config_size,
                              EGLint* num_config) override;
-EGLint eglClientWaitSyncFn(EGLDisplay dpy,
-                           EGLSync sync,
-                           EGLint flags,
-                           EGLTime timeout) override;
 EGLint eglClientWaitSyncKHRFn(EGLDisplay dpy,
                               EGLSyncKHR sync,
                               EGLint flags,
                               EGLTimeKHR timeout) override;
-EGLBoolean eglCopyBuffersFn(EGLDisplay dpy,
-                            EGLSurface surface,
-                            EGLNativePixmapType target) override;
 void* eglCopyMetalSharedEventANGLEFn(EGLDisplay dpy, EGLSync sync) override;
 EGLContext eglCreateContextFn(EGLDisplay dpy,
                               EGLConfig config,
                               EGLContext share_context,
                               const EGLint* attrib_list) override;
-EGLImage eglCreateImageFn(EGLDisplay dpy,
-                          EGLContext ctx,
-                          EGLenum target,
-                          EGLClientBuffer buffer,
-                          const EGLAttrib* attrib_list) override;
 EGLImageKHR eglCreateImageKHRFn(EGLDisplay dpy,
                                 EGLContext ctx,
                                 EGLenum target,
@@ -67,22 +53,6 @@ EGLSurface eglCreatePixmapSurfaceFn(EGLDisplay dpy,
                                     EGLConfig config,
                                     EGLNativePixmapType pixmap,
                                     const EGLint* attrib_list) override;
-EGLSurface eglCreatePlatformPixmapSurfaceFn(
-    EGLDisplay dpy,
-    EGLConfig config,
-    void* native_pixmap,
-    const EGLAttrib* attrib_list) override;
-EGLSurface eglCreatePlatformWindowSurfaceFn(
-    EGLDisplay dpy,
-    EGLConfig config,
-    void* native_window,
-    const EGLAttrib* attrib_list) override;
-EGLStreamKHR eglCreateStreamKHRFn(EGLDisplay dpy,
-                                  const EGLint* attrib_list) override;
-EGLBoolean eglCreateStreamProducerD3DTextureANGLEFn(
-    EGLDisplay dpy,
-    EGLStreamKHR stream,
-    EGLAttrib* attrib_list) override;
 EGLSync eglCreateSyncFn(EGLDisplay dpy,
                         EGLenum type,
                         const EGLAttrib* attrib_list) override;
@@ -96,27 +66,11 @@ EGLSurface eglCreateWindowSurfaceFn(EGLDisplay dpy,
 EGLint eglDebugMessageControlKHRFn(EGLDEBUGPROCKHR callback,
                                    const EGLAttrib* attrib_list) override;
 EGLBoolean eglDestroyContextFn(EGLDisplay dpy, EGLContext ctx) override;
-EGLBoolean eglDestroyImageFn(EGLDisplay dpy, EGLImage image) override;
 EGLBoolean eglDestroyImageKHRFn(EGLDisplay dpy, EGLImageKHR image) override;
-EGLBoolean eglDestroyStreamKHRFn(EGLDisplay dpy, EGLStreamKHR stream) override;
 EGLBoolean eglDestroySurfaceFn(EGLDisplay dpy, EGLSurface surface) override;
 EGLBoolean eglDestroySyncFn(EGLDisplay dpy, EGLSync sync) override;
 EGLBoolean eglDestroySyncKHRFn(EGLDisplay dpy, EGLSyncKHR sync) override;
 EGLint eglDupNativeFenceFDANDROIDFn(EGLDisplay dpy, EGLSyncKHR sync) override;
-EGLBoolean eglExportDMABUFImageMESAFn(EGLDisplay dpy,
-                                      EGLImageKHR image,
-                                      int* fds,
-                                      EGLint* strides,
-                                      EGLint* offsets) override;
-EGLBoolean eglExportDMABUFImageQueryMESAFn(EGLDisplay dpy,
-                                           EGLImageKHR image,
-                                           int* fourcc,
-                                           int* num_planes,
-                                           EGLuint64KHR* modifiers) override;
-EGLBoolean eglExportVkImageANGLEFn(EGLDisplay dpy,
-                                   EGLImageKHR image,
-                                   void* vk_image,
-                                   void* vk_image_create_info) override;
 EGLBoolean eglGetCompositorTimingANDROIDFn(EGLDisplay dpy,
                                            EGLSurface surface,
                                            EGLint numTimestamps,
@@ -129,10 +83,6 @@ EGLBoolean eglGetConfigAttribFn(EGLDisplay dpy,
                                 EGLConfig config,
                                 EGLint attribute,
                                 EGLint* value) override;
-EGLBoolean eglGetConfigsFn(EGLDisplay dpy,
-                           EGLConfig* configs,
-                           EGLint config_size,
-                           EGLint* num_config) override;
 EGLContext eglGetCurrentContextFn(void) override;
 EGLDisplay eglGetCurrentDisplayFn(void) override;
 EGLSurface eglGetCurrentSurfaceFn(EGLint readdraw) override;
@@ -151,8 +101,6 @@ EGLBoolean eglGetMscRateANGLEFn(EGLDisplay dpy,
                                 EGLSurface surface,
                                 EGLint* numerator,
                                 EGLint* denominator) override;
-EGLClientBuffer eglGetNativeClientBufferANDROIDFn(
-    const struct AHardwareBuffer* ahardwarebuffer) override;
 EGLBoolean eglGetNextFrameIdANDROIDFn(EGLDisplay dpy,
                                       EGLSurface surface,
                                       EGLuint64KHR* frameId) override;
@@ -161,10 +109,6 @@ EGLDisplay eglGetPlatformDisplayFn(EGLenum platform,
                                    const EGLAttrib* attrib_list) override;
 __eglMustCastToProperFunctionPointerType eglGetProcAddressFn(
     const char* procname) override;
-EGLBoolean eglGetSyncAttribFn(EGLDisplay dpy,
-                              EGLSync sync,
-                              EGLint attribute,
-                              EGLAttrib* value) override;
 EGLBoolean eglGetSyncAttribKHRFn(EGLDisplay dpy,
                                  EGLSyncKHR sync,
                                  EGLint attribute,
@@ -175,16 +119,9 @@ EGLBoolean eglGetSyncValuesCHROMIUMFn(EGLDisplay dpy,
                                       EGLuint64CHROMIUM* msc,
                                       EGLuint64CHROMIUM* sbc) override;
 void eglHandleGPUSwitchANGLEFn(EGLDisplay dpy) override;
-EGLBoolean eglImageFlushExternalEXTFn(EGLDisplay dpy,
-                                      EGLImageKHR image,
-                                      const EGLAttrib* attrib_list) override;
 EGLBoolean eglInitializeFn(EGLDisplay dpy,
                            EGLint* major,
                            EGLint* minor) override;
-EGLint eglLabelObjectKHRFn(EGLDisplay display,
-                           EGLenum objectType,
-                           EGLObjectKHR object,
-                           EGLLabelKHR label) override;
 void eglLockVulkanQueueANGLEFn(EGLDisplay dpy) override;
 EGLBoolean eglMakeCurrentFn(EGLDisplay dpy,
                             EGLSurface draw,
@@ -196,15 +133,6 @@ EGLBoolean eglPostSubBufferNVFn(EGLDisplay dpy,
                                 EGLint y,
                                 EGLint width,
                                 EGLint height) override;
-EGLBoolean eglPresentationTimeANDROIDFn(EGLDisplay dpy,
-                                        EGLSurface surface,
-                                        EGLnsecsANDROID time) override;
-EGLenum eglQueryAPIFn(void) override;
-EGLBoolean eglQueryContextFn(EGLDisplay dpy,
-                             EGLContext ctx,
-                             EGLint attribute,
-                             EGLint* value) override;
-EGLBoolean eglQueryDebugKHRFn(EGLint attribute, EGLAttrib* value) override;
 EGLBoolean eglQueryDeviceAttribEXTFn(EGLDeviceEXT device,
                                      EGLint attribute,
                                      EGLAttrib* value) override;
@@ -219,24 +147,6 @@ EGLBoolean eglQueryDisplayAttribANGLEFn(EGLDisplay dpy,
 EGLBoolean eglQueryDisplayAttribEXTFn(EGLDisplay dpy,
                                       EGLint attribute,
                                       EGLAttrib* value) override;
-EGLBoolean eglQueryDmaBufFormatsEXTFn(EGLDisplay dpy,
-                                      EGLint max_formats,
-                                      EGLint* formats,
-                                      EGLint* num_formats) override;
-EGLBoolean eglQueryDmaBufModifiersEXTFn(EGLDisplay dpy,
-                                        EGLint format,
-                                        EGLint max_modifiers,
-                                        EGLuint64KHR* modifiers,
-                                        EGLBoolean* external_only,
-                                        EGLint* num_modifiers) override;
-EGLBoolean eglQueryStreamKHRFn(EGLDisplay dpy,
-                               EGLStreamKHR stream,
-                               EGLenum attribute,
-                               EGLint* value) override;
-EGLBoolean eglQueryStreamu64KHRFn(EGLDisplay dpy,
-                                  EGLStreamKHR stream,
-                                  EGLenum attribute,
-                                  EGLuint64KHR* value) override;
 const char* eglQueryStringFn(EGLDisplay dpy, EGLint name) override;
 const char* eglQueryStringiANGLEFn(EGLDisplay dpy,
                                    EGLint name,
@@ -250,36 +160,14 @@ EGLBoolean eglQuerySurfacePointerANGLEFn(EGLDisplay dpy,
                                          EGLint attribute,
                                          void** value) override;
 void eglReacquireHighPowerGPUANGLEFn(EGLDisplay dpy, EGLContext ctx) override;
-void eglReleaseExternalContextANGLEFn(EGLDisplay dpy) override;
 void eglReleaseHighPowerGPUANGLEFn(EGLDisplay dpy, EGLContext ctx) override;
 EGLBoolean eglReleaseTexImageFn(EGLDisplay dpy,
                                 EGLSurface surface,
                                 EGLint buffer) override;
-EGLBoolean eglReleaseThreadFn(void) override;
 void eglSetBlobCacheFuncsANDROIDFn(EGLDisplay dpy,
                                    EGLSetBlobFuncANDROID set,
                                    EGLGetBlobFuncANDROID get) override;
 void eglSetValidationEnabledANGLEFn(EGLBoolean validationState) override;
-EGLBoolean eglStreamAttribKHRFn(EGLDisplay dpy,
-                                EGLStreamKHR stream,
-                                EGLenum attribute,
-                                EGLint value) override;
-EGLBoolean eglStreamConsumerAcquireKHRFn(EGLDisplay dpy,
-                                         EGLStreamKHR stream) override;
-EGLBoolean eglStreamConsumerGLTextureExternalAttribsNVFn(
-    EGLDisplay dpy,
-    EGLStreamKHR stream,
-    EGLAttrib* attrib_list) override;
-EGLBoolean eglStreamConsumerGLTextureExternalKHRFn(
-    EGLDisplay dpy,
-    EGLStreamKHR stream) override;
-EGLBoolean eglStreamConsumerReleaseKHRFn(EGLDisplay dpy,
-                                         EGLStreamKHR stream) override;
-EGLBoolean eglStreamPostD3DTextureANGLEFn(
-    EGLDisplay dpy,
-    EGLStreamKHR stream,
-    void* texture,
-    const EGLAttrib* attrib_list) override;
 EGLBoolean eglSurfaceAttribFn(EGLDisplay dpy,
                               EGLSurface surface,
                               EGLint attribute,
@@ -292,7 +180,6 @@ EGLBoolean eglSwapBuffersWithDamageKHRFn(EGLDisplay dpy,
 EGLBoolean eglSwapIntervalFn(EGLDisplay dpy, EGLint interval) override;
 EGLBoolean eglTerminateFn(EGLDisplay dpy) override;
 void eglUnlockVulkanQueueANGLEFn(EGLDisplay dpy) override;
-EGLBoolean eglWaitClientFn(void) override;
 EGLBoolean eglWaitGLFn(void) override;
 EGLBoolean eglWaitNativeFn(EGLint engine) override;
 EGLint eglWaitSyncFn(EGLDisplay dpy, EGLSync sync, EGLint flags) override;
