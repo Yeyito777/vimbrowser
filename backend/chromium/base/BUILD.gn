@@ -1665,8 +1665,6 @@ component("base") {
     "trace_event/process_memory_dump.h",
     "trace_event/trace_arguments.cc",
     "trace_event/trace_arguments.h",
-    "trace_event/trace_buffer.cc",
-    "trace_event/trace_buffer.h",
     "trace_event/trace_config.cc",
     "trace_event/trace_config.h",
     "trace_event/trace_config_category_filter.cc",
@@ -1964,10 +1962,7 @@ buildflag_header("sanitizer_buildflags") {
 buildflag_header("tracing_buildflags") {
   header = "tracing_buildflags.h"
 
-  flags = [
-    "USE_PERFETTO_TRACE_PROCESSOR=$use_perfetto_trace_processor",
-    "OPTIONAL_TRACE_EVENTS_ENABLED=$optional_trace_events_enabled",
-  ]
+  flags = [ "OPTIONAL_TRACE_EVENTS_ENABLED=$optional_trace_events_enabled" ]
 }
 
 buildflag_header("profiler_buildflags") {

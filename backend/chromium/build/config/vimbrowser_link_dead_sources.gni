@@ -69,7 +69,6 @@ vimbrowser_link_dead_sources = [
   "//base/time/time_exploded_icu.cc",
   "//base/trace_event/heap_profiler_allocation_context.cc",
   "//base/trace_event/log_message.cc",
-  "//base/trace_event/trace_buffer.cc",
   "//base/trace_event/tracing_agent.cc",
   "//base/tracing/trace_time.cc",
   "//base/version_info/version_string.cc",
