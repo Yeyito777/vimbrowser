@@ -100,8 +100,6 @@ class WidgetBaseClient {
   virtual std::unique_ptr<cc::LayerTreeFrameSink>
   AllocateNewLayerTreeFrameSink() = 0;
 
-  virtual void FocusChangeComplete() {}
-
   virtual WebInputEventResult DispatchBufferedTouchEvents() = 0;
   virtual WebInputEventResult HandleInputEvent(
       const WebCoalescedInputEvent&) = 0;

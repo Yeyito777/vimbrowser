@@ -167,7 +167,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
       bool is_unfenced_top_navigation,
       mojom::blink::TriggeringEventInfo,
-      HTMLFormElement*,
       network::mojom::CSPDisposition
           should_check_main_world_content_security_policy,
       mojo::PendingRemote<mojom::blink::BlobURLToken>,
@@ -185,7 +184,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
           mojom::blink::NavigationResumeDeferredCommitListener>
           resume_defer_commit_listener) = 0;
 
-  virtual void DispatchWillSendSubmitEvent(HTMLFormElement*) = 0;
 
   virtual void DidStartLoading() = 0;
   virtual void DidStopLoading() = 0;
@@ -280,7 +278,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
   virtual AssociatedInterfaceProvider*
   GetRemoteNavigationAssociatedInterfaces() = 0;
 
-  virtual void NotifyUserActivation() {}
 
   virtual void AbortClientNavigation(bool for_new_navigation) {}
 

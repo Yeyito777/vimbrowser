@@ -10,22 +10,6 @@
 namespace mojo {
 
 // static
-bool StructTraits<blink::mojom::FormRendererIdDataView, uint64_t>::Read(
-    blink::mojom::FormRendererIdDataView data,
-    uint64_t* out) {
-  *out = data.id();
-  return true;
-}
-
-// static
-bool StructTraits<blink::mojom::FieldRendererIdDataView, uint64_t>::Read(
-    blink::mojom::FieldRendererIdDataView data,
-    uint64_t* out) {
-  *out = data.id();
-  return true;
-}
-
-// static
 bool StructTraits<blink::mojom::UntrustworthyContextMenuParamsDataView,
                   blink::UntrustworthyContextMenuParams>::
     Read(blink::mojom::UntrustworthyContextMenuParamsDataView data,
@@ -47,10 +31,7 @@ bool StructTraits<blink::mojom::UntrustworthyContextMenuParamsDataView,
       !data.ReadLinkFollowed(&out->link_followed) ||
       !data.ReadCustomItems(&out->custom_items) ||
       !data.ReadSourceType(&out->source_type) ||
-      !data.ReadSelectionRect(&out->selection_rect) ||
-      !data.ReadFormControlType(&out->form_control_type) ||
-      !data.ReadFormRendererId(&out->form_renderer_id) ||
-      !data.ReadFieldRendererId(&out->field_renderer_id)) {
+      !data.ReadSelectionRect(&out->selection_rect)) {
     return false;
   }
 
@@ -69,8 +50,6 @@ bool StructTraits<blink::mojom::UntrustworthyContextMenuParamsDataView,
   out->annotation_type = data.annotation_type();
   out->opened_from_interest_for = data.opened_from_interest_for();
   out->interest_for_node_id = data.interest_for_node_id();
-  out->is_content_editable_for_autofill =
-      data.is_content_editable_for_autofill();
   return true;
 }
 

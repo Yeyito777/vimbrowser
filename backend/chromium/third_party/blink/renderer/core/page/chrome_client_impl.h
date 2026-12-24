@@ -54,8 +54,6 @@ namespace blink {
 
 class PagePopup;
 class PagePopupClient;
-class WebAutofillClient;
-class WebRecordReplayClient;
 class WebViewImpl;
 
 // Handles window-level notifications from core on behalf of a WebView.
@@ -268,31 +266,12 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
       const String& dialog_message,
       Document::PageDismissalType) const override;
 
-  // AutofillClient pass throughs:
-  void DidChangeFormRelatedElementDynamically(
-      LocalFrame*,
-      HTMLElement*,
-      WebFormRelatedChangeType) override;
-  void HandleKeyboardEventOnTextField(HTMLInputElement&,
-                                      KeyboardEvent&) override;
-  void DidChangeValueInTextField(HTMLFormControlElement&) override;
-  void DidClearValueInTextField(HTMLFormControlElement&) override;
-  void DidUserChangeContentEditableContent(Element&) override;
-  void DidEndEditingOnTextField(HTMLInputElement&) override;
   void OpenTextDataListChooser(HTMLInputElement&) override;
-  void TextFieldDataListChanged(HTMLInputElement&) override;
-  void DidChangeSelectionInSelectControl(HTMLFormControlElement&) override;
-  void SelectFieldOptionsChanged(HTMLFormControlElement&) override;
-  void AjaxSucceeded(LocalFrame*) override;
-  void JavaScriptChangedValue(HTMLFormControlElement&,
-                              const String& old_value,
-                              bool was_autofilled) override;
 
   void ShowVirtualKeyboardOnElementFocus(LocalFrame&) override;
 
   gfx::Transform GetDeviceEmulationTransform() const override;
 
-  void OnMouseDown(Node&) override;
   void DidUpdateBrowserControls() const override;
 
   void DidUpdateMaxSafeAreaInsets(
@@ -323,10 +302,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
 
   double UserZoomFactor(LocalFrame* frame) const override;
 
-  void FormElementReset(HTMLFormElement& element) override;
-
-  void PasswordFieldReset(HTMLInputElement& element) override;
-
   float ZoomFactorForViewportLayout() override;
 
   void OnFirstContentfulPaint(const base::TimeDelta& duration) override;
@@ -335,14 +310,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   bool IsChromeClientImpl() const override { return true; }
 
   void SetCursorInternal(const ui::Cursor&, LocalFrame*);
-
-  // Returns WebAutofillClient associated with the WebLocalFrame. This takes and
-  // returns nullable.
-  WebAutofillClient* AutofillClientFromFrame(LocalFrame*);
-
-  // Returns WebRecordReplayClient associated with the WebLocalFrame. This takes
-  // and returns nullable.
-  WebRecordReplayClient* RecordReplayClientFromFrame(LocalFrame*);
 
   // Returns a copy of |pending_rect|, adjusted for available screen area
   // constraints. This is used to synchronously estimate, or preemptively apply,

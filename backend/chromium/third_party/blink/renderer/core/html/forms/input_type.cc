@@ -817,10 +817,6 @@ String InputType::DefaultLabel() const {
   return String();
 }
 
-bool InputType::CanSetSuggestedValue() {
-  return false;
-}
-
 bool InputType::ShouldSendChangeEventAfterCheckedChanged() {
   return true;
 }

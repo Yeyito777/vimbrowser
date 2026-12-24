@@ -1025,14 +1025,6 @@ WebInputEventResult EventHandler::HandleMousePressEvent(
     event_result = mouse_event_manager_->HandleMousePressEvent(mev);
   }
 
-  if (mev.GetHitTestResult().InnerNode() &&
-      mouse_event.button == WebPointerProperties::Button::kLeft) {
-    DCHECK_EQ(WebInputEvent::Type::kMouseDown, mouse_event.GetType());
-    HitTestResult result = mev.GetHitTestResult();
-    result.SetToShadowHostIfInUAShadowRoot();
-    frame_->GetChromeClient().OnMouseDown(*result.InnerNode());
-  }
-
   return event_result;
 }
 

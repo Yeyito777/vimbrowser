@@ -2926,14 +2926,6 @@ bool AXNodeObject::IsControl() const {
           ui::IsControl(RawAriaRole()));
 }
 
-bool AXNodeObject::IsAutofillAvailable() const {
-  // Autofill suggestion availability is stored in AXObjectCache.
-  WebAXAutofillSuggestionAvailability suggestion_availability =
-      AXObjectCache().GetAutofillSuggestionAvailability(AXObjectID());
-  return suggestion_availability ==
-         WebAXAutofillSuggestionAvailability::kAutofillAvailable;
-}
-
 bool AXNodeObject::IsDefault() const {
   if (IsDetached())
     return false;
@@ -3625,12 +3617,6 @@ unsigned AXNodeObject::HierarchicalLevel() const {
 }
 
 String AXNodeObject::AutoComplete() const {
-  // Check cache for auto complete state.
-  if (AXObjectCache().GetAutofillSuggestionAvailability(AXObjectID()) ==
-      WebAXAutofillSuggestionAvailability::kAutocompleteAvailable) {
-    return "list";
-  }
-
   if (IsAtomicTextField() || IsARIATextField()) {
     const AtomicString& aria_auto_complete =
         AriaTokenAttribute(html_names::kAriaAutocompleteAttr);
@@ -4902,11 +4888,6 @@ ax::mojom::blink::HasPopup AXNodeObject::HasPopup() const {
   const String& implicit_value = GetImplicitAriaHaspopup(RoleValue());
   if (implicit_value == "listbox") {
     return ax::mojom::blink::HasPopup::kListbox;
-  }
-
-  if (AXObjectCache().GetAutofillSuggestionAvailability(AXObjectID()) !=
-      WebAXAutofillSuggestionAvailability::kNoSuggestions) {
-    return ax::mojom::blink::HasPopup::kMenu;
   }
 
   return AXObject::HasPopup();
@@ -8648,15 +8629,6 @@ AXObject* AXNodeObject::PreviousOnLine() const {
   }
 
   return SetPreviousOnLine(nullptr);
-}
-
-void AXNodeObject::HandleAutofillSuggestionAvailabilityChanged(
-    WebAXAutofillSuggestionAvailability suggestion_availability) {
-  if (GetLayoutObject()) {
-    // Autofill suggestion availability is stored in AXObjectCache.
-    AXObjectCache().SetAutofillSuggestionAvailability(AXObjectID(),
-                                                      suggestion_availability);
-  }
 }
 
 void AXNodeObject::GetWordBoundaries(Vector<int>& word_starts,

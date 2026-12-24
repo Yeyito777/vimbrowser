@@ -65,8 +65,6 @@ namespace blink {
 
 class Document;
 class WebElement;
-class WebFormElement;
-class WebFormControlElement;
 class WebElementCollection;
 class WebLocalFrame;
 class WebURL;
@@ -135,20 +133,11 @@ class BLINK_EXPORT WebDocument : public WebNode {
   WebString Title() const;
   WebString ContentAsTextForTesting() const;
   WebElementCollection All() const;
-  std::vector<WebFormElement> Forms() const;
   WebElement ScrollingElement();
-
-  // Returns all form elements that have no shadow-tree including ancestor that
-  // is also a form element. This includes form elements inside shadow trees.
-  std::vector<WebFormElement> GetTopLevelForms() const;
 
   WebURL CompleteURL(const WebString&) const;
   WebElement GetElementById(const WebString&) const;
   WebElement FocusedElement() const;
-
-  // The unassociated form controls are form control elements that are not
-  // associated to a <form> element.
-  std::vector<WebFormControlElement> UnassociatedFormControls() const;
 
   // Inserts the given CSS source code as a style sheet in the document.
   WebStyleSheetKey InsertStyleSheet(
@@ -201,20 +190,6 @@ class BLINK_EXPORT WebDocument : public WebNode {
   // Returns the number of active resource requests that are being loaded by the
   // document's ResourceFetcher.
   size_t ActiveResourceRequestCount() const;
-
-  // Returns whether the AutofillEvent runtime feature is enabled for this
-  // document's execution context (including origin trial tokens).
-  bool IsAutofillEventEnabled() const;
-
-  // Dispatches an autofill event on the document with the given field data.
-  // This is called by the autofill agent before filling form fields.
-  // The `fill_id` is passed so that refill requests can be associated with
-  // the original fill operation. If `supports_refill` is false, the event's
-  // refill() method will be null.
-  void DispatchAutofillEvent(
-      std::vector<std::pair<WebFormControlElement, WebString>> autofill_values,
-      const base::UnguessableToken& fill_id,
-      bool supports_refill);
 
 #if INSIDE_BLINK
   WebDocument(Document*);

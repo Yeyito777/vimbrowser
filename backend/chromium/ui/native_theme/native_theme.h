@@ -306,7 +306,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
     bool draw_edges = false;
     int classic_state = 0;  // Used on Windows when uxtheme is not available.
     bool has_border = false;
-    bool auto_complete_active = false;
     float zoom = 0;
 
     TextFieldExtraParams();

@@ -359,17 +359,6 @@ void HTMLInputElement::UpdateSelectionOnFocus(
   }
 }
 
-void HTMLInputElement::EndEditing() {
-  DCHECK(GetDocument().IsActive());
-  if (!GetDocument().IsActive())
-    return;
-
-  if (!IsTextField())
-    return;
-
-  GetDocument().GetFrame()->GetPage()->GetChromeClient().DidEndEditingOnTextField(*this);
-}
-
 void HTMLInputElement::DispatchFocusInEvent(
     const AtomicString& event_type,
     Element* old_focused_element,
@@ -1096,10 +1085,6 @@ void HTMLInputElement::UpdateHasBeenPasswordField(
                         new_type_name == input_type_names::kPassword);
 }
 
-void HTMLInputElement::MaybeSetHasBeenPasswordField() {
-  UpdateHasBeenPasswordField(input_type_names::kPassword);
-}
-
 bool HTMLInputElement::HasBeenPasswordField() const {
   return has_been_password_field_;
 }
@@ -1122,17 +1107,11 @@ bool HTMLInputElement::Checked() const {
 }
 
 void HTMLInputElement::setCheckedForBinding(bool now_checked) {
-  SetChecked(now_checked, TextFieldEventBehavior::kDispatchNoEvent,
-             IsAutofilled() && this->Checked() == now_checked
-                 ? WebAutofillState::kAutofilled
-                 : WebAutofillState::kNotFilled);
+  SetChecked(now_checked);
 }
 
 void HTMLInputElement::SetChecked(bool now_checked,
-                                  TextFieldEventBehavior event_behavior,
-                                  WebAutofillState autofill_state) {
-  SetAutofillState(autofill_state);
-
+                                  TextFieldEventBehavior event_behavior) {
   dirty_checkedness_ = true;
   if (Checked() == now_checked)
     return;
@@ -1164,13 +1143,6 @@ void HTMLInputElement::SetChecked(bool now_checked,
       input_type_->ShouldSendChangeEventAfterCheckedChanged()) {
     DispatchInputEvent();
   }
-
-  // We set the Autofilled state again because setting the autofill value
-  // triggers JavaScript events and the site may override the autofilled value,
-  // which resets the autofill state. Even if the website modifies the from
-  // control element's content during the autofill operation, we want the state
-  // to show as as autofilled.
-  SetAutofillState(autofill_state);
 
   PseudoStateChanged(CSSSelector::kPseudoChecked);
 }
@@ -1242,53 +1214,6 @@ void HTMLInputElement::SetValueForUser(const String& value) {
   SetValue(value, TextFieldEventBehavior::kDispatchChangeEvent);
 }
 
-void HTMLInputElement::SetSuggestedValue(const String& value) {
-  if (!input_type_->CanSetSuggestedValue()) {
-    // Clear the suggested value because it may have been set when
-    // `input_type_->CanSetSuggestedValue()` was true.
-    SetAutofillState(WebAutofillState::kNotFilled);
-    TextControlElement::SetSuggestedValue(String());
-    return;
-  }
-  needs_to_update_view_value_ = true;
-  String sanitized_value = SanitizeValue(value);
-
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsInCanvasSubtree()) {
-    // Hide suggested values when under canvas, to prevent leaking this
-    // information to javascript.
-    sanitized_value = String();
-  }
-
-  SetAutofillState(sanitized_value.empty() ? WebAutofillState::kNotFilled
-                                           : WebAutofillState::kPreviewed);
-  TextControlElement::SetSuggestedValue(sanitized_value);
-
-  // Update the suggested value revelation.
-  if (auto* placeholder = PlaceholderElement()) {
-    const AtomicString reveal("reveal-password");
-    if (should_reveal_password_) {
-      placeholder->classList().Add(reveal);
-    } else {
-      placeholder->classList().Remove(reveal);
-    }
-  }
-
-  SetNeedsStyleRecalc(
-      kSubtreeStyleChange,
-      StyleChangeReasonForTracing::Create(style_change_reason::kControlValue));
-  input_type_view_->UpdateView();
-}
-
-void HTMLInputElement::DidChangeIsCanvasOrInCanvasSubtree() {
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsInCanvasSubtree()) {
-    // Hide suggested values when under canvas, to prevent leaking this
-    // information to javascript.
-    SetSuggestedValue(String());
-  }
-}
-
 void HTMLInputElement::SetInnerEditorValue(const String& value) {
   TextControlElement::SetInnerEditorValue(value);
   if (InnerEditorElement()) {
@@ -1306,36 +1231,16 @@ void HTMLInputElement::setValueForBinding(const String& value,
                                       "to the empty string.");
     return;
   }
-  String old_value = this->Value();
-  bool was_autofilled = IsAutofilled();
-  bool value_changed = old_value != value;
-  SetValue(value, TextFieldEventBehavior::kDispatchNoEvent,
-           TextControlSetValueSelection::kSetSelectionToEnd,
-           was_autofilled && !value_changed && !value.empty()
-               ? WebAutofillState::kAutofilled
-               : WebAutofillState::kNotFilled);
-  if (Page* page = GetDocument().GetPage(); page && value_changed) {
-    page->GetChromeClient().JavaScriptChangedValue(*this, old_value,
-                                                   was_autofilled);
-  }
+  SetValue(value);
 }
 
 void HTMLInputElement::SetValue(const String& value,
                                 TextFieldEventBehavior event_behavior,
-                                TextControlSetValueSelection selection,
-                                WebAutofillState autofill_state) {
+                                TextControlSetValueSelection selection) {
   input_type_->WarnIfValueIsInvalidAndElementIsVisible(value);
   if (!input_type_->CanSetValue(value))
     return;
 
-  // Clear the suggested value. Use the base class version to not trigger a view
-  // update.
-  TextControlElement::SetSuggestedValue(String());
-
-  SetAutofillState(autofill_state);
-
-  // Scope for EventQueueScope so that change events are dispatched and handled
-  // before the second SetAutofillState is executed.
   {
     EventQueueScope scope;
     String sanitized_value = SanitizeValue(value);
@@ -1350,19 +1255,8 @@ void HTMLInputElement::SetValue(const String& value,
 
     if (value_changed) {
       NotifyFormStateChanged();
-      if (sanitized_value.empty() && HasBeenPasswordField() &&
-          GetDocument().GetPage()) {
-        GetDocument().GetPage()->GetChromeClient().PasswordFieldReset(*this);
-      }
     }
   }
-
-  // We set the Autofilled state again because setting the autofill value
-  // triggers JavaScript events and the site may override the autofilled
-  // value, which resets the autofill state. Even if the website modifies the
-  // form control element's content during the autofill operation, we want the
-  // state to show as autofilled.
-  SetAutofillState(autofill_state);
 }
 
 void HTMLInputElement::SetNonAttributeValue(const String& sanitized_value) {
@@ -1445,10 +1339,6 @@ void HTMLInputElement::SetValueFromRenderer(const String& value) {
   // File upload controls will never use this.
   DCHECK_NE(FormControlType(), FormControlType::kInputFile);
 
-  // Clear the suggested value. Use the base class version to not trigger a view
-  // update.
-  TextControlElement::SetSuggestedValue(String());
-
   // Renderer and our event handler are responsible for sanitizing values.
   DCHECK(value == input_type_->SanitizeUserInputValue(value) ||
          input_type_->SanitizeUserInputValue(value).empty());
@@ -1469,9 +1359,6 @@ void HTMLInputElement::SetValueFromRenderer(const String& value) {
   NotifyFormStateChanged();
 
   SetNeedsValidityCheck();
-
-  // Clear autofill flag (and yellow background) on user edit.
-  SetAutofillState(WebAutofillState::kNotFilled);
 }
 
 EventDispatchHandlingState* HTMLInputElement::LegacyPreActivationBehavior(
@@ -2054,11 +1941,6 @@ bool HTMLInputElement::MatchesDefaultPseudoClass() const {
 int HTMLInputElement::scrollWidth() {
   if (!IsTextField())
     return TextControlElement::scrollWidth();
-  // If in preview state, fake the scroll width to prevent that any information
-  // about the suggested content can be derived from the size.
-  if (!SuggestedValue().empty())
-    return clientWidth();
-
   GetDocument().UpdateStyleAndLayoutForNode(this,
                                             DocumentUpdateReason::kJavaScript);
   const auto* editor = InnerEditorElement();
@@ -2080,11 +1962,6 @@ int HTMLInputElement::scrollWidth() {
 int HTMLInputElement::scrollHeight() {
   if (!IsTextField())
     return TextControlElement::scrollHeight();
-
-  // If in preview state, fake the scroll height to prevent that any information
-  // about the suggested content can be derived from the size.
-  if (!SuggestedValue().empty())
-    return clientHeight();
 
   GetDocument().UpdateStyleAndLayoutForNode(this,
                                             DocumentUpdateReason::kJavaScript);
@@ -2118,11 +1995,11 @@ void HTMLInputElement::CreateInnerEditorElementIfNecessary() const {
 }
 
 HTMLElement* HTMLInputElement::UpdatePlaceholderText() {
-  return input_type_view_->UpdatePlaceholderText(!SuggestedValue().empty());
+  return input_type_view_->UpdatePlaceholderText();
 }
 
 String HTMLInputElement::GetPlaceholderValue() const {
-  return !SuggestedValue().empty() ? SuggestedValue() : StrippedPlaceholder();
+  return StrippedPlaceholder();
 }
 
 String HTMLInputElement::DefaultToolTip() const {

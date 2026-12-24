@@ -518,42 +518,12 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
 
   virtual bool IsChromeClientImpl() const { return false; }
 
-  virtual void DidChangeFormRelatedElementDynamically(
-      LocalFrame*,
-      HTMLElement*,
-      WebFormRelatedChangeType) {}
-  virtual void DidChangeValueInTextField(HTMLFormControlElement&) {}
-  virtual void DidClearValueInTextField(HTMLFormControlElement&) {}
-  virtual void DidUserChangeContentEditableContent(Element&) {}
-  virtual void DidEndEditingOnTextField(HTMLInputElement&) {}
-  virtual void HandleKeyboardEventOnTextField(HTMLInputElement&,
-                                              KeyboardEvent&) {}
-  virtual void TextFieldDataListChanged(HTMLInputElement&) {}
-
-  // Called when the selected option of a <select> control is changed as a
-  // result of user activation - see
-  // https://html.spec.whatwg.org/multipage/interaction.html#tracking-user-activation
-  virtual void DidChangeSelectionInSelectControl(HTMLFormControlElement&) {}
-
-  virtual void SelectFieldOptionsChanged(HTMLFormControlElement&) {}
-  virtual void AjaxSucceeded(LocalFrame*) {}
-  // Called when the value of `element` has been changed by JavaScript.
-  // `old_value` contains the value before being changed.
-  // `was_autofilled` is the state of the field prior to the JS change.
-  // Only called if there is an observable change in the actual value, i.e.
-  // JavaScript setting it to the current value will not trigger this.
-  virtual void JavaScriptChangedValue(HTMLFormControlElement&,
-                                      const String& old_value,
-                                      bool was_autofilled) {}
-
   // Input method editor related functions.
   virtual void ShowVirtualKeyboardOnElementFocus(LocalFrame&) {}
 
   virtual gfx::Transform GetDeviceEmulationTransform() const {
     return gfx::Transform();
   }
-
-  virtual void OnMouseDown(Node&) {}
 
   virtual void DidUpdateBrowserControls() const {}
 
@@ -608,10 +578,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void SetDelegatedInkMetadata(
       LocalFrame* frame,
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata) {}
-
-  virtual void FormElementReset(HTMLFormElement& element) {}
-
-  virtual void PasswordFieldReset(HTMLInputElement& element) {}
 
   virtual float ZoomFactorForViewportLayout() { return 1; }
 

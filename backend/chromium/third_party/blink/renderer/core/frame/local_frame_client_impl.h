@@ -128,7 +128,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
       // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
       bool is_unfenced_top_navigation,
       mojom::blink::TriggeringEventInfo,
-      HTMLFormElement*,
       network::mojom::CSPDisposition should_bypass_main_world_csp,
       mojo::PendingRemote<mojom::blink::BlobURLToken>,
       base::TimeTicks input_start_time,
@@ -143,7 +142,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
       bool has_rel_opener,
       mojo::PendingReceiver<
           mojom::blink::NavigationResumeDeferredCommitListener>) override;
-  void DispatchWillSendSubmitEvent(HTMLFormElement*) override;
   void DidStartLoading() override;
   void DidStopLoading() override;
   bool NavigateBackForward(
@@ -194,7 +192,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
 
   KURL OverrideFlashEmbedWithHTML(const KURL&) override;
 
-  void NotifyUserActivation() override;
 
   void AbortClientNavigation(bool for_new_navigation) override;
 

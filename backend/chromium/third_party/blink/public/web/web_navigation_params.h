@@ -50,7 +50,6 @@
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/public/platform/web_url_response.h"
 #include "third_party/blink/public/web/web_agent_cluster_key.h"
-#include "third_party/blink/public/web/web_form_element.h"
 #include "third_party/blink/public/web/web_frame_load_type.h"
 #include "third_party/blink/public/web/web_history_item.h"
 #include "third_party/blink/public/web/web_navigation_policy.h"
@@ -140,9 +139,6 @@ struct BLINK_EXPORT WebNavigationInfo {
   // Event information. See TriggeringEventInfo.
   blink::mojom::TriggeringEventInfo triggering_event_info =
       blink::mojom::TriggeringEventInfo::kUnknown;
-
-  // If the navigation is a result of form submit, the form element is provided.
-  WebFormElement form;
 
   // The location in the source which triggered the navigation.
   // Used to help web developers understand what caused the navigation.

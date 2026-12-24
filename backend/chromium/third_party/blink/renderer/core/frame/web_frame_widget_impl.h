@@ -695,9 +695,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // Return the focused WebPlugin if there is one.
   WebPlugin* GetFocusedPluginContainer();
 
-  // Return if there is a pending scale animation.
-  bool HasPendingPageScaleAnimation();
-
   // Set the source URL (if the compositor is rendering the primary main frame).
   // Also propagates the history sequence number (equivalent to a
   // `PropagateHistorySequenceNumberToCompositor()` call).
@@ -769,7 +766,6 @@ class CORE_EXPORT WebFrameWidgetImpl
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) override;
   void DidCompletePageScaleAnimation() override;
-  void FocusChangeComplete() override;
   void WillHandleGestureEvent(const WebGestureEvent& event,
                               bool* suppress) override;
   void WillHandleMouseEvent(const WebMouseEvent& event) override;

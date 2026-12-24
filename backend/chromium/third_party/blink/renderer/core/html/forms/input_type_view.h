@@ -155,7 +155,7 @@ class CORE_EXPORT InputTypeView : public GarbageCollectedMixin {
 
   // Updates the text in the placeholder, returning the Element representing the
   // placeholder. Returns null if there is no placeholder.
-  virtual HTMLElement* UpdatePlaceholderText(bool is_suggested_value);
+  virtual HTMLElement* UpdatePlaceholderText();
   virtual AXObject* PopupRootAXObject();
   virtual void EnsureFallbackContent() {}
   virtual void EnsurePrimaryContent() {}

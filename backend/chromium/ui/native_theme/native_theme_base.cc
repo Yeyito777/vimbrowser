@@ -321,7 +321,6 @@ SkColor NativeThemeBase::GetControlColor(
        {kSliderBorder, kColorWebNativeControlSliderBorder},
        {kHoveredSliderBorder, kColorWebNativeControlSliderBorderHovered},
        {kPressedSliderBorder, kColorWebNativeControlSliderBorderPressed},
-       {kAutoCompleteBackground, kColorWebNativeControlAutoCompleteBackground},
        {kScrollbarArrowBackground, kColorWebNativeControlScrollbarTrack},
        {kScrollbarArrowBackgroundDisabled,
         kColorWebNativeControlScrollbarArrowBackgroundDisabled},
@@ -1026,10 +1025,7 @@ void NativeThemeBase::PaintTextField(cc::PaintCanvas* canvas,
       extra_params.zoom);
 
   // Paint the background.
-  const bool paint_autocomplete_background =
-      extra_params.auto_complete_active && state != kDisabled;
-  if (paint_autocomplete_background ||
-      SkColorGetA(extra_params.background_color)) {
+  if (SkColorGetA(extra_params.background_color)) {
     PaintLightenLayer(canvas, color_provider, bounds, state, radius, dark_mode,
                       contrast);
     cc::PaintFlags bg_flags;
@@ -1062,10 +1058,7 @@ void NativeThemeBase::PaintTextField(cc::PaintCanvas* canvas,
           GetControlColorForState(kCheckboxBackgroundColors, state, dark_mode,
                                   contrast, color_provider);
     }
-    bg_flags.setColor(paint_autocomplete_background
-                          ? GetControlColor(kAutoCompleteBackground, dark_mode,
-                                            contrast, color_provider)
-                          : default_bg_color);
+    bg_flags.setColor(default_bg_color);
     canvas->drawRoundRect(bounds, radius, radius, bg_flags);
   }
 

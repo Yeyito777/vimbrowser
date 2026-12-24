@@ -80,10 +80,6 @@ void UntrustworthyContextMenuParams::Assign(
   annotation_type = other.annotation_type;
   opened_from_interest_for = other.opened_from_interest_for;
   interest_for_node_id = other.interest_for_node_id;
-  form_control_type = other.form_control_type;
-  is_content_editable_for_autofill = other.is_content_editable_for_autofill;
-  field_renderer_id = other.field_renderer_id;
-  form_renderer_id = other.form_renderer_id;
 }
 
 UntrustworthyContextMenuParams::~UntrustworthyContextMenuParams() = default;

@@ -111,20 +111,8 @@
       Symbol: "kPseudoFileUploadButton",
     },
     {
-      name: "-internal-input-suggested",
-      Symbol: "kPseudoInternalInputSuggested",
-    },
-    {
       name: "-internal-media-controls-segmented-track",
       Symbol: "kPseudoMediaControlsSegmentedTrack",
-    },
-    {
-      name: "-internal-select-autofill-preview",
-      Symbol: "kSelectAutofillPreview",
-    },
-    {
-      name: "-internal-select-autofill-preview-text",
-      Symbol: "kSelectAutofillPreviewText",
     },
     {
       name: "-webkit-calendar-picker-indicator",

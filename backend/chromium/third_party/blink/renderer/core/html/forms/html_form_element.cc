@@ -32,7 +32,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/security_context/insecure_request_policy.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom-blink.h"
-#include "third_party/blink/public/web/web_form_related_change_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_controller.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_submit_event_init.h"
@@ -88,25 +87,9 @@ namespace blink {
 
 using mojom::blink::FormControlType;
 
-namespace {
-
-// Invalidates the cache of all form elements that are ancestors of
-// `starting_node` or `starting_node` itself.
-void InvalidateAncestorFormsForAutofill(ContainerNode* starting_node) {
-  for (ContainerNode* node = starting_node; node;
-       node = node->ParentOrShadowHostNode()) {
-    if (HTMLFormElement* form = DynamicTo<HTMLFormElement>(node)) {
-      form->InvalidateListedElementsForAutofill();
-    }
-  }
-}
-
-}  // namespace
-
 HTMLFormElement::HTMLFormElement(Document& document)
     : HTMLElement(html_names::kFormTag, document),
       listed_elements_are_dirty_(false),
-      listed_elements_for_autofill_are_dirty_(false),
       image_elements_are_dirty_(false),
       has_elements_associated_by_parser_(false),
       has_elements_associated_by_form_attribute_(false),
@@ -122,7 +105,6 @@ void HTMLFormElement::Trace(Visitor* visitor) const {
   visitor->Trace(past_names_map_);
   visitor->Trace(radio_button_group_scope_);
   visitor->Trace(listed_elements_);
-  visitor->Trace(listed_elements_for_autofill_);
   visitor->Trace(image_elements_);
   visitor->Trace(rel_list_);
   HTMLElement::Trace(visitor);
@@ -143,12 +125,6 @@ bool HTMLFormElement::IsValidElement() {
 Node::InsertionNotificationRequest HTMLFormElement::InsertedInto(
     ContainerNode& insertion_point) {
   HTMLElement::InsertedInto(insertion_point);
-  if (insertion_point.isConnected()) {
-    InvalidateAncestorFormsForAutofill(ParentElementOrShadowRoot());
-    GetDocument().MarkTopLevelFormsDirty();
-    GetDocument().DidChangeFormRelatedElementDynamically(
-        this, WebFormRelatedChangeType::kAdd);
-  }
   return kInsertionDone;
 }
 
@@ -189,13 +165,6 @@ void HTMLFormElement::RemovedFrom(ContainerNode& insertion_point) {
   }
   GetDocument().GetFormController().WillDeleteForm(this);
   HTMLElement::RemovedFrom(insertion_point);
-
-  if (insertion_point.isConnected()) {
-    InvalidateAncestorFormsForAutofill(&insertion_point);
-    GetDocument().MarkTopLevelFormsDirty();
-    GetDocument().DidChangeFormRelatedElementDynamically(
-        this, WebFormRelatedChangeType::kRemove);
-  }
 }
 
 void HTMLFormElement::HandleLocalEvents(Event& event) {
@@ -348,8 +317,7 @@ void HTMLFormElement::PrepareForSubmission(
       // After attempting form submission we have to make the controls start
       // matching :user-valid/:user-invalid. We could do this by calling
       // SetUserHasEditedTheFieldAndBlurred() even though the user has not
-      // actually taken those actions, but that would have side effects on
-      // autofill.
+      // actually taken those actions, but that state outlives the submission.
       form_control->ForceUserValid();
     }
   }
@@ -368,7 +336,6 @@ void HTMLFormElement::PrepareForSubmission(
     if (!skip_validation && !ValidateInteractively()) {
       should_submit = false;
     } else {
-      frame->Client()->DispatchWillSendSubmitEvent(this);
       SubmitEventInit* submit_event_init = SubmitEventInit::Create();
       submit_event_init->setBubbles(true);
       submit_event_init->setCancelable(true);
@@ -641,22 +608,6 @@ void HTMLFormElement::reset() {
   }
 
   is_in_reset_function_ = false;
-  if (frame->GetPage())
-    frame->GetPage()->GetChromeClient().FormElementReset(*this);
-}
-
-void HTMLFormElement::AttachLayoutTree(AttachContext& context) {
-  HTMLElement::AttachLayoutTree(context);
-  if (!GetLayoutObject()) {
-    FocusabilityLost();
-  }
-}
-
-void HTMLFormElement::DetachLayoutTree(bool performing_reattach) {
-  HTMLElement::DetachLayoutTree(performing_reattach);
-  if (!performing_reattach) {
-    FocusabilityLost();
-  }
 }
 
 void HTMLFormElement::ParseAttribute(
@@ -709,8 +660,6 @@ void HTMLFormElement::ParseAttribute(
 void HTMLFormElement::Associate(ListedElement& e) {
   listed_elements_are_dirty_ = true;
   listed_elements_.clear();
-  listed_elements_for_autofill_are_dirty_ = true;
-  listed_elements_for_autofill_.clear();
   if (e.ToHTMLElement().FastHasAttribute(html_names::kFormAttr))
     has_elements_associated_by_form_attribute_ = true;
 }
@@ -718,8 +667,6 @@ void HTMLFormElement::Associate(ListedElement& e) {
 void HTMLFormElement::Disassociate(ListedElement& e) {
   listed_elements_are_dirty_ = true;
   listed_elements_.clear();
-  listed_elements_for_autofill_are_dirty_ = true;
-  listed_elements_for_autofill_.clear();
   RemoveFromPastNamesMap(e.ToHTMLElement());
 }
 
@@ -755,22 +702,15 @@ HTMLFormControlsCollection* HTMLFormElement::elements() {
   return EnsureCachedCollection<HTMLFormControlsCollection>(kFormControls);
 }
 
-// 1. While both autofill and reference target are traversing shadow trees,
-// autofill is traversing shadow trees "inside" the form node, e.g.,
-// <form><x-input></form>, and reference target is traversing shadow trees
-// "outside" the form node, e.g., <x-form referencetarget=realform>
-// <form id=realform></x-form>
-// 2. Since reference target doesn't traverse shadow trees inside the form node,
-// `this->element_` doesn't need to be invalidated in
-// InvalidateAncestorFormsForAutofill which is for autofill scenarios.
-// 3. If a referencing element in a separate shadow tree is added or removed,
+// 1. Reference target is traversing shadow trees "outside" the form node, e.g.,
+// <x-form referencetarget=realform> <form id=realform></x-form>
+// 2. If a referencing element in a separate shadow tree is added or removed,
 // the element list will be invalidated via Associate/Disassociate methods.
-// 4. TODO(crbug.com/413427414): invalidate the element list when
+// 3. TODO(crbug.com/413427414): invalidate the element list when
 // shadowRoot.referenceTarget is changed.
 void HTMLFormElement::CollectListedElementsForReferenceTarget(
     const Node& root,
-    ListedElement::List& elements,
-    ListedElement::List* elements_for_autofill) const {
+    ListedElement::List& elements) const {
   CHECK(RuntimeEnabledFeatures::ShadowRootReferenceTargetEnabled(
       GetDocument().GetExecutionContext()));
   for (HTMLElement& element : Traversal<HTMLElement>::DescendantsOf(root)) {
@@ -778,99 +718,26 @@ void HTMLFormElement::CollectListedElementsForReferenceTarget(
       if (listed_element->Form() == this) {
         elements.push_back(listed_element);
       }
-
-      // TODO(crbug.com/414338073): optimize the perf (currently the traversal
-      // is O(n-logn)) by checking whether we've descended into `this`
-      if (elements_for_autofill &&
-          (listed_element->Form() == this ||
-           element.IsDescendantOrShadowDescendantOf(this))) {
-        elements_for_autofill->push_back(listed_element);
-      }
     }
 
-    if (element.AuthorShadowRoot()) {
-      bool should_traverse_shadow_for_autofill =
-          elements_for_autofill &&
-          element.IsDescendantOrShadowDescendantOf(this);
-      bool should_traverse_shadow_for_reference_target =
-          element.GetShadowReferenceTarget(html_names::kFormAttr) == this;
-      if (should_traverse_shadow_for_autofill ||
-          should_traverse_shadow_for_reference_target) {
-        CollectListedElementsForReferenceTarget(
-            *element.AuthorShadowRoot(), elements, elements_for_autofill);
-      }
+    if (element.AuthorShadowRoot() &&
+        element.GetShadowReferenceTarget(html_names::kFormAttr) == this) {
+      CollectListedElementsForReferenceTarget(*element.AuthorShadowRoot(),
+                                              elements);
     }
   }
 }
 
 void HTMLFormElement::CollectListedElements(
     const Node* root,
-    ListedElement::List& elements,
-    ListedElement::List* elements_for_autofill,
-    bool in_shadow_tree) const {
+    ListedElement::List& elements) const {
   CHECK(root);
-  DCHECK(!in_shadow_tree || elements_for_autofill);
-  HeapVector<Member<HTMLFormElement>> nested_forms;
-  if (!in_shadow_tree) {
-    elements.clear();
-    if (elements_for_autofill) {
-      for (HTMLFormElement& nested_form :
-           Traversal<HTMLFormElement>::DescendantsOf(*this)) {
-        nested_forms.push_back(nested_form);
-      }
-    }
-  }
-
-  // We flatten elements of nested forms into `elements_for_autofill`.
-  // If one of the nested forms has an element associated by form attribute,
-  // that element may be outside of `root`'s subtree and we need to start at the
-  // root node.
-  const bool nested_forms_have_form_associated_elements =
-      std::ranges::any_of(nested_forms, [](const auto& form) {
-        return form->has_elements_associated_by_form_attribute_ ||
-               (form->has_elements_associated_by_parser_ &&
-                base::FeatureList::IsEnabled(
-                    features::
-                        kAutofillFixFieldsAssociatedWithNestedFormsByParser));
-      });
-  if (nested_forms_have_form_associated_elements && isConnected()) {
-    root = &GetTreeScope().RootNode();
-  }
-
-  // A performance optimization - if `root_is_descendant` is true,
-  // then we can save some checks whether elements that we are traversing are
-  // descendants of `this`.
-  const bool root_is_descendant = in_shadow_tree || root == this;
-
+  elements.clear();
   for (HTMLElement& element : Traversal<HTMLElement>::DescendantsOf(*root)) {
     if (ListedElement* listed_element = ListedElement::From(element)) {
-      // Autofill only considers top level forms. We therefore include all form
-      // control descendants of the form whose elements we collect in
-      // `elements_for_autofill`, even if their closest ancestor is a
-      // different form.
-      // `elements` does not have this complication because it can check
-      // `listed_element->Form()`.
-      if (in_shadow_tree) {
-        elements_for_autofill->push_back(listed_element);
-      } else if (listed_element->Form() == this) {
+      if (listed_element->Form() == this) {
         elements.push_back(listed_element);
-        if (elements_for_autofill) {
-          elements_for_autofill->push_back(listed_element);
-        }
-      } else if (std::ranges::contains(nested_forms, listed_element->Form())) {
-        elements_for_autofill->push_back(listed_element);
       }
-    }
-    // Descend recursively into shadow DOM if the following conditions are met:
-    // - We are supposed to gather elements in shadow trees.
-    // - `element` is a shadow host.
-    // - `element` is a shadow-including descendant of `this`. If `root` is a
-    //   descendant of `this`, then that is trivially true.
-    if (elements_for_autofill && element.AuthorShadowRoot() &&
-        (root_is_descendant || element.IsDescendantOf(this))) {
-      CollectListedElements(element.AuthorShadowRoot(), elements,
-                            elements_for_autofill,
-                            /*in_shadow_tree=*/true);
     }
   }
 }
@@ -904,35 +771,22 @@ const Node* HTMLFormElement::GetReferenceTargetScope() const {
   return reference_target_scope;
 }
 
-const ListedElement::List& HTMLFormElement::CollectAndCacheListedElements(
-    bool collect_for_autofill) const {
-  bool collect_shadow_inputs =
-      collect_for_autofill && listed_elements_for_autofill_are_dirty_;
-
-  if (listed_elements_are_dirty_ || collect_shadow_inputs) {
+const ListedElement::List& HTMLFormElement::ListedElements() const {
+  if (listed_elements_are_dirty_) {
     HTMLFormElement* mutable_this = const_cast<HTMLFormElement*>(this);
     mutable_this->listed_elements_.clear();
-    mutable_this->listed_elements_for_autofill_.clear();
-    ListedElement::List* elements_for_autofill =
-        collect_shadow_inputs ? &mutable_this->listed_elements_for_autofill_
-                              : nullptr;
     // If this form is a reference target, we need to traverse the scope that
     // includes the highest shadow host.
     if (const Node* reference_target_scope = GetReferenceTargetScope()) {
       CollectListedElementsForReferenceTarget(*reference_target_scope,
-                                              mutable_this->listed_elements_,
-                                              elements_for_autofill);
+                                              mutable_this->listed_elements_);
     } else {
       CollectListedElements(GetListedElementsScope(),
-                            mutable_this->listed_elements_,
-                            elements_for_autofill);
+                            mutable_this->listed_elements_);
     }
     mutable_this->listed_elements_are_dirty_ = false;
-    mutable_this->listed_elements_for_autofill_are_dirty_ =
-        !collect_shadow_inputs;
   }
-  return collect_for_autofill ? listed_elements_for_autofill_
-                              : listed_elements_;
+  return listed_elements_;
 }
 
 void HTMLFormElement::CollectImageElements(
@@ -1187,10 +1041,6 @@ void HTMLFormElement::InvalidateDefaultButtonStyle() const {
       html_form_control->PseudoStateChanged(CSSSelector::kPseudoDefault);
     }
   }
-}
-
-void HTMLFormElement::InvalidateListedElementsForAutofill() {
-  listed_elements_for_autofill_are_dirty_ = true;
 }
 
 void HTMLFormElement::UseCountPropertyAccess(

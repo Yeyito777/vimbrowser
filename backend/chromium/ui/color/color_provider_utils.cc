@@ -64,8 +64,6 @@ constexpr RendererColorIdTable kRendererColorIdMap[] = {
      kColorWebNativeControlAccentHovered},
     {RendererColorId::kColorWebNativeControlAccentPressed,
      kColorWebNativeControlAccentPressed},
-    {RendererColorId::kColorWebNativeControlAutoCompleteBackground,
-     kColorWebNativeControlAutoCompleteBackground},
     {RendererColorId::kColorWebNativeControlCheckboxBackground,
      kColorWebNativeControlCheckboxBackground},
     {RendererColorId::kColorWebNativeControlCheckboxBackgroundDisabled,
@@ -410,7 +408,6 @@ CreateEmulatedForcedColorsColorProviderForTest() {
   mixer[kColorWebNativeControlAccentDisabled] = {SK_ColorGREEN};
   mixer[kColorWebNativeControlAccentHovered] = {SK_ColorCYAN};
   mixer[kColorWebNativeControlAccentPressed] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlAutoCompleteBackground] = {SK_ColorBLACK};
   mixer[kColorWebNativeControlBorder] = {SK_ColorWHITE};
   mixer[kColorWebNativeControlBorderDisabled] = {SK_ColorGREEN};
   mixer[kColorWebNativeControlBorderHovered] = {SK_ColorWHITE};
@@ -507,7 +504,6 @@ void CompleteControlsForcedColorsDefinition(ui::ColorMixer& mixer) {
   mixer[kColorWebNativeControlAccentDisabled] = {kColorCssSystemGrayText};
   mixer[kColorWebNativeControlAccentHovered] = {kColorCssSystemHighlight};
   mixer[kColorWebNativeControlAccentPressed] = {kColorCssSystemHighlight};
-  mixer[kColorWebNativeControlAutoCompleteBackground] = {kColorCssSystemWindow};
   mixer[kColorWebNativeControlBorder] = {kColorCssSystemBtnText};
   mixer[kColorWebNativeControlBorderDisabled] = {kColorCssSystemGrayText};
   mixer[kColorWebNativeControlBorderHovered] = {kColorCssSystemBtnText};
@@ -595,8 +591,6 @@ void COMPONENT_EXPORT(COLOR)
         SkColorSetRGB(0xD1, 0xE6, 0xFF)};
     mixer[kColorWebNativeControlAccentPressed] = {
         SkColorSetRGB(0x61, 0xA9, 0xFF)};
-    mixer[kColorWebNativeControlAutoCompleteBackground] = {
-        SkColorSetARGB(0x66, 0x46, 0x5a, 0x7E)};
     mixer[kColorWebNativeControlBorder] = {SkColorSetRGB(0x85, 0x85, 0x85)};
     mixer[kColorWebNativeControlBorderDisabled] = {
         SkColorSetRGB(0x62, 0x62, 0x62)};
@@ -677,8 +671,6 @@ void COMPONENT_EXPORT(COLOR)
         SkColorSetRGB(0x00, 0x5C, 0xC8)};
     mixer[kColorWebNativeControlAccentPressed] = {
         SkColorSetRGB(0x37, 0x93, 0xFF)};
-    mixer[kColorWebNativeControlAutoCompleteBackground] = {
-        SkColorSetRGB(0xE8, 0xF0, 0xFE)};
     mixer[kColorWebNativeControlBorder] = {SkColorSetRGB(0x76, 0x76, 0x76)};
     mixer[kColorWebNativeControlBorderDisabled] = {
         SkColorSetARGB(0x4D, 0x76, 0x76, 0x76)};

@@ -136,8 +136,6 @@ void SearchInputType::DidSetValueByUserEdit() {
   // If the incremental attribute is set, then dispatch the search event
   if (SearchEventsShouldBeDispatched())
     StartSearchEventTimer();
-
-  TextFieldInputType::DidSetValueByUserEdit();
 }
 
 void SearchInputType::UpdateView() {

@@ -73,19 +73,13 @@ TextIteratorBehavior AdjustBehaviorFlags(const TextIteratorBehavior&);
 template <>
 TextIteratorBehavior AdjustBehaviorFlags<EditingStrategy>(
     const TextIteratorBehavior& behavior) {
-  if (!behavior.ForSelectionToString())
-    return behavior;
-  return TextIteratorBehavior::Builder(behavior)
-      .SetExcludeAutofilledValue(true)
-      .Build();
+  return behavior;
 }
 
 template <>
 TextIteratorBehavior AdjustBehaviorFlags<EditingInFlatTreeStrategy>(
     const TextIteratorBehavior& behavior) {
   return TextIteratorBehavior::Builder(behavior)
-      .SetExcludeAutofilledValue(behavior.ForSelectionToString() ||
-                                 behavior.ExcludeAutofilledValue())
       .SetEntersOpenShadowRoots(false)
       .Build();
 }
@@ -539,16 +533,6 @@ void TextIteratorAlgorithm<Strategy>::Advance() {
 
 template <typename Strategy>
 void TextIteratorAlgorithm<Strategy>::HandleTextNode() {
-  if (ExcludesAutofilledValue()) {
-    TextControlElement* control = EnclosingTextControl(node_);
-    // For security reason, we don't expose suggested value if it is
-    // auto-filled.
-    // TODO(crbug.com/1472209): Only hide suggested value of previews.
-    if (control && (control->IsAutofilled() || control->IsPreviewed())) {
-      return;
-    }
-  }
-
   DCHECK_NE(last_text_node_, node_)
       << "We should never call HandleTextNode on the same node twice";
   const auto* text = To<Text>(node_);

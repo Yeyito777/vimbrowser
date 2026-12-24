@@ -250,10 +250,6 @@ class CORE_EXPORT EmptyChromeClient : public ChromeClient {
   void RequestUnbufferedInputEvents(LocalFrame*) override {}
   void SetTouchAction(LocalFrame*, TouchAction) override {}
   void SetPanAction(LocalFrame*, mojom::blink::PanAction pan_action) override {}
-  void DidChangeFormRelatedElementDynamically(
-      LocalFrame*,
-      HTMLElement*,
-      WebFormRelatedChangeType) override {}
   void RegisterPopupOpeningObserver(PopupOpeningObserver*) override {}
   void UnregisterPopupOpeningObserver(PopupOpeningObserver*) override {}
   void NotifyPopupOpeningObservers() const override {}
@@ -348,7 +344,6 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
       // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
       bool,
       mojom::blink::TriggeringEventInfo,
-      HTMLFormElement*,
       network::mojom::CSPDisposition,
       mojo::PendingRemote<mojom::blink::BlobURLToken>,
       base::TimeTicks,
@@ -363,7 +358,6 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
       mojo::PendingReceiver<
           mojom::blink::NavigationResumeDeferredCommitListener>) override;
 
-  void DispatchWillSendSubmitEvent(HTMLFormElement*) override;
 
   void DidStartLoading() override {}
   void DidStopLoading() override {}

@@ -433,7 +433,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   }
 
   // Check object state.
-  virtual bool IsAutofillAvailable() const;
   virtual bool IsClickable() const;
   // Is |this| disabled for any of the follow reasons:
   // * aria-disabled
@@ -1499,8 +1498,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   // TODO(accessibility): Remove virtual -- the only override is in a unit test.
   virtual void ChildrenChangedWithCleanLayout();
   virtual void HandleActiveDescendantChanged() {}
-  virtual void HandleAutofillSuggestionAvailabilityChanged(
-      WebAXAutofillSuggestionAvailability) {}
   virtual void HandleAriaExpandedChanged() {}
 
   // Static helper functions.
