@@ -181,31 +181,51 @@ SAVE = STORE % ("readwrite", "t.objectStore('h').put(window.handle, 'file')")
 LOAD = STORE % ("readonly", "t.objectStore('h').get('file')")
 
 
+def store_handle(binary, fixture, page, chosen):
+    """Pick `chosen` on `page` and leave its handle in the closed profile."""
+    with launch(binary, fixture=str(fixture), url=page) as b:
+        tab = b.json("tabs")["active_tabid"]
+        wait_page(b, tab, "/files")
+        assert b.js(tab, """window.out = null;
+            document.getElementById('popup').onclick = async () => {
+              try { [window.handle] = await showOpenFilePicker();
+                    window.out = (await window.handle.getFile()).name; }
+              catch (e) { window.out = e.name; }
+            }; true""")
+        reply = b.json("upload-file", tab, encode(json.dumps({
+            "version": 1, "target": {"kind": "activate", "value": "#popup"},
+            "paths": [str(chosen)]})))
+        assert reply["ok"], reply
+        assert until(lambda: b.js(tab, "window.out"), "picked file") == chosen.name
+        assert b.js(tab, f"window.out = null; {SAVE}.then(() => window.out = 'saved', "
+                         "e => window.out = e.name); true")
+        assert until(lambda: b.js(tab, "window.out"), "stored handle") == "saved"
+        b.close_window()
+
+
+def load_handle(b, tab):
+    """The stored handle as window.handle, which must need asking for."""
+    assert b.js(tab, f"""window.state = null; {LOAD}.then(async h => {{
+          window.handle = h; window.state = await h.queryPermission(); }},
+          e => window.state = e.name); true""")
+    assert until(lambda: b.js(tab, "window.state"), "loaded handle") == "prompt"
+    assert read_handle(b, tab) == "NotAllowedError"
+
+
+def read_handle(b, tab):
+    """The file's text, or the name of the error."""
+    assert b.js(tab, """window.read = null; handle.getFile().then(f => f.text()).then(
+        t => window.read = t, e => window.read = e.name); true""")
+    return until(lambda: b.js(tab, "window.read"), "file read")
+
+
 def saved_file(binary, port):
     page = f"http://127.0.0.1:{port}/files"
     with tempfile.TemporaryDirectory(prefix="vb-permission-") as scratch:
         fixture, chosen = Path(scratch, "profile"), Path(scratch, "notes.txt")
         fixture.mkdir()
         chosen.write_text("chosen by hand")
-
-        with launch(binary, fixture=str(fixture), url=page) as b:
-            tab = b.json("tabs")["active_tabid"]
-            wait_page(b, tab, "/files")
-            assert b.js(tab, """window.out = null;
-                document.getElementById('popup').onclick = async () => {
-                  try { [window.handle] = await showOpenFilePicker();
-                        window.out = (await window.handle.getFile()).name; }
-                  catch (e) { window.out = e.name; }
-                }; true""")
-            reply = b.json("upload-file", tab, encode(json.dumps({
-                "version": 1, "target": {"kind": "activate", "value": "#popup"},
-                "paths": [str(chosen)]})))
-            assert reply["ok"], reply
-            assert until(lambda: b.js(tab, "window.out"), "picked file") == "notes.txt"
-            assert b.js(tab, f"window.out = null; {SAVE}.then(() => window.out = 'saved', "
-                             "e => window.out = e.name); true")
-            assert until(lambda: b.js(tab, "window.out"), "stored handle") == "saved"
-            b.close_window()
+        store_handle(binary, fixture, page, chosen)
 
         # Another address than the tab the start restores.
         with launch(binary, fixture=str(fixture), url=page + "?again") as b, \
@@ -214,13 +234,7 @@ def saved_file(binary, port):
             initial = until(windows, "native window")
             window, = initial
             plain = native.shot()
-            assert b.js(tab, f"""window.state = null; {LOAD}.then(async h => {{
-                  window.handle = h; window.state = await h.queryPermission(); }},
-                  e => window.state = e.name); true""")
-            assert until(lambda: b.js(tab, "window.state"), "loaded handle") == "prompt"
-            assert b.js(tab, "window.read = null; handle.getFile().then("
-                             "() => window.read = 'read', e => window.read = e.name); true")
-            assert until(lambda: b.js(tab, "window.read"), "unasked read") == "NotAllowedError"
+            load_handle(b, tab)
 
             # Refused, asked again, then accepted. The first answer used to
             # never arrive, which also held back every later request.
@@ -240,9 +254,7 @@ def saved_file(binary, port):
             assert accepted == {"value": "granted"}, accepted
             native.prompt_gone(plain)
             assert windows() == initial, "the file prompt is part of the browser window"
-            assert b.js(tab, """window.read = null; handle.getFile().then(f => f.text()).then(
-                t => window.read = t, e => window.read = e.name); true""")
-            assert until(lambda: b.js(tab, "window.read"), "file text") == "chosen by hand"
+            assert read_handle(b, tab) == "chosen by hand"
     print("PASS saved file handle: asked, refused, asked again, accepted", flush=True)
 
 

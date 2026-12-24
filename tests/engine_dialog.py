@@ -87,6 +87,20 @@ def prompt_buttons(before, after):
     return sorted(buttons)
 
 
+def focused_button(image, buttons):
+    """Index of the one button with a focus ring, else None.
+
+    The ring crosses the few rows just above its button, which are otherwise
+    the prompt's own colour.
+    """
+    ringed = []
+    for i, (left, top, right, _) in enumerate(buttons):
+        middle = (left + right) // 2
+        if len(image.crop((middle - 20, top - 7, middle + 20, top - 2)).getcolors()) > 1:
+            ringed.append(i)
+    return ringed[0] if len(ringed) == 1 else None
+
+
 class Input:
     def __init__(self, browser):
         assert browser.display, "needs the harness's private display"
@@ -124,11 +138,17 @@ class Input:
             return False
         until(focused, "keyboard focus")
 
-    def press(self, window, key):
+    def press(self, window, keys):
+        """One key with its modifiers, such as "Tab" or "Shift+Tab"."""
         self.focus(window)
-        code = self.x.keysym_to_keycode(XK.string_to_keysym(key))
-        for kind in (X.KeyPress, X.KeyRelease):
-            xtest.fake_input(self.x, kind, code)
+        names = {"Shift": "Shift_L", "Control": "Control_L"}
+        codes = [self.x.keysym_to_keycode(XK.string_to_keysym(names.get(k, k)))
+                 for k in keys.split("+")]
+        assert all(codes), keys
+        for code in codes:
+            xtest.fake_input(self.x, X.KeyPress, code)
+        for code in reversed(codes):
+            xtest.fake_input(self.x, X.KeyRelease, code)
         self.x.sync()
 
     def click(self, window, x, y):
