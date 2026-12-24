@@ -148,6 +148,35 @@ inline StringImpl::~StringImpl() {
   DCHECK(!IsStatic());
 }
 
+void StringImpl::ReleaseCounted() {
+  // This can be a relaxed load as long as the subtraction is performed
+  // with acq_rel order. Any modification to `ref_count_` reordered after
+  // this load will be caught by the while loop or the fetch_sub inside
+  // DestroyIfNeeded().
+  uint32_t current_ref = ref_count_.load(std::memory_order_relaxed);
+#if DCHECK_IS_ON()
+  // In non-DCHECK builds, we can save a bit of time in micro-benchmarks by
+  // not checking the arithmetic. We hope that checking in DCHECK builds is
+  // enough to catch implementation bugs, and that implementation bugs are
+  // the only way we'd experience underflow.
+  DCHECK_NE(current_ref, 0u);
+  ref_count_change_count_++;
+#endif
+  // This is a fancy fetch_sub() that allows the actual decrement to 0 to
+  // be delegated to the DestroyIfNeeded() function. The result of this
+  // compare_exchange_weak() will never be 0. Without this, there would be
+  // a potential race by reaching 0 and calling AddRef and Release on
+  // another thread before the deletion of the string in this thread,
+  // triggering the removal and destruction of the string twice.
+  do {
+    if (current_ref == 1) {
+      DestroyIfNeeded();
+      return;
+    }
+  } while (!ref_count_.compare_exchange_weak(current_ref, current_ref - 1,
+                                             std::memory_order_acq_rel));
+}
+
 void StringImpl::DestroyIfNeeded() {
   if (hash_and_flags_.load(std::memory_order_acquire) & kIsAtomic) {
     if (AtomicStringTable::Instance().ReleaseAndRemoveIfNeeded(this)) {
