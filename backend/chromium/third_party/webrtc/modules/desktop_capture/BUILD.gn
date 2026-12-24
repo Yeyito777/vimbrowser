@@ -10,8 +10,6 @@ import("//build/config/linux/gtk/gtk.gni")
 import("//build/config/ui.gni")
 import("../../webrtc.gni")
 
-use_desktop_capture_differ_sse2 = current_cpu == "x86" || current_cpu == "x64"
-
 config("x11_config") {
   if (rtc_use_x11_extensions) {
     defines = [ "WEBRTC_USE_X11" ]
@@ -94,7 +92,6 @@ if (rtc_include_tests) {
       "desktop_frame_unittest.cc",
       "desktop_geometry_unittest.cc",
       "desktop_region_unittest.cc",
-      "differ_block_unittest.cc",
       "fallback_desktop_capturer_wrapper_unittest.cc",
       "rgba_color_unittest.cc",
       "test_utils.cc",
@@ -231,8 +228,6 @@ rtc_library("desktop_capture") {
     "desktop_frame_generator.h",
     "desktop_frame_rotation.cc",
     "desktop_frame_rotation.h",
-    "differ_block.cc",
-    "differ_block.h",
     "fake_desktop_capturer.cc",
     "fake_desktop_capturer.h",
     "fallback_desktop_capturer_wrapper.cc",
@@ -370,10 +365,6 @@ rtc_library("desktop_capture") {
     deps += [ "//third_party/libyuv" ]
   }
 
-  if (use_desktop_capture_differ_sse2) {
-    deps += [ ":desktop_capture_differ_sse2" ]
-  }
-
   if (rtc_enable_win_wgc) {
     sources += [
       "win/wgc_capture_session.cc",
@@ -467,21 +458,5 @@ if (is_mac) {
       "IOSurface.framework",
     ]
     weak_frameworks = [ "ScreenCaptureKit.framework" ]  # macOS 12.3
-  }
-}
-
-if (use_desktop_capture_differ_sse2) {
-  # Have to be compiled as a separate target because it needs to be compiled
-  # with SSE2 enabled.
-  rtc_library("desktop_capture_differ_sse2") {
-    visibility = [ ":*" ]
-    sources = [
-      "differ_vector_sse2.cc",
-      "differ_vector_sse2.h",
-    ]
-
-    if (is_posix || is_fuchsia) {
-      cflags = [ "-msse2" ]
-    }
   }
 }

@@ -362,9 +362,6 @@
 -modules/desktop_capture/desktop_region.cc
 -modules/desktop_capture/desktop_region_unittest.cc
 -modules/desktop_capture/screen_capturer_integration_test.cc
--modules/desktop_capture/differ_block.cc
--modules/desktop_capture/differ_block_unittest.cc
--modules/desktop_capture/differ_vector_sse2.cc
 -modules/desktop_capture/linux/x11/mouse_cursor_monitor_x11.cc
 -modules/desktop_capture/linux/x11/screen_capturer_x11.cc
 -modules/desktop_capture/linux/x11/window_list_utils.cc

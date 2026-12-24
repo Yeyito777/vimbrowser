@@ -72,6 +72,13 @@ const int kDefaultMaximumCpuConsumptionPercentage = 50;
 // (EMA) filter used to calculate the current frame rate (in frames per second).
 constexpr float kAlpha = 0.1;
 
+#if BUILDFLAG(IS_LINUX)
+// While the screen stays the same, frames are sent at the full rate for this
+// long, and then one for this many captures.
+constexpr int kFullRateAfterChangeSeconds = 2;
+constexpr int kUnchangedCapturesPerFrame = 10;
+#endif
+
 const char* DesktopMediaTypeToString(DesktopMediaID::Type type) {
   switch (type) {
     case DesktopMediaID::TYPE_NONE:
@@ -335,6 +342,11 @@ class DesktopCaptureDevice::Core : public webrtc::DesktopCapturer::Callback {
   // The type of the capturer.
   DesktopMediaID::Type capturer_type_;
 
+#if BUILDFLAG(IS_LINUX)
+  // How many captures in a row found the screen as it was.
+  int unchanged_captures_ = 0;
+#endif
+
   // True if we support dropping captured frames where the updated region
   // contains no change since last captured frame. To support this 0Hz mode,
   // the utilized capturer implementation must updates the
@@ -528,9 +540,24 @@ void DesktopCaptureDevice::Core::OnCaptureResult(
   // receives a new frame when explicitly asking for it.
   // |zero_hertz_is_supported()| can be false in combination with capturers that
   // do not support the 0Hz mode, e.g. Windows capturers using the WGC API.
-  const bool zero_hertz_is_active =
+  bool zero_hertz_is_active =
       zero_hertz_is_supported() && !first_ref_time_.is_null() &&
       !frame_is_refresh && frame->updated_region().is_empty();
+#if BUILDFLAG(IS_LINUX)
+  // Some of the same frames are still sent: all of them for a while, because an
+  // encoder makes the picture sharp with them after a change, and then one in
+  // ten, because a track without a frame for 25 frame intervals is muted (see
+  // VideoTrackAdapter::CheckFramesReceivedOnVideoTaskRunner()).
+  if (!frame->updated_region().is_empty()) {
+    unchanged_captures_ = 0;
+  } else if (zero_hertz_is_active) {
+    ++unchanged_captures_;
+    const bool full_rate = unchanged_captures_ <= kFullRateAfterChangeSeconds *
+                                                      requested_frame_rate_;
+    zero_hertz_is_active =
+        !full_rate && unchanged_captures_ % kUnchangedCapturesPerFrame != 0;
+  }
+#endif
   VLOG(2) << __func__ << " [SUCCESS]" << (frame_is_refresh ? "[RRF]" : "")
           << (zero_hertz_is_active ? "[0Hz]" : "");
   if (zero_hertz_is_active) {
@@ -885,6 +912,10 @@ std::unique_ptr<media::VideoCaptureDevice> DesktopCaptureDevice::Create(
 
   VLOG(1) << __func__ << "(source=" << source.ToString() << ")";
   auto options = desktop_capture::CreateDesktopCaptureOptions();
+#if BUILDFLAG(IS_LINUX)
+  // The X11 capturers mark all of each frame as updated.
+  options.set_detect_updated_region(true);
+#endif
   std::unique_ptr<webrtc::DesktopCapturer> capturer;
   std::unique_ptr<media::VideoCaptureDevice> result;
 
