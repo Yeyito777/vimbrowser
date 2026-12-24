@@ -1453,6 +1453,19 @@ Stack::StackSlot Stack::ObtainCurrentThreadStackStart() {
   void* stack_start = reinterpret_cast<uint8_t*>(stack.ss_sp) + stack.ss_size;
   return stack_start;
 #else
+#if defined(V8_LIBC_GLIBC)
+  // The answer for the main thread is __libc_stack_end (see below), but glibc
+  // reads all of /proc/self/maps to describe that thread's stack. No other
+  // stack can be this close to it: the kernel keeps at least 128 MB below the
+  // main thread's stack free of mappings it places itself.
+  constexpr uintptr_t kMainThreadStackSize = 8 * 1024 * 1024;
+  if (reinterpret_cast<uintptr_t>(__libc_stack_end) -
+          reinterpret_cast<uintptr_t>(__builtin_frame_address(0)) <
+      kMainThreadStackSize) {
+    DCHECK(MainThreadIsCurrentThread());
+    return __libc_stack_end;
+  }
+#endif  // defined(V8_LIBC_GLIBC)
   pthread_attr_t attr;
   int error = pthread_getattr_np(pthread_self(), &attr);
   if (error) {
