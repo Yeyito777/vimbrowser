@@ -30,6 +30,7 @@ void ThemeHelper::SetVimbrowserShaderEnabled(bool enabled) {
     return;
   }
   vimbrowser_shader_enabled_ = enabled;
+  ui::NativeTheme::set_element_shader_enabled(enabled);
   BroadcastSystemColorInfo();
 }
 

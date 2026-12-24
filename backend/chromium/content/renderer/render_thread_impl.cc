@@ -1349,6 +1349,9 @@ void RenderThreadImpl::UpdateSystemColorInfo(
   native_theme->set_user_color(params->accent_color);
   // LINT.ThenChange(//third_party/blink/renderer/platform/theme/web_theme_engine_default.cc:UserColor)
 
+  // The scrollbars are painted again when Blink is told, so this comes first.
+  ui::NativeTheme::set_element_shader_enabled(
+      params->vimbrowser_shader_enabled);
   blink::SetVimbrowserShaderEnabled(params->vimbrowser_shader_enabled);
   if (did_accent_color_change) {
     // Notify blink of accent color changes. These can affect CSS styles and

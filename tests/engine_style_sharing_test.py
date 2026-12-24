@@ -23,7 +23,7 @@ import urllib.parse
 
 from PIL import Image
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 
 CSS = """
 body { margin: 0; font: 14px/20px sans-serif; --gap: 3px; background: #fff }
@@ -572,6 +572,38 @@ def first_line_animation(binary):
         return [] if full * 50 < half else [f"{half} pixels half way, {full} at the end"]
 
 
+def scrollbars(binary):
+    """The engine paints scrollbars outside the page's styles. They must follow the
+    shader from the first frame of a new profile, and when it is switched."""
+    html = """<!doctype html><style>body { margin: 0; background: #0f0 }
+        div { width: 200px; height: 200px; overflow: scroll; background: #fff }
+        p { height: 5000px }</style><div><p></div>"""
+    dark = (0, 5, 15)
+    with launch(binary, url="data:text/html," + urllib.parse.quote(html),
+                switches=["--vimbrowser-shader=off"]) as browser:
+        tab = browser.json("tabs")["active_tabid"]
+        until(lambda: browser.js(tab, "!!document.querySelector('p')"), "the page")
+
+        def track():
+            data = base64.b64decode(browser.json("screenshot", tab)["data"])
+            image = Image.open(io.BytesIO(data)).convert("RGB")
+            shown = image.getpixel((400, 400)) == (0, 255, 0)
+            return shown, [image.getpixel((192, y)) for y in range(60, 180)]
+
+        def is_dark(colors):
+            return colors.count(dark) > len(colors) // 2
+
+        _, first = until(lambda: next((t for t in [track()] if t[0]), None), "the first picture")
+        errors = [f"dark with the shader off: {first[-1]}"] if dark in first else []
+        # macOS draws its own scrollbars.
+        if not MAC and not errors:
+            browser.ipc("shader", "on")
+            until(lambda: is_dark(track()[1]), "dark scrollbars")
+            browser.ipc("shader", "off")
+            until(lambda: dark not in track()[1], "light scrollbars")
+        return errors
+
+
 def compare_builds(control, evaluate):
     """Compare every computed style of the shared copies with another build."""
     errors = []
@@ -626,6 +658,7 @@ def main():
     with ThreadPoolExecutor(3) as pool:
         outcomes = list(pool.map(check, modes))
     outcomes[0]["first line animation"] = first_line_animation(args.binary)
+    outcomes[0]["scrollbars"] = scrollbars(args.binary)
     for shader, results in zip(modes, outcomes):
         errors = [f"{name}: {error}" for name, found in results.items() for error in found]
         mode = f"shader {shader}" if shader in ("off", "on") else shader

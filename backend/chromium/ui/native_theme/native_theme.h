@@ -7,7 +7,6 @@
 
 #include <stddef.h>
 
-#include <atomic>
 #include <optional>
 #include <variant>
 
@@ -535,15 +534,17 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
   // Whether dark mode is forced via command-line flag.
   static bool IsForcedDarkMode();
 
+  // Vimbrowser element shader, for every NativeTheme of the process. Set on
+  // the UI thread by content::ThemeHelper, and on a renderer's main thread
+  // from the same message as Blink's, so scrollbars follow the page.
+  static bool element_shader_enabled() { return element_shader_enabled_; }
+  static void set_element_shader_enabled(bool enabled) {
+    element_shader_enabled_ = enabled;
+  }
+
  protected:
   explicit NativeTheme(SystemTheme system_theme = SystemTheme::kDefault);
   virtual ~NativeTheme();
-
-  // Vimbrowser element shader. Static so every NativeTheme instance in the
-  // process uses the same draw-path decision. Default is enabled; this is a
-  // native paint hook, not a page CSS/JS override.
-  static bool element_shader_enabled();
-  static void set_element_shader_enabled(bool enabled);
 
   // Whether high contrast is forced via command-line flag.
   static bool IsForcedHighContrast();
@@ -619,7 +620,7 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
 
   raw_ptr<NativeTheme> associated_web_instance_ = nullptr;
 
-  static std::atomic<bool> element_shader_enabled_;
+  inline static bool element_shader_enabled_ = true;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };
