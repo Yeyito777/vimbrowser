@@ -6498,11 +6498,6 @@
     "expiry_milestone": 144
   },
   {
-    "name": "mbi-mode",
-    "owners": [ "dom@chromium.org", "blink-isolation-dev@chromium.org" ],
-    "expiry_milestone": 120
-  },
-  {
     "name": "mdm-errors-for-dasher-accounts-handling",
     "owners": ["wendlassida@google.com", "samarchehade@google.com", "chrome-signin-mobile-team@google.com"],
     "expiry_milestone": 150

@@ -7,19 +7,15 @@
 
 #include <stdint.h>
 
-#include "base/containers/id_map.h"
 #include "base/memory/raw_ref.h"
 #include "base/memory/safe_ref.h"
 #include "base/state_transitions.h"
 #include "base/supports_user_data.h"
 #include "content/common/agent_scheduling_group.mojom.h"
 #include "content/common/associated_interfaces.mojom.h"
-#include "content/common/buildflags.h"
 #include "content/common/content_export.h"
 #include "content/common/renderer.mojom-forward.h"
 #include "content/public/browser/render_process_host_observer.h"
-#include "content/public/common/content_features.h"
-#include "ipc/ipc_listener.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_receiver_set.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
@@ -28,13 +24,12 @@
 
 namespace IPC {
 class ChannelProxy;
+class Listener;
 }  // namespace IPC
 
 namespace content {
 
-class AgentSchedulingGroupHostFactory;
 class RenderProcessHost;
-class SiteInstanceGroup;
 
 // Browser-side host of an AgentSchedulingGroup, used for
 // AgentSchedulingGroup-bound messaging. AgentSchedulingGroup is Blink's unit of
@@ -42,29 +37,17 @@ class SiteInstanceGroup;
 // ordering guarantees between different Mojo (associated) interfaces and legacy
 // IPC messages.
 //
-// AgentSchedulingGroups can be assigned at various granularities, as coarse as
-// process-wide or as specific as SiteInstanceGroup. There cannot be more than
-// one AgentSchedulingGroup per SiteInstanceGroup without breaking IPC ordering
-// for RenderWidgetHost. (SiteInstanceGroups themselves can be tuned to contain
-// one or more SiteInstances, depending on platform and policy.)
+// There is one AgentSchedulingGroup per RenderProcessHost.
 //
 // An AgentSchedulingGroupHost is stored as (and owned by) UserData on the
 // RenderProcessHost.
 class CONTENT_EXPORT AgentSchedulingGroupHost
     : public base::SupportsUserData,
       public RenderProcessHostObserver,
-      public IPC::Listener,
       public mojom::AgentSchedulingGroupHost {
  public:
-  // Get the appropriate AgentSchedulingGroupHost for the given
-  // `site_instance_group` and `process`. Depending on the value of
-  // `features::kMBIModeParam`, there may be a single AgentSchedulingGroupHost
-  // per RenderProcessHost, or a single one per SiteInstanceGroup, which may
-  // lead to multiple AgentSchedulingGroupHosts per RenderProcessHost. This
-  // method will never return null.
-  static AgentSchedulingGroupHost* GetOrCreate(
-      const SiteInstanceGroup& site_instance_group,
-      RenderProcessHost& process);
+  // Get the AgentSchedulingGroupHost of `process`. Never returns null.
+  static AgentSchedulingGroupHost* GetOrCreate(RenderProcessHost& process);
 
   // Should not be called explicitly. Use `GetOrCreate()` instead.
   explicit AgentSchedulingGroupHost(RenderProcessHost& process);
@@ -92,11 +75,6 @@ class CONTENT_EXPORT AgentSchedulingGroupHost
   void CreateFrame(mojom::CreateFrameParamsPtr params);
   void CreateView(mojom::CreateViewParamsPtr params);
 
-  static void set_agent_scheduling_group_host_factory_for_testing(
-      AgentSchedulingGroupHostFactory* asgh_factory);
-  static AgentSchedulingGroupHostFactory*
-  get_agent_scheduling_group_host_factory_for_testing();
-
   // mojom::AgentSchedulingGroupHost overrides.
   void DidUnloadRenderFrame(const blink::LocalFrameToken& frame_token) override;
 
@@ -119,12 +97,6 @@ class CONTENT_EXPORT AgentSchedulingGroupHost
   friend base::StateTransitions<LifecycleState>;
   friend std::ostream& operator<<(std::ostream& os, LifecycleState state);
 
-  // IPC::Listener
-  void OnBadMessageReceived() override;
-  void OnAssociatedInterfaceRequest(
-      const std::string& interface_name,
-      mojo::ScopedInterfaceEndpointHandle handle) override;
-
   // RenderProcessHostObserver:
   void RenderProcessExited(RenderProcessHost* host,
                            const ChildProcessTerminationInfo& info) override;
@@ -135,22 +107,12 @@ class CONTENT_EXPORT AgentSchedulingGroupHost
 
   void SetState(LifecycleState state);
 
-  IPC::Listener* GetListener(int32_t routing_id);
-
   static int32_t GetNextID();
 
   // The RenderProcessHost this AgentSchedulingGroup is assigned to.
   const raw_ref<RenderProcessHost> process_;
 
   int32_t id_for_debugging_{GetNextID()};
-
-  // This AgentSchedulingGroup's legacy IPC channel. Will only be used in
-  // `features::MBIMode::kEnabledPerRenderProcessHost` or
-  // `features::MBIMode::kEnabledPerSiteInstance` mode.
-  std::unique_ptr<IPC::ChannelProxy> channel_;
-
-  // Map of registered IPC listeners.
-  base::IDMap<IPC::Listener*> listener_map_;
 
   // Remote stub of `mojom::AgentSchedulingGroup`, used for sending calls to the
   // (renderer-side) `AgentSchedulingGroup`.

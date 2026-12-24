@@ -18,13 +18,8 @@ import("features.gni")
 buildflag_header("buildflags") {
   header = "buildflags.h"
 
-  _mbi_mode_per_render_process_host = mbi_mode == "per_render_process_host"
-  _mbi_mode_per_site_instance = mbi_mode == "per_site_instance"
-
   flags = [
     "ALLOW_CRITICAL_MEMORY_PRESSURE_HANDLING_IN_FOREGROUND=$allow_critical_memory_pressure_handling_in_foreground",
-    "MBI_MODE_PER_RENDER_PROCESS_HOST=$_mbi_mode_per_render_process_host",
-    "MBI_MODE_PER_SITE_INSTANCE=$_mbi_mode_per_site_instance",
     "CONTENT_ENABLE_LEGACY_IPC=0",
     "ENABLE_MEMORY_COORDINATOR_INTERNALS=$enable_memory_coordinator_internals",
   ]

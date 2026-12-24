@@ -532,35 +532,6 @@ BASE_FEATURE(kLogJsConsoleMessages,
              base::FEATURE_ENABLED_BY_DEFAULT
 );
 
-// The MBI mode controls whether or not communication over the
-// AgentSchedulingGroup is ordered with respect to the render-process-global
-// legacy IPC channel, as well as the granularity of AgentSchedulingGroup
-// creation. This will break ordering guarantees between different agent
-// scheduling groups (ordering withing a group is still preserved).
-// DO NOT USE! The feature is not yet fully implemented. See crbug.com/1111231.
-BASE_FEATURE(kMBIMode,
-#if BUILDFLAG(MBI_MODE_PER_RENDER_PROCESS_HOST) || \
-    BUILDFLAG(MBI_MODE_PER_SITE_INSTANCE)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-const base::FeatureParam<MBIMode>::Option mbi_mode_types[] = {
-    {MBIMode::kLegacy, "legacy"},
-    {MBIMode::kEnabledPerRenderProcessHost, "per_render_process_host"},
-    {MBIMode::kEnabledPerSiteInstance, "per_site_instance"}};
-const base::FeatureParam<MBIMode> kMBIModeParam{
-    &kMBIMode, "mode",
-#if BUILDFLAG(MBI_MODE_PER_RENDER_PROCESS_HOST)
-    MBIMode::kEnabledPerRenderProcessHost,
-#elif BUILDFLAG(MBI_MODE_PER_SITE_INSTANCE)
-    MBIMode::kEnabledPerSiteInstance,
-#else
-      MBIMode::kLegacy,
-#endif
-    &mbi_mode_types};
-
 // Controls the configurablity of the navigation confidence noise level.
 // If the feature is not enabled, then the epsilon value will be 1.1.
 BASE_FEATURE(kNavigationConfidenceEpsilon, base::FEATURE_DISABLED_BY_DEFAULT);

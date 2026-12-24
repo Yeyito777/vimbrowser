@@ -22,7 +22,7 @@ SiteInstanceGroup::SiteInstanceGroup(BrowsingInstance* browsing_instance,
       browsing_instance_(browsing_instance),
       process_(process->GetSafeRef()),
       agent_scheduling_group_(
-          AgentSchedulingGroupHost::GetOrCreate(*this, *process)
+          AgentSchedulingGroupHost::GetOrCreate(*process)
               ->GetSafeRef()) {
   process->AddObserver(this);
 }

@@ -5,17 +5,16 @@
 #ifndef CONTENT_RENDERER_AGENT_SCHEDULING_GROUP_H_
 #define CONTENT_RENDERER_AGENT_SCHEDULING_GROUP_H_
 
-#include "base/containers/id_map.h"
+#include <map>
+#include <memory>
+#include <string>
+
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/common/agent_scheduling_group.mojom.h"
 #include "content/common/associated_interfaces.mojom.h"
-#include "content/common/buildflags.h"
 #include "content/common/content_export.h"
-#include "content/public/common/content_features.h"
-#include "ipc/ipc.mojom.h"
-#include "ipc/ipc_listener.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_receiver_set.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
@@ -24,10 +23,6 @@
 #include "third_party/blink/public/mojom/associated_interfaces/associated_interfaces.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame_replication_state.mojom-forward.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
-
-namespace IPC {
-class SyncChannel;
-}  // namespace IPC
 
 namespace blink {
 class WebURL;
@@ -44,14 +39,10 @@ class RenderThread;
 // to obtain ordering guarantees between different Mojo (associated) interfaces
 // and legacy IPC messages.
 class CONTENT_EXPORT AgentSchedulingGroup
-    : public IPC::Listener,
-      public mojom::AgentSchedulingGroup,
+    : public mojom::AgentSchedulingGroup,
       public mojom::RouteProvider,
       public blink::mojom::AssociatedInterfaceProvider {
  public:
-  AgentSchedulingGroup(
-      RenderThread& render_thread,
-      mojo::PendingReceiver<IPC::mojom::ChannelBootstrap> bootstrap);
   AgentSchedulingGroup(
       RenderThread& render_thread,
       mojo::PendingAssociatedReceiver<mojom::AgentSchedulingGroup> receiver);
@@ -86,12 +77,6 @@ class CONTENT_EXPORT AgentSchedulingGroup
           route_provider_receiever) override;
 
  private:
-  // IPC::Listener:
-  void OnBadMessageReceived() override;
-  void OnAssociatedInterfaceRequest(
-      const std::string& interface_name,
-      mojo::ScopedInterfaceEndpointHandle handle) override;
-
   // mojom::AgentSchedulingGroup:
   void CreateView(mojom::CreateViewParamsPtr params) override;
   void CreateFrame(mojom::CreateFrameParamsPtr params) override;
@@ -118,11 +103,6 @@ class CONTENT_EXPORT AgentSchedulingGroup
   // A dedicated scheduler for this AgentSchedulingGroup.
   std::unique_ptr<blink::scheduler::WebAgentGroupScheduler>
       agent_group_scheduler_;
-
-  // This AgentSchedulingGroup's legacy IPC channel. Will only be used in
-  // `features::MBIMode::kEnabledPerRenderProcessHost` or
-  // `features::MBIMode::kEnabledPerSiteInstance` mode.
-  std::unique_ptr<IPC::SyncChannel> channel_;
 
   const raw_ref<RenderThread> render_thread_;
 

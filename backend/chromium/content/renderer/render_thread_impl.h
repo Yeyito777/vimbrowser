@@ -363,8 +363,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void InitializeWebKit(mojo::BinderMap* binders);
 
   // mojom::Renderer:
-  void CreateAgentSchedulingGroup(
-      mojo::PendingReceiver<IPC::mojom::ChannelBootstrap> bootstrap) override;
   void CreateAssociatedAgentSchedulingGroup(
       mojo::PendingAssociatedReceiver<mojom::AgentSchedulingGroup>
           agent_scheduling_group) override;

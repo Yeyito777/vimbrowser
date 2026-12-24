@@ -366,17 +366,6 @@ const FeatureEntry::FeatureVariation
          "identity request to Android OS",
          kWebIdentityDigitalIdentityCredentialHighRiskDialogParam, nullptr}};
 
-const FeatureEntry::FeatureParam kMBIModeLegacy[] = {{"mode", "legacy"}};
-const FeatureEntry::FeatureParam kMBIModeEnabledPerRenderProcessHost[] = {
-    {"mode", "per_render_process_host"}};
-const FeatureEntry::FeatureParam kMBIModeEnabledPerSiteInstance[] = {
-    {"mode", "per_site_instance"}};
-
-const FeatureEntry::FeatureVariation kMBIModeVariations[] = {
-    {"legacy mode", kMBIModeLegacy, nullptr},
-    {"per render process host", kMBIModeEnabledPerRenderProcessHost, nullptr},
-    {"per site instance", kMBIModeEnabledPerSiteInstance, nullptr}};
-
 const FeatureEntry::Choice kEnableGpuRasterizationChoices[] = {
     {flags_ui::kGenericExperimentChoiceDefault, "", ""},
     {flags_ui::kGenericExperimentChoiceEnabled,
@@ -3033,12 +3022,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kPageContentCacheDescription, kOsAndroid,
      FEATURE_VALUE_TYPE(page_content_annotations::features::kPageContentCache)},
 
-
-    {"mbi-mode", flag_descriptions::kMBIModeName,
-     flag_descriptions::kMBIModeDescription, kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(features::kMBIMode,
-                                    kMBIModeVariations,
-                                    "MBIMode")},
 
 
     {"tab-groups-focusing", flag_descriptions::kTabGroupsFocusingName,

@@ -4,136 +4,59 @@
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 
 #include <memory>
+#include <utility>
 
-#include "base/containers/unique_ptr_adapters.h"
-#include "base/feature_list.h"
-#include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/state_transitions.h"
 #include "base/supports_user_data.h"
-#include "base/task/single_thread_task_runner.h"
-#include "content/browser/bad_message.h"
-#include "content/browser/renderer_host/agent_scheduling_group_host_factory.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/common/agent_scheduling_group.mojom.h"
 #include "content/common/renderer.mojom.h"
 #include "content/public/browser/render_process_host.h"
 #include "ipc/constants.mojom.h"
-#include "ipc/ipc_channel_factory.h"
 #include "ipc/ipc_channel_proxy.h"
 
 namespace content {
 
 namespace {
 
-using ::IPC::ChannelFactory;
 using ::IPC::ChannelProxy;
 using ::IPC::Listener;
 using ::mojo::AssociatedReceiver;
 using ::mojo::AssociatedRemote;
 using ::mojo::PendingAssociatedReceiver;
 using ::mojo::PendingAssociatedRemote;
-using ::mojo::PendingReceiver;
-using ::mojo::PendingRemote;
 using ::mojo::Receiver;
 using ::mojo::Remote;
 
 static constexpr char kAgentSchedulingGroupHostDataKey[] =
     "AgentSchedulingGroupHostUserDataKey";
 
-AgentSchedulingGroupHostFactory* g_agent_scheduling_group_host_factory_ =
-    nullptr;
-
-// This is a struct that is owned by RenderProcessHost. It carries data
-// structures that store the AgentSchedulingGroups associated with a
-// RenderProcessHost.
+// Owned by RenderProcessHost. Holds its AgentSchedulingGroupHost.
 struct AgentSchedulingGroupHostUserData : public base::SupportsUserData::Data {
  public:
-  AgentSchedulingGroupHostUserData() = default;
+  explicit AgentSchedulingGroupHostUserData(RenderProcessHost& process)
+      : host(process) {}
   ~AgentSchedulingGroupHostUserData() override = default;
 
-  std::set<std::unique_ptr<AgentSchedulingGroupHost>, base::UniquePtrComparator>
-      owned_host_set;
-  // This is used solely to DCHECK the invariant that a SiteInstanceGroup cannot
-  // request an AgentSchedulingGroup twice from the same RenderProcessHost.
-#if DCHECK_IS_ON()
-  std::set<raw_ptr<const SiteInstanceGroup, SetExperimental>>
-      site_instance_groups;
-#endif
+  AgentSchedulingGroupHost host;
 };
-
-static features::MBIMode GetMBIMode() {
-  return base::FeatureList::IsEnabled(features::kMBIMode)
-             ? features::kMBIModeParam.Get()
-             : features::MBIMode::kLegacy;
-}
 
 }  // namespace
 
 // static
 AgentSchedulingGroupHost* AgentSchedulingGroupHost::GetOrCreate(
-    const SiteInstanceGroup& site_instance_group,
     RenderProcessHost& process) {
-  AgentSchedulingGroupHostUserData* data =
-      static_cast<AgentSchedulingGroupHostUserData*>(
-          process.GetUserData(kAgentSchedulingGroupHostDataKey));
-
+  auto* data = static_cast<AgentSchedulingGroupHostUserData*>(
+      process.GetUserData(kAgentSchedulingGroupHostDataKey));
   if (!data) {
-    process.SetUserData(kAgentSchedulingGroupHostDataKey,
-                        std::make_unique<AgentSchedulingGroupHostUserData>());
-    data = static_cast<AgentSchedulingGroupHostUserData*>(
-        process.GetUserData(kAgentSchedulingGroupHostDataKey));
+    auto new_data = std::make_unique<AgentSchedulingGroupHostUserData>(process);
+    data = new_data.get();
+    process.SetUserData(kAgentSchedulingGroupHostDataKey, std::move(new_data));
   }
-
-  DCHECK(data);
-
-  if (GetMBIMode() == features::MBIMode::kLegacy ||
-      GetMBIMode() == features::MBIMode::kEnabledPerRenderProcessHost) {
-    // We don't use |data->site_instance_groups| at all when
-    // AgentSchedulingGroupHost is 1:1 with RenderProcessHost.
-#if DCHECK_IS_ON()
-    DCHECK(data->site_instance_groups.empty());
-#endif
-
-    if (data->owned_host_set.empty()) {
-      std::unique_ptr<AgentSchedulingGroupHost> host =
-          g_agent_scheduling_group_host_factory_
-              ? g_agent_scheduling_group_host_factory_
-                    ->CreateAgentSchedulingGroupHost(process)
-              : std::make_unique<AgentSchedulingGroupHost>(process);
-      data->owned_host_set.insert(std::move(host));
-    }
-
-    // When we are in an MBI mode that creates AgentSchedulingGroups 1:1 with
-    // RenderProcessHosts, we expect to know about at most one
-    // AgentSchedulingGroupHost, since it should be the only one associated
-    // with the RenderProcessHost.
-    DCHECK_EQ(data->owned_host_set.size(), 1ul);
-    return data->owned_host_set.begin()->get();
-  }
-
-  DCHECK_EQ(GetMBIMode(), features::MBIMode::kEnabledPerSiteInstance);
-
-  // If we're in an MBI mode that creates multiple AgentSchedulingGroupHosts
-  // per RenderProcessHost, then this will be called whenever SiteInstance needs
-  // a newly-created AgentSchedulingGroupHost, so we create it here.
-  std::unique_ptr<AgentSchedulingGroupHost> host =
-      std::make_unique<AgentSchedulingGroupHost>(process);
-  AgentSchedulingGroupHost* return_host = host.get();
-
-  // In the MBI mode where AgentSchedulingGroupHosts are 1:1 with
-  // SiteInstanceGroups, a SiteInstanceGroup may see different
-  // RenderProcessHosts throughout its lifetime, but it should only ever see a
-  // single AgentSchedulingGroupHost for a given RenderProcessHost.
-#if DCHECK_IS_ON()
-  DCHECK(!data->site_instance_groups.contains(&site_instance_group));
-  data->site_instance_groups.insert(&site_instance_group);
-#endif
-
-  data->owned_host_set.insert(std::move(host));
-  return return_host;
+  return &data->host;
 }
 
 int32_t AgentSchedulingGroupHost::GetNextID() {
@@ -203,22 +126,6 @@ void AgentSchedulingGroupHost::RenderProcessHostDestroyed(
   SetState(LifecycleState::kRenderProcessHostDestroyed);
 }
 
-void AgentSchedulingGroupHost::OnBadMessageReceived() {
-  // If a bad message is received, it should be treated the same as a bad
-  // message on the renderer-wide channel (i.e., kill the renderer).
-  return process_->OnBadMessageReceived();
-}
-
-void AgentSchedulingGroupHost::OnAssociatedInterfaceRequest(
-    const std::string& interface_name,
-    mojo::ScopedInterfaceEndpointHandle handle) {
-  // There shouldn't be any interfaces requested this way - process-wide
-  // interfaces should be requested via the process-wide channel, and
-  // ASG-related interfaces should go through `RouteProvider`.
-  bad_message::ReceivedBadMessage(
-      &*process_, bad_message::ASGH_ASSOCIATED_INTERFACE_REQUEST);
-}
-
 RenderProcessHost* AgentSchedulingGroupHost::GetProcess() {
   // `process_` can still be accessed here even if `state_` has been set to
   // `kRenderProcessHostDestroyed`. This is because a `RenderProcessHostImpl` is
@@ -250,18 +157,12 @@ base::SafeRef<AgentSchedulingGroupHost> AgentSchedulingGroupHost::GetSafeRef()
 ChannelProxy* AgentSchedulingGroupHost::GetChannel() {
   DCHECK_EQ(state_, LifecycleState::kBound);
 
-  if (GetMBIMode() == features::MBIMode::kLegacy)
-    return process_->GetChannel();
-
-  DCHECK(channel_);
-  return channel_.get();
+  return process_->GetChannel();
 }
 
 void AgentSchedulingGroupHost::AddRoute(int32_t routing_id,
                                         Listener* listener) {
   DCHECK_EQ(state_, LifecycleState::kBound);
-  DCHECK(!listener_map_.Lookup(routing_id));
-  listener_map_.AddWithID(listener, routing_id);
   process_->AddRoute(routing_id, listener);
 }
 
@@ -270,7 +171,6 @@ void AgentSchedulingGroupHost::RemoveRoute(int32_t routing_id) {
   base::ScopedUmaHistogramTimer histogram_timer(
       "Navigation.AgentSchedulingGroupHost.RemoveRoute");
   DCHECK_EQ(state_, LifecycleState::kBound);
-  listener_map_.Remove(routing_id);
   process_->RemoveRoute(routing_id);
 }
 mojom::RouteProvider* AgentSchedulingGroupHost::GetRemoteRouteProvider() {
@@ -292,20 +192,6 @@ void AgentSchedulingGroupHost::CreateView(mojom::CreateViewParamsPtr params) {
   mojo_remote_.get()->CreateView(std::move(params));
 }
 
-// static
-void AgentSchedulingGroupHost::
-    set_agent_scheduling_group_host_factory_for_testing(
-        AgentSchedulingGroupHostFactory* asgh_factory) {
-  g_agent_scheduling_group_host_factory_ = asgh_factory;
-}
-
-// static
-AgentSchedulingGroupHostFactory* AgentSchedulingGroupHost::
-    get_agent_scheduling_group_host_factory_for_testing() {
-  DCHECK(g_agent_scheduling_group_host_factory_);
-  return g_agent_scheduling_group_host_factory_;
-}
-
 void AgentSchedulingGroupHost::DidUnloadRenderFrame(
     const blink::LocalFrameToken& frame_token) {
   // |frame_host| could be null if we decided to remove the RenderFrameHostImpl
@@ -321,7 +207,6 @@ void AgentSchedulingGroupHost::ResetIPC() {
   receiver_.reset();
   mojo_remote_.reset();
   remote_route_provider_.reset();
-  channel_ = nullptr;
 }
 
 void AgentSchedulingGroupHost::SetUpIPC() {
@@ -336,58 +221,18 @@ void AgentSchedulingGroupHost::SetUpIPC() {
   // IPCs that will be queued for the next renderer process if one is spun up.
   DCHECK(process_->GetRendererInterface());
 
-  DCHECK(!channel_);
   DCHECK(!mojo_remote_.is_bound());
   DCHECK(!receiver_.is_bound());
   DCHECK(!remote_route_provider_.is_bound());
 
   // After this function returns, all of `this`'s mojo interfaces need to be
-  // bound, and associated interfaces need to be associated "properly" - in
-  // `features::MBIMode::kEnabledPerRenderProcessHost` and
-  // `features::MBIMode::kEnabledPerSiteInstance` mode that means they are
-  // associated with the ASG's legacy IPC channel, and in
-  // `features::MBIMode::kLegacy` mode, with the process-global legacy IPC
-  // channel. This initialization is done in a number of steps:
-  // 1. If we're not in `kLegacy` mode, create an IPC Channel (i.e., initialize
-  //    `channel_`). After this, regardless of which mode we're in, the
-  //    ASGH would have a channel.
-  // 2. Initialize `mojo_remote_`. In `kLegacy` mode, this can be done via the
-  //    `mojom::Renderer` interface, but otherwise this *has* to be done via the
-  //     just-created channel (so the interface is associated with the correct
-  //     pipe).
-  // 3. All the ASGH's other associated interfaces can now be initialized via
-  //    `mojo_remote_`, and will be transitively associated with the appropriate
-  //    IPC channel/pipe.
-  if (GetMBIMode() == features::MBIMode::kLegacy) {
-    process_->GetRendererInterface()->CreateAssociatedAgentSchedulingGroup(
-        mojo_remote_.BindNewEndpointAndPassReceiver());
-  } else {
-    auto io_task_runner = GetIOThreadTaskRunner({});
-
-    // Empty interface endpoint to pass pipes more easily.
-    PendingRemote<IPC::mojom::ChannelBootstrap> bootstrap;
-
-    process_->GetRendererInterface()->CreateAgentSchedulingGroup(
-        bootstrap.InitWithNewPipeAndPassReceiver());
-
-    auto channel_factory = ChannelFactory::CreateServerFactory(
-        bootstrap.PassPipe(), /*ipc_task_runner=*/io_task_runner,
-        /*proxy_task_runner=*/
-        base::SingleThreadTaskRunner::GetCurrentDefault());
-
-    channel_ =
-        ChannelProxy::Create(std::move(channel_factory), /*listener=*/this,
-                             /*ipc_task_runner=*/io_task_runner,
-                             /*listener_task_runner=*/
-                             base::SingleThreadTaskRunner::GetCurrentDefault());
-
-    // TODO(crbug.com/40142495): Add necessary filters.
-    // Most of the filters currently installed on the process-wide channel are:
-    // 1. "Process-bound", that is, they do not handle messages sent using ASG,
-    // 2. Related to Android WebViews, which are not currently supported.
-
-    channel_->GetRemoteAssociatedInterface(&mojo_remote_);
-  }
+  // bound, and associated interfaces need to be associated with the
+  // process-global legacy IPC channel. `mojo_remote_` is initialized via the
+  // `mojom::Renderer` interface. All the ASGH's other associated interfaces are
+  // then initialized via `mojo_remote_` and transitively associated with the
+  // same channel.
+  process_->GetRendererInterface()->CreateAssociatedAgentSchedulingGroup(
+      mojo_remote_.BindNewEndpointAndPassReceiver());
 
   DCHECK(mojo_remote_.is_bound());
 
@@ -436,12 +281,6 @@ std::ostream& operator<<(std::ostream& os,
       os << "<invalid value: " << static_cast<int>(state) << ">";
   }
   return os;
-}
-
-Listener* AgentSchedulingGroupHost::GetListener(int32_t routing_id) {
-  DCHECK_NE(routing_id, IPC::mojom::kRoutingIdControl);
-
-  return listener_map_.Lookup(routing_id);
 }
 
 }  // namespace content

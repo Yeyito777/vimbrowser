@@ -3353,11 +3353,6 @@ inline constexpr char kRootScrollbarFollowsTheme[] =
 inline constexpr char kRootScrollbarFollowsThemeDescription[] =
     "If enabled makes the root scrollbar follow the browser's theme color.";
 
-inline constexpr char kMBIModeName[] = "MBI Scheduling Mode";
-inline constexpr char kMBIModeDescription[] =
-    "Enables independent agent cluster scheduling, via the "
-    "AgentSchedulingGroup infrastructure.";
-
 inline constexpr char kSafetyCheckUnusedSitePermissionsName[] =
     "Permission Module for unused sites in Safety Check";
 inline constexpr char kSafetyCheckUnusedSitePermissionsDescription[] =

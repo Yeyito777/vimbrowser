@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/containers/map_util.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
@@ -17,14 +16,10 @@
 #include "base/types/pass_key.h"
 #include "content/common/agent_scheduling_group.mojom.h"
 #include "content/public/common/content_client.h"
-#include "content/public/common/content_features.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/renderer/render_frame_impl.h"
 #include "content/renderer/render_thread_impl.h"
 #include "content/renderer/renderer_navigation_metrics_manager.h"
-#include "ipc/ipc_channel_factory.h"
-#include "ipc/ipc_listener.h"
-#include "ipc/ipc_sync_channel.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/page/page.mojom.h"
@@ -35,9 +30,6 @@
 
 namespace content {
 
-using ::IPC::ChannelFactory;
-using ::IPC::Listener;
-using ::IPC::SyncChannel;
 using ::mojo::AssociatedReceiver;
 using ::mojo::AssociatedRemote;
 using ::mojo::PendingAssociatedReceiver;
@@ -54,12 +46,6 @@ namespace {
 RenderThreadImpl& ToImpl(RenderThread& render_thread) {
   DCHECK(RenderThreadImpl::current());
   return static_cast<RenderThreadImpl&>(render_thread);
-}
-
-static features::MBIMode GetMBIMode() {
-  return base::FeatureList::IsEnabled(features::kMBIMode)
-             ? features::kMBIModeParam.Get()
-             : features::MBIMode::kLegacy;
 }
 
 // Creates a main WebRemoteFrame for `web_view`.
@@ -111,38 +97,6 @@ AgentSchedulingGroup::ReceiverData::~ReceiverData() = default;
 // AgentSchedulingGroup:
 AgentSchedulingGroup::AgentSchedulingGroup(
     RenderThread& render_thread,
-    mojo::PendingReceiver<IPC::mojom::ChannelBootstrap> bootstrap)
-    : agent_group_scheduler_(
-          blink::scheduler::WebThreadScheduler::MainThreadScheduler()
-              .CreateWebAgentGroupScheduler()),
-      render_thread_(render_thread),
-      // `receiver_` will be bound by `OnAssociatedInterfaceRequest()`.
-      receiver_(this) {
-  DCHECK(agent_group_scheduler_);
-  DCHECK_NE(GetMBIMode(), features::MBIMode::kLegacy);
-
-  channel_ = SyncChannel::Create(
-      /*listener=*/this, /*ipc_task_runner=*/render_thread_->GetIOTaskRunner(),
-      /*listener_task_runner=*/agent_group_scheduler_->DefaultTaskRunner(),
-      render_thread_->GetShutdownEvent());
-
-  channel_->SetUrgentMessageObserver(agent_group_scheduler_.get());
-
-  // TODO(crbug.com/40142495): Add necessary filters.
-  // Currently, the renderer process has these filters:
-  // 1. `UnfreezableMessageFilter` - in the process of being removed,
-  // 2. `AutomationMessageFilter` - needs to be handled somehow.
-
-  channel_->Init(
-      ChannelFactory::CreateClientFactory(
-          bootstrap.PassPipe(),
-          /*ipc_task_runner=*/render_thread_->GetIOTaskRunner(),
-          /*proxy_task_runner=*/agent_group_scheduler_->DefaultTaskRunner()),
-      /*create_pipe_now=*/true);
-}
-
-AgentSchedulingGroup::AgentSchedulingGroup(
-    RenderThread& render_thread,
     PendingAssociatedReceiver<mojom::AgentSchedulingGroup> receiver)
     : agent_group_scheduler_(
           blink::scheduler::WebThreadScheduler::MainThreadScheduler()
@@ -152,29 +106,9 @@ AgentSchedulingGroup::AgentSchedulingGroup(
                 std::move(receiver),
                 agent_group_scheduler_->DefaultTaskRunner()) {
   DCHECK(agent_group_scheduler_);
-  DCHECK_EQ(GetMBIMode(), features::MBIMode::kLegacy);
 }
 
 AgentSchedulingGroup::~AgentSchedulingGroup() = default;
-
-void AgentSchedulingGroup::OnBadMessageReceived() {
-  // Not strictly required, since we don't currently do anything with bad
-  // messages in the renderer, but if we ever do then this will "just work".
-  return ToImpl(*render_thread_).OnBadMessageReceived();
-}
-
-void AgentSchedulingGroup::OnAssociatedInterfaceRequest(
-    const std::string& interface_name,
-    mojo::ScopedInterfaceEndpointHandle handle) {
-  // The ASG's channel should only be used to bootstrap the ASG mojo interface.
-  DCHECK_EQ(interface_name, mojom::AgentSchedulingGroup::Name_);
-  DCHECK(!receiver_.is_bound());
-
-  PendingAssociatedReceiver<mojom::AgentSchedulingGroup> pending_receiver(
-      std::move(handle));
-  receiver_.Bind(std::move(pending_receiver),
-                 agent_group_scheduler_->DefaultTaskRunner());
-}
 
 void AgentSchedulingGroup::AddFrameRoute(
     const blink::LocalFrameToken& frame_token,
