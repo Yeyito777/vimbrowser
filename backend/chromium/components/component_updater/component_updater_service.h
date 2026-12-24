@@ -224,7 +224,6 @@ class OnDemandUpdater {
   friend class WasmTtsEngineComponentInstallerPolicy;
   friend class SodaLanguagePackComponentInstallerPolicy;
   friend class ::CefComponentUpdaterImpl;
-  friend class IwaKeyDistributionComponentInstallerPolicy;
 
   // Triggers an update check for a component. |id| is a value
   // returned by GetCrxComponentID(). If an update for this component is already

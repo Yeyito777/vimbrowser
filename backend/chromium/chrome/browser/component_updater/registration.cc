@@ -39,10 +39,6 @@
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
 
-#include "chrome/browser/component_updater/iwa_key_distribution_component_installer.h"
-#include "media/base/media_switches.h"
-
-
 #if BUILDFLAG(ENABLE_MEDIA_FOUNDATION_WIDEVINE_CDM)
 #include "chrome/browser/component_updater/media_foundation_widevine_cdm_component_installer.h"
 #endif
@@ -124,8 +120,6 @@ void RegisterComponentsForUpdate() {
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION) && !BUILDFLAG(IS_ANDROID)
   RegisterHyphenationComponent(cus);
 #endif
-
-  RegisterIwaKeyDistributionComponent(cus);
 
 
 
