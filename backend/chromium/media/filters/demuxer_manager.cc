@@ -53,16 +53,6 @@ enum class MimeType {
 
 #endif  // BUILDFLAG(ENABLE_HLS_DEMUXER)
 
-#if BUILDFLAG(ENABLE_FFMPEG)
-// Returns true if `url` represents (or is likely to) a local file.
-bool IsLocalFile(const GURL& url) {
-  return url.SchemeIsFile() || url.SchemeIsFileSystem() ||
-         url.SchemeIs(url::kContentScheme) ||
-         url.SchemeIs(url::kContentIDScheme) ||
-         url.SchemeIs("chrome-extension");
-}
-#endif
-
 }  // namespace
 
 DemuxerManager::DemuxerManager(
@@ -400,7 +390,7 @@ std::unique_ptr<Demuxer> DemuxerManager::CreateFFmpegDemuxer() {
       base::BindPostTaskToCurrentDefault(
           base::BindRepeating(&DemuxerManager::OnFFmpegMediaTracksUpdated,
                               weak_factory_.GetWeakPtr())),
-      media_log_.get(), IsLocalFile(loaded_url_));
+      media_log_.get());
 }
 
 void DemuxerManager::OnFFmpegMediaTracksUpdated(

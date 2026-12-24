@@ -95,10 +95,6 @@ struct VideoTransformation {
 [Native]
 enum WaitingReason;
 
-// See media/base/container_names.h for descriptions.
-[Native]
-enum MediaContainerName;
-
 // See media/base/media_status.h for description.
 [Native]
 enum MediaStatusState;

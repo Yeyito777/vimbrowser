@@ -17,8 +17,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -129,36 +127,6 @@ static base::TimeDelta ExtractStartTime(AVStream* stream) {
   }
 
   return start_time;
-}
-
-// Record audio decoder config UMA stats corresponding to a src= playback.
-static void RecordAudioCodecStats(const AudioDecoderConfig& audio_config) {
-  base::UmaHistogramEnumeration("Media.AudioCodec", audio_config.codec());
-}
-
-// Record video decoder config UMA stats corresponding to a src= playback.
-static void RecordVideoCodecStats(container_names::MediaContainerName container,
-                                  const VideoDecoderConfig& video_config,
-                                  AVColorRange color_range,
-                                  MediaLog* media_log) {
-  // TODO(xhwang): Fix these misleading metric names. They should be something
-  // like "Media.SRC.Xxxx". See http://crbug.com/716183.
-  base::UmaHistogramEnumeration("Media.VideoCodec", video_config.codec());
-  if (container == container_names::MediaContainerName::kContainerMOV) {
-    base::UmaHistogramEnumeration("Media.SRC.VideoCodec.MP4",
-                                  video_config.codec());
-  } else if (container == container_names::MediaContainerName::kContainerWEBM) {
-    base::UmaHistogramEnumeration("Media.SRC.VideoCodec.WebM",
-                                  video_config.codec());
-  }
-}
-
-static const char kCodecNone[] = "none";
-
-static const char* GetCodecName(enum AVCodecID id) {
-  const AVCodecDescriptor* codec_descriptor = avcodec_descriptor_get(id);
-  // If the codec name can't be determined, return none for tracking.
-  return codec_descriptor ? codec_descriptor->name : kCodecNone;
 }
 
 static base::Value GetTimeValue(base::TimeDelta value) {
@@ -838,8 +806,7 @@ FFmpegDemuxer::FFmpegDemuxer(
     DataSource* data_source,
     const EncryptedMediaInitDataCB& encrypted_media_init_data_cb,
     MediaTracksUpdatedCB media_tracks_updated_cb,
-    MediaLog* media_log,
-    bool is_local_file)
+    MediaLog* media_log)
     : task_runner_(task_runner),
       // FFmpeg has no asynchronous API, so we use base::WaitableEvents inside
       // the BlockingUrlProtocol to handle hops to the render thread for network
@@ -849,8 +816,7 @@ FFmpegDemuxer::FFmpegDemuxer(
       data_source_(data_source),
       media_log_(media_log),
       encrypted_media_init_data_cb_(encrypted_media_init_data_cb),
-      media_tracks_updated_cb_(std::move(media_tracks_updated_cb)),
-      is_local_file_(is_local_file) {
+      media_tracks_updated_cb_(std::move(media_tracks_updated_cb)) {
   DCHECK(task_runner_.get());
   DCHECK(data_source_);
   DCHECK(media_tracks_updated_cb_);
@@ -911,8 +877,7 @@ void FFmpegDemuxer::Initialize(DemuxerHost* host,
   // Open the AVFormatContext using our glue layer.
   blocking_task_runner_->PostTaskAndReplyWithResult(
       FROM_HERE,
-      base::BindOnce(&FFmpegGlue::OpenContext, base::Unretained(glue_.get()),
-                     is_local_file_),
+      base::BindOnce(&FFmpegGlue::OpenContext, base::Unretained(glue_.get())),
       base::BindOnce(&FFmpegDemuxer::OnOpenContextDone,
                      weak_factory_.GetWeakPtr()));
 }
@@ -1298,25 +1263,7 @@ void FFmpegDemuxer::OnFindStreamInfoDone(int result) {
       continue;
     }
 
-    if (codec_type == AVMEDIA_TYPE_AUDIO) {
-      // Log the codec detected, whether it is supported or not, and whether or
-      // not we have already detected a supported codec in another stream.
-      const int32_t codec_hash = HashCodecName(GetCodecName(codec_id));
-      base::UmaHistogramSparse("Media.DetectedAudioCodecHash", codec_hash);
-      if (is_local_file_) {
-        base::UmaHistogramSparse("Media.DetectedAudioCodecHash.Local",
-                                 codec_hash);
-      }
-    } else if (codec_type == AVMEDIA_TYPE_VIDEO) {
-      // Log the codec detected, whether it is supported or not, and whether or
-      // not we have already detected a supported codec in another stream.
-      const int32_t codec_hash = HashCodecName(GetCodecName(codec_id));
-      base::UmaHistogramSparse("Media.DetectedVideoCodecHash", codec_hash);
-      if (is_local_file_) {
-        base::UmaHistogramSparse("Media.DetectedVideoCodecHash.Local",
-                                 codec_hash);
-      }
-
+    if (codec_type == AVMEDIA_TYPE_VIDEO) {
 #if BUILDFLAG(ENABLE_PLATFORM_HEVC)
       if (codec_id == AV_CODEC_ID_HEVC) {
         // If ffmpeg is built without HEVC parser/decoder support, it will be
@@ -1331,10 +1278,7 @@ void FFmpegDemuxer::OnFindStreamInfoDone(int result) {
           stream->codecpar->format = AV_PIX_FMT_YUV420P;
       }
 #endif
-    } else if (codec_type == AVMEDIA_TYPE_SUBTITLE) {
-      stream->discard = AVDISCARD_ALL;
-      continue;
-    } else {
+    } else if (codec_type != AVMEDIA_TYPE_AUDIO) {
       stream->discard = AVDISCARD_ALL;
       continue;
     }
@@ -1416,7 +1360,6 @@ void FFmpegDemuxer::OnFindStreamInfoDone(int result) {
     MediaTrack* media_track = nullptr;
     if (codec_type == AVMEDIA_TYPE_AUDIO) {
       AudioDecoderConfig audio_config = streams_[i]->audio_decoder_config();
-      RecordAudioCodecStats(audio_config);
 
       media_track = media_tracks->AddAudioTrack(
           audio_config, stream_enabled, track_id, MediaTrack::Kind("main"),
@@ -1428,9 +1371,6 @@ void FFmpegDemuxer::OnFindStreamInfoDone(int result) {
           streams_[i].get();
     } else if (codec_type == AVMEDIA_TYPE_VIDEO) {
       VideoDecoderConfig video_config = streams_[i]->video_decoder_config();
-
-      RecordVideoCodecStats(glue_->container(), video_config,
-                            stream->codecpar->color_range, media_log_);
 
       media_track = media_tracks->AddVideoTrack(
           video_config, stream_enabled, track_id, MediaTrack::Kind("main"),

@@ -5,13 +5,13 @@
 #ifndef MEDIA_BASE_IPC_MEDIA_PARAM_TRAITS_MACROS_H_
 #define MEDIA_BASE_IPC_MEDIA_PARAM_TRAITS_MACROS_H_
 
+#include "base/pickle.h"
 #include "ipc/param_traits_macros.h"
 #include "media/base/audio_codecs.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/buffering_state.h"
 #include "media/base/cdm_promise.h"
 #include "media/base/channel_layout.h"
-#include "media/base/container_names.h"
 #include "media/base/content_decryption_module.h"
 #include "media/base/decoder.h"
 #include "media/base/decryptor.h"
@@ -129,10 +129,6 @@ IPC_ENUM_TRAITS_MAX_VALUE(media::AudioDecoderType,
 IPC_ENUM_TRAITS_MAX_VALUE(media::VideoPixelFormat, media::PIXEL_FORMAT_MAX)
 
 IPC_ENUM_TRAITS_MAX_VALUE(media::VideoRotation, media::VIDEO_ROTATION_MAX)
-
-IPC_ENUM_TRAITS_MAX_VALUE(
-    media::container_names::MediaContainerName,
-    media::container_names::MediaContainerName::kMaxValue)
 
 #if BUILDFLAG(ENABLE_MEDIA_DRM_STORAGE)
 IPC_ENUM_TRAITS_MIN_MAX_VALUE(media::MediaDrmKeyType,
