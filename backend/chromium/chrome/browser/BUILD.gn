@@ -1539,8 +1539,6 @@ static_library("browser") {
       "global_keyboard_shortcuts_mac.mm",
       "icon_loader_mac.mm",
       "lifetime/application_lifetime_mac.mm",
-      "mac/code_sign_clone_manager.h",
-      "mac/code_sign_clone_manager.mm",
       "mac/dock.h",
       "mac/dock.mm",
       "mac/exception_processor.h",
