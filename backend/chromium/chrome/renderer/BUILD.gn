@@ -129,7 +129,6 @@ static_library("renderer") {
     "//components/resources:components_resources",
     "//components/resources:components_scaled_resources",
     "//components/safe_browsing:buildflags",
-    "//components/safe_browsing/content/common:interfaces",
     "//components/safe_browsing/content/renderer",
     "//components/safe_browsing/content/renderer:throttles",
     "//components/safe_browsing/core/common",
