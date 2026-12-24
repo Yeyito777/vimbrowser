@@ -23,7 +23,6 @@
 #include "url/url_canon.h"
 #include "url/url_canon_stdstring.h"
 #include "url/url_constants.h"
-#include "url/url_features.h"
 #include "url/url_util.h"
 
 namespace url {
