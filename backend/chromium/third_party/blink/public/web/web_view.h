@@ -41,7 +41,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom-shared.h"
 #include "third_party/blink/public/mojom/page/page.mojom-shared.h"
 #include "third_party/blink/public/mojom/page/page_visibility_state.mojom-shared.h"
-#include "third_party/blink/public/mojom/page/prerender_page_param.mojom-forward.h"
 #include "third_party/blink/public/mojom/renderer_preference_watcher.mojom-shared.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
@@ -106,9 +105,6 @@ class BLINK_EXPORT WebView {
   //
   // clients may be null, but should both be null or not together.
   // |is_hidden| defines the initial visibility of the page.
-  // |prerender_param| defines a set of parameters for prerendering views. It is
-  // set iff the view is created for a prerendering page. (see
-  // content/browser/preloading/prerender/README.md).
   // [is_fenced_frame] defines whether the page is for a fenced frame.
   // |compositing_enabled| dictates whether accelerated compositing should be
   // enabled for the page. It must be false if no clients are provided, or if a
@@ -137,7 +133,6 @@ class BLINK_EXPORT WebView {
   static WebView* Create(
       WebViewClient*,
       bool is_hidden,
-      blink::mojom::PrerenderParamPtr prerender_param,
       std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
           fenced_frame_mode,
       bool compositing_enabled,

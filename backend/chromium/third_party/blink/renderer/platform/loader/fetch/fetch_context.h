@@ -243,9 +243,6 @@ class PLATFORM_EXPORT FetchContext : public GarbageCollected<FetchContext> {
     return nullptr;
   }
 
-  // Returns if the request context is for prerendering or not.
-  virtual bool IsPrerendering() const { return false; }
-
   // Returns true iff we have LCPP hint data for the fetch context.
   virtual bool DoesLCPPHaveAnyHintData() { return false; }
 

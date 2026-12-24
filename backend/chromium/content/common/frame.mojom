@@ -45,7 +45,6 @@ import "third_party/blink/public/mojom/loader/url_loader_factory_bundle.mojom";
 import "third_party/blink/public/mojom/messaging/transferable_message.mojom";
 import "third_party/blink/public/mojom/navigation/navigation_params.mojom";
 import "third_party/blink/public/mojom/page/page.mojom";
-import "third_party/blink/public/mojom/page/prerender_page_param.mojom";
 import "third_party/blink/public/mojom/picture_in_picture_window_options/picture_in_picture_window_options.mojom";
 import "third_party/blink/public/mojom/widget/platform_widget.mojom";
 import "third_party/blink/public/mojom/page/widget.mojom";
@@ -119,10 +118,6 @@ struct CreateViewParams {
 
   // Whether the `blink::WebView` should initially be hidden.
   bool hidden;
-
-  // Prerender2: This field is set iff the blink::WebView is for a prerendering
-  // page.
-  blink.mojom.PrerenderParam? prerender_param;
 
   // When true, all RenderWidgets under this `blink::WebView` will never be
   // shown to the user, and thus never composited, and will not need to produce

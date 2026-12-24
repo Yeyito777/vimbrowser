@@ -3604,16 +3604,6 @@ const FeatureEntry kFeatureEntries[] = {
                                     "SCTAuditingVariations")},
 
 
-    {"prerender-early-document-lifecycle-update",
-     flag_descriptions::kPrerender2EarlyDocumentLifecycleUpdateName,
-     flag_descriptions::kPrerender2EarlyDocumentLifecycleUpdateDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         blink::features::kPrerender2EarlyDocumentLifecycleUpdate)},
-
-
-
-
 
 #if BUILDFLAG(ENABLE_PDF)
     {"pdf-xfa-forms", flag_descriptions::kPdfXfaFormsName,

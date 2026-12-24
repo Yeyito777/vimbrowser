@@ -416,15 +416,6 @@ V8NotificationPermission Notification::permission(ExecutionContext* context) {
     return V8NotificationPermission(V8NotificationPermission::Enum::kDenied);
   }
 
-  // If the current global object's browsing context is a prerendering browsing
-  // context, then return "default".
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-notifications
-  if (auto* window = DynamicTo<LocalDOMWindow>(context)) {
-    if (Document* document = window->document(); document->IsPrerendering()) {
-      return V8NotificationPermission(V8NotificationPermission::Enum::kDefault);
-    }
-  }
-
   mojom::blink::PermissionStatus status =
       NotificationManager::From(context)->GetPermissionStatus();
 

@@ -72,9 +72,7 @@ class MODULES_EXPORT ScreenOrientationController final
   void UpdateOrientation();
 
   // Sends binding requests to the browser for
-  // device::mojom::blink::ScreenOrientation. This method can be called when:
-  // * `this` is created in non-prerendering context.
-  // * The corresponding prerendering context is activated.
+  // device::mojom::blink::ScreenOrientation.
   void BuildMojoConnection();
 
   bool IsActiveAndVisible() const;

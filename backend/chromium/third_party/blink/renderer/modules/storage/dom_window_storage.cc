@@ -135,17 +135,11 @@ StorageArea* DOMWindowStorage::GetOrCreateSessionStorage(
       StorageNamespace::From(window->GetFrame()->GetPage());
   if (!storage_namespace)
     return nullptr;
-  scoped_refptr<CachedStorageArea> cached_storage_area;
-  if (window->document()->IsPrerendering()) {
-    cached_storage_area = storage_namespace->CreateCachedAreaForPrerender(
-        window, std::move(storage_area_for_init));
-  } else {
-    cached_storage_area = storage_namespace->GetCachedArea(
-        window, std::move(storage_area_for_init));
-  }
-  session_storage_ =
-      StorageArea::Create(window, std::move(cached_storage_area),
-                          StorageArea::StorageType::kSessionStorage);
+  session_storage_ = StorageArea::Create(
+      window,
+      storage_namespace->GetCachedArea(window,
+                                       std::move(storage_area_for_init)),
+      StorageArea::StorageType::kSessionStorage);
 
   return session_storage_.Get();
 }

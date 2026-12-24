@@ -88,11 +88,6 @@ StorageArea::StorageArea(LocalDOMWindow* window,
   DCHECK(window);
   DCHECK(cached_area_);
   cached_area_->RegisterSource(this);
-  if (cached_area_->is_session_storage_for_prerendering()) {
-    DomWindow()->document()->AddWillDispatchPrerenderingchangeCallback(
-        BindOnce(&StorageArea::OnDocumentActivatedForPrerendering,
-                 WrapWeakPersistent(this)));
-  }
 }
 
 unsigned StorageArea::length(ExceptionState& exception_state) const {
@@ -240,19 +235,6 @@ blink::WebScopedVirtualTimePauser StorageArea::CreateWebScopedVirtualTimePauser(
 
 LocalDOMWindow* StorageArea::GetDOMWindow() {
   return DomWindow();
-}
-
-void StorageArea::OnDocumentActivatedForPrerendering() {
-  StorageNamespace* storage_namespace =
-      StorageNamespace::From(DomWindow()->GetFrame()->GetPage());
-  if (!storage_namespace)
-    return;
-
-  // Swap out the session storage state used within prerendering, and replace it
-  // with the normal session storage state. For more details:
-  // https://docs.google.com/document/d/1I5Hr8I20-C1GBr4tAXdm0U8a1RDUKHt4n7WcH4fxiSE/edit?usp=sharing
-  cached_area_ = storage_namespace->GetCachedArea(DomWindow());
-  cached_area_->RegisterSource(this);
 }
 
 }  // namespace blink

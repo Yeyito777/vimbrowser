@@ -651,10 +651,6 @@ bool LocalFrame::NavigationShouldReplaceCurrentHistoryEntry(
   }
 
   if (ShouldMaintainTrivialSessionHistory()) {
-    // TODO(http://crbug.com/1197384): We may want to assert that
-    // WebFrameLoadType is never kStandard in prerendered pages before
-    // commit. DCHECK can be in FrameLoader::CommitNavigation or somewhere
-    // similar.
     return true;
   }
 
@@ -688,7 +684,7 @@ bool LocalFrame::NavigationShouldReplaceCurrentHistoryEntry(
 bool LocalFrame::ShouldMaintainTrivialSessionHistory() const {
   // This should be kept in sync with
   // NavigationControllerImpl::ShouldMaintainTrivialSessionHistory.
-  return GetDocument()->IsPrerendering() || IsInFencedFrameTree();
+  return IsInFencedFrameTree();
 }
 
 bool LocalFrame::DetachImpl(FrameDetachType type) {
@@ -2373,18 +2369,9 @@ LocalFrame::LazyLoadImageSetting LocalFrame::GetLazyLoadImageSetting() const {
 
   if (base::FeatureList::IsEnabled(
           features::kEnableLazyLoadImageForInvisiblePage)) {
-    switch (features::kEnableLazyLoadImageForInvisiblePageTypeParam.Get()) {
-      case features::EnableLazyLoadImageForInvisiblePageType::kAllInvisiblePage:
-        return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
-      case features::EnableLazyLoadImageForInvisiblePageType::kPrerenderPage:
-        if (GetDocument()->IsPrerendering()) {
-          return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
-        }
-        return LocalFrame::LazyLoadImageSetting::kDisabled;
-    }
+    return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
   }
-  // Disable lazyload for backgrounded pages including NoStatePrefetch and
-  // Prerender.
+  // Disable lazyload for backgrounded pages including NoStatePrefetch.
   return LocalFrame::LazyLoadImageSetting::kDisabled;
 }
 
@@ -2596,8 +2583,7 @@ void LocalFrame::ForceSynchronousDocumentInstall(const AtomicString& mime_type,
   Document* document = DomWindow()->InstallNewDocument(
       DocumentInit::Create()
           .WithWindow(DomWindow(), nullptr)
-          .WithTypeFrom(mime_type)
-          .ForPrerendering(GetPage()->IsPrerendering()));
+          .WithTypeFrom(mime_type));
   DCHECK_EQ(document, GetDocument());
   DocumentParser* parser = document->OpenForNavigation(
       kForceSynchronousParsing, mime_type, AtomicString("UTF-8"));

@@ -806,7 +806,6 @@ class CORE_EXPORT LocalFrame final
 
   // Whether to maintain a trivial session history.
   //
-  // One example is prerender.
   // Explainer:
   // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history
   bool ShouldMaintainTrivialSessionHistory() const;

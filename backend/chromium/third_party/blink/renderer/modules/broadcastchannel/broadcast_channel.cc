@@ -98,20 +98,6 @@ void BroadcastChannel::postMessage(const ScriptValue& message,
   if (exception_state.HadException())
     return;
 
-  // Defer postMessage() from a prerendered page until page activation.
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-broadcast-channel
-  if (execution_context->IsWindow()) {
-    Document* document = To<LocalDOMWindow>(execution_context)->document();
-    if (document->IsPrerendering()) {
-      document->AddPostPrerenderingActivationStep(blink::BindOnce(
-          &BroadcastChannel::PostMessageInternal, WrapWeakPersistent(this),
-          std::move(value),
-          execution_context->GetSecurityOrigin()->IsolatedCopy(),
-          execution_context->GetAgentClusterID()));
-      return;
-    }
-  }
-
   PostMessageInternal(std::move(value),
                       execution_context->GetSecurityOrigin()->IsolatedCopy(),
                       execution_context->GetAgentClusterID());

@@ -90,14 +90,6 @@ void SetSinkIdResolver::Start() {
   if (!context || context->IsContextDestroyed())
     return;
 
-  if (LocalDOMWindow* window = DynamicTo<LocalDOMWindow>(context)) {
-    if (window->document()->IsPrerendering()) {
-      window->document()->AddPostPrerenderingActivationStep(
-          BindOnce(&SetSinkIdResolver::Start, WrapPersistent(this)));
-      return;
-    }
-  }
-
   // Validate that sink_id_ is a valid UTF8 - see https://crbug.com/1420170.
   if (sink_id_.Utf8(Utf8ConversionMode::kStrict).empty() != sink_id_.empty()) {
     resolver_->Reject(MakeGarbageCollected<DOMException>(

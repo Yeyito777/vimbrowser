@@ -50,18 +50,13 @@ class CORE_EXPORT ScriptRunner final : public GarbageCollected<ScriptRunner>,
   ScriptRunner& operator=(const ScriptRunner&) = delete;
 
   // Each pending async script waits for its own subset of delay reasons.
-  // The document independently controls milestone and prerender delays.
+  // The document controls milestone delays.
   // In-order scripts are unaffected.
   enum class DelayReason : uint8_t {
     // Script is loaded. Should be enabled for all scripts.
     kLoad = 1 << 0,
     // Milestone is reached as defined by https://crbug.com/1340837.
     kMilestone = 1 << 1,
-
-    // Paused all JavasScript execution on prerendering pags until activation.
-    // It is an opt-in setting that triggers can specify. One of the triggers is
-    // prerender-until-script: see https://crbug.com/428500219 for details.
-    kPausedForPrerender = 1 << 2,
 
     kTest1 = 1 << 6,
     kTest2 = 1 << 7,

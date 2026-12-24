@@ -128,7 +128,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
       uint32_t frame_token,
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback);
 
-  void WarmUpCompositor();
 
 #if BUILDFLAG(IS_APPLE)
   void AddCoreAnimationErrorCodeCallback(

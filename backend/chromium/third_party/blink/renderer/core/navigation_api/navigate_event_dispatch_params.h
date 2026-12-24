@@ -25,8 +25,7 @@ class SerializedScriptValue;
 enum class NavigateEventType {
   kFragment,
   kHistoryApi,
-  kCrossDocument,
-  kPrerenderNoVarySearchActivation
+  kCrossDocument
 };
 
 struct CORE_EXPORT NavigateEventDispatchParams

@@ -618,18 +618,6 @@ AudioContext::AudioContext(LocalDOMWindow& window,
 
   switch (GetAutoplayPolicy()) {
     case AutoplayPolicy::Type::kNoUserGestureRequired:
-      CHECK(window.document());
-      if (window.document()->IsPrerendering()) {
-        // In prerendering, the AudioContext will not start even if the
-        // AutoplayPolicy permits it. the context will resume automatically
-        // once the page is activated. See:
-        // https://wicg.github.io/nav-speculation/prerendering.html#web-audio-patch
-        autoplay_status_ = AutoplayStatus::kFailed;
-        blocked_by_prerendering_ = true;
-        window.document()->AddPostPrerenderingActivationStep(
-            blink::BindOnce(&AudioContext::ResumeOnPrerenderActivation,
-                            WrapWeakPersistent(this)));
-      }
       break;
     case AutoplayPolicy::Type::kUserGestureRequired:
       // kUserGestureRequire policy only applies to cross-origin iframes for Web
@@ -1292,12 +1280,6 @@ void AudioContext::MaybeAllowAutoplayWithUnlockType(AutoplayUnlockType type) {
 }
 
 bool AudioContext::IsAllowedToStart(bool should_suppress_warning) const {
-  if (blocked_by_prerendering_) {
-    // In prerendering, the AudioContext will not start rendering. See:
-    // https://wicg.github.io/nav-speculation/prerendering.html#web-audio-patch
-    return false;
-  }
-
   if (!user_gesture_required_) {
     return true;
   }
@@ -1838,27 +1820,6 @@ void AudioContext::OnRenderError() {
       ->GetTaskRunner(TaskType::kMediaElementEvent)
       ->PostTask(FROM_HERE, blink::BindOnce(&AudioContext::HandleRenderError,
                                             WrapPersistent(this)));
-}
-
-void AudioContext::ResumeOnPrerenderActivation() {
-  CHECK(blocked_by_prerendering_);
-  TRACE_EVENT2("webaudio", __func__, "UUID", Uuid(),
-               "state", static_cast<int>(ContextState()));
-  blocked_by_prerendering_ = false;
-  switch (ContextState()) {
-    case V8AudioContextState::Enum::kSuspended:
-      StartRendering();
-      break;
-    case V8AudioContextState::Enum::kRunning:
-      NOTREACHED();
-    case V8AudioContextState::Enum::kClosed:
-    // Prerender activation doesn't automatically resume audio playback
-    // when the context is in the `interrupted` state.
-    // TODO(crbug.com/374805121): Add the spec URL for this interruption
-    // behavior when it has been published.
-    case V8AudioContextState::Enum::kInterrupted:
-      break;
-  }
 }
 
 void AudioContext::TransferAudioFrameStatsTo(

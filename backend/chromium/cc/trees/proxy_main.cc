@@ -580,13 +580,6 @@ void ProxyMain::SetVisible(bool visible) {
                                 base::Unretained(proxy_impl_.get()), visible));
 }
 
-void ProxyMain::SetShouldWarmUp() {
-  TRACE_EVENT0("cc", "ProxyMain::SetShouldWarmUp");
-  ImplThreadTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&ProxyImpl::SetShouldWarmUpOnImpl,
-                                base::Unretained(proxy_impl_.get())));
-}
-
 void ProxyMain::SetNeedsAnimate(bool urgent) {
   DCHECK(IsMainThread());
   needs_begin_main_frame_ = true;

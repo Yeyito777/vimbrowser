@@ -38,7 +38,6 @@ class CONTENT_EXPORT SpeculationHostImpl final
   void UpdateSpeculationCandidates(
       std::vector<blink::mojom::SpeculationCandidatePtr> candidates,
       bool enable_cross_origin_prerender_iframes) override;
-  void OnLCPPredicted() override;
 };
 
 }  // namespace content

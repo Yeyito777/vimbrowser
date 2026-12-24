@@ -1018,8 +1018,6 @@ const char* NavigationTypeToProtocolString(
       return protocol::Page::NavigatedWithinDocument::NavigationTypeEnum::
           HistoryApi;
     case mojom::blink::SameDocumentNavigationType::kNavigationApiIntercept:
-    case mojom::blink::SameDocumentNavigationType::
-        kPrerenderNoVarySearchActivation:
       return protocol::Page::NavigatedWithinDocument::NavigationTypeEnum::Other;
   }
 }

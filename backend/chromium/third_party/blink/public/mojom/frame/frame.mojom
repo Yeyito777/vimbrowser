@@ -179,12 +179,6 @@ enum FrameOwnerElementType {
   kFrame
 };
 
-enum NavigationApiEntryRestoreReason {
-  kBFCache,
-  kPrerenderActivationPush,
-  kPrerenderActivationReplace
-};
-
 enum StorageTypeAccessed {
     kCacheStorage,
     kIndexedDB,
@@ -1186,12 +1180,7 @@ interface LocalFrame {
   // to this frame, and that subset may have changed while the page was in
   // bfcache.
   SetNavigationApiHistoryEntriesForRestore(
-      NavigationApiHistoryEntryArrays entry_arrays,
-      NavigationApiEntryRestoreReason restore_reason);
-
-  // Updates the URL for a prerender ready to be activated via No-Vary-Search
-  // matching.
-  UpdatePrerenderURL(url.mojom.Url matched_url) => ();
+      NavigationApiHistoryEntryArrays entry_arrays);
 
   // Updates navigation.entries() when entries are disposed from the session
   // history.

@@ -1962,8 +1962,7 @@ void LocalDOMWindow::scrollToForTesting(double x, double y) const {
 }
 
 void LocalDOMWindow::moveBy(int x, int y) const {
-  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame() ||
-      document()->IsPrerendering()) {
+  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame()) {
     return;
   }
 
@@ -1984,8 +1983,7 @@ void LocalDOMWindow::moveBy(int x, int y) const {
 }
 
 void LocalDOMWindow::moveTo(int x, int y) const {
-  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame() ||
-      document()->IsPrerendering()) {
+  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame()) {
     return;
   }
 
@@ -2008,8 +2006,7 @@ void LocalDOMWindow::moveTo(int x, int y) const {
 void LocalDOMWindow::resizeBy(int x,
                               int y,
                               ExceptionState& exception_state) const {
-  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame() ||
-      document()->IsPrerendering()) {
+  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame()) {
     return;
   }
 
@@ -2037,8 +2034,7 @@ void LocalDOMWindow::resizeBy(int x,
 void LocalDOMWindow::resizeTo(int width,
                               int height,
                               ExceptionState& exception_state) const {
-  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame() ||
-      document()->IsPrerendering()) {
+  if (!GetFrame() || !GetFrame()->IsOutermostMainFrame()) {
     return;
   }
 

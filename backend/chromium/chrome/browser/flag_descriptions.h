@@ -3200,12 +3200,6 @@ inline constexpr char kAnnotatedPageContentsForVirtualStructureDescription[] =
     "Use annotated page content proto instead of accessibility snapshot to "
     "populate virtual structure on tabbed activity.";
 
-inline constexpr char kPrerender2EarlyDocumentLifecycleUpdateName[] =
-    "Prerender more document lifecycle phases";
-inline constexpr char kPrerender2EarlyDocumentLifecycleUpdateDescription[] =
-    "Allows prerendering pages to execute more lifecycle updates, such as "
-    "prepaint, before activation";
-
 inline constexpr char kNtpComposeboxUsesChromeComposeClientName[] =
     "Composebox uses chrome-compose client";
 inline constexpr char kNtpComposeboxUsesChromeComposeClientDescription[] =

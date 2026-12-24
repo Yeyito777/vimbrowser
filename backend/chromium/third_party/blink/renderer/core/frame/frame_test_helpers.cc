@@ -56,7 +56,6 @@
 #include "third_party/blink/public/mojom/frame/intrinsic_sizing_info.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/tree_scope_type.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/touch_event.mojom-blink.h"
-#include "third_party/blink/public/mojom/page/prerender_page_param.mojom.h"
 #include "third_party/blink/public/mojom/page/widget.mojom-blink.h"
 #include "third_party/blink/public/platform/interface_registry.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -447,12 +446,11 @@ WebViewImpl* WebViewHelper::InitializeWithOpener(
     WebViewClient* web_view_client,
     void (*update_settings_func)(WebSettings*),
     std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
-    bool is_prerendering) {
+        fenced_frame_mode) {
   Reset();
 
   InitializeWebView(web_view_client, opener ? opener->View() : nullptr,
-                    fenced_frame_mode, is_prerendering);
+                    fenced_frame_mode);
   if (update_settings_func)
     update_settings_func(web_view_->GetSettings());
 
@@ -554,8 +552,7 @@ WebViewHelper::InitializeRemoteWithOpenerAndAssociatedRemoteAndReceivers(
   Reset();
 
   InitializeWebView(web_view_client, /*opener=*/nullptr,
-                    /*fenced_frame_mode=*/std::nullopt,
-                    /*is_prerendering=*/false);
+                    /*fenced_frame_mode=*/std::nullopt);
 
   if (!security_origin)
     security_origin = SecurityOrigin::CreateUniqueOpaque();
@@ -731,8 +728,7 @@ void WebViewHelper::InitializeWebView(
     WebViewClient* web_view_client,
     class WebView* opener,
     std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
-    bool is_prerendering) {
+        fenced_frame_mode) {
   auto browsing_context_group_token = base::UnguessableToken::Create();
   if (opener) {
     WebViewImpl* opener_impl = To<WebViewImpl>(opener);
@@ -741,16 +737,10 @@ void WebViewHelper::InitializeWebView(
   }
   web_view_client =
       CreateDefaultClientIfNeeded(web_view_client, owned_web_view_client_);
-  blink::mojom::PrerenderParamPtr prerender_param = nullptr;
-  if (is_prerendering) {
-    prerender_param = blink::mojom::PrerenderParam::New();
-    prerender_param->page_metric_suffix = "for_testing";
-    prerender_param->should_prepare_paint_tree = true;
-  }
 
   web_view_ = To<WebViewImpl>(WebView::Create(
       web_view_client,
-      /*is_hidden=*/is_prerendering, std::move(prerender_param),
+      /*is_hidden=*/false,
       /*fenced_frame_mode=*/fenced_frame_mode,
       /*compositing_enabled=*/true,
       /*widgets_never_composited=*/false,
@@ -794,7 +784,6 @@ WebViewImpl* WebViewHelper::CreateWebView(WebViewClient* web_view_client,
   return To<WebViewImpl>(WebView::Create(
       web_view_client,
       /*is_hidden=*/false,
-      /*prerender_param=*/nullptr,
       /*fenced_frame_mode=*/std::nullopt, compositing_enabled,
       /*widgets_never_composited=*/false,
       /*opener=*/nullptr, mojo::NullAssociatedReceiver(),

@@ -221,17 +221,10 @@ void NavigatorContentUtils::registerProtocolHandler(
                         ? WebFeature::kRegisterProtocolHandlerSecureOrigin
                         : WebFeature::kRegisterProtocolHandlerInsecureOrigin);
 
-  Document* document = window->document();
   auto* client =
       NavigatorContentUtils::From(navigator, *window->GetFrame()).Client();
 
-  if (!document->IsPrerendering()) {
-    client->RegisterProtocolHandler(scheme, window->CompleteURL(url));
-  } else {
-    document->AddPostPrerenderingActivationStep(
-        BindOnce(&NavigatorContentUtilsClient::RegisterProtocolHandler,
-                 WrapWeakPersistent(client), scheme, window->CompleteURL(url)));
-  }
+  client->RegisterProtocolHandler(scheme, window->CompleteURL(url));
 }
 
 void NavigatorContentUtils::unregisterProtocolHandler(
@@ -263,17 +256,10 @@ void NavigatorContentUtils::unregisterProtocolHandler(
     return;
   }
 
-  Document* document = window->document();
   auto* client =
       NavigatorContentUtils::From(navigator, *window->GetFrame()).Client();
 
-  if (!document->IsPrerendering()) {
-    client->UnregisterProtocolHandler(scheme, window->CompleteURL(url));
-  } else {
-    document->AddPostPrerenderingActivationStep(
-        BindOnce(&NavigatorContentUtilsClient::UnregisterProtocolHandler,
-                 WrapWeakPersistent(client), scheme, window->CompleteURL(url)));
-  }
+  client->UnregisterProtocolHandler(scheme, window->CompleteURL(url));
 }
 
 void NavigatorContentUtils::Trace(Visitor* visitor) const {

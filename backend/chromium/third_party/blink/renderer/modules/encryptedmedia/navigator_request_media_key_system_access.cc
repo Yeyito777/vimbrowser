@@ -62,8 +62,6 @@ class MediaKeySystemAccessInitializer final
       std::unique_ptr<WebContentDecryptionModuleAccess>) override;
   void RequestNotSupported(const WebString& error_message) override;
 
-  void StartRequestAsync();
-
   void Trace(Visitor* visitor) const override {
     MediaKeySystemAccessInitializerBase::Trace(visitor);
   }
@@ -104,20 +102,6 @@ void MediaKeySystemAccessInitializer::RequestNotSupported(
   resolver_->Reject(MakeGarbageCollected<DOMException>(
       DOMExceptionCode::kNotSupportedError, error_message));
   resolver_.Clear();
-}
-
-void MediaKeySystemAccessInitializer::StartRequestAsync() {
-  if (!IsExecutionContextValid() || !DomWindow())
-    return;
-
-  // 6. Asynchronously determine support, and if allowed, create and
-  //    initialize the MediaKeySystemAccess object.
-  DCHECK(!DomWindow()->document()->IsPrerendering());
-
-  WebEncryptedMediaClient* media_client =
-      EncryptedMediaUtils::GetEncryptedMediaClientFromLocalDOMWindow(
-          DomWindow());
-  media_client->RequestMediaKeySystemAccess(WebEncryptedMediaRequest(this));
 }
 
 }  // namespace
@@ -188,14 +172,6 @@ NavigatorRequestMediaKeySystemAccess::requestMediaKeySystemAccess(
       MakeGarbageCollected<MediaKeySystemAccessInitializer>(
           window, resolver, key_system, supported_configurations);
   auto promise = resolver->Promise();
-
-  // Defer to determine support until the prerendering page is activated.
-  if (window->document()->IsPrerendering()) {
-    window->document()->AddPostPrerenderingActivationStep(
-        BindOnce(&MediaKeySystemAccessInitializer::StartRequestAsync,
-                 WrapWeakPersistent(initializer)));
-    return promise;
-  }
 
   // 6. Asynchronously determine support, and if allowed, create and
   //    initialize the MediaKeySystemAccess object.

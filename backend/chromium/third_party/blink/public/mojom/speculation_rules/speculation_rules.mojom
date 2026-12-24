@@ -29,9 +29,6 @@ interface SpeculationHost {
   // is finished.
   UpdateSpeculationCandidates(array<SpeculationCandidate> candidates,
                               bool enable_cross_origin_prerender_iframes);
-
-  // Called when LCP is predicted.
-  OnLCPPredicted();
 };
 
 // The action that is proposed. The actions can be executed in a pipeline-like

@@ -61,7 +61,6 @@ struct DocumentLoadTimingValues final
   base::TimeTicks response_end;
   base::TimeTicks load_event_start;
   base::TimeTicks load_event_end;
-  base::TimeTicks activation_start;
   base::TimeTicks critical_ch_restart;
 
   uint16_t redirect_count = 0;
@@ -120,8 +119,6 @@ class CORE_EXPORT DocumentLoadTiming final {
 
   void MarkLoadEventStart();
   void MarkLoadEventEnd();
-
-  void SetActivationStart(base::TimeTicks);
 
   void SetCanRequestFromPreviousDocument(bool value) {
     document_load_timing_values_->can_request_from_previous_document = value;
@@ -183,9 +180,6 @@ class CORE_EXPORT DocumentLoadTiming final {
   }
   base::TimeTicks LoadEventEnd() const {
     return document_load_timing_values_->load_event_end;
-  }
-  base::TimeTicks ActivationStart() const {
-    return document_load_timing_values_->activation_start;
   }
   uint16_t RedirectCount() const {
     return document_load_timing_values_->redirect_count;

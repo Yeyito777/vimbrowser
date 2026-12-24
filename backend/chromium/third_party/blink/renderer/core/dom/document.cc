@@ -950,7 +950,6 @@ Document::Document(const DocumentInit& initializer,
       TreeScope(*this),
       token_(initializer.GetToken()),
       is_initial_empty_document_(initializer.IsInitialEmptyDocument()),
-      is_prerendering_(initializer.IsPrerendering()),
       is_for_discard_(initializer.IsForDiscard()),
       dom_window_(initializer.GetWindow()),
       execution_context_(initializer.GetExecutionContext()),
@@ -1019,11 +1018,6 @@ Document::Document(const DocumentInit& initializer,
   if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
       features::kDelayAsyncScriptExecutionDelayByDefaultParam.Get()) {
     DelayAsyncScriptExecution();
-  }
-  if (is_prerendering_ &&
-      GetPage()->ShouldPauseJavaScriptExecutionOnPrerender()) {
-    GetScriptRunner()->AddDelayReason(
-        ScriptRunner::DelayReason::kPausedForPrerender);
   }
   if (LocalFrame* frame = GetFrame()) {
     DCHECK(frame->GetPage());
@@ -2218,7 +2212,9 @@ String Document::visibilityStateAsString() const {
 }
 
 bool Document::prerendering() const {
-  return IsPrerendering();
+  // Pages are never prerendered here. The attribute stays for scripts that
+  // check it.
+  return false;
 }
 
 bool Document::hidden() const {
@@ -5131,20 +5127,6 @@ void Document::ExecuteScriptsWaitingForResources() {
     parser->ExecuteScriptsWaitingForResources();
 }
 
-void Document::UnblockScriptExecutionForPrerenderActivation() {
-  CHECK(!IsScriptBlockedUntilPrerenderActivation());
-  if (ScriptableDocumentParser* parser = GetScriptableDocumentParser()) {
-    parser->ExecuteScriptsWaitingForPrerenderActivation();
-  }
-
-  // TODO(https://crbug.com/42850021): Consider deactivating it later, because
-  // async scripts may not be critical for LCP.
-  if (script_runner_) {
-    script_runner_->RemoveDelayReason(
-        ScriptRunner::DelayReason::kPausedForPrerender);
-  }
-}
-
 ViewTransitionSupplement& Document::CreateViewTransitions() {
   view_transitions_ = MakeGarbageCollected<ViewTransitionSupplement>(*this);
   return *view_transitions_;
@@ -7898,12 +7880,6 @@ void Document::FinishedParsing() {
       if (GetFrame()->IsMainFrame() ||
           Loader()->HasLoadedNonInitialEmptyDocument()) {
         UpdateStyleAndLayoutTree();
-        if (base::FeatureList::IsEnabled(
-                features::kPrerender2EarlyDocumentLifecycleUpdate) &&
-            IsPrerendering() && GetFrame()->IsLocalRoot() &&
-            GetPage()->ShouldPreparePaintTreeOnPrerender()) {
-          View()->DryRunPaintingForPrerender();
-        }
       }
     }
 
@@ -9543,11 +9519,6 @@ void Document::SetShowBeforeUnloadDialog(bool show_dialog) {
       show_dialog);
 }
 
-bool Document::IsScriptBlockedUntilPrerenderActivation() const {
-  return is_prerendering_ &&
-         GetPage()->ShouldPauseJavaScriptExecutionOnPrerender();
-}
-
 mojom::blink::PreferredColorScheme Document::GetPreferredColorScheme() const {
   return GetStyleEngine().GetPreferredColorScheme();
 }
@@ -9694,54 +9665,6 @@ void Document::SetFindInPageActiveMatchNode(Node* node) {
 
 const Node* Document::GetFindInPageActiveMatchNode() const {
   return find_in_page_active_match_node_;
-}
-
-void Document::ActivateForPrerendering(
-    const mojom::blink::PrerenderPageActivationParams& params) {
-  TRACE_EVENT("navigation", "Document::ActivateForPrerendering",
-              perfetto::Flow::FromPointer(this));
-  DCHECK(is_prerendering_);
-  is_prerendering_ = false;
-
-  if (DocumentLoader* loader = Loader()) {
-    loader->NotifyPrerenderingDocumentActivated(params);
-  }
-  UnblockScriptExecutionForPrerenderActivation();
-  Vector<base::OnceClosure> callbacks;
-  callbacks.swap(will_dispatch_prerenderingchange_callbacks_);
-  for (auto& callback : callbacks) {
-    std::move(callback).Run();
-  }
-
-  // https://wicg.github.io/nav-speculation/prerendering.html#prerendering-browsing-context-activate
-  // Step 8.3.4 "Fire an event named prerenderingchange at doc."
-  DispatchEvent(*Event::Create(event_type_names::kPrerenderingchange));
-
-  // Step 8.3.5 "For each steps in doc’s post-prerendering activation steps
-  // list:"
-  RunPostPrerenderingActivationSteps();
-}
-
-void Document::AddWillDispatchPrerenderingchangeCallback(
-    base::OnceClosure closure) {
-  DCHECK(is_prerendering_);
-  will_dispatch_prerenderingchange_callbacks_.push_back(std::move(closure));
-}
-
-void Document::AddPostPrerenderingActivationStep(base::OnceClosure callback) {
-  DCHECK(is_prerendering_);
-  post_prerendering_activation_callbacks_.push_back(std::move(callback));
-}
-
-void Document::RunPostPrerenderingActivationSteps() {
-  TRACE_EVENT("blink", "Document::RunPostPrerenderingActivationSteps",
-              perfetto::Flow::FromPointer(this), "deferred_callback",
-              post_prerendering_activation_callbacks_.size());
-
-  DCHECK(!is_prerendering_);
-  for (auto& callback : post_prerendering_activation_callbacks_)
-    std::move(callback).Run();
-  post_prerendering_activation_callbacks_.clear();
 }
 
 bool Document::InStyleRecalc() const {

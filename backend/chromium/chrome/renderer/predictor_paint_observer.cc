@@ -55,7 +55,6 @@ void PredictorPaintObserver::DidChangePerformanceTiming() {
     if (double fmp = perf.FirstMeaningfulPaint(); fmp > 0) {
       timing.first_meaningful = relative(fmp);
     }
-    timing.activation = perf.PrerenderActivationStart();
   }
   if (blink::LcppEnabled()) {
     if (double input = perf.FirstInputOrScrollNotifiedTimestamp(); input > 0) {

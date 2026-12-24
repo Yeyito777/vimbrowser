@@ -87,10 +87,6 @@ class MODULES_EXPORT StorageNamespace final
       mojo::PendingRemote<mojom::blink::StorageArea> storage_area = {},
       StorageContext context = StorageContext::kStandard);
 
-  scoped_refptr<CachedStorageArea> CreateCachedAreaForPrerender(
-      LocalDOMWindow* local_dom_window,
-      mojo::PendingRemote<mojom::blink::StorageArea> storage_area = {});
-
   void EvictSessionStorageCachedData();
 
   // Only valid to call this if `this` and `target` are session storage

@@ -93,7 +93,7 @@ void MaybeReportConfidenceUMAsForTesting(
 
 // Paint candidates and staged resource hints for one committed navigation.
 // The browser observer finalizes the primary page once, including at BFCache
-// entry. A prerender stages data until activation but never trains the model.
+// entry.
 class PagePrediction final {
  public:
   struct Visibility {
@@ -114,7 +114,6 @@ class PagePrediction final {
   }
   base::TimeTicks navigation_start() const { return navigation_start_; }
 
-  void Activate(Visibility visibility);
   void Hide(base::TimeTicks now);
   void Update(const chrome::mojom::PredictorPaintTiming& timing,
               bool main_frame,
@@ -146,14 +145,11 @@ class PagePrediction final {
     Candidate Merge(Candidate other) const;
   };
 
-  base::TimeDelta Corrected(base::TimeDelta time) const;
   void ReportPaint();
   predictors::ResourcePrefetchPredictor* GetPredictor();
   base::WeakPtr<predictors::LoadingPredictor> predictor_;
   const base::TimeTicks navigation_start_;
   Visibility visibility_;
-  bool activated_ = false;
-  std::optional<base::TimeDelta> activation_start_;
   std::optional<base::TimeDelta> first_contentful_;
   std::optional<base::TimeDelta> first_meaningful_;
   bool reported_contentful_ = false;
@@ -164,9 +160,6 @@ class PagePrediction final {
   void ReportUMAForTimingPredictor(
       std::optional<predictors::LcppStat> lcpp_stat_prelearn,
       base::TimeDelta lcp_timing);
-
-  // True if the page is prerendered.
-  bool is_prerender_ = false;
 
   // The URL of the last navigation commit.
   std::optional<GURL> commit_url_;

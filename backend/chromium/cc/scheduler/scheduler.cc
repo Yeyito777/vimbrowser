@@ -116,11 +116,6 @@ void Scheduler::SetVisible(bool visible) {
   ProcessScheduledActions();
 }
 
-void Scheduler::SetShouldWarmUp() {
-  state_machine_->SetShouldWarmUp();
-  ProcessScheduledActions();
-}
-
 void Scheduler::SetCanDraw(bool can_draw) {
   state_machine_->SetCanDraw(can_draw);
   ProcessScheduledActions();

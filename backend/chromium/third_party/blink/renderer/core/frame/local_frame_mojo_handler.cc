@@ -1591,10 +1591,8 @@ void LocalFrameMojoHandler::GetOpenGraphMetadata(
 }
 
 void LocalFrameMojoHandler::SetNavigationApiHistoryEntriesForRestore(
-    mojom::blink::NavigationApiHistoryEntryArraysPtr entry_arrays,
-    mojom::blink::NavigationApiEntryRestoreReason restore_reason) {
-  frame_->DomWindow()->navigation()->SetEntriesForRestore(entry_arrays,
-                                                          restore_reason);
+    mojom::blink::NavigationApiHistoryEntryArraysPtr entry_arrays) {
+  frame_->DomWindow()->navigation()->SetEntriesForRestore(entry_arrays);
 }
 
 void LocalFrameMojoHandler::NotifyNavigationApiOfDisposedEntries(
@@ -1843,38 +1841,6 @@ void LocalFrameMojoHandler::GetScrollPosition(
     GetScrollPositionCallback callback) {
   std::move(callback).Run(gfx::ToFlooredPoint(
       frame_->LocalFrameRoot().View()->LayoutViewport()->ScrollPosition()));
-}
-
-void LocalFrameMojoHandler::UpdatePrerenderURL(
-    const KURL& matched_url,
-    UpdatePrerenderURLCallback callback) {
-  CHECK(SecurityOrigin::Create(matched_url)
-            ->IsSameOriginWith(
-                &*GetDocument()->GetExecutionContext()->GetSecurityOrigin()));
-  TRACE_EVENT("navigation", "LocalFrameMojoHandler::UpdatePrerenderURL");
-  auto* params = MakeGarbageCollected<NavigateEventDispatchParams>(
-      matched_url, NavigateEventType::kPrerenderNoVarySearchActivation,
-      WebFrameLoadType::kReplaceCurrentItem);
-  params->is_browser_initiated = true;
-
-  // TODO(crbug.com/41494389): Add test for how the navigation API can intercept
-  // this update.
-  if (frame_->DomWindow()->navigation()->DispatchNavigateEvent(params) !=
-      NavigationApi::DispatchResult::kContinue) {
-    std::move(callback).Run();
-    return;
-  }
-
-  GetDocument()->Loader()->RunURLAndHistoryUpdateSteps(
-      matched_url, nullptr,
-      mojom::blink::SameDocumentNavigationType::
-          kPrerenderNoVarySearchActivation,
-      /*data=*/nullptr, WebFrameLoadType::kReplaceCurrentItem,
-      FirePopstate::kNo,
-      /*should_skip_screenshot=*/true, params->involvement,
-      params->interaction_id,
-      /*is_browser_initiated=*/true);
-  std::move(callback).Run();
 }
 
 #if BUILDFLAG(IS_ANDROID)

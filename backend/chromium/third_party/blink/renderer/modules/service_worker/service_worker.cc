@@ -102,18 +102,6 @@ void ServiceWorker::postMessage(ScriptState* script_state,
   msg.sender_agent_cluster_id = GetExecutionContext()->GetAgentClusterID();
   msg.locked_to_sender_agent_cluster = msg.message->IsLockedToAgentCluster();
 
-  // Defer postMessage() from a prerendered page until page activation.
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-service-workers
-  if (GetExecutionContext()->IsWindow()) {
-    Document* document = To<LocalDOMWindow>(GetExecutionContext())->document();
-    if (document->IsPrerendering()) {
-      document->AddPostPrerenderingActivationStep(
-          BindOnce(&ServiceWorker::PostMessageInternal,
-                   WrapWeakPersistent(this), std::move(msg)));
-      return;
-    }
-  }
-
   PostMessageInternal(std::move(msg));
 }
 

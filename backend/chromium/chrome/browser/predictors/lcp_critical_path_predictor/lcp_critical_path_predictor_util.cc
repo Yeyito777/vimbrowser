@@ -451,8 +451,7 @@ bool RecordLcpElementLocatorHistogram(const LcppDataInputs& inputs,
       stat.mutable_lcp_element_locator_stat());
 
   updated |= UpdateLcpElementLocatorStat(
-      blink::features::kLCPTimingPredictorSlidingWindowSize.Get(),
-      blink::features::kLCPTimingPredictorMaxHistogramBuckets.Get(),
+      /*sliding_window_size=*/1000, /*max_histogram_buckets=*/10,
       inputs.lcp_element_locator, stat.mutable_lcp_element_locator_stat_all());
   return updated;
 }

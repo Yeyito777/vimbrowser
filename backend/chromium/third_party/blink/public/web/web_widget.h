@@ -77,10 +77,6 @@ class WebWidget {
   // compositor.
   virtual void SetCompositorVisible(bool visible) = 0;
 
-  // Asks the compositor to request warming up and request a new frame sink
-  // speculatively even if invisible.
-  virtual void WarmUpCompositor() = 0;
-
   // Returns the current size of the WebWidget.
   virtual gfx::Size Size() { return gfx::Size(); }
 

@@ -478,20 +478,6 @@ ServiceWorkerContainer::registerServiceWorker(
       WebServiceWorkerRegistrationObjectInfo, const WebServiceWorkerError&,
       WebServiceWorkerErrorTraitsForUpdate>>(resolver);
 
-  // Defer register() from a prerendered page until page activation.
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-service-workers
-  if (GetExecutionContext()->IsWindow()) {
-    Document* document = To<LocalDOMWindow>(GetExecutionContext())->document();
-    if (document->IsPrerendering()) {
-      document->AddPostPrerenderingActivationStep(BindOnce(
-          &ServiceWorkerContainer::RegisterServiceWorkerInternal,
-          WrapWeakPersistent(this), scope_url, script_url,
-          std::move(script_type), update_via_cache,
-          std::move(fetch_client_settings_object), std::move(callbacks)));
-      return promise;
-    }
-  }
-
   RegisterServiceWorkerInternal(
       scope_url, script_url, std::move(script_type), update_via_cache,
       std::move(fetch_client_settings_object), std::move(callbacks));

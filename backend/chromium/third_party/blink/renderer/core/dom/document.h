@@ -391,8 +391,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // document to cease to be the initial empty document.
   void OverrideIsInitialEmptyDocument() { is_initial_empty_document_ = false; }
 
-  bool IsPrerendering() const { return is_prerendering_; }
-
   bool HasDocumentPictureInPictureWindow() const;
 
   network::mojom::ReferrerPolicy GetReferrerPolicy() const;
@@ -655,15 +653,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool IsScriptExecutionReady() const {
     return HaveScriptBlockingStylesheetsLoaded();
   }
-
-  // Returns true if the document is prerendering and its trigger asks it to
-  // block script execution until prerender activation, and turns false upon
-  // activation where we anyway no longer want to block script execution; see
-  // `UnblockScriptExecutionForPrerenderActivation`. Note that it never starts
-  // to block or unblock script execution in the middle of execution, since
-  // the field is set to true when initializing `this` instance and set to false
-  // only once (upon activation).
-  bool IsScriptBlockedUntilPrerenderActivation() const;
 
   bool IsForExternalHandler() const { return is_for_external_handler_; }
 
@@ -2093,13 +2082,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void SetFindInPageActiveMatchNode(Node*);
   const Node* GetFindInPageActiveMatchNode() const;
 
-  void ActivateForPrerendering(
-      const mojom::blink::PrerenderPageActivationParams& params);
-
-  void AddWillDispatchPrerenderingchangeCallback(base::OnceClosure);
-
-  void AddPostPrerenderingActivationStep(base::OnceClosure callback);
-
   class CORE_EXPORT PaintPreviewScope {
     STACK_ALLOCATED();
 
@@ -2535,8 +2517,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // |hasRedemptionRecord|.
   void TrustTokenQueryAnswererConnectionError();
 
-  void RunPostPrerenderingActivationSteps();
-
   // Fetch the compression dictionary sent in the response header after the
   // document load completes.
   void FetchDictionaryFromLinkHeader();
@@ -2559,11 +2539,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   bool CanThrottleFrameRate();
 
-  // Called upon prerender activation.
-  // Note that not all prerendering pages block script execution; prerendering
-  // pages' triggers can determine whether or not to block scripts.
-  void UnblockScriptExecutionForPrerenderActivation();
-
   // Slow path for GetViewTransitions() when view_transitions_ does not already
   // exist.
   ViewTransitionSupplement& CreateViewTransitions();
@@ -2581,26 +2556,11 @@ class CORE_EXPORT Document : public ContainerNode,
 
   bool is_initial_empty_document_;
 
-  // Track the prerendering state.
-  // TODO(crbug.com/1169032): Update the flag on the prerendering activation.
-  // Also, we will merge the state into the lifecycle state eventually.
-  // TODO(bokan): This should eventually be based on the document loading-mode:
-  // https://github.com/jeremyroman/alternate-loading-modes/blob/main/prerendering-state.md#documentprerendering
-  bool is_prerendering_;
-
   // Tracks whether the current document was installed as the result of a
   // discard operation.
   // TODO(crbug.com/391949533): Explore combining this with
   // `is_initial_empty_document_`.
   const bool is_for_discard_;
-
-  // Callbacks to execute upon activation of a prerendered page, just before the
-  // prerenderingchange event is dispatched.
-  Vector<base::OnceClosure> will_dispatch_prerenderingchange_callbacks_;
-
-  // The callback list for post-prerendering activation step.
-  // https://wicg.github.io/nav-speculation/prerendering.html#document-post-prerendering-activation-steps-list
-  Vector<base::OnceClosure> post_prerendering_activation_callbacks_;
 
   bool evaluate_media_queries_on_style_recalc_ = false;
 

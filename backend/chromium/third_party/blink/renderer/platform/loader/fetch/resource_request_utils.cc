@@ -185,18 +185,6 @@ void UpgradeResourceRequestForLoader(
       resource_request.SetHttpHeaderField(http_names::kSecPurpose,
                                           AtomicString("prefetch"));
     }
-  } else if (context.IsPrerendering()) {
-    // Add the "Sec-Purpose: prefetch;prerender" header to requests issued from
-    // prerendered pages. Add "Purpose: prefetch" as well for compatibility
-    // concerns (See https://github.com/WICG/nav-speculation/issues/133).
-    // Depreciating Purpose prefetch header, see crbug.com/420724819.
-    resource_request.SetHttpHeaderField(
-        http_names::kSecPurpose,
-        AtomicString(kSecPurposePrefetchPrerenderHeaderValue));
-    if (!base::FeatureList::IsEnabled(
-            blink::features::kRemovePurposeHeaderForPrefetch)) {
-      resource_request.SetPurposeHeader(kSecPurposePrefetchHeaderValue);
-    }
   }
 
   context.AddAdditionalRequestHeaders(resource_request);

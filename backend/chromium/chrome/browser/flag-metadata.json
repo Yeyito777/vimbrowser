@@ -7842,11 +7842,6 @@
     "expiry_milestone": 150
   },
   {
-    "name": "prerender-early-document-lifecycle-update",
-    "owners": [ "lingqi@chromium.org", "//content/browser/preloading/prerender/OWNERS" ],
-    "expiry_milestone": 140
-  },
-  {
     "name": "prerender-until-script",
     "owners": [
       "lingqi@chromium.org",

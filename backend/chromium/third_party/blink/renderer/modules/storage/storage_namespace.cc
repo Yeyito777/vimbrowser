@@ -113,22 +113,10 @@ scoped_refptr<CachedStorageArea> StorageNamespace::GetCachedArea(
   result = base::MakeRefCounted<CachedStorageArea>(
       IsSessionStorage() ? CachedStorageArea::AreaType::kSessionStorage
                          : CachedStorageArea::AreaType::kLocalStorage,
-      storage_key, local_dom_window, this,
-      /*is_session_storage_for_prerendering=*/false, std::move(storage_area));
+      storage_key, local_dom_window, this, std::move(storage_area));
   cached_areas_.insert(std::make_unique<const BlinkStorageKey>(storage_key),
                        result);
   return result;
-}
-
-scoped_refptr<CachedStorageArea> StorageNamespace::CreateCachedAreaForPrerender(
-    LocalDOMWindow* local_dom_window,
-    mojo::PendingRemote<mojom::blink::StorageArea> storage_area) {
-  DCHECK((IsSessionStorage()));
-  return base::MakeRefCounted<CachedStorageArea>(
-      IsSessionStorage() ? CachedStorageArea::AreaType::kSessionStorage
-                         : CachedStorageArea::AreaType::kLocalStorage,
-      local_dom_window->GetStorageKey(), local_dom_window, this,
-      /*is_session_storage_for_prerendering=*/true, std::move(storage_area));
 }
 
 void StorageNamespace::EvictSessionStorageCachedData() {

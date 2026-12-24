@@ -24,10 +24,6 @@ size_t GetLCPPFontURLPredictorMaxUrlLength() {
 }
 
 bool IsTimingPredictorEnabled() {
-  if (base::FeatureList::IsEnabled(
-          blink::features::kLCPTimingPredictorPrerender2)) {
-    return true;
-  }
   if (base::FeatureList::IsEnabled(blink::features::kLCPPDeferUnusedPreload)) {
     switch (features::kLcppDeferUnusedPreloadTiming.Get()) {
       case features::LcppDeferUnusedPreloadTiming::kPostTask:

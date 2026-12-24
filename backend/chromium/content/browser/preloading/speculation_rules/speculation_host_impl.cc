@@ -108,8 +108,4 @@ void SpeculationHostImpl::UpdateSpeculationCandidates(
   preloading_decider->UpdateSpeculationCandidates(candidates);
 }
 
-void SpeculationHostImpl::OnLCPPredicted() {
-  // Only tells when to start prerenders, which this browser never does.
-}
-
 }  // namespace content

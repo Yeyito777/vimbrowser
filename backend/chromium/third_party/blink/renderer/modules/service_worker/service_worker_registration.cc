@@ -292,18 +292,6 @@ ScriptPromise<ServiceWorkerRegistration> ServiceWorkerRegistration::update(
       MakeGarbageCollected<ScriptPromiseResolver<ServiceWorkerRegistration>>(
           script_state);
 
-  // Defer update() from a prerendered page until page activation.
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-service-workers
-  if (GetExecutionContext()->IsWindow()) {
-    Document* document = To<LocalDOMWindow>(GetExecutionContext())->document();
-    if (document->IsPrerendering()) {
-      document->AddPostPrerenderingActivationStep(BindOnce(
-          &ServiceWorkerRegistration::UpdateInternal, WrapWeakPersistent(this),
-          std::move(mojom_settings_object), WrapPersistent(resolver)));
-      return resolver->Promise();
-    }
-  }
-
   UpdateInternal(std::move(mojom_settings_object), resolver);
   return resolver->Promise();
 }
@@ -321,18 +309,6 @@ ScriptPromise<IDLBoolean> ServiceWorkerRegistration::unregister(
 
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<IDLBoolean>>(script_state);
-
-  // Defer unregister() from a prerendered page until page activation.
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-service-workers
-  if (GetExecutionContext()->IsWindow()) {
-    Document* document = To<LocalDOMWindow>(GetExecutionContext())->document();
-    if (document->IsPrerendering()) {
-      document->AddPostPrerenderingActivationStep(
-          BindOnce(&ServiceWorkerRegistration::UnregisterInternal,
-                   WrapWeakPersistent(this), WrapPersistent(resolver)));
-      return resolver->Promise();
-    }
-  }
 
   UnregisterInternal(resolver);
   return resolver->Promise();

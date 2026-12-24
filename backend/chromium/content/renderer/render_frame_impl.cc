@@ -1084,15 +1084,6 @@ perfetto::protos::pbzero::FrameDeleteIntention FrameDeleteIntentionToProto(
   NOTREACHED();
 }
 
-void CallClientDeferMediaLoad(base::WeakPtr<RenderFrameImpl> frame,
-                              bool has_played_media_before,
-                              base::OnceClosure closure) {
-  if (!frame)
-    return;
-  GetContentClient()->renderer()->DeferMediaLoad(
-      frame.get(), has_played_media_before, std::move(closure));
-}
-
 void LogCommitHistograms(base::TimeTicks commit_sent,
                          bool is_main_frame,
                          const GURL& new_page_url) {
@@ -6435,13 +6426,6 @@ float RenderFrameImpl::GetDeviceScaleFactor() {
 
 bool RenderFrameImpl::DeferMediaLoad(bool has_played_media_before,
                                      base::OnceClosure closure) {
-  if (frame_->GetDocument().IsPrerendering()) {
-    frame_->GetDocument().AddPostPrerenderingActivationStep(
-        base::BindOnce(CallClientDeferMediaLoad, weak_factory_.GetWeakPtr(),
-                       has_played_media_before, std::move(closure)));
-    return true;
-  }
-
   return GetContentClient()->renderer()->DeferMediaLoad(
       this, has_played_media_before, std::move(closure));
 }

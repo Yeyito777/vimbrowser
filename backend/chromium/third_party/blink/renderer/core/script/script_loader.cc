@@ -434,9 +434,6 @@ ScriptRunner::DelayReasons DetermineDelayReasonsToWait(
 
   DelayReasons reasons = static_cast<DelayReasons>(DelayReason::kLoad);
 
-  if (script_runner->IsActive(DelayReason::kPausedForPrerender)) {
-    reasons |= static_cast<DelayReasons>(DelayReason::kPausedForPrerender);
-  }
   // TODO(https://crbug.com/428500219): is_eligible_for_delay may not be a
   // proper name as all elements are eligible for delay in terms of
   // DelayReason::kLoad.
@@ -1216,8 +1213,7 @@ ScriptSchedulingType ScriptLoader::GetScriptSchedulingTypePerSpec(
     // that is blocking scripts:</spec>
     if (parser_inserted_ &&
         parser_blocking_inline_option == ParserBlockingInlineOption::kAllow &&
-        (!element_document.IsScriptExecutionReady() ||
-         element_document.IsScriptBlockedUntilPrerenderActivation())) {
+        !element_document.IsScriptExecutionReady()) {
       return ScriptSchedulingType::kParserBlockingInline;
     }
 

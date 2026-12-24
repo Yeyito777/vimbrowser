@@ -28,13 +28,11 @@
 
 namespace {
 
-// A prerender owns its pending page until cancellation or activation. Once
-// primary, the observer owns it through the next commit, even if the old
+// The observer owns the prediction through the next commit, even if the old
 // RenderFrameHost is destroyed before the navigation callback runs.
 struct PredictionSlot final : content::PageUserData<PredictionSlot> {
   explicit PredictionSlot(content::Page& page) : PageUserData(page) {}
   base::WeakPtr<PagePrediction> prediction;
-  std::unique_ptr<PagePrediction> prerender;
   PAGE_USER_DATA_KEY_DECL();
 };
 
@@ -71,8 +69,7 @@ class PaintObserver final : public content::WebContentsObserver,
   PagePrediction::Visibility VisibilityAtStart(
       content::NavigationHandle& navigation) {
     PagePrediction::Visibility visibility;
-    visibility.foreground =
-        foreground_ && !navigation.IsInPrerenderedMainFrame();
+    visibility.foreground = foreground_;
     visibility.preconnectable =
         visibility.foreground && predictor_ && !predictor_->WasShutdown() &&
         predictor_->resource_prefetch_predictor()->IsUrlPreconnectable(
@@ -108,19 +105,10 @@ class PaintObserver final : public content::WebContentsObserver,
       }
       return;
     }
-    if (navigation->IsInPrimaryMainFrame()) {
-      Finish();
-      if (navigation->IsPrerenderedPageActivation()) {
-        auto* slot = PredictionSlot::GetForPage(page);
-        if (slot && slot->prerender) {
-          current_ = std::move(slot->prerender);
-          current_->Activate(VisibilityAtStart(*navigation));
-        }
-        return;
-      }
-    } else if (!navigation->IsInPrerenderedMainFrame()) {
+    if (!navigation->IsInPrimaryMainFrame()) {
       return;
     }
+    Finish();
 
     // BFCache entries were finalized on departure. No second training pass.
     if (pending.empty() || navigation->IsPageActivation() ||
@@ -139,8 +127,7 @@ class PaintObserver final : public content::WebContentsObserver,
     if (mime != "text/html" && mime != "application/xhtml+xml") {
       return;
     }
-    if (!blink::LcppEnabled() && !pending.mapped().preconnectable &&
-        !navigation->IsInPrerenderedMainFrame()) {
+    if (!blink::LcppEnabled() && !pending.mapped().preconnectable) {
       return;
     }
 
@@ -151,11 +138,7 @@ class PaintObserver final : public content::WebContentsObserver,
       return;
     }
     slot->prediction = prediction->GetWeakPtr();
-    if (navigation->IsInPrerenderedMainFrame()) {
-      slot->prerender = std::move(prediction);
-    } else {
-      current_ = std::move(prediction);
-    }
+    current_ = std::move(prediction);
   }
 
   void OnVisibilityChanged(content::Visibility visibility) override {
@@ -186,7 +169,7 @@ class PaintObserver final : public content::WebContentsObserver,
       return time && (time->is_negative() || time->is_inf());
     };
     if (invalid(timing->first_contentful) ||
-        invalid(timing->first_meaningful) || invalid(timing->activation) ||
+        invalid(timing->first_meaningful) ||
         invalid(timing->first_input_or_scroll) ||
         invalid(timing->largest_image) || invalid(timing->largest_text)) {
       return;

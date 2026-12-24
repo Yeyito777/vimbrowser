@@ -610,8 +610,7 @@ PagePrediction::PagePrediction(
     Visibility visibility)
     : predictor_(std::move(predictor)),
       navigation_start_(navigation.NavigationStart()),
-      visibility_(visibility),
-      is_prerender_(navigation.IsInPrerenderedMainFrame()) {
+      visibility_(visibility) {
   if (!blink::LcppEnabled() ||
       !predictors::IsURLValidForLcpp(navigation.GetURL())) {
     return;
@@ -653,30 +652,12 @@ void PagePrediction::Hide(base::TimeTicks now) {
   }
 }
 
-void PagePrediction::Activate(Visibility visibility) {
-  activated_ = true;
-  visibility_ = visibility;
-  ReportPaint();
-}
-
-base::TimeDelta PagePrediction::Corrected(base::TimeDelta time) const {
-  if (!is_prerender_) {
-    return time;
-  }
-  return activation_start_
-             ? std::max(base::TimeDelta(), time - *activation_start_)
-             : base::TimeDelta();
-}
-
 void PagePrediction::ReportPaint() {
-  if (is_prerender_ && (!activated_ || !activation_start_)) {
-    return;
-  }
   bool preconnectable =
       visibility_.preconnectable && visibility_.first_hidden.is_null();
   if (first_contentful_ && !reported_contentful_) {
     reported_contentful_ = true;
-    auto time = Corrected(*first_contentful_);
+    auto time = *first_contentful_;
     if (is_lcpp_hinted_navigation_) {
       RecordPaintTime(internal::kHistogramLCPPFirstContentfulPaint, time);
     }
@@ -693,7 +674,7 @@ void PagePrediction::ReportPaint() {
       RecordPaintTime(
           "PageLoad.Clients.LoadingPredictor2.Experimental.PaintTiming."
           "NavigationToFirstMeaningfulPaint.Preconnectable",
-          Corrected(*first_meaningful_));
+          *first_meaningful_);
     }
   }
 }
@@ -702,7 +683,6 @@ void PagePrediction::Update(const chrome::mojom::PredictorPaintTiming& timing,
                             bool main_frame,
                             base::TimeDelta offset) {
   if (main_frame) {
-    activation_start_ = timing.activation;
     first_meaningful_ = timing.first_meaningful;
   }
   if (timing.first_contentful) {
@@ -757,7 +737,7 @@ void PagePrediction::Finalize() {
       main_text_.Merge(main_image_).Merge(sub_text_.Merge(sub_image_));
   if (!commit_url_ || !lcp.size || lcp.time.is_zero() ||
       !visibility_.foreground ||
-      (!is_prerender_ && !visibility_.first_hidden.is_null() &&
+      (!visibility_.first_hidden.is_null() &&
        lcp.time > visibility_.first_hidden - navigation_start_)) {
     return;
   }
@@ -769,10 +749,7 @@ void PagePrediction::Finalize() {
       predictor ? predictor->GetLcppStat(initiator_origin_, *commit_url_)
                 : std::nullopt;
 
-  if (lcpp_data_inputs_.has_value()
-      // Don't learn LCPP when prerender to avoid data skew. Activation LCP
-      // should be much shorter than regular LCP.
-      && !is_prerender_ && predictor) {
+  if (lcpp_data_inputs_.has_value() && predictor) {
     RemoveFetchedSubresourceUrlsAfterLCP(lcpp_data_inputs_->subresource_urls,
                                          lcp.time);
     ReportSubresourceUMA(*commit_url_, lcpp_stat_prelearn, *lcpp_data_inputs_);
@@ -787,9 +764,8 @@ void PagePrediction::Finalize() {
   // The UMAs are recorded iff the navigation was made with a non-empty LCPP
   // hint
   if (is_lcpp_hinted_navigation_) {
-    base::TimeDelta corrected = Corrected(lcp.time);
-    RecordPaintTime(internal::kHistogramLCPPLargestContentfulPaint, corrected);
-    ReportUMAForTimingPredictor(std::move(lcpp_stat_prelearn), corrected);
+    RecordPaintTime(internal::kHistogramLCPPLargestContentfulPaint, lcp.time);
+    ReportUMAForTimingPredictor(std::move(lcpp_stat_prelearn), lcp.time);
     if (is_lcp_element_image_) {
       base::UmaHistogramBoolean(internal::kHistogramLCPPActualLCPIsImage,
                                 *is_lcp_element_image_);

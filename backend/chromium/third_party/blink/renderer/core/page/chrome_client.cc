@@ -261,16 +261,6 @@ bool ChromeClient::Print(LocalFrame* frame) {
     return false;
   }
 
-  // print() returns quietly during prerendering.
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-modals
-  if (frame->GetDocument()->IsPrerendering()) {
-    frame->Console().AddMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::blink::ConsoleMessageSource::kJavaScript,
-        mojom::blink::ConsoleMessageLevel::kError,
-        "Ignored call to 'print()' during prerendering."));
-    return false;
-  }
-
   DOMWindowPerformance::performance(*frame->DomWindow())->WillShowModalDialog();
 
   // Suspend pages in case the client method runs a new event loop that would

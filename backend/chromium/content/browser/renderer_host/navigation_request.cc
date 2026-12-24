@@ -6391,9 +6391,7 @@ void NavigationRequest::CommitPageActivation() {
                     activated_entry->render_frame_host() == rfh ? this
                                                                 : nullptr);
         rfh->GetAssociatedLocalFrame()
-            ->SetNavigationApiHistoryEntriesForRestore(
-                std::move(entry_arrays),
-                blink::mojom::NavigationApiEntryRestoreReason::kBFCache);
+            ->SetNavigationApiHistoryEntriesForRestore(std::move(entry_arrays));
         return RenderFrameHost::FrameIterationAction::kContinue;
       });
 

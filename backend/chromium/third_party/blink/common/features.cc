@@ -616,19 +616,6 @@ BASE_FEATURE(kEnableDevtoolsDeepLinkViaExtensibilityApi,
 // invisible pages.
 BASE_FEATURE(kEnableLazyLoadImageForInvisiblePage,
              base::FEATURE_ENABLED_BY_DEFAULT);
-const base::FeatureParam<EnableLazyLoadImageForInvisiblePageType>::Option
-    enable_lazy_load_image_for_invisible_page_types[] = {
-        {EnableLazyLoadImageForInvisiblePageType::kAllInvisiblePage,
-         "all_invisible_page"},
-        {EnableLazyLoadImageForInvisiblePageType::kPrerenderPage,
-         "prerender_page"}};
-BASE_FEATURE_ENUM_PARAM(
-    EnableLazyLoadImageForInvisiblePageType,
-    kEnableLazyLoadImageForInvisiblePageTypeParam,
-    &kEnableLazyLoadImageForInvisiblePage,
-    "enabled_page_type",
-    EnableLazyLoadImageForInvisiblePageType::kAllInvisiblePage,
-    &enable_lazy_load_image_for_invisible_page_types);
 
 // Prevents an opener from being returned when a BlobURL is cross-site to the
 // window's top-level site.
@@ -1136,20 +1123,6 @@ BASE_FEATURE_PARAM(int,
                    kLCPScriptObserverMaxHistogramBuckets,
                    &kLCPScriptObserver,
                    "lcpscriptobserver_max_histogram_buckets",
-                   10);
-
-BASE_FEATURE(kLCPTimingPredictorPrerender2, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE_PARAM(int,
-                   kLCPTimingPredictorSlidingWindowSize,
-                   &kLCPTimingPredictorPrerender2,
-                   "lcp_timing_predictor_sliding_window_size",
-                   1000);
-
-BASE_FEATURE_PARAM(int,
-                   kLCPTimingPredictorMaxHistogramBuckets,
-                   &kLCPTimingPredictorPrerender2,
-                   "lcp_timing_predictor_max_histogram_buckets",
                    10);
 
 BASE_FEATURE(kLCPPAutoPreconnectLcpOrigin, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -1836,16 +1809,6 @@ BASE_FEATURE_PARAM(base::TimeDelta,
                    &kPreloadingEagerHoverHeuristics,
                    "hover_dwell_time",
                    base::Milliseconds(10));
-const char kPrerender2MaxNumOfRunningSpeculationRules[] =
-    "max_num_of_running_speculation_rules";
-
-BASE_FEATURE(kPrerender2MemoryControls, base::FEATURE_ENABLED_BY_DEFAULT);
-const char kPrerender2MemoryThresholdParamName[] = "memory_threshold_in_mb";
-const char kPrerender2MemoryAcceptablePercentOfSystemMemoryParamName[] =
-    "acceptable_percent_of_system_memory";
-
-BASE_FEATURE(kPrerender2EarlyDocumentLifecycleUpdate,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables the Private Aggregation API.
 // vimbrowser: Privacy Sandbox web APIs are removed.

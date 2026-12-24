@@ -55,8 +55,7 @@ class CORE_EXPORT NavigationApi final : public EventTarget {
       HistoryItem* previous_entry);
   void UpdateForNavigation(HistoryItem&, WebFrameLoadType);
   void SetEntriesForRestore(
-      const mojom::blink::NavigationApiHistoryEntryArraysPtr&,
-      mojom::blink::NavigationApiEntryRestoreReason);
+      const mojom::blink::NavigationApiHistoryEntryArraysPtr&);
 
   void UpdateCurrentEntryForTesting(HistoryItem& item);
 

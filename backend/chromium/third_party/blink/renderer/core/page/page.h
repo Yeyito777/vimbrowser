@@ -387,43 +387,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
 
   int32_t AutoplayFlags() const;
 
-  void SetIsPrerendering(bool is_prerendering) {
-    is_prerendering_ = is_prerendering;
-  }
-  void SetPrerenderMetricSuffix(const String& suffix) {
-    prerender_metric_suffix_ = suffix;
-  }
-  void SetShouldWarmUpCompositorOnPrerender(
-      bool should_warm_up_compositor_on_prerender) {
-    should_warm_up_compositor_on_prerender_ =
-        should_warm_up_compositor_on_prerender;
-  }
-  void SetShouldPreparePaintTreeOnPrerender(
-      bool should_prepare_paint_tree_on_prerender) {
-    should_prepare_paint_tree_on_prerender_ =
-        should_prepare_paint_tree_on_prerender;
-  }
-  void SetShouldPauseJavaScriptExecutionOnPrerender(
-      bool should_pause_javascript_execution_on_prerender) {
-    should_pause_javascript_execution_on_prerender_ =
-        should_pause_javascript_execution_on_prerender;
-  }
-  bool IsPrerendering() const { return is_prerendering_; }
-  const String& PrerenderMetricSuffix() const {
-    return prerender_metric_suffix_;
-  }
-  bool ShouldWarmUpCompositorOnPrerender() const {
-    return should_warm_up_compositor_on_prerender_;
-  }
-  bool ShouldPreparePaintTreeOnPrerender() const {
-    return should_prepare_paint_tree_on_prerender_;
-  }
-  // Whether the trigger of this prerendering page wants to pause JavaScript
-  // execution until activation.
-  bool ShouldPauseJavaScriptExecutionOnPrerender() const {
-    return should_pause_javascript_execution_on_prerender_;
-  }
-
   void SetTextAutosizerPageInfo(
       const mojom::blink::TextAutosizerPageInfo& page_info) {
     web_text_autosizer_page_info_ = page_info;
@@ -660,24 +623,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   VisionDeficiency vision_deficiency_ = VisionDeficiency::kNoVisionDeficiency;
 
   int32_t autoplay_flags_;
-
-  // Whether the page is being prerendered by the Prerender2
-  // feature. See content/browser/preloading/prerender/README.md.
-  //
-  // This is ordinarily initialized by WebViewImpl immediately after creating
-  // this Page. Once initialized, it can only transition from true to false on
-  // prerender activation; it does not go from false to true.
-  bool is_prerendering_ = false;
-
-  // TODO(crbug.com/428500219): Do not flatten these params.
-  String prerender_metric_suffix_;
-  // If true, warms up compositor on `WebLocalFrameImpl::DidCommitLoad` if the
-  // page is under prerendering.
-  bool should_warm_up_compositor_on_prerender_ = false;
-  // If true, prepares the paint tree if the page is under prerendering.
-  bool should_prepare_paint_tree_on_prerender_ = false;
-  // If true, pauses JavaScript execution until the page is activated.
-  bool should_pause_javascript_execution_on_prerender_ = false;
 
   // Whether the the Page's main document is a Fenced Frame document. This is
   // only set for the MPArch implementation and is true when the corresponding

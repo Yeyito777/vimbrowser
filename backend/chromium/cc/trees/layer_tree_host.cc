@@ -562,7 +562,6 @@ LayerTreeHost::CreateScopedKeepSurfaceAlive(const viz::SurfaceId& surface_id) {
 void LayerTreeHost::RequestNewLayerTreeFrameSink() {
   DCHECK(IsMainThread());
   client_->RequestNewLayerTreeFrameSink();
-  should_warm_up_ = false;
 }
 
 void LayerTreeHost::DidInitializeLayerTreeFrameSink() {
@@ -821,17 +820,6 @@ void LayerTreeHost::SetVisible(bool visible) {
 bool LayerTreeHost::IsVisible() const {
   DCHECK(IsMainThread());
   return visible_;
-}
-
-void LayerTreeHost::SetShouldWarmUp() {
-  DCHECK(IsMainThread());
-  should_warm_up_ = true;
-  proxy_->SetShouldWarmUp();
-}
-
-bool LayerTreeHost::ShouldWarmUp() const {
-  DCHECK(IsMainThread());
-  return should_warm_up_;
 }
 
 void LayerTreeHost::CompositeForTest(base::TimeTicks frame_begin_time,

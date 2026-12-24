@@ -920,13 +920,6 @@ void WidgetBase::SetCompositorVisible(bool visible) {
   layer_tree_view_->SetVisible(visible);
 }
 
-void WidgetBase::WarmUpCompositor() {
-  if (never_composited_) {
-    return;
-  }
-  layer_tree_view_->SetShouldWarmUp();
-}
-
 void WidgetBase::UpdateVisualState() {
   // Single-threaded test widgets advance the lifecycle directly.
   DocumentUpdateReason lifecycle_reason =

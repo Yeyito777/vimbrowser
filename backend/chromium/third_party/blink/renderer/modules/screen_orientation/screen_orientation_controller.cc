@@ -46,22 +46,6 @@ ScreenOrientationController::ScreenOrientationController(LocalDOMWindow& window)
       PageVisibilityObserver(window.GetFrame()->GetPage()),
       Supplement<LocalDOMWindow>(window),
       screen_orientation_service_(&window) {
-  Page* page = window.GetFrame()->GetPage();
-
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-orientation-lock
-  // Step 2: If this's relevant global object's browsing context is a
-  // prerendering browsing context, then append the following steps to this's
-  // post-prerendering activation steps list and return promise.
-  //
-  // According to the specification, `lock` and `unlock` operations should be
-  // deferred until the prerendering page is activated. So here it also delay
-  // binding the interface until activation because no one would use it.
-  if (page && page->IsPrerendering()) {
-    DomWindow()->document()->AddPostPrerenderingActivationStep(
-        BindOnce(&ScreenOrientationController::BuildMojoConnection,
-                 WrapWeakPersistent(this)));
-    return;
-  }
   BuildMojoConnection();
 }
 
@@ -221,17 +205,6 @@ void ScreenOrientationController::lock(
   if (!DomWindow() || !DomWindow()->document())
     return;
 
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-orientation-lock
-  // Step 2: If this's relevant global object's browsing context is a
-  // prerendering browsing context, then append the following steps to this's
-  // post-prerendering activation steps list and return promise.
-  if (DomWindow()->document()->IsPrerendering()) {
-    DomWindow()->document()->AddPostPrerenderingActivationStep(
-        BindOnce(&ScreenOrientationController::LockOrientationInternal,
-                 WrapWeakPersistent(this), orientation, std::move(callback)));
-    return;
-  }
-
   LockOrientationInternal(orientation, std::move(callback));
 }
 
@@ -239,17 +212,6 @@ void ScreenOrientationController::unlock() {
   // Do not unlock the screen when detached.
   if (!DomWindow() || !DomWindow()->document())
     return;
-
-  // https://wicg.github.io/nav-speculation/prerendering.html#patch-orientation-lock
-  // Step 2: If this's relevant global object's browsing context is a
-  // prerendering browsing context, then append the following steps to this's
-  // post-prerendering activation steps list and return promise.
-  if (DomWindow()->document()->IsPrerendering()) {
-    DomWindow()->document()->AddPostPrerenderingActivationStep(
-        BindOnce(&ScreenOrientationController::UnlockOrientationInternal,
-                 WrapWeakPersistent(this)));
-    return;
-  }
 
   UnlockOrientationInternal();
 }
@@ -320,11 +282,6 @@ int ScreenOrientationController::GetRequestIdForTests() {
 void ScreenOrientationController::LockOrientationInternal(
     device::mojom::blink::ScreenOrientationLockType orientation,
     std::unique_ptr<WebLockOrientationCallback> callback) {
-  // Do not lock when detached. This can be executed as a post prerendering
-  // activation step so should be checked again.
-  if (!DomWindow() || !DomWindow()->document())
-    return;
-
   CancelPendingLocks();
   pending_callback_ = std::move(callback);
   screen_orientation_service_->LockOrientation(
@@ -336,11 +293,6 @@ void ScreenOrientationController::LockOrientationInternal(
 }
 
 void ScreenOrientationController::UnlockOrientationInternal() {
-  // Do not unlock when detached. This can be executed as a post prerendering
-  // activation step so should be checked again.
-  if (!DomWindow() || !DomWindow()->document())
-    return;
-
   CancelPendingLocks();
   screen_orientation_service_->UnlockOrientation();
   active_lock_ = false;

@@ -276,7 +276,6 @@ void SchedulerStateMachine::AsProtozeroInto(
       previous_pending_tree_was_impl_side_);
   minor_state->set_processing_paint_worklets_for_pending_tree(
       processing_paint_worklets_for_pending_tree_);
-  minor_state->set_should_warm_up(should_warm_up_);
 }
 
 bool SchedulerStateMachine::PendingDrawsShouldBeAborted() const {
@@ -323,7 +322,7 @@ bool SchedulerStateMachine::ShouldAbortCurrentFrame() const {
 }
 
 bool SchedulerStateMachine::ShouldBeginLayerTreeFrameSinkCreation() const {
-  if (!should_warm_up_ && !visible_) {
+  if (!visible_) {
     return false;
   }
 
@@ -1119,8 +1118,6 @@ void SchedulerStateMachine::WillBeginLayerTreeFrameSinkCreation() {
   DCHECK(next_begin_main_frame_state_ == BeginMainFrameState::IDLE);
   DCHECK(!has_pending_tree_);
   DCHECK(!active_tree_needs_first_draw_);
-
-  should_warm_up_ = false;
 }
 
 bool SchedulerStateMachine::BeginFrameNeeded() const {
@@ -1473,14 +1470,9 @@ void SchedulerStateMachine::SetVisible(bool visible) {
 
   if (visible) {
     main_thread_missed_last_deadline_ = false;
-    should_warm_up_ = false;
   }
 
   did_prepare_tiles_ = false;
-}
-
-void SchedulerStateMachine::SetShouldWarmUp() {
-  should_warm_up_ = true;
 }
 
 void SchedulerStateMachine::SetBeginFrameSourcePaused(bool paused) {

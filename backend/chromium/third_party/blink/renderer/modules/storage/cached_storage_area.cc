@@ -109,13 +109,11 @@ bool CachedStorageArea::SetItem(const String& key,
   String source_id = areas_->at(source);
   String source_string = PackSource(page_url, source_id);
 
-  if (!is_session_storage_for_prerendering_) {
-    remote_area_->Put(
-        StringToUint8Vector(key, GetKeyFormat()),
-        StringToUint8Vector(value, value_format), optional_old_value,
-        source_string,
-        base::IgnoreArgs<bool>(MakeVirtualTimePauserCallback(source)));
-  }
+  remote_area_->Put(
+      StringToUint8Vector(key, GetKeyFormat()),
+      StringToUint8Vector(value, value_format), optional_old_value,
+      source_string,
+      base::IgnoreArgs<bool>(MakeVirtualTimePauserCallback(source)));
   if (!IsSessionStorage())
     EnqueuePendingMutation(key, value, old_value, source_string);
   else if (old_value != value)
@@ -137,11 +135,9 @@ void CachedStorageArea::RemoveItem(const String& key, Source* source) {
   KURL page_url = source->GetPageUrl();
   String source_id = areas_->at(source);
   String source_string = PackSource(page_url, source_id);
-  if (!is_session_storage_for_prerendering_) {
-    remote_area_->Delete(StringToUint8Vector(key, GetKeyFormat()),
-                         optional_old_value, source_string,
-                         MakeVirtualTimePauserCallback(source));
-  }
+  remote_area_->Delete(StringToUint8Vector(key, GetKeyFormat()),
+                       optional_old_value, source_string,
+                       MakeVirtualTimePauserCallback(source));
   if (!IsSessionStorage())
     EnqueuePendingMutation(key, String(), old_value, source_string);
   else
@@ -176,10 +172,8 @@ void CachedStorageArea::Clear(Source* source) {
   KURL page_url = source->GetPageUrl();
   String source_id = areas_->at(source);
   String source_string = PackSource(page_url, source_id);
-  if (!is_session_storage_for_prerendering_) {
-    remote_area_->DeleteAll(source_string, std::move(new_observer),
-                            MakeVirtualTimePauserCallback(source));
-  }
+  remote_area_->DeleteAll(source_string, std::move(new_observer),
+                          MakeVirtualTimePauserCallback(source));
   if (!IsSessionStorage())
     EnqueuePendingMutation(String(), String(), String(), source_string);
   else if (!already_empty)
@@ -197,12 +191,10 @@ CachedStorageArea::CachedStorageArea(
     const BlinkStorageKey& storage_key,
     LocalDOMWindow* local_dom_window,
     StorageNamespace* storage_namespace,
-    bool is_session_storage_for_prerendering,
     mojo::PendingRemote<mojom::blink::StorageArea> storage_area)
     : type_(type),
       storage_key_(storage_key),
       storage_namespace_(storage_namespace),
-      is_session_storage_for_prerendering_(is_session_storage_for_prerendering),
       areas_(
           MakeGarbageCollected<GCedHeapHashMap<WeakMember<Source>, String>>()) {
   BindStorageArea(std::move(storage_area), local_dom_window);
@@ -265,7 +257,6 @@ void CachedStorageArea::BindStorageArea(
 
 void CachedStorageArea::ResetConnection(
     mojo::PendingRemote<mojom::blink::StorageArea> new_area) {
-  DCHECK(!is_session_storage_for_prerendering_);
   remote_area_.reset();
   BindStorageArea(std::move(new_area));
 

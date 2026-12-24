@@ -41,7 +41,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
-#include "base/task/common/task_annotator.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "cc/layers/picture_layer.h"
@@ -62,7 +61,6 @@
 #include "third_party/blink/public/mojom/frame/frame_replication_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-blink.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom-blink.h"
-#include "third_party/blink/public/mojom/page/prerender_page_param.mojom.h"
 #include "third_party/blink/public/mojom/page/widget.mojom-blink.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom-blink.h"
 #include "third_party/blink/public/platform/interface_registry.h"
@@ -382,21 +380,6 @@ void ApplyCommandLineToSettings(WebSettings* settings) {
   }
 }
 
-// Records the queuing duration for activation IPC.
-void RecordPrerenderActivationSignalDelay(const String& metric_suffix) {
-  auto* task = base::TaskAnnotator::CurrentTaskForThread();
-
-  // It should be a Mojo call, so `RunTask` executes it as a non-delayed task.
-  CHECK(task);
-  CHECK(task->delayed_run_time.is_null());
-  base::TimeDelta queueing_time =
-      !task->queue_time.is_null() ? base::TimeTicks::Now() - task->queue_time
-                                  : base::TimeDelta();
-  base::UmaHistogramTimes(
-      "Prerender.Experimental.ActivationIPCDelay" + metric_suffix.Ascii(),
-      queueing_time);
-}
-
 #if !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_WIN)
 SkFontHinting RendererPreferencesToSkiaHinting(
     const blink::RendererPreferences& prefs) {
@@ -466,7 +449,6 @@ void MaybePreloadSystemFonts(Page* page) {
 WebView* WebView::Create(
     WebViewClient* client,
     bool is_hidden,
-    blink::mojom::PrerenderParamPtr prerender_param,
     std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
         fenced_frame_mode,
     bool compositing_enabled,
@@ -485,9 +467,9 @@ WebView* WebView::Create(
       client,
       is_hidden ? mojom::blink::PageVisibilityState::kHidden
                 : mojom::blink::PageVisibilityState::kVisible,
-      std::move(prerender_param), fenced_frame_mode, compositing_enabled,
-      widgets_never_composited, To<WebViewImpl>(opener), std::move(page_handle),
-      agent_group_scheduler, session_storage_namespace_id,
+      fenced_frame_mode, compositing_enabled, widgets_never_composited,
+      To<WebViewImpl>(opener), std::move(page_handle), agent_group_scheduler,
+      session_storage_namespace_id,
       std::move(page_base_background_color), browsing_context_group_token,
       color_provider_colors, history_index, history_length);
 }
@@ -495,7 +477,6 @@ WebView* WebView::Create(
 WebViewImpl* WebViewImpl::Create(
     WebViewClient* client,
     mojom::blink::PageVisibilityState visibility,
-    blink::mojom::PrerenderParamPtr prerender_param,
     std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
         fenced_frame_mode,
     bool compositing_enabled,
@@ -510,8 +491,8 @@ WebViewImpl* WebViewImpl::Create(
     int32_t history_index,
     int32_t history_length) {
   return new WebViewImpl(
-      client, visibility, std::move(prerender_param), fenced_frame_mode,
-      compositing_enabled, widgets_never_composited, opener,
+      client, visibility, fenced_frame_mode, compositing_enabled,
+      widgets_never_composited, opener,
       std::move(page_handle), agent_group_scheduler,
       session_storage_namespace_id, std::move(page_base_background_color),
       browsing_context_group_token, color_provider_colors, history_index,
@@ -568,7 +549,6 @@ void WebViewImpl::CloseWindow() {
 WebViewImpl::WebViewImpl(
     WebViewClient* client,
     mojom::blink::PageVisibilityState visibility,
-    blink::mojom::PrerenderParamPtr prerender_param,
     std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
         fenced_frame_mode,
     bool does_composite,
@@ -619,17 +599,6 @@ WebViewImpl::WebViewImpl(
       *page_, session_storage_namespace_id_);
 
   SetVisibilityState(visibility, /*is_initial_state=*/true);
-  if (prerender_param) {
-    page_->SetIsPrerendering(true);
-    page_->SetPrerenderMetricSuffix(
-        String(prerender_param->page_metric_suffix));
-    page_->SetShouldWarmUpCompositorOnPrerender(
-        prerender_param->should_warm_up_compositor);
-    page_->SetShouldPreparePaintTreeOnPrerender(
-        prerender_param->should_prepare_paint_tree);
-    page_->SetShouldPauseJavaScriptExecutionOnPrerender(
-        prerender_param->should_pause_javascript_execution);
-  }
 
   if (fenced_frame_mode && features::IsFencedFramesEnabled()) {
     page_->SetIsMainFrameFencedFrameRoot();
@@ -3544,63 +3513,6 @@ void WebViewImpl::UpdateFontRenderingFromRendererPrefs() {
   }
 #endif  // BUILDFLAG(IS_LINUX)
 #endif  // !BUILDFLAG(IS_MAC)
-}
-
-
-void WebViewImpl::ActivatePrerenderedPage(
-    mojom::blink::PrerenderPageActivationParamsPtr
-        prerender_page_activation_params,
-    ActivatePrerenderedPageCallback callback) {
-  TRACE_EVENT0("navigation", "WebViewImpl::ActivatePrerenderedPage");
-
-  // From here all new documents will have prerendering false.
-  GetPage()->SetIsPrerendering(false);
-
-  // Collect local documents. This is because we are about to run the
-  // prerenderchange event and post-prerendering activation steps on each
-  // document, which could mutate the frame tree and make iteration over it
-  // complicated.
-  HeapVector<Member<Document>> child_frame_documents;
-  Member<Document> main_frame_document;
-  if (auto* local_frame = DynamicTo<LocalFrame>(GetPage()->MainFrame())) {
-    main_frame_document = local_frame->GetDocument();
-  }
-  if (main_frame_document) {
-    RecordPrerenderActivationSignalDelay(GetPage()->PrerenderMetricSuffix());
-  }
-
-  for (Frame* frame = GetPage()->MainFrame(); frame;
-       frame = frame->Tree().TraverseNext()) {
-    if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-      if (local_frame->GetDocument() != main_frame_document) {
-        child_frame_documents.push_back(local_frame->GetDocument());
-      }
-    }
-  }
-
-  // Valid `activation_start` should be sent to only prerendered frames hosted
-  // by this WebViewImpl.
-  DCHECK((!main_frame_document && child_frame_documents.size() == 0) ||
-         prerender_page_activation_params->activation_start.has_value());
-  // We also only send view_transition_state to the main frame.
-  DCHECK(main_frame_document ||
-         !prerender_page_activation_params->view_transition_state);
-
-  if (main_frame_document) {
-    main_frame_document->ActivateForPrerendering(
-        *prerender_page_activation_params);
-    prerender_page_activation_params->view_transition_state.reset();
-  }
-
-  // While the spec says to post a task on the networking task source for each
-  // document, we don't post a task here for simplicity. This allows dispatching
-  // the event on all documents without a chance for other IPCs from the browser
-  // to arrive in the intervening time, resulting in an unclear state.
-  for (auto& document : child_frame_documents) {
-    document->ActivateForPrerendering(*prerender_page_activation_params);
-  }
-
-  std::move(callback).Run();
 }
 
 void WebViewImpl::RegisterRendererPreferenceWatcher(

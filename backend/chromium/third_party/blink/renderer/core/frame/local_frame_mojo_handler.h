@@ -230,10 +230,7 @@ class LocalFrameMojoHandler
   void GetOpenGraphMetadata(GetOpenGraphMetadataCallback callback) final;
 
   void SetNavigationApiHistoryEntriesForRestore(
-      mojom::blink::NavigationApiHistoryEntryArraysPtr,
-      mojom::blink::NavigationApiEntryRestoreReason) final;
-  void UpdatePrerenderURL(const KURL& matched_url,
-                          UpdatePrerenderURLCallback callback) final;
+      mojom::blink::NavigationApiHistoryEntryArraysPtr) final;
   void NotifyNavigationApiOfDisposedEntries(const Vector<String>&) final;
   void TraverseCancelled(const String& navigation_api_key,
                          mojom::blink::TraverseCancelledReason reason) final;

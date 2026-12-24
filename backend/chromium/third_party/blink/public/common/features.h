@@ -377,13 +377,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kEnforceNoopenerOnBlobURLNavigation);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kEnableLazyLoadImageForInvisiblePage);
-enum class EnableLazyLoadImageForInvisiblePageType {
-  kAllInvisiblePage,
-  kPrerenderPage,
-};
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    EnableLazyLoadImageForInvisiblePageType,
-    kEnableLazyLoadImageForInvisiblePageTypeParam);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kEventTimingIgnorePresentationTimeFromUnexpectedFrameSource);
@@ -835,21 +828,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     int,
     kLCPScriptObserverMaxHistogramBuckets);
-
-// If enabled, Prerender2 by Speculation Rules API is delayed until
-// LCP is finished.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kLCPTimingPredictorPrerender2);
-
-// The virtual sliding window size for kLCPTimingPredictor.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kLCPTimingPredictorSlidingWindowSize);
-
-// The max histogram bucket count that can be stored in the LCP critical path
-// predictor (LCPP) database for kLCPTimingPredictor.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kLCPTimingPredictorMaxHistogramBuckets);
 
 // If enabled, LCP image origin is predicted and preconnected automatically.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kLCPPAutoPreconnectLcpOrigin);
@@ -1378,33 +1356,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreloadingEagerHoverHeuristics);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     base::TimeDelta,
     kPreloadingEagerHoverHeuristicsDwellTime);
-// The number of prerenderings that can run concurrently. This only applies for
-// prerenderings triggered by speculation rules.
-BLINK_COMMON_EXPORT extern const char
-    kPrerender2MaxNumOfRunningSpeculationRules[];
-
-// Enables restrictions on how much memory is required on a device to use
-// Prerender2. This is a separate feature from kPrerender2 so that the
-// restrictions can be disabled entirely to allow bots to run the tests without
-// needing to explicitly enable Prerender2, which some tests do not want to do
-// because they want to test the default behavior.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrerender2MemoryControls);
-// A field trial param that controls how much physical memory is required on a
-// device to use Prerender2. If the device's physical memory does not exceed
-// this value, pages will not be prerendered even when kPrerender2 is enabled.
-BLINK_COMMON_EXPORT extern const char kPrerender2MemoryThresholdParamName[];
-// A field trial param that controls how much physical memory is allowed to be
-// used by Chrome. If the current memory usage in Chrome exceeds this percent,
-// pages will not be prerendered even when kPrerender2 is enabled.
-BLINK_COMMON_EXPORT extern const char
-    kPrerender2MemoryAcceptablePercentOfSystemMemoryParamName[];
-
-// Enables the prerendering page to perform prepaint document lifecycle updates
-// before activation. See https://crbug.com/336963892.
-// TODO( https://crbug.com/336963892): Make the expected DocumentLifecycle
-// status a feature parameter.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPrerender2EarlyDocumentLifecycleUpdate);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrivateAggregationApi);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(

@@ -2553,23 +2553,6 @@ WebViewImpl* WebLocalFrameImpl::ViewImpl() const {
   return GetFrame()->GetPage()->GetChromeClient().GetWebView();
 }
 
-bool WebLocalFrameImpl::ShouldWarmUpCompositor() {
-  if (!GetFrame()->IsOutermostMainFrame()) {
-    return false;
-  }
-
-  // It can be effective for prerendering pages to consider warming up their
-  // composers before they are activated and visible.
-  return GetFrame()->GetPage() && GetFrame()->GetPage()->IsPrerendering() &&
-         GetFrame()->GetPage()->ShouldWarmUpCompositorOnPrerender();
-}
-
-void WebLocalFrameImpl::DidCommitLoad() {
-  if (frame_widget_ && ShouldWarmUpCompositor()) {
-    frame_widget_->WarmUpCompositor();
-  }
-}
-
 void WebLocalFrameImpl::DidFailLoad(const ResourceError& error,
                                     WebHistoryCommitType web_commit_type) {
   if (WebPluginContainerImpl* plugin = GetFrame()->GetWebPluginContainer())

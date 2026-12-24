@@ -129,11 +129,8 @@ void NavigationApi::UpdateActivation(HistoryItem* previous_item,
       previous_history_entry = MakeEntryFromItem(*previous_item);
     }
   }
-  V8NavigationType::Enum navigation_type =
-      window_->GetFrame()->GetPage()->IsPrerendering()
-          ? V8NavigationType::Enum::kPush
-          : ToV8NavigationType(load_type);
-  activation_->Update(currentEntry(), previous_history_entry, navigation_type);
+  activation_->Update(currentEntry(), previous_history_entry,
+                      ToV8NavigationType(load_type));
 }
 
 NavigationHistoryEntry* NavigationApi::GetExistingEntryFor(const String& key,
@@ -323,8 +320,7 @@ void FireDisposeEventsAsync(
 }
 
 void NavigationApi::SetEntriesForRestore(
-    const mojom::blink::NavigationApiHistoryEntryArraysPtr& entry_arrays,
-    mojom::blink::NavigationApiEntryRestoreReason restore_reason) {
+    const mojom::blink::NavigationApiHistoryEntryArraysPtr& entry_arrays) {
   // If this window HasEntriesAndEventsDisabled(), we shouldn't attempt to
   // restore anything.
   if (HasEntriesAndEventsDisabled())
@@ -346,25 +342,9 @@ void NavigationApi::SetEntriesForRestore(
   keys_to_indices_.clear();
   PopulateKeySet();
 
-  V8NavigationType::Enum navigation_type;
-  switch (restore_reason) {
-    case mojom::blink::NavigationApiEntryRestoreReason::kBFCache:
-      navigation_type = V8NavigationType::Enum::kTraverse;
-      break;
-    case mojom::blink::NavigationApiEntryRestoreReason::
-        kPrerenderActivationPush:
-      navigation_type = V8NavigationType::Enum::kPush;
-      break;
-    case mojom::blink::NavigationApiEntryRestoreReason::
-        kPrerenderActivationReplace:
-      navigation_type = V8NavigationType::Enum::kReplace;
-      break;
-    default:
-      NOTREACHED();
-  }
   activation_->Update(currentEntry(),
                       GetEntryForRestore(entry_arrays->previous_entry),
-                      navigation_type);
+                      V8NavigationType::Enum::kTraverse);
 
   // |new_entries| now contains the previous entries_. Find the ones that are no
   // longer in entries_ so they can be disposed.
