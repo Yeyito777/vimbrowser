@@ -38,3 +38,33 @@
 /content-index/*                 | * | Content Index
 /web-share/*                     | * | Web Share
 /badging/*                       | * | App badging
+
+# Seen when comparing with stock Chrome 147.
+/speculation-rules/prerender/*   | * | Prerendering
+/notifications/*                 | * | Notifications
+/html/anonymous-iframe/fenced-frame* | * | Fenced frames
+/permissions-policy/*private-state-token* | * | Private State Tokens
+/permissions-policy/reporting/usb-* | * | Removed device and payment features
+/permissions-policy/reporting/payment-* | * | Removed device and payment features
+/permissions-policy/reporting/serial-* | * | Removed device and payment features
+/permissions-policy/reporting/xr-* | * | Removed device and payment features
+/feature-policy/reporting/usb-* | * | Removed device and payment features
+/feature-policy/reporting/payment-* | * | Removed device and payment features
+/feature-policy/reporting/serial-* | * | Removed device and payment features
+/feature-policy/reporting/xr-* | * | Removed device and payment features
+/permissions/all-permissions.html | "background-fetch" | Background Fetch
+/trusted-types/trusted-types-event-handlers.html | onbeforexrselect | WebXR
+/css/css-shadow/part/pseudo-classes-after-part.html | xr-overlay | WebXR
+/html/semantics/embedded-content/media-elements/controlsList.tentative.html | noremoteplayback|^Test controlsList allowed | Remote playback
+/html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html | * | Web app windows
+/resource-timing/initiator-type/link.html | manifest | Web app installation, which fetched the manifest
+# AV1 is still decoded. Only these encode it.
+/webcodecs/full-cycle-test.*av1* | * | AV1 encoder
+/webcodecs/per-frame-qp-encoding.*av1* | * | AV1 encoder
+/webcodecs/reconfiguring-encoder.*av1* | * | AV1 encoder
+/webcodecs/temporal-svc-encoding.*av1* | * | AV1 encoder
+/webcodecs/video-decoder-no-size-in-configure.*av1* | * | AV1 encoder
+/webcodecs/video-encoder-*av1*   | * | AV1 encoder
+/webrtc/simulcast/av1.https.html | * | AV1 encoder
+/media-capabilities/encodingInfo-webrtc* | video/AV1 | AV1 encoder
+/mediacapture-record/MediaRecorder-mimetype.html | (?i)av0?1 | AV1 encoder

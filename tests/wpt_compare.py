@@ -617,10 +617,11 @@ class Input:
 
 WAIT_RENDERED = """
 new Promise(done => {
-  const root = document.documentElement;
   let observer = null;
   const paints = () => requestAnimationFrame(() => requestAnimationFrame(ready));
   const ready = () => {
+    // Not any earlier: right after the navigation there is no element yet.
+    const root = document.documentElement;
     if (root && root.classList.contains("CLASS")) {
       if (!observer) {
         observer = new MutationObserver(paints);
