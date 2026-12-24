@@ -51,8 +51,9 @@ class GPU_GLES2_EXPORT RasterDecoder : public DecoderContext,
 
   ~RasterDecoder() override;
 
+  bool initialized() const;
+
   // DecoderContext implementation.
-  bool initialized() const override;
   void BeginDecoding() override;
   void EndDecoding() override;
   std::string_view GetLogPrefix() override;

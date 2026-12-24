@@ -366,10 +366,6 @@ class RasterCommandsCompletedQuery : public QueryManager::Query {
     NOTREACHED();
   }
 
-  void Pause() override { MarkAsPaused(); }
-
-  void Resume() override { MarkAsActive(); }
-
   void Process(bool did_finish) override {
     DCHECK(begin_time_);
     if (did_finish || finished_) {

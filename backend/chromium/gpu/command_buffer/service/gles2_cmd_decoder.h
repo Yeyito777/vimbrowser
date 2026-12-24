@@ -98,8 +98,9 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
 
   ~GLES2Decoder() override;
 
+  bool initialized() const;
+
   // DecoderContext implementation.
-  bool initialized() const override;
   void BeginDecoding() override;
   void EndDecoding() override;
   std::string_view GetLogPrefix() override;

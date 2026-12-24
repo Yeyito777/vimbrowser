@@ -37,6 +37,7 @@
 #include "ui/gl/progress_reporter.h"
 
 namespace gl {
+class GLApi;
 class GLContext;
 class GLDisplay;
 class GLShareGroup;
@@ -62,7 +63,6 @@ struct GpuFeatureInfo;
 
 namespace gles2 {
 class FeatureInfo;
-struct ContextState;
 }  // namespace gles2
 
 namespace raster {

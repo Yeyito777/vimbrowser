@@ -30,7 +30,6 @@ namespace gles2 {
 class ContextGroup;
 class ErrorState;
 class GpuFenceManager;
-struct ContextState;
 
 class MockGLES2Decoder : public GLES2Decoder {
  public:
