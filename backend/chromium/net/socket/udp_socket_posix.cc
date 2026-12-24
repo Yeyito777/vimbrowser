@@ -1295,11 +1295,4 @@ int UDPSocketPosix::SetIOSNetworkServiceType(int ios_network_service_type) {
   return OK;
 }
 
-void UDPSocketPosix::RegisterQuicConnectionClosePayload(
-    base::span<uint8_t> payload) {
-}
-
-void UDPSocketPosix::UnregisterQuicConnectionClosePayload() {
-}
-
 }  // namespace net

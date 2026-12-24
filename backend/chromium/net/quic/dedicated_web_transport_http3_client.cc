@@ -45,21 +45,6 @@ constexpr int kCustomCertificateMaxValidityDays = 14;
 // being closed.
 constexpr base::TimeDelta kMaxCloseTimeout = base::Seconds(2);
 
-// Enables custom congestion control for WebTransport over HTTP/3.
-BASE_FEATURE(kWebTransportCongestionControl, base::FEATURE_DISABLED_BY_DEFAULT);
-constexpr base::FeatureParam<quic::CongestionControlType>::Option
-    kWebTransportCongestionControlAlgorithms[] = {
-        {quic::kCubicBytes, "CUBIC"},
-        {quic::kRenoBytes, "Reno"},
-        {quic::kBBR, "BBRv1"},
-        {quic::kBBRv2, "BBRv2"},
-};
-constexpr base::FeatureParam<quic::CongestionControlType>
-    kWebTransportCongestionControlAlgorithm{
-        &kWebTransportCongestionControl, /*name=*/"algorithm",
-        /*default_value=*/quic::kCubicBytes,
-        &kWebTransportCongestionControlAlgorithms};
-
 std::set<std::string> HostsFromSchemeHostPorts(
     const std::set<url::SchemeHostPort>& scheme_host_ports) {
   std::set<std::string> hosts;
@@ -214,9 +199,6 @@ class DedicatedWebTransportHttp3ClientSession
     quic::WebTransportHttp3VersionSet versions =
         quic::WebTransportHttp3VersionSet(
             {quic::WebTransportHttp3Version::kDraft02});
-    if (base::FeatureList::IsEnabled(features::kEnableWebTransportDraft07)) {
-      versions.Set(quic::WebTransportHttp3Version::kDraft07);
-    }
     return versions;
   }
 
@@ -346,14 +328,6 @@ void RecordNegotiatedWebTransportVersion(
   }
   base::UmaHistogramEnumeration(
       "Net.WebTransport.NegotiatedWebTransportVersion", negotiated);
-}
-
-void AdjustSendAlgorithm(quic::QuicConnection& connection) {
-  if (!base::FeatureList::IsEnabled(kWebTransportCongestionControl)) {
-    return;
-  }
-  connection.sent_packet_manager().SetSendAlgorithm(
-      kWebTransportCongestionControlAlgorithm.Get());
 }
 
 }  // namespace
@@ -668,7 +642,6 @@ void DedicatedWebTransportHttp3Client::CreateConnection() {
   event_logger_ = std::make_unique<QuicEventLogger>(session_.get(), net_log_);
   connection_->set_debug_visitor(event_logger_.get());
   connection_->set_creator_debug_delegate(event_logger_.get());
-  AdjustSendAlgorithm(*connection_);
 
   session_->Initialize();
   packet_reader_->StartReading();

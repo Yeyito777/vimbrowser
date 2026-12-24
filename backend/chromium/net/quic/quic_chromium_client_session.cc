@@ -82,13 +82,6 @@ namespace net {
 
 namespace features {
 
-// This feature caused an issue that was fixed by https://crrev.com/c/7071963.
-// It's suffixed with V2 to ensure that code without the fix cannot enable
-// the feature.
-BASE_FEATURE(kQuicRegisterConnectionClosePayload,
-             "kQuicRegisterConnectionClosePayloadV2",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 }  // namespace features
 
 namespace {
@@ -1557,40 +1550,6 @@ void QuicChromiumClientSession::OnTlsHandshakeComplete() {
   quic::QuicSpdySession::OnTlsHandshakeComplete();
 }
 
-void QuicChromiumClientSession::RegisterQuicConnectionClosePayload() {
-  if (!base::FeatureList::IsEnabled(
-          features::kQuicRegisterConnectionClosePayload)) {
-    return;
-  }
-  // Cannot serialize ConnectionClosePacket before handshake is confirmed.
-  if (!connection()->IsHandshakeConfirmed()) {
-    return;
-  }
-  std::unique_ptr<quic::SerializedPacket> connection_close_packet =
-      connection()->SerializeLargePacketNumberConnectionClosePacket(
-          quic::QUIC_CLIENT_LOST_NETWORK_ACCESS,
-          "App loses network access on Android");
-  auto payload = UNSAFE_TODO(
-      base::span<uint8_t>((uint8_t*)connection_close_packet->encrypted_buffer,
-                          connection_close_packet->encrypted_length));
-  static_cast<QuicChromiumPacketWriter*>(connection()->writer())
-      ->RegisterQuicConnectionClosePayload(payload);
-}
-
-void QuicChromiumClientSession::UnregisterQuicConnectionClosePayload() {
-  if (!base::FeatureList::IsEnabled(
-          features::kQuicRegisterConnectionClosePayload)) {
-    return;
-  }
-  static_cast<QuicChromiumPacketWriter*>(connection()->writer())
-      ->UnregisterQuicConnectionClosePayload();
-}
-
-void QuicChromiumClientSession::OnTlsHandshakeConfirmed() {
-  RegisterQuicConnectionClosePayload();
-  quic::QuicSpdySession::OnTlsHandshakeConfirmed();
-}
-
 void QuicChromiumClientSession::OnNewEncryptionKeyAvailable(
     quic::EncryptionLevel level,
     std::unique_ptr<quic::QuicEncrypter> encrypter) {
@@ -1971,7 +1930,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
     std::move(callback_).Run(ERR_QUIC_PROTOCOL_ERROR);
   }
 
-  UnregisterQuicConnectionClosePayload();
 
   bool socket_found_in_writer = false;
   for (auto& packet_reader : packet_readers_) {
@@ -2176,12 +2134,6 @@ void QuicChromiumClientSession::OnPathDegrading() {
   }
 
   MaybeMigrateToDifferentPortOnPathDegrading();
-}
-
-void QuicChromiumClientSession::SendRetireConnectionId(
-    uint64_t sequence_number) {
-  RegisterQuicConnectionClosePayload();
-  quic::QuicSpdySession::SendRetireConnectionId(sequence_number);
 }
 
 void QuicChromiumClientSession::OnKeyUpdate(quic::KeyUpdateReason reason) {
@@ -2507,17 +2459,6 @@ void QuicChromiumClientSession::CreateContextForMultiPortPath(
   // Create and configure the probing socket.
   std::unique_ptr<DatagramClientSocket> probing_socket =
       session_pool_->CreateSocket(net_log_.net_log(), net_log_.source());
-  if (base::FeatureList::IsEnabled(net::features::kAsyncMultiPortPath)) {
-    DatagramClientSocket* probing_socket_ptr = probing_socket.get();
-    CompletionOnceCallback configure_callback = base::BindOnce(
-        &QuicChromiumClientSession::FinishCreateContextForMultiPortPath,
-        weak_factory_.GetWeakPtr(), std::move(context_observer),
-        std::move(probing_socket));
-    session_pool_->ConnectAndConfigureSocket(
-        std::move(configure_callback), probing_socket_ptr,
-        ToIPEndPoint(peer_address()), session_key_.socket_tag());
-    return;
-  }
 
   if (session_pool_->ConfigureSocket(
           probing_socket.get(), ToIPEndPoint(peer_address()),
@@ -2898,14 +2839,8 @@ bool QuicChromiumClientSession::MigrateToSocket(
   DVLOG(1) << "Force blocking the packet writer";
   writer_moved->set_force_write_blocked(true);
 
-  // UnregisterQuicConnectionClosePayload must be called before MigratePath, and
-  // RegisterQuicConnectionClosePayload must be called after. MigratePath
-  // replaces the packet writer, and these unregister/register methods operate
-  // on the current writer.
-  UnregisterQuicConnectionClosePayload();
   int rv = MigratePath(self_address, peer_address, writer_moved.release(),
                        /*owns_writer=*/true);
-  RegisterQuicConnectionClosePayload();
   if (!rv) {
     LogMigrationFailure(connection_id(), "No unused server connection ID");
     DVLOG(1) << "MigratePath fails as there is no CID available";

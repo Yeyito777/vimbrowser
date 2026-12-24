@@ -349,10 +349,6 @@ void LogSessionKeyMismatch(QuicSessionKeyPartialMatchResult result,
   }
 }
 
-base::TimeDelta GetAdditionalDelayForMainJob() {
-  return features::kAdditionalDelay.Get();
-}
-
 }  // namespace
 
 QuicSessionRequest::QuicSessionRequest(QuicSessionPool* pool) : pool_(pool) {}
@@ -1195,7 +1191,7 @@ base::TimeDelta QuicSessionPool::GetTimeDelayForWaitingJob(
   if (!srtt) {
     srtt = kDefaultRTT;
   }
-  return base::Microseconds(srtt) + GetAdditionalDelayForMainJob();
+  return base::Microseconds(srtt);
 }
 
 const std::set<std::string>& QuicSessionPool::GetDnsAliasesForSessionKey(
@@ -1432,37 +1428,6 @@ int QuicSessionPool::CreateSessionSync(
   return OK;
 }
 
-int QuicSessionPool::CreateSessionAsync(
-    CreateSessionCallback callback,
-    QuicSessionAliasKey key,
-    quic::ParsedQuicVersion quic_version,
-    int cert_verify_flags,
-    bool require_confirmation,
-    IPEndPoint peer_address,
-    ConnectionEndpointMetadata metadata,
-    base::TimeTicks dns_resolution_start_time,
-    base::TimeTicks dns_resolution_end_time,
-    const NetLogWithSource& net_log,
-    MultiplexedSessionCreationInitiator session_creation_initiator) {
-  // TODO(crbug.com/40256842): This logic only knows how to try one IP
-  // endpoint.
-  std::unique_ptr<DatagramClientSocket> socket(
-      CreateSocket(net_log.net_log(), net_log.source()));
-  DatagramClientSocket* socket_ptr = socket.get();
-  CompletionOnceCallback connect_and_configure_callback = base::BindOnce(
-      &QuicSessionPool::FinishCreateSession, weak_factory_.GetWeakPtr(),
-      std::move(callback), std::move(key), quic_version, cert_verify_flags,
-      require_confirmation, peer_address, std::move(metadata),
-      dns_resolution_start_time, dns_resolution_end_time,
-      /*session_max_packet_length=*/0, net_log, std::move(socket),
-      session_creation_initiator);
-
-  ConnectAndConfigureSocket(std::move(connect_and_configure_callback),
-                            socket_ptr, std::move(peer_address),
-                            key.session_key().socket_tag());
-  return ERR_IO_PENDING;
-}
-
 int QuicSessionPool::CreateSessionOnProxyStream(
     CreateSessionCallback callback,
     QuicSessionAliasKey key,
@@ -1632,11 +1597,6 @@ QuicSessionPool::CreateSessionHelper(
   quic::QuicConfig config = config_;
   ConfigureInitialRttEstimate(
       server_id, key.session_key().network_anonymization_key(), &config);
-
-  if (base::FeatureList::IsEnabled(features::kTryQuicByDefault)) {
-    config.AddConnectionOptionsToSend(
-        quic::ParseQuicTagVector(features::kQuicOptions.Get()));
-  }
 
   connection->set_keep_alive_ping_timeout(ping_timeout_);
 

@@ -25,16 +25,10 @@ const int32_t kQuicStreamMaxRecvWindowSize = 6 * 1024 * 1024;    // 6 MB
 const int32_t kMaxUndecryptablePackets = 100;
 
 base::TimeDelta GetQuicHandshakeTimeout() {
-  if (base::FeatureList::IsEnabled(features::kExtendQuicHandshakeTimeout)) {
-    return features::kQuicHandshakeTimeout.Get();
-  }
   return base::Seconds(quic::kMaxTimeForCryptoHandshakeSecs);
 }
 
 base::TimeDelta GetMaxIdleTimeBeforeCryptoHandshake() {
-  if (base::FeatureList::IsEnabled(features::kExtendQuicHandshakeTimeout)) {
-    return features::kMaxIdleTimeBeforeCryptoHandshake.Get();
-  }
   return base::Seconds(quic::kInitialIdleTimeoutSecs);
 }
 

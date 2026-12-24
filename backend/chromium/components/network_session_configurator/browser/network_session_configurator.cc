@@ -86,18 +86,8 @@ void ConfigureQuicParams(bool is_quic_force_disabled,
   if (params->enable_quic) {
     quic_params->use_new_alps_codepoint =
         base::FeatureList::IsEnabled(net::features::kUseNewAlpsCodepointQUIC);
-    if (base::FeatureList::IsEnabled(net::features::kAdditionalDelayMainJob) &&
-        net::features::kDelayMainJobWithAvailableSpdySession.Get()) {
-      quic_params->delay_main_job_with_available_spdy_session = true;
-    }
   }
 
-  if (base::FeatureList::IsEnabled(net::features::kLowerQuicMaxPacketSize)) {
-    const size_t max_packet_length = net::features::kQuicMaxPacketSize.Get();
-    if (max_packet_length != 0) {
-      quic_params->max_packet_length = max_packet_length;
-    }
-  }
 }
 
 }  // anonymous namespace

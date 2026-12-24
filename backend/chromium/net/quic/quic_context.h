@@ -67,10 +67,6 @@ AllSupportedQuicVersions() {
 // The idle connection timeout. Defaults to 30 seconds, but can be overridden
 // by a field trial.
 inline base::TimeDelta GetIdleConnectionTimeout() {
-  if (base::FeatureList::IsEnabled(
-          net::features::kQuicLongerIdleConnectionTimeout)) {
-    return base::Seconds(300);
-  }
   return base::Seconds(30);
 }
 

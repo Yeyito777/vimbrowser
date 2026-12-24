@@ -197,11 +197,6 @@ class NET_EXPORT_PRIVATE QuicProxyDatagramClientSocket
   // received yet).
   bool connect_request_sent_ = false;
 
-  // True if the response from the CONNECT-UDP request has not been received or
-  // processed yet. Will only be true if the client isn't waiting for the
-  // response before performing writes.
-  bool awaiting_connect_response_ = false;
-
   // CONNECT request and response.
   HttpRequestInfo request_;
   HttpResponseInfo response_;
