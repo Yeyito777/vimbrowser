@@ -97,7 +97,9 @@ config("forbid_unsafe") {
 
 config("panic_immediate_abort") {
   visibility = [ "//build/rust/std/rules:*" ]
-  if (is_official_build) {
+
+  # The same condition as in //build/config/compiler.
+  if (!is_debug) {
     rustflags = [
       "-Zunstable-options",
       "-Cpanic=immediate-abort",

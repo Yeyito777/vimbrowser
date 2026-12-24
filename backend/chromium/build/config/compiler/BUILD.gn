@@ -849,7 +849,8 @@ config("compiler") {
     # crbug.com/324126269 and github.com/rust-lang/rust/issues/120842.
     rustflags += [ "-Clto=no" ]
   }
-  if (is_official_build) {
+  if (!is_debug) {
+    # As in official builds: smaller and better optimized crates.
     rustflags += [ "-Ccodegen-units=1" ]
   }
   if (!rust_prebuilt_stdlib) {
@@ -862,7 +863,7 @@ config("compiler") {
     # it has been stabilized.
     #
     # TODO(crbug.com/447558108): Use immediate-abort in AOSP once stabilized.
-    if (is_official_build && !is_cronet_for_aosp_build) {
+    if (!is_debug && !is_cronet_for_aosp_build) {
       rustflags += [
         "-Zunstable-options",
         "-Cpanic=immediate-abort",
