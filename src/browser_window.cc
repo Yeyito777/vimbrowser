@@ -1914,6 +1914,11 @@ bool BrowserWindow::OnKeyEvent(CefRefPtr<CefWindow> window,
 
 bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
   if (native_context_menu_) {
+    // Escape arrives here and not as a key event.
+    if (command_id == kAcceleratorCommandEscape ||
+        command_id == kAcceleratorCommandShiftEscape) {
+      CancelNativeContextMenu();
+    }
     return true;
   }
   if (active_media_permission_) {
