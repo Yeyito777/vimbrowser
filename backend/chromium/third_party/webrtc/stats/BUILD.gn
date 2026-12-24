@@ -31,23 +31,6 @@ rtc_library("rtc_stats") {
   ]
 }
 
-rtc_library("rtc_stats_test_utils") {
-  visibility = [ "*" ]
-  cflags = []
-  sources = [
-    "test/rtc_test_stats.cc",
-    "test/rtc_test_stats.h",
-  ]
-
-  deps = [
-    ":rtc_stats",
-    "../api:rtc_stats_api",
-    "../api/units:timestamp",
-    "../rtc_base:checks",
-    "../rtc_base/system:rtc_export",
-  ]
-}
-
 if (rtc_include_tests && !build_with_chromium) {
   rtc_test("rtc_stats_unittests") {
     testonly = true
@@ -58,7 +41,6 @@ if (rtc_include_tests && !build_with_chromium) {
 
     deps = [
       ":rtc_stats",
-      ":rtc_stats_test_utils",
       "../api:rtc_stats_api",
       "../api:scoped_refptr",
       "../api/units:timestamp",

@@ -547,7 +547,6 @@ webrtc_fuzzer_test("audio_processing_fuzzer") {
     ":audio_processing_fuzzer_helper",
     "../../api:field_trials",
     "../../api:scoped_refptr",
-    "../../api/audio:aec3_factory",
     "../../api/audio:audio_processing",
     "../../api/audio:builtin_audio_processing_builder",
     "../../api/audio:echo_control",

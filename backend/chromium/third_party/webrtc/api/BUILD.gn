@@ -1071,30 +1071,6 @@ rtc_source_set("refcountedbase") {
   ]
 }
 
-rtc_library("ice_transport_factory") {
-  visibility = [ "*" ]
-  sources = [
-    "ice_transport_factory.cc",
-    "ice_transport_factory.h",
-  ]
-  deps = [
-    ":ice_transport_interface",
-    ":make_ref_counted",
-    ":packet_socket_factory",
-    ":scoped_refptr",
-    ":sequence_checker",
-    "../p2p:connection",
-    "../p2p:ice_transport_internal",
-    "../p2p:p2p_constants",
-    "../p2p:p2p_transport_channel",
-    "../p2p:port_allocator",
-    "../rtc_base:macromagic",
-    "../rtc_base:threading",
-    "../rtc_base/system:rtc_export",
-    "rtc_event_log",
-  ]
-}
-
 rtc_library("neteq_simulator_api") {
   visibility = [ "*" ]
   sources = [
@@ -1118,44 +1094,6 @@ rtc_source_set("sequence_checker") {
     "../rtc_base:macromagic",
     "../rtc_base/synchronization:sequence_checker_internal",
     "task_queue",
-  ]
-}
-
-rtc_library("datagram_connection") {
-  visibility = [ "*" ]
-  sources = [ "datagram_connection.h" ]
-  deps = [
-    ":array_view",
-    ":candidate",
-    ":ref_count",
-    "../p2p:transport_description",
-    "../rtc_base:macromagic",
-    "../rtc_base/system:rtc_export",
-    "environment",
-    "units:timestamp",
-    "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
-rtc_library("datagram_connection_factory") {
-  visibility = [ "*" ]
-  sources = [
-    "datagram_connection_factory.cc",
-    "datagram_connection_factory.h",
-  ]
-  deps = [
-    ":datagram_connection",
-    ":make_ref_counted",
-    ":ref_count",
-    ":scoped_refptr",
-    "../p2p:port_allocator",
-    "../pc:datagram_connection_internal",
-    "../rtc_base:macromagic",
-    "../rtc_base:ssl",
-    "../rtc_base/system:rtc_export",
-    "environment",
-    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
 
@@ -1688,7 +1626,6 @@ if (rtc_include_tests) {
     deps = [
       ":array_view",
       ":candidate",
-      ":datagram_connection",
       "../p2p:transport_description",
       "../rtc_base:refcount",
       "//test:test_support",
@@ -1703,7 +1640,6 @@ if (rtc_include_tests) {
     deps = [
       ":array_view",
       ":candidate",
-      ":datagram_connection",
       "//test:test_support",
       "//testing/gmock",
     ]

@@ -22,8 +22,6 @@ rtc_library("common_video") {
 
   sources = [
     "bitrate_adjuster.cc",
-    "frame_rate_estimator.cc",
-    "frame_rate_estimator.h",
     "framerate_controller.cc",
     "framerate_controller.h",
     "h264/h264_bitstream_parser.cc",
