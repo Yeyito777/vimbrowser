@@ -215,6 +215,11 @@ def expr_from_exposure(exposure,
     feature_selector_names = []  # Will turn into feature_selector.IsAnyOf(...)
 
     def ref_enabled(feature):
+        # The V8 context snapshot is taken with every feature off, and only
+        # unconditional callbacks are in its reference table. The getter of an
+        # always enabled feature returns true even then.
+        if feature.is_always_enabled:
+            return _Expr(True)
         arg = "${execution_context}" if feature.is_context_dependent else ""
         return _Expr("RuntimeEnabledFeatures::{}Enabled({})".format(
             feature, arg))

@@ -16,6 +16,8 @@ class _Feature(str):
         self._is_context_dependent = (
             RuntimeEnabledFeatures.is_context_dependent(self))
         self._is_origin_trial = RuntimeEnabledFeatures.is_origin_trial(self)
+        self._is_always_enabled = RuntimeEnabledFeatures.is_always_enabled(
+            self)
 
     @property
     def is_context_dependent(self):
@@ -24,6 +26,10 @@ class _Feature(str):
     @property
     def is_origin_trial(self):
         return self._is_origin_trial
+
+    @property
+    def is_always_enabled(self):
+        return self._is_always_enabled
 
 
 class _GlobalNameAndFeature(object):
