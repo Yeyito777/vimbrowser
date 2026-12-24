@@ -4,26 +4,13 @@
 
 #include "content/public/browser/process_allocation_context.h"
 
-#include "base/feature_list.h"
-
 namespace content {
-
-namespace {
-
-// The feature is added for the boosting the renderer priority taken
-// by the RFHInitRoot() to at least the same as a spare renderer.
-// The renderer taken by RFHInitRoot() may benefit subsequent navigations
-// in that new frame.
-BASE_FEATURE(kTreatRFHInitRootAsForNavigation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-}  // namespace
 
 bool ProcessAllocationContext::IsForNavigation() const {
   switch (source) {
-    case ProcessAllocationSource::kRFHInitRoot:
-      return base::FeatureList::IsEnabled(kTreatRFHInitRootAsForNavigation);
     case ProcessAllocationSource::kNavigationRequest:
       return true;
+    case ProcessAllocationSource::kRFHInitRoot:
     case ProcessAllocationSource::kOverrideNavigationParams:
     case ProcessAllocationSource::kCanRequestURL:
     case ProcessAllocationSource::kAuctionProcessManager:

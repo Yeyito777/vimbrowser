@@ -2527,9 +2527,7 @@ RenderFrameHostImpl::RenderFrameHostImpl(
     set_nav_entry_id(parent_->nav_entry_id());
   }
 
-  if (!base::FeatureList::IsEnabled(features::kLazyBrowserInterfaceBroker)) {
-    CreateBrokerHolder();
-  }
+  broker_holder_.emplace(this);
 
   if (lifecycle_state_ != LifecycleStateImpl::kSpeculative) {
     // Creating a RFH in kActive state implies that it is the RFH for a
@@ -9030,26 +9028,10 @@ void RenderFrameHostImpl::SetCloseListener(
 
 void RenderFrameHostImpl::BindBrowserInterfaceBrokerReceiver(
     mojo::PendingReceiver<blink::mojom::BrowserInterfaceBroker> receiver) {
-  // TODO(crbug.com/458719426): Move this call to SetUpMojoConnection.
-  if (base::FeatureList::IsEnabled(features::kLazyBrowserInterfaceBroker)) {
-    CreateBrokerHolder();
-  }
-
   DCHECK(receiver.is_valid());
   broker_holder_->broker_receiver().Bind(std::move(receiver));
   broker_holder_->broker_receiver().SetFilter(
       std::make_unique<internal::ActiveUrlMessageFilter>(this));
-}
-
-bool RenderFrameHostImpl::ResetBrowserInterfaceBrokerReceiverForTesting() {
-  if (!broker_holder_) {
-    return true;
-  }
-  bool is_valid = broker_holder_->broker_receiver().Unbind().is_valid();
-  if (base::FeatureList::IsEnabled(features::kLazyBrowserInterfaceBroker)) {
-    broker_holder_.reset();
-  }
-  return is_valid;
 }
 
 void RenderFrameHostImpl::BindAssociatedInterfaceProviderReceiver(
@@ -12195,12 +12177,6 @@ RenderFrameHostImpl::BrokerHolder::BrokerHolder(RenderFrameHostImpl* host)
     : broker_(host), broker_receiver_(&broker_) {}
 RenderFrameHostImpl::BrokerHolder::~BrokerHolder() = default;
 
-void RenderFrameHostImpl::CreateBrokerHolder() {
-  CHECK(!broker_holder_);
-
-  broker_holder_.emplace(this);
-}
-
 FrameTreeNode* RenderFrameHostImpl::PreviousSibling() const {
   return GetSibling(-1);
 }
@@ -15038,15 +15014,9 @@ void RenderFrameHostImpl::DidCommitNavigation(
   }
 
   if (interface_params) {
-    if (base::FeatureList::IsEnabled(features::kLazyBrowserInterfaceBroker)) {
-      // Reset the broker holder so it is entirely re-created in
-      // BindBrowserInterfaceBrokerReceiver.
-      broker_holder_.reset();
-    } else {
-      CHECK(broker_holder_);
-      if (broker_holder_->broker_receiver().is_bound()) {
-        broker_holder_->broker_receiver().reset();
-      }
+    CHECK(broker_holder_);
+    if (broker_holder_->broker_receiver().is_bound()) {
+      broker_holder_->broker_receiver().reset();
     }
     BindBrowserInterfaceBrokerReceiver(
         std::move(interface_params->browser_interface_broker_receiver));

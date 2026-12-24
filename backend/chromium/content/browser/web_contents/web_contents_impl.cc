@@ -9641,23 +9641,4 @@ void WebContentsImpl::GetMediaCaptureRawDeviceIdsOpened(
       base::BindPostTaskToCurrentDefault(std::move(callback)));
 }
 
-void WebContentsImpl::WarmUpAndroidSpareRenderer() {
-  if (GetBrowserContext()->ShutdownStarted()) {
-    return;
-  }
-  if (!GetLastCommittedURL().SchemeIsHTTPOrHTTPS() &&
-      features::kAndroidSpareRendererOnlyWarmupAfterWebPageLoaded.Get()) {
-    return;
-  }
-  int renderer_timeout_seconds =
-      features::kAndroidSpareRendererTimeoutSeconds.Get();
-  if (renderer_timeout_seconds < 0) {
-    SpareRenderProcessHostManagerImpl::Get().WarmupSpare(GetBrowserContext());
-  } else {
-    base::TimeDelta timeout = base::Seconds(renderer_timeout_seconds);
-    SpareRenderProcessHostManagerImpl::Get().WarmupSpare(GetBrowserContext(),
-                                                         timeout);
-  }
-}
-
 }  // namespace content

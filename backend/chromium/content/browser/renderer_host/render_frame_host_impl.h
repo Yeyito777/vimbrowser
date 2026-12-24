@@ -1631,7 +1631,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // client end to the renderer process.
   void BindBrowserInterfaceBrokerReceiver(
       mojo::PendingReceiver<blink::mojom::BrowserInterfaceBroker>);
-  bool ResetBrowserInterfaceBrokerReceiverForTesting();
 
   // Binds the receiver end of the `AssociatedInterfaceProvider` interface. This
   // is called whenever we generate a remote/receiver pair for this interface
@@ -1671,7 +1670,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     CHECK(broker_holder_);
     return broker_holder_->broker_receiver();
   }
-  bool has_broker_holder_for_testing() { return broker_holder_.has_value(); }
   void SetKeepAliveTimeoutForTesting(base::TimeDelta timeout);
 
   network::mojom::WebSandboxFlags active_sandbox_flags();
@@ -3149,8 +3147,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                            FinalPoliciesAboutBlankWithInitiatorAndHistory);
 
   class SubresourceLoaderFactoriesConfig;
-
-  void CreateBrokerHolder();
 
   FrameTreeNode* GetSibling(int relative_offset) const;
 
@@ -4922,13 +4918,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // to change across MPArch activations.
   const base::UnguessableToken devtools_frame_token_;
 
-  // A holder for the BrowserInterfaceBrokerImpl and its receiver. By default
-  // this is constructed along with the RFHI. When kLazyBrowserInterfaceBroker
-  // is enabled the struct is lazily instantiated when the RFHI becomes
-  // associated with a renderer process. Lazy instantiation avoids the memory
-  // overhead of mojo objects and binder maps reducing the memory footprint
-  // of an empty WebContents without a renderer by about 1/3rd.
-  // See https://crbug.com/450912216 for details.
+  // A holder for the BrowserInterfaceBrokerImpl and its receiver, constructed
+  // along with the RFHI.
   struct BrokerHolder {
    public:
     explicit BrokerHolder(RenderFrameHostImpl* host);

@@ -1130,10 +1130,6 @@ void LogDelayReasonForCleanup(
 }
 
 
-// Enables kUserVisible process priority. Otherwise when feature is disabled,
-// Priority::kUserVisible has same behavior as Priority::kUserBlocking.
-BASE_FEATURE(kUserVisibleProcessPriority, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Please keep in sync with "RenderProcessHostBlockedURLReason" in
 // tools/metrics/histograms/metadata/browser/enums.xml. These values are
 // persisted to logs. Entries should not be renumbered and numeric values should
@@ -1244,11 +1240,8 @@ void RecordMissedReuseOpportunityMetric(
     return;
   }
 
-  // IsForNavigation() is true for all navigation-related allocations, but
-  // navigation_context is not guaranteed to be populated. This can happen when
-  // initializing a process for a newly created tab, which is treated as
-  // IsForNavigation() if the kTreatRFHInitRootAsForNavigation feature is
-  // turned on. In this case, we are creating a process for a main frame.
+  // navigation_context is not guaranteed to be populated. In this case, we are
+  // creating a process for a main frame.
   auto context =
       (!allocation_context.navigation_context ||
        allocation_context.navigation_context->is_outermost_main_frame)
@@ -1717,16 +1710,14 @@ bool RenderProcessHostImpl::Init() {
   if (!channel_)
     InitializeChannelProxy();
 
-  if (ShouldPauseChannelUntilProcessLaunched()) {
-    // Unpause the Channel briefly. This will be paused again below if we launch
-    // a real child process. Note that messages may be sent in the short window
-    // between now and then (e.g. in response to RenderProcessWillLaunch) and we
-    // depend on those messages being sent right away.
-    //
-    // |channel_| must always be non-null here: either it was initialized in
-    // the constructor, or in the most recent call to ProcessDied().
-    channel_->Unpause(false /* flush */);
-  }
+  // Unpause the Channel briefly. This will be paused again below if we launch
+  // a real child process. Note that messages may be sent in the short window
+  // between now and then (e.g. in response to RenderProcessWillLaunch) and we
+  // depend on those messages being sent right away.
+  //
+  // |channel_| must always be non-null here: either it was initialized in
+  // the constructor, or in the most recent call to ProcessDied().
+  channel_->Unpause(false /* flush */);
 
   // Call the embedder first so that their IPC filters have priority.
   GetContentClient()->browser()->RenderProcessWillLaunch(this);
@@ -1782,11 +1773,9 @@ bool RenderProcessHostImpl::Init() {
 
     g_in_process_thread = in_process_renderer_.get();
 
-    if (ShouldPauseChannelUntilProcessLaunched()) {
-      // Make sure any queued messages on the channel are flushed in the case
-      // where we aren't launching a child process.
-      channel_->Flush();
-    }
+    // Make sure any queued messages on the channel are flushed in the case
+    // where we aren't launching a child process.
+    channel_->Flush();
   } else {
     // Build command line for renderer.  We call AppendRendererCommandLine()
     // first so the process type argument will appear first.
@@ -1834,16 +1823,14 @@ bool RenderProcessHostImpl::Init() {
       observer->OnRenderProcessHostCreated(this);
     }
 
-    if (ShouldPauseChannelUntilProcessLaunched()) {
-      TRACE_EVENT_BEGIN(
-          "ipc", "RenderProcessHostImpl.Channel.ProcessLaunchPauseToUnpause",
-          tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
-      TRACE_EVENT_BEGIN(
-          "ipc", "RenderProcessHostImpl.Channel.ProcessLaunchPauseToFlush",
-          tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
-      pause_channel_on_process_launch_time_ = base::TimeTicks::Now();
-      channel_->Pause();
-    }
+    TRACE_EVENT_BEGIN(
+        "ipc", "RenderProcessHostImpl.Channel.ProcessLaunchPauseToUnpause",
+        tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
+    TRACE_EVENT_BEGIN(
+        "ipc", "RenderProcessHostImpl.Channel.ProcessLaunchPauseToFlush",
+        tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
+    pause_channel_on_process_launch_time_ = base::TimeTicks::Now();
+    channel_->Pause();
 
     fast_shutdown_started_ = false;
     shutdown_requested_ = false;
@@ -1912,15 +1899,13 @@ void RenderProcessHostImpl::InitializeChannelProxy() {
   renderer_interface_.reset();
   channel_->GetRemoteAssociatedInterface(&renderer_interface_);
 
-  if (ShouldPauseChannelUntilProcessLaunched()) {
-    // We start the Channel in a paused state. It will be briefly unpaused again
-    // in Init() if applicable, before process launch is initiated.
-    TRACE_EVENT_BEGIN(
-        "ipc", "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime",
-        tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
-    pause_channel_on_init_time_ = base::TimeTicks::Now();
-    channel_->Pause();
-  }
+  // We start the Channel in a paused state. It will be briefly unpaused again
+  // in Init() if applicable, before process launch is initiated.
+  TRACE_EVENT_BEGIN(
+      "ipc", "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime",
+      tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
+  pause_channel_on_init_time_ = base::TimeTicks::Now();
+  channel_->Pause();
   InitializeSharedMemoryRegionsOnceChannelIsUp();
 
   // Must register after binding `child_process_`.
@@ -2974,25 +2959,16 @@ bool RenderProcessHostImpl::IsSpareProcessKeptAtAllTimes() {
   // The comparison below is using 1077 rather than 1024 because this helps
   // ensure that devices with exactly 1GB of RAM won't get included because of
   // inaccuracies or off-by-one errors.
-  if (base::SysInfo::AmountOfPhysicalMemory().InMiB() <=
-      features::kAndroidSpareRendererMemoryThreshold.Get()) {
+  if (base::SysInfo::AmountOfPhysicalMemory().InMiB() <= 1077) {
     return false;
   }
 
-  bool android_spare_process_override = base::FeatureList::IsEnabled(
-      features::kAndroidWarmUpSpareRendererWithTimeout);
-  if (!SiteIsolationPolicy::UseDedicatedProcessesForAllSites() &&
-      !android_spare_process_override) {
+  if (!SiteIsolationPolicy::UseDedicatedProcessesForAllSites()) {
     return false;
   }
 
-  if (!base::FeatureList::IsEnabled(
-          features::kSpareRendererForSitePerProcess) &&
-      !android_spare_process_override) {
-    return false;
-  }
-
-  return true;
+  return base::FeatureList::IsEnabled(
+      features::kSpareRendererForSitePerProcess);
 }
 
 // static
@@ -3089,31 +3065,6 @@ bool RenderProcessHostImpl::DisallowV8FeatureFlagOverrides() {
 
 bool RenderProcessHostImpl::IsPdf() {
   return !!(flags_ & RenderProcessFlags::kPdf);
-}
-
-bool RenderProcessHostImpl::ShouldPauseChannelUntilProcessLaunched() {
-  if (IsForGuestsOnly()) {
-    // GuestView initialization requires WebViewRendererState, which is created
-    // when the speculative RenderFrameHost for the GuestView is created. This
-    // is after OnRenderProcessHostCreated(), and since we need to ensure no
-    // navigation is committeed before GuestView initialization, we still depend
-    // on IPC Channel pausing.
-    // TODO(crbug.com/448511116): Support earlier initialization for GuestViews,
-    // so that we can skip pausing in this case too.
-    return true;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kSkipIPCChannelPausingForNonGuests)) {
-    if (features::kSkipIPCChannelPausingForNonGuestsInternalWebUiOnly.Get()) {
-      // Skip pausing if we're on initial WebUI, so return false in that case.
-      return !IsForTopChromeWebUI();
-    }
-    // Skip pausing in all cases.
-    return false;
-  }
-  // Don't skip pausing.
-  return true;
 }
 
 StoragePartitionImpl* RenderProcessHostImpl::GetStoragePartition() {
@@ -4687,9 +4638,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
     base::UmaHistogramBoolean(
         "BrowserRenderProcessHost.ExistingRendererIsInitializedAndNotDead",
         render_process_host->IsInitializedAndNotDead());
-    if (base::FeatureList::IsEnabled(features::kEnsureExistingRendererAlive)) {
-      render_process_host->Init();
-    }
   }
 
   // If we found a process to reuse, double-check that it is suitable for
@@ -5115,8 +5063,8 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
     DCHECK(child_process_launcher_.get());
     DCHECK(!child_process_launcher_->IsStarting());
     auto process_priority = priority_.GetProcessPriority();
-    if (!base::FeatureList::IsEnabled(kUserVisibleProcessPriority) &&
-        process_priority == base::Process::Priority::kUserVisible) {
+    // kUserVisible behaves the same as kUserBlocking.
+    if (process_priority == base::Process::Priority::kUserVisible) {
       process_priority = base::Process::Priority::kUserBlocking;
     }
 #if BUILDFLAG(IS_MAC)
@@ -5197,21 +5145,19 @@ void RenderProcessHostImpl::OnProcessLaunched() {
     // yet to ensure that any initialization messages sent here (e.g., things
     // done in response to OnRenderProcessHostCreated; see below) preempt
     // already queued messages.
-    if (ShouldPauseChannelUntilProcessLaunched()) {
-      base::UmaHistogramMediumTimes(
-          "Mojo.Channel.ChannelInitPauseToUnpauseTime",
-          base::TimeTicks::Now() - pause_channel_on_init_time_);
-      base::UmaHistogramMediumTimes(
-          "Mojo.Channel.ProcessLaunchPauseToUnpauseTime",
-          base::TimeTicks::Now() - pause_channel_on_process_launch_time_);
-      // "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime"
-      TRACE_EVENT_END("ipc", tracing_track_,
-                      ChromeTrackEvent::kRenderProcessHost, *this);
-      // "RenderProcessHostImpl.Channel.ProcessLaunchPauseToUnpauseTime"
-      TRACE_EVENT_END("ipc", tracing_track_,
-                      ChromeTrackEvent::kRenderProcessHost, *this);
-      channel_->Unpause(false /* flush */);
-    }
+    base::UmaHistogramMediumTimes(
+        "Mojo.Channel.ChannelInitPauseToUnpauseTime",
+        base::TimeTicks::Now() - pause_channel_on_init_time_);
+    base::UmaHistogramMediumTimes(
+        "Mojo.Channel.ProcessLaunchPauseToUnpauseTime",
+        base::TimeTicks::Now() - pause_channel_on_process_launch_time_);
+    // "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime"
+    TRACE_EVENT_END("ipc", tracing_track_,
+                    ChromeTrackEvent::kRenderProcessHost, *this);
+    // "RenderProcessHostImpl.Channel.ProcessLaunchPauseToUnpauseTime"
+    TRACE_EVENT_END("ipc", tracing_track_,
+                    ChromeTrackEvent::kRenderProcessHost, *this);
+    channel_->Unpause(false /* flush */);
 
     gpu_client_->SetClientPid(GetProcess().Pid());
 
@@ -5255,7 +5201,7 @@ void RenderProcessHostImpl::OnProcessLaunched() {
     observer->OnRenderProcessLaunched(this);
   }
 
-  if (child_process_launcher_ && ShouldPauseChannelUntilProcessLaunched()) {
+  if (child_process_launcher_) {
     base::UmaHistogramMediumTimes(
         "Mojo.Channel.ChannelInitPauseToFlushTime",
         base::TimeTicks::Now() - pause_channel_on_init_time_);

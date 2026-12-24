@@ -538,9 +538,7 @@ class CONTENT_EXPORT RenderProcessHostImpl
     kRefusedForPdfContent = 6,
     kRefusedForJitMismatch = 7,
     kRefusedForV8OptimizationMismatch = 8,
-    kRefusedNonNavigation = 9,
-    kCannotAddThrottle = 10,
-    kMaxValue = kCannotAddThrottle
+    kMaxValue = kRefusedForV8OptimizationMismatch
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:SpareProcessMaybeTakeAction)
 
@@ -1144,8 +1142,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // |shutdown_delay_ref_count_|, and |pending_reuse_ref_count_| are all zero.
   bool AreAllRefCountsZero();
 
-
-  bool ShouldPauseChannelUntilProcessLaunched();
 
   mojo::OutgoingInvitation mojo_invitation_;
 

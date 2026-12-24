@@ -71,61 +71,6 @@ BASE_FEATURE(kAndroidPkAutocorrectUnderline, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kAndroidSpellingUnderlineInCompositionMode,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Warm up a spare renderer after each navigation on Android.
-BASE_FEATURE(kAndroidWarmUpSpareRendererWithTimeout,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Create the spare renderer in DidStopLoading rather than in
-// SpareRenderProcessHostManager::PrepareForFutureRequests.
-const base::FeatureParam<std::string> kAndroidSpareRendererCreationTiming{
-    &kAndroidWarmUpSpareRendererWithTimeout, "spare_renderer_creation_timing",
-    kAndroidSpareRendererCreationAfterLoading};
-
-// Whether to add a navigation throttle on Android to wait for the
-// priority of the spare renderer to be graduated before starting
-// the network request.
-const base::FeatureParam<bool> kAndroidSpareRendererAddNavigationThrottle{
-    &kAndroidWarmUpSpareRendererWithTimeout, "add_navigation_throttle", false};
-
-// The delay for creating the Android spare renderer in
-// SpareRenderProcessHostManager::PrepareForFutureRequests.
-// The parameter will not be effective if
-// `spare_renderer_creation_after_stop_loading` is enabled.
-// Since the function is called during loading, a delay is introduced to avoid
-// interfering with critical loading procedures.
-const base::FeatureParam<int> kAndroidSpareRendererCreationDelayMs{
-    &kAndroidWarmUpSpareRendererWithTimeout, "spare_renderer_creation_delay_ms",
-    2000};
-
-// The timeout for the created spare renderer after each navigation on Android.
-// The created renderer will be destroyed after the timeout.
-// A negative value indicates that no timeout will be set for the spare
-// renderer.
-const base::FeatureParam<int> kAndroidSpareRendererTimeoutSeconds{
-    &kAndroidWarmUpSpareRendererWithTimeout, "spare_renderer_timeout_seconds",
-    60};
-
-// The lower memory limit to create a spare renderer after each navigation on
-// Android.
-const base::FeatureParam<int> kAndroidSpareRendererMemoryThreshold{
-    &kAndroidWarmUpSpareRendererWithTimeout, "spare_renderer_memory_threshold",
-    1077};
-
-// Kill the spare renderer when the browser goes to the background to free
-// resources.
-const base::FeatureParam<bool> kAndroidSpareRendererKillWhenBackgrounded{
-    &kAndroidWarmUpSpareRendererWithTimeout, "kill_when_backgrounded", false};
-
-// Only allow the navigation related allocation to use the spare renderer.
-const base::FeatureParam<bool> kAndroidSpareRendererOnlyForNavigation{
-    &kAndroidWarmUpSpareRendererWithTimeout, "only_for_navigation", false};
-
-// Only allow the navigation related allocation to use the spare renderer.
-const base::FeatureParam<bool>
-    kAndroidSpareRendererOnlyWarmupAfterWebPageLoaded{
-        &kAndroidWarmUpSpareRendererWithTimeout,
-        "only_warmup_after_web_page_loaded", false};
-
 // Launches the audio service on the browser startup.
 BASE_FEATURE(kAudioServiceLaunchOnStartup, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -293,10 +238,6 @@ BASE_FEATURE(kEnableServiceWorkersForChromeUntrusted,
 // Enables service workers on chrome:// urls.
 BASE_FEATURE(kEnableServiceWorkersForChromeScheme,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Ensures the renderer is not dead when getting the process host for a site
-// instance.
-BASE_FEATURE(kEnsureExistingRendererAlive, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables JavaScript API to intermediate federated identity requests.
 // Note that actual exposure of the FedCM API to web content is controlled
@@ -473,12 +414,6 @@ BASE_FEATURE(kIsolateOrigins, base::FEATURE_DISABLED_BY_DEFAULT);
 const char kIsolateOriginsFieldTrialParamName[] = "OriginsList";
 
 
-// When enabled, creation of the BrowserInterfaceBroker on RenderFrameHostImpls
-// becomes lazy. i.e. the BrowserInterfaceBroker is constructed only when it is
-// needed, typically when a renderer process becomes associated with the frame.
-// See https://crbug.com/450912216 for more details.
-BASE_FEATURE(kLazyBrowserInterfaceBroker, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // If this is enabled, LoadingPredictor restricts the number of preconnects for
 // the same destination to one.
 BASE_FEATURE(kLoadingPredictorLimitPreconnectSocketCount,
@@ -595,13 +530,6 @@ BASE_FEATURE(kRenderDocument, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kRestrictThreadPoolInBackground,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, sends the spare renderer information when setting the
-// priority of renderers. Currently only Android handles the spare renderer
-// information in priority.
-// The target priority of a spare renderer in Android is decided by the feature
-// parameters in ContentFeatureList.java.
-BASE_FEATURE(kSpareRendererProcessPriority, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // If enabled, set a soft limit on the number of renderer processes on
 // Android, after which Chrome will reuse existing processes when possible.
 // This diverges from current Clank behavior, where we do not set any upper
@@ -619,18 +547,6 @@ BASE_FEATURE(kRetryGetVideoCaptureDeviceInfos,
              base::FEATURE_DISABLED_BY_DEFAULT
 #endif
 );
-
-// When enabled, the IPC channel will not be paused when launching non-guest
-// renderer processes. This makes it possible for all kinds of mojo calls
-// to be sent to the renderer process before OnProcessLaunched fires. When the
-// feature is disabled, those messages are instead queued because the IPC
-// channel is paused, and only flushed at OnProcessLaunched.
-BASE_FEATURE(kSkipIPCChannelPausingForNonGuests,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<bool>
-    kSkipIPCChannelPausingForNonGuestsInternalWebUiOnly{
-        &kSkipIPCChannelPausingForNonGuests, "internal_webui_only", false};
 
 // Reuses RenderProcessHost up to a certain threshold. This mode ignores the
 // soft process limit and behaves just like a process-per-site policy for all

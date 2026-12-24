@@ -14,15 +14,12 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/strings/strcat.h"
-#include "base/system/sys_info.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/browser/site_instance_impl.h"
-#include "content/common/features.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_main_runner.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/content_client.h"
-#include "content/public/common/content_features.h"
 
 namespace content {
 
@@ -30,46 +27,6 @@ using SpareProcessMaybeTakeAction =
     content::RenderProcessHostImpl::SpareProcessMaybeTakeAction;
 
 namespace {
-
-// Enables killing spare renders when memory pressure signal is received.
-BASE_FEATURE(kKillSpareRenderOnMemoryPressure,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If enabled, MEMORY_PRESSURE_LEVEL_CRITICAL is used as the threshold that
-// determines when a spare RPH can be created or killed. By default,
-// MEMORY_PRESSURE_LEVEL_MODERATE is used.
-BASE_FEATURE(kSpareRPHUseCriticalMemoryPressure,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_ANDROID)
-// Enables the available memory threshold for creating a spare renderer.
-BASE_FEATURE_PARAM(bool,
-                   kSpareRendererAvailableMemoryThresholdEnabled,
-                   &features::kAndroidWarmUpSpareRendererWithTimeout,
-                   "spare_renderer_available_memory_threshold_enabled",
-                   false);
-
-// Memory threshold for considering a device as "large memory".
-BASE_FEATURE_PARAM(int,
-                   kLargeMemoryDeviceThresholdMb,
-                   &features::kAndroidWarmUpSpareRendererWithTimeout,
-                   "large_memory_device_threshold_mb",
-                   4200);
-
-// Available memory threshold for "limited memory devices".
-BASE_FEATURE_PARAM(int,
-                   kLimitedMemoryDeviceAvailableMemoryThresholdMb,
-                   &features::kAndroidWarmUpSpareRendererWithTimeout,
-                   "limited_memory_device_available_memory_threshold_mb",
-                   100);
-
-// Available memory threshold for "large memory devices".
-BASE_FEATURE_PARAM(int,
-                   kLargeMemoryDeviceAvailableMemoryThresholdMb,
-                   &features::kAndroidWarmUpSpareRendererWithTimeout,
-                   "large_memory_device_available_memory_threshold_mb",
-                   150);
-#endif  // BUILDFLAG(IS_ANDROID)
 
 constexpr char kSpareProcessMaybeTakeActionUmaName[] =
     "BrowserRenderProcessHost.SpareProcessMaybeTakeAction";
@@ -104,8 +61,6 @@ content::NoSpareRendererReason MapToNoSpareRendererReason(
   switch (dispatch_result) {
     case content::SpareRendererDispatchResult::kUsed:
       return content::NoSpareRendererReason::kTakenByPreviousNavigation;
-    case content::SpareRendererDispatchResult::kTimeout:
-      return content::NoSpareRendererReason::kTimeout;
     case content::SpareRendererDispatchResult::kOverridden:
       return content::NoSpareRendererReason::kNotYetCreatedAfterWarmup;
     case content::SpareRendererDispatchResult::kDestroyedNotEnabled:
@@ -116,10 +71,6 @@ content::NoSpareRendererReason MapToNoSpareRendererReason(
       return content::NoSpareRendererReason::kProcessExited;
     case content::SpareRendererDispatchResult::kProcessHostDestroyed:
       return content::NoSpareRendererReason::kProcessHostDestroyed;
-    case content::SpareRendererDispatchResult::kMemoryPressure:
-      return content::NoSpareRendererReason::kMemoryPressure;
-    case content::SpareRendererDispatchResult::kKillAfterBackgrounded:
-      return content::NoSpareRendererReason::kOnceBackgrounded;
   }
 }
 
@@ -154,12 +105,6 @@ std::string GetCategorizedSpareProcessMaybeTakeTimeUMAName(
     case SpareProcessMaybeTakeAction::kRefusedForV8OptimizationMismatch:
       action_name = "RefusedForV8OptimizationMismatch";
       break;
-    case SpareProcessMaybeTakeAction::kRefusedNonNavigation:
-      action_name = "RefusedNonNavigation";
-      break;
-    case SpareProcessMaybeTakeAction::kCannotAddThrottle:
-      action_name = "CannotAddThrottle";
-      break;
   }
   return base::StrCat(
       {"BrowserRenderProcessHost.SpareProcessMaybeTakeTime.", action_name});
@@ -171,8 +116,6 @@ std::string_view GetNoSpareRendererReasonName(NoSpareRendererReason reason) {
       return "NotYetCreated";
     case NoSpareRendererReason::kTakenByPreviousNavigation:
       return "TakenByPreviousNavigation";
-    case NoSpareRendererReason::kTimeout:
-      return "Timeout";
     case NoSpareRendererReason::kNotEnabled:
       return "NotEnabled";
     case NoSpareRendererReason::kProcessLimit:
@@ -187,8 +130,6 @@ std::string_view GetNoSpareRendererReasonName(NoSpareRendererReason reason) {
       return "NotYetCreatedFirstLaunch";
     case NoSpareRendererReason::kNotYetCreatedAfterWarmup:
       return "NotYetCreatedAfterWarmup";
-    case NoSpareRendererReason::kOnceBackgrounded:
-      return "OnceBackgrounded";
   }
 }
 
@@ -293,42 +234,13 @@ void LogSpareProcessTakeActionUMAs(
   }
 }
 
-// Returns the memory limit threshold (expressed as a percentage) that
-// determines when a spare RPH can be created or killed.
-int GetMemoryLimitThreshold() {
-  if (base::FeatureList::IsEnabled(kSpareRPHUseCriticalMemoryPressure)) {
-    return base::kCriticalMemoryPressureThreshold;
-  }
-  return base::kModerateMemoryPressureThreshold;
-}
-
 }  // namespace
 
 SpareRenderProcessHostManagerImpl::SpareRenderProcessHostManagerImpl()
     : memory_pressure_listener_registration_(
           FROM_HERE,
           base::MemoryPressureListenerTag::kSpareRenderProcessHostManagerImpl,
-          this),
-      metrics_heartbeat_timer_(
-          FROM_HERE,
-          base::Minutes(2),
-          base::BindRepeating(
-              &SpareRenderProcessHostManagerImpl::OnMetricsHeartbeatTimerFired,
-              base::Unretained(this)))
-#if BUILDFLAG(IS_ANDROID)
-      ,
-      app_status_listener_(
-          base::android::ApplicationStatusListener::New(base::BindRepeating(
-              &SpareRenderProcessHostManagerImpl::OnApplicationStateChange,
-              base::Unretained(this))))
-#endif
-{
-  metrics_heartbeat_timer_.Reset();
-#if BUILDFLAG(IS_ANDROID)
-  OnApplicationStateChange(
-      base::android::ApplicationStatusListener::GetState());
-#endif
-}
+          this) {}
 
 SpareRenderProcessHostManagerImpl::~SpareRenderProcessHostManagerImpl() =
     default;
@@ -344,35 +256,12 @@ SpareRenderProcessHostManagerImpl& SpareRenderProcessHostManagerImpl::Get() {
   return *s_instance;
 }
 
-void SpareRenderProcessHostManagerImpl::StartDestroyTimer(
-    std::optional<base::TimeDelta> timeout) {
-  if (!timeout) {
-    return;
-  }
-  deferred_destroy_timer_.Start(
-      FROM_HERE, timeout.value(),
-      base::BindOnce(&SpareRenderProcessHostManagerImpl::CleanupSpares,
-                     base::Unretained(this),
-                     SpareRendererDispatchResult::kTimeout));
-}
-
-bool SpareRenderProcessHostManagerImpl::DestroyTimerWillFireBefore(
-    base::TimeDelta timeout) {
-  return deferred_destroy_timer_.IsRunning() &&
-         deferred_destroy_timer_.GetCurrentDelay() < timeout;
-}
-
 void SpareRenderProcessHostManagerImpl::AddObserver(Observer* observer) {
   observer_list_.AddObserver(observer);
 }
 
 void SpareRenderProcessHostManagerImpl::RemoveObserver(Observer* observer) {
   observer_list_.RemoveObserver(observer);
-}
-
-RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
-    BrowserContext* browser_context) {
-  return WarmupSpare(browser_context, std::nullopt);
 }
 
 const std::vector<RenderProcessHost*>&
@@ -393,24 +282,14 @@ void SpareRenderProcessHostManagerImpl::CleanupSparesForTesting() {
   CleanupSpares(std::nullopt);
 }
 
-const std::optional<LastSpareRendererCreationInfo>&
-SpareRenderProcessHostManagerImpl::GetLastSpareRendererCreationInfo() const {
-  return last_spare_renderer_creation_info_;
-}
-
 RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
-    BrowserContext* browser_context,
-    std::optional<base::TimeDelta> timeout) {
+    BrowserContext* browser_context) {
   if (delay_timer_) {
-    // If the timeout does not have a value, the delayed creation is no longer
-    // required since we will create the spare renderer here.
-    // Otherwise we will create the spare renderer and have the delayed creation
-    // override the timeout later on.
-    if (!timeout.has_value()) {
-      UMA_HISTOGRAM_TIMES("BrowserRenderProcessHost.SpareProcessDelayTime",
-                          delay_timer_->Elapsed());
-      delay_timer_.reset();
-    }
+    // The delayed creation is no longer required since we will create the spare
+    // renderer here.
+    UMA_HISTOGRAM_TIMES("BrowserRenderProcessHost.SpareProcessDelayTime",
+                        delay_timer_->Elapsed());
+    delay_timer_.reset();
   }
 
   // Check if there's already an existing, matching, spare.
@@ -419,13 +298,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
   if (spare_rph && spare_rph->GetBrowserContext() == browser_context) {
     DCHECK_EQ(browser_context->GetDefaultStoragePartition(),
               spare_rph->GetStoragePartition());
-
-    // Use the new timeout if the specified timeout will be triggered after the
-    // current timeout (or not triggered at all).
-    if (!timeout.has_value() || DestroyTimerWillFireBefore(timeout.value())) {
-      deferred_destroy_timer_.Stop();
-      StartDestroyTimer(timeout);
-    }
     return nullptr;
   }
 
@@ -466,33 +338,10 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
   // Don't create a spare renderer when the system is under load.  This is
   // currently approximated by only looking at the memory pressure.  See also
   // https://crbug.com/852905.
-  if (GetMemoryLimit() <= GetMemoryLimitThreshold()) {
+  if (GetMemoryLimit() <= base::kModerateMemoryPressureThreshold) {
     no_spare_renderer_reason_ = NoSpareRendererReason::kMemoryPressure;
     return nullptr;
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  if (features::kAndroidSpareRendererKillWhenBackgrounded.Get() &&
-      is_app_backgroud_) {
-    no_spare_renderer_reason_ = NoSpareRendererReason::kOnceBackgrounded;
-    return nullptr;
-  }
-
-  base::SystemMemoryInfo meminfo;
-  base::GetSystemMemoryInfo(&meminfo);
-  if (!ShouldCreateSpareRendererWithAvailableMemory(
-          static_cast<int>(meminfo.available.InMiB()))) {
-    no_spare_renderer_reason_ = NoSpareRendererReason::kMemoryPressure;
-    return nullptr;
-  }
-
-  base::UmaHistogramMemoryLargeMB(
-      "BrowserRenderProcessHost.AvailableMemoryBeforeCreation.SpareRenderer",
-      meminfo.available);
-  last_spare_renderer_creation_info_ = LastSpareRendererCreationInfo{
-      .creation_time = base::TimeTicks::Now(),
-      .available_memory_mb = static_cast<int>(meminfo.available.InMiB())};
-#endif
 
   process_startup_timer_ = std::make_unique<base::ElapsedTimer>();
 
@@ -505,15 +354,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
   new_spare_rph->Init();
   spare_rphs_.push_back(new_spare_rph);
 
-  // Use the new timeout if there is no previous renderer or
-  // the specified timeout will be triggered after the current timeout
-  // (or not triggered at all).
-  if (!had_spare_renderer || !timeout.has_value() ||
-      DestroyTimerWillFireBefore(timeout.value())) {
-    deferred_destroy_timer_.Stop();
-    StartDestroyTimer(timeout);
-  }
-
   // The spare render process isn't ready, so wait and do the "spare render
   // process changed" callback in RenderProcessReady().
   return new_spare_rph;
@@ -521,22 +361,20 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
 
 void SpareRenderProcessHostManagerImpl::DeferredWarmupSpare(
     BrowserContext* browser_context,
-    base::TimeDelta delay,
-    std::optional<base::TimeDelta> timeout) {
+    base::TimeDelta delay) {
   delay_timer_ = std::make_unique<base::ElapsedTimer>();
   deferred_warmup_timer_.Start(
       FROM_HERE, delay,
       base::BindOnce(
           [](SpareRenderProcessHostManagerImpl* self,
-             base::WeakPtr<BrowserContext> browser_context,
-             std::optional<base::TimeDelta> timeout) {
+             base::WeakPtr<BrowserContext> browser_context) {
             // Don't create spare process if the browser context is destroyed
             // or the shutdown has started.
             if (browser_context && !browser_context->ShutdownStarted()) {
-              self->WarmupSpare(browser_context.get(), timeout);
+              self->WarmupSpare(browser_context.get());
             }
           },
-          base::Unretained(this), browser_context->GetWeakPtr(), timeout));
+          base::Unretained(this), browser_context->GetWeakPtr()));
 }
 
 RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
@@ -598,30 +436,7 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
   } else if (next_spare_rph->AreV8OptimizationsDisabled() !=
              site_instance->GetSiteInfo().are_v8_optimizations_disabled()) {
     action = SpareProcessMaybeTakeAction::kRefusedForV8OptimizationMismatch;
-  }
-#if BUILDFLAG(IS_ANDROID)
-  // Always allow test to allocate a spare renderer so as
-  // not to break existing tests.
-  else if (allocation_context.source == ProcessAllocationSource::kTest) {
-    action = SpareProcessMaybeTakeAction::kSpareTaken;
-  } else if (features::kAndroidSpareRendererOnlyForNavigation.Get() &&
-             !allocation_context.IsForNavigation()) {
-    action = SpareProcessMaybeTakeAction::kRefusedNonNavigation;
-  } else if (base::FeatureList::IsEnabled(
-                 features::kAndroidWarmUpSpareRendererWithTimeout) &&
-             features::kAndroidSpareRendererAddNavigationThrottle.Get() &&
-             (!allocation_context.navigation_context.has_value() ||
-              allocation_context.navigation_context->stage !=
-                  ProcessAllocationNavigationStage::kBeforeNetworkRequest)) {
-    // All the renderers returned by MaybeTakeSpare is of lowest priority on
-    // Android. To ensure the liveness of the renderer process, we need to
-    // add a throttle to ensure the priority update before deciding the final
-    // renderer process for the navigation. Thus we can only use the spare
-    // renderer for navigation before sending the network request.
-    action = SpareProcessMaybeTakeAction::kCannotAddThrottle;
-  }
-#endif
-  else {
+  } else {
     action = SpareProcessMaybeTakeAction::kSpareTaken;
   }
   LogSpareProcessTakeActionUMAs(next_spare_rph, action, allocation_context);
@@ -660,15 +475,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
     CleanupSpares(SpareRendererDispatchResult::kDestroyedProcessLimit);
     CHECK(no_spare_renderer_reason_ == NoSpareRendererReason::kProcessLimit);
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  // SetHasSpareRendererPriority(false) will cause the priority to drop until
-  // further updates are made. For navigation requests we will keep the priority
-  // until the RenderFrameHostImpl constructor sets the priority.
-  if (returned_process && !allocation_context.IsForNavigation()) {
-    returned_process->GraduateSpareToNormalRendererPriority();
-  }
-#endif
 
   return returned_process;
 }
@@ -737,27 +543,12 @@ void SpareRenderProcessHostManagerImpl::PrepareForFutureRequests(
     BrowserContext* browser_context,
     std::optional<base::TimeDelta> delay) {
   if (RenderProcessHostImpl::IsSpareProcessKeptAtAllTimes()) {
-    std::optional<base::TimeDelta> timeout = std::nullopt;
-    if (base::FeatureList::IsEnabled(
-            features::kAndroidWarmUpSpareRendererWithTimeout)) {
-      if (features::kAndroidSpareRendererCreationTiming.Get() !=
-          features::kAndroidSpareRendererCreationDelayedDuringLoading) {
-        // The creation of the spare renderer will be managed in
-        // WebContentsImpl::DidStopLoading or
-        // WebContentsImpl::OnFirstVisuallyNonEmptyPaint.
-        return;
-      }
-      if (features::kAndroidSpareRendererTimeoutSeconds.Get() > 0) {
-        timeout =
-            base::Seconds(features::kAndroidSpareRendererTimeoutSeconds.Get());
-      }
-    }
     // Always keep around a spare process for the most recently requested
     // |browser_context|.
     if (delay.has_value()) {
-      DeferredWarmupSpare(browser_context, *delay, timeout);
+      DeferredWarmupSpare(browser_context, *delay);
     } else {
-      WarmupSpare(browser_context, timeout);
+      WarmupSpare(browser_context);
     }
   } else {
     // Discard the ignored (probably non-matching) spares so as not to waste
@@ -770,9 +561,6 @@ void SpareRenderProcessHostManagerImpl::PrepareForFutureRequests(
 void SpareRenderProcessHostManagerImpl::CleanupSpares(
     std::optional<SpareRendererDispatchResult> dispatch_result) {
   std::vector<RenderProcessHost*> spare_rphs = std::move(spare_rphs_);
-
-  // Stop the destroy timer since it is no longer required.
-  deferred_destroy_timer_.Stop();
 
   for (RenderProcessHost* spare_rph : spare_rphs) {
     if (dispatch_result.has_value()) {
@@ -796,19 +584,8 @@ void SpareRenderProcessHostManagerImpl::CleanupSpares(
   if (dispatch_result.has_value()) {
     no_spare_renderer_reason_ =
         MapToNoSpareRendererReason(dispatch_result.value());
-    // The timer is not reset during the timeout to collect data about
-    // when the spare renderers will be used without timeout. The data
-    // will be used to set an appropriate timeout value.
-    if (dispatch_result.value() != SpareRendererDispatchResult::kTimeout) {
-      spare_renderer_maybe_take_timer_.reset();
-    }
+    spare_renderer_maybe_take_timer_.reset();
   }
-}
-
-void SpareRenderProcessHostManagerImpl::SetDeferTimerTaskRunnerForTesting(
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  deferred_warmup_timer_.SetTaskRunner(task_runner);
-  deferred_destroy_timer_.SetTaskRunner(task_runner);
 }
 
 void SpareRenderProcessHostManagerImpl::ReleaseSpare(
@@ -853,10 +630,6 @@ void SpareRenderProcessHostManagerImpl::RenderProcessExited(
   if (!host->AreRefCountsDisabled()) {
     host->Cleanup();
   }
-
-  if (spare_rphs_.empty()) {
-    deferred_destroy_timer_.Stop();
-  }
 }
 
 void SpareRenderProcessHostManagerImpl::RenderProcessHostDestroyed(
@@ -866,66 +639,8 @@ void SpareRenderProcessHostManagerImpl::RenderProcessHostDestroyed(
 
 void SpareRenderProcessHostManagerImpl::OnMemoryPressure(
     base::MemoryPressureLevel memory_pressure_level) {
-  if (memory_pressure_level == base::MEMORY_PRESSURE_LEVEL_NONE) {
-    return;
-  }
-
-  if (GetMemoryLimit() > GetMemoryLimitThreshold()) {
-    return;
-  }
-
-  if (!base::FeatureList::IsEnabled(kKillSpareRenderOnMemoryPressure)) {
-    return;
-  }
-
-  CleanupSpares(SpareRendererDispatchResult::kMemoryPressure);
-  CHECK(no_spare_renderer_reason_ == NoSpareRendererReason::kMemoryPressure);
+  // Existing spares are kept. The listener is registered for GetMemoryLimit(),
+  // which stops new ones from being created under pressure.
 }
-
-void SpareRenderProcessHostManagerImpl::OnMetricsHeartbeatTimerFired() {
-  base::UmaHistogramCounts100("BrowserRenderProcessHost.SpareCount",
-                              spare_rphs_.size());
-}
-
-#if BUILDFLAG(IS_ANDROID)
-bool SpareRenderProcessHostManagerImpl::
-    ShouldCreateSpareRendererWithAvailableMemory(
-        int available_memory_mb) const {
-  if (!kSpareRendererAvailableMemoryThresholdEnabled.Get()) {
-    return true;
-  }
-
-  const int total_memory_mb = base::SysInfo::AmountOfPhysicalMemory().InMiB();
-  const int available_memory_threshold_mb =
-      total_memory_mb >= kLargeMemoryDeviceThresholdMb.Get()
-          ? kLargeMemoryDeviceAvailableMemoryThresholdMb.Get()
-          : kLimitedMemoryDeviceAvailableMemoryThresholdMb.Get();
-
-  return available_memory_mb >= available_memory_threshold_mb;
-}
-
-void SpareRenderProcessHostManagerImpl::OnApplicationStateChange(
-    base::android::ApplicationState state) {
-  if (!features::kAndroidSpareRendererKillWhenBackgrounded.Get()) {
-    return;
-  }
-  using ApplicationState = base::android::ApplicationState;
-  switch (state) {
-    case ApplicationState::APPLICATION_STATE_UNKNOWN:
-      return;
-    case ApplicationState::APPLICATION_STATE_HAS_RUNNING_ACTIVITIES:
-    case ApplicationState::APPLICATION_STATE_HAS_PAUSED_ACTIVITIES:
-      is_app_backgroud_ = false;
-      return;
-    case ApplicationState::APPLICATION_STATE_HAS_STOPPED_ACTIVITIES:
-    case ApplicationState::APPLICATION_STATE_HAS_DESTROYED_ACTIVITIES:
-      if (!is_app_backgroud_) {
-        CleanupSpares(SpareRendererDispatchResult::kKillAfterBackgrounded);
-      }
-      is_app_backgroud_ = true;
-      return;
-  }
-}
-#endif
 
 }  // namespace content

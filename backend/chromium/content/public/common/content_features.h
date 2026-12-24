@@ -44,30 +44,6 @@ CONTENT_EXPORT extern const base::FeatureParam<double>
     kAndroidNavigationAnimationBlurSigma;
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAndroidPkAutocorrectUnderline);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAndroidSpellingUnderlineInCompositionMode);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kAndroidWarmUpSpareRendererWithTimeout);
-CONTENT_EXPORT extern const base::FeatureParam<std::string>
-    kAndroidSpareRendererCreationTiming;
-inline constexpr const char kAndroidSpareRendererCreationAfterLoading[] =
-    "after-loading";
-inline constexpr const char kAndroidSpareRendererCreationAfterFirstPaint[] =
-    "after-first-paint";
-inline constexpr const char
-    kAndroidSpareRendererCreationDelayedDuringLoading[] =
-        "delayed-during-loading";
-CONTENT_EXPORT extern const base::FeatureParam<bool>
-    kAndroidSpareRendererAddNavigationThrottle;
-CONTENT_EXPORT extern const base::FeatureParam<int>
-    kAndroidSpareRendererCreationDelayMs;
-CONTENT_EXPORT extern const base::FeatureParam<int>
-    kAndroidSpareRendererTimeoutSeconds;
-CONTENT_EXPORT extern const base::FeatureParam<int>
-    kAndroidSpareRendererMemoryThreshold;
-CONTENT_EXPORT extern const base::FeatureParam<bool>
-    kAndroidSpareRendererKillWhenBackgrounded;
-CONTENT_EXPORT extern const base::FeatureParam<bool>
-    kAndroidSpareRendererOnlyForNavigation;
-CONTENT_EXPORT extern const base::FeatureParam<bool>
-    kAndroidSpareRendererOnlyWarmupAfterWebPageLoaded;
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAudioServiceLaunchOnStartup);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAudioServiceOutOfProcess);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAudioServiceSandbox);
@@ -101,7 +77,6 @@ CONTENT_EXPORT BASE_DECLARE_FEATURE(kDrawCutoutEdgeToEdge);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kEnableCanvas2DLayers);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kEnableServiceWorkersForChromeScheme);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kEnableServiceWorkersForChromeUntrusted);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kEnsureExistingRendererAlive);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCm);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmEmbedderCheck);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmAutofill);
@@ -142,7 +117,6 @@ CONTENT_EXPORT BASE_DECLARE_FEATURE(kIsolatedWebApps);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kIsolateFencedFrames);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kIsolateOrigins);
 CONTENT_EXPORT extern const char kIsolateOriginsFieldTrialParamName[];
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kLazyBrowserInterfaceBroker);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(
     kLoadingPredictorLimitPreconnectSocketCount);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kLogJsConsoleMessages);
@@ -173,11 +147,7 @@ CONTENT_EXPORT BASE_DECLARE_FEATURE(kRegionCaptureOfOtherTabs);
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kRenderDocument);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kRestrictThreadPoolInBackground);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kSpareRendererProcessPriority);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kRetryGetVideoCaptureDeviceInfos);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kSkipIPCChannelPausingForNonGuests);
-CONTENT_EXPORT extern const base::FeatureParam<bool>
-    kSkipIPCChannelPausingForNonGuestsInternalWebUiOnly;
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kProcessPerSiteUpToMainFrameThreshold);
 CONTENT_EXPORT extern const base::FeatureParam<int>
     kProcessPerSiteMainFrameThreshold;

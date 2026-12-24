@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include "base/gtest_prod_util.h"
 #include "base/memory/memory_pressure_listener.h"
 #include "base/memory/raw_ptr.h"
 #include "base/observer_list.h"
@@ -19,10 +18,6 @@
 #include "content/public/browser/process_allocation_context.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "content/public/browser/spare_render_process_host_manager.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "base/android/application_status_listener.h"
-#endif
 
 namespace content {
 
@@ -36,15 +31,12 @@ class RenderProcessHost;
 // LINT.IfChange(SpareRendererDispatchResult)
 enum class SpareRendererDispatchResult {
   kUsed = 0,
-  kTimeout = 1,
   kOverridden = 2,
   kDestroyedNotEnabled = 3,
   kDestroyedProcessLimit = 4,
   kProcessExited = 5,
   kProcessHostDestroyed = 6,
-  kMemoryPressure = 7,
-  kKillAfterBackgrounded = 8,
-  kMaxValue = kKillAfterBackgrounded
+  kMaxValue = kProcessHostDestroyed
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/enums.xml:SpareRendererDispatchResult)
 
@@ -55,7 +47,6 @@ enum class SpareRendererDispatchResult {
 enum class NoSpareRendererReason {
   kNotYetCreated = 0,
   kTakenByPreviousNavigation = 1,
-  kTimeout = 2,
   kNotEnabled = 3,
   kProcessLimit = 4,
   kMemoryPressure = 5,
@@ -63,8 +54,7 @@ enum class NoSpareRendererReason {
   kProcessHostDestroyed = 7,
   kNotYetCreatedFirstLaunch = 8,
   kNotYetCreatedAfterWarmup = 9,
-  kOnceBackgrounded = 10,
-  kMaxValue = kOnceBackgrounded
+  kMaxValue = kNotYetCreatedAfterWarmup
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/enums.xml:NoSpareRendererReason)
 
@@ -86,33 +76,12 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
   // SpareRenderProcessHostManager:
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
+  // Starts a spare renderer immediately, only if there is none. The spare
+  // renderer is kept until used by some navigation or cleaned up.
   RenderProcessHost* WarmupSpare(BrowserContext* browser_context) override;
   const std::vector<RenderProcessHost*>& GetSpares() override;
   std::vector<ChildProcessId> GetSpareIds() override;
   void CleanupSparesForTesting() override;
-  const std::optional<LastSpareRendererCreationInfo>&
-  GetLastSpareRendererCreationInfo() const override;
-
-  // Start a spare renderer immediately, only if there is none.
-  // If the timeout is given, the spare render process will not be created
-  // if there is a delayed creation which indicates no timeout.
-  //
-  // The created spare render process will be destroyed after the timeout
-  // if it is given and accepted. Otherwise, the spare renderer will be kept
-  // until used by some navigation or cleared for memory pressure.
-  //
-  // The general rule for the timeout update is to always keep the value with
-  // a larger timeout. The timeout will be accepted when:
-  // * There is no spare render process or the spare render process was created
-  //   for a different browser context.
-  // * The current timeout will be fired before the specified timeout.
-  // If the function is called again without a timeout, the current timeout will
-  // be cancelled. If the function is called again with a timeout firing after
-  // the current timeout, the timeout will be updated.
-  //
-  // Returns a RenderProcessHost if a new one is created.
-  RenderProcessHost* WarmupSpare(BrowserContext* browser_context,
-                                 std::optional<base::TimeDelta> timeout);
 
   // RenderProcessHostImpl should call
   // SpareRenderProcessHostManager::MaybeTakeSpare when creating a new RPH. In
@@ -145,9 +114,6 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
   void CleanupSpares(
       std::optional<SpareRendererDispatchResult> dispatch_result);
 
-  void SetDeferTimerTaskRunnerForTesting(
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
-
   bool HasSpareRenderer() { return !spare_rphs_.empty(); }
 
  private:
@@ -166,28 +132,10 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
   // This is to avoid resource contention between existing renderers and a
   // new spare renderer.
   void DeferredWarmupSpare(BrowserContext* browser_context,
-                           base::TimeDelta delay,
-                           std::optional<base::TimeDelta> timeout);
-
-  void StartDestroyTimer(std::optional<base::TimeDelta> timeout);
-
-  bool DestroyTimerWillFireBefore(base::TimeDelta timeout);
+                           base::TimeDelta delay);
 
   void OnMemoryPressure(
       base::MemoryPressureLevel memory_pressure_level) override;
-
-  // Records heartbeat metrics for the spare RPHs. Called every 2 minutes.
-  void OnMetricsHeartbeatTimerFired();
-
-#if BUILDFLAG(IS_ANDROID)
-  FRIEND_TEST_ALL_PREFIXES(
-      SpareRenderProcessHostManagerMemoryThresholdBrowserTest,
-      CorrectThresholdLogic);
-  void OnApplicationStateChange(base::android::ApplicationState state);
-
-  bool ShouldCreateSpareRendererWithAvailableMemory(
-      int available_memory_mb) const;
-#endif
 
   // Checks various conditions that could prevent an embedder from using the
   // spare.
@@ -219,7 +167,6 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
   std::unique_ptr<base::ElapsedTimer> spare_renderer_maybe_take_timer_;
 
   base::OneShotTimer deferred_warmup_timer_;
-  base::OneShotTimer deferred_destroy_timer_;
 
   // The reason for there being no spare render process present.
   NoSpareRendererReason no_spare_renderer_reason_ =
@@ -228,16 +175,6 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
   // MaybeTakeSpare() function call.
   std::optional<ProcessAllocationContext> previous_taken_context_;
 
-  base::RepeatingTimer metrics_heartbeat_timer_;
-
-  std::optional<LastSpareRendererCreationInfo>
-      last_spare_renderer_creation_info_;
-
-#if BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<base::android::ApplicationStatusListener>
-      app_status_listener_;
-  bool is_app_backgroud_;
-#endif
 };
 
 }  // namespace content
