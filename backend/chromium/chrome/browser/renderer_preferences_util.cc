@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/net/convert_explicitly_allowed_network_ports_pref.h"
-#include "content/public/browser/reduce_accept_language_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/pref_names.h"
 #include "components/language/core/browser/language_prefs.h"
@@ -95,7 +94,7 @@ std::string GetLanguageListForProfile(Profile* profile,
     // In incognito mode return only the first language.
     return language::GetFirstLanguage(language_list);
   }
-  return content::ReduceAcceptLanguageUtils::GetLanguagesWithMaxCount(
+  return language::GetLanguagesWithMaxCount(
       language_list);
 }
 

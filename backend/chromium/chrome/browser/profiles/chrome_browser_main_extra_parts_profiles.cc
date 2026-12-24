@@ -49,7 +49,6 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_link_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/renderer_updater_factory.h"
-#include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/session_data_service_factory.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
@@ -193,7 +192,6 @@ void RegisterVimbrowserProfileServices() {
   prerender::NoStatePrefetchManagerFactory::GetInstance();
   ProfileNetworkContextServiceFactory::GetInstance();
   ProtocolHandlerRegistryFactory::GetInstance();
-  ReduceAcceptLanguageFactory::GetInstance();
   RendererUpdaterFactory::GetInstance();
   SafeSearchFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)

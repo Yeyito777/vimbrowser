@@ -249,8 +249,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {"HstsTopLevelNavigationsOnly",
            raw_ref(net::features::kHstsTopLevelNavigationsOnly)},
           {"OriginIsolationHeader", raw_ref(features::kOriginIsolationHeader)},
-          {"ReduceAcceptLanguage",
-           raw_ref(network::features::kReduceAcceptLanguage)},
           {"RelatedWebsitePartitionAPI",
            raw_ref(net::features::kRelatedWebsitePartitionAPI)},
           {"SerialPortConnected", raw_ref(features::kSerialPortConnected)},

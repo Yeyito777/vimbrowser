@@ -71,7 +71,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/first_party_sets_handler.h"
 #include "content/public/browser/network_service_instance.h"
-#include "content/public/browser/reduce_accept_language_utils.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/url_constants.h"
@@ -563,17 +562,13 @@ void ProfileNetworkContextService::OnMitigationsEnabledFor3pcdChanged(
 }
 
 std::string ProfileNetworkContextService::ComputeAcceptLanguage() const {
-  // TODO:(https://crbug.com/40224802) Return only single language without
-  // expanding the language list if the DisableReduceAcceptLanguage deprecation
-  // trial ends.
-
   if (profile_->IsOffTheRecord()) {
     // In incognito mode return only the first language.
     return ComputeAcceptLanguageFromPref(
         language::GetFirstLanguage(pref_accept_language_.GetValue()));
   }
   return ComputeAcceptLanguageFromPref(
-      content::ReduceAcceptLanguageUtils::GetLanguagesWithMaxCount(
+      language::GetLanguagesWithMaxCount(
           pref_accept_language_.GetValue()));
 }
 

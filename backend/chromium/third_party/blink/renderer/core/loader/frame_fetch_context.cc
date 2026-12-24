@@ -253,8 +253,7 @@ struct FrameFetchContext::FrozenState final : GarbageCollected<FrozenState> {
               float device_pixel_ratio,
               const String& user_agent,
               base::optional_ref<const UserAgentMetadata> user_agent_metadata,
-              bool is_isolated_svg_chrome_client,
-              const String& reduced_accept_language)
+              bool is_isolated_svg_chrome_client)
       : url(url),
         content_security_policy(content_security_policy),
         site_for_cookies(std::move(site_for_cookies)),
@@ -263,8 +262,7 @@ struct FrameFetchContext::FrozenState final : GarbageCollected<FrozenState> {
         device_pixel_ratio(device_pixel_ratio),
         user_agent(user_agent),
         user_agent_metadata(user_agent_metadata.CopyAsOptional()),
-        is_isolated_svg_chrome_client(is_isolated_svg_chrome_client),
-        reduced_accept_language(reduced_accept_language) {}
+        is_isolated_svg_chrome_client(is_isolated_svg_chrome_client) {}
 
   const KURL url;
   const scoped_refptr<const SecurityOrigin> parent_security_origin;
@@ -276,7 +274,6 @@ struct FrameFetchContext::FrozenState final : GarbageCollected<FrozenState> {
   const String user_agent;
   const std::optional<UserAgentMetadata> user_agent_metadata;
   const bool is_isolated_svg_chrome_client;
-  const String reduced_accept_language;
 
   void Trace(Visitor* visitor) const {
     visitor->Trace(content_security_policy);
@@ -869,36 +866,6 @@ void FrameFetchContext::AddClientHintsIfNecessary(
   }
 }
 
-void FrameFetchContext::AddReducedAcceptLanguageIfNecessary(
-    ResourceRequest& request) {
-  // If the feature is enabled, then reduce accept language are allowed only on
-  // http and https.
-  if (!(base::FeatureList::IsEnabled(
-            network::features::kReduceAcceptLanguage) ||
-        base::FeatureList::IsEnabled(
-            network::features::kReduceAcceptLanguageHTTP))) {
-    return;
-  }
-
-  // Skip if enterprise policy disabled the feature.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          blink::switches::kDisableReduceAcceptLanguage)) {
-    return;
-  }
-
-  if (!request.Url().ProtocolIsInHttpFamily()) {
-    return;
-  }
-
-  const String& reduced_accept_language = GetReducedAcceptLanguage();
-  if (!reduced_accept_language.empty() &&
-      request.HttpHeaderField(http_names::kAcceptLanguage).empty()) {
-    request.SetHttpHeaderField(
-        http_names::kAcceptLanguage,
-        AtomicString(reduced_accept_language.Ascii().c_str()));
-  }
-}
-
 void FrameFetchContext::WillSendRequest(ResourceRequest& resource_request) {
   // Set upstream url based on the request's redirect info.
   KURL upstream_url;
@@ -953,7 +920,6 @@ void FrameFetchContext::UpgradeResourceRequestForLoader(
     ResourceRequest& request,
     const ResourceLoaderOptions& options) {
   AddClientHintsIfNecessary(resource_width, request);
-  AddReducedAcceptLanguageIfNecessary(request);
 }
 
 bool FrameFetchContext::StartSpeculativeImageDecode(Resource* resource) {
@@ -1258,24 +1224,6 @@ const ClientHintsPreferences FrameFetchContext::GetClientHintsPreferences()
   return frame->GetClientHintsPreferences();
 }
 
-String FrameFetchContext::GetReducedAcceptLanguage() const {
-  if (GetResourceFetcherProperties().IsDetached()) {
-    return frozen_state_->reduced_accept_language;
-  }
-  LocalFrame* frame = document_->GetFrame();
-  DCHECK(frame);
-  // If accept language override from inspector emulation, set Accept-Language
-  // header as the overridden value.
-  String override_accept_language;
-  probe::ApplyAcceptLanguageOverride(Probe(), &override_accept_language);
-  if (override_accept_language.empty()) {
-    String expanded_language = network_utils::ExpandLanguageList(
-        frame->GetReducedAcceptLanguage().GetString());
-    return network_utils::GenerateAcceptLanguageHeader(expanded_language);
-  }
-  return network_utils::GenerateAcceptLanguageHeader(override_accept_language);
-}
-
 float FrameFetchContext::GetDevicePixelRatio() const {
   if (GetResourceFetcherProperties().IsDetached()) {
     return frozen_state_->device_pixel_ratio;
@@ -1296,8 +1244,7 @@ FetchContext* FrameFetchContext::Detach() {
   frozen_state_ = MakeGarbageCollected<FrozenState>(
       Url(), GetContentSecurityPolicy(), GetSiteForCookies(),
       GetTopFrameOrigin(), client_hints_prefs, GetDevicePixelRatio(),
-      GetUserAgent(), GetUserAgentMetadata(), IsIsolatedSVGChromeClient(),
-      GetReducedAcceptLanguage());
+      GetUserAgent(), GetUserAgentMetadata(), IsIsolatedSVGChromeClient());
   document_loader_ = nullptr;
   document_ = nullptr;
   return this;

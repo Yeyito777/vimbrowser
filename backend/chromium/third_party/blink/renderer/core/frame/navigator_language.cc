@@ -91,11 +91,6 @@ void NavigatorLanguage::EnsureUpdatedLanguage() {
             execution_context_)) {
       UseCounter::Count(execution_context_,
                         WebFeature::kDisableReduceAcceptLanguage);
-    } else if (base::FeatureList::IsEnabled(
-                   network::features::kReduceAcceptLanguage) &&
-               !base::CommandLine::ForCurrentProcess()->HasSwitch(
-                   blink::switches::kDisableReduceAcceptLanguage)) {
-      languages_ = Vector<String>({languages_.front()});
     }
     languages_dirty_ = false;
   }
