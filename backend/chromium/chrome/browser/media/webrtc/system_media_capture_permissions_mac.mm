@@ -4,7 +4,6 @@
 
 #include "chrome/browser/media/webrtc/system_media_capture_permissions_mac.h"
 
-#include "chrome/browser/media/webrtc/system_media_capture_permissions_stats_mac.h"
 #include "media/base/media_switches.h"
 
 namespace system_media_permissions {
@@ -12,13 +11,7 @@ namespace system_media_permissions {
 using ::system_permission_settings::SystemPermission;
 
 SystemPermission CheckSystemScreenCapturePermission() {
-  SystemPermission system_permission =
-      system_permission_settings::CheckSystemScreenCapturePermission();
-
-  LogSystemScreenCapturePermission(system_permission ==
-                                   SystemPermission::kAllowed);
-
-  return system_permission;
+  return system_permission_settings::CheckSystemScreenCapturePermission();
 }
 
 bool ScreenCaptureNeedsSystemLevelPermissions() {
