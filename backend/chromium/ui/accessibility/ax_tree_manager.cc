@@ -149,12 +149,6 @@ AXNode* AXTreeManager::GetRoot() const {
   return ax_tree_ ? ax_tree_->root() : nullptr;
 }
 
-void AXTreeManager::WillBeRemovedFromMap() {
-  if (HasValidTreeID()) {
-    ax_tree_->NotifyTreeManagerWillBeRemoved(GetTreeID());
-  }
-}
-
 // static
 std::optional<AXNodeID> AXTreeManager::last_focused_node_id_ = {};
 
@@ -262,7 +256,6 @@ std::unique_ptr<AXTree> AXTreeManager::SetTree(std::unique_ptr<AXTree> tree) {
   }
 
   if (ax_tree_) {
-    ax_tree_->NotifyTreeManagerWillBeRemoved(GetTreeID());
     GetMap().RemoveTreeManager(GetTreeID());
   }
 
@@ -393,7 +386,6 @@ void AXTreeManager::ParentConnectionChanged(AXNode* parent) {
   }
   connected_to_parent_tree_node_ = true;
 
-  parent->tree()->NotifyChildTreeConnectionChanged(parent, ax_tree_.get());
   UpdateAttributesOnParent(parent);
   AXTreeManager* parent_manager = parent->GetManager();
   parent = parent_manager->RetargetForEvents(

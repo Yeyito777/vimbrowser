@@ -60,11 +60,7 @@ void AXPlatform::NotifyModeAdded(AXMode mode) {
 
 void AXPlatform::NotifyAssistiveTechChanged(AssistiveTech assistive_tech) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  if (active_assistive_tech_ == assistive_tech) {
-    return;
-  }
   active_assistive_tech_ = assistive_tech;
-  observers_.Notify(&AXModeObserver::OnAssistiveTechChanged, assistive_tech);
 }
 
 bool AXPlatform::IsScreenReaderActive() {

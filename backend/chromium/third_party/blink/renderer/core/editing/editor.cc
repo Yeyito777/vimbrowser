@@ -387,20 +387,6 @@ void Editor::RespondToChangedContents(const Position& position) {
   frame_->Client()->DidChangeContents();
 }
 
-void Editor::NotifyAccessibilityOfDeletionOrInsertionInTextField(
-    const SelectionForUndoStep& changed_selection,
-    bool is_deletion) {
-  if (AXObjectCache* cache =
-          GetFrame().GetDocument()->ExistingAXObjectCache()) {
-    if (!changed_selection.Start().IsValidFor(*GetFrame().GetDocument()) ||
-        !changed_selection.End().IsValidFor(*GetFrame().GetDocument())) {
-      return;
-    }
-    cache->HandleDeletionOrInsertionInTextField(changed_selection.AsSelection(),
-                                                is_deletion);
-  }
-}
-
 void Editor::RegisterCommandGroup(CompositeEditCommand* command_group_wrapper) {
   DCHECK(command_group_wrapper->IsCommandGroupWrapper());
   last_edit_command_ = command_group_wrapper;
