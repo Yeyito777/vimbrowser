@@ -6,7 +6,7 @@
 
 [
   ActiveScriptWrappable,
-  Exposed(DedicatedWorker SystemWakeLock, Window WakeLock),
+  Exposed(Window WakeLock),
   SecureContext
 ] interface WakeLockSentinel : EventTarget {
   attribute EventHandler onrelease;

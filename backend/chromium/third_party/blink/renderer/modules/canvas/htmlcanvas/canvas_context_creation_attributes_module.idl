@@ -59,7 +59,6 @@ dictionary CanvasContextCreationAttributesModule {
     // Canvas 2D attributes
     boolean alpha = true;  // Also used for WebGL.
     PredefinedColorSpace colorSpace = "srgb";
-    [RuntimeEnabled=CanvasToneMapping] CanvasToneMapping toneMapping = {};
     CanvasPixelFormat colorType = "unorm8";
     CanvasWillReadFrequently willReadFrequently = "undefined";
 

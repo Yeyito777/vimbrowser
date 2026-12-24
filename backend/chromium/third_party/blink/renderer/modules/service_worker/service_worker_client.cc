@@ -11,7 +11,6 @@
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/renderer/bindings/core/v8/serialization/post_message_helper.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_post_message_options.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_client_lifecycle_state.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_client_type.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_context_frame_type.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -30,8 +29,7 @@ ServiceWorkerClient::ServiceWorkerClient(
     : uuid_(info.client_uuid),
       url_(info.url.GetString()),
       type_(info.client_type),
-      frame_type_(info.frame_type),
-      lifecycle_state_(info.lifecycle_state) {}
+      frame_type_(info.frame_type) {}
 
 ServiceWorkerClient::~ServiceWorkerClient() = default;
 
@@ -63,16 +61,6 @@ V8ContextFrameType ServiceWorkerClient::frameType(
       return V8ContextFrameType(V8ContextFrameType::Enum::kNone);
     case mojom::RequestContextFrameType::kTopLevel:
       return V8ContextFrameType(V8ContextFrameType::Enum::kTopLevel);
-  }
-  NOTREACHED();
-}
-
-V8ClientLifecycleState ServiceWorkerClient::lifecycleState() const {
-  switch (lifecycle_state_) {
-    case mojom::ServiceWorkerClientLifecycleState::kActive:
-      return V8ClientLifecycleState(V8ClientLifecycleState::Enum::kActive);
-    case mojom::ServiceWorkerClientLifecycleState::kFrozen:
-      return V8ClientLifecycleState(V8ClientLifecycleState::Enum::kFrozen);
   }
   NOTREACHED();
 }

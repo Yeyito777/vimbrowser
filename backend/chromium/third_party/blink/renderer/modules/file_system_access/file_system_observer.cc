@@ -221,24 +221,6 @@ void FileSystemObserver::DidObserve(
   resolver->Resolve();
 }
 
-void FileSystemObserver::unobserve(FileSystemHandle* handle) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!host_remote_.is_bound()) {
-    return;
-  }
-
-  // TODO(https://crbug.com/321980469): Unqueue and pause records for this
-  // observation, or consider making observe() return a token which can be
-  // passed to this method.
-
-  // Disconnects the receiver of an observer corresponding to `handle`, if such
-  // an observer exists. This will remove it from our `observer_receivers_` set.
-  // It would be nice to disconnect the receiver from here, but we don't know
-  // which observer (if any) corresponds to `handle` without hopping to the
-  // browser to validate `handle`.
-  host_remote_->Unobserve(handle->Transfer());
-}
-
 void FileSystemObserver::disconnect() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   FileSystemObservationCollection::From(execution_context_)

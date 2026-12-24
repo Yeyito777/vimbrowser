@@ -45,13 +45,6 @@ uint32_t RTCEncodedVideoFrameDelegate::RtpTimestamp() const {
                        : post_neuter_metadata_.rtp_timestamp;
 }
 
-std::optional<webrtc::Timestamp>
-RTCEncodedVideoFrameDelegate::PresentationTimestamp() const {
-  base::AutoLock lock(lock_);
-  return webrtc_frame_ ? webrtc_frame_->GetPresentationTimestamp()
-                       : post_neuter_metadata_.presentation_timestamp;
-}
-
 DOMArrayBuffer* RTCEncodedVideoFrameDelegate::CreateDataBuffer(
     v8::Isolate* isolate) const {
   ArrayBufferContents contents;

@@ -48,7 +48,7 @@ class MediaStreamConstraints;
 class ScriptWrappable;
 class UserMediaClient;
 
-enum class UserMediaRequestType { kUserMedia, kDisplayMedia, kAllScreensMedia };
+enum class UserMediaRequestType { kUserMedia, kDisplayMedia };
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.

@@ -117,22 +117,6 @@ bool IsValidPortRange(uint16_t min_port, uint16_t max_port) {
   return min_port != 0 && max_port != 0;
 }
 
-network::mojom::IPAddressSpace FromSocketAddress(
-    const webrtc::SocketAddress socket_address) {
-  switch (socket_address.GetIPAddressType()) {
-    case webrtc::IPAddressType::kAny:
-      return network::mojom::IPAddressSpace::kPublic;
-    case webrtc::IPAddressType::kLoopback:
-      return network::mojom::IPAddressSpace::kLoopback;
-    case webrtc::IPAddressType::kPrivate:
-      return network::mojom::IPAddressSpace::kLocal;
-    case webrtc::IPAddressType::kPublic:
-      return network::mojom::IPAddressSpace::kPublic;
-    case webrtc::IPAddressType::kUnknown:
-      return network::mojom::IPAddressSpace::kUnknown;
-  }
-}
-
 // PeerConnectionDependencies wants to own the factory, so we provide a simple
 // object that delegates calls to the IpcPacketSocketFactory.
 // TODO(zstein): Move the creation logic from IpcPacketSocketFactory in to this
@@ -166,199 +150,6 @@ class ProxyAsyncDnsResolverFactory final
 
  private:
   raw_ptr<IpcPacketSocketFactory, DanglingUntriaged> ipc_psf_;
-};
-
-LocalNetworkAccessRequestType GetLocalNetworkAccessRequestType(
-    network::mojom::IPAddressSpace originator,
-    network::mojom::IPAddressSpace target) {
-  if (originator == network::mojom::IPAddressSpace::kUnknown ||
-      target == network::mojom::IPAddressSpace::kUnknown) {
-    return LocalNetworkAccessRequestType::kUnknown;
-  }
-
-  switch (originator) {
-    case network::mojom::IPAddressSpace::kLoopback:
-      switch (target) {
-        case network::mojom::IPAddressSpace::kLoopback:
-          return LocalNetworkAccessRequestType::kLoopbackToLoopback;
-        case network::mojom::IPAddressSpace::kLocal:
-          return LocalNetworkAccessRequestType::kLoopbackToLocal;
-        case network::mojom::IPAddressSpace::kPublic:
-          return LocalNetworkAccessRequestType::kLoopbackToPublic;
-        case network::mojom::IPAddressSpace::kUnknown:
-          NOTREACHED();
-      }
-      break;
-    case network::mojom::IPAddressSpace::kLocal:
-      switch (target) {
-        case network::mojom::IPAddressSpace::kLoopback:
-          return LocalNetworkAccessRequestType::kLocalToLoopback;
-        case network::mojom::IPAddressSpace::kLocal:
-          return LocalNetworkAccessRequestType::kLocalToLocal;
-        case network::mojom::IPAddressSpace::kPublic:
-          return LocalNetworkAccessRequestType::kLocalToPublic;
-        case network::mojom::IPAddressSpace::kUnknown:
-          NOTREACHED();
-      }
-      break;
-    case network::mojom::IPAddressSpace::kPublic:
-      switch (target) {
-        case network::mojom::IPAddressSpace::kLoopback:
-          return LocalNetworkAccessRequestType::kPublicToLoopback;
-        case network::mojom::IPAddressSpace::kLocal:
-          return LocalNetworkAccessRequestType::kPublicToLocal;
-        case network::mojom::IPAddressSpace::kPublic:
-          return LocalNetworkAccessRequestType::kPublicToPublic;
-        case network::mojom::IPAddressSpace::kUnknown:
-          NOTREACHED();
-      }
-      break;
-    case network::mojom::IPAddressSpace::kUnknown:
-      NOTREACHED();
-  }
-  NOTREACHED();
-}
-
-class LocalNetworkAccessPermission final
-    : public webrtc::LocalNetworkAccessPermissionInterface {
- public:
-  explicit LocalNetworkAccessPermission(
-      network::mojom::IPAddressSpace originator_address_space,
-      mojo::Remote<mojom::blink::PermissionService> permission_service,
-      blink::CrossThreadRepeatingFunction<void(LocalNetworkAccessRequestType)>
-          count_callback)
-      : originator_address_space_(originator_address_space),
-        permission_service_(std::move(permission_service)),
-        count_callback_(std::move(count_callback)) {}
-
-  ~LocalNetworkAccessPermission() override {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  }
-
-  bool ShouldRequestPermission(
-      const webrtc::SocketAddress& candidate_address) override {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-    const auto target_address_space = FromSocketAddress(candidate_address);
-    auto request_type = GetLocalNetworkAccessRequestType(
-        originator_address_space_, target_address_space);
-    base::UmaHistogramEnumeration(
-        "WebRTC.PeerConnection.LocalNetworkAccess.RequestType", request_type);
-    count_callback_.Run(request_type);
-
-    if (!RuntimeEnabledFeatures::LocalNetworkAccessWebRTCEnabled()) {
-      return false;
-    }
-
-    const bool is_less_public = network::IsLessPublicAddressSpace(
-        target_address_space, originator_address_space_);
-
-    if (network::features::kLocalNetworkAccessChecksWebRTCLoopbackOnly.Get()) {
-      return candidate_address.IsLoopbackIP() && is_less_public;
-    }
-
-    return is_less_public;
-  }
-
-  void RequestPermission(
-      const webrtc::SocketAddress& candidate_address,
-      absl::AnyInvocable<void(webrtc::LocalNetworkAccessPermissionStatus)>
-          callback) override {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-    CHECK(RuntimeEnabledFeatures::LocalNetworkAccessWebRTCEnabled());
-
-    mojom::blink::PermissionName permission_name =
-        mojom::blink::PermissionName::LOCAL_NETWORK_ACCESS;
-    if (base::FeatureList::IsEnabled(
-            network::features::kLocalNetworkAccessChecksSplitPermissions)) {
-      network::mojom::IPAddressSpace target_address_space =
-          FromSocketAddress(candidate_address);
-      if (target_address_space == network::mojom::IPAddressSpace::kLoopback) {
-        permission_name = mojom::blink::PermissionName::LOOPBACK_NETWORK;
-      } else {
-        permission_name = mojom::blink::PermissionName::LOCAL_NETWORK;
-      }
-    }
-
-    callback_ = std::move(callback);
-    permission_service_->RequestPermission(
-        CreatePermissionDescriptor(permission_name),
-        /*user_gesture=*/false,
-        BindRepeating(
-            &LocalNetworkAccessPermission::OnPermissionRequested,
-            // This is safe because this class owns `permission_service_` which
-            // won't call its callback after its destroyed.
-            base::Unretained(this)));
-  }
-
-  void OnPermissionRequested(mojom::blink::PermissionStatus status) {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-    switch (status) {
-      case mojom::blink::PermissionStatus::GRANTED:
-        callback_(webrtc::LocalNetworkAccessPermissionStatus::kGranted);
-        break;
-      case mojom::blink::PermissionStatus::ASK:
-      // Treat ASK i.e. the user closing the prompt, as denied.
-      case mojom::blink::PermissionStatus::DENIED:
-        callback_(webrtc::LocalNetworkAccessPermissionStatus::kDenied);
-        break;
-    }
-  }
-
-  absl::AnyInvocable<void(webrtc::LocalNetworkAccessPermissionStatus)>
-      callback_;
-  const network::mojom::IPAddressSpace originator_address_space_;
-  mojo::Remote<mojom::blink::PermissionService> permission_service_;
-  blink::CrossThreadRepeatingFunction<void(LocalNetworkAccessRequestType)>
-      count_callback_;
-
-  THREAD_CHECKER(thread_checker_);
-
-  base::WeakPtrFactory<LocalNetworkAccessPermission> weak_ptr_factory_{this};
-};
-
-class LocalNetworkAccessPermissionFactory final
-    : public webrtc::LocalNetworkAccessPermissionFactoryInterface {
- public:
-  explicit LocalNetworkAccessPermissionFactory(
-      PeerConnectionDependencyFactory* factory)
-      : factory_(factory),
-        originator_address_space_(factory->DomWindow()
-                                      ->GetPolicyContainer()
-                                      ->GetPolicies()
-                                      .ip_address_space),
-        main_thread_task_runner_(
-            factory->DomWindow()->GetTaskRunner(TaskType::kNetworking)) {}
-
-  std::unique_ptr<webrtc::LocalNetworkAccessPermissionInterface> Create()
-      override {
-    mojo::Remote<mojom::blink::PermissionService> permission_service;
-    PostCrossThreadTask(
-        *main_thread_task_runner_.get(), FROM_HERE,
-        CrossThreadBindOnce(
-            &PeerConnectionDependencyFactory::BindPermissionService,
-            MakeUnwrappingCrossThreadWeakHandle(factory_),
-            permission_service.BindNewPipeAndPassReceiver()));
-
-    return std::make_unique<LocalNetworkAccessPermission>(
-        originator_address_space_, std::move(permission_service),
-        BindPostTask(
-            main_thread_task_runner_,
-            CrossThreadBindRepeating(
-                &PeerConnectionDependencyFactory::CountLocalNetworkAccess,
-                MakeUnwrappingCrossThreadWeakHandle(factory_))));
-  }
-
- private:
-  // Use a WeakHandle to allow the factory to be garbage collected.
-  //
-  // Binding BindPermissionService with a CrossThreadHandle, would cause
-  // PeerConnectionDependencyFactory to not be garbage-collected and leak, so
-  // we use a CrossThreadWeakHandle instead.
-  CrossThreadWeakHandle<PeerConnectionDependencyFactory> factory_;
-  network::mojom::IPAddressSpace originator_address_space_;
-  scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner_;
 };
 
 // Encapsulates process-wide static dependencies used by
@@ -970,8 +761,6 @@ PeerConnectionDependencyFactory::CreatePeerConnection(
     dependencies.allocator = CreatePortAllocator(web_frame);
   }
   dependencies.async_dns_resolver_factory = CreateAsyncDnsResolverFactory();
-  dependencies.lna_permission_factory =
-      std::make_unique<LocalNetworkAccessPermissionFactory>(this);
   auto pc_or_error = GetPcFactory()->CreatePeerConnectionOrError(
       config, std::move(dependencies));
   if (pc_or_error.ok()) {
@@ -1075,8 +864,7 @@ PeerConnectionDependencyFactory::CreatePortAllocator(
   }
 
   auto port_allocator = std::make_unique<P2PPortAllocator>(
-      std::move(network_manager), socket_factory_.get(), port_config,
-      std::make_unique<LocalNetworkAccessPermissionFactory>(this));
+      std::move(network_manager), socket_factory_.get(), port_config);
   if (IsValidPortRange(min_port, max_port))
     port_allocator->SetPortRange(min_port, max_port);
 
@@ -1281,58 +1069,6 @@ void PeerConnectionDependencyFactory::Trace(Visitor* visitor) const {
 std::unique_ptr<webrtc::Metronome>
 PeerConnectionDependencyFactory::CreateDecodeMetronome() {
   return StaticDeps().CreateDecodeMetronome();
-}
-
-void PeerConnectionDependencyFactory::BindPermissionService(
-    mojo::PendingReceiver<mojom::blink::PermissionService> permission_service) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  auto* execution_context = GetExecutionContext();
-  if (!execution_context) {
-    return;
-  }
-
-  execution_context->GetBrowserInterfaceBroker().GetInterface(
-      std::move(permission_service));
-}
-
-std::unique_ptr<webrtc::LocalNetworkAccessPermissionFactoryInterface>
-PeerConnectionDependencyFactory::
-    CreateLocalNetworkAccessPermissionFactoryForTesting() {
-  return std::make_unique<LocalNetworkAccessPermissionFactory>(this);
-}
-
-void PeerConnectionDependencyFactory::CountLocalNetworkAccess(
-    LocalNetworkAccessRequestType request_type) {
-  UseCounter::Count(DomWindow(),
-                    mojom::blink::WebFeature::kWebRTCLocalNetworkAccessCheck);
-
-  switch (request_type) {
-    // To same or more public cases:
-    case LocalNetworkAccessRequestType::kUnknown:
-    case LocalNetworkAccessRequestType::kPublicToPublic:
-    case LocalNetworkAccessRequestType::kLocalToPublic:
-    case LocalNetworkAccessRequestType::kLocalToLocal:
-    case LocalNetworkAccessRequestType::kLoopbackToPublic:
-    case LocalNetworkAccessRequestType::kLoopbackToLocal:
-    case LocalNetworkAccessRequestType::kLoopbackToLoopback:
-      return;
-    // To less public cases:
-    case LocalNetworkAccessRequestType::kPublicToLocal:
-      UseCounter::Count(
-          DomWindow(),
-          mojom::blink::WebFeature::kWebRTCLocalNetworkAccessPublicToLocal);
-      return;
-    case LocalNetworkAccessRequestType::kPublicToLoopback:
-      UseCounter::Count(
-          DomWindow(),
-          mojom::blink::WebFeature::kWebRTCLocalNetworkAccessPublicToLoopback);
-      return;
-    case LocalNetworkAccessRequestType::kLocalToLoopback:
-      UseCounter::Count(
-          DomWindow(),
-          mojom::blink::WebFeature::kWebRTCLocalNetworkAccessLocalToLoopback);
-      return;
-  }
 }
 
 }  // namespace blink

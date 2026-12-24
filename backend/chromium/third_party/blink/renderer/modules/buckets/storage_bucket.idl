@@ -16,14 +16,10 @@
 
   [CallWith=ScriptState, Measure] Promise<StorageEstimate> estimate();
 
-  [CallWith=ScriptState, RuntimeEnabled=StorageBucketsDurability, Measure] Promise<StorageBucketDurability> durability();
-
   [CallWith=ScriptState, Measure] Promise<undefined> setExpires(DOMHighResTimeStamp expires);
   [CallWith=ScriptState, Measure] Promise<DOMHighResTimeStamp?> expires();
 
   [SameObject, Measure] readonly attribute IDBFactory indexedDB;
-
-  [SameObject, RuntimeEnabled=StorageBucketsLocks, Measure] readonly attribute LockManager locks;
 
   [SameObject, RaisesException, Measure] readonly attribute CacheStorage caches;
 

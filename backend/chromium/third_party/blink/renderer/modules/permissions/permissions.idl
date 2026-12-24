@@ -10,9 +10,4 @@
     RuntimeEnabled=Permissions
 ] interface Permissions {
     [CallWith=ScriptState, RaisesException, Measure] Promise<PermissionStatus> query(object permission);
-
-    // Non standard APIs
-    [RuntimeEnabled=PermissionsRequestRevoke, CallWith=ScriptState, RaisesException, Measure] Promise<PermissionStatus> request(object permissions);
-    [RuntimeEnabled=PermissionsRequestRevoke, CallWith=ScriptState, RaisesException, Measure] Promise<PermissionStatus> revoke(object permission);
-    [RuntimeEnabled=PermissionsRequestRevoke, CallWith=ScriptState, RaisesException, Measure] Promise<sequence<PermissionStatus>> requestAll(sequence<object> permissions);
 };

@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/hash_map.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_hash.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -102,7 +101,6 @@ const char kMediaStreamRenderToAssociatedSink[] =
     "chromeRenderToAssociatedSink";
 // RenderToAssociatedSink will be going away some time.
 const char kEchoCancellation[] = "echoCancellation";
-const char kDisableLocalEcho[] = "disableLocalEcho";
 // Google-specific constraint keys for a local video source (getUserMedia).
 const char kNoiseReduction[] = "googNoiseReduction";
 
@@ -198,10 +196,6 @@ static void ParseOldStyleNames(
       // represented as an enum, and cause type errors.
       // https://crbug.com/576582
       result.media_stream_source.SetExact(constraint.value_);
-    } else if (constraint.name_ == kDisableLocalEcho &&
-               RuntimeEnabledFeatures::
-                   DesktopCaptureDisableLocalEchoControlEnabled()) {
-      result.disable_local_echo.SetExact(ToBoolean(constraint.value_));
     } else if (constraint.name_ == kMediaStreamSourceId ||
                constraint.name_ == kMediaStreamSourceInfoId) {
       result.device_id.SetExact(constraint.value_);
@@ -709,22 +703,6 @@ bool ValidateAndCopyConstraintSet(
                           constraint_buffer.background_blur);
   }
 
-  if (constraints_in->hasBackgroundSegmentationMask()) {
-    CopyBooleanConstraint(constraints_in->backgroundSegmentationMask(),
-                          naked_treatment,
-                          constraint_buffer.background_segmentation_mask);
-  }
-
-  if (constraints_in->hasEyeGazeCorrection()) {
-    CopyBooleanConstraint(constraints_in->eyeGazeCorrection(), naked_treatment,
-                          constraint_buffer.eye_gaze_correction);
-  }
-
-  if (constraints_in->hasFaceFraming()) {
-    CopyBooleanConstraint(constraints_in->faceFraming(), naked_treatment,
-                          constraint_buffer.face_framing);
-  }
-
   if (constraints_in->hasDisplaySurface()) {
     if (!ValidateAndCopyStringConstraint(
             constraints_in->displaySurface(), naked_treatment,
@@ -1066,17 +1044,6 @@ void ConvertConstraintSet(const MediaTrackConstraintSetPlatform& input,
   if (!input.background_blur.IsUnconstrained()) {
     output->setBackgroundBlur(
         ConvertBoolean(input.background_blur, naked_treatment));
-  }
-  if (!input.background_segmentation_mask.IsUnconstrained()) {
-    output->setBackgroundSegmentationMask(
-        ConvertBoolean(input.background_segmentation_mask, naked_treatment));
-  }
-  if (!input.eye_gaze_correction.IsUnconstrained()) {
-    output->setEyeGazeCorrection(
-        ConvertBoolean(input.eye_gaze_correction, naked_treatment));
-  }
-  if (!input.face_framing.IsUnconstrained()) {
-    output->setFaceFraming(ConvertBoolean(input.face_framing, naked_treatment));
   }
   if (!input.suppress_local_audio_playback.IsUnconstrained()) {
     output->setSuppressLocalAudioPlayback(

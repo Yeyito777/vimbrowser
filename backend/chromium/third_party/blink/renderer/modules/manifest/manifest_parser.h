@@ -568,12 +568,6 @@ class MODULES_EXPORT ManifestParser {
   mojom::blink::ManifestLaunchHandlerPtr ParseLaunchHandler(
       const JSONObject* object);
 
-  // Parses the 'translations' field of the manifest as defined in:
-  // https://github.com/WICG/manifest-incubations/blob/gh-pages/translations-explainer.md
-  // Returns empty map if parsing fails.
-  HashMap<String, mojom::blink::ManifestTranslationItemPtr> ParseTranslations(
-      const JSONObject* object);
-
   // Parses the 'tab_strip' field of the manifest as defined in:
   // https://github.com/WICG/manifest-incubations/blob/gh-pages/tabbed-mode-explainer.md
   mojom::blink::ManifestTabStripPtr ParseTabStrip(const JSONObject* object);

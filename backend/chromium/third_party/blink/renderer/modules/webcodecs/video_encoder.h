@@ -31,7 +31,6 @@ struct VideoEncoderOutput;
 
 namespace blink {
 
-class VideoEncoderBuffer;
 class VideoEncoderConfig;
 class VideoEncoderInit;
 class VideoEncoderEncodeOptions;
@@ -83,9 +82,6 @@ class MODULES_EXPORT VideoEncoder : public EncoderBase<VideoEncoderTraits> {
 
   static ScriptPromise<VideoEncoderSupport>
   isConfigSupported(ScriptState*, const VideoEncoderConfig*, ExceptionState&);
-
-  HeapVector<Member<VideoEncoderBuffer>> getAllFrameBuffers(ScriptState*,
-                                                            ExceptionState&);
 
   // EventTarget interface
   const AtomicString& InterfaceName() const override;
@@ -181,9 +177,6 @@ class MODULES_EXPORT VideoEncoder : public EncoderBase<VideoEncoderTraits> {
     media::VideoTransformation transformation;
   };
   base::flat_map<base::TimeDelta, FrameMetadata> frame_metadata_;
-
-  // Buffers returned by getAllFrameBuffers()
-  HeapVector<Member<VideoEncoderBuffer>> frame_reference_buffers_;
 
   // The transformation corresponding to the last input received by
   // ProcessEncode(). Used to request a key frame.

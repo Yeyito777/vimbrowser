@@ -8,7 +8,6 @@
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/active_script_wrappable_creation_key.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_storage_bucket_durability.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_storage_estimate.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.h"
 #include "third_party/blink/renderer/core/dom/dom_exception.h"
@@ -92,26 +91,6 @@ ScriptPromise<StorageEstimate> StorageBucket::estimate(
 
   remote_->Estimate(BindOnce(&StorageBucket::DidGetEstimate,
                              WrapPersistent(this), WrapPersistent(resolver)));
-  return promise;
-}
-
-ScriptPromise<V8StorageBucketDurability> StorageBucket::durability(
-    ScriptState* script_state) {
-  auto* resolver =
-      MakeGarbageCollected<ScriptPromiseResolver<V8StorageBucketDurability>>(
-          script_state);
-  auto promise = resolver->Promise();
-
-  // The context may be destroyed and the mojo connection unbound. However the
-  // object may live on, reject any requests after the context is destroyed.
-  if (!remote_.is_bound()) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kInvalidStateError));
-    return promise;
-  }
-
-  remote_->Durability(BindOnce(&StorageBucket::DidGetDurability,
-                               WrapPersistent(this), WrapPersistent(resolver)));
   return promise;
 }
 
@@ -272,26 +251,6 @@ void StorageBucket::DidGetEstimate(
   StorageUsageDetails* details = StorageUsageDetails::Create();
   estimate->setUsageDetails(details);
   resolver->Resolve(estimate);
-}
-
-void StorageBucket::DidGetDurability(
-    ScriptPromiseResolver<V8StorageBucketDurability>* resolver,
-    mojom::blink::BucketDurability durability,
-    bool success) {
-  if (!success) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kUnknownError,
-        "Unknown error occurred while getting durability."));
-    return;
-  }
-
-  if (durability == mojom::blink::BucketDurability::kRelaxed) {
-    resolver->Resolve(
-        V8StorageBucketDurability(V8StorageBucketDurability::Enum::kRelaxed));
-  } else {
-    resolver->Resolve(
-        V8StorageBucketDurability(V8StorageBucketDurability::Enum::kStrict));
-  }
 }
 
 void StorageBucket::DidSetExpires(ScriptPromiseResolver<IDLUndefined>* resolver,

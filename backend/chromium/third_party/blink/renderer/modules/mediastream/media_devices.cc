@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_audio_output_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_capture_handle_config.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_display_media_stream_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_media_device_kind.h"
@@ -65,7 +64,6 @@
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/mediastream/webrtc_uma_histograms.h"
 #include "third_party/blink/renderer/platform/region_capture_crop_id.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
@@ -237,16 +235,6 @@ void PromiseResolverCallbacks<MediaStream>::OnSuccessImpl<MediaStream>(
   }
 }
 
-template <>
-template <>
-void PromiseResolverCallbacks<IDLSequence<MediaStream>>::OnSuccessImpl<
-    IDLSequence<MediaStream>>(const MediaStreamVector& streams,
-                              CaptureController* capture_controller) {
-  DCHECK(!streams.empty());
-  DCHECK_EQ(UserMediaRequestType::kAllScreensMedia, media_type_);
-  resolver_->Resolve(streams);
-}
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class DisplayCapturePolicyResult {
@@ -332,26 +320,13 @@ bool TransientActivationRequirementSatisfied(LocalDOMWindow* window) {
     return false;  // Err on the side of caution. Intentionally neglect UMA.
   }
 
-  if (LocalFrame::HasTransientUserActivation(frame) ||
-      (RuntimeEnabledFeatures::
-           CapabilityDelegationDisplayCaptureRequestEnabled() &&
-       window->IsDisplayCaptureRequestTokenActive())) {
+  if (LocalFrame::HasTransientUserActivation(frame)) {
     RecordUma(GetDisplayMediaTransientActivation::kPresent);
     return true;
   }
 
-  if (!RuntimeEnabledFeatures::GetDisplayMediaRequiresUserActivationEnabled()) {
-    RecordUma(GetDisplayMediaTransientActivation::kMissingButFeatureDisabled);
-    return true;
-  }
-
-  if (!settings->GetRequireTransientActivationForGetDisplayMedia()) {
-    RecordUma(GetDisplayMediaTransientActivation::kMissingButPolicyOverrides);
-    return true;
-  }
-
-  RecordUma(GetDisplayMediaTransientActivation::kMissing);
-  return false;
+  RecordUma(GetDisplayMediaTransientActivation::kMissingButFeatureDisabled);
+  return true;
 }
 
 bool IsExtensionScreenSharingFunctionCall(const MediaStreamConstraints* options,
@@ -668,61 +643,6 @@ ScriptPromise<IDLResolvedType> MediaDevices::SendUserMediaRequest(
   return promise;
 }
 
-ScriptPromise<IDLSequence<MediaStream>> MediaDevices::getAllScreensMedia(
-    ScriptState* script_state,
-    ExceptionState& exception_state) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  auto tracer = std::make_unique<ScopedMediaStreamTracer>(
-      "MediaDevices.GetAllScreensMedia");
-
-  // This timeout of base::Seconds(6) is an initial value and based on the data
-  // in Media.MediaDevices.GetAllScreensMedia.Latency, it should be iterated
-  // upon.
-  // Records the `Media.MediaDevices.GetAllScreensMedia.Result2` histogram.
-  auto* resolver = MakeGarbageCollected<ScriptPromiseResolverWithTracker<
-      UserMediaRequestResult, IDLSequence<MediaStream>>>(
-      script_state, "Media.MediaDevices.GetAllScreensMedia", base::Seconds(6));
-  resolver->SetResultSuffix("Result3");
-  auto promise = resolver->Promise();
-
-  ExecutionContext* const context = GetExecutionContext();
-  if (!context) {
-    resolver->RecordAndThrowDOMException(
-        exception_state, DOMExceptionCode::kInvalidStateError,
-        "No media device client available; is this a detached window?",
-        UserMediaRequestResult::kContextDestroyed);
-    return promise;
-  }
-
-  const bool capture_allowed_by_permissions_policy = context->IsFeatureEnabled(
-      network::mojom::PermissionsPolicyFeature::kAllScreensCapture,
-      ReportOptions::kReportOnFailure);
-
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetAllScreensMedia.AllScreensCapturePolicyResult",
-      capture_allowed_by_permissions_policy
-          ? DisplayCapturePolicyResult::kAllowed
-          : DisplayCapturePolicyResult::kDisallowed);
-
-  if (context->IsIsolatedContext() && !capture_allowed_by_permissions_policy) {
-    resolver->RecordAndThrowDOMException(
-        exception_state, DOMExceptionCode::kNotAllowedError,
-        "Access to the feature \"all-screenscapture\" is disallowed by "
-        "permissions policy.",
-        UserMediaRequestResult::kNotAllowedError);
-    return promise;
-  }
-
-  CHECK(context->IsIsolatedContext());
-
-  MediaStreamConstraints* constraints = MediaStreamConstraints::Create();
-  constraints->setVideo(
-      MakeGarbageCollected<V8UnionBooleanOrMediaTrackConstraints>(true));
-  return SendUserMediaRequest(UserMediaRequestType::kAllScreensMedia, resolver,
-                              constraints, exception_state, std::move(tracer));
-}
-
 ScriptPromise<MediaStream> MediaDevices::getDisplayMedia(
     ScriptState* script_state,
     const DisplayMediaStreamOptions* options,
@@ -808,94 +728,6 @@ ScriptPromise<MediaStream> MediaDevices::getDisplayMedia(
 
   return SendUserMediaRequest(UserMediaRequestType::kDisplayMedia, resolver,
                               constraints, exception_state, std::move(tracer));
-}
-
-ScriptPromise<MediaDeviceInfo> MediaDevices::selectAudioOutput(
-    ScriptState* script_state,
-    const AudioOutputOptions* options,
-    ExceptionState& exception_state) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  LocalDOMWindow* window = LocalDOMWindow::From(script_state);
-
-  if (!script_state->ContextIsValid() || !window || !window->GetFrame()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kAbortError,
-        "No local DOM window; is this a detached window?");
-    return EmptyPromise();
-  }
-  auto* resolver = MakeGarbageCollected<ScriptPromiseResolverWithTracker<
-      AudioOutputSelectionResult, MediaDeviceInfo>>(
-      script_state, "Media.MediaDevices.SelectAudioOutput", base::Seconds(8));
-  if (!LocalFrame::HasTransientUserActivation(window->GetFrame())) {
-    resolver->Reject<DOMException>(
-        MakeGarbageCollected<DOMException>(
-            DOMExceptionCode::kInvalidStateError,
-            "selectAudioOutput() requires transient "
-            "activation (user gesture)."),
-        AudioOutputSelectionResult::kNoUserActivation);
-    return resolver->Promise();
-  }
-
-  GetDispatcherHost(window->GetFrame())
-      .SelectAudioOutput(
-          options->hasDeviceId() ? options->deviceId() : String(),
-          BindOnce(&MediaDevices::OnSelectAudioOutputResult,
-                   WrapPersistent(this), WrapPersistent(resolver)));
-
-  return resolver->Promise();
-}
-
-void MediaDevices::OnSelectAudioOutputResult(
-    ScriptPromiseResolverWithTracker<AudioOutputSelectionResult,
-                                     MediaDeviceInfo>* resolver,
-    mojom::blink::SelectAudioOutputResultPtr result) {
-  if (result->status == mojom::blink::AudioOutputStatus::kSuccess) {
-    MediaDeviceInfo* media_device_info = MakeGarbageCollected<MediaDeviceInfo>(
-        String::FromUTF8(result->device_info.device_id),
-        String::FromUTF8(result->device_info.label),
-        String::FromUTF8(result->device_info.group_id),
-        mojom::MediaDeviceType::kMediaAudioOutput);
-    resolver->Resolve(media_device_info, AudioOutputSelectionResult::kSuccess);
-    return;
-  } else {
-    String error_message;
-    DOMExceptionCode exception_code = DOMExceptionCode::kUnknownError;
-    AudioOutputSelectionResult result_enum =
-        AudioOutputSelectionResult::kOtherError;
-
-    switch (result->status) {
-      case mojom::blink::AudioOutputStatus::kNoPermission:
-        error_message = "Permission denied to select audio output.";
-        exception_code = DOMExceptionCode::kNotAllowedError;
-        result_enum = AudioOutputSelectionResult::kPermissionDenied;
-        break;
-      case mojom::blink::AudioOutputStatus::kNoDevices:
-        error_message = "No audio output devices found.";
-        exception_code = DOMExceptionCode::kNotFoundError;
-        result_enum = AudioOutputSelectionResult::kNoDevices;
-        break;
-      case mojom::blink::AudioOutputStatus::kNotSupported:
-        error_message = "Audio output is not supported.";
-        exception_code = DOMExceptionCode::kInvalidStateError;
-        result_enum = AudioOutputSelectionResult::kNotSupported;
-        break;
-      case mojom::blink::AudioOutputStatus::kNoUserActivation:
-        error_message =
-            "selectAudioOutput() requires transient activation (user gesture).";
-        exception_code = DOMExceptionCode::kInvalidStateError;
-        result_enum = AudioOutputSelectionResult::kNoUserActivation;
-        break;
-      default:
-        error_message =
-            "An unknown error occurred during audio output selection.";
-        exception_code = DOMExceptionCode::kUnknownError;
-        result_enum = AudioOutputSelectionResult::kOtherError;
-    }
-
-    resolver->Reject<DOMException>(
-        MakeGarbageCollected<DOMException>(exception_code, error_message),
-        result_enum);
-  }
 }
 
 void MediaDevices::setCaptureHandleConfig(ScriptState* script_state,

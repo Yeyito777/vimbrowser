@@ -70,7 +70,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_button_panel_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_consts.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_current_time_display_element.h"
-#include "third_party/blink/renderer/modules/media_controls/elements/media_control_display_cutout_fullscreen_button_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_download_button_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_elements_helper.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_fullscreen_button_element.h"
@@ -95,7 +94,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_track_selector_menu_button_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_volume_control_container_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_volume_slider_element.h"
-#include "third_party/blink/renderer/modules/media_controls/media_controls_display_cutout_delegate.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_media_event_listener.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_resource_loader.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_shared_helper.h"
@@ -359,11 +357,9 @@ MediaControlsImpl::MediaControlsImpl(HTMLMediaElement& media_element)
       picture_in_picture_button_(nullptr),
       animated_arrow_container_element_(nullptr),
       fullscreen_button_(nullptr),
-      display_cutout_fullscreen_button_(nullptr),
       download_button_(nullptr),
       media_event_listener_(
           MakeGarbageCollected<MediaControlsMediaEventListener>(this)),
-      display_cutout_delegate_(nullptr),
       hide_media_controls_timer_(
           media_element.GetDocument().GetTaskRunner(TaskType::kInternalMedia),
           this,
@@ -404,14 +400,6 @@ MediaControlsImpl* MediaControlsImpl::Create(HTMLMediaElement& media_element,
   controls->SetShadowPseudoId(AtomicString("-webkit-media-controls"));
   controls->InitializeControls();
   controls->Reset();
-
-  if (MediaControlsDisplayCutoutDelegate::IsEnabled() &&
-      IsA<HTMLVideoElement>(media_element)) {
-    // Initialize the pinch gesture to expand into the display cutout feature.
-    controls->display_cutout_delegate_ =
-        MakeGarbageCollected<MediaControlsDisplayCutoutDelegate>(
-            To<HTMLVideoElement>(media_element));
-  }
 
   MediaControlsResourceLoader::InjectMediaControlsUAStyleSheet();
 
@@ -478,7 +466,6 @@ MediaControlsImpl* MediaControlsImpl::Create(HTMLMediaElement& media_element,
 //  +-MediaControlTextTrackListItemSubtitles
 //       (-internal-media-controls-text-track-list-kind-subtitles)
 // +-MediaControlDisplayCutoutFullscreenElement
-//       (-internal-media-controls-display-cutout-fullscreen-button)
 void MediaControlsImpl::InitializeControls() {
   if (ShouldShowVideoControls()) {
     loading_panel_ =
@@ -488,11 +475,6 @@ void MediaControlsImpl::InitializeControls() {
 
   overlay_enclosure_ =
       MakeGarbageCollected<MediaControlOverlayEnclosureElement>(*this);
-
-  if (RuntimeEnabledFeatures::MediaControlsOverlayPlayButtonEnabled()) {
-    overlay_play_button_ =
-        MakeGarbageCollected<MediaControlOverlayPlayButtonElement>(*this);
-  }
 
   ParserAppendChild(overlay_enclosure_);
 
@@ -536,13 +518,6 @@ void MediaControlsImpl::InitializeControls() {
         MakeGarbageCollected<MediaControlPictureInPictureButtonElement>(*this);
     picture_in_picture_button_->SetIsWanted(
         ShouldShowPictureInPictureButton(MediaElement()));
-  }
-
-  if (RuntimeEnabledFeatures::DisplayCutoutAPIEnabled() &&
-      IsA<HTMLVideoElement>(MediaElement())) {
-    display_cutout_fullscreen_button_ =
-        MakeGarbageCollected<MediaControlDisplayCutoutFullscreenButtonElement>(
-            *this);
   }
 
   fullscreen_button_ =
@@ -643,8 +618,6 @@ void MediaControlsImpl::PopulatePanel() {
   Element* button_panel = panel_;
   if (ShouldShowVideoControls()) {
     MaybeParserAppendChild(panel_, scrubbing_message_);
-    if (display_cutout_fullscreen_button_)
-      panel_->ParserAppendChild(display_cutout_fullscreen_button_);
 
     MaybeParserAppendChild(panel_, overlay_play_button_);
     panel_->ParserAppendChild(media_button_panel_);
@@ -693,8 +666,6 @@ Node::InsertionNotificationRequest MediaControlsImpl::InsertedInto(
   // m_windowEventListener doesn't need to be re-attached as it's only needed
   // when a menu is visible.
   media_event_listener_->Attach();
-  if (display_cutout_delegate_)
-    display_cutout_delegate_->Attach();
 
   if (!resize_observer_) {
     resize_observer_ = ResizeObserver::Create(
@@ -855,8 +826,6 @@ void MediaControlsImpl::RemovedFrom(ContainerNode& insertion_point) {
   Hide();
 
   media_event_listener_->Detach();
-  if (display_cutout_delegate_)
-    display_cutout_delegate_->Detach();
 
   if (resize_observer_) {
     resize_observer_->disconnect();
@@ -1908,8 +1877,6 @@ void MediaControlsImpl::OnLoadedMetadata() {
 
 void MediaControlsImpl::OnEnteredFullscreen() {
   fullscreen_button_->SetIsFullscreen(true);
-  if (display_cutout_fullscreen_button_)
-    display_cutout_fullscreen_button_->SetIsWanted(true);
 
   StopHideMediaControlsTimer();
   StartHideMediaControlsTimer();
@@ -1917,8 +1884,6 @@ void MediaControlsImpl::OnEnteredFullscreen() {
 
 void MediaControlsImpl::OnExitedFullscreen() {
   fullscreen_button_->SetIsFullscreen(false);
-  if (display_cutout_fullscreen_button_)
-    display_cutout_fullscreen_button_->SetIsWanted(false);
 
   HidePopupMenu();
   StopHideMediaControlsTimer();
@@ -2237,11 +2202,9 @@ void MediaControlsImpl::Trace(Visitor* visitor) const {
   visitor->Trace(overflow_menu_);
   visitor->Trace(overflow_list_);
   visitor->Trace(media_event_listener_);
-  visitor->Trace(display_cutout_delegate_);
   visitor->Trace(hide_media_controls_timer_);
   visitor->Trace(media_button_panel_);
   visitor->Trace(loading_panel_);
-  visitor->Trace(display_cutout_fullscreen_button_);
   visitor->Trace(volume_control_container_);
   visitor->Trace(text_track_manager_);
   MediaControls::Trace(visitor);

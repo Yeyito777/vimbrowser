@@ -5,8 +5,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_WAKE_LOCK_WAKE_LOCK_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_WAKE_LOCK_WAKE_LOCK_H_
 
-#include <array>
-
 #include "base/gtest_prod_util.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
@@ -54,11 +52,9 @@ class MODULES_EXPORT WakeLock final : public ScriptWrappable,
   // While this could be part of request() itself, having it as a separate
   // function makes testing (which uses a custom ScriptPromiseResolverBase) a
   // lot easier.
-  void DoRequest(V8WakeLockType::Enum,
-                 ScriptPromiseResolver<WakeLockSentinel>*);
+  void DoRequest(ScriptPromiseResolver<WakeLockSentinel>*);
 
-  void DidReceivePermissionResponse(V8WakeLockType::Enum,
-                                    ScriptPromiseResolver<WakeLockSentinel>*,
+  void DidReceivePermissionResponse(ScriptPromiseResolver<WakeLockSentinel>*,
                                     mojom::blink::PermissionStatus);
 
   // ExecutionContextLifecycleObserver implementation
@@ -73,9 +69,8 @@ class MODULES_EXPORT WakeLock final : public ScriptWrappable,
   HeapMojoRemote<mojom::blink::PermissionService> permission_service_;
 
   // https://w3c.github.io/screen-wake-lock/#dfn-activelocks
-  // An ordered map of wake lock types to a list of WakeLockSentinel objects
-  // associated with this Document.
-  std::array<Member<WakeLockManager>, V8WakeLockType::kEnumSize> managers_;
+  // The WakeLockSentinel objects associated with this Document.
+  Member<WakeLockManager> manager_;
 
   FRIEND_TEST_ALL_PREFIXES(WakeLockSentinelTest, ContextDestruction);
   FRIEND_TEST_ALL_PREFIXES(WakeLockTest, RequestWakeLockGranted);

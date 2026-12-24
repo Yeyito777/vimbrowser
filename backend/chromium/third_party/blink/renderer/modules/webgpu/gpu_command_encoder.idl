@@ -48,9 +48,6 @@
         GPUBuffer destination,
         GPUSize64 destinationOffset);
 
-    [RuntimeEnabled=WebGPUExperimentalFeatures, NoAllocDirectCall, RaisesException]
-    void writeTimestamp(GPUQuerySet querySet, GPUSize32 queryIndex);
-
     [NoAllocDirectCall] void clearBuffer(
         GPUBuffer buffer,
         optional GPUSize64 offset = 0,

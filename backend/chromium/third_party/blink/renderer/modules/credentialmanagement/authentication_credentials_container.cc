@@ -284,14 +284,8 @@ void OnPreventSilentAccessComplete(
   resolver->Resolve();
 }
 
-
 bool IsImmediateGetRequest(const ExecutionContext& context,
                            const CredentialRequestOptions& options) {
-  if (RuntimeEnabledFeatures::WebAuthenticationImmediateGetEnabled(&context) &&
-      options.hasUiMode() &&
-      options.uiMode() == V8CredentialUiModeRequirement::Enum::kImmediate) {
-    return true;
-  }
   return false;
 }
 
@@ -630,14 +624,6 @@ void AuthenticationCredentialsContainer::GetForIdentity(
       }
     }
 
-    if (blink::RuntimeEnabledFeatures::FedCmIdPRegistrationEnabled() &&
-        blink::RuntimeEnabledFeatures::FedCmMultipleIdentityProvidersEnabled(
-            context) &&
-        provider->configURL() == "any") {
-      identity_provider_ptrs.push_back(std::move(identity_provider));
-      continue;
-    }
-
     // TODO(kenrb): Add some renderer-side validation here, such as
     // validating |provider|, and making sure the calling context is legal.
     // Some of this has not been spec'd yet.
@@ -681,15 +667,10 @@ void AuthenticationCredentialsContainer::GetForIdentity(
   CredentialMediationRequirement mediation_requirement;
   switch (options.mediation().AsEnum()) {
     case V8CredentialMediationRequirement::Enum::kConditional:
-      if (RuntimeEnabledFeatures::FedCmAutofillEnabled()) {
-        mediation_requirement = CredentialMediationRequirement::kConditional;
-      } else {
-        resolver->Reject(MakeGarbageCollected<DOMException>(
-            DOMExceptionCode::kNotSupportedError,
-            "Conditional mediation is not supported for this credential type"));
-        return;
-      }
-      break;
+      resolver->Reject(MakeGarbageCollected<DOMException>(
+          DOMExceptionCode::kNotSupportedError,
+          "Conditional mediation is not supported for this credential type"));
+      return;
     case V8CredentialMediationRequirement::Enum::kSilent:
       mediation_requirement = CredentialMediationRequirement::kSilent;
       break;

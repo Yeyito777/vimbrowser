@@ -520,9 +520,6 @@ class ImageCaptureDeviceState {
     std::optional<DoubleRangeWithBoolSupportSet> zoom_intersection_;
     std::optional<BoolSet> torch_intersection_;
     std::optional<BoolSet> background_blur_intersection_;
-    std::optional<BoolSet> background_segmentation_mask_intersection_;
-    std::optional<BoolSet> eye_gaze_correction_intersection_;
-    std::optional<BoolSet> face_framing_intersection_;
   };
 
   ImageCaptureDeviceState(const DeviceInfo& device,
@@ -598,19 +595,8 @@ class ImageCaptureDeviceState {
                                failed_constraint_name) &&
           TryToApplyConstraint(
               constraint_set.background_blur, background_blur_set_,
-              result->background_blur_intersection_, failed_constraint_name) &&
-          TryToApplyConstraint(
-              constraint_set.background_segmentation_mask,
-              background_segmentation_mask_set_,
-              result->background_segmentation_mask_intersection_,
-              failed_constraint_name) &&
-          TryToApplyConstraint(constraint_set.eye_gaze_correction,
-                               eye_gaze_correction_set_,
-                               result->eye_gaze_correction_intersection_,
-                               failed_constraint_name) &&
-          TryToApplyConstraint(constraint_set.face_framing, face_framing_set_,
-                               result->face_framing_intersection_,
-                               failed_constraint_name))) {
+              result->background_blur_intersection_,
+              failed_constraint_name))) {
       result.reset();
     }
 
@@ -664,16 +650,6 @@ class ImageCaptureDeviceState {
     if (result.background_blur_intersection_.has_value()) {
       background_blur_set_ = *result.background_blur_intersection_;
     }
-    if (result.background_segmentation_mask_intersection_.has_value()) {
-      background_segmentation_mask_set_ =
-          *result.background_segmentation_mask_intersection_;
-    }
-    if (result.eye_gaze_correction_intersection_.has_value()) {
-      eye_gaze_correction_set_ = *result.eye_gaze_correction_intersection_;
-    }
-    if (result.face_framing_intersection_.has_value()) {
-      face_framing_set_ = *result.face_framing_intersection_;
-    }
   }
 
   double Fitness(const MediaTrackConstraintSetPlatform& basic_constraint_set) {
@@ -697,12 +673,7 @@ class ImageCaptureDeviceState {
            PanTiltZoomFitness(basic_constraint_set) +
            BoolSetFitness(basic_constraint_set.torch, torch_set_) +
            BoolSetFitness(basic_constraint_set.background_blur,
-                          background_blur_set_) +
-           BoolSetFitness(basic_constraint_set.background_segmentation_mask,
-                          background_segmentation_mask_set_) +
-           BoolSetFitness(basic_constraint_set.eye_gaze_correction,
-                          eye_gaze_correction_set_) +
-           BoolSetFitness(basic_constraint_set.face_framing, face_framing_set_);
+                          background_blur_set_);
   }
 
   std::optional<ImageCaptureDeviceSettings> SelectSettings(
@@ -738,22 +709,13 @@ class ImageCaptureDeviceState {
     settings->torch = SelectSetting(basic_constraint_set.torch, torch_set_);
     settings->background_blur = SelectSetting(
         basic_constraint_set.background_blur, background_blur_set_);
-    settings->background_segmentation_mask =
-        SelectSetting(basic_constraint_set.background_segmentation_mask,
-                      background_segmentation_mask_set_);
-    settings->eye_gaze_correction = SelectSetting(
-        basic_constraint_set.eye_gaze_correction, eye_gaze_correction_set_);
-    settings->face_framing =
-        SelectSetting(basic_constraint_set.face_framing, face_framing_set_);
-
     if (!(settings->exposure_compensation || settings->exposure_time ||
           settings->color_temperature || settings->iso ||
           settings->brightness || settings->contrast || settings->saturation ||
           settings->sharpness || settings->focus_distance ||
           settings->expose_pan_tilt_zoom_support || settings->pan ||
           settings->tilt || settings->zoom || settings->torch ||
-          settings->background_blur || settings->background_segmentation_mask ||
-          settings->eye_gaze_correction || settings->face_framing)) {
+          settings->background_blur)) {
       settings.reset();
     }
 
@@ -922,9 +884,6 @@ class ImageCaptureDeviceState {
   DoubleRangeWithBoolSupportSet zoom_set_;
   BoolSet torch_set_;
   BoolSet background_blur_set_;
-  BoolSet background_segmentation_mask_set_;
-  BoolSet eye_gaze_correction_set_;
-  BoolSet face_framing_set_;
 
   std::optional<bool> expose_pan_tilt_zoom_support_;
 };

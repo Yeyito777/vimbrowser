@@ -17,19 +17,15 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_credential_disconnect_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_credential_request_options_context.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_credential_request_options_mode.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_account.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_config.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_field.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_request_options.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_identity_provider_request_options_format.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_identity_user_info.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_login_status_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_union_identityproviderfield_usvstring.h"
 #include "third_party/blink/renderer/platform/bindings/enumeration_base.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 namespace mojo {
 
 using blink::mojom::blink::IdentityCredentialDisconnectOptions;
@@ -40,10 +36,6 @@ using blink::mojom::blink::IdentityProviderRequestOptions;
 using blink::mojom::blink::IdentityProviderRequestOptionsPtr;
 using blink::mojom::blink::IdentityUserInfo;
 using blink::mojom::blink::IdentityUserInfoPtr;
-using blink::mojom::blink::LoginStatusAccount;
-using blink::mojom::blink::LoginStatusAccountPtr;
-using blink::mojom::blink::LoginStatusOptions;
-using blink::mojom::blink::LoginStatusOptionsPtr;
 using blink::mojom::blink::RpContext;
 using blink::mojom::blink::RpMode;
 
@@ -67,26 +59,12 @@ TypeConverter<IdentityProviderRequestOptionsPtr,
   auto mojo_options = IdentityProviderRequestOptions::New();
   mojo_options->config = IdentityProviderConfig::New();
   CHECK(options.hasConfigURL());
-  if (blink::RuntimeEnabledFeatures::FedCmIdPRegistrationEnabled() &&
-      options.configURL() == "any") {
-    mojo_options->config->from_idp_registration_api = true;
-    // We only set the `type` if `configURL` is 'any'.
-    if (options.hasType()) {
-      mojo_options->config->type = options.type();
-    }
-  } else {
-    mojo_options->config->config_url = blink::KURL(options.configURL());
-  }
+  mojo_options->config->config_url = blink::KURL(options.configURL());
   mojo_options->config->client_id = options.getClientIdOr("");
 
   mojo_options->nonce = options.getNonceOr("");
   mojo_options->login_hint = options.getLoginHintOr("");
   mojo_options->domain_hint = options.getDomainHintOr("");
-  if (options.hasFormat()) {
-    // Only one format type is supported at the time and the bindings code
-    // verifies that the correct one was specified.
-    mojo_options->format = blink::mojom::blink::Format::kSdJwt;
-  }
 
   // We do not need to check whether authz is enabled because the bindings
   // code will check that for us due to the RuntimeEnabled= flag in the IDL.
@@ -172,54 +150,4 @@ TypeConverter<IdentityCredentialDisconnectOptionsPtr,
   return mojo_disconnect_options;
 }
 
-
-LoginStatusAccountPtr
-TypeConverter<LoginStatusAccountPtr, blink::IdentityProviderAccount>::Convert(
-    const blink::IdentityProviderAccount& account_profile) {
-  auto mojo_profile = blink::mojom::blink::LoginStatusAccount::New();
-
-  mojo_profile->id = account_profile.id();
-  mojo_profile->email = account_profile.email();
-  mojo_profile->name = account_profile.name();
-
-  if (account_profile.hasGivenName()) {
-    mojo_profile->given_name = account_profile.givenName();
-  }
-  if (account_profile.hasPicture()) {
-    mojo_profile->picture = blink::KURL(account_profile.picture());
-  }
-
-  return mojo_profile;
-}
-
-LoginStatusOptionsPtr
-TypeConverter<LoginStatusOptionsPtr, blink::LoginStatusOptions>::Convert(
-    const blink::LoginStatusOptions& options) {
-  auto mojo_options = blink::mojom::blink::LoginStatusOptions::New();
-  if (options.hasAccounts()) {
-    for (const auto& blink_account : options.accounts()) {
-      mojo_options->accounts.push_back(
-          mojo::ConvertTo<LoginStatusAccountPtr>(*blink_account.Get()));
-    }
-  }
-
-  if (options.hasExpiration()) {
-    mojo_options->expiration = base::Milliseconds(options.expiration());
-  }
-
-  return mojo_options;
-}
-
-// static
-blink::mojom::blink::FedCmRedirectMethod
-TypeConverter<blink::mojom::blink::FedCmRedirectMethod,
-              blink::V8ResolveRedirectRequestMethod>::
-    Convert(const blink::V8ResolveRedirectRequestMethod& method) {
-  switch (method.AsEnum()) {
-    case blink::V8ResolveRedirectRequestMethod::Enum::kGET:
-      return blink::mojom::blink::FedCmRedirectMethod::kGet;
-    case blink::V8ResolveRedirectRequestMethod::Enum::kPOST:
-      return blink::mojom::blink::FedCmRedirectMethod::kPost;
-  }
-}
 }  // namespace mojo

@@ -41,15 +41,6 @@ class GPUBuffer : public DawnObject<wgpu::Buffer> {
   void Trace(Visitor* visitor) const override;
 
   // gpu_buffer.idl {{{
-  void mapSync(ScriptState* script_state,
-               uint32_t mode,
-               uint64_t offset,
-               ExceptionState& exception_state);
-  void mapSync(ScriptState* script_state,
-               uint32_t mode,
-               uint64_t offset,
-               uint64_t size,
-               ExceptionState& exception_state);
   ScriptPromise<IDLUndefined> mapAsync(ScriptState* script_state,
                                        uint32_t mode,
                                        uint64_t offset,
@@ -76,11 +67,6 @@ class GPUBuffer : public DawnObject<wgpu::Buffer> {
   void DetachMappedArrayBuffers(v8::Isolate* isolate);
 
  private:
-  void MapSyncImpl(ScriptState* script_state,
-                   uint32_t mode,
-                   uint64_t offset,
-                   std::optional<uint64_t> size,
-                   ExceptionState& exception_state);
   ScriptPromise<IDLUndefined> MapAsyncImpl(ScriptState* script_state,
                                            uint32_t mode,
                                            uint64_t offset,

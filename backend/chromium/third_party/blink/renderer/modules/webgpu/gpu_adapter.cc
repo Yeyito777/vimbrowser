@@ -15,14 +15,11 @@
 #include "third_party/blink/renderer/modules/webgpu/gpu_adapter_info.h"
 #include "third_party/blink/renderer/modules/webgpu/gpu_device.h"
 #include "third_party/blink/renderer/modules/webgpu/gpu_device_lost_info.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu_memory_heap_info.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu_subgroup_matrix_config.h"
 #include "third_party/blink/renderer/modules/webgpu/gpu_supported_features.h"
 #include "third_party/blink/renderer/modules/webgpu/gpu_supported_limits.h"
 #include "third_party/blink/renderer/modules/webgpu/string_utils.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/webgpu_callback.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -120,27 +117,9 @@ GPUAdapterInfo* GPUAdapter::CreateAdapterInfoForAdapter() {
   bool is_fallback_adapter = adapter_type_ == wgpu::AdapterType::CPU;
 
   GPUAdapterInfo* info;
-  if (RuntimeEnabledFeatures::WebGPUDeveloperFeaturesEnabled()) {
-    // If WebGPU developer features have been enabled then provide all available
-    // adapter info values.
-    info = MakeGarbageCollected<GPUAdapterInfo>(
-        vendor_, architecture_, subgroup_min_size_, subgroup_max_size_,
-        is_fallback_adapter, device_, description_, driver_,
-        FromDawnEnum(backend_type_), FromDawnEnum(adapter_type_),
-        d3d_shader_model_, vk_driver_version_, FromDawnEnum(power_preference_));
-
-    // SAFETY: Required from caller
-    const auto memory_heaps_span =
-        UNSAFE_BUFFERS(base::span<const wgpu::MemoryHeapInfo>(
-            memory_heaps_.heapInfo, memory_heaps_.heapCount));
-    for (const auto& m : memory_heaps_span) {
-      info->AppendMemoryHeapInfo(MakeGarbageCollected<GPUMemoryHeapInfo>(m));
-    }
-  } else {
-    info = MakeGarbageCollected<GPUAdapterInfo>(
-        vendor_, architecture_, subgroup_min_size_, subgroup_max_size_,
-        is_fallback_adapter);
-  }
+  info = MakeGarbageCollected<GPUAdapterInfo>(
+      vendor_, architecture_, subgroup_min_size_, subgroup_max_size_,
+      is_fallback_adapter);
 
   // SAFETY: Required from caller
   const auto subgroup_matrix_configs_span =
@@ -256,16 +235,6 @@ ScriptPromise<GPUDevice> GPUAdapter::requestDevice(
 
   // Use a set to prevent duplicate features.
   HashSet<wgpu::FeatureName> required_features_set;
-  // The ShaderModuleCompilationOptions feature is required only if the adapter
-  // has the ShaderModuleCompilationOptions feature and the user has enabled the
-  // WebGPUDeveloperFeatures flag. It is needed to control
-  // strict math during shader module compilation.
-  if (RuntimeEnabledFeatures::WebGPUDeveloperFeaturesEnabled() &&
-      GetHandle().HasFeature(
-          wgpu::FeatureName::ShaderModuleCompilationOptions)) {
-    required_features_set.insert(
-        wgpu::FeatureName::ShaderModuleCompilationOptions);
-  }
   if (descriptor->hasRequiredFeatures()) {
     for (const V8GPUFeatureName& f : descriptor->requiredFeatures()) {
       // If the feature is not a valid feature reject with a type error.

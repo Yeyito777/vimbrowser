@@ -761,23 +761,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   // leaf node in the accessibility tree. It includes <input> and <textarea>.
   virtual int TextOffsetInFormattingContext(int offset) const;
 
-  // For all inline text boxes and atomic text fields. For all other object
-  // types, returns |offset|.
-  //
-  // For inline text boxes: Translates the given character offset to the
-  // equivalent offset in the object's static text or line break parent. If this
-  // object is somehow not a descendant of a block flow in the layout tree,
-  // returns the given offset.
-  //
-  // For example, if the given offset is 0, this would return the number of
-  // characters, excluding any collapsed white space found in the DOM, from the
-  // start of the inline text box's static text parent.
-  //
-  // For atomic text fields: Simply returns |offset|, because atomic text fields
-  // have no collapsed white space and so no translation from a DOM to an
-  // accessible text offset is necessary.
-  virtual int TextOffsetInContainer(int offset) const;
-
   // Properties of interactive elements.
   ax::mojom::blink::DefaultActionVerb Action() const;
   ax::mojom::blink::CheckedState CheckedState() const;
@@ -1010,17 +993,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   // Find first ancestor or |this| that matches.
   const AXObject* AncestorMenuListOption() const;
   const AXObject* AncestorMenuList() const;
-
-  // Helper for scroll markers in tabs mode.
-  // Returns true if the node is inside an inactive ::scroll-marker tab in tabs
-  // mode. Which is either being an originating element for a ::scroll-marker
-  // that is not selected, or being inside such an element.
-  virtual bool ComputeIsIgnoredAsInsideInactiveScrollMarkerTab() const {
-    return false;
-  }
-  bool InsideInactiveScrollMarkerTab() const {
-    return cached_is_ignored_as_inside_inactive_scroll_marker_tab_;
-  }
 
   // ARIA live-region features.
   bool IsLiveRegionRoot() const;  // Any live region, including polite="off".
@@ -1603,7 +1575,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   void SerializeChildTreeID(ui::AXNodeData* node_data) const;
   void SerializeChooserPopupAttributes(ui::AXNodeData* node_data) const;
   void SerializeColorAttributes(ui::AXNodeData* node_data) const;
-  void SerializeImplicitActions(ui::AXNodeData* node_data) const;
   void SerializeElementAttributes(ui::AXNodeData* node_data) const;
   void SerializeHTMLNonStandardAttributesForJAWS(
       ui::AXNodeData* node_data) const;
@@ -1693,7 +1664,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   bool cached_is_in_menu_list_subtree_ : 1 = false;
   // True if this object is inside the originating element for an inactive
   // ::scroll-marker in tabs mode (non-::column case).
-  bool cached_is_ignored_as_inside_inactive_scroll_marker_tab_ : 1 = false;
   bool always_load_inline_text_boxes_ : 1 = false;  // Used for Android only.
   std::optional<bool> cached_is_on_screen_;
 

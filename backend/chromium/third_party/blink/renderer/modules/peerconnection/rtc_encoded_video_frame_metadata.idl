@@ -12,6 +12,4 @@ dictionary RTCEncodedVideoFrameMetadata : RTCEncodedFrameMetadata {
     unsigned short height;
     unsigned long spatialIndex;
     unsigned long temporalIndex;
-    [RuntimeEnabled=RTCEncodedVideoFrameAdditionalMetadata]
-    long long timestamp;     // Presentation timestamp, microseconds.
 };

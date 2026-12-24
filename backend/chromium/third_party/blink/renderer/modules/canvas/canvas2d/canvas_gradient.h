@@ -29,8 +29,6 @@
 
 #include <memory>
 
-#include "third_party/blink/renderer/bindings/modules/v8/v8_color_interpolation_method.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_hue_interpolation_method.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
 #include "third_party/blink/renderer/platform/graphics/gradient.h"
@@ -62,32 +60,8 @@ class MODULES_EXPORT CanvasGradient final : public ScriptWrappable {
 
   void addColorStop(double value, const String& color, ExceptionState&);
 
-  V8ColorInterpolationMethod colorInterpolationMethod() const {
-    return color_interpolation_method_;
-  }
-  void setColorInterpolationMethod(
-      const V8ColorInterpolationMethod& color_interpolation_method);
-
-  V8HueInterpolationMethod hueInterpolationMethod() const {
-    return hue_interpolation_method_;
-  }
-  void setHueInterpolationMethod(
-      const V8HueInterpolationMethod& hue_interpolation_method);
-
-  bool premultipliedAlpha() const { return premultiplied_alpha_; }
-  void setPremultipliedAlpha(bool premultiplied_alpha) {
-    premultiplied_alpha_ = premultiplied_alpha;
-    gradient_->SetPremultipliedAlphaForInterpolation(premultiplied_alpha);
-  }
-
  private:
   std::unique_ptr<Gradient> gradient_;
-
-  V8ColorInterpolationMethod color_interpolation_method_{
-      V8ColorInterpolationMethod::Enum::kSRGB};
-  V8HueInterpolationMethod hue_interpolation_method_{
-      V8HueInterpolationMethod::Enum::kShorter};
-  bool premultiplied_alpha_ = false;
 };
 
 }  // namespace blink

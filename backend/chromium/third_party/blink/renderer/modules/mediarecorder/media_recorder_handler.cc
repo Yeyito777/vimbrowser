@@ -17,7 +17,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/system/sys_info.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
@@ -52,8 +51,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_code.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
-#include "third_party/blink/renderer/platform/media_capabilities/web_media_capabilities_info.h"
-#include "third_party/blink/renderer/platform/media_capabilities/web_media_configuration.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_component.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_descriptor.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_source.h"
@@ -72,17 +69,6 @@ BASE_FEATURE(kMediaRecorderSeekableWebm, base::FEATURE_ENABLED_BY_DEFAULT);
 namespace {
 
 constexpr double kDefaultVideoFrameRate = 30.0;
-
-// Encoding smoothness depends on a number of parameters, namely: frame rate,
-// resolution, hardware support availability, platform and IsLowEndDevice(); to
-// simplify calculations we compare the amount of pixels per second (i.e.
-// resolution times frame rate). Software based encoding on Desktop can run
-// fine up and until HD resolution at 30fps, whereas if IsLowEndDevice() we set
-// the cut at VGA at 30fps (~27Mpps and ~9Mpps respectively).
-// TODO(mcasas): The influence of the frame rate is not exactly linear, so this
-// threshold might be oversimplified, https://crbug.com/709181.
-const float kNumPixelsPerSecondSmoothnessThresholdLow = 640 * 480 * 30.0;
-const float kNumPixelsPerSecondSmoothnessThresholdHigh = 1280 * 720 * 30.0;
 
 #if BUILDFLAG(USE_PROPRIETARY_CODECS) || \
     BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
@@ -260,8 +246,6 @@ const char* MediaRecorderHandler::StringFromCanSupportMimeTypeCaller(
       return "MediaRecorderCtor";
     case CanSupportMimeTypeCaller::kIsTypeSupported:
       return "IsTypeSupported";
-    case CanSupportMimeTypeCaller::kEncodingInfo:
-      return "EncodingInfo";
     default:
       return "Test";
   }
@@ -717,62 +701,6 @@ void MediaRecorderHandler::MaybeFlush() {
   if (memory_muxer_delegate_) {
     memory_muxer_delegate_->FlushAndDisableSeeking();
   }
-}
-
-void MediaRecorderHandler::EncodingInfo(
-    const WebMediaConfiguration& configuration,
-    OnMediaCapabilitiesEncodingInfoCallback callback) {
-  DCHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(configuration.video_configuration ||
-         configuration.audio_configuration);
-
-  std::unique_ptr<WebMediaCapabilitiesInfo> info(
-      new WebMediaCapabilitiesInfo());
-
-  // TODO(mcasas): Support the case when both video and audio configurations are
-  // specified: https://crbug.com/709181.
-  String mime_type;
-  String codec;
-  if (configuration.video_configuration) {
-    mime_type = configuration.video_configuration->mime_type;
-    codec = configuration.video_configuration->codec;
-  } else {
-    mime_type = configuration.audio_configuration->mime_type;
-    codec = configuration.audio_configuration->codec;
-  }
-
-  info->supported = CanSupportMimeType(mime_type, codec,
-                                       CanSupportMimeTypeCaller::kEncodingInfo);
-
-  if (configuration.video_configuration && info->supported) {
-    VideoTrackRecorder::CodecProfile codec_profile =
-        VideoStringToCodecProfile(codec);
-    const bool is_likely_accelerated =
-        VideoTrackRecorderImpl::CanUseAcceleratedEncoder(
-            codec_profile, configuration.video_configuration->width,
-            configuration.video_configuration->height,
-            configuration.video_configuration->framerate);
-
-    const float pixels_per_second =
-        configuration.video_configuration->width *
-        configuration.video_configuration->height *
-        configuration.video_configuration->framerate;
-    // Encoding is considered |smooth| up and until the pixels per second
-    // threshold or if it's likely to be accelerated.
-    const float threshold = base::SysInfo::IsLowEndDevice()
-                                ? kNumPixelsPerSecondSmoothnessThresholdLow
-                                : kNumPixelsPerSecondSmoothnessThresholdHigh;
-    info->smooth = is_likely_accelerated || pixels_per_second <= threshold;
-
-    // TODO(mcasas): revisit what |power_efficient| means
-    // https://crbug.com/709181.
-    info->power_efficient = info->smooth;
-  }
-  DVLOG(1) << "type: " << mime_type.Ascii() << ", params:" << codec.Ascii()
-           << " is" << (info->supported ? " supported" : " NOT supported")
-           << " and" << (info->smooth ? " smooth" : " NOT smooth");
-
-  std::move(callback).Run(std::move(info));
 }
 
 String MediaRecorderHandler::ActualMimeType() {

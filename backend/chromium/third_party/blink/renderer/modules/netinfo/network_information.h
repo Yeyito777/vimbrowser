@@ -18,7 +18,6 @@
 namespace blink {
 
 class NavigatorBase;
-class V8ConnectionType;
 class V8EffectiveConnectionType;
 
 class NetworkInformation final
@@ -38,8 +37,6 @@ class NetworkInformation final
   explicit NetworkInformation(NavigatorBase&);
   ~NetworkInformation() override;
 
-  V8ConnectionType type() const;
-  double downlinkMax() const;
   V8EffectiveConnectionType effectiveType();
   uint32_t rtt();
   double downlink();
@@ -87,12 +84,6 @@ class NetworkInformation final
   const String Host() const;
 
   void MaybeShowWebHoldbackConsoleMsg();
-
-  // Touched only on context thread.
-  WebConnectionType type_;
-
-  // Touched only on context thread.
-  double downlink_max_mbps_;
 
   // Current effective connection type, which is the connection type whose
   // typical performance is most similar to the measured performance of the

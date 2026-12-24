@@ -15,7 +15,6 @@ namespace blink {
 
 class PostMessageOptions;
 class ScriptState;
-class V8ClientLifecycleState;
 class V8ClientType;
 class V8ContextFrameType;
 
@@ -31,7 +30,6 @@ class MODULES_EXPORT ServiceWorkerClient : public ScriptWrappable {
   V8ClientType type() const;
   V8ContextFrameType frameType(ScriptState*) const;
   String id() const { return uuid_; }
-  V8ClientLifecycleState lifecycleState() const;
   void postMessage(ScriptState*,
                    const ScriptValue& message,
                    HeapVector<ScriptObject> transfer,
@@ -49,7 +47,6 @@ class MODULES_EXPORT ServiceWorkerClient : public ScriptWrappable {
   const String url_;
   const mojom::ServiceWorkerClientType type_;
   const mojom::RequestContextFrameType frame_type_;
-  const mojom::ServiceWorkerClientLifecycleState lifecycle_state_;
 };
 
 }  // namespace blink

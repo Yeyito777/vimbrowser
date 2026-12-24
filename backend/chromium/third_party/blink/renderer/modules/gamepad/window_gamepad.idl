@@ -7,5 +7,4 @@
 ] partial interface mixin WindowEventHandlers {
     [RuntimeEnabled=GamepadWindowEventHandlers] attribute EventHandler ongamepadconnected;
     [RuntimeEnabled=GamepadWindowEventHandlers] attribute EventHandler ongamepaddisconnected;
-    [RuntimeEnabled=GamepadRawInputChangeEvent] attribute EventHandler ongamepadrawinputchanged;
 };

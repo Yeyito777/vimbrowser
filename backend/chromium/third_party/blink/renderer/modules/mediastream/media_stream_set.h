@@ -24,21 +24,16 @@ class MODULES_EXPORT MediaStreamSet final
   static MediaStreamSet* Create(
       ExecutionContext* context,
       const GCedMediaStreamDescriptorVector& stream_descriptors,
-      UserMediaRequestType request_type,
       MediaStreamSetInitializedCallback callback);
 
   MediaStreamSet(ExecutionContext* context,
                  const GCedMediaStreamDescriptorVector& stream_descriptors,
-                 UserMediaRequestType request_type,
                  MediaStreamSetInitializedCallback callback);
   ~MediaStreamSet() = default;
 
   void Trace(Visitor*) const override;
 
  private:
-  void InitializeGetAllScreensMediaStreams(
-      ExecutionContext* context,
-      const GCedMediaStreamDescriptorVector& stream_descriptors);
   void OnMediaStreamInitialized(MediaStream*);
   void OnMediaStreamSetInitialized();
 

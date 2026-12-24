@@ -685,47 +685,6 @@ AXObjectType DetermineAXObjectType(const Node* node,
   return is_layout_relevant ? kCreateFromLayout : kCreateFromNode;
 }
 
-const int kSizeMb = 1000000;
-const int kSize10Mb = 10 * kSizeMb;
-const int kSizeGb = 1000 * kSizeMb;
-const int kBucketCount = 100;
-
-void LogNodeDataSizeDistribution(
-    const ui::AXNodeData::AXNodeDataSize& node_data_size) {
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.Int",
-      base::saturated_cast<int>(node_data_size.int_attribute_size), 1,
-      kSize10Mb, kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.Float",
-      base::saturated_cast<int>(node_data_size.float_attribute_size), 1,
-      kSize10Mb, kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.Bool",
-      base::saturated_cast<int>(node_data_size.bool_attribute_size), 1, kSizeMb,
-      kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.String",
-      base::saturated_cast<int>(node_data_size.string_attribute_size), 1,
-      kSizeGb, kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.IntList",
-      base::saturated_cast<int>(node_data_size.int_list_attribhute_size), 1,
-      kSize10Mb, kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.StringList",
-      base::saturated_cast<int>(node_data_size.string_list_attribute_size), 1,
-      kSizeGb, kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.HTML",
-      base::saturated_cast<int>(node_data_size.html_attribute_size), 1, kSizeGb,
-      kBucketCount);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Accessibility.Performance.AXObjectCacheImpl.Incremental.ChildIds",
-      base::saturated_cast<int>(node_data_size.child_ids_size), 1, kSize10Mb,
-      kBucketCount);
-}
-
 // Rreturns true if `layout_object`represent a text that is all white spaces and
 // is all collapsed. This means that this object will not be accessed by an
 // InlineCursor.
@@ -6013,15 +5972,6 @@ void AXObjectCacheImpl::SerializeEntireTreeAndDispose(
 
     CHECK(success)
         << "Serializer failed. Should have hit CHECK inside of serializer.";
-
-    if (RuntimeEnabledFeatures::
-            AccessibilitySerializationSizeMetricsEnabled()) {
-      // For a tree snapshot, we don't break down by type.
-      UMA_HISTOGRAM_CUSTOM_COUNTS(
-          "Accessibility.Performance.AXObjectCacheImpl.Snapshot",
-          base::saturated_cast<int>(response->ByteSize()), 1, kSizeGb,
-          kBucketCount);
-    }
   }
   Dispose();
 }
@@ -6076,7 +6026,6 @@ void AXObjectCacheImpl::GetUpdatesAndEventsForSerialization(
     CHECK(plugin_serializer_.get());
     plugin_serializer_->Reset();
   }
-  ui::AXNodeData::AXNodeDataSize node_data_size;
   for (auto& current_dirty_object : pending_objects_to_serialize_) {
     const AXObject* obj = current_dirty_object->obj;
 
@@ -6153,19 +6102,6 @@ void AXObjectCacheImpl::GetUpdatesAndEventsForSerialization(
     // If there's a plugin, force the tree data to be generated in every
     // message so the plugin can merge its own tree data changes.
     AddPluginTreeToUpdate(&update);
-
-    if (RuntimeEnabledFeatures::
-            AccessibilitySerializationSizeMetricsEnabled()) {
-      update.AccumulateSize(node_data_size);
-    }
-  }
-
-  if (RuntimeEnabledFeatures::AccessibilitySerializationSizeMetricsEnabled()) {
-    LogNodeDataSizeDistribution(node_data_size);
-    UMA_HISTOGRAM_CUSTOM_COUNTS(
-        "Accessibility.Performance.AXObjectCacheImpl.Incremental",
-        base::saturated_cast<int>(node_data_size.ByteSize()), 1, kSizeGb,
-        kBucketCount);
   }
 
   // Loop over each event and generate an updated event message.
@@ -6556,27 +6492,6 @@ void AXObjectCacheImpl::HandleScrollPositionChanged(
   Node* node = GetClosestNodeForLayoutObject(layout_object);
   if (node) {
     InvalidateBoundingBox(node->GetDomNodeId());
-  }
-}
-
-void AXObjectCacheImpl::HandleScrollMarkerTabSelectionChanged(
-    Element& scroller) {
-  // Traverse all nodes in the scroller's subtree and mark each one dirty.
-  // We use node traversal instead of AX tree traversal because the AX tree
-  // representation may differ from the DOM tree for carousels (e.g., ignored
-  // nodes from inactive tabs are not included in CachedChildren()).
-  // This ensures that when the active tab changes, all affected nodes
-  // (including those that were previously ignored) get their cached values
-  // updated and are properly re-serialized.
-  for (LayoutObject* current = scroller.GetLayoutObject(); current;
-       current = current->NextInPreOrder(scroller.GetLayoutObject())) {
-    if (AXObject* obj = Get(current)) {
-      if (lifecycle_.StateAllowsImmediateTreeUpdates()) {
-        MarkAXObjectDirtyWithCleanLayout(obj);
-      } else {
-        MarkAXObjectDirty(obj);
-      }
-    }
   }
 }
 

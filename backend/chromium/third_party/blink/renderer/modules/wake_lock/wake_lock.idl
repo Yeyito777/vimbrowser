@@ -11,7 +11,7 @@ enum WakeLockType {
 // https://w3c.github.io/screen-wake-lock/#the-wakelock-interface
 [
   SecureContext,
-  Exposed(DedicatedWorker SystemWakeLock, Window WakeLock)
+  Exposed(Window WakeLock)
 ] interface WakeLock {
   [CallWith=ScriptState, RaisesException] Promise<WakeLockSentinel> request(optional WakeLockType type = "screen");
 };

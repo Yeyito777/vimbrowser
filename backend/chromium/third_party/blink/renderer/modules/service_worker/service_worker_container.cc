@@ -277,21 +277,9 @@ ServiceWorkerContainer* ServiceWorkerContainer::From(
     Supplement<ExecutionContext>::ProvideTo(execution_context, container);
     std::unique_ptr<WebServiceWorkerProvider> provider;
 
-    if (execution_context.IsWindow()) {
-      auto& window = To<LocalDOMWindow>(execution_context);
-      if (window.GetFrame() && window.GetFrame()->Client()) {
-        provider = window.GetFrame()->Client()->CreateServiceWorkerProvider();
-      }
-    } else if (execution_context.IsDedicatedWorkerGlobalScope()) {
-      CHECK(base::FeatureList::IsEnabled(
-          blink::features::kServiceWorkerInDedicatedWorker));
-      auto& worker = To<DedicatedWorkerGlobalScope>(execution_context);
-      provider = worker.CreateServiceWorkerProvider();
-    } else {
-      // TODO(https://crbug.com/422940475): Add support for Service Worker
-      // APIs in shared workers.
-      NOTREACHED() << "ServiceWorkerContainer can only be created for a "
-                      "Window or DedicatedWorkerGlobalScope.";
+    auto& window = To<LocalDOMWindow>(execution_context);
+    if (window.GetFrame() && window.GetFrame()->Client()) {
+      provider = window.GetFrame()->Client()->CreateServiceWorkerProvider();
     }
 
     if (provider) {

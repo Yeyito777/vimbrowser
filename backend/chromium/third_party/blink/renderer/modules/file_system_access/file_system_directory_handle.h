@@ -88,13 +88,6 @@ class MODULES_EXPORT FileSystemDirectoryHandle final
       mojo::PendingRemote<mojom::blink::FileSystemAccessTransferToken> other,
       base::OnceCallback<void(mojom::blink::FileSystemAccessErrorPtr, bool)>)
       override;
-  void GetUniqueIdImpl(
-      base::OnceCallback<void(mojom::blink::FileSystemAccessErrorPtr,
-                              const String&)>) override;
-  void GetCloudIdentifiersImpl(
-      base::OnceCallback<void(
-          mojom::blink::FileSystemAccessErrorPtr,
-          Vector<mojom::blink::FileSystemAccessCloudIdentifierPtr>)>) override;
 
   // PairAsyncIterable<FileSystemDirectoryHandle> overrides:
   PairAsyncIterable<FileSystemDirectoryHandle>::IterationSource*
