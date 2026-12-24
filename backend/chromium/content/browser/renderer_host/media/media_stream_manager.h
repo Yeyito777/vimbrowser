@@ -74,14 +74,6 @@ class PreferredAudioOutputDeviceManager;
 class VideoCaptureManager;
 class VideoCaptureProvider;
 
-enum TransferState { KEPT_ALIVE, GOT_OPEN_DEVICE };
-
-struct TransferStatus {
-  TransferState state;
-  base::TimeTicks start_time;
-};
-typedef std::map<const base::UnguessableToken, TransferStatus> TransferMap;
-
 // MediaStreamManager is used to generate and close new media devices, not to
 // start the media flow. The classes requesting new media streams are answered
 // using callbacks.
@@ -131,10 +123,6 @@ class CONTENT_EXPORT MediaStreamManager
       base::RepeatingCallback<void(const std::string& label,
                                    const blink::MediaStreamDevice& device,
                                    int zoom_level)>;
-
-  using GetOpenDeviceCallback =
-      base::OnceCallback<void(blink::mojom::MediaStreamRequestResult result,
-                              blink::mojom::GetOpenDeviceResponsePtr response)>;
 
   // Callback for testing.
   using GenerateStreamTestCallback =
@@ -238,25 +226,6 @@ class CONTENT_EXPORT MediaStreamManager
       DeviceCaptureHandleChangeCallback device_capture_handle_change_callback,
       ZoomLevelChangeCallback zoom_level_change_callback);
 
-  // Accesses an existing open device, identified by |device_session_id|,
-  // and associates it with a new DeviceRequest. This device is then returned by
-  // invoking |get_open_device_callback| asynchronously.
-  void GetOpenDevice(
-      const base::UnguessableToken& device_session_id,
-      const base::UnguessableToken& transfer_id,
-      GlobalRenderFrameHostId requesting_render_frame_host_id,
-      int requester_id,
-      int page_request_id,
-      MediaDeviceSaltAndOrigin salt_and_origin,
-      GetOpenDeviceCallback get_open_device_callback,
-      DeviceStoppedCallback device_stopped_callback,
-      DeviceChangedCallback device_changed_callback,
-      DeviceRequestStateChangeCallback device_request_state_change_callback,
-      DeviceCaptureConfigurationChangeCallback
-          device_capture_configuration_change_callback,
-      DeviceCaptureHandleChangeCallback device_capture_handle_change_callback,
-      ZoomLevelChangeCallback zoom_level_change_callback);
-
   // Cancel an open request identified by |page_request_id| for the given frame.
   // Must be called on the IO thread.
   void CancelRequest(GlobalRenderFrameHostId render_frame_host_id,
@@ -273,11 +242,7 @@ class CONTENT_EXPORT MediaStreamManager
                          int requester_id);
 
   // Closes the stream device for a certain render frame. The stream must have
-  // been opened by a call to GenerateStream or GetOpenDevice. Must be called on
-  // the IO thread. Closing a cloned MediaStreamDevice, created by
-  // GetOpenDevice, doesn't affect the original MediaStreamDevice it was created
-  // from. Similarly, closing the original MediaStreamDevice, created by
-  // GenerateStream, doesn't affect the cloned device.
+  // been opened by a call to GenerateStream. Must be called on the IO thread.
   void StopStreamDevice(GlobalRenderFrameHostId render_frame_host_id,
                         int requester_id,
                         const std::string& device_id,
@@ -393,14 +358,6 @@ class CONTENT_EXPORT MediaStreamManager
   // This method is called when all tracks are started.
   void OnStreamStarted(const std::string& label);
 
-  // Keeps MediaStreamDevice alive to allow transferred tracks to successfully
-  // find and clone it. Returns whether the specified device was found and
-  // successfully kept alive.
-  bool KeepDeviceAliveForTransfer(GlobalRenderFrameHostId render_frame_host_id,
-                                  int requester_id,
-                                  const base::UnguessableToken& session_id,
-                                  const base::UnguessableToken& transfer_id);
-
   void OnCaptureConfigurationChanged(const base::UnguessableToken& session_id);
 
   void OnRegionCaptureRectChanged(
@@ -478,12 +435,10 @@ class CONTENT_EXPORT MediaStreamManager
   class DeviceRequest;
   // Contains data specific for MediaDeviceAccess requests
   class MediaAccessRequest;
-  // Contains common data between GenerateStreams and GetOpenDevice requests
+  // Contains common data needed to create devices for GenerateStreams requests
   class CreateDeviceRequest;
   // Contains data specific for GenerateStreams requests
   class GenerateStreamsRequest;
-  // Contains data specific for GetOpenDevice requests
-  class GetOpenDeviceRequest;
   // Contains data specific for OpenDevice requests
   class OpenDeviceRequest;
 
@@ -567,17 +522,6 @@ class CONTENT_EXPORT MediaStreamManager
       blink::mojom::CapturedSurfaceControlResult& result);
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
-  // Clones an existing device identified by |existing_device_session_id| and
-  // returns it. If no such device is found, it returns std::nullopt.
-  std::optional<blink::MediaStreamDevice> CloneExistingOpenDevice(
-      const base::UnguessableToken& existing_device_session_id,
-      const base::UnguessableToken& transfer_id,
-      const std::string& new_label);
-
-  void UpdateDeviceTransferStatus(DeviceRequest* request,
-                                  const blink::MediaStreamDevice* const device,
-                                  const base::UnguessableToken& transfer_id,
-                                  TransferState transfer_state);
   void CancelRequest(DeviceRequests::const_iterator request_it);
   void DeleteRequest(DeviceRequests::const_iterator request_it);
 
@@ -646,7 +590,6 @@ class CONTENT_EXPORT MediaStreamManager
 
   void FinalizeGenerateStreams(const std::string& label,
                                DeviceRequest* request);
-  void FinalizeGetOpenDevice(const std::string& label, DeviceRequest* request);
   void PanTiltZoomPermissionChecked(
       const std::string& label,
       const std::optional<blink::MediaStreamDevice>& video_device,

@@ -75,10 +75,6 @@ class UserMediaClient::RequestQueue final
 
   void CancelUserMediaRequest(UserMediaRequest* user_media_request);
   void DeleteAllUserMediaRequests();
-  void KeepDeviceAliveForTransfer(
-      base::UnguessableToken session_id,
-      base::UnguessableToken transfer_id,
-      UserMediaProcessor::KeepDeviceAliveForTransferCallback keep_alive_cb);
 
   void Trace(Visitor* visitor) const;
 
@@ -158,16 +154,6 @@ void UserMediaClient::RequestQueue::DeleteAllUserMediaRequests() {
   user_media_processor_->StopAllProcessing();
   is_processing_request_ = false;
   pending_requests_.clear();
-}
-
-void UserMediaClient::RequestQueue::KeepDeviceAliveForTransfer(
-    base::UnguessableToken session_id,
-    base::UnguessableToken transfer_id,
-    UserMediaProcessor::KeepDeviceAliveForTransferCallback keep_alive_cb) {
-  // KeepDeviceAliveForTransfer is safe to call even during an ongoing request,
-  // so doesn't need to be queued
-  user_media_processor_->KeepDeviceAliveForTransfer(session_id, transfer_id,
-                                                    std::move(keep_alive_cb));
 }
 
 void UserMediaClient::RequestQueue::Trace(Visitor* visitor) const {
@@ -466,14 +452,6 @@ UserMediaClient* UserMediaClient::From(LocalDOMWindow* window) {
     Supplement<LocalDOMWindow>::ProvideTo(*window, client);
   }
   return client;
-}
-
-void UserMediaClient::KeepDeviceAliveForTransfer(
-    base::UnguessableToken session_id,
-    base::UnguessableToken transfer_id,
-    UserMediaProcessor::KeepDeviceAliveForTransferCallback keep_alive_cb) {
-  pending_display_requests_->KeepDeviceAliveForTransfer(
-      session_id, transfer_id, std::move(keep_alive_cb));
 }
 
 UserMediaClient::RequestQueue* UserMediaClient::GetRequestQueue(

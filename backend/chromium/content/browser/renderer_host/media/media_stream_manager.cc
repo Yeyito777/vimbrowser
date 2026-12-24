@@ -104,7 +104,6 @@ using ::blink::MediaStreamRequestType;
 using ::blink::StreamControls;
 using ::blink::TrackControls;
 using ::blink::mojom::CapturedSurfaceControlResult;
-using ::blink::mojom::GetOpenDeviceResponse;
 using ::blink::mojom::MediaStreamRequestResult;
 using ::blink::mojom::MediaStreamType;
 using ::blink::mojom::StreamSelectionInfo;
@@ -194,8 +193,6 @@ const char* RequestTypeToString(blink::MediaStreamRequestType type) {
       return "MEDIA_DEVICE_UPDATE";
     case blink::MEDIA_GENERATE_STREAM:
       return "MEDIA_GENERATE_STREAM";
-    case blink::MEDIA_GET_OPEN_DEVICE:
-      return "MEDIA_GET_OPEN_DEVICE";
     case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY:
       return "MEDIA_OPEN_DEVICE_PEPPER_ONLY";
     default:
@@ -502,16 +499,11 @@ class MediaStreamManager::DeviceRequest {
             std::move(audio_stream_selection_info_ptr)),
         salt_and_origin(std::move(salt_and_origin)),
         device_stopped_callback(std::move(device_stopped_callback)),
-        should_stop_in_future_(
-            /*size=*/static_cast<size_t>(MediaStreamType::NUM_MEDIA_TYPES),
-            /*value=*/false),
         state_(/*size=*/static_cast<size_t>(MediaStreamType::NUM_MEDIA_TYPES),
                /*value=*/MEDIA_REQUEST_STATE_NOT_REQUESTED),
         devices_opened_count_(
             /*size=*/static_cast<size_t>(MediaStreamType::NUM_MEDIA_TYPES),
             /*value=*/0u),
-        transfer_status_map_(
-            /*size=*/static_cast<size_t>(MediaStreamType::NUM_MEDIA_TYPES)),
         request_type_(request_type),
         stream_controls_(stream_controls),
         audio_type_(MediaStreamType::NO_SERVICE),
@@ -670,15 +662,6 @@ class MediaStreamManager::DeviceRequest {
     }
   }
 
-  bool ShouldStopInFuture(MediaStreamType stream_type) {
-    return should_stop_in_future_[static_cast<int>(stream_type)];
-  }
-
-  void SetShouldStopInFuture(MediaStreamType stream_type,
-                             bool should_be_stopped) {
-    should_stop_in_future_[static_cast<int>(stream_type)] = should_be_stopped;
-  }
-
   MediaRequestState state(MediaStreamType stream_type) const {
     return state_[static_cast<int>(stream_type)];
   }
@@ -693,36 +676,6 @@ class MediaStreamManager::DeviceRequest {
 
   size_t devices_opened_count(MediaStreamType stream_type) const {
     return devices_opened_count_[static_cast<int>(stream_type)];
-  }
-
-  std::optional<TransferState> GetTransferState(
-      MediaStreamType stream_type,
-      const base::UnguessableToken& transfer_id) {
-    const auto& transfer_map =
-        transfer_status_map_[static_cast<int>(stream_type)];
-    auto it = transfer_map.find(transfer_id);
-    if (it == transfer_map.end()) {
-      return std::nullopt;
-    }
-    return it->second.state;
-  }
-
-  void SetTransferState(MediaStreamType stream_type,
-                        const base::UnguessableToken& transfer_id,
-                        TransferState transfer_state) {
-    auto& transfer_map = transfer_status_map_[static_cast<int>(stream_type)];
-    transfer_map[transfer_id] = {transfer_state,
-                                 /*start_time=*/base::TimeTicks::Now()};
-  }
-
-  bool IsTransferMapEmpty(MediaStreamType stream_type) const {
-    return transfer_status_map_[static_cast<int>(stream_type)].empty();
-  }
-
-  void RemoveEntryInTransferMap(MediaStreamType stream_type,
-                                const base::UnguessableToken& transfer_id) {
-    auto& transfer_map = transfer_status_map_[static_cast<int>(stream_type)];
-    transfer_map.erase(transfer_id);
   }
 
   void SetCapturingLinkSecured(bool is_secure) {
@@ -760,9 +713,8 @@ class MediaStreamManager::DeviceRequest {
   }
 
   // TODO(crbug.com/40247147): Remove this method from DeviceRequest when
-  // GenerateStreamRequest::FinalizeRequest and
-  // GetOpenDeviceRequest::FinalizeRequest have been implemented (this should be
-  // an internal callback in those subclasses).
+  // GenerateStreamRequest::FinalizeRequest has been implemented (this should be
+  // an internal callback in that subclass).
   virtual void PanTiltZoomPermissionChecked(const std::string& label,
                                             bool pan_tilt_zoom_allowed) {
     NOTREACHED();
@@ -896,18 +848,11 @@ class MediaStreamManager::DeviceRequest {
   virtual base::WeakPtr<DeviceRequest> GetWeakPtr() = 0;
 
  private:
-
-  // Mark true if the MediaStreamDevice of |MediaStreamType| type should be
-  // stopped but can't at the moment because of ongoing transfers.
-  std::vector<bool> should_stop_in_future_;
   std::vector<MediaRequestState> state_;
   // This vector keeps track of how many devices of a specific |MediaStreamType|
   // were already opened for this request.
   std::vector<size_t> devices_opened_count_;
   std::unique_ptr<MediaStreamRequest> ui_request_;
-  // This vector of map tracks all the ongoing transfers of MediaStreamDevice of
-  // |MediaStreamType| type.
-  std::vector<TransferMap> transfer_status_map_;
   MediaStreamRequestType request_type_;
   StreamControls stream_controls_;
   MediaStreamType audio_type_ = MediaStreamType::NO_SERVICE;
@@ -1290,90 +1235,6 @@ class MediaStreamManager::GenerateStreamsRequest
   base::WeakPtrFactory<DeviceRequest> weak_factory_{this};
 };
 
-class MediaStreamManager::GetOpenDeviceRequest
-    : public MediaStreamManager::CreateDeviceRequest {
- public:
-  GetOpenDeviceRequest(
-      GlobalRenderFrameHostId requesting_render_frame_host_id,
-      int requester_id,
-      int page_request_id,
-      MediaDeviceSaltAndOrigin salt_and_origin,
-      DeviceStoppedCallback device_stopped_callback,
-      DeviceChangedCallback device_changed_callback,
-      DeviceRequestStateChangeCallback device_request_state_change_callback,
-      DeviceCaptureConfigurationChangeCallback
-          device_capture_configuration_change_callback,
-      DeviceCaptureHandleChangeCallback device_capture_handle_change_callback,
-      ZoomLevelChangeCallback zoom_level_change_callback,
-      GetOpenDeviceCallback get_open_device_callback)
-      : CreateDeviceRequest(
-            requesting_render_frame_host_id,
-            requester_id,
-            page_request_id,
-            /*user_gesture=*/false,
-            /*audio_stream_selection_info_ptr=*/nullptr,
-            blink::MEDIA_GET_OPEN_DEVICE,
-            StreamControls(),
-            std::move(salt_and_origin),
-            std::move(device_stopped_callback),
-            std::move(device_changed_callback),
-            std::move(device_request_state_change_callback),
-            std::move(device_capture_configuration_change_callback),
-            std::move(device_capture_handle_change_callback),
-            std::move(zoom_level_change_callback)),
-        get_open_device_callback_(std::move(get_open_device_callback)) {
-    DCHECK(get_open_device_callback_);
-  }
-
-  ~GetOpenDeviceRequest() override {
-    DCHECK_CURRENTLY_ON(BrowserThread::IO);
-    if (get_open_device_callback_) {
-      std::move(get_open_device_callback_)
-          .Run(MediaStreamRequestResult::FAILED_DUE_TO_SHUTDOWN, nullptr);
-    }
-  }
-
-  void PanTiltZoomPermissionChecked(const std::string& label,
-                                    bool pan_tilt_zoom_allowed) override {
-    DCHECK(get_open_device_callback_);
-    // GetOpenDevice is only available with exactly one stream.
-    DCHECK_EQ(stream_devices_set.stream_devices.size(), 1u);
-    const blink::mojom::StreamDevices& stream_devices =
-        *stream_devices_set.stream_devices[0];
-    // GetOpenDevice should return exactly one device, which can be of either
-    // audio or video type.
-    DCHECK_NE(stream_devices.audio_device.has_value(),
-              stream_devices.video_device.has_value());
-    MediaStreamDevice device = blink::IsVideoInputMediaType(video_type())
-                                   ? stream_devices.video_device.value()
-                                   : stream_devices.audio_device.value();
-
-    std::move(get_open_device_callback_)
-        .Run(MediaStreamRequestResult::OK,
-             GetOpenDeviceResponse::New(label, device, pan_tilt_zoom_allowed));
-  }
-
-  void FinalizeRequestFailed(MediaStreamRequestResult result) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::IO);
-    DCHECK(get_open_device_callback_);
-    std::move(get_open_device_callback_).Run(result, /*response=*/nullptr);
-  }
-
- private:
-  base::WeakPtr<DeviceRequest> GetWeakPtr() override {
-    return weak_factory_.GetWeakPtr();
-  }
-
-  // This callback is used by transferred MediaStreamTracks to access and clone
-  // an existing open MediaStreamDevice (identified by its session_id). If the
-  // device is found, it is returned to this callback along with a
-  // MediaStreamRequestResult::OK. Otherwise, returns
-  // MediaStreamRequestResult::INVALID_STATE along with std::nullopt instead of
-  // a MediaStreamDevice.
-  GetOpenDeviceCallback get_open_device_callback_;
-  base::WeakPtrFactory<DeviceRequest> weak_factory_{this};
-};
-
 class MediaStreamManager::OpenDeviceRequest
     : public MediaStreamManager::DeviceRequest {
  public:
@@ -1667,68 +1528,6 @@ void MediaStreamManager::GenerateStreams(
                                 base::Unretained(this), label));
 }
 
-void MediaStreamManager::GetOpenDevice(
-    const base::UnguessableToken& device_session_id,
-    const base::UnguessableToken& transfer_id,
-    GlobalRenderFrameHostId render_frame_host_id,
-    int requester_id,
-    int page_request_id,
-    MediaDeviceSaltAndOrigin salt_and_origin,
-    GetOpenDeviceCallback get_open_device_callback,
-    DeviceStoppedCallback device_stopped_callback,
-    DeviceChangedCallback device_changed_callback,
-    DeviceRequestStateChangeCallback device_request_state_change_callback,
-    DeviceCaptureConfigurationChangeCallback
-        device_capture_configuration_change_callback,
-    DeviceCaptureHandleChangeCallback device_capture_handle_change_callback,
-    ZoomLevelChangeCallback zoom_level_change_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(base::FeatureList::IsEnabled(features::kMediaStreamTrackTransfer));
-
-  std::unique_ptr<DeviceRequest> request =
-      std::make_unique<GetOpenDeviceRequest>(
-          render_frame_host_id, requester_id, page_request_id,
-          std::move(salt_and_origin), std::move(device_stopped_callback),
-          std::move(device_changed_callback),
-          std::move(device_request_state_change_callback),
-          std::move(device_capture_configuration_change_callback),
-          std::move(device_capture_handle_change_callback),
-          std::move(zoom_level_change_callback),
-          std::move(get_open_device_callback));
-
-  DeviceRequests::const_iterator request_it = AddRequest(std::move(request));
-  const std::string& new_label = request_it->first;
-  DeviceRequest* const request_ptr = request_it->second.get();
-
-  const std::optional<MediaStreamDevice> new_device =
-      CloneExistingOpenDevice(device_session_id, transfer_id, new_label);
-  if (!new_device.has_value()) {
-    // No existing device with matching session id is found.
-    // This invalidates |request_it|.
-    FinalizeRequestFailed(request_it, MediaStreamRequestResult::INVALID_STATE);
-    return;
-  }
-
-  request_ptr->stream_devices_set.stream_devices.emplace_back(
-      blink::mojom::StreamDevices::New());
-  if (blink::IsAudioInputMediaType(new_device->type)) {
-    request_ptr->stream_devices_set.stream_devices[0]->audio_device =
-        *new_device;
-    request_ptr->SetAudioType(new_device->type);
-  } else if (blink::IsVideoInputMediaType(new_device->type)) {
-    request_ptr->stream_devices_set.stream_devices[0]->video_device =
-        *new_device;
-    request_ptr->SetVideoType(new_device->type);
-  }
-
-  // Device cloned in CloneExistingOpenDevice is ensured to have the state
-  // MEDIA_REQUEST_STATE_DONE.
-  // Set state to MEDIA_REQUEST_STATE_DONE as all processing specific to
-  // new_device has been done.
-  request_ptr->SetState(new_device->type, MEDIA_REQUEST_STATE_DONE);
-  HandleRequestDone(new_label, request_ptr);
-}
-
 void MediaStreamManager::CancelRequest(
     GlobalRenderFrameHostId render_frame_host_id,
     int requester_id,
@@ -1790,78 +1589,31 @@ void MediaStreamManager::StopStreamDevice(
       render_frame_host_id, requester_id, device_id, session_id));
 
   // Find the first request for this `render_frame_host_id`
-  // of type MEDIA_GENERATE_STREAM, MEDIA_DEVICE_UPDATE or MEDIA_GET_OPEN_DEVICE
-  // that had requested to use device with Id |device_id| and sessionId
-  // |session_id| and is now requesting to stop it.
+  // of type MEDIA_GENERATE_STREAM or MEDIA_DEVICE_UPDATE that had requested to
+  // use device with Id |device_id| and sessionId |session_id| and is now
+  // requesting to stop it.
   for (const LabeledDeviceRequest& device_request : requests_) {
     DeviceRequest* const request = device_request.second.get();
     if (request->requesting_render_frame_host_id != render_frame_host_id ||
         request->requester_id != requester_id) {
       continue;
     }
-    switch (request->request_type()) {
-      case blink::MEDIA_DEVICE_ACCESS:
-      case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY:
-        break;
-      case blink::MEDIA_DEVICE_UPDATE:
-      case blink::MEDIA_GENERATE_STREAM:
-      case blink::MEDIA_GET_OPEN_DEVICE:
-        for (const auto& stream_devices_ptr :
-             request->stream_devices_set.stream_devices) {
-          const blink::MediaStreamDevice* const device =
-              GetStreamDevice(*stream_devices_ptr, session_id);
-          if (!device || device->id != device_id) {
-            continue;
-          }
+    if (request->request_type() != blink::MEDIA_GENERATE_STREAM &&
+        request->request_type() != blink::MEDIA_DEVICE_UPDATE) {
+      continue;
+    }
+    for (const auto& stream_devices_ptr :
+         request->stream_devices_set.stream_devices) {
+      const blink::MediaStreamDevice* const device =
+          GetStreamDevice(*stream_devices_ptr, session_id);
+      if (!device || device->id != device_id) {
+        continue;
+      }
 
-          if (request->IsTransferMapEmpty(device->type)) {
-            // There are no ongoing transfers for this device.
-            StopDevice(device->type, device->session_id());
-          } else {
-            request->SetShouldStopInFuture(device->type,
-                                           /*should_be_stopped=*/true);
-          }
-          return;
-        }
-        break;
+      StopDevice(device->type, device->session_id());
+      return;
     }
   }
-}
-
-bool MediaStreamManager::KeepDeviceAliveForTransfer(
-    GlobalRenderFrameHostId render_frame_host_id,
-    int requester_id,
-    const base::UnguessableToken& session_id,
-    const base::UnguessableToken& transfer_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(base::FeatureList::IsEnabled(features::kMediaStreamTrackTransfer));
-
-  for (const LabeledDeviceRequest& device_request : requests_) {
-    DeviceRequest* const request = device_request.second.get();
-    switch (request->request_type()) {
-      case blink::MEDIA_DEVICE_ACCESS:
-      case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY:
-        break;
-      case blink::MEDIA_DEVICE_UPDATE:
-      case blink::MEDIA_GENERATE_STREAM:
-      case blink::MEDIA_GET_OPEN_DEVICE:
-        for (const auto& stream_devices_ptr :
-             request->stream_devices_set.stream_devices) {
-          const blink::MediaStreamDevice* const device =
-              GetStreamDevice(*stream_devices_ptr, session_id);
-          if (!device) {
-            continue;
-          }
-
-          UpdateDeviceTransferStatus(request, device, transfer_id,
-                                     TransferState::KEPT_ALIVE);
-          return true;
-        }
-        break;
-    }
-  }
-
-  return false;
 }
 
 base::UnguessableToken MediaStreamManager::VideoDeviceIdToSessionId(
@@ -2288,91 +2040,6 @@ CapturedSurfaceController* MediaStreamManager::GetCapturedSurfaceController(
   return controller;
 }
 #endif
-
-std::optional<MediaStreamDevice> MediaStreamManager::CloneExistingOpenDevice(
-    const base::UnguessableToken& existing_device_session_id,
-    const base::UnguessableToken& transfer_id,
-    const std::string& new_label) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  DeviceRequest* const new_request = FindRequest(new_label);
-  DCHECK(new_request);
-  // TODO(crbug.com/40846554): Generalize to multiple streams.
-  DCHECK(new_request->stream_devices_set.stream_devices.empty());
-  for (const LabeledDeviceRequest& labeled_request : requests_) {
-    DeviceRequest* const existing_request = labeled_request.second.get();
-    // Skipping requests that contain multiple streams.
-    // TODO(crbug.com/40846554): Generalize to multiple streams.
-    if (existing_request->stream_devices_set.stream_devices.size() > 1u) {
-      continue;
-    }
-    for (const auto& stream_devices_ptr :
-         existing_request->stream_devices_set.stream_devices) {
-      const blink::MediaStreamDevice* const existing_device =
-          GetStreamDevice(*stream_devices_ptr, existing_device_session_id);
-
-      if (!existing_device) {
-        continue;
-      }
-      if (existing_request->state(existing_device->type) !=
-          MEDIA_REQUEST_STATE_DONE) {
-        // TODO(crbug.com/40058526): Ensure state of MediaStreamDevice
-        // doesn't change while MediaStreamTrack is being transferred.
-        // Skip devices not in state MEDIA_REQUEST_STATE_DONE.
-        continue;
-      }
-
-      MediaStreamDevice new_device = *existing_device;
-      if (!blink::IsMediaStreamDeviceTransferrable(*existing_device)) {
-        // TODO(crbug.com/40058526): Remove bad message after transfer
-        // is supported for these stream types.
-        // TODO(crbug.com/40058526): Hash device id and group_id for
-        // MediaStreamType DEVICE_AUDIO_CAPTURE and DEVICE_VIDEO_CAPTURE.
-        ReceivedBadMessage(
-            new_request->requesting_render_frame_host_id.child_id,
-            bad_message::MSM_GET_OPEN_DEVICE_FOR_UNSUPPORTED_STREAM_TYPE);
-        return std::nullopt;
-      }
-
-      new_device.set_session_id(
-          GetDeviceManager(new_device.type)->Open(new_device));
-      UpdateDeviceTransferStatus(existing_request, existing_device, transfer_id,
-                                 TransferState::GOT_OPEN_DEVICE);
-      return new_device;
-    }
-  }
-  return std::nullopt;
-}
-
-void MediaStreamManager::UpdateDeviceTransferStatus(
-    DeviceRequest* request,
-    const blink::MediaStreamDevice* const device,
-    const base::UnguessableToken& transfer_id,
-    TransferState transfer_state) {
-  // TODO(crbug.com/40058526): Use |start_time| to enforce a timeout to
-  // stop device in case a transfer never completes.
-  MediaStreamType stream_type = device->type;
-  std::optional<TransferState> existing_state =
-      request->GetTransferState(stream_type, transfer_id);
-  if (!existing_state) {
-    request->SetTransferState(stream_type, transfer_id, transfer_state);
-    return;
-  }
-
-  if (existing_state.value() != transfer_state) {
-    // If the new |transfer_state| is different from the existing state in
-    // |transfer_map|, this entry can be removed. This is because reaching here
-    // implies both states, KEPT_ALIVE and GOT_OPEN_DEVICE, have been achieved,
-    // which in turn means both the original and transferred renderer have
-    // finished their execution with regards to transferring of this |device|.
-    request->RemoveEntryInTransferMap(stream_type, transfer_id);
-  }
-
-  if (request->IsTransferMapEmpty(stream_type) &&
-      request->ShouldStopInFuture(stream_type)) {
-    StopDevice(stream_type, device->session_id());
-  }
-}
 
 void MediaStreamManager::CancelRequest(
     DeviceRequests::const_iterator request_it) {
@@ -2983,46 +2650,6 @@ void MediaStreamManager::FinalizeGenerateStreams(const std::string& label,
           request->stream_devices_set.stream_devices[0]->video_device));
 }
 
-void MediaStreamManager::FinalizeGetOpenDevice(const std::string& label,
-                                               DeviceRequest* request) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(request);
-  DCHECK_EQ(request->request_type(), blink::MEDIA_GET_OPEN_DEVICE);
-  SendLogMessage(
-      base::StringPrintf("FinalizeGetOpenDevice({label=%s}, {requester_id="
-                         "%d}, {request_type=%s})",
-                         label.c_str(), request->requester_id,
-                         RequestTypeToString(request->request_type())));
-
-  // Subscribe to follow permission changes in order to close streams when the
-  // user denies mic/camera. Only done for input devices.
-  if (blink::IsDeviceMediaType(request->audio_type()) ||
-      blink::IsDeviceMediaType(request->video_type())) {
-    SubscribeToPermissionController(label, request);
-  }
-
-  // It is safe to bind base::Unretained(this) because MediaStreamManager is
-  // owned by BrowserMainLoop and so outlives the IO thread.
-  // TODO(crbug.com/40833063): Avoid this check once you have this permission
-  // value from original context.
-  // TODO(crbug.com/379869738) Remove GetUnsafeValue.
-  GetUIThreadTaskRunner({})->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(
-          &MediaDevicesPermissionChecker::
-              HasPanTiltZoomPermissionGrantedOnUIThread,
-          request->requesting_render_frame_host_id.child_id.GetUnsafeValue(),
-          request->requesting_render_frame_host_id.frame_routing_id),
-      base::BindOnce(
-          &MediaStreamManager::PanTiltZoomPermissionChecked,
-          base::Unretained(this), label,
-          request->stream_devices_set.stream_devices[0]->video_device));
-}
-
-// TODO(crbug.com/40058526): Ensure CaptureHandle works for transferred
-// MediaStreamTracks and add tests for the same.
-// TODO(crbug.com/40832991): Ensure track transfer does not initiate
-// focus-change with Conditional focus enabled.
 void MediaStreamManager::PanTiltZoomPermissionChecked(
     const std::string& label,
     const std::optional<MediaStreamDevice>& video_device,
@@ -3091,7 +2718,6 @@ void MediaStreamManager::FinalizeRequestFailed(
   switch (request->request_type()) {
     case blink::MEDIA_DEVICE_ACCESS:
     case blink::MEDIA_GENERATE_STREAM:
-    case blink::MEDIA_GET_OPEN_DEVICE:
     case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY: {
       request->FinalizeRequestFailed(result);
       break;
@@ -3306,10 +2932,6 @@ void MediaStreamManager::HandleRequestDone(const std::string& label,
     case blink::MEDIA_GENERATE_STREAM: {
       FinalizeGenerateStreams(label, request);
       OnStreamStarted(label);
-      break;
-    }
-    case blink::MEDIA_GET_OPEN_DEVICE: {
-      FinalizeGetOpenDevice(label, request);
       break;
     }
     case blink::MEDIA_DEVICE_UPDATE:

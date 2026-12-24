@@ -74,14 +74,6 @@ class MODULES_EXPORT UserMediaClient
       mojo::PendingRemote<blink::mojom::blink::MediaDevicesDispatcherHost>
           media_devices_dispatcher);
 
-  // Ensure the MediaStreamDevice underlying a source is not closed even if
-  // there are no remaining usages from this frame, as it's in the process of
-  // being transferred.
-  void KeepDeviceAliveForTransfer(
-      base::UnguessableToken session_id,
-      base::UnguessableToken transfer_id,
-      UserMediaProcessor::KeepDeviceAliveForTransferCallback keep_alive_cb);
-
  protected:
   // Production code forwards the main ctor to this one.
   // Tests use this ctor directly.

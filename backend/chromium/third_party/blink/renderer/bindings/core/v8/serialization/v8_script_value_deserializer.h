@@ -82,7 +82,6 @@ class CORE_EXPORT V8ScriptValueDeserializer
         base::span(reinterpret_cast<const uint8_t*>(data), size));
     return true;
   }
-  bool ReadUnguessableToken(base::UnguessableToken* token_out);
   bool ReadUTF8String(String* string_out);
   DOMRectReadOnly* ReadDOMRectReadOnly();
 

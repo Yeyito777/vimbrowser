@@ -52,10 +52,6 @@ class MockMojoMediaStreamDispatcherHost
                     mojom::blink::MediaStreamType,
                     bool));
   MOCK_METHOD1(OnStreamStarted, void(const String&));
-  MOCK_METHOD3(KeepDeviceAliveForTransfer,
-               void(const base::UnguessableToken&,
-                    const base::UnguessableToken&,
-                    KeepDeviceAliveForTransferCallback));
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   MOCK_METHOD2(SendWheel,
                void(const base::UnguessableToken&,
@@ -76,10 +72,6 @@ class MockMojoMediaStreamDispatcherHost
                     const base::Token&,
                     uint32_t,
                     ApplySubCaptureTargetCallback));
-  void GetOpenDevice(int32_t request_id,
-                     const base::UnguessableToken&,
-                     const base::UnguessableToken&,
-                     GetOpenDeviceCallback) override;
 
   void ResetSessionId() { session_id_ = base::UnguessableToken::Create(); }
   void DoNotRunCallback() { do_not_run_cb_ = true; }
@@ -118,7 +110,6 @@ class MockMojoMediaStreamDispatcherHost
   bool do_not_run_cb_ = false;
   blink::mojom::blink::StreamDevices stream_devices_;
   GenerateStreamsCallback generate_stream_cb_;
-  GetOpenDeviceCallback get_open_device_cb_;
   mojo::Receiver<mojom::blink::MediaStreamDispatcherHost> receiver_{this};
   bool append_session_id_to_device_ids_ = false;
   std::optional<int> audio_device_effects_;

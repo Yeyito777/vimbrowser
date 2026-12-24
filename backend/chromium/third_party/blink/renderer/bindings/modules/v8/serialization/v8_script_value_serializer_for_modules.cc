@@ -8,11 +8,9 @@
 #include "third_party/blink/public/platform/web_crypto.h"
 #include "third_party/blink/public/platform/web_crypto_key.h"
 #include "third_party/blink/public/platform/web_crypto_key_algorithm.h"
-#include "third_party/blink/public/web/modules/mediastream/media_stream_video_source.h"
 #include "third_party/blink/renderer/bindings/core/v8/serialization/v8_script_value_serializer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_dom_rect_read_only.h"
-#include "third_party/blink/renderer/bindings/modules/v8/serialization/serialized_track_params.h"
 #include "third_party/blink/renderer/bindings/modules/v8/serialization/web_crypto_sub_tags.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_audio_data.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_crop_target.h"
@@ -23,7 +21,6 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_directory_handle.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_file_handle.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_media_source_handle.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_media_stream_track.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_restriction_target.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_rtc_certificate.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_rtc_data_channel.h"
@@ -41,7 +38,6 @@
 #include "third_party/blink/renderer/modules/mediasource/media_source_handle_impl.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_handle_transfer_list.h"
 #include "third_party/blink/renderer/modules/mediastream/crop_target.h"
-#include "third_party/blink/renderer/modules/mediastream/media_stream_track.h"
 #include "third_party/blink/renderer/modules/mediastream/media_stream_utils.h"
 #include "third_party/blink/renderer/modules/mediastream/restriction_target.h"
 #include "third_party/blink/renderer/modules/peerconnection/rtc_certificate.h"
@@ -125,22 +121,6 @@ bool V8ScriptValueSerializerForModules::ExtractTransferable(
       }
 
       transfer_list->data_channel_collection.push_back(channel);
-      return true;
-    }
-  }
-
-  if (MediaStreamTrack* track =
-          V8MediaStreamTrack::ToWrappable(isolate, object)) {
-    if (RuntimeEnabledFeatures::MediaStreamTrackTransferEnabled(
-            CurrentExecutionContext(isolate))) {
-      if (transferables.media_stream_tracks.Contains(track)) {
-        exception_state.ThrowDOMException(
-            DOMExceptionCode::kDataCloneError,
-            StrCat({"MediaStreamTrack at index ", String::Number(object_index),
-                    " is a duplicate of an earlier MediaStreamTrack."}));
-        return false;
-      }
-      transferables.media_stream_tracks.push_back(track);
       return true;
     }
   }
@@ -295,19 +275,6 @@ bool V8ScriptValueSerializerForModules::WriteDOMObject(
       return false;
     }
     return WriteDecoderBuffer(video_chunk->buffer(), /*for_audio=*/false);
-  }
-  if (auto* track = dispatcher.DowncastTo<MediaStreamTrack>()) {
-    if (!RuntimeEnabledFeatures::MediaStreamTrackTransferEnabled(
-            ExecutionContext::From(GetScriptState()))) {
-      return false;
-    }
-    if (IsForStorage()) {
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kDataCloneError,
-          "A MediaStreamTrack cannot be serialized for storage.");
-      return false;
-    }
-    return WriteMediaStreamTrack(track, dispatcher, exception_state);
   }
   if (auto* channel = dispatcher.DowncastTo<RTCDataChannel>()) {
     if (!RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled(
@@ -670,60 +637,6 @@ bool V8ScriptValueSerializerForModules::WriteDecoderBuffer(
                                         : kEncodedVideoChunkTag);
   WriteUint32(index);
 
-  return true;
-}
-
-bool V8ScriptValueSerializerForModules::WriteMediaStreamTrack(
-    MediaStreamTrack* track,
-    ScriptWrappable::TypeDispatcher& dispatcher,
-    ExceptionState& exception_state) {
-  String message;
-  if (!track->TransferAllowed(message)) {
-    exception_state.ThrowDOMException(DOMExceptionCode::kDataCloneError,
-                                      message);
-    return false;
-  }
-  std::optional<const MediaStreamDevice> device = track->device();
-  // TODO(crbug.com/1352414): Replace this UnguessableToken with a mojo
-  // interface.
-  auto transfer_id = base::UnguessableToken::Create();
-
-  WriteAndRequireInterfaceTag(kMediaStreamTrack);
-  auto track_impl_subtype = SerializeTrackImplSubtype(dispatcher);
-  WriteUint32Enum(track_impl_subtype);
-  WriteUnguessableToken(*device->serializable_session_id());
-  WriteUnguessableToken(transfer_id);
-  WriteUTF8String(track->kind());
-  WriteUTF8String(track->id());
-  WriteUTF8String(track->label());
-  WriteOneByte(track->enabled());
-  WriteOneByte(track->muted());
-  WriteUint32Enum(SerializeContentHint(track->Component()->ContentHint()));
-  WriteUint32Enum(SerializeReadyState(track->Component()->GetReadyState()));
-  // Using `switch` to ensure new enum values are handled.
-  switch (track_impl_subtype) {
-    case SerializedTrackImplSubtype::kTrackImplSubtypeBase:
-      // No additional data needs to be serialized.
-      break;
-    case SerializedTrackImplSubtype::kTrackImplSubtypeCanvasCapture:
-    case SerializedTrackImplSubtype::kTrackImplSubtypeGenerator:
-      NOTREACHED() << "device type is " << device->type
-                   << " but track impl subtype is "
-                   << static_cast<uint32_t>(track_impl_subtype);
-    case SerializedTrackImplSubtype::kTrackImplSubtypeBrowserCapture:
-      MediaStreamSource* const source = track->Component()->Source();
-      DCHECK(source);
-      DCHECK_EQ(source->GetType(), MediaStreamSource::kTypeVideo);
-      MediaStreamVideoSource* const native_source =
-          MediaStreamVideoSource::GetVideoSource(source);
-      DCHECK(native_source);
-      // TODO(crbug.com/40058526): Write the entire CaptureVersion if support
-      // for MST-transfer is ever finished; otherwise, remove all this code.
-      WriteUint32(native_source->GetCaptureVersion().sub_capture);
-      break;
-  }
-  // TODO(crbug.com/1288839): Needs to move to FinalizeTransfer?
-  track->BeingTransferred(transfer_id);
   return true;
 }
 

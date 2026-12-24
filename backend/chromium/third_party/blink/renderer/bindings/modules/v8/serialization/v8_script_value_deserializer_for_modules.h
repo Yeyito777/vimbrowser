@@ -51,7 +51,6 @@ class MODULES_EXPORT V8ScriptValueDeserializerForModules final
   VideoFrame* ReadVideoFrame();
   EncodedAudioChunk* ReadEncodedAudioChunk();
   EncodedVideoChunk* ReadEncodedVideoChunk();
-  MediaStreamTrack* ReadMediaStreamTrack();
   RTCDataChannel* ReadRTCDataChannel();
   CropTarget* ReadCropTarget();
   RestrictionTarget* ReadRestrictionTarget();

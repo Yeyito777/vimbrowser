@@ -67,7 +67,6 @@ class MODULES_EXPORT UserMediaProcessor
  public:
   using MediaDevicesDispatcherCallback = base::RepeatingCallback<
       blink::mojom::blink::MediaDevicesDispatcherHost*()>;
-  using KeepDeviceAliveForTransferCallback = base::OnceCallback<void(bool)>;
 
   // |frame| must outlive this instance.
   UserMediaProcessor(LocalFrame* frame,
@@ -122,14 +121,6 @@ class MODULES_EXPORT UserMediaProcessor
     dispatcher_host_.Bind(std::move(dispatcher_host), task_runner_);
   }
 
-  // Ensure the MediaStreamDevice underlying a source is not closed even if
-  // there are no remaining usages from this frame, as it's in the process of
-  // being transferred.
-  void KeepDeviceAliveForTransfer(
-      base::UnguessableToken session_id,
-      base::UnguessableToken transfer_id,
-      KeepDeviceAliveForTransferCallback keep_alive_cb);
-
   virtual void Trace(Visitor*) const;
 
  protected:
@@ -174,10 +165,6 @@ class MODULES_EXPORT UserMediaProcessor
   FRIEND_TEST_ALL_PREFIXES(UserMediaClientTest, MultiDeviceOnStreamsGenerated);
   class RequestInfo;
   using LocalStreamSources = HeapVector<Member<MediaStreamSource>>;
-
-  void GotOpenDevice(int32_t request_id,
-                     blink::mojom::blink::MediaStreamRequestResult result,
-                     blink::mojom::blink::GetOpenDeviceResponsePtr response);
 
   void OnStreamsGenerated(int32_t request_id,
                           blink::mojom::blink::MediaStreamRequestResult result,

@@ -143,9 +143,6 @@ class MODULES_EXPORT MediaStreamTrackImpl : public MediaStreamTrack,
 
   std::optional<const MediaStreamDevice> device() const override;
 
-  void BeingTransferred(const base::UnguessableToken& transfer_id) override;
-  bool TransferAllowed(String& message) const override;
-
   void AddObserver(MediaStreamTrack::Observer*) override;
 
   void Trace(Visitor*) const override;

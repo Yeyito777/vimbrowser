@@ -14,7 +14,6 @@
 #include "third_party/blink/public/platform/web_crypto.h"
 #include "third_party/blink/public/platform/web_crypto_key_algorithm.h"
 #include "third_party/blink/renderer/bindings/core/v8/serialization/serialization_tag.h"
-#include "third_party/blink/renderer/bindings/modules/v8/serialization/serialized_track_params.h"
 #include "third_party/blink/renderer/bindings/modules/v8/serialization/web_crypto_sub_tags.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_audio_data.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_crop_target.h"
@@ -25,7 +24,6 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_directory_handle.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_file_handle.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_media_source_handle.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_media_stream_track.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_restriction_target.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_rtc_certificate.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_rtc_data_channel.h"
@@ -42,7 +40,6 @@
 #include "third_party/blink/renderer/modules/mediasource/media_source_handle_attachment.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_handle_impl.h"
 #include "third_party/blink/renderer/modules/mediastream/crop_target.h"
-#include "third_party/blink/renderer/modules/mediastream/media_stream_track.h"
 #include "third_party/blink/renderer/modules/mediastream/restriction_target.h"
 #include "third_party/blink/renderer/modules/peerconnection/rtc_certificate.h"
 #include "third_party/blink/renderer/modules/peerconnection/rtc_certificate_generator.h"
@@ -124,8 +121,6 @@ ScriptWrappable* V8ScriptValueDeserializerForModules::ReadDOMObject(
       return ReadEncodedAudioChunk();
     case kEncodedVideoChunkTag:
       return ReadEncodedVideoChunk();
-    case kMediaStreamTrack:
-      return ReadMediaStreamTrack();
     case kCropTargetTag:
       return ReadCropTarget();
     case kRestrictionTargetTag:
@@ -614,63 +609,6 @@ V8ScriptValueDeserializerForModules::ReadEncodedVideoChunk() {
   return MakeGarbageCollected<EncodedVideoChunk>(buffers[index]);
 }
 
-MediaStreamTrack* V8ScriptValueDeserializerForModules::ReadMediaStreamTrack() {
-  if (!RuntimeEnabledFeatures::MediaStreamTrackTransferEnabled(
-          ExecutionContext::From(GetScriptState()))) {
-    return nullptr;
-  }
-
-  base::UnguessableToken session_id, transfer_id;
-  String kind, id, label;
-  uint8_t enabled, muted;
-  SerializedTrackImplSubtype track_impl_subtype;
-  SerializedContentHintType contentHint;
-  SerializedReadyState readyState;
-
-  if (!ReadUint32Enum(&track_impl_subtype) ||
-      !ReadUnguessableToken(&session_id) ||
-      !ReadUnguessableToken(&transfer_id) || !ReadUTF8String(&kind) ||
-      (kind != "audio" && kind != "video") || !ReadUTF8String(&id) ||
-      !ReadUTF8String(&label) || !ReadOneByte(&enabled) || enabled > 1 ||
-      !ReadOneByte(&muted) || muted > 1 || !ReadUint32Enum(&contentHint) ||
-      !ReadUint32Enum(&readyState)) {
-    return nullptr;
-  }
-
-  std::optional<uint32_t> sub_capture_target_version;
-  // Using `switch` to ensure new enum values are handled.
-  switch (track_impl_subtype) {
-    case SerializedTrackImplSubtype::kTrackImplSubtypeBase:
-      // No additional data to be deserialized.
-      break;
-    case SerializedTrackImplSubtype::kTrackImplSubtypeCanvasCapture:
-    case SerializedTrackImplSubtype::kTrackImplSubtypeGenerator:
-      NOTREACHED();
-    case SerializedTrackImplSubtype::kTrackImplSubtypeBrowserCapture:
-      uint32_t read_sub_capture_target_version;
-      if (!ReadUint32(&read_sub_capture_target_version)) {
-        return nullptr;
-      }
-      sub_capture_target_version = read_sub_capture_target_version;
-      break;
-  }
-
-  return MediaStreamTrack::FromTransferredState(
-      GetScriptState(),
-      MediaStreamTrack::TransferredValues{
-          .track_impl_subtype = DeserializeTrackImplSubtype(track_impl_subtype),
-          .session_id = session_id,
-          .transfer_id = transfer_id,
-          .kind = kind,
-          .id = id,
-          .label = label,
-          .enabled = static_cast<bool>(enabled),
-          .muted = static_cast<bool>(muted),
-          .content_hint = DeserializeContentHint(contentHint),
-          .ready_state = DeserializeReadyState(readyState),
-          .sub_capture_target_version = sub_capture_target_version});
-}
-
 CropTarget* V8ScriptValueDeserializerForModules::ReadCropTarget() {
   if (!RuntimeEnabledFeatures::RegionCaptureEnabled(
           ExecutionContext::From(GetScriptState()))) {
@@ -766,8 +704,6 @@ bool V8ScriptValueDeserializerForModules::ExecutionContextExposesInterface(
       return V8EncodedAudioChunk::IsExposed(execution_context);
     case kEncodedVideoChunkTag:
       return V8EncodedVideoChunk::IsExposed(execution_context);
-    case kMediaStreamTrack:
-      return V8MediaStreamTrack::IsExposed(execution_context);
     case kCropTargetTag:
       return V8CropTarget::IsExposed(execution_context);
     case kRestrictionTargetTag:

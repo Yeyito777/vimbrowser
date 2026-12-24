@@ -7,7 +7,6 @@
 
 #include <memory>
 
-#include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "third_party/blink/renderer/bindings/core/v8/active_script_wrappable.h"
@@ -60,34 +59,6 @@ class MODULES_EXPORT MediaStreamTrack
     virtual ~Observer() = default;
     virtual void TrackChangedState() = 0;
   };
-
-  // For carrying data to the FromTransferredState method.
-  struct TransferredValues {
-    raw_ptr<const WrapperTypeInfo> track_impl_subtype;
-    base::UnguessableToken session_id;
-    base::UnguessableToken transfer_id;
-    String kind;
-    String id;
-    String label;
-    bool enabled;
-    bool muted;
-    WebMediaStreamTrack::ContentHintType content_hint;
-    MediaStreamSource::ReadyState ready_state;
-    // Set only if
-    // track_impl_subtype->IsSubclass(BrowserCaptureMediaStreamTrack::GetStaticWrapperTypeInfo())
-    std::optional<uint32_t> sub_capture_target_version;
-  };
-
-  // See SetFromTransferredStateImplForTesting in ./test/transfer_test_utils.h.
-  using FromTransferredStateImplForTesting =
-      base::RepeatingCallback<MediaStreamTrack*(const TransferredValues&)>;
-
-  // Create a MediaStreamTrack instance as a result of a transfer into this
-  // context, eg when receiving a postMessage() with an MST in the transfer
-  // list.
-  // TODO(https://crbug.com/1288839): Implement to recreate MST after transfer
-  static MediaStreamTrack* FromTransferredState(ScriptState* script_state,
-                                                const TransferredValues& data);
 
   MediaStreamTrack();
 
@@ -147,28 +118,10 @@ class MODULES_EXPORT MediaStreamTrack
 
   virtual ImageCapture* GetImageCapture() = 0;
   virtual std::optional<const MediaStreamDevice> device() const = 0;
-  // This function is called on the track by the serializer once it has been
-  // serialized for transfer to another context.
-  // Prepares the track for a potentially cross-renderer transfer. After this
-  // is called, the track will be in an ended state and no longer usable.
-  virtual void BeingTransferred(const base::UnguessableToken& transfer_id) = 0;
-  // Returns true if this track is allowed to be transferred. If a transfer is
-  //  not allowed, message will contain an explanatory text that can be
-  //  surfaced to the caller.
-  virtual bool TransferAllowed(String& message) const = 0;
 
   virtual void AddObserver(Observer*) = 0;
 
   void Trace(Visitor* visitor) const override { EventTarget::Trace(visitor); }
-
- private:
-  // Friend in order to allow setting a new impl for FromTransferredState.
-  friend void SetFromTransferredStateImplForTesting(
-      FromTransferredStateImplForTesting impl);
-  // Provides access to the global mock impl of FromTransferredState. Set to
-  // base::NullCallback() to restore the real impl.
-  static FromTransferredStateImplForTesting&
-  GetFromTransferredStateImplForTesting();
 };
 
 typedef HeapVector<Member<MediaStreamTrack>> MediaStreamTrackVector;

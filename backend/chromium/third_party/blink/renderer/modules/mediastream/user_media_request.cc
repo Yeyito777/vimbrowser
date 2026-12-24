@@ -52,7 +52,6 @@
 #include "third_party/blink/renderer/modules/mediastream/media_stream.h"
 #include "third_party/blink/renderer/modules/mediastream/media_stream_set.h"
 #include "third_party/blink/renderer/modules/mediastream/overconstrained_error.h"
-#include "third_party/blink/renderer/modules/mediastream/transferred_media_stream_track.h"
 #include "third_party/blink/renderer/modules/mediastream/user_media_client.h"
 #include "third_party/blink/renderer/modules/peerconnection/peer_connection_tracker.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
@@ -853,7 +852,6 @@ void UserMediaRequest::Start() {
 void UserMediaRequest::Succeed(
     const GCedMediaStreamDescriptorVector& streams_descriptors) {
   DCHECK(!is_resolved_);
-  DCHECK(transferred_track_ == nullptr);
   if (!GetExecutionContext())
     return;
 
@@ -861,10 +859,6 @@ void UserMediaRequest::Succeed(
                          media_type_,
                          BindOnce(&UserMediaRequest::OnMediaStreamsInitialized,
                                   WrapPersistent(this)));
-}
-
-void UserMediaRequest::OnMediaStreamInitialized(MediaStream* stream) {
-  OnMediaStreamsInitialized({stream});
 }
 
 void UserMediaRequest::OnMediaStreamsInitialized(MediaStreamVector streams) {
@@ -1048,28 +1042,9 @@ void UserMediaRequest::ContextDestroyed() {
   }
 }
 
-void UserMediaRequest::SetTransferredTrackComponent(
-    MediaStreamComponent* component) {
-  transferred_track_->SetComponentImplementation(component);
-}
-
-void UserMediaRequest::FinalizeTransferredTrackInitialization(
-    const GCedMediaStreamDescriptorVector& streams_descriptors) {
-  DCHECK(transferred_track_);
-  DCHECK_EQ(streams_descriptors.size(), 1u);
-  if (!GetExecutionContext())
-    return;
-
-  MediaStream::Create(GetExecutionContext(), streams_descriptors[0],
-                      transferred_track_,
-                      BindOnce(&UserMediaRequest::OnMediaStreamInitialized,
-                               WrapPersistent(this)));
-}
-
 void UserMediaRequest::Trace(Visitor* visitor) const {
   visitor->Trace(client_);
   visitor->Trace(callbacks_);
-  visitor->Trace(transferred_track_);
   visitor->Trace(capture_controller_);
   ExecutionContextLifecycleObserver::Trace(visitor);
 }

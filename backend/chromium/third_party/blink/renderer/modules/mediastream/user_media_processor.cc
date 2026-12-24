@@ -1194,34 +1194,18 @@ void UserMediaProcessor::GenerateStreamForCurrentRequestInfo(
           .c_str()));
   current_request_info_->set_state(RequestInfo::State::kSentForGeneration);
 
-  // Capture trace for only non-transferred tracks.
   current_request_info_->StartTrace("GenerateStreams");
 
-  // If SessionId is set, this request is for a transferred MediaStreamTrack and
-  // GetOpenDevice() should be called.
-  if (current_request_info_->request() &&
-      current_request_info_->request()->IsTransferredTrackRequest()) {
-    MediaStreamRequestResult result = MediaStreamRequestResult::INVALID_STATE;
-    blink::mojom::blink::GetOpenDeviceResponsePtr response;
-    GetMediaStreamDispatcherHost()->GetOpenDevice(
-        current_request_info_->request_id(),
-        *current_request_info_->request()->GetSessionId(),
-        *current_request_info_->request()->GetTransferId(), &result, &response);
-    GotOpenDevice(current_request_info_->request_id(), result,
-                  std::move(response));
-  } else {
-    // The browser replies to this request by invoking OnStreamsGenerated().
-    GetMediaStreamDispatcherHost()->GenerateStreams(
-        current_request_info_->request_id(),
-        *current_request_info_->stream_controls(),
-        current_request_info_->is_processing_user_gesture(),
-        mojom::blink::StreamSelectionInfo::NewSearchBySessionId(
-            mojom::blink::SearchBySessionId::New(
-                requested_audio_capture_session_ids)),
-        BindOnce(&UserMediaProcessor::OnStreamsGenerated,
-                 WrapWeakPersistent(this),
-                 current_request_info_->request_id()));
-  }
+  // The browser replies to this request by invoking OnStreamsGenerated().
+  GetMediaStreamDispatcherHost()->GenerateStreams(
+      current_request_info_->request_id(),
+      *current_request_info_->stream_controls(),
+      current_request_info_->is_processing_user_gesture(),
+      mojom::blink::StreamSelectionInfo::NewSearchBySessionId(
+          mojom::blink::SearchBySessionId::New(
+              requested_audio_capture_session_ids)),
+      BindOnce(&UserMediaProcessor::OnStreamsGenerated,
+               WrapWeakPersistent(this), current_request_info_->request_id()));
 }
 
 WebMediaStreamDeviceObserver*
@@ -1243,34 +1227,6 @@ UserMediaProcessor::GetMediaStreamDeviceObserver() {
   }
 
   return media_stream_device_observer;
-}
-
-void UserMediaProcessor::GotOpenDevice(
-    int32_t request_id,
-    mojom::blink::MediaStreamRequestResult result,
-    mojom::blink::GetOpenDeviceResponsePtr response) {
-  if (result != MediaStreamRequestResult::OK) {
-    OnStreamGenerationFailed(request_id, result);
-    return;
-  }
-
-  mojom::blink::StreamDevicesPtr devices = mojom::blink::StreamDevices::New();
-  if (IsAudioInputMediaType(response->device.type)) {
-    devices->audio_device = response->device;
-  } else if (IsVideoInputMediaType(response->device.type)) {
-    devices->video_device = response->device;
-  } else {
-    NOTREACHED();
-  }
-
-  mojom::blink::StreamDevicesSetPtr stream_devices_set =
-      mojom::blink::StreamDevicesSet::New();
-  stream_devices_set->stream_devices.emplace_back(std::move(devices));
-  OnStreamsGenerated(request_id, result, response->label,
-                     std::move(stream_devices_set),
-                     response->pan_tilt_zoom_allowed);
-  current_request_info_->request()->FinalizeTransferredTrackInitialization(
-      *current_request_info_->descriptors());
 }
 
 void UserMediaProcessor::OnStreamsGenerated(
@@ -2010,9 +1966,6 @@ MediaStreamComponent* UserMediaProcessor::CreateVideoTrack(
   MediaStreamSource* source = InitializeVideoSourceObject(*device);
   MediaStreamComponent* component =
       current_request_info_->CreateAndStartVideoTrack(source);
-  if (current_request_info_->request()->IsTransferredTrackRequest()) {
-    current_request_info_->request()->SetTransferredTrackComponent(component);
-  }
   return component;
 }
 
@@ -2049,9 +2002,6 @@ MediaStreamComponent* UserMediaProcessor::CreateAudioTrack(
       MakeGarbageCollected<MediaStreamComponentImpl>(
           source,
           std::make_unique<MediaStreamAudioTrack>(true /* is_local_track */));
-  if (current_request_info_->request()->IsTransferredTrackRequest()) {
-    current_request_info_->request()->SetTransferredTrackComponent(component);
-  }
   current_request_info_->StartAudioTrack(component, is_pending);
 
   // At this point the source has started, and its audio parameters have been
@@ -2151,11 +2101,7 @@ void UserMediaProcessor::DelayedGetUserMediaRequestSucceeded(
       request_id, base::ToString(MediaStreamRequestResult::OK)));
   UpdateRequestResult(user_media_request, MediaStreamRequestResult::OK);
   DeleteUserMediaRequest(user_media_request);
-  if (!user_media_request->IsTransferredTrackRequest()) {
-    // For transferred tracks, user_media_request has already been resolved in
-    // FinalizeTransferredTrackInitialization.
-    user_media_request->Succeed(*components);
-  }
+  user_media_request->Succeed(*components);
 
   if (MediaDevices* media_devices = GetMediaDevices()) {
     media_devices->ReportSuccessfulGetUserMedia();
@@ -2486,14 +2432,6 @@ void UserMediaProcessor::SetMediaStreamDeviceObserverForTesting(
   DCHECK(!GetMediaStreamDeviceObserver());
   DCHECK(media_stream_device_observer);
   media_stream_device_observer_for_testing_ = media_stream_device_observer;
-}
-
-void UserMediaProcessor::KeepDeviceAliveForTransfer(
-    base::UnguessableToken session_id,
-    base::UnguessableToken transfer_id,
-    KeepDeviceAliveForTransferCallback keep_alive_cb) {
-  GetMediaStreamDispatcherHost()->KeepDeviceAliveForTransfer(
-      session_id, transfer_id, std::move(keep_alive_cb));
 }
 
 MediaDevices* UserMediaProcessor::GetMediaDevices() const {

@@ -396,9 +396,6 @@ BASE_FEATURE(kMediaDevicesSystemMonitorCache,
 #endif
 );
 
-// Allow cross-context transfer of MediaStreamTracks.
-BASE_FEATURE(kMediaStreamTrackTransfer, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // If enabled Mojo uses a dedicated background thread to listen for incoming
 // IPCs. Otherwise it's configured to use Content's IO thread for that purpose.
 BASE_FEATURE(kMojoDedicatedThread, base::FEATURE_DISABLED_BY_DEFAULT);

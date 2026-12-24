@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/modules/mediastream/media_stream_video_track.h"
 #include "third_party/blink/renderer/modules/mediastream/overconstrained_error.h"
 #include "third_party/blink/renderer/modules/mediastream/processed_local_audio_source.h"
-#include "third_party/blink/renderer/modules/mediastream/transferred_media_stream_track.h"
 #include "third_party/blink/renderer/modules/mediastream/user_media_client.h"
 #include "third_party/blink/renderer/modules/mediastream/webaudio_media_stream_audio_sink.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
@@ -1069,58 +1068,6 @@ std::optional<const MediaStreamDevice> MediaStreamTrackImpl::device() const {
     return std::nullopt;
   }
   return component_->Source()->GetPlatformSource()->device();
-}
-
-void MediaStreamTrackImpl::BeingTransferred(
-    const base::UnguessableToken& transfer_id) {
-  // Creates a clone track to keep a reference in the renderer while
-  // KeepDeviceAliveForTransfer is being called.
-  MediaStreamTrack* cloned_track = clone(GetExecutionContext());
-
-  UserMediaClient* user_media_client =
-      UserMediaClient::From(To<LocalDOMWindow>(GetExecutionContext()));
-  if (user_media_client) {
-    user_media_client->KeepDeviceAliveForTransfer(
-        device()->serializable_session_id().value(), transfer_id,
-        BindOnce(
-            [](MediaStreamTrack* cloned_track,
-               ExecutionContext* execution_context, bool device_found) {
-              if (!device_found) {
-                DLOG(ERROR) << "MediaStreamDevice corresponding to transferred "
-                               "track not found.";
-              }
-              cloned_track->stopTrack(execution_context);
-            },
-            WrapPersistent(cloned_track),
-            WrapWeakPersistent(GetExecutionContext())));
-  } else {
-    cloned_track->stopTrack(GetExecutionContext());
-  }
-
-  stopTrack(GetExecutionContext());
-  return;
-}
-
-bool MediaStreamTrackImpl::TransferAllowed(String& message) const {
-  if (Ended()) {
-    message = "MediaStreamTrack has ended.";
-    return false;
-  }
-  if (MediaStreamSource* source = component_->Source()) {
-    if (WebPlatformMediaStreamSource* platform_source =
-            source->GetPlatformSource()) {
-      if (platform_source->NumTracks() > 1) {
-        message = "MediaStreamTracks with clones cannot be transferred.";
-        return false;
-      }
-    }
-  }
-  if (!(device() && device()->serializable_session_id() &&
-        IsMediaStreamDeviceTransferrable(*device()))) {
-    message = "MediaStreamTrack could not be serialized.";
-    return false;
-  }
-  return true;
 }
 
 void MediaStreamTrackImpl::RegisterMediaStream(MediaStream* media_stream) {

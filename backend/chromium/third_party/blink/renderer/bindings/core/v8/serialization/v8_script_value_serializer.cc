@@ -392,12 +392,6 @@ void V8ScriptValueSerializer::FinalizeTransfer(
   }
 }
 
-void V8ScriptValueSerializer::WriteUnguessableToken(
-    const base::UnguessableToken& token) {
-  WriteUint64(token.GetHighForSerialization());
-  WriteUint64(token.GetLowForSerialization());
-}
-
 void V8ScriptValueSerializer::WriteUTF8String(const StringView& string) {
   StringUtf8Adaptor utf8(string);
   WriteUint32(utf8.size());

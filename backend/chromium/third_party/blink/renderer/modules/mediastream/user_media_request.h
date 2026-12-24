@@ -46,7 +46,6 @@ namespace blink {
 class LocalDOMWindow;
 class MediaStreamConstraints;
 class ScriptWrappable;
-class TransferredMediaStreamTrack;
 class UserMediaClient;
 
 enum class UserMediaRequestType { kUserMedia, kDisplayMedia, kAllScreensMedia };
@@ -119,7 +118,6 @@ class MODULES_EXPORT UserMediaRequest final
   void Start();
 
   void Succeed(const GCedMediaStreamDescriptorVector& streams);
-  void OnMediaStreamInitialized(MediaStream* stream);
   void OnMediaStreamsInitialized(MediaStreamVector streams);
   void FailConstraint(const String& constraint_name, const String& message);
   void Fail(mojom::blink::MediaStreamRequestResult error,
@@ -206,30 +204,6 @@ class MODULES_EXPORT UserMediaRequest final
   void set_restrict_own_audio(bool value) { restrict_own_audio_ = value; }
   bool restrict_own_audio() const { return restrict_own_audio_; }
 
-  // Mark this request as an GetOpenDevice request for initializing a
-  // TransferredMediaStreamTrack from the deviced identified by session_id.
-  void SetTransferData(const base::UnguessableToken& session_id,
-                       const base::UnguessableToken& transfer_id,
-                       TransferredMediaStreamTrack* track) {
-    transferred_track_session_id_ = session_id;
-    transferred_track_transfer_id_ = transfer_id;
-    transferred_track_ = track;
-  }
-  std::optional<base::UnguessableToken> GetSessionId() const {
-    return transferred_track_session_id_;
-  }
-  std::optional<base::UnguessableToken> GetTransferId() const {
-    return transferred_track_transfer_id_;
-  }
-  bool IsTransferredTrackRequest() const {
-    return !!transferred_track_session_id_;
-  }
-  void SetTransferredTrackComponent(MediaStreamComponent* component);
-  // Completes the re-creation of the transferred MediaStreamTrack by
-  // constructing the MediaStreamTrackImpl object.
-  void FinalizeTransferredTrackInitialization(
-      const GCedMediaStreamDescriptorVector& streams_descriptors);
-
   void Trace(Visitor*) const override;
 
  private:
@@ -256,10 +230,6 @@ class MODULES_EXPORT UserMediaRequest final
 
   Member<Callbacks> callbacks_;
   bool is_resolved_ = false;
-
-  std::optional<base::UnguessableToken> transferred_track_session_id_;
-  std::optional<base::UnguessableToken> transferred_track_transfer_id_;
-  Member<TransferredMediaStreamTrack> transferred_track_;
 };
 
 }  // namespace blink

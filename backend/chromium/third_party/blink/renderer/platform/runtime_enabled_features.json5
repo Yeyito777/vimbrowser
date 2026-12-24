@@ -3530,12 +3530,6 @@
       origin_trial_feature_name: "MediaSourceExtensionsForWebCodecs",
     },
     {
-      name: "MediaStreamTrackTransfer",
-      switchable: true,
-      status: "test",
-      base_feature: "none",
-    },
-    {
       // This feature helps to add memory consumer to NGShapeCache, so that
       // the cached shape results would be cleared once exceeding the memory limit.
       name: "MemoryConsumerForNGShapeCache",

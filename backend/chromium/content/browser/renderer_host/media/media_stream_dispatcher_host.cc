@@ -638,22 +638,6 @@ void MediaStreamDispatcherHost::SetCapturingLinkSecured(
       session_id.value_or(base::UnguessableToken()), type, is_secure);
 }
 
-void MediaStreamDispatcherHost::KeepDeviceAliveForTransfer(
-    const base::UnguessableToken& session_id,
-    const base::UnguessableToken& transfer_id,
-    KeepDeviceAliveForTransferCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  if (!base::FeatureList::IsEnabled(features::kMediaStreamTrackTransfer)) {
-    ReceivedBadMessage(render_frame_host_id_.child_id,
-                       bad_message::MSDH_KEEP_DEVICE_ALIVE_USE_WITHOUT_FEATURE);
-    std::move(callback).Run(/*device_found=*/false);
-    return;
-  }
-  std::move(callback).Run(media_stream_manager_->KeepDeviceAliveForTransfer(
-      render_frame_host_id_, requester_id_, session_id, transfer_id));
-}
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 void MediaStreamDispatcherHost::FocusCapturedSurface(const std::string& label,
                                                      bool focus) {
@@ -768,71 +752,6 @@ void MediaStreamDispatcherHost::OnSubCaptureTargetValidationComplete(
       session_id, type, target, sub_capture_version, std::move(callback));
 }
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
-
-void MediaStreamDispatcherHost::GetOpenDevice(
-    int32_t page_request_id,
-    const base::UnguessableToken& session_id,
-    const base::UnguessableToken& transfer_id,
-    GetOpenDeviceCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  if (!base::FeatureList::IsEnabled(features::kMediaStreamTrackTransfer)) {
-    ReceivedBadMessage(render_frame_host_id_.child_id,
-                       bad_message::MSDH_GET_OPEN_DEVICE_USE_WITHOUT_FEATURE);
-
-    std::move(callback).Run(MediaStreamRequestResult::NOT_SUPPORTED, nullptr);
-    return;
-  }
-  // TODO(crbug.com/40058526): Decide whether we need to have another
-  // mojo method, called by the first renderer to say "I'm going to be
-  // transferring this track, allow the receiving renderer to call GetOpenDevice
-  // on it", and whether we can/need to specific the destination renderer/frame
-  // in this case.
-
-  GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(get_salt_and_origin_cb_, render_frame_host_id_,
-                     base::BindPostTaskToCurrentDefault(base::BindOnce(
-                         &MediaStreamDispatcherHost::DoGetOpenDevice,
-                         weak_factory_.GetWeakPtr(), page_request_id,
-                         session_id, transfer_id, std::move(callback)))));
-}
-
-void MediaStreamDispatcherHost::DoGetOpenDevice(
-    int32_t page_request_id,
-    const base::UnguessableToken& session_id,
-    const base::UnguessableToken& transfer_id,
-    GetOpenDeviceCallback callback,
-    const MediaDeviceSaltAndOrigin& salt_and_origin) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  // TODO(crbug.com/379869738) Remove GetUnsafeValue.
-  if (!MediaStreamManager::IsOriginAllowed(
-          render_frame_host_id_.child_id.GetUnsafeValue(),
-          salt_and_origin.origin())) {
-    std::move(callback).Run(MediaStreamRequestResult::INVALID_SECURITY_ORIGIN,
-                            nullptr);
-    return;
-  }
-
-  media_stream_manager_->GetOpenDevice(
-      session_id, transfer_id, render_frame_host_id_, requester_id_,
-      page_request_id, salt_and_origin, std::move(callback),
-      base::BindRepeating(&MediaStreamDispatcherHost::OnDeviceStopped,
-                          weak_factory_.GetWeakPtr()),
-      base::BindRepeating(&MediaStreamDispatcherHost::OnDeviceChanged,
-                          weak_factory_.GetWeakPtr()),
-      base::BindRepeating(
-          &MediaStreamDispatcherHost::OnDeviceRequestStateChange,
-          weak_factory_.GetWeakPtr()),
-      base::BindRepeating(
-          &MediaStreamDispatcherHost::OnDeviceCaptureConfigurationChange,
-          weak_factory_.GetWeakPtr()),
-      base::BindRepeating(
-          &MediaStreamDispatcherHost::OnDeviceCaptureHandleChange,
-          weak_factory_.GetWeakPtr()),
-      base::BindRepeating(&MediaStreamDispatcherHost::OnZoomLevelChange,
-                          weak_factory_.GetWeakPtr()));
-}
 
 std::optional<bad_message::BadMessageReason>
 MediaStreamDispatcherHost::ValidateControlsForGenerateStreams(

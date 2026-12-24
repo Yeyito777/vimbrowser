@@ -33,7 +33,6 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/modules/mediastream/media_stream_track_event.h"
 #include "third_party/blink/renderer/modules/mediastream/media_stream_track_impl.h"
-#include "third_party/blink/renderer/modules/mediastream/transferred_media_stream_track.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -97,20 +96,14 @@ MediaStream* MediaStream::Create(ExecutionContext* context,
 
 MediaStream* MediaStream::Create(ExecutionContext* context,
                                  MediaStreamDescriptor* stream_descriptor) {
-  return MakeGarbageCollected<MediaStream>(context, stream_descriptor, nullptr,
+  return MakeGarbageCollected<MediaStream>(context, stream_descriptor,
                                            /*callback=*/base::DoNothing());
 }
 
 void MediaStream::Create(ExecutionContext* context,
                          MediaStreamDescriptor* stream_descriptor,
-                         TransferredMediaStreamTrack* track,
                          base::OnceCallback<void(MediaStream*)> callback) {
-  DCHECK(track == nullptr ||
-         stream_descriptor->NumberOfAudioComponents() +
-                 stream_descriptor->NumberOfVideoComponents() ==
-             1);
-
-  MakeGarbageCollected<MediaStream>(context, stream_descriptor, track,
+  MakeGarbageCollected<MediaStream>(context, stream_descriptor,
                                     std::move(callback));
 }
 
@@ -124,7 +117,6 @@ MediaStream* MediaStream::Create(ExecutionContext* context,
 
 MediaStream::MediaStream(ExecutionContext* context,
                          MediaStreamDescriptor* stream_descriptor,
-                         TransferredMediaStreamTrack* transferred_track,
                          base::OnceCallback<void(MediaStream*)> callback)
     : ExecutionContextClient(context),
       ActiveScriptWrappable<MediaStream>({}),
@@ -143,10 +135,6 @@ MediaStream::MediaStream(ExecutionContext* context,
         context, descriptor_->AudioComponent(i));
     new_track->RegisterMediaStream(this);
     audio_tracks_.push_back(new_track);
-    if (transferred_track) {
-      DCHECK(!transferred_track->HasImplementation());
-      transferred_track->SetImplementation(new_track);
-    }
   }
 
   uint32_t number_of_video_tracks = descriptor_->NumberOfVideoComponents();
@@ -158,10 +146,6 @@ MediaStream::MediaStream(ExecutionContext* context,
                  WrapPersistent(this)));
     new_track->RegisterMediaStream(this);
     video_tracks_.push_back(new_track);
-    if (transferred_track) {
-      DCHECK(!transferred_track->HasImplementation());
-      transferred_track->SetImplementation(new_track);
-    }
   }
 
   if (EmptyOrOnlyEndedTracks()) {

@@ -128,8 +128,6 @@ class MockMediaStreamTrack : public blink::MediaStreamTrack {
   MOCK_METHOD1(UnregisterMediaStream, void(MediaStream*));
   MOCK_METHOD2(AddedEventListener,
                void(const AtomicString&, RegisteredEventListener&));
-  MOCK_METHOD1(BeingTransferred, void(const base::UnguessableToken&));
-  MOCK_CONST_METHOD1(TransferAllowed, bool(String&));
 
 #if !BUILDFLAG(IS_ANDROID)
   MOCK_METHOD5(

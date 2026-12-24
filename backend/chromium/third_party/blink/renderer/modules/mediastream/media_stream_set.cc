@@ -82,7 +82,6 @@ MediaStreamSet::MediaStreamSet(
   for (wtf_size_t stream_index = 0; stream_index < stream_descriptors.size();
        ++stream_index) {
     MediaStream::Create(context, stream_descriptors[stream_index],
-                        /*track=*/nullptr,
                         BindOnce(&MediaStreamSet::OnMediaStreamInitialized,
                                  WrapPersistent(this)));
   }

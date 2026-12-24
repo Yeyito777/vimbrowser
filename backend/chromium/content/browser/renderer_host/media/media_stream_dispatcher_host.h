@@ -131,12 +131,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
       const std::optional<base::UnguessableToken>& session_id,
       blink::mojom::MediaStreamType type,
       bool is_secure) override;
-  using KeepDeviceAliveForTransferCallback =
-      base::OnceCallback<void(bool device_found)>;
-  void KeepDeviceAliveForTransfer(
-      const base::UnguessableToken& session_id,
-      const base::UnguessableToken& transfer_id,
-      KeepDeviceAliveForTransferCallback callback) override;
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   void FocusCapturedSurface(const std::string& label, bool focus) override;
   void SendWheel(const base::UnguessableToken& session_id,
@@ -164,15 +158,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
       bool target_passed_validation);
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 
-  void GetOpenDevice(int32_t page_request_id,
-                     const base::UnguessableToken& session_id,
-                     const base::UnguessableToken& transfer_id,
-                     GetOpenDeviceCallback callback) override;
-  void DoGetOpenDevice(int32_t page_request_id,
-                       const base::UnguessableToken& session_id,
-                       const base::UnguessableToken& transfer_id,
-                       GetOpenDeviceCallback callback,
-                       const MediaDeviceSaltAndOrigin& salt_and_origin);
   void DoGenerateStreams(
       int32_t request_id,
       const blink::StreamControls& controls,

@@ -192,8 +192,6 @@ blink_modules_sources_bindings = get_path_info(
           "modules/v8/module_bindings_initializer.h",
           "modules/v8/serialization/serialized_script_value_for_modules_factory.cc",
           "modules/v8/serialization/serialized_script_value_for_modules_factory.h",
-          "modules/v8/serialization/serialized_track_params.cc",
-          "modules/v8/serialization/serialized_track_params.h",
           "modules/v8/serialization/v8_script_value_deserializer_for_modules.cc",
           "modules/v8/serialization/v8_script_value_deserializer_for_modules.h",
           "modules/v8/serialization/v8_script_value_serializer_for_modules.cc",

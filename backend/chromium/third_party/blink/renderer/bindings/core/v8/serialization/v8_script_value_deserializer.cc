@@ -376,21 +376,6 @@ void V8ScriptValueDeserializer::Transfer() {
   }
 }
 
-bool V8ScriptValueDeserializer::ReadUnguessableToken(
-    base::UnguessableToken* token_out) {
-  uint64_t high;
-  uint64_t low;
-  if (!ReadUint64(&high) || !ReadUint64(&low))
-    return false;
-  std::optional<base::UnguessableToken> token =
-      base::UnguessableToken::Deserialize(high, low);
-  if (!token.has_value()) {
-    return false;
-  }
-  *token_out = token.value();
-  return true;
-}
-
 bool V8ScriptValueDeserializer::ReadUTF8String(String* string) {
   uint32_t utf8_length = 0;
   base::span<const uint8_t> utf8_data;
