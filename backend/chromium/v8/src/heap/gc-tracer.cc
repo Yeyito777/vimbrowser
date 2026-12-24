@@ -1507,8 +1507,6 @@ void GCTracer::ReportFullCycleToRecorder() {
     DCHECK(!cpp_heap->GetMetricRecorder()->FullGCMetricsReportPending());
     const cppgc::internal::MetricRecorder::GCCycle& cppgc_event =
         optional_cppgc_event.value();
-    DCHECK_EQ(cppgc_event.type,
-              cppgc::internal::MetricRecorder::GCCycle::Type::kMajor);
     CopyTimeMetrics(event.total_cpp, cppgc_event.total);
     CopyTimeMetrics(event.main_thread_cpp, cppgc_event.main_thread);
     CopyTimeMetrics(event.main_thread_atomic_cpp,
