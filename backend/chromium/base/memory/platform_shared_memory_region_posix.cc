@@ -4,8 +4,10 @@
 
 #include "base/memory/platform_shared_memory_region.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <unistd.h>
 
 #include <optional>
 
@@ -14,6 +16,7 @@
 #include "base/files/file_util.h"
 #include "base/logging.h"
 #include "base/metrics/histogram_macros.h"
+#include "base/posix/eintr_wrapper.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/types/expected.h"
 #include "build/build_config.h"
@@ -56,6 +59,32 @@ std::optional<FDAccessModeError> CheckFDAccessMode(int fd, int expected_mode) {
 
   return std::nullopt;
 }
+
+#if BUILDFLAG(IS_LINUX)
+// Larger regions are allocated in full, so that running out of memory shows as
+// a failure to create them.
+constexpr size_t kMaxLazilyAllocatedSize = 4 * 1024 * 1024;
+
+// Returns zeroed memory whose pages are allocated when they are first touched.
+// Files in /dev/shm can't do that: touching a page raises SIGBUS if the file
+// system is full. Data pipes are the main user. They are made as large as their
+// contents could become and mostly stay nearly empty.
+ScopedFD CreateLazilyAllocatedMemory(size_t size) {
+#if !defined(MFD_NOEXEC_SEAL)
+#define MFD_NOEXEC_SEAL 0x0008U
+#endif
+  ScopedFD fd(memfd_create("chromium-shm", MFD_CLOEXEC | MFD_NOEXEC_SEAL));
+  if (!fd.is_valid() && errno == EINVAL) {
+    // Linux before 6.3.
+    fd.reset(memfd_create("chromium-shm", MFD_CLOEXEC));
+  }
+  if (fd.is_valid() &&
+      HANDLE_EINTR(ftruncate(fd.get(), static_cast<off_t>(size))) != 0) {
+    fd.reset();
+  }
+  return fd;
+}
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace
 
@@ -187,6 +216,15 @@ PlatformSharedMemoryRegion PlatformSharedMemoryRegion::Create(Mode mode,
 
   CHECK_NE(mode, Mode::kReadOnly) << "Creating a region in read-only mode will "
                                      "lead to this region being non-modifiable";
+
+#if BUILDFLAG(IS_LINUX)
+  if (mode == Mode::kUnsafe && !executable && size <= kMaxLazilyAllocatedSize) {
+    if (ScopedFD fd = CreateLazilyAllocatedMemory(size); fd.is_valid()) {
+      return PlatformSharedMemoryRegion({std::move(fd), ScopedFD()}, mode, size,
+                                        UnguessableToken::Create());
+    }
+  }
+#endif
 
   // This function theoretically can block on the disk, but realistically
   // the temporary files we create will just go into the buffer cache
