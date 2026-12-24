@@ -28,6 +28,7 @@ import multiprocessing
 import os
 from pathlib import Path
 import random
+import signal
 import statistics
 import subprocess
 import sys
@@ -251,7 +252,9 @@ def replay(mode):
                # Only ever used against this replay server.
                "--ignore-certificate-errors", "--disable-quic"]
     finally:
-        process.send_signal(2)  # Writes the archive.
+        # SIGINT writes the archive. A background job of a shell starts with it ignored,
+        # which replaying leaves that way.
+        process.send_signal(signal.SIGINT if mode == "record" else signal.SIGTERM)
         process.wait(timeout=60)
 
 
