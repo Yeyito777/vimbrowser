@@ -93,18 +93,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) Clipboard
     kNoDisplay = 1 << 2,  // Passwords and other credentials
   };
 
-  // An observer interface for content copied to the clipboard.
-  class ClipboardWriteObserver : public base::CheckedObserver {
-   public:
-    ~ClipboardWriteObserver() override = default;
-
-    // Notifies observers when a valid URL is copied to the clipboard with a
-    // valid source URL
-    virtual void OnCopyURL(const GURL& url,
-                           const GURL& source_frame_url,
-                           const GURL& source_main_frame_url) = 0;
-  };
-
   Clipboard(const Clipboard&) = delete;
   Clipboard& operator=(const Clipboard&) = delete;
 
@@ -276,18 +264,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) Clipboard
       ClipboardBuffer buffer,
       const std::optional<DataTransferEndpoint>& data_dst,
       ReadAvailableStandardAndCustomFormatNamesCallback callback) const;
-
-  // Add an observer for text pasted to clipboard with a URL source.
-  void AddObserver(ClipboardWriteObserver* observer);
-
-  // Remove an observer for text pasted to clipboard with a URL source.
-  void RemoveObserver(ClipboardWriteObserver* observer);
-
-  // Notify all subscribers of new text pasted to the clipboard when there is a
-  // source URL.
-  void NotifyCopyWithUrl(std::string_view text,
-                         const GURL& frame,
-                         const GURL& main_frame);
 
  protected:
   struct BitmapData {
@@ -469,8 +445,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) Clipboard
 
   // Mutex that controls access to |g_clipboard_map|.
   static base::Lock& ClipboardMapLock();
-
-  base::ObserverList<ClipboardWriteObserver> write_observers_;
 };
 
 }  // namespace ui

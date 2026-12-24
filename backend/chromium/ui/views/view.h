@@ -1417,9 +1417,8 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   virtual void OnDragDone();
 
   // Invoked during a drag and drop session when OnDragUpdated returns a valid
-  // operation and the user release the mouse but the drop is held because of
-  // DataTransferPolicyController. When calling, ensure that the |event|
-  // uses View local coordinates.
+  // operation and the user releases the mouse. When calling, ensure that the
+  // |event| uses View local coordinates.
   virtual DropCallback GetDropCallback(const ui::DropTargetEvent& event);
 
   // Returns true if the mouse was dragged enough to start a drag operation.

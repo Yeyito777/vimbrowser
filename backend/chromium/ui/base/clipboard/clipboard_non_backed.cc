@@ -39,7 +39,6 @@
 #include "ui/base/clipboard/custom_data_helper.h"
 #include "ui/base/clipboard/file_info.h"
 #include "ui/base/data_transfer_policy/data_transfer_endpoint.h"
-#include "ui/base/data_transfer_policy/data_transfer_policy_controller.h"
 
 namespace ui {
 
@@ -286,20 +285,6 @@ class ClipboardInternal {
     return previous_data;
   }
 
-  bool IsReadAllowed(const DataTransferEndpoint* data_dst,
-                     std::optional<ClipboardInternalFormat> format,
-                     const std::optional<ClipboardFormatType>&
-                         custom_data_format = std::nullopt) const {
-    DataTransferPolicyController* policy_controller =
-        DataTransferPolicyController::Get();
-    auto* data = GetData();
-    if (!policy_controller || !data)
-      return true;
-    return policy_controller->IsClipboardReadAllowed(
-        data->source(), data_dst,
-        data->CalculateSize(format, custom_data_format));
-  }
-
   int NumImagesEncodedForTesting() const {
     return num_images_encoded_for_testing_;
   }
@@ -494,16 +479,6 @@ int ClipboardNonBacked::NumImagesEncodedForTesting(
   return clipboard_internal.NumImagesEncodedForTesting();  // IN-TEST
 }
 
-namespace {
-bool IsReadAllowedAndAvailableFormat(
-    const ClipboardInternal& clipboard_internal,
-    const DataTransferEndpoint* data_dst,
-    ClipboardInternalFormat format) {
-  return clipboard_internal.IsReadAllowed(data_dst, format) &&
-         clipboard_internal.IsFormatAvailable(format);
-}
-}  // namespace
-
 bool ClipboardNonBacked::IsFormatAvailable(
     const ClipboardFormatType& format,
     ClipboardBuffer buffer,
@@ -515,39 +490,33 @@ bool ClipboardNonBacked::IsFormatAvailable(
 
   if (format == ClipboardFormatType::PlainTextType() ||
       format == ClipboardFormatType::UrlType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kText);
+    return clipboard_internal.IsFormatAvailable(ClipboardInternalFormat::kText);
   }
 
   if (format == ClipboardFormatType::HtmlType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kHtml);
+    return clipboard_internal.IsFormatAvailable(ClipboardInternalFormat::kHtml);
   }
 
   if (format == ClipboardFormatType::SvgType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kSvg);
+    return clipboard_internal.IsFormatAvailable(ClipboardInternalFormat::kSvg);
   }
 
   if (format == ClipboardFormatType::RtfType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kRtf);
+    return clipboard_internal.IsFormatAvailable(ClipboardInternalFormat::kRtf);
   }
 
   if (format == ClipboardFormatType::PngType() ||
       format == ClipboardFormatType::BitmapType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kPng);
+    return clipboard_internal.IsFormatAvailable(ClipboardInternalFormat::kPng);
   }
 
   if (format == ClipboardFormatType::WebKitSmartPasteType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kWeb);
+    return clipboard_internal.IsFormatAvailable(ClipboardInternalFormat::kWeb);
   }
 
   if (format == ClipboardFormatType::FilenamesType()) {
-    return IsReadAllowedAndAvailableFormat(clipboard_internal, data_dst,
-                                           ClipboardInternalFormat::kFilenames);
+    return clipboard_internal.IsFormatAvailable(
+        ClipboardInternalFormat::kFilenames);
   }
 
   const ClipboardData* data = clipboard_internal.GetData();
@@ -600,12 +569,6 @@ void ClipboardNonBacked::ReadAvailableTypes(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        std::nullopt)) {
-    std::move(callback).Run({});
-    return;
-  }
-
   GetStandardFormats(
       buffer, data_dst,
       base::BindOnce(
@@ -633,13 +596,6 @@ void ClipboardNonBacked::ReadText(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kText)) {
-    std::move(callback).Run(u"");
-    return;
-  }
-
-
   RecordRead(ClipboardFormatMetric::kText);
   std::u16string result;
   clipboard_internal.ReadText(&result);
@@ -655,13 +611,6 @@ void ClipboardNonBacked::ReadAsciiText(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kText)) {
-    std::move(callback).Run("");
-    return;
-  }
-
-
   RecordRead(ClipboardFormatMetric::kText);
   std::string result;
   clipboard_internal.ReadAsciiText(&result);
@@ -676,13 +625,6 @@ void ClipboardNonBacked::ReadHTML(
   DCHECK(CalledOnValidThread());
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
-
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kHtml)) {
-    std::move(callback).Run(u"", GURL(), 0, 0);
-    return;
-  }
-
 
   RecordRead(ClipboardFormatMetric::kHtml);
   std::u16string markup;
@@ -704,13 +646,6 @@ void ClipboardNonBacked::ReadSvg(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kSvg)) {
-    std::move(callback).Run(u"");
-    return;
-  }
-
-
   RecordRead(ClipboardFormatMetric::kSvg);
   std::u16string result;
   clipboard_internal.ReadSvg(&result);
@@ -725,13 +660,6 @@ void ClipboardNonBacked::ReadRTF(
   DCHECK(CalledOnValidThread());
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
-
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kRtf)) {
-    std::move(callback).Run("");
-    return;
-  }
-
 
   RecordRead(ClipboardFormatMetric::kRtf);
   std::string result;
@@ -748,13 +676,6 @@ void ClipboardNonBacked::ReadPng(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kPng)) {
-    std::move(callback).Run(std::vector<uint8_t>());
-    return;
-  }
-
-
   RecordRead(ClipboardFormatMetric::kPng);
   clipboard_internal.ReadPng(std::move(callback));
 
@@ -768,14 +689,6 @@ void ClipboardNonBacked::ReadDataTransferCustomData(
   DCHECK(CalledOnValidThread());
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
-
-  if (!clipboard_internal.IsReadAllowed(
-          base::OptionalToPtr(data_dst), ClipboardInternalFormat::kCustom,
-          ClipboardFormatType::DataTransferCustomType())) {
-    std::move(callback).Run(u"");
-    return;
-  }
-
 
   RecordRead(ClipboardFormatMetric::kCustomData);
   std::u16string result;
@@ -792,13 +705,6 @@ void ClipboardNonBacked::ReadFilenames(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kFilenames)) {
-    std::move(callback).Run({});
-    return;
-  }
-
-
   RecordRead(ClipboardFormatMetric::kFilenames);
   std::move(callback).Run(clipboard_internal.ReadFilenames());
 
@@ -811,13 +717,6 @@ void ClipboardNonBacked::ReadBookmark(
 
   const ClipboardInternal& clipboard_internal =
       GetInternalClipboard(ClipboardBuffer::kCopyPaste);
-
-  if (!clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kBookmark)) {
-    std::move(callback).Run(std::u16string(), GURL());
-    return;
-  }
-
 
   RecordRead(ClipboardFormatMetric::kBookmark);
   std::u16string title;
@@ -835,17 +734,6 @@ void ClipboardNonBacked::ReadData(
 
   const ClipboardInternal& clipboard_internal =
       GetInternalClipboard(ClipboardBuffer::kCopyPaste);
-
-  // Reading an RFH token written in the clipboard is always allowed as it is
-  // used internally by the browser to evaluate other policies.
-  if (format.GetName() != "chromium/x-internal-source-rfh-token" &&
-      !clipboard_internal.IsReadAllowed(base::OptionalToPtr(data_dst),
-                                        ClipboardInternalFormat::kCustom,
-                                        format)) {
-    std::move(callback).Run("");
-    return;
-  }
-
 
   RecordRead(ClipboardFormatMetric::kData);
   std::string result;

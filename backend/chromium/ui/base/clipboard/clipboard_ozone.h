@@ -124,20 +124,10 @@ class ClipboardOzone : public Clipboard {
                  ProcessCallback process_cb) const;
 
   template <typename Callback, typename ProcessCallback>
-  void OnReadAsync(ClipboardBuffer buffer,
-                   const std::optional<DataTransferEndpoint>& data_dst,
-                   ClipboardFormatMetric metric,
+  void OnReadAsync(ClipboardFormatMetric metric,
                    Callback callback,
                    ProcessCallback process_cb,
                    const PlatformClipboard::Data& data) const;
-
-  template <typename Callback, typename ProcessCallback>
-  void OnReadAsyncSource(const std::optional<DataTransferEndpoint>& data_dst,
-                         ClipboardFormatMetric metric,
-                         Callback callback,
-                         ProcessCallback process_cb,
-                         const PlatformClipboard::Data& data,
-                         std::optional<DataTransferEndpoint> data_src) const;
 
   class AsyncClipboardOzone;
 
