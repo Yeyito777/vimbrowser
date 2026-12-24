@@ -18,15 +18,6 @@
 #include <cstdio>
 #elif defined(WEBRTC_MAC)
 #include <mach/mach.h>
-#elif defined(WEBRTC_WIN)
-// clang-format off
-// clang formating would change include order.
-#include <windows.h>
-#include <psapi.h>  // must come after windows.h
-// clang-format on
-#elif defined(WEBRTC_FUCHSIA)
-#include <lib/zx/process.h>
-#include <zircon/status.h>
 #endif
 
 #include "rtc_base/logging.h"
@@ -58,24 +49,6 @@ int64_t GetProcessResidentSizeBytes() {
     return -1;
   }
   return info.resident_size;
-#elif defined(WEBRTC_WIN)
-  PROCESS_MEMORY_COUNTERS pmc;
-  if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)) == 0) {
-    RTC_LOG_ERR(LS_ERROR) << "GetProcessMemoryInfo() failed";
-    return -1;
-  }
-  return pmc.WorkingSetSize;
-#elif defined(WEBRTC_FUCHSIA)
-  zx_info_task_stats_t task_stats;
-  zx_status_t status = zx::process::self()->get_info(
-      ZX_INFO_TASK_STATS, &task_stats, sizeof(task_stats), nullptr, nullptr);
-  if (status == ZX_OK) {
-    return task_stats.mem_mapped_bytes;
-  } else {
-    RTC_LOG_ERR(LS_ERROR) << "get_info() failed: "
-                          << zx_status_get_string(status);
-    return -1;
-  }
 #else
   // Not implemented yet.
   static_assert(false,

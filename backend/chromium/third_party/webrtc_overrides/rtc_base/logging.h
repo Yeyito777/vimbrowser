@@ -92,18 +92,9 @@ bool CheckVlogIsOn(LoggingSeverity severity, const char (&file)[N]) {
 #undef RTC_LOG_ERRNO
 #define RTC_LOG_ERRNO(sev) RTC_LOG_ERRNO_EX(sev, errno)
 
-#if defined(WEBRTC_WIN)
-#define RTC_LOG_GLE_EX(sev, err) RTC_LOG_E(sev, HRESULT, err)
-#define RTC_LOG_GLE(sev) RTC_LOG_GLE_EX(sev, GetLastError())
-#define RTC_LOG_GLEM(sev, mod) RTC_LOG_E(sev, HRESULT, GetLastError(), mod)
-#define RTC_LOG_ERR_EX(sev, err) RTC_LOG_GLE_EX(sev, err)
-#define RTC_LOG_ERR(sev) RTC_LOG_GLE(sev)
-#define RTC_LAST_SYSTEM_ERROR (::GetLastError())
-#else
 #define RTC_LOG_ERR_EX(sev, err) RTC_LOG_ERRNO_EX(sev, err)
 #define RTC_LOG_ERR(sev) RTC_LOG_ERRNO(sev)
 #define RTC_LAST_SYSTEM_ERROR (errno)
-#endif  // OS_WIN
 
 #undef RTC_PLOG
 #define RTC_PLOG(sev, err) RTC_LOG_ERR_EX(sev, err)

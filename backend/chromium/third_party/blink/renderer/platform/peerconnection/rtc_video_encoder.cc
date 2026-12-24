@@ -1157,38 +1157,6 @@ void RTCVideoEncoder::Impl::Enqueue(FrameChunk frame_chunk) {
 // On Windows and Android it is possible that RtcVideoEncoder is configured to
 // only accept native inputs, but the incoming frame is not backed by
 // GpuMemoryBuffer and is not a black frame.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-  {
-    // Check if the incoming frame is backed by owned or unowned memory type.
-    // This could happen when: 1. Zero-copy capture feature is turned on but
-    // device does not support MediaFoundation; 2. Zero-copy is enabled and
-    // video frame is backed up by an ArrayBuffer; 3. The video track gets
-    // disabled so black frames are sent.
-    scoped_refptr<media::VideoFrame> frame;
-    webrtc::scoped_refptr<webrtc::VideoFrameBuffer> frame_buffer =
-        frame_chunk.video_frame_buffer;
-    // For black frames their handling will depend on the current
-    // |use_native_input_| state. As a result we don't toggle
-    // |use_native_input_| flag here for them.
-    if (frame_buffer->type() == webrtc::VideoFrameBuffer::Type::kNative) {
-      frame = static_cast<WebRtcVideoFrameAdapterInterface*>(frame_buffer.get())
-                  ->getMediaVideoFrame();
-      if (frame->storage_type() == media::VideoFrame::STORAGE_UNOWNED_MEMORY ||
-          frame->storage_type() == media::VideoFrame::STORAGE_OWNED_MEMORY ||
-          frame->storage_type() == media::VideoFrame::STORAGE_SHMEM) {
-        if (use_native_input_) {
-          use_native_input_ = false;
-        }
-      } else if (frame->HasSharedImage()) {
-        if (!use_native_input_) {
-          use_native_input_ = true;
-          // TODO(https://issuetracker.google.com/issues/337130619): Ideally
-          // |input_buffers_| should be cleaned up here.
-        }
-      }
-    }
-  }
-#endif
 
   pending_frames_.push_back(std::move(frame_chunk));
   // When |input_buffers_free_| is empty, EncodeOneFrame() or
@@ -2092,15 +2060,8 @@ scoped_refptr<media::VideoFrame> RTCVideoEncoder::Impl::CreateMemoryFrame(
   // and `input_visible_size_` strides match. This ensures the strides of the
   // frame that we pass to the encoder fits the input requirements.
   bool native_buffer_scaling =
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
       frame_buffer.type() == webrtc::VideoFrameBuffer::Type::kNative &&
       input_frame_coded_size_ == input_visible_size_;
-#else
-      // TODO(https://crbug.com/1307206): Android (e.g. android-pie-arm64-rel)
-      // and CrOS does not support the native buffer scaling path. Investigate
-      // why and find a way to enable it, if possible.
-      false;
-#endif
   if (native_buffer_scaling) {
     return CreateUnownedMemoryFrameByWebRTCVideoFrameBuffer(frame_buffer);
   }

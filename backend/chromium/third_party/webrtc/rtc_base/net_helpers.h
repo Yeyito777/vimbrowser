@@ -11,13 +11,7 @@
 #ifndef RTC_BASE_NET_HELPERS_H_
 #define RTC_BASE_NET_HELPERS_H_
 
-#if defined(WEBRTC_POSIX)
 #include <sys/socket.h>  // IWYU pragma: export
-#elif WEBRTC_WIN
-#include <winsock2.h>  // NOLINT
-
-#include "rtc_base/win32.h"
-#endif
 
 #include "absl/strings/string_view.h"
 
@@ -29,6 +23,5 @@ const char* inet_ntop(int af, const void* src, char* dst, socklen_t size);
 int inet_pton(int af, absl::string_view src, void* dst);
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_NET_HELPERS_H_

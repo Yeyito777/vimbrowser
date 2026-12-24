@@ -50,12 +50,11 @@
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(ENABLE_LIBRARY_CDMS)
+#if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 #include "content/browser/media/cdm_registry_impl.h"
 #include "content/browser/media/service_factory.h"
 #include "media/base/media_switches.h"
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
+#endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 namespace content {
 
@@ -72,7 +71,6 @@ bool IsValidCdmDisplayName(const std::string& cdm_name) {
 }
 
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
 
 class FrameInterfaceFactoryImpl : public media::mojom::FrameInterfaceFactory,
                                   public WebContentsObserver {
@@ -112,7 +110,6 @@ class FrameInterfaceFactoryImpl : public media::mojom::FrameInterfaceFactory,
         CdmStorageBindingContext(storage_key, cdm_type_), std::move(receiver));
 #endif
   }
-
 
   void GetCdmOrigin(GetCdmOriginCallback callback) override {
     return std::move(callback).Run(
@@ -240,7 +237,6 @@ MediaInterfaceProxy::GetFrameServices(const media::CdmType& cdm_type) {
   return factory;
 }
 
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 media::mojom::CdmFactory* MediaInterfaceProxy::GetCdmFactory(
@@ -302,7 +298,6 @@ void MediaInterfaceProxy::OnCdmServiceConnectionError(
   cdm_factory_map_.erase(cdm_type);
 }
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
 
 DOCUMENT_USER_DATA_KEY_IMPL(MediaInterfaceProxy);
 

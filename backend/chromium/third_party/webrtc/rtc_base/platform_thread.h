@@ -17,9 +17,7 @@
 #include "absl/strings/string_view.h"
 #include "rtc_base/platform_thread_types.h"  // IWYU pragma: keep
 
-#if !defined(WEBRTC_WIN)
 #include <pthread.h>  // IWYU pragma: keep
-#endif
 
 namespace webrtc {
 
@@ -44,11 +42,7 @@ struct ThreadAttributes {
 class PlatformThread final {
  public:
   // Handle is the base platform thread handle.
-#if defined(WEBRTC_WIN)
-  using Handle = HANDLE;
-#else
   using Handle = pthread_t;
-#endif  // defined(WEBRTC_WIN)
   // This ctor creates the PlatformThread with an unset handle (returning true
   // in empty()) and is provided for convenience.
   // TODO(bugs.webrtc.org/12727) Look into if default and move support can be
@@ -101,11 +95,6 @@ class PlatformThread final {
   // Returns the base platform thread handle of this thread.
   std::optional<Handle> GetHandle() const;
 
-#if defined(WEBRTC_WIN)
-  // Queue a Windows APC function that runs when the thread is alertable.
-  bool QueueAPC(PAPCFUNC apc_function, ULONG_PTR data);
-#endif
-
  private:
   PlatformThread(Handle handle, bool joinable);
   static PlatformThread SpawnThread(
@@ -119,6 +108,5 @@ class PlatformThread final {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_PLATFORM_THREAD_H_

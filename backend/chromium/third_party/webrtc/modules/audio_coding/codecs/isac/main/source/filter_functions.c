@@ -10,9 +10,6 @@
 
 #include <memory.h>
 #include <string.h>
-#ifdef WEBRTC_ANDROID
-#include <stdlib.h>
-#endif
 
 #include "modules/audio_coding/codecs/isac/main/source/isac_vad.h"
 #include "modules/audio_coding/codecs/isac/main/source/pitch_estimator.h"

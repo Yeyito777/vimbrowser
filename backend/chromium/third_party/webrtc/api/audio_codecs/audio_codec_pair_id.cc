@@ -64,10 +64,6 @@ constexpr uint64_t ObfuscateId(uint64_t id) {
 // (On Visual C++, we have to disable warning C4307 (integral constant
 // overflow), even though unsigned integers have perfectly well-defined
 // overflow behavior.)
-#ifdef _MSC_VER
-#pragma warning(push)
-#pragma warning(disable : 4307)
-#endif
 static_assert(ObfuscateId(0) == uint64_t{0x85fdb20e1294309a}, "");
 static_assert(ObfuscateId(1) == uint64_t{0x4b14a16a49da5503}, "");
 static_assert(ObfuscateId(2) == uint64_t{0x102b90c68120796c}, "");
@@ -78,9 +74,6 @@ static_assert(ObfuscateId(6) == uint64_t{0x24874e375e390b10}, "");
 static_assert(ObfuscateId(7) == uint64_t{0xe99e3d93957f2f79}, "");
 static_assert(ObfuscateId(8) == uint64_t{0xaeb52cefccc553e2}, "");
 static_assert(ObfuscateId(9) == uint64_t{0x73cc1c4c040b784b}, "");
-#ifdef _MSC_VER
-#pragma warning(pop)
-#endif
 
 }  // namespace
 

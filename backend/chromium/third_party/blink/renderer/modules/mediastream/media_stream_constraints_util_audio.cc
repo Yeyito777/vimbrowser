@@ -769,9 +769,7 @@ class ProcessingBasedContainer {
     echo_cancellation_modes.push_back(EchoCancellationMode::kBrowserDecides);
     if (ShouldSupportExtendedEchoCancellationModes(api)) {
       // kRemoteOnly is not supported on mobile platforms.
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
       echo_cancellation_modes.push_back(EchoCancellationMode::kRemoteOnly);
-#endif
       if (EchoCanceller::IsSystemWideAecAvailable(
               device_parameters.effects())) {
         echo_cancellation_modes.push_back(EchoCancellationMode::kAll);
@@ -1413,9 +1411,7 @@ Vector<EchoCancellationMode> GetSupportedEchoCancellationModes(
                                          EchoCancellationMode::kDisabled};
   if (RuntimeEnabledFeatures::GetUserMediaEchoCancellationModesEnabled() &&
       type == mojom::blink::MediaStreamType::DEVICE_AUDIO_CAPTURE) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
     result.push_back(EchoCancellationMode::kRemoteOnly);
-#endif
     if (EchoCanceller::IsSystemWideAecAvailable(platform_effects)) {
       result.push_back(EchoCancellationMode::kAll);
     }

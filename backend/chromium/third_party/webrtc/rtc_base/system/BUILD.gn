@@ -12,10 +12,6 @@ rtc_source_set("arch") {
   sources = [ "arch.h" ]
 }
 
-rtc_source_set("asm_defines") {
-  sources = [ "asm_defines.h" ]
-}
-
 rtc_library("file_wrapper") {
   sources = [
     "file_wrapper.cc",

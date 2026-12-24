@@ -16,9 +16,9 @@
 
 #include "base/check.h"
 #include "base/logging/log_severity.h"
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #include <CoreServices/CoreServices.h>
-#endif  // OS_MACOSX
+#endif  // defined(WEBRTC_MAC)
 
 #include <iomanip>
 
@@ -34,12 +34,6 @@
 #if defined(WEBRTC_MAC)
 #include "base/apple/osstatus_logging.h"
 #endif
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-
-#include <malloc.h>
-#include <wchar.h>
-#endif  // WEBRTC_WIN
 
 // Disable logging when fuzzing, for performance reasons.
 // WEBRTC_UNSAFE_FUZZER_MODE is defined by WebRTC's BUILD.gn when
@@ -121,36 +115,12 @@ static void LogExtra(std::ostringstream* print_stream,
     case ERRCTX_ERRNO:
       (*print_stream) << " " << strerror(err);
       break;
-#if defined(WEBRTC_WIN)
-    case ERRCTX_HRESULT: {
-      char msgbuf[256];
-      DWORD flags = FORMAT_MESSAGE_FROM_SYSTEM;
-      HMODULE hmod = GetModuleHandleA(module);
-      if (hmod) {
-        flags |= FORMAT_MESSAGE_FROM_HMODULE;
-      }
-      if (DWORD len = FormatMessageA(
-              flags, hmod, err, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-              msgbuf, sizeof(msgbuf) / sizeof(msgbuf[0]), NULL)) {
-        while ((len > 0) &&
-               isspace(static_cast<unsigned char>(msgbuf[len - 1]))) {
-          msgbuf[--len] = 0;
-        }
-        (*print_stream) << " " << msgbuf;
-      }
-      break;
-    }
-#elif defined(WEBRTC_IOS)
-    case ERRCTX_OSSTATUS:
-      (*print_stream) << " "
-                      << "Unknown LibJingle error: " << err;
-      break;
-#elif defined(WEBRTC_MAC)
+#if defined(WEBRTC_MAC)
     case ERRCTX_OSSTATUS: {
       (*print_stream) << " " << logging::DescriptionFromOSStatus(err);
       break;
     }
-#endif  // defined(WEBRTC_WIN)
+#endif  // defined(WEBRTC_MAC)
     default:
       break;
   }

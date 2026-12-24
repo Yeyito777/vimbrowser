@@ -585,7 +585,6 @@ void MediaStreamDispatcherHost::SetCapturingLinkSecured(
       session_id.value_or(base::UnguessableToken()), type, is_secure);
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 void MediaStreamDispatcherHost::FocusCapturedSurface(const std::string& label,
                                                      bool focus) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
@@ -595,7 +594,6 @@ void MediaStreamDispatcherHost::FocusCapturedSurface(const std::string& label,
       /*is_from_microtask=*/false,
       /*is_from_timer=*/false);
 }
-
 
 void MediaStreamDispatcherHost::SendWheel(
     const base::UnguessableToken& device_id,
@@ -647,7 +645,6 @@ void MediaStreamDispatcherHost::RequestCapturedSurfaceControlPermission(
   media_stream_manager_->RequestCapturedSurfaceControlPermission(
       render_frame_host_id_, session_id, std::move(callback));
 }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 void MediaStreamDispatcherHost::ApplySubCaptureTarget(

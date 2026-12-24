@@ -99,12 +99,7 @@ bool HasSoftwareFallback(media::VideoCodec video_codec) {
 // TODO(crbug.com/355256378): OpenH264 for encoding and FFmpeg for H264 decoding
 // should be detangled such that software decoding can be enabled without
 // software encoding.
-#if BUILDFLAG(IS_ANDROID) && \
-    (!BUILDFLAG(ENABLE_FFMPEG_VIDEO_DECODERS) || !BUILDFLAG(ENABLE_OPENH264))
-  return video_codec != media::VideoCodec::kH264;
-#else
   return true;
-#endif
 }
 
 struct EncodedImageExternalMemory

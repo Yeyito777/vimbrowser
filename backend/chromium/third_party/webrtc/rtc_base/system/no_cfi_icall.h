@@ -18,12 +18,7 @@
 // Only use this when building standalone WebRTC.
 #if !defined(WEBRTC_CHROMIUM_BUILD)
 #if !defined(DISABLE_CFI_ICALL)
-#if defined(WEBRTC_WIN)
-// Windows also needs __declspec(guard(nocf)).
-#define DISABLE_CFI_ICALL RTC_NO_SANITIZE("cfi-icall") __declspec(guard(nocf))
-#else
 #define DISABLE_CFI_ICALL RTC_NO_SANITIZE("cfi-icall")
-#endif  // defined(WEBRTC_WIN)
 #endif  // !defined(DISABLE_CFI_ICALL)
 #if !defined(DISABLE_CFI_ICALL)
 #define DISABLE_CFI_ICALL

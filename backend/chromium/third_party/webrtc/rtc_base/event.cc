@@ -20,9 +20,6 @@
 #include "rtc_base/synchronization/yield_policy.h"
 #include "rtc_base/system/warn_current_thread_is_deadlocked.h"
 
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-#elif defined(WEBRTC_POSIX)
 #include <pthread.h>
 
 #include <cerrno>
@@ -30,57 +27,20 @@
 #include <sys/time.h>
 #endif
 #include <ctime>
-#else
-#error "Must define either WEBRTC_WIN or WEBRTC_POSIX."
-#endif
 
 namespace webrtc {
 
 Event::Event() : Event(false, false) {}
 
-#if defined(WEBRTC_WIN)
-
-Event::Event(bool manual_reset, bool initially_signaled) {
-  event_handle_ = ::CreateEvent(nullptr,  // Security attributes.
-                                manual_reset, initially_signaled,
-                                nullptr);  // Name.
-  RTC_CHECK(event_handle_);
-}
-
-Event::~Event() {
-  CloseHandle(event_handle_);
-}
-
-void Event::Set() {
-  SetEvent(event_handle_);
-}
-
-void Event::Reset() {
-  ResetEvent(event_handle_);
-}
-
-bool Event::Wait(TimeDelta give_up_after, TimeDelta /*warn_after*/) {
-  ScopedYieldPolicy::YieldExecution();
-  const DWORD ms = give_up_after.IsPlusInfinity()
-                       ? INFINITE
-                       : give_up_after.RoundUpTo(TimeDelta::Millis(1)).ms();
-  return (WaitForSingleObject(event_handle_, ms) == WAIT_OBJECT_0);
-}
-
-#elif defined(WEBRTC_POSIX)
-
 // On MacOS, clock_gettime is available from version 10.12, and on
 // iOS, from version 10.0. So we can't use it yet.
-#if defined(WEBRTC_MAC) || defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #define USE_CLOCK_GETTIME 0
 #define USE_PTHREAD_COND_TIMEDWAIT_MONOTONIC_NP 0
 // On Android, pthread_condattr_setclock is available from version 21. By
 // default, we target a new enough version for 64-bit platforms but not for
 // 32-bit platforms. For older versions, use
 // pthread_cond_timedwait_monotonic_np.
-#elif defined(WEBRTC_ANDROID) && (__ANDROID_API__ < 21)
-#define USE_CLOCK_GETTIME 1
-#define USE_PTHREAD_COND_TIMEDWAIT_MONOTONIC_NP 1
 #else
 #define USE_CLOCK_GETTIME 1
 #define USE_PTHREAD_COND_TIMEDWAIT_MONOTONIC_NP 0
@@ -202,7 +162,5 @@ bool Event::Wait(TimeDelta give_up_after, TimeDelta warn_after) {
 
   return (error == 0);
 }
-
-#endif
 
 }  // namespace webrtc

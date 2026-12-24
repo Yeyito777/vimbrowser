@@ -22,12 +22,11 @@
 
 namespace blink {
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
 // Enables H.264 CBP encode acceleration.
 BASE_FEATURE(kPlatformH264CbpEncoding,
              base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
+#endif  // BUILDFLAG(IS_LINUX)
         // BUILDFLAG(IS_ANDROID)
 
 StringView WebrtcCodecNameFromMimeType(const StringView& mime_type,
@@ -118,8 +117,7 @@ ConvertToOptionalTimeDelta(std::optional<webrtc::TimeDelta> time_delta) {
 
 bool PLATFORM_EXPORT
 IsH264ConstrainedBaselineProfileAvailableForAcceleratedEncoder() {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   return base::FeatureList::IsEnabled(kPlatformH264CbpEncoding);
 #else
   return false;

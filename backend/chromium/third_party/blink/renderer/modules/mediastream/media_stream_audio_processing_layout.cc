@@ -27,11 +27,7 @@ static constexpr media::AudioProcessingSettings kDummyWebrtcSettings{
 // disable the system NS independently. TODO(crbug.com/417413190): delete if not
 // relevant any more.
 constexpr bool IsIndependentSystemNsAllowed() {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-  return false;
-#else
   return true;
-#endif
 }
 
 // Returns `enabled_platform_effects` adjusted based on the requested
@@ -74,7 +70,6 @@ int ConfigureEchoCancellationEffects(const EchoCanceller& echo_canceller,
   return enabled_platform_effects;
 }
 
-
 int ApplyPropertiesToEffects(const EchoCanceller& echo_canceller,
                              const AudioProcessingProperties& properties,
                              int enabled_platform_effects) {
@@ -82,7 +77,6 @@ int ApplyPropertiesToEffects(const EchoCanceller& echo_canceller,
       echo_canceller,
       /*ns_requested=*/properties.noise_suppression,
       /*agc_requested=*/properties.auto_gain_control, enabled_platform_effects);
-
 
   return enabled_platform_effects;
 }

@@ -17,10 +17,6 @@
 #include "modules/desktop_capture/full_screen_application_handler.h"
 #include "rtc_base/time_utils.h"
 
-#if defined(WEBRTC_WIN)
-#include "modules/desktop_capture/win/full_screen_win_application_handler.h"
-#endif
-
 namespace webrtc {
 
 FullScreenWindowDetector::FullScreenWindowDetector(
@@ -86,21 +82,6 @@ void FullScreenWindowDetector::UpdateWindowListIfNeeded(
     last_update_time_ms_ = TimeMillis();
 
     bool should_swap_windows = true;
-#if defined(WEBRTC_WIN)
-    bool is_original_source_window_alive =
-        ::IsWindow(reinterpret_cast<HWND>(original_source_id));
-    bool is_original_source_enumerated = false;
-    for (auto& source : window_list) {
-      if (source.id == original_source_id) {
-        is_original_source_enumerated = true;
-        break;
-      }
-    }
-    // Don't swap window list if there is a mismatch between original window's
-    // state and its enumerated state.
-    should_swap_windows =
-        (is_original_source_enumerated == is_original_source_window_alive);
-#endif
     if (should_swap_windows) {
       window_list_.swap(window_list);
     }
@@ -146,13 +127,6 @@ void FullScreenWindowDetector::CreateFullScreenApplicationHandlerForTest(
   if (app_handler_) {
     return;
   }
-#if defined(WEBRTC_WIN)
-  app_handler_ = std::make_unique<FullScreenPowerPointHandler>(source_id);
-  app_handler_->SetSlideShowCreationStateForTest(
-      fullscreen_slide_show_started_after_capture_start);
-  use_heuristic_for_finding_editor_ = use_heuristic_for_finding_editor;
-  app_handler_->SetHeuristicForFindingEditor(use_heuristic_for_finding_editor);
-#endif
 }
 
 }  // namespace webrtc

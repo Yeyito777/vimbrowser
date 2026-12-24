@@ -13,10 +13,8 @@
 #include "api/make_ref_counted.h"  // IWYU pragma: keep
 #include "modules/desktop_capture/linux/x11/shared_x_display.h"
 
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #include "modules/desktop_capture/mac/full_screen_mac_application_handler.h"
-#elif defined(WEBRTC_WIN)
-#include "modules/desktop_capture/win/full_screen_win_application_handler.h"
 #endif
 namespace webrtc {
 
@@ -38,16 +36,12 @@ DesktopCaptureOptions DesktopCaptureOptions::CreateDefault() {
 #if defined(WEBRTC_USE_X11)
   result.set_x_display(SharedXDisplay::CreateDefault());
 #endif
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
   result.set_configuration_monitor(
       make_ref_counted<DesktopConfigurationMonitor>());
   result.set_full_screen_window_detector(
       make_ref_counted<FullScreenWindowDetector>(
           CreateFullScreenMacApplicationHandler));
-#elif defined(WEBRTC_WIN)
-  result.set_full_screen_window_detector(
-      make_ref_counted<FullScreenWindowDetector>(
-          CreateFullScreenWinApplicationHandler));
 #endif
   return result;
 }

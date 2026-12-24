@@ -16,7 +16,7 @@
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_geometry.h"
 
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #include "modules/desktop_capture/mac/desktop_configuration_monitor.h"
 #endif
 
@@ -48,7 +48,7 @@ class WindowFinder {
 #if defined(WEBRTC_USE_X11)
     XAtomCache* cache = nullptr;
 #endif
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
     scoped_refptr<DesktopConfigurationMonitor> configuration_monitor;
 #endif
   };

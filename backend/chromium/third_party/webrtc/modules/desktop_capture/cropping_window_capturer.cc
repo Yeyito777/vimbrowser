@@ -128,7 +128,6 @@ bool CroppingWindowCapturer::IsOccluded(const DesktopVector& pos) {
   return false;
 }
 
-#if !defined(WEBRTC_WIN)
 // CroppingWindowCapturer is implemented only for windows. On other platforms
 // the regular window capturer is used.
 // static
@@ -136,6 +135,5 @@ std::unique_ptr<DesktopCapturer> CroppingWindowCapturer::CreateCapturer(
     const DesktopCaptureOptions& options) {
   return DesktopCapturer::CreateWindowCapturer(options);
 }
-#endif
 
 }  // namespace webrtc

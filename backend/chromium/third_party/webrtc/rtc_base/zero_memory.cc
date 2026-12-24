@@ -8,11 +8,7 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-#else
 #include <cstring>
-#endif
 
 #include "rtc_base/checks.h"
 #include "rtc_base/zero_memory.h"
@@ -22,9 +18,6 @@ namespace webrtc {
 // Code and comment taken from "OPENSSL_cleanse" of BoringSSL.
 void ExplicitZeroMemory(void* ptr, size_t len) {
   RTC_DCHECK(ptr || !len);
-#if defined(WEBRTC_WIN)
-  SecureZeroMemory(ptr, len);
-#else
   memset(ptr, 0, len);
 #if !defined(__pnacl__)
   /* As best as we can tell, this is sufficient to break any optimisations that
@@ -32,7 +25,6 @@ void ExplicitZeroMemory(void* ptr, size_t len) {
      detect memset_s, it would be better to use that. */
   __asm__ __volatile__("" : : "r"(ptr) : "memory");  // NOLINT
 #endif
-#endif  // !WEBRTC_WIN
 }
 
 }  // namespace webrtc

@@ -20,17 +20,9 @@
 #include "rtc_base/net_helpers.h"
 #include "rtc_base/system/rtc_export.h"
 
-#if defined(WEBRTC_POSIX)
 #include <arpa/inet.h>  // IWYU pragma: keep
 #include <netdb.h>
 #include <netinet/in.h>  // IWYU pragma: export
-#endif
-
-#if defined(WEBRTC_WIN)
-#include <ws2tcpip.h>
-
-#include "rtc_base/win32.h"
-#endif
 
 namespace webrtc {
 
@@ -211,6 +203,5 @@ IPAddress GetAnyIP(int family);
 int CountIPMaskBits(const IPAddress& mask);
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_IP_ADDRESS_H_

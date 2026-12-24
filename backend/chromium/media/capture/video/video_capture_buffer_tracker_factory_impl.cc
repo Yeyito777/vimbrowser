@@ -20,7 +20,6 @@ namespace media {
 
 VideoCaptureBufferTrackerFactoryImpl::VideoCaptureBufferTrackerFactoryImpl() {}
 
-
 VideoCaptureBufferTrackerFactoryImpl::~VideoCaptureBufferTrackerFactoryImpl() =
     default;
 
@@ -39,7 +38,7 @@ VideoCaptureBufferTrackerFactoryImpl::CreateTracker(
     case VideoCaptureBufferType::kSharedImage:
       return nullptr;
     default:
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
       // Since Windows and macOS capturer outputs NV12 only for GMBs and I420
       // for software frames, the pixel format is used to choose between shmem
       // and gmb trackers. Therefore I420 shmem trackers must not be reusable

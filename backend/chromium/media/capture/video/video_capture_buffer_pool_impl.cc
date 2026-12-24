@@ -284,7 +284,7 @@ VideoCaptureBufferPoolImpl::ReserveForProducerInternal(
 
   // Create the new tracker.
   VideoCaptureBufferType buffer_type = buffer_type_;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   // If MediaFoundationD3D11VideoCapture or VideoCaptureDeviceAVFoundation fails
   // to produce NV12 as is expected on these platforms when the target buffer
   // type is `kGpuMemoryBuffer`, a shared memory buffer may be sent instead.

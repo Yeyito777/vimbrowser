@@ -58,11 +58,6 @@
 #include "third_party/libaom/source/libaom/aom/aom_image.h"
 #include "third_party/libaom/source/libaom/aom/aomcx.h"
 
-#if (defined(WEBRTC_ARCH_ARM) || defined(WEBRTC_ARCH_ARM64)) && \
-    (defined(WEBRTC_ANDROID) || defined(WEBRTC_IOS))
-#define MOBILE_ARM
-#endif
-
 #ifndef AOM_EFLAG_CALCULATE_PSNR
 #define AOM_EFLAG_CALCULATE_PSNR (1 << 3)
 #endif

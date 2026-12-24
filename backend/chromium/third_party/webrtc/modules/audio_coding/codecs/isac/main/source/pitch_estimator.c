@@ -13,9 +13,6 @@
 #include <math.h>
 #include <memory.h>
 #include <string.h>
-#ifdef WEBRTC_ANDROID
-#include <stdlib.h>
-#endif
 
 #include "modules/audio_coding/codecs/isac/main/source/filter_functions.h"
 #include "modules/audio_coding/codecs/isac/main/source/pitch_filter.h"
