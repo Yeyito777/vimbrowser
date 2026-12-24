@@ -4,6 +4,9 @@
 
 #include "services/network/public/cpp/loading_params.h"
 
+#include <algorithm>
+
+#include "base/numerics/clamped_math.h"
 #include "base/system/sys_info.h"
 #include "build/build_config.h"
 #include "net/base/mime_sniffer.h"
@@ -26,6 +29,18 @@ static_assert(kDefaultDataPipeAllocationSize >= net::kMaxBytesToSniff,
               "Smallest data pipe size must be at least as large as a "
               "MIME-type sniffing buffer.");
 
+// The writer finds the end of the body by asking for more, for which it needs
+// free space in the pipe. With room to spare it never waits for the reader to
+// take a body that fits. This is also enough for MIME sniffing.
+constexpr uint32_t kSpareDataPipeSize = 4096;
+static_assert(kSpareDataPipeSize > net::kMaxBytesToSniff);
+
+// A page may leave bodies unread, and one that doesn't fit its pipe then keeps
+// its connection. So be generous to compressed bodies, whose decoded size isn't
+// known: real ones shrink by far less than this.
+constexpr int64_t kMaxExpectedCompressionRatio = 64;
+constexpr int64_t kMinDecodedDataPipeSize = 256 * 1024;
+
 }  // namespace
 
 uint32_t GetDataPipeDefaultAllocationSize(DataPipeAllocationSize option) {
@@ -45,6 +60,21 @@ uint32_t GetDataPipeDefaultAllocationSize(DataPipeAllocationSize option) {
       return kLargerDataPipeAllocationSize;
   }
 #endif
+}
+
+uint32_t GetDataPipeSizeForBody(int64_t content_length,
+                                int64_t encoded_length) {
+  const int64_t max_size = GetDataPipeDefaultAllocationSize(
+      DataPipeAllocationSize::kLargerSizeIfPossible);
+  int64_t size = max_size;
+  if (content_length >= 0) {
+    size = base::ClampAdd(content_length, kSpareDataPipeSize);
+  } else if (encoded_length >= 0) {
+    size = std::max<int64_t>(
+        base::ClampMul(encoded_length, kMaxExpectedCompressionRatio),
+        kMinDecodedDataPipeSize);
+  }
+  return static_cast<uint32_t>(std::min(size, max_size));
 }
 
 }  // namespace network

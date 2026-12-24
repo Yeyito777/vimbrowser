@@ -1128,8 +1128,15 @@ void URLLoader::ContinueOnResponseStarted() {
     options.struct_size = sizeof(MojoCreateDataPipeOptions);
     options.flags = MOJO_CREATE_DATA_PIPE_FLAG_NONE;
     options.element_num_bytes = 1;
-    options.capacity_num_bytes = GetDataPipeDefaultAllocationSize(
-        DataPipeAllocationSize::kLargerSizeIfPossible);
+    // `content_length` is only known for bodies that aren't compressed.
+    int64_t encoded_length = -1;
+    if (response_->content_length < 0 && response_->headers) {
+      if (auto length = response_->headers->GetContentLength()) {
+        encoded_length = length->InBytes();
+      }
+    }
+    options.capacity_num_bytes =
+        GetDataPipeSizeForBody(response_->content_length, encoded_length);
     MojoResult result = mojo::CreateDataPipe(&options, response_body_stream_,
                                              consumer_handle_);
     if (result != MOJO_RESULT_OK) {

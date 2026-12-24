@@ -7,6 +7,8 @@ Pass --wrap to exercise eviction from the 1,000-record rolling log.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import gzip
+import hashlib
 import http.server
 import json
 import socket
@@ -28,6 +30,12 @@ SCRIPTS = {
     "/service.js": AGENT + "onmessage = e => e.waitUntil(answer(e));",
 }
 PEERS = "page frame framed_worker worker shared service".split()
+
+
+def body_of(size, how):
+    # Zeros compress about a thousand times, words about four times.
+    return bytes(size) if how == "zeros" else (
+        b"".join(b"%d words " % n for n in range(size // 8 + 1))[:size])
 
 
 class Fixture(http.server.BaseHTTPRequestHandler):
@@ -82,6 +90,17 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if path in SCRIPTS:
             kind = "text/javascript"
             data = SCRIPTS[path].encode()
+        if path == "/body":
+            size, how = parsed.query.split("&")[:2]
+            data = body_of(int(size), how)
+            if how in ("gzip", "zeros"):
+                data = gzip.compress(data)
+                self.send_header("Content-Encoding", "gzip")
+            if how == "chunked":
+                data = b"".join(b"%x\r\n%b\r\n" % (len(part), part) for part in
+                                (data[i:i + 50000] for i in range(0, len(data), 50000))
+                                ) + b"0\r\n\r\n"
+                self.send_header("Transfer-Encoding", "chunked")
         if path == "/headers":
             seen = {name.lower(): value for name, value in self.headers.items()}
             data = json.dumps(seen).encode()
@@ -94,7 +113,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         if path != "/private":
             self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Content-Length", str(len(data)))
+        if not (path == "/body" and how == "chunked"):
+            self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
@@ -463,6 +483,30 @@ def verify_unloadable(b, tab, root, net):
     net("capture", "on", root + "/echo")
 
 
+def verify_bodies(b, tab):
+    """Bodies of every size arrive whole, and one of up to 2 MB frees its
+    connection even if the page never reads it."""
+    sizes = (0, 1, 1023, 1024, 4095, 4096, 4097, 65536, 300000,
+             2**21 - 4097, 2**21 - 4096, 2**21 - 1, 2**21, 2**21 + 1, 5000000)
+    cases = [(size, how) for how in ("sized", "gzip", "zeros", "chunked") for size in sizes]
+    got = resolve(b, tab, f"""Promise.all({json.dumps(cases)}.map(async ([size, how]) => {{
+        const body = await (await fetch(`/body?${{size}}&${{how}}`)).arrayBuffer();
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+        return Array.from(hash, x => x.toString(16).padStart(2, '0')).join('');
+    }}))""")["value"]
+    for (size, how), digest in zip(cases, got, strict=True):
+        assert digest == hashlib.sha256(body_of(size, how)).hexdigest(), (size, how)
+    # Six unread bodies that held on to their connections would block the rest.
+    unread = [(size, how) for size, how in cases
+              if size <= 2**21 - 4096 and how != "zeros"]
+    assert resolve(b, tab, f"""Promise.all({json.dumps(unread)}.map(([size, how]) =>
+        fetch(`/body?${{size}}&${{how}}&unread`))).then(all => {{
+            window.kept = all;
+            return all.filter(response => response.ok).length;
+        }})""") == {"value": len(unread)}
+    b.js(tab, "delete window.kept; 1")
+
+
 def restart_network_process(b, tab):
     import psutil
 
@@ -677,6 +721,7 @@ def run(binary, wrap):
                 else:
                     raise AssertionError("evicted record still present")
             net("capture", "off")
+            verify_bodies(b, tab)
             verify_lifecycle(b, tab, server, root)
             verify_written_cookies(b, tab, url)
             verify_devtools(b, url)

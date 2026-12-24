@@ -29,6 +29,14 @@ COMPONENT_EXPORT(NETWORK_CPP)
 extern uint32_t GetDataPipeDefaultAllocationSize(
     DataPipeAllocationSize = DataPipeAllocationSize::kDefaultSizeOnly);
 
+// Returns the size of the pipe for a response body. All of a pipe's memory is
+// allocated and zeroed when it is created, so a small response shouldn't get
+// the largest one. `content_length` is the size of the decoded body, or -1 if
+// it isn't known; `encoded_length` is the size of a compressed body, or -1.
+COMPONENT_EXPORT(NETWORK_CPP)
+extern uint32_t GetDataPipeSizeForBody(int64_t content_length,
+                                       int64_t encoded_length);
+
 }  // namespace network
 
 #endif  // SERVICES_NETWORK_PUBLIC_CPP_LOADING_PARAMS_H_
