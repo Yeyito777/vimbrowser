@@ -260,10 +260,12 @@ WindowPerformance::WindowPerformance(LocalDOMWindow* window)
       responsiveness_metrics_(
           MakeGarbageCollected<ResponsivenessMetrics>(this)) {
   DCHECK(window);
-  DCHECK(window->GetFrame()->GetPerformanceMonitor());
-  if (!RuntimeEnabledFeatures::LongTaskFromLongAnimationFrameEnabled()) {
-    window->GetFrame()->GetPerformanceMonitor()->Subscribe(
-        PerformanceMonitor::kLongTask, kLongTaskObserverThreshold, this);
+  PerformanceMonitor* monitor = window->GetFrame()->GetPerformanceMonitor();
+  DCHECK(monitor || GetPage()->IsSVGImage());
+  if (monitor &&
+      !RuntimeEnabledFeatures::LongTaskFromLongAnimationFrameEnabled()) {
+    monitor->Subscribe(PerformanceMonitor::kLongTask,
+                       kLongTaskObserverThreshold, this);
   }
 
   DCHECK(GetPage());
