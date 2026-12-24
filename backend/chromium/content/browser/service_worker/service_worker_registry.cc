@@ -46,21 +46,6 @@ namespace content {
 
 namespace {
 
-BASE_FEATURE(kServiceWorkerBackgroundUpdateForServiceWorkerScopeCache,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kServiceWorkerBackgroundUpdateForFindRegistrationForClientUrl,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kReduceCallingServiceWorkerRegisteredStorageKeysOnStartup,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool ReduceCallingServiceWorkerRegisteredStorageKeysOnStartupEnabled() {
-  static const bool enabled = base::FeatureList::IsEnabled(
-      kReduceCallingServiceWorkerRegisteredStorageKeysOnStartup);
-  return enabled;
-}
-
 blink::ServiceWorkerStatusCode DatabaseStatusToStatusCode(
     storage::mojom::ServiceWorkerDatabaseStatus status) {
   switch (status) {
@@ -169,10 +154,6 @@ constexpr size_t kServiceWorkerRegistrationCacheSize = 100;
 
 }  // namespace
 
-// Enables merging duplicate calls of FindRegistrationForClientUrl.
-BASE_FEATURE(kServiceWorkerMergeFindRegistrationForClientUrl,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 template <typename... ReplyArgs>
 class InflightCallWithInvoker final
     : public ServiceWorkerRegistry::InflightCall {
@@ -224,15 +205,11 @@ ServiceWorkerRegistry::ServiceWorkerRegistry(
     storage::SpecialStoragePolicy* special_storage_policy,
     base::TimeTicks start_time)
     : context_(context),
-      storage_shared_buffer_(base::MakeRefCounted<
-                             storage::ServiceWorkerStorage::
-                                 StorageSharedBuffer>(
-          base::FeatureList::IsEnabled(
-              features::kServiceWorkerBackgroundUpdateForRegisteredStorageKeys),
-          base::FeatureList::IsEnabled(
-              kServiceWorkerBackgroundUpdateForServiceWorkerScopeCache),
-          base::FeatureList::IsEnabled(
-              kServiceWorkerBackgroundUpdateForFindRegistrationForClientUrl))),
+      storage_shared_buffer_(
+          base::MakeRefCounted<
+              storage::ServiceWorkerStorage::StorageSharedBuffer>(true,
+                                                                  false,
+                                                                  false)),
       quota_manager_proxy_(quota_manager_proxy),
       special_storage_policy_(special_storage_policy),
       registration_scope_cache_(kServiceWorkerScopeCacheLimitSize),
@@ -408,20 +385,17 @@ void ServiceWorkerRegistry::FindRegistrationForClientUrl(
     }
   }
 
-  if (base::FeatureList::IsEnabled(
-          kServiceWorkerMergeFindRegistrationForClientUrl)) {
-    std::vector<FindRegistrationCallback>& callbacks =
-        find_registration_callbacks_[std::make_pair(client_url, key)];
-    callbacks.push_back(std::move(callback));
-    if (callbacks.size() >= 2) {
-      // Merges duplicate requests into the preceding in-flight request.
-      return;
-    }
-    // Overwrite with a fake callback here as the actual callback is stored in
-    // `find_registration_callbacks_`, and will be invoked in
-    // `RunFindRegistrationCallbacks()`.
-    callback = base::DoNothing();
+  std::vector<FindRegistrationCallback>& callbacks =
+      find_registration_callbacks_[std::make_pair(client_url, key)];
+  callbacks.push_back(std::move(callback));
+  if (callbacks.size() >= 2) {
+    // Merges duplicate requests into the preceding in-flight request.
+    return;
   }
+  // Overwrite with a fake callback here as the actual callback is stored in
+  // `find_registration_callbacks_`, and will be invoked in
+  // `RunFindRegistrationCallbacks()`.
+  callback = base::DoNothing();
 
   FindRegistrationForClientUrlTraceEventBegin(trace_event_id, client_url);
 
@@ -1074,8 +1048,7 @@ void ServiceWorkerRegistry::Start(base::TimeTicks start_time) {
         weak_factory_.GetWeakPtr(), start_time));
   }
 
-  if (!special_storage_policy_ ||
-      !ReduceCallingServiceWorkerRegisteredStorageKeysOnStartupEnabled()) {
+  if (!special_storage_policy_) {
     GetRegisteredStorageKeys(base::BindOnce(
         &ServiceWorkerRegistry::DidGetRegisteredStorageKeysOnStartupDeprecated,
         weak_factory_.GetWeakPtr(), start_time));
@@ -1306,10 +1279,6 @@ void ServiceWorkerRegistry::DidFindRegistrationForClientUrl(
     ClearInternalCacheForStorageKey(key);
   }
 
-  const bool kServiceWorkerMergeFindRegistrationForClientUrlEnabled =
-      base::FeatureList::IsEnabled(
-          kServiceWorkerMergeFindRegistrationForClientUrl);
-
   blink::ServiceWorkerStatusCode status =
       DatabaseStatusToStatusCode(database_status);
 
@@ -1327,14 +1296,9 @@ void ServiceWorkerRegistry::DidFindRegistrationForClientUrl(
           (installing_status == blink::ServiceWorkerStatusCode::kOk)
               ? "Installing registration is found"
               : "Any registrations are not found");
-      if (kServiceWorkerMergeFindRegistrationForClientUrlEnabled) {
-        RunFindRegistrationCallbacks(client_url, key,
-                                     std::move(installing_registration),
-                                     installing_status);
-      } else {
-        CompleteFindNow(std::move(installing_registration), installing_status,
-                        std::move(callback));
-      }
+      RunFindRegistrationCallbacks(client_url, key,
+                                   std::move(installing_registration),
+                                   installing_status);
       return;
     }
   }
@@ -1360,12 +1324,8 @@ void ServiceWorkerRegistry::DidFindRegistrationForClientUrl(
 
   FindRegistrationForClientUrlTraceEventEnd(trace_event_id, status,
                                             std::nullopt);
-  if (kServiceWorkerMergeFindRegistrationForClientUrlEnabled) {
-    RunFindRegistrationCallbacks(client_url, key, std::move(registration),
-                                 status);
-  } else {
-    CompleteFindNow(std::move(registration), status, std::move(callback));
-  }
+  RunFindRegistrationCallbacks(client_url, key, std::move(registration),
+                               status);
 }
 
 void ServiceWorkerRegistry::RunFindRegistrationCallbacks(
@@ -1935,9 +1895,7 @@ void ServiceWorkerRegistry::DidGetRegisteredStorageKeysOnStartup(
     origins.push_back(storage_key.origin());
   }
   storage_policy_observer_->StartTrackingOrigins(origins);
-  if (ReduceCallingServiceWorkerRegisteredStorageKeysOnStartupEnabled()) {
-    DidGetRegisteredStorageKeysOnStartupDeprecated(start_time, storage_keys);
-  }
+  DidGetRegisteredStorageKeysOnStartupDeprecated(start_time, storage_keys);
 }
 
 void ServiceWorkerRegistry::ApplyPolicyUpdates(

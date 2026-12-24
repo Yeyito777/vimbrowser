@@ -139,16 +139,8 @@ std::optional<GURL> GetOriginLock(int render_process_id) {
 
   if (process_lock.MatchesScheme(content::kChromeUIScheme) ||
       process_lock.MatchesScheme(content::kChromeUIUntrustedScheme)) {
-    if (!base::FeatureList::IsEnabled(features::kWebUICodeCache)) {
-      // Case 1: No caching for WebUI when WebUICodeCache is disabled.
-      return std::nullopt;
-    }
-    // No caching for WebUI when PersistentCache is used.
-    // TODO(374930286): Remove this condition when all other blockers for
-    // caching WebUI resources with PersistentCache are resolved.
-    if (blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-      return std::nullopt;
-    }
+    // Case 1: No caching for WebUI when WebUICodeCache is disabled.
+    return std::nullopt;
   }
 
   // Case 2: If process is not locked to a site, it is safe to just use the

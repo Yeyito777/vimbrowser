@@ -632,8 +632,6 @@ class CONTENT_EXPORT ServiceWorkerClient final
   base::WeakPtrFactory<ServiceWorkerClient> weak_ptr_factory_{this};
 };
 
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kSharedWorkerBlobURLFix);
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_SERVICE_WORKER_SERVICE_WORKER_CLIENT_H_

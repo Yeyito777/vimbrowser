@@ -6,7 +6,6 @@
 
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/common/btm_utils.h"
 #include "content/public/common/content_features.h"
 
 SystemInfoHandler::SystemInfoHandler(protocol::UberDispatcher* dispatcher) {
@@ -19,9 +18,7 @@ protocol::Response SystemInfoHandler::GetFeatureState(
     const std::string& in_featureState,
     bool* featureEnabled) {
   if (in_featureState == "DIPS") {
-    *featureEnabled = base::FeatureList::IsEnabled(features::kBtm) &&
-                      (features::kBtmTriggeringAction.Get() !=
-                       content::BtmTriggeringAction::kNone);
+    *featureEnabled = true;
     return protocol::Response::Success();
   }
 

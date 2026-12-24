@@ -140,8 +140,6 @@ static_library("devtools") {
       "devtools_settings.h",
       "devtools_ui_bindings.cc",
       "devtools_ui_bindings.h",
-      "features.cc",
-      "features.h",
       "url_constants.cc",
       "url_constants.h",
       "visual_logging.cc",

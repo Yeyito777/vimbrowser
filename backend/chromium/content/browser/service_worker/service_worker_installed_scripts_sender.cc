@@ -37,12 +37,7 @@ ServiceWorkerInstalledScriptsSender::~ServiceWorkerInstalledScriptsSender() {}
 
 blink::mojom::ServiceWorkerInstalledScriptsInfoPtr
 ServiceWorkerInstalledScriptsSender::CreateInfoAndBind() {
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerStaticRouterConsolidateMainScriptResponse)) {
-    DCHECK(!manager_.is_bound());
-  } else {
-    DCHECK_EQ(State::kNotStarted, state_);
-  }
+  DCHECK(!manager_.is_bound());
 
   std::vector<storage::mojom::ServiceWorkerResourceRecordPtr> resources =
       owner_->script_cache_map()->GetResources();
@@ -264,12 +259,8 @@ void ServiceWorkerInstalledScriptsSender::UpdateFinishedReasonAndBecomeIdle(
   // Inform the owner that we are done with the main script. If the reason is
   // not Success, we may still need to notify listeners that no metadata will
   // be forthcoming.
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerStaticRouterConsolidateMainScriptResponse)) {
-    if (reason !=
-        ServiceWorkerInstalledScriptReader::FinishedReason::kSuccess) {
-      owner_->SetMainScriptResponse(nullptr);
-    }
+  if (reason != ServiceWorkerInstalledScriptReader::FinishedReason::kSuccess) {
+    owner_->SetMainScriptResponse(nullptr);
   }
 
   if (finish_callback_) {

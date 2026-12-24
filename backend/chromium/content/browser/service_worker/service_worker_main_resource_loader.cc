@@ -268,21 +268,18 @@ void ServiceWorkerMainResourceLoader::StartRequest(
           // ServiceWorker startup.
           // This is done asynchronously because this is for subresources and
           // not on the critical path for main resource loading.
-          if (base::FeatureList::IsEnabled(
-                  features::kServiceWorkerStaticRouterStartServiceWorker)) {
-            base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-                FROM_HERE,
-                base::BindOnce(
-                    [](scoped_refptr<ServiceWorkerVersion> active_worker) {
-                      if (active_worker->running_status() !=
-                          blink::EmbeddedWorkerStatus::kRunning) {
-                        active_worker->StartWorker(
-                            ServiceWorkerMetrics::EventType::STATIC_ROUTER,
-                            base::DoNothing());
-                      }
-                    },
-                    active_worker));
-          }
+          base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+              FROM_HERE,
+              base::BindOnce(
+                  [](scoped_refptr<ServiceWorkerVersion> active_worker) {
+                    if (active_worker->running_status() !=
+                        blink::EmbeddedWorkerStatus::kRunning) {
+                      active_worker->StartWorker(
+                          ServiceWorkerMetrics::EventType::STATIC_ROUTER,
+                          base::DoNothing());
+                    }
+                  },
+                  active_worker));
           return;
         }
         case network::mojom::ServiceWorkerRouterSourceType::
@@ -338,13 +335,9 @@ void ServiceWorkerMainResourceLoader::StartRequest(
         NOTREACHED();
       case network::mojom::ServiceWorkerRouterSourceType::
           kRaceNetworkAndFetchEvent:
-        if (base::FeatureList::IsEnabled(
-                features::
-                    kServiceWorkerStaticRouterRaceNetworkRequestPerformanceImprovement)) {
-          active_worker->CountFeature(
-              blink::mojom::WebFeature::
-                  kServiceWorkerStaticRouter_RaceNetworkAndFetchHandlerImprovement);
-        }
+        active_worker->CountFeature(
+            blink::mojom::WebFeature::
+                kServiceWorkerStaticRouter_RaceNetworkAndFetchHandlerImprovement);
         break;
       case network::mojom::ServiceWorkerRouterSourceType::kRaceNetworkAndCache:
         return;
@@ -972,9 +965,7 @@ bool ServiceWorkerMainResourceLoader::ShouldDelayDeletion() {
     if (!did_dispatch_event_) {
       return true;
     }
-    if (base::FeatureList::IsEnabled(
-            features::kServiceWorkerStaticRouterRaceRequestFix2) &&
-        !race_network_request_url_loader_client_
+    if (!race_network_request_url_loader_client_
              ->clone_response_for_fetch_handler_completed_or_connection_closed()) {
       return true;
     }
@@ -1014,9 +1005,7 @@ void ServiceWorkerMainResourceLoader::DeleteIfNeeded() {
   if (!can_delete) {
     return;
   }
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerStaticRouterRaceRequestFix2) &&
-      ShouldDelayDeletion()) {
+  if (ShouldDelayDeletion()) {
     // Speculative fix to delay the object deletion until the fetch event
     // completion. crbug.com/340949948 for more details.
     return;
@@ -1096,9 +1085,7 @@ void ServiceWorkerMainResourceLoader::CreateAndRunCacheMatcher(
       base::BindOnce(
           [](scoped_refptr<ServiceWorkerVersion> active_worker) {
             if (active_worker->running_status() !=
-                    blink::EmbeddedWorkerStatus::kRunning &&
-                base::FeatureList::IsEnabled(
-                    features::kServiceWorkerStaticRouterStartServiceWorker)) {
+                blink::EmbeddedWorkerStatus::kRunning) {
               active_worker->StartWorker(
                   ServiceWorkerMetrics::EventType::STATIC_ROUTER,
                   base::DoNothing());

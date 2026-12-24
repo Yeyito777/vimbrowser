@@ -22,7 +22,6 @@
 #include "build/branding_buildflags.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
-#include "chrome/browser/devtools/features.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_paths_internal.h"
@@ -245,9 +244,6 @@ void RemoteDebuggingServer::StartHttpServerInApprovalModeWithPort(
 }
 
 void RemoteDebuggingServer::MaybeStartOrStopServerForPrefChange() {
-  CHECK(base::FeatureList::IsEnabled(
-      ::features::kDevToolsAcceptDebuggingConnections));
-
   PrefService* local_state = pref_change_registrar_->prefs();
 
   // In case the policy is changed after the server was started somehow.
@@ -395,9 +391,7 @@ RemoteDebuggingServer::GetInstance(PrefService* local_state) {
 
   // `--remote-debugging-port` and `--remote-debugging-pipe`
   // take precedence over the new mode.
-  if (!debugging_server_started &&
-      base::FeatureList::IsEnabled(
-          ::features::kDevToolsAcceptDebuggingConnections)) {
+  if (!debugging_server_started) {
     // In approval mode, each incoming connection needs to be approved by
     // the user (allow/disallow actions are tracked via the
     // DevToolsRemoteDebuggingConnectionPermission histogram).

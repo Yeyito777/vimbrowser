@@ -1430,12 +1430,10 @@ void PageHandler::CaptureScreenshot(
   // TODO(crbug.com/377715191): this should check RenderWidgetHostViewBase
   // instead, but there is no easy way to do this today. Once that's possible,
   // this check should move inside RenderWidetHostImpl::GetSnapshotFromBrowser.
-  if (base::FeatureList::IsEnabled(features::kCDPScreenshotNewSurface)) {
-    if (auto* wc = WebContentsImpl::FromRenderFrameHostImpl(host_)) {
-      // When view is completely hidden, capturing a surface snapshot
-      // will stall because the surface is never presented.
-      CHECK(wc->GetPageVisibilityState() != PageVisibilityState::kHidden);
-    }
+  if (auto* wc = WebContentsImpl::FromRenderFrameHostImpl(host_)) {
+    // When view is completely hidden, capturing a surface snapshot
+    // will stall because the surface is never presented.
+    CHECK(wc->GetPageVisibilityState() != PageVisibilityState::kHidden);
   }
 
   widget_host->GetSnapshotFromBrowser(

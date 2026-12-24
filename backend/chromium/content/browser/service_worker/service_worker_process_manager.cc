@@ -109,9 +109,6 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
   // TODO(alexmos): Support CrossOriginIsolated for guests.
   DCHECK(storage_partition_);
   const bool is_guest = storage_partition_->is_guest();
-  const bool is_fenced =
-      ancestor_frame_type == blink::mojom::AncestorFrameType::kFencedFrame &&
-      SiteIsolationPolicy::IsProcessIsolationForFencedFramesEnabled();
   const bool is_coop_coep_cross_origin_isolated =
       !is_guest && network::CompatibleWithCrossOriginIsolated(coep_value);
 
@@ -135,7 +132,7 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
   scoped_refptr<SiteInstanceImpl> site_instance =
       SiteInstanceImpl::CreateForServiceWorker(
           storage_partition_->browser_context(), std::move(url_info),
-          can_use_existing_process, is_guest, is_fenced);
+          can_use_existing_process, is_guest, /*is_fenced=*/false);
 
   // Get the process from the SiteInstance.
   RenderProcessHost* rph =

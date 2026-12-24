@@ -2624,9 +2624,6 @@ void NetworkHandler::NavigationRequestWillBeSent(
                                 ->devtools_frame_token()
                                 .ToString();
 
-  const blink::mojom::BeginNavigationParams& begin_params =
-      nav_request.begin_params();
-
   if (host_) {
     if (nav_request.frame_tree_node()->IsOutermostMainFrame()) {
       request->SetIsSameSite(true);

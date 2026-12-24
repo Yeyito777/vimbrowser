@@ -141,10 +141,7 @@ blink::mojom::ServiceWorkerClientInfoPtr GetWindowClientInfo(
   // TODO(mlamouri,michaeln): it is possible to end up collecting information
   // for a frame that is actually being navigated and isn't exactly what we are
   // expecting.
-  const auto& url = base::FeatureList::IsEnabled(
-                        features::kServiceWorkerClientUrlIsCreationUrl)
-                        ? creation_url
-                        : render_frame_host->GetLastCommittedURL();
+  const auto& url = creation_url;
 
   PageVisibilityState visibility = render_frame_host->GetVisibilityState();
   bool page_hidden = visibility != PageVisibilityState::kVisible;
@@ -266,10 +263,7 @@ void AddNonWindowClient(
     return;
   }
 
-  const auto& url = base::FeatureList::IsEnabled(
-                        features::kServiceWorkerClientUrlIsCreationUrl)
-                        ? service_worker_client.creation_url()
-                        : service_worker_client.url();
+  const auto& url = service_worker_client.creation_url();
 
   // TODO(dtapuska): Need to get frozen state for dedicated workers from
   // DedicatedWorkerHost. crbug.com/968417
@@ -585,21 +579,14 @@ void NavigateClient(
       rfhi->BuildClientSecurityState()->ip_address_space !=
           worker_client_security_state->ip_address_space);
 
-  bool set_initiator = base::FeatureList::IsEnabled(
-      features::kServiceWorkerWindowClientInitiator);
-
   FrameTreeNodeId frame_tree_node_id =
       rfhi->frame_tree_node()->frame_tree_node_id();
   Navigator& navigator = rfhi->frame_tree_node()->navigator();
   // Service workers don't have documents, so it's ok to use nullopt for
   // `initiator_base_url` in the following call.
   navigator.RequestOpenURL(
-      rfhi, url,
-      set_initiator ? &(rfhi->GetFrameToken())
-                    : nullptr /* initiator_frame_token */,
-      set_initiator
-          ? rfhi->GetProcess()->GetDeprecatedID()
-          : ChildProcessHost::kInvalidUniqueID /* initiator_process_id */,
+      rfhi, url, &(rfhi->GetFrameToken()) /* initiator_frame_token */,
+      rfhi->GetProcess()->GetDeprecatedID() /* initiator_process_id */,
       url::Origin::Create(script_url), /* initiator_base_url= */ std::nullopt,
       nullptr /* post_body */, std::string() /* extra_headers */,
       Referrer::SanitizeForRequest(
@@ -631,10 +618,7 @@ void GetClient(ServiceWorkerClient* service_worker_client,
   }
 
   {
-    const auto& url = base::FeatureList::IsEnabled(
-                          features::kServiceWorkerClientUrlIsCreationUrl)
-                          ? service_worker_client->creation_url()
-                          : service_worker_client->url();
+    const auto& url = service_worker_client->creation_url();
 
     // TODO(dtapuska): Need to get frozen state for dedicated workers from
     // DedicatedWorkerHost. crbug.com/968417
