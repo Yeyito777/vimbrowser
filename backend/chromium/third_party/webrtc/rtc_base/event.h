@@ -15,13 +15,7 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/synchronization/yield_policy.h"
 
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-#elif defined(WEBRTC_POSIX)
 #include <pthread.h>  // IWYU pragma: keep
-#else
-#error "Must define either WEBRTC_WIN or WEBRTC_POSIX."
-#endif
 
 namespace webrtc {
 
@@ -88,14 +82,10 @@ class Event {
   }
 
  private:
-#if defined(WEBRTC_WIN)
-  HANDLE event_handle_;
-#elif defined(WEBRTC_POSIX)
   pthread_mutex_t event_mutex_;
   pthread_cond_t event_cond_;
   const bool is_manual_reset_;
   bool event_status_;
-#endif
 };
 
 // These classes are provided for compatibility with Chromium.
@@ -133,6 +123,5 @@ class ScopedDisallowWait {
 #endif
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_EVENT_H_

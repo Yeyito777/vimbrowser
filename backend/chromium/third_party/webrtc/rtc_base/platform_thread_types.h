@@ -14,41 +14,19 @@
 // IWYU pragma: begin_exports
 // clang-format off
 // clang formating would change include order.
-#if defined(WEBRTC_WIN)
-// Include winsock2.h before including <windows.h> to maintain consistency with
-// win32.h. To include win32.h directly, it must be broken out into its own
-// build target.
-#include <winsock2.h>
-#include <windows.h>
-#elif defined(WEBRTC_FUCHSIA)
-#include <pthread.h>
-#include <zircon/types.h>
-#include <zircon/process.h>
-#elif defined(WEBRTC_POSIX)
 #include <pthread.h>
 #include <unistd.h>
 #if defined(WEBRTC_MAC)
 #include <pthread_spis.h>
 #endif
-#endif
 // clang-format on
 // IWYU pragma: end_exports
 
-#if !defined(WEBRTC_WIN)
 #include <sched.h>
-#endif
 
 namespace webrtc {
-#if defined(WEBRTC_WIN)
-typedef DWORD PlatformThreadId;
-typedef DWORD PlatformThreadRef;
-#elif defined(WEBRTC_FUCHSIA)
-typedef zx_handle_t PlatformThreadId;
-typedef zx_handle_t PlatformThreadRef;
-#elif defined(WEBRTC_POSIX)
 typedef pid_t PlatformThreadId;
 typedef pthread_t PlatformThreadRef;
-#endif
 
 // Retrieve the ID of the current thread.
 PlatformThreadId CurrentThreadId();
@@ -65,6 +43,5 @@ bool IsThreadRefEqual(const PlatformThreadRef& a, const PlatformThreadRef& b);
 void SetCurrentThreadName(const char* name);
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_PLATFORM_THREAD_TYPES_H_

@@ -69,21 +69,6 @@ rtc_library("common_audio") {
   }
 }
 
-rtc_source_set("common_audio_c_arm_asm") {
-  sources = []
-  deps = []
-  if (current_cpu == "arm") {
-    sources += [ "signal_processing/complex_bit_reverse_arm.S" ]
-
-    if (arm_version >= 7) {
-      sources += [ "signal_processing/filter_ar_fast_q12_armv7.S" ]
-    } else {
-      sources += [ "signal_processing/filter_ar_fast_q12.c" ]
-    }
-    deps += [ "../rtc_base/system:asm_defines" ]
-  }
-}
-
 rtc_library("common_audio_c") {
   visibility += webrtc_default_visibility
   sources = [
@@ -94,12 +79,12 @@ rtc_library("common_audio_c") {
     "signal_processing/downsample_fast.c",
     "signal_processing/energy.c",
     "signal_processing/filter_ar.c",
+    "signal_processing/filter_ar_fast_q12.c",
     "signal_processing/filter_ma_fast_q12.c",
     "signal_processing/get_hanning_window.c",
     "signal_processing/get_scaling_square.c",
     "signal_processing/include/signal_processing_library.h",
     "signal_processing/include/spl_inl.h",
-    "signal_processing/include/spl_inl_armv7.h",
     "signal_processing/levinson_durbin.c",
     "signal_processing/min_max_operations.c",
     "signal_processing/randomization_functions.c",
@@ -127,28 +112,8 @@ rtc_library("common_audio_c") {
     "vad/webrtc_vad.c",
   ]
 
-  if (current_cpu == "mipsel") {
-    sources += [
-      "signal_processing/complex_bit_reverse_mips.c",
-      "signal_processing/complex_fft_mips.c",
-      "signal_processing/cross_correlation_mips.c",
-      "signal_processing/downsample_fast_mips.c",
-      "signal_processing/filter_ar_fast_q12_mips.c",
-      "signal_processing/include/spl_inl_mips.h",
-      "signal_processing/min_max_operations_mips.c",
-      "signal_processing/resample_by_2_mips.c",
-    ]
-    if (mips_dsp_rev > 0) {
-      sources += [ "signal_processing/vector_scaling_operations_mips.c" ]
-    }
-  }
-
-  if (current_cpu != "arm" && current_cpu != "mipsel") {
-    sources += [ "signal_processing/filter_ar_fast_q12.c" ]
-  }
 
   deps = [
-    ":common_audio_c_arm_asm",
     ":common_audio_cc",
     "../rtc_base:checks",
     "../rtc_base:compile_assert_c",

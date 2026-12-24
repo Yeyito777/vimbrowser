@@ -19,7 +19,7 @@
 #include "modules/desktop_capture/linux/x11/shared_x_display.h"
 #endif
 
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #include "modules/desktop_capture/mac/desktop_configuration_monitor.h"
 #endif
 
@@ -51,7 +51,7 @@ class RTC_EXPORT DesktopCaptureOptions {
   }
 #endif
 
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
   // TODO(zijiehe): Remove both DesktopConfigurationMonitor and
   // FullScreenChromeWindowDetector out of DesktopCaptureOptions. It's not
   // reasonable for external consumers to set these two parameters.
@@ -126,111 +126,11 @@ class RTC_EXPORT DesktopCaptureOptions {
     prefer_cursor_embedded_ = prefer_cursor_embedded;
   }
 
-#if defined(WEBRTC_WIN)
-  // Enumerating windows owned by the current process on Windows has some
-  // complications due to |GetWindowText*()| APIs potentially causing a
-  // deadlock (see the comments in the `GetWindowListHandler()` function in
-  // window_capture_utils.cc for more details on the deadlock).
-  // To avoid this issue, consumers can either ensure that the thread that runs
-  // their message loop never waits on `GetSourceList()`, or they can set this
-  // flag to false which will prevent windows running in the current process
-  // from being enumerated and included in the results. Consumers can still
-  // provide the WindowId for their own windows to `SelectSource()` and capture
-  // them.
-  bool enumerate_current_process_windows() const {
-    return enumerate_current_process_windows_;
-  }
-  void set_enumerate_current_process_windows(
-      bool enumerate_current_process_windows) {
-    enumerate_current_process_windows_ = enumerate_current_process_windows;
-  }
-
-  // Allowing directx based capturer or not, this capturer works on windows 7
-  // with platform update / windows 8 or upper.
-  bool allow_directx_capturer() const { return allow_directx_capturer_; }
-  void set_allow_directx_capturer(bool enabled) {
-    allow_directx_capturer_ = enabled;
-  }
-
-  // Flag that may be set to allow use of the cropping window capturer (which
-  // captures the screen & crops that to the window region in some cases). An
-  // advantage of using this is significantly higher capture frame rates than
-  // capturing the window directly. A disadvantage of using this is the
-  // possibility of capturing unrelated content (e.g. overlapping windows that
-  // aren't detected properly, or neighboring regions when moving/resizing the
-  // captured window). Note: this flag influences the behavior of calls to
-  // DesktopCapturer::CreateWindowCapturer; calls to
-  // CroppingWindowCapturer::CreateCapturer ignore the flag (treat it as true).
-  bool allow_cropping_window_capturer() const {
-    return allow_cropping_window_capturer_;
-  }
-  void set_allow_cropping_window_capturer(bool allow) {
-    allow_cropping_window_capturer_ = allow;
-  }
-
-#if defined(RTC_ENABLE_WIN_WGC)
-  // This flag enables the WGC capturer for capturing the screen.
-  // This capturer should offer similar or better performance than the cropping
-  // capturer without the disadvantages listed above. However, the WGC capturer
-  // is only available on Windows 10 version 1809 (Redstone 5) and up. This flag
-  // will have no affect on older versions.
-  // If set, and running a supported version of Win10, this flag will take
-  // precedence over the cropping, directx, and magnification flags.
-  bool allow_wgc_screen_capturer() const { return allow_wgc_screen_capturer_; }
-  void set_allow_wgc_screen_capturer(bool allow) {
-    allow_wgc_screen_capturer_ = allow;
-  }
-
-  // This flag has the same effect as allow_wgc_screen_capturer but it only
-  // enables or disables WGC for window capturing (not screen).
-  bool allow_wgc_window_capturer() const { return allow_wgc_window_capturer_; }
-  void set_allow_wgc_window_capturer(bool allow) {
-    allow_wgc_window_capturer_ = allow;
-  }
-
-  // This flag enables the WGC capturer for fallback capturer.
-  // The flag is useful when the first capturer (eg. WindowCapturerWinGdi) is
-  // unreliable in certain devices where WGC is supported, but not used by
-  // default.
-  bool allow_wgc_capturer_fallback() const {
-    return allow_wgc_capturer_fallback_;
-  }
-  void set_allow_wgc_capturer_fallback(bool allow) {
-    allow_wgc_capturer_fallback_ = allow;
-  }
-
-  // This flag enables 0Hz mode in combination with the WGC capturer.
-  // The flag has no effect if the allow_wgc_capturer flag is false.
-  bool allow_wgc_zero_hertz() const { return allow_wgc_zero_hertz_; }
-  void set_allow_wgc_zero_hertz(bool allow) { allow_wgc_zero_hertz_ = allow; }
-
-  // This flag controls whether the WGC capturer is required to draw a border
-  // around the captured window/screen.
-  // The flag has no effect if the allow_wgc_capturer flag is false.
-  bool wgc_require_border() const { return wgc_require_border_; }
-  void set_wgc_require_border(bool require) { wgc_require_border_ = require; }
-
-  // For window capture, set to true to include more application content like
-  // tool tips and drop downs. From the Microsoft developer docs:
-  //
-  // "Secondary Windows are considered to be windows that have either the
-  // WS_POPUP or WS_EX_TOOLWINDOW styles that intersect the main window. The
-  // windows are drawn into the texture the app receives and are clipped if they
-  // go outside the bounds of the main top level window."
-  bool wgc_include_secondary_windows() const {
-    return wgc_include_secondary_windows_;
-  }
-  void set_wgc_include_secondary_windows(bool include) {
-    wgc_include_secondary_windows_ = include;
-  }
-#endif  // defined(RTC_ENABLE_WIN_WGC)
-#endif  // defined(WEBRTC_WIN)
-
  private:
 #if defined(WEBRTC_USE_X11)
   scoped_refptr<SharedXDisplay> x_display_;
 #endif
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
   scoped_refptr<DesktopConfigurationMonitor> configuration_monitor_;
   bool allow_iosurface_ = false;
   bool allow_sck_capturer_ = false;
@@ -239,19 +139,6 @@ class RTC_EXPORT DesktopCaptureOptions {
 
   scoped_refptr<FullScreenWindowDetector> full_screen_window_detector_;
 
-#if defined(WEBRTC_WIN)
-  bool enumerate_current_process_windows_ = true;
-  bool allow_directx_capturer_ = false;
-  bool allow_cropping_window_capturer_ = false;
-#if defined(RTC_ENABLE_WIN_WGC)
-  bool allow_wgc_screen_capturer_ = false;
-  bool allow_wgc_window_capturer_ = false;
-  bool allow_wgc_capturer_fallback_ = false;
-  bool allow_wgc_zero_hertz_ = false;
-  bool wgc_require_border_ = false;
-  bool wgc_include_secondary_windows_ = false;
-#endif
-#endif
 #if defined(WEBRTC_USE_X11)
   bool use_update_notifications_ = false;
 #else

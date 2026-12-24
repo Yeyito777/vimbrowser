@@ -11,7 +11,6 @@ import("../../webrtc.gni")
 rtc_source_set("mutex") {
   sources = [
     "mutex.h",
-    "mutex_critical_section.h",
     "mutex_pthread.h",
   ]
   if (rtc_use_absl_mutex) {

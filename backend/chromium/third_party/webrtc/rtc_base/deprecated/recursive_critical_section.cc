@@ -24,9 +24,6 @@
 namespace webrtc {
 
 RecursiveCriticalSection::RecursiveCriticalSection() {
-#if defined(WEBRTC_WIN)
-  InitializeCriticalSection(&crit_);
-#elif defined(WEBRTC_POSIX)
 #if defined(WEBRTC_MAC) && !RTC_USE_NATIVE_MUTEX_ON_MAC
   lock_queue_ = 0;
   owning_thread_ = 0;
@@ -47,29 +44,17 @@ RecursiveCriticalSection::RecursiveCriticalSection() {
   RTC_CS_DEBUG_CODE(recursion_count_ = 0);
   RTC_UNUSED(thread_);
   RTC_UNUSED(recursion_count_);
-#else
-#error Unsupported platform.
-#endif
 }
 
 RecursiveCriticalSection::~RecursiveCriticalSection() {
-#if defined(WEBRTC_WIN)
-  DeleteCriticalSection(&crit_);
-#elif defined(WEBRTC_POSIX)
 #if defined(WEBRTC_MAC) && !RTC_USE_NATIVE_MUTEX_ON_MAC
   dispatch_release(semaphore_);
 #else
   pthread_mutex_destroy(&mutex_);
 #endif
-#else
-#error Unsupported platform.
-#endif
 }
 
 void RecursiveCriticalSection::Enter() const RTC_EXCLUSIVE_LOCK_FUNCTION() {
-#if defined(WEBRTC_WIN)
-  EnterCriticalSection(&crit_);
-#elif defined(WEBRTC_POSIX)
 #if defined(WEBRTC_MAC) && !RTC_USE_NATIVE_MUTEX_ON_MAC
   int spin = 3000;
   PlatformThreadRef self = CurrentThreadRef();
@@ -120,16 +105,10 @@ void RecursiveCriticalSection::Enter() const RTC_EXCLUSIVE_LOCK_FUNCTION() {
   }
   ++recursion_count_;
 #endif
-#else
-#error Unsupported platform.
-#endif
 }
 
 bool RecursiveCriticalSection::TryEnter() const
     RTC_EXCLUSIVE_TRYLOCK_FUNCTION(true) {
-#if defined(WEBRTC_WIN)
-  return TryEnterCriticalSection(&crit_) != FALSE;
-#elif defined(WEBRTC_POSIX)
 #if defined(WEBRTC_MAC) && !RTC_USE_NATIVE_MUTEX_ON_MAC
   if (!IsThreadRefEqual(owning_thread_, CurrentThreadRef())) {
     if (AtomicOps::CompareAndSwap(&lock_queue_, 0, 1) != 0)
@@ -154,16 +133,10 @@ bool RecursiveCriticalSection::TryEnter() const
   ++recursion_count_;
 #endif
   return true;
-#else
-#error Unsupported platform.
-#endif
 }
 
 void RecursiveCriticalSection::Leave() const RTC_UNLOCK_FUNCTION() {
   RTC_DCHECK(CurrentThreadIsOwner());
-#if defined(WEBRTC_WIN)
-  LeaveCriticalSection(&crit_);
-#elif defined(WEBRTC_POSIX)
 #if RTC_DCHECK_IS_ON
   --recursion_count_;
   RTC_DCHECK(recursion_count_ >= 0);
@@ -182,28 +155,14 @@ void RecursiveCriticalSection::Leave() const RTC_UNLOCK_FUNCTION() {
 #else
   pthread_mutex_unlock(&mutex_);
 #endif
-#else
-#error Unsupported platform.
-#endif
 }
 
 bool RecursiveCriticalSection::CurrentThreadIsOwner() const {
-#if defined(WEBRTC_WIN)
-  // OwningThread has type HANDLE but actually contains the Thread ID:
-  // http://stackoverflow.com/questions/12675301/why-is-the-owningthread-member-of-critical-section-of-type-handle-when-it-is-de
-  // Converting through size_t avoids the VS 2015 warning C4312: conversion from
-  // 'type1' to 'type2' of greater size
-  return crit_.OwningThread ==
-         reinterpret_cast<HANDLE>(static_cast<size_t>(GetCurrentThreadId()));
-#elif defined(WEBRTC_POSIX)
 #if RTC_DCHECK_IS_ON
   return IsThreadRefEqual(thread_, CurrentThreadRef());
 #else
   return true;
 #endif  // RTC_DCHECK_IS_ON
-#else
-#error Unsupported platform.
-#endif
 }
 
 CritScope::CritScope(const RecursiveCriticalSection* cs) : cs_(cs) {

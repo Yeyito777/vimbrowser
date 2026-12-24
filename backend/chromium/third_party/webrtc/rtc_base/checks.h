@@ -21,9 +21,7 @@
 #endif
 
 // Annotate a function that will not return control flow to the caller.
-#if defined(_MSC_VER)
-#define RTC_NORETURN __declspec(noreturn)
-#elif defined(__GNUC__)
+#if defined(__GNUC__)
 #define RTC_NORETURN __attribute__((__noreturn__))
 #else
 #define RTC_NORETURN
@@ -488,7 +486,6 @@ inline T CheckedDivExact(T a, T b) {
 }
 
 }  //  namespace webrtc
-
 
 #else  // __cplusplus not defined
 // C version. Lacks many features compared to the C++ version, but usage

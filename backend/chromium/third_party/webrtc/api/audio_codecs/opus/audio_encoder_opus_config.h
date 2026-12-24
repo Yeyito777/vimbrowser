@@ -28,11 +28,7 @@ struct RTC_EXPORT AudioEncoderOpusConfig {
   // bitrate should be in the range of 6000 to 510000, inclusive.
   static constexpr int kMinBitrateBps = 6'000;
   static constexpr int kMaxBitrateBps = 510'000;
-#if defined(WEBRTC_ANDROID) || defined(WEBRTC_IOS)
-  static constexpr int kDefaultComplexity = 5;
-#else
   static constexpr int kDefaultComplexity = 9;
-#endif
 
   bool IsOk() const;  // Checks if the values are currently OK.
 

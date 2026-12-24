@@ -13,12 +13,6 @@
 
 #include <stddef.h>
 
-#if defined(WEBRTC_WIN)
-// Forward declare HANDLE in a windows.h compatible way so that we can avoid
-// including windows.h.
-typedef void* HANDLE;
-#endif
-
 #include <memory>
 
 #include "rtc_base/system/rtc_export.h"
@@ -33,13 +27,8 @@ namespace webrtc {
 // DesktopCapturer::SetSharedMemoryFactory().
 class RTC_EXPORT SharedMemory {
  public:
-#if defined(WEBRTC_WIN)
-  typedef HANDLE Handle;
-  static const Handle kInvalidHandle;
-#else
   typedef int Handle;
   static const Handle kInvalidHandle;
-#endif
 
   void* data() const { return data_; }
   size_t size() const { return size_; }

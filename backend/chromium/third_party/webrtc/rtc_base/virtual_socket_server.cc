@@ -45,12 +45,8 @@
 
 namespace webrtc {
 
-#if defined(WEBRTC_WIN)
-const in_addr kInitialNextIPv4 = {{{0x01, 0, 0, 0}}};
-#else
 // This value is entirely arbitrary, hence the lack of concern about endianness.
 const in_addr kInitialNextIPv4 = {0x01000000};
-#endif
 // Starts at ::2 so as to not cause confusion with ::1.
 const in6_addr kInitialNextIPv6 = {
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2}}};

@@ -2157,11 +2157,7 @@ TEST_P(PeerConnectionIntegrationIceStatesTestWithFakeClock,
 // Tests that the best connection is set to the appropriate IPv4/IPv6 connection
 // and that the statistics in the metric observers are updated correctly.
 // TODO(bugs.webrtc.org/12591): Flaky on Windows.
-#if defined(WEBRTC_WIN)
-#define MAYBE_VerifyBestConnection DISABLED_VerifyBestConnection
-#else
 #define MAYBE_VerifyBestConnection VerifyBestConnection
-#endif
 TEST_P(PeerConnectionIntegrationIceStatesTest, MAYBE_VerifyBestConnection) {
   PeerConnectionInterface::RTCConfiguration config;
   config.port_allocator_config.flags = port_allocator_flags();

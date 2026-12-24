@@ -46,7 +46,6 @@ class MockMojoMediaStreamDispatcherHost
                     mojom::blink::MediaStreamType,
                     bool));
   MOCK_METHOD1(OnStreamStarted, void(const String&));
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   MOCK_METHOD2(SendWheel,
                void(const base::UnguessableToken&,
                     mojom::blink::CapturedWheelActionPtr));
@@ -58,7 +57,6 @@ class MockMojoMediaStreamDispatcherHost
                void(const base::UnguessableToken&,
                     RequestCapturedSurfaceControlPermissionCallback));
   MOCK_METHOD2(FocusCapturedSurface, void(const String&, bool));
-#endif
 
   MOCK_METHOD5(ApplySubCaptureTarget,
                void(const base::UnguessableToken&,

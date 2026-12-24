@@ -35,21 +35,9 @@
 
 #if RTC_LOG_ENABLED()
 
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-#undef ERROR  // wingdi.h
-#endif
-
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #include <CoreServices/CoreServices.h>
-#elif defined(WEBRTC_ANDROID)
-#include <android/log.h>
-
-// Android has a 1024 limit on log inputs. We use 60 chars as an
-// approx for the header/tag portion.
-// See android/system/core/liblog/logd_write.c
-static const int kMaxLogLineSize = 1024 - 60;
-#endif  // WEBRTC_MAC && !defined(WEBRTC_IOS) || WEBRTC_ANDROID
+#endif  // defined(WEBRTC_MAC)
 
 namespace webrtc {
 namespace {
@@ -98,11 +86,7 @@ std::string LogLineRef::DefaultLogLine() const {
     log_output << "[" << *thread_id_ << "] ";
   }
   if (!filename_.empty()) {
-#if defined(WEBRTC_ANDROID)
-    log_output << "(line " << line_ << "): ";
-#else
     log_output << "(" << filename_ << ":" << line_ << "): ";
-#endif
   }
   log_output << message_;
   return log_output.Release();
@@ -153,9 +137,6 @@ LogMessage::LogMessage(const char* file,
   if (file != nullptr) {
     log_line_.set_filename(FilenameFromPath(file));
     log_line_.set_line(line);
-#if defined(WEBRTC_ANDROID)
-    log_line_.set_tag(log_line_.filename());
-#endif
   }
 
   if (err_ctx != ERRCTX_NONE) {
@@ -166,40 +147,12 @@ LogMessage::LogMessage(const char* file,
       case ERRCTX_ERRNO:
         tmp << " " << strerror(err);
         break;
-#ifdef WEBRTC_WIN
-      case ERRCTX_HRESULT: {
-        char msgbuf[256];
-        DWORD flags =
-            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
-        if (DWORD len = FormatMessageA(
-                flags, nullptr, err, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                msgbuf, sizeof(msgbuf) / sizeof(msgbuf[0]), nullptr)) {
-          while ((len > 0) &&
-                 isspace(static_cast<unsigned char>(msgbuf[len - 1]))) {
-            msgbuf[--len] = 0;
-          }
-          tmp << " " << msgbuf;
-        }
-        break;
-      }
-#endif  // WEBRTC_WIN
       default:
         break;
     }
     extra_ = tmp.str();
   }
 }
-
-#if defined(WEBRTC_ANDROID)
-LogMessage::LogMessage(const char* file,
-                       int line,
-                       LoggingSeverity sev,
-                       const char* tag)
-    : LogMessage(file, line, sev, ERRCTX_NONE, /*err=*/0) {
-  log_line_.set_tag(tag);
-  print_stream_ << tag << ": ";
-}
-#endif
 
 LogMessage::~LogMessage() {
   FinishPrintStream();
@@ -219,9 +172,6 @@ LogMessage::~LogMessage() {
 }
 
 void LogMessage::AddTag([[maybe_unused]] const char* tag) {
-#ifdef WEBRTC_ANDROID
-  log_line_.set_tag(tag);
-#endif
 }
 
 StringBuilder& LogMessage::stream() {
@@ -331,17 +281,6 @@ void LogMessage::ConfigureLogging(absl::string_view params) {
     }
   }
 
-#if defined(WEBRTC_WIN) && !defined(WINUWP)
-  if ((LS_NONE != debug_level) && !::IsDebuggerPresent()) {
-    // First, attempt to attach to our parent's console... so if you invoke
-    // from the command line, we'll see the output there.  Otherwise, create
-    // our own console window.
-    // Note: These methods fail if a console already exists, which is fine.
-    if (!AttachConsole(ATTACH_PARENT_PROCESS))
-      ::AllocConsole();
-  }
-#endif  // defined(WEBRTC_WIN) && !defined(WINUWP)
-
   LogToDebug(debug_level);
 }
 
@@ -357,7 +296,7 @@ void LogMessage::UpdateMinLogSeverity()
 void LogMessage::OutputToDebug(const LogLineRef& log_line) {
   std::string msg_str = log_line.DefaultLogLine();
   bool log_to_stderr = log_to_stderr_;
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS) && defined(NDEBUG)
+#if defined(WEBRTC_MAC) && defined(NDEBUG)
   // On the Mac, all stderr output goes to the Console log and causes clutter.
   // So in opt builds, don't log to stderr unless the user specifically sets
   // a preference to do so.
@@ -370,69 +309,8 @@ void LogMessage::OutputToDebug(const LogLineRef& log_line) {
     // stderr.
     log_to_stderr = exists_and_is_valid && should_log;
   }
-#endif  // defined(WEBRTC_MAC) && !defined(WEBRTC_IOS) && defined(NDEBUG)
+#endif  // defined(WEBRTC_MAC) && defined(NDEBUG)
 
-#if defined(WEBRTC_WIN)
-  // Always log to the debugger.
-  // Perhaps stderr should be controlled by a preference, as on Mac?
-#if RTC_DLOG_IS_ON
-  OutputDebugStringA(msg_str.c_str());
-#endif
-  if (log_to_stderr) {
-    // This handles dynamically allocated consoles, too.
-    if (HANDLE error_handle = ::GetStdHandle(STD_ERROR_HANDLE)) {
-      log_to_stderr = false;
-      DWORD written = 0;
-      ::WriteFile(error_handle, msg_str.c_str(),
-                  static_cast<DWORD>(msg_str.size()), &written, 0);
-    }
-  }
-#endif  // WEBRTC_WIN
-
-#if defined(WEBRTC_ANDROID)
-  // Android's logging facility uses severity to log messages but we
-  // need to map libjingle's severity levels to Android ones first.
-  // Also write to stderr which maybe available to executable started
-  // from the shell.
-  int prio;
-  switch (log_line.severity()) {
-    case LS_VERBOSE:
-      prio = ANDROID_LOG_VERBOSE;
-      break;
-    case LS_INFO:
-      prio = ANDROID_LOG_INFO;
-      break;
-    case LS_WARNING:
-      prio = ANDROID_LOG_WARN;
-      break;
-    case LS_ERROR:
-      prio = ANDROID_LOG_ERROR;
-      break;
-    default:
-      prio = ANDROID_LOG_UNKNOWN;
-  }
-
-  int size = msg_str.size();
-  int current_line = 0;
-  int idx = 0;
-  const int max_lines = size / kMaxLogLineSize + 1;
-  if (max_lines == 1) {
-    __android_log_print(prio, log_line.tag().data(), "%.*s", size,
-                        msg_str.c_str());
-  } else {
-    while (size > 0) {
-      const int len = std::min(size, kMaxLogLineSize);
-      // Use the size of the string in the format (msg may have \0 in the
-      // middle).
-      __android_log_print(prio, log_line.tag().data(), "[%d/%d] %.*s",
-                          current_line + 1, max_lines, len,
-                          msg_str.c_str() + idx);
-      idx += len;
-      size -= len;
-      ++current_line;
-    }
-  }
-#endif  // WEBRTC_ANDROID
   if (log_to_stderr) {
     fprintf(stderr, "%s", msg_str.c_str());
     fflush(stderr);
@@ -470,14 +348,6 @@ void Log(const LogArgType* fmt, ...) {
       meta = va_arg(args, LogMetadataErr);
       break;
     }
-#ifdef WEBRTC_ANDROID
-    case LogArgType::kLogMetadataTag: {
-      const LogMetadataTag tag_meta = va_arg(args, LogMetadataTag);
-      meta = {{nullptr, 0, tag_meta.severity}, ERRCTX_NONE, 0};
-      tag = tag_meta.tag;
-      break;
-    }
-#endif
     default: {
       RTC_DCHECK_NOTREACHED();
       va_end(args);
@@ -546,12 +416,7 @@ void Log(const LogArgType* fmt, ...) {
 namespace webrtc {
 // Default implementation, override is recomended.
 void LogSink::OnLogMessage(const LogLineRef& log_line) {
-#if defined(WEBRTC_ANDROID)
-  OnLogMessage(log_line.DefaultLogLine(), log_line.severity(),
-               log_line.tag().data());
-#else
   OnLogMessage(log_line.DefaultLogLine(), log_line.severity());
-#endif
 }
 
 // Inefficient default implementation, override is recommended.

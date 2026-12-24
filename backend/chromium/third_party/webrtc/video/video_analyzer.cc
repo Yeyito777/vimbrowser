@@ -782,14 +782,6 @@ void VideoAnalyzer::PrintResults() {
       "cpu_usage_%", test_label_, GetCpuUsagePercent(), Unit::kUnitless,
       ImprovementDirection::kSmallerIsBetter);
 
-#if defined(WEBRTC_WIN)
-  // On Linux and Mac in Resident Set some unused pages may be counted.
-  // Therefore this metric will depend on order in which tests are run and
-  // will be flaky.
-  PrintResult("memory_usage", memory_usage_, Unit::kBytes,
-              ImprovementDirection::kSmallerIsBetter);
-#endif
-
   // Saving only the worst frame for manual analysis. Intention here is to
   // only detect video corruptions and not to track picture quality. Thus,
   // jpeg is used here.

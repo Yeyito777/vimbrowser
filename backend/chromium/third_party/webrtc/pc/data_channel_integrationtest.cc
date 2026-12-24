@@ -68,12 +68,7 @@ using ::testing::ValuesIn;
 // All tests in this file require SCTP support.
 #ifdef WEBRTC_HAVE_SCTP
 
-#if defined(WEBRTC_ANDROID)
-// Disable heavy tests running on low-end Android devices.
-#define DISABLED_ON_ANDROID(t) DISABLED_##t
-#else
 #define DISABLED_ON_ANDROID(t) t
-#endif
 
 void VerifySctpState(PeerConnectionIntegrationWrapper* pc,
                      SctpTransportState expected_state) {

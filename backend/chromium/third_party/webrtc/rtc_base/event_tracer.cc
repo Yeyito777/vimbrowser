@@ -204,11 +204,7 @@ class EventLogger final {
                 ", \"ph\": \"%c\""
                 ", \"ts\": %" PRIu64
                 ", \"pid\": %d"
-#if defined(WEBRTC_WIN)
-                ", \"tid\": %lu"
-#else
                 ", \"tid\": %d"
-#endif  // defined(WEBRTC_WIN)
                 "%s"
                 "}\n",
                 has_logged_event ? "," : " ", e.name, e.category_enabled,

@@ -30,29 +30,6 @@ const DownsampleFast WebRtcSpl_DownsampleFast = WebRtcSpl_DownsampleFastNeon;
 const ScaleAndAddVectorsWithRound WebRtcSpl_ScaleAndAddVectorsWithRound =
     WebRtcSpl_ScaleAndAddVectorsWithRoundC;
 
-#elif defined(MIPS32_LE)
-
-const MaxAbsValueW16 WebRtcSpl_MaxAbsValueW16 = WebRtcSpl_MaxAbsValueW16_mips;
-const MaxAbsValueW32 WebRtcSpl_MaxAbsValueW32 =
-#ifdef MIPS_DSP_R1_LE
-    WebRtcSpl_MaxAbsValueW32_mips;
-#else
-    WebRtcSpl_MaxAbsValueW32C;
-#endif
-const MaxValueW16 WebRtcSpl_MaxValueW16 = WebRtcSpl_MaxValueW16_mips;
-const MaxValueW32 WebRtcSpl_MaxValueW32 = WebRtcSpl_MaxValueW32_mips;
-const MinValueW16 WebRtcSpl_MinValueW16 = WebRtcSpl_MinValueW16_mips;
-const MinValueW32 WebRtcSpl_MinValueW32 = WebRtcSpl_MinValueW32_mips;
-const CrossCorrelation WebRtcSpl_CrossCorrelation =
-    WebRtcSpl_CrossCorrelation_mips;
-const DownsampleFast WebRtcSpl_DownsampleFast = WebRtcSpl_DownsampleFast_mips;
-const ScaleAndAddVectorsWithRound WebRtcSpl_ScaleAndAddVectorsWithRound =
-#ifdef MIPS_DSP_R1_LE
-    WebRtcSpl_ScaleAndAddVectorsWithRound_mips;
-#else
-    WebRtcSpl_ScaleAndAddVectorsWithRoundC;
-#endif
-
 #else
 
 const MaxAbsValueW16 WebRtcSpl_MaxAbsValueW16 = WebRtcSpl_MaxAbsValueW16C;

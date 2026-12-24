@@ -22,18 +22,9 @@
 #include "rtc_base/logging.h"
 #include "system_wrappers/include/metrics.h"
 
-#if defined(WEBRTC_WIN)
-#include "modules/desktop_capture/cropping_window_capturer.h"
-#endif  // defined(WEBRTC_WIN)
-
-#if defined(RTC_ENABLE_WIN_WGC)
-#include "modules/desktop_capture/win/wgc_capturer_win.h"
-#include "rtc_base/win/windows_version.h"
-#endif  // defined(RTC_ENABLE_WIN_WGC)
-
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
 #include "modules/desktop_capture/mac/screen_capturer_sck.h"
-#endif  // defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#endif  // defined(WEBRTC_MAC)
 
 namespace webrtc {
 
@@ -73,23 +64,6 @@ bool DesktopCapturer::IsOccluded(const DesktopVector& /* pos */) {
 // static
 std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
     const DesktopCaptureOptions& options) {
-#if defined(RTC_ENABLE_WIN_WGC)
-  if (options.allow_wgc_window_capturer() &&
-      IsWgcSupported(CaptureType::kWindow)) {
-    RTC_LOG(LS_INFO) << "DesktopCapturer::CreateWindowCapturer "
-                        "creates DesktopCapturer of type WgcCapturerWin";
-    return WgcCapturerWin::CreateRawWindowCapturer(options);
-  }
-#endif  // defined(RTC_ENABLE_WIN_WGC)
-
-#if defined(WEBRTC_WIN)
-  if (options.allow_cropping_window_capturer()) {
-    RTC_LOG(LS_INFO)
-        << "DesktopCapturer::CreateWindowCapturer "
-           "creates DesktopCapturer of type CroppingWindowCapturerWin";
-    return CroppingWindowCapturer::CreateCapturer(options);
-  }
-#endif  // defined(WEBRTC_WIN)
 
   std::unique_ptr<DesktopCapturer> capturer = CreateRawWindowCapturer(options);
   if (capturer && options.detect_updated_region()) {
@@ -105,14 +79,6 @@ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
 // static
 std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateScreenCapturer(
     const DesktopCaptureOptions& options) {
-#if defined(RTC_ENABLE_WIN_WGC)
-  if (options.allow_wgc_screen_capturer() &&
-      IsWgcSupported(CaptureType::kScreen)) {
-    RTC_LOG(LS_INFO) << "DesktopCapturer::CreateScreenCapturer "
-                        "creates DesktopCapturer of type WgcCapturerWin";
-    return WgcCapturerWin::CreateRawScreenCapturer(options);
-  }
-#endif  // defined(RTC_ENABLE_WIN_WGC)
 
   std::unique_ptr<DesktopCapturer> capturer = CreateRawScreenCapturer(options);
   if (capturer && options.detect_updated_region()) {
@@ -131,7 +97,7 @@ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateGenericCapturer(
     [[maybe_unused]] const DesktopCaptureOptions& options) {
   std::unique_ptr<DesktopCapturer> capturer;
 
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+#if defined(WEBRTC_MAC)
   capturer = CreateGenericCapturerSck(options);
 #endif
 

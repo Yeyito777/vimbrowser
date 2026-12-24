@@ -60,7 +60,7 @@ namespace content {
 // Release video source provider in VideoCaptureDevicesChangedObserver
 // if it is not used.
 // Do not enable by default until https://crbug.com/377749384 is fixed.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
 BASE_FEATURE(kReleaseVideoSourceProviderIfNotInUse,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -579,7 +579,7 @@ MediaDevicesManager::MediaDevicesManager(
 }
 MediaDevicesManager::~MediaDevicesManager() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
     disconnect_video_source_provider_timer_.Stop();
   }
@@ -756,7 +756,7 @@ uint32_t MediaDevicesManager::SubscribeDeviceChangeNotifications(
       subscription_id,
       SubscriptionRequest(render_frame_host_id, subscribe_types,
                           std::move(media_devices_listener)));
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
     MaybeScheduleDisconnectVideoSourceProviderTimer();
   }
@@ -791,7 +791,7 @@ void MediaDevicesManager::UnsubscribeDeviceChangeNotifications(
     uint32_t subscription_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   subscriptions_.erase(subscription_id);
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
     MaybeScheduleDisconnectVideoSourceProviderTimer();
   }
@@ -832,7 +832,7 @@ void MediaDevicesManager::StartMonitoring(
       (start_monitoring_mode == DeviceStartMonitoringMode::kStartVideo) ||
       (start_monitoring_mode == DeviceStartMonitoringMode::kStartAudioAndVideo);
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   if (monitoring_started_for_video_ &&
       base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
     if (video_capture_service_device_changed_observer_) {
@@ -845,7 +845,7 @@ void MediaDevicesManager::StartMonitoring(
   if (!base::SystemMonitor::Get())
     return;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   if (start_audio_device_monitoring && !monitoring_started_for_audio_ &&
       base::FeatureList::IsEnabled(features::kAudioServiceOutOfProcess)) {
     DCHECK(!audio_service_device_listener_);
@@ -925,7 +925,7 @@ void MediaDevicesManager::StopMonitoring(
   }
 
   if (stop_video_device_monitoring_mode && monitoring_started_for_video_) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
     if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
       disconnect_video_source_provider_timer_.Stop();
     }
@@ -1785,7 +1785,7 @@ void MediaDevicesManager::NotifyDeviceChange(
                                     enumeration[static_cast<size_t>(type)]));
 }
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
 void MediaDevicesManager::RegisterVideoCaptureDevicesChangedObserver() {
   CHECK(!video_capture_service_device_changed_observer_);
   if (base::FeatureList::IsEnabled(

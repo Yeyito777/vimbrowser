@@ -28,36 +28,12 @@
 #include <sys/times.h>
 #include <sys/types.h>
 #include <unistd.h>
-#elif defined(WEBRTC_WIN)
-#include <windows.h>
-#elif defined(WEBRTC_FUCHSIA)
-#include <lib/zx/process.h>
-#include <lib/zx/thread.h>
-#include <zircon/status.h>
 #endif
 
 namespace webrtc {
 
-#if defined(WEBRTC_WIN)
-namespace {
-// FILETIME resolution is 100 nanosecs.
-const int64_t kNanosecsPerFiletime = 100;
-}  // namespace
-#endif
-
 int64_t GetProcessCpuTimeNanos() {
-#if defined(WEBRTC_FUCHSIA)
-  zx_info_task_runtime_t runtime_info;
-  zx_status_t status =
-      zx::process::self()->get_info(ZX_INFO_TASK_RUNTIME, &runtime_info,
-                                    sizeof(runtime_info), nullptr, nullptr);
-  if (status == ZX_OK) {
-    return runtime_info.cpu_time;
-  } else {
-    RTC_LOG_ERR(LS_ERROR) << "get_info() failed: "
-                          << zx_status_get_string(status);
-  }
-#elif defined(WEBRTC_LINUX)
+#if defined(WEBRTC_LINUX)
   struct timespec ts;
   if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) == 0) {
     return ts.tv_sec * kNumNanosecsPerSec + ts.tv_nsec;
@@ -72,19 +48,6 @@ int64_t GetProcessCpuTimeNanos() {
   } else {
     RTC_LOG_ERR(LS_ERROR) << "getrusage() failed.";
   }
-#elif defined(WEBRTC_WIN)
-  FILETIME createTime;
-  FILETIME exitTime;
-  FILETIME kernelTime;
-  FILETIME userTime;
-  if (GetProcessTimes(GetCurrentProcess(), &createTime, &exitTime, &kernelTime,
-                      &userTime) != 0) {
-    return ((static_cast<uint64_t>(userTime.dwHighDateTime) << 32) +
-            userTime.dwLowDateTime) *
-           kNanosecsPerFiletime;
-  } else {
-    RTC_LOG_ERR(LS_ERROR) << "GetProcessTimes() failed.";
-  }
 #else
   // Not implemented yet.
   static_assert(
@@ -94,18 +57,7 @@ int64_t GetProcessCpuTimeNanos() {
 }
 
 int64_t GetThreadCpuTimeNanos() {
-#if defined(WEBRTC_FUCHSIA)
-  zx_info_task_runtime_t runtime_info;
-  zx_status_t status =
-      zx::thread::self()->get_info(ZX_INFO_TASK_RUNTIME, &runtime_info,
-                                   sizeof(runtime_info), nullptr, nullptr);
-  if (status == ZX_OK) {
-    return runtime_info.cpu_time;
-  } else {
-    RTC_LOG_ERR(LS_ERROR) << "get_info() failed: "
-                          << zx_status_get_string(status);
-  }
-#elif defined(WEBRTC_LINUX)
+#if defined(WEBRTC_LINUX)
   struct timespec ts;
   if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) == 0) {
     return ts.tv_sec * kNumNanosecsPerSec + ts.tv_nsec;
@@ -124,19 +76,6 @@ int64_t GetThreadCpuTimeNanos() {
            info.user_time.microseconds * kNumNanosecsPerMicrosec;
   } else {
     RTC_LOG_ERR(LS_ERROR) << "thread_info() failed.";
-  }
-#elif defined(WEBRTC_WIN)
-  FILETIME createTime;
-  FILETIME exitTime;
-  FILETIME kernelTime;
-  FILETIME userTime;
-  if (GetThreadTimes(GetCurrentThread(), &createTime, &exitTime, &kernelTime,
-                     &userTime) != 0) {
-    return ((static_cast<uint64_t>(userTime.dwHighDateTime) << 32) +
-            userTime.dwLowDateTime) *
-           kNanosecsPerFiletime;
-  } else {
-    RTC_LOG_ERR(LS_ERROR) << "GetThreadTimes() failed.";
   }
 #else
   // Not implemented yet.

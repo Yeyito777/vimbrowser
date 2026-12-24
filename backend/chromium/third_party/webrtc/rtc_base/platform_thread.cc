@@ -19,39 +19,15 @@
 #include "absl/strings/string_view.h"
 #include "rtc_base/platform_thread_types.h"
 
-#if !defined(WEBRTC_WIN)
 #include <sched.h>
-#endif
 
 #include "rtc_base/checks.h"
 
 namespace webrtc {
 namespace {
 
-#if defined(WEBRTC_WIN)
-int Win32PriorityFromThreadPriority(ThreadPriority priority) {
-  switch (priority) {
-    case ThreadPriority::kLow:
-      return THREAD_PRIORITY_BELOW_NORMAL;
-    case ThreadPriority::kNormal:
-      return THREAD_PRIORITY_NORMAL;
-    case ThreadPriority::kHigh:
-    case ThreadPriority::kVideo:
-      return THREAD_PRIORITY_ABOVE_NORMAL;
-    case ThreadPriority::kAudio:
-      return THREAD_PRIORITY_HIGHEST;
-    case ThreadPriority::kRealtime:
-      return THREAD_PRIORITY_TIME_CRITICAL;
-  }
-}
-#endif
-
 bool SetPriority(ThreadPriority priority) {
-#if defined(WEBRTC_WIN)
-  return SetThreadPriority(GetCurrentThread(),
-                           Win32PriorityFromThreadPriority(priority)) != FALSE;
-#elif defined(WEBRTC_FUCHSIA) || \
-    (defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__))
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
   // Setting thread priorities is not supported in NaCl, Fuchsia or Emscripten
   // without pthreads.
   return true;
@@ -95,29 +71,15 @@ bool SetPriority(ThreadPriority priority) {
       break;
   }
   return pthread_setschedparam(pthread_self(), policy, &param) == 0;
-#endif  // defined(WEBRTC_WIN)
+#endif  // defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
 }
 
-#if defined(WEBRTC_WIN)
-DWORD WINAPI RunPlatformThread(void* param) {
-  // The GetLastError() function only returns valid results when it is called
-  // after a Win32 API function that returns a "failed" result. A crash dump
-  // contains the result from GetLastError() and to make sure it does not
-  // falsely report a Windows error we call SetLastError here.
-  ::SetLastError(ERROR_SUCCESS);
-  auto function = static_cast<absl::AnyInvocable<void() &&>*>(param);
-  std::move (*function)();
-  delete function;
-  return 0;
-}
-#else
 void* RunPlatformThread(void* param) {
   auto function = static_cast<absl::AnyInvocable<void() &&>*>(param);
   std::move (*function)();
   delete function;
   return nullptr;
 }
-#endif  // defined(WEBRTC_WIN)
 
 }  // namespace
 
@@ -161,25 +123,11 @@ std::optional<PlatformThread::Handle> PlatformThread::GetHandle() const {
   return handle_;
 }
 
-#if defined(WEBRTC_WIN)
-bool PlatformThread::QueueAPC(PAPCFUNC function, ULONG_PTR data) {
-  RTC_DCHECK(handle_.has_value());
-  return handle_.has_value() ? QueueUserAPC(function, *handle_, data) != FALSE
-                             : false;
-}
-#endif
-
 void PlatformThread::Finalize() {
   if (!handle_.has_value())
     return;
-#if defined(WEBRTC_WIN)
-  if (joinable_)
-    WaitForSingleObject(*handle_, INFINITE);
-  CloseHandle(*handle_);
-#else
   if (joinable_)
     RTC_CHECK_EQ(0, pthread_join(*handle_, nullptr));
-#endif
   handle_ = std::nullopt;
 }
 
@@ -199,16 +147,6 @@ PlatformThread PlatformThread::SpawnThread(
         SetPriority(attributes.priority);
         std::move(thread_function)();
       });
-#if defined(WEBRTC_WIN)
-  // See bug 2902 for background on STACK_SIZE_PARAM_IS_A_RESERVATION.
-  // Set the reserved stack stack size to 1M, which is the default on Windows
-  // and Linux.
-  DWORD thread_id = 0;
-  PlatformThread::Handle handle = ::CreateThread(
-      nullptr, 1024 * 1024, &RunPlatformThread, start_thread_function_ptr,
-      STACK_SIZE_PARAM_IS_A_RESERVATION, &thread_id);
-  RTC_CHECK(handle) << "CreateThread failed";
-#else
   pthread_attr_t attr;
   pthread_attr_init(&attr);
   // Set the stack stack size to 1M.
@@ -219,7 +157,6 @@ PlatformThread PlatformThread::SpawnThread(
   RTC_CHECK_EQ(0, pthread_create(&handle, &attr, &RunPlatformThread,
                                  start_thread_function_ptr));
   pthread_attr_destroy(&attr);
-#endif  // defined(WEBRTC_WIN)
   return PlatformThread(handle, joinable);
 }
 

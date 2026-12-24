@@ -25,11 +25,7 @@ namespace {
 
 #if WEBRTC_APM_DEBUG_DUMP == 1
 
-#if defined(WEBRTC_WIN)
-constexpr char kPathDelimiter = '\\';
-#else
 constexpr char kPathDelimiter = '/';
-#endif
 
 std::string FormFileName(absl::string_view output_dir,
                          absl::string_view name,

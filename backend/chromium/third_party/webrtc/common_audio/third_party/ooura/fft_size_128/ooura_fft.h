@@ -22,13 +22,6 @@ void rftfsub_128_SSE2(float* a);
 void rftbsub_128_SSE2(float* a);
 #endif
 
-#if defined(MIPS_FPU_LE)
-void cft1st_128_mips(float* a);
-void cftmdl_128_mips(float* a);
-void rftfsub_128_mips(float* a);
-void rftbsub_128_mips(float* a);
-#endif
-
 #if defined(WEBRTC_HAS_NEON)
 void cft1st_128_neon(float* a);
 void cftmdl_128_neon(float* a);

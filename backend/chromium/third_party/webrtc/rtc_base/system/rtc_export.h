@@ -18,21 +18,9 @@
 
 #ifdef WEBRTC_ENABLE_SYMBOL_EXPORT
 
-#ifdef WEBRTC_WIN
-
-#ifdef WEBRTC_LIBRARY_IMPL
-#define RTC_EXPORT __declspec(dllexport)
-#else
-#define RTC_EXPORT __declspec(dllimport)
-#endif
-
-#else  // WEBRTC_WIN
-
 #if __has_attribute(visibility) && defined(WEBRTC_LIBRARY_IMPL)
 #define RTC_EXPORT __attribute__((visibility("default")))
 #endif
-
-#endif  // WEBRTC_WIN
 
 #endif  // WEBRTC_ENABLE_SYMBOL_EXPORT
 

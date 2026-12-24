@@ -19,21 +19,8 @@
 
 #include "absl/strings/string_view.h"
 
-#if defined(WEBRTC_ANDROID)
-#define RTC_LOG_TAG_ANDROID "rtc"
-#include <android/log.h>  // NOLINT
-#endif
-
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-#endif
-
-#if defined(WEBRTC_WIN)
-#define LAST_SYSTEM_ERROR (::GetLastError())
-#elif defined(WEBRTC_POSIX)
 #include <cerrno>
 #define LAST_SYSTEM_ERROR (errno)
-#endif  // WEBRTC_WIN
 
 #include "rtc_base/checks.h"
 
@@ -65,17 +52,9 @@ namespace webrtc_checks_impl {
 
 #if !defined(WEBRTC_CHROMIUM_BUILD)
 RTC_NORETURN void WriteFatalLog(absl::string_view output) {
-#if defined(WEBRTC_ANDROID)
-  std::string output_str(output);
-  __android_log_print(ANDROID_LOG_ERROR, RTC_LOG_TAG_ANDROID, "%s\n",
-                      output_str.c_str());
-#endif
   fflush(stdout);
   fwrite(output.data(), output.size(), 1, stderr);
   fflush(stderr);
-#if defined(WEBRTC_WIN)
-  DebugBreak();
-#endif
   abort();
 }
 

@@ -14,13 +14,8 @@
 #include "common_audio/third_party/ooura/fft_size_128/ooura_fft.h" // IWYU pragma: keep
 #include "rtc_base/system/arch.h"
 
-#ifdef _MSC_VER /* visual c++ */
-#define ALIGN16_BEG __declspec(align(16))
-#define ALIGN16_END
-#else /* gcc or icc */
 #define ALIGN16_BEG
 #define ALIGN16_END __attribute__((aligned(16)))
-#endif
 
 namespace webrtc {
 

@@ -15,22 +15,8 @@
 #include "rtc_base/thread_annotations.h"
 
 // IWYU pragma: begin_keep
-#if defined(WEBRTC_WIN)
-// clang-format off
-// clang formating would change include order.
 
-// Include winsock2.h before including <windows.h> to maintain consistency with
-// win32.h. To include win32.h directly, it must be broken out into its own
-// build target.
-#include <winsock2.h>
-#include <windows.h>
-#include <sal.h>  // must come after windows headers.
-// clang-format on
-#endif  // defined(WEBRTC_WIN)
-
-#if defined(WEBRTC_POSIX)
 #include <pthread.h>
-#endif
 
 // See notes in the 'Performance' unit test for the effects of this flag.
 #define RTC_USE_NATIVE_MUTEX_ON_MAC 1
@@ -63,9 +49,6 @@ class RTC_LOCKABLE RecursiveCriticalSection {
   // Use only for RTC_DCHECKing.
   bool CurrentThreadIsOwner() const;
 
-#if defined(WEBRTC_WIN)
-  mutable CRITICAL_SECTION crit_;
-#elif defined(WEBRTC_POSIX)
 #if defined(WEBRTC_MAC) && !RTC_USE_NATIVE_MUTEX_ON_MAC
   // Number of times the lock has been locked + number of threads waiting.
   // TODO(tommi): We could use this number and subtract the recursion count
@@ -83,9 +66,6 @@ class RTC_LOCKABLE RecursiveCriticalSection {
 #endif
   mutable PlatformThreadRef thread_;  // Only used by RTC_DCHECKs.
   mutable int recursion_count_;       // Only used by RTC_DCHECKs.
-#else  // !defined(WEBRTC_WIN) && !defined(WEBRTC_POSIX)
-#error Unsupported platform.
-#endif
 };
 
 // CritScope, for serializing execution through a scope.
@@ -103,6 +83,5 @@ class RTC_SCOPED_LOCKABLE CritScope {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_DEPRECATED_RECURSIVE_CRITICAL_SECTION_H_

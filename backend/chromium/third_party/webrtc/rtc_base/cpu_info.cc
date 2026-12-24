@@ -20,22 +20,12 @@
 #include "rtc_base/system/arch.h"
 #include "rtc_base/system/unused.h"  // IWYU pragma: keep
 
-#if defined(WEBRTC_WIN)
-#include <windows.h>
-#elif defined(WEBRTC_MAC)
+#if defined(WEBRTC_MAC)
 #include <sys/sysctl.h>
-#elif defined(WEBRTC_ANDROID)
-#include <cpu-features.h>
-#include <unistd.h>
-#elif defined(WEBRTC_FUCHSIA)
-#include <zircon/syscalls.h>
 #elif defined(WEBRTC_LINUX)
 #include <unistd.h>
-#endif  // WEBRTC_LINUX
+#endif  // defined(WEBRTC_MAC)
 
-#if defined(WEBRTC_ARCH_X86_FAMILY) && defined(_MSC_VER)
-#include <intrin.h>
-#endif
 #if defined(WEBRTC_ARCH_ARM_FAMILY) && defined(WEBRTC_LINUX)
 #include <asm/hwcap.h>
 #include <sys/auxv.h>
@@ -50,25 +40,19 @@ namespace {
 uint32_t DetectNumberOfCoresHelper() {
   int number_of_cores = 0;
 
-#if defined(WEBRTC_WIN)
-  SYSTEM_INFO si;
-  GetNativeSystemInfo(&si);
-  number_of_cores = static_cast<int>(si.dwNumberOfProcessors);
-#elif defined(WEBRTC_LINUX) || defined(WEBRTC_ANDROID)
+#if defined(WEBRTC_LINUX)
   number_of_cores = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));
   if (number_of_cores <= 0) {
     RTC_LOG(LS_ERROR) << "Failed to get number of cores";
     number_of_cores = 1;
   }
-#elif defined(WEBRTC_MAC) || defined(WEBRTC_IOS)
+#elif defined(WEBRTC_MAC)
   int name[] = {CTL_HW, HW_AVAILCPU};
   size_t size = sizeof(number_of_cores);
   if (0 != sysctl(name, 2, &number_of_cores, &size, NULL, 0)) {
     RTC_LOG(LS_ERROR) << "Failed to get number of cores";
     number_of_cores = 1;
   }
-#elif defined(WEBRTC_FUCHSIA)
-  number_of_cores = zx_system_get_num_cpus();
 #else
   RTC_LOG(LS_ERROR) << "No function to get number of cores";
   number_of_cores = 1;
@@ -86,18 +70,13 @@ uint32_t DetectNumberOfCoresHelper() {
 // xgetbv returns the value of an Intel Extended Control Register (XCR).
 // Currently only XCR0 is defined by Intel so `xcr` should always be zero.
 uint64_t xgetbv(uint32_t xcr) {
-#if defined(_MSC_VER)
-  return _xgetbv(xcr);
-#else
   uint32_t eax, edx;
 
   __asm__ volatile("xgetbv" : "=a"(eax), "=d"(edx) : "c"(xcr));
   return (static_cast<uint64_t>(edx) << 32) | eax;
-#endif  // _MSC_VER
 }
 #endif  // WEBRTC_ENABLE_AVX2
 
-#ifndef _MSC_VER
 // Intrinsic for "cpuid".
 #if defined(__pic__) && defined(__i386__)
 static inline void __cpuid(int cpu_info[4], int info_type) {
@@ -117,7 +96,6 @@ inline void __cpuid(int cpu_info[4], int info_type) {
                    : "a"(info_type), "c"(0));
 }
 #endif
-#endif  // _MSC_VER
 
 #endif  // WEBRTC_ARCH_X86_FAMILY
 
@@ -174,9 +152,7 @@ bool Supports(ISA instruction_set_architecture) {
   }
 #elif defined(WEBRTC_ARCH_ARM_FAMILY)
   if (instruction_set_architecture == ISA::kNeon) {
-#if defined(WEBRTC_ANDROID)
-    return 0 != (android_getCpuFeatures() & ANDROID_CPU_ARM_FEATURE_NEON);
-#elif defined(WEBRTC_LINUX)
+#if defined(WEBRTC_LINUX)
     uint64_t hwcap = 0;
     hwcap = getauxval(AT_HWCAP);
 #if defined(__aarch64__)
@@ -188,7 +164,7 @@ bool Supports(ISA instruction_set_architecture) {
       return true;
     }
 #endif
-#endif  // WEBRTC_LINUX
+#endif  // defined(WEBRTC_LINUX)
   }
 #else
   RTC_UNUSED(instruction_set_architecture);

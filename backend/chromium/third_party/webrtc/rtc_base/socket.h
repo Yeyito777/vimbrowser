@@ -28,53 +28,18 @@
 #include "rtc_base/system/rtc_export.h"
 
 // IWYU pragma: begin_exports
-#if defined(WEBRTC_POSIX)
 #include <arpa/inet.h>
 #include <sys/types.h>
 #define SOCKET_EACCES EACCES
-#endif
 // IWYU pragma: end_exports
 
 // Rather than converting errors into a private namespace,
 // Reuse the POSIX socket api errors. Note this depends on
 // Win32 compatibility.
-#if defined(WEBRTC_WIN)
-#undef EWOULDBLOCK  // Remove errno.h's definition for each macro below.
-#define EWOULDBLOCK WSAEWOULDBLOCK
-#undef EINPROGRESS
-#define EINPROGRESS WSAEINPROGRESS
-#undef EALREADY
-#define EALREADY WSAEALREADY
-#undef EMSGSIZE
-#define EMSGSIZE WSAEMSGSIZE
-#undef EADDRINUSE
-#define EADDRINUSE WSAEADDRINUSE
-#undef EADDRNOTAVAIL
-#define EADDRNOTAVAIL WSAEADDRNOTAVAIL
-#undef ENETDOWN
-#define ENETDOWN WSAENETDOWN
-#undef ECONNABORTED
-#define ECONNABORTED WSAECONNABORTED
-#undef ENOBUFS
-#define ENOBUFS WSAENOBUFS
-#undef EISCONN
-#define EISCONN WSAEISCONN
-#undef ENOTCONN
-#define ENOTCONN WSAENOTCONN
-#undef ECONNREFUSED
-#define ECONNREFUSED WSAECONNREFUSED
-#undef EHOSTUNREACH
-#define EHOSTUNREACH WSAEHOSTUNREACH
-#undef ENETUNREACH
-#define ENETUNREACH WSAENETUNREACH
-#define SOCKET_EACCES WSAEACCES
-#endif  // WEBRTC_WIN
 
-#if defined(WEBRTC_POSIX)
 #define INVALID_SOCKET (-1)
 #define SOCKET_ERROR (-1)
 #define closesocket(s) close(s)
-#endif  // WEBRTC_POSIX
 
 namespace webrtc {
 

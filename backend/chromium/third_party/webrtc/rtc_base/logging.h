@@ -214,13 +214,6 @@ struct LogMetadataErr {
   int err;
 };
 
-#ifdef WEBRTC_ANDROID
-struct LogMetadataTag {
-  LoggingSeverity severity;
-  const char* tag;
-};
-#endif
-
 enum class LogArgType : int8_t {
   kEnd = 0,
   kInt,
@@ -237,9 +230,6 @@ enum class LogArgType : int8_t {
   kVoidP,
   kLogMetadata,
   kLogMetadataErr,
-#ifdef WEBRTC_ANDROID
-  kLogMetadataTag,
-#endif
 };
 
 // Wrapper for log arguments. Only ever make values of this type with the
@@ -323,13 +313,6 @@ inline decltype(MakeVal(std::declval<std::underlying_type_t<T>>())) MakeVal(
   return {static_cast<std::underlying_type_t<T>>(x)};
 }
 
-#ifdef WEBRTC_ANDROID
-inline Val<LogArgType::kLogMetadataTag, LogMetadataTag> MakeVal(
-    const LogMetadataTag& x) {
-  return {x};
-}
-#endif
-
 template <typename T,
           std::enable_if_t<absl::HasAbslStringify<T>::value>* = nullptr>
 ToStringVal MakeVal(const T& x) {
@@ -345,9 +328,6 @@ template <typename T,
                            !std::is_same<T1, std::string>::value &&  //
                            !std::is_same<T1, LogMetadata>::value &&  //
                            !absl::HasAbslStringify<T1>::value &&
-#ifdef WEBRTC_ANDROID
-                           !std::is_same<T1, LogMetadataTag>::value &&  //
-#endif
                            !std::is_same<T1, LogMetadataErr>::value>* = nullptr>
 ToStringVal MakeVal(const T& x) {
   std::ostringstream os;  // no-presubmit-check TODO(webrtc:8982)
@@ -457,9 +437,6 @@ class LogMessage {
              LoggingSeverity sev,
              LogErrorContext err_ctx,
              int err);
-#if defined(WEBRTC_ANDROID)
-  LogMessage(const char* file, int line, LoggingSeverity sev, const char* tag);
-#endif
   ~LogMessage();
 
   LogMessage(const LogMessage&) = delete;
@@ -525,10 +502,6 @@ class LogMessage {
              LoggingSeverity sev,
              LogErrorContext err_ctx,
              int err) {}
-#if defined(WEBRTC_ANDROID)
-  LogMessage(const char* file, int line, LoggingSeverity sev, const char* tag) {
-  }
-#endif
   ~LogMessage() = default;
 
   inline void AddTag(const char* tag) {}
@@ -592,18 +565,10 @@ class LogMessage {
 #else  // RTC_LOG_ENABLED()
   // Next methods do nothing; no one will call these functions.
   inline static void UpdateMinLogSeverity() {}
-#if defined(WEBRTC_ANDROID)
-  inline static void OutputToDebug(absl::string_view filename,
-                                   int line,
-                                   absl::string_view msg,
-                                   LoggingSeverity severity,
-                                   const char* tag) {}
-#else
   inline static void OutputToDebug(absl::string_view filename,
                                    int line,
                                    absl::string_view msg,
                                    LoggingSeverity severity) {}
-#endif  // defined(WEBRTC_ANDROID)
   inline void FinishPrintStream() {}
 #endif  // RTC_LOG_ENABLED()
 
@@ -667,42 +632,11 @@ inline bool LogCheckLevel(LoggingSeverity sev) {
 #define RTC_LOG_ERRNO_EX(sev, err) RTC_LOG_E(sev, ERRNO, err)
 #define RTC_LOG_ERRNO(sev) RTC_LOG_ERRNO_EX(sev, errno)
 
-#if defined(WEBRTC_WIN)
-#define RTC_LOG_GLE_EX(sev, err) RTC_LOG_E(sev, HRESULT, err)
-#define RTC_LOG_GLE(sev) RTC_LOG_GLE_EX(sev, static_cast<int>(GetLastError()))
-#define RTC_LOG_ERR_EX(sev, err) RTC_LOG_GLE_EX(sev, err)
-#define RTC_LOG_ERR(sev) RTC_LOG_GLE(sev)
-#elif defined(WEBRTC_POSIX)
 #define RTC_LOG_ERR_EX(sev, err) RTC_LOG_ERRNO_EX(sev, err)
 #define RTC_LOG_ERR(sev) RTC_LOG_ERRNO(sev)
-#endif  // WEBRTC_WIN
-
-#ifdef WEBRTC_ANDROID
-
-namespace webrtc_logging_impl {
-// TODO(kwiberg): Replace these with absl::string_view.
-inline const char* AdaptString(const char* str) {
-  return str;
-}
-inline const char* AdaptString(const std::string& str) {
-  return str.c_str();
-}
-}  // namespace webrtc_logging_impl
-
-#define RTC_LOG_TAG(sev, tag)                                    \
-  !::webrtc::LogMessage::IsNoop(sev) &&                          \
-      ::webrtc::webrtc_logging_impl::LogCall() &                 \
-          ::webrtc::webrtc_logging_impl::LogStreamer<>()         \
-              << ::webrtc::webrtc_logging_impl::LogMetadataTag { \
-    sev, ::webrtc::webrtc_logging_impl::AdaptString(tag)         \
-  }
-
-#else
 
 // DEPRECATED. This macro is only intended for Android.
 #define RTC_LOG_TAG(sev, tag) RTC_LOG_V(sev)
-
-#endif
 
 // The RTC_DLOG macros are equivalent to their RTC_LOG counterparts except that
 // they only generate code in debug builds.
@@ -725,6 +659,5 @@ inline const char* AdaptString(const std::string& str) {
 #endif
 
 }  // namespace webrtc
-
 
 #endif  // RTC_BASE_LOGGING_H_
