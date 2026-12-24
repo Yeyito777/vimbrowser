@@ -261,6 +261,9 @@ class CORE_EXPORT FlexLayoutAlgorithm
   // it should expand by in the next layout pass.
   HashMap<wtf_size_t, LayoutUnit> row_cross_size_updates_;
 
+  // See |FlexBreakTokenData::min_offset_in_stitched_container|.
+  LayoutUnit min_next_offset_in_stitched_container_;
+
   // If set, that means that we are re-running layout with updated row
   // cross-sizes. See |row_cross_size_updates_| for what this maps to.
   const HashMap<wtf_size_t, LayoutUnit>* cross_size_adjustments_ = nullptr;

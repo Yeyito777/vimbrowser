@@ -334,6 +334,14 @@ bool ShouldIncludeBlockStartBorderPadding(const BoxFragmentBuilder&);
 // unless box decorations are to be cloned.
 bool ShouldIncludeBlockEndBorderPadding(const BoxFragmentBuilder&);
 
+// A flex or grid row grows when an item in it needs more space at the end of
+// the row because of fragmentation. An item whose size depends on that of the
+// row, such as with min-block-size:100% and a margin, can then need more space
+// again in every following fragmentainer. Such layout has to end at some point:
+// a row that has grown this many times doesn't grow any further. The items
+// overflow it instead.
+constexpr unsigned kMaxRowExpansionsForFragmentation = 100;
+
 // Return the size of the block-start box decorations, if they are cloned. In
 // the cloning box decoration model, block-start box decoration are considered
 // cloned in all fragments but the first.

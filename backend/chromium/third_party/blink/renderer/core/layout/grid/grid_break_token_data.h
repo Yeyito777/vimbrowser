@@ -27,6 +27,12 @@ struct GridItemPlacementData {
   bool has_descendant_that_depends_on_percentage_block_size;
 };
 
+// How many times the row that grew last has grown due to fragmentation.
+struct GridRowExpansions {
+  wtf_size_t row_set_index = kNotFound;
+  unsigned count = 0;
+};
+
 struct GridBreakTokenData final : BreakTokenAlgorithmData {
   GridBreakTokenData(
       GridItems&& grid_items,
@@ -41,7 +47,8 @@ struct GridBreakTokenData final : BreakTokenAlgorithmData {
       Vector<wtf_size_t>& track_idx_to_set_idx,
       Vector<wtf_size_t>& column_gaps_segment_ranges_start_indices,
       LayoutUnit cumulative_gap_offset_adjustment,
-      wtf_size_t first_unprocessed_row_gap_idx)
+      wtf_size_t first_unprocessed_row_gap_idx,
+      GridRowExpansions row_expansions)
       : BreakTokenAlgorithmData(kGridData),
         grid_items(std::move(grid_items)),
         grid_layout_subtree(std::move(grid_layout_subtree)),
@@ -49,6 +56,7 @@ struct GridBreakTokenData final : BreakTokenAlgorithmData {
         offset_in_stitched_container(offset_in_stitched_container),
         grid_items_placement_data(grid_items_placement_data),
         row_offset_adjustments(row_offset_adjustments),
+        row_expansions(row_expansions),
         row_break_between(row_break_between),
         oof_children(oof_children),
         full_gap_geometry(full_gap_geometry),
@@ -77,6 +85,7 @@ struct GridBreakTokenData final : BreakTokenAlgorithmData {
 
   Vector<GridItemPlacementData> grid_items_placement_data;
   Vector<LayoutUnit> row_offset_adjustments;
+  GridRowExpansions row_expansions;
   Vector<EBreakBetween> row_break_between;
   HeapVector<Member<LayoutBox>> oof_children;
 

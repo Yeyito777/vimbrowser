@@ -109,6 +109,7 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
   Vector<wtf_size_t> column_gaps_segment_ranges_start_indices;
   LayoutUnit cumulative_gap_offset_adjustment = LayoutUnit();
   wtf_size_t first_unprocessed_row_gap_idx = 0;
+  GridRowExpansions row_expansions;
 
   if (InvolvedInBlockFragmentation(container_builder_)) [[unlikely]] {
     // Either retrieve all items offsets, or generate them using the
@@ -130,6 +131,7 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
       cumulative_gap_offset_adjustment =
           grid_data->cumulative_gap_offset_adjustment;
       first_unprocessed_row_gap_idx = grid_data->first_unprocessed_row_gap_idx;
+      row_expansions = grid_data->row_expansions;
     } else {
       row_offset_adjustments =
           Vector<LayoutUnit>(layout_data.Rows().GetSetCount() + 1);
@@ -152,7 +154,8 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
         &track_idx_to_set_idx, &column_gaps_segment_ranges_start_indices,
         &grid_items_placement_data, &row_offset_adjustments,
         &intrinsic_block_size, &offset_in_stitched_container,
-        &cumulative_gap_offset_adjustment, &first_unprocessed_row_gap_idx);
+        &cumulative_gap_offset_adjustment, &first_unprocessed_row_gap_idx,
+        &row_expansions);
   } else {
     PlaceGridItems(grid_items, layout_subtree, &row_break_between);
   }
@@ -248,7 +251,8 @@ const LayoutResult* GridLayoutAlgorithm::LayoutInternal() {
             grid_items_placement_data, row_offset_adjustments,
             row_break_between, oof_children, full_gap_geometry,
             track_idx_to_set_idx, column_gaps_segment_ranges_start_indices,
-            cumulative_gap_offset_adjustment, first_unprocessed_row_gap_idx));
+            cumulative_gap_offset_adjustment, first_unprocessed_row_gap_idx,
+            row_expansions));
   }
 
   container_builder_.HandleOofsAndSpecialDescendants();
@@ -2081,7 +2085,8 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
     LayoutUnit* intrinsic_block_size,
     LayoutUnit* offset_in_stitched_container,
     LayoutUnit* cumulative_gap_offset_adjustment,
-    wtf_size_t* first_unprocessed_row_gap_idx) {
+    wtf_size_t* first_unprocessed_row_gap_idx,
+    GridRowExpansions* row_expansions) {
   DCHECK(grid_items_placement_data && row_offset_adjustments &&
          intrinsic_block_size && offset_in_stitched_container);
 
@@ -2138,6 +2143,15 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
 
     return !grid_item.IsSpanningFixedMinimumTrack(kForRows) ||
            Style().LogicalHeight().HasAutoOrContentOrIntrinsic();
+  };
+
+  // Returns how far a negative block-end margin lets an item end below its row.
+  auto RowOverhang = [&](const GridItemData& grid_item,
+                         LayoutUnit area_inline_size) -> LayoutUnit {
+    return (-ComputeMarginsFor(grid_item.node.Style(), area_inline_size,
+                               container_writing_direction)
+                 .block_end)
+        .ClampNegativeToZero();
   };
 
   wtf_size_t previous_expansion_row_set_index = kNotFound;
@@ -2232,11 +2246,17 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
         // properly). The available space left in the row needs to be shrunk, in
         // order to compensate for this, or this item might overflow the grid
         // row.
+        //
+        // Never do the opposite: an item may also have used more space than the
+        // container (in fragments past the block-end of the container). If that
+        // made the item taller, it might never end.
         const auto* grid_data =
             To<GridBreakTokenData>(GetBreakToken()->TokenData());
-        unavailable_block_size = grid_data->offset_in_stitched_container -
-                                 (item_placement_data.offset.block_offset +
-                                  break_token->ConsumedBlockSize());
+        unavailable_block_size =
+            (grid_data->offset_in_stitched_container -
+             (item_placement_data.offset.block_offset +
+              break_token->ConsumedBlockSize()))
+                .ClampNegativeToZero();
       }
 
       GridLayoutSubtree subgrid_layout_subtree;
@@ -2369,6 +2389,8 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
       // This item may want to expand due to fragmentation. Record how much we
       // should grow the row by (if applicable).
       if (is_standalone_grid &&
+          (item_row_set_index != row_expansions->row_set_index ||
+           row_expansions->count < kMaxRowExpansionsForFragmentation) &&
           min_block_size_should_encompass_intrinsic_size &&
           item_row_set_index <= expansion_row_set_index &&
           IsExpansionMakingProgress(item_row_set_index) &&
@@ -2380,8 +2402,18 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
           max_row_expansion = LayoutUnit();
         }
 
+        const LayoutUnit overhang =
+            RowOverhang(grid_item, grid_area.InlineSize());
         LayoutUnit item_expansion;
-        if (result->GetPhysicalFragment().GetBreakToken()) {
+        if (result->GetPhysicalFragment().GetBreakToken() &&
+            overhang >= fragmentainer_block_size &&
+            grid_item.row_auto_behavior != AutoSizeBehavior::kFitContent) {
+          // This item grows with the row and ends a whole fragmentainer or more
+          // below it. However much the row were expanded, the item would be
+          // unfinished at the end of the row in every following fragmentainer
+          // too, and layout would never end. Leave the row as it is; the item
+          // just overflows it.
+        } else if (result->GetPhysicalFragment().GetBreakToken()) {
           // This item may have a break, and will want to expand into the next
           // fragmentainer, (causing the row to expand into the next
           // fragmentainer). We can't use the size of the fragment, as we don't
@@ -2396,7 +2428,11 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
           item_expansion =
               (fragmentainer_space - grid_area.BlockEndOffset()).AddEpsilon();
         } else {
-          item_expansion = fragment.BlockSize() - grid_area.BlockEndOffset();
+          // The row doesn't have to contain what a negative margin takes away.
+          // If it did, a stretched item would grow with it and need as much
+          // again in the next fragmentainer, forever.
+          item_expansion =
+              fragment.BlockSize() - overhang - grid_area.BlockEndOffset();
         }
         max_row_expansion = std::max(max_row_expansion, item_expansion);
       }
@@ -2433,6 +2469,10 @@ void GridLayoutAlgorithm::PlaceGridItemsForFragmentation(
     layout_data.Rows().AdjustSetOffsets(expansion_row_set_index + 1,
                                         max_row_expansion);
 
+    if (row_expansions->row_set_index != expansion_row_set_index) {
+      *row_expansions = {expansion_row_set_index, 0};
+    }
+    row_expansions->count++;
     previous_expansion_row_set_index = expansion_row_set_index;
     return true;
   };

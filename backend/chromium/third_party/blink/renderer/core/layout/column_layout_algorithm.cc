@@ -856,6 +856,101 @@ struct ResultWithOffset {
   void Trace(Visitor* visitor) const { visitor->Trace(result); }
 };
 
+// Finds the block-size to try next when balancing columns.
+//
+// Columns are stretched by the smallest space shortage reported. Rows of flex
+// and grid containers report a shortage of just an epsilon when they're expanded
+// past the end of a column, in order to continue in the next one. Stretching by
+// that little each time could take thousands of layout passes. So double the
+// amount for as long as the shortages are tiny, or if there have been many
+// passes. This may stretch too much. Once the columns are tall enough, search
+// for the lowest block-size that is. There may also be none, e.g. if there's a
+// forced break inside something with break-inside:avoid.
+class ColumnStretcher {
+  STACK_ALLOCATED();
+
+ public:
+  // Returns the block-size to try after columns of size `block_size` weren't
+  // sufficient, either because there were too many of them, or, if
+  // `fits_all_content`, just because of breaks at undesirable locations.
+  LayoutUnit Stretch(LayoutUnit block_size,
+                     LayoutUnit shortage,
+                     bool fits_all_content) {
+    if (fallback_ == kIndefiniteSize ||
+        (fits_all_content && !fallback_fits_all_content_)) {
+      fallback_ = block_size;
+      fallback_fits_all_content_ = fits_all_content;
+    }
+    insufficient_ = kIndefiniteSize;
+    constexpr unsigned kMaxOrdinaryStretches = 50;
+    if (shortage >= LayoutUnit(1) &&
+        ordinary_stretches_ < kMaxOrdinaryStretches) {
+      ordinary_stretches_++;
+      return block_size + shortage;
+    }
+    if (last_doubled_stretch_ * 2 > shortage) {
+      insufficient_ = block_size;
+      shortage = last_doubled_stretch_ * 2;
+    }
+    last_doubled_stretch_ = shortage;
+    if (block_size + shortage >= LayoutUnit::NearlyMax()) {
+      // No block-size is sufficient.
+      sufficient_ = fallback_;
+      is_final_ = true;
+      return fallback_;
+    }
+    return block_size + shortage;
+  }
+
+  // To be called when `*block_size` was sufficient. Returns true if it is to be
+  // used. Otherwise it's set to the block-size to try next.
+  bool IsLowestSufficient(LayoutUnit* block_size) {
+    if (is_final_ || insufficient_ == kIndefiniteSize) {
+      return true;
+    }
+    sufficient_ = *block_size;
+    return !SetNext(block_size);
+  }
+
+  // Whether a sufficient block-size has been found.
+  bool HasSufficient() const { return sufficient_ != kIndefiniteSize; }
+
+  // To be called when `*block_size` was insufficient, but a taller one wasn't.
+  // Returns false if it is to be used nevertheless. Otherwise it's set to the
+  // block-size to try next.
+  bool SetInsufficient(LayoutUnit* block_size) {
+    if (is_final_) {
+      return false;
+    }
+    insufficient_ = *block_size;
+    if (!SetNext(block_size)) {
+      is_final_ = true;
+      *block_size = sufficient_;
+    }
+    return true;
+  }
+
+ private:
+  bool SetNext(LayoutUnit* block_size) const {
+    LayoutUnit middle = LayoutUnit::FromRawValue(
+        insufficient_.RawValue() +
+        (sufficient_.RawValue() - insufficient_.RawValue()) / 2);
+    if (middle <= insufficient_) {
+      return false;
+    }
+    *block_size = middle;
+    return true;
+  }
+
+  LayoutUnit fallback_ = kIndefiniteSize;
+  LayoutUnit last_doubled_stretch_;
+  LayoutUnit insufficient_ = kIndefiniteSize;
+  LayoutUnit sufficient_ = kIndefiniteSize;
+  unsigned ordinary_stretches_ = 0;
+  bool fallback_fits_all_content_ = false;
+  bool is_final_ = false;
+};
+
 const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
     const BlockBreakToken* next_column_token,
     LayoutUnit line_offset,
@@ -964,6 +1059,7 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
   const LayoutResult* result = nullptr;
   std::optional<BreakAppeal> min_break_appeal;
   LayoutUnit intrinsic_block_size_contribution;
+  ColumnStretcher stretcher;
 
   do {
     const BlockBreakToken* column_break_token = next_column_token;
@@ -1206,12 +1302,29 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
     // afterwards.
     if (!has_violating_break && actual_column_count <= used_column_count_ &&
         (!column_break_token || result->GetColumnSpannerPath())) {
-      break;
+      if (stretcher.IsLowestSufficient(&column_size.block_size)) {
+        break;
+      }
+      new_columns.clear();
+      continue;
+    }
+
+    bool has_soft_break_opportunities =
+        used_column_count_ > forced_break_count + 1;
+    if (stretcher.HasSufficient() &&
+        (has_soft_break_opportunities ||
+         is_constrained_by_outer_fragmentation_context_)) {
+      // Taller columns were tall enough, but these aren't.
+      if (!stretcher.SetInsufficient(&column_size.block_size)) {
+        break;
+      }
+      new_columns.clear();
+      continue;
     }
 
     // Attempt to stretch the columns.
     LayoutUnit new_column_block_size;
-    if (used_column_count_ <= forced_break_count + 1) {
+    if (!has_soft_break_opportunities) {
       // If we have no soft break opportunities (because forced breaks cause too
       // many breaks already), there's no stretch amount that could prevent the
       // columns from overflowing. Give up, unless we're nested inside another
@@ -1219,8 +1332,13 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
       // up all the space inside the multicol container fragment. A box is
       // required to use all the remaining fragmentainer space when something
       // inside breaks; see https://www.w3.org/TR/css-break-3/#box-splitting
-      if (!is_constrained_by_outer_fragmentation_context_)
-        break;
+      if (!is_constrained_by_outer_fragmentation_context_) {
+        if (stretcher.IsLowestSufficient(&column_size.block_size)) {
+          break;
+        }
+        new_columns.clear();
+        continue;
+      }
       // We'll get properly constrained right below. Rely on that, rather than
       // calculating the exact amount here (we could check the available outer
       // fragmentainer size and subtract the line offset and stuff, but that's
@@ -1228,8 +1346,17 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
       new_column_block_size = LayoutUnit::Max();
     } else {
       new_column_block_size = column_size.block_size;
-      if (minimal_space_shortage > LayoutUnit())
-        new_column_block_size += minimal_space_shortage;
+      if (minimal_space_shortage > LayoutUnit()) {
+        new_column_block_size = stretcher.Stretch(
+            column_size.block_size, minimal_space_shortage,
+            !column_break_token && actual_column_count <= used_column_count_);
+        if (stretcher.HasSufficient()) {
+          // Stretching doesn't help. Go back.
+          column_size.block_size = new_column_block_size;
+          new_columns.clear();
+          continue;
+        }
+      }
     }
     new_column_block_size = ConstrainColumnBlockSize(
         new_column_block_size, line_offset, available_outer_space);
