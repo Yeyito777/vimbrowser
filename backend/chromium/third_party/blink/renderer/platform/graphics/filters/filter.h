@@ -49,7 +49,6 @@ class PLATFORM_EXPORT Filter final : public GarbageCollected<Filter> {
 
   float Scale() const { return scale_; }
   gfx::RectF MapLocalRectToAbsoluteRect(const gfx::RectF&) const;
-  gfx::RectF MapAbsoluteRectToLocalRect(const gfx::RectF&) const;
 
   float ApplyHorizontalScale(float value) const;
   float ApplyVerticalScale(float value) const;

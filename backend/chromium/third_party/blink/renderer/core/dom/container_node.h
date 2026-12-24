@@ -231,9 +231,6 @@ class CORE_EXPORT ContainerNode : public Node {
   inline bool AffectedByLastChildRules() const;
   inline void SetAffectedByLastChildRules();
 
-  // Defined in node-inl.h.
-  inline bool NeedsAdjacentStyleRecalc() const;
-
   // FIXME: These methods should all be renamed to something better than
   // "check", since it's not clear that they alter the style bits of siblings
   // and children.
@@ -481,7 +478,6 @@ class CORE_EXPORT ContainerNode : public Node {
   void AppendChildCommon(Node& child);
   void WillRemoveChildren();
   void WillRemoveChild(Node& child);
-  void RemoveDetachedChildrenInContainer(ContainerNode&);
   void AddChildNodesToDeletionQueue(Node*&, Node*&, ContainerNode&);
 
   void NotifyNodeInserted(Node&,

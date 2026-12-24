@@ -5947,10 +5947,6 @@ EventListener* Document::GetWindowAttributeEventListener(
   return dom_window->GetAttributeEventListener(event_type);
 }
 
-void Document::EnqueueDisplayLockActivationTask(base::OnceClosure task) {
-  scripted_animation_controller_->EnqueueTask(std::move(task));
-}
-
 void Document::EnqueueAnimationFrameTask(base::OnceClosure task) {
   scripted_animation_controller_->EnqueueTask(std::move(task));
 }
@@ -6910,10 +6906,6 @@ SVGDocumentExtensions& Document::AccessSVGExtensions() {
   return *svg_extensions_;
 }
 
-bool Document::HasSVGRootNode() const {
-  return IsA<SVGSVGElement>(documentElement());
-}
-
 HTMLCollection* Document::images() {
   return EnsureCachedCollection<HTMLCollection>(kDocImages);
 }
@@ -6962,10 +6954,6 @@ HTMLCollection* Document::DocumentAllNamedItems(const AtomicString& name) {
 
 void Document::IncrementImmediateChildFrameCreationCount() {
   data_->immediate_child_frame_creation_count_++;
-}
-
-int Document::GetImmediateChildFrameCreationCount() const {
-  return data_->immediate_child_frame_creation_count_;
 }
 
 DOMWindow* Document::defaultView() const {
@@ -7428,11 +7416,6 @@ Document::EnsureIntersectionObserverController() {
   return *intersection_observer_controller_;
 }
 
-ElementIntersectionObserverData*
-Document::DocumentExplicitRootIntersectionObserverData() const {
-  return document_explicit_root_intersection_observer_data_.Get();
-}
-
 ElementIntersectionObserverData&
 Document::EnsureDocumentExplicitRootIntersectionObserverData() {
   if (!document_explicit_root_intersection_observer_data_) {
@@ -7745,10 +7728,6 @@ void Document::AdjustRectForScrollAndAbsoluteZoom(
   }
 
   AdjustForAbsoluteZoom::AdjustRectMaybeExcludingCSSZoom(rect, layout_object);
-}
-
-void Document::SetForceSynchronousParsingForTesting(bool enabled) {
-  g_force_synchronous_parsing_for_testing = enabled;
 }
 
 bool Document::ForceSynchronousParsingForTesting() {
@@ -8647,16 +8626,6 @@ void Document::EnqueuePageRevealEvent() {
   page_reveal_event->SetTarget(dom_window_);
   page_reveal_event->SetCurrentTarget(dom_window_);
   EnqueueAnimationFrameEvent(page_reveal_event);
-}
-
-Resource* Document::GetPendingLinkPreloadForTesting(const KURL& url) {
-  for (const auto& pending_preload : pending_link_header_preloads_) {
-    Resource* resource = pending_preload->GetResourceForTesting();
-    if (resource && resource->Url() == url) {
-      return resource;
-    }
-  }
-  return nullptr;
 }
 
 void Document::ScheduleShadowTreeCreation(HTMLInputElement& element) {

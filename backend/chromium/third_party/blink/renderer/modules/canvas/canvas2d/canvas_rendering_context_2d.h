@@ -204,13 +204,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   void SendContextLostEventIfNeeded() override;
 
   CanvasResourceProvider* GetOrCreateResourceProvider() override;
-  void SetCanvas2DResourceProviderForTesting(
-      std::unique_ptr<CanvasResourceProvider> provider,
-      const gfx::Size& size);
-
-  CanvasResourceProvider* GetResourceProviderForTesting() const {
-    return GetResourceProvider();
-  }
 
  protected:
   HTMLCanvasElement* HostAsHTMLCanvasElement() const final;

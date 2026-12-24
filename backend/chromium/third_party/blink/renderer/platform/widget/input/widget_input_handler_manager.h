@@ -160,28 +160,13 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
 
   MainThreadEventQueue* input_event_queue() { return input_event_queue_.get(); }
 
-  base::SingleThreadTaskRunner* main_task_runner_for_testing() const {
-    return main_thread_task_runner_.get();
-  }
-
   // Immediately dispatches all queued events in both the main and compositor
   // queues such that the queues are emptied. Invokes the passed closure when
   // both main and compositor thread queues have been processed.
   void FlushEventQueuesForTesting(base::OnceClosure done_callback);
 
-  void DispatchEventOnInputThreadForTesting(
-      std::unique_ptr<blink::WebCoalescedInputEvent> event,
-      mojom::blink::WidgetInputHandler::DispatchEventCallback callback);
-
-  void SetInputHandlerProxyForTesting(
-      std::unique_ptr<InputHandlerProxy> input_handler_proxy);
-
   base::WeakPtr<WidgetInputHandlerManager> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
-  }
-
-  uint16_t suppressing_input_events_state() const {
-    return suppressing_input_events_state_;
   }
 
  private:

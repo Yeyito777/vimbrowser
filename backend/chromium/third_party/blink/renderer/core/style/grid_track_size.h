@@ -209,29 +209,8 @@ class GridTrackSize {
   bool HasMaxContentMinTrackBreadth() const {
     return min_track_breadth_is_max_content_;
   }
-  bool HasMinContentMinTrackBreadth() const {
-    return min_track_breadth_is_min_content_;
-  }
-  bool HasMinOrMaxContentMaxTrackBreadth() const {
-    return max_track_breadth_is_max_content_ ||
-           max_track_breadth_is_min_content_;
-  }
-  bool HasMaxContentMaxTrackBreadth() const {
-    return max_track_breadth_is_max_content_;
-  }
   bool HasMaxContentOrAutoMaxTrackBreadth() const {
     return max_track_breadth_is_max_content_ || max_track_breadth_is_auto_;
-  }
-  bool HasMinContentMaxTrackBreadth() const {
-    return max_track_breadth_is_min_content_;
-  }
-  bool HasMaxContentMinTrackBreadthAndMaxContentMaxTrackBreadth() const {
-    return min_track_breadth_is_max_content_ &&
-           max_track_breadth_is_max_content_;
-  }
-  bool HasAutoOrMinContentMinTrackBreadthAndIntrinsicMaxTrackBreadth() const {
-    return (min_track_breadth_is_min_content_ || min_track_breadth_is_auto_) &&
-           max_track_breadth_is_intrinsic_;
   }
   bool HasFixedMinTrackBreadth() const { return min_track_breadth_is_fixed_; }
   bool HasFixedMaxTrackBreadth() const { return max_track_breadth_is_fixed_; }

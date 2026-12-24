@@ -63,12 +63,6 @@ class PLATFORM_EXPORT WebGPURecyclableResourceCache {
       std::unique_ptr<CanvasNon2DResourceProviderSharedImage> resource_provider,
       const gpu::SyncToken& completion_sync_token);
 
-  wtf_size_t CleanUpResourcesAndReturnSizeForTesting();
-
-  int GetWaitCountBeforeDeletionForTesting() {
-    return kTimerIdDeltaForDeletion;
-  }
-
  private:
   // The maximum number of unused CanvasResourceProviders size, 128 MB.
   static constexpr int kMaxRecyclableResourceCachesInKB = 128 * 1024;

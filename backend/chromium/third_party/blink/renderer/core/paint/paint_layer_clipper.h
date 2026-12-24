@@ -165,11 +165,6 @@ class CORE_EXPORT PaintLayerClipper {
  public:
   explicit PaintLayerClipper(const PaintLayer*);
 
-  // Computes the same thing as |background_rect| in CalculateRects(), but
-  // skips applying CSS clip and the VisualOverflowRect() of |layer_|.
-  void CalculateBackgroundClipRect(const ClipRectsContext&,
-                                   ClipRect& output) const;
-
   // Computes offset of |layer_| in the coordinates space |context.root_layer|,
   // and background and foreground clip rects for painting/event handling.
   void CalculateRects(const ClipRectsContext& context,

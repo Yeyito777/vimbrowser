@@ -54,8 +54,6 @@ class CORE_EXPORT ReplaceSelectionCommand final : public CompositeEditCommand {
                           InputEvent::InputType = InputEvent::InputType::kNone,
                           DataTransfer* = nullptr);
 
-  EphemeralRange InsertedRange() const;
-
   void Trace(Visitor*) const override;
 
   String TextDataForInputEvent() const final;
@@ -119,7 +117,6 @@ class CORE_EXPORT ReplaceSelectionCommand final : public CompositeEditCommand {
       const InsertedNodes&,
       EditingState*);
   void MoveElementOutOfAncestor(Element*, Element* ancestor, EditingState*);
-  void HandleStyleSpans(InsertedNodes&, EditingState*);
 
   VisiblePosition PositionAtStartOfInsertedContent() const;
   VisiblePosition PositionAtEndOfInsertedContent() const;

@@ -657,13 +657,6 @@ void TextFragmentSelectorGenerator::OnSelectorReady(
 }
 
 // static
-void TextFragmentSelectorGenerator::OverrideExactTextMaxCharsForTesting(
-    int value) {
-  if (value < 0)
-    g_exactTextMaxCharsOverride.reset();
-  else
-    g_exactTextMaxCharsOverride = value;
-}
 
 unsigned TextFragmentSelectorGenerator::GetExactTextMaxChars() {
   if (g_exactTextMaxCharsOverride)

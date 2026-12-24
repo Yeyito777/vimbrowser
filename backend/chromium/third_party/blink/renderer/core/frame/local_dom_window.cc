@@ -330,17 +330,6 @@ bool LocalDOMWindow::IsCrossSiteSubframe() const {
       net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
 }
 
-bool LocalDOMWindow::IsCrossSiteSubframeIncludingScheme() const {
-  if (!GetFrame())
-    return false;
-  return top()->GetFrame() &&
-         !top()
-              ->GetFrame()
-              ->GetSecurityContext()
-              ->GetSecurityOrigin()
-              ->IsSameSiteWith(GetSecurityContext().GetSecurityOrigin());
-}
-
 LocalDOMWindow* LocalDOMWindow::From(const ScriptState* script_state) {
   return blink::ToLocalDOMWindow(script_state);
 }
@@ -1781,14 +1770,6 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollTo(
       cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior);
 
   return EmptyPromise();
-}
-
-void LocalDOMWindow::scrollByForTesting(double x, double y) const {
-  scrollBy(nullptr, x, y);
-}
-
-void LocalDOMWindow::scrollToForTesting(double x, double y) const {
-  scrollTo(nullptr, x, y);
 }
 
 void LocalDOMWindow::moveBy(int x, int y) const {

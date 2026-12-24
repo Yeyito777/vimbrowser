@@ -17,10 +17,6 @@ class PLATFORM_EXPORT WebThemeEngineHelper {
   static void DidUpdateRendererPreferences(
       const blink::RendererPreferences& renderer_prefs);
 
-  // Swaps the current theme engine out returning the old one.
-  static std::unique_ptr<WebThemeEngine> SwapNativeThemeEngineForTesting(
-      std::unique_ptr<WebThemeEngine> new_theme);
-
   // This is here instead of WebThemeEngineAndroid because we also need it for
   // DevTools device emulation.
   static const WebThemeEngine::ScrollbarStyle& AndroidScrollbarStyle();

@@ -950,11 +950,6 @@ void ViewTransition::RunViewTransitionStepsDuringMainFrame() {
   }
 }
 
-bool ViewTransition::NeedsUpToDateTags() const {
-  return state_ == State::kCaptureTagDiscovery ||
-         state_ == State::kAnimateTagDiscovery;
-}
-
 PseudoElement* ViewTransition::CreatePseudoElement(
     Element* parent,
     PseudoId pseudo_id,

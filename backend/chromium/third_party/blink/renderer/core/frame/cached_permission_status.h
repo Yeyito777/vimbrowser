@@ -115,16 +115,6 @@ class CORE_EXPORT CachedPermissionStatus final
                           CachedPermissionStatus,
                           HeapMojoWrapperMode::kWithContextObserver,
                           mojom::blink::PermissionName>;
-  const ClientMap& GetClientsForTesting() const { return clients_; }
-
-  const PermissionToReceiversMap& GetPermissionToReceiversMapForTesting()
-      const {
-    return permission_to_receivers_map_;
-  }
-
-  PermissionObserverReceiverSet& GetPermissionObserverReceiversForTesting() {
-    return permission_observer_receivers_;
-  }
 
   HeapMojoRemote<mojom::blink::PermissionService> permission_service_;
 

@@ -315,8 +315,6 @@ class MODULES_EXPORT RTCPeerConnection final
 
   using RtcPeerConnectionHandlerFactoryCallback =
       base::RepeatingCallback<std::unique_ptr<RTCPeerConnectionHandler>()>;
-  static void SetRtcPeerConnectionHandlerFactoryForTesting(
-      RtcPeerConnectionHandlerFactoryCallback);
 
  private:
   friend class InternalsRTCPeerConnection;

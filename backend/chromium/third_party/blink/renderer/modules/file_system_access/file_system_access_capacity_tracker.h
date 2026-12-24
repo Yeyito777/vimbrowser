@@ -41,16 +41,6 @@ class FileSystemAccessCapacityTracker final
 
   // Requests a change of the file's capacity to at least `required_capacity`.
   // If `file_capacity_` is smaller than `required_capacity`, additional
-  // capacity is requested from the browser process. Calls `callback` with true
-  // if and only if `file_capacity_` is at least `required_capacity`.
-  //
-  // TODO(https://crbug.com/1240056): Consider unifying the synchronous and the
-  // asynchronous mojo interfaces.
-  void RequestFileCapacityChange(int64_t required_capacity,
-                                 base::OnceCallback<void(bool)> callback);
-
-  // Requests a change of the file's capacity to at least `required_capacity`.
-  // If `file_capacity_` is smaller than `required_capacity`, additional
   // capacity is requested from the browser process. Returns true if and only if
   // `file_capacity_` is at least `required_capacity`.
   //
@@ -69,11 +59,6 @@ class FileSystemAccessCapacityTracker final
   }
 
  private:
-  // Called after the mojo call to RequestCapacityChange is done.
-  void DidRequestCapacityChange(int64_t new_size,
-                                base::OnceCallback<void(bool)> callback,
-                                int64_t granted_capacity);
-
   // Computes the size of the next capacity request.
   // The minimum capacity request is 1MB. Requests then double in size up to
   // 128MB. Beyond 128MB, requests are the multiples of 128MB.

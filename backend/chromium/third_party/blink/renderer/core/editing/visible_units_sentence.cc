@@ -233,34 +233,6 @@ VisiblePositionInFlatTree EndOfSentence(
       EndOfSentence(c.DeepEquivalent(), space_behavior));
 }
 
-EphemeralRange ExpandEndToSentenceBoundary(const EphemeralRange& range) {
-  DCHECK(range.IsNotNull());
-  const Position sentence_end =
-      EndOfSentence(range.EndPosition()).GetPosition();
-  // TODO(editing-dev): |sentenceEnd < range.endPosition()| is possible,
-  // which would trigger a DCHECK in EphemeralRange's constructor if we return
-  // it directly. However, this shouldn't happen and needs to be fixed.
-  return EphemeralRange(
-      range.StartPosition(),
-      sentence_end.IsNotNull() && sentence_end > range.EndPosition()
-          ? sentence_end
-          : range.EndPosition());
-}
-
-EphemeralRange ExpandRangeToSentenceBoundary(const EphemeralRange& range) {
-  DCHECK(range.IsNotNull());
-  const Position sentence_start =
-      StartOfSentencePosition(range.StartPosition());
-  // TODO(editing-dev): |sentenceStart > range.startPosition()| is possible,
-  // which would trigger a DCHECK in EphemeralRange's constructor if we return
-  // it directly. However, this shouldn't happen and needs to be fixed.
-  return ExpandEndToSentenceBoundary(EphemeralRange(
-      sentence_start.IsNotNull() && sentence_start < range.StartPosition()
-          ? sentence_start
-          : range.StartPosition(),
-      range.EndPosition()));
-}
-
 // ----
 
 PositionInFlatTree NextSentencePosition(const PositionInFlatTree& start) {

@@ -60,10 +60,6 @@ static SelectorQuery::QueryStats& CurrentQueryStats() {
   return stats;
 }
 
-SelectorQuery::QueryStats SelectorQuery::LastQueryStats() {
-  return CurrentQueryStats();
-}
-
 #define QUERY_STATS_INCREMENT(name) \
   (void)(CurrentQueryStats().total_count++, CurrentQueryStats().name++);
 #define QUERY_STATS_RESET() (void)(CurrentQueryStats() = {});

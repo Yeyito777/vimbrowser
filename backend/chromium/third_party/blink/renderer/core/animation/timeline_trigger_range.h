@@ -75,7 +75,6 @@ class CORE_EXPORT TimelineTriggerRange : public ScriptWrappable {
   };
 
   static Node* ComputeBoundariesSource(const ScrollTimeline& timeline);
-  std::optional<TriggerBoundaries> CalculateTriggerBoundaries();
   TriggerBoundaries ComputeTriggerBoundaries(double current_offset,
                                              Element& timeline_source,
                                              const ScrollTimeline& timeline);

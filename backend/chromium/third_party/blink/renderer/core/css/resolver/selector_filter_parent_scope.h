@@ -46,7 +46,6 @@ class CORE_EXPORT SelectorFilterParentScope {
   }
 
  private:
-  void PushParentIfNeeded();
   void PushAncestors(Element&);
   void PopAncestors(Element&);
 

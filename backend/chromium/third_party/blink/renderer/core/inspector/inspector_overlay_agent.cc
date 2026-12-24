@@ -1525,20 +1525,6 @@ void InspectorOverlayAgent::EvaluateInOverlay(
                   ExecuteScriptPolicy::kExecuteScriptWhenScriptsDisabled);
 }
 
-String InspectorOverlayAgent::EvaluateInOverlayForTest(const String& script) {
-  ScriptForbiddenScope::AllowUserAgentScript allow_script;
-  v8::Isolate* isolate = ToIsolate(OverlayMainFrame());
-  v8::HandleScope handle_scope(isolate);
-  v8::Local<v8::Value> string =
-      ClassicScript::CreateUnspecifiedScript(
-          script, ScriptSourceLocationType::kInspector)
-          ->RunScriptAndReturnValue(
-              To<LocalFrame>(OverlayMainFrame())->DomWindow(),
-              ExecuteScriptPolicy::kExecuteScriptWhenScriptsDisabled)
-          .GetSuccessValueOrEmpty();
-  return ToCoreStringWithUndefinedOrNullCheck(isolate, string);
-}
-
 void InspectorOverlayAgent::OnResizeTimer(TimerBase*) {
   if (resize_timer_active_) {
     // Restore the original tool.
@@ -1580,10 +1566,6 @@ protocol::Response InspectorOverlayAgent::CompositingEnabled() {
     return protocol::Response::ServerError("Compositing mode is not supported");
   }
   return protocol::Response::Success();
-}
-
-bool InspectorOverlayAgent::InSomeInspectMode() {
-  return inspect_mode_.Get() != protocol::Overlay::InspectModeEnum::None;
 }
 
 void InspectorOverlayAgent::Inspect(Node* inspected_node) {

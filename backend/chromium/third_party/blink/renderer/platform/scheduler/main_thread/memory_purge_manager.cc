@@ -120,11 +120,6 @@ void MemoryPurgeManager::OnRendererForegrounded() {
   purge_timer_.Stop();
 }
 
-void MemoryPurgeManager::RecordAreAllPagesFrozenMetric(std::string_view name) {
-  const bool are_all_pages_frozen = AreAllPagesFrozen();
-  base::UmaHistogramBoolean(name, are_all_pages_frozen);
-}
-
 void MemoryPurgeManager::RequestMemoryPurgeWithDelay(base::TimeDelta delay) {
   if (!purge_timer_.IsRunning()) {
     purge_timer_.Start(FROM_HERE, delay, this,

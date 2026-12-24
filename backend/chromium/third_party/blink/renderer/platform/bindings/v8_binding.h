@@ -195,9 +195,6 @@ inline v8::Local<v8::String> V8AtomicString(v8::Isolate* isolate,
       .ToLocalChecked();
 }
 
-inline bool IsUndefinedOrNull(v8::Local<v8::Value> value) {
-  return value.IsEmpty() || value->IsNullOrUndefined();
-}
 PLATFORM_EXPORT v8::Local<v8::Function> GetBoundFunction(
     v8::Local<v8::Function>);
 

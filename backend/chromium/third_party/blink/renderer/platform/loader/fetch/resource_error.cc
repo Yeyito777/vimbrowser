@@ -185,10 +185,6 @@ bool ResourceError::IsCacheMiss() const {
   return error_code_ == net::ERR_CACHE_MISS;
 }
 
-bool ResourceError::WasBlockedByResponse() const {
-  return error_code_ == net::ERR_BLOCKED_BY_RESPONSE;
-}
-
 bool ResourceError::WasBlockedByORB() const {
   return error_code_ == net::ERR_BLOCKED_BY_ORB;
 }

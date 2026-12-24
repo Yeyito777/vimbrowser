@@ -51,11 +51,6 @@ class BLINK_MODULES_EXPORT AudioRendererMixer
   // Returns true if called on rendering thread, otherwise false.
   bool CurrentThreadIsRenderingThread();
 
-  void SetPauseDelayForTesting(base::TimeDelta delay);
-  const media::AudioParameters& get_output_params_for_testing() const {
-    return output_params_;
-  }
-
   // Return true if this mixer has ever received an error from its sink.
   bool HasSinkError();
 

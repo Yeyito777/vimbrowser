@@ -53,7 +53,6 @@ class CORE_EXPORT DevToolsEmulator final
   // Disables emulation.
   void DisableDeviceEmulation();
 
-  bool ResizeIsDeviceSizeChange();
   void SetTouchEventEmulationEnabled(bool, int max_touch_points);
   void SetScriptExecutionDisabled(bool);
   void SetScrollbarsHidden(bool);
@@ -77,12 +76,6 @@ class CORE_EXPORT DevToolsEmulator final
   // device metics.
   float InputEventsScaleForEmulation();
 
-  gfx::Transform ForceViewportForTesting(const gfx::PointF& position,
-                                         float scale) {
-    return ForceViewport(position, scale);
-  }
-  gfx::Transform ResetViewportForTesting() { return ResetViewport(); }
-
  private:
   class ScopedGlobalOverrides;
 
@@ -96,10 +89,6 @@ class CORE_EXPORT DevToolsEmulator final
   gfx::Transform ForceViewport(const gfx::PointF& position, float scale);
   // Disables viewport override and returns the emulation transform to be used.
   gfx::Transform ResetViewport();
-
-  // Returns the original device scale factor when overridden by DevTools, or
-  // deviceScaleFactor() otherwise.
-  float CompositorDeviceScaleFactor() const;
 
   void ApplyViewportOverride(gfx::Transform*);
   gfx::Transform ComputeRootLayerTransform();

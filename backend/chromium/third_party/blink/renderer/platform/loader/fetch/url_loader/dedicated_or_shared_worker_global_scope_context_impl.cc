@@ -667,10 +667,5 @@ WebDedicatedOrSharedWorkerGlobalScopeContext::Create(
 }
 
 // static
-void WebDedicatedOrSharedWorkerGlobalScopeContext::InstallRewriteURLFunction(
-    RewriteURLFunction rewrite_url) {
-  CHECK(!g_rewrite_url);
-  g_rewrite_url = rewrite_url;
-}
 
 }  // namespace blink

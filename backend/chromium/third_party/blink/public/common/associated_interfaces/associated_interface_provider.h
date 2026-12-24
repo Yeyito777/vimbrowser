@@ -77,13 +77,6 @@ class BLINK_COMMON_EXPORT AssociatedInterfaceProvider {
     return task_runner_;
   }
 
-  // If there is an override for `name`, passing in a null `binder` removes the
-  // override.
-  void OverrideBinderForTesting(
-      const std::string& name,
-      const base::RepeatingCallback<void(mojo::ScopedInterfaceEndpointHandle)>&
-          binder);
-
   // Returns an instance of AssociatedInterfaceProvider that is safe to use but
   // is not connected to anything.
   static AssociatedInterfaceProvider* GetEmptyAssociatedInterfaceProvider();

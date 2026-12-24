@@ -175,8 +175,6 @@ class BLINK_COMMON_EXPORT ThrottlingURLLoader
                                int extended_reason_code,
                                std::string_view custom_reason);
 
-  bool response_intercepted() const { return response_intercepted_; }
-
   // Indicates a restart did occur due to a Critical-CH HTTP Header.
   void DidRestartForCriticalClientHint() {
     critical_ch_restart_time_ = base::TimeTicks::Now();

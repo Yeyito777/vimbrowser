@@ -64,11 +64,6 @@ void CPUTimeBudgetPool::GrantAdditionalBudget(base::TimeTicks now,
   EnforceBudgetLevelRestrictions();
 }
 
-void CPUTimeBudgetPool::SetReportingCallback(
-    base::RepeatingCallback<void(base::TimeDelta)> reporting_callback) {
-  reporting_callback_ = reporting_callback;
-}
-
 bool CPUTimeBudgetPool::CanRunTasksAt(base::TimeTicks moment) const {
   if (!is_enabled_)
     return true;

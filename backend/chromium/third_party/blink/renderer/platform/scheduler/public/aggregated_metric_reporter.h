@@ -56,23 +56,6 @@ class AggregatedMetricReporter {
 
   ~AggregatedMetricReporter() {}
 
-  void RecordTask(TaskClass task_class, ValueType value) {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-    DCHECK_LT(static_cast<int>(task_class),
-              static_cast<int>(TaskClass::kCount));
-
-    ValueType& unreported_value =
-        unreported_values_[static_cast<int>(task_class)];
-    unreported_value += value;
-
-    int value_to_report = aggregator_(unreported_value);
-    if (value_to_report > 0) {
-      value_per_type_histogram_->AddCount(static_cast<int>(task_class),
-                                          value_to_report);
-    }
-  }
-
  protected:
   AggregatedMetricReporter(base::HistogramBase* histogram,
                            AggregatorFuncPtr aggregator)

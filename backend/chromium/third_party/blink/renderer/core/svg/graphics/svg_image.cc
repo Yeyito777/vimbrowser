@@ -144,10 +144,6 @@ LayoutSVGRoot* SVGImage::LayoutRoot() const {
   return nullptr;
 }
 
-Page* SVGImage::GetPageForTesting() {
-  return GetFrame()->GetPage();
-}
-
 void SVGImage::CheckLoaded() const {
   CHECK(document_host_);
   // Failures of this assertion might result in wrong origin tainting checks,
@@ -609,10 +605,6 @@ void SVGImage::ServiceAnimations(
   // analysis of whether animations should be composited.
   frame->GetDocument()->GetDocumentAnimations().UpdateAnimations(
       DocumentLifecycle::kLayoutClean, nullptr, false);
-}
-
-SVGImageChromeClient& SVGImage::ChromeClientForTesting() {
-  return *chrome_client_;
 }
 
 void SVGImage::UpdateUseCountersAfterLoad(const Document& document) const {

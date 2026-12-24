@@ -44,21 +44,6 @@ base::TimeTicks ThreadSchedulerBase::EnableVirtualTime(
   return virtual_time_domain_->InitialTicks();
 }
 
-void ThreadSchedulerBase::DisableVirtualTimeForTesting() {
-  if (!IsVirtualTimeEnabled())
-    return;
-  // Reset virtual time and all tasks queues back to their initial state.
-  SetVirtualTimeStopped(false);
-
-  // This can only happen during test tear down, in which case there is no need
-  // to notify the pages that virtual time was disabled.
-  GetHelper().ResetTimeDomain();
-
-  virtual_time_domain_.reset();
-
-  OnVirtualTimeDisabled();
-}
-
 bool ThreadSchedulerBase::VirtualTimeAllowedToAdvance() const {
   DCHECK(!virtual_time_stopped_ || virtual_time_domain_);
   return !virtual_time_stopped_;
@@ -117,10 +102,6 @@ void ThreadSchedulerBase::MaybeAdvanceVirtualTime(
     base::TimeTicks new_virtual_time) {
   if (virtual_time_domain_)
     virtual_time_domain_->MaybeAdvanceVirtualTime(new_virtual_time);
-}
-
-AutoAdvancingVirtualTimeDomain* ThreadSchedulerBase::GetVirtualTimeDomain() {
-  return virtual_time_domain_.get();
 }
 
 ThreadSchedulerBase::ThreadSchedulerBase() = default;

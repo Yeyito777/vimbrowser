@@ -62,8 +62,6 @@ class PLATFORM_EXPORT MainThreadScheduler : public ThreadScheduler {
 
   virtual void AddRAILModeObserver(RAILModeObserver* observer) = 0;
 
-  virtual void RemoveRAILModeObserver(RAILModeObserver const* observer) = 0;
-
   // Calls `function` for each unique isolate that bound to the main thread.
   virtual void ForEachMainThreadIsolate(
       base::FunctionRef<void(v8::Isolate* isolate)>) = 0;
@@ -77,16 +75,6 @@ class PLATFORM_EXPORT MainThreadScheduler : public ThreadScheduler {
   }
 
   // Test helpers
-
-  // Starts an idle period, allowing pending idle tasks to run. Idle tasks can
-  // only run within an idle period, which is determined based on compositor
-  // signals. This method enables idle tasks to run in tests outside of a
-  // detected idle period. The idle period ends once all idle tasks scheduled
-  // before this method was called have run.
-  virtual void StartIdlePeriodForTesting() = 0;
-
-  // See WebThreadScheduler::SetRendererBackgrounded().
-  virtual void SetRendererBackgroundedForTesting(bool backgrounded) = 0;
 
  private:
   // For `ToWebMainThreadScheduler`.

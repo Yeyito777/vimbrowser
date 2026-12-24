@@ -507,10 +507,6 @@ bool LocalFrameView::LifecycleUpdatesActive() const {
   return !lifecycle_updates_throttled_;
 }
 
-void LocalFrameView::SetLifecycleUpdatesThrottledForTesting(bool throttled) {
-  lifecycle_updates_throttled_ = throttled;
-}
-
 void LocalFrameView::FrameRectsChanged(const gfx::Rect& old_rect) {
   PropagateFrameRects();
 
@@ -1526,10 +1522,6 @@ void LocalFrameView::InvokeFragmentAnchor() {
 
   if (!fragment_anchor_->Invoke())
     fragment_anchor_ = nullptr;
-}
-
-void LocalFrameView::ClearFragmentAnchor() {
-  fragment_anchor_ = nullptr;
 }
 
 bool LocalFrameView::UpdatePlugins() {
@@ -2891,14 +2883,6 @@ void LocalFrameView::AppendViewTransitionRequests(
   });
 }
 
-std::unique_ptr<JSONObject> LocalFrameView::CompositedLayersAsJSON(
-    LayerTreeFlags flags) {
-  auto* root_frame_view = GetFrame().LocalFrameRoot().View();
-  if (root_frame_view->paint_artifact_compositor_)
-    return root_frame_view->paint_artifact_compositor_->GetLayersAsJSON(flags);
-  return std::make_unique<JSONObject>();
-}
-
 void LocalFrameView::UpdateStyleAndLayoutIfNeededRecursive() {
   if (ShouldThrottleRendering() || !frame_->GetDocument()->IsActive())
     return;
@@ -3978,10 +3962,6 @@ void LocalFrameView::ScheduleDelayedIntersection(base::TimeDelta delay) {
   }
 }
 
-bool LocalFrameView::HasScheduledDelayedIntersectionForTesting() const {
-  return delayed_intersection_timer_.IsActive();
-}
-
 void LocalFrameView::DelayedIntersectionTimerFired(TimerBase*) {
   DCHECK(frame_->IsLocalRoot());
   needs_update_delayed_intersection_ = true;
@@ -4110,11 +4090,6 @@ void LocalFrameView::SetVisualViewportOrOverlayNeedsRepaint() {
     root->visual_viewport_or_overlay_needs_repaint_ = true;
 }
 
-bool LocalFrameView::VisualViewportOrOverlayNeedsRepaintForTesting() const {
-  DCHECK(GetFrame().IsLocalRoot());
-  return visual_viewport_or_overlay_needs_repaint_;
-}
-
 void LocalFrameView::SetPaintArtifactCompositorNeedsUpdate() {
   LocalFrameView* root = GetFrame().LocalFrameRoot().View();
   if (root && root->paint_artifact_compositor_)
@@ -4197,11 +4172,6 @@ bool LocalFrameView::ShouldThrottleRendering() const {
   }
 
   return true;
-}
-
-bool LocalFrameView::ShouldThrottleRenderingForTest() const {
-  AllowThrottlingScope allow_throttling(*this);
-  return ShouldThrottleRendering();
 }
 
 bool LocalFrameView::CanThrottleRendering() const {
@@ -4295,19 +4265,6 @@ bool LocalFrameView::WillDoPaintHoldingForFCP() const {
          GetFrame().IsOutermostMainFrame();
 }
 
-String LocalFrameView::MainThreadScrollingReasonsAsText() {
-  MainThreadScrollingReasons reasons = 0;
-  DCHECK_GE(Lifecycle().GetState(), DocumentLifecycle::kPaintClean);
-  const auto* properties = GetLayoutView()->FirstFragment().PaintProperties();
-  if (properties && properties->Scroll()) {
-    const auto* compositor =
-        GetFrame().LocalFrameRoot().View()->paint_artifact_compositor_.Get();
-    CHECK(compositor);
-    reasons = compositor->GetMainThreadRepaintReasons(*properties->Scroll());
-  }
-  return String(cc::MainThreadScrollingReason::AsText(reasons).c_str());
-}
-
 bool LocalFrameView::MapToVisualRectInRemoteRootFrame(
     PhysicalRect& rect,
     bool apply_overflow_clip,
@@ -4392,16 +4349,6 @@ void LocalFrameView::OnFirstContentfulPaint() {
       FontPerformance::MarkFirstContentfulPaint();
   }
 
-}
-
-bool LocalFrameView::LifecycleUpdatePending() const {
-  if (auto* web_frame = WebLocalFrameImpl::FromFrame(frame_)) {
-    if (auto* widget = web_frame->LocalRootFrameWidget()) {
-      return widget->RequestedMainFramePending();
-    }
-  }
-
-  return false;
 }
 
 void LocalFrameView::RegisterForLifecycleNotifications(

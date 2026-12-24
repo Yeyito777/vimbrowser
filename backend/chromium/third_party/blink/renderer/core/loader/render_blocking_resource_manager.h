@@ -91,11 +91,6 @@ class CORE_EXPORT RenderBlockingResourceManager final
   void OnRenderBlockingElementLinkEmpty(RenderBlockingLevel level);
   void RenderBlockingResourceUnblocked();
 
-  // Exposed to unit tests only.
-  void SetFontPreloadTimeoutForTest(base::TimeDelta timeout);
-  void DisableFontPreloadTimeoutForTest();
-  bool FontPreloadTimerIsActiveForTest() const;
-
   // Tracks the currently loading top-level stylesheets which block
   // rendering from starting. Sheets loaded using the @import directive are not
   // directly included in this set. See:

@@ -141,10 +141,6 @@ void CanvasFontCache::SchedulePruningIfNeeded() {
   pruning_scheduled_ = true;
 }
 
-bool CanvasFontCache::IsInCache(const String& font_string) const {
-  return fetched_fonts_.find(font_string) != fetched_fonts_.end();
-}
-
 unsigned int CanvasFontCache::GetCacheSize() const {
   return fetched_fonts_.size();
 }

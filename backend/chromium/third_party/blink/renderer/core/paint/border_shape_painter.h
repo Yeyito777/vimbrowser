@@ -51,11 +51,6 @@ class BorderShapePainter {
                                   const PhysicalRect& outer_reference_rect,
                                   float offset);
 
-  // Returns the union of |path| and its stroke at |stroke_thickness|,
-  // matching the shape used when painting border-shape shadows. Shared
-  // between painting (BoxPainterBase) and ink overflow (VisualOutsets).
-  static Path ExpandPathWithStroke(const Path& path, float stroke_thickness);
-
   // Returns the complete ink overflow outsets for a border-shape element:
   // both the visual extent of the border path (where the border stroke/fill
   // draws outside the border box) and the visual extent of any normal

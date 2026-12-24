@@ -81,16 +81,6 @@ void InitializePlatformLanguage() {
   g_platform_language = &platform_language;
 }
 
-void OverrideUserPreferredLanguagesForTesting(
-    const Vector<AtomicString>& override) {
-  Vector<AtomicString>& canonicalized = PreferredLanguagesOverride();
-  canonicalized.resize(0);
-  canonicalized.reserve(override.size());
-  for (const auto& lang : override)
-    canonicalized.push_back(CanonicalizeLanguageIdentifier(lang));
-  Locale::ResetDefaultLocale();
-}
-
 AtomicString DefaultLanguage() {
   Vector<AtomicString>& override = PreferredLanguagesOverride();
   if (!override.empty())

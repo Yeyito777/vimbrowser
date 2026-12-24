@@ -34,11 +34,6 @@ class BLINK_PLATFORM_EXPORT WebMediaStreamAudioSink
   static void RemoveFromAudioTrack(WebMediaStreamAudioSink* sink,
                                    const WebMediaStreamTrack& track);
 
-  // Returns the format of the audio track.
-  // Called on the main render thread.
-  static media::AudioParameters GetFormatFromAudioTrack(
-      const WebMediaStreamTrack& track);
-
   // Callback called to deliver audio data. The data in |audio_bus| respects the
   // AudioParameters passed in the last call to OnSetFormat().  Called on
   // real-time audio thread.

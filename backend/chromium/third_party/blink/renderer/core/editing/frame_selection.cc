@@ -1283,12 +1283,6 @@ void FrameSelection::ScheduleVisualUpdateForVisualOverflowIfNeeded() const {
     frame_view->ScheduleVisualUpdateForVisualOverflowIfNeeded();
 }
 
-bool FrameSelection::SelectWordAroundCaret() {
-  return SelectAroundCaret(TextGranularity::kWord,
-                           HandleVisibility::kNotVisible,
-                           ContextMenuVisibility::kNotVisible);
-}
-
 bool FrameSelection::SelectAroundCaret(
     TextGranularity text_granularity,
     HandleVisibility handle_visibility,
@@ -1326,11 +1320,6 @@ bool FrameSelection::SelectAroundCaret(
 
 EphemeralRange FrameSelection::GetWordSelectionRangeAroundCaret() const {
   return GetSelectionRangeAroundCaret(TextGranularity::kWord);
-}
-
-EphemeralRange FrameSelection::GetSelectionRangeAroundCaretForTesting(
-    TextGranularity text_granularity) const {
-  return GetSelectionRangeAroundCaret(text_granularity);
 }
 
 void FrameSelection::MoveRangeSelectionExtent(

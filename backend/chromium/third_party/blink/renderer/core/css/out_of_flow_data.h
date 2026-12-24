@@ -112,14 +112,6 @@ class CORE_EXPORT OutOfFlowData final
   // successful fallbacks was cleared.
   bool InvalidatePositionTryNames(const HashSet<AtomicString>& try_names);
 
-  const CSSPropertyValueSet* GetLastSuccessfulTrySet() const {
-    return last_successful_position_fallback_.try_set_;
-  }
-
-  const TryTacticList& GetLastSuccessfulTryTactics() const {
-    return last_successful_position_fallback_.try_tactics_;
-  }
-
   std::optional<size_t> GetLastSuccessfulIndex() const {
     return last_successful_position_fallback_.index_;
   }

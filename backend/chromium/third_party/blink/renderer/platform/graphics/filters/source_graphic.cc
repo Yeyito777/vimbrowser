@@ -34,10 +34,6 @@ gfx::RectF SourceGraphic::MapInputs(const gfx::RectF& rect) const {
   return !source_rect_.IsEmpty() ? gfx::RectF(source_rect_) : rect;
 }
 
-void SourceGraphic::SetSourceRectForTests(const gfx::Rect& source_rect) {
-  source_rect_ = source_rect;
-}
-
 StringBuilder& SourceGraphic::ExternalRepresentation(StringBuilder& ts,
                                                      wtf_size_t indent) const {
   WriteIndent(ts, indent);

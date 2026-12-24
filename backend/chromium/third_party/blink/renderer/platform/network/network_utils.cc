@@ -45,15 +45,6 @@ namespace blink {
 
 namespace network_utils {
 
-bool IsReservedIPAddress(const StringView& host) {
-  net::IPAddress address;
-  StringUtf8Adaptor utf8(host);
-  if (!net::ParseURLHostnameToAddress(utf8.AsStringView(), &address)) {
-    return false;
-  }
-  return !address.IsPubliclyRoutable();
-}
-
 String GetDomainAndRegistry(const StringView& host,
                             PrivateRegistryFilter filter) {
   StringUtf8Adaptor host_utf8(host);

@@ -31,14 +31,4 @@ Position DocumentMarkerGroup::EndPosition() const {
   return Position(end_marker_text->value, end_marker_text->key->EndOffset());
 }
 
-const DocumentMarker* DocumentMarkerGroup::GetMarkerForText(
-    const Text* text) const {
-  for (const auto& marker_text : marker_text_map_) {
-    if (marker_text.value == text) {
-      return marker_text.key.Get();
-    }
-  }
-  return nullptr;
-}
-
 }  // namespace blink

@@ -57,8 +57,6 @@ class CORE_EXPORT DevToolsHost final : public ScriptWrappable {
 
   float zoomFactor();
 
-  float ConvertLengthForEmbedder(float length);
-
   void copyText(const String& text);
   String platform() const;
 

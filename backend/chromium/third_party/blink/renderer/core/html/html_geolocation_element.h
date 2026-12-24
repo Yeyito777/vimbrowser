@@ -37,10 +37,6 @@ class CORE_EXPORT HTMLGeolocationElement final
 
   void Trace(Visitor*) const override;
 
-  const base::TimeTicks& InProgressApearanceStartedTimeForTesting() {
-    return in_progress_appearance_started_time_;
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(HTMLGeolocationElementTest,
                            GeolocationUsingLocationAppearance);

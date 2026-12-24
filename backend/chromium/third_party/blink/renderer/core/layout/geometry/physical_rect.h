@@ -95,14 +95,6 @@ struct CORE_EXPORT PhysicalRect {
   }
 
   [[nodiscard]] bool Intersects(const PhysicalRect&) const;
-  [[nodiscard]] bool IntersectsInclusively(const PhysicalRect&) const;
-
-  // Whether all edges of the rect are at full-pixel boundaries.
-  // i.e.: ToEnclosingRect(this)) == this
-  bool EdgesOnPixelBoundaries() const {
-    return !offset.left.HasFraction() && !offset.top.HasFraction() &&
-           !size.width.HasFraction() && !size.height.HasFraction();
-  }
 
   void Unite(const PhysicalRect&);
   void UniteIfNonZero(const PhysicalRect&);
@@ -230,8 +222,6 @@ inline gfx::Rect ToPixelSnappedRect(const PhysicalRect& r) {
 }
 
 CORE_EXPORT PhysicalRect UnionRect(const Vector<PhysicalRect>& rects);
-CORE_EXPORT PhysicalRect
-UnionRectEvenIfEmpty(const Vector<PhysicalRect>& rects);
 
 CORE_EXPORT std::ostream& operator<<(std::ostream&, const PhysicalRect&);
 

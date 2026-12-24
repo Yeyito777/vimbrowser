@@ -6,15 +6,6 @@
 
 namespace blink {
 
-double CSSStyleImageValue::intrinsicWidth(bool& is_null) const {
-  const std::optional<gfx::Size> size = IntrinsicSize();
-  if (!size) {
-    is_null = true;
-    return 0;
-  }
-  return size.value().width();
-}
-
 double CSSStyleImageValue::intrinsicHeight(bool& is_null) const {
   const std::optional<gfx::Size> size = IntrinsicSize();
   if (!size) {
@@ -22,15 +13,6 @@ double CSSStyleImageValue::intrinsicHeight(bool& is_null) const {
     return 0;
   }
   return size.value().height();
-}
-
-double CSSStyleImageValue::intrinsicRatio(bool& is_null) const {
-  const std::optional<gfx::Size> size = IntrinsicSize();
-  if (!size || size.value().height() == 0) {
-    is_null = true;
-    return 0;
-  }
-  return static_cast<double>(size.value().width()) / size.value().height();
 }
 
 gfx::SizeF CSSStyleImageValue::ElementSize(

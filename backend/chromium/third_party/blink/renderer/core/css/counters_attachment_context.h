@@ -59,9 +59,6 @@ class CORE_EXPORT CountersAttachmentContext {
     return CountersAttachmentContext(*this);
   }
 
-  // Create a deep copy of this object, including all counter stacks.
-  CountersAttachmentContext DeepClone() const;
-
   void EnterObject(const LayoutObject&);
   void LeaveObject(const LayoutObject&);
 

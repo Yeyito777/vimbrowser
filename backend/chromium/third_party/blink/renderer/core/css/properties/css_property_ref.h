@@ -62,13 +62,6 @@ class CORE_EXPORT CSSPropertyRef {
     return CSSProperty::Get(ResolveCSSPropertyID(property_id_));
   }
 
-  const CSSUnresolvedProperty& GetUnresolvedProperty() const {
-    if (IsPropertyAlias(property_id_)) {
-      return *GetPropertyInternal(property_id_);
-    }
-    return GetProperty();
-  }
-
  private:
   CSSPropertyID property_id_;
   CustomProperty custom_property_;

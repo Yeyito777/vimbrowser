@@ -138,12 +138,6 @@ unsigned WebElement::AttributeCount() const {
   return ConstUnwrap<Element>()->Attributes().size();
 }
 
-WebString WebElement::AttributeLocalName(unsigned index) const {
-  if (index >= AttributeCount())
-    return WebString();
-  return ConstUnwrap<Element>()->Attributes().at(index).LocalName();
-}
-
 WebString WebElement::AttributeValue(unsigned index) const {
   if (index >= AttributeCount())
     return WebString();
@@ -152,9 +146,6 @@ WebString WebElement::AttributeValue(unsigned index) const {
 
 WebString WebElement::TextContent() const {
   return ConstUnwrap<Element>()->textContent();
-}
-WebString WebElement::TextContentAbridged(const unsigned int max_length) const {
-  return ConstUnwrap<Element>()->textContent(false, nullptr, max_length);
 }
 
 WebString WebElement::InnerHTML() const {
@@ -337,57 +328,8 @@ WebElement WebElement::OwnerShadowHost() const {
   return WebElement();
 }
 
-WebNode WebElement::OpenOrClosedShadowRoot() {
-  if (IsNull())
-    return WebNode();
-
-  auto* root = ConstUnwrap<Element>()->AuthorShadowRoot();
-  return WebNode(root);
-}
-
 gfx::Rect WebElement::BoundsInWidget() const {
   return ConstUnwrap<Element>()->BoundsInWidget();
-}
-
-gfx::Rect WebElement::VisibleBoundsInWidget() const {
-  const Element* element = ConstUnwrap<Element>();
-  LocalFrame* frame = element->GetDocument().GetFrame();
-  if (!frame || !frame->View()) {
-    return gfx::Rect();
-  }
-
-  gfx::Rect bounds_in_local_root =
-      element->VisibleBoundsRespectingClipsInLocalRoot();
-
-  if (!frame->IsOutermostMainFrame()) {
-    return bounds_in_local_root;
-  }
-
-  // In the outermost main frame the widget includes the viewport transform
-  // (i.e. pinch-zoom). VisibleBoundsRespectingClipsInLocalRoot should already
-  // have clipped to the visual viewport (but then transforms back into local
-  // root space).
-  VisualViewport& visual_viewport =
-      element->GetDocument().GetPage()->GetVisualViewport();
-  gfx::Rect bounds_in_viewport =
-      visual_viewport.RootFrameToViewport(bounds_in_local_root);
-  bounds_in_viewport.Intersect(gfx::Rect(visual_viewport.Size()));
-  return bounds_in_viewport;
-}
-
-std::vector<gfx::Rect> WebElement::ClientRectsInWidget() {
-  Element* element = Unwrap<Element>();
-  LocalFrameView* view = element->GetDocument().View();
-  if (!view) {
-    return {};
-  }
-
-  std::vector<gfx::Rect> result;
-  Vector<gfx::RectF> rects = element->GetClientRectsNoAdjustment();
-  for (const gfx::RectF& rect : rects) {
-    result.emplace_back(view->FrameToViewport(gfx::ToEnclosingRect(rect)));
-  }
-  return result;
 }
 
 SkBitmap WebElement::ImageContents() {
@@ -417,21 +359,6 @@ SkBitmap WebElement::ImageContents() {
   return image->AsSkBitmapForCurrentFrame(kRespectImageOrientation);
 }
 
-std::vector<uint8_t> WebElement::CopyOfImageData() {
-  Image* image = GetImage();
-  if (!image || !image->HasData())
-    return std::vector<uint8_t>();
-  return image->Data()->CopyAs<std::vector<uint8_t>>();
-}
-
-WebString WebElement::ImageMimeType() {
-  Image* image = GetImage();
-  if (!image) {
-    return WebString();
-  }
-  return image->MimeType();
-}
-
 gfx::Size WebElement::GetImageSize() {
   Image* image = GetImage();
   if (!image)
@@ -442,11 +369,6 @@ gfx::Size WebElement::GetImageSize() {
 gfx::Size WebElement::GetClientSize() const {
   Element* element = const_cast<Element*>(ConstUnwrap<Element>());
   return gfx::Size(element->clientWidth(), element->clientHeight());
-}
-
-gfx::Size WebElement::GetScrollSize() const {
-  Element* element = const_cast<Element*>(ConstUnwrap<Element>());
-  return gfx::Size(element->scrollWidth(), element->scrollHeight());
 }
 
 gfx::Vector2dF WebElement::GetScrollOffset() const {
@@ -495,51 +417,12 @@ void WebElement::ScrollIntoViewIfNeeded() {
       std::move(params));
 }
 
-bool WebElement::HasScrollBehaviorSmooth() const {
-  return GetScrollingBox()->StyleRef().GetScrollBehavior() ==
-         mojom::blink::ScrollBehavior::kSmooth;
-}
-
-bool WebElement::IsUserScrollableX() const {
-  LayoutBox* box = GetScrollingBox();
-  if (!box) {
-    return false;
-  }
-
-  return box->HasScrollableOverflowX();
-}
-
-bool WebElement::IsUserScrollableY() const {
-  LayoutBox* box = GetScrollingBox();
-  if (!box) {
-    return false;
-  }
-
-  return box->HasScrollableOverflowY();
-}
-
 float WebElement::GetEffectiveZoom() const {
   const Element* element = ConstUnwrap<Element>();
   if (const auto* layout_object = element->GetLayoutObject()) {
     return layout_object->StyleRef().EffectiveZoom();
   }
   return 1.0f;
-}
-
-WebString WebElement::GetComputedValue(const WebString& property_name) {
-  if (IsNull())
-    return WebString();
-
-  Element* element = Unwrap<Element>();
-  CSSPropertyID property_id = CssPropertyID(
-      element->GetDocument().GetExecutionContext(), property_name);
-  if (property_id == CSSPropertyID::kInvalid)
-    return WebString();
-
-  element->GetDocument().UpdateStyleAndLayoutTree();
-  auto* computed_style =
-      MakeGarbageCollected<CSSComputedStyleDeclaration>(element);
-  return computed_style->GetPropertyCSSValue(property_id)->CssText();
 }
 
 WebElement::WebElement(Element* elem) : WebNode(elem) {}
@@ -559,18 +442,6 @@ Image* WebElement::GetImage() {
   if (IsNull())
     return nullptr;
   return Unwrap<Element>()->ImageContents();
-}
-
-LayoutBox* WebElement::GetScrollingBox() const {
-  Element* element = const_cast<Element*>(ConstUnwrap<Element>());
-
-  // The viewport is a special case as it is scrolled by the layout view, rather
-  // than body or html elements.
-  if (element == element->GetDocument().scrollingElement()) {
-    return element->GetDocument().GetLayoutView();
-  }
-
-  return blink::DynamicTo<LayoutBox>(element->GetLayoutObject());
 }
 
 }  // namespace blink

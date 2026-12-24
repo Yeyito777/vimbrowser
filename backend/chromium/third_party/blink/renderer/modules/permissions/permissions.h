@@ -28,10 +28,6 @@ class ScriptState;
 class ScriptValue;
 enum class PermissionType;
 
-MODULES_EXPORT bool ArePermissionDescriptorsEquivalentForTesting(
-    const mojom::blink::PermissionDescriptor& left,
-    const mojom::blink::PermissionDescriptor& right);
-
 class Permissions final : public ScriptWrappable,
                           public Supplement<NavigatorBase>,
                           public ExecutionContextLifecycleObserver {

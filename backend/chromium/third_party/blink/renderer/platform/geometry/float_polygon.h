@@ -54,9 +54,6 @@ class PLATFORM_EXPORT FloatPolygon {
   const gfx::PointF& VertexAt(unsigned index) const { return vertices_[index]; }
   unsigned NumberOfVertices() const { return vertices_.size(); }
 
-  const FloatPolygonEdge& EdgeAt(unsigned index) const { return edges_[index]; }
-  unsigned NumberOfEdges() const { return edges_.size(); }
-
   gfx::RectF BoundingBox() const { return bounding_box_; }
   bool OverlappingEdges(float min_y,
                         float max_y,
@@ -108,23 +105,7 @@ class PLATFORM_EXPORT FloatPolygonEdge final : public VertexPair {
     return polygon_->VertexAt(vertex_index2_);
   }
 
-  const FloatPolygonEdge& PreviousEdge() const {
-    DCHECK(polygon_);
-    DCHECK_GT(polygon_->NumberOfEdges(), 1UL);
-    return polygon_->EdgeAt((edge_index_ + polygon_->NumberOfEdges() - 1) %
-                            polygon_->NumberOfEdges());
-  }
-
-  const FloatPolygonEdge& NextEdge() const {
-    DCHECK(polygon_);
-    DCHECK_GT(polygon_->NumberOfEdges(), 1UL);
-    return polygon_->EdgeAt((edge_index_ + 1) % polygon_->NumberOfEdges());
-  }
-
   const FloatPolygon* Polygon() const { return polygon_; }
-  unsigned VertexIndex1() const { return vertex_index1_; }
-  unsigned VertexIndex2() const { return vertex_index2_; }
-  unsigned EdgeIndex() const { return edge_index_; }
 
  private:
   // Edge vertex index1 is less than index2, except the last edge, where index2

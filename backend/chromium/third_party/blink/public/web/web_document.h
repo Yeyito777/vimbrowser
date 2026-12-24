@@ -129,25 +129,12 @@ class BLINK_EXPORT WebDocument : public WebNode {
   WebElement Body() const;
   WebElement Head();
   WebString Title() const;
-  WebString ContentAsTextForTesting() const;
   WebElementCollection All() const;
   WebElement ScrollingElement();
 
   WebURL CompleteURL(const WebString&) const;
   WebElement GetElementById(const WebString&) const;
   WebElement FocusedElement() const;
-
-  // Inserts the given CSS source code as a style sheet in the document.
-  WebStyleSheetKey InsertStyleSheet(
-      const WebString& source_code,
-      const WebStyleSheetKey* = nullptr,
-      WebCssOrigin = WebCssOrigin::kAuthor,
-      BackForwardCacheAware = BackForwardCacheAware::kAllow);
-
-  // Removes the CSS which was previously inserted by a call to
-  // InsertStyleSheet().
-  void RemoveInsertedStyleSheet(const WebStyleSheetKey&,
-                                WebCssOrigin = WebCssOrigin::kAuthor);
 
   // Arranges to call WebLocalFrameClient::didMatchCSS(frame(), ...) when one of
   // the selectors matches or stops matching an element in this document.
@@ -156,11 +143,7 @@ class BLINK_EXPORT WebDocument : public WebNode {
 
   std::vector<WebDraggableRegion> DraggableRegions() const;
 
-  WebDistillabilityFeatures DistillabilityFeatures();
-
   void SetShowBeforeUnloadDialog(bool show_dialog);
-
-  cc::ElementId GetVisualViewportScrollingElementIdForTesting();
 
   bool IsLoaded();
 
@@ -184,10 +167,6 @@ class BLINK_EXPORT WebDocument : public WebNode {
       ui::AXTreeUpdate* response,
       ui::AXMode mode,
       std::set<ui::AXSerializationErrorFlag>* out_error);
-
-  // Returns the number of active resource requests that are being loaded by the
-  // document's ResourceFetcher.
-  size_t ActiveResourceRequestCount() const;
 
 #if INSIDE_BLINK
   WebDocument(Document*);

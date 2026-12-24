@@ -226,12 +226,4 @@ void MediaStreamVideoRendererSink::OnReadyStateChanged(
   }
 }
 
-MediaStreamVideoRendererSink::State
-MediaStreamVideoRendererSink::GetStateForTesting() {
-  DCHECK_CALLED_ON_VALID_THREAD(main_thread_checker_);
-  if (!frame_deliverer_)
-    return kStopped;
-  return frame_deliverer_->state_;
-}
-
 }  // namespace blink

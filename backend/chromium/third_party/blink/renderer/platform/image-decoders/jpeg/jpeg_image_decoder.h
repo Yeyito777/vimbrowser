@@ -70,9 +70,6 @@ class PLATFORM_EXPORT JPEGImageDecoder final : public ImageDecoder {
   bool ShouldGenerateAllSizes() const;
   void Complete();
 
-  void SetDensityCorrectedSize(const gfx::Size& size) {
-    density_corrected_size_ = size;
-  }
   void SetDecodedSize(unsigned width, unsigned height);
 
   void SetSupportedDecodeSizes(Vector<SkISize> sizes);

@@ -479,11 +479,6 @@ void ImageDecoderCore::Reinitialize(
   DCHECK(decoder_);
 }
 
-bool ImageDecoderCore::FrameIsDecodedAtIndexForTesting(
-    uint32_t frame_index) const {
-  return decoder_->FrameIsDecodedAtIndex(frame_index);
-}
-
 void ImageDecoderCore::MaybeDecodeToYuv() {
   DCHECK(!have_completed_rgb_decode_);
   DCHECK(!have_completed_yuv_decode_);

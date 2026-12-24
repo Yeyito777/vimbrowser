@@ -221,12 +221,6 @@ class PLATFORM_EXPORT ScriptState : public GarbageCollected<ScriptState> {
     last_compiled_script_file_name_ = file;
     last_compiled_script_used_code_cache_ = used_code_cache;
   }
-  String last_compiled_script_file_name() const {
-    return last_compiled_script_file_name_;
-  }
-  bool last_compiled_script_used_code_cache() const {
-    return last_compiled_script_used_code_cache_;
-  }
 
  protected:
   ScriptState(v8::Local<v8::Context>, DOMWrapperWorld*, ExecutionContext*);

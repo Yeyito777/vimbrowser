@@ -35,11 +35,6 @@ class CSSSizeNonInterpolableValue : public NonInterpolableValue {
     return keyword_;
   }
 
-  const NonInterpolableValue* LengthNonInterpolableValue() const {
-    DCHECK(!IsKeyword());
-    return length_non_interpolable_value_.Get();
-  }
-
   DECLARE_NON_INTERPOLABLE_VALUE_TYPE();
 
  private:

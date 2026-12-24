@@ -42,12 +42,6 @@ class MODULES_EXPORT CodecPressureManager
   // closed or reclaimed first.
   void OnCodecDisposed(ReclaimableCodec*);
 
-  size_t pressure_for_testing() { return local_codec_pressure_; }
-
-  size_t is_global_pressure_exceeded_for_testing() {
-    return global_pressure_exceeded_;
-  }
-
   void Trace(Visitor*) const;
 
  private:

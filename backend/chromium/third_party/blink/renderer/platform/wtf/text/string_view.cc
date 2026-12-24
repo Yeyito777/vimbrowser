@@ -365,12 +365,6 @@ bool EqualIgnoringAsciiCase(const StringView& a, const StringView& b) {
   });
 }
 
-StringView StringView::LowerASCIIMaybeUsingBuffer(
-    StackBackingStore& buffer) const {
-  return ConvertAsciiCase(*this, LowerConverter(),
-                          StackStringViewAllocator(buffer));
-}
-
 int CodeUnitCompareIgnoringAsciiCase(StringView a, StringView b) {
   if (a.Is8Bit()) {
     return b.Is8Bit() ? CodeUnitCompareIgnoringAsciiCase(a.Span8(), b.Span8())

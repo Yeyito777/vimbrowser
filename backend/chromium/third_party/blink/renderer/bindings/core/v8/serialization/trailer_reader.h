@@ -40,8 +40,6 @@ class CORE_EXPORT TrailerReader {
     return required_exposed_interfaces_;
   }
 
-  size_t GetPositionForTesting() const { return iterator_.position(); }
-
  private:
   base::BufferIterator<const uint8_t> iterator_;
   Vector<SerializationTag> required_exposed_interfaces_;

@@ -322,10 +322,6 @@ void HTMLDocumentParser::Trace(Visitor* visitor) const {
   HTMLParserScriptRunnerHost::Trace(visitor);
 }
 
-bool HTMLDocumentParser::HasPendingWorkScheduledForTesting() const {
-  return task_runner_state_->IsScheduled();
-}
-
 void HTMLDocumentParser::Detach() {
   // Deschedule any pending tokenizer pumps.
   task_runner_state_->SetState(

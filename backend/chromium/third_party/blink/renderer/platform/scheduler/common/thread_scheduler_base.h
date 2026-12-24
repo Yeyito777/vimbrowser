@@ -52,7 +52,6 @@ class PLATFORM_EXPORT ThreadSchedulerBase : public VirtualTimeController,
 
   // VirtualTimeController implementation.
   base::TimeTicks EnableVirtualTime(base::Time initial_time) override;
-  void DisableVirtualTimeForTesting() override;
   bool VirtualTimeAllowedToAdvance() const override;
   void GrantVirtualTimeBudget(
       base::TimeDelta budget,
@@ -68,7 +67,6 @@ class PLATFORM_EXPORT ThreadSchedulerBase : public VirtualTimeController,
   base::TimeTicks IncrementVirtualTimePauseCount();
   void DecrementVirtualTimePauseCount();
   void MaybeAdvanceVirtualTime(base::TimeTicks new_virtual_time);
-  AutoAdvancingVirtualTimeDomain* GetVirtualTimeDomain();
   VirtualTimePolicy GetVirtualTimePolicyForTest() const {
     return virtual_time_policy_;
   }
@@ -96,7 +94,6 @@ class PLATFORM_EXPORT ThreadSchedulerBase : public VirtualTimeController,
     NOTREACHED();
   }
   virtual void OnVirtualTimeEnabled() {}
-  virtual void OnVirtualTimeDisabled() {}
 
   // Tells the derived implementation that VT is now paused and it has to
   // insert fences into its task queues as required.
@@ -106,7 +103,6 @@ class PLATFORM_EXPORT ThreadSchedulerBase : public VirtualTimeController,
   virtual void OnVirtualTimeResumed() {}
 
  private:
-  void NotifyVirtualTimePaused();
   void SetVirtualTimeStopped(bool virtual_time_stopped);
   void ApplyVirtualTimePolicy();
 

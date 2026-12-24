@@ -224,14 +224,6 @@ Hyphenation* LayoutLocale::GetHyphenation() const {
   return hyphenation_.get();
 }
 
-void LayoutLocale::SetHyphenationForTesting(
-    const AtomicString& locale_string,
-    scoped_refptr<Hyphenation> hyphenation) {
-  const LayoutLocale& locale = ValueOrDefault(Get(locale_string));
-  locale.hyphenation_computed_ = true;
-  locale.hyphenation_ = std::move(hyphenation);
-}
-
 scoped_refptr<QuotesData> LayoutLocale::GetQuotesData() const {
   if (quotes_data_computed_)
     return quotes_data_;

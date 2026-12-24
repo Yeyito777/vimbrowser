@@ -223,13 +223,6 @@ void CanvasAsyncBlobCreator::Dispose() {
   encoded_image_.clear();
 }
 
-ImageEncodeOptions* CanvasAsyncBlobCreator::GetImageEncodeOptionsForMimeType(
-    ImageEncodingMimeType mime_type) {
-  ImageEncodeOptions* encode_options = ImageEncodeOptions::Create();
-  encode_options->setType(ImageEncoderUtils::MimeTypeName(mime_type));
-  return encode_options;
-}
-
 bool CanvasAsyncBlobCreator::EncodeImage(
     std::unique_ptr<ImageDataBuffer> buffer,
     ImageEncodingMimeType mime_type,

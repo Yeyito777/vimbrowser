@@ -109,9 +109,6 @@ class BLINK_COMMON_EXPORT StorageKey {
       const url::Origin& origin,
       const net::IsolationInfo& isolation_info);
 
-  // (1F) Construct a first-party storage key for tests.
-  static StorageKey CreateFromStringForTesting(const std::string& origin);
-
   // (1G) Copy, move, and destruct.
   StorageKey(const StorageKey& other) = default;
   StorageKey& operator=(const StorageKey& other) = default;
@@ -201,13 +198,6 @@ class BLINK_COMMON_EXPORT StorageKey {
 
   // (5A) Serialize to string for use in debugging only.
   std::string GetDebugString() const;
-
-  // (5B) Check exact match for testing only.
-  // Checks if every single member in this key matches those in `other`.
-  // Since the *_if_third_party_enabled_ fields aren't used normally
-  // this function is only useful for testing purposes.
-  // TODO(crbug.com/1159586): Remove when no longer needed.
-  bool ExactMatchForTesting(const StorageKey& other) const;
 
   // [Block 6 - Other Utility] - These don't exist in BlinkStorageKey.
 

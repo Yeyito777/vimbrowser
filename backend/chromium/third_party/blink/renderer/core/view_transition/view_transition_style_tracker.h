@@ -174,8 +174,6 @@ class ViewTransitionStyleTracker
       const TransformPaintPropertyNodeOrAlias* current_transform);
   const ClipPaintPropertyNode* GetCaptureClip(const Element& element) const;
 
-  int CapturedTagCount() const { return captured_name_count_; }
-
   // Returns true if `node` participates in this transition.
   bool IsTransitionElement(const Element& node) const;
 

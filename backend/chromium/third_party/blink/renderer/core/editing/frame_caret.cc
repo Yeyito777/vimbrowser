@@ -336,11 +336,4 @@ void FrameCaret::ScheduleVisualUpdateForPaintInvalidationIfNeeded() {
     frame_view->ScheduleVisualUpdateForPaintInvalidationIfNeeded();
 }
 
-void FrameCaret::RecreateCaretBlinkTimerForTesting(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    const base::TickClock* tick_clock) {
-  caret_blink_timer_.SetTaskRunnerForTesting(std::move(task_runner),
-                                             tick_clock);
-}
-
 }  // namespace blink

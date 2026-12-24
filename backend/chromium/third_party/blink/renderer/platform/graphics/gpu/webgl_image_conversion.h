@@ -192,24 +192,6 @@ class PLATFORM_EXPORT WebGLImageConversion final {
                            int unpack_image_height,
                            Vector<uint8_t>& data);
 
-  // Packs the contents of the given Image, which is passed in |pixels|, into
-  // the passed Vector according to the given format and type, and obeying the
-  // flipY and AlphaOp flags. Returns true upon success.
-  static bool PackImageData(Image*,
-                            const void* pixels,
-                            GLenum format,
-                            GLenum type,
-                            bool flip_y,
-                            AlphaOp,
-                            DataFormat source_format,
-                            unsigned source_image_width,
-                            unsigned source_image_height,
-                            const gfx::Rect& source_image_sub_rectangle,
-                            int depth,
-                            unsigned source_unpack_alignment,
-                            int unpack_image_height,
-                            Vector<uint8_t>& data);
-
   // Extracts the contents of the given ImageData into the passed Vector,
   // packing the pixel data according to the given format and type,
   // and obeying the flipY and premultiplyAlpha flags. Returns true
@@ -264,10 +246,6 @@ class PLATFORM_EXPORT WebGLImageConversion final {
                          AlphaOp,
                          void* destination_data,
                          bool flip_y);
-  static void UnpackPixels(const uint16_t* source_data,
-                           DataFormat source_data_format,
-                           unsigned pixels_per_row,
-                           uint8_t* destination_data);
   static void PackPixels(const uint8_t* source_data,
                          DataFormat source_data_format,
                          unsigned pixels_per_row,

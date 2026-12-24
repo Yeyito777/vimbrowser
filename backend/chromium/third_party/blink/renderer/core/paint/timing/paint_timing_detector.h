@@ -125,8 +125,6 @@ class CORE_EXPORT PaintTimingDetector
     return lcp_details_for_metrics_;
   }
 
-  const LargestContentfulPaintDetails& LatestLcpDetailsForTest();
-
   base::TimeTicks FirstInputOrScrollNotifiedTimestamp() const {
     return first_input_or_scroll_notified_timestamp_;
   }

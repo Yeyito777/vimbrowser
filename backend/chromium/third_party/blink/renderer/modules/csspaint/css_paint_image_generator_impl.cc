@@ -83,15 +83,6 @@ bool CSSPaintImageGeneratorImpl::GetValidDocumentDefinition(
   return definition;
 }
 
-unsigned CSSPaintImageGeneratorImpl::GetRegisteredDefinitionCountForTesting()
-    const {
-  if (!HasDocumentDefinition())
-    return 0;
-  DocumentPaintDefinition* definition =
-      paint_worklet_->GetDocumentDefinitionMap().at(name_);
-  return definition->GetRegisteredDefinitionCount();
-}
-
 const Vector<CSSPropertyID>&
 CSSPaintImageGeneratorImpl::NativeInvalidationProperties() const {
   DEFINE_STATIC_LOCAL(Vector<CSSPropertyID>, empty_vector, ());

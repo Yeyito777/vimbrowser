@@ -29,8 +29,6 @@ class CORE_EXPORT PerformanceServerTiming final : public ScriptWrappable {
   double duration() const { return duration_; }
   const String& description() const { return description_; }
 
-  static HeapVector<Member<PerformanceServerTiming>> ParseServerTiming(
-      const ResourceResponse&);
   static HeapVector<Member<PerformanceServerTiming>> FromParsedServerTiming(
       const Vector<mojom::blink::ServerTimingInfoPtr>&);
 

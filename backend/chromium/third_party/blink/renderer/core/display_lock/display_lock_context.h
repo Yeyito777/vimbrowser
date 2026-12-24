@@ -249,9 +249,6 @@ class CORE_EXPORT DisplayLockContext final
   // GC functions.
   void Trace(Visitor*) const override;
 
-  // Debugging functions.
-  String RenderAffectingStateToString() const;
-
   bool IsAuto() const { return state_ == EContentVisibility::kAuto; }
   bool HadLifecycleUpdateSinceLastUnlock() const {
     return had_lifecycle_update_since_last_unlock_;
@@ -567,7 +564,6 @@ class CORE_EXPORT DisplayLockContext final
   };
   void SetRenderAffectingState(RenderAffectingState state, bool flag);
   void NotifyRenderAffectingStateChanged();
-  const char* RenderAffectingStateName(int state) const;
 
   std::array<bool,
              static_cast<int>(RenderAffectingState::kNumRenderAffectingStates)>

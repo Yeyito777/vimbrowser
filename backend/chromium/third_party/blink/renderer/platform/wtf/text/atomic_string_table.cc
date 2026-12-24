@@ -522,16 +522,6 @@ String AtomicStringTable::AddUTF8(base::span<const uint8_t> characters_span) {
   return AddToStringTable<UCharBuffer, UCharBufferTranslator>(buffer);
 }
 
-AtomicStringTable::WeakResult AtomicStringTable::WeakFindSlowForTesting(
-    const StringView& string) {
-  DCHECK(string.length());
-  base::AutoLock auto_lock(lock_);
-  const auto& it = table_.Find<StringViewLookupTranslator>(string);
-  if (it == table_.end())
-    return WeakResult();
-  return WeakResult(*it);
-}
-
 AtomicStringTable::WeakResult AtomicStringTable::WeakFindLowercase(
     const AtomicString& string) {
   DCHECK(!string.empty());

@@ -35,10 +35,6 @@ class MODULES_EXPORT DeviceSensorEventPump : public GarbageCollectedMixin {
 
   void HandleSensorProviderError();
 
-  void SetSensorProviderForTesting(
-      mojo::PendingRemote<mojom::blink::WebSensorProvider> sensor_provider);
-  PumpState GetPumpStateForTesting();
-
   void Trace(Visitor* visitor) const override;
 
  protected:

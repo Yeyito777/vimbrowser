@@ -10,10 +10,6 @@ static bool g_mock_scrollbars_enabled = false;
 static bool g_overlay_scrollbars_enabled = false;
 static bool g_fluent_scrollbars_enabled = false;
 
-void ScrollbarThemeSettings::SetMockScrollbarsEnabled(bool flag) {
-  g_mock_scrollbars_enabled = flag;
-}
-
 bool ScrollbarThemeSettings::MockScrollbarsEnabled() {
   return g_mock_scrollbars_enabled;
 }

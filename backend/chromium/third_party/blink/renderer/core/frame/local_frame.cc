@@ -785,12 +785,6 @@ LocalFrame::GetBackgroundColorPaintImageGenerator() {
   return local_root.background_color_paint_image_generator_.Get();
 }
 
-void LocalFrame::SetBackgroundColorPaintImageGeneratorForTesting(
-    BackgroundColorPaintImageGenerator* generator_for_testing) {
-  LocalFrame& local_root = LocalFrameRoot();
-  local_root.background_color_paint_image_generator_ = generator_for_testing;
-}
-
 LCPCriticalPathPredictor* LocalFrame::GetLCPP() {
   // For now, we only attach LCPP to the outermost main frames.
   if (!IsOutermostMainFrame()) {
@@ -1524,17 +1518,6 @@ Document* LocalFrame::DocumentAtPoint(
   return result.InnerNode() ? &result.InnerNode()->GetDocument() : nullptr;
 }
 
-String LocalFrame::GetLayerTreeAsTextForTesting(unsigned flags) const {
-  if (!ContentLayoutObject())
-    return String();
-
-  std::unique_ptr<JSONObject> layers;
-  if (!(flags & kOutputAsLayerTree)) {
-    layers = View()->CompositedLayersAsJSON(static_cast<LayerTreeFlags>(flags));
-  }
-  return layers ? layers->ToPrettyJSONString() : String();
-}
-
 bool LocalFrame::ShouldThrottleRendering() const {
   return View() && View()->ShouldThrottleRendering();
 }
@@ -1944,12 +1927,6 @@ WebContentSettingsClient* LocalFrame::GetContentSettingsClient() {
 const mojom::RendererContentSettingsPtr& LocalFrame::GetContentSettings()
     const {
   return Loader().GetDocumentLoader()->GetContentSettings();
-}
-
-void LocalFrame::SetAdTrackerForTesting(AdTracker* ad_tracker) {
-  if (ad_tracker_)
-    ad_tracker_->Shutdown();
-  ad_tracker_ = ad_tracker;
 }
 
 DEFINE_WEAK_IDENTIFIER_MAP(LocalFrame)
@@ -2440,15 +2417,6 @@ void LocalFrame::SetContextPaused(bool is_paused) {
   GetFrameScheduler()->SetPaused(is_paused);
 }
 
-LocalFrame* LocalFrame::GetPreviousLocalFrameForLocalSwap() {
-  CHECK(IsProvisional());
-  if (auto* previous_main_frame =
-          GetPage()->GetPreviousMainFrameForLocalSwap()) {
-    return previous_main_frame;
-  }
-  return DynamicTo<LocalFrame>(GetProvisionalOwnerFrame());
-}
-
 bool LocalFrame::SwapIn() {
   TRACE_EVENT0("navigation", "LocalFrame::SwapIn");
   base::ScopedUmaHistogramTimer histogram_timer("Navigation.LocalFrame.SwapIn");
@@ -2830,11 +2798,6 @@ WebPrescientNetworking* LocalFrame::PrescientNetworking() {
         web_local_frame->Client()->CreatePrescientNetworking();
   }
   return prescient_networking_.get();
-}
-
-void LocalFrame::SetPrescientNetworkingForTesting(
-    std::unique_ptr<WebPrescientNetworking> prescient_networking) {
-  prescient_networking_ = std::move(prescient_networking);
 }
 
 mojom::blink::LocalFrameHost& LocalFrame::GetLocalFrameHostRemote() const {

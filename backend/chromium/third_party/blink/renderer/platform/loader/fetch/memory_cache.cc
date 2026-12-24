@@ -293,11 +293,6 @@ bool MemoryCache::Contains(const Resource* resource) const {
   return resource == resources_it->value->GetResource();
 }
 
-Resource* MemoryCache::ResourceForURLForTesting(
-    const KURL& resource_url) const {
-  return ResourceForURL(resource_url, DefaultCacheIdentifier());
-}
-
 Resource* MemoryCache::ResourceForURL(const KURL& resource_url,
                                       const String& cache_identifier) const {
   DCHECK(IsMainThread());
@@ -503,10 +498,6 @@ void MemoryCache::OnUpdateMemoryLimit() {
   // PruneStrongReferences().
   strong_references_max_size_ =
       kStrongReferencesTotalSize * memory_limit_ratio();
-}
-
-bool MemoryCache::HasStrongReferenceForTesting(Resource* resource) const {
-  return strong_references_.Contains(resource);
 }
 
 void MemoryCache::SaveStrongReference(Resource* resource) {

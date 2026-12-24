@@ -403,22 +403,6 @@ void EventPath::AdjustForDisabledFormControl() {
   }
 }
 
-bool EventPath::DisabledFormControlExistsInPath() const {
-  for (const auto& context : node_event_contexts_) {
-    if (IsDisabledFormControl(&context.GetNode()))
-      return true;
-  }
-  return false;
-}
-
-bool EventPath::HasEventListenersInPath(const AtomicString& event_type) const {
-  for (const auto& context : node_event_contexts_) {
-    if (context.GetNode().HasEventListeners(event_type))
-      return true;
-  }
-  return false;
-}
-
 NodeEventContext& EventPath::TopNodeEventContext() {
   DCHECK(!IsEmpty());
   return Last();

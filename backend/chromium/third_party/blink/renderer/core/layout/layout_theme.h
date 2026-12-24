@@ -147,7 +147,6 @@ class CORE_EXPORT LayoutTheme : public RefCounted<LayoutTheme> {
 
   void PlatformColorsDidChange();
   virtual void ColorSchemeDidChange();
-  void ColorProvidersDidChange();
 
   void SetCaretBlinkInterval(base::TimeDelta);
   virtual base::TimeDelta CaretBlinkInterval() const;
@@ -255,8 +254,6 @@ class CORE_EXPORT LayoutTheme : public RefCounted<LayoutTheme> {
 
   AppearanceValue AdjustAppearanceWithElementType(const ComputedStyleBuilder&,
                                                   const Element*);
-
-  void UpdateForcedColorsState();
 
   // Main-thread state shared by all views, including isolated SVG pages.
   inline static bool vimbrowser_shader_enabled_ = true;

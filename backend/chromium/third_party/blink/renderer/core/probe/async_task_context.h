@@ -59,8 +59,6 @@ class CORE_EXPORT AsyncTaskContext {
     ad_identifier_ = ad_identifier;
   }
 
-  bool IsAdTask() const { return ad_task_; }
-
   std::optional<AdScriptIdentifier> ad_identifier() const {
     return ad_identifier_;
   }

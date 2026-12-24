@@ -252,27 +252,6 @@ void WebVideoCaptureImplManager::UnrefDevice(
   devices_.erase(it);
 }
 
-void WebVideoCaptureImplManager::SuspendDevices(
-    const MediaStreamDevices& video_devices,
-    bool suspend) {
-  DCHECK(render_main_task_runner_->BelongsToCurrentThread());
-  if (is_suspending_all_ == suspend)
-    return;
-  is_suspending_all_ = suspend;
-  for (const MediaStreamDevice& device : video_devices) {
-    const media::VideoCaptureSessionId id = device.session_id();
-    const auto it = std::ranges::find(devices_, id, &DeviceEntry::session_id);
-    if (it == devices_.end())
-      return;
-    if (it->is_individually_suspended)
-      continue;  // Either: 1) Already suspended; or 2) Should not be resumed.
-    PostCrossThreadTask(
-        *Platform::Current()->GetIOTaskRunner().get(), FROM_HERE,
-        blink::CrossThreadBindOnce(&VideoCaptureImpl::SuspendCapture,
-                                   it->impl->GetWeakPtr(), suspend));
-  }
-}
-
 void WebVideoCaptureImplManager::OnLog(const media::VideoCaptureSessionId& id,
                                        const WebString& message) {
   DCHECK(render_main_task_runner_->BelongsToCurrentThread());

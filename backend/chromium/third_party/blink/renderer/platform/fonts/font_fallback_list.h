@@ -124,11 +124,6 @@ class PLATFORM_EXPORT FontFallbackList
     can_shape_word_by_word_computed_ = true;
   }
 
-  // See Font::NullifyPrimaryFontForTesting.
-  void NullifyPrimarySimpleFontDataForTesting() {
-    nullify_primary_font_data_for_test_ = true;
-  }
-
   bool HasLoadingFallback() const { return has_loading_fallback_; }
   bool HasCustomFont() const { return has_custom_font_; }
 

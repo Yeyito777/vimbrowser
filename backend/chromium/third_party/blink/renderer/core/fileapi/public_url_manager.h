@@ -80,11 +80,6 @@ class CORE_EXPORT PublicURLManager final
 
   void Trace(Visitor*) const override;
 
-  void SetURLStoreForTesting(
-      HeapMojoAssociatedRemote<mojom::blink::BlobURLStore> frame_url_store) {
-    frame_url_store_ = std::move(frame_url_store);
-  }
-
   // Returns a reference to the BlobURLStore from either `frame_url_store_` or
   // `worker_url_store_` (depending on the context).
   mojom::blink::BlobURLStore& GetBlobURLStore();

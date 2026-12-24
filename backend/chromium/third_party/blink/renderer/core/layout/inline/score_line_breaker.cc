@@ -50,10 +50,6 @@ ALWAYS_INLINE bool ShouldOptimize(const LineInfoList& line_info_list,
 
 }  // namespace
 
-void ScoreLineBreaker::SetScoresOutForTesting(Vector<float>* scores_out) {
-  scores_out_for_testing_ = scores_out;
-}
-
 void ScoreLineBreaker::OptimalBreakPoints(const LeadingFloats& leading_floats,
                                           ScoreLineBreakContext& context) {
   DCHECK(!is_balanced_ || !break_token_);

@@ -433,9 +433,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
   void SetBlockOffsetForAdditionalColumns(LayoutUnit size) {
     block_offset_for_additional_columns_ = size;
   }
-  LayoutUnit BlockOffsetForAdditionalColumns() const {
-    return block_offset_for_additional_columns_;
-  }
 
   void SetSequenceNumber(unsigned sequence_number) {
     sequence_number_ = sequence_number;

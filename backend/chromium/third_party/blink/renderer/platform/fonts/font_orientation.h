@@ -63,16 +63,6 @@ inline bool IsVerticalBaseline(FontOrientation orientation) {
   return orientation != FontOrientation::kHorizontal;
 }
 
-inline FontOrientation AdjustOrientationForCharacterInMixedVertical(
-    FontOrientation orientation,
-    UChar32 character) {
-  if (orientation != FontOrientation::kVerticalMixed)
-    return orientation;
-  return Character::IsUprightInMixedVertical(character)
-             ? FontOrientation::kVerticalUpright
-             : FontOrientation::kVerticalRotated;
-}
-
 PLATFORM_EXPORT String ToString(FontOrientation);
 
 }  // namespace blink

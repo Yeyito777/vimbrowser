@@ -45,12 +45,6 @@ class MODULES_EXPORT CSSPaintImageGeneratorImpl final
   // is registered with the same name.
   void NotifyGeneratorReady();
 
-  bool GetValidDocumentDefinitionForTesting(
-      DocumentPaintDefinition*& definition) const {
-    return GetValidDocumentDefinition(definition);
-  }
-  unsigned GetRegisteredDefinitionCountForTesting() const;
-
   void Trace(Visitor*) const override;
 
  private:

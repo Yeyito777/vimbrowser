@@ -58,9 +58,6 @@ class MODULES_EXPORT VideoFrameMonitor {
   // Reports the number of distinct monitored frames associated with
   // |source_id|.
   wtf_size_t NumFrames(const std::string& source_id);
-  // Reports the reference count for the frame with ID |frame_id| associated
-  // with the source with ID |source_id|.
-  int NumRefs(const std::string& source_id, media::VideoFrame::ID frame_id);
 
   // Reports true if nothing is being monitored, false otherwise.
   bool IsEmpty();

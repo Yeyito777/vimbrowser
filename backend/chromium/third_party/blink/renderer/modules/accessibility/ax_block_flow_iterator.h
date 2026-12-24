@@ -199,7 +199,6 @@ class MODULES_EXPORT AXBlockFlowIterator {
   AXBlockFlowData::Neighbor PreviousOnLineAsIndex();
   const std::optional<MapKey> NextOnLine();
   const std::optional<MapKey> PreviousOnLine();
-  const MapKey GetMapKey() const;
 
   PhysicalRect LocalBounds() const;
 

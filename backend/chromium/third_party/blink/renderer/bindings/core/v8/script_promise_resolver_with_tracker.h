@@ -111,14 +111,6 @@ class CORE_EXPORT ScriptPromiseResolverWithTracker
     resolver_->Detach();
   }
 
-  void RecordAndThrowTypeError(ExceptionState& exception_state,
-                               const String& message,
-                               ResultEnumType result) {
-    RecordResultAndLatency(result);
-    exception_state.ThrowTypeError(message);
-    resolver_->Detach();
-  }
-
   void RecordAndDetach(ResultEnumType result) {
     RecordResultAndLatency(result);
     resolver_->Detach();

@@ -2807,21 +2807,11 @@ void WebMediaPlayerImpl::DisableVideoTrackIfNeeded() {
   }
 }
 
-void WebMediaPlayerImpl::SetPipelineStatisticsForTest(
-    const media::PipelineStatistics& stats) {
-  pipeline_statistics_for_test_ = std::make_optional(stats);
-}
-
 media::PipelineStatistics WebMediaPlayerImpl::GetPipelineStatistics() const {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
   return pipeline_statistics_for_test_.value_or(
       pipeline_controller_->GetStatistics());
-}
-
-void WebMediaPlayerImpl::SetPipelineMediaDurationForTest(
-    base::TimeDelta duration) {
-  pipeline_media_duration_for_test_ = std::make_optional(duration);
 }
 
 base::TimeDelta WebMediaPlayerImpl::GetPipelineMediaDuration() const {

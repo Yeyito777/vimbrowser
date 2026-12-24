@@ -44,15 +44,10 @@ class CORE_EXPORT MediaCustomControlsFullscreenDetector final
 
   HTMLVideoElement& VideoElement() { return *video_element_; }
 
-  void OnCheckViewportIntersectionTimerFired(TimerBase*);
   void OnIntersectionChanged(
       const HeapVector<Member<IntersectionObserverEntry>>&);
   bool IsVideoOrParentFullscreen();
   void ReportEffectivelyFullscreen(bool);
-  static bool IsFullscreenVideoOfDifferentRatioForTesting(
-      const gfx::Size& video_size,
-      const gfx::Size& viewport_size,
-      const gfx::Size& intersection_size);
 
   void UpdateDominantAndFullscreenStatus(bool is_dominant_visible_content,
                                          bool is_effectively_fullscreen);

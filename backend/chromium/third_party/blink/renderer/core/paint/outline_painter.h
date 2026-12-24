@@ -53,9 +53,6 @@ class CORE_EXPORT OutlinePainter {
     SkPoint end;
     DISALLOW_NEW();
   };
-  static void IterateRightAnglePathForTesting(
-      const SkPath&,
-      const base::RepeatingCallback<void(const Vector<Line>&)>& contour_action);
 };
 
 }  // namespace blink

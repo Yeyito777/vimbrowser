@@ -156,7 +156,6 @@ class CORE_EXPORT TreeScope : public GarbageCollectedMixin {
   }
 
   bool IsInclusiveAncestorOf(const TreeScope&) const;
-  uint16_t ComparePosition(const TreeScope&) const;
 
   const TreeScope* CommonAncestorTreeScope(const TreeScope& other) const;
   TreeScope* CommonAncestorTreeScope(TreeScope& other);
@@ -181,7 +180,6 @@ class CORE_EXPORT TreeScope : public GarbageCollectedMixin {
   V8ObservableArrayCSSStyleSheet& EnsureAdoptedStyleSheets();
   bool HasAdoptedStyleSheets() const;
   void AppendAdoptedStyleSheets(HeapVector<Member<CSSStyleSheet>>&&);
-  void SetAdoptedStyleSheetsForTesting(HeapVector<Member<CSSStyleSheet>>);
   void ClearAdoptedStyleSheets();
 
 
@@ -189,8 +187,6 @@ class CORE_EXPORT TreeScope : public GarbageCollectedMixin {
   // Return true when custom element registry was set successfully, return false
   // otherwise.
   bool SetCustomElementRegistry(CustomElementRegistry*);
-
-  bool IsWaitingForScopedRegistry() const;
 
   // Given a `node` targeteted by an event, returns the element that this event
   // should be dispatched to.

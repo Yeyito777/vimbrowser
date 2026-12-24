@@ -144,7 +144,6 @@ class NetworkResourcesData final
       downloaded_file_blob_ = std::move(blob);
     }
 
-    int64_t RawHeaderSize() const { return raw_header_size_; }
     void SetRawHeaderSize(int64_t size) { raw_header_size_ = size; }
 
     net::X509Certificate* Certificate() { return certificate_.get(); }

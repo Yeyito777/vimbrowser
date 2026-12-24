@@ -634,10 +634,6 @@ class CORE_EXPORT CSSMathExpressionOperation final
            operator_ == CSSMathOperator::kMax;
   }
   bool IsClamp() const { return operator_ == CSSMathOperator::kClamp; }
-  bool IsRoundingStrategyKeyword() const {
-    return CSSMathOperator::kRoundNearest <= operator_ &&
-           operator_ <= CSSMathOperator::kRoundToZero && !operands_.size();
-  }
   bool IsSteppedValueFunction() const {
     return CSSMathOperator::kRoundNearest <= operator_ &&
            operator_ <= CSSMathOperator::kRem;
@@ -670,8 +666,6 @@ class CORE_EXPORT CSSMathExpressionOperation final
   bool HasNestedIntermediateResult() const {
     return has_nested_intermediate_result_;
   }
-
-  String CSSTextAsClamp() const;
 
   const CSSMathType& Type() const { return type_; }
 

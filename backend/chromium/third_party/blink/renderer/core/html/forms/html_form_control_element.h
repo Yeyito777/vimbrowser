@@ -166,8 +166,6 @@ class CORE_EXPORT HTMLFormControlElement : public HTMLElement,
 
   bool IsValidElement() override;
 
-  void HandlePopoverTriggering(HTMLElement* popover,
-                               PopoverTriggerAction action);
   // Checks if the element exists, is a valid Popover element, and supports
   // popover triggering.
   bool IsValidPopoverTrigger();

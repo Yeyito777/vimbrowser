@@ -115,7 +115,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   bool IsMousePositionUnknown() const {
     return mouse_event_manager_->IsMousePositionUnknown();
   }
-  void ResetLastMousePositionForWebTest();
   void ClearMouseEventManager() const { mouse_event_manager_->Clear(); }
 
   WebInputEventResult UpdateDragAndDrop(const WebMouseEvent&, DataTransfer*);
@@ -126,18 +125,12 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   void ScheduleHoverStateUpdate();
   void ScheduleCursorUpdate();
 
-  // Return whether a mouse cursor update is currently pending.  Used for
-  // testing.
-  bool CursorUpdatePending();
-
   void SetResizingFrameSet(HTMLFrameSetElement*);
 
   void ResizeScrollableAreaDestroyed();
 
   gfx::PointF LastKnownMousePositionInRootFrame() const;
   gfx::PointF LastKnownMouseScreenPosition() const;
-
-  gfx::Point DragDataTransferLocationForTesting();
 
   // Performs a logical scroll that chains, crossing frames, starting from
   // the given node or a reasonable default (focus/last clicked).
@@ -297,10 +290,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
 
   TaskHandle& GetDelayedNavigationTaskHandle();
 
-  // Testing helper: Returns the LocalFrame from a target node for drag/drop.
-  // This exposes the logic of LocalFrameFromTargetNode for testing purposes.
-  static LocalFrame* LocalFrameFromTargetNodeForTesting(Node* target);
-
  private:
   WebInputEventResult HandleMouseMoveOrLeaveEvent(
       const WebMouseEvent&,
@@ -338,8 +327,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   void HoverTimerFired(TimerBase*);
   void CursorUpdateTimerFired(TimerBase*);
   void ActiveIntervalTimerFired(TimerBase*);
-
-  ScrollableArea* AssociatedScrollableArea(const PaintLayer*) const;
 
   Element* EffectiveMouseEventTargetElement(Element*);
 

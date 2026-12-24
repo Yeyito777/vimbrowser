@@ -98,13 +98,6 @@ MaybePermissionDescriptorToPermissionType(
 BLINK_COMMON_EXPORT PermissionType PermissionDescriptorToPermissionType(
     const mojom::PermissionDescriptorPtr& descriptor);
 
-// Given a vector of `PermissionDescriptorPtr`s, return a vector of the
-// corresponding `PermissionType`s. Triggers a CHECK() failure if any
-// `PermissionDescriptorPtr` can't be mapped.
-BLINK_COMMON_EXPORT std::vector<PermissionType>
-PermissionDescriptorToPermissionTypes(
-    const std::vector<mojom::PermissionDescriptorPtr>& descriptors);
-
 // Ideally this would be an equivalent function to
 // |PermissionDescriptorToPermissionType| but for a
 // `mojom::blink::PermissionDescriptorPtr` descriptor. But unfortunately mojo

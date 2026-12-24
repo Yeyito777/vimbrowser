@@ -149,12 +149,6 @@ class CORE_EXPORT V8ScriptValueSerializer
 #endif
 };
 
-// For code testing V8ScriptValueSerializer. Behaves the same as
-// SerializedScriptValue::Create, except it can be called on an initializer
-// list.
-scoped_refptr<SerializedScriptValue> SerializedValue(
-    const Vector<uint8_t>& bytes);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_BINDINGS_CORE_V8_SERIALIZATION_V8_SCRIPT_VALUE_SERIALIZER_H_

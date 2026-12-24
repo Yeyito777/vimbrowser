@@ -148,12 +148,4 @@ FileChooserFileInfoPtr CreateFileChooserFileInfoNative(
       NativeFileInfo::New(StringToFilePath(path), display_name, base_subdirs));
 }
 
-FileChooserFileInfoPtr CreateFileChooserFileInfoFileSystem(
-    const KURL& url,
-    base::Time modification_time,
-    int64_t length) {
-  return FileChooserFileInfo::NewFileSystem(
-      mojom::blink::FileSystemFileInfo::New(url, modification_time, length));
-}
-
 }  // namespace blink

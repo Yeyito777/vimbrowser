@@ -155,14 +155,6 @@ class PLATFORM_EXPORT AudioDestination final
   void TransferElapsedFramesFrom(
       const scoped_refptr<AudioDestination> previous_platform_destination);
 
-  const PushPullFIFOStateForTest GetPushPullFIFOStateForTest() {
-    return fifo_->GetStateForTest();
-  }
-
-  MediaMultiChannelResampler* GetResamplerForTesting() {
-    return resampler_.get();
-  }
-
  private:
   explicit AudioDestination(AudioIOCallback&,
                             const WebAudioSinkDescriptor& sink_descriptor,

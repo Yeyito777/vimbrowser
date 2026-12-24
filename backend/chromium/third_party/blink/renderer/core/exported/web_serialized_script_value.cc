@@ -56,22 +56,6 @@ WebSerializedScriptValue WebSerializedScriptValue::Serialize(
 }
 
 // static
-WebSerializedScriptValue WebSerializedScriptValue::CreateFromCloneableMessage(
-    CloneableMessage message) {
-  mojo::Message mojo_message =
-      mojom::blink::CloneableMessage::SerializeAsMessage(&message);
-
-  // Reconstruct the message to ensure handles are properly attached.
-  mojo::ScopedMessageHandle handle = mojo_message.TakeMojoMessage();
-  mojo_message = mojo::Message::CreateFromMessageHandle(&handle);
-
-  BlinkCloneableMessage blink_message;
-  if (!mojom::blink::CloneableMessage::DeserializeFromMessage(
-          std::move(mojo_message), &blink_message)) {
-    return CreateInvalid();
-  }
-  return WebSerializedScriptValue(std::move(blink_message.message));
-}
 
 CloneableMessage WebSerializedScriptValue::GetCloneableMessage(
     base::UnguessableToken sender_agent_cluster_id) const {

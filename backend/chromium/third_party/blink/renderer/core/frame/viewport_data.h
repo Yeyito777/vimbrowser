@@ -35,9 +35,6 @@ class ViewportData final : public GarbageCollected<ViewportData> {
 
   // When true this will force a kCover viewport fit value which will result in
   // the document expanding into the display cutout area.
-  mojom::ViewportFit GetCurrentViewportFitForTests() const {
-    return viewport_fit_;
-  }
 
   CORE_EXPORT void SetVirtualKeyboardOverlaysContent(bool overlays_content);
   CORE_EXPORT bool GetVirtualKeyboardOverlaysContent() const {

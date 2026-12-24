@@ -29,22 +29,6 @@ void ModuleRecordResolverImpl::RegisterModuleScript(
   CHECK(result.is_new_entry);
 }
 
-void ModuleRecordResolverImpl::UnregisterModuleScript(
-    const ModuleScript* module_script) {
-  DCHECK(module_script);
-  v8::Local<v8::Module> module = module_script->V8Module();
-  if (module.IsEmpty())
-    return;
-
-  v8::Isolate* isolate = modulator_->GetScriptState()->GetIsolate();
-  BoxedV8Module* record = MakeGarbageCollected<BoxedV8Module>(isolate, module);
-  DVLOG(1) << "ModuleRecordResolverImpl::UnregisterModuleScript(url="
-           << module_script->BaseUrl().GetString()
-           << ", hash=" << GetHash(record) << ")";
-
-  record_to_module_script_map_.erase(record);
-}
-
 const ModuleScript* ModuleRecordResolverImpl::GetModuleScriptFromModuleRecord(
     v8::Local<v8::Module> module) const {
   v8::Isolate* isolate = modulator_->GetScriptState()->GetIsolate();

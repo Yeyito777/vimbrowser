@@ -126,56 +126,6 @@ bool SortedDocumentMarkerListEditor::ShiftMarkersContentDependent(
   return did_shift_marker;
 }
 
-bool SortedDocumentMarkerListEditor::ShiftMarkersContentIndependent(
-    MarkerList* list,
-    unsigned offset,
-    unsigned old_length,
-    unsigned new_length) {
-  // Find first marker that ends after the start of the region being edited.
-  // Markers before this one can be left untouched. This saves us some time over
-  // scanning the entire list linearly if the edit region is near the end of the
-  // text node.
-  const MarkerList::iterator& shift_range_begin =
-      std::upper_bound(list->begin(), list->end(), offset,
-                       [](size_t offset, const Member<DocumentMarker>& marker) {
-                         return offset < marker->EndOffset();
-                       });
-
-  auto position =
-      base::checked_cast<wtf_size_t>(shift_range_begin - list->begin());
-  auto num_to_adjust = list->size() - position;
-  auto sub_span = base::span(*list).subspan(position, num_to_adjust);
-
-  wtf_size_t erase_start_index = 0;
-  wtf_size_t num_to_erase = 0;
-  bool did_shift_marker = false;
-
-  for (auto marker : sub_span) {
-    std::optional<DocumentMarker::MarkerOffsets> result =
-        marker->ComputeOffsetsAfterShift(offset, old_length, new_length);
-    if (result == std::nullopt) {
-      if (!num_to_erase) {
-        erase_start_index = position;
-      }
-      num_to_erase++;
-      did_shift_marker = true;
-      position++;
-      continue;
-    }
-
-    if (marker->StartOffset() != result.value().start_offset ||
-        marker->EndOffset() != result.value().end_offset) {
-      did_shift_marker = true;
-      marker->SetStartOffset(result.value().start_offset);
-      marker->SetEndOffset(result.value().end_offset);
-    }
-    position++;
-  }
-
-  list->EraseAt(erase_start_index, num_to_erase);
-  return did_shift_marker;
-}
-
 DocumentMarker* SortedDocumentMarkerListEditor::FirstMarkerIntersectingRange(
     const MarkerList& list,
     unsigned start_offset,

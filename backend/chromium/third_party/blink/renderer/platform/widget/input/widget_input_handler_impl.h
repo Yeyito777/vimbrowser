@@ -85,7 +85,6 @@ class WidgetInputHandlerImpl : public mojom::blink::WidgetInputHandler {
   void InputWasProcessed();
 
  private:
-  bool ShouldProxyToMainThread() const;
   void RunOnMainThread(base::OnceClosure closure);
   void Release();
 

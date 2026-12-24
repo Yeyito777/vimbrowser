@@ -590,9 +590,4 @@ void BiquadFilterHandler::NotifyBadState() const {
                   "fast parameter automation."})));
 }
 
-bool BiquadFilterHandler::HasConstantValuesForTesting(
-    base::span<float> values) {
-  return HasConstantValues(values);
-}
-
 }  // namespace blink

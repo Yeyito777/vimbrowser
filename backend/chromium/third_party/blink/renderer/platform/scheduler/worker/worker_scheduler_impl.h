@@ -82,11 +82,6 @@ class PLATFORM_EXPORT WorkerSchedulerImpl : public WorkerScheduler {
   void PauseVirtualTime();
   void UnpauseVirtualTime();
 
- protected:
-  scoped_refptr<NonMainThreadTaskQueue> ThrottleableTaskQueue();
-  scoped_refptr<NonMainThreadTaskQueue> UnpausableTaskQueue();
-  scoped_refptr<NonMainThreadTaskQueue> PausableTaskQueue();
-
  private:
   void PauseImpl();
   void ResumeImpl();

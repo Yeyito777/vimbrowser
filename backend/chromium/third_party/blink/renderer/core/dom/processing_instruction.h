@@ -46,7 +46,6 @@ class CORE_EXPORT ProcessingInstruction final : public CharacterData,
   void Trace(Visitor*) const override;
 
   const String& target() const { return target_; }
-  const String& LocalHref() const { return local_href_; }
   StyleSheet* sheet() const { return sheet_.Get(); }
 
   bool IsCSS() const { return is_css_; }

@@ -91,10 +91,6 @@ class MODULES_EXPORT RealtimeAudioDestinationHandler final
 
   // Testing purposes only.
   void invoke_onrendererror_from_platform_for_testing();
-  bool is_silence_detection_active_for_testing() const {
-    return is_silence_detection_active_for_testing_;
-  }
-  bool get_platform_destination_is_playing_for_testing();
 
  private:
   explicit RealtimeAudioDestinationHandler(

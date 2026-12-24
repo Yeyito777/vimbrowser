@@ -173,10 +173,6 @@ Page::PageSet& Page::OrdinaryPages() {
   return pages->Value();
 }
 
-void Page::InsertOrdinaryPageForTesting(Page* page) {
-  OrdinaryPages().insert(page);
-}
-
 HeapVector<Member<Page>> Page::RelatedPages() {
   HeapVector<Member<Page>> result;
   Page* ptr = next_related_page_;
@@ -671,11 +667,6 @@ static void RestoreSVGImageAnimations() {
   }
 }
 
-void Page::SetValidationMessageClientForTesting(
-    ValidationMessageClient* client) {
-  validation_message_client_ = client;
-}
-
 void Page::SetPaused(bool paused) {
   if (paused == paused_)
     return;
@@ -705,24 +696,6 @@ void Page::SetDefaultPageScaleLimits(float min_scale, float max_scale) {
   GetPageScaleConstraintsSet().SetDefaultConstraints(new_defaults);
   GetPageScaleConstraintsSet().ComputeFinalConstraints();
   GetPageScaleConstraintsSet().SetNeedsReset(true);
-
-  if (!MainFrame() || !MainFrame()->IsLocalFrame())
-    return;
-
-  LocalFrameView* root_view = DeprecatedLocalMainFrame()->View();
-
-  if (!root_view)
-    return;
-
-  root_view->SetNeedsLayout();
-}
-
-void Page::SetUserAgentPageScaleConstraints(
-    const PageScaleConstraints& new_constraints) {
-  if (new_constraints == GetPageScaleConstraintsSet().UserAgentConstraints())
-    return;
-
-  GetPageScaleConstraintsSet().SetUserAgentConstraints(new_constraints);
 
   if (!MainFrame() || !MainFrame()->IsLocalFrame())
     return;
@@ -857,9 +830,6 @@ int Page::MaxNumberOfFrames() {
 }
 
 // static
-void Page::SetMaxNumberOfFramesToTenForTesting(bool enabled) {
-  g_limit_max_frames_to_ten_for_testing = enabled;
-}
 
 #if DCHECK_IS_ON()
 void CheckFrameCountConsistency(int expected_frame_count, Frame* frame) {
@@ -1316,12 +1286,6 @@ void Page::SetMediaFeatureOverride(const AtomicString& media_feature,
     SettingsChanged(ChangeType::kColorScheme);
   else
     SettingsChanged(ChangeType::kMediaQuery);
-}
-
-void Page::ClearMediaFeatureOverrides() {
-  media_feature_overrides_.reset();
-  SettingsChanged(ChangeType::kMediaQuery);
-  SettingsChanged(ChangeType::kColorScheme);
 }
 
 void Page::SetVisionDeficiency(VisionDeficiency new_vision_deficiency) {

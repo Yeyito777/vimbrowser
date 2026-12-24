@@ -217,9 +217,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
   // Creates the SurfaceLayer that displays the video.
   void ActivateSurfaceLayerForVideo(media::VideoTransformation video_transform);
 
-  // Need repaint due to state change.
-  void RepaintInternal();
-
   // Helpers that set the network/ready state and notifies the client if
   // they've changed.
   void SetNetworkState(WebMediaPlayer::NetworkState state);
@@ -232,12 +229,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
   void Reload();
   void ReloadVideo();
   void ReloadAudio();
-
-  // Helper method used for testing.
-  void SetMappableSharedImagePoolForTesting(
-      media::MappableSharedImageVideoFramePool* mappable_shared_image_pool);
-  void SetMediaStreamRendererFactoryForTesting(
-      std::unique_ptr<MediaStreamRendererFactory>);
 
   // Callback used to fulfill video.requestVideoFrameCallback() requests.
   void OnNewFramePresentedCallback();

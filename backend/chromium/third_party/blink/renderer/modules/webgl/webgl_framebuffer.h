@@ -101,11 +101,9 @@ class WebGLFramebuffer final : public WebGLObject {
   bool HasDepthBuffer() const;
   bool HasStencilBuffer() const;
 
-  bool HaveContentsChanged() { return contents_changed_; }
   void SetContentsChanged(bool changed) { contents_changed_ = changed; }
 
   bool Opaque() const { return opaque_; }
-  void MarkOpaqueBufferComplete(bool complete) { opaque_complete_ = complete; }
   void SetOpaqueHasDepth(bool has_depth) { opaque_has_depth_ = has_depth; }
   void SetOpaqueHasStencil(bool has_stencil) {
     opaque_has_stencil_ = has_stencil;

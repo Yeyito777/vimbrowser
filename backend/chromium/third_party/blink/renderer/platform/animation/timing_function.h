@@ -232,9 +232,6 @@ class PLATFORM_EXPORT StepsTimingFunction final : public TimingFunction {
   std::unique_ptr<gfx::StepsTimingFunction> steps_;
 };
 
-PLATFORM_EXPORT scoped_refptr<TimingFunction>
-CreateCompositorTimingFunctionFromCC(const gfx::TimingFunction*);
-
 PLATFORM_EXPORT bool operator==(const LinearTimingFunction&,
                                 const TimingFunction&);
 PLATFORM_EXPORT bool operator==(const CubicBezierTimingFunction&,

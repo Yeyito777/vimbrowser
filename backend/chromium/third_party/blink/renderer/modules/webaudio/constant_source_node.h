@@ -30,8 +30,6 @@ class ConstantSourceNode final : public AudioScheduledSourceNode {
 
   AudioParam* offset();
 
-  ConstantSourceHandler& GetConstantSourceHandler() const;
-
   // InspectorHelperMixin
   void ReportDidCreate() final;
   void ReportWillBeDestroyed() final;

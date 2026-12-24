@@ -166,7 +166,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   // NaN means that the header was not present or had invalid value.
   bool CacheControlContainsNoCache() const;
   bool CacheControlContainsNoStore() const;
-  bool CacheControlContainsMustRevalidate() const;
   bool HasCacheValidatorFields() const;
   std::optional<base::TimeDelta> CacheControlMaxAge() const;
   std::optional<base::Time> Date() const;
@@ -252,8 +251,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   }
   // https://html.spec.whatwg.org/C/#cors-same-origin
   bool IsCorsSameOrigin() const;
-  // https://html.spec.whatwg.org/C/#cors-cross-origin
-  bool IsCorsCrossOrigin() const;
 
   int64_t GetPadding() const { return padding_; }
   void SetPadding(int64_t padding) { padding_ = padding; }
@@ -280,9 +277,6 @@ class PLATFORM_EXPORT ResourceResponse final {
     cors_exposed_header_names_ = header_names;
   }
 
-  bool DidServiceWorkerNavigationPreload() const {
-    return did_service_worker_navigation_preload_;
-  }
   void SetDidServiceWorkerNavigationPreload(bool value) {
     did_service_worker_navigation_preload_ = value;
   }

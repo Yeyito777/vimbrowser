@@ -45,7 +45,6 @@ namespace blink {
 class BLINK_EXPORT WebArrayBufferConverter {
  public:
   static v8::Local<v8::Value> ToV8Value(WebArrayBuffer*, v8::Isolate*);
-  static WebArrayBuffer* CreateFromV8Value(v8::Local<v8::Value>, v8::Isolate*);
 };
 
 }  // namespace blink

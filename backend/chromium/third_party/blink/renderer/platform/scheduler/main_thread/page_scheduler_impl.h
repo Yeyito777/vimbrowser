@@ -67,7 +67,6 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   bool IsPageVisible() const override;
   void SetPageFrozen(bool) override;
   void SetPageBackForwardCached(bool) override;
-  bool IsMainFrameLocal() const override;
   void SetIsMainFrameLocal(bool is_local) override;
   base::TimeTicks GetStoredInBackForwardCacheTimestamp() {
     return stored_in_back_forward_cache_timestamp_;
@@ -84,7 +83,6 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   void AudioStateChanged(bool is_audio_playing) override;
   bool IsAudioPlaying() const override;
   bool IsExemptFromBudgetBasedThrottling() const override;
-  bool OptedOutFromAggressiveThrottlingForTest() const override;
   scoped_refptr<WidgetScheduler> CreateWidgetScheduler(
       WidgetScheduler::Delegate*) override;
 

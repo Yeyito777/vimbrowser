@@ -58,9 +58,6 @@ struct BLINK_COMMON_EXPORT NavigationDownloadPolicy {
   // Returns if |observed_types| contains |type|.
   bool IsType(NavigationDownloadType type) const;
 
-  // Get the ResourceInterceptPolicy derived from |disallowed_types|.
-  ResourceInterceptPolicy GetResourceInterceptPolicy() const;
-
   // Returns if download is allowed based on |disallowed_types|.
   bool IsDownloadAllowed() const;
 

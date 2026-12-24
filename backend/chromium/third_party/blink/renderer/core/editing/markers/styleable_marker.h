@@ -30,7 +30,6 @@ class CORE_EXPORT StyleableMarker : public DocumentMarker {
   // StyleableMarker-specific
   Color UnderlineColor() const;
   bool HasThicknessNone() const;
-  bool HasThicknessThin() const;
   bool HasThicknessThick() const;
   ui::mojom::ImeTextSpanUnderlineStyle UnderlineStyle() const;
   bool UseTextColor() const;

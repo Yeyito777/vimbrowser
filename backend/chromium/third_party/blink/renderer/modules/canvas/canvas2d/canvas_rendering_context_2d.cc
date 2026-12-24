@@ -1152,12 +1152,4 @@ void CanvasRenderingContext2D::RecreateResourceProvider() {
                                 resource_provider_->GetType());
 }
 
-void CanvasRenderingContext2D::SetCanvas2DResourceProviderForTesting(
-    std::unique_ptr<CanvasResourceProvider> provider,
-    const gfx::Size& size) {
-  canvas()->DiscardResources();
-  canvas()->SetSize(size);
-  ReplaceResourceProvider(std::move(provider));
-}
-
 }  // namespace blink

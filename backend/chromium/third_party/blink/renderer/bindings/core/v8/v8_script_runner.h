@@ -142,12 +142,6 @@ class CORE_EXPORT V8ScriptRunner final {
   static ScriptEvaluationResult EvaluateModule(ModuleScript*,
                                                RethrowErrorsOption);
 
-  // Only to be used from ModuleRecord::ReportException().
-  static void ReportExceptionForModule(v8::Isolate*,
-                                       v8::Local<v8::Value> exception,
-                                       const String& file_name,
-                                       const TextPosition&);
-
   // Reports an exception to the message handler, as if it were an uncaught
   // exception. Can only be called on the main thread.
   //

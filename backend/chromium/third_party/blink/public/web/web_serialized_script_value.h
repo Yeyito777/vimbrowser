@@ -63,9 +63,6 @@ class BLINK_EXPORT WebSerializedScriptValue {
   // Use `!IsValid()` to check for this state.
   static WebSerializedScriptValue CreateInvalid();
 
-  // Reconstructs a `WebSerializedScriptValue` from a `CloneableMessage`.
-  static WebSerializedScriptValue CreateFromCloneableMessage(CloneableMessage);
-
   // Returns a `CloneableMessage` containing the serialized data.
   // `sender_agent_cluster_id` is set on the CloneableMessage.
   CloneableMessage GetCloneableMessage(

@@ -84,10 +84,6 @@ void TracedValue::PushDouble(double value) {
   traced_value_->AppendDouble(value);
 }
 
-void TracedValue::PushBoolean(bool value) {
-  traced_value_->AppendBoolean(value);
-}
-
 void TracedValue::PushString(const String& value) {
   StringUtf8Adaptor adaptor(value);
   traced_value_->AppendString(adaptor.AsStringView());

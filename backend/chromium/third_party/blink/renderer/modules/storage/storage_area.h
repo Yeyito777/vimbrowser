@@ -96,8 +96,6 @@ class StorageArea final : public ScriptWrappable,
   LocalDOMWindow* GetDOMWindow() override;
 
  private:
-  void RecordModificationInMetrics();
-
   scoped_refptr<CachedStorageArea> cached_area_;
   StorageType storage_type_;
   const bool should_enqueue_events_;

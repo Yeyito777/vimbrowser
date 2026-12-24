@@ -400,7 +400,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   CodeCacheHost* GetCodeCacheHost();
   scoped_refptr<BackgroundCodeCacheHost> CreateBackgroundCodeCacheHost();
-  static void DisableCodeCacheForTesting();
 
   // This method is used for workers and iframes loaded without navigation.
   mojo::PendingRemote<mojom::blink::CodeCacheHost> CreateCodeCacheHost();

@@ -90,29 +90,10 @@ class CORE_EXPORT Sanitizer final : public ScriptWrappable {
   void SanitizeUnsafe(Node* node) const;
 
   // Unit test support:
-  const SanitizerNameSet* AllowElements() const {
-    return allow_elements_.get();
-  }
   const SanitizerNameSet* RemoveElements() const {
     return remove_elements_.get();
   }
-  const SanitizerNameSet* ReplaceElements() const {
-    return replace_elements_.get();
-  }
-  const SanitizerNameSet* AllowAttrs() const { return allow_attrs_.get(); }
   const SanitizerNameSet* RemoveAttrs() const { return remove_attrs_.get(); }
-  const SanitizerNameMap& AllowAttrsPerElement() const {
-    return allow_attrs_per_element_;
-  }
-  const SanitizerNameMap& RemoveAttrsPerElement() const {
-    return remove_attrs_per_element_;
-  }
-  bool AllowDataAttrs() const {
-    return data_attrs_ == SanitizerBoolWithAbsence::kTrue;
-  }
-  bool AllowComments() const {
-    return comments_ == SanitizerBoolWithAbsence::kTrue;
-  }
 
   Action ActionForNode(Node* node, Node* root) const;
 

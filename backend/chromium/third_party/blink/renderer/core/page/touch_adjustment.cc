@@ -123,14 +123,6 @@ bool NodeRespondsToTapGesture(Node* node) {
   return false;
 }
 
-bool NodeIsZoomTarget(Node* node) {
-  if (node->IsTextNode() || node->IsShadowRoot())
-    return false;
-
-  DCHECK(node->GetLayoutObject());
-  return node->GetLayoutObject()->IsBox();
-}
-
 bool ProvidesContextMenuItems(Node* node) {
   // This function tries to match the nodes that receive special context-menu
   // items in ContextMenuController::ShowContextMenu(), and should be kept up
@@ -349,28 +341,6 @@ void CompileSubtargetList(const HeapVector<Member<Node>>& intersected_nodes,
     if (candidate)
       append_subtargets_for_node(candidate, subtargets);
   }
-}
-
-// This returns quotient of the target area and its intersection with the touch
-// area.  This will prioritize largest intersection and smallest area, while
-// balancing the two against each other.
-float ZoomableIntersectionQuotient(const gfx::Point& touch_hotspot,
-                                   const gfx::Rect& touch_area,
-                                   const SubtargetGeometry& subtarget) {
-  gfx::Rect rect =
-      subtarget.GetNode()->GetDocument().View()->ConvertToRootFrame(
-          subtarget.BoundingBox());
-
-  // Check the rectangle is meaningful zoom target. It should at least contain
-  // the hotspot.
-  if (!rect.Contains(touch_hotspot))
-    return std::numeric_limits<float>::infinity();
-  gfx::Rect intersection = rect;
-  intersection.Intersect(touch_area);
-
-  // Return the quotient of the intersection.
-  return static_cast<float>(rect.size().Area64()) /
-         static_cast<float>(intersection.size().Area64());
 }
 
 // Uses a hybrid of distance to adjust and intersect ratio, normalizing each

@@ -179,11 +179,6 @@ class CORE_EXPORT ViewTransition : public GarbageCollected<ViewTransition>,
   // painted output.
   void RunViewTransitionStepsDuringMainFrame();
 
-  // This returns true if this transition object needs to gather tags as the
-  // next step in the process. This is used to force activatable
-  // content-visibility locks.
-  bool NeedsUpToDateTags() const;
-
   // Creates a pseudo-element for the given |pseudo_id|.
   PseudoElement* CreatePseudoElement(Element* parent,
                                      PseudoId pseudo_id,

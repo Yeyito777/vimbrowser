@@ -38,8 +38,6 @@ class MODULES_EXPORT MediaControlPanelElement final
  protected:
   friend class MediaControlPanelElementTest;
 
-  bool EventListenerIsAttachedForTest() const;
-
  private:
   void EnsureTransitionEventListener();
   void DetachTransitionEventListener();

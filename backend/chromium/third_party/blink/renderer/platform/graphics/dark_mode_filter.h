@@ -55,8 +55,6 @@ class PLATFORM_EXPORT DarkModeFilter {
       ElementRole role,
       SkColor4f contrast_background);
 
-  size_t GetInvertedColorCacheSizeForTesting();
-
   // Decides whether to apply dark mode or not.
   bool ShouldApplyFilterToImage(ImageType type) const;
 

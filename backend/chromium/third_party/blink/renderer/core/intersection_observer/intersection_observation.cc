@@ -110,13 +110,6 @@ int64_t IntersectionObservation::ComputeIntersection(
   return geometry.DidComputeGeometry() ? 1 : 0;
 }
 
-gfx::Vector2dF IntersectionObservation::MinScrollDeltaToUpdate() const {
-  if (cached_rects_.valid) {
-    return cached_rects_.min_scroll_delta_to_update;
-  }
-  return gfx::Vector2dF();
-}
-
 void IntersectionObservation::TakeRecords(
     HeapVector<Member<IntersectionObserverEntry>>& entries) {
   entries.append_range(entries_);

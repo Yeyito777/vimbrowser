@@ -55,7 +55,6 @@ class MODULES_EXPORT WebSocketMessageChunkAccumulator final
   Vector<base::span<const uint8_t>> GetView() const;
 
   wtf_size_t GetPoolSizeForTesting() const { return pool_.size(); }
-  bool IsTimerActiveForTesting() const { return timer_.IsActive(); }
 
   void SetTaskRunnerForTesting(
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,

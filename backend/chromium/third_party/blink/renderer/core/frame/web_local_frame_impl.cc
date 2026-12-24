@@ -693,30 +693,6 @@ void WebLocalFrameImpl::ExecuteScriptInIsolatedWorld(
                                                world_id);
 }
 
-v8::Local<v8::Value>
-WebLocalFrameImpl::ExecuteScriptInIsolatedWorldAndReturnValue(
-    int32_t world_id,
-    const WebScriptSource& source_in,
-    BackForwardCacheAware back_forward_cache_aware) {
-  DCHECK(GetFrame());
-  CHECK_GT(world_id, DOMWrapperWorld::kMainWorldId);
-  CHECK_LT(world_id, DOMWrapperWorld::kDOMWrapperWorldEmbedderWorldIdLimit);
-
-  if (back_forward_cache_aware == BackForwardCacheAware::kPossiblyDisallow) {
-    GetFrame()->GetFrameScheduler()->RegisterStickyFeature(
-        SchedulingPolicy::Feature::kInjectedJavascript,
-        {SchedulingPolicy::DisableBackForwardCache()});
-  }
-
-  // Note: An error event in an isolated world will never be dispatched to
-  // a foreign world.
-  return ClassicScript::CreateUnspecifiedScript(
-             source_in, SanitizeScriptErrors::kDoNotSanitize)
-      ->RunScriptInIsolatedWorldAndReturnValue(GetFrame()->DomWindow(),
-                                               world_id)
-      .GetSuccessValueOrEmpty();
-}
-
 void WebLocalFrameImpl::ClearIsolatedWorldCSPForTesting(int32_t world_id) {
   if (!GetFrame())
     return;
@@ -824,11 +800,6 @@ v8::Local<v8::Context> WebLocalFrameImpl::GetScriptContextFromWorldId(
 v8::Local<v8::Object> WebLocalFrameImpl::GlobalProxy(
     v8::Isolate* isolate) const {
   return MainWorldScriptContext()->Global();
-}
-
-bool WebFrame::ScriptCanAccess(v8::Isolate* isolate, WebFrame* target) {
-  return BindingSecurity::ShouldAllowAccessTo(
-      CurrentDOMWindow(isolate), ToCoreFrame(*target)->DomWindow());
 }
 
 void WebLocalFrameImpl::StartReload(WebFrameLoadType frame_load_type) {
@@ -1759,10 +1730,6 @@ LocalFrame* WebLocalFrameImpl::CreateChildFrame(
   return webframe_child->GetFrame();
 }
 
-bool WebLocalFrameImpl::HasDevToolsOverlays() const {
-  return dev_tools_agent_ && dev_tools_agent_->HasOverlays();
-}
-
 void WebLocalFrameImpl::UpdateDevToolsOverlaysPrePaint() {
   if (dev_tools_agent_)
     dev_tools_agent_->UpdateOverlaysPrePaint();
@@ -2326,15 +2293,6 @@ Node* WebLocalFrameImpl::ContextMenuNodeInner() const {
       ->GetPage()
       ->GetContextMenuController()
       .ContextMenuNodeForFrame(GetFrame());
-}
-
-Node* WebLocalFrameImpl::ContextMenuImageNodeInner() const {
-  if (!ViewImpl() || !ViewImpl()->GetPage())
-    return nullptr;
-  return ViewImpl()
-      ->GetPage()
-      ->GetContextMenuController()
-      .ContextMenuImageNodeForFrame(GetFrame());
 }
 
 void WebLocalFrameImpl::WaitForDebuggerWhenShown() {

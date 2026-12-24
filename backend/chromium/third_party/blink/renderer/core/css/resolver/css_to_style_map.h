@@ -69,8 +69,6 @@ class CSSToStyleMap {
 
   static Timing::Delay MapAnimationDelayStart(StyleResolverState&,
                                               const CSSValue&);
-  static Timing::Delay MapAnimationDelayEnd(StyleResolverState&,
-                                            const CSSValue&);
   static Timing::PlaybackDirection MapAnimationDirection(StyleResolverState&,
                                                          const CSSValue&);
   static std::optional<double> MapAnimationDuration(StyleResolverState&,
@@ -117,13 +115,7 @@ class CSSToStyleMap {
   static void MapNinePieceImageRepeat(StyleResolverState&,
                                       const CSSValue&,
                                       NinePieceImage&);
-  static EAnimationTriggerBehavior MapAnimationTriggerBehavior(
-      StyleResolverState&,
-      const CSSValue&);
   static const ScopedCSSName* MapAnimationTimelineTriggerName(
-      StyleResolverState&,
-      const CSSValue&);
-  static EAnimationTriggerBehavior MapAnimationTimelineTriggerBehavior(
       StyleResolverState&,
       const CSSValue&);
   static std::optional<TimelineOffset>
@@ -140,9 +132,6 @@ class CSSToStyleMap {
       const CSSValue&);
   static StyleTimeline MapAnimationTimelineTriggerSource(StyleResolverState&,
                                                          const CSSValue&);
-  static std::optional<Vector<AtomicString>> MapAnimationTriggerNames(
-      StyleResolverState&,
-      const CSSValue&);
   static Member<StyleTriggerAttachmentVector> MapAnimationTriggerAttachments(
       StyleResolverState&,
       const CSSValue&);

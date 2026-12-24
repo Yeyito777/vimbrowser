@@ -230,11 +230,6 @@ void HTMLSelectElement::UpdateUsesMenuList() {
   }
 }
 
-int HTMLSelectElement::ActiveSelectionEndListIndex() const {
-  HTMLOptionElement* option = ActiveSelectionEnd();
-  return option ? option->ListIndex() : -1;
-}
-
 HTMLOptionElement* HTMLSelectElement::ActiveSelectionEnd() const {
   return select_type_->ActiveSelectionEnd();
 }
@@ -767,17 +762,6 @@ void HTMLSelectElement::OptionSelectionStateChanged(HTMLOptionElement* option,
 
 bool HTMLSelectElement::ChildrenChangedAllChildrenRemovedNeedsList() const {
   return true;
-}
-
-void HTMLSelectElement::ElementInserted(Node& node) {
-  if (auto* option = DynamicTo<HTMLOptionElement>(&node)) {
-    OptionInserted(*option, option->Selected());
-  } else if (auto* optgroup = DynamicTo<HTMLOptGroupElement>(&node)) {
-    for (auto& child_option :
-         Traversal<HTMLOptionElement>::ChildrenOf(*optgroup)) {
-      OptionInserted(child_option, child_option.Selected());
-    }
-  }
 }
 
 void HTMLSelectElement::OptionInserted(HTMLOptionElement& option,
@@ -1516,10 +1500,6 @@ void HTMLSelectElement::AttachLayoutTree(AttachContext& context) {
 void HTMLSelectElement::DetachLayoutTree(bool performing_reattach) {
   HTMLFormControlElementWithState::DetachLayoutTree(performing_reattach);
   select_type_->DidDetachLayoutTree();
-}
-
-void HTMLSelectElement::ResetTypeAheadSessionForTesting() {
-  type_ahead_.ResetSession();
 }
 
 void HTMLSelectElement::CloneNonAttributePropertiesFrom(const Element& source,

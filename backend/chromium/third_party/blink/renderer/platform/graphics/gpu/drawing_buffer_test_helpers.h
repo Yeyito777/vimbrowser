@@ -283,10 +283,6 @@ class GLES2InterfaceForTests : public gpu::gles2::GLES2InterfaceStub,
   void DrawingBufferClientRestoreTexture2DBinding() override {
     state_.active_texture2d_binding = saved_state_.active_texture2d_binding;
   }
-  void DrawingBufferClientRestoreTexture2DArrayBinding() override {
-    state_.active_texture2darray_binding =
-        saved_state_.active_texture2darray_binding;
-  }
   void DrawingBufferClientRestoreTextureCubeMapBinding() override {
     state_.active_texturecubemap_binding =
         saved_state_.active_texturecubemap_binding;

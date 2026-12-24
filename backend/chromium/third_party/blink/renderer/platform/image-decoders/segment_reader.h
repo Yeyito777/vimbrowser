@@ -42,8 +42,6 @@ class PLATFORM_EXPORT SegmentReader
 
   // These versions use thread-safe input, so they are always thread-safe.
   static scoped_refptr<SegmentReader> CreateFromSkData(sk_sp<const SkData>);
-  static scoped_refptr<SegmentReader> CreateFromROBuffer(
-      scoped_refptr<ROBuffer>);
 
   SegmentReader() = default;
   SegmentReader(const SegmentReader&) = delete;

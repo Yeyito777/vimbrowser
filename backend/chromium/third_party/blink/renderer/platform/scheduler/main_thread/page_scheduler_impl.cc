@@ -303,10 +303,6 @@ void PageSchedulerImpl::SetUpIPCTaskDetection() {
   }
 }
 
-bool PageSchedulerImpl::IsMainFrameLocal() const {
-  return is_main_frame_local_;
-}
-
 bool PageSchedulerImpl::IsLoading() const {
   return IsWaitingForMainFrameContentfulPaint() ||
          IsWaitingForMainFrameMeaningfulPaint();
@@ -391,10 +387,6 @@ void PageSchedulerImpl::OnAudioSilent() {
 
 bool PageSchedulerImpl::IsExemptFromBudgetBasedThrottling() const {
   return opted_out_from_aggressive_throttling_;
-}
-
-bool PageSchedulerImpl::OptedOutFromAggressiveThrottlingForTest() const {
-  return OptedOutFromAggressiveThrottling();
 }
 
 bool PageSchedulerImpl::OptedOutFromAggressiveThrottling() const {

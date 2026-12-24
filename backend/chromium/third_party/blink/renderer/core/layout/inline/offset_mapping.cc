@@ -511,35 +511,6 @@ Position OffsetMapping::GetFirstPosition(unsigned offset) const {
   return CreatePositionForOffsetMapping(node, dom_offset);
 }
 
-const OffsetMappingUnit* OffsetMapping::GetFirstMappingUnit(
-    unsigned offset) const {
-  // Find the first unit where |unit.TextContentEnd() <= offset|
-  if (units_.empty() || units_.front().TextContentStart() > offset)
-    return nullptr;
-  auto result =
-      std::lower_bound(units_.begin(), units_.end(), offset,
-                       [](const OffsetMappingUnit& unit, unsigned offset) {
-                         return unit.TextContentEnd() < offset;
-                       });
-  if (result == units_.end())
-    return nullptr;
-  auto next_unit = std::next(result);
-  if (next_unit != units_.end() && next_unit->TextContentStart() == offset) {
-    // For offset=2, returns [1] instead of [0].
-    // For offset=3, returns [3] instead of [2],
-    // in below example:
-    //  text_content = "ab\ncd"
-    //  offset mapping unit:
-    //   [0] I DOM:0-2 TC:0-2 "ab"
-    //   [1] C DOM:2-3 TC:2-2
-    //   [2] I DOM:3-4 TC:2-3 "\n"
-    //   [3] C DOM:4-5 TC:3-3
-    //   [4] I DOM:5-7 TC:3-5 "cd"
-    return &*next_unit;
-  }
-  return &*result;
-}
-
 const OffsetMappingUnit* OffsetMapping::GetLastMappingUnit(
     unsigned offset) const {
   // Find the last unit where |unit.TextContentStart() <= offset|
@@ -584,21 +555,6 @@ bool OffsetMapping::HasBidiControlCharactersOnly(unsigned start,
       return false;
   }
   return true;
-}
-
-unsigned OffsetMapping::LayoutObjectConverter::TextContentOffset(
-    unsigned offset) const {
-  auto iter = offset >= last_offset_ ? last_unit_ : units_.begin();
-  if (offset >= iter->DOMEnd()) {
-    iter = std::ranges::find_if(
-        iter, units_.end(), [offset](const OffsetMappingUnit& unit) {
-          return unit.DOMStart() <= offset && offset < unit.DOMEnd();
-        });
-  }
-  CHECK(iter != units_.end());
-  last_unit_ = iter;
-  last_offset_ = offset;
-  return iter->ConvertDOMOffsetToTextContent(offset);
 }
 
 void OffsetMappingUnit::Trace(Visitor* visitor) const {

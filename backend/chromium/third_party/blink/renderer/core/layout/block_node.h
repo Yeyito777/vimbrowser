@@ -270,7 +270,6 @@ class DevtoolsReadonlyLayoutScope {
 
  public:
   DevtoolsReadonlyLayoutScope();
-  static bool InDevtoolsLayout();
   ~DevtoolsReadonlyLayoutScope();
 };
 

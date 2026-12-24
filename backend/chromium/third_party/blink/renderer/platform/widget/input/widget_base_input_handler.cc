@@ -209,10 +209,6 @@ class WidgetBaseInputHandler::HandlingState {
   std::unique_ptr<InputHandlerProxy::DidOverscrollParams>& event_overscroll() {
     return event_overscroll_;
   }
-  void set_event_overscroll(
-      std::unique_ptr<InputHandlerProxy::DidOverscrollParams> params) {
-    event_overscroll_ = std::move(params);
-  }
 
   std::optional<WebTouchAction>& touch_action() { return touch_action_; }
 

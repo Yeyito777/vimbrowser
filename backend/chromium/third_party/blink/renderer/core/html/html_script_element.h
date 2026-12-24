@@ -65,7 +65,6 @@ class CORE_EXPORT HTMLScriptElement final : public HTMLElement,
 
   void setText(V8UnionStringOrTrustedScript*, ExceptionState&);
   V8UnionStringOrTrustedScript* text();
-  void setTextWithoutTrustedTypes(const String&);
 
   void setScriptTextContentForBinding(const V8UnionStringOrTrustedScript*,
                                       ExceptionState&);

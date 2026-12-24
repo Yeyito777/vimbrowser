@@ -93,8 +93,6 @@ class PLATFORM_EXPORT UrlData : public RefCounted<UrlData> {
   // Cross-origin access mode
   CorsMode cors_mode() const { return cors_mode_; }
 
-  bool has_access_control() const { return has_access_control_; }
-
   bool passed_timing_allow_origin_check() const {
     return passed_timing_allow_origin_check_;
   }
@@ -310,9 +308,6 @@ class PLATFORM_EXPORT UrlIndex {
 
   ResourceFetchContext* fetch_context() const { return fetch_context_; }
   int block_shift() const { return block_shift_; }
-
-  // Returns true kMaxParallelPreload or more urls are loading at the same time.
-  bool HasReachedMaxParallelPreload() const;
 
   // Protected rather than private for testing.
  protected:

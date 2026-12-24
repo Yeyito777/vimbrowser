@@ -830,10 +830,6 @@ inline int CeilToInt(LayoutUnit value) {
   return value.Ceil();
 }
 
-inline LayoutUnit AbsoluteValue(const LayoutUnit& value) {
-  return value.Abs();
-}
-
 template <unsigned fractional_bits, typename RawValue>
 inline std::optional<FixedPoint<fractional_bits, RawValue>>
 FixedPoint<fractional_bits, RawValue>::NullOptIf(FixedPoint null_value) const {

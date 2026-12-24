@@ -44,8 +44,6 @@ class CORE_EXPORT FragmentItems final {
   }
   const FragmentItem& front() const { return Items().front(); }
 
-  // Text content for |this| inline formatting context.
-  const String& NormalText() const { return text_content_; }
   // Text content for `::first-line`. Available only if `::first-line` has
   // different style than non-first-line style.
   const String& FirstLineText() const { return first_line_text_content_; }

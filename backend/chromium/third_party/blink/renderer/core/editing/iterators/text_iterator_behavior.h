@@ -50,9 +50,6 @@ class CORE_EXPORT TextIteratorBehavior final {
   bool StopsOnFormControls() const {
     return values_.bits.stops_on_form_controls;
   }
-  bool DoesNotEmitSpaceBeyondRangeEnd() const {
-    return values_.bits.does_not_emit_space_beyond_range_end;
-  }
 
   bool SkipsUnselectableContent() const {
     return values_.bits.skips_unselectable_content;
@@ -73,7 +70,6 @@ class CORE_EXPORT TextIteratorBehavior final {
   }
 
   static TextIteratorBehavior EmitsObjectReplacementCharacterBehavior();
-  static TextIteratorBehavior IgnoresStyleVisibilityBehavior();
   static TextIteratorBehavior DefaultRangeLengthBehavior();
   static TextIteratorBehavior AllVisiblePositionsRangeLengthBehavior();
   static TextIteratorBehavior
@@ -119,7 +115,6 @@ class CORE_EXPORT TextIteratorBehavior::Builder final {
 
   TextIteratorBehavior Build();
 
-  Builder& SetDoesNotBreakAtReplacedElement(bool);
   Builder& SetEmitsCharactersBetweenAllVisiblePositions(bool);
   Builder& SetEmitsImageAltText(bool);
   Builder& SetEmitsSpaceForNbsp(bool);
@@ -129,7 +124,6 @@ class CORE_EXPORT TextIteratorBehavior::Builder final {
   Builder& SetEntersOpenShadowRoots(bool);
   Builder& SetEntersTextControls(bool);
   Builder& SetForSelectionToString(bool);
-  Builder& SetForWindowFind(bool);
   Builder& SetIgnoresStyleVisibility(bool);
   Builder& SetStopsOnFormControls(bool);
   Builder& SetDoesNotEmitSpaceBeyondRangeEnd(bool);

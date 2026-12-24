@@ -48,9 +48,4 @@ void TransitionInterpolation::Apply(
                environment);
 }
 
-TypedInterpolationValue* TransitionInterpolation::GetInterpolatedValue() const {
-  return MakeGarbageCollected<TypedInterpolationValue>(
-      type_, CurrentInterpolableValue().Clone(), CurrentNonInterpolableValue());
-}
-
 }  // namespace blink

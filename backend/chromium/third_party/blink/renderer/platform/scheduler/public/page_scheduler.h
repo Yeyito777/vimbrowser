@@ -55,8 +55,6 @@ class PLATFORM_EXPORT PageScheduler {
   virtual void SetPageFrozen(bool) = 0;
   // Handles operations required for storing the page in the back-forward cache.
   virtual void SetPageBackForwardCached(bool) = 0;
-  // Whether the main frame of this page is local or not (remote).
-  virtual bool IsMainFrameLocal() const = 0;
   virtual void SetIsMainFrameLocal(bool) = 0;
   // Whether the main frame of this page is in BackForwardCache or not.
   virtual bool IsInBackForwardCache() const = 0;
@@ -75,8 +73,6 @@ class PLATFORM_EXPORT PageScheduler {
   // Returns true if the page should be exempted from aggressive throttling
   // (e.g. due to a page maintaining an active connection).
   virtual bool IsExemptFromBudgetBasedThrottling() const = 0;
-
-  virtual bool OptedOutFromAggressiveThrottlingForTest() const = 0;
 
   // Returns AgentGroupScheduler
   virtual AgentGroupScheduler& GetAgentGroupScheduler() = 0;

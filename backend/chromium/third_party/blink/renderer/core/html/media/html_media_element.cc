@@ -1639,12 +1639,6 @@ WebMediaPlayer::LoadType HTMLMediaElement::GetLoadType() const {
   return WebMediaPlayer::kLoadTypeURL;
 }
 
-void HTMLMediaElement::SetMediaPlayerHostForTesting(
-    mojo::PendingAssociatedRemote<media::mojom::blink::MediaPlayerHost> host) {
-  media_player_host_remote_->Value().Bind(
-      std::move(host), GetDocument().GetTaskRunner(TaskType::kInternalMedia));
-}
-
 bool HTMLMediaElement::TextTracksAreReady() const {
   // 4.8.12.11.1 Text track model
   // ...
@@ -2689,10 +2683,6 @@ WebMediaPlayer::Preload HTMLMediaElement::PreloadType() const {
   // https://www.w3.org/Bugs/Public/show_bug.cgi?id=28950
   UseCounter::Count(GetDocument(), WebFeature::kHTMLMediaElementPreloadDefault);
   return WebMediaPlayer::kPreloadMetaData;
-}
-
-String HTMLMediaElement::EffectivePreload() const {
-  return PreloadTypeToString(EffectivePreloadType());
 }
 
 WebMediaPlayer::Preload HTMLMediaElement::EffectivePreloadType() const {

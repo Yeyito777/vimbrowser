@@ -2783,11 +2783,6 @@ const LayoutResult* LayoutBox::GetSingleCachedLayoutResult() const {
   return GetCachedLayoutResult(nullptr);
 }
 
-const LayoutResult* LayoutBox::GetSingleCachedMeasureResultForTesting() const {
-  NOT_DESTROYED();
-  return measure_cache_ ? measure_cache_->GetLastForTesting() : nullptr;
-}
-
 const LayoutResult* LayoutBox::GetLayoutResult(wtf_size_t i) const {
   NOT_DESTROYED();
   return GetLayoutResults()[i].Get();

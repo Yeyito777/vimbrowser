@@ -89,15 +89,6 @@ class PLATFORM_EXPORT MHTMLArchive final
                                 const SerializedResource&,
                                 Vector<char>& output_buffer);
 
-  // Generates an MHTML footer and appends it to |outputBuffer| for testing
-  // purposes.
-  //
-  // Same |boundary| needs to be used for all generateMHTMLHeader and
-  // generateMHTMLPart and generateMHTMLFooter calls that belong to the same
-  // MHTML document (see also rfc1341, section 7.2.1, "boundary" description).
-  static void GenerateMHTMLFooterForTesting(const String& boundary,
-                                            Vector<char>& output_buffer);
-
   typedef HeapHashMap<String, Member<ArchiveResource>> SubArchiveResources;
 
   ArchiveResource* MainResource() const { return main_resource_.Get(); }

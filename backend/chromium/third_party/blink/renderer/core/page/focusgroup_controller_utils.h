@@ -147,31 +147,6 @@ class CORE_EXPORT FocusgroupControllerUtils {
   static bool IsFocusgroupItemWithOwner(const Element* element,
                                         const Element* focusgroup_owner);
 
-  // Determines the guaranteed tab stop (entry element) for sequential focus
-  // navigation given any focusgroup item in that segment.
-  //
-  // Sequential navigation (Tab/Shift+Tab) treats each focusgroup segment as
-  // having one guaranteed tab stop, ensuring the segment appears once in the
-  // tab order. This function determines which item in the segment should be
-  // that tab stop.
-  //
-  // Selection priority (highest to lowest):
-  // 1. Currently focused item in the segment (if any).
-  // 2. Last focused item (if memory is enabled and item is in this segment).
-  // 3. First item with focusgroupstart attribute.
-  // 4. First item in segment.
-  //
-  // Note: Elements with tabindex=-1 are not focusgroup items and do not
-  // participate in focusgroup navigation.
-  //
-  // |item|: Any focusgroup item in the segment to query.
-  // |owner|: The focusgroup owner of |item| (must be valid).
-  static bool IsEntryElementForFocusgroupSegment(const Element& item,
-                                                 const Element& owner);
-  static const Element* GetEntryElementForFocusgroupSegment(
-      const Element& item,
-      const Element& owner);
-
   // Optimized version of GetEntryElementForFocusgroupSegment that assumes
   // |first_item_in_segment| is already the first item in its segment.
   // Skips the call to FocusgroupItemInSegment to avoid redundant work.

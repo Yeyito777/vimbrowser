@@ -93,21 +93,6 @@ bool HTMLAreaElement::PointInArea(const PhysicalOffset& location,
   return GetPath(container_object).Contains(gfx::PointF(location));
 }
 
-PhysicalRect HTMLAreaElement::ComputeAbsoluteRect(
-    const LayoutObject* container_object) const {
-  if (!container_object)
-    return PhysicalRect();
-
-  // FIXME: This doesn't work correctly with transforms.
-  PhysicalOffset abs_pos = container_object->LocalToAbsolutePoint(
-      PhysicalOffset(), kIgnoreTransforms);
-
-  const Path path = PathBuilder(GetPath(container_object))
-                        .Translate(gfx::Vector2dF(abs_pos))
-                        .Finalize();
-  return PhysicalRect::EnclosingRect(path.BoundingRect());
-}
-
 Path HTMLAreaElement::GetPath(const LayoutObject* container_object,
                               const gfx::Vector2dF& path_offset) const {
   if (!container_object)

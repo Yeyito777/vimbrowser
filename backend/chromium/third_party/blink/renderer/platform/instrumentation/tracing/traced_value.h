@@ -43,7 +43,6 @@ class PLATFORM_EXPORT TracedValue
 
   void PushInteger(int);
   void PushDouble(double);
-  void PushBoolean(bool);
   void PushString(const String&);
   void BeginArray();
   void BeginDictionary();

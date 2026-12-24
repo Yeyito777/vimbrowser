@@ -42,9 +42,6 @@ class CORE_EXPORT DOMOrigin final : public ScriptWrappable {
 
   void Trace(Visitor*) const override;
 
-  // Expose the internal `SecurityOrigin` for unit tests:
-  const SecurityOrigin* GetOriginForTesting() const { return origin_.get(); }
-
  private:
   const scoped_refptr<const SecurityOrigin> origin_;
 };

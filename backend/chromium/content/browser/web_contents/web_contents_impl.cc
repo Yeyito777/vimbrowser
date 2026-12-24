@@ -5735,10 +5735,6 @@ void WebContentsImpl::ActivateAndShowRepostFormWarningDialog() {
   }
 }
 
-bool WebContentsImpl::HasAccessedInitialDocument() {
-  return GetPrimaryFrameTree().has_accessed_initial_main_document();
-}
-
 void WebContentsImpl::UpdateTitleForEntry(NavigationEntry* entry,
                                           const std::u16string& title) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::UpdateTitleForEntry",

@@ -565,7 +565,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
 
 #if DCHECK_IS_ON()
   void Show() const;
-  const HeapVector<RuleData>& AllRulesForTest() const { return all_rules_; }
 #endif  // DCHECK_IS_ON()
 
   void Trace(Visitor*) const;
@@ -632,8 +631,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
                                       const StyleScope* style_scope,
                                       const RuleSet& old_rule_set,
                                       RuleData& new_rule_data);
-
-  void SortKeyframesRulesIfNeeded();
 
   void CompactRules();
   static void CreateSubstringMatchers(

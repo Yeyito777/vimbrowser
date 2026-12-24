@@ -210,10 +210,6 @@ void ScreenOrientationController::unlock() {
   UnlockOrientationInternal();
 }
 
-bool ScreenOrientationController::MaybeHasActiveLock() const {
-  return active_lock_;
-}
-
 void ScreenOrientationController::ContextDestroyed() {
   pending_callback_.reset();
   active_lock_ = false;
@@ -225,11 +221,6 @@ void ScreenOrientationController::Trace(Visitor* visitor) const {
   ExecutionContextLifecycleObserver::Trace(visitor);
   PageVisibilityObserver::Trace(visitor);
   Supplement<LocalDOMWindow>::Trace(visitor);
-}
-
-void ScreenOrientationController::SetScreenOrientationAssociatedRemoteForTests(
-    HeapMojoAssociatedRemote<device::mojom::blink::ScreenOrientation> remote) {
-  screen_orientation_service_ = std::move(remote);
 }
 
 void ScreenOrientationController::OnLockOrientationResult(
@@ -267,10 +258,6 @@ void ScreenOrientationController::CancelPendingLocks() {
 
   pending_callback_->OnError(kWebLockOrientationErrorCanceled);
   pending_callback_.reset();
-}
-
-int ScreenOrientationController::GetRequestIdForTests() {
-  return pending_callback_ ? request_id_ : -1;
 }
 
 void ScreenOrientationController::LockOrientationInternal(

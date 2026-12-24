@@ -60,10 +60,6 @@ void ConstantSourceNode::Trace(Visitor* visitor) const {
   AudioScheduledSourceNode::Trace(visitor);
 }
 
-ConstantSourceHandler& ConstantSourceNode::GetConstantSourceHandler() const {
-  return static_cast<ConstantSourceHandler&>(Handler());
-}
-
 AudioParam* ConstantSourceNode::offset() {
   return offset_.Get();
 }

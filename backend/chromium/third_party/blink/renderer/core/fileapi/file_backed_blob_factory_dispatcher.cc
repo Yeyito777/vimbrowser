@@ -63,18 +63,6 @@ FileBackedBlobFactoryDispatcher::GetFileBackedBlobFactory(
   return From(*context)->GetFileBackedBlobFactory();
 }
 
-void FileBackedBlobFactoryDispatcher::SetFileBackedBlobFactoryForTesting(
-    mojo::PendingAssociatedRemote<mojom::blink::FileBackedBlobFactory>
-        factory) {
-  auto* execution_context = GetExecutionContext();
-  if (!execution_context) {
-    return;
-  }
-
-  frame_remote_.Bind(std::move(factory), execution_context->GetTaskRunner(
-                                             TaskType::kMiscPlatformAPI));
-}
-
 void FileBackedBlobFactoryDispatcher::FlushForTesting() {
   if (frame_remote_.is_bound()) {
     frame_remote_.FlushForTesting();

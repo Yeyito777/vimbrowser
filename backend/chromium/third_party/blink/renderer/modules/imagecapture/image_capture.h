@@ -92,9 +92,6 @@ class MODULES_EXPORT ImageCapture final
   void SetCapabilitiesForTesting(MediaTrackCapabilities* capabilities) {
     capabilities_ = capabilities;
   }
-  void SetSettingsForTesting(MediaTrackSettings* settings) {
-    settings_ = settings;
-  }
 
  private:
   using PromiseResolverFunction =

@@ -55,11 +55,6 @@ void WebHTTPBody::Assign(const WebHTTPBody& other) {
   private_ = other.private_;
 }
 
-size_t WebHTTPBody::ElementCount() const {
-  DCHECK(!IsNull());
-  return private_->Elements().size();
-}
-
 bool WebHTTPBody::ElementAt(size_t index, Element& result) const {
   DCHECK(!IsNull());
 
@@ -146,11 +141,6 @@ int64_t WebHTTPBody::Identifier() const {
 void WebHTTPBody::SetIdentifier(int64_t identifier) {
   EnsureMutable();
   return private_->SetIdentifier(identifier);
-}
-
-void WebHTTPBody::SetUniqueBoundary() {
-  EnsureMutable();
-  private_->SetBoundary(FormDataEncoder::GenerateUniqueBoundaryString());
 }
 
 bool WebHTTPBody::ContainsPasswordData() const {

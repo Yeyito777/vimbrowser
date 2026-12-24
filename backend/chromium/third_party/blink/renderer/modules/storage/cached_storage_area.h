@@ -106,11 +106,6 @@ class MODULES_EXPORT CachedStorageArea
 
   void EvictCachedData();
 
-  void SetRemoteAreaForTesting(
-      mojo::PendingRemote<mojom::blink::StorageArea> area) {
-    remote_area_.Bind(std::move(area));
-  }
-
  private:
   friend class RefCounted<CachedStorageArea>;
   ~CachedStorageArea() override;

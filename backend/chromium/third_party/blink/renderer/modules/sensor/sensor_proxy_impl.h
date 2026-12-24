@@ -49,7 +49,6 @@ class SensorProxyImpl final : public SensorProxy,
 
   // Updates sensor reading from shared buffer.
   void UpdateSensorReading();
-  void NotifySensorChanged(double timestamp);
 
   // device::mojom::blink::SensorClient overrides.
   void RaiseError() override;

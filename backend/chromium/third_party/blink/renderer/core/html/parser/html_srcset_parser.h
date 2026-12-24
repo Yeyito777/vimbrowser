@@ -66,10 +66,6 @@ class DescriptorParsingResult {
     DCHECK(HasWidth());
     return resource_width_;
   }
-  unsigned ResourceHeight() const {
-    DCHECK(HasHeight());
-    return resource_height_;
-  }
 
   void SetResourceWidth(int width) {
     DCHECK_GE(width, 0);

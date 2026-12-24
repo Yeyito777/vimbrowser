@@ -1265,31 +1265,6 @@ void ContentSecurityPolicy::LogToConsole(const String& message,
       mojom::ConsoleMessageSource::kSecurity, level, message));
 }
 
-mojom::blink::ContentSecurityPolicyViolationType
-ContentSecurityPolicy::BuildCSPViolationType(
-    ContentSecurityPolicyViolationType violation_type) {
-  switch (violation_type) {
-    case blink::ContentSecurityPolicyViolationType::kEvalViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::kEvalViolation;
-    case blink::ContentSecurityPolicyViolationType::kWasmEvalViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::
-          kWasmEvalViolation;
-    case blink::ContentSecurityPolicyViolationType::kInlineViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::kInlineViolation;
-    case blink::ContentSecurityPolicyViolationType::
-        kTrustedTypesPolicyViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::
-          kTrustedTypesPolicyViolation;
-    case blink::ContentSecurityPolicyViolationType::kTrustedTypesSinkViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::
-          kTrustedTypesSinkViolation;
-    case blink::ContentSecurityPolicyViolationType::kURLViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::kURLViolation;
-    case blink::ContentSecurityPolicyViolationType::kSRIViolation:
-      return mojom::blink::ContentSecurityPolicyViolationType::kSRIViolation;
-  }
-}
-
 void ContentSecurityPolicy::LogToConsole(ConsoleMessage* console_message,
                                          LocalFrame* frame) {
   if (frame)
@@ -1488,15 +1463,6 @@ bool ContentSecurityPolicy::ShouldBypassContentSecurityPolicy(
 const Vector<network::mojom::blink::ContentSecurityPolicyPtr>&
 ContentSecurityPolicy::GetParsedPolicies() const {
   return policies_;
-}
-
-bool ContentSecurityPolicy::HasPolicyFromSource(
-    ContentSecurityPolicySource source) const {
-  for (const auto& policy : policies_) {
-    if (policy->header->source == source)
-      return true;
-  }
-  return false;
 }
 
 bool ContentSecurityPolicy::HasEnforceFrameAncestorsDirectives() {

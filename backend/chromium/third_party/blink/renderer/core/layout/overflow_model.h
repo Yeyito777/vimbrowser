@@ -115,10 +115,6 @@ class BoxVisualOverflowModel {
   BoxVisualOverflowModel(const BoxVisualOverflowModel&) = delete;
   BoxVisualOverflowModel& operator=(const BoxVisualOverflowModel&) = delete;
 
-  void SetSelfVisualOverflow(const PhysicalRect& rect) {
-    self_visual_overflow_ = rect;
-  }
-
   const PhysicalRect& SelfVisualOverflowRect() const {
     return self_visual_overflow_;
   }

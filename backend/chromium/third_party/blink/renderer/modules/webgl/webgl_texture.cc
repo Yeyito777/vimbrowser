@@ -61,35 +61,6 @@ void WebGLTexture::DeleteObjectImpl(gpu::gles2::GLES2Interface* gl) {
   gl->DeleteTextures(1, &Object());
 }
 
-int WebGLTexture::MapTargetToIndex(GLenum target) const {
-  if (target_ == GL_TEXTURE_2D) {
-    if (target == GL_TEXTURE_2D)
-      return 0;
-  } else if (target_ == GL_TEXTURE_CUBE_MAP) {
-    switch (target) {
-      case GL_TEXTURE_CUBE_MAP_POSITIVE_X:
-        return 0;
-      case GL_TEXTURE_CUBE_MAP_NEGATIVE_X:
-        return 1;
-      case GL_TEXTURE_CUBE_MAP_POSITIVE_Y:
-        return 2;
-      case GL_TEXTURE_CUBE_MAP_NEGATIVE_Y:
-        return 3;
-      case GL_TEXTURE_CUBE_MAP_POSITIVE_Z:
-        return 4;
-      case GL_TEXTURE_CUBE_MAP_NEGATIVE_Z:
-        return 5;
-    }
-  } else if (target_ == GL_TEXTURE_3D) {
-    if (target == GL_TEXTURE_3D)
-      return 0;
-  } else if (target_ == GL_TEXTURE_2D_ARRAY) {
-    if (target == GL_TEXTURE_2D_ARRAY)
-      return 0;
-  }
-  return -1;
-}
-
 GLint WebGLTexture::ComputeLevelCount(GLsizei width,
                                       GLsizei height,
                                       GLsizei depth) {

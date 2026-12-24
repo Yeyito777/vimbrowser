@@ -81,9 +81,6 @@ class BLINK_PLATFORM_EXPORT WebHTTPBody {
 
   bool IsNull() const { return !private_; }
 
-  // Returns the number of elements comprising the http body.
-  size_t ElementCount() const;
-
   // Sets the values of the element at the given index. Returns false if
   // index is out of bounds.
   bool ElementAt(size_t index, Element&) const;
@@ -98,8 +95,6 @@ class BLINK_PLATFORM_EXPORT WebHTTPBody {
   void AppendDataPipe(
       CrossVariantMojoRemote<network::mojom::DataPipeGetterInterfaceBase>
           data_pipe_getter);
-
-  void SetUniqueBoundary();
 
   // Identifies a particular form submission instance. A value of 0 is
   // used to indicate an unspecified identifier.

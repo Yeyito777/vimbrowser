@@ -488,8 +488,6 @@ class PLATFORM_EXPORT FontDescription {
 
   SkFontStyle SkiaFontStyle() const;
 
-  void UpdateFromSkiaFontStyle(const SkFontStyle& font_style);
-
   ResolvedFontFeatures ResolveFontFeatures() const;
   void MergeFontFeatureSettingsWithDescriptor(const FontFeatureSettings*);
   void MergeFontVariationSettingsWithDescriptor(const FontVariationSettings*);

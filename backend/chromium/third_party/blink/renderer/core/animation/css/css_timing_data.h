@@ -28,21 +28,14 @@ class CSSTimingData : public GarbageCollected<CSSTimingData> {
   virtual void Trace(Visitor*) const {}
 
   const DelayVector& DelayStartList() const { return delay_start_list_; }
-  const DelayVector& DelayEndList() const { return delay_end_list_; }
   const DurationVector& DurationList() const { return duration_list_; }
   const TimingFunctionVector& TimingFunctionList() const {
     return timing_function_list_;
   }
 
   DelayVector& DelayStartList() { return delay_start_list_; }
-  DelayVector& DelayEndList() { return delay_end_list_; }
   DurationVector& DurationList() { return duration_list_; }
   TimingFunctionVector& TimingFunctionList() { return timing_function_list_; }
-
-  bool HasSingleInitialDelayStart() const {
-    return delay_start_list_.size() == 1u &&
-           delay_start_list_.front() == InitialDelayStart();
-  }
 
   bool HasSingleInitialDelayEnd() const {
     return delay_end_list_.size() == 1u &&

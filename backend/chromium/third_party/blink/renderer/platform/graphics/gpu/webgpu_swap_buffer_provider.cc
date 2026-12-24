@@ -446,10 +446,4 @@ WebGPUSwapBufferProvider::GetFrontBufferSharedImage() {
 gpu::SyncToken WebGPUSwapBufferProvider::GetFrontBufferSyncToken() {
   return front_buffer_sync_token_;
 }
-
-gpu::Mailbox WebGPUSwapBufferProvider::GetCurrentMailboxForTesting() const {
-  DCHECK(current_swap_buffer_);
-  DCHECK(current_swap_buffer_->GetSharedImage());
-  return current_swap_buffer_->GetSharedImage()->mailbox();
-}
 }  // namespace blink

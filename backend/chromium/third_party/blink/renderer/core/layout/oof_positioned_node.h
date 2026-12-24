@@ -336,8 +336,6 @@ struct CORE_EXPORT LogicalOofNodeForFragmentation final
     is_for_fragmentation = true;
   }
 
-  const LayoutObject* CssContainingBlock() const { return box->Container(); }
-
   void TraceAfterDispatch(Visitor* visitor) const;
 };
 
@@ -372,18 +370,6 @@ struct FragmentedOofData final : PhysicalFragment::OofData {
   bool NeedsOOFPositionedInfoPropagation() const {
     return !oof_positioned_fragmentainer_descendants.empty() ||
            !multicols_with_pending_oofs.empty();
-  }
-
-  static base::span<PhysicalOofNodeForFragmentation>
-  OutOfFlowPositionedFragmentainerDescendants(
-      const PhysicalFragment& fragment) {
-    const auto* oof_data = fragment.GetFragmentedOofData();
-    if (!oof_data || oof_data->oof_positioned_fragmentainer_descendants.empty())
-      return base::span<PhysicalOofNodeForFragmentation>();
-    HeapVector<PhysicalOofNodeForFragmentation>& descendants =
-        const_cast<HeapVector<PhysicalOofNodeForFragmentation>&>(
-            oof_data->oof_positioned_fragmentainer_descendants);
-    return descendants;
   }
 
   void Trace(Visitor* visitor) const override {
