@@ -17,7 +17,6 @@
 #include "base/apple/bridging.h"
 #include "base/apple/foundation_util.h"
 #include "base/apple/scoped_cftyperef.h"
-#include "base/feature_list.h"
 #include "base/strings/sys_string_conversions.h"
 #include "build/build_config.h"
 #include "components/metal_util/device.h"
@@ -28,9 +27,6 @@
 #include "ui/gfx/hdr_metadata_mac.h"
 
 namespace {
-
-// If true, then use the HDRCopierLayer for all HLG video content.
-BASE_FEATURE(kMacHlgUseHdrCopier, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Source of the shader to perform tonemapping. Note that the functions
 // ToLinearSRGBIsh, ToLinearPQ, and ToLinearHLG are copy-pasted from the GLSL
@@ -553,15 +549,10 @@ bool ShouldUseHDRCopier(IOSurfaceRef buffer,
     return false;
   }
 
-  // If this is a video frame (is multi-planar), then only override the default
-  // behavior for HLG content.
+  // If this is a video frame (is multi-planar), then keep the default
+  // behavior.
   if (num_planes == 2) {
-    if (color_space.GetTransferID() != gfx::ColorSpace::TransferID::HLG) {
-      return false;
-    }
-    if (!base::FeatureList::IsEnabled(kMacHlgUseHdrCopier)) {
-      return false;
-    }
+    return false;
   }
 
   if (color_space.IsToneMappedByDefault()) {

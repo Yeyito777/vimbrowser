@@ -22,7 +22,7 @@ bool IsElasticOverscrollSupported() {
 #if BUILDFLAG(IS_APPLE)
   return true;
 #else
-  return base::FeatureList::IsEnabled(features::kElasticOverscroll);
+  return false;
 #endif
 }
 

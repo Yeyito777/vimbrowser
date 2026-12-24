@@ -162,15 +162,6 @@ const std::vector<KeyboardShortcutData>& GetShortcutsNotPresentInMainMenu() {
     keys.push_back(
         {true, false, true, false, kVK_ANSI_Z, IDC_FOCUS_PREV_TAB_GROUP});
 
-    if (base::FeatureList::IsEnabled(features::kUIDebugTools)) {
-      keys.push_back(
-          {false, true, true, true, kVK_ANSI_T, IDC_DEBUG_TOGGLE_TABLET_MODE});
-      keys.push_back(
-          {false, true, true, true, kVK_ANSI_V, IDC_DEBUG_PRINT_VIEW_TREE});
-      keys.push_back({false, true, true, true, kVK_ANSI_M,
-                      IDC_DEBUG_PRINT_VIEW_TREE_DETAILS});
-    }
-
     keys.push_back({true, false, false, true, kVK_ANSI_N, IDC_NEW_SPLIT_TAB});
 
     return keys;

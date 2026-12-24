@@ -455,12 +455,6 @@ FPDF_TEXTPAGE PDFiumPage::GetTextPage() {
   return text_page();
 }
 
-void PDFiumPage::ReloadTextPage() {
-  CHECK_EQ(preventing_unload_count_, 0);
-  text_page_.reset();
-  GetTextPage();
-}
-
 void PDFiumPage::CalculatePageObjectTextRunBreaks() {
   if (calculated_page_object_text_run_breaks_)
     return;
@@ -884,12 +878,6 @@ std::vector<AccessibilityImageInfo> PDFiumPage::GetImageInfo() {
   return image_info;
 }
 
-std::vector<int> PDFiumPage::GetImageObjectIndices() {
-  CalculateImages();
-  return base::ToVector(
-      images_, [](const Image& image) { return image.page_object_index; });
-}
-
 std::vector<AccessibilityHighlightInfo> PDFiumPage::GetHighlightInfo() {
   std::vector<AccessibilityHighlightInfo> highlight_info;
   CalculateTextRuns();
@@ -1046,11 +1034,6 @@ PDFiumPage::Area PDFiumPage::FormTypeToArea(int form_type) {
   switch (form_type) {
     case FPDF_FORMFIELD_COMBOBOX:
     case FPDF_FORMFIELD_TEXTFIELD:
-#if defined(PDF_ENABLE_XFA)
-    // TODO(bug_353450): figure out selection and copying for XFA fields.
-    case FPDF_FORMFIELD_XFA_COMBOBOX:
-    case FPDF_FORMFIELD_XFA_TEXTFIELD:
-#endif
       return FORM_TEXT_AREA;
     default:
       return NONSELECTABLE_AREA;

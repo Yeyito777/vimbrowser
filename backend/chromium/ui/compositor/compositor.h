@@ -39,7 +39,6 @@
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/viz/privileged/mojom/compositing/display_private.mojom.h"
-#include "services/viz/privileged/mojom/compositing/external_begin_frame_controller.mojom.h"
 #include "services/viz/privileged/mojom/compositing/vsync_parameter_observer.mojom-forward.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "third_party/skia/include/core/SkM44.h"
@@ -84,7 +83,6 @@ class ScopedAnimationDurationScaleMode;
 namespace viz {
 namespace mojom {
 class DisplayPrivate;
-class ExternalBeginFrameController;
 }  // namespace mojom
 
 class HostFrameSinkManager;
@@ -132,17 +130,6 @@ class COMPOSITOR_EXPORT ContextFactory {
   virtual viz::HostFrameSinkManager* GetHostFrameSinkManager() = 0;
 };
 
-// Factory object to create a ExternalBeginFrameControllerClient on demand.
-class COMPOSITOR_EXPORT ExternalBeginFrameControllerClientFactory {
- public:
-  virtual ~ExternalBeginFrameControllerClientFactory() = default;
-
-  // Create a new client.
-  virtual mojo::PendingAssociatedRemote<
-      viz::mojom::ExternalBeginFrameControllerClient>
-  CreateExternalBeginFrameControllerClient() = 0;
-};
-
 // Compositor object to take care of GPU painting.
 // A Browser compositor object is responsible for generating the final
 // displayable form of pixels comprising a single widget's contents. It draws an
@@ -156,8 +143,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   Compositor(const viz::FrameSinkId& frame_sink_id,
              ui::ContextFactory* context_factory,
              scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-             bool enable_pixel_canvas,
-             bool use_external_begin_frame_control = false,
              bool force_software_compositor = false,
              size_t memory_limit_when_visible_mb = 0);
 
@@ -174,9 +159,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void SetLayerTreeFrameSink(
       std::unique_ptr<cc::LayerTreeFrameSink> surface,
       mojo::AssociatedRemote<viz::mojom::DisplayPrivate> display_private);
-  void SetExternalBeginFrameController(
-      mojo::AssociatedRemote<viz::mojom::ExternalBeginFrameController>
-          external_begin_frame_controller);
 
   // Called when a child surface is about to resize.
   void OnChildResizing();
@@ -358,11 +340,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void RequestSuccessfulPresentationTimeForNextFrame(
       SuccessfulPresentationTimeCallback callback);
 
-  void IssueExternalBeginFrame(
-      const viz::BeginFrameArgs& args,
-      bool force,
-      base::OnceCallback<void(const viz::BeginFrameAck&)> callback);
-
   // Returns average throughput as measured by the FrameSorter.
   double GetAverageThroughput() const;
 
@@ -443,16 +420,9 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Most recent complete submission sample, or zero before the first one.
   double submitted_fps() const { return submitted_fps_; }
 
-  bool use_external_begin_frame_control() const {
-    return use_external_begin_frame_control_;
-  }
-
   void SetAllowLocksToExtendTimeout(bool allowed) {
     lock_manager_.set_allow_locks_to_extend_timeout(allowed);
   }
-
-  // If true, all paint commands are recorded at pixel size instead of DIP.
-  bool is_pixel_canvas() const { return is_pixel_canvas_; }
 
   ScrollInputHandler* scroll_input_handler() const {
     return scroll_input_handler_.get();
@@ -488,16 +458,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   ScopedKeepSurfaceAliveCallback TakeScopedKeepSurfaceAliveCallback(
       const viz::SurfaceId& surface_id);
 
-  ExternalBeginFrameControllerClientFactory*
-  external_begin_frame_controler_client_factory() {
-    return external_begin_frame_controler_client_factory_.get();
-  }
-
-  void SetExternalBeginFrameControllerClientFactory(
-      ExternalBeginFrameControllerClientFactory* factory) {
-    external_begin_frame_controler_client_factory_ = factory;
-  }
-
  private:
   friend class base::RefCounted<Compositor>;
   friend class TestCompositorHost;
@@ -528,25 +488,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   //    GPU process RootCompositorFrameSinkImpl.
   // Therefore, it should always be checked for safety before use.
   mojo::AssociatedRemote<viz::mojom::DisplayPrivate> display_private_;
-  mojo::AssociatedRemote<viz::mojom::ExternalBeginFrameController>
-      external_begin_frame_controller_;
-  raw_ptr<ExternalBeginFrameControllerClientFactory, DanglingUntriaged>
-      external_begin_frame_controler_client_factory_;
-
-  // Used to hold on to IssueExternalBeginFrame(NoAck) arguments if
-  // |external_begin_frame_controller_| isn't ready yet.
-  struct PendingBeginFrameArgs {
-    PendingBeginFrameArgs(
-        const viz::BeginFrameArgs& args,
-        bool force,
-        base::OnceCallback<void(const viz::BeginFrameAck&)> callback);
-    ~PendingBeginFrameArgs();
-
-    const viz::BeginFrameArgs args;
-    const bool force;
-    base::OnceCallback<void(const viz::BeginFrameAck&)> callback;
-  };
-  std::optional<PendingBeginFrameArgs> pending_begin_frame_args_;
 
   ui::HostBeginFrameObserver::SimpleBeginFrameObserverList
       simple_begin_frame_observers_;
@@ -599,8 +540,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   std::optional<base::TimeDelta> max_vsync_interval_ = std::nullopt;
   display::VariableRefreshRateState vrr_state_ =
       display::VariableRefreshRateState::kVrrNotCapable;
-
-  const bool use_external_begin_frame_control_;
   const bool force_software_compositor_;
 
   // The device scale factor of the monitor that this compositor is compositing
@@ -615,9 +554,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   gfx::DisplayColorSpaces display_color_spaces_;
 
   bool output_is_secure_ = false;
-
-  // If true, all paint commands are recorded at pixel size instead of DIP.
-  const bool is_pixel_canvas_;
 
   CompositorLockManager lock_manager_;
 

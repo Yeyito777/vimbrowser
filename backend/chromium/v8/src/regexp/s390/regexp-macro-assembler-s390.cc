@@ -136,7 +136,6 @@ RegExpMacroAssemblerS390::~RegExpMacroAssemblerS390() {
   check_preempt_label_.Unuse();
   stack_overflow_label_.Unuse();
   internal_failure_label_.Unuse();
-  fallback_label_.Unuse();
 }
 
 void RegExpMacroAssemblerS390::AdvanceCurrentPosition(int by) {
@@ -171,12 +170,8 @@ void RegExpMacroAssemblerS390::Backtrack() {
     __ bne(&next);
 
     // Backtrack limit exceeded.
-    if (can_fallback()) {
-      __ jmp(&fallback_label_);
-    } else {
-      // Can't fallback, so we treat it as a failed match.
-      Fail();
-    }
+    // Treat it as a failed match.
+    Fail();
 
     __ bind(&next);
   }
@@ -1104,12 +1099,6 @@ DirectHandle<HeapObject> RegExpMacroAssemblerS390::GetCode(
     __ bind(&exit_with_exception);
     // Exit with Result EXCEPTION(-1) to signal thrown exception.
     __ mov(r2, Operand(EXCEPTION));
-    __ b(&return_r2);
-  }
-
-  if (fallback_label_.is_linked()) {
-    __ bind(&fallback_label_);
-    __ mov(r2, Operand(FALLBACK_TO_EXPERIMENTAL));
     __ b(&return_r2);
   }
 

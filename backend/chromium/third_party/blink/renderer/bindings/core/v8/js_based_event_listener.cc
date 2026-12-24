@@ -161,11 +161,7 @@ void JSBasedEventListener::Invoke(
     // Step 8-2: If |struct|’s invocation-target-in-shadow-tree is false (i.e.,
     // event's target is in a shadow tree), then set |global|’s current
     // event to event.
-    bool in_shadow_tree =
-        RuntimeEnabledFeatures::TargetInShadowDeterminedBeforeListenerEnabled()
-            ? event->invocationTargetInShadowTree()
-            : (event->RawTarget()->ToNode() &&
-               event->RawTarget()->ToNode()->IsInShadowTree());
+    bool in_shadow_tree = event->invocationTargetInShadowTree();
 
     if (!in_shadow_tree) {
       window->SetCurrentEvent(event);

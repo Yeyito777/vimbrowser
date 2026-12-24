@@ -73,8 +73,7 @@ union CommandBufferEntry;
 class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferService
     : public CommandBufferServiceBase {
  public:
-  static const int kParseCommandsSliceSmall = 20;
-  static const int kParseCommandsSliceLarge = 100;
+  static const int kParseCommandsSlice = 20;
 
   CommandBufferService(CommandBufferServiceClient* client,
                        scoped_refptr<MemoryTracker> memory_tracker);

@@ -29,14 +29,6 @@
 
 namespace permissions {
 
-namespace {
-
-bool AreGenericSensorExtraClassesEnabled() {
-  return base::FeatureList::IsEnabled(::features::kGenericSensorExtraClasses);
-}
-
-}  // namespace
-
 PermissionRequest::PermissionRequest(
     std::unique_ptr<PermissionRequestData> request_data,
     PermissionDecidedCallback permission_decided_callback,
@@ -134,9 +126,7 @@ PermissionRequest::GetDialogAnnotatedMessageText(
       message_id = IDS_NOTIFICATIONS_INFOBAR_TEXT;
       break;
     case RequestType::kSensors:
-      message_id = AreGenericSensorExtraClassesEnabled()
-                       ? IDS_MOTION_AND_LIGHT_SENSORS_INFOBAR_TEXT
-                       : IDS_MOTION_SENSORS_INFOBAR_TEXT;
+      message_id = IDS_MOTION_SENSORS_INFOBAR_TEXT;
       break;
     case RequestType::kStorageAccess:
       // The SA prompt does not currently bold any part of its message.
@@ -202,10 +192,6 @@ bool PermissionRequest::IsEmbeddedPermissionElementInitiated() const {
 
 bool PermissionRequest::IsGeolocationElementInitiated() const {
   return data_->IsGeolocationElementInitiated();
-}
-
-bool PermissionRequest::IsEligibleForHeuristicAutoGrant() const {
-  return data_->IsEligibleForHeuristicAutoGrant();
 }
 
 std::optional<gfx::Rect> PermissionRequest::GetAnchorElementPosition() const {
@@ -311,22 +297,14 @@ std::optional<std::u16string> PermissionRequest::GetRequestChipText(
          IDS_PERMISSIONS_PERMISSION_ALLOWED_ONCE_CONFIRMATION,
          IDS_PERMISSIONS_POINTER_LOCK_NOT_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT}},
        {RequestType::kSensors,
-        {AreGenericSensorExtraClassesEnabled()
-             ? IDS_MOTION_AND_LIGHT_SENSORS_PERMISSION_CHIP
-             : IDS_MOTION_SENSORS_PERMISSION_CHIP,
+        {IDS_MOTION_SENSORS_PERMISSION_CHIP,
          -1 /* QUIET_REQUEST not supported */,
          IDS_PERMISSIONS_PERMISSION_ALLOWED_CONFIRMATION,
          IDS_PERMISSIONS_PERMISSION_ALLOWED_ONCE_CONFIRMATION,
          IDS_PERMISSIONS_PERMISSION_NOT_ALLOWED_CONFIRMATION,
-         AreGenericSensorExtraClassesEnabled()
-             ? IDS_PERMISSIONS_MOTION_AND_LIGHT_SENSORS_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT
-             : IDS_PERMISSIONS_MOTION_SENSORS_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT,
-         AreGenericSensorExtraClassesEnabled()
-             ? IDS_PERMISSIONS_MOTION_AND_LIGHT_SENSORS_ALLOWED_ONCE_CONFIRMATION_SCREENREADER_ANNOUNCEMENT
-             : IDS_PERMISSIONS_MOTION_SENSORS_ALLOWED_ONCE_CONFIRMATION_SCREENREADER_ANNOUNCEMENT,
-         AreGenericSensorExtraClassesEnabled()
-             ? IDS_PERMISSIONS_MOTION_AND_LIGHT_SENSORS_NOT_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT
-             : IDS_PERMISSIONS_MOTION_SENSORS_NOT_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT}},
+         IDS_PERMISSIONS_MOTION_SENSORS_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT,
+         IDS_PERMISSIONS_MOTION_SENSORS_ALLOWED_ONCE_CONFIRMATION_SCREENREADER_ANNOUNCEMENT,
+         IDS_PERMISSIONS_MOTION_SENSORS_NOT_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT}},
        {RequestType::kStorageAccess,
         {IDS_SAA_PERMISSION_CHIP, -1,
          IDS_PERMISSIONS_PERMISSION_ALLOWED_CONFIRMATION, -1,
@@ -419,9 +397,7 @@ std::u16string PermissionRequest::GetMessageTextFragment() const {
       message_id = IDS_NOTIFICATION_PERMISSIONS_FRAGMENT;
       break;
     case RequestType::kSensors:
-      message_id = AreGenericSensorExtraClassesEnabled()
-                       ? IDS_MOTION_AND_LIGHT_SENSORS_PERMISSION_FRAGMENT
-                       : IDS_MOTION_SENSORS_PERMISSION_FRAGMENT;
+      message_id = IDS_MOTION_SENSORS_PERMISSION_FRAGMENT;
       break;
     case RequestType::kPointerLock:
       message_id = IDS_POINTER_LOCK_PERMISSIONS_FRAGMENT;
@@ -499,10 +475,6 @@ void PermissionRequest::Cancelled(bool is_final_decision) {
   }
 }
 
-PermissionRequestGestureType PermissionRequest::GetGestureType() const {
-  return PermissionUtil::GetGestureType(data_->user_gesture);
-}
-
 const std::vector<std::string>&
 PermissionRequest::GetRequestedAudioCaptureDeviceIds() const {
   return data_->requested_audio_capture_device_ids;
@@ -546,23 +518,6 @@ void PermissionRequest::SetEmbeddedPermissionElementInitiatedForTesting(
     data_->embedded_permission_request_descriptor =
         blink::mojom::EmbeddedPermissionRequestDescriptor::New();
   }
-}
-
-bool PermissionRequest::IsSourceSubscribedToPermissionChangeEvent(
-    content::PermissionController* controller) const {
-  DCHECK(controller);
-  content::RenderFrameHost* rfh =
-      content::RenderFrameHost::FromID(get_requesting_frame_id());
-
-  if (rfh == nullptr) {
-    return false;
-  }
-
-  blink::PermissionType permission_type =
-      permissions::PermissionUtil::ContentSettingsTypeToPermissionType(
-          GetContentSettingsType());
-
-  return controller->IsSubscribedToPermissionChangeEvent(permission_type, rfh);
 }
 
 }  // namespace permissions

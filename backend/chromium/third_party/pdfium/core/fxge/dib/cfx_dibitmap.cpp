@@ -11,7 +11,6 @@
 #include <memory>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fxcrt/check.h"
 #include "core/fxcrt/check_op.h"
 #include "core/fxcrt/compiler_specific.h"
@@ -127,15 +126,6 @@ size_t CFX_DIBitmap::GetEstimatedImageMemoryBurden() const {
   return result;
 }
 
-#if BUILDFLAG(IS_WIN) || defined(PDF_USE_SKIA)
-RetainPtr<const CFX_DIBitmap> CFX_DIBitmap::RealizeIfNeeded() const {
-  if (GetBuffer().empty()) {
-    return Realize();
-  }
-  return pdfium::WrapRetain(this);
-}
-#endif
-
 void CFX_DIBitmap::Clear(uint32_t color) {
   auto buffer = GetWritableBuffer();
   if (buffer.empty()) {
@@ -181,18 +171,6 @@ void CFX_DIBitmap::Clear(uint32_t color) {
         std::ranges::fill(GetWritableScanlineAs<uint32_t>(row), color);
       }
       break;
-#if defined(PDF_USE_SKIA)
-    case FXDIB_Format::kBgraPremul: {
-      CHECK(CFX_DefaultRenderDevice::UseSkiaRenderer());
-      const FX_BGRA_STRUCT<uint8_t> bgra =
-          PreMultiplyColor(ArgbToBGRAStruct(color));
-      for (int row = 0; row < GetHeight(); row++) {
-        std::ranges::fill(GetWritableScanlineAs<FX_BGRA_STRUCT<uint8_t>>(row),
-                          bgra);
-      }
-      break;
-    }
-#endif  // defined(PDF_USE_SKIA)
   }
 }
 
@@ -406,54 +384,6 @@ bool CFX_DIBitmap::MultiplyAlpha(float alpha) {
   }
   return true;
 }
-
-#if defined(PDF_USE_SKIA)
-uint32_t CFX_DIBitmap::GetPixelForTesting(int x, int y) const {
-  if (!buffer_) {
-    return 0;
-  }
-
-  FX_SAFE_UINT32 offset = x;
-  offset *= GetBPP();
-  offset /= 8;
-  if (!offset.IsValid()) {
-    return 0;
-  }
-
-  auto pos = GetScanline(y).subspan(offset.ValueOrDie());
-  switch (GetFormat()) {
-    case FXDIB_Format::kInvalid:
-      return 0;
-    case FXDIB_Format::k1bppMask: {
-      if ((pos[0]) & (1 << (7 - x % 8))) {
-        return 0xff000000;
-      }
-      return 0;
-    }
-    case FXDIB_Format::k1bppRgb: {
-      if ((pos[0]) & (1 << (7 - x % 8))) {
-        return HasPalette() ? GetPaletteSpan()[1] : 0xffffffff;
-      }
-      return HasPalette() ? GetPaletteSpan()[0] : 0xff000000;
-    }
-    case FXDIB_Format::k8bppMask:
-      return (pos[0]) << 24;
-    case FXDIB_Format::k8bppRgb:
-      return HasPalette() ? GetPaletteSpan()[pos[0]]
-                          : ArgbEncode(0xff, pos[0], pos[0], pos[0]);
-    case FXDIB_Format::kBgr:
-    case FXDIB_Format::kBgrx:
-      return FXARGB_GetDIB(pos.first<4u>()) | 0xff000000;
-    case FXDIB_Format::kBgra:
-      return FXARGB_GetDIB(pos.first<4u>());
-    case FXDIB_Format::kBgraPremul: {
-      // TODO(crbug.com/42271020): Consider testing with
-      // `FXDIB_Format::kBgraPremul`
-      NOTREACHED();
-    }
-  }
-}
-#endif  // defined(PDF_USE_SKIA)
 
 void CFX_DIBitmap::ConvertBGRColorScale(uint32_t forecolor,
                                         uint32_t backcolor) {
@@ -913,9 +843,6 @@ bool CFX_DIBitmap::ConvertFormat(FXDIB_Format dest_format) {
   static constexpr FXDIB_Format kAllowedDestFormats[] = {
       FXDIB_Format::k8bppMask,
       FXDIB_Format::kBgra,
-#if defined(PDF_USE_SKIA)
-      FXDIB_Format::kBgraPremul,
-#endif
       FXDIB_Format::kBgr,
   };
   CHECK(pdfium::Contains(kAllowedDestFormats, dest_format));
@@ -938,27 +865,7 @@ bool CFX_DIBitmap::ConvertFormat(FXDIB_Format dest_format) {
         SetUniformOpaqueAlpha();
         return true;
       }
-#if defined(PDF_USE_SKIA)
-      if (GetFormat() == FXDIB_Format::kBgraPremul) {
-        UnPreMultiply();
-        return true;
-      }
-#endif  // defined(PDF_USE_SKIA)
       break;
-
-#if defined(PDF_USE_SKIA)
-    case FXDIB_Format::kBgraPremul:
-      if (GetFormat() == FXDIB_Format::kBgrx) {
-        SetFormat(FXDIB_Format::kBgraPremul);
-        SetUniformOpaqueAlpha();
-        return true;
-      }
-      if (GetFormat() == FXDIB_Format::kBgra) {
-        PreMultiply();
-        return true;
-      }
-      break;
-#endif  // defined(PDF_USE_SKIA)
 
     default:
       break;
@@ -997,27 +904,3 @@ bool CFX_DIBitmap::ConvertFormat(FXDIB_Format dest_format) {
   SetPitch(dest_pitch);
   return true;
 }
-
-#if defined(PDF_USE_SKIA)
-CFX_DIBitmap::ScopedPremultiplier::ScopedPremultiplier(
-    RetainPtr<CFX_DIBitmap> bitmap)
-    : bitmap_(std::move(bitmap)), do_premultiply_(NeedToPremultiplyBitmap()) {
-  if (do_premultiply_) {
-    CHECK(!bitmap_->IsPremultiplied());
-    bitmap_->PreMultiply();
-  }
-}
-
-CFX_DIBitmap::ScopedPremultiplier::~ScopedPremultiplier() {
-  if (do_premultiply_) {
-    CHECK(bitmap_->IsPremultiplied());
-    bitmap_->UnPreMultiply();
-  }
-}
-
-bool CFX_DIBitmap::ScopedPremultiplier::NeedToPremultiplyBitmap() const {
-  return CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-         bitmap_->GetFormat() == FXDIB_Format::kBgra;
-}
-
-#endif  // defined(PDF_USE_SKIA)

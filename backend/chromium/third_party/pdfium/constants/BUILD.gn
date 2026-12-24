@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("../pdfium.gni")
-
 source_set("constants") {
   sources = [
     "access_permissions.h",

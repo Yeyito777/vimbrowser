@@ -32,9 +32,9 @@ class CFFL_InteractiveFormFiller final : public IPWL_FillerNotify {
     virtual void OnSetFieldInputFocus(const WideString& text) = 0;
     virtual void OnCalculate(ObservedPtr<CPDFSDK_Annot>& pAnnot) = 0;
     virtual void OnFormat(ObservedPtr<CPDFSDK_Annot>& pAnnot) = 0;
-    virtual void Invalidate(IPDF_Page* pPage, const FX_RECT& rect) = 0;
-    virtual CPDFSDK_PageView* GetOrCreatePageView(IPDF_Page* pPage) = 0;
-    virtual CPDFSDK_PageView* GetPageView(IPDF_Page* pPage) = 0;
+    virtual void Invalidate(CPDF_Page* pPage, const FX_RECT& rect) = 0;
+    virtual CPDFSDK_PageView* GetOrCreatePageView(CPDF_Page* pPage) = 0;
+    virtual CPDFSDK_PageView* GetPageView(CPDF_Page* pPage) = 0;
     virtual CFX_Timer::HandlerIface* GetTimerHandler() = 0;
     virtual CPDFSDK_Annot* GetFocusAnnot() const = 0;
     virtual bool SetFocusAnnot(ObservedPtr<CPDFSDK_Annot>& pAnnot) = 0;
@@ -114,9 +114,9 @@ class CFFL_InteractiveFormFiller final : public IPWL_FillerNotify {
 
   // Wrapper methods for CallbackIface
   void OnSetFieldInputFocus(const WideString& text);
-  void Invalidate(IPDF_Page* pPage, const FX_RECT& rect);
-  CPDFSDK_PageView* GetOrCreatePageView(IPDF_Page* pPage);
-  CPDFSDK_PageView* GetPageView(IPDF_Page* pPage);
+  void Invalidate(CPDF_Page* pPage, const FX_RECT& rect);
+  CPDFSDK_PageView* GetOrCreatePageView(CPDF_Page* pPage);
+  CPDFSDK_PageView* GetPageView(CPDF_Page* pPage);
   CFX_Timer::HandlerIface* GetTimerHandler();
   void OnChange();
 
@@ -184,22 +184,6 @@ class CFFL_InteractiveFormFiller final : public IPWL_FillerNotify {
                       Mask<FWL_EVENTFLAG> nFlag) override;
   bool OnPopupPostOpen(const PerWindowData* pAttached,
                        Mask<FWL_EVENTFLAG> nFlag) override;
-
-#ifdef PDF_ENABLE_XFA
-  void SetFocusAnnotTab(CPDFSDK_Widget* pWidget, bool bSameField, bool bNext);
-  bool OnClick(ObservedPtr<CPDFSDK_Widget>& pWidget,
-               const CPDFSDK_PageView* pPageView,
-               Mask<FWL_EVENTFLAG> nFlag);
-  bool OnFull(ObservedPtr<CPDFSDK_Widget>& pAnnot,
-              const CPDFSDK_PageView* pPageView,
-              Mask<FWL_EVENTFLAG> nFlag);
-  bool OnPreOpen(ObservedPtr<CPDFSDK_Widget>& pWidget,
-                 const CPDFSDK_PageView* pPageView,
-                 Mask<FWL_EVENTFLAG> nFlag);
-  bool OnPostOpen(ObservedPtr<CPDFSDK_Widget>& pWidget,
-                  const CPDFSDK_PageView* pPageView,
-                  Mask<FWL_EVENTFLAG> nFlag);
-#endif  // PDF_ENABLE_XFA
 
   bool IsFillingAllowed(CPDFSDK_Widget* pWidget) const;
   CFFL_FormField* GetFormField(CPDFSDK_Widget* pWidget);

@@ -38,10 +38,6 @@
 
 namespace gpu {
 
-namespace {
-
-}  // namespace
-
 VulkanPhysicalDeviceProperties::VulkanPhysicalDeviceProperties() = default;
 
 VulkanPhysicalDeviceProperties::VulkanPhysicalDeviceProperties(
@@ -176,7 +172,7 @@ bool CheckVulkanCompatibilities(
 
   // If Chrome and ANGLE share the same VkQueue, they can share vulkan
   // resource without those extensions.
-  if (!base::FeatureList::IsEnabled(features::kVulkanFromANGLE)) {
+  {
     // If both Vulkan and GL are using native GPU (non swiftshader), check
     // necessary extensions for GL and Vulkan interop.
     const auto extensions = gfx::MakeExtensionSet(gpu_info.gl_extensions);

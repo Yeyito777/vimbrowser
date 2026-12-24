@@ -11,7 +11,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/values.h"
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
-#include "components/ntp_tiles/features.h"
 #include "components/ntp_tiles/pref_names.h"
 #include "components/policy/core/browser/policy_error_map.h"
 #include "components/policy/core/common/policy_map.h"
@@ -34,8 +33,7 @@ bool IsNTPEnterpriseShortcutsEnabled() {
   // feature stack is fully initialized. The instance check ensures that the
   // final decision is delayed until all features are initialized, without any
   // other downstream effect.
-  return base::FeatureList::GetInstance() &&
-         base::FeatureList::IsEnabled(ntp_tiles::kNtpEnterpriseShortcuts);
+  return base::FeatureList::GetInstance();
 }
 
 // Converts a shortcuts policy entry `policy_dict` into a dictionary to be

@@ -465,7 +465,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void SetNeedsRedrawForScrollbarAnimation() override;
   ScrollbarSet ScrollbarsFor(ElementId scroll_element_id) const override;
   void DidChangeScrollbarVisibility() override;
-  bool IsFluentOverlayScrollbar() const override;
 
   // LayerTreeFrameSinkClient implementation.
   void SetBeginFrameSource(viz::BeginFrameSource* source) override;

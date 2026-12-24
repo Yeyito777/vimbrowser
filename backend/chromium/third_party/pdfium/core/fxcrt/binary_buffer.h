@@ -39,7 +39,6 @@ class BinaryBuffer {
   void EstimateSize(size_t size);
   void AppendSpan(pdfium::span<const uint8_t> span);
   void AppendString(const ByteString& str);
-  void AppendUint8(uint8_t value);
   void AppendUint16(uint16_t value);
   void AppendUint32(uint32_t value);
   void AppendDouble(double value);

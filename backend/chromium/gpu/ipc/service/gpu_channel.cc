@@ -12,7 +12,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 
-
 #include <algorithm>
 #include <set>
 #include <vector>
@@ -69,17 +68,11 @@
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_utils.h"
 
-
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
 #endif  // BUILDFLAG(IS_OZONE)
 
 namespace gpu {
-
-namespace {
-
-
-}  // namespace
 
 // This filter does the following:
 // - handles the Nop message used for verifying sync tokens on the IO thread
@@ -99,13 +92,8 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelMessageFilter
   GpuChannelMessageFilter(const GpuChannelMessageFilter&) = delete;
   GpuChannelMessageFilter& operator=(const GpuChannelMessageFilter&) = delete;
 
-  // Called from the GpuChannel thread to bind a GpuChannel receiver and begin
-  // receiving and dispatching messages.
-  void Start(mojo::PendingReceiver<mojom::GpuChannel> receiver);
-
-  // Called from the GpuChannel thread to forcibly disconnect the GpuChannel
-  // receiver and cease all scheduling on behalf of it. Must be called
-  // before releasing the GpuChannel's reference to this object.
+  // Called from the GpuChannel thread to cease all scheduling on behalf of it.
+  // Must be called before releasing the GpuChannel's reference to this object.
   void Stop();
 
   // Called when scheduler is enabled.
@@ -116,18 +104,12 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelMessageFilter
 
   void BindGpuChannel(
       mojo::PendingAssociatedReceiver<mojom::GpuChannel> receiver) {
-    DCHECK(std::holds_alternative<AssociatedReceiver>(receiver_))
-        << "This method for binding can only be used when GpuChannel is "
-           "channel-associated";
-    std::get<AssociatedReceiver>(receiver_).Bind(std::move(receiver));
+    receiver_.Bind(std::move(receiver));
   }
 
  private:
   friend class base::RefCountedThreadSafe<GpuChannelMessageFilter>;
   ~GpuChannelMessageFilter() override;
-
-  void BindOnIoThread(mojo::PendingReceiver<mojom::GpuChannel> receiver);
-  void DisconnectOnIoThread();
 
   SequenceId GetSequenceId(int32_t route_id) const;
 
@@ -193,12 +175,9 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelMessageFilter
 
   bool allow_process_kill_for_testing_ = false;
 
-  std::optional<mojo::SharedMemoryVersionController> shared_memory_controller_;
+  mojo::SharedMemoryVersionController shared_memory_controller_;
 
-  using Receiver = mojo::Receiver<mojom::GpuChannel>;
-  using AssociatedReceiver = mojo::AssociatedReceiver<mojom::GpuChannel>;
-  std::variant<Receiver, AssociatedReceiver> receiver_{
-      std::in_place_type<AssociatedReceiver>, this};
+  mojo::AssociatedReceiver<mojom::GpuChannel> receiver_{this};
 };
 
 GpuChannelMessageFilter::GpuChannelMessageFilter(
@@ -219,27 +198,10 @@ GpuChannelMessageFilter::GpuChannelMessageFilter(
   allow_process_kill_for_testing_ = gpu_channel->gpu_channel_manager()
                                         ->gpu_preferences()
                                         .enable_gpu_benchmarking_extension;
-
-  if (base::FeatureList::IsEnabled(
-          features::kConditionallySkipGpuChannelFlush)) {
-    shared_memory_controller_.emplace();
-  }
-
-  if (features::IsLegacyIpcDisabled()) {
-    receiver_.emplace<Receiver>(this);
-  }
 }
 
 GpuChannelMessageFilter::~GpuChannelMessageFilter() {
   DCHECK(!gpu_channel_);
-}
-
-void GpuChannelMessageFilter::Start(
-    mojo::PendingReceiver<mojom::GpuChannel> receiver) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  io_task_runner_->PostTask(
-      FROM_HERE, base::BindOnce(&GpuChannelMessageFilter::BindOnIoThread, this,
-                                std::move(receiver)));
 }
 
 void GpuChannelMessageFilter::Stop() {
@@ -250,33 +212,6 @@ void GpuChannelMessageFilter::Stop() {
   }
   gpu_channel_ = nullptr;
   scheduler_ = nullptr;
-  if (features::IsLegacyIpcDisabled()) {
-    io_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&GpuChannelMessageFilter::DisconnectOnIoThread, this));
-  }
-}
-
-void GpuChannelMessageFilter::BindOnIoThread(
-    mojo::PendingReceiver<mojom::GpuChannel> receiver) {
-  DCHECK(std::holds_alternative<Receiver>(receiver_))
-      << "This method for binding can only be used when GpuChannel is not "
-         "channel-associated";
-  std::get<Receiver>(receiver_).Bind(std::move(receiver));
-  std::get<Receiver>(receiver_).set_disconnect_handler(base::BindOnce(
-      &GpuChannelMessageFilter::DisconnectOnIoThread, base::Unretained(this)));
-}
-
-void GpuChannelMessageFilter::DisconnectOnIoThread() {
-  std::visit([](auto& receiver) { receiver.reset(); }, receiver_);
-  base::AutoLock lock(gpu_channel_lock_);
-  if (!gpu_channel_) {
-    return;
-  }
-
-  main_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&gpu::GpuChannel::Destroy, gpu_channel_->AsWeakPtr()));
 }
 
 void GpuChannelMessageFilter::AddRoute(int32_t route_id,
@@ -365,10 +300,8 @@ void GpuChannelMessageFilter::FlushDeferredRequests(
 
   scheduler_->ScheduleTasks(std::move(tasks));
 
-  if (shared_memory_controller_) {
-    // Update version shared with clients.
-    shared_memory_controller_->SetVersion(flushed_deferred_message_id);
-  }
+  // Update version shared with clients.
+  shared_memory_controller_.SetVersion(flushed_deferred_message_id);
 }
 
 void GpuChannelMessageFilter::CreateGpuMemoryBuffer(
@@ -407,11 +340,7 @@ void GpuChannelMessageFilter::CrashForTesting() {
     return;
   }
 
-  std::visit(
-      [](auto& receiver) {
-        receiver.ReportBadMessage("CrashForTesting is a test-only API");
-      },
-      receiver_);
+  receiver_.ReportBadMessage("CrashForTesting is a test-only API");
 }
 
 void GpuChannelMessageFilter::TerminateForTesting() {
@@ -419,11 +348,7 @@ void GpuChannelMessageFilter::TerminateForTesting() {
     base::Process::TerminateCurrentProcessImmediately(0);
   }
 
-  std::visit(
-      [](auto& receiver) {
-        receiver.ReportBadMessage("TerminateForTesting is a test-only API");
-      },
-      receiver_);
+  receiver_.ReportBadMessage("TerminateForTesting is a test-only API");
 }
 
 void GpuChannelMessageFilter::GetChannelToken(
@@ -433,8 +358,7 @@ void GpuChannelMessageFilter::GetChannelToken(
 
 void GpuChannelMessageFilter::GetSharedMemoryForFlushId(
     GetSharedMemoryForFlushIdCallback callback) {
-  CHECK(shared_memory_controller_);
-  std::move(callback).Run(shared_memory_controller_->GetSharedMemoryRegion());
+  std::move(callback).Run(shared_memory_controller_.GetSharedMemoryRegion());
 }
 
 void GpuChannelMessageFilter::Flush(FlushCallback callback) {
@@ -450,7 +374,7 @@ void GpuChannelMessageFilter::CreateCommandBuffer(
     CreateCommandBufferCallback callback) {
   base::AutoLock auto_lock(gpu_channel_lock_);
   if (!gpu_channel_) {
-    std::visit([](auto& receiver) { receiver.reset(); }, receiver_);
+    receiver_.reset();
     return;
   }
 
@@ -469,7 +393,7 @@ void GpuChannelMessageFilter::DestroyCommandBuffer(
     DestroyCommandBufferCallback callback) {
   base::AutoLock auto_lock(gpu_channel_lock_);
   if (!gpu_channel_) {
-    std::visit([](auto& receiver) { receiver.reset(); }, receiver_);
+    receiver_.reset();
     return;
   }
 
@@ -479,7 +403,6 @@ void GpuChannelMessageFilter::DestroyCommandBuffer(
                      gpu_channel_->AsWeakPtr(), routing_id),
       std::move(callback));
 }
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 void GpuChannelMessageFilter::CopyNativeGmbToSharedMemoryAsync(
@@ -507,7 +430,7 @@ void GpuChannelMessageFilter::WaitForTokenInRange(
     WaitForTokenInRangeCallback callback) {
   base::AutoLock lock(gpu_channel_lock_);
   if (!gpu_channel_) {
-    std::visit([](auto& receiver) { receiver.reset(); }, receiver_);
+    receiver_.reset();
     return;
   }
   main_task_runner_->PostTask(
@@ -527,7 +450,7 @@ void GpuChannelMessageFilter::WaitForGetOffsetInRange(
     WaitForGetOffsetInRangeCallback callback) {
   base::AutoLock lock(gpu_channel_lock_);
   if (!gpu_channel_) {
-    std::visit([](auto& receiver) { receiver.reset(); }, receiver_);
+    receiver_.reset();
     return;
   }
   main_task_runner_->PostTask(
@@ -544,7 +467,6 @@ GpuChannel::GpuChannel(
     const base::UnguessableToken& channel_token,
     Scheduler* scheduler,
     SyncPointManager* sync_point_manager,
-    scoped_refptr<gl::GLShareGroup> share_group,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
     int32_t client_id,
@@ -558,7 +480,6 @@ GpuChannel::GpuChannel(
       client_tracing_id_(client_tracing_id),
       task_runner_(task_runner),
       io_task_runner_(io_task_runner),
-      share_group_(share_group),
       is_gpu_host_(is_gpu_host),
       enable_extra_handles_validation_(enable_extra_handles_validation),
       filter_(base::MakeRefCounted<GpuChannelMessageFilter>(
@@ -576,7 +497,6 @@ GpuChannel::~GpuChannel() {
   // Clear stubs first because of dependencies.
   stubs_.clear();
 
-
   // Stop receiving messages, and scheduling tasks.
   filter_->Stop();
 
@@ -589,7 +509,6 @@ std::unique_ptr<GpuChannel> GpuChannel::Create(
     const base::UnguessableToken& channel_token,
     Scheduler* scheduler,
     SyncPointManager* sync_point_manager,
-    scoped_refptr<gl::GLShareGroup> share_group,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
     int32_t client_id,
@@ -598,19 +517,14 @@ std::unique_ptr<GpuChannel> GpuChannel::Create(
     bool enable_extra_handles_validation) {
   auto gpu_channel = base::WrapUnique(new GpuChannel(
       gpu_channel_manager, channel_token, scheduler, sync_point_manager,
-      std::move(share_group), std::move(task_runner), std::move(io_task_runner),
-      client_id, client_tracing_id, is_gpu_host,
-      enable_extra_handles_validation));
+      std::move(task_runner), std::move(io_task_runner), client_id,
+      client_tracing_id, is_gpu_host, enable_extra_handles_validation));
 
   if (!gpu_channel->CreateSharedImageStub()) {
     LOG(ERROR) << "GpuChannel: Failed to create SharedImageStub";
     return nullptr;
   }
   return gpu_channel;
-}
-
-void GpuChannel::Start(mojo::ScopedMessagePipeHandle pipe) {
-  filter_->Start(mojo::PendingReceiver<mojom::GpuChannel>(std::move(pipe)));
 }
 
 void GpuChannel::Stop() {
@@ -760,8 +674,6 @@ bool GpuChannel::CreateSharedImageStub() {
   return true;
 }
 
-
-
 // Helper to ensure CreateCommandBuffer below always invokes its response
 // callback.
 class ScopedCreateCommandBufferResponder {
@@ -892,8 +804,6 @@ void GpuChannel::DestroyCommandBuffer(int32_t route_id) {
 
   RemoveRoute(route_id);
 }
-
-
 
 std::optional<gpu::GpuDiskCacheHandle> GpuChannel::GetCacheHandleForType(
     gpu::GpuDiskCacheType type) {

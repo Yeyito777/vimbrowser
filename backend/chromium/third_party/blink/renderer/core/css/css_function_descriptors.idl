@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 // https://drafts.csswg.org/css-mixins-1/#cssfunctiondescriptors
-[Exposed=Window, RuntimeEnabled=CSSFunctions]
+[Exposed=Window]
 interface CSSFunctionDescriptors : CSSStyleDeclaration {
   [SetterCallWith=ExecutionContext, RaisesException=Setter] attribute CSSOMString result;
 };

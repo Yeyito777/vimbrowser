@@ -61,7 +61,6 @@
 #include "components/power_monitor/make_power_monitor_device_source.h"
 #include "components/services/storage/dom_storage/storage_area_impl.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "components/variations/fake_crash.h"
 #include "components/viz/host/compositing_mode_reporter_impl.h"
 #include "components/viz/host/gpu_host_impl.h"
 #include "components/viz/host/host_frame_sink_manager.h"
@@ -147,7 +146,6 @@
 #include "skia/ext/skia_memory_dump_provider.h"
 #include "sql/sql_memory_dump_provider.h"
 #include "ui/base/clipboard/clipboard.h"
-#include "ui/display/display_features.h"
 #include "ui/gfx/font_render_params.h"
 #include "ui/gfx/switches.h"
 
@@ -833,8 +831,6 @@ int BrowserMainLoop::PreMainMessageLoopRun() {
             GetRelatedWebsiteSetSwitch()));
   }
 
-  variations::MaybeScheduleFakeCrash();
-
   // Unretained(this) is safe as the main message loop expected to run it is
   // stopped before ~BrowserMainLoop (in the event the message loop doesn't
   // reach idle before that point).
@@ -1161,7 +1157,7 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
   if (should_post_task_to_launch_gpu_process) {
     TRACE_EVENT_INSTANT0("gpu", "Post task to launch GPU process",
                          TRACE_EVENT_SCOPE_THREAD);
-    GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED, true /* force_create */);
+    GpuProcessHost::Get();
   }
 
   if (MediaKeysListenerManager::IsMediaKeysListenerManagerEnabled()) {

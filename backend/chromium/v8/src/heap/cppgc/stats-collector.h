@@ -122,7 +122,6 @@ class V8_EXPORT_PRIVATE StatsCollector final {
         0};
 
     size_t epoch = -1;
-    CollectionType collection_type = CollectionType::kMajor;
     MarkingType marking_type = MarkingType::kAtomic;
     SweepingType sweeping_type = SweepingType::kAtomic;
     IsForcedGC is_forced_gc = IsForcedGC::kNotForced;
@@ -137,12 +136,11 @@ class V8_EXPORT_PRIVATE StatsCollector final {
   static_assert(false, "CPPGC_CASE macro is already defined");
 #endif
 
-  constexpr static const char* GetScopeName(ScopeId id, CollectionType type) {
+  constexpr static const char* GetScopeName(ScopeId id) {
     switch (id) {
-#define CPPGC_CASE(name)                                   \
-  case k##name:                                            \
-    return type == CollectionType::kMajor ? "CppGC." #name \
-                                          : "CppGC." #name ".Minor";
+#define CPPGC_CASE(name) \
+  case k##name:          \
+    return "CppGC." #name;
       CPPGC_FOR_ALL_HISTOGRAM_SCOPES(CPPGC_CASE)
       CPPGC_FOR_ALL_SCOPES(CPPGC_CASE)
 #undef CPPGC_CASE
@@ -151,13 +149,11 @@ class V8_EXPORT_PRIVATE StatsCollector final {
     }
   }
 
-  constexpr static const char* GetScopeName(ConcurrentScopeId id,
-                                            CollectionType type) {
+  constexpr static const char* GetScopeName(ConcurrentScopeId id) {
     switch (id) {
-#define CPPGC_CASE(name)                                   \
-  case k##name:                                            \
-    return type == CollectionType::kMajor ? "CppGC." #name \
-                                          : "CppGC." #name ".Minor";
+#define CPPGC_CASE(name) \
+  case k##name:          \
+    return "CppGC." #name;
       CPPGC_FOR_ALL_HISTOGRAM_CONCURRENT_SCOPES(CPPGC_CASE)
       CPPGC_FOR_ALL_CONCURRENT_SCOPES(CPPGC_CASE)
 #undef CPPGC_CASE
@@ -291,12 +287,8 @@ class V8_EXPORT_PRIVATE StatsCollector final {
 
   void NotifySafePointForTesting();
 
-  // Indicates a new garbage collection cycle. The phase is optional and is only
-  // used for major GC when generational GC is enabled.
-  void NotifyUnmarkingStarted(CollectionType);
-  // Indicates a new minor garbage collection cycle or a major, if generational
-  // GC is not enabled.
-  void NotifyMarkingStarted(CollectionType, MarkingType, IsForcedGC);
+  // Indicates a new garbage collection cycle.
+  void NotifyMarkingStarted(MarkingType, IsForcedGC);
   // Indicates that marking of the current garbage collection cycle is
   // completed.
   void NotifyMarkingCompleted(size_t marked_bytes);
@@ -344,7 +336,6 @@ class V8_EXPORT_PRIVATE StatsCollector final {
  private:
   enum class GarbageCollectionState : uint8_t {
     kNotRunning,
-    kUnmarking,
     kMarking,
     kSweeping
   };
@@ -457,9 +448,7 @@ template <StatsCollector::TraceCategory trace_category,
           StatsCollector::ScopeContext scope_category>
 void StatsCollector::InternalScope<trace_category,
                                    scope_category>::StartTraceImpl() {
-  TRACE_EVENT_BEGIN0(
-      TraceCategory(),
-      GetScopeName(scope_id_, stats_collector_->current_.collection_type));
+  TRACE_EVENT_BEGIN0(TraceCategory(), GetScopeName(scope_id_));
 }
 
 template <StatsCollector::TraceCategory trace_category,
@@ -467,10 +456,7 @@ template <StatsCollector::TraceCategory trace_category,
 template <typename Value1>
 void StatsCollector::InternalScope<
     trace_category, scope_category>::StartTraceImpl(const char* k1, Value1 v1) {
-  TRACE_EVENT_BEGIN1(
-      TraceCategory(),
-      GetScopeName(scope_id_, stats_collector_->current_.collection_type), k1,
-      v1);
+  TRACE_EVENT_BEGIN1(TraceCategory(), GetScopeName(scope_id_), k1, v1);
 }
 
 template <StatsCollector::TraceCategory trace_category,
@@ -479,10 +465,7 @@ template <typename Value1, typename Value2>
 void StatsCollector::InternalScope<
     trace_category, scope_category>::StartTraceImpl(const char* k1, Value1 v1,
                                                     const char* k2, Value2 v2) {
-  TRACE_EVENT_BEGIN2(
-      TraceCategory(),
-      GetScopeName(scope_id_, stats_collector_->current_.collection_type), k1,
-      v1, k2, v2);
+  TRACE_EVENT_BEGIN2(TraceCategory(), GetScopeName(scope_id_), k1, v1, k2, v2);
 }
 
 template <StatsCollector::TraceCategory trace_category,
@@ -490,9 +473,8 @@ template <StatsCollector::TraceCategory trace_category,
 void StatsCollector::InternalScope<trace_category,
                                    scope_category>::StopTraceImpl() {
   TRACE_EVENT_END2(
-      TraceCategory(),
-      GetScopeName(scope_id_, stats_collector_->current_.collection_type),
-      "epoch", stats_collector_->current_.epoch, "forced",
+      TraceCategory(), GetScopeName(scope_id_), "epoch",
+      stats_collector_->current_.epoch, "forced",
       stats_collector_->current_.is_forced_gc == IsForcedGC::kForced);
 }
 

@@ -88,11 +88,6 @@ component("platform") {
   }
 
   if (has_native_accessibility) {
-    sources += [
-      "ax_platform_text_boundary.cc",
-      "ax_platform_text_boundary.h",
-    ]
-
     if (is_mac) {
       sources += [
         "ax_event_intent_mac.h",
@@ -141,9 +136,6 @@ component("platform") {
 
       configs += [ "//build/config/linux/atspi2" ]
 
-      # ax_platform_text_boundary.h includes atk.h, so ATK is needed
-      # as a public config to ensure anything that includes this is
-      # able to find atk.h.
       public_configs = [ "//build/config/linux/atk" ]
 
       if (use_glib) {

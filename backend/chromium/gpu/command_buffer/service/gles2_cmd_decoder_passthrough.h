@@ -202,33 +202,10 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   GLCapabilities GetGLCapabilities() override;
 
   // Restores all of the decoder GL state.
-  void RestoreState(const ContextState* prev_state) override;
 
   // Restore States.
-  void RestoreActiveTexture() const override;
-  void RestoreAllTextureUnitAndSamplerBindings(
-      const ContextState* prev_state) const override;
-  void RestoreActiveTextureUnitBinding(unsigned int target) const override;
-  void RestoreBufferBinding(unsigned int target) override;
-  void RestoreBufferBindings() const override;
-  void RestoreFramebufferBindings() const override;
-  void RestoreRenderbufferBindings() override;
-  void RestoreGlobalState() const override;
-  void RestoreProgramBindings() const override;
-  void RestoreTextureState(unsigned service_id) override;
-  void RestoreTextureUnitBindings(unsigned unit) const override;
-  void RestoreVertexAttribArray(unsigned index) override;
-  void RestoreAllExternalTextureBindingsIfNeeded() override;
-  void RestoreDeviceWindowRectangles() const override;
-
-  void ClearAllAttributes() const override;
-  void RestoreAllAttributes() const override;
-
-  void SetIgnoreCachedStateForTest(bool ignore) override;
-  void SetForceShaderNameHashingForTest(bool force) override;
 
   // Gets the QueryManager for this context.
-  QueryManager* GetQueryManager() override;
 
   // Set a callback to be called when a query is complete.
   void SetQueryCallback(unsigned int query_client_id,
@@ -256,11 +233,8 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
 
   bool GetServiceTextureId(uint32_t client_texture_id,
                            uint32_t* service_texture_id) override;
-  TextureBase* GetTextureBase(uint32_t client_id) override;
 
   ErrorState* GetErrorState() override;
-
-  void BindFramebuffer(unsigned target, uint32_t service_id) const override;
 
   void WaitForReadPixels(base::OnceClosure callback) override;
 
@@ -286,23 +260,12 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   void BeginDecoding() override;
   void EndDecoding() override;
 
-  const ContextState* GetContextState() override;
-
   void OnDebugMessage(GLenum source,
                       GLenum type,
                       GLuint id,
                       GLenum severity,
                       GLsizei length,
                       const GLchar* message);
-
-  GLsizeiptr BlobCacheGet(const void* key,
-                          GLsizeiptr key_size,
-                          void* value,
-                          GLsizeiptr value_size);
-  void BlobCacheSet(const void* key,
-                    GLsizeiptr key_size,
-                    const void* value,
-                    GLsizeiptr value_size);
 
   const FeatureInfo::FeatureFlags& features() const {
     return feature_info_->feature_flags();

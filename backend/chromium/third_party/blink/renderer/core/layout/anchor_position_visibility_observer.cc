@@ -39,9 +39,7 @@ void AnchorPositionVisibilityObserver::MonitorAnchor(const Element* anchor) {
       for (auto* anchor_container = anchor_object->Container();
            anchor_container && anchor_container != anchored_container;
            anchor_container = anchor_container->Container()) {
-        if (!RuntimeEnabledFeatures::
-                PositionVisibilityIgnoreNonClipAncestorsEnabled() ||
-            anchor_container->ShouldClipOverflowAlongEitherAxis()) {
+        if (anchor_container->ShouldClipOverflowAlongEitherAxis()) {
           intersection_root = anchor_container;
         }
       }

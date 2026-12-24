@@ -23,7 +23,6 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/host_indexed_content_settings.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -159,8 +158,7 @@ void CookieSettings::SetCookieSettingForUserBypass(
   // Only apply a lifetime outside incognito. In incognito, the duration is
   // inherintly limited.
   if (!is_incognito_) {
-    constraints.set_lifetime(
-        content_settings::features::kUserBypassUIExceptionExpiration.Get());
+    constraints.set_lifetime(base::Days(90));
   }
 
   constraints.set_session_model(mojom::SessionModel::DURABLE);
@@ -321,9 +319,7 @@ bool CookieSettings::ShouldBlockThirdPartyCookiesInternal() const {
   DCHECK(thread_checker_.CalledOnValidThread());
   DCHECK(pref_change_registrar_);
 
-  if (net::cookie_util::IsForceThirdPartyCookieBlockingEnabled() ||
-      base::FeatureList::IsEnabled(
-          content_settings::features::kTrackingProtection3pcd)) {
+  if (net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
     return true;
   }
 
@@ -340,10 +336,7 @@ bool CookieSettings::ShouldBlockThirdPartyCookiesInternal() const {
 }
 
 bool CookieSettings::MitigationsEnabledFor3pcdInternal() const {
-  return (base::FeatureList::IsEnabled(
-              content_settings::features::kTrackingProtection3pcd) &&
-          !is_incognito_) ||
-         net::cookie_util::IsForceThirdPartyCookieBlockingEnabled();
+  return net::cookie_util::IsForceThirdPartyCookieBlockingEnabled();
 }
 
 void CookieSettings::OnContentSettingChanged(
@@ -362,28 +355,8 @@ void CookieSettings::OnContentSettingChanged(
   }
 }
 
-void CookieSettings::OnMitigationsEnabledChanged() {
-  bool new_mitigations_enabled_for_3pcd = MitigationsEnabledFor3pcdInternal();
-  {
-    base::AutoLock auto_lock(lock_);
-    if (mitigations_enabled_for_3pcd_ == new_mitigations_enabled_for_3pcd) {
-      return;
-    }
-    mitigations_enabled_for_3pcd_ = new_mitigations_enabled_for_3pcd;
-  }
-
-  for (Observer& obs : observers_) {
-    obs.OnMitigationsEnabledFor3pcdChanged(new_mitigations_enabled_for_3pcd);
-  }
-}
-
 void CookieSettings::OnCookiePreferencesChanged() {
   DCHECK(thread_checker_.CalledOnValidThread());
-
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kTrackingProtection3pcd)) {
-    OnMitigationsEnabledChanged();
-  }
 
   bool new_block_third_party_cookies = ShouldBlockThirdPartyCookiesInternal();
   {

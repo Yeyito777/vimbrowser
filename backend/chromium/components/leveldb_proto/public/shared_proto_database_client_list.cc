@@ -12,7 +12,6 @@
 #include "base/metrics/field_trial_params.h"
 
 #include "base/notreached.h"
-#include "components/leveldb_proto/internal/leveldb_proto_feature_list.h"
 
 namespace leveldb_proto {
 
@@ -144,9 +143,6 @@ bool SharedProtoDatabaseClientList::ShouldUseSharedDB(ProtoDbType db_type) {
     if (kBlocklistedDbForSharedImpl[i] == db_type)
       return false;
   }
-
-  if (!base::FeatureList::IsEnabled(kProtoDBSharedMigration))
-    return false;
 
   return true;
 }

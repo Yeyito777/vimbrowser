@@ -51,9 +51,7 @@ SelectionInDOMTree SelectionForUndoStep::AsSelection() const {
   // Guard against concurrent DOM modifications that may have disconnected
   // positions. This prevents crashes when JavaScript callbacks modify DOM
   // during editing operations.
-  if (RuntimeEnabledFeatures::
-          HandleDisconnectedSelectionDuringDOMChangesEnabled() &&
-      (!anchor_.IsConnected() || !focus_.IsConnected())) {
+  if (!anchor_.IsConnected() || !focus_.IsConnected()) {
     // If positions are disconnected, return empty selection
     return SelectionInDOMTree();
   }

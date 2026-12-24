@@ -57,9 +57,6 @@ class CORE_EXPORT HTMLLabelElement final : public HTMLElement {
   String TextContentExcludingLabelable() const;
 
  private:
-  // TODO(crbug.com/452084024): Remove this when the
-  // LabelInteractiveContentCheckBeforeHandler flag is removed
-  bool IsInInteractiveContent(Node*) const;
   bool IsInInteractiveContent(Event&) const;
 
   bool IsInteractiveContent() const override;

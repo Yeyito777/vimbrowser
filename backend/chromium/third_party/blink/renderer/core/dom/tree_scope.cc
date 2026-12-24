@@ -297,13 +297,11 @@ Element* TreeScope::ElementForHitTest(Node* node, HitTestPointType type) const {
 
 CustomElementRegistry* TreeScope::customElementRegistry() const {
   if (custom_element_registry_) {
-    CHECK(RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled());
     DCHECK(!waiting_for_registry_);
     return custom_element_registry_;
   }
 
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() &&
-      waiting_for_registry_) {
+  if (waiting_for_registry_) {
     return nullptr;
   }
 
@@ -319,9 +317,8 @@ CustomElementRegistry* TreeScope::customElementRegistry() const {
 // document node adoption. Otherwise, setting registry on a tree scope with
 // existing registry will fail.
 bool TreeScope::SetCustomElementRegistry(CustomElementRegistry* registry) {
-  if (!RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() ||
-      (custom_element_registry_ &&
-       !custom_element_registry_->IsGlobalRegistry())) {
+  if (custom_element_registry_ &&
+      !custom_element_registry_->IsGlobalRegistry()) {
     return false;
   }
 

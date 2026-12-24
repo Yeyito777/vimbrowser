@@ -82,8 +82,7 @@ void SensorProviderImpl::OnReceiverDisconnected() {
 
 void SensorProviderImpl::GetSensor(mojom::SensorType type,
                                    GetSensorCallback callback) {
-  if (!base::FeatureList::IsEnabled(features::kGenericSensorExtraClasses) &&
-      IsExtraSensorClass(type)) {
+  if (IsExtraSensorClass(type)) {
     std::move(callback).Run(mojom::SensorCreationResult::ERROR_NOT_AVAILABLE,
                             nullptr);
     return;

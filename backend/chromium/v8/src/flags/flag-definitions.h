@@ -2125,14 +2125,6 @@ DEFINE_BOOL(trace_wasm_gdb_remote, false, "trace Webassembly GDB-remote server")
 DEFINE_DEBUG_BOOL(trace_wasm_instances, false,
                   "trace creation and collection of wasm instances")
 
-// Flags for WASM SIMD256 revectorize
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-DEFINE_EXPERIMENTAL_FEATURE(
-    experimental_wasm_revectorize,
-    "enable 128 to 256 bit revectorization for Webassembly SIMD")
-DEFINE_BOOL(trace_wasm_revectorize, false, "trace wasm revectorize")
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
-
 #if V8_TARGET_ARCH_ARM64 || V8_TARGET_ARCH_X64 || V8_TARGET_ARCH_RISCV64 || \
     V8_TARGET_ARCH_LOONG64
 DEFINE_BOOL(wasm_memory64_trap_handling, true,
@@ -2380,14 +2372,6 @@ DEFINE_UINT(minor_gc_task_trigger, 80,
 DEFINE_BOOL(minor_gc_task_with_lower_priority, true,
             "schedules the minor GC task with kUserVisible priority.")
 DEFINE_BOOL(trace_parallel_scavenge, false, "trace parallel scavenge")
-DEFINE_EXPERIMENTAL_FEATURE(
-    cppgc_young_generation,
-    "run young generation garbage collections in Oilpan")
-// CppGC young generation (enables unified young heap) is based on Minor MS.
-DEFINE_IMPLICATION(cppgc_young_generation, minor_ms)
-// Unified young generation disables the unmodified wrapper reclamation
-// optimization.
-DEFINE_NEG_IMPLICATION(cppgc_young_generation, reclaim_unmodified_wrappers)
 DEFINE_BOOL(optimize_gc_for_battery, false, "optimize GC for battery")
 #if defined(V8_ATOMIC_OBJECT_FIELD_WRITES)
 DEFINE_BOOL(concurrent_marking, true, "use concurrent marking")
@@ -2973,9 +2957,6 @@ DEFINE_BOOL(log_colour, ENABLE_LOG_COLOUR,
 // inspector
 DEFINE_BOOL(expose_inspector_scripts, false,
             "expose injected-script-source.js for debugging")
-DEFINE_BOOL(inspector_live_edit, false,
-            "Enable the Debugger.setScriptSource CDP command, otherwise it'll "
-            "always fail with an error")
 
 // execution.cc
 //
@@ -3293,32 +3274,6 @@ DEFINE_BOOL_READONLY(trace_regexp_tier_up, false,
                      "trace regexp tiering up execution (requires "
                      "v8_enable_regexp_diagnostics = true)")
 #endif
-
-DEFINE_EXPERIMENTAL_FEATURE(
-    enable_experimental_regexp_engine,
-    "recognize regexps with 'l' flag, run them on experimental engine")
-DEFINE_BOOL(default_to_experimental_regexp_engine, false,
-            "run regexps with the experimental engine where possible")
-DEFINE_IMPLICATION(default_to_experimental_regexp_engine,
-                   enable_experimental_regexp_engine)
-DEFINE_BOOL(experimental_regexp_engine_capture_group_opt, false,
-            "enable time optimizations for the experimental regexp engine")
-DEFINE_IMPLICATION(experimental_regexp_engine_capture_group_opt,
-                   enable_experimental_regexp_engine)
-DEFINE_UINT64(experimental_regexp_engine_capture_group_opt_max_memory_usage,
-              1024,
-              "maximum memory usage in MB allowed for experimental engine")
-DEFINE_BOOL(trace_experimental_regexp_engine, false,
-            "trace execution of experimental regexp engine")
-
-DEFINE_EXPERIMENTAL_FEATURE(
-    enable_experimental_regexp_engine_on_excessive_backtracks,
-    "fall back to a breadth-first regexp engine on excessive "
-    "backtracking")
-DEFINE_UINT(regexp_backtracks_before_fallback, 50000,
-            "number of backtracks during regexp execution before fall back "
-            "to experimental engine if "
-            "enable_experimental_regexp_engine_on_excessive_backtracks is set")
 
 #if V8_TARGET_ARCH_X64 || V8_TARGET_ARCH_ARM64 || V8_TARGET_ARCH_RISCV32 || \
     V8_TARGET_ARCH_RISCV64
@@ -4080,7 +4035,6 @@ DEFINE_IMPLICATION(disallow_unsafe_flags, enable_sse3)
 DEFINE_IMPLICATION(disallow_unsafe_flags, enable_sse4_1)
 DEFINE_IMPLICATION(disallow_unsafe_flags, enable_sse4_2)
 // Features we don't currently want to fuzz.
-DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, cppgc_young_generation)
 DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, test_only_unsafe)
 
 #undef FLAG

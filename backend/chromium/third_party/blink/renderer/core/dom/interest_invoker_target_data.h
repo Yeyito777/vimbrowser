@@ -30,11 +30,7 @@ class InterestInvokerTargetData final
 
   Element* interestInvoker() { return interest_invoker_; }
 
-  void setInterestInvoker(Element* invoker) {
-    DCHECK(!invoker ||
-           RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled());
-    interest_invoker_ = invoker;
-  }
+  void setInterestInvoker(Element* invoker) { interest_invoker_ = invoker; }
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(interest_invoker_);

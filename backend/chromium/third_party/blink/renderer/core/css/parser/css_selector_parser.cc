@@ -1045,7 +1045,7 @@ PseudoId CSSSelectorParser::ParsePseudoElement(const String& selector_string,
   }
 
   PseudoId pseudo_id = result.GetPseudoId(result.GetPseudoType());
-  if (!PseudoElement::IsWebExposed(pseudo_id, parent)) {
+  if (!PseudoElement::IsWebExposed(pseudo_id)) {
     return kPseudoIdInvalid;
   }
 
@@ -1193,8 +1193,7 @@ bool IsSimpleSelectorValidAfterPseudoElement(
       return true;
     case CSSSelector::kPseudoAfter:
     case CSSSelector::kPseudoBefore:
-      if (simple_selector.GetPseudoType() == CSSSelector::kPseudoMarker &&
-          RuntimeEnabledFeatures::CSSMarkerNestedPseudoElementEnabled()) {
+      if (simple_selector.GetPseudoType() == CSSSelector::kPseudoMarker) {
         return true;
       }
       break;

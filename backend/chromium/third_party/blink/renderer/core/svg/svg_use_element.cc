@@ -220,12 +220,6 @@ void SVGUseElement::UpdateTargetReference() {
     return;
   }
 
-  if (!element_url_.HasFragmentIdentifier() &&
-      !RuntimeEnabledFeatures::
-          AllowSvgUseToReferenceExternalDocumentRootEnabled()) {
-    return;
-  }
-
   if (document_content_ &&
       EqualIgnoringFragmentIdentifier(element_url_, document_content_->Url())) {
     return;
@@ -256,11 +250,7 @@ void SVGUseElement::SvgAttributeChanged(
   if (attr_name == svg_names::kXAttr || attr_name == svg_names::kYAttr ||
       attr_name == svg_names::kWidthAttr ||
       attr_name == svg_names::kHeightAttr) {
-    if (attr_name == svg_names::kXAttr || attr_name == svg_names::kYAttr ||
-        RuntimeEnabledFeatures::
-            CollectWidthAndHeightAsPresentationAttributesForUseEnabled()) {
-      UpdatePresentationAttributeStyle(params.property);
-    }
+    UpdatePresentationAttributeStyle(params.property);
 
     if (SVGElement* instance_root = InstanceRoot()) {
       DCHECK(instance_root->CorrespondingElement());
@@ -627,9 +617,7 @@ void SVGUseElement::ResourceNotifyFinished(
   // This can happen when a resource revalidation causes all observing <use>
   // elements to be notified, but we only want to rebuild the shadow tree when
   // this element has initiated the resource fetch.
-  if (RuntimeEnabledFeatures::
-          SvgPartitionSVGDocumentResourcesInMemoryCacheEnabled() &&
-      !notification_pending_) {
+  if (!notification_pending_) {
     return;
   }
   load_event_delayer_.reset();

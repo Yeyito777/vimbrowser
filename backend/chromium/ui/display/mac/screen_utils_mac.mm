@@ -31,29 +31,11 @@ base::TimeDelta GetNSScreenRefreshInterval(CGDirectDisplayID display_id) {
     interval = base::Seconds(1) * screen.minimumRefreshInterval;
   }
 
-  // For ExternalDisplayLinkMac, we start to use a display link before it's
-  // actually created in the browser. If this NSScreen is invalid, just use a
-  // default value. Viz will be updated again later if anything goes wrong in
-  // the browser.
+  // Without a valid screen, use a default value.
   if (interval.is_positive()) {
     return interval;
   } else {
     return base::Seconds(1) / 60.0;
-  }
-}
-
-void GetNSScreenRefreshIntervalRange(CGDirectDisplayID display_id,
-                                     base::TimeDelta& min_interval,
-                                     base::TimeDelta& max_interval,
-                                     base::TimeDelta& granularity) {
-  NSScreen* screen = GetNSScreenFromDisplayID(display_id);
-
-  if (screen) {
-    min_interval = base::Seconds(1) * screen.minimumRefreshInterval;
-    max_interval = base::Seconds(1) * screen.maximumRefreshInterval;
-    granularity = base::Seconds(1) * screen.displayUpdateGranularity;
-  } else {
-    min_interval = max_interval = granularity = base::Seconds(1) / 60.0;
   }
 }
 

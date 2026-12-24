@@ -441,11 +441,6 @@ std::unique_ptr<CJPX_Decoder> CJPX_Decoder::Create(
   return decoder;
 }
 
-// static
-void CJPX_Decoder::Sycc420ToRgbForTesting(opj_image_t* img) {
-  sycc420_to_rgb(img);
-}
-
 CJPX_Decoder::CJPX_Decoder(ColorSpaceOption option)
     : color_space_option_(option) {}
 

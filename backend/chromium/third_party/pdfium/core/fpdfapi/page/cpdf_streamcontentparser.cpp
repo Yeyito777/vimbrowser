@@ -1530,8 +1530,6 @@ void CPDF_StreamContentParser::Handle_NextLineShowText_Space() {
   Handle_NextLineShowText();
 }
 
-void CPDF_StreamContentParser::Handle_Invalid() {}
-
 void CPDF_StreamContentParser::AddPathPoint(const CFX_PointF& point,
                                             CFX_Path::Point::Type type) {
   // If the path point is the same move as the previous one and neither of them
@@ -1784,14 +1782,3 @@ void CPDF_StreamContentParser::ParsePathObject() {
   }
 }
 
-// static
-ByteStringView CPDF_StreamContentParser::FindKeyAbbreviationForTesting(
-    ByteStringView abbr) {
-  return FindFullName(kInlineKeyAbbr, abbr);
-}
-
-// static
-ByteStringView CPDF_StreamContentParser::FindValueAbbreviationForTesting(
-    ByteStringView abbr) {
-  return FindFullName(kInlineValueAbbr, abbr);
-}

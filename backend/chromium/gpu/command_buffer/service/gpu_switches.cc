@@ -6,17 +6,8 @@
 
 namespace switches {
 
-// Always return success when compiling a shader. Linking will still fail.
-const char kCompileShaderAlwaysSucceeds[]   = "compile-shader-always-succeeds";
-
 // Disable the GL error log limit.
 const char kDisableGLErrorLimit[]           = "disable-gl-error-limit";
-
-// Disable the GLSL translator.
-const char kDisableGLSLTranslator[]         = "disable-glsl-translator";
-
-// Turn off user-defined name hashing in shaders.
-const char kDisableShaderNameHashing[]      = "disable-shader-name-hashing";
 
 // Turn on Logging GPU commands.
 const char kEnableGPUCommandLogging[]       = "enable-gpu-command-logging";
@@ -35,9 +26,6 @@ const char kEnableGPUDriverDebugLogging[] = "enable-gpu-driver-debug-logging";
 // Turn off gpu program caching
 const char kDisableGpuProgramCache[]        = "disable-gpu-program-cache";
 
-// Enforce GL minimums.
-const char kEnforceGLMinimums[]             = "enforce-gl-minimums";
-
 // Sets the maximum GPU memory to use for discardable caches.
 const char kForceGpuMemDiscardableLimitMb[] =
     "force-gpu-mem-discardable-limit-mb";
@@ -47,15 +35,6 @@ const char kForceMaxTextureSize[] = "force-max-texture-size";
 
 // Sets the maximum size of the in-memory gpu program cache, in kb
 const char kGpuProgramCacheSizeKb[]         = "gpu-program-cache-size-kb";
-
-// Simulates shared textures when share groups are not available. Not available
-// everywhere.
-const char kEnableThreadedTextureMailboxes[] =
-    "enable-threaded-texture-mailboxes";
-
-// Include ANGLE's intermediate representation (AST) output in shader
-// compilation info logs.
-const char kGLShaderIntermOutput[] = "gl-shader-interm-output";
 
 // Enable Vulkan support and select Vulkan implementation, must also have
 // ENABLE_VULKAN defined. This only initializes Vulkan, the flag

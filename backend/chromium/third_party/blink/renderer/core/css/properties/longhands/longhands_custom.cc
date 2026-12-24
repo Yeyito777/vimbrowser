@@ -3412,12 +3412,10 @@ const CSSValue* ParseContentValue(CSSParserTokenStream& stream,
     do {
       CSSParserSavePoint savepoint(stream);
       CSSValue* alt_value = nullptr;
-      if (RuntimeEnabledFeatures::CSSAltCounterEnabled() &&
-          stream.Peek().FunctionId() == CSSValueID::kCounter) {
+      if (stream.Peek().FunctionId() == CSSValueID::kCounter) {
         alt_value =
             ConsumeCounterContent(stream, context, local_context, false);
-      } else if (RuntimeEnabledFeatures::CSSAltCounterEnabled() &&
-                 stream.Peek().FunctionId() == CSSValueID::kCounters) {
+      } else if (stream.Peek().FunctionId() == CSSValueID::kCounters) {
         alt_value = ConsumeCounterContent(stream, context, local_context, true);
       } else {
         alt_value = css_parsing_utils::ConsumeString(stream);
@@ -4801,7 +4799,6 @@ const CSSValue* FontSizeAdjust::ParseSingleValue(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) const {
-  DCHECK(RuntimeEnabledFeatures::CSSFontSizeAdjustEnabled());
   return css_parsing_utils::ConsumeFontSizeAdjust(stream, context,
                                                   local_context);
 }
@@ -5083,7 +5080,6 @@ const CSSValue* FontLanguageOverride::ParseSingleValue(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) const {
-  DCHECK(RuntimeEnabledFeatures::FontLanguageOverrideEnabled());
   return css_parsing_utils::ConsumeFontLanguageOverride(stream, context);
 }
 
@@ -5092,7 +5088,6 @@ const CSSValue* FontLanguageOverride::CSSValueFromComputedStyleInternal(
     const LayoutObject*,
     bool,
     CSSValuePhase) const {
-  DCHECK(RuntimeEnabledFeatures::FontLanguageOverrideEnabled());
   return ComputedStyleUtils::ValueForFontLanguageOverride(style);
 }
 
@@ -6788,20 +6783,14 @@ const CSSValue* LetterSpacing::CSSValueFromComputedStyleInternal(
     const LayoutObject*,
     bool allow_visited_style,
     CSSValuePhase value_phase) const {
-  if (RuntimeEnabledFeatures::CSSLetterAndWordSpacingPercentageEnabled()) {
-    const Length& spacing = style.ComputedLetterSpacing();
-    if (spacing.IsFixed()) {
-      if (spacing.IsZero()) {
-        return CSSIdentifierValue::Create(CSSValueID::kNormal);
-      }
-      return ZoomAdjustedPixelValue(spacing.Pixels(), style);
+  const Length& spacing = style.ComputedLetterSpacing();
+  if (spacing.IsFixed()) {
+    if (spacing.IsZero()) {
+      return CSSIdentifierValue::Create(CSSValueID::kNormal);
     }
-    return CSSPrimitiveValue::Create(spacing, style.Zoom());
+    return ZoomAdjustedPixelValue(spacing.Pixels(), style);
   }
-  if (!style.LetterSpacing()) {
-    return CSSIdentifierValue::Create(CSSValueID::kNormal);
-  }
-  return ZoomAdjustedPixelValue(style.LetterSpacing(), style);
+  return CSSPrimitiveValue::Create(spacing, style.Zoom());
 }
 
 const CSSValue* LightingColor::ParseSingleValue(
@@ -9217,9 +9206,6 @@ const CSSValue* ScrollMarkerGroup::CSSValueFromComputedStyleInternal(
   }
   auto* position = MakeGarbageCollected<CSSIdentifierValue>(
       style.GetScrollMarkerGroup()->Position());
-  if (!RuntimeEnabledFeatures::CSSPseudoScrollMarkersEnabled()) {
-    return position;
-  }
   auto* mode = MakeGarbageCollected<CSSIdentifierValue>(
       style.GetScrollMarkerGroup()->Mode());
   return MakeGarbageCollected<CSSValuePair>(position, mode,
@@ -9237,9 +9223,6 @@ const CSSValue* ScrollMarkerGroup::ParseSingleValue(
     return nullptr;
   }
   if (position->GetValueID() == CSSValueID::kNone || stream.AtEnd()) {
-    return position;
-  }
-  if (!RuntimeEnabledFeatures::CSSPseudoScrollMarkersEnabled()) {
     return position;
   }
   const CSSIdentifierValue* mode =
@@ -10490,25 +10473,22 @@ const CSSValue* TextIndent::ParseSingleValue(
         continue;
       }
     }
-    if (RuntimeEnabledFeatures::CssTextIndentEnabled()) {
-      if (!hanging) {
-        hanging = css_parsing_utils::ConsumeIdent<CSSValueID::kHanging>(stream);
-        if (hanging) {
-          continue;
-        }
+    if (!hanging) {
+      hanging = css_parsing_utils::ConsumeIdent<CSSValueID::kHanging>(stream);
+      if (hanging) {
+        continue;
       }
-      if (!each_line) {
-        each_line =
-            css_parsing_utils::ConsumeIdent<CSSValueID::kEachLine>(stream);
-        if (each_line) {
-          continue;
-        }
+    }
+    if (!each_line) {
+      each_line =
+          css_parsing_utils::ConsumeIdent<CSSValueID::kEachLine>(stream);
+      if (each_line) {
+        continue;
       }
     }
     break;
   }
-  if (!hanging && !each_line &&
-      RuntimeEnabledFeatures::CssTextIndentAsPrimitiveEnabled()) {
+  if (!hanging && !each_line) {
     return length_percentage;
   }
   if (!length_percentage) {
@@ -10533,7 +10513,7 @@ const CSSValue* TextIndent::CSSValueFromComputedStyleInternal(
   const CSSValue* length = ComputedStyleUtils::ZoomAdjustedPixelValueForLength(
       style.TextIndent(), style);
   const TextIndentFlags flags = style.GetTextIndentFlags();
-  if (!flags && RuntimeEnabledFeatures::CssTextIndentAsPrimitiveEnabled()) {
+  if (!flags) {
     return length;
   }
   CSSValueList* list = CSSValueList::CreateSpaceSeparated();
@@ -11470,7 +11450,6 @@ const CSSValue* Appearance::ParseSingleValue(
     css_parsing_utils::CountKeywordOnlyPropertyUsage(property, context, id);
     return css_parsing_utils::ConsumeIdent(stream);
   }
-  css_parsing_utils::WarnInvalidKeywordPropertyUsage(property, context, id);
   return nullptr;
 }
 
@@ -12695,9 +12674,6 @@ const CSSValue* Overlay::CSSValueFromComputedStyleInternal(
     const LayoutObject* object,
     bool allow_visited_style,
     CSSValuePhase value_phase) const {
-  if (!RuntimeEnabledFeatures::OverlayGlobalRuleRemovalEnabled()) {
-    return CSSIdentifierValue::Create(style.Overlay());
-  }
   if (object) {
     if (auto* element = DynamicTo<Element>(object->GetNode())) {
       if (element->IsInTopLayer()) {
@@ -12975,14 +12951,11 @@ const CSSValue* WordSpacing::CSSValueFromComputedStyleInternal(
     const LayoutObject*,
     bool allow_visited_style,
     CSSValuePhase value_phase) const {
-  if (RuntimeEnabledFeatures::CSSLetterAndWordSpacingPercentageEnabled()) {
-    const Length& spacing = style.ComputedWordSpacing();
-    if (spacing.IsFixed()) {
-      return ZoomAdjustedPixelValue(spacing.Pixels(), style);
-    }
-    return CSSPrimitiveValue::Create(spacing, style.Zoom());
+  const Length& spacing = style.ComputedWordSpacing();
+  if (spacing.IsFixed()) {
+    return ZoomAdjustedPixelValue(spacing.Pixels(), style);
   }
-  return ZoomAdjustedPixelValue(style.WordSpacing(), style);
+  return CSSPrimitiveValue::Create(spacing, style.Zoom());
 }
 
 const CSSValue* WritingMode::CSSValueFromComputedStyleInternal(

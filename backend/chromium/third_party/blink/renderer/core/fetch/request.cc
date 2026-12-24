@@ -283,9 +283,7 @@ static BodyStreamBuffer* ExtractBody(ScriptState* script_state,
     content_type = "application/x-www-form-urlencoded;charset=UTF-8";
   } else if (ReadableStream* readable_stream =
                  V8ReadableStream::ToWrappable(isolate, body);
-             readable_stream &&
-             RuntimeEnabledFeatures::FetchUploadStreamingEnabled(
-                 execution_context)) {
+             readable_stream) {
     // This is implemented in Request::CreateRequestWithRequestOrString():
     //   "If the |keepalive| flag is set, then throw a TypeError."
 

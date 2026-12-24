@@ -191,17 +191,11 @@ Element* GetPseudoIdAndTag(Element* element,
   auto* try_pseudo = DynamicTo<PseudoElement>(element);
   bool is_transition =
       try_pseudo && IsTransitionPseudoElement(try_pseudo->GetPseudoId());
-  // If nested pseudo-element support is turned on, it is better not to do this
-  // translation, as it is lossy. We can query styles directly from the pseudo-
-  // element node instead of using the originating element and pseudo id.
-  // TODO(crbug.com/373478544): Remove this function once this flag is no longer
-  // necessary.
-  if (RuntimeEnabledFeatures::CSSNestedPseudoElementsEnabled()) {
-    // View transition pseudo-elements depend on the old logic; always translate
-    // them.
-    if (!is_transition) {
-      return resolved_element;
-    }
+  // Styles are queried directly from the pseudo-element node, as translating to
+  // the originating element and pseudo id is lossy. View transition
+  // pseudo-elements depend on the translation.
+  if (!is_transition) {
+    return resolved_element;
   }
   if (try_pseudo) {
     pseudo_element = try_pseudo;

@@ -38,10 +38,8 @@
 #include "components/bookmarks/browser/url_and_title.h"
 #include "components/bookmarks/browser/url_index.h"
 #include "components/bookmarks/common/bookmark_constants.h"
-#include "components/bookmarks/common/bookmark_features.h"
 #include "components/bookmarks/common/bookmark_metrics.h"
 #include "components/favicon_base/favicon_types.h"
-#include "components/signin/public/base/signin_switches.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/gfx/favicon_size.h"
@@ -51,11 +49,6 @@ using base::Time;
 namespace bookmarks {
 
 namespace {
-
-bool AreFoldersForAccountStorageAllowed() {
-  return base::FeatureList::IsEnabled(
-      switches::kSyncEnableBookmarksInTransportMode);
-}
 
 // Helper to get a mutable bookmark node.
 BookmarkNode* AsMutable(const BookmarkNode* node) {
@@ -190,32 +183,6 @@ BookmarkModel::~BookmarkModel() {
 }
 
 void BookmarkModel::Load(const base::FilePath& profile_path) {
-  if (base::FeatureList::IsEnabled(kEncryptBookmarks)) {
-    client_->GetEncryptor(base::BindOnce(
-        [](base::WeakPtr<BookmarkModel> model,
-           const base::FilePath& profile_path,
-           os_crypt_async::Encryptor encryptor) {
-          // TODO(crbug.com/435317726): Verify the encryption/decryption is
-          // available for the encryptor.
-          if (!model) {
-            return;
-          }
-          model->ContinueLoadWithEncryptor(
-              profile_path,
-              base::MakeRefCounted<
-                  base::RefCountedData<const os_crypt_async::Encryptor>>(
-                  std::in_place, std::move(encryptor)));
-        },
-        AsWeakPtr(), profile_path));
-  } else {
-    ContinueLoadWithEncryptor(profile_path, /*encryptor=*/nullptr);
-  }
-}
-
-void BookmarkModel::ContinueLoadWithEncryptor(
-    const base::FilePath& profile_path,
-    const scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   // If the stores are non-null, it means Load was already invoked. Load should
   // only be invoked once.
@@ -224,49 +191,21 @@ void BookmarkModel::ContinueLoadWithEncryptor(
 
   const base::FilePath local_or_syncable_file_path =
       profile_path.Append(kLocalOrSyncableBookmarksFileName);
-  const base::FilePath encrypted_local_or_syncable_file_path =
-      profile_path.Append(kEncryptedLocalOrSyncableBookmarksFileName);
 
   const base::FilePath account_file_path =
-      AreFoldersForAccountStorageAllowed()
-          ? profile_path.Append(kAccountBookmarksFileName)
-          : base::FilePath();
-  const base::FilePath encrypted_account_file_path =
-      AreFoldersForAccountStorageAllowed()
-          ? profile_path.Append(kEncryptedAccountBookmarksFileName)
-          : base::FilePath();
+      profile_path.Append(kAccountBookmarksFileName);
 
   local_or_syncable_store_ = std::make_unique<BookmarkStorage>(
-      this, BookmarkStorage::kSelectLocalOrSyncableNodes, encryptor,
-      local_or_syncable_file_path, encrypted_local_or_syncable_file_path);
+      this, BookmarkStorage::kSelectLocalOrSyncableNodes,
+      local_or_syncable_file_path);
 
-  if (!account_file_path.empty()) {
-    account_store_ = std::make_unique<BookmarkStorage>(
-        this, BookmarkStorage::kSelectAccountNodes, encryptor,
-        account_file_path, encrypted_account_file_path);
-  }
+  account_store_ = std::make_unique<BookmarkStorage>(
+      this, BookmarkStorage::kSelectAccountNodes, account_file_path);
 
   // Creating ModelLoader schedules the load on a backend task runner.
   model_loader_ = ModelLoader::Create(
-      encryptor, local_or_syncable_file_path,
-      encrypted_local_or_syncable_file_path, account_file_path,
-      encrypted_account_file_path, client_->GetLoadManagedNodeCallback(),
-      base::BindOnce(
-          [](/*arg_name=*/base::WeakPtr<BookmarkModel> model) {
-            if (!model) {
-              return;
-            }
-            model->local_or_syncable_store_->SaveBookmarksToSecondaryFile();
-          },
-          AsWeakPtr()),
-      base::BindOnce(
-          [](/*arg_name=*/base::WeakPtr<BookmarkModel> model) {
-            if (!model) {
-              return;
-            }
-            model->account_store_->SaveBookmarksToSecondaryFile();
-          },
-          AsWeakPtr()),
+      local_or_syncable_file_path, account_file_path,
+      client_->GetLoadManagedNodeCallback(),
       base::BindOnce(&BookmarkModel::DoneLoading, AsWeakPtr()));
 }
 
@@ -277,22 +216,16 @@ scoped_refptr<ModelLoader> BookmarkModel::model_loader() {
 
 const BookmarkPermanentNode* BookmarkModel::account_bookmark_bar_node() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Must be null if the feature flag isn't enabled.
-  CHECK(!account_bookmark_bar_node_ || AreFoldersForAccountStorageAllowed());
   return account_bookmark_bar_node_;
 }
 
 const BookmarkPermanentNode* BookmarkModel::account_other_node() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Must be null if the feature flag isn't enabled.
-  CHECK(!account_other_node_ || AreFoldersForAccountStorageAllowed());
   return account_other_node_;
 }
 
 const BookmarkPermanentNode* BookmarkModel::account_mobile_node() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Must be null if the feature flag isn't enabled.
-  CHECK(!account_mobile_node_ || AreFoldersForAccountStorageAllowed());
   return account_mobile_node_;
 }
 
@@ -1238,13 +1171,6 @@ void BookmarkModel::DoneLoading(std::unique_ptr<BookmarkLoadDetails> details) {
   account_other_node_ = details->account_other_folder_node();
   account_mobile_node_ = details->account_mobile_folder_node();
 
-  if (!AreFoldersForAccountStorageAllowed()) {
-    CHECK(!account_bookmark_bar_node_);
-    CHECK(!account_other_node_);
-    CHECK(!account_mobile_node_);
-    CHECK(uuid_index_[NodeTypeForUuidLookup::kAccountNodes].empty());
-  }
-
   titled_url_index_->SetNodeSorter(
       std::make_unique<TypedCountSorter>(client_.get()));
   // Sorting the permanent nodes has to happen on the main thread, so we do it
@@ -1264,7 +1190,6 @@ void BookmarkModel::DoneLoading(std::unique_ptr<BookmarkLoadDetails> details) {
     }
 
     if (account_store_) {
-      CHECK(AreFoldersForAccountStorageAllowed());
       account_store_->ScheduleSave();
     }
 
@@ -1280,21 +1205,19 @@ void BookmarkModel::DoneLoading(std::unique_ptr<BookmarkLoadDetails> details) {
                 base::Unretained(local_or_syncable_store_.get()))
           : base::DoNothing());
 
-  if (AreFoldersForAccountStorageAllowed()) {
-    switch (client_->DecodeAccountBookmarkSyncMetadata(
-        details->account_sync_metadata_str(),
-        account_store_
-            ? base::BindRepeating(&BookmarkStorage::ScheduleSave,
-                                  base::Unretained(account_store_.get()))
-            : base::DoNothing())) {
-      case BookmarkClient::DecodeAccountBookmarkSyncMetadataResult::kSuccess:
-        // Nothing to do.
-        break;
-      case BookmarkClient::DecodeAccountBookmarkSyncMetadataResult::
-          kMustRemoveAccountPermanentFolders:
-        RemoveAccountPermanentFoldersImpl(/*notify_observers=*/false);
-        break;
-    }
+  switch (client_->DecodeAccountBookmarkSyncMetadata(
+      details->account_sync_metadata_str(),
+      account_store_
+          ? base::BindRepeating(&BookmarkStorage::ScheduleSave,
+                                base::Unretained(account_store_.get()))
+          : base::DoNothing())) {
+    case BookmarkClient::DecodeAccountBookmarkSyncMetadataResult::kSuccess:
+      // Nothing to do.
+      break;
+    case BookmarkClient::DecodeAccountBookmarkSyncMetadataResult::
+        kMustRemoveAccountPermanentFolders:
+      RemoveAccountPermanentFoldersImpl(/*notify_observers=*/false);
+      break;
   }
 
   RefreshPermanentFolderVisibility(/*notify_observers=*/false);
@@ -1418,7 +1341,6 @@ void BookmarkModel::RemoveChildAt(
 
 void BookmarkModel::RemoveAccountPermanentFoldersImpl(bool notify_observers) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(AreFoldersForAccountStorageAllowed());
 
   // No-op if account permanent folders don't exist.
   if (!account_bookmark_bar_node_) {
@@ -1577,7 +1499,6 @@ int64_t BookmarkModel::generate_next_node_id() {
 
 void BookmarkModel::CreateAccountPermanentFolders() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(AreFoldersForAccountStorageAllowed());
   CHECK(loaded_);
   CHECK(!account_bookmark_bar_node_);
   CHECK(!account_other_node_);
@@ -1640,7 +1561,6 @@ void BookmarkModel::CreateAccountPermanentFolders() {
 
 void BookmarkModel::RemoveAccountPermanentFolders() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(AreFoldersForAccountStorageAllowed());
   CHECK(loaded_);
 
   RemoveAccountPermanentFoldersImpl(/*notify_observers=*/true);
@@ -1674,7 +1594,6 @@ BookmarkStorage* BookmarkModel::GetStorageForNode(const BookmarkNode* node) {
   if (permanent_node == account_bookmark_bar_node_ ||
       permanent_node == account_other_node_ ||
       permanent_node == account_mobile_node_) {
-    CHECK(AreFoldersForAccountStorageAllowed());
     return account_store_.get();
   }
 
@@ -1692,7 +1611,6 @@ metrics::StorageStateForUma BookmarkModel::GetStorageStateForUma(
   if (permanent_node == account_bookmark_bar_node_ ||
       permanent_node == account_other_node_ ||
       permanent_node == account_mobile_node_) {
-    CHECK(AreFoldersForAccountStorageAllowed());
     return metrics::StorageStateForUma::kAccount;
   }
 

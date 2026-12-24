@@ -109,9 +109,7 @@ bool Editor::HandleEditingKeyboardEvent(KeyboardEvent* evt) {
 
   // We should not insert text if the root editable element of the selection is
   // null and the focused element is not a text control.
-  if (!CanEdit() &&
-      !(RuntimeEnabledFeatures::DelegatesFocusTextControlInputFixEnabled() &&
-        focused_element->IsTextControl())) {
+  if (!CanEdit() && !(focused_element->IsTextControl())) {
     return false;
   }
 

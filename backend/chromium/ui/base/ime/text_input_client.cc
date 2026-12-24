@@ -18,12 +18,4 @@ bool TextInputClient::CanInsertImage() {
   return false;
 }
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-ui::TextInputClient::EditingContext TextInputClient::GetTextEditingContext() {
-  return {};
-}
-#endif
-
-
 }  // namespace ui

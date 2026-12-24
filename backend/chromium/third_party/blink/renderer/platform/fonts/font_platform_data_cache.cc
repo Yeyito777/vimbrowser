@@ -73,8 +73,7 @@ const FontPlatformData* FontPlatformDataCache::GetOrCreateFontPlatformData(
 
   const bool match_alternate_font_name =
       alternate_font_name == AlternateFontName::kAllowAlternate ||
-      (RuntimeEnabledFeatures::FontMatchAliasesAsLastResortEnabled() &&
-       alternate_font_name == AlternateFontName::kLastResort);
+      (alternate_font_name == AlternateFontName::kLastResort);
 
   if (!match_alternate_font_name ||
       creation_params.CreationType() != kCreateFontByFamily) {

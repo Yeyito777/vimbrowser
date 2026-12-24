@@ -308,12 +308,7 @@ void LayerTreeHostImpl::DidStartScroll() {
 }
 
 void LayerTreeHostImpl::DidEndScroll() {
-  if (base::FeatureList::IsEnabled(
-          features::kNewContentForCheckerboardedScrolls) &&
-      ::features::kNewContentForCheckerboardedScrollsParam.Get() ==
-          ::features::kNewContentForCheckerboardedScrollsPerScroll) {
-    prioritize_new_content_due_to_checkerboarding_ = false;
-  }
+  prioritize_new_content_due_to_checkerboarding_ = false;
 
   if (!settings().single_thread_proxy_scheduler) {
     client_->SetHasActiveThreadedScroll(false);
@@ -2508,21 +2503,9 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
 
   // If this frame had checkerboarding, leave the flag on to allow more time for
   // painting in the next frame.
-  if (base::FeatureList::IsEnabled(
-          features::kNewContentForCheckerboardedScrolls)) {
-    const std::string param =
-        ::features::kNewContentForCheckerboardedScrollsParam.Get();
-    if (param == ::features::kNewContentForCheckerboardedScrollsPerScroll) {
-      if (GetActivelyScrollingType() != ActivelyScrollingType::kNone &&
-          frame->checkerboarded_needs_record) {
-        prioritize_new_content_due_to_checkerboarding_ = true;
-      }
-    } else if (param ==
-               ::features::kNewContentForCheckerboardedScrollsPerFrame) {
-      prioritize_new_content_due_to_checkerboarding_ =
-          GetActivelyScrollingType() != ActivelyScrollingType::kNone &&
-          frame->checkerboarded_needs_record;
-    }
+  if (GetActivelyScrollingType() != ActivelyScrollingType::kNone &&
+      frame->checkerboarded_needs_record) {
+    prioritize_new_content_due_to_checkerboarding_ = true;
   }
 
   return SubmitInfo{
@@ -2623,8 +2606,7 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
     metadata.transition_directives.push_back(request->ConstructDirective(
         view_transition_element_map, display_color_spaces,
         request->delay_layer_tree_view_deletion()));
-    if (features::ShouldAckCOREarlyForViewTransition() &&
-        request->delay_layer_tree_view_deletion()) {
+    if (request->delay_layer_tree_view_deletion()) {
       OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
       if (request->type() == ViewTransitionRequest::Type::kAnimateRenderer) {
         has_view_transition_with_animate = true;
@@ -2643,8 +2625,7 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   //
   // Use the cached values because `TakeViewTransitionRequests()` clears the
   // requests from the tree.
-  if (features::ShouldAckCOREarlyForViewTransition() &&
-      delay_layer_tree_view_deletion && has_view_transition_with_animate) {
+  if (delay_layer_tree_view_deletion && has_view_transition_with_animate) {
     frame_deadline = 240;
   }
   metadata.deadline =
@@ -2872,8 +2853,7 @@ void LayerTreeHostImpl::UpdateRasterCapabilities() {
   // GPU compositing + rasterization is enabled if we get this far.
   raster_caps_.use_gpu_rasterization = true;
 
-  raster_caps_.can_use_msaa =
-      !context_caps.msaa_is_slow && !context_caps.avoid_stencil_buffers;
+  raster_caps_.can_use_msaa = !context_caps.msaa_is_slow;
 
   raster_caps_.tile_format =
       settings_.use_rgba_4444
@@ -3994,68 +3974,6 @@ void LayerTreeHostImpl::DidScrollContent(ElementId element_id,
     if (!settings().single_thread_proxy_scheduler) {
       client_->SetWaitingForScrollEvent(false);
     }
-    // If checkerboarding is going to happen, we want to renew the tree priority
-    // to avoid smoothness and give the frame more time to paint the missing
-    // content.
-    if (base::FeatureList::IsEnabled(
-            features::kNewContentForCheckerboardedScrolls) &&
-        ::features::kNewContentForCheckerboardedScrollsParam.Get() ==
-            ::features::kNewContentForCheckerboardedScrollsPerFrame) {
-      prioritize_new_content_due_to_checkerboarding_ = false;
-      const auto& scroll_tree = active_tree_->property_trees()->scroll_tree();
-      if (const gfx::Rect* cull_rect =
-              scroll_tree.ScrollingContentsCullRect(element_id)) {
-        const auto* scroll_node = scroll_tree.FindNodeFromElementId(element_id);
-        // The `transform_id` can be invalid when the scroll is starting. By
-        // definition there can be no checkerboarding yet, so we can skip
-        // this calculation.
-        if (scroll_node &&
-            scroll_node->transform_id != kInvalidPropertyNodeId) {
-          gfx::RectF visible_rect(
-              gfx::Rect(scroll_node->container_origin,
-                        scroll_tree.container_bounds(scroll_node->id)));
-          visible_rect.Offset(
-              scroll_tree.current_scroll_offset(element_id).OffsetFromOrigin());
-          // Clip the `visible_rect` to the screen by translating it to the
-          // screen's coordinate space and intersecting it with the screen's
-          // rect.
-          // TODO(crbug.com/433899668): Add consideration for clipping with
-          // ancestor nodes.
-          const gfx::Transform& transform_to_screen =
-              active_tree_->property_trees()->transform_tree().ToScreen(
-                  scroll_node->transform_id);
-          visible_rect =
-              MathUtil::MapClippedRect(transform_to_screen, visible_rect);
-          visible_rect.Intersect(
-              active_tree()->RootRenderSurface()->DrawableContentRect());
-
-          // Translate the `cull_rect` to the screen's coordinate space to
-          // compare it with the translated `visible_rect`.
-          gfx::RectF to_screen_cull_rect = MathUtil::MapClippedRect(
-              transform_to_screen, gfx::RectF(*cull_rect));
-          // An example of the checkerboarded region denoted with the character
-          // 'c' mapped into the screen space. The rect of interest to determine
-          // whether or not the tree priority should change is denoted with the
-          // character 'a'. Since the cull rect entirely contains the
-          // intersected visible rect with the screen rect, no checkerboarding
-          // is visible and the tree priority should not change.
-          // +------+ <-- Visible rect
-          // |cccccc| <-- Checkerboarded, non-rendered area
-          // |cc+---+---+ <-- Cull rect
-          // |cc|   |   |
-          // |cc| +-+---+-------+ <-- screen
-          // |cc| |a|aaa|       |
-          // +--+-+-+aaa|       |
-          //    | |aaaaa|       |
-          //    +-+-----+       |
-          //      |             |
-          //      +-------------+
-          if (!to_screen_cull_rect.Contains(visible_rect)) {
-            prioritize_new_content_due_to_checkerboarding_ = true;
-          }
-        }
-      }
-    }
     RenewTreePriority();
   }
 
@@ -4568,10 +4486,6 @@ void LayerTreeHostImpl::SetNeedsRedrawForScrollbarAnimation() {
 
 ScrollbarSet LayerTreeHostImpl::ScrollbarsFor(ElementId id) const {
   return active_tree_->ScrollbarsFor(id);
-}
-
-bool LayerTreeHostImpl::IsFluentOverlayScrollbar() const {
-  return settings().enable_fluent_overlay_scrollbar;
 }
 
 void LayerTreeHostImpl::SetTreePriority(TreePriority priority) {

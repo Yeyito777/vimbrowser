@@ -29,7 +29,6 @@
 #include "cc/input/input_handler.h"
 #include "cc/input/main_thread_scrolling_reason.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
-#include "components/input/features.h"
 #include "services/tracing/public/cpp/perfetto/macros.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
@@ -255,9 +254,7 @@ InputHandlerProxy::InputHandlerProxy(cc::InputHandler& input_handler,
       last_injected_gesture_was_begin_(false),
       tick_clock_(base::DefaultTickClock::GetInstance()),
       snap_fling_controller_(std::make_unique<cc::SnapFlingController>(this)),
-      cursor_control_handler_(std::make_unique<CursorControlHandler>()),
-      update_scroll_predictor_(base::FeatureList::IsEnabled(
-          input::features::kUpdateScrollPredictorInputMapping)) {
+      cursor_control_handler_(std::make_unique<CursorControlHandler>()) {
   DCHECK(client);
   input_handler_->BindToClient(this);
 
@@ -355,22 +352,6 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
       base::SampleMetadataScope::kProcess);
   const auto& gesture_event =
       static_cast<const WebGestureEvent&>(event_with_callback->event());
-
-  if (gesture_event.GetType() == WebGestureEvent::Type::kGestureScrollUpdate) {
-    // To estimate the impact of empty GestureScrollUpdates on predictor
-    // output quality, some experiment arms will skip them.
-    const bool should_filter_out_event =
-        (::features::kSendEmptyGestureScrollUpdateFilterOutEmptyUpdates.Get() &&
-         gesture_event.data.scroll_update.delta_x == 0 &&
-         gesture_event.data.scroll_update.delta_y == 0);
-    if (should_filter_out_event) {
-      event_with_callback->RunCallbacks(
-          InputHandlerProxy::DID_HANDLE, event_with_callback->latency_info(),
-          /*did_overscroll_params=*/nullptr,
-          /*attribution=*/WebInputEventAttribution());
-      return;
-    }
-  }
 
   const bool is_first_gesture_scroll_update =
       !has_seen_first_gesture_scroll_update_after_begin_ &&
@@ -1589,31 +1570,6 @@ void InputHandlerProxy::DeliverInputForBeginFrame(
     DispatchQueuedInputEvents(true /* frame_aligned */);
   }
 
-  base::TimeTicks sample_time = base::TimeTicks::Max();
-  if (update_scroll_predictor_ && scroll_predictor_) {
-    base::TimeDelta latency = scroll_predictor_->ResampleLatency(args.interval);
-    sample_time = args.frame_time + latency;
-  }
-
-  // Attempt to generate a synthetic scroll event when both the
-  // kUpdateScrollPredictorInputMapping feature and its
-  // kGenerateSyntheticScrollPrediction param are enabled.
-  if (update_scroll_predictor_ &&
-      input::features::kGenerateSyntheticScrollPrediction.Get()) {
-    if (!enqueue_scroll_events_) {
-      // |compositor_event_queue_| is empty, try to generate a Synthetic
-      // GestureScroll event.
-      GenerateAndDispatchSyntheticScrollPrediction(args);
-      enqueue_scroll_events_ = true;
-    } else if (compositor_event_queue_->PeekType() ==
-                   WebGestureEvent::Type::kGestureScrollUpdate &&
-               compositor_event_queue_->PeekTimestamp() > sample_time) {
-      // Queue has events, but the first event is for a future frame, attempt to
-      // generate a synthetic event using the future event.
-      GenerateSyntheticScrollPredictionFromFutureEvent(args);
-    }
-  }
-
   if (compositor_event_queue_->size() == 1) {
     const WebInputEvent* event = compositor_event_queue_->FirstOriginalEvent();
     is_only_empty_gsu_in_queue_ = static_cast<const WebGestureEvent*>(event)
@@ -1621,46 +1577,12 @@ void InputHandlerProxy::DeliverInputForBeginFrame(
                                   static_cast<const WebGestureEvent*>(event)
                                           ->data.scroll_update.delta_y == 0;
   }
-  ProcessQueuedEventsUpToSampleTime(args, sample_time);
+  ProcessQueuedEventsUpToSampleTime(args, base::TimeTicks::Max());
 
   compositor_event_queue_->DidFinishDispatch();
 
-  // If the queue is not empty (e.g. events are in the future), we need to
-  // ensure the scheduler requests another frame to process them. This is
-  // applied when kUpdateScrollPredictorInputMapping is enabled, as it causes
-  // events to be deferred.
-  if (update_scroll_predictor_ && !compositor_event_queue_->empty()) {
-    input_handler_->SetNeedsAnimateInput();
-  }
-
   if (!queue_flushed_callback_.is_null()) {
     std::move(queue_flushed_callback_).Run();
-  }
-}
-
-void InputHandlerProxy::GenerateSyntheticScrollPredictionFromFutureEvent(
-    const viz::BeginFrameArgs& args) {
-  DCHECK(compositor_event_queue_->PeekType() ==
-         WebGestureEvent::Type::kGestureScrollUpdate);
-  // Don't dispatch any input event while there's an async scroll begin hit test
-  // outstanding.
-  if (scroll_begin_main_thread_hit_test_reasons_) {
-    return;
-  }
-
-  if (compositor_event_queue_->FirstOriginalEvent()) {
-    scroll_predictor_->UpdatePredictionForEventAfterSampleTime(
-        *compositor_event_queue_->FirstOriginalEvent());
-  }
-
-  bool synthetic_event_dispatched =
-      GenerateAndDispatchSyntheticScrollPrediction(args);
-  if (!synthetic_event_dispatched &&
-      base::FeatureList::IsEnabled(
-          input::features::kDispatchSingleEventIfNoPrediction)) {
-    // Dispatch the first input event from the queue without coalescing with
-    // other GSU/GPUs.
-    DispatchSingleInputEvent(compositor_event_queue_->Pop());
   }
 }
 

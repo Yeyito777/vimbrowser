@@ -385,10 +385,7 @@ void MouseEventManager::RecomputeMouseHoverState() {
   if (!view)
     return;
 
-  const bool should_page_receive_mouse_hover =
-      frame_->GetPage() &&
-      (RuntimeEnabledFeatures::SyntheticMouseHoverOverInactivePageEnabled() ||
-       frame_->GetPage()->GetFocusController().IsActive());
+  const bool should_page_receive_mouse_hover = frame_->GetPage();
   if (!should_page_receive_mouse_hover) {
     return;
   }
@@ -533,8 +530,7 @@ WebInputEventResult MouseEventManager::HandleMouseFocus(
     // Don't check for scroll controls pseudo-elements, since they can't
     // be in selection, until we support selecting their content.
     // Just clear the selection, since it won't be cleared otherwise.
-    if (RuntimeEnabledFeatures::PseudoElementsFocusableEnabled() &&
-        element->IsScrollControlPseudoElement()) {
+    if (element->IsScrollControlPseudoElement()) {
       frame_->Selection().Clear();
     } else {
       const EphemeralRange& range = frame_->Selection()

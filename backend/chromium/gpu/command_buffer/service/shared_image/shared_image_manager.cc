@@ -87,16 +87,12 @@ class SCOPED_LOCKABLE SharedImageManager::AutoLock {
 
 SharedImageManager::SharedImageManager(
     bool thread_safe,
-    bool display_context_on_another_thread,
     viz::VulkanContextProvider* vulkan_context_provider,
     scoped_refptr<base::SingleThreadTaskRunner> io_runner)
-    : display_context_on_another_thread_(display_context_on_another_thread)
 #if BUILDFLAG(IS_OZONE)
-      ,
-      vulkan_context_provider_(vulkan_context_provider)
+    : vulkan_context_provider_(vulkan_context_provider)
 #endif
 {
-  DCHECK(!display_context_on_another_thread || thread_safe);
   if (thread_safe) {
     lock_.emplace();
   }

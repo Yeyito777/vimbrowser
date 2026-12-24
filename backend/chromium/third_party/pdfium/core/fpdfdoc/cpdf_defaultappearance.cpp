@@ -171,10 +171,3 @@ std::optional<CFX_Color::TypeAndARGB> CPDF_DefaultAppearance::GetColorARGB()
   NOTREACHED();
 }
 
-// static
-bool CPDF_DefaultAppearance::FindTagParamFromStartForTesting(
-    CPDF_SimpleParser* parser,
-    ByteStringView token,
-    int nParams) {
-  return FindTagParamFromStart(parser, token, nParams);
-}

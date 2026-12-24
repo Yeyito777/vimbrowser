@@ -64,7 +64,7 @@ void NativeThemeFluent::SetArrowIconsAvailableForTesting(bool available) {
 }
 
 NativeThemeFluent::NativeThemeFluent() {
-  set_use_overlay_scrollbar(IsFluentOverlayScrollbarEnabled());
+  set_use_overlay_scrollbar(false);
 }
 
 NativeThemeFluent::~NativeThemeFluent() = default;

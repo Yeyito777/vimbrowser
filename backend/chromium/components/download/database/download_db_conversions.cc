@@ -10,7 +10,6 @@
 #include "base/notreached.h"
 #include "base/pickle.h"
 #include "base/time/time.h"
-#include "components/download/public/common/download_features.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
 
 namespace download {
@@ -202,13 +201,6 @@ download_pb::InProgressInfo DownloadDBConversions::InProgressInfoToProto(
   proto.set_end_time(in_progress_info.end_time.is_null()
                          ? -1
                          : FromTimeToMilliseconds(in_progress_info.end_time));
-  for (size_t i = 0; i < in_progress_info.received_slices.size(); ++i) {
-    download_pb::ReceivedSlice* slice = proto.add_received_slices();
-    slice->set_received_bytes(
-        in_progress_info.received_slices[i].received_bytes);
-    slice->set_offset(in_progress_info.received_slices[i].offset);
-    slice->set_finished(in_progress_info.received_slices[i].finished);
-  }
   proto.set_hash(in_progress_info.hash);
   proto.set_transient(in_progress_info.transient);
   proto.set_state(in_progress_info.state);
@@ -258,11 +250,6 @@ InProgressInfo DownloadDBConversions::InProgressInfoFromProto(
                       ? base::Time()
                       : FromMillisecondsToTime(proto.end_time());
 
-  for (int i = 0; i < proto.received_slices_size(); ++i) {
-    info.received_slices.emplace_back(proto.received_slices(i).offset(),
-                                      proto.received_slices(i).received_bytes(),
-                                      proto.received_slices(i).finished());
-  }
   info.hash = proto.hash();
   info.transient = proto.transient();
   info.state = static_cast<DownloadItem::DownloadState>(proto.state());

@@ -285,10 +285,6 @@ const char kEnableCaretBrowsing[] = "enable-caret-browsing";
 const char kEnableExperimentalCookieFeatures[] =
     "enable-experimental-cookie-features";
 
-// Enables experimental WebAssembly features.
-const char kEnableExperimentalWebAssemblyFeatures[] =
-    "enable-experimental-webassembly-features";
-
 // Enables Web Platform features that are in development.
 const char kEnableExperimentalWebPlatformFeatures[] =
     "enable-experimental-web-platform-features";
@@ -343,10 +339,6 @@ const char kEnablePrivacySandboxAdsApis[] = "enable-privacy-sandbox-ads-apis";
 
 // Set options to cache V8 data. (none, code, or default)
 const char kV8CacheOptions[] = "v8-cache-options";
-
-// Disallows overriding of v8 feature flags.
-const char kDisallowV8FeatureFlagOverrides[] =
-    "disallow-v8-feature-flag-overrides";
 
 // If true the ServiceProcessLauncher is used to launch services. This allows
 // for service binaries to be loaded rather than using the utility process. This
@@ -433,13 +425,6 @@ const char kIPCConnectionTimeout[]          = "ipc-connection-timeout";
 // comma-separated list. For example:
 //   --isolate-origins=https://www.foo.com,https://www.bar.com
 const char kIsolateOrigins[] = "isolate-origins";
-
-// Disable latest shipping ECMAScript 6 features.
-const char kDisableJavaScriptHarmonyShipping[] =
-    "disable-javascript-harmony-shipping";
-
-// Enables experimental Harmony (ECMAScript 6) features.
-const char kJavaScriptHarmony[]             = "javascript-harmony";
 
 // Flag to launch tests in the browser process.
 const char kLaunchAsBrowser[] = "as-browser";
@@ -545,14 +530,6 @@ const char kPseudonymizationSaltHandle[] = "pseudonymization-salt-handle";
 // touchpad and touchscreen, and set to '2' to enable it only for touchscreen.
 // Defaults to disabled.
 const char kPullToRefresh[] = "pull-to-refresh";
-
-// Reduce the accept-language for HTTP header and JS navigator.languages, and
-// only most preferred language: https://github.com/Tanych/accept-language.
-const char kReduceAcceptLanguage[] = "reduce-accept-language";
-
-// Reduce the accept-language for HTTP header, and only send most preferred
-// language in the request header: https://github.com/Tanych/accept-language.
-const char kReduceAcceptLanguageHTTP[] = "reduce-accept-language-http";
 
 // Reduce the minor version number in the User-Agent string. This flag
 // implements phase 4 of User-Agent reduction:

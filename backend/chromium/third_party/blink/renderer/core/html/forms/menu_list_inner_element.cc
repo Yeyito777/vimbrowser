@@ -111,8 +111,7 @@ void MenuListInnerElement::UpdateOverflowStyle(
   // https://issues.chromium.org/issues/40805967
   // https://issues.chromium.org/issues/379805732
   builder.SetTextOverflow(select_style.TextOverflow());
-  if (!RuntimeEnabledFeatures::SelectRemoveOverflowHiddenEnabled() ||
-      builder.TextOverflow().IsEllipsis()) {
+  if (builder.TextOverflow().IsEllipsis()) {
     builder.SetOverflowX(EOverflow::kHidden);
     builder.SetOverflowY(EOverflow::kHidden);
     builder.SetShouldIgnoreOverflowPropertyForInlineBlockBaseline();

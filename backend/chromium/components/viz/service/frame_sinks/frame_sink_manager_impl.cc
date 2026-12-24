@@ -40,9 +40,6 @@
 #include "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom.h"
 
 #if BUILDFLAG(IS_MAC)
-#include "components/viz/service/frame_sinks/external_begin_frame_source_mojo_mac.h"
-#include "ui/display/display_features.h"
-#include "ui/display/mac/vsync_provider_mac.h"
 #endif
 
 namespace viz {
@@ -94,16 +91,6 @@ FrameSinkManagerImpl::FrameSinkManagerImpl(const InitParams& params)
       frame_sink_manager_receiver_(this) {
   surface_manager_.AddObserver(&hit_test_manager_);
   surface_manager_.AddObserver(this);
-
-#if BUILDFLAG(IS_MAC)
-  // The VSyncProviderMac must execute on the Viz thread.
-  // As VSyncProviderMac::GetInstance() can be invoked from either the Viz
-  // thread or the GPU thread, it is called here to ensure the Viz task runner
-  // is saved for VSyncProviderMac.
-  if (ui::DisplayLinkMac::SupportsDisplayLinkMacInBrowser()) {
-    ui::VSyncProviderMac::GetInstance();
-  }
-#endif
 }
 
 FrameSinkManagerImpl::~FrameSinkManagerImpl() {
@@ -162,9 +149,6 @@ void FrameSinkManagerImpl::RegisterFrameSinkId(const FrameSinkId& frame_sink_id,
   DCHECK(!frame_sink_data_.contains(frame_sink_id));
 
   frame_sink_data_.emplace(std::make_pair(frame_sink_id, report_activation));
-
-  if (video_detector_)
-    video_detector_->OnFrameSinkIdRegistered(frame_sink_id);
 }
 
 void FrameSinkManagerImpl::InvalidateFrameSinkId(
@@ -177,8 +161,6 @@ void FrameSinkManagerImpl::InvalidateFrameSinkId(
   base::ScopedClosureRunner callback_runner(std::move(callback));
 
   surface_manager_.InvalidateFrameSinkId(frame_sink_id);
-  if (video_detector_)
-    video_detector_->OnFrameSinkIdInvalidated(frame_sink_id);
 
   // Destroy the [Root]CompositorFrameSinkImpl if there is one.
   sink_map_.erase(frame_sink_id);
@@ -219,30 +201,6 @@ void FrameSinkManagerImpl::CreateRootCompositorFrameSink(
     root_sink_map_[frame_sink_id] = std::move(root_compositor_frame_sink);
   }
 }
-
-#if BUILDFLAG(IS_MAC)
-void FrameSinkManagerImpl::CreateCompositorDisplayLink(
-    mojom::CompositorDisplayLinkParamsPtr params) {
-  auto update_vsync_displays_cb = base::BindRepeating(
-      &FrameSinkManagerImpl::UpdateVSyncDisplays, weak_factory_.GetWeakPtr());
-
-  external_begin_frame_source_ =
-      std::make_unique<ExternalBeginFrameSourceMojoMac>(
-          std::move(params->external_begin_frame_controller),
-          std::move(params->external_begin_frame_controller_client),
-          update_vsync_displays_cb);
-}
-
-void FrameSinkManagerImpl::UpdateVSyncDisplays() {
-  for (auto& root_frame_sink : root_sink_map_) {
-    if (root_frame_sink.second->external_begin_frame_source()) {
-      root_frame_sink.second->external_begin_frame_source()
-          ->UpdateVSyncDisplay();
-    }
-  }
-}
-
-#endif
 
 void FrameSinkManagerImpl::CreateFrameSinkBundle(
     const FrameSinkBundleId& bundle_id,
@@ -311,11 +269,6 @@ void FrameSinkManagerImpl::RegisterFrameSinkHierarchy(
   // Now the hierarchy has been updated, update throttling.
   UpdateThrottling();
 
-  for (auto& observer : observer_list_) {
-    observer.OnRegisteredFrameSinkHierarchy(parent_frame_sink_id,
-                                            child_frame_sink_id);
-  }
-
   // If the parent has no source, then attaching it to this child will
   // not change any downstream sources.
   BeginFrameSource* parent_source =
@@ -366,11 +319,6 @@ void FrameSinkManagerImpl::UnregisterFrameSinkHierarchy(
   DCHECK(mapping.children.contains(child_frame_sink_id));
   mapping.children.erase(child_frame_sink_id);
 
-  for (auto& observer : observer_list_) {
-    observer.OnUnregisteredFrameSinkHierarchy(parent_frame_sink_id,
-                                              child_frame_sink_id);
-  }
-
   // Now the hierarchy has been updated, update throttling.
   UpdateThrottling();
 
@@ -390,15 +338,6 @@ void FrameSinkManagerImpl::UnregisterFrameSinkHierarchy(
   RecursivelyDetachBeginFrameSource(child_frame_sink_id, parent_source);
   for (auto& source_iter : registered_sources_)
     RecursivelyAttachBeginFrameSource(source_iter.second, source_iter.first);
-}
-
-void FrameSinkManagerImpl::AddVideoDetectorObserver(
-    mojo::PendingRemote<mojom::VideoDetectorObserver> observer) {
-  if (!video_detector_) {
-    video_detector_ = std::make_unique<VideoDetector>(
-        GetRegisteredFrameSinkIds(), &surface_manager_);
-  }
-  video_detector_->AddObserver(std::move(observer));
 }
 
 void FrameSinkManagerImpl::CreateVideoCapturer(
@@ -589,9 +528,6 @@ void FrameSinkManagerImpl::UnregisterCompositorFrameSinkSupport(
               "frame_sink_id", frame_sink_id);
   DCHECK(support_map_.contains(frame_sink_id));
 
-  for (auto& observer : observer_list_)
-    observer.OnDestroyedCompositorFrameSink(frame_sink_id);
-
   for (auto& capturer : video_capturers_) {
     if (capturer->target() &&
         capturer->target()->frame_sink_id == frame_sink_id)
@@ -776,41 +712,12 @@ void FrameSinkManagerImpl::OnFrameTokenChanged(const FrameSinkId& frame_sink_id,
   }
 }
 
-VideoDetector* FrameSinkManagerImpl::CreateVideoDetectorForTesting(
-    const base::TickClock* tick_clock,
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  DCHECK(!video_detector_);
-  video_detector_ = std::make_unique<VideoDetector>(
-      GetRegisteredFrameSinkIds(), surface_manager(), tick_clock, task_runner);
-  return video_detector_.get();
-}
-
-void FrameSinkManagerImpl::DidBeginFrame(const FrameSinkId& frame_sink_id,
-                                         const BeginFrameArgs& args) {
-  for (auto& observer : observer_list_)
-    observer.OnFrameSinkDidBeginFrame(frame_sink_id, args);
-}
-
-void FrameSinkManagerImpl::DidFinishFrame(const FrameSinkId& frame_sink_id,
-                                          const BeginFrameArgs& args) {
-  for (auto& observer : observer_list_)
-    observer.OnFrameSinkDidFinishFrame(frame_sink_id, args);
-}
-
 void FrameSinkManagerImpl::AddObserver(FrameSinkObserver* obs) {
   observer_list_.AddObserver(obs);
 }
 
 void FrameSinkManagerImpl::RemoveObserver(FrameSinkObserver* obs) {
   observer_list_.RemoveObserver(obs);
-}
-
-std::vector<FrameSinkId> FrameSinkManagerImpl::GetRegisteredFrameSinkIds()
-    const {
-  std::vector<FrameSinkId> frame_sink_ids;
-  for (auto& map_entry : frame_sink_data_)
-    frame_sink_ids.push_back(map_entry.first);
-  return frame_sink_ids;
 }
 
 FrameSinkId FrameSinkManagerImpl::GetOldestParentByChildFrameId(
@@ -899,8 +806,6 @@ void FrameSinkManagerImpl::OnCaptureStarted(const FrameSinkId& id) {
   if (captured_frame_sink_ids_.insert(id).second) {
     UpdateThrottling();
   }
-  for (auto& observer : observer_list_)
-    observer.OnCaptureStarted(id);
 }
 
 void FrameSinkManagerImpl::OnCaptureStopped(const FrameSinkId& id) {

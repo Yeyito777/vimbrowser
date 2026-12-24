@@ -220,18 +220,14 @@ SubstringUtil::AttributedSubstringInRange(LocalFrame* frame,
   frame->View()->UpdateStyleAndLayout();
 
   ContainerNode* container_node = nullptr;
-  if (RuntimeEnabledFeatures::HandleShadowDOMInSubstringUtilEnabled()) {
-    Position start =
-        frame->Selection().ComputeVisibleSelectionInDOMTree().Start();
-    if (IsEditablePosition(start)) {
-      container_node = RootEditableElementOf(start);
-    } else if (start.AnchorNode() && start.AnchorNode()->IsInShadowTree()) {
-      container_node = start.AnchorNode()->ContainingShadowRoot();
-    } else {
-      container_node = frame->GetDocument()->documentElement();
-    }
+  Position start =
+      frame->Selection().ComputeVisibleSelectionInDOMTree().Start();
+  if (IsEditablePosition(start)) {
+    container_node = RootEditableElementOf(start);
+  } else if (start.AnchorNode() && start.AnchorNode()->IsInShadowTree()) {
+    container_node = start.AnchorNode()->ContainingShadowRoot();
   } else {
-    container_node = frame->Selection().RootEditableElementOrDocumentElement();
+    container_node = frame->GetDocument()->documentElement();
   }
   if (!container_node) {
     return base::apple::ScopedCFTypeRef<CFAttributedStringRef>();

@@ -127,7 +127,6 @@ RegExpMacroAssemblerX64::~RegExpMacroAssemblerX64() {
   exit_label_.Unuse();
   check_preempt_label_.Unuse();
   stack_overflow_label_.Unuse();
-  fallback_label_.Unuse();
 }
 
 void RegExpMacroAssemblerX64::AdvanceCurrentPosition(int by) {
@@ -155,12 +154,8 @@ void RegExpMacroAssemblerX64::Backtrack() {
     __ j(not_equal, &next, Label::kNear);
 
     // Backtrack limit exceeded.
-    if (can_fallback()) {
-      __ jmp(&fallback_label_);
-    } else {
-      // Can't fallback, so we treat it as a failed match.
-      Fail();
-    }
+    // Treat it as a failed match.
+    Fail();
 
     __ bind(&next);
   }
@@ -1659,12 +1654,6 @@ DirectHandle<HeapObject> RegExpMacroAssemblerX64::GetCode(
     __ bind(&exit_with_exception);
     // Exit with Result EXCEPTION(-1) to signal thrown exception.
     __ Move(rax, EXCEPTION);
-    __ jmp(&return_rax);
-  }
-
-  if (fallback_label_.is_linked()) {
-    __ bind(&fallback_label_);
-    __ Move(rax, FALLBACK_TO_EXPERIMENTAL);
     __ jmp(&return_rax);
   }
 

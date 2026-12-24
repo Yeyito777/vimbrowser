@@ -167,7 +167,6 @@ struct produces_printable_graph
 enum class TurboshaftPipelineKind { kJS, kWasm, kCSA, kTSABuiltin, kJSToWasm };
 
 class LoopUnrollingAnalyzer;
-class WasmRevecAnalyzer;
 class WasmShuffleAnalyzer;
 
 class V8_EXPORT_PRIVATE PipelineData {
@@ -431,19 +430,6 @@ class V8_EXPORT_PRIVATE PipelineData {
            pipeline_kind() == TurboshaftPipelineKind::kJSToWasm);
   }
 
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  WasmRevecAnalyzer* wasm_revec_analyzer() const {
-    DCHECK_NOT_NULL(wasm_revec_analyzer_);
-    return wasm_revec_analyzer_;
-  }
-
-  void set_wasm_revec_analyzer(WasmRevecAnalyzer* wasm_revec_analyzer) {
-    DCHECK_NULL(wasm_revec_analyzer_);
-    wasm_revec_analyzer_ = wasm_revec_analyzer;
-  }
-
-  void clear_wasm_revec_analyzer() { wasm_revec_analyzer_ = nullptr; }
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
   WasmShuffleAnalyzer* wasm_shuffle_analyzer() const {
     DCHECK_NOT_NULL(wasm_shuffle_analyzer_);
@@ -527,10 +513,6 @@ class V8_EXPORT_PRIVATE PipelineData {
   const wasm::WasmModule* wasm_module_ = nullptr;
   bool wasm_shared_ = false;
   WasmShuffleAnalyzer* wasm_shuffle_analyzer_ = nullptr;
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-
-  WasmRevecAnalyzer* wasm_revec_analyzer_ = nullptr;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif  // V8_ENABLE_WEBASSEMBLY
 };
 

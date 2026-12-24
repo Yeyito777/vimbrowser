@@ -15,7 +15,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "base/trace_event/trace_event.h"
-#include "gpu/config/gpu_finch_features.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 
 namespace gpu {
@@ -115,25 +114,23 @@ void SyncPointOrderData::FinishProcessingOrderNumber(uint32_t order_num) {
     DCHECK_EQ(order_num, unprocessed_order_nums_.front());
     unprocessed_order_nums_.pop();
 
-    if (!sync_point_manager_->graph_validation_enabled()) {
-      uint32_t next_order_num = 0;
-      if (!unprocessed_order_nums_.empty()) {
-        next_order_num = unprocessed_order_nums_.front();
-      }
+    uint32_t next_order_num = 0;
+    if (!unprocessed_order_nums_.empty()) {
+      next_order_num = unprocessed_order_nums_.front();
+    }
 
-      while (!order_fence_queue_.empty()) {
-        const OrderFence& order_fence = order_fence_queue_.top();
-        // It's possible for the fence's order number to equal next order
-        // number. This happens when the wait was enqueued with an order number
-        // greater than the last unprocessed order number. So don't release the
-        // fence yet.
-        if (!next_order_num || order_fence.order_num < next_order_num) {
-          ensure_releases.push_back(order_fence);
-          order_fence_queue_.pop();
-          continue;
-        }
-        break;
+    while (!order_fence_queue_.empty()) {
+      const OrderFence& order_fence = order_fence_queue_.top();
+      // It's possible for the fence's order number to equal next order
+      // number. This happens when the wait was enqueued with an order number
+      // greater than the last unprocessed order number. So don't release the
+      // fence yet.
+      if (!next_order_num || order_fence.order_num < next_order_num) {
+        ensure_releases.push_back(order_fence);
+        order_fence_queue_.pop();
+        continue;
       }
+      break;
     }
   }
 
@@ -152,10 +149,6 @@ uint64_t SyncPointOrderData::ValidateReleaseOrderNumber(
 
   if (destroyed_)
     return 0;
-
-  if (sync_point_manager_->graph_validation_enabled()) {
-    return GenerateCallbackId();
-  }
 
   // We should have unprocessed order numbers which could potentially release
   // this fence.
@@ -275,9 +268,6 @@ void SyncPointClientState::EnsureFenceSyncReleased(uint64_t release,
     // previously-seen release count from the client. That is because currently
     // for some clients consecutive tasks may specify the same task release
     // number, if no new fence sync is inserted.
-    //
-    // Please also note that if forceful release has happened to resolve invalid
-    // waits, the current `fence_sync_release_` may be larger than `release`.
     if ((cause == ReleaseCause::kExplicitClientRelease &&
          release <= client_fence_sync_release_) ||
         (cause == ReleaseCause::kTaskCompletionRelease &&
@@ -291,10 +281,7 @@ void SyncPointClientState::EnsureFenceSyncReleased(uint64_t release,
       }
     }
 
-    if (cause == ReleaseCause::kExplicitClientRelease ||
-        cause == ReleaseCause::kTaskCompletionRelease) {
-      client_fence_sync_release_ = release;
-    }
+    client_fence_sync_release_ = release;
 
     if (release <= fence_sync_release_) {
       DCHECK(release_callback_queue_.empty() ||
@@ -322,9 +309,6 @@ void SyncPointClientState::EnsureFenceSyncReleased(uint64_t release,
 
 void SyncPointClientState::EnsureWaitReleased(uint64_t release,
                                               uint64_t callback_id) {
-  // This method should not be called if graph-based validation is enabled.
-  DCHECK(!sync_point_manager_->graph_validation_enabled());
-
   // Call callbacks without the lock to avoid possible deadlocks.
   base::OnceClosure callback;
 
@@ -367,8 +351,7 @@ void SyncPointClientState::EnsureWaitReleased(uint64_t release,
   }
 }
 
-SyncPointManager::SyncPointManager()
-    : graph_validation_enabled_(features::IsSyncPointGraphValidationEnabled()) {
+SyncPointManager::SyncPointManager() {
   // Order number 0 is treated as invalid, so increment the generator and return
   // positive order numbers in GenerateOrderNumber() from now on.
   order_num_generator_.GetNext();
@@ -451,25 +434,8 @@ void SyncPointManager::EnsureFenceSyncReleased(const SyncToken& release,
     base::AutoLock lock(lock_);
 
     if (metrics_subsampler_.ShouldSample(0.01)) {
-      if (graph_validation_enabled_) {
-        UMA_HISTOGRAM_ENUMERATION("GPU.FenceSyncRelease.GraphValidation.Cause",
-                                  cause);
-      } else {
-        UMA_HISTOGRAM_ENUMERATION("GPU.FenceSyncRelease.OrderValidation.Cause",
-                                  cause);
-      }
-    }
-
-    if (cause == ReleaseCause::kForceRelease) {
-      if (graph_validation_enabled_) {
-        UMA_HISTOGRAM_ENUMERATION(
-            "GPU.FenceSyncRelease.GraphValidation.ForceReleaseNamespace",
-            release.namespace_id(),
-            CommandBufferNamespace::NUM_COMMAND_BUFFER_NAMESPACES);
-      } else {
-        NOTREACHED() << "ReleaseCause::kForceRelease is only used in "
-                        "graph-based validation.";
-      }
+      UMA_HISTOGRAM_ENUMERATION("GPU.FenceSyncRelease.OrderValidation.Cause",
+                                cause);
     }
 
     client_state = GetSyncPointClientState(release.namespace_id(),

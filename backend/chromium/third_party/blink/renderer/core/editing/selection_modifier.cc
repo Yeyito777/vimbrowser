@@ -95,11 +95,8 @@ VisiblePositionInFlatTree SelectionModifier::PreviousParagraphPosition(
         new_position.DeepEquivalent() == position.DeepEquivalent())
       break;
     position = new_position;
-  } while (InSameParagraph(
-      passed_position, position,
-      RuntimeEnabledFeatures::ModifyParagraphCrossEditingoundaryEnabled()
-          ? kCanCrossEditingBoundary
-          : kCannotCrossEditingBoundary));
+  } while (
+      InSameParagraph(passed_position, position, kCanCrossEditingBoundary));
   return position;
 }
 
@@ -116,11 +113,8 @@ VisiblePositionInFlatTree SelectionModifier::NextParagraphPosition(
         new_position.DeepEquivalent() == position.DeepEquivalent())
       break;
     position = new_position;
-  } while (InSameParagraph(
-      passed_position, position,
-      RuntimeEnabledFeatures::ModifyParagraphCrossEditingoundaryEnabled()
-          ? kCanCrossEditingBoundary
-          : kCannotCrossEditingBoundary));
+  } while (
+      InSameParagraph(passed_position, position, kCanCrossEditingBoundary));
   return position;
 }
 
@@ -515,9 +509,7 @@ VisiblePositionInFlatTree SelectionModifier::ModifyMovingForward(
     case TextGranularity::kParagraphBoundary:
       return EndOfParagraph(
           EndForPlatform(),
-          RuntimeEnabledFeatures::
-                      MoveToParagraphStartOrEndSkipsNonEditableEnabled() &&
-                  IsEditablePosition(EndForPlatform().DeepEquivalent())
+          IsEditablePosition(EndForPlatform().DeepEquivalent())
               ? EditingBoundaryCrossingRule::kCanSkipOverEditingBoundary
               : EditingBoundaryCrossingRule::kCannotCrossEditingBoundary);
     case TextGranularity::kDocumentBoundary: {
@@ -712,9 +704,7 @@ VisiblePositionInFlatTree SelectionModifier::ModifyMovingBackward(
     case TextGranularity::kParagraphBoundary:
       pos = StartOfParagraph(
           StartForPlatform(),
-          RuntimeEnabledFeatures::
-                      MoveToParagraphStartOrEndSkipsNonEditableEnabled() &&
-                  IsEditablePosition(StartForPlatform().DeepEquivalent())
+          IsEditablePosition(StartForPlatform().DeepEquivalent())
               ? EditingBoundaryCrossingRule::kCanSkipOverEditingBoundary
               : EditingBoundaryCrossingRule::kCannotCrossEditingBoundary);
       break;

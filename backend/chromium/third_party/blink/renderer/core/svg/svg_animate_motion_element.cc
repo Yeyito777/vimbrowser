@@ -220,14 +220,12 @@ void SVGAnimateMotionElement::ClearAnimationValue() {
 }
 
 wtf_size_t SVGAnimateMotionElement::DiscretePathKeyframeCount() const {
-  CHECK(RuntimeEnabledFeatures::SvgAnimateMotionDiscreteCalcModeEnabled());
   return discrete_points_.size();
 }
 
 bool SVGAnimateMotionElement::CalculatePathValues() {
   discrete_points_.clear();
-  if (RuntimeEnabledFeatures::SvgAnimateMotionDiscreteCalcModeEnabled() &&
-      GetCalcMode() == kCalcModeDiscrete && !animation_path_.IsEmpty()) {
+  if (GetCalcMode() == kCalcModeDiscrete && !animation_path_.IsEmpty()) {
     PointCollector collector{discrete_points_, {}};
     animation_path_.Apply([&collector](const PathElement& element) {
       collector.CollectPoint(element);
@@ -325,8 +323,7 @@ void SVGAnimateMotionElement::CalculateAnimationValue(
 
     const float path_length = animation_path_.length();
 
-    if (RuntimeEnabledFeatures::SvgAnimateMotionDiscreteCalcModeEnabled() &&
-        GetCalcMode() == kCalcModeDiscrete && !HasKeyPoints()) {
+    if (GetCalcMode() == kCalcModeDiscrete && !HasKeyPoints()) {
       // Discrete path animation without keyPoints: the keyframe index was
       // already computed by `ApplyAnimation()` and stored via
       // `UpdateKeyframeValues()`.
@@ -342,8 +339,7 @@ void SVGAnimateMotionElement::CalculateAnimationValue(
     // Handle accumulate="sum" for path animation.
     if (repeat_count && parameters.is_cumulative) {
       gfx::PointF position_at_end_of_duration;
-      if (RuntimeEnabledFeatures::SvgAnimateMotionDiscreteCalcModeEnabled() &&
-          GetCalcMode() == kCalcModeDiscrete && !HasKeyPoints()) {
+      if (GetCalcMode() == kCalcModeDiscrete && !HasKeyPoints()) {
         position_at_end_of_duration = discrete_points_.back();
       } else {
         position_at_end_of_duration =

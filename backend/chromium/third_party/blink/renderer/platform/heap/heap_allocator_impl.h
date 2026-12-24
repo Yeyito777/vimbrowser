@@ -23,21 +23,6 @@
 
 namespace blink {
 
-template <typename T>
-void GenerationalBarrierForBacking(
-    const cppgc::subtle::HeapConsistency::WriteBarrierParams& params,
-    T* slot_in_backing);
-
-template <typename K, typename V>
-void GenerationalBarrierForBacking(
-    const cppgc::subtle::HeapConsistency::WriteBarrierParams& params,
-    std::pair<K, V>* slot_in_backing);
-
-template <typename K, typename V>
-void GenerationalBarrierForBacking(
-    const cppgc::subtle::HeapConsistency::WriteBarrierParams& params,
-    KeyValuePair<K, V>* slot_in_backing);
-
 class PLATFORM_EXPORT HeapAllocator {
   STATIC_ONLY(HeapAllocator);
 
@@ -173,16 +158,14 @@ class PLATFORM_EXPORT HeapAllocator {
   static void NotifyNewObject(T* slot_in_backing) {
     WriteBarrier::DispatchForElements(
         slot_in_backing, sizeof(T), 1,
-        TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace,
-        GenerationalBarrierForElement<T>);
+        TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace);
   }
 
   template <typename T, typename Traits>
   static void NotifyNewObjects(base::span<T> objects) {
     WriteBarrier::DispatchForElements(
         &objects.front(), sizeof(T), objects.size(),
-        TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace,
-        GenerationalBarrierForElement<T>);
+        TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace);
   }
 
   template <typename T, typename Traits>
@@ -245,45 +228,7 @@ class PLATFORM_EXPORT HeapAllocator {
     return visitor->DeferTraceToMutatorThreadIfConcurrent(object, callback,
                                                           deferred_size);
   }
-
- private:
-  template <typename T>
-  static void GenerationalBarrierForElement(
-      const HeapConsistency::WriteBarrierParams& params,
-      void* slot_in_backing) {
-    GenerationalBarrierForBacking(params, static_cast<T*>(slot_in_backing));
-  }
 };
-
-template <typename T>
-void GenerationalBarrierForBacking(
-    const cppgc::subtle::HeapConsistency::WriteBarrierParams& params,
-    T* slot_in_backing) {
-  if constexpr (IsMemberOrWeakMemberType<std::decay_t<T>>::value) {
-    // TODO(1029379): Provide Member::GetSlot() and call it here.
-    cppgc::subtle::HeapConsistency::GenerationalBarrier(params,
-                                                        slot_in_backing);
-  } else if constexpr (IsTraceableV<std::decay_t<T>>) {
-    cppgc::subtle::HeapConsistency::GenerationalBarrierForSourceObject(
-        params, slot_in_backing);
-  }
-}
-
-template <typename K, typename V>
-void GenerationalBarrierForBacking(
-    const cppgc::subtle::HeapConsistency::WriteBarrierParams& params,
-    std::pair<K, V>* slot_in_backing) {
-  GenerationalBarrierForBacking(params, &slot_in_backing->first);
-  GenerationalBarrierForBacking(params, &slot_in_backing->second);
-}
-
-template <typename K, typename V>
-void GenerationalBarrierForBacking(
-    const cppgc::subtle::HeapConsistency::WriteBarrierParams& params,
-    KeyValuePair<K, V>* slot_in_backing) {
-  GenerationalBarrierForBacking(params, &slot_in_backing->key);
-  GenerationalBarrierForBacking(params, &slot_in_backing->value);
-}
 
 }  // namespace blink
 

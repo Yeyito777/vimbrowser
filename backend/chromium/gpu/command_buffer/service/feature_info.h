@@ -62,7 +62,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool ext_texture_format_astc_hdr = false;
     bool ext_texture_format_bgra8888 = false;
     bool disable_mac_swangle_rgbx = false;
-    bool enable_shader_name_hashing = false;
     bool enable_samplers = false;
     bool ext_draw_buffers = false;
     bool nv_draw_buffers = false;
@@ -120,7 +119,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool angle_polygon_mode = false;
     bool ext_clip_control = false;
     bool ext_polygon_offset_clamp = false;
-    bool angle_blob_cache = false;
   };
 
   FeatureInfo();
@@ -134,14 +132,12 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
 
   // Initializes the feature information. Needs a current GL context.
   void Initialize(ContextType context_type,
-                  bool is_passthrough_cmd_decoder,
                   const DisallowedFeatures& disallowed_features);
 
   // Same as initialize but with a provided `complete_fbo_for_workarounds` to
   // use with the ensure_previous_framebuffer_not_deleted driver bug workaround.
   void InitializeWithCompleteFramebufferForWorkarounds(
       ContextType context_type,
-      bool is_passthrough_cmd_decoder,
       const DisallowedFeatures& disallowed_features,
       uint32_t complete_fbo_for_workarounds);
 
@@ -181,7 +177,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   bool IsES3Capable() const;
   void EnableES3Validators();
 
-  bool disable_shader_translator() const { return disable_shader_translator_; }
 
   bool IsWebGLContext() const;
   bool IsWebGL1OrES2Context() const;
@@ -219,10 +214,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     return oes_texture_half_float_linear_available_;
   }
 
-  bool is_passthrough_cmd_decoder() const {
-    return is_passthrough_cmd_decoder_;
-  }
-
  private:
   friend class base::RefCounted<FeatureInfo>;
   friend class BufferManagerClientSideArraysTest;
@@ -230,7 +221,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   ~FeatureInfo();
 
   void AddExtensionString(std::string_view s);
-  void InitializeBasicState(const base::CommandLine* command_line);
   void InitializeFeatures(uint32_t complete_fbo_for_workarounds);
   void InitializeFloatAndHalfFloatFeatures(const gfx::ExtensionSet& extensions);
 
@@ -244,7 +234,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   DisallowedFeatures disallowed_features_;
 
   ContextType context_type_ = CONTEXT_TYPE_OPENGLES2;
-  bool is_passthrough_cmd_decoder_ = false;
 
   // The set of extensions returned by glGetString(GL_EXTENSIONS);
   gfx::ExtensionSet extensions_;
@@ -262,7 +251,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   bool oes_texture_float_linear_available_ = false;
   bool oes_texture_half_float_linear_available_ = false;
 
-  bool disable_shader_translator_;
   std::unique_ptr<gl::GLVersionInfo> gl_version_info_;
 };
 

@@ -616,10 +616,6 @@ template <typename StateMachine>
 int FindNextBoundaryOffset(const String& str, int current);
 
 void EditContext::EnsureSelectionWithinTextBounds() {
-  if (!RuntimeEnabledFeatures::
-          UseBoundedSelectionOffsetsInEditContextDeleteOperationsEnabled()) {
-    return;
-  }
   SetSelection(std::min(selection_start_, text_.length()),
                std::min(selection_end_, text_.length()));
 }

@@ -10,13 +10,11 @@
 namespace ui {
 
 base::TimeDelta GetOverlayScrollbarFadeDelay() {
-  return IsFluentOverlayScrollbarEnabled() ? base::Milliseconds(750)
-                                           : base::Milliseconds(500);
+  return base::Milliseconds(500);
 }
 
 base::TimeDelta GetOverlayScrollbarFadeDuration() {
-  return IsFluentOverlayScrollbarEnabled() ? base::Milliseconds(100)
-                                           : base::Milliseconds(200);
+  return base::Milliseconds(200);
 }
 
 }  // namespace ui

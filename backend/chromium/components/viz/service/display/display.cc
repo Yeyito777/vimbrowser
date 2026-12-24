@@ -303,10 +303,6 @@ Display::~Display() {
   if (no_pending_swaps_callback_)
     std::move(no_pending_swaps_callback_).Run();
 
-  for (auto& observer : observers_)
-    observer.OnDisplayDestroyed();
-  observers_.Clear();
-
   // Send gfx::PresentationFeedback::Failure() to any surfaces expecting
   // feedback.
   pending_presentation_group_timings_.clear();
@@ -356,14 +352,6 @@ void Display::Initialize(DisplayClient* client,
   // it could miss a callback before setting this.
   if (skia_output_surface_)
     skia_output_surface_->AddContextLostObserver(this);
-}
-
-void Display::AddObserver(DisplayObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void Display::RemoveObserver(DisplayObserver* observer) {
-  observers_.RemoveObserver(observer);
 }
 
 void Display::SetLocalSurfaceId(const LocalSurfaceId& id,
@@ -1197,13 +1185,10 @@ void Display::AddChildWindowToBrowser(gpu::SurfaceHandle child_window) {
 }
 
 void Display::DidFinishFrame(const BeginFrameAck& ack) {
-  for (auto& observer : observers_)
-    observer.OnDisplayDidFinishFrame(ack);
-
   // Prevent a delegated ink trail from staying on the screen
   // for more than one frame by forcing a new frame to be produced.
   if (!renderer_->GetDelegatedInkTrailDamageRect().IsEmpty()) {
-    scheduler_->SetNeedsOneBeginFrame(/*needs_draw=*/true);
+    scheduler_->SetNeedsOneBeginFrame();
   }
 }
 
@@ -1230,11 +1215,6 @@ void Display::SoftwareDeviceUpdatedCALayerParams(
 void Display::ForceImmediateDrawAndSwapIfPossible() {
   if (scheduler_)
     scheduler_->ForceImmediateSwapIfPossible();
-}
-
-void Display::SetNeedsOneBeginFrame() {
-  if (scheduler_)
-    scheduler_->SetNeedsOneBeginFrame(/*needs_draw=*/false);
 }
 
 void Display::DisableGPUAccessByDefault() {

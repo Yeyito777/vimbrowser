@@ -9,19 +9,8 @@
 #include "content/browser/media/session/media_session_controller.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "media/base/media_switches.h"
-#include "services/media_session/public/cpp/features.h"
 
 namespace content {
-
-namespace {
-
-bool IsMediaSessionEnabled() {
-  return base::FeatureList::IsEnabled(
-             media_session::features::kMediaSessionService) ||
-         base::FeatureList::IsEnabled(media::kInternalMediaSession);
-}
-
-}  // namespace
 
 MediaSessionControllersManager::MediaSessionControllersManager(
     WebContentsImpl* web_contents)
@@ -31,9 +20,6 @@ MediaSessionControllersManager::~MediaSessionControllersManager() = default;
 
 void MediaSessionControllersManager::RenderFrameDeleted(
     RenderFrameHost* render_frame_host) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   std::erase_if(
       controllers_map_,
       [render_frame_host](const ControllersMap::value_type& id_and_controller) {
@@ -47,60 +33,39 @@ void MediaSessionControllersManager::OnMetadata(
     bool has_audio,
     bool has_video,
     media::MediaContentType media_content_type) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->SetMetadata(has_audio, has_video, media_content_type);
 }
 
 bool MediaSessionControllersManager::RequestPlay(const MediaPlayerId& id) {
-  if (!IsMediaSessionEnabled())
-    return true;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   return controller->OnPlaybackStarted();
 }
 
 void MediaSessionControllersManager::OnPause(const MediaPlayerId& id,
                                              bool reached_end_of_stream) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnPlaybackPaused(reached_end_of_stream);
 }
 
 void MediaSessionControllersManager::OnEnd(const MediaPlayerId& id) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   controllers_map_.erase(id);
 }
 
 void MediaSessionControllersManager::OnMediaPositionStateChanged(
     const MediaPlayerId& id,
     const media_session::MediaPosition& position) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnMediaPositionStateChanged(position);
 }
 
 void MediaSessionControllersManager::PictureInPictureStateChanged(
     bool is_picture_in_picture) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   for (auto& entry : controllers_map_)
     entry.second->PictureInPictureStateChanged(is_picture_in_picture);
 }
 
 void MediaSessionControllersManager::WebContentsMutedStateChanged(bool muted) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   for (auto& entry : controllers_map_)
     entry.second->WebContentsMutedStateChanged(muted);
 }
@@ -108,9 +73,6 @@ void MediaSessionControllersManager::WebContentsMutedStateChanged(bool muted) {
 void MediaSessionControllersManager::OnMediaMutedStatusChanged(
     const MediaPlayerId& id,
     bool mute) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnMediaMutedStatusChanged(mute);
 }
@@ -118,9 +80,6 @@ void MediaSessionControllersManager::OnMediaMutedStatusChanged(
 void MediaSessionControllersManager::OnPictureInPictureAvailabilityChanged(
     const MediaPlayerId& id,
     bool available) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnPictureInPictureAvailabilityChanged(available);
 }
@@ -128,18 +87,12 @@ void MediaSessionControllersManager::OnPictureInPictureAvailabilityChanged(
 void MediaSessionControllersManager::OnAudioOutputSinkChanged(
     const MediaPlayerId& id,
     const std::string& raw_device_id) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnAudioOutputSinkChanged(raw_device_id);
 }
 
 void MediaSessionControllersManager::OnAudioOutputSinkChangingDisabled(
     const MediaPlayerId& id) {
-  if (!IsMediaSessionEnabled())
-    return;
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnAudioOutputSinkChangingDisabled();
 }
@@ -147,10 +100,6 @@ void MediaSessionControllersManager::OnAudioOutputSinkChangingDisabled(
 void MediaSessionControllersManager::OnVideoVisibilityChanged(
     const MediaPlayerId& id,
     bool meets_visibility_threshold) {
-  if (!IsMediaSessionEnabled()) {
-    return;
-  }
-
   MediaSessionController* const controller = FindOrCreateController(id);
   controller->OnVideoVisibilityChanged(meets_visibility_threshold);
 }

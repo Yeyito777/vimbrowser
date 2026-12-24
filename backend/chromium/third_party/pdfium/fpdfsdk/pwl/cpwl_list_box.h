@@ -67,7 +67,6 @@ class CPWL_ListBox : public CPWL_Wnd, public CPWL_ListCtrl::NotifyIface {
 
   int32_t GetCount() const;
   bool IsMultipleSel() const;
-  int32_t GetCaretIndex() const;
   int32_t GetCurSel() const;
   bool IsItemSelected(int32_t nItemIndex) const;
   int32_t GetTopVisibleIndex() const;

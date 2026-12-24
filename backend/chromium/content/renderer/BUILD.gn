@@ -182,7 +182,6 @@ target(link_target_type, "renderer") {
     "//cc/mojom",
     "//cc/paint",
     "//components/discardable_memory/client",
-    "//components/history/core/browser:features",
     "//components/input",
     "//components/startup_metric_utils",
     "//components/url_formatter",

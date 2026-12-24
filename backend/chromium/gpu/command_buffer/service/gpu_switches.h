@@ -12,11 +12,7 @@
 
 namespace switches {
 
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
-    kCompileShaderAlwaysSucceeds[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kDisableGLErrorLimit[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kDisableGLSLTranslator[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kDisableShaderNameHashing[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kEnableGPUCommandLogging[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kEnableGPUDebugging[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
@@ -24,14 +20,10 @@ GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
     kEnableGPUDriverDebugLogging[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kDisableGpuProgramCache[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kEnforceGLMinimums[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
     kForceGpuMemDiscardableLimitMb[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kForceMaxTextureSize[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kGpuProgramCacheSizeKb[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
-    kEnableThreadedTextureMailboxes[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kGLShaderIntermOutput[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kUseVulkan[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
     kVulkanImplementationNameNative[];

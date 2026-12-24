@@ -15,7 +15,6 @@
 #include "src/heap/cppgc/marking-visitor.h"
 
 #if defined(CPPGC_CAGED_HEAP)
-#include "include/cppgc/internal/caged-heap-local-data.h"
 #endif
 
 namespace cppgc {
@@ -93,109 +92,12 @@ void WriteBarrier::SteeleMarkingBarrierSlow(const void* value) {
       header);
 }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-// static
-void WriteBarrier::GenerationalBarrierSlow(const CagedHeapLocalData& local_data,
-                                           const AgeTable& age_table,
-                                           const void* slot,
-                                           uintptr_t value_offset,
-                                           HeapHandle* heap_handle) {
-  DCHECK(slot);
-  DCHECK(heap_handle);
-  DCHECK_GT(api_constants::kCagedHeapMaxReservationSize, value_offset);
-  // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
-  // of the barrier. This is a result of the order of bailouts where not marking
-  // results in applying the generational barrier.
-  auto& heap = HeapBase::From(*heap_handle);
-  if (heap.in_atomic_pause()) return;
-
-  if (value_offset > 0 && age_table.GetAge(value_offset) == AgeTable::Age::kOld)
-    return;
-
-  // Record slot.
-  heap.remembered_set().AddSlot((const_cast<void*>(slot)));
-}
-
-// static
-void WriteBarrier::GenerationalBarrierForUncompressedSlotSlow(
-    const CagedHeapLocalData& local_data, const AgeTable& age_table,
-    const void* slot, uintptr_t value_offset, HeapHandle* heap_handle) {
-  DCHECK(slot);
-  DCHECK(heap_handle);
-  DCHECK_GT(api_constants::kCagedHeapMaxReservationSize, value_offset);
-  // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
-  // of the barrier. This is a result of the order of bailouts where not marking
-  // results in applying the generational barrier.
-  auto& heap = HeapBase::From(*heap_handle);
-  if (heap.in_atomic_pause()) return;
-
-  if (value_offset > 0 && age_table.GetAge(value_offset) == AgeTable::Age::kOld)
-    return;
-
-  // Record slot.
-  heap.remembered_set().AddUncompressedSlot((const_cast<void*>(slot)));
-}
-
-// static
-void WriteBarrier::GenerationalBarrierForSourceObjectSlow(
-    const CagedHeapLocalData& local_data, const void* inner_pointer,
-    HeapHandle* heap_handle) {
-  DCHECK(inner_pointer);
-  DCHECK(heap_handle);
-
-  auto& heap = HeapBase::From(*heap_handle);
-
-  auto& object_header =
-      BasePage::FromInnerAddress(&heap, inner_pointer)
-          ->ObjectHeaderFromInnerAddress<AccessMode::kAtomic>(inner_pointer);
-
-  // Record the source object.
-  heap.remembered_set().AddSourceObject(
-      const_cast<HeapObjectHeader&>(object_header));
-}
-#endif  // CPPGC_YOUNG_GENERATION
-
 #if V8_ENABLE_CHECKS
 // static
 void WriteBarrier::CheckParams(Type expected_type, const Params& params) {
   CHECK_EQ(expected_type, params.type);
 }
 #endif  // V8_ENABLE_CHECKS
-
-#if defined(CPPGC_YOUNG_GENERATION)
-
-// static
-YoungGenerationEnabler& YoungGenerationEnabler::Instance() {
-  static v8::base::LeakyObject<YoungGenerationEnabler> instance;
-  return *instance.get();
-}
-
-void YoungGenerationEnabler::Enable() {
-  auto& instance = Instance();
-  v8::base::MutexGuard _(&instance.mutex_);
-  if (++instance.is_enabled_ == 1) {
-    // Enter the flag so that the check in the write barrier will always trigger
-    // when young generation is enabled.
-    WriteBarrier::FlagUpdater::Enter();
-  }
-}
-
-void YoungGenerationEnabler::Disable() {
-  auto& instance = Instance();
-  v8::base::MutexGuard _(&instance.mutex_);
-  DCHECK_LT(0, instance.is_enabled_);
-  if (--instance.is_enabled_ == 0) {
-    WriteBarrier::FlagUpdater::Exit();
-  }
-}
-
-bool YoungGenerationEnabler::IsEnabled() {
-  auto& instance = Instance();
-  v8::base::MutexGuard _(&instance.mutex_);
-  return instance.is_enabled_;
-}
-
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
 #ifdef CPPGC_SLIM_WRITE_BARRIER
 
@@ -221,10 +123,6 @@ void WriteBarrier::CombinedWriteBarrierSlow(const void* slot) {
   const WriteBarrier::Type type =
       WriteBarrier::GetWriteBarrierType(slot, value, params);
   switch (type) {
-    case WriteBarrier::Type::kGenerational:
-      WriteBarrier::GenerationalBarrier<
-          WriteBarrier::GenerationalBarrierType::kPreciseSlot>(params, slot);
-      break;
     case WriteBarrier::Type::kMarking:
       WriteBarrier::DijkstraMarkingBarrier(params, value);
       break;

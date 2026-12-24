@@ -34,7 +34,6 @@
 #include "base/time/time_delta_from_string.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
-#include "components/input/features.h"
 #include "components/input/input_constants.h"
 #include "components/url_formatter/url_formatter.h"
 #include "components/viz/common/features.h"
@@ -455,7 +454,7 @@ unsigned RendererBlinkPlatformImpl::AudioHardwareOutputChannels() {
 }
 
 base::TimeDelta RendererBlinkPlatformImpl::GetHungRendererDelay() {
-  return input::features::kRendererHangWatcherDelay.Get();
+  return input::kHungRendererDelay;
 }
 
 std::unique_ptr<WebAudioDevice> RendererBlinkPlatformImpl::CreateAudioDevice(
@@ -1029,11 +1028,6 @@ void RendererBlinkPlatformImpl::DevToolsAgentDetached() {
 std::unique_ptr<blink::WebV8ValueConverter>
 RendererBlinkPlatformImpl::CreateWebV8ValueConverter() {
   return std::make_unique<V8ValueConverterImpl>();
-}
-
-bool RendererBlinkPlatformImpl::DisallowV8FeatureFlagOverrides() const {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      switches::kDisallowV8FeatureFlagOverrides);
 }
 
 void RendererBlinkPlatformImpl::AppendContentSecurityPolicy(

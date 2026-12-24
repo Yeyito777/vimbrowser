@@ -63,9 +63,7 @@ class CPDF_PageObject {
   void SetDirty(bool value) { dirty_ = value; }
   bool IsDirty() const { return dirty_ || matrix_dirty_; }
   void SetMatrixDirty(bool value) { matrix_dirty_ = value; }
-  void SetIsActive(bool value);
   bool IsActive() const { return is_active_; }
-  void TransformClipPath(const CFX_Matrix& matrix);
 
   void SetOriginalRect(const CFX_FloatRect& rect) { original_rect_ = rect; }
   const CFX_FloatRect& GetOriginalRect() const { return original_rect_; }
@@ -96,8 +94,6 @@ class CPDF_PageObject {
   void SetResourceName(const ByteString& resource_name) {
     resource_name_ = resource_name;
   }
-
-  pdfium::span<const ByteString> GetGraphicsResourceNames() const;
 
   const CPDF_ClipPath& clip_path() const { return graphic_states_.clip_path(); }
   CPDF_ClipPath& mutable_clip_path() {

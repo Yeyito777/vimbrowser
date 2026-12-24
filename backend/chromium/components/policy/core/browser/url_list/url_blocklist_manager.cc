@@ -23,7 +23,6 @@
 #include "build/build_config.h"
 #include "components/policy/core/browser/configuration_policy_handler.h"
 #include "components/policy/core/browser/url_list/url_blocklist_policy_handler.h"
-#include "components/policy/core/common/features.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_change_registrar.h"
@@ -101,9 +100,7 @@ bool BypassBlocklistWildcardForURL(const GURL& url) {
     }
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kBypassURLBlocklistWildcardForInternalChromeUrls) &&
-      scheme == kChromeScheme) {
+  if (scheme == kChromeScheme) {
     return true;
   }
   return false;

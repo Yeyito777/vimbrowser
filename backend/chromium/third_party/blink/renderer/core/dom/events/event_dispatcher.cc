@@ -273,7 +273,6 @@ inline EventDispatchContinuation EventDispatcher::DispatchEventAtCapturing() {
   event_->SetEventPhase(Event::PhaseType::kCapturingPhase);
 
   if (!node_->GetDocument().HasCaptureListener()) {
-    DCHECK(RuntimeEnabledFeatures::SkipEventCaptureEnabled());
     return kContinueDispatching;
   }
 

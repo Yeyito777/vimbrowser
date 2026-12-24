@@ -14,13 +14,11 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "build/build_config.h"
+#include "components/content_settings/core/browser/content_settings_utils.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_request.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permissions_client.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/permission_result.h"
@@ -73,25 +71,6 @@ PermissionDelegationMode GetPermissionDelegationMode(
   return PermissionDelegationMode::kDelegated;
 }
 
-
-RequestTypeForUma GetUmaValueForRequests(const RequestType first_request) {
-  if (
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-      first_request == RequestType::kCameraPanTiltZoom ||
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-      first_request == RequestType::kCameraStream ||
-      first_request == RequestType::kMicStream) {
-    return RequestTypeForUma::MULTIPLE_AUDIO_AND_VIDEO_CAPTURE;
-  }
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  if (first_request == RequestType::kKeyboardLock ||
-      first_request == RequestType::kPointerLock) {
-    return RequestTypeForUma::MULTIPLE_KEYBOARD_AND_POINTER_LOCK;
-  }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  return RequestTypeForUma::UNKNOWN;
-}
-
 }  // namespace
 
 // The returned strings must match any Field Trial configs for the Permissions
@@ -103,114 +82,6 @@ std::string PermissionUtil::GetPermissionString(
   DCHECK(success) << content_type;
 
   return blink::GetPermissionString(permission);
-}
-
-RequestTypeForUma PermissionUtil::GetUmaValueForRequests(
-    const std::vector<std::unique_ptr<PermissionRequest>>& requests) {
-  CHECK(!requests.empty());
-  const RequestType request_type = requests[0]->request_type();
-  if (requests.size() == 1) {
-    return GetUmaValueForRequestType(request_type);
-  }
-  return permissions::GetUmaValueForRequests(request_type);
-}
-
-RequestTypeForUma PermissionUtil::GetUmaValueForRequests(
-    const std::vector<base::WeakPtr<PermissionRequest>>& requests) {
-  CHECK(!requests.empty());
-  const RequestType request_type = requests[0]->request_type();
-  if (requests.size() == 1) {
-    return GetUmaValueForRequestType(request_type);
-  }
-  return permissions::GetUmaValueForRequests(request_type);
-}
-
-RequestTypeForUma PermissionUtil::GetUmaValueForRequestType(
-    RequestType request_type) {
-  switch (request_type) {
-    case RequestType::kArSession:
-      return RequestTypeForUma::PERMISSION_AR;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kCameraPanTiltZoom:
-      return RequestTypeForUma::PERMISSION_CAMERA_PAN_TILT_ZOOM;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kCameraStream:
-      return RequestTypeForUma::PERMISSION_MEDIASTREAM_CAMERA;
-    case RequestType::kClipboard:
-      return RequestTypeForUma::PERMISSION_CLIPBOARD_READ_WRITE;
-    case RequestType::kDiskQuota:
-      return RequestTypeForUma::QUOTA;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    // TODO(crbug.com/40214907): Enable on Android
-    case RequestType::kLocalFonts:
-      return RequestTypeForUma::PERMISSION_LOCAL_FONTS;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kLocalNetworkAccess:
-      return RequestTypeForUma::PERMISSION_LOCAL_NETWORK_ACCESS;
-    case RequestType::kLocalNetwork:
-      return RequestTypeForUma::PERMISSION_LOCAL_NETWORK;
-    case RequestType::kLoopbackNetwork:
-      return RequestTypeForUma::PERMISSION_LOOPBACK_NETWORK;
-    case RequestType::kGeolocation:
-      return RequestTypeForUma::PERMISSION_GEOLOCATION;
-    case RequestType::kHandTracking:
-      return RequestTypeForUma::PERMISSION_HAND_TRACKING;
-    case RequestType::kIdleDetection:
-      return RequestTypeForUma::PERMISSION_IDLE_DETECTION;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kKeyboardLock:
-      return RequestTypeForUma::PERMISSION_KEYBOARD_LOCK;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kMicStream:
-      return RequestTypeForUma::PERMISSION_MEDIASTREAM_MIC;
-    case RequestType::kMidiSysex:
-      return RequestTypeForUma::PERMISSION_MIDI_SYSEX;
-    case RequestType::kMultipleDownloads:
-      return RequestTypeForUma::DOWNLOAD;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-    case RequestType::kNfcDevice:
-      return RequestTypeForUma::PERMISSION_NFC;
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kPointerLock:
-      return RequestTypeForUma::PERMISSION_POINTER_LOCK;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kNotifications:
-      return RequestTypeForUma::PERMISSION_NOTIFICATIONS;
-    case RequestType::kSensors:
-      return RequestTypeForUma::PERMISSION_SENSORS;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-    case RequestType::kProtectedMediaIdentifier:
-      return RequestTypeForUma::PERMISSION_PROTECTED_MEDIA_IDENTIFIER;
-#endif
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kRegisterProtocolHandler:
-      return RequestTypeForUma::REGISTER_PROTOCOL_HANDLER;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kStorageAccess:
-      return RequestTypeForUma::PERMISSION_STORAGE_ACCESS;
-    case RequestType::kVrSession:
-      return RequestTypeForUma::PERMISSION_VR;
-    case RequestType::kWindowManagement:
-      return RequestTypeForUma::PERMISSION_WINDOW_MANAGEMENT;
-    case RequestType::kTopLevelStorageAccess:
-      return RequestTypeForUma::PERMISSION_TOP_LEVEL_STORAGE_ACCESS;
-    case RequestType::kFileSystemAccess:
-      return RequestTypeForUma::PERMISSION_FILE_SYSTEM_ACCESS;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kCapturedSurfaceControl:
-      return RequestTypeForUma::CAPTURED_SURFACE_CONTROL;
-    case RequestType::kWebAppInstallation:
-      return RequestTypeForUma::PERMISSION_WEB_APP_INSTALLATION;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case RequestType::kIdentityProvider:
-      return RequestTypeForUma::PERMISSION_IDENTITY_PROVIDER;
-  }
-}
-
-PermissionRequestGestureType PermissionUtil::GetGestureType(bool user_gesture) {
-  return user_gesture ? PermissionRequestGestureType::GESTURE
-                      : PermissionRequestGestureType::NO_GESTURE;
 }
 
 std::optional<network::mojom::PermissionsPolicyFeature>
@@ -228,21 +99,10 @@ bool PermissionUtil::GetPermissionType(ContentSettingsType type,
                                        PermissionType* out) {
   switch (type) {
     case ContentSettingsType::GEOLOCATION:
-      if (!base::FeatureList::IsEnabled(
-              content_settings::features::kApproximateGeolocationPermission)) {
-        *out = PermissionType::GEOLOCATION;
-        break;
-      } else {
-        return false;
-      }
+      *out = PermissionType::GEOLOCATION;
+      break;
     case ContentSettingsType::GEOLOCATION_WITH_OPTIONS:
-      if (base::FeatureList::IsEnabled(
-              content_settings::features::kApproximateGeolocationPermission)) {
-        *out = PermissionType::GEOLOCATION;
-        break;
-      } else {
-        return false;
-      }
+      return false;
     case ContentSettingsType::NOTIFICATIONS:
       *out = PermissionType::NOTIFICATIONS;
       break;
@@ -377,28 +237,6 @@ bool PermissionUtil::IsLowPriorityPermissionRequest(
          request->request_type() == RequestType::kGeolocation;
 }
 
-bool PermissionUtil::ShouldCurrentRequestUsePermissionElementSecondaryUI(
-    PermissionPrompt::Delegate* delegate) {
-  if (!base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
-      !base::FeatureList::IsEnabled(blink::features::kUserMediaElement) &&
-      !base::FeatureList::IsEnabled(blink::features::kWebAppInstallation)) {
-    return false;
-  }
-
-  const std::vector<std::unique_ptr<PermissionRequest>>& requests =
-      delegate->Requests();
-  return std::ranges::all_of(
-      requests, [](const std::unique_ptr<PermissionRequest>& request) {
-        return (request->request_type() ==
-                    permissions::RequestType::kCameraStream ||
-                request->request_type() ==
-                    permissions::RequestType::kGeolocation ||
-                request->request_type() ==
-                    permissions::RequestType::kMicStream) &&
-               request->IsEmbeddedPermissionElementInitiated();
-      });
-}
-
 bool PermissionUtil::IsGuardContentSetting(ContentSettingsType type) {
   switch (type) {
     case ContentSettingsType::USB_GUARD:
@@ -452,7 +290,7 @@ ContentSettingsType PermissionUtil::PermissionTypeToContentSettingsTypeSafe(
       return ContentSettingsType::NOTIFICATIONS;
     case PermissionType::GEOLOCATION:
     case PermissionType::GEOLOCATION_APPROXIMATE:
-      return content_settings::GeolocationContentSettingsType();
+      return ContentSettingsType::GEOLOCATION;
     case PermissionType::PROTECTED_MEDIA_IDENTIFIER:
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_FUCHSIA)
@@ -656,15 +494,6 @@ GURL PermissionUtil::GetCanonicalOrigin(ContentSettingsType permission,
   }
 }
 
-bool PermissionUtil::HasUserGesture(PermissionPrompt::Delegate* delegate) {
-  const std::vector<std::unique_ptr<permissions::PermissionRequest>>& requests =
-      delegate->Requests();
-  return std::any_of(requests.begin(), requests.end(), [](const auto& request) {
-    return request->GetGestureType() ==
-           permissions::PermissionRequestGestureType::GESTURE;
-  });
-}
-
 bool PermissionUtil::CanPermissionRequestIgnoreStatus(
     const std::unique_ptr<PermissionRequestData>& request,
     content::PermissionStatusSource source) {
@@ -690,20 +519,6 @@ bool PermissionUtil::CanPermissionRequestIgnoreStatus(
   }
 
   NOTREACHED();
-}
-
-// static
-bool PermissionUtil::DoesPlatformSupportChip() {
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  return false;
-#else
-  return true;
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-}
-
-// static
-ContentSettingsType PermissionUtil::GetGeolocationType() {
-  return content_settings::GeolocationContentSettingsType();
 }
 
 }  // namespace permissions

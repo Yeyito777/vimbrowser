@@ -29,7 +29,6 @@ class CPDF_PageImageCache {
   explicit CPDF_PageImageCache(CPDF_Page* pPage);
   ~CPDF_PageImageCache();
 
-  void ResetBitmapForImage(RetainPtr<CPDF_Image> pImage);
   void CacheOptimization(int32_t dwLimitCacheSize);
   uint32_t GetTimeCount() const { return time_count_; }
   CPDF_Page* GetPage() const { return page_; }

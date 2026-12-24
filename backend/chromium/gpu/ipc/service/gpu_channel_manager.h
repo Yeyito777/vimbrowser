@@ -52,7 +52,6 @@ class ImageDecodeAcceleratorWorker;
 struct GpuPreferences;
 class GpuChannel;
 class GpuChannelManagerDelegate;
-class GpuPersistentCacheCollection;
 class GpuWatchdogThread;
 class Scheduler;
 class SharedImageManager;
@@ -92,8 +91,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
       webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory =
           nullptr,
       const SharedContextState::GrContextOptionsProvider*
-          gr_context_options_provider = nullptr,
-      GpuPersistentCacheCollection* persistent_caches = nullptr);
+          gr_context_options_provider = nullptr);
 
   GpuChannelManager(const GpuChannelManager&) = delete;
   GpuChannelManager& operator=(const GpuChannelManager&) = delete;
@@ -118,7 +116,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
                      const std::string& key,
                      const std::string& program);
 #if BUILDFLAG(IS_ANDROID)
-  void WakeUpGpu();
 #endif
   void DestroyAllChannels();
 
@@ -158,8 +155,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   // Make sure that delayed cleanup is happening now. Expensive.
   void PerformImmediateCleanup();
 
-  gl::GLShareGroup* share_group() const { return share_group_.get(); }
-
   SyncPointManager* sync_point_manager() const { return sync_point_manager_; }
 
   SharedImageManager* shared_image_manager() const {
@@ -167,10 +162,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   }
 
   Scheduler* scheduler() const { return scheduler_; }
-
-  bool use_passthrough_cmd_decoder() const {
-    return gpu_preferences_.use_passthrough_cmd_decoder;
-  }
 
   // Retrieve GPU Resource consumption statistics for the task manager
   void GetVideoMemoryUsageStats(
@@ -182,7 +173,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   raster::GrShaderCache* gr_shader_cache() {
     return gr_shader_cache_ ? &*gr_shader_cache_ : nullptr;
   }
-  scoped_refptr<GpuPersistentCache> persistent_cache();
   webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory() {
     return dawn_caching_interface_factory_.get();
   }
@@ -201,8 +191,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   friend class GpuChannelManagerTest;
 
 #if BUILDFLAG(IS_ANDROID)
-  void ScheduleWakeUpGpu();
-  void DoWakeUpGpu();
 #endif
 
   void OnMemoryPressure(
@@ -223,7 +211,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
 
   raw_ptr<GpuWatchdogThread> watchdog_;
 
-  scoped_refptr<gl::GLShareGroup> share_group_;
   std::unique_ptr<gles2::Outputter> outputter_;
   raw_ptr<Scheduler> scheduler_;
   // SyncPointManager guaranteed to outlive running MessageLoop.
@@ -235,8 +222,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
 #if BUILDFLAG(IS_ANDROID)
   // Last time we know the GPU was powered on. Global for tracking across all
   // transport surfaces.
-  base::TimeTicks last_gpu_access_time_;
-  base::TimeTicks begin_wake_up_time_;
 #endif
 
   // A count in shared memory that's non-zero for the duration of loading
@@ -269,10 +254,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   // With features::SkiaGraphite, |dawn_context_provider_| will be set from
   // viz::GpuServiceImpl. The raster decoders may use it for rasterization.
   raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
-
-  const bool use_persistent_cache_for_ganesh_ = false;
-  const raw_ptr<GpuPersistentCacheCollection> persistent_caches_;
-
 
   raw_ptr<const SharedContextState::GrContextOptionsProvider>
       gr_context_options_provider_ = nullptr;

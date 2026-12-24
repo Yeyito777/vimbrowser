@@ -116,29 +116,6 @@ class CefPermissionPrompt : public permissions::PermissionPrompt {
                           weak_ptr_factory_.GetWeakPtr());
   }
 
-  // PermissionPrompt methods:
-  bool UpdateAnchor() override { return true; }
-  TabSwitchingBehavior GetTabSwitchingBehavior() override {
-    return TabSwitchingBehavior::kKeepPromptAlive;
-  }
-  permissions::PermissionPromptDisposition GetPromptDisposition()
-      const override {
-    return permissions::PermissionPromptDisposition::CUSTOM_MODAL_DIALOG;
-  }
-  std::optional<gfx::Rect> GetViewBoundsInScreen() const override {
-    return std::nullopt;
-  }
-  bool ShouldFinalizeRequestAfterDecided() const override { return true; }
-  std::vector<permissions::ElementAnchoredBubbleVariant> GetPromptVariants()
-      const override {
-    return {};
-  }
-  std::optional<permissions::feature_params::PermissionElementPromptPosition>
-  GetPromptPosition() const override {
-    return std::nullopt;
-  }
-  bool IsAskPrompt() const override { return true; }
-
  private:
   // We don't expose AcceptThisTime() because it's a special case for
   // Geolocation (see DCHECK in PrefProvider::SetWebsiteSetting).

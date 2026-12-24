@@ -23,11 +23,6 @@ struct VideoMemoryUsageStats;
 }
 
 namespace content {
-enum GpuProcessKind {
-  GPU_PROCESS_KIND_INFO_COLLECTION,  // Unsandboxed, no init GL bindings.
-  GPU_PROCESS_KIND_SANDBOXED,
-  GPU_PROCESS_KIND_COUNT
-};
 
 class GpuDataManagerObserver;
 
@@ -76,8 +71,7 @@ class GpuDataManager {
   virtual bool IsGpuRasterizationForUIEnabled() = 0;
 
   // Insert switches into gpu process command line: kUseGL, etc.
-  virtual void AppendGpuCommandLine(base::CommandLine* command_line,
-                                    GpuProcessKind kind) = 0;
+  virtual void AppendGpuCommandLine(base::CommandLine* command_line) = 0;
 
   // This is only called by extensions testing.
   virtual void BlocklistWebGLForTesting() = 0;

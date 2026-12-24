@@ -525,7 +525,7 @@ CJS_Result CJS_Document::removeField(
       continue;
     }
 
-    IPDF_Page* pPage = pWidget->GetPage();
+    CPDF_Page* pPage = pWidget->GetPDFPage();
     DCHECK(pPage);
 
     // If there is currently no pageview associated with the page being used

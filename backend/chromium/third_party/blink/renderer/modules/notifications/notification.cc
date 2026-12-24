@@ -70,15 +70,6 @@ Notification* Notification::Create(ExecutionContext* context,
                                    const String& title,
                                    const NotificationOptions* options,
                                    ExceptionState& exception_state) {
-  // The Notification constructor may be disabled through a runtime feature when
-  // the platform does not support non-persistent notifications.
-  if (!RuntimeEnabledFeatures::NotificationConstructorEnabled()) {
-    exception_state.ThrowTypeError(
-        "Illegal constructor. Use ServiceWorkerRegistration.showNotification() "
-        "instead.");
-    return nullptr;
-  }
-
   // The Notification constructor may not be used in Service Worker contexts.
   if (context->IsServiceWorkerGlobalScope()) {
     exception_state.ThrowTypeError("Illegal constructor.");

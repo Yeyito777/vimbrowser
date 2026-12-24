@@ -89,6 +89,8 @@ or fingerprintable API, or input behavior. `--enable-features`,
 features. Origin trial, `public` and browser-controlled features, and features
 with any other status, stay variable. `scripts/check-runtime-features.py`
 compares values and IDL exposure with the last revision without fixed features.
+The fixed features that were on are gone, with their checks: what they guarded
+is simply part of the browser.
 
 ### Blink Features and Chromium Features
 

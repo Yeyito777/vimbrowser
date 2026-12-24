@@ -16,7 +16,6 @@
 #include "core/fpdfapi/parser/cpdf_name.h"
 #include "core/fpdfapi/parser/cpdf_null.h"
 #include "core/fpdfapi/parser/cpdf_number.h"
-#include "core/fpdfapi/parser/cpdf_read_validator.h"
 #include "core/fpdfapi/parser/cpdf_reference.h"
 #include "core/fpdfapi/parser/cpdf_stream.h"
 #include "core/fpdfapi/parser/cpdf_string.h"
@@ -78,25 +77,14 @@ class ReadableSubStream final : public IFX_SeekableReadStream {
 // static
 int CPDF_SyntaxParser::s_CurrentRecursionDepth = 0;
 
-// static
-std::unique_ptr<CPDF_SyntaxParser> CPDF_SyntaxParser::CreateForTesting(
-    RetainPtr<IFX_SeekableReadStream> pFileAccess,
-    FX_FILESIZE HeaderOffset) {
-  return std::make_unique<CPDF_SyntaxParser>(
-      pdfium::MakeRetain<CPDF_ReadValidator>(std::move(pFileAccess), nullptr),
-      HeaderOffset);
-}
-
 CPDF_SyntaxParser::CPDF_SyntaxParser(
     RetainPtr<IFX_SeekableReadStream> pFileAccess)
-    : CPDF_SyntaxParser(
-          pdfium::MakeRetain<CPDF_ReadValidator>(std::move(pFileAccess),
-                                                 nullptr),
-          0) {}
+    : CPDF_SyntaxParser(std::move(pFileAccess), 0) {}
 
-CPDF_SyntaxParser::CPDF_SyntaxParser(RetainPtr<CPDF_ReadValidator> validator,
-                                     FX_FILESIZE HeaderOffset)
-    : file_access_(std::move(validator)),
+CPDF_SyntaxParser::CPDF_SyntaxParser(
+    RetainPtr<IFX_SeekableReadStream> pFileAccess,
+    FX_FILESIZE HeaderOffset)
+    : file_access_(std::move(pFileAccess)),
       header_offset_(HeaderOffset),
       file_len_(file_access_->GetSize()) {
   DCHECK(header_offset_ <= file_len_);
@@ -501,18 +489,9 @@ void CPDF_SyntaxParser::RecordingToNextWord() {
 }
 
 CPDF_SyntaxParser::WordResult CPDF_SyntaxParser::GetNextWord() {
-  CPDF_ReadValidator::ScopedSession read_session(GetValidator());
   WordType word_type = GetNextWordInternal();
-  ByteStringView word;
-  if (!GetValidator()->has_read_problems()) {
-    word = ByteStringView(pdfium::span(word_buffer_).first(word_size_));
-  }
+  ByteStringView word(pdfium::span(word_buffer_).first(word_size_));
   return {ByteString(word), word_type == WordType::kNumber};
-}
-
-ByteString CPDF_SyntaxParser::PeekNextWord() {
-  AutoRestorer<FX_FILESIZE> save_pos(&pos_);
-  return GetNextWord().word;
 }
 
 ByteString CPDF_SyntaxParser::GetKeyword() {
@@ -526,12 +505,7 @@ void CPDF_SyntaxParser::SetPos(FX_FILESIZE pos) {
 
 RetainPtr<CPDF_Object> CPDF_SyntaxParser::GetObjectBody(
     CPDF_IndirectObjectHolder* pObjList) {
-  CPDF_ReadValidator::ScopedSession read_session(GetValidator());
-  auto result = GetObjectBodyInternal(pObjList, ParseType::kLoose);
-  if (GetValidator()->has_read_problems()) {
-    return nullptr;
-  }
-  return result;
+  return GetObjectBodyInternal(pObjList, ParseType::kLoose);
 }
 
 RetainPtr<CPDF_Object> CPDF_SyntaxParser::GetObjectBodyInternal(
@@ -666,7 +640,6 @@ RetainPtr<CPDF_Object> CPDF_SyntaxParser::GetObjectBodyInternal(
 RetainPtr<CPDF_Object> CPDF_SyntaxParser::GetIndirectObject(
     CPDF_IndirectObjectHolder* pObjList,
     ParseType parse_type) {
-  CPDF_ReadValidator::ScopedSession read_session(GetValidator());
   const FX_FILESIZE saved_pos = GetPos();
 
   WordResult objnum_word_result = GetNextWord();
@@ -695,7 +668,7 @@ RetainPtr<CPDF_Object> CPDF_SyntaxParser::GetIndirectObject(
     pObj->SetGenNum(parser_gennum);
   }
 
-  return GetValidator()->has_read_problems() ? nullptr : pObj;
+  return pObj;
 }
 
 unsigned int CPDF_SyntaxParser::ReadEOLMarkers(FX_FILESIZE pos) {
@@ -787,15 +760,8 @@ RetainPtr<CPDF_Stream> CPDF_SyntaxParser::ReadStream(
 
   RetainPtr<IFX_SeekableReadStream> substream;
   if (len > 0) {
-    // Check data availability first to allow the Validator to request data
-    // smoothly, without jumps.
-    if (!GetValidator()->CheckDataRangeAndRequestIfUnavailable(
-            header_offset_ + GetPos(), len)) {
-      return nullptr;
-    }
-
     substream = pdfium::MakeRetain<ReadableSubStream>(
-        GetValidator(), header_offset_ + GetPos(), len);
+        file_access_, header_offset_ + GetPos(), len);
     SetPos(GetPos() + len);
   }
 
@@ -805,15 +771,10 @@ RetainPtr<CPDF_Stream> CPDF_SyntaxParser::ReadStream(
   // Note, we allow zero length streams as we need to pass them through when we
   // are importing pages into a new document.
   if (len >= 0) {
-    CPDF_ReadValidator::ScopedSession read_session(GetValidator());
     pos_ += ReadEOLMarkers(GetPos());
     const size_t zap_length = kEndStreamStr.GetLength() + 1;
     std::ranges::fill(pdfium::span(word_buffer_).first(zap_length), 0);
     GetNextWordInternal();
-    if (GetValidator()->has_read_problems()) {
-      return nullptr;
-    }
-
     // Earlier version of PDF specification doesn't require EOL marker before
     // 'endstream' keyword. If keyword 'endstream' follows the bytes in
     // specified length, it signals the end of stream.
@@ -838,15 +799,8 @@ RetainPtr<CPDF_Stream> CPDF_SyntaxParser::ReadStream(
     DCHECK_GE(len, 0);
     if (len > 0) {
       SetPos(streamStartPos);
-      // Check data availability first to allow the Validator to request data
-      // smoothly, without jumps.
-      if (!GetValidator()->CheckDataRangeAndRequestIfUnavailable(
-              header_offset_ + GetPos(), len)) {
-        return nullptr;
-      }
-
       substream = pdfium::MakeRetain<ReadableSubStream>(
-          GetValidator(), header_offset_ + GetPos(), len);
+          file_access_, header_offset_ + GetPos(), len);
       SetPos(GetPos() + len);
     }
   }
@@ -902,10 +856,6 @@ uint32_t CPDF_SyntaxParser::GetDirectNum() {
 
   word_buffer_[word_size_] = 0;
   return FXSYS_atoui(pdfium::as_chars(pdfium::span(word_buffer_)).data());
-}
-
-RetainPtr<CPDF_ReadValidator> CPDF_SyntaxParser::GetValidator() const {
-  return file_access_;
 }
 
 bool CPDF_SyntaxParser::IsWholeWord(FX_FILESIZE startpos,

@@ -12,9 +12,6 @@
 
 namespace error_page {
 
-BASE_DECLARE_FEATURE(kNetErrorAltGameMode);
-extern const base::FeatureParam<std::string> kNetErrorAltGameModeKey;
-
 // Gets the value of kNetErrorAltGameMode.
 bool EnableAltGameMode();
 

@@ -25,8 +25,7 @@ class COMPOSITOR_EXPORT PaintContext {
   // |invalidation|.
   PaintContext(cc::DisplayItemList* list,
                float device_scale_factor,
-               const gfx::Rect& invalidation,
-               bool is_pixel_canvas);
+               const gfx::Rect& invalidation);
 
   // Clone a PaintContext with an additional |offset|.
   PaintContext(const PaintContext& other, const gfx::Vector2d& offset);
@@ -48,10 +47,6 @@ class COMPOSITOR_EXPORT PaintContext {
 
   // The device scale of the frame being painted.
   float device_scale_factor() const { return device_scale_factor_; }
-
-  // Returns true if the paint commands are recorded at pixel size instead of
-  // DIP.
-  bool is_pixel_canvas() const { return is_pixel_canvas_; }
 
   // When true, the |bounds| touches an invalidated area, so should be
   // re-painted. When false, re-painting can be skipped. Bounds should be in
@@ -100,8 +95,6 @@ class COMPOSITOR_EXPORT PaintContext {
   // Offset from the PaintContext to the space of the paint root and the
   // |invalidation_|.
   gfx::Vector2d offset_;
-  // If enabled, the paint commands are recorded at pixel size.
-  const bool is_pixel_canvas_;
 
 #if DCHECK_IS_ON()
   // Used to verify that the |invalidation_| is only used to compare against

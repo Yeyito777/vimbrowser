@@ -35,9 +35,7 @@ bool IsAllowUserOverrideFieldEnabled() {
   // feature stack is fully initialized. The instance check ensures that the
   // final decision is delayed until all features are initialized, without any
   // other downstream effect.
-  return base::FeatureList::GetInstance() &&
-         base::FeatureList::IsEnabled(
-             omnibox::kEnableSiteSearchAllowUserOverridePolicy);
+  return base::FeatureList::GetInstance();
 }
 
 // Converts a site search policy entry `policy_dict` into a dictionary to be

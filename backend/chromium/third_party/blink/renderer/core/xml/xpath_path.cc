@@ -102,9 +102,7 @@ Value LocationPath::Evaluate(EvaluationContext& evaluation_context) const {
   // logical treatment of where you would expect the "root" to be.
   Node* context = evaluation_context.node;
   if (absolute_ && context->getNodeType() != Node::kDocumentNode) {
-    if (context->isConnected() &&
-        (!RuntimeEnabledFeatures::XPathShadowDOMSupportEnabled() ||
-         !context->IsInShadowTree())) {
+    if (context->isConnected() && (!context->IsInShadowTree())) {
       context = context->ownerDocument();
     } else {
       context = &NodeTraversal::HighestAncestorOrSelf(*context);

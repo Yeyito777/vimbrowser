@@ -106,7 +106,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) OverlayScrollbarAnimatorMac {
   float thumb_alpha_ = 0;
   float track_alpha_ = 0;
   bool mouse_in_track_ = false;
-  bool animations_enabled_;
   bool fade_out_deferred_ = false;
 
   static constexpr base::TimeDelta kAnimationDuration = base::Milliseconds(250);

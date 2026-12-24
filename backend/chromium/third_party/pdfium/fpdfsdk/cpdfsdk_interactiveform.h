@@ -48,14 +48,6 @@ class CPDFSDK_InteractiveForm final
   void EnableCalculate(bool bEnabled);
   bool IsCalculateEnabled() const;
 
-#ifdef PDF_ENABLE_XFA
-  void XfaEnableCalculate(bool bEnabled);
-  bool IsXfaCalculateEnabled() const;
-  bool IsXfaValidationsEnabled();
-  void XfaSetValidationsEnabled(bool bEnabled);
-  void SynchronizeField(CPDF_FormField* pFormField);
-#endif  // PDF_ENABLE_XFA
-
   bool OnKeyStrokeCommit(CPDF_FormField* pFormField, const WideString& csValue);
   bool OnValidate(CPDF_FormField* pFormField, const WideString& csValue);
   void OnCalculate(CPDF_FormField* pFormField);
@@ -109,10 +101,6 @@ class CPDFSDK_InteractiveForm final
            UnownedPtr<CPDFSDK_Widget>,
            std::less<>>
       map_;
-#ifdef PDF_ENABLE_XFA
-  bool xfa_calculate_ = true;
-  bool xfa_validations_enabled_ = true;
-#endif  // PDF_ENABLE_XFA
   bool calculate_ = true;
   bool busy_ = false;
   uint8_t highlight_alpha_ = 0;

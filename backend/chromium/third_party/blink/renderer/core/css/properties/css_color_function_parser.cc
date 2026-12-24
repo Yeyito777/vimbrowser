@@ -84,11 +84,7 @@ Color::ColorSpace ColorSpaceFromColorSpaceArgument(CSSValueID id) {
     case CSSValueID::kDisplayP3:
       return Color::ColorSpace::kDisplayP3;
     case CSSValueID::kDisplayP3Linear:
-      if (RuntimeEnabledFeatures::ColorSpaceDisplayP3LinearEnabled()) {
-        return Color::ColorSpace::kDisplayP3Linear;
-      } else {
-        return Color::ColorSpace::kNone;
-      }
+      return Color::ColorSpace::kDisplayP3Linear;
     case CSSValueID::kA98Rgb:
       return Color::ColorSpace::kA98RGB;
     case CSSValueID::kProphotoRgb:

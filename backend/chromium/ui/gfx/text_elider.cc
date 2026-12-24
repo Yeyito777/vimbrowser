@@ -31,7 +31,6 @@
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "third_party/icu/source/common/unicode/rbbi.h"
 #include "third_party/icu/source/common/unicode/uloc.h"
 #include "third_party/icu/source/common/unicode/umachine.h"
@@ -112,14 +111,12 @@ std::u16string StringSlicer::CutString(size_t length,
 std::u16string ElideFilename(const base::FilePath& filename,
                              const FontList& font_list,
                              float available_pixel_width) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   std::u16string filename_utf16 =
       WideToUTF16(base::SysNativeMBToWide(filename.value()));
   std::u16string extension =
       WideToUTF16(base::SysNativeMBToWide(filename.Extension()));
   std::u16string rootname = WideToUTF16(
       base::SysNativeMBToWide(filename.BaseName().RemoveExtension().value()));
-#endif
 
   const float full_width = GetStringWidthF(filename_utf16, font_list);
   if (full_width <= available_pixel_width)

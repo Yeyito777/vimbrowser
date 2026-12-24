@@ -25,20 +25,11 @@
 #include "gpu/ipc/service/gpu_channel_manager_delegate.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
-#include "ui/gl/gl_features.h"
 #include "ui/gl/init/gl_factory.h"
 #include "ui/gl/test/gl_surface_test_support.h"
 #include "url/gurl.h"
 
 namespace gpu {
-namespace {
-GpuPreferences CreateGpuPreferences() {
-  GpuPreferences prefs;
-  prefs.use_passthrough_cmd_decoder = features::UsePassthroughCommandDecoder();
-  return prefs;
-}
-}  // namespace
-
 class TestGpuChannelManagerDelegate : public GpuChannelManagerDelegate {
  public:
   TestGpuChannelManagerDelegate(Scheduler* scheduler) : scheduler_(scheduler) {}
@@ -92,12 +83,8 @@ GpuChannelTestCommon::GpuChannelTestCommon(
           new TestGpuChannelManagerDelegate(scheduler_.get())) {
   // We need GL bindings to actually initialize command buffers.
   if (use_stub_bindings) {
-    if (features::UsePassthroughCommandDecoder()) {
-      display_ =
-          gl::GLSurfaceTestSupport::InitializeOneOffWithNullAngleBindings();
-    } else {
-      display_ = gl::GLSurfaceTestSupport::InitializeOneOffWithStubBindings();
-    }
+    display_ =
+        gl::GLSurfaceTestSupport::InitializeOneOffWithNullAngleBindings();
   } else {
     display_ = gl::GLSurfaceTestSupport::InitializeOneOff();
   }
@@ -107,8 +94,7 @@ GpuChannelTestCommon::GpuChannelTestCommon(
       std::move(enabled_workarounds);
 
   channel_manager_ = std::make_unique<GpuChannelManager>(
-      CreateGpuPreferences(), channel_manager_delegate_.get(),
-      nullptr, /* watchdog */
+      GpuPreferences(), channel_manager_delegate_.get(), nullptr, /* watchdog */
       task_environment_.GetMainThreadTaskRunner(),
       task_environment_.GetMainThreadTaskRunner(), scheduler_.get(),
       sync_point_manager_.get(), shared_image_manager_.get(),

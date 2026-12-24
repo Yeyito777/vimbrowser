@@ -55,7 +55,6 @@ NativeWidgetType GetNativeWidgetTypeForInitParams(
   const bool default_desktop_bubble =
       (params.type == views::Widget::InitParams::TYPE_BUBBLE ||
        params.type == views::Widget::InitParams::TYPE_POPUP) &&
-      base::FeatureList::IsEnabled(features::kOzoneBubblesUsePlatformWidgets) &&
       ui::OzonePlatform::GetInstance()
           ->GetPlatformRuntimeProperties()
           .supports_subwindows_as_accelerated_widgets;

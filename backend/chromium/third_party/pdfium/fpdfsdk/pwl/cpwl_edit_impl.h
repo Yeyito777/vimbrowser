@@ -108,7 +108,6 @@ class CPWL_EditImpl {
   CPVT_WordPlace WordIndexToWordPlace(int32_t index) const;
   CPVT_WordPlace SearchWordPlace(const CFX_PointF& point) const;
   int32_t GetCaret() const;
-  CPVT_WordPlace GetCaretWordPlace() const;
   WideString GetSelectedText() const;
   WideString GetText() const;
   float GetFontSize() const;
@@ -124,7 +123,6 @@ class CPWL_EditImpl {
   bool IsSelected() const;
   void Paint();
   void EnableRefresh(bool bRefresh);
-  void RefreshWordRange(const CPVT_WordRange& wr);
   CPVT_WordRange GetWholeWordRange() const;
   CPVT_WordRange GetSelectWordRange() const;
   void EnableUndo(bool bUndo);

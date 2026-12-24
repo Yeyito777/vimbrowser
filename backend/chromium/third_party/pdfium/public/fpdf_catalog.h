@@ -48,16 +48,6 @@ FPDFCatalog_GetLanguage(FPDF_DOCUMENT document,
                         FPDF_WCHAR* buffer,
                         unsigned long buflen);
 
-// Experimental API.
-// Sets the language of |document| to |language|.
-//
-// document - handle to a document.
-// language - the language to set to.
-//
-// Returns TRUE on success.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDFCatalog_SetLanguage(FPDF_DOCUMENT document, FPDF_WIDESTRING language);
-
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

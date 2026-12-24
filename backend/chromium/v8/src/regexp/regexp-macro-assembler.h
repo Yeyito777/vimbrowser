@@ -292,18 +292,11 @@ class RegExpMacroAssembler {
   virtual void set_slow_safe(bool ssc) { slow_safe_compiler_ = ssc; }
   bool slow_safe() const { return slow_safe_compiler_; }
 
-  // Controls after how many backtracks irregexp should abort execution.  If it
-  // can fall back to the experimental engine (see `set_can_fallback`), it will
-  // return the appropriate error code, otherwise it will return the number of
-  // matches found so far (perhaps none).
+  // Controls after how many backtracks irregexp should abort execution.  It
+  // will return the number of matches found so far (perhaps none).
   virtual void set_backtrack_limit(uint32_t backtrack_limit) {
     backtrack_limit_ = backtrack_limit;
   }
-
-  // Set whether or not irregexp can fall back to the experimental engine on
-  // excessive backtracking.  The number of backtracks considered excessive can
-  // be controlled with set_backtrack_limit.
-  virtual void set_can_fallback(bool val) { can_fallback_ = val; }
 
   enum GlobalMode {
     NOT_GLOBAL,
@@ -342,7 +335,6 @@ class RegExpMacroAssembler {
   bool has_backtrack_limit() const;
   uint32_t backtrack_limit() const { return backtrack_limit_; }
 
-  bool can_fallback() const { return can_fallback_; }
 
   // Which mode to generate code for (LATIN1 or UC16).
   Mode mode() const { return mode_; }
@@ -356,7 +348,6 @@ class RegExpMacroAssembler {
  private:
   bool slow_safe_compiler_;
   uint32_t backtrack_limit_;
-  bool can_fallback_ = false;
   GlobalMode global_mode_;
   Isolate* const isolate_;
   Zone* const zone_;
@@ -374,14 +365,11 @@ class NativeRegExpMacroAssembler: public RegExpMacroAssembler {
   // FAILURE: Matching failed.
   // SUCCESS: Matching succeeded, and the output array has been filled with
   //          capture positions.
-  // FALLBACK_TO_EXPERIMENTAL: Execute the regexp on this subject using the
-  //                           experimental engine instead.
   enum Result {
     FAILURE = RegExp::kInternalRegExpFailure,
     SUCCESS = RegExp::kInternalRegExpSuccess,
     EXCEPTION = RegExp::kInternalRegExpException,
     RETRY = RegExp::kInternalRegExpRetry,
-    FALLBACK_TO_EXPERIMENTAL = RegExp::kInternalRegExpFallbackToExperimental,
     SMALLEST_REGEXP_RESULT = RegExp::kInternalRegExpSmallestResult,
   };
 

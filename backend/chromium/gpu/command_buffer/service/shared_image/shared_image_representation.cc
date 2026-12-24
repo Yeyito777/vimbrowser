@@ -202,10 +202,6 @@ bool SkiaImageRepresentation::SupportsDeferredGraphiteSubmit() {
 
 bool SkiaImageRepresentation::NeedGraphiteContextSubmitBeforeEndAccess() {
 #if BUILDFLAG(SKIA_USE_DAWN)
-  if (!features::kSkiaGraphiteEnableDeferredSubmit.Get()) {
-    // If deferred submit is disabled, then a submit is always required.
-    return true;
-  }
 
   //  If the backing can support deferred submissions, then we don't need to
   //  submit before EndAccess().

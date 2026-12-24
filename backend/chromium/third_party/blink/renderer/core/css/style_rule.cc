@@ -641,9 +641,9 @@ StyleRuleBase* StyleRuleBase::Clone(
           &To<StyleRuleScope>(this)->GetStyleScope();
       const StyleScope* new_style_scope = old_style_scope->Clone(new_parent);
       CHECK(new_style_scope);
-      HeapVector<Member<StyleRuleBase>> new_child_rules = CloneRules(
-          To<StyleRuleScope>(this)->ChildRules(),
-          new_style_scope->RuleForNesting(), mixin_parameter_bindings);
+      HeapVector<Member<StyleRuleBase>> new_child_rules =
+          CloneRules(To<StyleRuleScope>(this)->ChildRules(),
+                     /*new_parent=*/nullptr, mixin_parameter_bindings);
       return MakeGarbageCollected<StyleRuleScope>(*new_style_scope,
                                                   std::move(new_child_rules));
     }

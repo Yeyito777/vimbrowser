@@ -721,9 +721,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
     return op.Is<turboshaft::LoadOp>()
 #if V8_ENABLE_WEBASSEMBLY
            || op.Is<turboshaft::Simd128LoadTransformOp>()
-#if V8_ENABLE_WASM_SIMD256_REVEC
-           || op.Is<turboshaft::Simd256LoadTransformOp>()
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
         ;  // NOLINT(whitespace/semicolon)
   }
@@ -740,12 +737,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
           load_transform_ =
               &graph->Get(node_).Cast<turboshaft::Simd128LoadTransformOp>();
           break;
-#if V8_ENABLE_WASM_SIMD256_REVEC
-        case turboshaft::Opcode::kSimd256LoadTransform:
-          load_transform256_ =
-              &graph->Get(node_).Cast<turboshaft::Simd256LoadTransformOp>();
-          break;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif  // V8_ENABLE_WEBASSEMBLY
         default:
           UNREACHABLE();
@@ -769,15 +760,8 @@ class V8_EXPORT_PRIVATE InstructionSelector final
           *traps_on_null = load_->kind.trap_on_null;
 #if V8_ENABLE_WEBASSEMBLY
         } else {
-#if V8_ENABLE_WASM_SIMD256_REVEC
-          DCHECK(
-              (load_transform_ && !load_transform_->load_kind.trap_on_null) ||
-              (load_transform256_ &&
-               !load_transform256_->load_kind.trap_on_null));
-#else
           DCHECK(load_transform_);
           DCHECK(!load_transform_->load_kind.trap_on_null);
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
           *traps_on_null = false;
 #endif  // V8_ENABLE_WEBASSEMBLY
         }
@@ -791,9 +775,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
       if (load_) return load_->base();
 #if V8_ENABLE_WEBASSEMBLY
       if (load_transform_) return load_transform_->base();
-#if V8_ENABLE_WASM_SIMD256_REVEC
-      if (load_transform256_) return load_transform256_->base();
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
       UNREACHABLE();
     }
@@ -801,9 +782,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
       if (load_) return load_->index().value_or_invalid();
 #if V8_ENABLE_WEBASSEMBLY
       if (load_transform_) return load_transform_->index();
-#if V8_ENABLE_WASM_SIMD256_REVEC
-      if (load_transform256_) return load_transform256_->index();
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
       UNREACHABLE();
     }
@@ -823,12 +801,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
         int32_t offset = load_transform_->offset;
         DCHECK(!load_transform_->load_kind.tagged_base);
         return offset;
-#if V8_ENABLE_WASM_SIMD256_REVEC
-      } else if (load_transform256_) {
-        int32_t offset = load_transform256_->offset;
-        DCHECK(!load_transform256_->load_kind.tagged_base);
-        return offset;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
       }
       UNREACHABLE();
@@ -840,9 +812,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
       if (load_) return load_->element_size_log2;
 #if V8_ENABLE_WEBASSEMBLY
       if (load_transform_) return 0;
-#if V8_ENABLE_WASM_SIMD256_REVEC
-      if (load_transform256_) return 0;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
       UNREACHABLE();
     }
@@ -854,9 +823,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
       if (load_) return load_->kind;
 #if V8_ENABLE_WEBASSEMBLY
       if (load_transform_) return load_transform_->load_kind;
-#if V8_ENABLE_WASM_SIMD256_REVEC
-      if (load_transform256_) return load_transform256_->load_kind;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
       UNREACHABLE();
     }
@@ -865,9 +831,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
     const turboshaft::LoadOp* load_ = nullptr;
 #if V8_ENABLE_WEBASSEMBLY
     const turboshaft::Simd128LoadTransformOp* load_transform_ = nullptr;
-#if V8_ENABLE_WASM_SIMD256_REVEC
-    const turboshaft::Simd256LoadTransformOp* load_transform256_ = nullptr;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
   };
 
@@ -1453,16 +1416,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
   void VisitMemoryCopy(turboshaft::OpIndex node);
   void VisitMemoryFill(turboshaft::OpIndex node);
 
-#if V8_ENABLE_WASM_SIMD256_REVEC
-  void VisitSimd256LoadTransform(turboshaft::OpIndex node);
-
-#ifdef V8_TARGET_ARCH_X64
-  void VisitSimd256Shufd(turboshaft::OpIndex node);
-  void VisitSimd256Shufps(turboshaft::OpIndex node);
-  void VisitSimd256Unpack(turboshaft::OpIndex node);
-  void VisitSimdPack128To256(turboshaft::OpIndex node);
-#endif  // V8_TARGET_ARCH_X64
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
 #ifdef V8_TARGET_ARCH_X64
   bool CanOptimizeF64x2PromoteLowF32x4(turboshaft::OpIndex node);

@@ -36,7 +36,6 @@
 #include "gpu/command_buffer/service/command_buffer_service.h"
 #include "gpu/command_buffer/service/command_buffer_task_executor.h"
 #include "gpu/command_buffer/service/context_group.h"
-#include "gpu/command_buffer/service/gl_context_virtual.h"
 #include "gpu/command_buffer/service/gles2_cmd_decoder.h"
 #include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
@@ -265,25 +264,6 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
       /*progress_reporter=*/nullptr, task_executor_->gpu_feature_info(),
       task_executor_->shared_image_manager());
 
-#if BUILDFLAG(IS_MAC)
-  // Virtualize GpuPreference:::kLowPower contexts by default on OS X to prevent
-  // performance regressions when enabling FCM. https://crbug.com/180463
-  use_virtualized_gl_context_ |= params.attribs->is_gles() &&
-                                 (params.attribs->get_gles()->gpu_preference ==
-                                  gl::GpuPreference::kLowPower);
-#endif
-
-  use_virtualized_gl_context_ |= task_executor_->ForceVirtualizedGLContexts();
-
-  use_virtualized_gl_context_ |=
-      context_group_->feature_info()->workarounds().use_virtualized_gl_contexts;
-
-  if (context_group_->use_passthrough_cmd_decoder()) {
-    // Virtualized contexts don't work with passthrough command decoder.
-    // See https://crbug.com/914976
-    use_virtualized_gl_context_ = false;
-  }
-
   command_buffer_ =
       std::make_unique<CommandBufferService>(this, memory_tracker);
 
@@ -306,16 +286,6 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
 
   sync_point_client_state_ = task_sequence_->CreateSyncPointClientState(
       GetNamespaceID(), GetCommandBufferID());
-
-  if (context_group_->use_passthrough_cmd_decoder()) {
-    // When using the passthrough command decoder, never share with other
-    // contexts.
-    gl_share_group_ = base::MakeRefCounted<gl::GLShareGroup>();
-  } else {
-    // When using the validating command decoder, always use the global share
-    // group.
-    gl_share_group_ = task_executor_->GetShareGroup();
-  }
 
   switch (params.attribs->which()) {
 #if BUILDFLAG(USE_DAWN)
@@ -342,9 +312,6 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
     } break;
 #endif
     case mojom::ContextCreationAttribs::Tag::kRaster: {
-      // RasterDecoder uses the shared context.
-      use_virtualized_gl_context_ = false;
-
       gr_shader_cache_ = params.gr_shader_cache.get();
 
       if (!context_state_ ||
@@ -378,39 +345,28 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
       const auto& attribs = params.attribs->get_gles();
       // TODO(khushalsagar): A lot of this initialization code is duplicated in
       // GpuChannelManager. Pull it into a common util method.
-      scoped_refptr<gl::GLContext> real_context =
-          use_virtualized_gl_context_ ? gl_share_group_->shared_context()
-                                      : nullptr;
-      if (real_context &&
-          (!real_context->MakeCurrent(surface.get()) ||
-           real_context->CheckStickyGraphicsResetStatus() != GL_NO_ERROR)) {
-        real_context = nullptr;
+      // Never share with other contexts.
+      auto gl_share_group = base::MakeRefCounted<gl::GLShareGroup>();
+      context_ = gl::init::CreateGLContext(
+          gl_share_group.get(), surface.get(),
+          GenerateGLContextAttribsForDecoder(attribs->context_type,
+                                             attribs->gpu_preference,
+                                             context_group_.get()));
+      if (!context_) {
+        // TODO(piman): This might not be fatal, we could recurse into
+        // CreateGLContext to get more info, tho it should be exceedingly
+        // rare and may not be recoverable anyway.
+        DestroyOnGpuThread();
+        LOG(ERROR) << "ContextResult::kFatalFailure: "
+                      "Failed to create context.";
+        return gpu::ContextResult::kFatalFailure;
       }
-      if (!real_context) {
-        real_context = gl::init::CreateGLContext(
-            gl_share_group_.get(), surface.get(),
-            GenerateGLContextAttribsForDecoder(attribs->context_type,
-                                               attribs->gpu_preference,
-                                               context_group_.get()));
-        if (!real_context) {
-          // TODO(piman): This might not be fatal, we could recurse into
-          // CreateGLContext to get more info, tho it should be exceedingly
-          // rare and may not be recoverable anyway.
-          DestroyOnGpuThread();
-          LOG(ERROR) << "ContextResult::kFatalFailure: "
-                        "Failed to create shared context for virtualization.";
-          return gpu::ContextResult::kFatalFailure;
-        }
-        // Ensure that context creation did not lose track of the intended share
-        // group.
-        DCHECK(real_context->share_group() == gl_share_group_.get());
-        task_executor_->gpu_feature_info().ApplyToGLContext(real_context.get());
+      // Ensure that context creation did not lose track of the intended share
+      // group.
+      DCHECK(context_->share_group() == gl_share_group.get());
+      task_executor_->gpu_feature_info().ApplyToGLContext(context_.get());
 
-        if (use_virtualized_gl_context_)
-          gl_share_group_->SetSharedContext(real_context.get());
-      }
-
-      if (!real_context->MakeCurrent(surface.get())) {
+      if (!context_->MakeCurrent(surface.get())) {
         LOG(ERROR) << "ContextResult::kTransientFailure, failed to make "
                       "context current";
         DestroyOnGpuThread();
@@ -421,35 +377,6 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
           gles2::GLES2Decoder::Create(this, command_buffer_.get(),
                                       task_executor_->outputter(),
                                       context_group_.get());
-      if (use_virtualized_gl_context_) {
-        context_ = base::MakeRefCounted<GLContextVirtual>(
-            gl_share_group_.get(), real_context.get(),
-            gles2_decoder->AsWeakPtr());
-        if (!context_->Initialize(
-                surface.get(),
-                GenerateGLContextAttribsForDecoder(attribs->context_type,
-                                                   attribs->gpu_preference,
-                                                   context_group_.get()))) {
-          // TODO(piman): This might not be fatal, we could recurse into
-          // CreateGLContext to get more info, tho it should be exceedingly
-          // rare and may not be recoverable anyway.
-          DestroyOnGpuThread();
-          LOG(ERROR) << "ContextResult::kFatalFailure: "
-                        "Failed to initialize virtual GL context.";
-          return gpu::ContextResult::kFatalFailure;
-        }
-
-        if (!context_->MakeCurrent(surface.get())) {
-          DestroyOnGpuThread();
-          // The caller should retry making a context, but this one won't work.
-          LOG(ERROR) << "ContextResult::kTransientFailure: "
-                        "Could not make context current.";
-          return gpu::ContextResult::kTransientFailure;
-        }
-      } else {
-        context_ = real_context;
-        DCHECK(context_->IsCurrent(surface.get()));
-      }
       auto result = gles2_decoder->Initialize(
           surface, context_, /*offscreen=*/true, attribs->context_type,
           attribs->lose_context_when_out_of_memory);
@@ -460,10 +387,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
       }
 
       decoder_ = std::move(gles2_decoder);
-      if (!context_group_->has_program_cache() &&
-          !context_group_->feature_info()
-               ->workarounds()
-               .disable_program_cache) {
+      if (!context_group_->has_program_cache()) {
         context_group_->set_program_cache(task_executor_->program_cache());
       }
       DCHECK(context_->default_surface());
@@ -472,21 +396,6 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
 
   if (task_executor_->gpu_preferences().enable_gpu_service_logging)
     decoder_->SetLogCommands(true);
-
-  if (context_ && use_virtualized_gl_context_) {
-    // If virtualized GL contexts are in use, then real GL context state
-    // is in an indeterminate state, since the GLStateRestorer was not
-    // initialized at the time the GLContextVirtual was made current. In
-    // the case that this command decoder is the next one to be
-    // processed, force a "full virtual" MakeCurrent to be performed.
-    context_->ForceReleaseVirtuallyCurrent();
-    if (!context_->MakeCurrent(surface.get())) {
-      DestroyOnGpuThread();
-      LOG(ERROR) << "ContextResult::kTransientFailure: "
-                    "Failed to make context current after initialization.";
-      return gpu::ContextResult::kTransientFailure;
-    }
-  }
 
   *params.capabilities = decoder_->GetCapabilities();
   *params.gl_capabilities = decoder_->GetGLCapabilities();
@@ -537,7 +446,6 @@ bool InProcessCommandBuffer::DestroyOnGpuThread() {
 
   context_ = nullptr;
   sync_point_client_state_.Reset();
-  gl_share_group_ = nullptr;
   context_group_ = nullptr;
   if (context_state_)
     context_state_->MakeCurrent(nullptr);

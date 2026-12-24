@@ -24,12 +24,10 @@
 #include "ui/accessibility/platform/ax_platform_node_delegate.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/events/event.h"
-#include "ui/views/accessibility/tree/widget_ax_manager.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/controls/webview/web_contents_set_background_color.h"
 #include "ui/views/focus/focus_manager.h"
 #include "ui/views/views_delegate.h"
-#include "ui/views/views_features.h"
 #include "ui/views/widget/widget.h"
 
 namespace views {
@@ -146,12 +144,7 @@ void WebView::LoadInitialURL(const GURL& url,
   params.force_no_https_upgrade =
       https_upgrade_policy == HttpsUpgradePolicy::kNoUpgrade;
 
-  const GURL initial_url =
-      base::FeatureList::IsEnabled(features::kApplyInitialUrlToWebContents)
-          ? url
-          : GURL();
-  content::WebContents* web_contents =
-      GetWebContents(initial_url, invoke_location);
+  content::WebContents* web_contents = GetWebContents(url, invoke_location);
   DCHECK(web_contents);
   web_contents->GetController().LoadURLWithParams(params);
 }
@@ -430,8 +423,6 @@ void WebView::AddedToWidget() {
   if (holder_->native_view()) {
     UpdateNativeViewHostAccessibleParent();
   }
-
-  HandleWidgetAXManagerEnablement();
 }
 
 void WebView::RemovedFromWidget() {
@@ -440,25 +431,9 @@ void WebView::RemovedFromWidget() {
   if (holder_->native_view()) {
     holder_->SetParentAccessible(gfx::NativeViewAccessible());
   }
-
-  widget_ax_manager_observation_.Reset();
 }
 
 gfx::NativeViewAccessible WebView::GetNativeViewAccessible() {
-  if (::features::IsAccessibilityTreeForViewsEnabled()) {
-    // When ViewsAX is enabled, WebView must be exposed as a normal View node in
-    // the Views accessibility tree. The legacy behavior below is a platform
-    // hack: it replaces the WebView's native accessible with the WebContents'
-    // native accessible (AXFragmentRootPlatformNodeWin /
-    // RenderWidgetHostViewCocoa) so the web AXTree shows up in the platform
-    // tree even though WebView itself is skipped. This was needed because Views
-    // lacked support of the kChildTreeId behavior implemented in
-    // BrowserAccessibilityManager. With ViewsAX, the Webview is now treated as
-    // any other view and the web content is exposed as a child tree through the
-    // kChildTreeId attribute.
-    return View::GetNativeViewAccessible();
-  }
-
   if (IsWebContentsAlive()) {
     content::RenderWidgetHostView* host_view =
         web_contents()->GetRenderWidgetHostView();
@@ -487,12 +462,7 @@ void WebView::OnAXModeAdded(ui::AXMode mode) {
   // created but this may not happen on some platforms as the accessible object
   // may not have been present when this WebView was created. So, update it when
   // AX mode is added.
-  //
-  // TODO(crbug.com/40672441): Remove when we enable ViewsAX by default.
-  // `OnWidgetAXManagerEnabled` will take care of this instead.
-  if (!::features::IsAccessibilityTreeForViewsEnabled()) {
-    UpdateNativeViewHostAccessibleParent();
-  }
+  UpdateNativeViewHostAccessibleParent();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -599,8 +569,6 @@ void WebView::AttachWebContentsNativeView() {
   // We set the parent accessible of the native view to be our parent.
   UpdateNativeViewHostAccessibleParent();
 
-  HandleWidgetAXManagerEnablement();
-
   // The WebContents is not focused automatically when attached, so we need to
   // tell the WebContents it has focus if this has focus.
   if (HasFocus()) {
@@ -639,8 +607,7 @@ void WebView::UpdateNativeViewHostAccessibleParent() {
   // overrides GetNativeViewAccessible() to return the accessible from the
   // WebContents, it needs to ensure the accessible from the parent is set on
   // the NativeView.
-  View* parent =
-      ::features::IsAccessibilityTreeForViewsEnabled() ? this : this->parent();
+  View* parent = this->parent();
   if (!parent) {
     return;
   }
@@ -657,52 +624,12 @@ void WebView::NotifyAccessibilityWebContentsChanged() {
   NotifyAccessibilityEventDeprecated(ax::mojom::Event::kChildrenChanged, false);
 }
 
-void WebView::OnWidgetAXManagerEnabled() {
-  if (holder_->native_view()) {
-    UpdateNativeViewHostAccessibleParent();
-  }
-
-  widget_ax_manager_observation_.Reset();
-}
-
 bool WebView::IsWebContentsAlive() const {
   return web_contents() && !web_contents()->IsCrashed();
 }
 
-void WebView::HandleWidgetAXManagerEnablement() {
-  if (!::features::IsAccessibilityTreeForViewsEnabled()) {
-    return;
-  }
-
-  Widget* widget = GetWidget();
-  if (!widget) {
-    return;
-  }
-
-  WidgetAXManager* manager = widget->ax_manager();
-  if (!manager) {
-    return;
-  }
-
-  if (manager->is_enabled()) {
-    if (holder_->native_view()) {
-      UpdateNativeViewHostAccessibleParent();
-    }
-    widget_ax_manager_observation_.Reset();
-    return;
-  }
-
-  if (!widget_ax_manager_observation_.IsObserving()) {
-    widget_ax_manager_observation_.Observe(manager);
-  }
-}
-
 bool WebView::IsObservingAXModeForTesting() {
   return ax_mode_observation_.IsObserving();
-}
-
-bool WebView::IsObservingWidgetAXManagerForTesting() {
-  return widget_ax_manager_observation_.IsObserving();
 }
 
 std::unique_ptr<content::WebContents> WebView::CreateWebContents(

@@ -40,9 +40,7 @@ bool GetUintFromSwitch(const base::CommandLine* command_line,
   return base::StringToUint(switch_value, value);
 }
 
-// Parse the value of --use-vulkan from the command line. If unspecified and
-// features::kVulkan is enabled (GrContext is going to use vulkan), default to
-// the native implementation.
+// Parse the value of --use-vulkan from the command line.
 VulkanImplementationName ParseVulkanImplementationName(
     const base::CommandLine* command_line) {
 
@@ -53,16 +51,6 @@ VulkanImplementationName ParseVulkanImplementationName(
     } else if (value == switches::kVulkanImplementationNameSwiftshader) {
       return VulkanImplementationName::kSwiftshader;
     }
-  }
-
-  if (features::IsUsingVulkan()) {
-    // If the vulkan feature is enabled from command line, we will force to use
-    // vulkan even if it is blocklisted.
-    return base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-               features::kVulkan.name,
-               base::FeatureList::OVERRIDE_ENABLE_FEATURE)
-               ? VulkanImplementationName::kForcedNative
-               : VulkanImplementationName::kNative;
   }
 
   // GrContext is not going to use Vulkan.
@@ -130,56 +118,47 @@ gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
     const ContextGroup* context_group) {
   gl::GLContextAttribs attribs;
   attribs.gpu_preference = gpu_preference;
-  if (context_group->use_passthrough_cmd_decoder()) {
-    attribs.webgl_compatibility_context = IsWebGLContextType(context_type);
-    attribs.hardened_context = !attribs.webgl_compatibility_context;
+  attribs.webgl_compatibility_context = IsWebGLContextType(context_type);
+  attribs.hardened_context = !attribs.webgl_compatibility_context;
 
-    // Always use the global texture and semaphore share group for the
-    // passthrough command decoder
-    attribs.global_texture_share_group = true;
-    attribs.global_semaphore_share_group = true;
+  // Always use the global texture and semaphore share group for the
+  // passthrough command decoder
+  attribs.global_texture_share_group = true;
+  attribs.global_semaphore_share_group = true;
 
-    attribs.robust_resource_initialization = true;
-    attribs.robust_buffer_access = true;
-    attribs.allow_client_arrays = false;
+  attribs.robust_resource_initialization = true;
+  attribs.robust_buffer_access = true;
+  attribs.allow_client_arrays = false;
 
-    // Request a specific context version instead of always 3.0
-    if (IsWebGL2OrES3ContextType(context_type)) {
-      attribs.client_major_es_version = 3;
-      attribs.client_minor_es_version = 0;
-      attribs.allow_es_version_fallback =
-          !features::ShouldFallbackToSWIfGLES3NotSupported();
-    } else {
-      DCHECK(IsWebGL1OrES2ContextType(context_type));
-      attribs.client_major_es_version = 2;
-      attribs.client_minor_es_version = 0;
-      attribs.allow_es_version_fallback = false;
-    }
-  } else {
+  // Request a specific context version instead of always 3.0
+  if (IsWebGL2OrES3ContextType(context_type)) {
     attribs.client_major_es_version = 3;
     attribs.client_minor_es_version = 0;
+    attribs.allow_es_version_fallback = false;
+  } else {
+    DCHECK(IsWebGL1OrES2ContextType(context_type));
+    attribs.client_major_es_version = 2;
+    attribs.client_minor_es_version = 0;
+    attribs.allow_es_version_fallback = false;
   }
 
   return attribs;
 }
 
-gl::GLContextAttribs GenerateGLContextAttribsForCompositor(
-    bool use_passthrough_cmd_decoder) {
+gl::GLContextAttribs GenerateGLContextAttribsForCompositor() {
   gl::GLContextAttribs attribs;
-  if (use_passthrough_cmd_decoder) {
-    // Always use the global texture and semaphore share group for the
-    // passthrough command decoder
-    attribs.global_texture_share_group = true;
-    attribs.global_semaphore_share_group = true;
+  // Always use the global texture and semaphore share group for the
+  // passthrough command decoder
+  attribs.global_texture_share_group = true;
+  attribs.global_semaphore_share_group = true;
 
-    attribs.passthrough_shaders = features::IsANGLEPassthroughShadersAllowed();
+  attribs.passthrough_shaders = true;
 
-    // Disable resource initialization and buffer bounds checks for trusted
-    // contexts.
-    attribs.robust_resource_initialization = false;
-    attribs.robust_buffer_access = false;
-    attribs.allow_client_arrays = true;
-  }
+  // Disable resource initialization and buffer bounds checks for trusted
+  // contexts.
+  attribs.robust_resource_initialization = false;
+  attribs.robust_buffer_access = false;
+  attribs.allow_client_arrays = true;
 
   attribs.client_major_es_version = 3;
   attribs.client_minor_es_version = 0;
@@ -187,20 +166,10 @@ gl::GLContextAttribs GenerateGLContextAttribsForCompositor(
   return attribs;
 }
 
-bool UsePassthroughCommandDecoder(const base::CommandLine* command_line) {
-  return gl::UsePassthroughCommandDecoder(command_line);
-}
-
 GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
   GpuPreferences gpu_preferences;
-  gpu_preferences.compile_shader_always_succeeds =
-      command_line->HasSwitch(switches::kCompileShaderAlwaysSucceeds);
   gpu_preferences.disable_gl_error_limit =
       command_line->HasSwitch(switches::kDisableGLErrorLimit);
-  gpu_preferences.disable_glsl_translator =
-      command_line->HasSwitch(switches::kDisableGLSLTranslator);
-  gpu_preferences.disable_shader_name_hashing =
-      command_line->HasSwitch(switches::kDisableShaderNameHashing);
   gpu_preferences.enable_gpu_command_logging =
       command_line->HasSwitch(switches::kEnableGPUCommandLogging);
   gpu_preferences.enable_gpu_debugging =
@@ -211,8 +180,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
       command_line->HasSwitch(switches::kEnableGPUDriverDebugLogging);
   gpu_preferences.disable_gpu_program_cache =
       !features::IsShaderDiskCacheEnabled(command_line);
-  gpu_preferences.enforce_gl_minimums =
-      command_line->HasSwitch(switches::kEnforceGLMinimums);
   if (GetUintFromSwitch(
           command_line, switches::kForceGpuMemDiscardableLimitMb,
           &gpu_preferences.force_gpu_mem_discardable_limit_bytes)) {
@@ -226,19 +193,13 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
   }
   gpu_preferences.disable_gpu_shader_disk_cache =
       command_line->HasSwitch(switches::kDisableGpuShaderDiskCache);
-  gpu_preferences.enable_threaded_texture_mailboxes =
-      command_line->HasSwitch(switches::kEnableThreadedTextureMailboxes);
-  gpu_preferences.gl_shader_interm_output =
-      command_line->HasSwitch(switches::kGLShaderIntermOutput);
   gpu_preferences.enable_gpu_service_logging =
       command_line->HasSwitch(switches::kEnableGPUServiceLogging);
-  gpu_preferences.use_passthrough_cmd_decoder =
-      gpu::gles2::UsePassthroughCommandDecoder(command_line);
   gpu_preferences.ignore_gpu_blocklist =
       command_line->HasSwitch(switches::kIgnoreGpuBlocklist);
   gpu_preferences.enable_webgpu =
       command_line->HasSwitch(switches::kEnableUnsafeWebGPU) ||
-      base::FeatureList::IsEnabled(features::kWebGPUService);
+      BUILDFLAG(IS_MAC);
   gpu_preferences.enable_unsafe_webgpu =
       command_line->HasSwitch(switches::kEnableUnsafeWebGPU);
   gpu_preferences.enable_webgpu_developer_features =
@@ -280,8 +241,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
   gpu_preferences.disable_vulkan_surface =
       command_line->HasSwitch(switches::kDisableVulkanSurface);
 
-  gpu_preferences.enable_gpu_blocked_time_metric =
-      command_line->HasSwitch(switches::kEnableGpuBlockedTime);
 
   return gpu_preferences;
 }
@@ -303,23 +262,11 @@ GrContextType ParseGrContextType(const base::CommandLine* command_line) {
     LOG(ERROR) << "Skia Graphite enabled but no valid Dawn backend found for \""
                << value << "\" - falling back to Ganesh!";
   }
-  if (features::IsUsingVulkan()) {
-    return GrContextType::kVulkan;
-  }
   return GrContextType::kGL;
 }
 
 bool MSAAIsSlow(const GpuDriverBugWorkarounds& workarounds) {
-  // Only query the kEnableMSAAOnNewIntelGPUs feature flag if the host device
-  // is affected by the experiment (i.e. is a new Intel GPU).
-  // This is to avoid activating the experiment on hosts that are irrelevant
-  // to the study in order to boost statistical power.
-  bool affected_by_experiment =
-      workarounds.msaa_is_slow && !workarounds.msaa_is_slow_2;
-
-  return affected_by_experiment ? !base::FeatureList::IsEnabled(
-                                      features::kEnableMSAAOnNewIntelGPUs)
-                                : workarounds.msaa_is_slow;
+  return workarounds.msaa_is_slow;
 }
 
 }  // namespace gles2
@@ -348,20 +295,10 @@ size_t UpdateShaderCacheSizeOnMemoryPressure(
     case base::MEMORY_PRESSURE_LEVEL_NONE:
       return max_cache_size;
     case base::MEMORY_PRESSURE_LEVEL_MODERATE:
-      if (base::FeatureList::IsEnabled(
-              ::features::kAggressiveShaderCacheLimits)) {
-        // Ignore moderate memory pressure.
-      } else {
-        max_cache_size /= 4;
-      }
+      max_cache_size /= 4;
       break;
     case base::MEMORY_PRESSURE_LEVEL_CRITICAL:
-      if (base::FeatureList::IsEnabled(
-              ::features::kAggressiveShaderCacheLimits)) {
-        max_cache_size /= 4;
-      } else {
-        max_cache_size = 0;
-      }
+      max_cache_size = 0;
       break;
   }
 

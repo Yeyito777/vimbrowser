@@ -31,8 +31,6 @@ class CommandsIssuedQuery : public QueryManager::Query {
   void Begin() override;
   void End(base::subtle::Atomic32 submit_count) override;
   void QueryCounter(base::subtle::Atomic32 submit_count) override;
-  void Pause() override;
-  void Resume() override;
   void Process(bool did_finish) override;
   void Destroy(bool have_context) override;
   void BeginProcessingCommands() override;
@@ -77,14 +75,6 @@ void CommandsIssuedQuery::Begin() {
 
   MarkAsActive();
   BeginProcessingCommands();
-}
-
-void CommandsIssuedQuery::Pause() {
-  MarkAsPaused();
-}
-
-void CommandsIssuedQuery::Resume() {
-  MarkAsActive();
 }
 
 void CommandsIssuedQuery::End(base::subtle::Atomic32 submit_count) {
@@ -154,8 +144,6 @@ class CommandsCompletedQuery : public QueryManager::Query {
   void Begin() override;
   void End(base::subtle::Atomic32 submit_count) override;
   void QueryCounter(base::subtle::Atomic32 submit_count) override;
-  void Pause() override;
-  void Resume() override;
   void Process(bool did_finish) override;
   void Destroy(bool have_context) override;
 
@@ -177,14 +165,6 @@ CommandsCompletedQuery::CommandsCompletedQuery(
 void CommandsCompletedQuery::Begin() {
   MarkAsActive();
   begin_time_ = base::TimeTicks::Now();
-}
-
-void CommandsCompletedQuery::Pause() {
-  MarkAsPaused();
-}
-
-void CommandsCompletedQuery::Resume() {
-  MarkAsActive();
 }
 
 void CommandsCompletedQuery::End(base::subtle::Atomic32 submit_count) {
@@ -455,24 +435,6 @@ void QueryManager::QueryCounter(Query* query,
   DCHECK(query);
   RemovePendingQuery(query);
   query->QueryCounter(submit_count);
-}
-
-void QueryManager::PauseQueries() {
-  for (std::pair<const GLenum, scoped_refptr<Query> >& it : active_queries_) {
-    if (it.second->IsActive()) {
-      it.second->Pause();
-      DCHECK(it.second->IsPaused());
-    }
-  }
-}
-
-void QueryManager::ResumeQueries() {
-  for (std::pair<const GLenum, scoped_refptr<Query> >& it : active_queries_) {
-    if (it.second->IsPaused()) {
-      it.second->Resume();
-      DCHECK(it.second->IsActive());
-    }
-  }
 }
 
 void QueryManager::BeginProcessingCommands() {

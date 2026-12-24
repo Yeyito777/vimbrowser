@@ -29,7 +29,6 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_types.mojom-shared.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/page.h"
@@ -501,7 +500,6 @@ void PageSpecificContentSettings::OnContentAllowed(ContentSettingsType type) {
   if (!status.allowed) {
     status.allowed = true;
     access_changed = true;
-    NotifyDelegate(&Delegate::OnContentAllowed, type);
   }
 
   if (access_changed) {
@@ -603,10 +601,6 @@ void PageSpecificContentSettings::OnMediaStreamPermissionSet(
     bool mic_blocked = new_microphone_camera_state.Has(kMicrophoneBlocked);
     ContentSettingsStatus& status =
         content_settings_status_[ContentSettingsType::MEDIASTREAM_MIC];
-    if (!status.allowed && !mic_blocked) {
-      NotifyDelegate(&Delegate::OnContentAllowed,
-                     ContentSettingsType::MEDIASTREAM_MIC);
-    }
     status.allowed = !mic_blocked;
     status.blocked = mic_blocked;
   }
@@ -615,10 +609,6 @@ void PageSpecificContentSettings::OnMediaStreamPermissionSet(
     bool cam_blocked = new_microphone_camera_state.Has(kCameraBlocked);
     ContentSettingsStatus& status =
         content_settings_status_[ContentSettingsType::MEDIASTREAM_CAMERA];
-    if (!status.allowed && !cam_blocked) {
-      NotifyDelegate(&Delegate::OnContentAllowed,
-                     ContentSettingsType::MEDIASTREAM_CAMERA);
-    }
     status.allowed = !cam_blocked;
     status.blocked = cam_blocked;
   }
@@ -632,16 +622,13 @@ void PageSpecificContentSettings::OnMediaStreamPermissionSet(
       }
     }
 
-    if (base::FeatureList::IsEnabled(
-            content_settings::features::kLeftHandSideActivityIndicators)) {
-      // Microphone and Camera share an activity indicator view. If a blocked
-      // indicator is displayed, there is no need to re-show it and it will be
-      // reset automatically. An in-use indicator will be shown/hidden in
-      // `OnCapturingStateChanged`.
-      if (microphone_camera_state_.HasAny(
-              {kCameraAccessed, kMicrophoneAccessed})) {
-        return;
-      }
+    // Microphone and Camera share an activity indicator view. If a blocked
+    // indicator is displayed, there is no need to re-show it and it will be
+    // reset automatically. An in-use indicator will be shown/hidden in
+    // `OnCapturingStateChanged`.
+    if (microphone_camera_state_.HasAny(
+            {kCameraAccessed, kMicrophoneAccessed})) {
+      return;
     }
 
     microphone_camera_state_ = new_microphone_camera_state;
@@ -894,12 +881,7 @@ void PageSpecificContentSettings::OnCapturingStateChanged(
 
       // A total duration of an indicator should never be less than
       // `kMediaIndicatorMinimumHoldDuration`.
-      if (base::FeatureList::IsEnabled(
-              content_settings::features::kLeftHandSideActivityIndicators)) {
-        min_delay = kMediaIndicatorMinimumHoldDurationPhase2;
-      } else {
-        min_delay = kMediaIndicatorMinimumHoldDuration;
-      }
+      min_delay = kMediaIndicatorMinimumHoldDurationPhase2;
 
       if (indicator_display_time < min_delay) {
         delay = min_delay - indicator_display_time;
@@ -1030,12 +1012,7 @@ void PageSpecificContentSettings::OnPermissionIndicatorHidden(
 void PageSpecificContentSettings::StartBlockedIndicatorTimer(
     ContentSettingsType type) {
   base::TimeDelta blocked_indicator_delay;
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kLeftHandSideActivityIndicators)) {
-    blocked_indicator_delay = kBlockedMediaIndicatorDismissDelayPhase2;
-  } else {
-    blocked_indicator_delay = kBlockedMediaIndicatorDismissDelay;
-  }
+  blocked_indicator_delay = kBlockedMediaIndicatorDismissDelayPhase2;
   media_blocked_indicator_timer_[type].Start(
       FROM_HERE, blocked_indicator_delay,
       base::BindOnce(&PageSpecificContentSettings::ResetMediaBlockedState,

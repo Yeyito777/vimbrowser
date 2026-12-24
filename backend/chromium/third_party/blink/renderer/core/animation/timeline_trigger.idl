@@ -5,8 +5,7 @@
 // https://drafts.csswg.org/web-animations-2/#the-animationtrigger-interface
 
 [
-    Exposed=Window,
-    RuntimeEnabled=TimelineTrigger
+    Exposed=Window
 ] interface TimelineTriggerRange {
   readonly attribute AnimationTimeline? timeline;
   [CallWith=ExecutionContext] readonly attribute (TimelineRangeOffset or DOMString) activationRangeStart;
@@ -16,8 +15,7 @@
 };
 
 [
-    Exposed=Window,
-    RuntimeEnabled=TimelineTrigger
+    Exposed=Window
 ] interface TimelineTriggerRangeList {
     readonly attribute unsigned long length;
     getter TimelineTriggerRange item(unsigned long index);
@@ -25,8 +23,7 @@
 };
 
 [
-    Exposed=Window,
-    RuntimeEnabled=TimelineTrigger
+    Exposed=Window
 ] interface TimelineTrigger : AnimationTrigger {
   [CallWith=ExecutionContext, MeasureAs=V8AnimationTrigger_Constructor, RaisesException] constructor(optional sequence<TimelineTriggerOptions> options = []);
   readonly attribute TimelineTriggerRangeList ranges;

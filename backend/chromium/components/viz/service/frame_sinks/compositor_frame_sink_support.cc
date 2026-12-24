@@ -168,10 +168,8 @@ CompositorFrameSinkSupport::~CompositorFrameSinkSupport() {
   // `FrameSinkManagerImpl::DiscardPendingCopyOfOutputRequests` clears out all
   // the outstanding requests.
   // However there are other destruction code paths that don't exercise
-  // `DiscardPendingCopyOfOutputRequests` (e.g, in unittests we might not have a
-  // `RootCompositorFrameSinkImpl`, such that no `ExternalBeginFrameSourceMojo`
-  // is added as an observer of `frame_sink_manager_`). Therefore we explicitly
-  // clear the requests here regardless.
+  // `DiscardPendingCopyOfOutputRequests`. Therefore we explicitly clear the
+  // requests here regardless.
   ClearAllPendingCopyOutputRequests();
 
   // No video capture clients should remain after calling
@@ -588,7 +586,6 @@ void CompositorFrameSinkSupport::DidNotProduceFrame(const BeginFrameAck& ack) {
 
   if (begin_frame_source_) {
     begin_frame_source_->DidFinishFrame(this);
-    frame_sink_manager_->DidFinishFrame(frame_sink_id_, last_begin_frame_args_);
   }
 }
 
@@ -870,7 +867,6 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
 
   if (begin_frame_source_) {
     begin_frame_source_->DidFinishFrame(this);
-    frame_sink_manager_->DidFinishFrame(frame_sink_id_, last_begin_frame_args_);
   }
 
   return SubmitResult::ACCEPTED;
@@ -1052,7 +1048,6 @@ void CompositorFrameSinkSupport::OnBeginFrame(const BeginFrameArgs& args) {
     }
 
     begin_frame_tracker_.SentBeginFrame(adjusted_args);
-    frame_sink_manager_->DidBeginFrame(frame_sink_id_, adjusted_args);
     UpdateNeedsBeginFramesInternal();
 
   } else if (begin_frame_source_) {
@@ -1422,8 +1417,7 @@ void CompositorFrameSinkSupport::ProcessCompositorFrameTransitionDirective(
         return;
       }
 
-      if (features::ShouldAckCOREarlyForViewTransition() &&
-          !directive.maybe_cross_frame_sink() &&
+      if (!directive.maybe_cross_frame_sink() &&
           directive.delay_layer_tree_view_deletion()) {
         // Register the token for same-doc transitions to ensure
         // CopyOutputRequest can complete.

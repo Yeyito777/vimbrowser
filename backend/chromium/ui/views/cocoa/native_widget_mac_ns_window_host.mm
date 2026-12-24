@@ -1521,7 +1521,7 @@ void NativeWidgetMacNSWindowHost::OnWindowKeyStatusChanged(
   // for PWAs. However this breaks accessibility on in-process windows,
   // so set it back to NO when a local window gains focus. See
   // https://crbug.com/41485830.
-  if (is_key && features::IsAccessibilityRemoteUIAppEnabled()) {
+  if (is_key) {
     [NSAccessibilityRemoteUIElement setRemoteUIApp:!!application_host_];
   }
   // Explicitly set the keyboard accessibility state on regaining key
@@ -1690,12 +1690,10 @@ bool NativeWidgetMacNSWindowHost::GetRootViewAccessibilityToken(
   *pid = getpid();
   id element_id = GetNativeViewAccessible();
 
-  if (features::IsAccessibilityRemoteUIAppEnabled()) {
-    pid_t client_pid = [remote_view_accessible_ processIdentifier];
-    if ([element_id respondsToSelector:@selector
-                    (accessibilitySetPresenterProcessIdentifier:)]) {
-      [element_id accessibilitySetPresenterProcessIdentifier:client_pid];
-    }
+  pid_t client_pid = [remote_view_accessible_ processIdentifier];
+  if ([element_id respondsToSelector:
+                      @selector(accessibilitySetPresenterProcessIdentifier:)]) {
+    [element_id accessibilitySetPresenterProcessIdentifier:client_pid];
   }
 
   *token = ui::RemoteAccessibility::GetTokenForLocalElement(element_id);

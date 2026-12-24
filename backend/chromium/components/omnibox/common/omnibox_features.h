@@ -19,15 +19,7 @@ BASE_DECLARE_FEATURE(kDocumentProvider);
 // popup).
 BASE_DECLARE_FEATURE(kAiModeOmniboxEntryPoint);
 
-// Navigation experiments.
-BASE_DECLARE_FEATURE(kDefaultTypedNavigationsToHttps);
 extern const char kDefaultTypedNavigationsToHttpsTimeoutParam[];
-
-// Enterprise search aggregators features.
-BASE_DECLARE_FEATURE(kEnableSearchAggregatorPolicy);
-
-// Site search allow user override feature.
-BASE_DECLARE_FEATURE(kEnableSiteSearchAllowUserOverridePolicy);
 
 // Enable debug logs that can be read from an internals page.
 BASE_DECLARE_FEATURE(kOmniboxDebugLogs);

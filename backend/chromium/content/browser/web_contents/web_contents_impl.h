@@ -646,9 +646,6 @@ class CONTENT_EXPORT WebContentsImpl
       const ui::AXTreeID& tree_id,
       ui::AXLocationAndScrollUpdates& details) override;
   ui::AXNode* GetAccessibilityRootNode() override;
-  void ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
-                               ui::AXNodeID node_id,
-                               ax::mojom::Role role) override;
   void UnrecoverableAccessibilityError() override;
   device::mojom::GeolocationContext* GetGeolocationContext() override;
   device::mojom::WakeLockContext* GetWakeLockContext() override;

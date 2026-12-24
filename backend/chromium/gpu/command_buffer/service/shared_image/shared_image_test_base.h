@@ -51,7 +51,6 @@ class SharedImageTestBase : public testing::Test {
   SharedImageTestBase();
   ~SharedImageTestBase() override;
 
-  bool use_passthrough() const;
   GrDirectContext* gr_context();
   GrContextType gr_context_type();
 

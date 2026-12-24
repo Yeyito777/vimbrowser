@@ -605,8 +605,6 @@ bool ThemePainterDefault::PaintSliderTrack(const Element& element,
                                            const ComputedStyle& style) {
   WebThemeEngine::SliderExtraParams slider;
   bool is_slider_vertical =
-      RuntimeEnabledFeatures::
-          NonStandardAppearanceValueSliderVerticalEnabled() &&
       style.EffectiveAppearance() == AppearanceValue::kSliderVertical;
   const WritingMode writing_mode = style.GetWritingMode();
   bool is_writing_mode_vertical = !IsHorizontalWritingMode(writing_mode);
@@ -678,9 +676,7 @@ bool ThemePainterDefault::PaintSliderThumb(const Element& element,
   WebThemeEngine::SliderExtraParams slider;
   slider.vertical =
       !style.IsHorizontalWritingMode() ||
-      (RuntimeEnabledFeatures::
-           NonStandardAppearanceValueSliderVerticalEnabled() &&
-       style.EffectiveAppearance() == AppearanceValue::kSliderThumbVertical);
+      (style.EffectiveAppearance() == AppearanceValue::kSliderThumbVertical);
   slider.in_drag = element.IsActive();
   slider.zoom = style.EffectiveZoom();
 

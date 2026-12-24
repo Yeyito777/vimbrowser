@@ -152,10 +152,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT Scheduler {
   base::SingleThreadTaskRunner* GetTaskRunnerForTesting(SequenceId sequence_id)
       LOCKS_EXCLUDED(lock());
 
-  bool graph_validation_enabled() const {
-    return task_graph_.graph_validation_enabled();
-  }
-
   TaskGraph* task_graph() { return &task_graph_; }
 
  private:

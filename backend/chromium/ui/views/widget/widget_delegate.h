@@ -215,7 +215,6 @@ class ShapedWidgetDelegate;
 class TableViewFocusTest;
 class View;
 class WebDialogView;
-FORWARD_DECLARE_TEST(BubbleUmaLoggerTest, LogMetricFromDelegate);
 FORWARD_DECLARE_TEST(FocusManagerTest, AdvanceFocusStaysInWidget);
 FORWARD_DECLARE_TEST(NativeWidgetAuraTest, TestPropertiesWhenAddedToLayout);
 FORWARD_DECLARE_TEST(NativeWidgetAuraTest, TransientChildModalWindowVisibility);
@@ -426,7 +425,6 @@ class VIEWS_EXPORT WidgetDelegate {
     friend class ::remoting::MessageBoxCore;
     friend class BubbleDialogModelHost;
     friend class FocusTraversalTest;
-    FRIEND_TEST_ALL_PREFIXES(BubbleUmaLoggerTest, LogMetricFromDelegate);
     friend class borealis::BorealisDisallowedDialog;
     friend class borealis::BorealisLaunchErrorDialog;
     friend class ::web_app::IsolatedWebAppInstallerViewController;

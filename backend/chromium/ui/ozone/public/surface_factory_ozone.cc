@@ -18,10 +18,6 @@
 #include "ui/ozone/public/platform_window_surface.h"
 #include "ui/ozone/public/surface_ozone_canvas.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_instance.h"
-#endif
-
 namespace ui {
 
 SurfaceFactoryOzone::SurfaceFactoryOzone() = default;
@@ -41,26 +37,6 @@ GLOzone* SurfaceFactoryOzone::GetGLOzone(
 GLOzone* SurfaceFactoryOzone::GetCurrentGLOzone() {
   return GetGLOzone(gl::GetGLImplementationParts());
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<gpu::VulkanImplementation>
-SurfaceFactoryOzone::CreateVulkanImplementation(bool use_swiftshader,
-                                                bool allow_protected_memory) {
-  return nullptr;
-}
-
-scoped_refptr<gfx::NativePixmap>
-SurfaceFactoryOzone::CreateNativePixmapForVulkan(
-    gfx::AcceleratedWidget widget,
-    gfx::Size size,
-    gfx::BufferUsage usage,
-    VkDevice vk_device,
-    VkDeviceMemory* vk_device_memory,
-    VkImage* vk_image) {
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-#endif
 
 std::unique_ptr<PlatformWindowSurface>
 SurfaceFactoryOzone::CreatePlatformWindowSurface(

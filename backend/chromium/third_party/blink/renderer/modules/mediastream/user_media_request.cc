@@ -658,12 +658,10 @@ UserMediaRequest* UserMediaRequest::Create(
         "Media.GetDisplayMedia.Constraints.SuppressLocalAudioPlayback");
   }
   result->set_restrict_own_audio(restrict_own_audio.value_or(false));
-  if (RuntimeEnabledFeatures::RestrictOwnAudioEnabled()) {
-    if (media_type == UserMediaRequestType::kDisplayMedia) {
-      RecordBooleanConstraintUma(
-          restrict_own_audio,
-          "Media.GetDisplayMedia.Constraints.RestrictOwnAudio");
-    }
+  if (media_type == UserMediaRequestType::kDisplayMedia) {
+    RecordBooleanConstraintUma(
+        restrict_own_audio,
+        "Media.GetDisplayMedia.Constraints.RestrictOwnAudio");
   }
 
   return result;

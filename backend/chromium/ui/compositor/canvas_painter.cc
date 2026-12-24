@@ -11,18 +11,14 @@ namespace ui {
 CanvasPainter::CanvasPainter(SkBitmap* output,
                              const gfx::Size& output_size,
                              float device_scale_factor,
-                             SkColor clear_color,
-                             bool is_pixel_canvas)
+                             SkColor clear_color)
     : output_(output),
       pixel_output_size_(
           gfx::ScaleToCeiledSize(output_size, device_scale_factor)),
-      raster_scale_(is_pixel_canvas ? 1.f : device_scale_factor),
+      raster_scale_(device_scale_factor),
       clear_color_(clear_color),
       list_(new cc::DisplayItemList),
-      context_(list_.get(),
-               device_scale_factor,
-               gfx::Rect(output_size),
-               is_pixel_canvas) {}
+      context_(list_.get(), device_scale_factor, gfx::Rect(output_size)) {}
 
 CanvasPainter::~CanvasPainter() {
   SkImageInfo info =
@@ -34,9 +30,6 @@ CanvasPainter::~CanvasPainter() {
   SkCanvas canvas(*output_, SkSurfaceProps{});
   canvas.clear(clear_color_);
 
-  // When pixel canvas is enabled, the recordings and canvas are already scaled
-  // to the correct raster size. This additional scaling is not required and
-  // hence |raster_scale_| should be equal to 1 during this operation.
   canvas.scale(raster_scale_, raster_scale_);
 
   list_->Finalize();

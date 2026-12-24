@@ -63,7 +63,6 @@ class CPDF_CrossRefTable {
                   uint32_t trailer_object_number);
   uint32_t trailer_object_number() const { return trailer_object_number_; }
   const CPDF_Dictionary* trailer() const { return trailer_.Get(); }
-  CPDF_Dictionary* GetMutableTrailerForTesting() { return trailer_.Get(); }
 
   const ObjectInfo* GetObjectInfo(uint32_t obj_num) const;
 

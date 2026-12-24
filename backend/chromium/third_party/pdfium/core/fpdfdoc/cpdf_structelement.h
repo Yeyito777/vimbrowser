@@ -26,16 +26,13 @@ class CPDF_StructElement final : public Retainable {
   ByteString GetObjType() const;
   WideString GetAltText() const;
   WideString GetActualText() const;
-  WideString GetExpansion() const;
   WideString GetTitle() const;
   std::optional<WideString> GetID() const;
   std::optional<WideString> GetLang() const;
-  RetainPtr<const CPDF_Object> GetA() const;
   RetainPtr<const CPDF_Object> GetK() const;
 
   size_t CountKids() const;
   CPDF_StructElement* GetKidIfElement(size_t index) const;
-  int GetKidContentId(size_t index) const;
   bool UpdateKidIfElement(const CPDF_Dictionary* dict,
                           CPDF_StructElement* pElement);
 

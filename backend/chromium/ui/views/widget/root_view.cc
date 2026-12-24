@@ -33,7 +33,6 @@
 #include "ui/views/drag_controller.h"
 #include "ui/views/view_class_properties.h"
 #include "ui/views/view_targeter.h"
-#include "ui/views/views_features.h"
 #include "ui/views/widget/root_view_targeter.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_delegate.h"
@@ -153,16 +152,9 @@ class AnnounceTextView : public View {
       GetViewAccessibility().SetName(announce_text);
     }
 
-    if (base::FeatureList::IsEnabled(
-            features::kAnnounceTextAdditionalAttributes)) {
-      GetViewAccessibility().SetContainerLiveStatus("polite");
-      GetViewAccessibility().SetLiveRelevant("additions text");
-      GetViewAccessibility().SetContainerLiveRelevant("additions text");
-    } else {
-      GetViewAccessibility().RemoveContainerLiveStatus();
-      GetViewAccessibility().RemoveLiveRelevant();
-      GetViewAccessibility().RemoveContainerLiveRelevant();
-    }
+    GetViewAccessibility().SetContainerLiveStatus("polite");
+    GetViewAccessibility().SetLiveRelevant("additions text");
+    GetViewAccessibility().SetContainerLiveRelevant("additions text");
   }
 
   void UpdateAccessibleRole(ax::mojom::Role announce_role) {
@@ -254,11 +246,10 @@ class PreEventDispatchHandler : public ui::EventHandler {
 
 // This event handler receives events in the post-target phase and takes care of
 // the following:
-//   - Generates context menu, or initiates drag-and-drop, from gesture events.
+//   - Generates context menu from gesture events.
 class PostEventDispatchHandler : public ui::EventHandler {
  public:
-  PostEventDispatchHandler()
-      : touch_dnd_enabled_(::features::IsTouchDragAndDropEnabled()) {}
+  PostEventDispatchHandler() = default;
   PostEventDispatchHandler(const PostEventDispatchHandler&) = delete;
   PostEventDispatchHandler& operator=(const PostEventDispatchHandler&) = delete;
   ~PostEventDispatchHandler() override = default;
@@ -277,17 +268,6 @@ class PostEventDispatchHandler : public ui::EventHandler {
     }
 
     gfx::Point location = event->location();
-    if (touch_dnd_enabled_ &&
-        event->type() == ui::EventType::kGestureLongPress &&
-        (!target->drag_controller() ||
-         target->drag_controller()->CanStartDragForView(target, location,
-                                                        location))) {
-      if (target->DoDrag(*event, location,
-                         ui::mojom::DragEventSource::kTouch)) {
-        event->StopPropagation();
-        return;
-      }
-    }
 
     if (target->context_menu_controller() &&
         (event->type() == ui::EventType::kGestureLongPress ||
@@ -304,8 +284,6 @@ class PostEventDispatchHandler : public ui::EventHandler {
   std::string_view GetLogContext() const override {
     return "PostEventDispatchHandler";
   }
-
-  bool touch_dnd_enabled_;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -757,14 +735,10 @@ void RootView::UpdateAccessibleName() {
       // TODO (crbug.com/380927771). Once VoiceOver has incorporated the name
       // change event, remove below Mac specific code.
 #if BUILDFLAG(IS_MAC)
-      if (::features::IsBlockRootWindowAccessibleNameChangeEventEnabled()) {
-        ScopedAccessibilityEventBlocker scoped_event_blocker(
-            GetViewAccessibility());
+      ScopedAccessibilityEventBlocker scoped_event_blocker(
+          GetViewAccessibility());
 
-        GetViewAccessibility().SetName(name);
-      } else {
-        GetViewAccessibility().SetName(name);
-      }
+      GetViewAccessibility().SetName(name);
 #endif
 
 #if !BUILDFLAG(IS_MAC)
@@ -834,7 +808,7 @@ void RootView::OnPaint(gfx::Canvas* canvas) {
   View::OnPaint(canvas);
 }
 
-View::LayerOffsetData RootView::CalculateOffsetToAncestorWithLayer(
+gfx::Vector2d RootView::CalculateOffsetToAncestorWithLayer(
     ui::Layer** layer_parent) {
   if (layer() || !widget_->GetLayer()) {
     return View::CalculateOffsetToAncestorWithLayer(layer_parent);
@@ -842,7 +816,7 @@ View::LayerOffsetData RootView::CalculateOffsetToAncestorWithLayer(
   if (layer_parent) {
     *layer_parent = widget_->GetLayer();
   }
-  return LayerOffsetData(widget_->GetLayer()->device_scale_factor());
+  return gfx::Vector2d();
 }
 
 View::DragInfo* RootView::GetDragInfo() {

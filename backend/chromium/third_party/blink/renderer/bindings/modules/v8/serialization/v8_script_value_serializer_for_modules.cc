@@ -107,22 +107,19 @@ bool V8ScriptValueSerializerForModules::ExtractTransferable(
 
   if (RTCDataChannel* channel =
           V8RTCDataChannel::ToWrappable(isolate, object)) {
-    if (RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled(
-            CurrentExecutionContext(isolate))) {
-      RTCDataChannelTransferList* transfer_list =
-          transferables.GetOrCreateTransferList<RTCDataChannelTransferList>();
+    RTCDataChannelTransferList* transfer_list =
+        transferables.GetOrCreateTransferList<RTCDataChannelTransferList>();
 
-      if (transfer_list->data_channel_collection.Contains(channel)) {
-        exception_state.ThrowDOMException(
-            DOMExceptionCode::kDataCloneError,
-            StrCat({"RTCDataChannel at index ", String::Number(object_index),
-                    " is a duplicate of an earlier RTCDataChannel."}));
-        return false;
-      }
-
-      transfer_list->data_channel_collection.push_back(channel);
-      return true;
+    if (transfer_list->data_channel_collection.Contains(channel)) {
+      exception_state.ThrowDOMException(
+          DOMExceptionCode::kDataCloneError,
+          StrCat({"RTCDataChannel at index ", String::Number(object_index),
+                  " is a duplicate of an earlier RTCDataChannel."}));
+      return false;
     }
+
+    transfer_list->data_channel_collection.push_back(channel);
+    return true;
   }
 
   if (MediaSourceHandleImpl* media_source_handle =
@@ -277,10 +274,6 @@ bool V8ScriptValueSerializerForModules::WriteDOMObject(
     return WriteDecoderBuffer(video_chunk->buffer(), /*for_audio=*/false);
   }
   if (auto* channel = dispatcher.DowncastTo<RTCDataChannel>()) {
-    if (!RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled(
-            ExecutionContext::From(GetScriptState()))) {
-      return false;
-    }
     if (IsForStorage()) {
       exception_state.ThrowDOMException(
           DOMExceptionCode::kDataCloneError,
@@ -642,10 +635,6 @@ bool V8ScriptValueSerializerForModules::WriteDecoderBuffer(
 
 bool V8ScriptValueSerializerForModules::WriteRTCDataChannel(
     RTCDataChannel* channel) {
-  if (!RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled()) {
-    return false;
-  }
-
   auto* attachment = GetSerializedScriptValue()
                          ->GetOrCreateAttachment<RTCDataChannelAttachment>();
   using NativeDataChannelVector =

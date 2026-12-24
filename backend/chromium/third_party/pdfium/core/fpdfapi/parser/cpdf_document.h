@@ -20,7 +20,6 @@
 #include "core/fxcrt/span.h"
 #include "core/fxcrt/unowned_ptr.h"
 
-class CPDF_ReadValidator;
 class CPDF_StreamAcc;
 class IFX_SeekableReadStream;
 class JBig2_DocumentContext;
@@ -28,18 +27,6 @@ class JBig2_DocumentContext;
 class CPDF_Document : public Observable,
                       public CPDF_Parser::ParsedObjectsHolder {
  public:
-  // Type from which the XFA extension can subclass itself.
-  class Extension {
-   public:
-    virtual ~Extension() = default;
-    virtual int GetPageCount() const = 0;
-    virtual uint32_t DeletePage(int page_index) = 0;
-    virtual bool ContainsExtensionForm() const = 0;
-    virtual bool ContainsExtensionFullForm() const = 0;
-    virtual bool ContainsExtensionForegroundForm() const = 0;
-    virtual void PagesInserted(int page_index, size_t num_pages) = 0;
-  };
-
   class LinkListIface {
    public:
     // CPDF_Document merely helps manage the lifetime.
@@ -89,27 +76,13 @@ class CPDF_Document : public Observable,
                 std::unique_ptr<PageDataIface> pPageData);
   ~CPDF_Document() override;
 
-  Extension* GetExtension() const { return extension_.get(); }
-  void SetExtension(std::unique_ptr<Extension> pExt) {
-    extension_ = std::move(pExt);
-  }
 
   CPDF_Parser* GetParser() const { return parser_.get(); }
   const CPDF_Dictionary* GetRoot() const { return root_dict_.Get(); }
   RetainPtr<CPDF_Dictionary> GetMutableRoot() { return root_dict_; }
   RetainPtr<CPDF_Dictionary> GetInfo();
-  RetainPtr<const CPDF_Array> GetFileIdentifier() const;
-
-  // Returns the object number for the deleted page, or 0 on failure.
-  uint32_t DeletePage(int iPage);
-  // `page_obj_num` is the return value from DeletePage(). If it is non-zero,
-  // and it is no longer used in the page tree, then replace the page object
-  // with a null object.
-  void SetPageToNullObject(uint32_t page_obj_num);
-  bool MovePages(pdfium::span<const int> page_indices, int dest_page_index);
 
   int GetPageCount() const;
-  bool IsPageLoaded(int iPage) const;
   RetainPtr<const CPDF_Dictionary> GetPageDictionary(int iPage);
   RetainPtr<CPDF_Dictionary> GetMutablePageDictionary(int iPage);
   int GetPageIndex(uint32_t objnum);
@@ -126,8 +99,6 @@ class CPDF_Document : public Observable,
   // Returns a valid pointer, unless it is called during destruction.
   PageDataIface* GetPageData() const { return doc_page_.get(); }
   RenderDataIface* GetRenderData() const { return doc_render_.get(); }
-
-  void SetPageObjNum(int iPage, uint32_t objNum);
 
   JBig2_DocumentContext* GetOrCreateCodecContext();
   LinkListIface* GetLinksContext() const { return links_context_.get(); }
@@ -149,8 +120,6 @@ class CPDF_Document : public Observable,
 
   CPDF_Parser::Error LoadDoc(RetainPtr<IFX_SeekableReadStream> pFileAccess,
                              const ByteString& password);
-  CPDF_Parser::Error LoadLinearizedDoc(RetainPtr<CPDF_ReadValidator> validator,
-                                       const ByteString& password);
   bool has_valid_cross_reference_table() const {
     return has_valid_cross_reference_table_;
   }
@@ -166,8 +135,6 @@ class CPDF_Document : public Observable,
 
  protected:
   void SetParser(std::unique_ptr<CPDF_Parser> pParser);
-
-  void ResizePageListForTesting(size_t size);
 
  private:
   class StockFontClearer {
@@ -229,11 +196,8 @@ class CPDF_Document : public Observable,
   std::set<uint32_t> modified_apstream_ids_;
   std::vector<uint32_t> page_list_;  // Page number to page's dict objnum.
 
-  // Must be second to last.
+  // Must be last.
   StockFontClearer stock_font_clearer_;
-
-  // Must be last. Destroy the extension before any non-extension teardown.
-  std::unique_ptr<Extension> extension_;
 };
 
 #endif  // CORE_FPDFAPI_PARSER_CPDF_DOCUMENT_H_

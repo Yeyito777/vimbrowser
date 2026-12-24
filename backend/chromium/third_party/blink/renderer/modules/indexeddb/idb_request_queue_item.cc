@@ -100,8 +100,7 @@ class IDBDatabaseGetAllResultSinkImpl
   void OnError(mojom::blink::IDBErrorPtr error) override {
     DCHECK(active_);
     DOMException* dom_exception;
-    if (error->error_code == mojom::blink::IDBException::kQuotaError &&
-        RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+    if (error->error_code == mojom::blink::IDBException::kQuotaError) {
       dom_exception =
           MakeGarbageCollected<QuotaExceededError>(error->error_message);
     } else {

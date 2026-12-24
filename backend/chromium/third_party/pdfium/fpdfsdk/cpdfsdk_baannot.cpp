@@ -260,7 +260,7 @@ void CPDFSDK_BAAnnot::InvalidateRect() {
   view_bounding_box.Inflate(1, 1);
   view_bounding_box.Normalize();
   FX_RECT rect = view_bounding_box.GetOuterRect();
-  GetPageView()->GetFormFillEnv()->Invalidate(GetPage(), rect);
+  GetPageView()->GetFormFillEnv()->Invalidate(GetPDFPage(), rect);
 }
 
 int CPDFSDK_BAAnnot::GetLayoutOrder() const {

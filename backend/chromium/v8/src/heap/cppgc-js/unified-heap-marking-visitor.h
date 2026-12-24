@@ -78,8 +78,7 @@ class V8_EXPORT_PRIVATE ConcurrentUnifiedHeapMarkingVisitor
     : public UnifiedHeapMarkingVisitorBase {
  public:
   ConcurrentUnifiedHeapMarkingVisitor(HeapBase&, Heap*,
-                                      cppgc::internal::ConcurrentMarkingState&,
-                                      CppHeap::CollectionType);
+                                      cppgc::internal::ConcurrentMarkingState&);
   ~ConcurrentUnifiedHeapMarkingVisitor() override;
 
  protected:

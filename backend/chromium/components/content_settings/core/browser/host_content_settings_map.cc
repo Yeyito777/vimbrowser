@@ -59,7 +59,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
@@ -324,12 +323,6 @@ HostContentSettingsMap::HostContentSettingsMap(PrefService* prefs,
   if (should_record_metrics) {
     RecordExceptionMetrics();
   }
-
-  const auto* registry =
-      content_settings::WebsiteSettingsRegistry::GetInstance();
-  for (const auto* info : *registry) {
-    DeleteNearlyExpiredSettingsAndMaybeScheduleNextRun(info->type());
-  }
 }
 
 // static
@@ -578,10 +571,6 @@ void HostContentSettingsMap::SetWebsiteSettingCustomScope(
     if (provider_pair.second->SetWebsiteSetting(
             primary_pattern, secondary_pattern, content_type, std::move(value),
             constraints)) {
-      if (content_settings::ShouldTypeExpireActively(content_type)) {
-        UpdateExpiryEnforcementTimer(content_type, constraints.expiration());
-      }
-
       return;
     }
 
@@ -1013,7 +1002,6 @@ HostContentSettingsMap::~HostContentSettingsMap() {
 void HostContentSettingsMap::ShutdownOnUIThread() {
   DCHECK(thread_checker_.CalledOnValidThread());
   DCHECK(prefs_);
-  expiration_enforcement_timers_.clear();
   prefs_ = nullptr;
   for (const auto& provider_pair : content_settings_providers_) {
     provider_pair.second->ShutdownOnUIThread();
@@ -1046,14 +1034,10 @@ void HostContentSettingsMap::AddSettingsForOneType(
     // Unless settings are actively monitored and removed on expiry, we will
     // also avoid adding any expired rules. Note, that this may lead to an
     // inconsistent state, where observers aren't notified of the expiry of the
-    // grant, but the grant is no longer provided. Also refer to the comment
-    // near the definition of `kEagerExpiryBuffer` regarding provisioning and
-    // CPU contention.
-    if (!content_settings::ShouldTypeExpireActively(content_type)) {
-      if ((!rule->metadata.expiration().is_null() &&
-           (rule->metadata.expiration() < clock_->Now()))) {
-        continue;
-      }
+    // grant, but the grant is no longer provided.
+    if ((!rule->metadata.expiration().is_null() &&
+         (rule->metadata.expiration() < clock_->Now()))) {
+      continue;
     }
 
     // Normal rules applied to incognito profiles are subject to inheritance
@@ -1345,99 +1329,6 @@ bool HostContentSettingsMap::IsSecondaryPatternAllowed(
              ->SupportsSecondaryPattern() ||
          content_settings::ValueToContentSetting(value) ==
              CONTENT_SETTING_DEFAULT;
-}
-
-void HostContentSettingsMap::UpdateExpiryEnforcementTimer(
-    ContentSettingsType content_type,
-    base::Time expiration) {
-  if (expiration.is_null()) {
-    return;
-  }
-
-  base::TimeDelta next_run = base::TimeDelta::Max();
-
-  auto& expiration_enforcement_timer =
-      expiration_enforcement_timers_[content_type];
-  if (expiration_enforcement_timer == nullptr) {
-    expiration_enforcement_timer = std::make_unique<base::OneShotTimer>();
-  }
-
-  if (expiration_enforcement_timer->IsRunning()) {
-    next_run = expiration_enforcement_timer->GetCurrentDelay();
-  }
-
-  next_run =
-      std::min(next_run, (expiration - clock_->Now() - kEagerExpiryBuffer));
-  if (next_run.is_negative()) {
-    next_run = base::Seconds(0);
-  }
-
-  expiration_enforcement_timer->Start(
-      FROM_HERE, next_run,
-      base::BindOnce(&HostContentSettingsMap::
-                         DeleteNearlyExpiredSettingsAndMaybeScheduleNextRun,
-                     base::Unretained(this), content_type));
-}
-
-void HostContentSettingsMap::DeleteNearlyExpiredSettingsAndMaybeScheduleNextRun(
-    ContentSettingsType content_setting_type) {
-  if (!content_settings::ShouldTypeExpireActively(content_setting_type)) {
-    return;
-  }
-
-  UsedContentSettingsProviders();
-  base::Time next_expiry = base::Time::Max();
-
-  std::vector<ContentSettingPatternSource> expired_entries;
-  // Get content settings from all providers, so content setting expirations are
-  // enforced at across all providers.
-  auto settings = GetSettingsForOneType(content_setting_type);
-
-  for (const ContentSettingPatternSource& setting : settings) {
-    if (setting.metadata.expiration().is_null()) {
-      continue;
-    }
-
-    if (setting.metadata.expiration() <= (clock_->Now() + kEagerExpiryBuffer)) {
-      expired_entries.emplace_back(setting);
-      content_settings_uma_util::RecordActiveExpiryEvent(setting.source,
-                                                         content_setting_type);
-    } else {
-      next_expiry = std::min(next_expiry, setting.metadata.expiration());
-    }
-  }
-
-  for (const auto& entry : expired_entries) {
-    const bool is_user_modifiable = IsUserModifiableProvider(entry.source);
-
-    if (is_user_modifiable) {
-      static_cast<content_settings::UserModifiableProvider*>(
-          content_settings_providers_.at(entry.source).get())
-          ->ExpireWebsiteSetting(entry.primary_pattern, entry.secondary_pattern,
-                                 content_setting_type);
-    } else {
-      // For non-modifiable providers there exists no expiry method and
-      // SetWebsiteSettingCustomScope cannot work.
-      NOTREACHED();
-    }
-  }
-
-  if (!next_expiry.is_max()) {
-    const base::TimeDelta next_run = std::max(
-        base::Seconds(0), next_expiry - clock_->Now() - kEagerExpiryBuffer);
-
-    auto& expiration_enforcement_timer =
-        expiration_enforcement_timers_[content_setting_type];
-    if (expiration_enforcement_timer == nullptr) {
-      expiration_enforcement_timer = std::make_unique<base::OneShotTimer>();
-    }
-
-    expiration_enforcement_timer->Start(
-        FROM_HERE, next_run,
-        base::BindOnce(&HostContentSettingsMap::
-                           DeleteNearlyExpiredSettingsAndMaybeScheduleNextRun,
-                       base::Unretained(this), content_setting_type));
-  }
 }
 
 void HostContentSettingsMap::EnsureSettingsUpToDate(

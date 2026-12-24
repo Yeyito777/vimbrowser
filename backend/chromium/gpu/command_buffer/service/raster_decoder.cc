@@ -50,7 +50,6 @@
 #include "gpu/command_buffer/common/raster_cmd_ids.h"
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/command_buffer/service/command_buffer_service.h"
-#include "gpu/command_buffer/service/context_state.h"
 #include "gpu/command_buffer/service/copy_shared_image_helper.h"
 #include "gpu/command_buffer/service/decoder_client.h"
 #include "gpu/command_buffer/service/error_state.h"
@@ -116,7 +115,6 @@
 #include "gpu/command_buffer/service/drm_modifiers_filter_dawn.h"
 #endif  // BUILDFLAG(SKIA_USE_DAWN) && BUILDFLAG(IS_CHROMEOS)
 
-
 // Local versions of the SET_GL_ERROR macros
 #define LOCAL_SET_GL_ERROR(error, function_name, msg) \
   ERRORSTATE_SET_GL_ERROR(error_state_.get(), error, function_name, msg)
@@ -139,15 +137,6 @@ namespace raster {
 namespace {
 
 base::AtomicSequenceNumber g_raster_decoder_id;
-
-// Controls whether we may yield during rasterization.
-BASE_FEATURE(kGpuYieldRasterization, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Controls how many ops are rastered before checking if we should yield.
-const base::FeatureParam<int> kGpuYieldRasterizationOpCount(
-    &kGpuYieldRasterization,
-    "gpu_yield_rasterization_op_count",
-    500);
 
 // This class prevents any GL errors that occur when it is in scope from
 // being reported to the client.
@@ -377,10 +366,6 @@ class RasterCommandsCompletedQuery : public QueryManager::Query {
     NOTREACHED();
   }
 
-  void Pause() override { MarkAsPaused(); }
-
-  void Resume() override { MarkAsActive(); }
-
   void Process(bool did_finish) override {
     DCHECK(begin_time_);
     if (did_finish || finished_) {
@@ -458,11 +443,10 @@ SkYUVAPixmapInfo::DataType ToSkYUVADataType(viz::SharedImageFormat format) {
 
 }  // namespace
 
-// RasterDecoderImpl uses two separate state trackers (gpu::gles2::ContextState
-// and GrDirectContext) that cache the current GL driver state. Each class sees
-// a fraction of the GL calls issued and can easily become inconsistent with GL
-// state. We guard against that by resetting. But resetting is expensive, so we
-// avoid it as much as possible.
+// GrDirectContext caches the current GL driver state, but sees only a fraction
+// of the GL calls issued and can easily become inconsistent with GL state. We
+// guard against that by resetting. But resetting is expensive, so we avoid it
+// as much as possible.
 class RasterDecoderImpl final : public RasterDecoder,
                                 public gles2::ErrorStateClient,
                                 public ServiceFontManager::Client,
@@ -504,27 +488,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   }
   Capabilities GetCapabilities() override;
   GLCapabilities GetGLCapabilities() override;
-  const gles2::ContextState* GetContextState() override;
-
-  // TODO(penghuang): Remove unused context state related methods.
-  void RestoreGlobalState() const override;
-  void ClearAllAttributes() const override;
-  void RestoreAllAttributes() const override;
-  void RestoreState(const gles2::ContextState* prev_state) override;
-  void RestoreActiveTexture() const override;
-  void RestoreAllTextureUnitAndSamplerBindings(
-      const gles2::ContextState* prev_state) const override;
-  void RestoreActiveTextureUnitBinding(unsigned int target) const override;
-  void RestoreBufferBinding(unsigned int target) override;
-  void RestoreBufferBindings() const override;
-  void RestoreFramebufferBindings() const override;
-  void RestoreRenderbufferBindings() override;
-  void RestoreProgramBindings() const override;
-  void RestoreTextureState(unsigned service_id) override;
-  void RestoreTextureUnitBindings(unsigned unit) const override;
-  void RestoreVertexAttribArray(unsigned index) override;
-  void RestoreAllExternalTextureBindingsIfNeeded() override;
-  QueryManager* GetQueryManager() override;
 
   void SetQueryCallback(unsigned int query_client_id,
                         base::OnceClosure callback) override;
@@ -536,16 +499,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   void PerformIdleWork() override;
   bool HasPollingWork() const override;
   void PerformPollingWork() override;
-  TextureBase* GetTextureBase(uint32_t client_id) override;
-  void SetLevelInfo(uint32_t client_id,
-                    int level,
-                    unsigned internal_format,
-                    unsigned width,
-                    unsigned height,
-                    unsigned depth,
-                    unsigned format,
-                    unsigned type,
-                    const gfx::Rect& cleared_rect) override;
   bool WasContextLost() const override;
   bool WasContextLostByRobustnessExtension() const override;
   void MarkContextLost(error::ContextLostReason reason) override;
@@ -561,15 +514,12 @@ class RasterDecoderImpl final : public RasterDecoder,
 
   gles2::ContextGroup* GetContextGroup() override;
   gles2::ErrorState* GetErrorState() override;
-  void BindFramebuffer(unsigned target, uint32_t service_id) const override;
 
   // ErrorClientState implementation.
   void OnContextLostError() override;
   void OnOutOfMemoryError() override;
 
   gles2::Logger* GetLogger() override;
-
-  void SetIgnoreCachedStateForTest(bool ignore) override;
 
   // ServiceFontManager::Client implementation.
   scoped_refptr<Buffer> GetShmBuffer(uint32_t shm_id) override;
@@ -579,12 +529,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   void OnContextLost() override;
 
  private:
-  gles2::ContextState* state() const {
-    if (use_passthrough_) {
-      NOTREACHED();
-    }
-    return shared_context_state_->context_state();
-  }
   GrDirectContext* gr_context() const {
     return shared_context_state_->gr_context();
   }
@@ -750,7 +694,6 @@ class RasterDecoderImpl final : public RasterDecoder,
                                           GLuint data_size);
   void DoUnlockTransferCacheEntryINTERNAL(GLuint entry_type, GLuint entry_id);
   void DoDeleteTransferCacheEntryINTERNAL(GLuint entry_type, GLuint entry_id);
-  void RestoreStateForAttrib(GLuint attrib, bool restore_array_binding);
   void DeletePaintCachePathsINTERNALHelper(
       GLsizei n,
       const volatile GLuint* paint_cache_ids);
@@ -815,7 +758,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   // Number of commands remaining to be processed in DoCommands().
   int commands_to_process_ = 0;
 
-  bool use_passthrough_ = false;
   bool performed_raster_ = false;
 
   // The current decoder error communicates the decoder error through command
@@ -865,10 +807,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   raw_ptr<SkCanvas> raster_canvas_ = nullptr;
   std::vector<SkDiscardableHandleId> locked_handles_;
 
-  // Cached value of `kGpuYieldRasterizationOpCount`. This is only set if
-  // `kGpuYieldRasterization` is enabled.
-  std::optional<int> check_for_yield_op_count_;
-
   // If set, indicates rasterization was deferred. The value gives how far into
   // the buffer was processed.
   std::optional<size_t> deferred_raster_paint_buffer_offset_;
@@ -878,9 +816,6 @@ class RasterDecoderImpl final : public RasterDecoder,
 
   // Workaround for https://crbug.com/906453
   bool flush_workaround_disabled_for_test_ = false;
-
-  bool in_copy_sub_texture_ = false;
-  bool reset_texture_state_ = false;
 
   bool is_privileged_ = false;
 
@@ -927,20 +862,6 @@ bool RasterDecoder::initialized() const {
   return initialized_;
 }
 
-TextureBase* RasterDecoder::GetTextureBase(uint32_t client_id) {
-  return nullptr;
-}
-
-void RasterDecoder::SetLevelInfo(uint32_t client_id,
-                                 int level,
-                                 unsigned internal_format,
-                                 unsigned width,
-                                 unsigned height,
-                                 unsigned depth,
-                                 unsigned format,
-                                 unsigned type,
-                                 const gfx::Rect& cleared_rect) {}
-
 void RasterDecoder::BeginDecoding() {}
 
 void RasterDecoder::EndDecoding() {}
@@ -969,7 +890,6 @@ RasterDecoderImpl::RasterDecoderImpl(
     bool is_privileged)
     : RasterDecoder(client, command_buffer_service, outputter),
       raster_decoder_id_(g_raster_decoder_id.GetNext() + 1),
-      use_passthrough_(gpu_preferences.use_passthrough_cmd_decoder),
       gpu_preferences_(gpu_preferences),
       logger_(&debug_marker_manager_,
               base::BindRepeating(&DecoderClient::OnConsoleMessage,
@@ -983,18 +903,13 @@ RasterDecoderImpl::RasterDecoderImpl(
                                            std::move(memory_tracker)),
       gpu_decoder_category_(TRACE_EVENT_API_GET_CATEGORY_GROUP_ENABLED(
           TRACE_DISABLED_BY_DEFAULT("gpu.decoder"))),
-      font_manager_(base::MakeRefCounted<ServiceFontManager>(
-          this,
-          gpu_preferences_.disable_oopr_debug_crash_dump)),
+      font_manager_(base::MakeRefCounted<ServiceFontManager>(this)),
       is_privileged_(is_privileged) {
   DCHECK(shared_context_state_);
   shared_context_state_->AddContextLostObserver(this);
   const base::CommandLine* cmdline = base::CommandLine::ForCurrentProcess();
   if (cmdline->HasSwitch(switches::kDisableGLDrawingForTests)) {
     no_draw_canvas_ = std::make_unique<SkNoDrawCanvas>(0, 0);
-  }
-  if (base::FeatureList::IsEnabled(kGpuYieldRasterization)) {
-    check_for_yield_op_count_ = kGpuYieldRasterizationOpCount.Get();
   }
 }
 
@@ -1077,11 +992,8 @@ bool RasterDecoderImpl::MakeCurrent() {
     return false;
   }
 
-  // Rebind textures if the service ids may have changed.
-  RestoreAllExternalTextureBindingsIfNeeded();
-
   // We're going to use skia, so make sure we reset context afterwards.
-  shared_context_state_->set_need_context_state_reset(true);
+  shared_context_state_->PessimisticallyResetGrContext();
 
   return true;
 }
@@ -1111,8 +1023,7 @@ Capabilities RasterDecoderImpl::GetCapabilities() {
       shared_context_state_->GrContextIsVulkan() ? true : false;
 
   caps.texture_format_etc1_npot =
-      feature_info()->feature_flags().oes_compressed_etc1_rgb8_texture &&
-      !feature_info()->workarounds().etc1_power_of_two_only;
+      feature_info()->feature_flags().oes_compressed_etc1_rgb8_texture;
   caps.image_ar30 = feature_info()->feature_flags().chromium_image_ar30;
   caps.image_ab30 = feature_info()->feature_flags().chromium_image_ab30;
   caps.render_buffer_format_bgra8888 =
@@ -1128,8 +1039,6 @@ Capabilities RasterDecoderImpl::GetCapabilities() {
   }
   caps.sync_query = feature_info()->feature_flags().chromium_sync_query;
   caps.msaa_is_slow = gles2::MSAAIsSlow(feature_info()->workarounds());
-  caps.avoid_stencil_buffers =
-      feature_info()->workarounds().avoid_stencil_buffers;
 
   if (gr_context()) {
     caps.context_supports_distance_field_text =
@@ -1170,89 +1079,11 @@ Capabilities RasterDecoderImpl::GetCapabilities() {
     caps.supports_yuv_readback = true;
   }
 
-
-
   return caps;
 }
 
 GLCapabilities RasterDecoderImpl::GetGLCapabilities() {
   return GLCapabilities();
-}
-
-const gles2::ContextState* RasterDecoderImpl::GetContextState() {
-  NOTREACHED();
-}
-
-void RasterDecoderImpl::RestoreGlobalState() const {
-  // We mark the context state is dirty instead of restoring global
-  // state, and the global state will be restored by the next context.
-  shared_context_state_->set_need_context_state_reset(true);
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::ClearAllAttributes() const {}
-
-void RasterDecoderImpl::RestoreAllAttributes() const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreState(const gles2::ContextState* prev_state) {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreActiveTexture() const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreAllTextureUnitAndSamplerBindings(
-    const gles2::ContextState* prev_state) const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreActiveTextureUnitBinding(
-    unsigned int target) const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreBufferBinding(unsigned int target) {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreBufferBindings() const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreFramebufferBindings() const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreRenderbufferBindings() {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreProgramBindings() const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreTextureState(unsigned service_id) {
-  DCHECK(in_copy_sub_texture_);
-  reset_texture_state_ = true;
-}
-
-void RasterDecoderImpl::RestoreTextureUnitBindings(unsigned unit) const {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreVertexAttribArray(unsigned index) {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-void RasterDecoderImpl::RestoreAllExternalTextureBindingsIfNeeded() {
-  shared_context_state_->PessimisticallyResetGrContext();
-}
-
-QueryManager* RasterDecoderImpl::GetQueryManager() {
-  return query_manager_.get();
 }
 
 void RasterDecoderImpl::SetQueryCallback(unsigned int query_client_id,
@@ -1308,23 +1139,6 @@ bool RasterDecoderImpl::HasPollingWork() const {
 
 void RasterDecoderImpl::PerformPollingWork() {}
 
-TextureBase* RasterDecoderImpl::GetTextureBase(uint32_t client_id) {
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
-void RasterDecoderImpl::SetLevelInfo(uint32_t client_id,
-                                     int level,
-                                     unsigned internal_format,
-                                     unsigned width,
-                                     unsigned height,
-                                     unsigned depth,
-                                     unsigned format,
-                                     unsigned type,
-                                     const gfx::Rect& cleared_rect) {
-  NOTIMPLEMENTED();
-}
-
 bool RasterDecoderImpl::WasContextLost() const {
   return shared_context_state_->context_lost();
 }
@@ -1351,12 +1165,6 @@ bool RasterDecoderImpl::CheckResetStatus() {
 
 gles2::Logger* RasterDecoderImpl::GetLogger() {
   return &logger_;
-}
-
-void RasterDecoderImpl::SetIgnoreCachedStateForTest(bool ignore) {
-  if (use_passthrough_)
-    return;
-  state()->SetIgnoreCachedStateForTest(ignore);
 }
 
 void RasterDecoderImpl::BeginDecoding() {
@@ -1523,11 +1331,6 @@ gles2::ContextGroup* RasterDecoderImpl::GetContextGroup() {
 
 gles2::ErrorState* RasterDecoderImpl::GetErrorState() {
   return error_state_.get();
-}
-
-void RasterDecoderImpl::BindFramebuffer(unsigned target,
-                                        uint32_t service_id) const {
-  NOTREACHED();
 }
 
 int RasterDecoderImpl::GetRasterDecoderId() const {
@@ -2824,7 +2627,7 @@ error::Error RasterDecoderImpl::DoRasterCHROMIUM(GLuint raster_shm_id,
       .strike_client = font_manager_->strike_client(),
       .scratch_buffer =
           *shared_context_state_->scratch_deserialization_buffer(),
-      .crash_dump_on_failure = !gpu_preferences_.disable_oopr_debug_crash_dump,
+      .crash_dump_on_failure = true,
       .is_privileged = is_privileged_,
       .shared_image_provider = paint_op_shared_image_provider_.get()};
 
@@ -2883,15 +2686,6 @@ error::Error RasterDecoderImpl::DoRasterCHROMIUM(GLuint raster_shm_id,
     UNSAFE_TODO(paint_buffer_memory += skip);
     processed_commands++;
 
-    if (check_for_yield_op_count_.has_value() &&
-        processed_commands % check_for_yield_op_count_.value() == 0 &&
-        paint_buffer_size && client()->ShouldYield()) {
-      // Pause command batch to check if we should yield execution.
-      TRACE_EVENT0("gpu", "RasterDecoderImpl::DoRasterCHROMIUM::Yield");
-      deferred_raster_paint_buffer_offset_ =
-          raster_shm_size - paint_buffer_size;
-      return error::kDeferCommandUntilLater;
-    }
   }
 
   return error::kNoError;
@@ -3086,11 +2880,6 @@ void RasterDecoderImpl::DoDeleteTransferCacheEntryINTERNAL(
     LOCAL_SET_GL_ERROR(GL_INVALID_VALUE, "glDeleteTransferCacheEntryINTERNAL",
                        "Attempt to delete an invalid ID");
   }
-}
-
-void RasterDecoderImpl::RestoreStateForAttrib(GLuint attrib_index,
-                                              bool restore_array_binding) {
-  shared_context_state_->PessimisticallyResetGrContext();
 }
 
 // Include the auto-generated part of this file. We split this because it means

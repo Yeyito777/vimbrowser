@@ -19,7 +19,6 @@
 #include <utility>
 #include <vector>
 
-#include "build/build_config.h"
 #include "core/fpdfapi/parser/cpdf_stream.h"
 #include "core/fpdfdoc/cpdf_formcontrol.h"
 #include "core/fpdfdoc/cpdf_interactiveform.h"
@@ -71,9 +70,7 @@ const JSMethodSpec CJS_PublicMethods::GlobalFunctionSpecs[] = {
 
 namespace {
 
-#if !BUILDFLAG(IS_ANDROID)
 constexpr double kDoubleCorrect = 0.000000000000001;
-#endif
 
 constexpr std::array<const char*, 14> kDateFormats = {
     {"m/d", "m/d/yy", "mm/dd/yy", "mm/yy", "d-mmm", "d-mmm-yy", "dd-mmm-yy",
@@ -100,7 +97,6 @@ void AlertIfPossible(CJS_EventContext* context,
   }
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 ByteString CalculateString(double dValue,
                            int iDec,
                            int* iDec2,
@@ -121,7 +117,6 @@ ByteString CalculateString(double dValue,
                                                                 : pos);
   return ByteString(value.c_str());
 }
-#endif
 
 WideString CalcMergedString(const CJS_EventContext* event,
                             const WideString& value,
@@ -178,7 +173,6 @@ bool IsDigitSeparatorOrDecimalMark(int c) {
   return c == '.' || c == ',';
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 bool IsStyleWithDigitSeparator(int style) {
   return style == 0 || style == 2;
 }
@@ -191,7 +185,6 @@ char DigitSeparatorForStyle(int style) {
 bool IsStyleWithApostropheSeparator(int style) {
   return style >= 4;
 }
-#endif
 
 bool IsStyleWithCommaDecimalMark(int style) {
   return style == 2 || style == 3;
@@ -201,11 +194,9 @@ char DecimalMarkForStyle(int style) {
   return IsStyleWithCommaDecimalMark(style) ? ',' : '.';
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 void NormalizeDecimalMark(ByteString* str) {
   str->Replace(",", ".");
 }
-#endif
 
 void NormalizeDecimalMarkW(WideString* str) {
   str->Replace(L",", L".");
@@ -614,7 +605,6 @@ WideString CJS_PublicMethods::PrintDateUsingFormat(double dDate,
 CJS_Result CJS_PublicMethods::AFNumber_Format(
     CJS_Runtime* pRuntime,
     pdfium::span<v8::Local<v8::Value>> params) {
-#if !BUILDFLAG(IS_ANDROID)
   if (params.size() != 6) {
     return CJS_Result::Failure(JSMessage::kParamError);
   }
@@ -722,7 +712,6 @@ CJS_Result CJS_PublicMethods::AFNumber_Format(
       }
     }
   }
-#endif
   return CJS_Result::Success();
 }
 
@@ -822,7 +811,6 @@ CJS_Result CJS_PublicMethods::AFNumber_Keystroke(
 CJS_Result CJS_PublicMethods::AFPercent_Format(
     CJS_Runtime* pRuntime,
     pdfium::span<v8::Local<v8::Value>> params) {
-#if !BUILDFLAG(IS_ANDROID)
   if (params.size() < 2) {
     return CJS_Result::Failure(JSMessage::kParamError);
   }
@@ -909,7 +897,6 @@ CJS_Result CJS_PublicMethods::AFPercent_Format(
     strValue.InsertAtBack('%');
   }
   Value = WideString::FromUTF8(strValue.AsStringView());
-#endif
   return CJS_Result::Success();
 }
 

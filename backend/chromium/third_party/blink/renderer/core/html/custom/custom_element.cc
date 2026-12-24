@@ -169,8 +169,7 @@ Element* CustomElement::CreateUncustomizedOrUndefinedElementTemplate(
            (CustomElement::IsValidName(tag_name.LocalName()) ||
             !is_value.IsNull()))
     element->SetCustomElementState(CustomElementState::kUndefined);
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() &&
-      (registry || wait_for_registry)) {
+  if (registry || wait_for_registry) {
     DCHECK(!registry || !wait_for_registry);
     element->SetCustomElementRegistry(registry);
   }
@@ -206,8 +205,7 @@ HTMLElement* CustomElement::CreateFailedElement(
 
   auto* element = MakeGarbageCollected<HTMLUnknownElement>(tag_name, document);
   element->SetCustomElementState(CustomElementState::kFailed);
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() &&
-      registry) {
+  if (registry) {
     element->SetCustomElementRegistry(registry);
   }
   return element;
@@ -314,10 +312,7 @@ void CustomElement::TryToUpgrade(Element& element) {
 
   DCHECK_EQ(element.GetCustomElementState(), CustomElementState::kUndefined);
 
-  CustomElementRegistry* registry =
-      RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()
-          ? element.customElementRegistry()
-          : element.GetTreeScope().customElementRegistry();
+  CustomElementRegistry* registry = element.customElementRegistry();
 
   if (!registry)
     return;

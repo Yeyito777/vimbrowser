@@ -962,9 +962,6 @@ bool DrawingBuffer::Initialize(const gfx::Size& size, bool use_multisampling) {
   sample_count_ = std::min(
       static_cast<int>(webgl_preferences.msaa_sample_count), max_sample_count);
   eqaa_storage_sample_count_ = webgl_preferences.eqaa_storage_sample_count;
-  if (ContextProvider()->GetGpuFeatureInfo().IsWorkaroundEnabled(
-          gpu::USE_EQAA_STORAGE_SAMPLES_2))
-    eqaa_storage_sample_count_ = 2;
   if (extensions_util_->SupportsExtension(
           "GL_AMD_framebuffer_multisample_advanced"))
     has_eqaa_support = true;
@@ -1507,22 +1504,12 @@ bool DrawingBuffer::ResizeFramebufferInternal(GLenum requested_format,
   switch (requested_format_) {
     case GL_RGB8:
       color_buffer_format_ = viz::SinglePlaneFormat::kRGBX_8888;
-      // The following workarounds are used in order of importance; the
-      // first is a correctness issue, the second a major performance
-      // issue, and the third a minor performance issue.
       if (ContextProvider()->GetGpuFeatureInfo().IsWorkaroundEnabled(
               gpu::DISABLE_GL_RGB_FORMAT)) {
         // This configuration will
         //  - allow invalid CopyTexImage to RGBA targets
         //  - fail valid FramebufferBlit from RGB targets
         // https://crbug.com/776269
-        color_buffer_format_ = viz::SinglePlaneFormat::kRGBA_8888;
-      } else if (WantExplicitResolve() &&
-                 ContextProvider()->GetGpuFeatureInfo().IsWorkaroundEnabled(
-                     gpu::DISABLE_WEBGL_RGB_MULTISAMPLING_USAGE)) {
-        // This configuration avoids the above issues because
-        //  - CopyTexImage is invalid from multisample renderbuffers
-        //  - FramebufferBlit is invalid to multisample renderbuffers
         color_buffer_format_ = viz::SinglePlaneFormat::kRGBA_8888;
       }
       break;
@@ -1616,17 +1603,6 @@ void DrawingBuffer::ResolveMultisampleFramebufferInternal() {
 
     gl_->BlitFramebufferCHROMIUM(0, 0, width, height, 0, 0, width, height,
                                  GL_COLOR_BUFFER_BIT, filter);
-
-    // On old AMD GPUs on OS X, glColorMask doesn't work correctly for
-    // multisampled renderbuffers and the alpha channel can be overwritten.
-    // Clear the alpha channel of |m_fbo|.
-    if (DefaultBufferRequiresAlphaChannelToBePreserved() &&
-        ContextProvider()->GetGpuFeatureInfo().IsWorkaroundEnabled(
-            gpu::DISABLE_MULTISAMPLING_COLOR_MASK_USAGE)) {
-      gl_->ClearColor(0, 0, 0, 1);
-      gl_->ColorMask(false, false, false, true);
-      gl_->Clear(GL_COLOR_BUFFER_BIT);
-    }
   }
 
   gl_->BindFramebuffer(GL_FRAMEBUFFER, fbo_);
@@ -1805,9 +1781,8 @@ DrawingBuffer::GetRGBAUnacceleratedStaticBitmapImage(
     SourceDrawingBuffer source_buffer) {
   // Readback in native GL byte order (RGBA).
   viz::SharedImageFormat format = viz::SinglePlaneFormat::kRGBA_8888;
-  if (RuntimeEnabledFeatures::WebGLDrawingBufferStorageEnabled() &&
-      back_color_buffer_->shared_image->format() ==
-          viz::SinglePlaneFormat::kRGBA_F16) {
+  if (back_color_buffer_->shared_image->format() ==
+      viz::SinglePlaneFormat::kRGBA_F16) {
     format = viz::SinglePlaneFormat::kRGBA_F16;
   }
 

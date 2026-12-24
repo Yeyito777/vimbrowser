@@ -69,7 +69,6 @@
 #include "build/build_config.h"
 #include "cc/base/switches.h"
 #include "components/embedder_support/switches.h"
-#include "components/input/features.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
@@ -1454,12 +1453,6 @@ RenderProcessHost* RenderProcessHostImpl::CreateRenderProcessHost(
     if (site_instance->AreV8OptimizationsDisabled()) {
       flags |= RenderProcessFlags::kV8OptimizationsDisabled;
     }
-  }
-
-  if (site_instance &&
-      GetContentClient()->browser()->DisallowV8FeatureFlagOverridesForSite(
-          site_instance->GetSiteInfo().GetProcessLockURL())) {
-    flags |= RenderProcessFlags::kDisallowV8FeatureFlagOverrides;
   }
 
   return new RenderProcessHostImpl(browser_context, storage_partition_impl,
@@ -3039,10 +3032,6 @@ bool RenderProcessHostImpl::AreV8OptimizationsDisabled() {
   return !!(flags_ & RenderProcessFlags::kV8OptimizationsDisabled);
 }
 
-bool RenderProcessHostImpl::DisallowV8FeatureFlagOverrides() {
-  return !!(flags_ & RenderProcessFlags::kDisallowV8FeatureFlagOverrides);
-}
-
 bool RenderProcessHostImpl::IsPdf() {
   return !!(flags_ & RenderProcessFlags::kPdf);
 }
@@ -3117,17 +3106,6 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
                                  blink::switches::kJavaScriptFlags,
                                  "--disable-optimizing-compilers");
   }
-
-  if (DisallowV8FeatureFlagOverrides()) {
-    command_line->AppendSwitch(switches::kDisallowV8FeatureFlagOverrides);
-  }
-
-  if (features::IsTouchTextEditingRedesignEnabled()) {
-    command_line->AppendSwitchASCII(
-        blink::switches::kTouchTextSelectionStrategy,
-        blink::switches::kTouchTextSelectionStrategy_Direction);
-  }
-
 
   AppendCompositorCommandLineFlags(command_line);
 
@@ -3243,7 +3221,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kTargetDeviceScaleForTesting,
       switches::kTestType,
       switches::kTouchEventFeatureDetection,
-      switches::kUseCmdDecoder,
       switches::kUseFakeUIForMediaStream,
       embedder_support::kUseMobileUserAgent,
       switches::kVideoCaptureUseGpuMemoryBuffer,
@@ -3278,7 +3255,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       blink::switches::kShowContentfulPaintRects,
       blink::switches::kShowLayoutShiftRegions,
       blink::switches::kShowPaintRects,
-      blink::switches::kTouchTextSelectionStrategy,
       blink::switches::kJavaScriptFlags,
       // Please keep these in alphabetical order. Compositor switches here
       // should also be added to
@@ -3410,27 +3386,6 @@ void RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken(
 }
 
 void RenderProcessHostImpl::InterruptJavaScriptIsolateAndCollectCallStack() {
-  blink::mojom::CallStackGenerator* js_interface =
-      GetJavaScriptCallStackGeneratorInterface();
-  js_interface->CollectJavaScriptCallStack(base::BindOnce(
-      &RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken,
-      instance_weak_factory_.GetWeakPtr()));
-  if (base::FeatureList::IsEnabled(
-          input::features::kUnresponsiveMultipleStackCollection)) {
-    for (size_t i = 1;
-         i < input::features::kUnresponsiveMultipleStackCollectionCount.Get();
-         i++) {
-      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(
-              &RenderProcessHostImpl::CollectDelayedJavaScriptCallStack,
-              instance_weak_factory_.GetWeakPtr()),
-          input::features::kUnresponsiveMultipleStackCollectionDelay.Get() * i);
-    }
-  }
-}
-
-void RenderProcessHostImpl::CollectDelayedJavaScriptCallStack() {
   blink::mojom::CallStackGenerator* js_interface =
       GetJavaScriptCallStackGeneratorInterface();
   js_interface->CollectJavaScriptCallStack(base::BindOnce(
@@ -4161,14 +4116,6 @@ bool RenderProcessHostImpl::IsSuitableHost(
       site_info.GetStoragePartitionConfig());
   if (!host->InSameStoragePartition(dest_partition))
     return false;
-
-  // If this process has a different v8 feature flag override policy then it
-  // can't be reused.
-  if (host->DisallowV8FeatureFlagOverrides() !=
-      GetContentClient()->browser()->DisallowV8FeatureFlagOverridesForSite(
-          site_info.GetProcessLockURL())) {
-    return false;
-  }
 
   // Check WebUI bindings and origin locks.  Note that |lock_url| may differ
   // from |site_url| if an effective URL is used.

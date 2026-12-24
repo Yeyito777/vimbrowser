@@ -302,11 +302,6 @@ bool IOSurfaceImageBackingFactory::IsSupported(
     gfx::GpuMemoryBufferType gmb_type,
     GrContextType gr_context_type,
     base::span<const uint8_t> pixel_data) {
-  if (thread_safe &&
-      !base::FeatureList::IsEnabled(features::kIOSurfaceMultiThreading)) {
-    return false;
-  }
-
   // Never used with shared memory GMBs.
   if (gmb_type != gfx::EMPTY_BUFFER && gmb_type != gfx::IO_SURFACE_BUFFER) {
     return false;

@@ -51,18 +51,6 @@ class WebString;
 // WebCore/page/Settings.h.
 class WebSettings {
  public:
-  // Selection strategy defines how the selection granularity changes when the
-  // selection extent is moved.
-  enum class SelectionStrategyType {
-    // Always uses character granularity.
-    kCharacter,
-    // "Expand by word, shrink by character" selection strategy.
-    // Uses character granularity when selection is shrinking. If the
-    // selection is expanding, granularity doesn't change until a word
-    // boundary is passed, after which the granularity switches to "word".
-    kDirection
-  };
-
   // Defines user preference for text track kind.
   enum class TextTrackKindUserPreference {
     // Display only tracks marked as default
@@ -191,7 +179,6 @@ class WebSettings {
                                       UScriptCode = USCRIPT_COMMON) = 0;
   virtual void SetSelectTrailingWhitespaceEnabled(bool) = 0;
   virtual void SetSelectionIncludesAltImageText(bool) = 0;
-  virtual void SetSelectionStrategy(SelectionStrategyType) = 0;
   virtual void SetSerifFontFamily(const WebString&,
                                   UScriptCode = USCRIPT_COMMON) = 0;
   virtual void SetShouldClearDocumentBackground(bool) = 0;

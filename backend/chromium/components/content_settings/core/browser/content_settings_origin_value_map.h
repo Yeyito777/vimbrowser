@@ -126,8 +126,7 @@ class OriginValueMap {
 
   HostIndexedContentSettings& get_index(ContentSettingsType type)
       EXCLUSIVE_LOCKS_REQUIRED(lock_) {
-    auto [it, is_new] = entry_index().try_emplace(
-        type, clock_, content_settings::ShouldTypeExpireActively(type));
+    auto [it, is_new] = entry_index().try_emplace(type, clock_, false);
     return it->second;
   }
 

@@ -416,7 +416,6 @@ class CC_EXPORT SchedulerStateMachine {
 
   base::TimeTicks last_begin_impl_frame_time_;
   base::TimeTicks last_sent_begin_main_frame_time_;
-  base::TimeDelta main_frame_throttled_interval_;
   base::TimeDelta unthrottled_frame_interval_;
 
   // Inputs from the last impl frame that are required for decisions made in

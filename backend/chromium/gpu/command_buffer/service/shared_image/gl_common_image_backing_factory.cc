@@ -28,14 +28,10 @@ namespace gpu {
 // GLCommonImageBackingFactory
 
 namespace {
-// Kill switch for allowing using core ES3 format types for half float format.
-BASE_FEATURE(kAllowEs3F16CoreTypeForGlSi, base::FEATURE_ENABLED_BY_DEFAULT);
-
 std::optional<viz::SharedImageFormat> GetFallbackFormatIfNotSupported(
     viz::SharedImageFormat plane_format,
     const GLFormatCaps& caps) {
-  if (plane_format == viz::SinglePlaneFormat::kR_8 &&
-      (!caps.ext_texture_rg() || caps.disable_r8_shared_images())) {
+  if (plane_format == viz::SinglePlaneFormat::kR_8 && !caps.ext_texture_rg()) {
     // Fallback to ALPHA_8 for R_8 format.
     return viz::SinglePlaneFormat::kALPHA_8;
   }
@@ -104,7 +100,6 @@ GLCommonImageBackingFactory::GLCommonImageBackingFactory(
     : SharedImageBackingFactory(supported_usages),
       workarounds_(workarounds),
       gl_format_caps_(GLFormatCaps(feature_info)),
-      use_webgpu_adapter_(gpu_preferences.use_webgpu_adapter),
       enable_webgpu_on_vk_via_gl_interop_(
           gpu_preferences.enable_webgpu_on_vk_via_gl_interop),
       progress_reporter_(progress_reporter) {
@@ -133,9 +128,7 @@ GLCommonImageBackingFactory::GLCommonImageBackingFactory(
     const GLenum gl_type = format_desc.data_type;
 
     // kRGBA_F16 is a core part of ES3.
-    const bool at_least_es3 =
-        gl::g_current_gl_version->IsAtLeastGLES(3, 0) &&
-        base::FeatureList::IsEnabled(kAllowEs3F16CoreTypeForGlSi);
+    const bool at_least_es3 = gl::g_current_gl_version->IsAtLeastGLES(3, 0);
     const bool supports_data_type =
         (gl_type == GL_HALF_FLOAT && at_least_es3) ||
         validators->pixel_type.IsValid(gl_type);

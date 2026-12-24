@@ -186,9 +186,7 @@ static LogicalOffset ComputeRelativeOffsetForSerialization(
     const LayoutObject* layout_object,
     const ScrollableArea* scroller,
     Corner corner) {
-  if (RuntimeEnabledFeatures::
-          ScrollAnchorSerializationUseParentForTextNodeEnabled() &&
-      layout_object->IsText()) {
+  if (layout_object->IsText()) {
     layout_object = layout_object->NearestAncestorForElement();
     DCHECK(layout_object);
   }
@@ -435,10 +433,7 @@ bool ScrollAnchor::FindAnchorInPriorityCandidates() {
         // Run the selection algorithm with the priority candidate as the root.
         // This would override the anchor_object_ if there is a better
         // alternative.
-        if (RuntimeEnabledFeatures::
-                ScrollAnchorPriorityCandidateSubtreeEnabled()) {
-          FindAnchorRecursive(candidate);
-        }
+        FindAnchorRecursive(candidate);
         return true;
       }
     }
@@ -456,9 +451,7 @@ bool ScrollAnchor::FindAnchorInPriorityCandidates() {
     // Run the selection algorithm with the priority candidate as the root.
     // This would override the anchor_object_ if there is a better
     // alternative.
-    if (RuntimeEnabledFeatures::ScrollAnchorPriorityCandidateSubtreeEnabled()) {
-      FindAnchorRecursive(candidate);
-    }
+    FindAnchorRecursive(candidate);
     return true;
   }
   return false;

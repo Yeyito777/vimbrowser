@@ -68,9 +68,7 @@ NativeTheme* GetInstanceForWebImpl() {
     static base::NoDestructor<NativeThemeFluent> s_web_theme;
     return s_web_theme.get();
   }
-  static base::NoDestructor<NativeThemeAura> s_web_theme(
-      IsOverlayScrollbarEnabledByFeatureFlag()
-  );
+  static base::NoDestructor<NativeThemeAura> s_web_theme(false);
   return s_web_theme.get();
 }
 #else

@@ -24,8 +24,6 @@
 #include "components/content_settings/core/common/content_settings_constraints.h"
 #include "components/content_settings/core/common/content_settings_metadata.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "url/gurl.h"
 
@@ -112,10 +110,6 @@ bool OneTimePermissionProvider::SetWebsiteSetting(
 
     NotifyObservers(primary_pattern, secondary_pattern, content_settings_type);
 
-    permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-        content_settings_type,
-        permissions::OneTimePermissionEvent::REVOKED_MANUALLY);
-
     return false;
   }
 
@@ -136,15 +130,6 @@ bool OneTimePermissionProvider::SetWebsiteSetting(
   content_settings::RuleMetaData metadata;
   metadata.set_session_model(content_settings::mojom::SessionModel::ONE_TIME);
   metadata.set_last_modified(now);
-  if (content_settings::ShouldTypeExpireActively(content_settings_type) &&
-      !constraints.lifetime().is_zero()) {
-    metadata.SetExpirationAndLifetime(now + constraints.lifetime(),
-                                      constraints.lifetime());
-  }
-
-  permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-      content_settings_type,
-      permissions::OneTimePermissionEvent::GRANTED_ONE_TIME);
 
   {
     base::AutoLock lock(value_map_.GetLock());
@@ -215,29 +200,6 @@ void OneTimePermissionProvider::SetClockForTesting(const base::Clock* clock) {
   clock_ = clock;
 }
 
-void OneTimePermissionProvider::ExpireWebsiteSetting(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern,
-    ContentSettingsType content_settings_type) {
-  // Custom scope because NotifyObservers also requires value_map_'s exclusive
-  // lock.
-  {
-    base::AutoLock lock(value_map_.GetLock());
-    if (value_map_.GetValue(primary_pattern.ToRepresentativeUrl(),
-                            secondary_pattern.ToRepresentativeUrl(),
-                            content_settings_type) == nullptr) {
-      return;
-    }
-
-    value_map_.DeleteValue(primary_pattern, secondary_pattern,
-                           content_settings_type);
-  }
-  permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-      content_settings_type,
-      permissions::OneTimePermissionEvent::EXPIRED_AFTER_MAXIMUM_LIFETIME);
-  NotifyObservers(primary_pattern, secondary_pattern, content_settings_type);
-}
-
 void OneTimePermissionProvider::OnSuspend() {
   std::vector<ContentSettingEntry> patterns_to_delete;
   auto* registry = content_settings::ContentSettingsRegistry::GetInstance();
@@ -253,9 +215,6 @@ void OneTimePermissionProvider::OnSuspend() {
         auto rule = rule_iterator->Next();
         patterns_to_delete.emplace_back(setting_type, rule->primary_pattern,
                                         rule->secondary_pattern);
-        permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-            setting_type,
-            permissions::OneTimePermissionEvent::EXPIRED_ON_SUSPEND);
       }
     }
   }
@@ -269,9 +228,7 @@ void OneTimePermissionProvider::OnLastPageFromOriginClosed(
     const url::Origin& origin) {
   for (auto setting_type :
        content_settings::GetTypesWithTemporaryGrantsInHcsm()) {
-    DeleteEntriesMatchingGURL(
-        setting_type, origin.GetURL(),
-        permissions::OneTimePermissionEvent::ALL_TABS_CLOSED_OR_DISCARDED);
+    DeleteEntriesMatchingGURL(setting_type, origin.GetURL());
   }
 }
 
@@ -285,9 +242,8 @@ void OneTimePermissionProvider::OnAllTabsInBackgroundTimerExpired(
         expiry_type) {
   switch (expiry_type) {
     case BackgroundExpiryType::kTimeout:
-      DeleteEntriesMatchingGURL(
-          permissions::PermissionUtil::GetGeolocationType(), origin.GetURL(),
-          permissions::OneTimePermissionEvent::EXPIRED_IN_BACKGROUND);
+      DeleteEntriesMatchingGURL(ContentSettingsType::GEOLOCATION,
+                                origin.GetURL());
       return;
     case BackgroundExpiryType::kLongTimeout:
       return;
@@ -299,9 +255,8 @@ void OneTimePermissionProvider::OnAllTabsInBackgroundTimerExpired(
 // permission associated with the origin.
 void OneTimePermissionProvider::OnCapturingVideoExpired(
     const url::Origin& origin) {
-  DeleteEntriesMatchingGURL(
-      ContentSettingsType::MEDIASTREAM_CAMERA, origin.GetURL(),
-      permissions::OneTimePermissionEvent::EXPIRED_IN_BACKGROUND);
+  DeleteEntriesMatchingGURL(ContentSettingsType::MEDIASTREAM_CAMERA,
+                            origin.GetURL());
 }
 
 // All tabs to the origin have not shown a tab indicator for microphone access
@@ -309,9 +264,8 @@ void OneTimePermissionProvider::OnCapturingVideoExpired(
 // microphone permission associated with the origin.
 void OneTimePermissionProvider::OnCapturingAudioExpired(
     const url::Origin& origin) {
-  DeleteEntriesMatchingGURL(
-      ContentSettingsType::MEDIASTREAM_MIC, origin.GetURL(),
-      permissions::OneTimePermissionEvent::EXPIRED_IN_BACKGROUND);
+  DeleteEntriesMatchingGURL(ContentSettingsType::MEDIASTREAM_MIC,
+                            origin.GetURL());
 }
 
 void OneTimePermissionProvider::DeleteEntriesAndNotify(
@@ -343,8 +297,7 @@ void OneTimePermissionProvider::DeleteEntriesAndNotify(
 
 void OneTimePermissionProvider::DeleteEntriesMatchingGURL(
     ContentSettingsType content_setting_type,
-    const GURL& origin_gurl,
-    permissions::OneTimePermissionEvent trigger_event) {
+    const GURL& origin_gurl) {
   std::vector<ContentSettingEntry> patterns_to_delete;
   std::unique_ptr<content_settings::RuleIterator> rule_iterator(
       value_map_.GetRuleIterator(content_setting_type));
@@ -355,8 +308,6 @@ void OneTimePermissionProvider::DeleteEntriesMatchingGURL(
         rule->secondary_pattern.Matches(origin_gurl)) {
       patterns_to_delete.emplace_back(
           content_setting_type, rule->primary_pattern, rule->secondary_pattern);
-      permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-          content_setting_type, trigger_event);
     }
   }
 

@@ -626,11 +626,12 @@ def check_diagnostics(binary, port, logs):
         started = result(b, page, "startCall()")
         until(lambda: check_internals(b, internals, url), "webrtc-internals statistics")
         counts = check_logs(Path(logs), started)
-        stats = result(b, page, "stats()")
-        check_stats(stats)
-        for kind in ("audio", "video"):
-            assert counts[f"{kind}_sent"] <= stats["outbound"][kind]["packetsSent"], (
-                counts, stats["outbound"][kind])
+        # WebRTC can answer getStats from a report that is a moment old.
+        until(lambda: all(counts[f"{kind}_sent"] <= sent[kind]["packetsSent"]
+                          for sent in [result(b, page, "stats()")["outbound"]]
+                          for kind in ("audio", "video")),
+              f"getStats to reach the packets in the event logs: {counts}")
+        check_stats(result(b, page, "stats()"))
         assert result(b, page, "endCall()") == "closed"
         print("PASS call, getStats, webrtc-internals and event logs", json.dumps(counts))
 

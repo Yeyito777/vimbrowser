@@ -20,24 +20,14 @@
 
 namespace policy {
 
-// Kill switch for applying default values to the covered GenAI policies.
-BASE_FEATURE(kApplyGenAiPolicyDefaults, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Kill switch for using the policy_value_to_pref_map for translation.
-// If disabled, the pref map will not be used and the GenAI policy will not be
-// set.
-BASE_FEATURE(kGenAiPolicyDefaultsUsePrefMap, base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
 
 bool IsApplyGenAiPolicyDefaultsEnabled() {
-  return base::FeatureList::GetInstance() &&
-         base::FeatureList::IsEnabled(kApplyGenAiPolicyDefaults);
+  return base::FeatureList::GetInstance();
 }
 
 bool IsGenAiPolicyDefaultsUsePrefMap() {
-  return base::FeatureList::GetInstance() &&
-         base::FeatureList::IsEnabled(kGenAiPolicyDefaultsUsePrefMap);
+  return base::FeatureList::GetInstance();
 }
 
 // Determines the integer value to apply to a specific GenAI policy's

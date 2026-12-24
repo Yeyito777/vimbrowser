@@ -10,6 +10,7 @@
 #include <array>
 #include <vector>
 
+#include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/strings/string_split.h"
 #include "base/values.h"
@@ -22,7 +23,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 
 namespace {
 
@@ -193,10 +193,6 @@ base::Time GetCoarseVisitedTime(base::Time time) {
 }
 
 base::TimeDelta GetCoarseVisitedTimePrecision() {
-  if (features::kSafetyCheckUnusedSitePermissionsNoDelay.Get() ||
-      features::kSafetyCheckUnusedSitePermissionsWithDelay.Get()) {
-    return base::Days(0);
-  }
   return base::Days(7);
 }
 
@@ -299,11 +295,6 @@ const std::vector<ContentSettingsType>& GetTypesWithTemporaryGrantsInHcsm() {
       ContentSettingsType::VR,
   }};
   return *types;
-}
-
-bool ShouldTypeExpireActively(ContentSettingsType type) {
-  return base::FeatureList::IsEnabled(features::kActiveContentSettingExpiry) &&
-         std::ranges::contains(GetTypesWithTemporaryGrantsInHcsm(), type);
 }
 
 PermissionSetting ValueToPermissionSetting(const PermissionSettingsInfo* info,

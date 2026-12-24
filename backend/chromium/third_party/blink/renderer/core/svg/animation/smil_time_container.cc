@@ -673,8 +673,7 @@ bool SMILTimeContainer::ApplyTimedEffects(SMILTime elapsed) {
     UpdateDocumentOrderIndexes();
 
   bool did_apply_effects = false;
-  bool disable_throttling =
-      !RuntimeEnabledFeatures::InvisibleSVGAnimationThrottlingEnabled();
+  bool disable_throttling = false;
   for (auto& entry : animated_targets_) {
     ElementSMILAnimations* animations = entry.key->GetSMILAnimations();
     if (animations && animations->Apply(elapsed)) {

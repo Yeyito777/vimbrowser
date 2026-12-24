@@ -23,8 +23,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/gl2_types.h"
 #include "gpu/command_buffer/common/skia_utils.h"
-#include "gpu/command_buffer/service/gl_context_virtual_delegate.h"
-#include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
@@ -38,8 +36,8 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "ui/gl/progress_reporter.h"
 
-
 namespace gl {
+class GLApi;
 class GLContext;
 class GLDisplay;
 class GLShareGroup;
@@ -51,7 +49,6 @@ class VulkanContextProvider;
 }  // namespace viz
 
 namespace skgpu::graphite {
-class PrecompileContext;
 class Recorder;
 }  // namespace skgpu::graphite
 
@@ -66,7 +63,6 @@ struct GpuFeatureInfo;
 
 namespace gles2 {
 class FeatureInfo;
-struct ContextState;
 }  // namespace gles2
 
 namespace raster {
@@ -78,7 +74,6 @@ class RasterDecoderTestBase;
 
 class GPU_GLES2_EXPORT SharedContextState
     : public base::trace_event::MemoryDumpProvider,
-      public gpu::GLContextVirtualDelegate,
       public base::RefCounted<SharedContextState>,
       public GrContextOptions::ShaderErrorHandler {
  public:
@@ -101,13 +96,10 @@ class GPU_GLES2_EXPORT SharedContextState
       scoped_refptr<gl::GLShareGroup> share_group,
       scoped_refptr<gl::GLSurface> surface,
       scoped_refptr<gl::GLContext> context,
-      bool use_virtualized_gl_contexts,
       ContextLostCallback context_lost_callback,
       GrContextType gr_context_type,
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr,
-      bool direct_rendering_display_compositor_enabled = false,
-      bool created_on_compositor_gpu_thread = false,
       const gpu::SharedContextState::GrContextOptionsProvider*
           gr_context_options_provider = nullptr);
 
@@ -118,7 +110,6 @@ class GPU_GLES2_EXPORT SharedContextState
       const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& workarounds,
       gpu::raster::GrShaderCache* gr_cache = nullptr,
-      scoped_refptr<GpuPersistentCache> persistent_cache = nullptr,
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
       gl::ProgressReporter* progress_reporter = nullptr);
   bool GrContextIsGL() const {
@@ -170,7 +161,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   gl::GLShareGroup* share_group() const { return share_group_.get(); }
   gl::GLContext* context() const { return context_.get(); }
-  gl::GLContext* real_context() const { return real_context_.get(); }
   gl::GLSurface* surface() const;
   gl::GLDisplay* display();  // non const since it calls GLSurface::GetGLDisplay
   viz::VulkanContextProvider* vk_context_provider() const {
@@ -212,21 +202,13 @@ class GPU_GLES2_EXPORT SharedContextState
                     const char* errors,
                     bool shaderWasCached) override;
   gles2::FeatureInfo* feature_info() { return feature_info_.get(); }
-  gles2::ContextState* context_state() const { return context_state_.get(); }
   bool context_lost() const { return !!context_lost_reason_; }
   std::optional<error::ContextLostReason> context_lost_reason() {
     return context_lost_reason_;
   }
-  bool need_context_state_reset() const { return need_context_state_reset_; }
-  void set_need_context_state_reset(bool reset) {
-    need_context_state_reset_ = reset;
-  }
   ServiceTransferCache* transfer_cache() { return transfer_cache_.get(); }
   std::vector<uint8_t>* scratch_deserialization_buffer() {
     return &scratch_deserialization_buffer_;
-  }
-  bool use_virtualized_gl_contexts() const {
-    return use_virtualized_gl_contexts_;
   }
   bool support_vulkan_external_object() const {
     return support_vulkan_external_object_;
@@ -234,7 +216,6 @@ class GPU_GLES2_EXPORT SharedContextState
   bool support_gl_external_object_flags() const {
     return support_gl_external_object_flags_;
   }
-  bool is_drdc_enabled() const { return is_drdc_enabled_; }
 
   gpu::MemoryTracker* memory_tracker() { return memory_tracker_.get(); }
   gpu::MemoryTypeTracker* memory_type_tracker() {
@@ -296,7 +277,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   int32_t GetMaxTextureSize();
 
-
  private:
   friend class base::RefCounted<SharedContextState>;
   friend class raster::RasterDecoderTestBase;
@@ -315,7 +295,6 @@ class GPU_GLES2_EXPORT SharedContextState
       const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& workarounds,
       gpu::raster::GrShaderCache* gr_cache = nullptr,
-      scoped_refptr<GpuPersistentCache> persistent_cache = nullptr,
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
       gl::ProgressReporter* progress_reporter = nullptr);
 
@@ -329,27 +308,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   std::optional<error::ContextLostReason> GetResetStatus(bool needs_gl);
 
-  // gpu::GLContextVirtualDelegate implementation.
-  bool initialized() const override;
-  const gles2::ContextState* GetContextState() override;
-  void RestoreState(const gles2::ContextState* prev_state) override;
-  void RestoreGlobalState() const override;
-  void ClearAllAttributes() const override;
-  void RestoreActiveTexture() const override;
-  void RestoreAllTextureUnitAndSamplerBindings(
-      const gles2::ContextState* prev_state) const override;
-  void RestoreActiveTextureUnitBinding(unsigned int target) const override;
-  void RestoreBufferBinding(unsigned int target) override;
-  void RestoreBufferBindings() const override;
-  void RestoreFramebufferBindings() const override;
-  void RestoreRenderbufferBindings() override;
-  void RestoreProgramBindings() const override;
-  void RestoreTextureUnitBindings(unsigned unit) const override;
-  void RestoreVertexAttribArray(unsigned index) override;
-  void RestoreAllExternalTextureBindingsIfNeeded() override;
-  QueryManager* GetQueryManager() override;
-
-  bool use_virtualized_gl_contexts_ = false;
   bool support_vulkan_external_object_ = false;
   bool support_gl_external_object_flags_ = false;
   ContextLostCallback context_lost_callback_;
@@ -360,21 +318,14 @@ class GPU_GLES2_EXPORT SharedContextState
   const raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
   raw_ptr<const GrContextOptionsProvider> gr_context_options_provider_ =
       nullptr;
-  bool created_on_compositor_gpu_thread_ = false;
-  bool is_drdc_enabled_ = false;
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<skgpu::graphite::Recorder> gpu_main_graphite_recorder_;
   std::unique_ptr<skgpu::graphite::Recorder> viz_compositor_graphite_recorder_;
-
-  // These two are only used if Precompilation is enabled
-  std::unique_ptr<skgpu::graphite::PrecompileContext> precompile_context_;
-  base::RepeatingTimer pipeline_cache_stats_timer_;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   scoped_refptr<gl::GLShareGroup> share_group_;
   scoped_refptr<gl::GLContext> context_;
-  scoped_refptr<gl::GLContext> real_context_;
 
   // Most recent surface that this ShareContextState was made current with.
   // Avoids a call to MakeCurrent with a different surface, if we don't
@@ -383,8 +334,8 @@ class GPU_GLES2_EXPORT SharedContextState
 
   scoped_refptr<gles2::FeatureInfo> feature_info_;
 
-  // raster decoders and display compositor share this context_state_.
-  std::unique_ptr<gles2::ContextState> context_state_;
+  // The GL API of |context_|. Set once GL is initialized.
+  raw_ptr<gl::GLApi, DanglingUntriaged> gl_api_ = nullptr;
 
   raw_ptr<gl::ProgressReporter, DanglingUntriaged> progress_reporter_ = nullptr;
   sk_sp<GrDirectContext> owned_gr_context_;
@@ -392,13 +343,8 @@ class GPU_GLES2_EXPORT SharedContextState
   std::vector<uint8_t> scratch_deserialization_buffer_;
   raw_ptr<gpu::raster::GrShaderCache, DanglingUntriaged> gr_shader_cache_ =
       nullptr;
-  scoped_refptr<GpuPersistentCache> persistent_cache_ = nullptr;
   raw_ptr<GpuProcessShmCount, DanglingUntriaged> use_shader_cache_shm_count_ =
       nullptr;
-
-  // |need_context_state_reset| is set whenever Skia may have altered the
-  // driver's GL state.
-  bool need_context_state_reset_ = false;
 
   std::optional<error::ContextLostReason> context_lost_reason_;
   base::ObserverList<ContextLostObserver>::Unchecked context_lost_observers_;

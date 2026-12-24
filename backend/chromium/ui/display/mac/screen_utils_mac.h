@@ -19,14 +19,6 @@ NSScreen* GetNSScreenFromDisplayID(CGDirectDisplayID display_id);
 // Returns the minimum refresh interval of the display.
 base::TimeDelta GetNSScreenRefreshInterval(CGDirectDisplayID display_id);
 
-// Returns the range of intervals the display can support.
-// All screen refresh rates fall between the values in min_interval and
-// max_interval with the granularity between the screen’s supported update
-// rates.
-void GetNSScreenRefreshIntervalRange(CGDirectDisplayID display_id,
-                                     base::TimeDelta& min_interval,
-                                     base::TimeDelta& max_interval,
-                                     base::TimeDelta& granularity);
 }  // namespace display
 
 #endif  // UI_DISPLAY_MAC_SCREEN_UTILS_MAC_H_

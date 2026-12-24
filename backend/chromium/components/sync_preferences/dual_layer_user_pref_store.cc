@@ -16,7 +16,6 @@
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/values.h"
-#include "components/sync/base/features.h"
 #include "components/sync_preferences/preferences_merge_helper.h"
 #include "components/sync_preferences/syncable_prefs_database.h"
 
@@ -428,9 +427,8 @@ bool DualLayerUserPrefStore::ShouldSetValueInAccountStore(
   // No type is actively syncing. Preserve the on-disk selection and
   // continue updating pre-existing account overrides in either feature mode.
   return account_pref_store_->GetValue(key, nullptr) ||
-         (base::FeatureList::IsEnabled(syncer::kSyncPreferencesUseSelectedTypes) &&
-          GetInterestingUserSelectedTypes().Has(
-              syncer::UserSelectableType::kPreferences));
+         (GetInterestingUserSelectedTypes().Has(
+             syncer::UserSelectableType::kPreferences));
 }
 
 bool DualLayerUserPrefStore::ShouldGetValueFromAccountStore(
@@ -446,10 +444,8 @@ bool DualLayerUserPrefStore::ShouldGetValueFromAccountStore(
     case AccountPrefAccess::kRequiresHistory:
       return IsHistorySyncEnabled();
     case AccountPrefAccess::kRequiresPreferencesForPriority:
-      return !base::FeatureList::IsEnabled(
-                 syncer::kSyncSupportAlwaysSyncingPriorityPreferences) ||
-             GetInterestingUserSelectedTypes().Has(
-                 syncer::UserSelectableType::kPreferences);
+      return GetInterestingUserSelectedTypes().Has(
+          syncer::UserSelectableType::kPreferences);
   }
 }
 

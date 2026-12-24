@@ -187,8 +187,6 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
 
   void MarkContextLost();
 
-  scoped_refptr<gl::GLShareGroup> share_group() { return share_group_; }
-
  protected:
   // Scoper to help with setup and teardown boilerplate around operations which
   // may require the context to be current and which may need to process pending
@@ -249,7 +247,6 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
   std::string context_label_;
 
   bool initialized_;
-  bool use_virtualized_gl_context_;
 
   std::unique_ptr<CommandBufferService> command_buffer_;
 
@@ -261,7 +258,6 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
 
   scoped_refptr<gl::GLSurface> surface_;
   ScopedSyncPointClientState scoped_sync_point_client_state_;
-  scoped_refptr<gl::GLShareGroup> share_group_;
 
   const CommandBufferId command_buffer_id_;
   const SequenceId sequence_id_;

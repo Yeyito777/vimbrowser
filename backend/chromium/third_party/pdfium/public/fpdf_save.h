@@ -72,20 +72,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_SaveAsCopy(FPDF_DOCUMENT document,
 //          Same as FPDF_SaveAsCopy(), except the file version of the
 //          saved document can be specified by the caller.
 // Parameters:
-//          document        -   Handle to document.
-//          file_write      -   A pointer to a custom file write structure.
-//          flags           -   The creating flags.
-//          file_version    -   The PDF file version. File version: 14 for 1.4,
-//                              15 for 1.5, ...
-// Return value:
-//          TRUE if succeed, FALSE if failed.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDF_SaveWithVersion(FPDF_DOCUMENT document,
-                     FPDF_FILEWRITE* file_write,
-                     FPDF_DWORD flags,
-                     int file_version);
-
 #ifdef __cplusplus
 }
 #endif

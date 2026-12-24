@@ -859,12 +859,10 @@ void TextControlElement::ScheduleSelectEvent() {
 }
 
 void TextControlElement::ScheduleSelectionchangeEventOnThisOrDocument() {
-  if (RuntimeEnabledFeatures::DispatchSelectionchangeEventPerElementEnabled()) {
-    if (!IsInShadowTree()) {
-      ScheduleSelectionchangeEvent();
-    } else {
-      GetDocument().ScheduleSelectionchangeEvent();
-    }
+  if (!IsInShadowTree()) {
+    ScheduleSelectionchangeEvent();
+  } else {
+    GetDocument().ScheduleSelectionchangeEvent();
   }
 }
 
@@ -1204,16 +1202,12 @@ HTMLElement* TextControlElement::CreateInnerEditorElement() {
 }
 
 void TextControlElement::ScheduleSelectionchangeEvent() {
-  if (RuntimeEnabledFeatures::CoalesceSelectionchangeEventEnabled()) {
-    if (has_scheduled_selectionchange_event_)
-      return;
-    has_scheduled_selectionchange_event_ = true;
-    EnqueueEvent(*Event::CreateBubble(event_type_names::kSelectionchange),
-                 TaskType::kMiscPlatformAPI);
-  } else {
-    EnqueueEvent(*Event::CreateBubble(event_type_names::kSelectionchange),
-                 TaskType::kMiscPlatformAPI);
+  if (has_scheduled_selectionchange_event_) {
+    return;
   }
+  has_scheduled_selectionchange_event_ = true;
+  EnqueueEvent(*Event::CreateBubble(event_type_names::kSelectionchange),
+               TaskType::kMiscPlatformAPI);
 }
 
 void TextControlElement::Trace(Visitor* visitor) const {

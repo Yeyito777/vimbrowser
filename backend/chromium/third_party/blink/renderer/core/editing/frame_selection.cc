@@ -52,7 +52,6 @@
 #include "third_party/blink/renderer/core/editing/editor.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
 #include "third_party/blink/renderer/core/editing/frame_caret.h"
-#include "third_party/blink/renderer/core/editing/granularity_strategy.h"
 #include "third_party/blink/renderer/core/editing/ime/input_method_controller.h"
 #include "third_party/blink/renderer/core/editing/iterators/text_iterator.h"
 #include "third_party/blink/renderer/core/editing/layout_selection.h"
@@ -251,8 +250,6 @@ bool FrameSelection::SetSelectionDeprecated(
   }
   const SetSelectionOptions options = options_builder.Build();
 
-  if (granularity_strategy_ && !options.DoNotClearStrategy())
-    granularity_strategy_->Clear();
   granularity_ = options.Granularity();
 
   // TODO(yosin): We should move to call |TypingCommand::closeTyping()| to
@@ -367,23 +364,12 @@ void FrameSelection::DidSetSelectionDeprecated(
 
   // Dispatch selectionchange events per element based on the new spec:
   // https://w3c.github.io/selection-api/#selectionchange-event
-  if (RuntimeEnabledFeatures::DispatchSelectionchangeEventPerElementEnabled()) {
-    TextControlElement* text_control =
-        EnclosingTextControl(GetSelectionInDOMTree().Anchor());
-    if (text_control && !text_control->IsInShadowTree()) {
-      text_control->ScheduleSelectionchangeEvent();
-    } else {
-      GetDocument().ScheduleSelectionchangeEvent();
-    }
-  }
-  // When DispatchSelectionchangeEventPerElement is disabled, fall back to old
-  // path.
-  else {
-    // The task source should be kDOMManipulation, but the spec doesn't say
-    // anything about this.
-    frame_->DomWindow()->EnqueueDocumentEvent(
-        *Event::Create(event_type_names::kSelectionchange),
-        TaskType::kMiscPlatformAPI);
+  TextControlElement* text_control =
+      EnclosingTextControl(GetSelectionInDOMTree().Anchor());
+  if (text_control && !text_control->IsInShadowTree()) {
+    text_control->ScheduleSelectionchangeEvent();
+  } else {
+    GetDocument().ScheduleSelectionchangeEvent();
   }
 }
 
@@ -567,8 +553,6 @@ bool FrameSelection::Modify(SelectionModifyAlteration alter,
 
 void FrameSelection::Clear() {
   granularity_ = TextGranularity::kCharacter;
-  if (granularity_strategy_)
-    granularity_strategy_->Clear();
   SetSelectionAndEndTyping(SelectionInDOMTree());
   is_handle_visible_ = false;
   is_directional_ = ShouldAlwaysUseDirectionalSelection(frame_);
@@ -1382,43 +1366,33 @@ EphemeralRange FrameSelection::GetSelectionRangeAroundCaretForTesting(
   return GetSelectionRangeAroundCaret(text_granularity);
 }
 
-GranularityStrategy* FrameSelection::GetGranularityStrategy() {
-  // We do lazy initialization for granularity_strategy_, because if we
-  // initialize it right in the constructor - the correct settings may not be
-  // set yet.
-  SelectionStrategy strategy_type = SelectionStrategy::kCharacter;
-  Settings* settings = frame_ ? frame_->GetSettings() : nullptr;
-  if (settings &&
-      settings->GetSelectionStrategy() == SelectionStrategy::kDirection)
-    strategy_type = SelectionStrategy::kDirection;
-
-  if (granularity_strategy_ &&
-      granularity_strategy_->GetType() == strategy_type)
-    return granularity_strategy_.get();
-
-  if (strategy_type == SelectionStrategy::kDirection)
-    granularity_strategy_ = std::make_unique<DirectionGranularityStrategy>();
-  else
-    granularity_strategy_ = std::make_unique<CharacterGranularityStrategy>();
-  return granularity_strategy_.get();
-}
-
 void FrameSelection::MoveRangeSelectionExtent(
     const gfx::Point& contents_point) {
-  if (ComputeVisibleSelectionInDOMTree().IsNone())
+  const VisibleSelection& selection = ComputeVisibleSelectionInDOMTree();
+  if (selection.IsNone()) {
     return;
+  }
 
-  SetSelection(
-      SelectionInDOMTree::Builder(
-          GetGranularityStrategy()->UpdateExtent(contents_point, frame_))
-          .Build(),
-      SetSelectionOptions::Builder()
-          .SetShouldCloseTyping(true)
-          .SetShouldClearTypingStyle(true)
-          .SetDoNotClearStrategy(true)
-          .SetSetSelectionBy(SetSelectionBy::kUser)
-          .SetShouldShowHandle(true)
-          .Build());
+  const VisiblePosition& extent_position =
+      CreateVisiblePosition(PositionForContentsPointRespectingEditingBoundary(
+          contents_point, frame_));
+  SelectionInDOMTree new_selection = selection.AsSelection();
+  if (extent_position.IsNotNull() &&
+      selection.VisibleAnchor().DeepEquivalent() !=
+          extent_position.DeepEquivalent()) {
+    new_selection = SelectionInDOMTree::Builder()
+                        .Collapse(selection.Anchor())
+                        .Extend(extent_position.DeepEquivalent())
+                        .SetAffinity(selection.Affinity())
+                        .Build();
+  }
+
+  SetSelection(new_selection, SetSelectionOptions::Builder()
+                                  .SetShouldCloseTyping(true)
+                                  .SetShouldClearTypingStyle(true)
+                                  .SetSetSelectionBy(SetSelectionBy::kUser)
+                                  .SetShouldShowHandle(true)
+                                  .Build());
 }
 
 void FrameSelection::MoveRangeSelection(const gfx::Point& base_point,

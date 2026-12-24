@@ -12,7 +12,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/events/blink/blink_event_util.h"
-#include "ui/events/blink/blink_features.h"
 #include "ui/events/event.h"
 #include "ui/events/event_target.h"
 #include "ui/events/event_utils.h"

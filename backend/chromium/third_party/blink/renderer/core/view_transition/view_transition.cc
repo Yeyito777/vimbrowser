@@ -423,7 +423,7 @@ bool ViewTransition::StateRunsInViewTransitionStepsDuringMainFrame(
     case State::kAnimating:
       return true;
     case State::kPendingDone:
-      return !RuntimeEnabledFeatures::ViewTransitionAsyncFinishedEnabled();
+      return false;
     case State::kFinished:
     case State::kAborted:
     case State::kTimedOut:
@@ -438,8 +438,7 @@ bool ViewTransition::WaitsForNotification(State state) {
   return state == State::kCapturing || state == State::kDOMCallbackRunning ||
          state == State::kWaitForRenderBlock ||
          state == State::kTransitionStateCallbackDispatched ||
-         (RuntimeEnabledFeatures::ViewTransitionAsyncFinishedEnabled() &&
-          state == State::kPendingDone);
+         (state == State::kPendingDone);
 }
 
 // static
@@ -627,12 +626,9 @@ void ViewTransition::ProcessCurrentState() {
           break;
         }
 
-        if (RuntimeEnabledFeatures::
-                ViewTransitionUpdateLifecycleBeforeReadyEnabled()) {
-          document_->View()->UpdateAllLifecyclePhasesExceptPaint(
-              DocumentUpdateReason::kViewTransition);
-          style_tracker_->RunPostPrePaintSteps();
-        }
+        document_->View()->UpdateAllLifecyclePhasesExceptPaint(
+            DocumentUpdateReason::kViewTransition);
+        style_tracker_->RunPostPrePaintSteps();
 
         delegate_->AddPendingRequest(
             ViewTransitionRequest::CreateAnimateRenderer(
@@ -673,13 +669,11 @@ void ViewTransition::ProcessCurrentState() {
         // current lifecycle update since WaitsForNotification(kPendingDone)
         // is true.
         process_next_state = AdvanceTo(State::kPendingDone);
-        DCHECK(RuntimeEnabledFeatures::ViewTransitionAsyncFinishedEnabled() ==
-               !process_next_state);
+        DCHECK(!process_next_state);
         break;
       }
       case State::kPendingDone:
-        DCHECK(!RuntimeEnabledFeatures::ViewTransitionAsyncFinishedEnabled() ||
-               !in_main_lifecycle_update_);
+        DCHECK(!in_main_lifecycle_update_);
         style_tracker_->StartFinished();
 
         delegate_->AddPendingRequest(ViewTransitionRequest::CreateRelease(

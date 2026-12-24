@@ -116,14 +116,6 @@ struct GarbageCollectionYoungCycle {
   double collection_rate_in_percent = -1.0;
   double efficiency_in_bytes_per_us = -1.0;
   double main_thread_efficiency_in_bytes_per_us = -1.0;
-#if defined(CPPGC_YOUNG_GENERATION)
-  GarbageCollectionPhases total_cpp;
-  GarbageCollectionSizes objects_cpp;
-  GarbageCollectionSizes memory_cpp;
-  double collection_rate_cpp_in_percent = -1.0;
-  double efficiency_cpp_in_bytes_per_us = -1.0;
-  double main_thread_efficiency_cpp_in_bytes_per_us = -1.0;
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 };
 
 // Note: These structs do not define any constructor, and declare most fields as

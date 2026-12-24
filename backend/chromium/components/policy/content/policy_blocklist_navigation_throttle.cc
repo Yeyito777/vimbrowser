@@ -11,7 +11,6 @@
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
 #include "components/policy/core/browser/url_list/url_blocklist_manager.h"
 #include "components/policy/core/browser/url_list/url_blocklist_policy_handler.h"
-#include "components/policy/core/common/features.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/user_prefs/user_prefs.h"
@@ -39,21 +38,12 @@ PolicyBlocklistNavigationThrottle::PolicyBlocklistNavigationThrottle(
   auto safe_sites_navigation_throttle =
       std::make_unique<SafeSitesNavigationThrottle>(registry,
                                                     safe_search_service);
-  if (base::FeatureList::IsEnabled(
-          policy::features::kPolicyBlocklistProceedUntilResponse)) {
-    safe_sites_navigation_throttle_ =
-        std::make_unique<ProceedUntilResponseNavigationThrottle>(
-            registry, std::move(safe_sites_navigation_throttle),
-            base::BindRepeating(
-                &PolicyBlocklistNavigationThrottle::OnDeferredSafeSitesResult,
-                base::Unretained(this)));
-  } else {
-    safe_sites_navigation_throttle->SetDeferredResultCallback(
-        base::BindRepeating(
-            &PolicyBlocklistNavigationThrottle::OnDeferredSafeSitesResult,
-            base::Unretained(this)));
-    safe_sites_navigation_throttle_ = std::move(safe_sites_navigation_throttle);
-  }
+  safe_sites_navigation_throttle_ =
+      std::make_unique<ProceedUntilResponseNavigationThrottle>(
+          registry, std::move(safe_sites_navigation_throttle),
+          base::BindRepeating(
+              &PolicyBlocklistNavigationThrottle::OnDeferredSafeSitesResult,
+              base::Unretained(this)));
 }
 
 PolicyBlocklistNavigationThrottle::~PolicyBlocklistNavigationThrottle() =

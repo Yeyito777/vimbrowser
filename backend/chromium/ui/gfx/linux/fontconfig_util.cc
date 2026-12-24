@@ -14,15 +14,9 @@
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "ui/gfx/font_render_params.h"
 
-
-namespace features {
-BASE_FEATURE(kFontConfigFontationsIndexing, base::FEATURE_ENABLED_BY_DEFAULT);
-}
-
 namespace gfx {
 
 namespace {
-
 
 // A singleton class to wrap a global font-config configuration. The
 // configuration reference counter is incremented to avoid the deletion of the
@@ -31,11 +25,9 @@ namespace {
 class COMPONENT_EXPORT(GFX) GlobalFontConfig {
  public:
   GlobalFontConfig() {
-    if (base::FeatureList::IsEnabled(features::kFontConfigFontationsIndexing)) {
-      std::unique_ptr<base::Environment> environment =
-          base::Environment::Create();
-      environment->SetVar("FC_FONTATIONS", "1");
-    }
+    std::unique_ptr<base::Environment> environment =
+        base::Environment::Create();
+    environment->SetVar("FC_FONTATIONS", "1");
 
     // Without this call, the FontConfig library gets implicitly initialized
     // on the first call to FontConfig. Since it's not safe to initialize it

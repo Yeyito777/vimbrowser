@@ -332,7 +332,6 @@ class V8_EXPORT_PRIVATE RegExpMacroAssemblerX64
   Label exit_label_;
   Label check_preempt_label_;
   Label stack_overflow_label_;
-  Label fallback_label_;
 };
 
 }  // namespace internal

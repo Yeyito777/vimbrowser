@@ -282,12 +282,6 @@ void SoftNavigationHeuristics::SameDocumentNavigationCommitted(
     WebFrameLoadType load_type,
     base::UnguessableToken same_document_metrics_token,
     PerformanceTimelineEntryIdInfo interaction_id) {
-  if (load_type == WebFrameLoadType::kReplaceCurrentItem &&
-      !RuntimeEnabledFeatures::
-          SoftNavigationDetectionIncludeReplaceStateEnabled()) {
-    return;
-  }
-
   if (new_url == old_url) {
     return;
   }

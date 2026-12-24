@@ -266,11 +266,6 @@ TextRenderingMode CPDF_TextObject::GetTextRenderMode() const {
   return text_state().GetTextMode();
 }
 
-void CPDF_TextObject::SetTextRenderMode(TextRenderingMode mode) {
-  mutable_text_state().SetTextMode(mode);
-  SetDirty(true);
-}
-
 CFX_PointF CPDF_TextObject::CalcPositionData(float horz_scale) {
   RetainPtr<CPDF_Font> font = GetFont();
   const float curpos = CalcPositionDataInternal(font);

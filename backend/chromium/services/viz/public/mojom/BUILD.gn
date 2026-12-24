@@ -35,7 +35,6 @@ mojom("mojom") {
     "compositing/texture_releaser.mojom",
     "compositing/transferable_resource.mojom",
     "compositing/vertical_scroll_direction.mojom",
-    "compositing/video_detector_observer.mojom",
     "compositing/view_transition_element_resource_id.mojom",
     "gpu.mojom",
     "hit_test/aggregated_hit_test_region.mojom",
@@ -155,15 +154,6 @@ mojom("mojom") {
           cpp = "::viz::BeginFrameAck"
         },
       ]
-
-      if (is_mac) {
-        types += [
-          {
-            mojom = "viz.mojom.CADisplayLinkParams"
-            cpp = "::viz::CADisplayLinkParams"
-          },
-        ]
-      }
 
       traits_sources = [ "//services/viz/public/cpp/compositing/begin_frame_args_mojom_traits.cc" ]
       traits_headers =

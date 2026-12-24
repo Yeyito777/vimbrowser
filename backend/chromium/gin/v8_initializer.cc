@@ -21,8 +21,6 @@
 #include "base/containers/span.h"
 #include "base/debug/alias.h"
 #include "base/debug/crash_logging.h"
-#include "base/feature_list.h"
-#include "base/feature_visitor.h"
 #include "base/files/file.h"
 #include "base/files/file_path.h"
 #include "base/files/memory_mapped_file.h"
@@ -33,13 +31,11 @@
 #include "base/notreached.h"
 #include "base/path_service.h"
 #include "base/rand_util.h"
-#include "base/strings/span_printf.h"
 #include "base/strings/string_split.h"
 #include "base/system/sys_info.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "gin/gin_features.h"
 #include "partition_alloc/page_allocator.h"
 #include "partition_alloc/partition_address_space.h"
 #include "tools/v8_context_snapshot/buildflags.h"
@@ -167,83 +163,6 @@ void SetV8Flags(const char (&flag)[LENGTH]) {
   v8::V8::SetFlagsFromString(flag, LENGTH - 1);
 }
 
-void SetV8FlagsFormatted(const char* format, ...) {
-  char buffer[128];
-  va_list args;
-  va_start(args, format);
-  int length = UNSAFE_TODO(base::VSpanPrintf(buffer, format, args));
-  if (length <= 0 || sizeof(buffer) <= static_cast<unsigned>(length)) {
-    PLOG(ERROR) << "Invalid formatted V8 flag: " << format;
-    return;
-  }
-  v8::V8::SetFlagsFromString(buffer, length);
-}
-
-template <size_t N, size_t M>
-void SetV8FlagsIfOverridden(const base::Feature& feature,
-                            const char (&enabling_flag)[N],
-                            const char (&disabling_flag)[M]) {
-  auto overridden_state = base::FeatureList::GetStateIfOverridden(feature);
-  if (!overridden_state.has_value()) {
-    return;
-  }
-  if (overridden_state.value()) {
-    SetV8Flags(enabling_flag);
-  } else {
-    SetV8Flags(disabling_flag);
-  }
-}
-
-constexpr std::string_view kV8FlagFeaturePrefix = "V8Flag_";
-constexpr std::string_view kV8FlagParam = "V8FlagParam";
-
-}  // namespace
-
-class V8FeatureVisitor : public base::FeatureVisitor {
- public:
-  void Visit(const std::string& feature_name,
-             base::FeatureList::OverrideState override_state,
-             const std::map<std::string, std::string>& params,
-             const std::string& trial_name,
-             const std::string& group_name) override {
-    std::string_view feature_name_view(feature_name);
-
-    // VisitFeaturesAndParams is called with kV8FlagFeaturePrefix as a filter
-    // prefix, so we expect all feature names to start with "V8Flag_". Strip
-    // this prefix off to get the corresponding V8 flag name.
-    DCHECK(feature_name_view.starts_with(kV8FlagFeaturePrefix));
-    std::string flag_name(
-        feature_name_view.substr(kV8FlagFeaturePrefix.size()));
-
-    switch (override_state) {
-      case base::FeatureList::OverrideState::OVERRIDE_USE_DEFAULT:
-        return;
-
-      case base::FeatureList::OverrideState::OVERRIDE_DISABLE_FEATURE:
-        SetV8FlagsFormatted("--no-%s", flag_name.c_str());
-        // Do not set parameters for disabled features.
-        break;
-
-      case base::FeatureList::OverrideState::OVERRIDE_ENABLE_FEATURE:
-        auto it = params.begin();
-        if (it != params.end() && it->first == kV8FlagParam) {
-          SetV8FlagsFormatted("--%s=%s", flag_name.c_str(), it->second.c_str());
-          ++it;
-        } else {
-          SetV8FlagsFormatted("--%s", flag_name.c_str());
-        }
-        for (; it != params.end(); ++it) {
-          const auto& [param_name, param_value] = *it;
-          SetV8FlagsFormatted("--%s=%s", param_name.c_str(),
-                              param_value.c_str());
-        }
-        break;
-    }
-  }
-};
-
-namespace {
-
 // Sets mandatory V8 flags.
 void SetFlags(IsolateHolder::ScriptMode mode,
               const std::string& js_command_line_flags) {
@@ -263,258 +182,18 @@ void SetFlags(IsolateHolder::ScriptMode mode,
   }
 }
 
-// Sets feature flags that are default to enabled.
-//
-// This function must be called *before* SetFeatureFlags is called, so that
-// default-enabled flags may be overridden and disabled.
-//
-// Usually V8 is the source of truth for the default state of feature flags.
-// However, some features must be shipped from the blink side because they add
-// new globals, which requires updating web tests that cannot be skipped (to
-// safeguard against accidentally breaking the web).
-void SetDefaultEnabledFeatureFlags() {
-  SetV8Flags("--js-float16array");
-  SetV8Flags("--js-explicit-resource-management");
-  SetV8Flags("--js-regexp-escape");
-}
-
-// Sets feature controlled V8 flags.
-void SetFeatureFlags() {
-  // Chromium features prefixed with "V8Flag_" are forwarded to V8 as V8 flags,
-  // with the "V8Flag_" prefix stripped off. For example, an enabled feature
-  // "V8Flag_foo_bar" will be passed to V8 as the flag `--foo_bar`. Similarly,
-  // if that feature is explicitly disabled, it will be passed to V8 as
-  // `--no-foo_bar`. No Chromium-side declaration of a V8Flag_foo_bar feature
-  // is necessary, the matching is done on strings.
-  //
-  // Parameters attached to features will also be passed through, with the same
-  // name as the parameter and the value passed by string, to be decoded by V8's
-  // flag parsing.
-  //
-  // Thus, running Chromium with:
-  //
-  //   --enable-features=V8Flag_foo,V8Flag_bar:bar_param/20
-  //   --disable-features=V8Flag_baz
-  //
-  // will be converted, on V8 initialization, to V8 flags:
-  //
-  //   --foo --bar --bar_param=20 --no-baz
-  //
-  // If an argument is needed for the main flag, a "V8FlagParam" param can be be
-  // used as the first parameter. Additional parameters can still be passed. For
-  // example, running Chromium with:
-  //
-  //   --enable-features=V8Flag_foo:V8FlagParam/bar/baz_param/20
-  //
-  // will be converted to these V8 flags:
-  //
-  //   --foo=bar --baz_param=20
-  V8FeatureVisitor feature_visitor;
-  base::FeatureList::VisitFeaturesAndParams(feature_visitor,
-                                            kV8FlagFeaturePrefix);
-
-  // Otherwise, feature flags explicitly defined in Chromium are translated
-  // to V8 flags as follows. We ignore feature flag default values, instead
-  // using the corresponding V8 flags default values if there is no explicit
-  // feature override.
-  SetV8FlagsIfOverridden(features::kV8CompactCodeSpaceWithStack,
-                         "--compact-code-space-with-stack",
-                         "--no-compact-code-space-with-stack");
-  SetV8FlagsIfOverridden(features::kV8CompactWithStack, "--compact-with-stack",
-                         "--no-compact-with-stack");
-  SetV8FlagsIfOverridden(features::kV8OptimizeJavascript, "--opt", "--no-opt");
-  SetV8FlagsIfOverridden(features::kV8FlushBytecode, "--flush-bytecode",
-                         "--no-flush-bytecode");
-  SetV8FlagsIfOverridden(features::kV8FlushBaselineCode,
-                         "--flush-baseline-code", "--no-flush-baseline-code");
-  SetV8FlagsIfOverridden(features::kV8FlushCodeBasedOnTabVisibility,
-                         "--flush-code-based-on-tab-visibility",
-                         "--no-flush-code-based-on-tab-visibility");
-  SetV8FlagsIfOverridden(features::kV8FlushCodeBasedOnTime,
-                         "--flush-code-based-on-time",
-                         "--no-flush-code-based-on-time");
-  SetV8FlagsIfOverridden(features::kV8OffThreadFinalization,
-                         "--finalize-streaming-on-background",
-                         "--no-finalize-streaming-on-background");
-  SetV8FlagsIfOverridden(features::kV8ConcurrentMarkingHighPriorityThreads,
-                         "--concurrent-marking-high-priority-threads",
-                         "--no-concurrent-marking-high-priority-threads");
-  SetV8FlagsIfOverridden(features::kV8LazyFeedbackAllocation,
-                         "--lazy-feedback-allocation",
-                         "--no-lazy-feedback-allocation");
-  SetV8FlagsIfOverridden(features::kV8PerContextMarkingWorklist,
-                         "--stress-per-context-marking-worklist",
-                         "--no-stress-per-context-marking-worklist");
-  SetV8FlagsIfOverridden(features::kV8FlushEmbeddedBlobICache,
-                         "--experimental-flush-embedded-blob-icache",
-                         "--no-experimental-flush-embedded-blob-icache");
-  SetV8FlagsIfOverridden(features::kV8ReduceConcurrentMarkingTasks,
-                         "--gc-experiment-reduce-concurrent-marking-tasks",
-                         "--no-gc-experiment-reduce-concurrent-marking-tasks");
-  SetV8FlagsIfOverridden(features::kV8NoReclaimUnmodifiedWrappers,
-                         "--no-reclaim-unmodified-wrappers",
-                         "--reclaim-unmodified-wrappers");
-  SetV8FlagsIfOverridden(
-      features::kV8ExperimentalRegexpEngine,
-      "--enable-experimental-regexp-engine-on-excessive-backtracks",
-      "--no-enable-experimental-regexp-engine-on-excessive-backtracks");
-  SetV8FlagsIfOverridden(features::kV8ExternalMemoryAccountedInGlobalLimit,
-                         "--external-memory-accounted-in-global-limit",
-                         "--no-external-memory-accounted-in-global-limit");
-  SetV8FlagsIfOverridden(features::kV8TurboFastApiCalls,
-                         "--turbo-fast-api-calls", "--no-turbo-fast-api-calls");
-  SetV8FlagsIfOverridden(features::kV8MegaDomIC, "--mega-dom-ic",
-                         "--no-mega-dom-ic");
-  SetV8FlagsIfOverridden(features::kV8Maglev, "--maglev", "--no-maglev");
-  SetV8FlagsIfOverridden(features::kV8ConcurrentMaglevHighPriorityThreads,
-                         "--concurrent-maglev-high-priority-threads",
-                         "--no-concurrent-maglev-high-priority-threads");
-  if (base::FeatureList::IsEnabled(features::kV8MemoryReducer)) {
-    SetV8FlagsFormatted("--memory-reducer-gc-count=%i",
-                        features::kV8MemoryReducerGCCount.Get());
-  }
-  if (base::FeatureList::IsEnabled(features::kV8PreconfigureOldGen)) {
-    SetV8FlagsFormatted("--preconfigured-old-space-size=%i",
-                        features::kV8PreconfigureOldGenSize.Get());
-  }
-  if (base::FeatureList::IsEnabled(features::kV8MemoryReducerDelay)) {
-    SetV8FlagsFormatted("--memory-reducer-delay-ms=%i",
-                        features::kV8MemoryReducerDelayInSeconds.Get() * 1000);
-  }
-  if (base::FeatureList::IsEnabled(features::kV8HighEndAndroid)) {
-    SetV8FlagsFormatted("--high-end-android-physical-memory-threshold=%i",
-                        features::kV8HighEndAndroidMemoryThreshold.Get());
-  }
-  SetV8FlagsIfOverridden(features::kV8IdleGcOnContextDisposal,
-                         "--idle-gc-on-context-disposal",
-                         "--no-idle-gc-on-context-disposal");
-  SetV8FlagsIfOverridden(features::kV8MemoryPoolReleaseOnMallocFailures,
-                         "--memory-pool-release-on-malloc-failures",
-                         "--no-memory-pool-release-on-malloc-failures");
-  if (base::FeatureList::IsEnabled(features::kV8ScavengerHigherCapacity)) {
-    SetV8FlagsFormatted("--scavenger-max-new-space-capacity-mb=%i",
-                        features::kV8ScavengerMaxCapacity.Get());
-  }
-  SetV8FlagsIfOverridden(features::kV8Sparkplug, "--sparkplug",
-                         "--no-sparkplug");
-  SetV8FlagsIfOverridden(features::kV8Turbofan, "--turbofan", "--no-turbofan");
-  SetV8FlagsIfOverridden(features::kV8Turboshaft, "--turboshaft",
-                         "--no-turboshaft");
-  SetV8FlagsIfOverridden(features::kV8TurboshaftInstructionSelection,
-                         "--turboshaft-instruction-selection",
-                         "--no-turboshaft-instruction-selection");
-  SetV8FlagsIfOverridden(features::kV8ConcurrentSparkplug,
-                         "--concurrent-sparkplug", "--no-concurrent-sparkplug");
-  SetV8FlagsIfOverridden(features::kV8SparkplugNeedsShortBuiltinCalls,
-                         "--sparkplug-needs-short-builtins",
-                         "--no-sparkplug-needs-short-builtins");
-  SetV8FlagsIfOverridden(features::kV8BaselineBatchCompilation,
-                         "--baseline-batch-compilation",
-                         "--no-baseline-batch-compilation");
-  SetV8FlagsIfOverridden(features::kV8ShortBuiltinCalls,
-                         "--short-builtin-calls", "--no-short-builtin-calls");
-  SetV8FlagsIfOverridden(features::kV8CodeMemoryWriteProtection,
-                         "--write-protect-code-memory",
-                         "--no-write-protect-code-memory");
-  SetV8FlagsIfOverridden(features::kV8SlowHistograms, "--slow-histograms",
-                         "--no-slow-histograms");
-  SetV8FlagsIfOverridden(features::kV8SideStepTransitions,
-                         "--clone_object_sidestep_transitions",
-                         "--noclone_object_sidestep_transitions");
-  SetV8FlagsIfOverridden(features::kV8SingleThreadedGCInBackground,
-                         "--single-threaded-gc-in-background",
-                         "--no-single-threaded-gc-in-background");
-  SetV8FlagsIfOverridden(features::kV8SingleThreadedGCInBackgroundParallelPause,
-                         "--parallel-pause-for-gc-in-background",
-                         "--no-parallel-pause-for-gc-in-background");
-  SetV8FlagsIfOverridden(
-      features::kV8SingleThreadedGCInBackgroundNoIncrementalMarking,
-      "--no-incremental-marking-for-gc-in-background",
-      "--incremental-marking-for-gc-in-background");
-
-  if (base::FeatureList::IsEnabled(features::kV8ConcurrentSparkplug)) {
-    if (int max_threads = features::kV8ConcurrentSparkplugMaxThreads.Get()) {
-      SetV8FlagsFormatted("--concurrent-sparkplug-max-threads=%i", max_threads);
-    }
-    SetV8FlagsIfOverridden(features::kV8ConcurrentSparkplugHighPriorityThreads,
-                           "--concurrent-sparkplug-high-priority-threads",
-                           "--no-concurrent-sparkplug-high-priority-threads");
-  }
-
-  if (base::FeatureList::IsEnabled(features::kV8FlushBytecode)) {
-    if (int old_age = features::kV8FlushBytecodeOldAge.Get()) {
-      SetV8FlagsFormatted("--bytecode-old-age=%i", old_age);
-    }
-  }
-
-  if (base::FeatureList::IsEnabled(features::kV8FlushCodeBasedOnTime)) {
-    if (int old_time = features::kV8FlushCodeOldTime.Get()) {
-      SetV8FlagsFormatted("--bytecode-old-time=%i", old_time);
-    }
-  }
-
-  // Make sure aliases of kV8SlowHistograms only enable the feature to
-  // avoid contradicting settings between multiple finch experiments.
-  bool any_slow_histograms_alias =
-      base::FeatureList::IsEnabled(
-          features::kV8SlowHistogramsCodeMemoryWriteProtection) ||
-      base::FeatureList::IsEnabled(features::kV8SlowHistogramsSparkplug) ||
-      base::FeatureList::IsEnabled(
-          features::kV8SlowHistogramsSparkplugAndroid) ||
-      base::FeatureList::IsEnabled(features::kV8SlowHistogramsNoTurbofan);
-  if (any_slow_histograms_alias) {
-    SetV8Flags("--slow-histograms");
-  } else {
-    SetV8FlagsIfOverridden(features::kV8SlowHistograms, "--slow-histograms",
-                           "--no-slow-histograms");
-  }
-
-  SetV8FlagsIfOverridden(features::kV8IgnitionElideRedundantTdzChecks,
-                         "--ignition-elide-redundant-tdz-checks",
-                         "--no-ignition-elide-redundant-tdz-checks");
-
-  SetV8FlagsIfOverridden(features::kV8UseLibmTrigFunctions,
-                         "--use-libm-trig-functions",
-                         "--no-use-libm-trig-functions");
-
-  SetV8FlagsIfOverridden(features::kV8UseOriginalMessageForStackTrace,
-                         "--use-original-message-for-stack-trace",
-                         "--no-use-original-message-for-stack-trace");
-
-  // JavaScript language features.
-  SetV8FlagsIfOverridden(features::kJavaScriptRegExpModifiers,
-                         "--js-regexp-modifiers", "--no-js-regexp-modifiers");
-  SetV8FlagsIfOverridden(features::kJavaScriptImportAttributes,
-                         "--harmony-import-attributes",
-                         "--no-harmony-import-attributes");
-  SetV8FlagsIfOverridden(features::kJavaScriptRegExpDuplicateNamedGroups,
-                         "--js-regexp-duplicate-named-groups",
-                         "--no-js-duplicate-named-groups");
-  SetV8FlagsIfOverridden(features::kJavaScriptPromiseTry, "--js-promise-try",
-                         "--no-js-promise-try");
-
-  // WebAssembly features (currently none).
-}
-
 }  // namespace
 
 // static
 void V8Initializer::Initialize(IsolateHolder::ScriptMode mode,
                                const std::string& js_command_line_flags,
-                               bool disallow_v8_feature_flag_overrides,
                                v8::OOMErrorCallback oom_error_callback) {
   static bool v8_is_initialized = false;
   if (v8_is_initialized)
     return;
 
   // Flags need to be set before InitializePlatform as they are used for system
-  // instrumentation initialization, see https://crbug.com/v8/11043. --js-flags
-  // and other mandatory flags in `SetFlags` must be ordered after feature flag
-  // overrides.
-  SetDefaultEnabledFeatureFlags();
-  if (!disallow_v8_feature_flag_overrides) {
-    SetFeatureFlags();
-  }
+  // instrumentation initialization, see https://crbug.com/v8/11043.
   SetFlags(mode, js_command_line_flags);
 
   v8::V8::InitializePlatform(V8Platform::Get());

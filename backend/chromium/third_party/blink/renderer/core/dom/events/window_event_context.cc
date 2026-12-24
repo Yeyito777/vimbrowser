@@ -43,9 +43,7 @@ WindowEventContext::WindowEventContext(
   if (event.type() == event_type_names::kLoad)
     return;
   auto* document = DynamicTo<Document>(top_node_event_context.GetNode());
-  if (RuntimeEnabledFeatures::ClearTargetOnlyIfInShadowTreeEnabled()
-          ? top_node_event_context.GetNode().IsInShadowTree()
-          : !document) {
+  if (top_node_event_context.GetNode().IsInShadowTree()) {
     return;
   }
   if (document) {

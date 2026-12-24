@@ -18,7 +18,6 @@
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 
 namespace prefs {
 
@@ -113,11 +112,6 @@ inline constexpr char kURLsToRestoreOnStartup[] = "session.startup_urls";
 
 // Boolean that is true when user feedback to Google is allowed.
 inline constexpr char kUserFeedbackAllowed[] = "feedback_allowed";
-
-#if BUILDFLAG(ENABLE_RLZ)
-// Integer. RLZ ping delay in seconds.
-inline constexpr char kRlzPingDelaySeconds[] = "rlz_ping_delay";
-#endif  // BUILDFLAG(ENABLE_RLZ)
 
 
 // The default character encoding to assume for a web page in the
@@ -608,11 +602,6 @@ inline constexpr char kDataUrlInSvgUseEnabled[] =
 // Boolean indicating whether Blob URL should be partitioned.
 inline constexpr char kPartitionedBlobUrlUsage[] =
     "profile.content_settings.partitioned_blob_url_usage";
-
-// Boolean value indicating if the Reduce Accept-Language feature should be
-// enabled. Defaults to network::features::kReduceAcceptLanguage field trial.
-inline constexpr char kReduceAcceptLanguageEnabled[] =
-    "profile.reduce_accept_language_enabled";
 
 // Boolean indicating if JS dialogs triggered from a different origin iframe
 // should be blocked. Has no effect if

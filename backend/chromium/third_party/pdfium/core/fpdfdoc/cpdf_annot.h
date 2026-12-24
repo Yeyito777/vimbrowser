@@ -127,9 +127,4 @@ class CPDF_Annot {
 RetainPtr<CPDF_Stream> GetAnnotAP(CPDF_Dictionary* pAnnotDict,
                                   CPDF_Annot::AppearanceMode eMode);
 
-// Get the AP in an annotation dict for a given appearance mode.
-// No fallbacks to Normal like in GetAnnotAP.
-RetainPtr<CPDF_Stream> GetAnnotAPNoFallback(CPDF_Dictionary* pAnnotDict,
-                                            CPDF_Annot::AppearanceMode eMode);
-
 #endif  // CORE_FPDFDOC_CPDF_ANNOT_H_

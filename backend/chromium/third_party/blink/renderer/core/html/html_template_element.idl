@@ -47,5 +47,5 @@
     [Reflect] attribute boolean shadowRootSerializable;
 
     // Used by Scoped Element Registries
-    [CEReactions, Reflect, RuntimeEnabled=ScopedCustomElementRegistry] attribute DOMString shadowRootCustomElementRegistry;
+    [CEReactions, Reflect] attribute DOMString shadowRootCustomElementRegistry;
 };

@@ -78,14 +78,10 @@ NestingContext CalculateNestingContext(const CSSRule* parent_rule) {
             DynamicTo<CSSStyleRule>(closest_style_or_scope_rule)) {
       return {.nesting_type = CSSNestingType::kNesting,
               .parent_rule_for_nesting = style_rule->GetStyleRule()};
-    } else if (const auto* scope_rule =
-                   DynamicTo<CSSScopeRule>(closest_style_or_scope_rule)) {
-      // The <scope-start> selector acts as the parent style rule.
-      // https://drafts.csswg.org/css-nesting-1/#nesting-at-scope
-      return {
-          .nesting_type = CSSNestingType::kScope,
-          .parent_rule_for_nesting =
-              scope_rule->GetStyleRuleScope().GetStyleScope().RuleForNesting()};
+    } else if (IsA<CSSScopeRule>(closest_style_or_scope_rule)) {
+      // '&' behaves like :where(:scope), without a parent style rule.
+      return {.nesting_type = CSSNestingType::kScope,
+              .parent_rule_for_nesting = nullptr};
     } else {
       NOTREACHED();
     }

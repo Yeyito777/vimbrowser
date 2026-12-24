@@ -48,25 +48,3 @@ FPDFCatalog_GetLanguage(FPDF_DOCUMENT document,
       UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
 }
 
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDFCatalog_SetLanguage(FPDF_DOCUMENT document, FPDF_WIDESTRING language) {
-  if (!language) {
-    return false;
-  }
-
-  CPDF_Document* doc = CPDFDocumentFromFPDFDocument(document);
-  if (!doc) {
-    return false;
-  }
-
-  RetainPtr<CPDF_Dictionary> catalog = doc->GetMutableRoot();
-  if (!catalog) {
-    return false;
-  }
-
-  // SAFETY: required from caller.
-  catalog->SetNewFor<CPDF_String>(
-      "Lang",
-      UNSAFE_BUFFERS(WideStringFromFPDFWideString(language).AsStringView()));
-  return true;
-}

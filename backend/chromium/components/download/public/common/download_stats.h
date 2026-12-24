@@ -170,7 +170,6 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordNewDownloadStarted(
 // Record COMPLETED_COUNT and how long the download took.
 COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadCompleted(
     int64_t download_len,
-    bool is_parallelizable,
     net::NetworkChangeNotifier::ConnectionType connection_type,
     DownloadSource download_source);
 
@@ -179,8 +178,6 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadInterrupted(
     DownloadInterruptReason reason,
     int64_t received,
     int64_t total,
-    bool is_parallelizable,
-    bool is_parallel_download_enabled,
     DownloadSource download_source);
 
 // Record a dangerous download accept event.
@@ -208,11 +205,6 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadMimeTypeForNormalProfile(
 COMPONENTS_DOWNLOAD_EXPORT void RecordFileBandwidth(
     size_t length,
     base::TimeDelta elapsed_time);
-
-// Increment one of the count for parallelizable download.
-COMPONENTS_DOWNLOAD_EXPORT void RecordParallelizableDownloadCount(
-    DownloadCountTypes type,
-    bool is_parallel_download_enabled);
 
 // Record the result of a download file rename.
 COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadFileRenameResultAfterRetry(
@@ -289,14 +281,6 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadHttpResponseCode(
 // Records the interrupt reason that causes download to restart.
 COMPONENTS_DOWNLOAD_EXPORT void RecordResumptionStrongValidators(
     DownloadInterruptReason reason);
-
-// TODO(crbug.com/40283525): This is only used for the purposes of tests
-// and should be refactored.
-COMPONENTS_DOWNLOAD_EXPORT void RecordParallelRequestCreationFailure(
-    DownloadInterruptReason reason);
-
-COMPONENTS_DOWNLOAD_EXPORT int
-GetParallelRequestCreationFailureCountForTesting();
 
 // Records the input stream read error type.
 COMPONENTS_DOWNLOAD_EXPORT void RecordInputStreamReadError(

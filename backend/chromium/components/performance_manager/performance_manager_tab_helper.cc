@@ -18,7 +18,6 @@
 #include "components/performance_manager/graph/process_node_impl.h"
 #include "components/performance_manager/performance_manager_impl.h"
 #include "components/performance_manager/performance_manager_registry_impl.h"
-#include "components/performance_manager/public/features.h"
 #include "components/performance_manager/render_process_user_data.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_handle.h"
@@ -32,8 +31,6 @@
 namespace performance_manager {
 
 namespace {
-
-BASE_FEATURE(kEarlyPMVisibilityUpdate, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Returns true if the opener relationship exists, false otherwise.
 bool ConnectWindowOpenRelationshipIfExists(PerformanceManagerTabHelper* helper,
@@ -286,16 +283,14 @@ void PerformanceManagerTabHelper::OnVisibilityWillChange(
     content::Visibility visibility) {
   // Under EarlyPMVisibilityUpdate, going from hidden to visible is forwarded
   // early so that process priority happens before any handler.
-  if (visibility == content::Visibility::VISIBLE &&
-      base::FeatureList::IsEnabled(kEarlyPMVisibilityUpdate)) {
+  if (visibility == content::Visibility::VISIBLE) {
     page_node_->SetIsVisible(true);
   }
 }
 
 void PerformanceManagerTabHelper::OnVisibilityChanged(
     content::Visibility visibility) {
-  if (visibility != content::Visibility::VISIBLE ||
-      !base::FeatureList::IsEnabled(kEarlyPMVisibilityUpdate)) {
+  if (visibility != content::Visibility::VISIBLE) {
     page_node_->SetIsVisible(visibility == content::Visibility::VISIBLE);
   }
 }
@@ -337,12 +332,6 @@ void PerformanceManagerTabHelper::OnFrameVisibilityChanged(
       case blink::mojom::FrameVisibility::kNotRendered:
         return ViewportIntersection::kNotIntersecting;
       case blink::mojom::FrameVisibility::kRenderedOutOfViewport:
-        if (!features::kRenderedOutOfViewIsNotVisible.Get()) {
-          // Old, seemingly incorrect behavior. Treat an out of view frame as
-          // intersecting with the viewport.
-          return ViewportIntersection::kIntersecting;
-        }
-        return ViewportIntersection::kNotIntersecting;
       case blink::mojom::FrameVisibility::kRenderedInViewport:
         return ViewportIntersection::kIntersecting;
     }

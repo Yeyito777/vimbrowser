@@ -2,19 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-component("features") {
-  sources = [
-    "features.cc",
-    "features.h",
-  ]
-
-  deps = [ "//base" ]
-
-  # Used by `COMPONENT_EXPORT(HISTORY_FEATURES)` in `features.h` for dynamic
-  # linking. For more info, see: https://chromium.googlesource.com/chromium/src/+/HEAD/docs/component_build.md#exporting-and-importing-symbols
-  defines = [ "IS_HISTORY_FEATURES_IMPL" ]
-}
-
 static_library("browser") {
   sources = [
     "download_constants.h",
@@ -22,8 +9,6 @@ static_library("browser") {
     "download_database.h",
     "download_row.cc",
     "download_row.h",
-    "download_slice_info.cc",
-    "download_slice_info.h",
     "download_types.cc",
     "download_types.h",
     "expire_history_backend.cc",
@@ -71,7 +56,6 @@ static_library("browser") {
   ]
 
   public_deps = [
-    ":features",
     "//components/sessions:session_id",
     "//skia",
   ]

@@ -54,7 +54,6 @@
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/input/cursor_manager.h"
-#include "components/input/features.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/input/switches.h"
 #include "components/url_formatter/url_formatter.h"
@@ -2529,11 +2528,10 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     NOTREACHED();
   }
 
-  prefs.dont_send_key_events_to_javascript =
-      base::FeatureList::IsEnabled(features::kDontSendKeyEventsToJavascript);
+  prefs.dont_send_key_events_to_javascript = false;
 
-// TODO(dtapuska): Enable barrel button selection drag support on Android.
-// crbug.com/758042
+  // TODO(dtapuska): Enable barrel button selection drag support on Android.
+  // crbug.com/758042
 
   prefs.enable_scroll_animator =
       command_line.HasSwitch(switches::kEnableSmoothScrolling) ||
@@ -2796,10 +2794,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
 
   screen_orientation_provider_ =
       std::make_unique<ScreenOrientationProvider>(this);
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-  DateTimeChooser::CreateDateTimeChooser(this);
-#endif
 
   SchedulerLoopQuarantineWebContentsObserver::MaybeCreateForWebContents(this);
   RedirectChainDetector::CreateForWebContents(this);
@@ -4263,8 +4257,7 @@ bool WebContentsImpl::IsJavaScriptDialogShowing() const {
 bool WebContentsImpl::ShouldIgnoreUnresponsiveRenderer() {
   // Suppress unresponsive renderers if the command line asks for it.
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          input::switches::kDisableHangMonitor) ||
-      !base::FeatureList::IsEnabled(input::features::kRendererHangWatcher)) {
+          input::switches::kDisableHangMonitor)) {
     return true;
   }
 
@@ -7378,38 +7371,6 @@ void WebContentsImpl::RecursivelyConstructAXTree(
   for (ui::AXNode* child : node->GetAllChildren()) {
     RecursivelyConstructAXTree(child, nodes);
   }
-}
-
-void WebContentsImpl::ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
-                                              ui::AXNodeID node_id,
-                                              ax::mojom::Role role) {
-// The AXTreeFixing feature is not currently available on Android.
-  CHECK(features::IsAXTreeFixingEnabled());
-
-  GetPrimaryMainFrame()->ForEachRenderFrameHostImplWithAction(
-      [tree_id, node_id, role](RenderFrameHostImpl* rfhi) {
-        ui::BrowserAccessibilityManager* manager =
-            rfhi->browser_accessibility_manager();
-        if (!manager) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        ui::AXTree* tree = manager->ax_tree();
-        if (!tree || !tree->root()) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        ui::AXNode* node = manager->ax_tree()->GetFromId(node_id);
-        if (!node) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        // Update the node's role and stop iterating.
-        ui::AXNodeData new_data = node->data();
-        new_data.role = role;
-        node->SetData(new_data);
-        return RenderFrameHost::FrameIterationAction::kStop;
-      });
 }
 
 void WebContentsImpl::DidChangeLoadProgressForMainFrame(

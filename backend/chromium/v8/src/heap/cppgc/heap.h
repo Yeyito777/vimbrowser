@@ -54,7 +54,6 @@ class V8_EXPORT_PRIVATE Heap final : public HeapBase,
   std::optional<int> UpdateAllocationTimeout() final { return std::nullopt; }
 #endif  // V8_ENABLE_ALLOCATION_TIMEOUT
 
-  void EnableGenerationalGC();
 
   void DisableHeapGrowingForTesting();
 
@@ -71,7 +70,6 @@ class V8_EXPORT_PRIVATE Heap final : public HeapBase,
   GCConfig config_;
   GCInvoker gc_invoker_;
   HeapGrowing growing_;
-  bool generational_gc_enabled_ = false;
 
   size_t epoch_ = 0;
 

@@ -35,8 +35,7 @@
         CallWith=ScriptState,
         RaisesException,
         Measure,
-        Exposed=DedicatedWorker,
-        RuntimeEnabled=FileSystemAccessLockingScheme
+        Exposed=DedicatedWorker
     ] Promise<FileSystemSyncAccessHandle> createSyncAccessHandle(
       FileSystemCreateSyncAccessHandleOptions options);
 

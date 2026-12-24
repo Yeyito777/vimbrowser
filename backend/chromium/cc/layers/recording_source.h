@@ -31,7 +31,6 @@ class CC_EXPORT RecordingSource {
   RecordingSource& operator=(const RecordingSource&) = delete;
 
   bool Update(const gfx::Size& layer_size,
-              float recording_scale_factor,
               ContentLayerClient& content_layer_client,
               Region& invalidation);
   gfx::Size size() const { return size_; }
@@ -68,7 +67,6 @@ class CC_EXPORT RecordingSource {
   SkColor4f solid_color_ = SkColors::kTransparent;
   SkColor4f background_color_ = SkColors::kTransparent;
   scoped_refptr<DisplayItemList> display_list_;
-  float recording_scale_factor_ = 1.0f;
   std::optional<DirectlyCompositedImageInfo> directly_composited_image_info_;
 
  private:

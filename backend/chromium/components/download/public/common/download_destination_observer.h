@@ -30,10 +30,8 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadDestinationObserver {
  public:
   virtual ~DownloadDestinationObserver();
 
-  virtual void DestinationUpdate(
-      int64_t bytes_so_far,
-      int64_t bytes_per_sec,
-      const std::vector<DownloadItem::ReceivedSlice>& received_slices) = 0;
+  virtual void DestinationUpdate(int64_t bytes_so_far,
+                                 int64_t bytes_per_sec) = 0;
 
   virtual void DestinationError(
       DownloadInterruptReason reason,

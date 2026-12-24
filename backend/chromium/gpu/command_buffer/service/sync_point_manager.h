@@ -49,10 +49,8 @@ enum class ReleaseCause {
   // Releases done automatically at task completion, according to task info
   // specified by clients.
   kTaskCompletionRelease = 1,
-  // Releases done forcefully to resolve invalid waits.
-  kForceRelease = 2,
 
-  kMaxValue = kForceRelease
+  kMaxValue = kTaskCompletionRelease
 };
 
 class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointOrderData
@@ -344,10 +342,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointManager {
   void EnsureFenceSyncReleased(const SyncToken& release, ReleaseCause cause)
       LOCKS_EXCLUDED(lock_);
 
-  // Whether to rely on gpu::TaskGraph (instead of SyncPointOrderData) to
-  // perform sync point validation.
-  bool graph_validation_enabled() const { return graph_validation_enabled_; }
-
   // There are debugging fatal logs to ensure that clients don't submit
   // out-of-order releases. Tests that would like to explicitly test such
   // invalid release sequences should use this flag to suppress those fatal
@@ -398,8 +392,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointManager {
   base::MetricsSubSampler metrics_subsampler_ GUARDED_BY(lock_);
 
   mutable base::Lock lock_;
-
-  const bool graph_validation_enabled_ = false;
 
   bool suppress_fatal_log_for_testing_ = false;
 };

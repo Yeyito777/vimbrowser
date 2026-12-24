@@ -502,16 +502,14 @@ void TextPainter::SetEmphasisMark(const AtomicString& emphasis_mark,
   } else if (emphasis_line_side == LineLogicalSide::kOver) {
     emphasis_mark_offset_ = -font_data->GetFontMetrics().Ascent() -
                             font_.EmphasisMarkDescent(emphasis_mark);
-    if (RuntimeEnabledFeatures::TextEmphasisWithRubyEnabled() && text_item &&
-        text_item->HasOverAnnotation()) {
+    if (text_item && text_item->HasOverAnnotation()) {
       emphasis_mark_offset_ -= text_item->AnnotationMetrics().ascent.Ceil();
     }
   } else {
     DCHECK(emphasis_line_side == LineLogicalSide::kUnder);
     emphasis_mark_offset_ = font_data->GetFontMetrics().Descent() +
                             font_.EmphasisMarkAscent(emphasis_mark);
-    if (RuntimeEnabledFeatures::TextEmphasisWithRubyEnabled() && text_item &&
-        text_item->HasUnderAnnotation()) {
+    if (text_item && text_item->HasUnderAnnotation()) {
       emphasis_mark_offset_ += text_item->AnnotationMetrics().descent.Ceil();
     }
   }

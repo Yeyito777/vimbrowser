@@ -131,7 +131,6 @@ void RasterDecoderTestBase::InitDecoder(const InitState& init) {
   feature_info_ = base::MakeRefCounted<gles2::FeatureInfo>(init.workarounds,
                                                            gpu_feature_info);
   feature_info_->Initialize(context_type,
-                            gpu_preferences_.use_passthrough_cmd_decoder,
                             gles2::DisallowedFeatures());
 
   // Setup expectations for SharedContextState::InitializeGL().
@@ -151,7 +150,6 @@ void RasterDecoderTestBase::InitDecoder(const InitState& init) {
 
   shared_context_state_ = base::MakeRefCounted<SharedContextState>(
       new gl::GLShareGroup(), surface_, context_,
-      feature_info()->workarounds().use_virtualized_gl_contexts,
       base::DoNothing(), GpuPreferences().gr_context_type);
   shared_context_state_->disable_check_reset_status_throttling_for_test_ = true;
   shared_context_state_->InitializeGLWithFeatureInfo(feature_info_);
@@ -162,7 +160,6 @@ void RasterDecoderTestBase::InitDecoder(const InitState& init) {
       this, command_buffer_service_.get(), &outputter_, gpu_feature_info,
       gpu_preferences_, /*memory_tracker=*/nullptr, &shared_image_manager_,
       shared_context_state_, /*is_privileged=*/true);
-  decoder_->SetIgnoreCachedStateForTest(ignore_cached_state_for_test_);
   decoder_->DisableFlushWorkaroundForTest();
   decoder_->GetLogger()->set_log_synthesized_gl_errors(false);
 

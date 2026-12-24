@@ -336,11 +336,6 @@ KAnonymityServiceDelegate* BrowserContext::GetKAnonymityServiceDelegate() {
   return nullptr;
 }
 
-OriginTrialsControllerDelegate*
-BrowserContext::GetOriginTrialsControllerDelegate() {
-  return nullptr;
-}
-
 std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
 BrowserContext::TakeDefaultProtoDatabaseProvider() {
   return nullptr;

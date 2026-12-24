@@ -80,7 +80,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
   // The following family of methods ensures a given function is compiled. The
   // general contract is that failures will be reported by returning {false},
   // whereas successful compilation ensures the {is_compiled} predicate on the
-  // given function holds (except for live-edit, which compiles the world).
+  // given function holds.
 
   static bool Compile(Isolate* isolate, Handle<SharedFunctionInfo> shared,
                       ClearExceptionFlag flag,
@@ -113,11 +113,6 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
   V8_WARN_UNUSED_RESULT static MaybeHandle<Code> CompileOptimizedOSR(
       Isolate* isolate, DirectHandle<JSFunction> function,
       BytecodeOffset osr_offset, ConcurrencyMode mode, CodeKind code_kind);
-
-  V8_WARN_UNUSED_RESULT static MaybeDirectHandle<SharedFunctionInfo>
-  CompileForLiveEdit(ParseInfo* parse_info, Handle<Script> script,
-                     MaybeDirectHandle<ScopeInfo> outer_scope_info,
-                     Isolate* isolate);
 
   // Collect source positions for a function that has already been compiled to
   // bytecode, but for which source positions were not collected (e.g. because

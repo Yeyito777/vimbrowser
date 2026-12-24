@@ -621,9 +621,8 @@ void TextFieldInputType::HandleBeforeTextInsertedEvent(
         selection.RootEditableElementOrDocumentElement();
     // If the root editable element of the selection is not a descendant of the
     // focused element, we don't need to take account of the selection length.
-    if (!RuntimeEnabledFeatures::DelegatesFocusTextControlInputFixEnabled() ||
-        (editable_element &&
-         editable_element->IsDescendantOrShadowDescendantOf(&GetElement()))) {
+    if (editable_element &&
+        editable_element->IsDescendantOrShadowDescendantOf(&GetElement())) {
       selection_length = selection.SelectedText().length();
     }
   }

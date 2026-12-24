@@ -149,13 +149,6 @@ const char kShowLayoutShiftRegions[] = "show-layout-shift-regions";
 // and study painting behavior.
 const char kShowPaintRects[] = "show-paint-rects";
 
-// Controls how text selection granularity changes when touch text selection
-// handles are dragged. Should be "character" or "direction". If not specified,
-// the platform default is used.
-const char kTouchTextSelectionStrategy[] = "touch-selection-strategy";
-const char kTouchTextSelectionStrategy_Character[] = "character";
-const char kTouchTextSelectionStrategy_Direction[] = "direction";
-
 // Override mechanism for preserving the old non-standard behavior of CSS zoom.
 const char kDisableStandardizedBrowserZoom[] =
     "disable-standardized-browser-zoom";
@@ -168,10 +161,6 @@ const char kJavaScriptFlags[] = "js-flags";
 // enterprise policy override.
 const char kWebAudioBypassOutputBufferingOptOut[] =
     "web-audio-bypass-output-buffering-opt-out";
-
-// Override mechanism for ReduceAcceptLanguage. This feature is typically
-// controlled by base features, but requires an enterprise policy override.
-const char kDisableReduceAcceptLanguage[] = "disable-reduce-accept-language";
 
 // A switch that controls XSLT availability via enterprise policy.
 const char kXSLTEnabledPolicy[] = "xslt-enabled-policy";

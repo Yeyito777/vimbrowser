@@ -362,13 +362,6 @@ void MinorMarkSweepCollector::StartMarking(bool force_use_background_threads) {
   use_background_threads_in_cycle_ =
       force_use_background_threads || heap_->ShouldUseBackgroundThreads();
 
-  auto* cpp_heap = CppHeap::From(heap_->cpp_heap_);
-  // CppHeap's marker must be initialized before the V8 marker to allow
-  // exchanging of worklists.
-  if (cpp_heap && cpp_heap->generational_gc_supported()) {
-    TRACE_GC(heap_->tracer(), GCTracer::Scope::MINOR_MS_MARK_EMBEDDER_PROLOGUE);
-    cpp_heap->InitializeMarking(CppHeap::CollectionType::kMinor);
-  }
   DCHECK_NULL(ephemeron_table_list_);
   ephemeron_table_list_ = std::make_unique<EphemeronRememberedSet::TableList>();
   DCHECK_NULL(marking_worklists_);
@@ -388,12 +381,6 @@ void MinorMarkSweepCollector::StartMarking(bool force_use_background_threads) {
   DCHECK_NULL(remembered_sets_marking_handler_);
   remembered_sets_marking_handler_ =
       std::make_unique<YoungGenerationRememberedSetsMarkingWorklist>(heap_);
-  if (cpp_heap && cpp_heap->generational_gc_supported()) {
-    TRACE_GC(heap_->tracer(), GCTracer::Scope::MINOR_MS_MARK_EMBEDDER_PROLOGUE);
-    // StartTracing immediately starts marking which requires V8 worklists to
-    // be set up.
-    cpp_heap->StartMarking();
-  }
 }
 
 void MinorMarkSweepCollector::Finish() {
@@ -521,14 +508,8 @@ void MinorMarkSweepCollector::ClearNonLiveReferences() {
              GCTracer::Scope::MINOR_MS_CLEAR_WEAK_GLOBAL_HANDLES);
     isolate->global_handles()->ProcessWeakYoungObjects(
         nullptr, &IsUnmarkedObjectInYoungGeneration);
-    if (auto* cpp_heap = CppHeap::From(heap_->cpp_heap_);
-        cpp_heap && cpp_heap->generational_gc_supported()) {
-      isolate->traced_handles()->ResetYoungDeadNodes(
-          &IsUnmarkedObjectInYoungGeneration);
-    } else {
-      isolate->traced_handles()->ProcessWeakYoungObjects(
-          nullptr, &IsUnmarkedObjectInYoungGeneration);
-    }
+    isolate->traced_handles()->ProcessWeakYoungObjects(
+        nullptr, &IsUnmarkedObjectInYoungGeneration);
   }
 
   // Clear ephemeron entries from EphemeronHashTables in the young generation
@@ -590,40 +571,11 @@ void MinorMarkSweepCollector::ClearNonLiveReferences() {
   }
 }
 
-namespace {
-void VisitObjectWithCppHeapPointerField(
-    Isolate* isolate, Tagged<CppHeapPointerWrapperObjectT> object,
-    MarkingWorklists::Local& worklist) {
-  DCHECK(IsCppHeapPointerWrapperObject(object));
-  DCHECK(!HeapLayout::InYoungGeneration(object));
-
-  // Wrapper using cpp_heap_wrappable field.
-  void* wrappable = CppHeapObjectWrapper::From(object).GetCppHeapWrappable(
-      isolate, kAnyCppHeapPointer);
-  if (wrappable) {
-    worklist.cpp_marking_state()->MarkAndPush(wrappable);
-  }
-}
-}  // namespace
-
 void MinorMarkSweepCollector::MarkRootsFromTracedHandles(
     YoungGenerationRootMarkingVisitor& root_visitor) {
   TRACE_GC(heap_->tracer(), GCTracer::Scope::MINOR_MS_MARK_TRACED_HANDLES);
-  if (auto* cpp_heap = CppHeap::From(heap_->cpp_heap_);
-      cpp_heap && cpp_heap->generational_gc_supported()) {
-    // Visit the Oilpan-to-V8 remembered set.
-    heap_->isolate()->traced_handles()->IterateAndMarkYoungRootsWithOldHosts(
-        &root_visitor);
-    // Visit the V8-to-Oilpan remembered set.
-    cpp_heap->VisitCrossHeapRememberedSetIfNeeded(
-        [this](Tagged<CppHeapPointerWrapperObjectT> obj) {
-          VisitObjectWithCppHeapPointerField(heap_->isolate(), obj,
-                                             *local_marking_worklists());
-        });
-  } else {
-    // Otherwise, visit all young roots.
-    heap_->isolate()->traced_handles()->IterateYoungRoots(&root_visitor);
-  }
+  // Visit all young roots.
+  heap_->isolate()->traced_handles()->IterateYoungRoots(&root_visitor);
 }
 
 void MinorMarkSweepCollector::MarkRoots(

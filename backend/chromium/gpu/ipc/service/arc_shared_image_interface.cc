@@ -29,7 +29,7 @@ bool MakeContextCurrentOnGpuThread(SharedContextState* context_state,
 
   // |shared_image_factory_| never writes to the surface, so pass nullptr to
   // improve performance. https://crbug.com/457431
-  auto* context = context_state->real_context();
+  auto* context = context_state->context();
   if (context->IsCurrent(nullptr)) {
     return !context_state->CheckResetStatus(needs_gl);
   }

@@ -20,7 +20,6 @@
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/https_defaulted_callbacks.h"
 #include "chrome/browser/ssl/https_upgrades_navigation_throttle.h"
-#include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
 #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
 #include "chrome/common/chrome_features.h"
@@ -195,10 +194,6 @@ void CreateAndAddChromeThrottlesForNavigation(
           &ShouldIgnoreSslInterstitialBecauseNavigationDefaultedToHttps)));
 
   registry.AddThrottle(std::make_unique<LoginNavigationThrottle>(registry));
-
-  if (base::FeatureList::IsEnabled(omnibox::kDefaultTypedNavigationsToHttps)) {
-    TypedNavigationUpgradeThrottle::MaybeCreateAndAdd(registry);
-  }
 
   if (profile && profile->GetPrefs()) {
     security_interstitials::InsecureFormNavigationThrottle::MaybeCreateAndAdd(

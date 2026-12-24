@@ -35,24 +35,6 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/keyed_service/core/refcounted_keyed_service.h"
 
-// In the context of active expiry enforcement, content settings are considered
-// expired if their expiration time is before 'Now() + `kEagerExpiryBuffer` at
-// the time of check. This value accounts for posted task delays due to
-// prioritization. Note that there are no guarantees about CPU contention, so
-// this doesn't prevent occasional outlier tasks that are delayed further.
-// However, consistency is more important then accuracy in this context.
-// Expirations are not user visible, and are not guarantees given to or chosen
-// by the user. If we do not delete but also don't provide, we get into an
-// inconsistent state which among other issues is also a security concern: the
-// expired content setting is no longer provided and thus isn't listed in page
-// info even though the site might still have active access to it. At this
-// point, the only way the user can block access to the permission is to
-// reload, navigate away or close the tab/browser. These are not reasonable user
-// journeys. Additionally, if CPU contention leads to significant delays in the
-// run loop, other browser process tasks such as checking content settings
-// are very likely similarly delayed.
-static constexpr base::TimeDelta kEagerExpiryBuffer = base::Seconds(5);
-
 class GURL;
 class PrefService;
 
@@ -529,23 +511,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       ContentSettingsType content_type,
       const base::Value& value);
 
-  // For the content setting `content_type` with expiry `expiration`, sets or
-  // updates the next run of expiration enforcement if required.
-  void UpdateExpiryEnforcementTimer(ContentSettingsType content_type,
-                                    base::Time expiration);
-
-  // If the feature `kActiveContentSettingExpiry` is enabled, this method checks
-  // for and deletes all content setting entries for temporary allowable
-  // permissions expired before `now() + kEagerExpiryBuffer` in any provider. It
-  // also determines the time of the next future expiry and schedules itself to
-  // run at `expiration() - kEagerExpiryBuffer` if such a closest expiry exists
-  // for other content setting entries of this type in any provider. This method
-  // can and should be called each time a new expiration metadata field may be
-  // set for the provider. It aborts and potentially reinitializes running
-  // OneShotTimers automatically in those cases.
-  void DeleteNearlyExpiredSettingsAndMaybeScheduleNextRun(
-      ContentSettingsType content_setting_type);
-
 #ifndef NDEBUG
   // This starts as the thread ID of the thread that constructs this
   // object, and remains until used by a different thread, at which
@@ -598,13 +563,6 @@ class HostContentSettingsMap : public content_settings::Observer,
   bool allow_invalid_secondary_pattern_for_testing_;
 
   raw_ptr<const base::Clock> clock_;
-
-  // Maps content setting type to OneShotTimers that are used to run
-  // `DeleteNearlyExpiredSettingsAndMaybeScheduleNextRun` which checks for, and
-  // deletes expired entries of the temporary allowable content setting if the
-  // feature flag `kActiveContentSettingExpiry` is enabled.
-  std::map<ContentSettingsType, std::unique_ptr<base::OneShotTimer>>
-      expiration_enforcement_timers_;
 
   base::WeakPtrFactory<HostContentSettingsMap> weak_ptr_factory_{this};
 };

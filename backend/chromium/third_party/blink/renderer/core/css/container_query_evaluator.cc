@@ -334,8 +334,7 @@ bool ContainerQueryEvaluator::EvalAndAdd(const ContainerQuery& query,
           MakeGarbageCollected<ScrollStateQuerySnapshot>(*container_element);
     }
   }
-  if (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled() &&
-      !depends_on_scrolled_) {
+  if (!depends_on_scrolled_) {
     depends_on_scrolled_ = query.Selector().SelectsScrolledContainers();
     if (depends_on_scrolled_ && !scroll_state_snapshot_) {
       CHECK(media_query_evaluator_);
@@ -409,12 +408,10 @@ ContainerQueryEvaluator::Change ContainerQueryEvaluator::ApplyScrollState() {
         scroll_state_snapshot_->ScrollableHorizontal(),
         scroll_state_snapshot_->ScrollableVertical());
     change = std::max(change, scrollable_change);
-    if (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled()) {
-      Change scrolled_change =
-          ScrolledContainerChanged(scroll_state_snapshot_->ScrolledHorizontal(),
-                                   scroll_state_snapshot_->ScrolledVertical());
-      change = std::max(change, scrolled_change);
-    }
+    Change scrolled_change =
+        ScrolledContainerChanged(scroll_state_snapshot_->ScrolledHorizontal(),
+                                 scroll_state_snapshot_->ScrolledVertical());
+    change = std::max(change, scrolled_change);
   }
   Change snap_change = SnapContainerChanged(pending_snapped_);
   change = std::max(change, snap_change);
@@ -552,13 +549,11 @@ ContainerQueryEvaluator::StyleAffectingScrollStateChanged() {
   }
   change = std::max(change, scrollable_change);
 
-  if (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled()) {
-    Change scrolled_change = ComputeScrolledChange();
-    if (scrolled_change != Change::kNone) {
-      ClearResults(scrolled_change, kScrolledContainer);
-    }
-    change = std::max(change, scrolled_change);
+  Change scrolled_change = ComputeScrolledChange();
+  if (scrolled_change != Change::kNone) {
+    ClearResults(scrolled_change, kScrolledContainer);
   }
+  change = std::max(change, scrolled_change);
   return change;
 }
 
@@ -753,8 +748,7 @@ void ContainerQueryEvaluator::ClearResults(Change change,
           pair.key->Selector().SelectsSnapContainers()) ||
          (container_type == kScrollableContainer &&
           pair.key->Selector().SelectsScrollableContainers()) ||
-         (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled() &&
-          container_type == kScrolledContainer &&
+         (container_type == kScrolledContainer &&
           pair.key->Selector().SelectsScrolledContainers()) ||
          (container_type == kAnchoredContainer &&
           pair.key->Selector().SelectsAnchoredContainers()) ||

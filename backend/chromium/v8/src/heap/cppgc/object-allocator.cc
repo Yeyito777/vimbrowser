@@ -27,27 +27,6 @@ namespace internal {
 
 namespace {
 
-void MarkRangeAsYoung(BasePage& page, Address begin, Address end) {
-#if defined(CPPGC_YOUNG_GENERATION)
-  DCHECK_LT(begin, end);
-
-  if (!page.heap().generational_gc_supported()) return;
-
-  // Then, if the page is newly allocated, force the first and last cards to be
-  // marked as young.
-  const bool new_page =
-      (begin == page.PayloadStart()) && (end == page.PayloadEnd());
-
-  auto& age_table = CagedHeapLocalData::Get().age_table;
-  age_table.SetAgeForRange(CagedHeap::OffsetFromAddress(begin),
-                           CagedHeap::OffsetFromAddress(end),
-                           AgeTable::Age::kYoung,
-                           new_page ? AgeTable::AdjacentCardsPolicy::kIgnore
-                                    : AgeTable::AdjacentCardsPolicy::kConsider);
-  page.set_as_containing_young_objects(true);
-#endif  // defined(CPPGC_YOUNG_GENERATION)
-}
-
 void AddToFreeList(NormalPageSpace& space, Address start, size_t size) {
   // No need for SetMemoryInaccessible() as LAB memory is retrieved as free
   // inaccessible memory.
@@ -76,7 +55,6 @@ void ReplaceLinearAllocationBuffer(NormalPageSpace& space,
     // Concurrent marking may be running while the LAB is set up next to a live
     // object sharing the same cell in the bitmap.
     page->object_start_bitmap().ClearBit<AccessMode::kAtomic>(new_buffer);
-    MarkRangeAsYoung(*page, new_buffer, new_buffer + new_size);
   }
 }
 
@@ -123,7 +101,6 @@ void* TryAllocateLargeObject(PageBackend& page_backend, LargePageSpace& space,
       HeapObjectHeader(HeapObjectHeader::kLargeObjectSizeInHeader, gcinfo);
 
   stats_collector.NotifyAllocation(size);
-  MarkRangeAsYoung(*page, page->PayloadStart(), page->PayloadEnd());
 
   return header->ObjectStart();
 }
@@ -330,26 +307,6 @@ void ObjectAllocator::ResetLinearAllocationBuffers() {
   visitor.Traverse(raw_heap_);
 }
 
-void ObjectAllocator::MarkAllPagesAsYoung() {
-  class YoungMarker : public HeapVisitor<YoungMarker> {
-   public:
-    bool VisitNormalPage(NormalPage& page) {
-      MarkRangeAsYoung(page, page.PayloadStart(), page.PayloadEnd());
-      return true;
-    }
-
-    bool VisitLargePage(LargePage& page) {
-      MarkRangeAsYoung(page, page.PayloadStart(), page.PayloadEnd());
-      return true;
-    }
-  } visitor;
-  USE(visitor);
-
-#if defined(CPPGC_YOUNG_GENERATION)
-  visitor.Traverse(raw_heap_);
-#endif  // defined(CPPGC_YOUNG_GENERATION)
-}
-
 bool ObjectAllocator::in_disallow_gc_scope() const {
   return raw_heap_.heap()->IsGCForbidden();
 }
@@ -364,8 +321,7 @@ void ObjectAllocator::TriggerGCOnAllocationTimeoutIfNeeded() {
   DCHECK_GT(*allocation_timeout_, 0);
   if (--*allocation_timeout_ == 0) {
     garbage_collector_.CollectGarbage(
-        {CollectionType::kMajor, StackState::kMayContainHeapPointers,
-         GCConfig::MarkingType::kAtomic,
+        {StackState::kMayContainHeapPointers, GCConfig::MarkingType::kAtomic,
          GCConfig::SweepingType::kIncrementalAndConcurrent,
          GCConfig::FreeMemoryHandling::kReleaseMemory});
     allocation_timeout_ = garbage_collector_.UpdateAllocationTimeout();

@@ -3,6 +3,9 @@
 // found in the LICENSE file.
 
 #include "ui/gfx/gpu_fence_handle.h"
+
+#include <unistd.h>
+
 #include <atomic>
 #include <cstddef>
 
@@ -12,22 +15,11 @@
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/notreached.h"
-#include "build/build_config.h"
-#include "ui/gfx/switches.h"
-
-#include <unistd.h>
 #include "base/posix/eintr_wrapper.h"
-
-
+#include "ui/gfx/switches.h"
 
 namespace {
 std::atomic<uint32_t> g_num_clones_counter{0};
-
-bool IsEnabledUseSmartRefForGPUFenceHandle() {
-  static bool is_enabled =
-      base::FeatureList::IsEnabled(features::kUseSmartRefForGPUFenceHandle);
-  return is_enabled;
-}  // namespace
 
 gfx::GpuFenceHandle::ScopedPlatformFence PlatformDuplicate(
     const gfx::GpuFenceHandle::ScopedPlatformFence& scoped_fence) {
@@ -62,11 +54,7 @@ bool GpuFenceHandle::is_null() const {
     return true;
   }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return !smart_fence_.get()->scoped_fence_.is_valid();
-#else
-  return true;
-#endif
 }
 
 GpuFenceHandle::RefCountedScopedFence::RefCountedScopedFence(
@@ -100,7 +88,6 @@ GpuFenceHandle::ScopedPlatformFence GpuFenceHandle::Release() {
     // Sole owner of this FD. Non dup optimization below.
     return_fence = std::move(smart_fence_->scoped_fence_);
   } else {
-    DCHECK(IsEnabledUseSmartRefForGPUFenceHandle());
     return_fence = PlatformDuplicate(smart_fence_->scoped_fence_);
   }
 
@@ -120,11 +107,7 @@ GpuFenceHandle GpuFenceHandle::Clone() const {
 
   gfx::GpuFenceHandle handle;
 
-  if (IsEnabledUseSmartRefForGPUFenceHandle()) {
-    handle.smart_fence_ = this->smart_fence_;
-  } else {
-    handle.Adopt(PlatformDuplicate(smart_fence_->scoped_fence_));
-  }
+  handle.smart_fence_ = this->smart_fence_;
   return handle;
 }
 

@@ -367,10 +367,10 @@ blink::ParsedHeadersPtr ConvertToBlink(const ParsedHeadersPtr& in) {
   CHECK(in);
   return blink::ParsedHeaders::New(
       ConvertToBlink(in->content_security_policy),
-      ConvertToBlink(in->allow_csp_from),
-      in->cross_origin_embedder_policy, in->cross_origin_opener_policy,
-      in->document_isolation_policy, in->integrity_policy,
-      in->integrity_policy_report_only, in->origin_agent_cluster,
+      ConvertToBlink(in->allow_csp_from), in->cross_origin_embedder_policy,
+      in->cross_origin_opener_policy, in->document_isolation_policy,
+      in->integrity_policy, in->integrity_policy_report_only,
+      in->origin_agent_cluster,
       in->accept_ch.has_value()
           ? std::make_optional(ConvertToBlink(in->accept_ch.value()))
           : std::nullopt,
@@ -385,12 +385,6 @@ blink::ParsedHeadersPtr ConvertToBlink(const ParsedHeadersPtr& in) {
           : std::nullopt,
       in->cookie_indices.has_value()
           ? std::make_optional(ConvertToBlink(in->cookie_indices.value()))
-          : std::nullopt,
-      in->avail_language.has_value()
-          ? std::make_optional(ConvertToBlink(in->avail_language.value()))
-          : std::nullopt,
-      in->content_language.has_value()
-          ? std::make_optional(ConvertToBlink(in->content_language.value()))
           : std::nullopt,
       ConvertToBlink(in->no_vary_search_with_parse_error),
       in->allow_cross_origin_event_reporting);

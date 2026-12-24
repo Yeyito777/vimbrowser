@@ -81,7 +81,7 @@ bool BypassOutputBuffer() {
   if (RuntimeEnabledFeatures::WebAudioBypassOutputBufferingOptOutEnabled()) {
     return false;
   }
-  return RuntimeEnabledFeatures::WebAudioBypassOutputBufferingEnabled();
+  return true;
 }
 
 }  // namespace

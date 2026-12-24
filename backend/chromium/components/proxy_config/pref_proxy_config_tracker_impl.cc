@@ -272,8 +272,7 @@ bool SetProxyOverrideRules(const PrefService* pref_service,
 
   const base::ListValue& rules_list =
       pref_service->GetList(proxy_config::prefs::kProxyOverrideRules);
-  if (rules_list.empty() ||
-      !base::FeatureList::IsEnabled(kEnableProxyOverrideRules)) {
+  if (rules_list.empty()) {
     return false;
   }
 
@@ -301,8 +300,6 @@ bool SetProxyOverrideRules(const PrefService* pref_service,
 }
 
 }  // namespace
-
-BASE_FEATURE(kEnableProxyOverrideRules, base::FEATURE_ENABLED_BY_DEFAULT);
 
 //============================= ProxyConfigServiceImpl =======================
 
@@ -440,12 +437,10 @@ PrefProxyConfigTrackerImpl::PrefProxyConfigTrackerImpl(
       proxy_config::prefs::kProxy,
       base::BindRepeating(&PrefProxyConfigTrackerImpl::OnProxyPrefChanged,
                           base::Unretained(this)));
-  if (base::FeatureList::IsEnabled(kEnableProxyOverrideRules)) {
-    proxy_prefs_.Add(
-        proxy_config::prefs::kProxyOverrideRules,
-        base::BindRepeating(&PrefProxyConfigTrackerImpl::OnProxyPrefChanged,
-                            base::Unretained(this)));
-  }
+  proxy_prefs_.Add(
+      proxy_config::prefs::kProxyOverrideRules,
+      base::BindRepeating(&PrefProxyConfigTrackerImpl::OnProxyPrefChanged,
+                          base::Unretained(this)));
 }
 
 PrefProxyConfigTrackerImpl::~PrefProxyConfigTrackerImpl() {

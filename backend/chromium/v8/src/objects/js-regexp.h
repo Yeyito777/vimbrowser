@@ -62,10 +62,8 @@ class JSRegExp : public TorqueGeneratedJSRegExp<JSRegExp, JSObject> {
   static std::optional<RegExpFlag> FlagFromChar(char c) {
     std::optional<RegExpFlag> f = TryRegExpFlagFromChar(c);
     if (!f.has_value()) return f;
-    if (f.value() == RegExpFlag::kLinear &&
-        !v8_flags.enable_experimental_regexp_engine) {
-      return {};
-    }
+    // Not a flag here, see REGEXP_FLAG_LIST.
+    if (f.value() == RegExpFlag::kLinear) return {};
     return f;
   }
 
@@ -155,9 +153,8 @@ class RegExpDataWrapper;
 class RegExpData : public ExposedTrustedObject {
  public:
   enum class Type : uint8_t {
-    ATOM,          // A simple string match.
-    IRREGEXP,      // Compiled with Irregexp (code or bytecode).
-    EXPERIMENTAL,  // Compiled to use the experimental linear time engine.
+    ATOM,      // A simple string match.
+    IRREGEXP,  // Compiled with Irregexp (code or bytecode).
   };
 
   inline Type type_tag() const;
@@ -173,7 +170,7 @@ class RegExpData : public ExposedTrustedObject {
   inline int capture_count() const;
 
   static constexpr bool TypeSupportsCaptures(Type t) {
-    return t == Type::IRREGEXP || t == Type::EXPERIMENTAL;
+    return t == Type::IRREGEXP;
   }
 
   V8_EXPORT_PRIVATE bool HasCompiledCode() const;
@@ -262,7 +259,6 @@ class IrRegExpData : public RegExpData {
 
   DECL_PRIMITIVE_ACCESSORS(bit_field, uint32_t)
   DECL_BOOLEAN_ACCESSORS(can_be_zero_length)
-  DECL_BOOLEAN_ACCESSORS(is_linear_executable)
 
   struct Bits {
     DEFINE_TORQUE_GENERATED_IR_REG_EXP_DATA_BIT_FIELD()
@@ -276,11 +272,6 @@ class IrRegExpData : public RegExpData {
   bool ShouldProduceBytecode();
 
   void DiscardCompiledCodeForSerialization();
-
-  // Sets the bytecode as well as initializing trampoline slots to the
-  // RegExpExperimentalTrampoline.
-  void SetBytecodeForExperimental(Isolate* isolate,
-                                  Tagged<TrustedByteArray> bytecode);
 
   DECL_PRINTER(IrRegExpData)
   DECL_VERIFIER(IrRegExpData)

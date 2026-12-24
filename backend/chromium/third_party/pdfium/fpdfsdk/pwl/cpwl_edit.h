@@ -85,7 +85,6 @@ class CPWL_Edit final : public CPWL_Wnd {
   void SetAlignFormatVerticalCenter();
   void SetCharArray(int32_t nCharArray);
   void SetLimitChar(int32_t nLimitChar);
-  bool CanSelectAll() const;
   void SetText(const WideString& csText);
   bool IsTextFull() const;
   void SetMaxUndoItemsForTest(size_t items);
@@ -110,7 +109,6 @@ class CPWL_Edit final : public CPWL_Wnd {
   void CreateEditCaret(const CreateParams& cp);
 
   CPVT_WordRange GetSelectWordRange() const;
-  bool IsVScrollBarVisible() const;
   void SetParamByFlag();
 
   bool mouse_down_ = false;

@@ -90,7 +90,7 @@ std::string HdrMetadataExtendedRange::ToString() const {
 
 // static
 bool HdrMetadataAgtm::IsEnabled() {
-  static bool result = base::FeatureList::IsEnabled(features::kHdrAgtm);
+  static bool result = false;
   return result;
 }
 

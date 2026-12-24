@@ -2,9 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("../../../pdfium.gni")
-import("../../../testing/test.gni")
-
 source_set("page") {
   sources = [
     "cpdf_allstates.cpp",
@@ -105,7 +102,6 @@ source_set("page") {
     "cpdf_transferfuncdib.h",
     "cpdf_transparency.cpp",
     "cpdf_transparency.h",
-    "ipdf_page.h",
     "jpx_decode_conversion.cpp",
     "jpx_decode_conversion.h",
   ]
@@ -121,8 +117,5 @@ source_set("page") {
     "../font",
   ]
   allow_circular_includes_from = []
-  if (pdf_use_skia) {
-    allow_circular_includes_from += [ "../../fxge" ]
-  }
   visibility = [ "../../../*" ]
 }

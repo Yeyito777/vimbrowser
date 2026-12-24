@@ -402,7 +402,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   base::FilePath GetShaderDiskCacheDirectory() override;
   base::FilePath GetGrShaderDiskCacheDirectory() override;
   base::FilePath GetGraphiteDawnDiskCacheDirectory() override;
-  base::FilePath GetGPUPersistentCacheDirectory() override;
   base::FilePath GetNetLogDefaultDirectory() override;
   base::FilePath GetFirstPartySetsDirectory() override;
   std::unique_ptr<ui::SelectFilePolicy> CreateSelectFilePolicy(
@@ -719,9 +718,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
 
   bool IsBlobUrlPartitioningEnabled(
-      content::BrowserContext* browser_context) override;
-
-  bool ShouldReduceAcceptLanguage(
       content::BrowserContext* browser_context) override;
 
   bool IsClearWindowNameForNewBrowsingContextGroupAllowed(

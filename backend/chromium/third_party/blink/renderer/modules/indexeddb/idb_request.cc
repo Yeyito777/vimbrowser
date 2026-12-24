@@ -638,8 +638,7 @@ void IDBRequest::HandleError(mojom::blink::IDBErrorPtr error) {
 
   DOMException* dom_exception;
   auto message = error ? error->error_message : "Invalid response";
-  if (code == mojom::blink::IDBException::kQuotaError &&
-      RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+  if (code == mojom::blink::IDBException::kQuotaError) {
     dom_exception = MakeGarbageCollected<QuotaExceededError>(message);
   } else {
     dom_exception = MakeGarbageCollected<DOMException>(

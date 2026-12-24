@@ -19,7 +19,6 @@
 #include "components/content_settings/core/common/content_settings_constraints.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_request_manager.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -242,18 +241,6 @@ void DownloadRequestLimiter::TabDownloadState::SetContentSetting(
     return;
 
   content_settings::ContentSettingConstraints constraints;
-
-  // Enable last-visit tracking for eligible permissions granted from
-  // Permission Prompt UI. This allows Safety Hub to auto-revoke the permission
-  // if the site is not visited for a finite amount of time.
-  if (base::FeatureList::IsEnabled(
-          permissions::features::
-              kSafetyHubUnusedPermissionRevocationForAllSurfaces) &&
-      content_settings::CanBeAutoRevokedAsUnusedPermission(
-          ContentSettingsType::AUTOMATIC_DOWNLOADS,
-          content_settings::ContentSettingToValue(setting))) {
-    constraints.set_track_last_visit_for_autoexpiration(true);
-  }
 
   settings->SetContentSettingDefaultScope(
       request_origin.GetURL(), GURL(), ContentSettingsType::AUTOMATIC_DOWNLOADS,

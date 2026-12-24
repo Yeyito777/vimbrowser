@@ -63,8 +63,6 @@
 #include "ui/ozone/public/surface_factory_ozone.h"
 #endif
 
-
-
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "gpu/vulkan/init/vulkan_factory.h"
 #include "gpu/vulkan/vulkan_implementation.h"
@@ -175,7 +173,6 @@ void DisableInProcessGpuVulkan(GpuFeatureInfo* gpu_feature_info,
   }
 }
 
-
 #if BUILDFLAG(ENABLE_VULKAN)
 bool MatchGLInfo(const std::string& field, const std::string& patterns) {
   auto pattern_strings = base::SplitString(patterns, "|", base::TRIM_WHITESPACE,
@@ -188,30 +185,7 @@ bool MatchGLInfo(const std::string& field, const std::string& patterns) {
 }
 #endif  // BUILDFLAG(ENABLE_VULKAN)
 
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-const GPUInfo::GPUDevice* GetDefaultGPU(
-    const GPUInfo& gpu_info,
-    const GpuFeatureInfo& gpu_feature_info) {
-  if (!gpu_feature_info.IsWorkaroundEnabled(FORCE_PHYSICAL_GPU_FOR_TESTING)) {
-    // If no preference is set, return the default GPU.
-    return &(gpu_info.gpu);
-  }
-
-  // Ensure default GPU is not a software renderer.
-  if (!gpu_info.gpu.IsSoftwareRenderer()) {
-    return &(gpu_info.gpu);
-  } else if (auto it =
-                 std::ranges::find_if(gpu_info.secondary_gpus,
-                                      [](const GPUInfo::GPUDevice& device) {
-                                        return !device.IsSoftwareRenderer();
-                                      });
-             it != gpu_info.secondary_gpus.end()) {
-    return &(*it);
-  } else {
-    LOG(FATAL) << "No non-software renderer device available.";
-  }
-}
 
 // GPU picking is only effective with ANGLE/Metal backend on Mac and
 // on Windows with EGL.
@@ -224,22 +198,14 @@ void SetupGLDisplayManagerEGL(const GPUInfo& gpu_info,
   const GPUInfo::GPUDevice* gpu_low_power =
       gpu_info.GetGpuByPreference(gl::GpuPreference::kLowPower);
   const GPUInfo::GPUDevice* gpu_default =
-      gpu_low_power ? gpu_low_power : GetDefaultGPU(gpu_info, gpu_feature_info);
+      gpu_low_power ? gpu_low_power : &gpu_info.gpu;
   uint64_t system_device_id_high_perf =
       gpu_high_perf ? gpu_high_perf->system_device_id : 0;
-  uint64_t system_device_id_low_power =
-      gpu_low_power ? gpu_low_power->system_device_id : 0;
   uint64_t system_device_id_default = gpu_default->system_device_id;
 
   if (gpu_info.GpuCount() <= 1) {
     gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
                             system_device_id_default);
-    return;
-  }
-  if (gpu_feature_info.IsWorkaroundEnabled(FORCE_LOW_POWER_GPU) &&
-      system_device_id_low_power) {
-    gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
-                            system_device_id_low_power);
     return;
   }
   if (gpu_feature_info.IsWorkaroundEnabled(FORCE_HIGH_PERFORMANCE_GPU) &&
@@ -283,8 +249,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
                                         const GpuPreferences& gpu_preferences) {
   TRACE_EVENT("gpu,startup", "gpu::GpuInit::InitializeAndStartSandbox");
   gpu_preferences_ = gpu_preferences;
-  gpu_preferences_.perform_graphite_precompilation =
-      features::IsSkiaGraphitePrecompilationEnabled(command_line);
   // Blocklist decisions based on basic GPUInfo may not be final. It might
   // need more context based GPUInfo. In such situations, switching to
   // SwiftShader needs to wait until creating a context.
@@ -301,13 +265,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
 #else
   gpu_info_.subpixel_font_rendering = true;
 #endif  // defined(SUBPIXEL_FONT_RENDERING_DISABLED)
-
-  if (gpu_preferences_.enable_perf_data_collection) {
-    // This is only enabled on the info collection GPU process.
-    DevicePerfInfo device_perf_info;
-    CollectDevicePerfInfo(&device_perf_info, /*in_browser_process=*/false);
-    device_perf_info_ = device_perf_info;
-  }
 
   if (!CanAccessDeviceFile(gpu_info_))
     return false;
@@ -478,11 +435,8 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   auto impl = gl::GetGLImplementationParts();
   bool gl_disabled = impl == gl::kGLImplementationDisabled;
 
-  // The passthrough command decoder is the only one. Set this before
-  // ComputeGpuFeatureInfo below.
+  // Set this before ComputeGpuFeatureInfo below.
   gpu_info_.passthrough_cmd_decoder = true;
-  gpu_preferences_.use_passthrough_cmd_decoder = true;
-
 
   // We need to collect GL strings (VENDOR, RENDERER) for blocklisting purposes.
   if (!gl_disabled) {
@@ -554,7 +508,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     }
   }
 
-
 #if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
 #if BUILDFLAG(IS_OZONE)
   if (!ui::OzonePlatform::GetInstance()
@@ -592,12 +545,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     if (gpu_preferences_.gr_context_type == GrContextType::kVulkan) {
       gpu_preferences_.gr_context_type = GrContextType::kGL;
     }
-  } else {
-    // TODO(crbug.com/40700374): It would be better to cleanly tear
-    // down and recreate the VkDevice on VK_ERROR_DEVICE_LOST. Until that
-    // happens, we will exit_on_context_lost to ensure there are no leaks.
-    gpu_feature_info_.enabled_gpu_driver_bug_workarounds.push_back(
-        EXIT_ON_CONTEXT_LOST);
   }
 
   // Collect GPU process info
@@ -747,7 +694,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     }
   }
 
-
   InitializePlatformOverlaySettings(&gpu_info_, gpu_feature_info_);
 
   init_successful_ = true;
@@ -785,16 +731,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   if (!watchdog_thread_) {
     watchdog_init.SetGpuWatchdogPtr(nullptr);
   }
-
-#if !BUILDFLAG(IS_MAC)
-  if (gpu_feature_info_.IsWorkaroundEnabled(CHECK_EGL_FENCE_BEFORE_WAIT)) {
-    gl::GLFenceEGL::CheckEGLFenceBeforeWait();
-  }
-
-  if (gpu_feature_info_.IsWorkaroundEnabled(FLUSH_BEFORE_CREATE_FENCE)) {
-    gl::GLFenceEGL::FlushBeforeCreateFence();
-  }
-#endif  // !BUILDFLAG(IS_MAC)
 
   return true;
 }
@@ -961,11 +897,6 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
 }
 
 void GpuInit::RecordUMA() {
-  // Don't record UMA from the GPU info collection process as it's not
-  // represenative of a real GPU process launch.
-  if (gpu_preferences_.enable_perf_data_collection) {
-    return;
-  }
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CASTOS)
   IntelGpuSeriesType intel_gpu_series_type = GetIntelGpuSeriesType(
@@ -974,7 +905,6 @@ void GpuInit::RecordUMA() {
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CASTOS)
 
   UMA_HISTOGRAM_ENUMERATION("GPU.GLImplementation", gl::GetGLImplementation());
-
 
   UMA_HISTOGRAM_BOOLEAN("GPU.Sandboxed", gpu_info_.sandboxed);
   // Record the Skia backend type on GPU initialization.
@@ -1060,20 +990,9 @@ bool GpuInit::InitializeDawn() {
 
   auto validate_adapter_fn = DawnContextProvider::DefaultValidateAdapterFn;
 
-  static BASE_FEATURE(kGraphiteDawnReportWorkerTaskProgressToWatchdog,
-                      "GraphiteDawnReportWorkerTaskProgressToWatchdog",
-                      base::FEATURE_ENABLED_BY_DEFAULT);
-
-  gl::ProgressReporter* progress_reporter = nullptr;
-  if (base::FeatureList::IsEnabled(
-          kGraphiteDawnReportWorkerTaskProgressToWatchdog)) {
-    // TODO(crbug.com/439913491): Wire this up for the DrDC thread watchdog.
-    progress_reporter = watchdog_thread_.get();
-  }
-
   dawn_context_provider_ =
       DawnContextProvider::Create(gpu_preferences_, gpu_feature_info_,
-                                  progress_reporter, validate_adapter_fn);
+                                  watchdog_thread_.get(), validate_adapter_fn);
   if (dawn_context_provider_) {
     return true;
   }
@@ -1097,16 +1016,6 @@ bool GpuInit::InitializeVulkan() {
   bool forced_native =
       gpu_preferences_.use_vulkan == VulkanImplementationName::kForcedNative;
   bool use_swiftshader = gl_use_swiftshader_ || vulkan_use_swiftshader;
-
-  if (!use_swiftshader && !forced_native) {
-    // This can be used as a finch kill switch in case Vulkan is accidentally
-    // enabled on a device that it doesn't work properly with.
-    const base::FeatureParam<std::string> disable_by_renderer(
-        &features::kVulkan, "disable_by_gl_renderer", "");
-    if (MatchGLInfo(gpu_info_.gl_renderer, disable_by_renderer.Get())) {
-      return false;
-    }
-  }
 
   vulkan_implementation_ = CreateVulkanImplementation(
       vulkan_use_swiftshader, gpu_preferences_.enable_vulkan_protected_memory);

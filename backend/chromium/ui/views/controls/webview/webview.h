@@ -22,7 +22,6 @@
 #include "ui/accessibility/platform/ax_mode_observer.h"
 #include "ui/accessibility/platform/ax_platform.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/views/accessibility/tree/widget_ax_manager_observer.h"
 #include "ui/views/controls/native/native_view_host.h"
 #include "ui/views/controls/webview/webview_export.h"
 #include "ui/views/metadata/view_factory.h"
@@ -38,8 +37,6 @@ class WebContents;
 }  // namespace content
 
 namespace views {
-
-class WidgetAXManager;
 
 // Provides a view of a WebContents instance.  WebView can be used standalone,
 // creating and displaying an internally-owned WebContents; or within a full
@@ -58,8 +55,7 @@ class WidgetAXManager;
 class WEBVIEW_EXPORT WebView : public View,
                                public content::WebContentsDelegate,
                                public content::WebContentsObserver,
-                               public ui::AXModeObserver,
-                               public WidgetAXManagerObserver {
+                               public ui::AXModeObserver {
   METADATA_HEADER(WebView, View)
 
  public:
@@ -263,9 +259,6 @@ class WEBVIEW_EXPORT WebView : public View,
   // Override from ui::AXModeObserver
   void OnAXModeAdded(ui::AXMode mode) override;
 
-  // WidgetAXManagerObserver:
-  void OnWidgetAXManagerEnabled() override;
-
   bool IsWebContentsAlive() const;
 
  private:
@@ -277,14 +270,12 @@ class WEBVIEW_EXPORT WebView : public View,
   std::unique_ptr<View> DetachCrashedOverlayViewImpl();
 
   bool IsObservingAXModeForTesting();
-  bool IsObservingWidgetAXManagerForTesting();
 
   void AttachWebContentsNativeView();
   void DetachWebContentsNativeView();
   void UpdateCrashedOverlayView();
   void UpdateNativeViewHostAccessibleParent();
   void NotifyAccessibilityWebContentsChanged();
-  void HandleWidgetAXManagerEnablement();
 
   // Called when the main frame in the renderer becomes present.
   void SetUpNewMainFrame(content::RenderFrameHost* frame_host);
@@ -310,8 +301,6 @@ class WEBVIEW_EXPORT WebView : public View,
       AddChildView(std::make_unique<NativeViewHost>());
   base::ScopedObservation<ui::AXPlatform, ui::AXModeObserver>
       ax_mode_observation_{this};
-  base::ScopedObservation<WidgetAXManager, WidgetAXManagerObserver>
-      widget_ax_manager_observation_{this};
   // Non-NULL if |web_contents()| was created and is owned by this WebView.
   std::unique_ptr<content::WebContents> wc_owner_;
   // Returns ownership of a crashed overlay view.

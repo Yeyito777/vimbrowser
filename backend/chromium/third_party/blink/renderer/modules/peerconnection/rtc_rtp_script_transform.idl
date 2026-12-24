@@ -4,7 +4,7 @@
 
 // https://w3c.github.io/webrtc-encoded-transform/#rtcrtpscripttransform
 
-[Exposed=Window, RuntimeEnabled=RTCRtpScriptTransform]
+[Exposed=Window]
 interface RTCRtpScriptTransform {
     [CallWith=ScriptState, RaisesException] constructor(Worker worker, optional any options, optional sequence<object> transfer);
 };

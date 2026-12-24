@@ -9,6 +9,7 @@ broken files must fail. External documents for use, mask and clip-path go
 through the same host. Hundreds of images must not slow every task down.
 """
 import argparse
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
@@ -17,7 +18,7 @@ import urllib.request
 
 import websocket
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 
 NS = 'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
 PARTS = f"""<svg {NS}><defs><g id="shape"><path fill="#0a0" d="M0 0h20v20H0z"/></g>
@@ -119,6 +120,25 @@ class Page:
             self.events.append(json.loads(self.sock.recv()).get("method"))
 
 
+@contextmanager
+def drawing(browser):
+    """The hidden window of macOS is drawn, and so animates, only while a tab is in use."""
+    stop, tab = threading.Event(), browser.json("tabs")["active_tabid"]
+
+    def use():
+        while not stop.wait(.05):
+            browser.js(tab, "1")
+    thread = threading.Thread(target=use, daemon=True)
+    if MAC:
+        thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        if MAC:
+            thread.join()
+
+
 def run(binary, cost):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -137,7 +157,8 @@ def run(binary, cost):
             assert still == {"plain": "171,205,239,255", "nested": "18,52,86,255", "twice": "18,52,86,255",
                              "html": "101,67,33,255", "script": "0,255,0,255", "blocked": still["blocked"],
                              "broken": None, "notSvg": None, "size": "31,31", "many": True}, still
-            moving = json.loads(page.js(MOVING))
+            with drawing(browser):
+                moving = json.loads(page.js(MOVING))
             print(moving)
             red, green, blue = "255,0,0,255", "0,255,0,255", "0,0,255,255"
             for name, colours in {"smil": [red, green, blue], "css": [red, green], "events": [red, green]}.items():

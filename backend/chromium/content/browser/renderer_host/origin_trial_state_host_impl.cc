@@ -5,8 +5,6 @@
 #include "content/browser/renderer_host/origin_trial_state_host_impl.h"
 
 #include "content/browser/bad_message.h"
-#include "content/public/browser/browser_context.h"
-#include "content/public/browser/origin_trials_controller_delegate.h"
 #include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "third_party/blink/public/common/origin_trials/origin_trials.h"
 #include "third_party/blink/public/common/origin_trials/trial_token_result.h"
@@ -128,28 +126,6 @@ void OriginTrialStateHostImpl::ApplyFeatureDiffForOriginTrial(
       ->GetMutableRuntimeFeatureStateReadContext(
           base::PassKey<OriginTrialStateHostImpl>())
       .ApplyFeatureChange(validated_features, possible_third_party_features);
-}
-
-void OriginTrialStateHostImpl::EnablePersistentTrial(
-    const std::string& token,
-    const std::vector<url::Origin>& script_origins) {
-  OriginTrialsControllerDelegate* delegate =
-      render_frame_host()
-          .GetBrowserContext()
-          ->GetOriginTrialsControllerDelegate();
-  if (!delegate) {
-    return;
-  }
-
-  // No validation required here, as the delegate will fully validate the
-  // provided token.
-  std::vector<std::string> tokens = {token};
-  delegate->PersistAdditionalTrialsFromTokens(
-      /*origin=*/render_frame_host().GetLastCommittedOrigin(),
-      /*partition_origin=*/
-      render_frame_host().GetOutermostMainFrame()->GetLastCommittedOrigin(),
-      script_origins, tokens, base::Time::Now(),
-      render_frame_host().GetPageUkmSourceId());
 }
 
 }  // namespace content

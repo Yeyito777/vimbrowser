@@ -15,7 +15,6 @@
 #include "base/values.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_util.h"
 #include "url/gurl.h"
 
@@ -31,15 +30,6 @@ constexpr int kDefaultDismissalsBeforeBlock = 3;
 // The number of times that users may ignore a permission prompt from an origin
 // before it is automatically blocked.
 constexpr int kDefaultIgnoresBeforeBlock = 4;
-
-
-// The number of times that users may dismiss a permission prompt that uses the
-// quiet UI from an origin before it is automatically blocked.
-constexpr int kDefaultDismissalsBeforeBlockWithQuietUi = 1;
-
-// The number of times that users may ignore a permission prompt that uses the
-// quiet UI from an origin before it is automatically blocked.
-constexpr int kDefaultIgnoresBeforeBlockWithQuietUi = 2;
 
 // The number of days that an origin will stay under embargo for a requested
 // permission due to repeated ignores or dismissals.
@@ -209,14 +199,6 @@ const char PermissionDecisionAutoBlocker::kPromptIgnoreCountKey[] =
     "ignore_count";
 
 // static
-const char PermissionDecisionAutoBlocker::kPromptDismissCountWithQuietUiKey[] =
-    "dismiss_count_quiet_ui";
-
-// static
-const char PermissionDecisionAutoBlocker::kPromptIgnoreCountWithQuietUiKey[] =
-    "ignore_count_quiet_ui";
-
-// static
 const char PermissionDecisionAutoBlocker::kPermissionDismissalEmbargoKey[] =
     "dismissal_embargo_days";
 
@@ -371,17 +353,9 @@ int PermissionDecisionAutoBlocker::GetIgnoreCount(
 
 bool PermissionDecisionAutoBlocker::RecordDismissAndEmbargo(
     const GURL& url,
-    ContentSettingsType permission,
-    bool dismissed_prompt_was_quiet) {
+    ContentSettingsType permission) {
   int current_dismissal_count = RecordActionInWebsiteSettings(
       url, permission, kPromptDismissCountKey, settings_map_);
-
-  int current_dismissal_count_with_quiet_ui =
-      dismissed_prompt_was_quiet
-          ? RecordActionInWebsiteSettings(url, permission,
-                                          kPromptDismissCountWithQuietUiKey,
-                                          settings_map_)
-          : -1;
 
   // TODO(dominickn): ideally we would have a method
   // ContentSettingPermissionContextBase::ShouldEmbargoAfterRepeatedDismissals()
@@ -397,42 +371,18 @@ bool PermissionDecisionAutoBlocker::RecordDismissAndEmbargo(
     return true;
   }
 
-  if (current_dismissal_count_with_quiet_ui >=
-      kDefaultDismissalsBeforeBlockWithQuietUi) {
-    DCHECK(permission == ContentSettingsType::NOTIFICATIONS ||
-           permission == ContentSettingsType::GEOLOCATION ||
-           permission == ContentSettingsType::GEOLOCATION_WITH_OPTIONS);
-    PlaceUnderEmbargo(url, permission, kPermissionDismissalEmbargoKey);
-    return true;
-  }
   return false;
 }
 
 bool PermissionDecisionAutoBlocker::RecordIgnoreAndEmbargo(
     const GURL& url,
-    ContentSettingsType permission,
-    bool ignored_prompt_was_quiet) {
+    ContentSettingsType permission) {
   int current_ignore_count = RecordActionInWebsiteSettings(
       url, permission, kPromptIgnoreCountKey, settings_map_);
-
-  int current_ignore_count_with_quiet_ui =
-      ignored_prompt_was_quiet
-          ? RecordActionInWebsiteSettings(url, permission,
-                                          kPromptIgnoreCountWithQuietUiKey,
-                                          settings_map_)
-          : -1;
 
   int ignores_before_block = kDefaultIgnoresBeforeBlock;
 
   if (current_ignore_count >= ignores_before_block) {
-    PlaceUnderEmbargo(url, permission, kPermissionIgnoreEmbargoKey);
-    return true;
-  }
-
-  if (current_ignore_count_with_quiet_ui >=
-      kDefaultIgnoresBeforeBlockWithQuietUi) {
-    DCHECK(permission == ContentSettingsType::NOTIFICATIONS ||
-           permission == permissions::PermissionUtil::GetGeolocationType());
     PlaceUnderEmbargo(url, permission, kPermissionIgnoreEmbargoKey);
     return true;
   }

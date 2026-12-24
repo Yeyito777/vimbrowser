@@ -30,7 +30,6 @@
 #include "components/download/public/common/download_target_info.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/download/public/common/resume_mode.h"
-#include "components/download/public/common/url_loader_factory_provider.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
@@ -194,40 +193,38 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   // Constructing from persistent store:
   // |net_log| is constructed externally for our use.
-  DownloadItemImpl(
-      DownloadItemImplDelegate* delegate,
-      const std::string& guid,
-      uint32_t id,
-      const base::FilePath& current_path,
-      const base::FilePath& target_path,
-      const std::vector<GURL>& url_chain,
-      const GURL& referrer_url,
-      const std::string& serialized_embedder_download_data,
-      const GURL& tab_url,
-      const GURL& tab_referrer_url,
-      const std::optional<url::Origin>& request_initiator,
-      const std::string& mime_type,
-      const std::string& original_mime_type,
-      base::Time start_time,
-      base::Time end_time,
-      const std::string& etag,
-      const std::string& last_modified,
-      int64_t received_bytes,
-      int64_t total_bytes,
-      int32_t auto_resume_count,
-      const std::string& hash,
-      DownloadItem::DownloadState state,
-      DownloadDangerType danger_type,
-      DownloadInterruptReason interrupt_reason,
-      bool paused,
-      bool allow_metered,
-      bool opened,
-      base::Time last_access_time,
-      bool transient,
-      const std::vector<DownloadItem::ReceivedSlice>& received_slices,
-      int64_t range_request_from,
-      int64_t range_request_to,
-      std::unique_ptr<DownloadEntry> download_entry);
+  DownloadItemImpl(DownloadItemImplDelegate* delegate,
+                   const std::string& guid,
+                   uint32_t id,
+                   const base::FilePath& current_path,
+                   const base::FilePath& target_path,
+                   const std::vector<GURL>& url_chain,
+                   const GURL& referrer_url,
+                   const std::string& serialized_embedder_download_data,
+                   const GURL& tab_url,
+                   const GURL& tab_referrer_url,
+                   const std::optional<url::Origin>& request_initiator,
+                   const std::string& mime_type,
+                   const std::string& original_mime_type,
+                   base::Time start_time,
+                   base::Time end_time,
+                   const std::string& etag,
+                   const std::string& last_modified,
+                   int64_t received_bytes,
+                   int64_t total_bytes,
+                   int32_t auto_resume_count,
+                   const std::string& hash,
+                   DownloadItem::DownloadState state,
+                   DownloadDangerType danger_type,
+                   DownloadInterruptReason interrupt_reason,
+                   bool paused,
+                   bool allow_metered,
+                   bool opened,
+                   base::Time last_access_time,
+                   bool transient,
+                   int64_t range_request_from,
+                   int64_t range_request_to,
+                   std::unique_ptr<DownloadEntry> download_entry);
 
   // Constructing for a regular download.
   // |net_log| is constructed externally for our use.
@@ -313,8 +310,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   bool AllDataSaved() const override;
   int64_t GetTotalBytes() const override;
   int64_t GetReceivedBytes() const override;
-  const std::vector<DownloadItem::ReceivedSlice>& GetReceivedSlices()
-      const override;
   int64_t GetUploadedBytes() const override;
   base::Time GetStartTime() const override;
   base::Time GetEndTime() const override;
@@ -328,7 +323,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   base::Time GetLastAccessTime() const override;
   bool IsTransient() const override;
   bool RequireSafetyChecks() const override;
-  bool IsParallelDownload() const override;
   DownloadCreationType GetDownloadCreationType() const override;
   ::network::mojom::CredentialsMode GetCredentialsMode() const override;
   const std::optional<net::IsolationInfo>& GetIsolationInfo() const override;
@@ -356,9 +350,7 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   // download resumption request.
   virtual void Start(std::unique_ptr<DownloadFile> download_file,
                      DownloadJob::CancelRequestCallback cancel_request_callback,
-                     const DownloadCreateInfo& new_create_info,
-                     URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-                         url_loader_factory_provider);
+                     const DownloadCreateInfo& new_create_info);
 
   // Needed because of intertwining with DownloadManagerImpl -------------------
 
@@ -378,10 +370,7 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
                               std::unique_ptr<crypto::SecureHash> hash_state);
 
   // DownloadDestinationObserver
-  void DestinationUpdate(
-      int64_t bytes_so_far,
-      int64_t bytes_per_sec,
-      const std::vector<DownloadItem::ReceivedSlice>& received_slices) override;
+  void DestinationUpdate(int64_t bytes_so_far, int64_t bytes_per_sec) override;
   void DestinationError(
       DownloadInterruptReason reason,
       int64_t bytes_so_far,
@@ -647,10 +636,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   // Whether strong validators are present.
   bool HasStrongValidators() const;
 
-  // Binds a device.mojom.WakeLockProvider receiver for any job that needs one.
-  void BindWakeLockProvider(
-      mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver);
-
   DownloadItem::DownloadRenameResult RenameDownloadedFile(
       const std::string& name);
   void RenameDownloadedFileDone(RenameDownloadCallback callback,
@@ -808,9 +793,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   // Server's ETAG for the file.
   std::string etag_;
-
-  // The data slices that have been received so far.
-  std::vector<DownloadItem::ReceivedSlice> received_slices_;
 
   std::unique_ptr<DownloadJob> job_;
 

@@ -44,9 +44,7 @@ PaintWorklet::PaintWorklet(LocalDOMWindow& window)
       pending_generator_registry_(
           MakeGarbageCollected<PaintWorkletPendingGeneratorRegistry>()),
       worklet_id_(PaintWorkletIdGenerator::NextId()),
-      is_paint_off_thread_(
-          RuntimeEnabledFeatures::OffMainThreadCSSPaintEnabled() &&
-          Thread::CompositorThread()) {}
+      is_paint_off_thread_(Thread::CompositorThread()) {}
 
 PaintWorklet::~PaintWorklet() = default;
 
@@ -56,7 +54,7 @@ void PaintWorklet::AddPendingGenerator(const String& name,
 }
 
 void PaintWorklet::ResetIsPaintOffThreadForTesting() {
-  is_paint_off_thread_ = RuntimeEnabledFeatures::OffMainThreadCSSPaintEnabled();
+  is_paint_off_thread_ = true;
 }
 
 // We start with a random global scope when a new frame starts. Then within this
@@ -173,8 +171,8 @@ void PaintWorklet::RegisterCSSPaintDefinition(const String& name,
     //
     // We are looking for kNumGlobalScopesPerThread number of definitions
     // regiserered from RegisterCSSPaintDefinition and one extra definition from
-    // RegisterMainThreadDocumentPaintDefinition if OffMainThreadCSSPaintEnabled
-    // is true.
+    // RegisterMainThreadDocumentPaintDefinition if painting is off the main
+    // thread.
     unsigned required_registered_count = is_paint_off_thread_
                                              ? kNumGlobalScopesPerThread + 1
                                              : kNumGlobalScopesPerThread;

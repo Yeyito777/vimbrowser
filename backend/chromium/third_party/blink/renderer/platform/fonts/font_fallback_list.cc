@@ -115,8 +115,7 @@ const SimpleFontData* FontFallbackList::DeterminePrimarySimpleFontDataCore(
         font_data->FontDataForCharacter(lookup_character);
     DCHECK(font_data_for_space);
 
-    if (RuntimeEnabledFeatures::FontFallbackForTabSizeEnabled() &&
-        should_contain_glyph &&
+    if (should_contain_glyph &&
         !font_data_for_space->GlyphForCharacter(lookup_character)) {
       continue;
     }

@@ -81,7 +81,6 @@ void GrCacheController::PerformDeferredCleanup() {
   // a long while even if it is under budget. Below we set a call back to
   // purge all possible GrContext resources if the context itself is not being
   // used.
-  context_state_->set_need_context_state_reset(true);
   context_state_->gr_context()->performDeferredCleanup(
       std::chrono::seconds(kOldResourceDelaySeconds));
 }
@@ -101,8 +100,6 @@ void GrCacheController::PurgeGrCache(uint64_t idle_id) {
     return;
   }
 
-  context_state_->set_need_context_state_reset(true);
-
   // Force Skia to check fences to determine what can be freed.
   context_state_->gr_context()->checkAsyncWorkCompletion();
   {
@@ -114,15 +111,6 @@ void GrCacheController::PurgeGrCache(uint64_t idle_id) {
     context_state_->gr_context()->freeGpuResources();
   }
 
-  // Skia may have released resources, but the driver may not process that
-  // without a flush.
-  if (features::EnablePruneOldTransferCacheEntries()) {
-    GrFlushInfo flush_info;
-    gpu::AddVulkanCleanupTaskForSkiaFlush(context_state_->vk_context_provider(),
-                                          &flush_info);
-    context_state_->gr_context()->flush(flush_info);
-    context_state_->gr_context()->submit();
-  }
   if (context_state_->GrContextIsGL()) {
     auto* api = gl::g_current_gl_context;
     api->glFlushFn();

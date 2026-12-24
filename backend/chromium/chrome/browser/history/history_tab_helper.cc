@@ -13,7 +13,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
 #include "components/history/content/browser/history_context_helper.h"
-#include "components/history/core/browser/features.h"
 #include "components/history/core/browser/history_constants.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/history_types.h"
@@ -172,14 +171,6 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
           ? history::VisitContextEphemerality::kEphemeral
           : history::VisitContextEphemerality::kNotEphemeral;
 
-  // If `history::kVisitedLinksOn404` is enabled, visits to reachable URLs that
-  // result in a 404 response will be saved to history. We don't want to count
-  // 404 navigations as visits when calculating the Most Visited, so we filter
-  // them out here.
-  const bool should_consider_for_ntp_most_visited =
-      !(base::FeatureList::IsEnabled(history::kVisitedLinksOn404) &&
-        http_response_code == 404);
-
   // Reloads do not result in calling TitleWasSet() (which normally sets
   // the title), so a reload needs to set the title. This is
   // important for a reload after clearing history.
@@ -266,9 +257,9 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
       history::ContextIDForWebContents(web_contents()), nav_entry_id,
       navigation_handle->GetNavigationId(), referrer_url,
       navigation_handle->GetRedirectChain(), page_transition, hidden,
-      history::SOURCE_BROWSED,
-      response_code_category, navigation_handle->DidReplaceEntry(),
-      should_consider_for_ntp_most_visited, visit_context_ephemerality, title,
+      history::SOURCE_BROWSED, response_code_category,
+      navigation_handle->DidReplaceEntry(),
+      /*consider_for_ntp_most_visited=*/true, visit_context_ephemerality, title,
       top_level_url, frame_url, opener,
       chrome_ui_data == nullptr ? std::nullopt : chrome_ui_data->bookmark_id(),
       /*app_id=*/std::nullopt, std::move(context_annotations));

@@ -13,8 +13,6 @@ import "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom";
 import "services/viz/privileged/mojom/compositing/renderer_settings.mojom";
 import "services/viz/privileged/mojom/gl/gpu_host.mojom";
 import "services/viz/privileged/mojom/gl/gpu_logging.mojom";
-[EnableIf=is_win]
-import "services/viz/privileged/mojom/gl/info_collection_gpu_service.mojom";
 import "services/viz/privileged/mojom/gl/gpu_service.mojom";
 import "ui/gfx/mojom/font_render_params.mojom";
 
@@ -64,12 +62,6 @@ interface VizMain {
       gfx.mojom.SubpixelRendering subpixel_rendering,
       float text_contrast,
       float text_gamma);
-
-  // Create a GPU info collection service provided by the info-collection GPU
-  // process.
-  [EnableIf=is_win]
-  CreateInfoCollectionGpuService(
-      pending_receiver<InfoCollectionGpuService> info_collection_gpu_service);
 
   // Initiates the devtools enabled stream connection for the Viz Debugger.
   // This is only called if the flag --enable-viz-devtools is used.

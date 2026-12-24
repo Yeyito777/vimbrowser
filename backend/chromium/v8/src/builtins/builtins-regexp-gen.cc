@@ -35,14 +35,6 @@ void Builtins::Generate_RegExpInterpreterTrampoline(MacroAssembler* masm) {
   masm->Jump(interpreter_code_entry);
 }
 
-// Tail calls the experimental regular expression engine.
-// static
-void Builtins::Generate_RegExpExperimentalTrampoline(MacroAssembler* masm) {
-  ExternalReference interpreter_code_entry =
-      ExternalReference::re_experimental_match_for_call_from_js();
-  masm->Jump(interpreter_code_entry);
-}
-
 TNode<Smi> RegExpBuiltinsAssembler::SmiZero() { return SmiConstant(0); }
 
 TNode<IntPtrT> RegExpBuiltinsAssembler::IntPtrZero() {
@@ -632,8 +624,7 @@ TNode<UintPtrT> RegExpBuiltinsAssembler::RegExpExecInternal(
   ToDirectStringAssembler to_direct(state(), string);
 
   TVARIABLE(UintPtrT, var_result, UintPtrConstant(0));
-  Label out(this), atom(this), runtime(this, Label::kDeferred),
-      retry_experimental(this, Label::kDeferred);
+  Label out(this), atom(this), runtime(this, Label::kDeferred);
 
   // At this point, last_index is definitely a canonicalized non-negative
   // number, which implies that any non-Smi last_index is greater than
@@ -672,9 +663,8 @@ TNode<UintPtrT> RegExpBuiltinsAssembler::RegExpExecInternal(
     int32_t values[] = {
         static_cast<uint8_t>(RegExpData::Type::IRREGEXP),
         static_cast<uint8_t>(RegExpData::Type::ATOM),
-        static_cast<uint8_t>(RegExpData::Type::EXPERIMENTAL),
     };
-    Label* labels[] = {&next, &atom, &next};
+    Label* labels[] = {&next, &atom};
 
     static_assert(arraysize(values) == arraysize(labels));
     Switch(tag, &unreachable, values, labels, arraysize(values));
@@ -834,15 +824,10 @@ TNode<UintPtrT> RegExpBuiltinsAssembler::RegExpExecInternal(
     GotoIf(
         IntPtrEqual(int_result, IntPtrConstant(RegExp::kInternalRegExpRetry)),
         &runtime, GotoHint::kLabel);
-    GotoIf(IntPtrEqual(int_result,
-                       IntPtrConstant(RegExp::kInternalRegExpException)),
-           &if_exception);
-
     CSA_CHECK(this,
               IntPtrEqual(int_result,
-                          IntPtrConstant(
-                              RegExp::kInternalRegExpFallbackToExperimental)));
-    Goto(&retry_experimental);
+                          IntPtrConstant(RegExp::kInternalRegExpException)));
+    Goto(&if_exception);
   }
 
   BIND(&if_exception);
@@ -855,26 +840,6 @@ TNode<UintPtrT> RegExpBuiltinsAssembler::RegExpExecInternal(
 #endif  // DEBUG
     CallRuntime(Runtime::kThrowStackOverflow, context);
     Unreachable();
-  }
-
-  BIND(&retry_experimental);
-  {
-    // Set the implicit (untagged) arg.
-    auto vector_arg = ExternalConstant(
-        ExternalReference::Create(IsolateFieldId::kRegexpExecVectorArgument));
-    StoreNoWriteBarrier(MachineType::PointerRepresentation(), vector_arg,
-                        result_offsets_vector);
-    static_assert(
-        Internals::IsValidSmi(Isolate::kJSRegexpStaticOffsetsVectorSize));
-    TNode<Smi> result_as_smi = CAST(CallRuntime(
-        Runtime::kRegExpExperimentalOneshotExec, context, regexp, string,
-        last_index, SmiFromInt32(result_offsets_vector_length)));
-    var_result = UncheckedCast<UintPtrT>(SmiUntag(result_as_smi));
-#ifdef DEBUG
-    StoreNoWriteBarrier(MachineType::PointerRepresentation(), vector_arg,
-                        IntPtrConstant(0));
-#endif  // DEBUG
-    Goto(&out);
   }
 
   BIND(&runtime);
@@ -1212,31 +1177,6 @@ TNode<String> RegExpBuiltinsAssembler::FlagsGetter(TNode<Context> context,
     CASE_FOR_FLAG("unicode", JSRegExp::kUnicode);
     CASE_FOR_FLAG("sticky", JSRegExp::kSticky);
     CASE_FOR_FLAG("unicodeSets", JSRegExp::kUnicodeSets);
-#undef CASE_FOR_FLAG
-
-#define CASE_FOR_FLAG(NAME, V8_FLAG_EXTERN_REF, FLAG)                      \
-  do {                                                                     \
-    Label next(this);                                                      \
-    TNode<Word32T> flag_value = UncheckedCast<Word32T>(                    \
-        Load(MachineType::Uint8(), ExternalConstant(V8_FLAG_EXTERN_REF))); \
-    GotoIf(Word32Equal(Word32And(flag_value, Int32Constant(0xFF)),         \
-                       Int32Constant(0)),                                  \
-           &next);                                                         \
-    const TNode<Object> flag = GetProperty(                                \
-        context, regexp, isolate->factory()->InternalizeUtf8String(NAME)); \
-    Label if_isflagset(this);                                              \
-    BranchIfToBooleanIsTrue(flag, &if_isflagset, &next);                   \
-    BIND(&if_isflagset);                                                   \
-    var_length = Uint32Add(var_length.value(), Uint32Constant(1));         \
-    var_flags = Signed(WordOr(var_flags.value(), IntPtrConstant(FLAG)));   \
-    Goto(&next);                                                           \
-    BIND(&next);                                                           \
-  } while (false)
-
-    CASE_FOR_FLAG(
-        "linear",
-        ExternalReference::address_of_enable_experimental_regexp_engine(),
-        JSRegExp::kLinear);
 #undef CASE_FOR_FLAG
   }
 

@@ -23,14 +23,9 @@ class CPDF_RenderOptions;
 class CPDFSDK_FormFillEnvironment;
 class CPDFSDK_InteractiveForm;
 
-#ifdef PDF_ENABLE_XFA
-class CPDFXFA_Page;
-class CXFA_FFWidget;
-#endif  // PDF_ENABLE_XFA
-
 class CPDFSDK_PageView final : public CPDF_Page::View {
  public:
-  CPDFSDK_PageView(CPDFSDK_FormFillEnvironment* pFormFillEnv, IPDF_Page* page);
+  CPDFSDK_PageView(CPDFSDK_FormFillEnvironment* pFormFillEnv, CPDF_Page* page);
   ~CPDFSDK_PageView();
 
   // CPDF_Page::View:
@@ -52,13 +47,6 @@ class CPDFSDK_PageView final : public CPDF_Page::View {
 
   std::vector<CPDFSDK_Annot*> GetAnnotList() const;
   CPDFSDK_Annot* GetAnnotByDict(const CPDF_Dictionary* dict);
-
-#ifdef PDF_ENABLE_XFA
-  CPDFSDK_Annot* AddAnnotForFFWidget(CXFA_FFWidget* pWidget);
-  void DeleteAnnotForFFWidget(CXFA_FFWidget* pWidget);
-  CPDFSDK_Annot* GetAnnotForFFWidget(CXFA_FFWidget* pWidget);
-  IPDF_Page* GetXFAPage();
-#endif  // PDF_ENABLE_XFA
 
   CPDF_Page* GetPDFPage() const;
   CPDF_Document* GetPDFDocument();
@@ -104,9 +92,6 @@ class CPDFSDK_PageView final : public CPDF_Page::View {
   bool IsBeingDestroyed() const { return being_destroyed_; }
 
  private:
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Page* XFAPageIfNotBackedByPDFPage();
-#endif
 
   std::unique_ptr<CPDFSDK_Annot> NewAnnot(CPDF_Annot* annot);
 
@@ -121,7 +106,7 @@ class CPDFSDK_PageView final : public CPDF_Page::View {
   void ExitWidget(bool callExitCallback, Mask<FWL_EVENTFLAG> nFlags);
 
   CFX_Matrix matrix_;
-  UnownedPtr<IPDF_Page> const page_;
+  UnownedPtr<CPDF_Page> const page_;
   std::unique_ptr<CPDF_AnnotList> annot_list_;
   std::vector<std::unique_ptr<CPDFSDK_Annot>> sdkannot_array_;
   UnownedPtr<CPDFSDK_FormFillEnvironment> const form_fill_env_;

@@ -101,13 +101,6 @@ class CPDF_PageObjectHolder {
   CPDF_PageObject* GetPageObjectByIndex(size_t index) const;
   void AppendPageObject(std::unique_ptr<CPDF_PageObject> pPageObj);
 
-  bool InsertPageObjectAtIndex(size_t index,
-                               std::unique_ptr<CPDF_PageObject> page_obj);
-
-  // Remove `pPageObj` if present, and transfer ownership to the caller.
-  std::unique_ptr<CPDF_PageObject> RemovePageObject(CPDF_PageObject* pPageObj);
-  bool ErasePageObjectAtIndex(size_t index);
-
   iterator begin() { return page_object_list_.begin(); }
   const_iterator begin() const { return page_object_list_.begin(); }
 
@@ -128,19 +121,6 @@ class CPDF_PageObjectHolder {
   }
   void AddImageMaskBoundingBox(const CFX_FloatRect& box);
   bool HasDirtyStreams() const { return !dirty_streams_.empty(); }
-  std::set<int32_t> TakeDirtyStreams();
-
-  std::optional<ByteString> GraphicsMapSearch(const GraphicsData& gd);
-  void GraphicsMapInsert(const GraphicsData& gd, const ByteString& str);
-
-  std::optional<ByteString> FontsMapSearch(const FontData& fd);
-  void FontsMapInsert(const FontData& fd, const ByteString& str);
-
-  // `stream` must be non-negative or `CPDF_PageObject::kNoContentStream`.
-  CFX_Matrix GetCTMAtBeginningOfStream(int32_t stream);
-
-  // `stream` must be non-negative.
-  CFX_Matrix GetCTMAtEndOfStream(int32_t stream);
 
   AllRemovedResourcesMap& all_removed_resources_map() {
     return all_removed_resources_map_;

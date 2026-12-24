@@ -21,7 +21,6 @@
 #include "components/content_settings/core/common/content_settings_enums.mojom.h"
 #include "components/content_settings/core/common/content_settings_metadata.h"
 #include "components/content_settings/core/common/content_settings_types.h"
-#include "components/content_settings/core/common/features.h"
 #include "net/base/features.h"
 #include "net/base/net_errors.h"
 #include "net/base/schemeful_site.h"
@@ -532,10 +531,7 @@ bool CookieSettingsBase::IsAllowedBy3pcdHeuristicsGrantsSettings(
     const GURL& url,
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides) const {
-  return base::FeatureList::IsEnabled(
-             content_settings::features::kTpcdHeuristicsGrants) &&
-         features::kTpcdReadHeuristicsGrants.Get() &&
-         !overrides.Has(net::CookieSettingOverride::kSkipTPCDHeuristicsGrant) &&
+  return !overrides.Has(net::CookieSettingOverride::kSkipTPCDHeuristicsGrant) &&
          ShouldConsiderMitigationsFor3pcd(overrides) &&
          GetContentSetting(url, first_party_url,
                            ContentSettingsType::TPCD_HEURISTICS_GRANTS,
@@ -813,17 +809,6 @@ bool CookieSettingsBase::IsAllowedByStorageAccessGrant(
     const GURL& url,
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides) const {
-  if (base::FeatureList::IsEnabled(features::kForceAllowStorageAccess)) {
-    // TODO(crbug.com/415223384):
-    // `document.requestStorageAccess` is racy when permission has been
-    // overridden (e.g. via `test_driver.set_permission`). This is because the
-    // RFHI in the browser process may not be aware that the renderer has
-    // requested (and gotten) permission by the time StorageAccessHandle tries
-    // to bind mojo endpoints. This is used in the virtual test suite
-    // `force-allow-storage-access` to ensure no WPTs go stale while we wait on
-    // the less temporary fix in the task linked above.
-    return true;
-  }
   if (!overrides.Has(net::CookieSettingOverride::kStorageAccessGrantEligible) &&
       !overrides.Has(
           net::CookieSettingOverride::kStorageAccessGrantEligibleViaHeader)) {

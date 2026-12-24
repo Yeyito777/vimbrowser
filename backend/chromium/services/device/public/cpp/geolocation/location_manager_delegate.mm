@@ -60,11 +60,7 @@
   position.longitude = location.coordinate.longitude;
   position.timestamp = base::Time::FromSecondsSinceUnixEpoch(
       location.timestamp.timeIntervalSince1970);
-  if (base::FeatureList::IsEnabled(features::kEllipsoidalAltitude)) {
-    position.altitude = location.ellipsoidalAltitude;
-  } else {
-    position.altitude = location.altitude;
-  }
+  position.altitude = location.ellipsoidalAltitude;
   position.accuracy = location.horizontalAccuracy;
   position.altitude_accuracy = location.verticalAccuracy;
   position.speed = location.speed;

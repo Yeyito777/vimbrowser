@@ -318,11 +318,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   // any) to the predictor to improve prediction accuracy.
   void ProcessQueuedEventsUpToSampleTime(const viz::BeginFrameArgs& args,
                                          base::TimeTicks sample_time);
-  // This method is called when the first event in the queue is after the
-  // `sample_time`. It uses this "future" event to generate a synthetic scroll
-  // update for the current frame.
-  void GenerateSyntheticScrollPredictionFromFutureEvent(
-      const viz::BeginFrameArgs& args);
 
   raw_ptr<InputHandlerProxyClient> client_;
 
@@ -432,9 +427,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   // scrolling, with an empty `compositor_event_queue_`, until frame production
   // has started, or completed.
   bool enqueue_scroll_events_ = true;
-
-  // Cached value of the kUpdateScrollPredictorInputMapping feature flag.
-  const bool update_scroll_predictor_;
 
   // Is true when an empty (0 delta) GestureScrollUpdate is the only input in
   // the current frame.

@@ -48,10 +48,8 @@
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/pdf/common/pdf_util.h"
-#include "components/permissions/features.h"
 #include "components/permissions/object_permission_context_base.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/browser_context.h"
@@ -2219,11 +2217,7 @@ void ChromeFileSystemAccessPermissionContext::OnAllTabsInBackgroundTimerExpired(
     return;
   }
   SetPersistedGrantStatus(origin, PersistedGrantStatus::kBackgrounded);
-  if (RevokeActiveGrants(origin)) {
-    permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-        ContentSettingsType::FILE_SYSTEM_WRITE_GUARD,
-        permissions::OneTimePermissionEvent::EXPIRED_IN_BACKGROUND);
-  }
+  RevokeActiveGrants(origin);
 }
 
 void ChromeFileSystemAccessPermissionContext::OnLastPageFromOriginClosed(

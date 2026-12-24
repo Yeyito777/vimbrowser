@@ -13,7 +13,6 @@
 #include "base/containers/lru_cache.h"
 #include "base/containers/span.h"
 #include "base/debug/alias.h"
-#include "base/feature_list.h"
 #include "base/hash/hash.h"
 #include "base/i18n/base_i18n_switches.h"
 #include "base/i18n/break_iterator.h"
@@ -60,7 +59,6 @@
 #include "third_party/skia/include/ports/SkTypeface_mac.h"
 #endif
 
-
 #include <hb.h>
 
 namespace gfx {
@@ -74,24 +72,6 @@ const size_t kMaxTextLength = 10000;
 // is arbitrarily chosen to be a good limit because it is unlikely for a single
 // character to belong to more scripts.
 const size_t kMaxScripts = 32;
-
-// A kill switch to ignore (copy the previous value) of the script extension
-// property, in case problems occur by changes in ICU/CLDR.
-// Be aware that this feature is off-by-default, unlike other kill switches.
-BASE_FEATURE(kCombiningMarkScript, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsCombiningMarkScriptEnabled() {
-  static bool is_enabled = false;
-  static std::once_flag once_flag;
-  std::call_once(once_flag, [] {
-    is_enabled = base::FeatureList::IsEnabled(kCombiningMarkScript);
-  });
-  return is_enabled;
-}
-
-bool IsCombiningMarkCodepoint(UChar32 codepoint) {
-  return U_GET_GC_MASK(codepoint) & U_GC_M_MASK;
-}
 
 // Returns whether the codepoint has the 'extended pictographic' property.
 bool IsExtendedPictographicCodepoint(UChar32 codepoint) {
@@ -130,14 +110,6 @@ std::vector<UScriptCode> GetScriptExtensions(UChar32 codepoint) {
 // Intersects the script extensions set of |codepoint| with |result| and writes
 // to |result|.
 void ScriptSetIntersect(UChar32 codepoint, std::vector<UScriptCode>& result) {
-  // The recommended implementation strategy is to treat all the characters of a
-  // combining character sequence, including spacing combining marks, as having
-  // the Script property value of the first character in the sequence.
-  // https://www.unicode.org/reports/tr24/#Nonspacing_Marks
-  if (IsCombiningMarkScriptEnabled() && IsCombiningMarkCodepoint(codepoint)) {
-    return;
-  }
-
   // Each codepoint has a Script property and a Script Extensions (Scx)
   // property.
   //
@@ -807,12 +779,6 @@ internal::TextRunHarfBuzz::FontParams CreateFontParams(
   // Odd BiDi embedding levels correspond to RTL runs.
   font_params.is_rtl = (font_params.level % 2) == 1;
   return font_params;
-}
-
-BASE_FEATURE(kRemoveFontLinkFallbacks, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsRemoveFontLinkFallbacks() {
-  return base::FeatureList::IsEnabled(kRemoveFontLinkFallbacks);
 }
 
 }  // namespace
@@ -2177,52 +2143,48 @@ bool RenderTextHarfBuzz::ShapeRuns(
     return true;
   }
 
-  if (!IsRemoveFontLinkFallbacks()) {
-    std::vector<Font> fallback_font_list;
-    {
-      SCOPED_UMA_HISTOGRAM_LONG_TIMER(
-          "RenderTextHarfBuzz.GetFallbackFontsTime");
-      TRACE_EVENT1("ui", "RenderTextHarfBuzz::GetFallbackFonts", "script",
-                   TRACE_STR_COPY(uscript_getShortName(font_params.script)));
-      fallback_font_list = GetFallbackFonts(primary_font);
+  std::vector<Font> fallback_font_list;
+  {
+    SCOPED_UMA_HISTOGRAM_LONG_TIMER("RenderTextHarfBuzz.GetFallbackFontsTime");
+    TRACE_EVENT1("ui", "RenderTextHarfBuzz::GetFallbackFonts", "script",
+                 TRACE_STR_COPY(uscript_getShortName(font_params.script)));
+    fallback_font_list = GetFallbackFonts(primary_font);
+  }
 
+  // Use a set to track the fallback fonts and avoid duplicate entries.
+  SCOPED_UMA_HISTOGRAM_LONG_TIMER(
+      "RenderTextHarfBuzz.ShapeRunsWithFallbackFontsTime");
+  TRACE_EVENT1("ui", "RenderTextHarfBuzz::ShapeRunsWithFallbackFonts",
+               "fonts_count", fallback_font_list.size());
+
+  // Try shaping with the fallback fonts.
+  for (const auto& font : fallback_font_list) {
+    std::string font_name = font.GetFontName();
+
+    FontRenderParamsQuery query;
+    query.families.push_back(font_name);
+    query.pixel_size = font_params.font_size;
+    query.style = font_params.italic ? Font::ITALIC : 0;
+    FontRenderParams fallback_render_params =
+        GetFontRenderParams(query, nullptr);
+    internal::TextRunHarfBuzz::FontParams test_font_params = font_params;
+    std::vector<internal::TextRunHarfBuzz*> fallback_fonts_shaped_runs;
+    if (test_font_params.SetRenderParamsOverrideSkiaFaceFromFont(
+            font, fallback_render_params) &&
+        !FontWasAlreadyTried(test_font_params.skia_face,
+                             &fallback_fonts_already_tried)) {
+      ShapeRunsWithFont(text, test_font_params, &runs,
+                        &fallback_fonts_shaped_runs);
+      MarkFontAsTried(test_font_params.skia_face,
+                      &fallback_fonts_already_tried);
     }
-
-    // Use a set to track the fallback fonts and avoid duplicate entries.
-    SCOPED_UMA_HISTOGRAM_LONG_TIMER(
-        "RenderTextHarfBuzz.ShapeRunsWithFallbackFontsTime");
-    TRACE_EVENT1("ui", "RenderTextHarfBuzz::ShapeRunsWithFallbackFonts",
-                 "fonts_count", fallback_font_list.size());
-
-    // Try shaping with the fallback fonts.
-    for (const auto& font : fallback_font_list) {
-      std::string font_name = font.GetFontName();
-
-      FontRenderParamsQuery query;
-      query.families.push_back(font_name);
-      query.pixel_size = font_params.font_size;
-      query.style = font_params.italic ? Font::ITALIC : 0;
-      FontRenderParams fallback_render_params =
-          GetFontRenderParams(query, nullptr);
-      internal::TextRunHarfBuzz::FontParams test_font_params = font_params;
-      std::vector<internal::TextRunHarfBuzz*> fallback_fonts_shaped_runs;
-      if (test_font_params.SetRenderParamsOverrideSkiaFaceFromFont(
-              font, fallback_render_params) &&
-          !FontWasAlreadyTried(test_font_params.skia_face,
-                               &fallback_fonts_already_tried)) {
-        ShapeRunsWithFont(text, test_font_params, &runs,
-                          &fallback_fonts_shaped_runs);
-        MarkFontAsTried(test_font_params.skia_face,
-                        &fallback_fonts_already_tried);
-      }
-      if (runs.empty()) {
-        TRACE_EVENT_INSTANT2("ui", "RenderTextHarfBuzz::FallbackFont",
-                             TRACE_EVENT_SCOPE_THREAD, "font_name",
-                             TRACE_STR_COPY(font_name.c_str()),
-                             "primary_font_name", primary_font.GetFontName());
-        RecordShapeRunsFallback(internal::ShapeRunFallback::FALLBACKS);
-        return true;
-      }
+    if (runs.empty()) {
+      TRACE_EVENT_INSTANT2("ui", "RenderTextHarfBuzz::FallbackFont",
+                           TRACE_EVENT_SCOPE_THREAD, "font_name",
+                           TRACE_STR_COPY(font_name.c_str()),
+                           "primary_font_name", primary_font.GetFontName());
+      RecordShapeRunsFallback(internal::ShapeRunFallback::FALLBACKS);
+      return true;
     }
   }
 

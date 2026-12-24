@@ -75,7 +75,7 @@ enum ReferrerPolicy {
 
     [RuntimeEnabled=FetchRetry] RetryOptions? getRetryOptions();
 
-    [Affects=Everything, RuntimeEnabled=FetchUploadStreaming] readonly attribute ReadableStream? body;
+    [Affects=Everything] readonly attribute ReadableStream? body;
 };
 
 Request includes Body;

@@ -186,7 +186,6 @@ extern enum Flag constexpr 'JSRegExp::Flag' {
   kUnicode,
   kDotAll,
   kHasIndices,
-  kLinear,
   kUnicodeSets
 }
 
@@ -249,12 +248,6 @@ transitioning javascript builtin RegExpPrototypeHasIndicesGetter(
   return FlagGetter(
       receiver, Flag::kHasIndices, kNoCounterFlagGetter,
       'RegExp.prototype.hasIndices');
-}
-
-transitioning javascript builtin RegExpPrototypeLinearGetter(
-    js-implicit context: NativeContext, receiver: JSAny)(): JSAny {
-  return FlagGetter(
-      receiver, Flag::kLinear, kNoCounterFlagGetter, 'RegExp.prototype.linear');
 }
 
 // https://tc39.es/ecma262/#sec-get-regexp.prototype.dotAll

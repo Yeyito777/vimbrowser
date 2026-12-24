@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #ifndef CC_PAINT_PAINT_OP_H_
 #define CC_PAINT_PAINT_OP_H_
 
@@ -1254,8 +1253,6 @@ inline constexpr size_t kLargestPaintOpAlignedSize =
 // the //cc:test_support target. Depend on that to use this in your unit test.
 // This should not be used in production code.
 void PrintTo(const PaintOp& rect, std::ostream* os);
-
-CC_PAINT_EXPORT bool AreLiteOpsEnabled();
 
 }  // namespace cc
 

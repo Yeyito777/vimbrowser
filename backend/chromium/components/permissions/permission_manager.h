@@ -141,8 +141,6 @@ class PermissionManager : public KeyedService,
       content::PermissionController::SubscriptionId subscription_id) override;
   void UnsubscribeFromPermissionResultChange(
       content::PermissionController::SubscriptionId subscription_id) override;
-  std::optional<gfx::Rect> GetExclusionAreaBoundsInScreen(
-      content::WebContents* web_contents) const override;
 
   // Called when a permission was decided for a given PendingRequest. The
   // PendingRequest is identified by its |request_local_id| and the permission

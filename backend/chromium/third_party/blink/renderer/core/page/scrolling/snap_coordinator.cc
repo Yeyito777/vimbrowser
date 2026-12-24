@@ -85,9 +85,7 @@ bool SnapCoordinator::UpdateSnapContainerData(LayoutBox& snap_container) {
       scrollable_area->SetScrollsnapchangingTargetIds(std::nullopt);
       scrollable_area->SetScrollsnapchangeTargetIds(std::nullopt);
       scrollable_area->SetSnappedQueryTargetIds(std::nullopt);
-      if (RuntimeEnabledFeatures::CSSScrollSnapChangeEventEnabled()) {
-        scrollable_area->EnqueueScrollSnapChangeEvent();
-      }
+      scrollable_area->EnqueueScrollSnapChangeEvent();
       scrollable_area->SetSnapContainerData(std::nullopt);
     }
     return false;

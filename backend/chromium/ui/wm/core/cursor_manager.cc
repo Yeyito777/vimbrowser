@@ -273,14 +273,10 @@ bool CursorManager::ShouldHideCursorOnKeyEvent(
 
 bool CursorManager::ShouldHideCursorOnTouchEvent(
     const ui::TouchEvent& event) const {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  return true;
-#else
   // Linux Aura does not hide the cursor on touch by default.
   // TODO(tdanderson): Change this if having consistency across
   // all platforms which use Aura is desired.
   return false;
-#endif
 }
 
 void CursorManager::CommitCursor(gfx::NativeCursor cursor) {
@@ -318,7 +314,7 @@ gfx::Size CursorManager::GetSystemCursorSize() const {
 
 
 void CursorManager::CommitSystemCursorVisibility(bool visible) {
-  DCHECK(features::ShouldUseCursorEventHook());
+  DCHECK(false);
   // Take cursor type kNone as visible. This is to handle the case where
   // the cursor is reported invisible by Windows after set kNone (e.g. during
   // fullscreen video playback). In this case, we should not force locking the

@@ -121,11 +121,6 @@ class V8_EXPORT_PRIVATE BasePage : public BasePageHandle {
     contains_young_objects_ = value;
   }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  V8_INLINE SlotSet* slot_set() const { return slot_set_.get(); }
-  V8_INLINE SlotSet& GetOrAllocateSlotSet();
-  void ResetSlotSet();
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   void ChangeOwner(BaseSpace&);
 
@@ -143,9 +138,6 @@ class V8_EXPORT_PRIVATE BasePage : public BasePageHandle {
   BaseSpace* space_;
   PageType type_;
   bool contains_young_objects_ = false;
-#if defined(CPPGC_YOUNG_GENERATION)
-  std::unique_ptr<SlotSet, SlotSetDeleter> slot_set_;
-#endif  // defined(CPPGC_YOUNG_GENERATION)
   size_t discarded_memory_ = 0;
   std::atomic<size_t> marked_bytes_{0};
 };
@@ -358,12 +350,6 @@ const HeapObjectHeader& BasePage::ObjectHeaderFromInnerAddress(
   return *header;
 }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-SlotSet& BasePage::GetOrAllocateSlotSet() {
-  if (!slot_set_) AllocateSlotSet();
-  return *slot_set_;
-}
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
 // static
 constexpr inline size_t NormalPage::PayloadSize() {

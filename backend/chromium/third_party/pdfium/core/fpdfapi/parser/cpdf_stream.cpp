@@ -86,13 +86,6 @@ CPDF_Stream* CPDF_Stream::AsMutableStream() {
   return this;
 }
 
-void CPDF_Stream::InitStreamFromFile(RetainPtr<IFX_SeekableReadStream> file) {
-  const int size = pdfium::checked_cast<int>(file->GetSize());
-  data_ = std::move(file);
-  dict_ = pdfium::MakeRetain<CPDF_Dictionary>();
-  SetLengthInDict(size);
-}
-
 RetainPtr<CPDF_Object> CPDF_Stream::Clone() const {
   return CloneObjectNonCyclic(false);
 }

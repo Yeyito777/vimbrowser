@@ -5,7 +5,6 @@
 // https://github.com/mikewest/origin-api/
 [
   Exposed=(Window,Worker),
-  RuntimeEnabled=OriginAPI,
   ImplementedAs=DOMOrigin
 ] interface Origin {
   constructor();

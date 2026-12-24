@@ -280,8 +280,7 @@ DOMException* CreateDOMException(FileErrorCode code) {
   DOMExceptionCode exception_code = ErrorCodeToExceptionCode(code);
   String message = ErrorCodeToMessage(code);
 
-  if (exception_code == DOMExceptionCode::kQuotaExceededError &&
-      RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+  if (exception_code == DOMExceptionCode::kQuotaExceededError) {
     return QuotaExceededError::Create(
         message, MakeGarbageCollected<QuotaExceededErrorOptions>());
   }
@@ -293,8 +292,7 @@ DOMException* CreateDOMException(base::File::Error code) {
   DOMExceptionCode exception_code = FileErrorToExceptionCode(code);
   String message = FileErrorToMessage(code);
 
-  if (exception_code == DOMExceptionCode::kQuotaExceededError &&
-      RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+  if (exception_code == DOMExceptionCode::kQuotaExceededError) {
     return QuotaExceededError::Create(
         message, MakeGarbageCollected<QuotaExceededErrorOptions>());
   }

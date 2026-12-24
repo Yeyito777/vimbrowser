@@ -149,11 +149,6 @@
 #include "services/network/public/mojom/p2p.mojom.h"
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-#include "content/browser/date_time_chooser/date_time_chooser.h"
-#endif
-
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/text_input_host_impl.h"
 #include "third_party/blink/public/mojom/input/text_input_host.mojom.h"
@@ -200,17 +195,6 @@ void BindSharedWorkerConnector(
     mojo::PendingReceiver<blink::mojom::SharedWorkerConnector> receiver) {
   SharedWorkerConnectorImpl::Create(host->GetGlobalId(), std::move(receiver));
 }
-
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-void BindDateTimeChooserForFrame(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<blink::mojom::DateTimeChooser> receiver) {
-  auto* date_time_chooser = DateTimeChooser::GetDateTimeChooser(
-      WebContents::FromRenderFrameHost(host));
-  date_time_chooser->OnDateTimeChooserReceiver(std::move(receiver));
-}
-#endif
-
 
 // Get the service worker's worker process ID and post a task to bind the
 // receiver on a USER_VISIBLE task runner.
@@ -786,9 +770,6 @@ void PopulateFrameBinders(bool allow_p2p,
                                          indexed_db::IndexedDBInternalsUI>(map);
   RegisterWebUIControllerInterfaceBinder<::mojom::ProcessInternalsHandler,
                                          ProcessInternalsUI>(map);
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-  map->Add<blink::mojom::DateTimeChooser>(&BindDateTimeChooserForFrame);
-#endif
 
   map->Add<blink::mojom::DigitalIdentityRequest>(
       &BindRenderFrameHostImpl<

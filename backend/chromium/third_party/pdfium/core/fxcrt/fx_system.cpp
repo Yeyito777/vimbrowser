@@ -10,15 +10,12 @@
 
 #include <limits>
 
-#include "build/build_config.h"
 #include "core/fxcrt/compiler_specific.h"
 #include "core/fxcrt/fx_extension.h"
 
 namespace {
 
-#if !BUILDFLAG(IS_WIN)
 uint32_t g_last_error = 0;
-#endif
 
 template <typename IntType, typename CharType>
 IntType FXSYS_StrToInt(const CharType* str) {
@@ -124,9 +121,6 @@ int FXSYS_round(double d) {
   return static_cast<int>(round(d));
 }
 
-int32_t FXSYS_atoi(const char* str) {
-  return FXSYS_StrToInt<int32_t, char>(str);
-}
 uint32_t FXSYS_atoui(const char* str) {
   return FXSYS_StrToInt<uint32_t>(str);
 }
@@ -140,36 +134,6 @@ const char* FXSYS_i64toa(int64_t value, char* str, int radix) {
   return FXSYS_IntToStr<int64_t, uint64_t, char*>(value, str, radix);
 }
 
-#if BUILDFLAG(IS_WIN)
-
-size_t FXSYS_wcsftime(wchar_t* strDest,
-                      size_t maxsize,
-                      const wchar_t* format,
-                      const struct tm* timeptr) {
-  // Avoid tripping an invalid parameter handler and crashing process.
-  // Note: leap seconds may cause tm_sec == 60.
-  if (timeptr->tm_year < -1900 || timeptr->tm_year > 8099 ||
-      timeptr->tm_mon < 0 || timeptr->tm_mon > 11 || timeptr->tm_mday < 1 ||
-      timeptr->tm_mday > 31 || timeptr->tm_hour < 0 || timeptr->tm_hour > 23 ||
-      timeptr->tm_min < 0 || timeptr->tm_min > 59 || timeptr->tm_sec < 0 ||
-      timeptr->tm_sec > 60 || timeptr->tm_wday < 0 || timeptr->tm_wday > 6 ||
-      timeptr->tm_yday < 0 || timeptr->tm_yday > 365) {
-    strDest[0] = L'\0';
-    return 0;
-  }
-  return wcsftime(strDest, maxsize, format, timeptr);
-}
-
-int FXSYS_stricmp(const char* str1, const char* str2) {
-  return _stricmp(str1, str2);
-}
-
-int FXSYS_wcsicmp(const wchar_t* str1, const wchar_t* str2) {
-  return _wcsicmp(str1, str2);
-}
-
-#else   // BUILDFLAG(IS_WIN)
-
 char* FXSYS_strlwr(char* str) {
   if (!str) {
     return nullptr;
@@ -182,18 +146,6 @@ char* FXSYS_strlwr(char* str) {
   return s;
 }
 
-char* FXSYS_strupr(char* str) {
-  if (!str) {
-    return nullptr;
-  }
-  char* s = str;
-  while (*str) {
-    *str = toupper(*str);
-    UNSAFE_BUFFERS(str++);  // SAFETY: NUL check in while condition.
-  }
-  return s;
-}
-
 wchar_t* FXSYS_wcslwr(wchar_t* str) {
   if (!str) {
     return nullptr;
@@ -201,18 +153,6 @@ wchar_t* FXSYS_wcslwr(wchar_t* str) {
   wchar_t* s = str;
   while (*str) {
     *str = FXSYS_towlower(*str);
-    UNSAFE_BUFFERS(str++);  // SAFETY: NUL check in while condition.
-  }
-  return s;
-}
-
-wchar_t* FXSYS_wcsupr(wchar_t* str) {
-  if (!str) {
-    return nullptr;
-  }
-  wchar_t* s = str;
-  while (*str) {
-    *str = FXSYS_towupper(*str);
     UNSAFE_BUFFERS(str++);  // SAFETY: NUL check in while condition.
   }
   return s;
@@ -261,7 +201,6 @@ void FXSYS_SetLastError(uint32_t err) {
 uint32_t FXSYS_GetLastError() {
   return g_last_error;
 }
-#endif  // BUILDFLAG(IS_WIN)
 
 float FXSYS_sqrt2(float a, float b) {
   return sqrtf(a * a + b * b);

@@ -20,17 +20,12 @@
 #include "ui/gfx/extension_set.h"
 #include "ui/gl/gl_export.h"
 #include "ui/gl/gl_share_group.h"
-#include "ui/gl/gl_state_restorer.h"
 #include "ui/gl/gpu_preference.h"
 
 namespace gl {
 class GLContextEGL;
 class GLDisplayEGL;
 }  // namespace gl
-
-namespace gpu {
-class GLContextVirtual;
-}  // namespace gpu
 
 namespace gl {
 
@@ -70,7 +65,6 @@ enum ContextPriority {
 // become part of different virtualization groups via this enum.
 enum class AngleContextVirtualizationGroup {
   kDefault = -1,
-  kDrDc = 1,
   kGLImageProcessor = 2,
   kWebViewRenderThread = 3,
   kAndroidVideoEncoder = 4,
@@ -186,12 +180,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
 
   void SetDisabledGLExtensions(const std::string& disabled_gl_extensions);
 
-  // Gets the GLStateRestorer for the context.
-  GLStateRestorer* GetGLStateRestorer();
-
-  // Sets the GLStateRestorer for the context (takes ownership).
-  void SetGLStateRestorer(GLStateRestorer* state_restorer);
-
   // Returns set of extensions. The context must be current.
   virtual const gfx::ExtensionSet& GetExtensions() = 0;
 
@@ -223,7 +211,7 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
 
   static bool LosesAllContextsOnContextLost();
 
-  // Returns the last GLContext made current, virtual or real.
+  // Returns the last GLContext made current.
   static GLContext* GetCurrent();
 
   // Returns the 'sticky' value of glGetGraphicsResetStatus, if available.
@@ -232,13 +220,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // destroyed.
   // The context must be current.
   unsigned int CheckStickyGraphicsResetStatus();
-
-  // Make this context current when used for context virtualization.
-  bool MakeVirtuallyCurrent(GLContext* virtual_context, GLSurface* surface);
-
-  // Notify this context that |virtual_context|, that was using us, is
-  // being released or destroyed.
-  void OnReleaseVirtuallyCurrent(GLContext* virtual_context);
 
   // Returns the GL version string. The context must be current.
   virtual std::string GetGLVersion();
@@ -255,16 +236,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // TODO(geofflang): Try to make this call uncessessary by pre-loading all
   // extension entry points.
   void ReinitializeDynamicBindings();
-
-  // Forces this context, which must be a virtual context, to be no
-  // longer considered virtually current. The real context remains
-  // current.
-  virtual void ForceReleaseVirtuallyCurrent();
-
-  // Indicates that some GL state was modified that was not tracked by virtual
-  // contexts. Forces full reset from unknown state the next time a virtual
-  // context is made current.
-  void DirtyVirtualContextState();
 
   // Returns GLDisplayEGL this context belongs to if this context is a
   // GLContextEGL; returns nullptr otherwise.
@@ -307,7 +278,7 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
     bool canceled_;
   };
 
-  // Sets the GL api to the real hardware API (vs the VirtualAPI)
+  // Sets the GL api to the real hardware API
   void BindGLApi();
   virtual void SetCurrent(GLSurface* surface);
 
@@ -315,9 +286,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // on GL version or supported extensions. Should be called immediately after
   // this context is made current.
   void InitializeDynamicBindings();
-
-  // Returns the last real (non-virtual) GLContext made current.
-  static GLContext* GetRealCurrent();
 
   virtual bool MakeCurrentImpl(GLSurface* surface) = 0;
   virtual unsigned int CheckStickyGraphicsResetStatusImpl();
@@ -331,9 +299,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
 
  private:
   friend class base::RefCounted<GLContext>;
-
-  // For GetRealCurrent.
-  friend class gpu::GLContextVirtual;
 
   std::unique_ptr<GLVersionInfo> GenerateGLVersionInfo();
 
@@ -356,12 +321,7 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   raw_ptr<RealGLApi> real_gl_api_ = nullptr;
 
   scoped_refptr<GLShareGroup> share_group_;
-  raw_ptr<GLContext> current_virtual_context_ = nullptr;
-  bool state_dirtied_externally_ = false;
-  std::unique_ptr<GLStateRestorer> state_restorer_;
   std::unique_ptr<GLVersionInfo> version_info_;
-  // This bit allows us to avoid virtual context state restoration in the case
-  // where this underlying context becomes lost.  https://crbug.com/1061442
   bool context_lost_ = false;
   // The offscreen surface that has been used to initialize this context.
   scoped_refptr<gl::GLSurface> default_surface_;
@@ -389,7 +349,6 @@ class GL_EXPORT GLContextReal : public GLContext {
 
   void ResetExtensions() override;
 
-  void SetCurrent(GLSurface* surface) override;
   void SetExtensionsFromString(std::string extensions);
   const std::string& extension_string() { return extensions_string_; }
 

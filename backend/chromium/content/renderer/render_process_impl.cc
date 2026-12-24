@@ -41,26 +41,6 @@
 
 namespace {
 
-void SetV8FlagIfOverridden(const base::Feature& feature,
-                           const char* enabling_flag,
-                           const char* disabling_flag) {
-  auto overridden_state = base::FeatureList::GetStateIfOverridden(feature);
-  if (!overridden_state.has_value()) {
-    return;
-  }
-  if (overridden_state.value()) {
-    v8::V8::SetFlagsFromString(enabling_flag, strlen(enabling_flag));
-  } else {
-    v8::V8::SetFlagsFromString(disabling_flag, strlen(disabling_flag));
-  }
-}
-
-void SetV8FlagIfHasSwitch(const char* switch_name, const char* v8_flag) {
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(switch_name)) {
-    v8::V8::SetFlagsFromString(v8_flag, strlen(v8_flag));
-  }
-}
-
 std::unique_ptr<base::ThreadPoolInstance::InitParams>
 GetThreadPoolInitParams() {
   constexpr size_t kMaxNumThreadsInForegroundPoolLowerBound = 3;
@@ -113,58 +93,9 @@ RenderProcessImpl::RenderProcessImpl()
   }
 #endif  // BUILDFLAG(DCHECK_IS_CONFIGURABLE)
 
-  // Do not apply V8 flag overrides if disallowed.
-  const bool disallow_v8_feature_flag_overrides =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisallowV8FeatureFlagOverrides);
-  if (!disallow_v8_feature_flag_overrides) {
-    if (base::SysInfo::IsLowEndDevice()) {
-      std::string_view optimize_flag("--optimize-for-size");
-      v8::V8::SetFlagsFromString(optimize_flag.data(), optimize_flag.size());
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
-    // V8 flags are typically set in gin/v8_initializer.cc. Only those flags
-    // should be set here that cannot be set in gin/v8_initializer.cc because
-    // e.g. the flag can be set in chrome://flags.
-    ////////////////////////////////////////////////////////////////////////////
-    SetV8FlagIfHasSwitch(switches::kDisableJavaScriptHarmonyShipping,
-                         "--noharmony-shipping");
-    SetV8FlagIfHasSwitch(switches::kJavaScriptHarmony, "--harmony");
-    SetV8FlagIfHasSwitch(switches::kEnableExperimentalWebAssemblyFeatures,
-                         "--wasm-staging");
-
-    SetV8FlagIfOverridden(features::kV8VmFuture, "--future", "--no-future");
-
-
-    SetV8FlagIfOverridden(features::kWebAssemblyBaseline, "--liftoff",
-                          "--no-liftoff");
-
-    SetV8FlagIfOverridden(
-        features::kEnableExperimentalWebAssemblySharedEverything,
-        "--experimental-wasm-shared", "--no-experimental-wasm-shared");
-
-    SetV8FlagIfOverridden(features::kWebAssemblyLazyCompilation,
-                          "--wasm-lazy-compilation",
-                          "--no-wasm-lazy-compilation");
-
-    SetV8FlagIfOverridden(features::kWebAssemblyTiering, "--wasm-tier-up",
-                          "--no-wasm-tier-up");
-
-    SetV8FlagIfOverridden(features::kWebAssemblyDynamicTiering,
-                          "--wasm-dynamic-tiering",
-                          "--no-wasm-dynamic-tiering");
-
-    SetV8FlagIfOverridden(features::kWebAssemblyStackSwitching,
-                          "--experimental-wasm-wasmfx",
-                          "--no-experimental-wasm-wasmfx");
-
-    SetV8FlagIfOverridden(blink::features::kJavaScriptSourcePhaseImports,
-                          "--js-source-phase-imports",
-                          "--no-js-source-phase-imports");
-
-    SetV8FlagIfOverridden(features::kDevToolsLiveEdit, "--inspector-live-edit",
-                          "--no-inspector-live-edit");
+  if (base::SysInfo::IsLowEndDevice()) {
+    std::string_view optimize_flag("--optimize-for-size");
+    v8::V8::SetFlagsFromString(optimize_flag.data(), optimize_flag.size());
   }
 
   bool enable_shared_array_buffer_unconditionally =
@@ -179,12 +110,9 @@ RenderProcessImpl::RenderProcessImpl()
         true);
   }
 
-  // Do not conditionally set the V8 SharedArrayBuffer feature flag if V8
-  // feature flag overrides are disallowed.
   // TODO(crbug.com/40155376) Remove when migration to COOP+COEP is complete and
   // kSharedArrayBuffer is enabled by default.
-  if (!enable_shared_array_buffer_unconditionally &&
-      !disallow_v8_feature_flag_overrides) {
+  if (!enable_shared_array_buffer_unconditionally) {
     // It is still possible to enable SharedArrayBuffer per context using the
     // `SharedArrayBufferConstructorEnabledCallback`. This will be done if the
     // context is cross-origin isolated or if it opts in into the reverse origin
@@ -194,9 +122,7 @@ RenderProcessImpl::RenderProcessImpl()
     v8::V8::SetFlagsFromString(kSABPerContextFlag, sizeof(kSABPerContextFlag));
   }
 
-  if (base::FeatureList::IsEnabled(features::kWebAssemblyTrapHandler)) {
-    content::GetContentClient()->renderer()->SetUpWebAssemblyTrapHandler();
-  }
+  content::GetContentClient()->renderer()->SetUpWebAssemblyTrapHandler();
 }
 
 RenderProcessImpl::~RenderProcessImpl() {

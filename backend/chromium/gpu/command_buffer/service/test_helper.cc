@@ -801,8 +801,7 @@ void TestHelper::SetupProgramSuccessExpectations(
     }
   }
 
-  if (feature_info->gl_version_info().IsAtLeastGLES(3, 0) &&
-      !feature_info->disable_shader_translator()) {
+  if (feature_info->gl_version_info().IsAtLeastGLES(3, 0)) {
     for (auto& info : program_outputs) {
       if (ProgramManager::HasBuiltInPrefix(info.name))
         continue;

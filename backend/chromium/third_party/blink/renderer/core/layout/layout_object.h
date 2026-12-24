@@ -723,8 +723,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return style.GetPosition() != EPosition::kStatic ||
            (IsStackingContext(style) &&
-            (!RuntimeEnabledFeatures::StackingContextIsNotStackedEnabled() ||
-             !IsReplacedNormalFlowStackingContext(style)));
+            !IsReplacedNormalFlowStackingContext(style));
   }
 
   // Returns true if the LayoutObject is rendered in the top layer or the layer
@@ -2660,11 +2659,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   bool GetImageAnimationPolicy(mojom::blink::ImageAnimationPolicy&) final;
   InterpolationQuality ComputeSpeculativeDecodeQuality() const override;
 
-  void Remove() {
-    NOT_DESTROYED();
-    if (Parent())
-      Parent()->RemoveChild(this);
-  }
+  void Remove();
 
   bool VisibleToHitTestRequest(const HitTestRequest& request) const {
     NOT_DESTROYED();
@@ -3471,9 +3466,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // Context used by StyleWillChange() and StyleDidChange(). The former will
   // typically set members, and the latter will check them.
   struct StyleChangeContext {
-    // An object ceased to be floating or out-of-flow.
-    bool became_normal_flow = false;
-
     // An object prevented descendants from becoming column spanners (before
     // style change).
     bool did_prevent_spanner_descendants = false;
@@ -3524,11 +3516,8 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // There are 2 types of destructions: regular destructions and tree tear-down.
   // Regular destructions happen when the renderer is not needed anymore (e.g.
   // 'display' changed or the DOM Node was removed).
-  // Tree tear-down is when the whole tree destroyed during navigation. It is
-  // handled in the code by checking if documentBeingDestroyed() returns 'true'.
-  // In this case, the code skips some unneeded expensive operations as we know
-  // the tree is not reused (e.g. avoid clearing the containing block's line
-  // box).
+  // Tree tear-down is when the whole tree is destroyed with its document.
+  // Remove() then only unlinks the object, as the tree is not reused.
   virtual void WillBeDestroyed();
 
   virtual void InsertedIntoTree();

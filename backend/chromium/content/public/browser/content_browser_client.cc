@@ -729,10 +729,6 @@ base::FilePath ContentBrowserClient::GetGraphiteDawnDiskCacheDirectory() {
   return base::FilePath();
 }
 
-base::FilePath ContentBrowserClient::GetGPUPersistentCacheDirectory() {
-  return base::FilePath();
-}
-
 base::FilePath ContentBrowserClient::GetNetLogDefaultDirectory() {
   return base::FilePath();
 }
@@ -1223,11 +1219,6 @@ bool ContentBrowserClient::AreV8OptimizationsEnabledForSite(
   return true;
 }
 
-bool ContentBrowserClient::DisallowV8FeatureFlagOverridesForSite(
-    const GURL& site_url) {
-  return false;
-}
-
 bool ContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
   return false;
 }
@@ -1381,11 +1372,6 @@ bool ContentBrowserClient::
 }
 
 bool ContentBrowserClient::IsBlobUrlPartitioningEnabled(
-    content::BrowserContext* browser_context) {
-  return true;
-}
-
-bool ContentBrowserClient::ShouldReduceAcceptLanguage(
     content::BrowserContext* browser_context) {
   return true;
 }

@@ -23,7 +23,6 @@
 #include "base/uuid.h"
 #include "base/values.h"
 #include "components/bookmarks/browser/bookmark_uuids.h"
-#include "components/bookmarks/common/bookmark_features.h"
 #include "components/strings/grit/components_strings.h"
 #include "crypto/hash.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -40,7 +39,6 @@ const char BookmarkCodec::kOtherBookmarkFolderNameKey[] = "other";
 const char BookmarkCodec::kMobileBookmarkFolderNameKey[] = "synced";
 const char BookmarkCodec::kVersionKey[] = "version";
 const char BookmarkCodec::kChecksumKey[] = "checksum";
-const char BookmarkCodec::kChecksumSHA256Key[] = "checksum_sha256";
 const char BookmarkCodec::kIdKey[] = "id";
 const char BookmarkCodec::kTypeKey[] = "type";
 const char BookmarkCodec::kNameKey[] = "name";
@@ -130,9 +128,6 @@ base::DictValue BookmarkCodec::Encode(const BookmarkNode* bookmark_bar_node,
 
   FinalizeChecksum();
   main.Set(kChecksumKey, computed_checksum_);
-  if (base::FeatureList::IsEnabled(kEnableBookmarkCodecSHA256)) {
-    main.Set(kChecksumSHA256Key, computed_sha256_checksum_);
-  }
   main.Set(kRootsKey, std::move(roots));
   return main;
 }
@@ -463,13 +458,11 @@ void BookmarkCodec::ReassignIDsIfRequired() {
 
 void BookmarkCodec::UpdateChecksum(const std::string& str) {
   md5_hasher_.Update(str);
-  sha256_hasher_.Update(str);
 }
 
 void BookmarkCodec::UpdateChecksum(const std::u16string& str) {
   auto bytes = base::as_byte_span(str);
   md5_hasher_.Update(bytes);
-  sha256_hasher_.Update(bytes);
 }
 
 void BookmarkCodec::UpdateChecksumWithUrlNode(const std::string& id,
@@ -491,14 +484,10 @@ void BookmarkCodec::UpdateChecksumWithFolderNode(const std::string& id,
 
 void BookmarkCodec::InitializeChecksum() {
   md5_hasher_ = crypto::obsolete::Md5();
-  sha256_hasher_ = crypto::hash::Hasher(crypto::hash::kSha256);
 }
 
 void BookmarkCodec::FinalizeChecksum() {
   computed_checksum_ = base::HexEncodeLower(md5_hasher_.Finish());
-  std::string result(crypto::hash::kSha256Size, 0);
-  sha256_hasher_.Finish(base::as_writable_byte_span(result));
-  computed_sha256_checksum_ = base::HexEncodeLower(result);
 }
 
 }  // namespace bookmarks

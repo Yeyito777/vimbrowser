@@ -1621,43 +1621,6 @@ void Factory::ProcessNewScript(DirectHandle<Script> script,
   LOG(isolate(), ScriptEvent(script_event_type, script_id));
 }
 
-Handle<Script> Factory::CloneScript(DirectHandle<Script> script,
-                                    DirectHandle<String> source) {
-  int script_id = isolate()->GetNextScriptId();
-#ifdef V8_SCRIPTORMODULE_LEGACY_LIFETIME
-  DirectHandle<ArrayList> list = ArrayList::New(isolate(), 0);
-#endif
-  Handle<Script> new_script_handle =
-      Cast<Script>(NewStruct(SCRIPT_TYPE, AllocationType::kOld));
-  {
-    DisallowGarbageCollection no_gc;
-    Tagged<Script> new_script = *new_script_handle;
-    const Tagged<Script> old_script = *script;
-    new_script->set_source(*source);
-    new_script->set_name(old_script->name());
-    new_script->set_id(script_id);
-    new_script->set_line_offset(old_script->line_offset());
-    new_script->set_column_offset(old_script->column_offset());
-    new_script->set_context_data(old_script->context_data());
-    new_script->set_type(old_script->type());
-    new_script->set_line_ends(Smi::zero());
-    new_script->set_eval_from_shared_or_wrapped_arguments(
-        script->eval_from_shared_or_wrapped_arguments());
-    new_script->set_infos(*empty_weak_fixed_array(), SKIP_WRITE_BARRIER);
-    new_script->set_eval_from_position(old_script->eval_from_position());
-    new_script->set_flags(old_script->flags());
-    new_script->set_host_defined_options(old_script->host_defined_options());
-    new_script->set_source_hash(*undefined_value(), SKIP_WRITE_BARRIER);
-    new_script->set_compiled_lazy_function_positions(*undefined_value(),
-                                                     SKIP_WRITE_BARRIER);
-#ifdef V8_SCRIPTORMODULE_LEGACY_LIFETIME
-    new_script->set_script_or_modules(*list);
-#endif
-  }
-  ProcessNewScript(new_script_handle, ScriptEventType::kCreate);
-  return new_script_handle;
-}
-
 DirectHandle<CallableTask> Factory::NewCallableTask(
     DirectHandle<JSReceiver> callable, DirectHandle<NativeContext> context) {
   DCHECK(IsCallable(*callable));
@@ -4354,15 +4317,6 @@ void Factory::SetRegExpIrregexpData(DirectHandle<JSRegExp> regexp,
   regexp->set_data(*regexp_data);
 }
 
-void Factory::SetRegExpExperimentalData(DirectHandle<JSRegExp> regexp,
-                                        DirectHandle<String> source,
-                                        JSRegExp::Flags flags,
-                                        int capture_count) {
-  DirectHandle<RegExpData> regexp_data =
-      NewExperimentalRegExpData(source, flags, capture_count);
-  regexp->set_data(*regexp_data);
-}
-
 DirectHandle<RegExpData> Factory::NewAtomRegExpData(
     DirectHandle<String> source, JSRegExp::Flags flags,
     DirectHandle<String> pattern) {
@@ -4417,40 +4371,6 @@ DirectHandle<RegExpData> Factory::NewIrRegExpData(DirectHandle<String> source,
   return direct_handle(instance, isolate());
 }
 
-DirectHandle<RegExpData> Factory::NewExperimentalRegExpData(
-    DirectHandle<String> source, JSRegExp::Flags flags, int capture_count) {
-  DirectHandle<RegExpDataWrapper> wrapper = NewRegExpDataWrapper();
-  int size = IrRegExpData::kSize;
-  Tagged<HeapObject> result = AllocateRawWithImmortalMap(
-      size, AllocationType::kTrusted, read_only_roots().ir_regexp_data_map());
-  DisallowGarbageCollection no_gc;
-  Tagged<IrRegExpData> instance = TrustedCast<IrRegExpData>(result);
-  // TODO(mbid,v8:10765): At the moment the ExperimentalRegExpData is just an
-  // alias of IrRegExpData, with most fields set to some default/uninitialized
-  // value. This is because EXPERIMENTAL and IRREGEXP regexps take the same code
-  // path in `RegExpExecInternal`, which reads off various fields from this
-  // struct. `RegExpExecInternal` should probably distinguish between
-  // EXPERIMENTAL and IRREGEXP, and then we can get rid of all the IRREGEXP only
-  // fields.
-  instance->InitAndPublish(isolate());
-  instance->set_type_tag(RegExpData::Type::EXPERIMENTAL);
-  instance->set_source(*source);
-  instance->set_flags(flags);
-  instance->clear_latin1_code();
-  instance->clear_uc16_code();
-  instance->clear_latin1_bytecode();
-  instance->clear_uc16_bytecode();
-  instance->set_capture_name_map(Smi::FromInt(JSRegExp::kUninitializedValue));
-  instance->set_max_register_count(JSRegExp::kUninitializedValue);
-  instance->set_capture_count(capture_count);
-  instance->set_ticks_until_tier_up(JSRegExp::kUninitializedValue);
-  instance->set_backtrack_limit(JSRegExp::kUninitializedValue);
-  instance->set_bit_field(0);
-  Tagged<RegExpDataWrapper> raw_wrapper = *wrapper;
-  instance->set_wrapper(raw_wrapper);
-  raw_wrapper->set_data(instance);
-  return direct_handle(instance, isolate());
-}
 
 DirectHandle<Object> Factory::GlobalConstantFor(DirectHandle<Name> name) {
   if (Name::Equals(isolate(), name, undefined_string())) {

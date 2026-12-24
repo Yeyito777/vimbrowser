@@ -55,17 +55,6 @@ class COMPONENT_EXPORT(UI_BASE_PREDICTION) LinearResampling
   bool AppliesResampleLatencyInternally() const override;
 
  private:
-  // Class to cache the Resample Latency to avoid its recalculation each frame.
-  class LatencyCalculator {
-   public:
-    base::TimeDelta GetResampleLatencyInternal(base::TimeDelta frame_interval);
-
-   private:
-    base::TimeDelta CalculateLatency();
-    base::TimeDelta resample_latency_;
-    base::TimeDelta frame_interval_;
-  };
-
   static constexpr size_t kNumEventsForResampling = 2;
 
   // Store the last events received
@@ -73,8 +62,6 @@ class COMPONENT_EXPORT(UI_BASE_PREDICTION) LinearResampling
 
   // Store the current delta time between the last 2 events
   base::TimeDelta events_dt_;
-
-  mutable LatencyCalculator latency_calculator_;
 };
 
 }  // namespace ui

@@ -194,16 +194,8 @@ class GeolocationProviderImpl
       low_accuracy_callbacks_;
 
   bool user_did_opt_into_location_services_ = false;
-  // When the `kApproximateGeolocationPermission` feature is disabled, this
-  // field stores the most recent geoposition result, which is shared among all
-  // clients.
+  // The most recent result, shared by all clients.
   mojom::GeopositionResultPtr result_;
-  // When the `kApproximateGeolocationPermission` feature is enabled, these
-  // fields store the most recent high and low accuracy geoposition results
-  // respectively. This ensures that callbacks registered with a specific
-  // accuracy level receive the correct location updates.
-  mojom::GeopositionResultPtr high_accuracy_result_;
-  mojom::GeopositionResultPtr low_accuracy_result_;
 
   // True only in testing, where we want to use a custom position.
   bool ignore_location_updates_ = false;

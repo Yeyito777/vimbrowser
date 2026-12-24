@@ -50,7 +50,6 @@ source_set("tracked") {
   ]
 
   deps = [
-    ":features",
     "//base",
     "//build:branding_buildflags",
     "//components/os_crypt/async/browser",
@@ -64,15 +63,4 @@ source_set("tracked") {
   if (is_mac) {
     frameworks = [ "IOKit.framework" ]
   }
-}
-
-source_set("features") {
-  sources = [
-    "features.cc",
-    "features.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [ "//base" ]
 }

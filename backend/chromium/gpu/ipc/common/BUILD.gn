@@ -209,7 +209,6 @@ mojom("interfaces") {
     "constants.mojom",
     "context_result.mojom",
     "context_type.mojom",
-    "device_perf_info.mojom",
     "exported_shared_image.mojom",
     "gpu_disk_cache_type.mojom",
     "gpu_feature_info.mojom",
@@ -298,20 +297,6 @@ mojom("interfaces") {
       ]
       traits_headers = [ "context_result_mojom_traits.h" ]
       traits_public_deps = [ "//gpu/command_buffer/common" ]
-    },
-    {
-      types = [
-        {
-          mojom = "gpu.mojom.DevicePerfInfo"
-          cpp = "::gpu::DevicePerfInfo"
-        },
-        {
-          mojom = "gpu.mojom.HasDiscreteGpu"
-          cpp = "::gpu::HasDiscreteGpu"
-        },
-      ]
-      traits_sources = []
-      traits_headers = [ "device_perf_info_mojom_traits.h" ]
     },
     {
       types = [

@@ -182,7 +182,6 @@ namespace compiler {
 class NodeObserver;
 class PerIsolateCompilerCache;
 namespace turboshaft {
-class WasmRevecVerifier;
 }  // namespace turboshaft
 }  // namespace compiler
 
@@ -2443,17 +2442,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
                                        v8::ExceptionContext callback_kind);
   void SetExceptionPropagationCallback(ExceptionPropagationCallback callback);
 
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  void set_wasm_revec_verifier_for_test(
-      compiler::turboshaft::WasmRevecVerifier* verifier) {
-    wasm_revec_verifier_for_test_ = verifier;
-  }
-
-  compiler::turboshaft::WasmRevecVerifier* wasm_revec_verifier_for_test()
-      const {
-    return wasm_revec_verifier_for_test_;
-  }
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
   bool IsFrozen() const { return is_frozen_; }
 
@@ -2953,10 +2941,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   AllocateCrashKeyStringCallback allocate_crash_key_string_callback_;
   SetCrashKeyStringCallback set_crash_key_string_callback_;
 
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  compiler::turboshaft::WasmRevecVerifier* wasm_revec_verifier_for_test_ =
-      nullptr;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
   // Delete new/delete operators to ensure that Isolate::New() and
   // Isolate::Delete() are used for Isolate creation and deletion.

@@ -110,10 +110,6 @@ class PLATFORM_EXPORT ThreadState final {
   void CollectAllGarbageForTesting(
       StackState stack_state = StackState::kNoHeapPointers);
 
-  // Perform stop-the-world garbage collection in young generation for testing.
-  void CollectGarbageInYoungGenerationForTesting(
-      StackState stack_state = StackState::kNoHeapPointers);
-
   void EnableDetachedGarbageCollectionsForTesting();
 
   // Transfers ownership of a CppHeap back to ThreadState on Isolate teardown.

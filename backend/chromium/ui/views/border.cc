@@ -55,25 +55,18 @@ void SolidSidedBorder::Paint(const View& view, gfx::Canvas* canvas) {
   gfx::RectF scaled_bounds;
   gfx::InsetsF insets_in_pixels;
 
-  if (view.GetPaintScaleType() == PaintInfo::ScaleType::kUniformScaling) {
-    // Undo DSF so that we can be sure to draw an integral number of pixels for
-    // the border. Integral scale factors should be unaffected by this, but for
-    // fractional scale factors this ensures sharp lines.
-    const float dsf = canvas->UndoDeviceScaleFactor();
+  // Undo DSF so that we can be sure to draw an integral number of pixels for
+  // the border. Integral scale factors should be unaffected by this, but for
+  // fractional scale factors this ensures sharp lines.
+  const float dsf = canvas->UndoDeviceScaleFactor();
 
-    // Use the layer's specific DSF if available, otherwise fallback to the
-    // canvas DSF we just undid.
-    const float bounds_dsf =
-        view.layer() ? view.layer()->device_scale_factor() : dsf;
+  // Use the layer's specific DSF if available, otherwise fallback to the
+  // canvas DSF we just undid.
+  const float bounds_dsf =
+      view.layer() ? view.layer()->device_scale_factor() : dsf;
 
-    scaled_bounds = gfx::ConvertRectToPixels(view.GetLocalBounds(), bounds_dsf);
-    insets_in_pixels = gfx::ConvertInsetsToPixels(insets_, dsf);
-  } else {
-    // PixelCanvasRecording handles scaling, so we use the logical coordinates
-    // directly.
-    scaled_bounds = gfx::RectF(view.GetLocalBounds());
-    insets_in_pixels = gfx::InsetsF(insets_);
-  }
+  scaled_bounds = gfx::ConvertRectToPixels(view.GetLocalBounds(), bounds_dsf);
+  insets_in_pixels = gfx::ConvertInsetsToPixels(insets_, dsf);
 
   scaled_bounds.Inset(insets_in_pixels);
   gfx::Rect clip_bounds = ToEnclosedRect(scaled_bounds);

@@ -4532,11 +4532,8 @@ void StyleEngine::UpdateColorSchemeBackground(bool color_scheme_changed) {
         mojom::blink::ColorScheme::kLight;
     if (auto* root_element = GetDocument().documentElement()) {
       if (const ComputedStyle* style = root_element->GetComputedStyle()) {
-        root_color_scheme = style->UsedColorScheme();
-        if (RuntimeEnabledFeatures::
-                AboutBlankPageRespectsDarkModeOnUserActionEnabled()) {
-          root_color_scheme = AdjustAboutBlankColorScheme(root_color_scheme);
-        }
+        root_color_scheme =
+            AdjustAboutBlankColorScheme(style->UsedColorScheme());
       } else if (SupportsDarkColorScheme()) {
         root_color_scheme = mojom::blink::ColorScheme::kDark;
       }

@@ -56,7 +56,6 @@
 #include "ui/gfx/selection_bound.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/strings/grit/ui_strings.h"
-#include "ui/touch_selection/touch_selection_metrics.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/accessibility/views_utilities_aura.h"
 #include "ui/views/animation/ink_drop.h"
@@ -79,7 +78,6 @@
 #include "ui/views/style/typography_provider.h"
 #include "ui/views/touchui/touch_selection_controller.h"
 #include "ui/views/views_delegate.h"
-#include "ui/views/views_features.h"
 #include "ui/views/widget/widget.h"
 #include "ui/wm/core/coordinate_conversion.h"
 
@@ -175,7 +173,7 @@ bool IsControlKeyModifier(int flags) {
 // Control-modified key combination, but we cannot extend it to other platforms
 // as Control has different meanings and behaviors.
 // https://crrev.com/2580483002/#msg46
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   return flags & ui::EF_CONTROL_DOWN;
 #else
   return false;
@@ -846,17 +844,9 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
     case ui::EventType::kGestureTap: {
       RequestFocusForGesture(event->details());
       if (controller_ && controller_->HandleGestureEvent(this, *event)) {
-        StopSelectionDragging();
         event->SetHandled();
         return;
       }
-      if (HandleGestureForSelectionDragging(event)) {
-        return;
-      }
-      const size_t tap_pos =
-          GetRenderText()->FindCursorPosition(event->location()).caret_pos();
-      const bool should_toggle_menu = event->details().tap_count() == 1 &&
-                                      GetSelectedRange() == gfx::Range(tap_pos);
       if (event->details().tap_count() == 1) {
         // If tap is on the selection and touch handles are not present,
         // handles should be shown without changing selection. Otherwise,
@@ -877,18 +867,7 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
         OnAfterUserAction();
       }
       CreateTouchSelectionControllerAndNotifyIt();
-      if (touch_selection_controller_ && should_toggle_menu) {
-        touch_selection_controller_->ToggleQuickMenu();
-      }
       event->SetHandled();
-      break;
-    }
-    case ui::EventType::kGestureTapDown: {
-      if (HasFocus()) {
-        if (HandleGestureForSelectionDragging(event)) {
-          return;
-        }
-      }
       break;
     }
     case ui::EventType::kGestureLongPress:
@@ -898,8 +877,7 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
         // menu will be shown. Event is not marked as handled to let Views
         // handle drag-drop or context menu.
         DestroyTouchSelection();
-        StopSelectionDragging();
-        initiating_drag_ = ::features::IsTouchDragAndDropEnabled();
+        initiating_drag_ = false;
         break;
       } else {
         // If long-press happens outside selection, select word and try to
@@ -908,10 +886,6 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
         SelectWordAt(event->location());
         OnAfterUserAction();
         CreateTouchSelectionControllerAndNotifyIt();
-
-        if (HandleGestureForSelectionDragging(event)) {
-          return;
-        }
 
         // If touch selection is activated, mark the event as handled so that
         // the regular context menu is not shown.
@@ -922,9 +896,6 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
       }
       break;
     case ui::EventType::kGestureLongTap:
-      if (HandleGestureForSelectionDragging(event)) {
-        return;
-      }
       // If touch selection is enabled, the context menu on long tap will be
       // shown by the |touch_selection_controller_|, hence we mark the event
       // handled so Views does not try to show context menu on it.
@@ -934,26 +905,18 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
       break;
     case ui::EventType::kGestureScrollBegin:
       if (HasFocus()) {
-        if (HandleGestureForSelectionDragging(event)) {
-          return;
-        }
         OnGestureScrollBegin(event->location().x());
         event->SetHandled();
       }
       break;
     case ui::EventType::kGestureScrollUpdate:
       if (HasFocus()) {
-        if (HandleGestureForSelectionDragging(event)) {
-          return;
-        }
         GestureScroll(event->location().x());
         event->SetHandled();
       }
       break;
     case ui::EventType::kGestureScrollEnd:
-    case ui::EventType::kScrollFlingStart: {
-      const bool gesture_handled = HandleGestureForSelectionDragging(event);
-      CHECK(!gesture_handled);
+    case ui::EventType::kScrollFlingStart:
       if (HasFocus()) {
         if (show_touch_handles_after_scroll_) {
           CreateTouchSelectionControllerAndNotifyIt();
@@ -962,12 +925,6 @@ void Textfield::OnGestureEvent(ui::GestureEvent* event) {
         event->SetHandled();
       }
       break;
-    }
-    case ui::EventType::kGestureEnd: {
-      const bool gesture_handled = HandleGestureForSelectionDragging(event);
-      CHECK(!gesture_handled);
-      break;
-    }
     default:
       return;
   }
@@ -1089,53 +1046,7 @@ void Textfield::OnDragDone() {
   drop_cursor_visible_ = false;
 }
 
-void Textfield::OnAccessibilityInitializing(ui::AXNodeData* data) {
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  // TODO(crbug.com/40933356): Add support for multiline textfields.
-  if (::ui::AXPlatform::GetInstance().IsUiaProviderEnabled() &&
-      !GetRenderText()->multiline()) {
-    ax_value_used_to_compute_offsets_ = GetRenderText()->GetDisplayText();
-
-    data->AddIntListAttribute(ax::mojom::IntListAttribute::kCharacterOffsets,
-                              ComputeTextOffsets(GetRenderText()));
-    WordBoundaries boundaries = ComputeWordBoundaries(GetText());
-    data->AddIntListAttribute(ax::mojom::IntListAttribute::kWordStarts,
-                              boundaries.starts);
-    data->AddIntListAttribute(ax::mojom::IntListAttribute::kWordEnds,
-                              boundaries.ends);
-  }
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-}
-
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-void Textfield::UpdateAccessibleTextOffsetsIfNeeded() {
-  bool should_update =
-      ax_value_used_to_compute_offsets_ != GetRenderText()->GetDisplayText();
-  if (::ui::AXPlatform::GetInstance().IsUiaProviderEnabled() &&
-      GetViewAccessibility().is_initialized() && should_update) {
-    GetViewAccessibility().ClearTextOffsets();
-
-    RefreshAccessibleTextOffsets();
-    ax_value_used_to_compute_offsets_ = GetRenderText()->GetDisplayText();
-  }
-}
-
-void Textfield::RefreshAccessibleTextOffsets() {
-  DCHECK(::ui::AXPlatform::GetInstance().IsUiaProviderEnabled());
-  DCHECK(GetViewAccessibility().is_initialized());
-  // TODO(crbug.com/40933356): Add support for multiline textfields.
-  if (GetRenderText()->multiline()) {
-    return;
-  }
-
-  GetViewAccessibility().SetCharacterOffsets(
-      ComputeTextOffsets(GetRenderText()));
-
-  WordBoundaries boundaries = ComputeWordBoundaries(GetText());
-  GetViewAccessibility().SetWordStarts(boundaries.starts);
-  GetViewAccessibility().SetWordEnds(boundaries.ends);
-}
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
+void Textfield::OnAccessibilityInitializing(ui::AXNodeData* data) {}
 
 bool Textfield::HandleAccessibleAction(const ui::AXActionData& action_data) {
   if (action_data.action == ax::mojom::Action::kSetSelection) {
@@ -1298,9 +1209,7 @@ void Textfield::WriteDragDataForView(View* sender,
                       ? SK_ColorTRANSPARENT
                       : GetBackgroundColor();
   label.Paint(PaintInfo::CreateRootPaintInfo(
-      ui::CanvasPainter(&bitmap, label.size(), raster_scale, color,
-                        GetWidget()->GetCompositor()->is_pixel_canvas())
-          .context(),
+      ui::CanvasPainter(&bitmap, label.size(), raster_scale, color).context(),
       label.size()));
   constexpr gfx::Vector2d kOffset(-15, 0);
   gfx::ImageSkia image = gfx::ImageSkia::CreateFromBitmap(bitmap, raster_scale);
@@ -1371,118 +1280,15 @@ void Textfield::MoveRangeSelectionExtent(const gfx::Point& extent) {
   }
 
   gfx::RenderText* render_text = GetRenderText();
-  if (!::features::IsTouchTextEditingRedesignEnabled()) {
-    gfx::SelectionModel base_caret =
-        render_text->GetSelectionModelForSelectionStart();
-    gfx::SelectionModel extent_caret = render_text->FindCursorPosition(extent);
-    gfx::SelectionModel selection_model(
-        gfx::Range(base_caret.caret_pos(), extent_caret.caret_pos()),
-        extent_caret.caret_affinity());
+  gfx::SelectionModel base_caret =
+      render_text->GetSelectionModelForSelectionStart();
+  gfx::SelectionModel extent_caret = render_text->FindCursorPosition(extent);
+  gfx::SelectionModel selection_model(
+      gfx::Range(base_caret.caret_pos(), extent_caret.caret_pos()),
+      extent_caret.caret_affinity());
 
-    OnBeforeUserAction();
-    SelectSelectionModel(selection_model);
-    OnAfterUserAction();
-    return;
-  }
-
-  const gfx::Range selection = GetSelectedRange();
-  const gfx::SelectionModel cursor_position_at_old_extent =
-      render_text->FindCursorPosition(selection_extent_);
-  const gfx::SelectionModel cursor_position_at_new_extent =
-      render_text->FindCursorPosition(extent);
-
-  if (render_text->GetLineContainingCaret(cursor_position_at_old_extent) !=
-      render_text->GetLineContainingCaret(cursor_position_at_new_extent)) {
-    // Reset the offset if a line change has occurred.
-    extent_offset_x_ = 0;
-  } else {
-    // Otherwise, if the extent has moved in the direction of the offset, reduce
-    // the amount of offset.
-    const int dx = extent.x() - selection_extent_.x();
-    if (extent_offset_x_ > 0 && dx > 0) {
-      extent_offset_x_ = std::max(0, extent_offset_x_ - dx);
-    } else if (extent_offset_x_ < 0 && dx < 0) {
-      extent_offset_x_ = std::min(0, extent_offset_x_ - dx);
-    }
-  }
-
-  const gfx::Point old_extent_with_offset =
-      selection_extent_ + gfx::Vector2d(extent_offset_x_, 0);
-  const size_t caret_pos_at_old_extent_with_offset =
-      render_text->FindCursorPosition(old_extent_with_offset).caret_pos();
-  gfx::Point new_extent_with_offset =
-      extent + gfx::Vector2d(extent_offset_x_, 0);
-  size_t caret_pos_at_new_extent_with_offset =
-      render_text->FindCursorPosition(new_extent_with_offset).caret_pos();
-
-  // Determine whether we need to switch between character and word
-  // granularity and update the offset again if necessary.
-  if (break_type_ == gfx::CHARACTER_BREAK) {
-    // Switch to word granularity only after the selection has expanded past a
-    // word boundary. This ensures that the selection can be adjusted by
-    // character within a word after the selection has shrunk.
-    const bool selection_expanding =
-        selection.is_reversed() ? caret_pos_at_new_extent_with_offset <
-                                      caret_pos_at_old_extent_with_offset
-                                : caret_pos_at_new_extent_with_offset >
-                                      caret_pos_at_old_extent_with_offset;
-    const gfx::Range nearest_word_boundaries =
-        render_text->ExpandRangeToWordBoundary(selection);
-    const bool extent_moved_past_next_word_boundary =
-        caret_pos_at_new_extent_with_offset <=
-            nearest_word_boundaries.GetMin() ||
-        caret_pos_at_new_extent_with_offset >= nearest_word_boundaries.GetMax();
-    if (selection_expanding && extent_moved_past_next_word_boundary) {
-      break_type_ = gfx::WORD_BREAK;
-      extent_offset_x_ = 0;
-    }
-  } else {
-    const bool selection_shrinking =
-        selection.is_reversed() ? caret_pos_at_new_extent_with_offset >
-                                      caret_pos_at_old_extent_with_offset
-                                : caret_pos_at_new_extent_with_offset <
-                                      caret_pos_at_old_extent_with_offset;
-    if (selection_shrinking) {
-      break_type_ = gfx::CHARACTER_BREAK;
-      const gfx::Rect cursor_bounds =
-          render_text->GetCursorBounds(GetSelectionModel(), true);
-      extent_offset_x_ =
-          cursor_bounds.CenterPoint().x() - selection_extent_.x();
-    }
-  }
-  selection_extent_ = extent;
-  new_extent_with_offset = extent + gfx::Vector2d(extent_offset_x_, 0);
-  caret_pos_at_new_extent_with_offset =
-      render_text->FindCursorPosition(new_extent_with_offset).caret_pos();
-
-  size_t end = caret_pos_at_new_extent_with_offset;
-  if (break_type_ == gfx::WORD_BREAK) {
-    // Move the selection end to the nearest word boundary.
-    const gfx::Range nearest_word_boundaries =
-        render_text->ExpandRangeToWordBoundary(gfx::Range(end));
-    DCHECK_GE(end, nearest_word_boundaries.start());
-    DCHECK_LE(end, nearest_word_boundaries.end());
-    end = end - nearest_word_boundaries.start() <
-                  nearest_word_boundaries.end() - end
-              ? nearest_word_boundaries.start()
-              : nearest_word_boundaries.end();
-  }
-
-  // No need to update the selection if the end is still the same.
-  if (end == selection.end()) {
-    return;
-  }
-
-  const size_t start = selection.start();
-  // Don't let the selection become empty.
-  if (start == end) {
-    return;
-  }
-
-  const gfx::LogicalCursorDirection affinity =
-      start > end ? gfx::CURSOR_FORWARD : gfx::CURSOR_BACKWARD;
   OnBeforeUserAction();
-  SelectSelectionModel(gfx::SelectionModel(gfx::Range(start, end), affinity));
+  SelectSelectionModel(selection_model);
   OnAfterUserAction();
 }
 
@@ -1502,10 +1308,6 @@ void Textfield::SelectBetweenCoordinates(const gfx::Point& base,
   OnBeforeUserAction();
   SelectSelectionModel(selection);
   OnAfterUserAction();
-
-  selection_extent_ = extent;
-  extent_offset_x_ = 0;
-  break_type_ = gfx::CHARACTER_BREAK;
 }
 
 void Textfield::GetSelectionEndPoints(gfx::SelectionBound* anchor,
@@ -1546,12 +1348,6 @@ gfx::Rect Textfield::GetBounds() {
 
 gfx::NativeView Textfield::GetNativeView() const {
   return GetWidget()->GetNativeView();
-}
-
-bool Textfield::IsSelectionDragging() const {
-  return selection_dragging_state_ == SelectionDraggingState::kDraggingCursor ||
-         selection_dragging_state_ ==
-             SelectionDraggingState::kDraggingSelectionExtent;
 }
 
 void Textfield::ConvertPointToScreen(gfx::Point* point) {
@@ -1631,15 +1427,6 @@ void Textfield::ExecuteCommand(int command_id, int event_flags) {
 
   Textfield::ExecuteTextEditCommand(
       GetTextEditCommandFromMenuCommand(command_id, HasSelection()));
-
-  if (::features::IsTouchTextEditingRedesignEnabled() &&
-      (event_flags & ui::EF_FROM_TOUCH) &&
-      (command_id ==
-           std::to_underlying(ui::TouchEditable::MenuCommands::kSelectAll) ||
-       command_id ==
-           std::to_underlying(ui::TouchEditable::MenuCommands::kSelectWord))) {
-    CreateTouchSelectionControllerAndNotifyIt();
-  }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2063,7 +1850,7 @@ bool Textfield::ShouldDoLearning() {
   return false;
 }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 // TODO(crbug.com/41452689): Implement this method to support Korean IME
 // reconversion feature on native text fields (e.g. find bar).
 bool Textfield::SetCompositionFromExistingText(
@@ -2537,7 +2324,7 @@ ui::TextEditCommand Textfield::GetCommandForKeyEvent(
       if (!control) {
         return ui::TextEditCommand::DELETE_BACKWARD;
       }
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
       // Only erase by line break on Linux and ChromeOS.
       if (shift) {
         return ui::TextEditCommand::DELETE_TO_BEGINNING_OF_LINE;
@@ -2545,7 +2332,7 @@ ui::TextEditCommand Textfield::GetCommandForKeyEvent(
 #endif
       return ui::TextEditCommand::DELETE_WORD_BACKWARD;
     case ui::VKEY_DELETE:
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
       // Only erase by line break on Linux and ChromeOS.
       if (shift && control) {
         return ui::TextEditCommand::DELETE_TO_END_OF_LINE;
@@ -2788,10 +2575,6 @@ void Textfield::UpdateAccessibleValue() {
   } else {
     GetViewAccessibility().SetValue(GetText());
   }
-
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  UpdateAccessibleTextOffsetsIfNeeded();
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
 }
 
 void Textfield::SetCursorColor(SkColor color) {
@@ -3258,158 +3041,6 @@ void Textfield::GestureScroll(int drag_location_x) {
       drag_start_display_offset_ + drag_location_x - drag_start_location_x_;
   GetRenderText()->SetDisplayOffset(new_display_offset);
   SchedulePaint();
-}
-
-bool Textfield::HandleGestureForSelectionDragging(ui::GestureEvent* event) {
-  if (!::features::IsTouchTextEditingRedesignEnabled()) {
-    return false;
-  }
-
-  switch (event->type()) {
-    case ui::EventType::kGestureTap:
-      if (selection_dragging_state_ != SelectionDraggingState::kNone) {
-        // Selection has already been set in preceding events, so we can just
-        // cancel selection dragging and show touch handles without changing the
-        // selection.
-        StopSelectionDragging();
-        CreateTouchSelectionControllerAndNotifyIt();
-        event->SetHandled();
-        return true;
-      }
-      return false;
-    case ui::EventType::kGestureTapDown:
-      if (event->details().tap_down_count() == 1) {
-        selection_dragging_state_ = SelectionDraggingState::kNone;
-        return false;
-      } else if (event->details().tap_down_count() == 2) {
-        OnBeforeUserAction();
-        SelectWordAt(event->location());
-        OnAfterUserAction();
-        selection_dragging_state_ = SelectionDraggingState::kSelectedWord;
-        selection_drag_type_ = ui::TouchSelectionDragType::kDoublePressDrag;
-      } else if (event->details().tap_down_count() == 3) {
-        OnBeforeUserAction();
-        SelectAll(false);
-        OnAfterUserAction();
-        selection_dragging_state_ = SelectionDraggingState::kSelectedAll;
-      }
-      DestroyTouchSelection();
-      event->SetHandled();
-      return true;
-    case ui::EventType::kGestureLongPress:
-      selection_dragging_state_ = SelectionDraggingState::kSelectedWord;
-      selection_drag_type_ = ui::TouchSelectionDragType::kLongPressDrag;
-      DestroyTouchSelection();
-      event->SetHandled();
-      return true;
-    case ui::EventType::kGestureLongTap:
-      if (selection_dragging_state_ != SelectionDraggingState::kNone) {
-        StopSelectionDragging();
-        CreateTouchSelectionControllerAndNotifyIt();
-        event->SetHandled();
-        return true;
-      }
-      return false;
-    case ui::EventType::kGestureScrollBegin:
-      // Only start selection dragging if scrolling with one touch point.
-      if (event->details().touch_points() == 1 &&
-          StartSelectionDragging(*event)) {
-        CreateTouchSelectionControllerAndNotifyIt();
-        show_touch_handles_after_scroll_ = true;
-        event->SetHandled();
-        return true;
-      }
-      StopSelectionDragging();
-      return false;
-    case ui::EventType::kGestureScrollUpdate:
-      // Switch from selection dragging to default scrolling behaviour if scroll
-      // update has multiple touch points.
-      if (IsSelectionDragging() && event->details().touch_points() > 1) {
-        StopSelectionDragging();
-        OnGestureScrollBegin(event->location().x());
-        return false;
-      } else if (selection_dragging_state_ ==
-                 SelectionDraggingState::kDraggingSelectionExtent) {
-        MoveRangeSelectionExtent(event->location() +
-                                 selection_dragging_offset_);
-        event->SetHandled();
-        return true;
-      } else if (selection_dragging_state_ ==
-                 SelectionDraggingState::kDraggingCursor) {
-        MoveCursorTo(event->location(), false);
-        event->SetHandled();
-        return true;
-      }
-      return false;
-    case ui::EventType::kGestureScrollEnd:
-    case ui::EventType::kScrollFlingStart:
-    case ui::EventType::kGestureEnd:
-      StopSelectionDragging();
-      return false;
-    default:
-      return false;
-  }
-}
-
-bool Textfield::StartSelectionDragging(const ui::GestureEvent& event) {
-  DCHECK_EQ(event.type(), ui::EventType::kGestureScrollBegin);
-
-  const float delta_x = event.details().scroll_x_hint();
-  const float delta_y = event.details().scroll_y_hint();
-  if (selection_dragging_state_ == SelectionDraggingState::kSelectedWord) {
-    gfx::RenderText* render_text = GetRenderText();
-    gfx::SelectionModel start_sel =
-        render_text->GetSelectionModelForSelectionStart();
-    const gfx::SelectionModel& sel = render_text->selection_model();
-    gfx::Point selection_start =
-        render_text->GetCursorBounds(start_sel, true).CenterPoint();
-    gfx::Point selection_end =
-        render_text->GetCursorBounds(sel, true).CenterPoint();
-
-    gfx::LogicalCursorDirection drag_direction = gfx::CURSOR_FORWARD;
-    if (std::fabs(delta_y) > std::fabs(delta_x)) {
-      // If the initial dragging motion is up/down, extend the selection
-      // backwards/forwards.
-      drag_direction = delta_y < 0 ? gfx::CURSOR_BACKWARD : gfx::CURSOR_FORWARD;
-    } else {
-      // Otherwise, extend the selection in the direction of horizontal
-      // movement.
-      drag_direction = delta_x * (selection_end.x() - selection_start.x()) < 0
-                           ? gfx::CURSOR_BACKWARD
-                           : gfx::CURSOR_FORWARD;
-    }
-
-    gfx::Point base =
-        drag_direction == gfx::CURSOR_FORWARD ? selection_start : selection_end;
-    gfx::Point extent =
-        drag_direction == gfx::CURSOR_FORWARD ? selection_end : selection_start;
-    SelectBetweenCoordinates(base, extent);
-
-    selection_dragging_offset_ = extent - event.location();
-    selection_dragging_state_ =
-        SelectionDraggingState::kDraggingSelectionExtent;
-    return true;
-  } else if (selection_dragging_state_ == SelectionDraggingState::kNone &&
-             std::fabs(delta_x) >= std::fabs(delta_y)) {
-    // If a horizontal dragging gesture begins while the cursor is present (i.e.
-    // empty selection), use the gesture to move the cursor. Temporarily destroy
-    // the touch selection controller so that the touch handles don't appear in
-    // the wrong spot before the cursor is moved.
-    DestroyTouchSelection();
-    MoveCursorTo(event.location(), false);
-    selection_dragging_state_ = SelectionDraggingState::kDraggingCursor;
-    selection_drag_type_ = ui::TouchSelectionDragType::kCursorDrag;
-    return true;
-  }
-  return false;
-}
-
-void Textfield::StopSelectionDragging() {
-  if (IsSelectionDragging() && selection_drag_type_.has_value()) {
-    ui::RecordTouchSelectionDrag(selection_drag_type_.value());
-  }
-  selection_dragging_state_ = SelectionDraggingState::kNone;
-  selection_drag_type_ = std::nullopt;
 }
 
 void Textfield::UpdateAccessibleDefaultActionVerb() {

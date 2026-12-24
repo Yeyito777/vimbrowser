@@ -76,8 +76,7 @@ void FederatedIdentityApiPermissionContext::RecordDismissAndEmbargo(
         ContentSettingsType::FEDERATED_IDENTITY_API, CONTENT_SETTING_DEFAULT);
   }
   permission_autoblocker_->RecordDismissAndEmbargo(
-      rp_embedder_url, ContentSettingsType::FEDERATED_IDENTITY_API,
-      /*dismissed_prompt_was_quiet=*/false);
+      rp_embedder_url, ContentSettingsType::FEDERATED_IDENTITY_API);
 }
 
 void FederatedIdentityApiPermissionContext::RemoveEmbargoAndResetCounts(

@@ -35,7 +35,6 @@ action("process_json") {
   args = [
     "--output-dir",
     rebase_path("$target_gen_dir", root_build_dir),
-    "--skip-testing-data",
     "--os-filter",
   ]
   if (is_mac) {
@@ -69,8 +68,6 @@ action("workaround_list") {
 
 component("config") {
   sources = [
-    "device_perf_info.cc",
-    "device_perf_info.h",
     "gpu_blocklist.cc",
     "gpu_blocklist.h",
     "gpu_config_export.h",

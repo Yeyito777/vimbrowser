@@ -119,9 +119,7 @@ ScriptPromise<Blob> ClipboardItem::getType(ScriptState* script_state,
                                            ExceptionState& exception_state) {
   for (const auto& item : representations_) {
     if (type == item.first) {
-      if (RuntimeEnabledFeatures::ClipboardItemGetTypeCounterEnabled()) {
-        CaptureTelemetry(ExecutionContext::From(script_state), type);
-      }
+      CaptureTelemetry(ExecutionContext::From(script_state), type);
 
       return item.second.Unwrap().Then(
           script_state,

@@ -10,7 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "build/build_config.h"
 #include "constants/annotation_common.h"
 #include "constants/annotation_flags.h"
 #include "core/fpdfapi/page/cpdf_form.h"
@@ -207,12 +206,6 @@ RetainPtr<CPDF_Stream> GetAnnotAP(CPDF_Dictionary* pAnnotDict,
                                   CPDF_Annot::AppearanceMode eMode) {
   DCHECK(pAnnotDict);
   return GetAnnotAPInternal(pAnnotDict, eMode, true);
-}
-
-RetainPtr<CPDF_Stream> GetAnnotAPNoFallback(CPDF_Dictionary* pAnnotDict,
-                                            CPDF_Annot::AppearanceMode eMode) {
-  DCHECK(pAnnotDict);
-  return GetAnnotAPInternal(pAnnotDict, eMode, false);
 }
 
 CPDF_Form* CPDF_Annot::GetAPForm(CPDF_Page* pPage, AppearanceMode mode) {
@@ -524,14 +517,7 @@ void CPDF_Annot::DrawBorder(CFX_RenderDevice* pDevice,
     return;
   }
 
-#if BUILDFLAG(IS_WIN)
-  bool is_printing = pDevice->GetDeviceType() == DeviceType::kPrinter;
-  if (is_printing && (annot_flags & pdfium::annotation_flags::kPrint) == 0) {
-    return;
-  }
-#else
   const bool is_printing = false;
-#endif
 
   if (!is_printing && (annot_flags & pdfium::annotation_flags::kNoView)) {
     return;

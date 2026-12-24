@@ -12,9 +12,6 @@
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/permissions/features.h"
-#include "components/permissions/permission_request_enums.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permissions_client.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 
@@ -34,11 +31,6 @@ class ChromePermissionsClient : public permissions::PermissionsClient {
       content::BrowserContext* browser_context) override;
   scoped_refptr<content_settings::CookieSettings> GetCookieSettings(
       content::BrowserContext* browser_context) override;
-  permissions::OriginKeyedPermissionActionService*
-  GetOriginKeyedPermissionActionService(
-      content::BrowserContext* browser_context) override;
-  permissions::PermissionActionsHistory* GetPermissionActionsHistory(
-      content::BrowserContext* browser_context) override;
   permissions::PermissionDecisionAutoBlocker* GetPermissionDecisionAutoBlocker(
       content::BrowserContext* browser_context) override;
   permissions::ObjectPermissionContextBase* GetChooserContext(
@@ -51,35 +43,8 @@ class ChromePermissionsClient : public permissions::PermissionsClient {
       std::vector<std::pair<url::Origin, bool>>* urls) override;
   bool IsCookieDeletionDisabled(content::BrowserContext* browser_context,
                                 const GURL& origin) override;
-  void GetUkmSourceId(ContentSettingsType permission_type,
-                      content::BrowserContext* browser_context,
-                      content::RenderFrameHost* render_frame_host,
-                      const GURL& requesting_origin,
-                      GetUkmSourceIdCallback callback) override;
   permissions::IconId GetOverrideIconId(
       permissions::RequestType request_type) override;
-  std::vector<std::unique_ptr<permissions::PermissionUiSelector>>
-  CreatePermissionUiSelectors(
-      content::BrowserContext* browser_context) override;
-
-#if !BUILDFLAG(IS_ANDROID)
-  permissions::PermissionIgnoredReason DetermineIgnoreReason(
-      content::WebContents* web_contents) override;
-#endif
-
-  void OnPromptResolved(
-      const permissions::PermissionRequest* request,
-      permissions::PermissionAction action,
-      const PromptOptions& prompt_options,
-      permissions::PermissionPromptDisposition prompt_disposition,
-      permissions::PermissionPromptDispositionReason prompt_disposition_reason,
-      std::optional<QuietUiReason> quiet_ui_reason,
-      base::TimeDelta prompt_display_duration,
-      std::optional<
-          permissions::feature_params::PermissionElementPromptPosition>
-          pepc_prompt_position,
-      ContentSetting initial_permission_status,
-      content::WebContents* web_contents) override;
   std::optional<url::Origin> GetAutoApprovalOrigin(
       content::BrowserContext* browser_context) override;
   std::optional<permissions::PermissionAction> GetAutoApprovalStatus(

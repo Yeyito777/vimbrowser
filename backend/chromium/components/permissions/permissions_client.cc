@@ -7,8 +7,6 @@
 #include "base/functional/callback.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/permissions/permission_request_enums.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "content/public/browser/web_contents.h"
 
@@ -56,62 +54,12 @@ bool PermissionsClient::IsCookieDeletionDisabled(
   return false;
 }
 
-void PermissionsClient::GetUkmSourceId(
-    ContentSettingsType permission_type,
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* render_frame_host,
-    const GURL& requesting_origin,
-    GetUkmSourceIdCallback callback) {
-  std::move(callback).Run(std::nullopt);
-}
-
 IconId PermissionsClient::GetOverrideIconId(RequestType request_type) {
 #if BUILDFLAG(IS_ANDROID)
   return 0;
 #else
   return gfx::VectorIcon::EmptyIcon();
 #endif
-}
-
-std::vector<std::unique_ptr<PermissionUiSelector>>
-PermissionsClient::CreatePermissionUiSelectors(
-    content::BrowserContext* browser_context) {
-  return std::vector<std::unique_ptr<PermissionUiSelector>>();
-}
-
-void PermissionsClient::TriggerPromptHatsSurveyIfEnabled(
-    content::WebContents* web_contents,
-    permissions::RequestType request_type,
-    std::optional<permissions::PermissionAction> action,
-    permissions::PermissionPromptDisposition prompt_disposition,
-    permissions::PermissionPromptDispositionReason prompt_disposition_reason,
-    permissions::PermissionRequestGestureType gesture_type,
-    std::optional<base::TimeDelta> prompt_display_duration,
-    bool is_post_prompt,
-    const GURL& gurl,
-    std::optional<permissions::feature_params::PermissionElementPromptPosition>
-        pepc_prompt_position,
-    ContentSetting initial_permission_status,
-    base::OnceCallback<void()> hats_shown_callback,
-    PromptOptions prompt_options) {}
-
-void PermissionsClient::OnPromptResolved(
-    const PermissionRequest* request,
-    PermissionAction action,
-    const PromptOptions& prompt_options,
-    PermissionPromptDisposition prompt_disposition,
-    PermissionPromptDispositionReason prompt_disposition_reason,
-    std::optional<QuietUiReason> quiet_ui_reason,
-    base::TimeDelta prompt_display_duration,
-    std::optional<permissions::feature_params::PermissionElementPromptPosition>
-        pepc_prompt_position,
-    ContentSetting initial_permission_status,
-    content::WebContents* web_contents) {}
-
-std::optional<bool>
-PermissionsClient::HadThreeConsecutiveNotificationPermissionDenies(
-    content::BrowserContext* browser_context) {
-  return std::nullopt;
 }
 
 std::optional<url::Origin> PermissionsClient::GetAutoApprovalOrigin(
@@ -122,13 +70,6 @@ std::optional<url::Origin> PermissionsClient::GetAutoApprovalOrigin(
 std::optional<PermissionAction> PermissionsClient::GetAutoApprovalStatus(
     content::BrowserContext* browser_context,
     const GURL& origin) {
-  return std::nullopt;
-}
-
-std::optional<bool> PermissionsClient::HasPreviouslyAutoRevokedPermission(
-    content::BrowserContext* browser_context,
-    const GURL& origin,
-    ContentSettingsType permission) {
   return std::nullopt;
 }
 
@@ -148,11 +89,6 @@ std::optional<GURL> PermissionsClient::GetEmbeddingOriginOverride(
     const GURL& requesting_origin,
     content::WebContents* web_contents) {
   return std::nullopt;
-}
-
-permissions::PermissionIgnoredReason PermissionsClient::DetermineIgnoreReason(
-    content::WebContents* web_contents) {
-  return permissions::PermissionIgnoredReason::UNKNOWN;
 }
 
 #if BUILDFLAG(IS_ANDROID)

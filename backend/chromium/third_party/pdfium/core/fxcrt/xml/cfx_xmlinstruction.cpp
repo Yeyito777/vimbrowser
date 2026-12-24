@@ -29,14 +29,6 @@ void CFX_XMLInstruction::AppendData(const WideString& wsData) {
   target_data_.push_back(wsData);
 }
 
-bool CFX_XMLInstruction::IsOriginalXFAVersion() const {
-  return name_.EqualsASCII("originalXFAVersion");
-}
-
-bool CFX_XMLInstruction::IsAcrobat() const {
-  return name_.EqualsASCII("acrobat");
-}
-
 void CFX_XMLInstruction::Save(
     const RetainPtr<IFX_RetainableWriteStream>& pXMLStream) {
   if (name_.EqualsASCIINoCase("xml")) {

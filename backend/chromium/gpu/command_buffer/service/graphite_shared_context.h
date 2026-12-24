@@ -21,7 +21,6 @@ class SkTraceMemoryDump;
 namespace skgpu ::graphite {
 class BackendTexture;
 struct InsertRecordingInfo;
-class PrecompileContext;
 class Recorder;
 struct RecorderOptions;
 }  // namespace skgpu::graphite
@@ -30,12 +29,9 @@ namespace gpu {
 
 class GpuProcessShmCount;
 
-// This is a thread safe wrapper class to skgpu::graphite::Context. In order to
-// support multi-threading, locks are used to ensure thread safety in
-// skgpu::graphite::Context. All clients need to call the wrapper functions in
-// GraphiteSharedContext. Only GraphiteSharedContext can communicate with
-// skgpu::graphite::Context directly. If |is_thread_safe| is false, the locks
-// are equivalent to no-op.
+// Wraps skgpu::graphite::Context, which lives on the GPU main thread. All
+// clients need to call the wrapper functions here. Only GraphiteSharedContext
+// can communicate with skgpu::graphite::Context directly.
 class GPU_GLES2_EXPORT GraphiteSharedContext {
  public:
   using SkImageReadPixelsCallback = base::OnceCallback<
@@ -48,8 +44,6 @@ class GPU_GLES2_EXPORT GraphiteSharedContext {
   GraphiteSharedContext(
       std::unique_ptr<skgpu::graphite::Context> graphite_context,
       GpuProcessShmCount* use_shader_cache_shm_count,
-      bool is_thread_safe,
-      size_t max_pending_recordings,
       FlushCallback backend_flush_callback = FlushCallback(),
       MarkContextLostCallback mark_context_lost_callback =
           MarkContextLostCallback());
@@ -61,15 +55,11 @@ class GPU_GLES2_EXPORT GraphiteSharedContext {
 
   ~GraphiteSharedContext();
 
-  bool IsThreadSafe() const { return !!lock_; }
-
   // Wrapper function implementations for skgpu::graphite:Context
   skgpu::BackendApi backend() const;
 
   std::unique_ptr<skgpu::graphite::Recorder> makeRecorder(
       const skgpu::graphite::RecorderOptions& = {});
-
-  std::unique_ptr<skgpu::graphite::PrecompileContext> makePrecompileContext();
 
   bool insertRecording(const skgpu::graphite::InsertRecordingInfo& info);
   void submit(skgpu::graphite::SyncToCpu = skgpu::graphite::SyncToCpu::kNo);
@@ -160,9 +150,6 @@ class GPU_GLES2_EXPORT GraphiteSharedContext {
 
   void performDeferredCleanup(std::chrono::milliseconds msNotUsed);
 
-  // TODO(crbug.com/407874799): Some of the methods below (maybe above as well)
-  // may be safe to use without locks. Review and delete unneeded locks in
-  // those methods once we start to run with |is_thread_safe| set to true.
   size_t currentBudgetedBytes() const;
 
   size_t currentPurgeableBytes() const;
@@ -182,27 +169,14 @@ class GPU_GLES2_EXPORT GraphiteSharedContext {
   skgpu::GpuStatsFlags supportedGpuStats() const;
 
  private:
-  class AutoLock;
-
   bool InsertRecordingImpl(const skgpu::graphite::InsertRecordingInfo&);
   bool SubmitImpl(skgpu::graphite::SyncToCpu);
   void SubmitAndFlushBackendImpl(skgpu::graphite::SyncToCpu);
-
-  // The lock for protecting skgpu::graphite::Context.
-  // Valid only when |is_thread_safe| is set to true in Ctor.
-  mutable std::optional<base::Lock> lock_;
-
-  // This is the id of the thread where |lock_| is acquired, used for detecting
-  // recursive lock. |locked_thread_id_| is set to kInvalidThreadId when
-  // is_thread_safe is not enabled or when |lock_| is released.
-  mutable std::atomic<base::PlatformThreadId> locked_thread_id_{
-      base::kInvalidThreadId};
 
   const std::unique_ptr<skgpu::graphite::Context> graphite_context_;
 
   raw_ptr<GpuProcessShmCount> use_shader_cache_shm_count_ = nullptr;
 
-  const size_t max_pending_recordings_;
   size_t num_pending_recordings_ = 0;
 
   FlushCallback backend_flush_callback_;

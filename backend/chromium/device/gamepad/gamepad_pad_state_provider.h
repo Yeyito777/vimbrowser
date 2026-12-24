@@ -40,8 +40,7 @@ enum class GamepadSource {
   kWinMr,
   kOpenxr,
   kWinWgi,
-  kSimulated,
-  kMaxValue = kSimulated,
+  kMaxValue = kWinWgi,
 };
 
 struct PadState {

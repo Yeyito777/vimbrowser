@@ -46,9 +46,6 @@ GL_EXPORT extern const char kANGLEImplementationOpenGLESNULLName[];
 GL_EXPORT extern const char kANGLEImplementationVulkanNULLName[];
 GL_EXPORT extern const char kANGLEImplementationMetalNULLName[];
 
-GL_EXPORT extern const char kCmdDecoderValidatingName[];
-GL_EXPORT extern const char kCmdDecoderPassthroughName[];
-
 GL_EXPORT extern const char kSwapChainFormatNV12[];
 GL_EXPORT extern const char kSwapChainFormatYUY2[];
 GL_EXPORT extern const char kSwapChainFormatBGRA[];
@@ -64,7 +61,6 @@ GL_EXPORT extern const char kEnableGPUServiceLogging[];
 GL_EXPORT extern const char kGpuNoContextLost[];
 
 GL_EXPORT extern const char kUseANGLE[];
-GL_EXPORT extern const char kUseCmdDecoder[];
 GL_EXPORT extern const char kEnableANGLEFeatures[];
 GL_EXPORT extern const char kDisableANGLEFeatures[];
 GL_EXPORT extern const char kUseGL[];
@@ -103,20 +99,11 @@ GL_EXPORT BASE_DECLARE_FEATURE(kDirectCompositionSoftwareOverlays);
 GL_EXPORT BASE_DECLARE_FEATURE(kDirectCompositionLetterboxVideoOptimization);
 GL_EXPORT BASE_DECLARE_FEATURE(kDirectCompositionUnlimitedOverlays);
 GL_EXPORT BASE_DECLARE_FEATURE(kDesktopPlaneRemovalForMFFullScreenLetterbox);
-GL_EXPORT BASE_DECLARE_FEATURE(kEGLDualGPURendering);
 GL_EXPORT BASE_DECLARE_FEATURE(kIntelVpSuperResolution);
-GL_EXPORT BASE_DECLARE_FEATURE(kDefaultANGLEMetal);
-GL_EXPORT BASE_DECLARE_FEATURE(kDefaultANGLEVulkan);
-GL_EXPORT BASE_DECLARE_FEATURE(kTrackCurrentShaders);
-GL_EXPORT BASE_DECLARE_FEATURE(kVulkanFromANGLE);
 GL_EXPORT BASE_DECLARE_FEATURE(kDXGIWaitableSwapChain);
-GL_EXPORT BASE_DECLARE_FEATURE(kGpuVsync);
-GL_EXPORT BASE_DECLARE_FEATURE(kSkipVulkanBlocklist);
 GL_EXPORT extern const base::FeatureParam<int>
     kDXGIWaitableSwapChainMaxQueuedFrames;
 GL_EXPORT BASE_DECLARE_FEATURE(kDXGISwapChainPresentInterval0);
-
-GL_EXPORT bool IsDefaultANGLEVulkan();
 
 GL_EXPORT bool SupportsEGLDualGPURendering();
 

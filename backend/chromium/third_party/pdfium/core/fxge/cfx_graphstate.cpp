@@ -24,27 +24,6 @@ void CFX_GraphState::SetLineDash(std::vector<float> dashes, float phase) {
   pData->set_dash_array(std::move(dashes));
 }
 
-void CFX_GraphState::SetLineDashPhase(float phase) {
-  CFX_GraphStateData* pData = ref_.GetPrivateCopy();
-  pData->set_dash_phase(phase);
-}
-
-std::vector<float> CFX_GraphState::GetLineDashArray() const {
-  std::vector<float> ret;
-  if (ref_.GetObject()) {
-    ret = ref_.GetObject()->dash_array();
-  }
-  return ret;
-}
-
-size_t CFX_GraphState::GetLineDashSize() const {
-  return ref_.GetObject() ? ref_.GetObject()->dash_array().size() : 0;
-}
-
-float CFX_GraphState::GetLineDashPhase() const {
-  return ref_.GetObject() ? ref_.GetObject()->dash_phase() : 1.0f;
-}
-
 float CFX_GraphState::GetLineWidth() const {
   return ref_.GetObject() ? ref_.GetObject()->line_width() : 1.0f;
 }
@@ -59,11 +38,6 @@ CFX_GraphStateData::LineCap CFX_GraphState::GetLineCap() const {
 }
 void CFX_GraphState::SetLineCap(CFX_GraphStateData::LineCap cap) {
   ref_.GetPrivateCopy()->set_line_cap(cap);
-}
-
-CFX_GraphStateData::LineJoin CFX_GraphState::GetLineJoin() const {
-  return ref_.GetObject() ? ref_.GetObject()->line_join()
-                          : CFX_GraphStateData::LineJoin::kMiter;
 }
 
 void CFX_GraphState::SetLineJoin(CFX_GraphStateData::LineJoin join) {

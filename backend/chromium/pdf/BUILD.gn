@@ -5,7 +5,6 @@
 import("//build/buildflag_header.gni")
 import("//pdf/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
-import("//third_party/pdfium/pdfium.gni")
 import("//v8/gni/v8.gni")
 
 # These were removed. The arguments and build flags remain because Chrome code
@@ -190,7 +189,7 @@ if (enable_pdf) {
       "//ui/gfx/range",
     ]
 
-    if (is_linux || is_chromeos) {
+    if (is_linux) {
       sources += [
         "pdfium/pdfium_font_helpers.cc",
         "pdfium/pdfium_font_helpers.h",

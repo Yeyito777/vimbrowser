@@ -56,10 +56,8 @@ BrowserAccessibilityManagerAuraLinux::~BrowserAccessibilityManagerAuraLinux() {
 
   // When ViewsAX is enabled, it's possible to have a non-web content source
   // delegate.
-  if (!features::IsAccessibilityTreeForViewsEnabled()) {
-    CHECK(!delegate() || delegate()->AccessibilityIsWebContentSource())
-        << "We should never get here in non-web content sourced managers.";
-  }
+  CHECK(!delegate() || delegate()->AccessibilityIsWebContentSource())
+      << "We should never get here in non-web content sourced managers.";
 
   DCHECK(GetBrowserAccessibilityRoot());
   gfx::NativeViewAccessible obj =

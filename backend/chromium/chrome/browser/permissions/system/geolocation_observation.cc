@@ -30,7 +30,7 @@ void GeolocationObservation::OnSystemPermissionUpdated(
     device::LocationSystemPermissionStatus new_status) {
   const bool is_blocked =
       (new_status == device::LocationSystemPermissionStatus::kDenied);
-  callback_.Run(permissions::PermissionUtil::GetGeolocationType(), is_blocked);
+  callback_.Run(ContentSettingsType::GEOLOCATION, is_blocked);
 }
 
 }  // namespace system_permission_settings

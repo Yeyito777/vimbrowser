@@ -29,8 +29,6 @@ struct DISPLAY_EXPORT VSyncParamsMac {
   bool display_times_valid = false;
   base::TimeTicks display_timebase;
   base::TimeDelta display_interval;
-
-  int64_t drawable_id;
 };
 
 // Object used to control the lifetime of callbacks from DisplayLinkMac.
@@ -47,13 +45,8 @@ class DISPLAY_EXPORT VSyncCallbackMac {
   base::WeakPtr<VSyncCallbackMac> GetWeakPtr();
 
  private:
-  friend class CADisplayLinkMac;
-  friend class CAMetalDisplayLinkMac;
   friend class CVDisplayLinkMac;
   friend class DisplayLinkMacSharedState;
-  friend class ExternalDisplayLinkMac;
-  friend struct MetalObjCState;
-  friend struct ObjCState;
 
   friend class gpu::ImageTransportSurfaceOverlayMacTest;
 
@@ -71,43 +64,11 @@ class DISPLAY_EXPORT VSyncCallbackMac {
   base::WeakPtrFactory<VSyncCallbackMac> weak_factory_{this};
 };
 
-class DISPLAY_EXPORT PresentationCallbackMac {
- public:
-  using Callback = base::RepeatingCallback<void(int64_t, base::TimeTicks)>;
-  ~PresentationCallbackMac();
-
-  base::WeakPtr<PresentationCallbackMac> GetWeakPtr();
-
- private:
-  friend class CAMetalDisplayLinkMac;
-  friend struct MetalObjCState;
-
-  using UnregisterCallback = base::OnceCallback<void(PresentationCallbackMac*)>;
-
-  explicit PresentationCallbackMac(UnregisterCallback unregister_callback,
-                                   Callback callback,
-                                   bool do_callback_on_ctor_thread);
-
-  // The callback to unregister `this` with its DisplayLinkMac.
-  UnregisterCallback unregister_callback_;
-
-  Callback callback_for_displaylink_thread_;
-
-  base::WeakPtrFactory<PresentationCallbackMac> weak_factory_{this};
-};
-
 class DISPLAY_EXPORT DisplayLinkMac : public base::RefCounted<DisplayLinkMac> {
  public:
   // Create a DisplayLinkMac for the specified display. The returned object may
   // only be accessed on the thread on which it was retrieved.
   static scoped_refptr<DisplayLinkMac> GetForDisplay(int64_t display_id);
-
-  static bool SupportsDisplayLinkMacInBrowser();
-
-  // For CADisplayLink and CVDisplayLink in GPU, always return true;
-  // For ExternalDisplayLinkMac, check whether the display id has been added in
-  // AddSupportedDisplayLinkId().
-  static bool IsDisplayLinkAllowed(int64_t display_id);
 
   // Register an observer callback.
   // * The specified callback will be called at every VSync tick, until the
@@ -117,9 +78,6 @@ class DISPLAY_EXPORT DisplayLinkMac : public base::RefCounted<DisplayLinkMac> {
   // * The callback is guaranteed to be made on the register thread.
   virtual std::unique_ptr<VSyncCallbackMac> RegisterCallback(
       VSyncCallbackMac::Callback callback) = 0;
-
-  virtual std::unique_ptr<PresentationCallbackMac> RegisterPresentationCallback(
-      PresentationCallbackMac::Callback callback);
 
   // Get the panel/monitor refresh interval
   virtual base::TimeDelta GetRefreshInterval() const = 0;
@@ -136,15 +94,10 @@ class DISPLAY_EXPORT DisplayLinkMac : public base::RefCounted<DisplayLinkMac> {
  protected:
   friend class base::RefCounted<DisplayLinkMac>;
   friend class CVDisplayLinkMac;
-  friend class CADisplayLinkMac;
-  friend class CAMetalDisplayLinkMac;
 
   virtual ~DisplayLinkMac() = default;
 
-  // This histogram tracks the creation status of CVDisplayLink or
-  // CADisplayLink. ExternalDisplayLinkMac is excluded due to potential IPC
-  // delays; for instance, ExternalBeginFrameSourceMac::SetVSyncDisplayID()
-  // might be triggered before Viz receives the display addition IPC.
+  // This histogram tracks the creation status of CVDisplayLink.
   static void RecordDisplayLinkCreation(bool success);
 };
 

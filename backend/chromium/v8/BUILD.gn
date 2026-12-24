@@ -745,11 +745,6 @@ if (v8_builtins_profiling_log_file == "default") {
   }
 }
 
-if (v8_enable_webassembly && !v8_target_is_simulator &&
-    v8_current_cpu == "x64") {
-  v8_enable_wasm_simd256_revec = true
-}
-
 if (v8_enable_webassembly && v8_current_cpu == "arm64") {
   v8_enable_wasm_deinterleaved_mem_ops = true
 }
@@ -813,9 +808,6 @@ assert(!cppgc_enable_caged_heap || v8_current_cpu == "x64" ||
            v8_current_cpu == "arm64" || v8_current_cpu == "loong64" ||
            v8_current_cpu == "riscv64",
        "CppGC caged heap requires 64bit platforms")
-
-assert(!cppgc_enable_young_generation || cppgc_enable_caged_heap,
-       "Young generation in CppGC requires caged heap")
 
 assert(!cppgc_enable_pointer_compression || cppgc_enable_caged_heap,
        "Pointer compression in CppGC requires caged heap")
@@ -1142,7 +1134,6 @@ external_cppgc_defines = [
   "CPPGC_POINTER_COMPRESSION",
   "CPPGC_SLIM_WRITE_BARRIER",
   "CPPGC_SUPPORTS_OBJECT_NAMES",
-  "CPPGC_YOUNG_GENERATION",
 ]
 
 enabled_external_cppgc_defines = []
@@ -1160,16 +1151,10 @@ if (cppgc_enable_object_names) {
 if (cppgc_enable_caged_heap) {
   enabled_external_cppgc_defines += [ "CPPGC_CAGED_HEAP" ]
 
-  # Always enable young generation compile time flag if caged heap is enabled.
-  cppgc_enable_young_generation = true
-
   # Pointer compression regresses binary size on Fuchsia by about 300K.
   # However, the change improves Oilpan memory by 15-20% (2-4% of PMF),
   # which is beneficial for memory-impoverished platforms.
   cppgc_enable_pointer_compression = true
-}
-if (cppgc_enable_young_generation) {
-  enabled_external_cppgc_defines += [ "CPPGC_YOUNG_GENERATION" ]
 }
 if (cppgc_enable_pointer_compression) {
   enabled_external_cppgc_defines += [ "CPPGC_POINTER_COMPRESSION" ]
@@ -1494,9 +1479,6 @@ config("features") {
   }
   if (v8_value_deserializer_hard_fail) {
     defines += [ "V8_VALUE_DESERIALIZER_HARD_FAIL" ]
-  }
-  if (v8_enable_wasm_simd256_revec) {
-    defines += [ "V8_ENABLE_WASM_SIMD256_REVEC" ]
   }
   if (v8_enable_maglev_graph_printer) {
     defines += [ "V8_ENABLE_MAGLEV_GRAPH_PRINTER" ]
@@ -3956,8 +3938,6 @@ v8_header_set("v8_internal_headers") {
     "src/debug/debug-stack-trace-iterator.h",
     "src/debug/debug.h",
     "src/debug/interface-types.h",
-    "src/debug/liveedit-diff.h",
-    "src/debug/liveedit.h",
     "src/deoptimizer/deoptimize-reason.h",
     "src/deoptimizer/deoptimized-frame-info.h",
     "src/deoptimizer/deoptimizer.h",
@@ -4046,7 +4026,6 @@ v8_header_set("v8_internal_headers") {
     "src/heap/cppgc-js/cpp-marking-state-inl.h",
     "src/heap/cppgc-js/cpp-marking-state.h",
     "src/heap/cppgc-js/cpp-snapshot.h",
-    "src/heap/cppgc-js/cross-heap-remembered-set.h",
     "src/heap/cppgc-js/unified-heap-marking-state-inl.h",
     "src/heap/cppgc-js/unified-heap-marking-state.h",
     "src/heap/cppgc-js/unified-heap-marking-verifier.h",
@@ -4487,10 +4466,6 @@ v8_header_set("v8_internal_headers") {
     "src/profiler/tick-sample.h",
     "src/profiler/tracing-cpu-profiler.h",
     "src/profiler/weak-code-registry.h",
-    "src/regexp/experimental/experimental-bytecode.h",
-    "src/regexp/experimental/experimental-compiler.h",
-    "src/regexp/experimental/experimental-interpreter.h",
-    "src/regexp/experimental/experimental.h",
     "src/regexp/regexp-ast.h",
     "src/regexp/regexp-bytecode-analysis.h",
     "src/regexp/regexp-bytecode-generator-inl.h",
@@ -4884,13 +4859,6 @@ v8_header_set("v8_internal_headers") {
         "src/wasm/interpreter/wasm-interpreter.h",
       ]
     }
-  }
-
-  if (v8_enable_wasm_simd256_revec) {
-    sources += [
-      "src/compiler/turboshaft/wasm-revec-phase.h",
-      "src/compiler/turboshaft/wasm-revec-reducer.h",
-    ]
   }
 
   if (v8_enable_i18n_support) {
@@ -5596,13 +5564,6 @@ if (v8_enable_webassembly) {
   ]
 }
 
-if (v8_enable_wasm_simd256_revec) {
-  v8_compiler_sources += [
-    "src/compiler/turboshaft/wasm-revec-phase.cc",
-    "src/compiler/turboshaft/wasm-revec-reducer.cc",
-  ]
-}
-
 exclude_from_compiler_cluster = [
   "src/compiler/turboshaft/wasm-turboshaft-compiler.cc",  # Pipeline::GenerateWasmCode.
   "src/compiler/bytecode-analysis.cc",  # Top-level 'using incl.
@@ -5854,8 +5815,6 @@ v8_cluster_source_set("v8_base_without_compiler") {
     "src/debug/debug-scopes.cc",
     "src/debug/debug-stack-trace-iterator.cc",
     "src/debug/debug.cc",
-    "src/debug/liveedit-diff.cc",
-    "src/debug/liveedit.cc",
     "src/deoptimizer/deoptimize-reason.cc",
     "src/deoptimizer/deoptimized-frame-info.cc",
     "src/deoptimizer/deoptimizer.cc",
@@ -5914,7 +5873,6 @@ v8_cluster_source_set("v8_base_without_compiler") {
     "src/heap/concurrent-marking.cc",
     "src/heap/cppgc-js/cpp-heap.cc",
     "src/heap/cppgc-js/cpp-snapshot.cc",
-    "src/heap/cppgc-js/cross-heap-remembered-set.cc",
     "src/heap/cppgc-js/unified-heap-marking-state.cc",
     "src/heap/cppgc-js/unified-heap-marking-verifier.cc",
     "src/heap/cppgc-js/unified-heap-marking-visitor.cc",
@@ -6125,10 +6083,6 @@ v8_cluster_source_set("v8_base_without_compiler") {
     "src/profiler/tick-sample.cc",
     "src/profiler/tracing-cpu-profiler.cc",
     "src/profiler/weak-code-registry.cc",
-    "src/regexp/experimental/experimental-bytecode.cc",
-    "src/regexp/experimental/experimental-compiler.cc",
-    "src/regexp/experimental/experimental-interpreter.cc",
-    "src/regexp/experimental/experimental.cc",
     "src/regexp/regexp-ast.cc",
     "src/regexp/regexp-bytecode-analysis.cc",
     "src/regexp/regexp-bytecode-generator.cc",
@@ -7470,7 +7424,6 @@ v8_header_set("cppgc_headers") {
   ]
 
   if (cppgc_enable_caged_heap) {
-    sources += [ "include/cppgc/internal/caged-heap-local-data.h" ]
     sources += [ "include/cppgc/internal/caged-heap.h" ]
   }
 
@@ -7564,8 +7517,6 @@ v8_cluster_source_set("cppgc_base") {
     "src/heap/cppgc/process-heap.h",
     "src/heap/cppgc/raw-heap.cc",
     "src/heap/cppgc/raw-heap.h",
-    "src/heap/cppgc/remembered-set.cc",
-    "src/heap/cppgc/remembered-set.h",
     "src/heap/cppgc/stats-collector.cc",
     "src/heap/cppgc/stats-collector.h",
     "src/heap/cppgc/sweeper.cc",
@@ -7592,7 +7543,6 @@ v8_cluster_source_set("cppgc_base") {
 
   if (cppgc_enable_caged_heap) {
     sources += [
-      "src/heap/cppgc/caged-heap-local-data.cc",
       "src/heap/cppgc/caged-heap.cc",
       "src/heap/cppgc/caged-heap.h",
     ]

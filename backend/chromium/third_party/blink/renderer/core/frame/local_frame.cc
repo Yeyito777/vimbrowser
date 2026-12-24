@@ -2633,11 +2633,6 @@ class FrameColorOverlay final : public FrameOverlay::Delegate {
 
 }  // namespace
 
-void LocalFrame::SetReducedAcceptLanguage(
-    const AtomicString& reduced_accept_language) {
-  reduced_accept_language_ = reduced_accept_language;
-}
-
 template <>
 struct DowncastTraits<FrameColorOverlay> {
   static bool AllowFrom(const FrameOverlay::Delegate& frame_overlay) {
@@ -3012,11 +3007,9 @@ bool LocalFrame::IsCapturingMedia() const {
 
 SystemClipboard* LocalFrame::GetSystemClipboard() {
   // PagePopup uses the SystemClipboard associated with its OwnerElement.
-  if (RuntimeEnabledFeatures::PagePopupCopyPasteEnabled()) {
-    if (auto* owner = PagePopupOwner()) {
-      if (auto* frame = owner->GetDocument().GetFrame()) {
-        return frame->GetSystemClipboard();
-      }
+  if (auto* owner = PagePopupOwner()) {
+    if (auto* frame = owner->GetDocument().GetFrame()) {
+      return frame->GetSystemClipboard();
     }
   }
 

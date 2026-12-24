@@ -356,10 +356,7 @@ gfx::Rect ScrollbarThemeMac::TrackRect(const Scrollbar& scrollbar) const {
 
 int ScrollbarThemeMac::MinimumThumbLength(const Scrollbar& scrollbar) const {
   const auto& painter_values = GetScrollbarPainterValues(scrollbar);
-  if (RuntimeEnabledFeatures::CustomScrollbarApplyMinimumThumbLengthEnabled()) {
-    return painter_values.knob_min_length * scrollbar.ScaleFromDIP();
-  }
-  return painter_values.knob_min_length;
+  return painter_values.knob_min_length * scrollbar.ScaleFromDIP();
 }
 
 void ScrollbarThemeMac::UpdateEnabledState(const Scrollbar& scrollbar) {

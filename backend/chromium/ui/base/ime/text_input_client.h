@@ -247,7 +247,7 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   // fields that are considered 'private' (e.g. in incognito tabs).
   virtual bool ShouldDoLearning() = 0;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // Start composition over a given UTF-16 code range from existing text. This
   // should only be used for composition scenario when IME wants to start
   // composition on existing text. Returns whether the operation was successful.
@@ -265,19 +265,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   virtual void GetActiveTextInputControlLayoutBounds(
       std::optional<gfx::Rect>* control_bounds,
       std::optional<gfx::Rect>* selection_bounds) = 0;
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  struct EditingContext {
-    // Contains the active web content's URL.
-    GURL page_url;
-  };
-
-  virtual ui::TextInputClient::EditingContext GetTextEditingContext();
-
-  // Notifies TSF when a frame with a committed Url receives focus.
-  virtual void NotifyOnFrameFocusChanged() {}
-#endif
 
   // Called before ui::InputMethod dispatches a not-consumed event to PostIME
   // phase. This method gives TextInputClient a chance to intercept event

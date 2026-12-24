@@ -24,7 +24,6 @@
 #include "base/strings/string_util.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "gpu/config/gpu_switches.h"
 #include "gpu/config/webgpu_blocklist_impl.h"
 #include "skia/buildflags.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
@@ -92,8 +91,7 @@ scoped_refptr<gl::GLSurface> InitializeGLSurface(gl::GLDisplay* display) {
 scoped_refptr<gl::GLContext> InitializeGLContext(gl::GLSurface* surface) {
   TRACE_EVENT("gpu,startup", "gpu_info_collector::InitializeGLContext");
   gl::GLContextAttribs attribs;
-  attribs.allow_es_version_fallback =
-      !features::ShouldFallbackToSWIfGLES3NotSupported();
+  attribs.allow_es_version_fallback = false;
   scoped_refptr<gl::GLContext> context(
       gl::init::CreateGLContext(nullptr, surface, attribs));
   if (!context.get()) {
@@ -305,51 +303,10 @@ void GetDawnTogglesForSkiaGraphite(
 
 namespace gpu {
 
-bool CollectGraphicsDeviceInfoFromCommandLine(
-    const base::CommandLine* command_line,
-    GPUInfo* gpu_info) {
-  GPUInfo::GPUDevice& gpu = gpu_info->gpu;
-
-  if (command_line->HasSwitch(switches::kGpuVendorId)) {
-    const std::string vendor_id_str =
-        command_line->GetSwitchValueASCII(switches::kGpuVendorId);
-    base::StringToUint(vendor_id_str, &gpu.vendor_id);
-  }
-
-  if (command_line->HasSwitch(switches::kGpuDeviceId)) {
-    const std::string device_id_str =
-        command_line->GetSwitchValueASCII(switches::kGpuDeviceId);
-    base::StringToUint(device_id_str, &gpu.device_id);
-  }
-
-
-  if (command_line->HasSwitch(switches::kGpuDriverVersion)) {
-    gpu.driver_version =
-        command_line->GetSwitchValueASCII(switches::kGpuDriverVersion);
-  }
-
-  bool info_updated = gpu.vendor_id || gpu.device_id ||
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-                      gpu.revision ||
-#endif
-                      !gpu.driver_version.empty();
-
-  return info_updated;
-}
-
 bool CollectBasicGraphicsInfo(const base::CommandLine* command_line,
                               GPUInfo* gpu_info) {
   TRACE_EVENT("gpu,startup", "gpu_info_collector::CollectBasicGraphicsInfo");
-  // In the info-collection GPU process on Windows, we get the device info from
-  // the browser.
-  if (CollectGraphicsDeviceInfoFromCommandLine(command_line, gpu_info)) {
-    return true;
-  }
-
-  // We can't check if passthrough is supported yet because GL may not be
-  // initialized.
-  gpu_info->passthrough_cmd_decoder =
-      gl::UsePassthroughCommandDecoder(command_line);
+  gpu_info->passthrough_cmd_decoder = true;
 
   std::optional<gl::GLImplementationParts> implementation =
       gl::GetRequestedGLImplementationFromCommandLine(command_line);

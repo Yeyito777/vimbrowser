@@ -476,9 +476,7 @@ std::optional<PhysicalRect> InkOverflow::ComputeTextInkOverflow(
     ExpandForShadowOverflow(ink_overflow, *text_shadow, writing_mode);
   }
 
-  if (RuntimeEnabledFeatures::CSSCaretShapeEnabled()) {
-    ink_overflow = ComputeCaretOverflow(cursor, style, ink_overflow);
-  }
+  ink_overflow = ComputeCaretOverflow(cursor, style, ink_overflow);
 
   PhysicalRect local_ink_overflow =
       WritingModeConverter({writing_mode, TextDirection::kLtr},

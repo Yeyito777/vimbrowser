@@ -133,9 +133,8 @@ bool PictureLayer::Update() {
   // for them.
   DCHECK(client_);
 
-  updated |= recording_source.Update(
-      bounds(), layer_tree_host()->recording_scale_factor(), *client_,
-      last_updated_invalidation_.Write(*this));
+  updated |= recording_source.Update(bounds(), *client_,
+                                     last_updated_invalidation_.Write(*this));
 
   if (!updated) {
     return false;

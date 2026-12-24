@@ -59,19 +59,17 @@ SetMetadataValidationOutcome IsAllowedSetMetadataChange(
   if (!new_metadata->hasRtpTimestamp()) {
     return SetMetadataValidationOutcome{false, "Bad rtpTimestamp"};
   }
-  if (RuntimeEnabledFeatures::RTCEncodedFrameTimestampsEnabled()) {
-    if (new_metadata->hasReceiveTime() != current_metadata->hasReceiveTime() ||
-        (new_metadata->hasReceiveTime() &&
-         current_metadata->receiveTime() != new_metadata->receiveTime())) {
-      return SetMetadataValidationOutcome{false, "Bad receiveTime"};
-    }
-    if (new_metadata->hasSenderCaptureTimeOffset() !=
-            current_metadata->hasSenderCaptureTimeOffset() ||
-        (new_metadata->hasSenderCaptureTimeOffset() &&
-         current_metadata->senderCaptureTimeOffset() !=
-             new_metadata->senderCaptureTimeOffset())) {
-      return SetMetadataValidationOutcome{false, "Bad senderCaptureTimeOffset"};
-    }
+  if (new_metadata->hasReceiveTime() != current_metadata->hasReceiveTime() ||
+      (new_metadata->hasReceiveTime() &&
+       current_metadata->receiveTime() != new_metadata->receiveTime())) {
+    return SetMetadataValidationOutcome{false, "Bad receiveTime"};
+  }
+  if (new_metadata->hasSenderCaptureTimeOffset() !=
+          current_metadata->hasSenderCaptureTimeOffset() ||
+      (new_metadata->hasSenderCaptureTimeOffset() &&
+       current_metadata->senderCaptureTimeOffset() !=
+           new_metadata->senderCaptureTimeOffset())) {
+    return SetMetadataValidationOutcome{false, "Bad senderCaptureTimeOffset"};
   }
   return SetMetadataValidationOutcome{true, String()};
 }
@@ -168,22 +166,19 @@ RTCEncodedAudioFrameMetadata* RTCEncodedAudioFrame::getMetadata(
   if (delegate_->MimeType()) {
     metadata->setMimeType(String::FromUTF8(*delegate_->MimeType()));
   }
-  if (RuntimeEnabledFeatures::RTCEncodedFrameTimestampsEnabled()) {
-    if (std::optional<base::TimeTicks> receive_time =
-            delegate_->ReceiveTime()) {
-      metadata->setReceiveTime(
-          RTCTimeStampFromTimeTicks(execution_context, *receive_time));
-    }
-    if (std::optional<CaptureTimeInfo> capture_time_info =
-            delegate_->CaptureTime()) {
-      metadata->setCaptureTime(RTCEncodedFrameTimestampFromCaptureTimeInfo(
-          execution_context, *capture_time_info));
-    }
-    if (std::optional<base::TimeDelta> sender_capture_time_offset =
-            delegate_->SenderCaptureTimeOffset()) {
-      metadata->setSenderCaptureTimeOffset(CalculateRTCEncodedFrameTimeDelta(
-          execution_context, *sender_capture_time_offset));
-    }
+  if (std::optional<base::TimeTicks> receive_time = delegate_->ReceiveTime()) {
+    metadata->setReceiveTime(
+        RTCTimeStampFromTimeTicks(execution_context, *receive_time));
+  }
+  if (std::optional<CaptureTimeInfo> capture_time_info =
+          delegate_->CaptureTime()) {
+    metadata->setCaptureTime(RTCEncodedFrameTimestampFromCaptureTimeInfo(
+        execution_context, *capture_time_info));
+  }
+  if (std::optional<base::TimeDelta> sender_capture_time_offset =
+          delegate_->SenderCaptureTimeOffset()) {
+    metadata->setSenderCaptureTimeOffset(CalculateRTCEncodedFrameTimeDelta(
+        execution_context, *sender_capture_time_offset));
   }
   if (std::optional<double> audio_level_dbov = delegate_->AudioLevel()) {
     metadata->setAudioLevel(*audio_level_dbov);

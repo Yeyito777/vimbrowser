@@ -29,7 +29,6 @@
 #include "ui/views/controls/menu/menu_config.h"
 #include "ui/views/controls/menu/menu_controller_cocoa_delegate_params.h"
 #include "ui/views/interaction/element_tracker_views.h"
-#include "ui/views/views_features.h"
 #include "ui/views/widget/widget.h"
 
 namespace views::internal {

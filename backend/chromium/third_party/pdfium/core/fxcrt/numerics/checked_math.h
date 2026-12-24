@@ -59,8 +59,6 @@ class CheckedNumeric {
   template <typename Dst>
 #if defined(__clang__) || defined(__GNUC__)
   __attribute__((warn_unused_result))
-#elif defined(_MSC_VER)
-  _Check_return_
 #endif
   constexpr bool
   AssignIfValid(Dst* result) const {
