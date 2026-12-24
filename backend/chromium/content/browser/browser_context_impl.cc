@@ -182,9 +182,7 @@ BrowserContextImpl::CreateWebrtcVideoPerfHistory() {
       self_->GetDefaultStoragePartition()->GetProtoDatabaseProvider();
 
   std::unique_ptr<media::WebrtcVideoStatsDB> stats_db =
-      media::WebrtcVideoStatsDBImpl::Create(
-          self_->GetPath().Append(FILE_PATH_LITERAL("WebrtcVideoStats")),
-          db_provider);
+      media::WebrtcVideoStatsDBImpl::Create(db_provider);
 
   return std::make_unique<media::WebrtcVideoPerfHistory>(std::move(stats_db));
 }

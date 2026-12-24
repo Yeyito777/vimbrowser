@@ -163,11 +163,6 @@ class CONTENT_EXPORT StoragePartition {
   virtual void DeleteStaleSessionData() = 0;
 
   virtual leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProvider() = 0;
-  // Must be set before the first call to GetProtoDatabaseProvider(), or a new
-  // one will be created by get.
-  virtual void SetProtoDatabaseProvider(
-      std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-          optional_proto_db_provider) = 0;
 
   enum : uint32_t {
     REMOVE_DATA_MASK_APPCACHE_DEPRECATED = 1 << 0,
@@ -343,11 +338,6 @@ class CONTENT_EXPORT StoragePartition {
   virtual void SetNetworkContextForTesting(
       mojo::PendingRemote<network::mojom::NetworkContext>
           network_context_remote) = 0;
-
-  // Returns the same provider as GetProtoDatabaseProvider() but doesn't create
-  // a new instance and returns nullptr instead.
-  virtual leveldb_proto::ProtoDatabaseProvider*
-  GetProtoDatabaseProviderForTesting() = 0;
 
   // The value pointed to by |settings| should remain valid until the
   // the function is called again with a new value or a nullptr.

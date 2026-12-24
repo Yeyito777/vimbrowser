@@ -42,11 +42,7 @@ class MEDIA_EXPORT VideoDecodeStatsDBImpl : public VideoDecodeStatsDB {
   static const char kMaxDaysToKeepStatsParamName[];
   static const char kEnableUnweightedEntriesParamName[];
 
-  // Create an instance! |db_dir| specifies where to store LevelDB files to
-  // disk. LevelDB generates a handful of files, so its recommended to provide a
-  // dedicated directory to keep them isolated.
   static std::unique_ptr<VideoDecodeStatsDBImpl> Create(
-      base::FilePath db_dir,
       leveldb_proto::ProtoDatabaseProvider* db_provider);
 
   VideoDecodeStatsDBImpl(const VideoDecodeStatsDBImpl&) = delete;
@@ -95,9 +91,7 @@ class MEDIA_EXPORT VideoDecodeStatsDBImpl : public VideoDecodeStatsDB {
 
   // Called when the database has been initialized. Will immediately call
   // |init_cb| to forward |success|.
-  void OnInit(PendingOperations::Id id,
-              InitializeCB init_cb,
-              leveldb_proto::Enums::InitStatus status);
+  void OnInit(PendingOperations::Id id, InitializeCB init_cb, bool success);
 
   // Returns true if the DB is successfully initialized.
   bool IsInitialized();

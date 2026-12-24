@@ -1504,17 +1504,6 @@ StoragePartitionImpl::GetProtoDatabaseProvider() {
   return proto_database_provider_.get();
 }
 
-void StoragePartitionImpl::SetProtoDatabaseProvider(
-    std::unique_ptr<leveldb_proto::ProtoDatabaseProvider> proto_db_provider) {
-  DCHECK(!proto_database_provider_);
-  proto_database_provider_ = std::move(proto_db_provider);
-}
-
-leveldb_proto::ProtoDatabaseProvider*
-StoragePartitionImpl::GetProtoDatabaseProviderForTesting() {
-  return proto_database_provider_.get();
-}
-
 PrivateAggregationDataModel*
 StoragePartitionImpl::GetPrivateAggregationDataModel() {
   // vimbrowser: Private Aggregation is removed.
