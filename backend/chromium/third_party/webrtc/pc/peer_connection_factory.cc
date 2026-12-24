@@ -11,7 +11,6 @@
 #include "pc/peer_connection_factory.h"
 
 #include <cstdint>
-#include <cstdio>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,7 +18,6 @@
 #include <vector>
 
 #include "absl/strings/string_view.h"
-#include "api/audio_options.h"
 #include "api/environment/environment.h"
 #include "api/environment/environment_factory.h"
 #include "api/ice_transport_interface.h"
@@ -36,17 +34,13 @@
 #include "call/call_config.h"
 #include "media/base/codec.h"
 #include "media/base/media_engine.h"
-#include "p2p/base/basic_async_resolver_factory.h"
 #include "p2p/base/default_ice_transport_factory.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/port.h"
 #include "p2p/base/port_allocator.h"
-#include "p2p/client/basic_port_allocator.h"
-#include "pc/audio_track.h"
 #include "pc/codec_vendor.h"
 #include "pc/connection_context.h"
 #include "pc/ice_server_parsing.h"
-#include "pc/local_audio_source.h"
 #include "pc/media_factory.h"
 #include "pc/media_stream.h"
 #include "pc/media_stream_proxy.h"
@@ -59,7 +53,6 @@
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "rtc_base/rtc_certificate_generator.h"
-#include "rtc_base/system/file_wrapper.h"
 
 namespace webrtc {
 namespace {
@@ -101,8 +94,6 @@ PeerConnectionFactory::PeerConnectionFactory(
                        : ConnectionContext::Create(env_, dependencies)),
       codec_vendor_(media_engine(), context_->use_rtx()),
       event_log_factory_(std::move(dependencies->event_log_factory)),
-      fec_controller_factory_(std::move(dependencies->fec_controller_factory)),
-      neteq_factory_(std::move(dependencies->neteq_factory)),
       decode_metronome_(std::move(dependencies->decode_metronome)),
       encode_metronome_(std::move(dependencies->encode_metronome)) {}
 
@@ -118,7 +109,6 @@ PeerConnectionFactory::~PeerConnectionFactory() {
     RTC_DCHECK_RUN_ON(worker_thread());
     decode_metronome_ = nullptr;
     encode_metronome_ = nullptr;
-    StopAecDump();
   });
 }
 
@@ -174,37 +164,6 @@ RtpCapabilities PeerConnectionFactory::GetRtpReceiverCapabilities(
   }
   RTC_DLOG(LS_ERROR) << "Got unexpected MediaType " << kind;
   RTC_CHECK_NOTREACHED();
-}
-
-scoped_refptr<AudioSourceInterface> PeerConnectionFactory::CreateAudioSource(
-    const AudioOptions& options) {
-  RTC_DCHECK(signaling_thread()->IsCurrent());
-  scoped_refptr<LocalAudioSource> source(LocalAudioSource::Create(&options));
-  return source;
-}
-
-bool PeerConnectionFactory::StartAecDump(FILE* file, int64_t max_size_bytes) {
-  RTC_DCHECK_RUN_ON(worker_thread());
-  if (media_engine_ref_) {
-    RTC_LOG(LS_WARNING) << "Replacing ongoing AEC dump.";
-  } else {
-    media_engine_ref_ =
-        std::make_unique<ConnectionContext::MediaEngineReference>(context_);
-  }
-  const bool started = media_engine_ref_->media_engine()->voice().StartAecDump(
-      FileWrapper(file), max_size_bytes);
-  if (!started) {  // E.g. if the file couldn't be opened/created.
-    StopAecDump();
-  }
-  return started;
-}
-
-void PeerConnectionFactory::StopAecDump() {
-  RTC_DCHECK_RUN_ON(worker_thread());
-  if (!media_engine_ref_)
-    return;
-  media_engine_ref_->media_engine()->voice().StopAecDump();
-  media_engine_ref_ = nullptr;
 }
 
 const MediaEngineInterface* PeerConnectionFactory::media_engine() const {
@@ -268,29 +227,12 @@ PeerConnectionFactory::CreatePeerConnectionOrError(
         signaling_thread(), network_thread());
   }
 
-  if (!dependencies.async_dns_resolver_factory) {
-    dependencies.async_dns_resolver_factory =
-        std::make_unique<BasicAsyncDnsResolverFactory>();
-  }
-
-  if (!dependencies.allocator) {
-    dependencies.allocator = std::make_unique<BasicPortAllocator>(
-        env, context_->default_network_manager(),
-        context_->default_socket_factory(), configuration.turn_customizer);
-    dependencies.allocator->SetPortRange(
-        configuration.port_allocator_config.min_port,
-        configuration.port_allocator_config.max_port);
-    dependencies.allocator->set_flags(
-        configuration.port_allocator_config.flags);
-  }
-
   if (!dependencies.ice_transport_factory) {
     dependencies.ice_transport_factory =
         std::make_unique<DefaultIceTransportFactory>();
   }
 
   dependencies.allocator->SetNetworkIgnoreMask(options().network_ignore_mask);
-  dependencies.allocator->SetVpnList(configuration.vpn_list);
 
   std::unique_ptr<Call> call =
       worker_thread()->BlockingCall([this, &env, &configuration] {
@@ -326,15 +268,6 @@ scoped_refptr<VideoTrackInterface> PeerConnectionFactory::CreateVideoTrack(
   return VideoTrackProxy::Create(signaling_thread(), worker_thread(), track);
 }
 
-scoped_refptr<AudioTrackInterface> PeerConnectionFactory::CreateAudioTrack(
-    const std::string& id,
-    AudioSourceInterface* source) {
-  RTC_DCHECK(signaling_thread()->IsCurrent());
-  scoped_refptr<AudioTrackInterface> track =
-      AudioTrack::Create(id, scoped_refptr<AudioSourceInterface>(source));
-  return AudioTrackProxy::Create(signaling_thread(), track);
-}
-
 std::unique_ptr<Call> PeerConnectionFactory::CreateCall_w(
     const Environment& env,
     const PeerConnectionInterface::RTCConfiguration& configuration) {
@@ -349,9 +282,6 @@ std::unique_ptr<Call> PeerConnectionFactory::CreateCall_w(
   call_config.bitrate_config.min_bitrate_bps = 30'000;
   call_config.bitrate_config.start_bitrate_bps = 300'000;
   call_config.bitrate_config.max_bitrate_bps = 2'000'000;
-
-  call_config.fec_controller_factory = fec_controller_factory_.get();
-  call_config.neteq_factory = neteq_factory_.get();
 
   call_config.decode_metronome = decode_metronome_.get();
   call_config.encode_metronome = encode_metronome_.get();

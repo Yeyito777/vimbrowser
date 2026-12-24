@@ -14,9 +14,7 @@
 #include <optional>
 
 #include "api/environment/environment.h"
-#include "api/fec_controller.h"
 #include "api/metronome/metronome.h"
-#include "api/neteq/neteq_factory.h"
 #include "api/scoped_refptr.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/transport/bitrate_settings.h"
@@ -26,8 +24,6 @@
 #include "call/rtp_transport_config.h"
 
 namespace webrtc {
-
-class AudioProcessing;
 
 struct CallConfig {
   // If `network_task_queue` is set to nullptr, Call will assume that network
@@ -52,15 +48,6 @@ struct CallConfig {
 
   // AudioState which is possibly shared between multiple calls.
   scoped_refptr<AudioState> audio_state;
-
-  // Audio Processing Module to be used in this call.
-  AudioProcessing* audio_processing = nullptr;
-
-  // FecController to use for this call.
-  FecControllerFactoryInterface* fec_controller_factory = nullptr;
-
-  // NetEq factory to use for this call.
-  NetEqFactory* neteq_factory = nullptr;
 
   TaskQueueBase* network_task_queue_ = nullptr;
 

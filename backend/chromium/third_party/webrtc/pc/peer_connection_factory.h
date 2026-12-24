@@ -13,20 +13,16 @@
 #define PC_PEER_CONNECTION_FACTORY_H_
 
 #include <stdint.h>
-#include <stdio.h>
 
 #include <memory>
 #include <string>
 
 #include "absl/strings/string_view.h"
-#include "api/audio_options.h"
 #include "api/environment/environment.h"
-#include "api/fec_controller.h"
 #include "api/field_trials_view.h"
 #include "api/media_stream_interface.h"
 #include "api/media_types.h"
 #include "api/metronome/metronome.h"
-#include "api/neteq/neteq_factory.h"
 #include "api/peer_connection_interface.h"
 #include "api/rtc_error.h"
 #include "api/rtc_event_log/rtc_event_log_factory_interface.h"
@@ -70,19 +66,9 @@ class PeerConnectionFactory : public PeerConnectionFactoryInterface {
   scoped_refptr<MediaStreamInterface> CreateLocalMediaStream(
       const std::string& stream_id) override;
 
-  scoped_refptr<AudioSourceInterface> CreateAudioSource(
-      const AudioOptions& options) override;
-
   scoped_refptr<VideoTrackInterface> CreateVideoTrack(
       scoped_refptr<VideoTrackSourceInterface> video_source,
       absl::string_view id) override;
-
-  scoped_refptr<AudioTrackInterface> CreateAudioTrack(
-      const std::string& id,
-      AudioSourceInterface* audio_source) override;
-
-  bool StartAecDump(FILE* file, int64_t max_size_bytes) override;
-  void StopAecDump() override;
 
   SctpTransportFactoryInterface* sctp_transport_factory() {
     return context_->sctp_transport_factory();
@@ -132,13 +118,8 @@ class PeerConnectionFactory : public PeerConnectionFactoryInterface {
       RTC_GUARDED_BY(signaling_thread());
   CodecVendor codec_vendor_;
   std::unique_ptr<RtcEventLogFactoryInterface> event_log_factory_;
-  std::unique_ptr<FecControllerFactoryInterface> fec_controller_factory_;
-  std::unique_ptr<NetEqFactory> neteq_factory_;
   std::unique_ptr<Metronome> decode_metronome_ RTC_GUARDED_BY(worker_thread());
   std::unique_ptr<Metronome> encode_metronome_ RTC_GUARDED_BY(worker_thread());
-  // While AEC dump is ongoing, we retain a reference to the media engine.
-  std::unique_ptr<ConnectionContext::MediaEngineReference> media_engine_ref_
-      RTC_GUARDED_BY(worker_thread());
 };
 
 }  // namespace webrtc

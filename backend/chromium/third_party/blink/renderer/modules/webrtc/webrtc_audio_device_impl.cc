@@ -218,36 +218,6 @@ int32_t WebRtcAudioDeviceImpl::Terminate() {
   return 0;
 }
 
-bool WebRtcAudioDeviceImpl::Initialized() const {
-  DCHECK_CALLED_ON_VALID_THREAD(signaling_thread_checker_);
-  return initialized_;
-}
-
-int32_t WebRtcAudioDeviceImpl::PlayoutIsAvailable(bool* available) {
-  DCHECK_CALLED_ON_VALID_THREAD(signaling_thread_checker_);
-  *available = initialized_;
-  return 0;
-}
-
-bool WebRtcAudioDeviceImpl::PlayoutIsInitialized() const {
-  DCHECK_CALLED_ON_VALID_THREAD(signaling_thread_checker_);
-  return initialized_;
-}
-
-int32_t WebRtcAudioDeviceImpl::RecordingIsAvailable(bool* available) {
-  DCHECK_CALLED_ON_VALID_THREAD(signaling_thread_checker_);
-  base::AutoLock auto_lock(lock_);
-  *available = !capturers_.empty();
-  return 0;
-}
-
-bool WebRtcAudioDeviceImpl::RecordingIsInitialized() const {
-  DVLOG(1) << "WebRtcAudioDeviceImpl::RecordingIsInitialized()";
-  DCHECK_CALLED_ON_VALID_THREAD(signaling_thread_checker_);
-  base::AutoLock auto_lock(lock_);
-  return !capturers_.empty();
-}
-
 int32_t WebRtcAudioDeviceImpl::StartPlayout() {
   DVLOG(1) << "WebRtcAudioDeviceImpl::StartPlayout()";
   DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);

@@ -806,50 +806,6 @@ rtc_library("net_helpers") {
   ]
 }
 
-rtc_library("net_test_helpers") {
-  # TODO(mbonadei): Enable once net_helpers don't depend
-  # on this target  anymore.
-  # testonly = true
-  sources = [
-    "net_test_helpers.cc",
-    "net_test_helpers.h",
-  ]
-  deps = [
-    ":net_helpers",
-    "system:rtc_export",
-  ]
-}
-
-rtc_library("async_dns_resolver") {
-  sources = [
-    "async_dns_resolver.cc",
-    "async_dns_resolver.h",
-  ]
-  deps = [
-    ":checks",
-    ":ip_address",
-    ":logging",
-    ":macromagic",
-    ":net_helpers",
-    ":platform_thread",
-    ":refcount",
-    ":socket_address",
-    ":stringutils",
-    "../api:async_dns_resolver",
-    "../api:make_ref_counted",
-    "../api:refcountedbase",
-    "../api:scoped_refptr",
-    "../api:sequence_checker",
-    "../api/task_queue",
-    "../api/task_queue:pending_task_safety_flag",
-    "synchronization:mutex",
-    "system:no_unique_address",
-    "system:rtc_export",
-    "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
 rtc_library("ip_address") {
   visibility = [ "*" ]
   sources = [
@@ -884,48 +840,14 @@ rtc_library("socket_address") {
   ]
 }
 
-rtc_library("null_socket_server") {
-  sources = [
-    "null_socket_server.cc",
-    "null_socket_server.h",
-  ]
-  deps = [
-    ":checks",
-    ":rtc_event",
-    ":socket",
-    ":socket_server",
-    "../api/units:time_delta",
-    "system:rtc_export",
-  ]
-}
-
-rtc_source_set("socket_server") {
-  visibility = [ "*" ]
-  sources = [ "socket_server.h" ]
-  deps = [
-    ":rtc_event",
-    ":socket_factory",
-    "../api/units:time_delta",
-  ]
-}
-
 rtc_library("threading") {
   visibility = [ "*" ]
 
   sources = [
-    "internal/default_socket_server.cc",
-    "internal/default_socket_server.h",
-    "network_monitor.cc",
-    "network_monitor.h",
-    "network_monitor_factory.cc",
-    "network_monitor_factory.h",
-    "physical_socket_server.cc",
-    "physical_socket_server.h",
     "thread.cc",
     "thread.h",
   ]
   deps = [
-    ":async_dns_resolver",
     ":byte_order",
     ":checks",
     ":criticalsection",
@@ -935,14 +857,12 @@ rtc_library("threading") {
     ":macromagic",
     ":net_helpers",
     ":network_constants",
-    ":null_socket_server",
     ":platform_thread",
     ":platform_thread_types",
     ":refcount",
     ":rtc_event",
     ":socket",
     ":socket_address",
-    ":socket_server",
     ":timeutils",
     "../api:array_view",
     "../api:async_dns_resolver",
@@ -965,10 +885,6 @@ rtc_library("threading") {
     "//third_party/abseil-cpp/absl/functional:any_invocable",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
-
-  if (is_mac || is_ios) {
-    deps += [ "system:cocoa_threading" ]
-  }
 }
 
 rtc_source_set("socket_factory") {
@@ -1036,27 +952,6 @@ rtc_library("network_constants") {
   deps = [ ":checks" ]
 }
 
-rtc_library("ifaddrs_converter") {
-  sources = []
-  deps = [
-    ":checks",
-    ":ip_address",
-    ":logging",
-    ":net_helpers",
-  ]
-
-  if (is_ios || is_mac) {
-    sources += [ "mac_ifaddrs_converter.cc" ]
-  }
-
-  if (is_posix || is_fuchsia) {
-    sources += [
-      "ifaddrs_converter.cc",
-      "ifaddrs_converter.h",
-    ]
-  }
-}
-
 rtc_library("rolling_accumulator") {
   sources = [ "rolling_accumulator.h" ]
   deps = [
@@ -1090,7 +985,6 @@ rtc_library("network") {
   deps = [
     ":callback_list",
     ":checks",
-    ":ifaddrs_converter",
     ":ip_address",
     ":logging",
     ":macromagic",
@@ -1140,29 +1034,6 @@ rtc_library("net_helper") {
   ]
 }
 
-rtc_library("socket_adapters") {
-  visibility = [ "*" ]
-  sources = [
-    "socket_adapters.cc",
-    "socket_adapters.h",
-  ]
-  deps = [
-    ":async_socket",
-    ":buffer",
-    ":byte_buffer",
-    ":checks",
-    ":logging",
-    ":socket",
-    ":socket_address",
-    ":stringutils",
-    ":zero_memory",
-    "../api:array_view",
-    "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
 rtc_library("network_route") {
   sources = [
     "network_route.cc",
@@ -1172,57 +1043,6 @@ rtc_library("network_route") {
     ":network_constants",
     ":stringutils",
     "system:inline",
-  ]
-}
-
-rtc_library("async_tcp_socket") {
-  sources = [
-    "async_tcp_socket.cc",
-    "async_tcp_socket.h",
-  ]
-  deps = [
-    ":async_packet_socket",
-    ":buffer",
-    ":byte_order",
-    ":checks",
-    ":logging",
-    ":socket",
-    ":socket_address",
-    ":timeutils",
-    "../api:array_view",
-    "../api/environment",
-    "../api/units:timestamp",
-    "network:received_packet",
-    "network:sent_packet",
-    "//third_party/abseil-cpp/absl/base:nullability",
-    "//third_party/abseil-cpp/absl/memory",
-  ]
-}
-
-rtc_library("async_udp_socket") {
-  visibility = [ "*" ]
-  sources = [
-    "async_udp_socket.cc",
-    "async_udp_socket.h",
-  ]
-  deps = [
-    ":async_packet_socket",
-    ":buffer",
-    ":checks",
-    ":logging",
-    ":macromagic",
-    ":socket",
-    ":socket_address",
-    ":socket_factory",
-    ":timeutils",
-    "../api:sequence_checker",
-    "../api/environment",
-    "../api/units:time_delta",
-    "../api/units:timestamp",
-    "network:received_packet",
-    "network:sent_packet",
-    "system:no_unique_address",
-    "//third_party/abseil-cpp/absl/base:nullability",
   ]
 }
 
@@ -1268,7 +1088,6 @@ if (rtc_include_tests) {
     sources = [ "async_udp_socket_unittest.cc" ]
     deps = [
       ":async_packet_socket",
-      ":async_udp_socket",
       ":gunit_helpers",
       ":mock_socket",
       ":rtc_base_tests_utils",
@@ -1289,7 +1108,6 @@ if (rtc_include_tests) {
     sources = [ "async_tcp_socket_unittest.cc" ]
     deps = [
       ":async_packet_socket",
-      ":async_tcp_socket",
       ":gunit_helpers",
       ":net_helpers",
       ":rtc_base_tests_utils",
@@ -1700,7 +1518,6 @@ if (rtc_include_tests) {
       ]
       deps = [
         ":async_packet_socket",
-        ":async_udp_socket",
         ":buffer",
         ":checks",
         ":file_rotating_stream",
@@ -1708,14 +1525,11 @@ if (rtc_include_tests) {
         ":ip_address",
         ":logging",
         ":net_helpers",
-        ":net_test_helpers",
-        ":null_socket_server",
         ":platform_thread",
         ":rtc_base_tests_utils",
         ":socket",
         ":socket_address",
         ":socket_factory",
-        ":socket_server",
         ":testclient",
         ":threading",
         ":timeutils",
@@ -1787,7 +1601,6 @@ if (rtc_include_tests) {
       ]
       deps = [
         ":async_packet_socket",
-        ":async_udp_socket",
         ":base64",
         ":bit_buffer",
         ":bitrate_tracker",
@@ -1812,7 +1625,6 @@ if (rtc_include_tests) {
         ":mod_ops",
         ":moving_max_counter",
         ":net_helpers",
-        ":null_socket_server",
         ":one_time_event",
         ":platform_thread",
         ":random",
@@ -1828,7 +1640,6 @@ if (rtc_include_tests) {
         ":sanitizer",
         ":socket",
         ":socket_address",
-        ":socket_server",
         ":ssl",
         ":stringutils",
         ":strong_alias",
@@ -1964,8 +1775,6 @@ if (rtc_include_tests) {
       ]
       deps = [
         ":async_packet_socket",
-        ":async_tcp_socket",
-        ":async_udp_socket",
         ":buffer",
         ":buffer_queue",
         ":byte_order",
@@ -1976,16 +1785,13 @@ if (rtc_include_tests) {
         ":denormal_disabler",
         ":digest",
         ":gunit_helpers",
-        ":ifaddrs_converter",
         ":ip_address",
         ":logging",
         ":macromagic",
         ":net_helpers",
-        ":net_test_helpers",
         ":network",
         ":network_constants",
         ":network_route",
-        ":null_socket_server",
         ":random",
         ":refcount",
         ":rolling_accumulator",
@@ -1995,10 +1801,8 @@ if (rtc_include_tests) {
         ":rtp_to_ntp_estimator",
         ":safe_conversions",
         ":socket",
-        ":socket_adapters",
         ":socket_address",
         ":socket_factory",
-        ":socket_server",
         ":ssl",
         ":ssl_adapter",
         ":ssl_header",

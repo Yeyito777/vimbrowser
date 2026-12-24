@@ -82,7 +82,6 @@ rtc_library("rtc_media_base") {
     "../api:sequence_checker",
     "../api:transport_api",
     "../api:video_track_source_constraints",
-    "../api/audio:audio_frame_processor",
     "../api/audio_codecs:audio_codecs_api",
     "../api/crypto:frame_decryptor_interface",
     "../api/crypto:frame_encryptor_interface",
@@ -103,8 +102,6 @@ rtc_library("rtc_media_base") {
     "../api/video_codecs:video_codecs_api",
     "../call:call_interfaces",
     "../common_video",
-    "../modules/async_audio_processing",
-    "../modules/audio_device",
     "../modules/rtp_rtcp:rtp_rtcp_format",
     "../rtc_base:async_packet_socket",
     "../rtc_base:buffer",
@@ -608,7 +605,6 @@ rtc_library("rtc_audio_video") {
     "../api:sequence_checker",
     "../api/audio:audio_device",
     "../api/audio:audio_frame_api",
-    "../api/audio:audio_frame_processor",
     "../api/audio:audio_mixer_api",
     "../api/audio:audio_processing",
     "../api/audio:audio_processing_statistics",
@@ -640,7 +636,6 @@ rtc_library("rtc_audio_video") {
     "../call:video_send_stream_api",
     "../common_video",
     "../common_video:frame_counts",
-    "../modules/async_audio_processing",
     "../modules/audio_mixer:audio_mixer_impl",
     "../modules/rtp_rtcp",
     "../modules/rtp_rtcp:rtp_rtcp_format",
@@ -672,8 +667,6 @@ rtc_library("rtc_audio_video") {
   ]
 
   sources = [
-    "engine/adm_helpers.cc",
-    "engine/adm_helpers.h",
     "engine/webrtc_media_engine.cc",
     "engine/webrtc_media_engine.h",
     "engine/webrtc_video_engine.cc",
@@ -688,9 +681,6 @@ rtc_library("rtc_audio_video") {
     deps += [ "../modules/video_capture:video_capture_internal_impl" ]
   }
 
-  if (rtc_include_internal_audio_device) {
-    deps += [ "../api/audio:create_audio_device_module" ]
-  }
 
   if (rtc_enable_protobuf) {
     deps += [ "../modules/audio_processing/aec_dump:aec_dump_impl" ]

@@ -32,8 +32,4 @@ AudioTrackInterface::GetAudioProcessor() {
   return nullptr;
 }
 
-const AudioOptions AudioSourceInterface::options() const {
-  return {};
-}
-
 }  // namespace webrtc

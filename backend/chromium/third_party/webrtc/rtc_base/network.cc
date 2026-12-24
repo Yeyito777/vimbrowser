@@ -11,55 +11,24 @@
 #include "rtc_base/network.h"
 
 #include <cctype>
-#include <cerrno>
 #include <cstdint>
 #include <cstring>
 #include <map>
 #include <memory>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "absl/algorithm/container.h"
-#include "absl/base/nullability.h"
 #include "absl/functional/any_invocable.h"
 #include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
-#include "api/array_view.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
-#include "api/sequence_checker.h"
-#include "api/task_queue/pending_task_safety_flag.h"
-#include "api/units/time_delta.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/ip_address.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/mdns_responder_interface.h"
-#include "rtc_base/net_helpers.h"
 #include "rtc_base/network_constants.h"
-#include "rtc_base/network_monitor.h"
-#include "rtc_base/network_monitor_factory.h"
-#include "rtc_base/socket.h"  // includes something that makes windows happy
-#include "rtc_base/socket_address.h"
-#include "rtc_base/socket_factory.h"
 #include "rtc_base/strings/string_builder.h"
-#include "rtc_base/thread.h"
-
-// IWYU pragma: begin_keep
-#if defined(WEBRTC_POSIX)
-#include <net/if.h>
-#endif  // WEBRTC_POSIX
-
-#if defined(WEBRTC_WIN)
-#include <iphlpapi.h>
-
-#include "rtc_base/string_utils.h"
-#include "rtc_base/win32.h"
-#else
-#include "rtc_base/ifaddrs_converter.h"
-#endif
-// IWYU pragma: end_keep
 
 namespace webrtc {
 namespace {
@@ -73,9 +42,6 @@ constexpr uint8_t kVpns[3][6] = {
     // GlobalProtect Virtual Ethernet.
     {0x2, 0x50, 0x41, 0x0, 0x0, 0x1},
 };
-
-// Fetch list of networks every two seconds.
-const int kNetworksUpdateIntervalMs = 2000;
 
 const int kHighestNetworkPreference = 127;
 
@@ -141,34 +107,6 @@ uint16_t ComputeNetworkCostByType(int type) {
   }
 }
 
-bool IsIgnoredIPv6(const InterfaceAddress& ip) {
-  if (ip.family() != AF_INET6) {
-    return false;
-  }
-
-  // Link-local addresses require scope id to be bound successfully.
-  // However, our IPAddress structure doesn't carry that so the
-  // information is lost and causes binding failure.
-  if (IPIsLinkLocal(ip)) {
-    RTC_LOG(LS_VERBOSE) << "Ignore link local IP:" << ip.ToSensitiveString();
-    return true;
-  }
-
-  // Any MAC based IPv6 should be avoided to prevent the MAC tracking.
-  if (IPIsMacBased(ip)) {
-    RTC_LOG(LS_INFO) << "Ignore Mac based IP:" << ip.ToSensitiveString();
-    return true;
-  }
-
-  // Ignore deprecated IPv6.
-  if (ip.ipv6_flags() & IPV6_ADDRESS_FLAG_DEPRECATED) {
-    RTC_LOG(LS_INFO) << "Ignore deprecated IP:" << ip.ToSensitiveString();
-    return true;
-  }
-
-  return false;
-}
-
 // Note: consider changing to const Network* as arguments
 // if/when considering other changes that should not trigger
 // OnNetworksChanged.
@@ -182,12 +120,6 @@ bool ShouldAdapterChangeTriggerNetworkChange(AdapterType old_type,
 }
 
 }  // namespace
-
-// These addresses are used as the targets to find out the default local address
-// on a multi-homed endpoint. They are actually DNS servers.
-const char kPublicIPv4Host[] = "8.8.8.8";
-const char kPublicIPv6Host[] = "2001:4860:4860::8888";
-const int kPublicPort = 53;  // DNS port.
 
 namespace webrtc_network_internal {
 bool CompareNetworks(const std::unique_ptr<Network>& a,
@@ -248,29 +180,6 @@ AdapterType GetAdapterTypeFromName(absl::string_view network_name) {
       MatchTypeNameWithIndexPattern(network_name, "tap")) {
     return ADAPTER_TYPE_VPN;
   }
-#if defined(WEBRTC_IOS)
-  // Cell networks are pdp_ipN on iOS.
-  if (MatchTypeNameWithIndexPattern(network_name, "pdp_ip")) {
-    return ADAPTER_TYPE_CELLULAR;
-  }
-  if (MatchTypeNameWithIndexPattern(network_name, "en")) {
-    // This may not be most accurate because sometimes Ethernet interface
-    // name also starts with "en" but it is better than showing it as
-    // "unknown" type.
-    // TODO(honghaiz): Write a proper IOS network manager.
-    return ADAPTER_TYPE_WIFI;
-  }
-#elif defined(WEBRTC_ANDROID)
-  if (MatchTypeNameWithIndexPattern(network_name, "rmnet") ||
-      MatchTypeNameWithIndexPattern(network_name, "rmnet_data") ||
-      MatchTypeNameWithIndexPattern(network_name, "v4-rmnet") ||
-      MatchTypeNameWithIndexPattern(network_name, "v4-rmnet_data") ||
-      MatchTypeNameWithIndexPattern(network_name, "clat") ||
-      MatchTypeNameWithIndexPattern(network_name, "ccmni")) {
-    return ADAPTER_TYPE_CELLULAR;
-  }
-#endif
-
   return ADAPTER_TYPE_UNKNOWN;
 }
 
@@ -437,13 +346,6 @@ void NetworkManagerBase::MergeNetworkList(
       if (!existing_net->active()) {
         *changed = true;
       }
-      if (net->network_preference() != existing_net->network_preference()) {
-        existing_net->set_network_preference(net->network_preference());
-      }
-      if (net->network_slice() != existing_net->network_slice()) {
-        existing_net->set_network_slice(net->network_slice());
-      }
-
       RTC_DCHECK(net->active());
     }
     networks_map_[key]->set_mdns_responder_provider(this);
@@ -541,547 +443,6 @@ bool NetworkManagerBase::IsVpnMacAddress(ArrayView<const uint8_t> address) {
   return false;
 }
 
-BasicNetworkManager::BasicNetworkManager(
-    const Environment& env,
-    SocketFactory* absl_nonnull socket_factory,
-    NetworkMonitorFactory* absl_nullable network_monitor_factory)
-    : env_(env),
-      network_monitor_factory_(network_monitor_factory),
-      socket_factory_(socket_factory) {
-  RTC_DCHECK(socket_factory_);
-}
-
-BasicNetworkManager::~BasicNetworkManager() {
-  if (task_safety_flag_) {
-    task_safety_flag_->SetNotAlive();
-  }
-}
-
-void BasicNetworkManager::OnNetworksChanged() {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_LOG(LS_INFO) << "Network change was observed";
-  UpdateNetworksOnce();
-}
-
-#if defined(WEBRTC_POSIX)
-NetworkMonitorInterface::InterfaceInfo BasicNetworkManager::GetInterfaceInfo(
-    struct ifaddrs* cursor) const {
-  if (cursor->ifa_flags & IFF_LOOPBACK) {
-    return {
-        .adapter_type = ADAPTER_TYPE_LOOPBACK,
-        .underlying_type_for_vpn = ADAPTER_TYPE_UNKNOWN,
-        .network_preference = NetworkPreference::NEUTRAL,
-        .available = true,
-    };
-  } else if (network_monitor_) {
-    return network_monitor_->GetInterfaceInfo(cursor->ifa_name);
-  } else {
-    return {.adapter_type = GetAdapterTypeFromName(cursor->ifa_name),
-            .underlying_type_for_vpn = ADAPTER_TYPE_UNKNOWN,
-            .network_preference = NetworkPreference::NEUTRAL,
-            .available = true};
-  }
-}
-
-void BasicNetworkManager::ConvertIfAddrs(
-    struct ifaddrs* interfaces,
-    IfAddrsConverter* ifaddrs_converter,
-    bool include_ignored,
-    std::vector<std::unique_ptr<Network>>* networks) const {
-  std::map<std::string, Network*> current_networks;
-
-  for (struct ifaddrs* cursor = interfaces; cursor != nullptr;
-       cursor = cursor->ifa_next) {
-    IPAddress prefix;
-    IPAddress mask;
-    InterfaceAddress ip;
-    int scope_id = 0;
-
-    // Some interfaces may not have address assigned.
-    if (!cursor->ifa_addr || !cursor->ifa_netmask) {
-      continue;
-    }
-    // Skip unknown family.
-    if (cursor->ifa_addr->sa_family != AF_INET &&
-        cursor->ifa_addr->sa_family != AF_INET6) {
-      continue;
-    }
-    // Convert to InterfaceAddress.
-    // TODO(webrtc:13114): Convert ConvertIfAddrs to use Netmask.
-    if (!ifaddrs_converter->ConvertIfAddrsToIPAddress(cursor, &ip, &mask)) {
-      continue;
-    }
-    // Skip ones which are down.
-    if (!(cursor->ifa_flags & IFF_RUNNING)) {
-      RTC_LOG(LS_INFO) << "Skip interface because of not IFF_RUNNING: "
-                       << ip.ToSensitiveString();
-      continue;
-    }
-
-    // Special case for IPv6 address.
-    if (cursor->ifa_addr->sa_family == AF_INET6) {
-      if (IsIgnoredIPv6(ip)) {
-        continue;
-      }
-      scope_id =
-          reinterpret_cast<sockaddr_in6*>(cursor->ifa_addr)->sin6_scope_id;
-    }
-
-    int prefix_length = CountIPMaskBits(mask);
-    prefix = TruncateIP(ip, prefix_length);
-    std::string key =
-        MakeNetworkKey(std::string(cursor->ifa_name), prefix, prefix_length);
-
-    auto iter = current_networks.find(key);
-    if (iter != current_networks.end()) {
-      // We have already added this network, simply add extra IP.
-      iter->second->AddIP(ip);
-#if RTC_DCHECK_IS_ON
-      // Validate that different IP of same network has same properties
-      auto existing_network = iter->second;
-
-      NetworkMonitorInterface::InterfaceInfo if_info = GetInterfaceInfo(cursor);
-      if (if_info.adapter_type != ADAPTER_TYPE_VPN &&
-          IsConfiguredVpn(prefix, prefix_length)) {
-        if_info.underlying_type_for_vpn = if_info.adapter_type;
-        if_info.adapter_type = ADAPTER_TYPE_VPN;
-      }
-
-      RTC_DCHECK(existing_network->type() == if_info.adapter_type);
-      RTC_DCHECK(existing_network->underlying_type_for_vpn() ==
-                 if_info.underlying_type_for_vpn);
-      RTC_DCHECK(existing_network->network_preference() ==
-                 if_info.network_preference);
-      if (!if_info.available) {
-        RTC_DCHECK(existing_network->ignored());
-      }
-#endif  // RTC_DCHECK_IS_ON
-      continue;
-    }
-
-    // Create a new network.
-    NetworkMonitorInterface::InterfaceInfo if_info = GetInterfaceInfo(cursor);
-
-    // Check manually configured VPN override.
-    if (if_info.adapter_type != ADAPTER_TYPE_VPN &&
-        IsConfiguredVpn(prefix, prefix_length)) {
-      if_info.underlying_type_for_vpn = if_info.adapter_type;
-      if_info.adapter_type = ADAPTER_TYPE_VPN;
-    }
-
-    auto network = CreateNetwork(cursor->ifa_name, cursor->ifa_name, prefix,
-                                 prefix_length, if_info.adapter_type);
-    network->set_default_local_address_provider(this);
-    network->set_scope_id(scope_id);
-    network->AddIP(ip);
-    if (!if_info.available) {
-      network->set_ignored(true);
-    } else {
-      network->set_ignored(IsIgnoredNetwork(*network));
-    }
-    network->set_underlying_type_for_vpn(if_info.underlying_type_for_vpn);
-    network->set_network_preference(if_info.network_preference);
-    network->set_network_slice(if_info.slice);
-    if (include_ignored || !network->ignored()) {
-      current_networks[key] = network.get();
-      networks->push_back(std::move(network));
-    }
-  }
-}
-
-bool BasicNetworkManager::CreateNetworks(
-    bool include_ignored,
-    std::vector<std::unique_ptr<Network>>* networks) const {
-  struct ifaddrs* interfaces;
-  int error = getifaddrs(&interfaces);
-  if (error != 0) {
-    RTC_LOG_ERR(LS_ERROR) << "getifaddrs failed to gather interface data: "
-                          << error;
-    return false;
-  }
-
-  std::unique_ptr<IfAddrsConverter> ifaddrs_converter(CreateIfAddrsConverter());
-  ConvertIfAddrs(interfaces, ifaddrs_converter.get(), include_ignored,
-                 networks);
-
-  freeifaddrs(interfaces);
-  return true;
-}
-
-#elif defined(WEBRTC_WIN)
-
-unsigned int GetPrefix(PIP_ADAPTER_PREFIX prefixlist,
-                       const IPAddress& ip,
-                       IPAddress* prefix) {
-  IPAddress current_prefix;
-  IPAddress best_prefix;
-  unsigned int best_length = 0;
-  while (prefixlist) {
-    // Look for the longest matching prefix in the prefixlist.
-    if (prefixlist->Address.lpSockaddr == nullptr ||
-        prefixlist->Address.lpSockaddr->sa_family != ip.family()) {
-      prefixlist = prefixlist->Next;
-      continue;
-    }
-    switch (prefixlist->Address.lpSockaddr->sa_family) {
-      case AF_INET: {
-        sockaddr_in* v4_addr =
-            reinterpret_cast<sockaddr_in*>(prefixlist->Address.lpSockaddr);
-        current_prefix = IPAddress(v4_addr->sin_addr);
-        break;
-      }
-      case AF_INET6: {
-        sockaddr_in6* v6_addr =
-            reinterpret_cast<sockaddr_in6*>(prefixlist->Address.lpSockaddr);
-        current_prefix = IPAddress(v6_addr->sin6_addr);
-        break;
-      }
-      default: {
-        prefixlist = prefixlist->Next;
-        continue;
-      }
-    }
-    if (TruncateIP(ip, prefixlist->PrefixLength) == current_prefix &&
-        prefixlist->PrefixLength > best_length) {
-      best_prefix = current_prefix;
-      best_length = prefixlist->PrefixLength;
-    }
-    prefixlist = prefixlist->Next;
-  }
-  *prefix = best_prefix;
-  return best_length;
-}
-
-bool BasicNetworkManager::CreateNetworks(
-    bool include_ignored,
-    std::vector<std::unique_ptr<Network>>* networks) const {
-  std::map<std::string, Network*> current_networks;
-  // MSDN recommends a 15KB buffer for the first try at GetAdaptersAddresses.
-  size_t buffer_size = 16384;
-  std::unique_ptr<char[]> adapter_info(new char[buffer_size]);
-  PIP_ADAPTER_ADDRESSES adapter_addrs =
-      reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapter_info.get());
-  int adapter_flags = (GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_SKIP_ANYCAST |
-                       GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_INCLUDE_PREFIX);
-  int ret = 0;
-  do {
-    adapter_info.reset(new char[buffer_size]);
-    adapter_addrs = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapter_info.get());
-    ret = GetAdaptersAddresses(AF_UNSPEC, adapter_flags, 0, adapter_addrs,
-                               reinterpret_cast<PULONG>(&buffer_size));
-  } while (ret == ERROR_BUFFER_OVERFLOW);
-  if (ret != ERROR_SUCCESS) {
-    return false;
-  }
-  int count = 0;
-  while (adapter_addrs) {
-    if (adapter_addrs->OperStatus == IfOperStatusUp) {
-      PIP_ADAPTER_UNICAST_ADDRESS address = adapter_addrs->FirstUnicastAddress;
-      PIP_ADAPTER_PREFIX prefixlist = adapter_addrs->FirstPrefix;
-      std::string description = ToUtf8(adapter_addrs->Description,
-                                       wcslen(adapter_addrs->Description));
-
-      for (; address; address = address->Next) {
-        std::string name = absl::StrCat(count);
-#if !defined(NDEBUG)
-        name = ToUtf8(adapter_addrs->FriendlyName,
-                      wcslen(adapter_addrs->FriendlyName));
-#endif
-
-        IPAddress ip;
-        int scope_id = 0;
-        std::unique_ptr<Network> network;
-        switch (address->Address.lpSockaddr->sa_family) {
-          case AF_INET: {
-            sockaddr_in* v4_addr =
-                reinterpret_cast<sockaddr_in*>(address->Address.lpSockaddr);
-            ip = IPAddress(v4_addr->sin_addr);
-            break;
-          }
-          case AF_INET6: {
-            sockaddr_in6* v6_addr =
-                reinterpret_cast<sockaddr_in6*>(address->Address.lpSockaddr);
-            scope_id = v6_addr->sin6_scope_id;
-
-            // From http://technet.microsoft.com/en-us/ff568768(v=vs.60).aspx,
-            // the way to identify a temporary IPv6 Address is to check if
-            // PrefixOrigin is equal to IpPrefixOriginRouterAdvertisement and
-            // SuffixOrigin equal to IpSuffixOriginRandom.
-            int ip_address_attributes = IPV6_ADDRESS_FLAG_NONE;
-            if (IsIgnoredIPv6(InterfaceAddress(v6_addr->sin6_addr,
-                                               ip_address_attributes))) {
-              continue;
-            }
-            ip = InterfaceAddress(v6_addr->sin6_addr, ip_address_attributes);
-            break;
-          }
-          default: {
-            continue;
-          }
-        }
-
-        IPAddress prefix;
-        int prefix_length = GetPrefix(prefixlist, ip, &prefix);
-        std::string key = MakeNetworkKey(name, prefix, prefix_length);
-        auto existing_network = current_networks.find(key);
-        if (existing_network == current_networks.end()) {
-          AdapterType adapter_type = ADAPTER_TYPE_UNKNOWN;
-          switch (adapter_addrs->IfType) {
-            case IF_TYPE_SOFTWARE_LOOPBACK:
-              adapter_type = ADAPTER_TYPE_LOOPBACK;
-              break;
-            case IF_TYPE_ETHERNET_CSMACD:
-            case IF_TYPE_ETHERNET_3MBIT:
-            case IF_TYPE_IEEE80212:
-            case IF_TYPE_FASTETHER:
-            case IF_TYPE_FASTETHER_FX:
-            case IF_TYPE_GIGABITETHERNET:
-              adapter_type = ADAPTER_TYPE_ETHERNET;
-              break;
-            case IF_TYPE_IEEE80211:
-              adapter_type = ADAPTER_TYPE_WIFI;
-              break;
-            case IF_TYPE_WWANPP:
-            case IF_TYPE_WWANPP2:
-              adapter_type = ADAPTER_TYPE_CELLULAR;
-              break;
-            default:
-              // TODO(phoglund): Need to recognize other types as well.
-              adapter_type = ADAPTER_TYPE_UNKNOWN;
-              break;
-          }
-          auto underlying_type_for_vpn = ADAPTER_TYPE_UNKNOWN;
-          if (adapter_type != ADAPTER_TYPE_VPN &&
-              IsConfiguredVpn(prefix, prefix_length)) {
-            underlying_type_for_vpn = adapter_type;
-            adapter_type = ADAPTER_TYPE_VPN;
-          }
-          if (adapter_type != ADAPTER_TYPE_VPN &&
-              IsVpnMacAddress(ArrayView<const uint8_t>(
-                  reinterpret_cast<const uint8_t*>(
-                      adapter_addrs->PhysicalAddress),
-                  adapter_addrs->PhysicalAddressLength))) {
-            // With MAC-based detection we do not know the
-            // underlying adapter type.
-            underlying_type_for_vpn = ADAPTER_TYPE_UNKNOWN;
-            adapter_type = ADAPTER_TYPE_VPN;
-          }
-
-          auto new_network = CreateNetwork(name, description, prefix,
-                                           prefix_length, adapter_type);
-          new_network->set_underlying_type_for_vpn(underlying_type_for_vpn);
-          new_network->set_default_local_address_provider(this);
-          new_network->set_mdns_responder_provider(this);
-          new_network->set_scope_id(scope_id);
-          new_network->AddIP(ip);
-          bool ignored = IsIgnoredNetwork(*new_network);
-          new_network->set_ignored(ignored);
-          if (include_ignored || !new_network->ignored()) {
-            current_networks[key] = new_network.get();
-            networks->push_back(std::move(new_network));
-          }
-        } else {
-          (*existing_network).second->AddIP(ip);
-        }
-      }
-      // Count is per-adapter - all 'Networks' created from the same
-      // adapter need to have the same name.
-      ++count;
-    }
-    adapter_addrs = adapter_addrs->Next;
-  }
-  return true;
-}
-#endif  // WEBRTC_WIN
-
-bool BasicNetworkManager::IsIgnoredNetwork(const Network& network) const {
-  // Ignore networks on the explicit ignore list.
-  for (const std::string& ignored_name : network_ignore_list_) {
-    if (network.name() == ignored_name) {
-      return true;
-    }
-  }
-
-#if defined(WEBRTC_POSIX)
-  // Filter out VMware/VirtualBox interfaces, typically named vmnet1,
-  // vmnet8, or vboxnet0.
-  if (strncmp(network.name().c_str(), "vmnet", 5) == 0 ||
-      strncmp(network.name().c_str(), "vnic", 4) == 0 ||
-      strncmp(network.name().c_str(), "vboxnet", 7) == 0) {
-    return true;
-  }
-#elif defined(WEBRTC_WIN)
-  // Ignore any HOST side vmware adapters with a description like:
-  // VMware Virtual Ethernet Adapter for VMnet1
-  // but don't ignore any GUEST side adapters with a description like:
-  // VMware Accelerated AMD PCNet Adapter #2
-  if (strstr(network.description().c_str(), "VMnet") != nullptr) {
-    return true;
-  }
-#endif
-
-  // Ignore any networks with a 0.x.y.z IP
-  if (network.prefix().family() == AF_INET) {
-    return (network.prefix().v4AddressAsHostOrderInteger() < 0x01000000);
-  }
-
-  return false;
-}
-
-void BasicNetworkManager::StartUpdating() {
-  thread_ = Thread::Current();
-  // Redundant but necessary for thread annotations.
-  RTC_DCHECK_RUN_ON(thread_);
-  if (start_count_) {
-    // If network interfaces are already discovered and signal is sent,
-    // we should trigger network signal immediately for the new clients
-    // to start allocating ports.
-    if (sent_first_update_)
-      thread_->PostTask(SafeTask(task_safety_flag_, [this] {
-        RTC_DCHECK_RUN_ON(thread_);
-        NotifyNetworksChanged();
-      }));
-  } else {
-    RTC_DCHECK(task_safety_flag_ == nullptr);
-    task_safety_flag_ = PendingTaskSafetyFlag::Create();
-    thread_->PostTask(SafeTask(task_safety_flag_, [this] {
-      RTC_DCHECK_RUN_ON(thread_);
-      UpdateNetworksContinually();
-    }));
-    StartNetworkMonitor();
-  }
-  ++start_count_;
-}
-
-void BasicNetworkManager::StopUpdating() {
-  RTC_DCHECK_RUN_ON(thread_);
-  if (!start_count_)
-    return;
-
-  --start_count_;
-  if (!start_count_) {
-    task_safety_flag_->SetNotAlive();
-    task_safety_flag_ = nullptr;
-    sent_first_update_ = false;
-    StopNetworkMonitor();
-  }
-}
-
-void BasicNetworkManager::StartNetworkMonitor() {
-  if (network_monitor_factory_ == nullptr) {
-    return;
-  }
-  if (!network_monitor_) {
-    network_monitor_.reset(
-        network_monitor_factory_->CreateNetworkMonitor(env_.field_trials()));
-    if (!network_monitor_) {
-      return;
-    }
-    network_monitor_->SetNetworksChangedCallback(
-        [this]() { OnNetworksChanged(); });
-  }
-
-  if (network_monitor_->SupportsBindSocketToNetwork()) {
-    // Set NetworkBinder on SocketServer so that
-    // PhysicalSocket::Bind will call
-    // BasicNetworkManager::BindSocketToNetwork(), (that will lookup interface
-    // name and then call network_monitor_->BindSocketToNetwork()).
-    thread_->socketserver()->set_network_binder(this);
-  }
-
-  network_monitor_->Start();
-}
-
-void BasicNetworkManager::StopNetworkMonitor() {
-  if (!network_monitor_) {
-    return;
-  }
-  network_monitor_->Stop();
-
-  if (network_monitor_->SupportsBindSocketToNetwork()) {
-    // Reset NetworkBinder on SocketServer.
-    if (thread_->socketserver()->network_binder() == this) {
-      thread_->socketserver()->set_network_binder(nullptr);
-    }
-  }
-}
-
-IPAddress BasicNetworkManager::QueryDefaultLocalAddress(int family) const {
-  RTC_DCHECK(family == AF_INET || family == AF_INET6);
-
-  std::unique_ptr<Socket> socket(
-      socket_factory_->CreateSocket(family, SOCK_DGRAM));
-  if (!socket) {
-    RTC_LOG_ERR(LS_ERROR) << "Socket creation failed";
-    return IPAddress();
-  }
-
-  if (socket->Connect(SocketAddress(
-          family == AF_INET ? kPublicIPv4Host : kPublicIPv6Host, kPublicPort)) <
-      0) {
-    if (socket->GetError() != ENETUNREACH &&
-        socket->GetError() != EHOSTUNREACH) {
-      // Ignore the expected case of "host/net unreachable" - which happens if
-      // the network is V4- or V6-only.
-      RTC_LOG(LS_INFO) << "Connect failed with " << socket->GetError();
-    }
-    return IPAddress();
-  }
-  return socket->GetLocalAddress().ipaddr();
-}
-
-void BasicNetworkManager::UpdateNetworksOnce() {
-  if (!start_count_)
-    return;
-
-  std::vector<std::unique_ptr<Network>> list;
-  if (!CreateNetworks(false, &list)) {
-    NotifyError();
-  } else {
-    bool changed;
-    NetworkManager::Stats stats;
-    MergeNetworkList(std::move(list), &changed, &stats);
-    set_default_local_addresses(QueryDefaultLocalAddress(AF_INET),
-                                QueryDefaultLocalAddress(AF_INET6));
-    if (changed || !sent_first_update_) {
-      NotifyNetworksChanged();
-      sent_first_update_ = true;
-    }
-  }
-}
-
-void BasicNetworkManager::UpdateNetworksContinually() {
-  UpdateNetworksOnce();
-  thread_->PostDelayedTask(SafeTask(task_safety_flag_,
-                                    [this] {
-                                      RTC_DCHECK_RUN_ON(thread_);
-                                      UpdateNetworksContinually();
-                                    }),
-                           TimeDelta::Millis(kNetworksUpdateIntervalMs));
-}
-
-void BasicNetworkManager::DumpNetworks() {
-  RTC_DCHECK_RUN_ON(thread_);
-  std::vector<const Network*> list = GetNetworks();
-  RTC_LOG(LS_INFO) << "NetworkManager detected " << list.size() << " networks:";
-  for (const Network* network : list) {
-    RTC_LOG(LS_INFO) << network->ToString() << ": " << network->description()
-                     << ", active ? " << network->active()
-                     << ((network->ignored()) ? ", Ignored" : "");
-  }
-}
-
-NetworkBindingResult BasicNetworkManager::BindSocketToNetwork(
-    int socket_fd,
-    const IPAddress& address) {
-  RTC_DCHECK_RUN_ON(thread_);
-  std::string if_name;
-  if (Network* net = GetNetworkFromAddress(address)) {
-    if_name = net->name();
-  }
-  return network_monitor_->BindSocketToNetwork(socket_fd, address, if_name);
-}
-
 Network::Network(absl::string_view name,
                  absl::string_view desc,
                  const IPAddress& prefix,
@@ -1110,7 +471,6 @@ std::unique_ptr<Network> Network::Clone() const {
   clone->preference_ = preference_;
   clone->active_ = active_;
   clone->id_ = id_;
-  clone->network_preference_ = network_preference_;
   return clone;
 }
 
@@ -1193,60 +553,42 @@ uint16_t Network::GetCost() const {
 }
 
 // This is the inverse of ComputeNetworkCostByType().
-std::tuple<AdapterType, bool /* vpn */, NetworkSlice>
-Network::GuessAdapterFromNetworkCost(int network_cost) {
+AdapterType Network::GuessAdapterFromNetworkCost(int network_cost) {
   switch (network_cost) {
     case kNetworkCostMin:
-      return {ADAPTER_TYPE_ETHERNET, false, NetworkSlice::NO_SLICE};
     case kNetworkCostMin + kNetworkCostVpn:
-      return {ADAPTER_TYPE_ETHERNET, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_ETHERNET;
     case kNetworkCostLow:
-      return {ADAPTER_TYPE_WIFI, false, NetworkSlice::NO_SLICE};
     case kNetworkCostLow + kNetworkCostVpn:
-      return {ADAPTER_TYPE_WIFI, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_WIFI;
     case kNetworkCostCellular:
-      return {ADAPTER_TYPE_CELLULAR, false, NetworkSlice::NO_SLICE};
     case kNetworkCostCellular + kNetworkCostVpn:
-      return {ADAPTER_TYPE_CELLULAR, true, NetworkSlice::NO_SLICE};
     case kNetworkCostCellularSlice:
-      return {ADAPTER_TYPE_CELLULAR, false,
-              NetworkSlice::UNIFIED_COMMUNICATIONS};
     case kNetworkCostCellularVpnSlice:
-      return {ADAPTER_TYPE_CELLULAR, true,
-              NetworkSlice::UNIFIED_COMMUNICATIONS};
+      return ADAPTER_TYPE_CELLULAR;
     case kNetworkCostCellular2G:
-      return {ADAPTER_TYPE_CELLULAR_2G, false, NetworkSlice::NO_SLICE};
     case kNetworkCostCellular2G + kNetworkCostVpn:
-      return {ADAPTER_TYPE_CELLULAR_2G, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_CELLULAR_2G;
     case kNetworkCostCellular3G:
-      return {ADAPTER_TYPE_CELLULAR_3G, false, NetworkSlice::NO_SLICE};
     case kNetworkCostCellular3G + kNetworkCostVpn:
-      return {ADAPTER_TYPE_CELLULAR_3G, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_CELLULAR_3G;
     case kNetworkCostCellular4G:
-      return {ADAPTER_TYPE_CELLULAR_4G, false, NetworkSlice::NO_SLICE};
     case kNetworkCostCellular4G + kNetworkCostVpn:
-      return {ADAPTER_TYPE_CELLULAR_4G, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_CELLULAR_4G;
     case kNetworkCostCellular5G:
-      return {ADAPTER_TYPE_CELLULAR_5G, false, NetworkSlice::NO_SLICE};
     case kNetworkCostCellular5G + kNetworkCostVpn:
-      return {ADAPTER_TYPE_CELLULAR_5G, true, NetworkSlice::NO_SLICE};
     case kNetworkCostCellular5GSlice:
-      return {ADAPTER_TYPE_CELLULAR_5G, false,
-              NetworkSlice::UNIFIED_COMMUNICATIONS};
     case kNetworkCostCellular5GVpnSlice:
-      return {ADAPTER_TYPE_CELLULAR_5G, true,
-              NetworkSlice::UNIFIED_COMMUNICATIONS};
+      return ADAPTER_TYPE_CELLULAR_5G;
     case kNetworkCostUnknown:
-      return {ADAPTER_TYPE_UNKNOWN, false, NetworkSlice::NO_SLICE};
     case kNetworkCostUnknown + kNetworkCostVpn:
-      return {ADAPTER_TYPE_UNKNOWN, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_UNKNOWN;
     case kNetworkCostMax:
-      return {ADAPTER_TYPE_ANY, false, NetworkSlice::NO_SLICE};
     case kNetworkCostMax + kNetworkCostVpn:
-      return {ADAPTER_TYPE_ANY, true, NetworkSlice::NO_SLICE};
+      return ADAPTER_TYPE_ANY;
   }
   RTC_LOG(LS_VERBOSE) << "Unknown network cost: " << network_cost;
-  return {ADAPTER_TYPE_UNKNOWN, false, NetworkSlice::NO_SLICE};
+  return ADAPTER_TYPE_UNKNOWN;
 }
 
 std::string Network::ToString() const {
@@ -1259,33 +601,8 @@ std::string Network::ToString() const {
   if (IsVpn()) {
     ss << "/" << AdapterTypeToString(underlying_type_for_vpn_);
   }
-  if (network_slice() != NetworkSlice::NO_SLICE) {
-    ss << "/" << NetworkSliceToString(network_slice());
-  }
   ss << ":id=" << id_ << "]";
   return ss.Release();
-}
-
-void BasicNetworkManager::set_vpn_list(const std::vector<NetworkMask>& vpn) {
-  if (thread_ == nullptr) {
-    vpn_ = vpn;
-  } else {
-    thread_->BlockingCall([this, vpn] { vpn_ = vpn; });
-  }
-}
-
-bool BasicNetworkManager::IsConfiguredVpn(IPAddress prefix,
-                                          int prefix_length) const {
-  RTC_DCHECK_RUN_ON(thread_);
-  for (const auto& vpn : vpn_) {
-    if (prefix_length >= vpn.prefix_length()) {
-      auto copy = TruncateIP(prefix, vpn.prefix_length());
-      if (copy == vpn.address()) {
-        return true;
-      }
-    }
-  }
-  return false;
 }
 
 }  // namespace webrtc

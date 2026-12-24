@@ -133,7 +133,6 @@ MediaStreamTrackInterface::TrackState VideoTrack::state() const {
 
 void VideoTrack::OnChanged() {
   RTC_DCHECK_RUN_ON(&signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
   MediaSourceInterface::SourceState state = video_source_->state();
   set_state(state == MediaSourceInterface::kEnded ? kEnded : kLive);
 }

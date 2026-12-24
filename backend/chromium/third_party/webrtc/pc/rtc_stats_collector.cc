@@ -1399,7 +1399,6 @@ void RTCStatsCollector::ProducePartialResultsOnSignalingThread(
   RTC_DCHECK_RUN_ON(signaling_thread_);
   RTC_DCHECK(collection_context_);
   RTC_DCHECK(collection_context_->partial_report.get());
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   ProducePartialResultsOnSignalingThreadImpl(
       collection_context_->partial_report->timestamp(), transceiver_stats_infos,
@@ -1428,7 +1427,6 @@ void RTCStatsCollector::ProducePartialResultsOnNetworkThread(
   RTC_DCHECK_RUN_ON(network_thread_);
   TRACE_EVENT0("webrtc",
                "RTCStatsCollector::ProducePartialResultsOnNetworkThread");
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   std::vector<DataChannelStats> data_channel_stats = pc_->GetDataChannelStats();
 
@@ -1465,7 +1463,6 @@ void RTCStatsCollector::ProcessResultsFromNetworkThread(
     std::optional<AudioDeviceModule::Stats> audio_device_stats,
     RTCStatsReport* partial_report) {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   ProduceCertificateStats_s(timestamp, transport_cert_stats, partial_report);
   ProduceIceCandidateAndPairStats_s(timestamp, transport_stats_by_name,
@@ -1536,7 +1533,6 @@ void RTCStatsCollector::ProduceCertificateStats_s(
     const std::map<std::string, CertificateStatsPair>& transport_cert_stats,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   for (const auto& transport_cert_stats_pair : transport_cert_stats) {
     if (transport_cert_stats_pair.second.local) {
@@ -1555,7 +1551,6 @@ void RTCStatsCollector::ProduceDataChannelStats_s(
     const std::vector<DataChannelStats>& data_stats,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   for (const auto& stats : data_stats) {
     auto data_channel_stats = std::make_unique<RTCDataChannelStats>(
@@ -1582,7 +1577,6 @@ void RTCStatsCollector::ProduceIceCandidateAndPairStats_s(
     const Call::Stats& call_stats,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   for (const auto& entry : transport_stats_by_name) {
     const std::string& transport_name = entry.first;
@@ -1688,7 +1682,6 @@ void RTCStatsCollector::ProduceMediaSourceStats_s(
     const std::vector<TransceiverReferences>& transceiver_references,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   RTC_DCHECK_EQ(transceiver_stats_infos.size(), transceiver_references.size());
   for (size_t i = 0; i < transceiver_stats_infos.size(); ++i) {
@@ -1743,12 +1736,8 @@ void RTCStatsCollector::ProduceMediaSourceStats_s(
                 voice_sender_info->total_input_energy;
             audio_source_stats->total_samples_duration =
                 voice_sender_info->total_input_duration;
-            SetAudioProcessingStats(audio_source_stats.get(),
-                                    voice_sender_info->apm_statistics);
           }
         }
-        // Audio processor may be attached to either the track or the send
-        // stream, so look in both places.
         auto audio_processor(audio_track->GetAudioProcessor());
         if (audio_processor) {
           // The `has_remote_tracks` argument is obsolete; makes no difference
@@ -1800,7 +1789,6 @@ void RTCStatsCollector::ProducePeerConnectionStats_s(
     Timestamp timestamp,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   auto stats(std::make_unique<RTCPeerConnectionStats>("P", timestamp));
   stats->data_channels_opened = internal_record_.data_channels_opened;
@@ -1813,7 +1801,6 @@ void RTCStatsCollector::ProduceAudioPlayoutStats_s(
     const std::optional<AudioDeviceModule::Stats>& audio_device_stats,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   if (audio_device_stats) {
     report->AddStats(CreateAudioPlayoutStats(*audio_device_stats, timestamp));
@@ -1827,7 +1814,6 @@ void RTCStatsCollector::ProduceRTPStreamStats_s(
     const std::optional<AudioDeviceModule::Stats>& audio_device_stats,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   for (const RtpTransceiverStatsInfo& stats : transceiver_stats_infos) {
     if (!stats.mid || !stats.transport_name) {
@@ -1855,8 +1841,6 @@ void RTCStatsCollector::ProduceAudioRTPStreamStats_s(
   RTC_DCHECK(stats.transport_name);
   RTC_DCHECK(stats.track_media_info_map);
   RTC_DCHECK(stats.track_media_info_map->voice_media_info().has_value());
-
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   std::string mid = *stats.mid;
   std::string transport_id = RTCTransportStatsIDFromTransportChannel(
@@ -1977,8 +1961,6 @@ void RTCStatsCollector::ProduceVideoRTPStreamStats_s(
   RTC_DCHECK(stats.track_media_info_map);
   RTC_DCHECK(stats.track_media_info_map->video_media_info().has_value());
 
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
-
   std::string mid = *stats.mid;
   std::string transport_id = RTCTransportStatsIDFromTransportChannel(
       *stats.transport_name, ICE_CANDIDATE_COMPONENT_RTP);
@@ -2084,7 +2066,6 @@ void RTCStatsCollector::ProduceTransportStats_s(
     const Call::Stats& call_stats,
     RTCStatsReport* report) const {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   for (const auto& entry : transport_stats_by_name) {
     const std::string& transport_name = entry.first;
@@ -2193,7 +2174,6 @@ std::map<std::string, RTCStatsCollector::CertificateStatsPair>
 RTCStatsCollector::PrepareTransportCertificateStats_n(
     const std::map<std::string, TransportStats>& transport_stats_by_name) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
 
   std::map<std::string, CertificateStatsPair> transport_cert_stats;
   // Copy the certificate info from the cache, avoiding expensive
@@ -2234,7 +2214,6 @@ RTCStatsCollector::PrepareTransportCertificateStats_n(
 absl::AnyInvocable<RTCStatsCollector::WorkerThreadResult()>
 RTCStatsCollector::PrepareTransceiverStatsInfosAndCallStats_s_w() {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
 
   std::vector<RtpTransceiverStatsInfo> transceiver_stats_infos;
   std::vector<TransceiverReferences> transceiver_references;
@@ -2312,8 +2291,6 @@ RTCStatsCollector::PrepareTransceiverStatsInfosAndCallStats_s_w() {
           voice_receive_stats = std::move(voice_receive_stats),
           video_send_stats = std::move(video_send_stats),
           video_receive_stats = std::move(video_receive_stats)]() mutable {
-    Thread::ScopedDisallowBlockingCalls no_blocking_calls;
-
     WorkerThreadResult worker_result;
     worker_result.results.transceiver_stats_infos =
         std::move(transceiver_stats_infos);

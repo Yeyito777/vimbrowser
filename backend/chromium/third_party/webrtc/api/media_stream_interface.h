@@ -260,11 +260,6 @@ class RTC_EXPORT AudioSourceInterface : public MediaSourceInterface {
   // TODO(tommi): Make pure virtual.
   virtual void AddSink(AudioTrackSinkInterface* /* sink */) {}
   virtual void RemoveSink(AudioTrackSinkInterface* /* sink */) {}
-
-  // Returns options for the AudioSource.
-  // (for some of the settings this approach is broken, e.g. setting
-  // audio network adaptation on the source is the wrong layer of abstraction).
-  virtual const AudioOptions options() const;
 };
 
 // Interface of the audio processor used by the audio track to collect

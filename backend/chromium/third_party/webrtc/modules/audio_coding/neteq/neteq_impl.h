@@ -26,7 +26,6 @@
 #include "api/environment/environment.h"
 #include "api/neteq/neteq.h"
 #include "api/neteq/neteq_controller.h"
-#include "api/neteq/neteq_controller_factory.h"
 #include "api/neteq/tick_timer.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_packet_info.h"
@@ -100,8 +99,7 @@ class NetEqImpl : public NetEq {
     // swapping out one may make it necessary to re-create another one.
     Dependencies(const Environment& env,
                  const NetEq::Config& config,
-                 scoped_refptr<AudioDecoderFactory> decoder_factory,
-                 const NetEqControllerFactory& controller_factory);
+                 scoped_refptr<AudioDecoderFactory> decoder_factory);
     ~Dependencies();
 
     const Environment env;

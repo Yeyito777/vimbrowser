@@ -27,42 +27,6 @@ rtc_source_set("active_ice_controller_interface") {
   ]
 }
 
-rtc_library("basic_async_resolver_factory") {
-  sources = [
-    "base/basic_async_resolver_factory.cc",
-    "base/basic_async_resolver_factory.h",
-  ]
-  deps = [
-    "../api:async_dns_resolver",
-    "../rtc_base:async_dns_resolver",
-    "../rtc_base:socket_address",
-    "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/memory",
-  ]
-}
-
-rtc_library("async_stun_tcp_socket") {
-  sources = [
-    "base/async_stun_tcp_socket.cc",
-    "base/async_stun_tcp_socket.h",
-  ]
-  deps = [
-    "../api:array_view",
-    "../api/environment",
-    "../api/transport:stun_types",
-    "../rtc_base:async_packet_socket",
-    "../rtc_base:async_tcp_socket",
-    "../rtc_base:byte_order",
-    "../rtc_base:checks",
-    "../rtc_base:socket",
-    "../rtc_base:socket_address",
-    "../rtc_base/network:received_packet",
-    "../rtc_base/network:sent_packet",
-    "//third_party/abseil-cpp/absl/base:nullability",
-    "//third_party/abseil-cpp/absl/memory",
-  ]
-}
-
 rtc_library("basic_ice_controller") {
   sources = [
     "base/basic_ice_controller.cc",
@@ -90,32 +54,6 @@ rtc_library("basic_ice_controller") {
     "../rtc_base:network",
     "../rtc_base:network_constants",
     "//third_party/abseil-cpp/absl/algorithm:container",
-  ]
-}
-
-rtc_library("basic_packet_socket_factory") {
-  sources = [
-    "base/basic_packet_socket_factory.cc",
-    "base/basic_packet_socket_factory.h",
-  ]
-  deps = [
-    ":async_stun_tcp_socket",
-    "../api:async_dns_resolver",
-    "../api:packet_socket_factory",
-    "../api/environment",
-    "../rtc_base:async_dns_resolver",
-    "../rtc_base:async_packet_socket",
-    "../rtc_base:async_tcp_socket",
-    "../rtc_base:async_udp_socket",
-    "../rtc_base:checks",
-    "../rtc_base:logging",
-    "../rtc_base:socket",
-    "../rtc_base:socket_adapters",
-    "../rtc_base:socket_address",
-    "../rtc_base:socket_factory",
-    "../rtc_base:ssl_adapter",
-    "../rtc_base/system:rtc_export",
-    "//third_party/abseil-cpp/absl/memory",
   ]
 }
 
@@ -927,7 +865,6 @@ if (rtc_include_tests) {
       "test/fake_port_allocator.h",
     ]
     deps = [
-      ":basic_packet_socket_factory",
       ":port",
       ":port_allocator",
       ":port_interface",
@@ -979,7 +916,6 @@ if (rtc_include_tests) {
     deps = [
       ":active_ice_controller_factory_interface",
       ":active_ice_controller_interface",
-      ":basic_packet_socket_factory",
       ":candidate_pair_interface",
       ":connection",
       ":dtls_transport_internal",
@@ -1075,9 +1011,7 @@ if (rtc_include_tests) {
     deps = [
       ":active_ice_controller_factory_interface",
       ":active_ice_controller_interface",
-      ":async_stun_tcp_socket",
       ":basic_ice_controller",
-      ":basic_packet_socket_factory",
       ":basic_port_allocator",
       ":candidate_pair_interface",
       ":connection",
@@ -1203,7 +1137,6 @@ if (rtc_include_tests) {
     deps = [
       ":active_ice_controller_factory_interface",
       ":active_ice_controller_interface",
-      ":basic_packet_socket_factory",
       ":basic_port_allocator",
       ":connection",
       ":dtls_transport",

@@ -34,9 +34,7 @@
 #include "api/frame_transformer_interface.h"
 #include "api/make_ref_counted.h"
 #include "api/media_types.h"
-#include "api/neteq/default_neteq_factory.h"
 #include "api/neteq/neteq.h"
-#include "api/neteq/neteq_factory.h"
 #include "api/rtc_event_log/rtc_event_log.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_packet_info.h"
@@ -59,6 +57,7 @@
 #include "modules/audio_coding/acm2/acm_resampler.h"
 #include "modules/audio_coding/acm2/call_statistics.h"
 #include "modules/audio_coding/include/audio_coding_module_typedefs.h"
+#include "modules/audio_coding/neteq/neteq_impl.h"
 #include "modules/pacing/packet_router.h"
 #include "modules/rtp_rtcp/include/receive_statistics.h"
 #include "modules/rtp_rtcp/include/remote_ntp_time_estimator.h"
@@ -96,7 +95,6 @@ constexpr TimeDelta kVoiceEngineMinMinPlayoutDelay = TimeDelta::Zero();
 constexpr TimeDelta kVoiceEngineMaxMinPlayoutDelay = TimeDelta::Seconds(10);
 
 std::unique_ptr<NetEq> CreateNetEq(
-    NetEqFactory* neteq_factory,
     size_t jitter_buffer_max_packets,
     bool jitter_buffer_fast_playout,
     int jitter_buffer_min_delay_ms,
@@ -107,10 +105,8 @@ std::unique_ptr<NetEq> CreateNetEq(
   config.enable_fast_accelerate = jitter_buffer_fast_playout;
   config.enable_muted_state = true;
   config.min_delay_ms = jitter_buffer_min_delay_ms;
-  if (neteq_factory) {
-    return neteq_factory->Create(env, config, std::move(decoder_factory));
-  }
-  return DefaultNetEqFactory().Create(env, config, std::move(decoder_factory));
+  return std::make_unique<NetEqImpl>(
+      config, NetEqImpl::Dependencies(env, config, std::move(decoder_factory)));
 }
 
 class ChannelReceive : public ChannelReceiveInterface,
@@ -118,7 +114,6 @@ class ChannelReceive : public ChannelReceiveInterface,
  public:
   // Used for receive streams.
   ChannelReceive(const Environment& env,
-                 NetEqFactory* neteq_factory,
                  AudioDeviceModule* audio_device_module,
                  Transport* rtcp_send_transport,
                  uint32_t remote_ssrc,
@@ -546,7 +541,6 @@ int ChannelReceive::PreferredSampleRate() const {
 
 ChannelReceive::ChannelReceive(
     const Environment& env,
-    NetEqFactory* neteq_factory,
     AudioDeviceModule* audio_device_module,
     Transport* rtcp_send_transport,
     uint32_t remote_ssrc,
@@ -563,8 +557,7 @@ ChannelReceive::ChannelReceive(
       rtp_receive_statistics_(ReceiveStatistics::Create(&env_.clock())),
       remote_ssrc_(remote_ssrc),
       source_tracker_(&env_.clock()),
-      neteq_(CreateNetEq(neteq_factory,
-                         jitter_buffer_max_packets,
+      neteq_(CreateNetEq(jitter_buffer_max_packets,
                          jitter_buffer_fast_playout,
                          jitter_buffer_min_delay_ms,
                          env_,
@@ -1194,7 +1187,6 @@ std::vector<RtpSource> ChannelReceive::GetSources() const {
 
 std::unique_ptr<ChannelReceiveInterface> CreateChannelReceive(
     const Environment& env,
-    NetEqFactory* neteq_factory,
     AudioDeviceModule* audio_device_module,
     Transport* rtcp_send_transport,
     uint32_t remote_ssrc,
@@ -1207,7 +1199,7 @@ std::unique_ptr<ChannelReceiveInterface> CreateChannelReceive(
     const CryptoOptions& crypto_options,
     scoped_refptr<FrameTransformerInterface> frame_transformer) {
   return std::make_unique<ChannelReceive>(
-      env, neteq_factory, audio_device_module, rtcp_send_transport, remote_ssrc,
+      env, audio_device_module, rtcp_send_transport, remote_ssrc,
       jitter_buffer_max_packets, jitter_buffer_fast_playout,
       jitter_buffer_min_delay_ms, enable_non_sender_rtt, decoder_factory,
       std::move(frame_decryptor), crypto_options, std::move(frame_transformer));

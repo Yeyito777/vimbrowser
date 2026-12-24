@@ -243,9 +243,6 @@ class PeerConnection : public PeerConnectionInternal,
   void ReconfigureBandwidthEstimation(
       const BandwidthEstimationSettings& settings) override;
 
-  void SetAudioPlayout(bool playout) override;
-  void SetAudioRecording(bool recording) override;
-
   scoped_refptr<DtlsTransportInterface> LookupDtlsTransportByMid(
       const std::string& mid) override;
 

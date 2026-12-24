@@ -893,12 +893,10 @@ rtc_library("connection_context") {
     "../api/transport:sctp_transport_factory_interface",
     "../media:media_engine",
     "../media:rtc_data_sctp_transport_factory",
-    "../p2p:basic_packet_socket_factory",
     "../rtc_base:checks",
     "../rtc_base:macromagic",
     "../rtc_base:network",
     "../rtc_base:socket_factory",
-    "../rtc_base:socket_server",
     "../rtc_base:threading",
     "../rtc_base:unique_id_generator",
     "../rtc_base/memory:always_valid_pointer",
@@ -1211,19 +1209,6 @@ rtc_source_set("jsep_ice_candidate") {
 rtc_source_set("jsep_session_description") {
   visibility = [ ":*" ]
 }
-rtc_library("local_audio_source") {
-  visibility = [ ":*" ]
-  sources = [
-    "local_audio_source.cc",
-    "local_audio_source.h",
-  ]
-  deps = [
-    "../api:audio_options_api",
-    "../api:make_ref_counted",
-    "../api:media_stream_interface",
-    "../api:scoped_refptr",
-  ]
-}
 rtc_library("peer_connection") {
   visibility = [ ":*" ]
   sources = [
@@ -1495,7 +1480,6 @@ rtc_library("peer_connection_factory") {
     ":codec_vendor",
     ":connection_context",
     ":ice_server_parsing",
-    ":local_audio_source",
     ":media_factory",
     ":media_stream",
     ":media_stream_proxy",
@@ -1527,7 +1511,6 @@ rtc_library("peer_connection_factory") {
     "../call:call_interfaces",
     "../media:codec",
     "../media:media_engine",
-    "../p2p:basic_async_resolver_factory",
     "../p2p:basic_port_allocator",
     "../p2p:default_ice_transport_factory",
     "../p2p:ice_transport_internal",
@@ -2438,7 +2421,6 @@ if (rtc_include_tests && !build_with_chromium) {
       ":integration_test_helpers",
       ":jitter_buffer_delay",
       ":jsep_transport_controller",
-      ":local_audio_source",
       ":media_protocol_names",
       ":media_session",
       ":media_stream",

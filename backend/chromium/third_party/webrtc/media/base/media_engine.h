@@ -33,7 +33,6 @@
 #include "media/base/media_channel.h"
 #include "media/base/media_config.h"
 #include "media/base/stream_params.h"
-#include "rtc_base/system/file_wrapper.h"
 
 namespace webrtc {
 
@@ -127,14 +126,6 @@ class VoiceEngineInterface : public RtpHeaderExtensionQueryInterface {
 
   virtual AudioEncoderFactory* encoder_factory() const = 0;
   virtual AudioDecoderFactory* decoder_factory() const = 0;
-
-  // Starts AEC dump using existing file, a maximum file size in bytes can be
-  // specified. Logging is stopped just before the size limit is exceeded.
-  // If max_size_bytes is set to a value <= 0, no limit will be used.
-  virtual bool StartAecDump(FileWrapper file, int64_t max_size_bytes) = 0;
-
-  // Stops recording AEC dump.
-  virtual void StopAecDump() = 0;
 
   virtual std::optional<AudioDeviceModule::Stats> GetAudioDeviceStats() = 0;
 };

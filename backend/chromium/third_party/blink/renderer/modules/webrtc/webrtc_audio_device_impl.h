@@ -18,9 +18,9 @@
 #include "base/unguessable_token.h"
 #include "media/base/audio_glitch_info.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
-#include "third_party/blink/renderer/modules/webrtc/webrtc_audio_device_not_impl.h"
 #include "third_party/blink/renderer/platform/webrtc/webrtc_source.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
+#include "third_party/webrtc/api/audio/audio_device.h"
 
 // A WebRtcAudioDeviceImpl instance implements the abstract interface
 // webrtc::AudioDeviceModule which makes it possible for a user (e.g. webrtc::
@@ -52,7 +52,7 @@ class ProcessedLocalAudioSource;
 // the high number of non-implemented methods, we move the cruft over to the
 // WebRtcAudioDeviceNotImpl.
 class MODULES_EXPORT WebRtcAudioDeviceImpl
-    : public WebRtcAudioDeviceNotImpl,
+    : public webrtc::AudioDeviceModule,
       public blink::WebRtcAudioRendererSource,
       public blink::WebRtcPlayoutDataSource {
  public:
@@ -76,12 +76,6 @@ class MODULES_EXPORT WebRtcAudioDeviceImpl
 
   int32_t Init() override;
   int32_t Terminate() override;
-  bool Initialized() const override;
-
-  int32_t PlayoutIsAvailable(bool* available) override;
-  bool PlayoutIsInitialized() const override;
-  int32_t RecordingIsAvailable(bool* available) override;
-  bool RecordingIsInitialized() const override;
 
   // All Start/Stop methods are called on a libJingle worker thread.
   int32_t StartPlayout() override;

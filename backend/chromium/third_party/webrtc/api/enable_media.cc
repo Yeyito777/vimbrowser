@@ -13,10 +13,8 @@
 #include <memory>
 #include <utility>
 
-#include "absl/base/nullability.h"
 #include "api/environment/environment.h"
 #include "api/peer_connection_interface.h"
-#include "api/scoped_refptr.h"
 #include "call/call.h"
 #include "call/call_config.h"
 #include "media/base/media_engine.h"
@@ -41,15 +39,9 @@ class MediaFactoryImpl : public MediaFactory {
   std::unique_ptr<MediaEngineInterface> CreateMediaEngine(
       const Environment& env,
       PeerConnectionFactoryDependencies& deps) override {
-    absl_nullable scoped_refptr<AudioProcessing> audio_processing;
-    if (deps.audio_processing_builder != nullptr) {
-      audio_processing = std::move(deps.audio_processing_builder)->Build(env);
-    }
-
     auto audio_engine = std::make_unique<WebRtcVoiceEngine>(
         env, std::move(deps.adm), std::move(deps.audio_encoder_factory),
-        std::move(deps.audio_decoder_factory), std::move(deps.audio_mixer),
-        std::move(audio_processing), std::move(deps.audio_frame_processor));
+        std::move(deps.audio_decoder_factory));
     auto video_engine = std::make_unique<WebRtcVideoEngine>(
         std::move(deps.video_encoder_factory),
         std::move(deps.video_decoder_factory));

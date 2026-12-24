@@ -321,7 +321,6 @@ RtpTransceiver::RtpTransceiver(
   RTC_DCHECK(codec_lookup_helper_);
   RTC_DCHECK_EQ(sender->media_type(), receiver->media_type());
   RTC_DCHECK_EQ(media_type_, sender->media_type());
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   auto* sender_internal = sender->internal();
   senders_.push_back(std::move(sender));
   receivers_.push_back(std::move(receiver));
@@ -373,7 +372,6 @@ RtpTransceiver::RtpTransceiver(
   RTC_DCHECK(context_->is_configured_for_media());
   RTC_DCHECK(media_type_ == MediaType::AUDIO ||
              media_type_ == MediaType::VIDEO);
-  RTC_LOG_THREAD_BLOCK_COUNT();
   if (media_type_ == MediaType::VIDEO) {
     ConfigureExtraVideoHeaderExtensions(init_send_encodings,
                                         header_extensions_to_negotiate_);
@@ -401,7 +399,6 @@ RtpTransceiver::RtpTransceiver(
       media_type_, context_->signaling_thread(), context_->worker_thread(),
       receiver_id.empty() ? CreateRandomUuid() : receiver_id,
       owned_receive_channel_.get()));
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(1);
 }
 
 RtpTransceiver::~RtpTransceiver() {
@@ -502,8 +499,6 @@ RTCError RtpTransceiver::SetChannel(
     return RTCError::InvalidState();
   }
 
-  RTC_LOG_THREAD_BLOCK_COUNT();
-
   RTC_DCHECK_EQ(media_type(), channel->media_type());
   RTC_DCHECK(mid_ || channel->mid().empty());
   signaling_thread_safety_ = PendingTaskSafetyFlag::Create();
@@ -558,8 +553,6 @@ RTCError RtpTransceiver::SetChannel(
       PushNewMediaChannel();
     }
   }
-
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(2);
 
   return err;
 }
@@ -916,8 +909,6 @@ RtpTransceiver::GetStopSendingAndReceiving() {
   RTC_DCHECK(!stopping_);
   // 1. Let sender be transceiver.[[Sender]].
   // 2. Let receiver be transceiver.[[Receiver]].
-
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
 
   // Signal to receiver sources that we're stopping.
   for (const auto& receiver : receivers_) {

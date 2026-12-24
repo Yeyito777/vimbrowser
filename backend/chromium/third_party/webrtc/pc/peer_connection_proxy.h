@@ -163,8 +163,6 @@ PROXY_METHOD1(RTCError, SetBitrate, const BitrateSettings&)
 PROXY_METHOD1(void,
               ReconfigureBandwidthEstimation,
               const BandwidthEstimationSettings&)
-PROXY_METHOD1(void, SetAudioPlayout, bool)
-PROXY_METHOD1(void, SetAudioRecording, bool)
 // This method will be invoked on the network thread. See
 // PeerConnectionFactory::CreatePeerConnectionOrError for more details.
 PROXY_SECONDARY_METHOD1(scoped_refptr<DtlsTransportInterface>,

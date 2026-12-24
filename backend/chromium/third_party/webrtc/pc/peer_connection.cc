@@ -473,7 +473,6 @@ bool PeerConnectionInterface::RTCConfiguration::operator==(
     std::optional<int> report_usage_pattern_delay_ms;
     std::optional<int> stable_writable_connection_ping_interval_ms;
     VpnPreference vpn_preference;
-    std::vector<NetworkMask> vpn_list;
     PortAllocatorConfig port_allocator_config;
     std::optional<TimeDelta> pacer_burst_interval;
     bool always_negotiate_data_channels;
@@ -534,7 +533,7 @@ bool PeerConnectionInterface::RTCConfiguration::operator==(
          report_usage_pattern_delay_ms == o.report_usage_pattern_delay_ms &&
          stable_writable_connection_ping_interval_ms ==
              o.stable_writable_connection_ping_interval_ms &&
-         vpn_preference == o.vpn_preference && vpn_list == o.vpn_list &&
+         vpn_preference == o.vpn_preference &&
          port_allocator_config.min_port == o.port_allocator_config.min_port &&
          port_allocator_config.max_port == o.port_allocator_config.max_port &&
          port_allocator_config.flags == o.port_allocator_config.flags &&
@@ -673,7 +672,6 @@ PeerConnection::PeerConnection(
 PeerConnection::~PeerConnection() {
   TRACE_EVENT0("webrtc", "PeerConnection::~PeerConnection");
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_LOG_THREAD_BLOCK_COUNT();
 
   sdp_handler_->PrepareForShutdown();
 
@@ -714,7 +712,6 @@ PeerConnection::~PeerConnection() {
 
   // The expectation is that there will have been 1 blocking call for the worker
   // thread and optionally 1 task for the network thread.
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(2);
 }
 
 JsepTransportController* PeerConnection::InitializeNetworkThread(
@@ -1328,10 +1325,8 @@ void PeerConnection::GetStats(RTCStatsCollectorCallback* callback) {
   TRACE_EVENT0("webrtc", "PeerConnection::GetStats");
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(callback);
-  RTC_LOG_THREAD_BLOCK_COUNT();
   stats_collector_.GetStatsReport(
       scoped_refptr<RTCStatsCollectorCallback>(callback));
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(2);
 }
 
 void PeerConnection::GetStats(
@@ -1340,7 +1335,6 @@ void PeerConnection::GetStats(
   TRACE_EVENT0("webrtc", "PeerConnection::GetStats");
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(callback);
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   scoped_refptr<RtpSenderInternal> internal_sender;
   if (selector) {
     for (const auto& proxy_transceiver :
@@ -1372,7 +1366,6 @@ void PeerConnection::GetStats(
   TRACE_EVENT0("webrtc", "PeerConnection::GetStats");
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(callback);
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   scoped_refptr<RtpReceiverInternal> internal_receiver;
   if (selector) {
     for (const auto& proxy_transceiver :
@@ -1729,30 +1722,6 @@ void PeerConnection::ReconfigureBandwidthEstimation(
   }));
 }
 
-void PeerConnection::SetAudioPlayout(bool playout) {
-  RTC_DCHECK(ConfiguredForMedia());
-  if (!worker_thread()->IsCurrent()) {
-    worker_thread()->BlockingCall(
-        [this, playout] { SetAudioPlayout(playout); });
-    return;
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
-  auto audio_state = media_engine()->voice().GetAudioState();
-  audio_state->SetPlayout(playout);
-}
-
-void PeerConnection::SetAudioRecording(bool recording) {
-  RTC_DCHECK(ConfiguredForMedia());
-  if (!worker_thread()->IsCurrent()) {
-    worker_thread()->BlockingCall(
-        [this, recording] { SetAudioRecording(recording); });
-    return;
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
-  auto audio_state = media_engine()->voice().GetAudioState();
-  audio_state->SetRecording(recording);
-}
-
 void PeerConnection::AddAdaptationResource(scoped_refptr<Resource> resource) {
   if (!worker_thread()->IsCurrent()) {
     return worker_thread()->BlockingCall(
@@ -1851,8 +1820,6 @@ const SessionDescriptionInterface* PeerConnection::pending_remote_description()
 void PeerConnection::Close() {
   RTC_DCHECK_RUN_ON(signaling_thread());
   TRACE_EVENT0("webrtc", "PeerConnection::Close");
-
-  RTC_LOG_THREAD_BLOCK_COUNT();
 
   if (IsClosed()) {
     return;
@@ -2428,7 +2395,6 @@ std::map<std::string, TransportStats> PeerConnection::GetTransportStatsByNames(
   if (!network_thread_safety_->alive())
     return {};
 
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
   std::map<std::string, TransportStats> transport_stats_by_name;
   for (const std::string& transport_name : transport_names) {
     TransportStats transport_stats;
@@ -2610,7 +2576,6 @@ Call::Stats PeerConnection::GetCallStats() {
     return worker_thread()->BlockingCall([this] { return GetCallStats(); });
   }
   RTC_DCHECK_RUN_ON(worker_thread());
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
   if (call_) {
     return call_->GetStats();
   } else {
@@ -2862,7 +2827,6 @@ void PeerConnection::ReportTransportStats(
     std::vector<std::pair<std::string, MediaType>> transceiver_info) {
   RTC_DCHECK_RUN_ON(network_thread());
   TRACE_EVENT0("webrtc", "PeerConnection::ReportTransportStats");
-  Thread::ScopedDisallowBlockingCalls no_blocking_calls;
   flat_map<absl::string_view, std::set<MediaType>>
       media_types_by_transport_name;
   for (const auto& item : transceiver_info) {

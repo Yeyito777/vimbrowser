@@ -808,7 +808,6 @@ void RtpSenderBase::Stop() {
 
 absl::AnyInvocable<void() &&> RtpSenderBase::DetachTrackAndGetStopTask() {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   TRACE_EVENT0("webrtc", "RtpSenderBase::DetachTrackAndGetStopTask");
   if (stopped_) {
     return nullptr;
@@ -1045,15 +1044,6 @@ void AudioRtpSender::SetSend() {
     return;
   }
   AudioOptions options;
-#if !defined(WEBRTC_CHROMIUM_BUILD) && !defined(WEBRTC_WEBKIT_BUILD)
-  // TODO(tommi): Remove this hack when we move CreateAudioSource out of
-  // PeerConnection.  This is a bit of a strange way to apply local audio
-  // options since it is also applied to all streams/channels, local or remote.
-  if (track_->enabled() && audio_track()->GetSource() &&
-      !audio_track()->GetSource()->remote()) {
-    options = audio_track()->GetSource()->options();
-  }
-#endif
 
   // `track_->enabled()` hops to the signaling thread, so call it before we hop
   // to the worker thread or else it will deadlock.

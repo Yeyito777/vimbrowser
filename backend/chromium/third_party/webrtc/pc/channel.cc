@@ -694,8 +694,6 @@ void BaseChannel::ChannelNotWritable_n() {
 }
 
 bool BaseChannel::SetPayloadTypeDemuxingEnabled_w(bool enabled) {
-  RTC_LOG_THREAD_BLOCK_COUNT();
-
   if (enabled == payload_type_demuxing_enabled_) {
     return true;
   }
@@ -724,8 +722,6 @@ bool BaseChannel::SetPayloadTypeDemuxingEnabled_w(bool enabled) {
   } else {
     RTC_DCHECK(demuxer_criteria_.payload_types().empty());
   }
-
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(0);
 
   if (!config_changed)
     return true;
@@ -814,7 +810,6 @@ bool BaseChannel::UpdateLocalStreams_w(const std::vector<StreamParams>& streams,
 bool BaseChannel::UpdateRemoteStreams_w(const MediaContentDescription* content,
                                         SdpType type,
                                         std::string& error_desc) {
-  RTC_LOG_THREAD_BLOCK_COUNT();
   bool needs_re_registration = false;
   if (!RtpTransceiverDirectionHasSend(content->direction())) {
     RTC_DLOG(LS_VERBOSE) << "UpdateRemoteStreams_w: remote side will not send "
@@ -885,8 +880,6 @@ bool BaseChannel::UpdateRemoteStreams_w(const MediaContentDescription* content,
     needs_re_registration = true;
   }
 
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(0);
-
   // Re-register the sink to update after changing the demuxer criteria.
   if (needs_re_registration && !RegisterRtpDemuxerSink_w()) {
     error_desc = StringFormat("Failed to set up audio demuxing for mid='%s'.",
@@ -898,8 +891,6 @@ bool BaseChannel::UpdateRemoteStreams_w(const MediaContentDescription* content,
 
   set_remote_content_direction(content->direction());
   UpdateMediaSendRecvState_w();
-
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(1);
 
   return true;
 }
@@ -1026,8 +1017,6 @@ bool VoiceChannel::SetLocalContent_w(const MediaContentDescription* content,
   TRACE_EVENT0("webrtc", "VoiceChannel::SetLocalContent_w");
   RTC_DLOG(LS_INFO) << "Setting local voice description for " << ToString();
 
-  RTC_LOG_THREAD_BLOCK_COUNT();
-
   RtpHeaderExtensions header_extensions =
       GetDeduplicatedRtpHeaderExtensions(content->rtp_header_extensions());
 
@@ -1084,14 +1073,8 @@ bool VoiceChannel::SetLocalContent_w(const MediaContentDescription* content,
   set_local_content_direction(content->direction());
   UpdateMediaSendRecvState_w();
 
-  // Disabled because suggeting PTs takes thread jumps.
-  // TODO: https://issues.webrtc.org/360058654 - reenable after cleanup
-  // RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(0);
-
   bool success = MaybeUpdateDemuxerAndRtpExtensions_w(
       criteria_modified, recv_params.extensions, error_desc);
-
-  // RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(1);
 
   return success;
 }
@@ -1204,8 +1187,6 @@ bool VideoChannel::SetLocalContent_w(const MediaContentDescription* content,
                                      std::string& error_desc) {
   TRACE_EVENT0("webrtc", "VideoChannel::SetLocalContent_w");
 
-  RTC_LOG_THREAD_BLOCK_COUNT();
-
   RtpHeaderExtensions header_extensions =
       GetDeduplicatedRtpHeaderExtensions(content->rtp_header_extensions());
 
@@ -1274,12 +1255,8 @@ bool VideoChannel::SetLocalContent_w(const MediaContentDescription* content,
   set_local_content_direction(content->direction());
   UpdateMediaSendRecvState_w();
 
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(0);
-
   bool success = MaybeUpdateDemuxerAndRtpExtensions_w(
       criteria_modified, recv_params.extensions, error_desc);
-
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(1);
 
   return success;
 }

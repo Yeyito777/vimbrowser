@@ -88,23 +88,8 @@ class ThreadWrapper : public base::CurrentThread::DestructionObserver,
   // need to call BlockingCall() for other threads.
   void set_send_allowed(bool allowed) { send_allowed_ = allowed; }
 
-  webrtc::SocketServer* SocketServer();
-
   // CurrentThread::DestructionObserver implementation.
   void WillDestroyCurrentMessageLoop() override;
-
-  // Following methods are not supported. They are overriden just to
-  // ensure that they are not called (each of them contain NOTREACHED
-  // in the body). Some of this methods can be implemented if it
-  // becomes necessary to use webrtc code that calls them.
-  bool IsQuitting() override;
-  void Quit() override;
-  void Restart() override;
-  int GetDelay() override;
-
-  // webrtc::Thread overrides.
-  void Stop() override;
-  void Run() override;
 
  private:
   struct PendingSend;

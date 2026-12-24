@@ -8,8 +8,6 @@ blink_modules_sources("webrtc") {
   sources = [
     "webrtc_audio_device_impl.cc",
     "webrtc_audio_device_impl.h",
-    "webrtc_audio_device_not_impl.cc",
-    "webrtc_audio_device_not_impl.h",
     "webrtc_audio_renderer.cc",
     "webrtc_audio_renderer.h",
   ]

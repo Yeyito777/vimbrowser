@@ -27,7 +27,6 @@
 #include "api/crypto/frame_decryptor_interface.h"
 #include "api/environment/environment.h"
 #include "api/frame_transformer_interface.h"
-#include "api/neteq/neteq_factory.h"
 #include "api/rtp_headers.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -58,7 +57,6 @@ class AudioReceiveStreamImpl final : public webrtc::AudioReceiveStreamInterface,
   AudioReceiveStreamImpl(
       const Environment& env,
       PacketRouter* packet_router,
-      NetEqFactory* neteq_factory,
       const webrtc::AudioReceiveStreamInterface::Config& config,
       const scoped_refptr<webrtc::AudioState>& audio_state);
   // For unit tests, which need to supply a mock channel receive.

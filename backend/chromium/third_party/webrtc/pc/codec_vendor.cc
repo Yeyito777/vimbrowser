@@ -67,18 +67,15 @@ bool IsComfortNoiseCodec(const Codec& codec) {
 std::optional<Codec> FindMatchingCodec(const CodecList& codecs1,
                                        const CodecList& codecs2,
                                        const Codec& codec_to_match) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   return FindMatchingCodec(codecs1.codecs(), codecs2.codecs(), codec_to_match);
 }
 
 void StripCNCodecs(CodecList& audio_codecs) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   std::erase_if(audio_codecs.writable_codecs(),
                 [](const Codec& codec) { return IsComfortNoiseCodec(codec); });
 }
 
 bool IsMediaContentOfType(const ContentInfo* content, MediaType media_type) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   if (!content || !content->media_description()) {
     return false;
   }
@@ -87,7 +84,6 @@ bool IsMediaContentOfType(const ContentInfo* content, MediaType media_type) {
 // Find the codec in `codec_list` that `rtx_codec` is associated with.
 const Codec* GetAssociatedCodecForRtx(const CodecList& codec_list,
                                       const Codec& rtx_codec) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   std::string associated_pt_str;
   if (!rtx_codec.GetParam(kCodecParamAssociatedPayloadType,
                           &associated_pt_str)) {
@@ -120,7 +116,6 @@ const Codec* GetAssociatedCodecForRtx(const CodecList& codec_list,
 const RTCErrorOr<std::vector<const Codec*>> GetAssociatedCodecsForRed(
     const CodecList& codec_list,
     const Codec& red_codec) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   std::string fmtp;
   std::vector<const Codec*> codecs;
   if (!red_codec.GetParam(kCodecParamNotInNameValueFormat, &fmtp)) {
@@ -172,12 +167,6 @@ RTCError MergeCodecs(const CodecList& reference_codecs,
                      absl::string_view mid,
                      CodecList& offered_codecs,
                      PayloadTypeSuggester& pt_suggester) {
-  // TODO: bugs.webrtc.org/360058654 - This method makes blocking calls to
-  // the network thread. Once those calls run on the current (signaling) thread
-  // change `RTC_LOG_THREAD_BLOCK_COUNT()` to
-  // `RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS()`.
-  RTC_LOG_THREAD_BLOCK_COUNT();
-
   // Add all new codecs that are not RTX/RED codecs.
   // The two-pass splitting of the loops means preferring payload types
   // of actual codecs with respect to collisions.
@@ -302,7 +291,6 @@ CodecList MatchCodecPreference(
     const std::vector<RtpCodecCapability>& codec_preferences,
     const CodecList& codecs,
     const CodecList& supported_codecs) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   CodecList filtered_codecs;
   bool want_rtx = false;
   bool want_red = false;
@@ -381,7 +369,6 @@ CodecList MatchCodecPreference(
 void NegotiatePacketization(const Codec& local_codec,
                             const Codec& remote_codec,
                             Codec* negotiated_codec) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   negotiated_codec->packetization =
       (local_codec.packetization == remote_codec.packetization)
           ? local_codec.packetization
@@ -392,7 +379,6 @@ void NegotiatePacketization(const Codec& local_codec,
 void NegotiateTxMode(const Codec& local_codec,
                      const Codec& remote_codec,
                      Codec* negotiated_codec) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   negotiated_codec->tx_mode = (local_codec.tx_mode == remote_codec.tx_mode)
                                   ? local_codec.tx_mode
                                   : std::nullopt;
@@ -405,7 +391,6 @@ void NegotiateVideoCodecLevelsForOffer(
     const MediaDescriptionOptions& media_description_options,
     const CodecList& supported_codecs,
     CodecList& filtered_codecs) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   if (filtered_codecs.empty() || supported_codecs.empty()) {
     return;
   }
@@ -457,7 +442,6 @@ RTCError NegotiateCodecs(const CodecList& local_codecs,
                          const CodecList& offered_codecs,
                          CodecList& negotiated_codecs_out,
                          bool keep_offer_order) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   std::map<int, int> pt_mapping_table;
   // Since we build the negotiated codec list one entry at a time,
   // the list will have inconsistencies during building.
@@ -558,7 +542,6 @@ RTCError NegotiateCodecs(const CodecList& local_codecs,
 RTCError AssignCodecIdsAndLinkRed(PayloadTypeSuggester* pt_suggester,
                                   const std::string& mid,
                                   std::vector<Codec>& codecs) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   int codec_payload_type = Codec::kIdNotSet;
   for (Codec& codec : codecs) {
     if (codec.id == Codec::kIdNotSet) {
@@ -610,12 +593,6 @@ RTCErrorOr<std::vector<Codec>> CodecVendor::GetNegotiatedCodecsForOffer(
     const ContentInfo* current_content,
     PayloadTypeSuggester& pt_suggester) {
   RTC_DCHECK_RUN_ON(&sequence_checker_);
-  // TODO: bugs.webrtc.org/360058654 - Currently blocking calls occur in
-  // this context, e.g. 34 blocking calls in the `*.VerifyBestConnection*`
-  // tests in `peerconnection_unittests`.
-  // Once those calls run on the current (signaling) thread, change to
-  // `RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS()`.
-  RTC_LOG_THREAD_BLOCK_COUNT();
   CodecList codecs;
   std::string mid = media_description_options.mid;
   // If current content exists and is not being recycled, use its codecs.
@@ -750,11 +727,6 @@ RTCErrorOr<Codecs> CodecVendor::GetNegotiatedCodecsForAnswer(
     const std::vector<Codec> codecs_from_offer,
     PayloadTypeSuggester& pt_suggester) {
   RTC_DCHECK_RUN_ON(&sequence_checker_);
-  // TODO: bugs.webrtc.org/360058654 - This method makes blocking calls to
-  // the network thread. Once those calls run on the current (signaling) thread
-  // change `RTC_LOG_THREAD_BLOCK_COUNT()` to
-  // `RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS()`.
-  RTC_LOG_THREAD_BLOCK_COUNT();
   CodecList codecs;
   std::string mid = media_description_options.mid;
   if (current_content && current_content->mid() == mid) {
@@ -928,7 +900,6 @@ CodecList CodecVendor::GetVideoCodecsForAnswer(
 
 CodecList CodecVendor::GetAudioCodecsForOffer(
     const RtpTransceiverDirection& direction) const {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   switch (direction) {
     // If stream is inactive - generate list as if sendrecv.
     case RtpTransceiverDirection::kSendRecv:
@@ -946,7 +917,6 @@ CodecList CodecVendor::GetAudioCodecsForOffer(
 CodecList CodecVendor::GetAudioCodecsForAnswer(
     const RtpTransceiverDirection& offer,
     const RtpTransceiverDirection& answer) const {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   switch (answer) {
     // For inactive and sendrecv answers, generate lists as if we were to accept
     // the offer's direction. See RFC 3264 Section 6.1.
@@ -963,7 +933,6 @@ CodecList CodecVendor::GetAudioCodecsForAnswer(
 }
 
 CodecList CodecVendor::audio_sendrecv_codecs() const {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   // Use NegotiateCodecs to merge our codec lists, since the operation is
   // essentially the same. Put send_codecs as the offered_codecs, which is the
   // order we'd like to follow. The reasoning is that encoding is usually more
@@ -979,7 +948,6 @@ CodecList CodecVendor::audio_sendrecv_codecs() const {
 
 CodecList CodecVendor::video_sendrecv_codecs() const {
   RTC_DCHECK_RUN_ON(&sequence_checker_);
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   // Use NegotiateCodecs to merge our codec lists, since the operation is
   // essentially the same. Put send_codecs as the offered_codecs, which is the
   // order we'd like to follow. The reasoning is that encoding is usually more
@@ -999,7 +967,6 @@ CodecList CodecVendor::video_sendrecv_codecs() const {
 void CodecVendor::ModifyVideoCodecs(
     const std::vector<std::pair<Codec, Codec>>& changes) {
   RTC_DCHECK_RUN_ON(&sequence_checker_);
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   // For each codec in the first element that occurs in our supported codecs,
   // replace it with the codec in the second element. Exact matches only.
   // Note: This needs further work to work with PT late assignment.

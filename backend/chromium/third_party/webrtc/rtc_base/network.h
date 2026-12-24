@@ -20,36 +20,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/nullability.h"
 #include "absl/functional/any_invocable.h"
 #include "absl/strings/string_view.h"
 #include "api/array_view.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
-#include "api/scoped_refptr.h"
-#include "api/sequence_checker.h"
-#include "api/task_queue/pending_task_safety_flag.h"
 #include "rtc_base/callback_list.h"
-#include "rtc_base/checks.h"
 #include "rtc_base/ip_address.h"
 #include "rtc_base/mdns_responder_interface.h"
 #include "rtc_base/network_constants.h"
-#include "rtc_base/network_monitor.h"
-#include "rtc_base/network_monitor_factory.h"
-#include "rtc_base/socket_factory.h"
 #include "rtc_base/system/rtc_export.h"
-#include "rtc_base/thread.h"
-#include "rtc_base/thread_annotations.h"
-
-#if defined(WEBRTC_POSIX)
-#include "rtc_base/ifaddrs_converter.h"
-struct ifaddrs;
-#endif  // defined(WEBRTC_POSIX)
 
 namespace webrtc {
-
-extern const char kPublicIPv4Host[];
-extern const char kPublicIPv6Host[];
 
 class Network;
 
@@ -92,25 +72,6 @@ class MdnsResponderProvider {
   //
   // The provider MUST outlive the mDNS responder.
   virtual MdnsResponderInterface* GetMdnsResponder() const = 0;
-};
-
-// Network/mask in CIDR representation.
-class NetworkMask {
- public:
-  NetworkMask(const IPAddress& addr, int prefix_length)
-      : address_(addr), prefix_length_(prefix_length) {}
-
-  const IPAddress& address() const { return address_; }
-  int prefix_length() const { return prefix_length_; }
-
-  bool operator==(const NetworkMask& o) const {
-    return address_ == o.address_ && prefix_length_ == o.prefix_length_;
-  }
-
- private:
-  IPAddress address_;
-  // Length of valid bits in address_ (for ipv4 valid range is 0-32)
-  int prefix_length_;
 };
 
 // Generic network manager interface. It provides list of local
@@ -167,8 +128,6 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
   // can optionally be called after GetNetworks.
   virtual std::vector<const Network*> GetAnyAddressNetworks() = 0;
 
-  // Dumps the current list of networks in the network manager.
-  virtual void DumpNetworks() {}
   bool GetDefaultLocalAddress(int family, IPAddress* ipaddr) const override;
 
   struct Stats {
@@ -182,8 +141,6 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
 
   // MdnsResponderProvider interface.
   MdnsResponderInterface* GetMdnsResponder() const override;
-
-  virtual void set_vpn_list(const std::vector<NetworkMask>& /* vpn */) {}
 
   // The implementation of the Subscribe methods is in the .cc file due
   // to linking issues with Chrome.
@@ -245,23 +202,6 @@ class RTC_EXPORT Network {
   }
   void NotifyTypeChanged(const Network* network) {
     type_changed_callbacks_.Send(network);
-  }
-
-  // This signal is fired whenever network preference changes.
-  [[deprecated]] void SubscribeNetworkPreferenceChanged(
-      absl::AnyInvocable<void(const Network*)> callback) {
-    network_preference_changed_callbacks_.AddReceiver(std::move(callback));
-  }
-  void SubscribeNetworkPreferenceChanged(
-      void* tag,
-      absl::AnyInvocable<void(const Network*)> callback) {
-    network_preference_changed_callbacks_.AddReceiver(tag, std::move(callback));
-  }
-  void UnsubscribeNetworkPreferenceChanged(void* tag) {
-    network_preference_changed_callbacks_.RemoveReceivers(tag);
-  }
-  void NotifyNetworkPreferenceChanged(Network* network) {
-    network_preference_changed_callbacks_.Send(network);
   }
 
   const DefaultLocalAddressProvider* default_local_address_provider() const {
@@ -413,22 +353,7 @@ class RTC_EXPORT Network {
     }
   }
 
-  // Property set by operating system/firmware that has information
-  // about connection strength to e.g WIFI router or CELL base towers.
-  NetworkPreference network_preference() const { return network_preference_; }
-  void set_network_preference(NetworkPreference val) {
-    if (network_preference_ == val) {
-      return;
-    }
-    network_preference_ = val;
-    NotifyNetworkPreferenceChanged(this);
-  }
-
-  NetworkSlice network_slice() const { return network_slice_; }
-  void set_network_slice(NetworkSlice slice) { network_slice_ = slice; }
-
-  static std::tuple<AdapterType, bool /* vpn */, NetworkSlice>
-  GuessAdapterFromNetworkCost(int network_cost);
+  static AdapterType GuessAdapterFromNetworkCost(int network_cost);
 
   // Debugging description of this network
   std::string ToString() const;
@@ -449,10 +374,7 @@ class RTC_EXPORT Network {
   int preference_;
   bool active_ = true;
   uint16_t id_ = 0;
-  NetworkPreference network_preference_ = NetworkPreference::NEUTRAL;
-  NetworkSlice network_slice_ = NetworkSlice::NO_SLICE;
   CallbackList<const Network*> type_changed_callbacks_;
-  CallbackList<const Network*> network_preference_changed_callbacks_;
   friend class NetworkManager;
 };
 
@@ -506,7 +428,6 @@ class RTC_EXPORT NetworkManagerBase : public NetworkManager {
                                          AdapterType type) const;
 
  private:
-  friend class NetworkTest;
   EnumerationPermission enumeration_permission_;
 
   std::vector<Network*> networks_;
@@ -523,103 +444,6 @@ class RTC_EXPORT NetworkManagerBase : public NetworkManager {
   // network id 0 because we only compare the network ids in the old and the new
   // best connections in the transport channel.
   uint16_t next_available_network_id_ = 1;
-};
-
-// Basic implementation of the NetworkManager interface that gets list
-// of networks using OS APIs.
-class RTC_EXPORT BasicNetworkManager : public NetworkManagerBase,
-                                       public NetworkBinderInterface {
- public:
-  BasicNetworkManager(
-      const Environment& env,
-      SocketFactory* absl_nonnull socket_factory,
-      NetworkMonitorFactory* absl_nullable network_monitor_factory = nullptr);
-
-  ~BasicNetworkManager() override;
-
-  void StartUpdating() override;
-  void StopUpdating() override;
-
-  void DumpNetworks() override;
-
-  bool started() { return start_count_ > 0; }
-
-  // Sets the network ignore list, which is empty by default. Any network on the
-  // ignore list will be filtered from network enumeration results.
-  // Should be called only before initialization.
-  void set_network_ignore_list(const std::vector<std::string>& list) {
-    RTC_DCHECK(thread_ == nullptr);
-    network_ignore_list_ = list;
-  }
-
-  // Set a list of manually configured VPN's.
-  void set_vpn_list(const std::vector<NetworkMask>& vpn) override;
-
-  // Check if |prefix| is configured as VPN.
-  bool IsConfiguredVpn(IPAddress prefix, int prefix_length) const;
-
-  // Bind a socket to interface that ip address belong to.
-  // Implementation look up interface name and calls
-  // BindSocketToNetwork on NetworkMonitor.
-  // The interface name is needed as e.g ipv4 over ipv6 addresses
-  // are not exposed using Android functions, but it is possible
-  // bind an ipv4 address to the interface.
-  NetworkBindingResult BindSocketToNetwork(int socket_fd,
-                                           const IPAddress& address) override;
-
- protected:
-#if defined(WEBRTC_POSIX)
-  // Separated from CreateNetworks for tests.
-  void ConvertIfAddrs(ifaddrs* interfaces,
-                      IfAddrsConverter* converter,
-                      bool include_ignored,
-                      std::vector<std::unique_ptr<Network>>* networks) const
-      RTC_RUN_ON(thread_);
-  NetworkMonitorInterface::InterfaceInfo GetInterfaceInfo(
-      struct ifaddrs* cursor) const RTC_RUN_ON(thread_);
-#endif  // defined(WEBRTC_POSIX)
-
-  // Creates a network object for each network available on the machine.
-  bool CreateNetworks(bool include_ignored,
-                      std::vector<std::unique_ptr<Network>>* networks) const
-      RTC_RUN_ON(thread_);
-
-  // Determines if a network should be ignored. This should only be determined
-  // based on the network's property instead of any individual IP.
-  bool IsIgnoredNetwork(const Network& network) const RTC_RUN_ON(thread_);
-
-  // This function connects a UDP socket to a public address and returns the
-  // local address associated it. Since it binds to the "any" address
-  // internally, it returns the default local address on a multi-homed endpoint.
-  IPAddress QueryDefaultLocalAddress(int family) const RTC_RUN_ON(thread_);
-
- private:
-  friend class NetworkTest;
-
-  // Creates a network monitor and listens for network updates.
-  void StartNetworkMonitor() RTC_RUN_ON(thread_);
-  // Stops and removes the network monitor.
-  void StopNetworkMonitor() RTC_RUN_ON(thread_);
-  // Called when it receives updates from the network monitor.
-  void OnNetworksChanged();
-
-  // Updates the networks and reschedules the next update.
-  void UpdateNetworksContinually() RTC_RUN_ON(thread_);
-  // Only updates the networks; does not reschedule the next update.
-  void UpdateNetworksOnce() RTC_RUN_ON(thread_);
-
-  const Environment env_;
-  Thread* thread_ = nullptr;
-  bool sent_first_update_ = true;
-  int start_count_ = 0;
-  std::vector<std::string> network_ignore_list_;
-  NetworkMonitorFactory* absl_nullable const network_monitor_factory_;
-  SocketFactory* absl_nonnull const socket_factory_;
-  std::unique_ptr<NetworkMonitorInterface> network_monitor_
-      RTC_GUARDED_BY(thread_);
-
-  std::vector<NetworkMask> vpn_;
-  scoped_refptr<PendingTaskSafetyFlag> task_safety_flag_;
 };
 
 }  //  namespace webrtc
