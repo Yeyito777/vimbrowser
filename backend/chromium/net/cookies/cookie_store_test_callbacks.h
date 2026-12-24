@@ -152,36 +152,6 @@ class GetAllCookiesCallback : public CookieCallback {
   CookieList cookies_;
 };
 
-class GetAllCookiesWithAccessSemanticsCallback : public CookieCallback {
- public:
-  GetAllCookiesWithAccessSemanticsCallback();
-  explicit GetAllCookiesWithAccessSemanticsCallback(
-      base::Thread* run_in_thread);
-
-  ~GetAllCookiesWithAccessSemanticsCallback();
-
-  void Run(const CookieList& cookies,
-           const std::vector<CookieAccessSemantics>& access_semantics_list);
-
-  // Makes a callback that will invoke Run. Assumes that |this| will be kept
-  // alive till the time the callback is used.
-  base::OnceCallback<void(const CookieList&,
-                          const std::vector<CookieAccessSemantics>&)>
-  MakeCallback() {
-    return base::BindOnce(&GetAllCookiesWithAccessSemanticsCallback::Run,
-                          base::Unretained(this));
-  }
-
-  const CookieList& cookies() { return cookies_; }
-  const std::vector<CookieAccessSemantics>& access_semantics_list() {
-    return access_semantics_list_;
-  }
-
- private:
-  CookieList cookies_;
-  std::vector<CookieAccessSemantics> access_semantics_list_;
-};
-
 }  // namespace net
 
 #endif  // NET_COOKIES_COOKIE_STORE_TEST_CALLBACKS_H_

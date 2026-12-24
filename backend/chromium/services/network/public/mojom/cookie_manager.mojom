@@ -409,21 +409,6 @@ interface CookieManager {
   // on origin.  Should the returned cookies also be sorted by origin?
   GetAllCookies() => (array<CanonicalCookie> cookies);
 
-  // Get all the cookies known to the service.
-  // Returned cookie list is sorted first by path length (longest first)
-  // and second by creation time.
-  // Additionally get a list of the CookieAccessSemantics that applies to each,
-  // if known. The |access_semantics_list| is guaranteed to be the same length
-  // as |cookies|, with each element in |cookies| having the access semantics
-  // which is given by the same index in |access_semantics_list|. If this method
-  // is not implemented in the underlying CookieStore, the returned
-  // |access_semantics_list| will just contain all UNKNOWNs. If it is
-  // supported, the access semantics values will have been determined by
-  // querying the CookieStore's CookieAccessDelegate.
-  GetAllCookiesWithAccessSemantics()
-      => (array<CanonicalCookie> cookies,
-          array<CookieAccessSemantics> access_semantics_list);
-
   // Get all cookies for the specified URL and cookie options.
   // Will also return any partitioned cookies whose partition key are in
   // |cookie_partition_key_collection|.
@@ -505,16 +490,6 @@ interface CookieManager {
   [AllowedContext=sandbox.mojom.Context.kBrowser]
   CloneInterface(pending_receiver<CookieManager> new_interface);
 
-  // Flush the backing store (if any) to disk.
-  FlushCookieStore() => ();
-
-  // Configure this CookieManager to allow/disallow setting cookies for file://
-  // URLs. If this is not called, the CookieManager follows
-  // CookieManagerParams.allow_file_scheme_cookies. This should be called before
-  // the first use of the backing store, otherwise this will have no effect on
-  // the CookieManager, returning false to indicate so.
-  AllowFileSchemeCookies(bool allow) => (bool success);
-
   // Sets content settings for cookies. These are used to determine cookie
   // access and cookie deletion behavior. Will
   // ack the caller with a callback when settings have been updated.
@@ -531,11 +506,4 @@ interface CookieManager {
   // Enables/Disables mitigations for third-party cookies deprecation.
   SetMitigationsEnabledFor3pcd(bool enable);
 
-  // Enables/Disables tracking protection for 3PCD (prefs + UX).
-  SetTrackingProtectionEnabledFor3pcd(bool enable);
-
-  // Adds a pre-commit delay to the cookie database sqlite persistent store.
-  // This delay occurs before every commit and blocks the background task
-  // runner.
-  SetPreCommitCallbackDelayForTesting(mojo_base.mojom.TimeDelta delay);
 };

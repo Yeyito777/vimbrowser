@@ -63,9 +63,6 @@ class SQLitePersistentStoreBackendBase
   // before the object is destroyed.
   void Close();
 
-  // Set the callback that will be run at the beginning of Commit.
-  void SetBeforeCommitCallback(base::RepeatingClosure callback);
-
  protected:
   friend class base::RefCountedThreadSafe<SQLitePersistentStoreBackendBase>;
 
@@ -119,8 +116,8 @@ class SQLitePersistentStoreBackendBase
   // in initialization.
   void Reset();
 
-  // Commit pending operations to the database. First runs
-  // |before_commit_callback_|. Should be called on the background thread.
+  // Commit pending operations to the database. Should be called on the
+  // background thread.
   void Commit();
 
   // Embedder-specific logic to commit pending operations. (This base class has
@@ -192,12 +189,6 @@ class SQLitePersistentStoreBackendBase
   // If true, then sqlite will be requested to open the file with exclusive
   // access.
   const bool enable_exclusive_access_;
-
-  // Callback to be run before Commit.
-  base::RepeatingClosure before_commit_callback_
-      GUARDED_BY(before_commit_callback_lock_);
-  // Guards |before_commit_callback_|.
-  base::Lock before_commit_callback_lock_;
 };
 
 }  // namespace net

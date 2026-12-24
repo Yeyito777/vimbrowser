@@ -253,8 +253,4 @@ void SharedDictionaryManager::DeletePreloadedDictionaries(
   preloaded_dictionaries_set_.erase(it);
 }
 
-bool SharedDictionaryManager::HasPreloadedSharedDictionaryInfo() const {
-  return !preloaded_dictionaries_set_.empty();
-}
-
 }  // namespace network

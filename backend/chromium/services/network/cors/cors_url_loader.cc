@@ -836,14 +836,10 @@ void CorsURLLoader::OnComplete(const URLLoaderCompletionStatus& status) {
   }
 }
 
-void CorsURLLoader::CancelRequestIfNonceMatchesAndUrlNotExempted(
-    const base::UnguessableToken& nonce,
-    const std::set<GURL>& exemptions) {
+void CorsURLLoader::CancelRequestIfNonceMatches(
+    const base::UnguessableToken& nonce) {
   if (isolation_info_.nonce() == nonce) {
-    if (!exemptions.contains(request_.url.GetWithoutFilename())) {
-      HandleComplete(
-          URLLoaderCompletionStatus(net::ERR_NETWORK_ACCESS_REVOKED));
-    }
+    HandleComplete(URLLoaderCompletionStatus(net::ERR_NETWORK_ACCESS_REVOKED));
   }
 }
 

@@ -231,9 +231,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   void CancelRequest() override;
 
   // Cancel the request because network revocation was triggered.
-  void CancelRequestIfNonceMatchesAndUrlNotExempted(
-      const base::UnguessableToken& nonce,
-      const std::set<GURL>& exemptions);
+  void CancelRequestIfNonceMatches(
+      const base::UnguessableToken& nonce);
 
   net::LoadState GetLoadState() const;
   net::UploadProgress GetUploadProgress() const;
@@ -607,8 +606,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   const bool include_load_timing_internal_info_with_response_;
 
   std::vector<network::mojom::CookieAccessDetailsPtr> cookie_access_details_;
-
-  const bool provide_data_use_updates_;
 
   // Keeps the result of IsSharedDictionaryReadAllowed(). Used only for metrics.
   bool shared_dictionary_allowed_check_passed_ = false;

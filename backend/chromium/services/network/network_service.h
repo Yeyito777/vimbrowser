@@ -78,7 +78,6 @@ class URLRequestContext;
 namespace network {
 
 class DnsConfigChangeManager;
-class HttpAuthCacheProxyCopier;
 class NetLogProxySink;
 class NetworkContext;
 class NetworkService;
@@ -176,9 +175,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
       override;
   void GetDnsConfigChangeManager(
       mojo::PendingReceiver<mojom::DnsConfigChangeManager> receiver) override;
-  void GetNetworkList(
-      uint32_t policy,
-      mojom::NetworkService::GetNetworkListCallback callback) override;
   void OnTrustStoreChanged() override;
   void OnClientCertStoreChanged() override;
   void SetEncryptionKey(const std::string& encryption_key) override;
@@ -189,7 +185,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   void ParseHeaders(const GURL& url,
                     const scoped_refptr<net::HttpResponseHeaders>& headers,
                     ParseHeadersCallback callback) override;
-  void EnableDataUseUpdates(bool enable) override;
   void SetIPv6ReachabilityOverride(bool reachability_override) override;
 #if BUILDFLAG(IS_CT_SUPPORTED)
   void SetCtEnforcementEnabled(
@@ -203,8 +198,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
 #if BUILDFLAG(IS_ANDROID)
   void DumpWithoutCrashing(base::Time dump_request_time) override;
 #endif  // BUILDFLAG(IS_ANDROID)
-  void BindTestInterfaceForTesting(
-      mojo::PendingReceiver<mojom::NetworkServiceTest> receiver) override;
   void SetFirstPartySets(net::GlobalFirstPartySets sets) override;
 
   void SetTpcdMetadataGrants(
@@ -269,10 +262,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   net::HostResolver::Factory* host_resolver_factory() {
     return host_resolver_factory_.get();
   }
-  HttpAuthCacheProxyCopier* http_auth_cache_proxy_copier() {
-    return http_auth_cache_proxy_copier_.get();
-  }
-
   FirstPartySetsManager* first_party_sets_manager() const {
     return first_party_sets_manager_.get();
   }
@@ -304,8 +293,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   }
 
   base::Time pins_list_update_time() const { return pins_list_update_time_; }
-
-  bool data_use_updates_enabled() const { return data_use_updates_enabled_; }
 
   const mojom::HttpAuthDynamicParamsPtr&
   http_auth_dynamic_network_service_params_for_testing() const {
@@ -402,7 +389,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
 
   std::unique_ptr<net::HostResolverManager> host_resolver_manager_;
   std::unique_ptr<net::HostResolver::Factory> host_resolver_factory_;
-  std::unique_ptr<HttpAuthCacheProxyCopier> http_auth_cache_proxy_copier_;
 
   // Members that would store the http auth network_service related params.
   // These Params are later used by NetworkContext to create
@@ -473,8 +459,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   std::vector<net::TransportSecurityState::PinSetInfo> host_pins_;
 
   base::Time pins_list_update_time_;
-
-  bool data_use_updates_enabled_ = false;
 
   // This is used only in tests. It avoids leaky SystemDnsConfigChangeNotifiers
   // leaking stale listeners between tests.

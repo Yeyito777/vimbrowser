@@ -13,7 +13,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/process/process.h"
-#include "base/threading/platform_thread.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
@@ -69,8 +68,13 @@ CookieManager::CookieManager(
     ConfigureCookieSettings(*params, &cookie_settings_);
     cookie_access_delegate_type = params->cookie_access_delegate_type;
     // Don't wait for callback, the work happens synchronously.
-    AllowFileSchemeCookies(params->allow_file_scheme_cookies,
-                           base::DoNothing());
+    if (params->allow_file_scheme_cookies) {
+      cookie_store_->AddCookieableSchemes({url::kFileScheme},
+                                          base::DoNothing());
+    } else {
+      cookie_store_->RemoveCookieableSchemes({url::kFileScheme},
+                                             base::DoNothing());
+    }
     cookie_settings_.set_tpcd_metadata_manager(tpcd_metadata_manager);
   }
   cookie_store_->SetCookieAccessDelegate(
@@ -108,11 +112,6 @@ void CookieManager::AddReceiver(
 
 void CookieManager::GetAllCookies(GetAllCookiesCallback callback) {
   cookie_store_->GetAllCookiesAsync(std::move(callback));
-}
-
-void CookieManager::GetAllCookiesWithAccessSemantics(
-    GetAllCookiesWithAccessSemanticsCallback callback) {
-  cookie_store_->GetAllCookiesWithAccessSemanticsAsync(std::move(callback));
 }
 
 void CookieManager::GetCookieList(
@@ -330,31 +329,6 @@ void CookieManager::CloneInterface(
   AddReceiver(std::move(new_interface));
 }
 
-void CookieManager::SetPreCommitCallbackDelayForTesting(base::TimeDelta delay) {
-  session_cleanup_cookie_store_->SetBeforeCommitCallback(base::BindRepeating(
-      [](base::TimeDelta delay) { base::PlatformThread::Sleep(delay); },
-      delay));
-}
-
-void CookieManager::FlushCookieStore(FlushCookieStoreCallback callback) {
-  // Flushes the backing store (if any) to disk.
-  cookie_store_->FlushStore(std::move(callback));
-}
-
-void CookieManager::AllowFileSchemeCookies(
-    bool allow,
-    AllowFileSchemeCookiesCallback callback) {
-  OnSettingsWillChange();
-
-  if (allow) {
-    cookie_store_->AddCookieableSchemes({url::kFileScheme},
-                                        std::move(callback));
-  } else {
-    cookie_store_->RemoveCookieableSchemes({url::kFileScheme},
-                                           std::move(callback));
-  }
-}
-
 void CookieManager::SetForceKeepSessionState() {
   OnSettingsWillChange();
   cookie_store_->SetForceKeepSessionState();
@@ -368,11 +342,6 @@ void CookieManager::BlockThirdPartyCookies(bool block) {
 void CookieManager::SetMitigationsEnabledFor3pcd(bool enable) {
   OnSettingsWillChange();
   cookie_settings_.set_mitigations_enabled_for_3pcd(enable);
-}
-
-void CookieManager::SetTrackingProtectionEnabledFor3pcd(bool enable) {
-  OnSettingsWillChange();
-  cookie_settings_.set_tracking_protection_enabled_for_3pcd(enable);
 }
 
 void CookieManager::OnSettingsWillChange() {

@@ -29,9 +29,6 @@ class CONTENT_EXPORT NetworkContextClientBase
   void OnCanSendReportingReports(
       const std::vector<url::Origin>& origins,
       OnCanSendReportingReportsCallback callback) override;
-  void OnCanSendDomainReliabilityUpload(
-      const url::Origin& origin,
-      OnCanSendDomainReliabilityUploadCallback callback) override;
 #if BUILDFLAG(IS_ANDROID)
   void OnGenerateHttpNegotiateAuthToken(
       const std::string& server_auth_token,

@@ -922,10 +922,9 @@ net::handles::NetworkHandle CorsURLLoaderFactory::GetBoundNetworkForTesting()
   return network_loader_factory_->GetBoundNetworkForTesting();  // IN-TEST
 }
 
-void CorsURLLoaderFactory::CancelRequestsIfNonceMatchesAndUrlNotExempted(
-    const base::UnguessableToken& nonce,
-    const std::set<GURL>& exemptions) {
-  auto iterate_over_set = [&nonce, &exemptions](auto& url_loaders) {
+void CorsURLLoaderFactory::CancelRequestsIfNonceMatches(
+    const base::UnguessableToken& nonce) {
+  auto iterate_over_set = [&nonce](auto& url_loaders) {
     // Cancelling the request may cause the URL loader to be deleted from the
     // data structure, invalidating the iterator if it is currently pointing to
     // that element. So advance to the next element first and delete the
@@ -934,7 +933,7 @@ void CorsURLLoaderFactory::CancelRequestsIfNonceMatchesAndUrlNotExempted(
          /* iteration performed inside the loop */) {
       auto* loader = loader_it->get();
       ++loader_it;
-      loader->CancelRequestIfNonceMatchesAndUrlNotExempted(nonce, exemptions);
+      loader->CancelRequestIfNonceMatches(nonce);
     }
   };
 

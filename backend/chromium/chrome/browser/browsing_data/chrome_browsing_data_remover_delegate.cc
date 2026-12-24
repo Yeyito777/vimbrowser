@@ -147,21 +147,7 @@ bool DoesOriginMatchEmbedderMask(uint64_t origin_type_mask,
 
 ChromeBrowsingDataRemoverDelegate::ChromeBrowsingDataRemoverDelegate(
     BrowserContext* browser_context)
-    : profile_(Profile::FromBrowserContext(browser_context)) {
-  domain_reliability_clearer_ = base::BindRepeating(
-      [](BrowserContext* browser_context,
-         content::BrowsingDataFilterBuilder* filter_builder,
-         network::mojom::NetworkContext_DomainReliabilityClearMode mode,
-         network::mojom::NetworkContext::ClearDomainReliabilityCallback
-             callback) {
-        network::mojom::NetworkContext* network_context =
-            browser_context->GetDefaultStoragePartition()->GetNetworkContext();
-        network_context->ClearDomainReliability(
-            filter_builder->BuildNetworkServiceFilter(), mode,
-            std::move(callback));
-      },
-      browser_context);
-}
+    : profile_(Profile::FromBrowserContext(browser_context)) {}
 
 ChromeBrowsingDataRemoverDelegate::~ChromeBrowsingDataRemoverDelegate() =
     default;
@@ -759,22 +745,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   }
 
   //////////////////////////////////////////////////////////////////////////////
-  // Domain reliability.
-  if (remove_mask & (content::BrowsingDataRemover::DATA_TYPE_COOKIES |
-                     constants::DATA_TYPE_HISTORY)) {
-    network::mojom::NetworkContext_DomainReliabilityClearMode mode;
-    if (remove_mask & content::BrowsingDataRemover::DATA_TYPE_COOKIES)
-      mode = network::mojom::NetworkContext::DomainReliabilityClearMode::
-          CLEAR_CONTEXTS;
-    else
-      mode = network::mojom::NetworkContext::DomainReliabilityClearMode::
-          CLEAR_BEACONS;
-    domain_reliability_clearer_.Run(filter_builder, mode,
-                                    CreateTaskCompletionClosureForMojo(
-                                        TracingDataType::kDomainReliability));
-  }
-
-  //////////////////////////////////////////////////////////////////////////////
   // Persisted isolated origins.
   // Clear persisted isolated origins when cookies and other site data are
   // cleared (DATA_TYPE_ISOLATED_ORIGINS is part of DATA_TYPE_SITE_DATA), or
@@ -921,8 +891,6 @@ const char* ChromeBrowsingDataRemoverDelegate::GetHistogramSuffix(
       return "AutofillData";
     case TracingDataType::kAutofillOrigins:
       return "AutofillOrigins";
-    case TracingDataType::kDomainReliability:
-      return "DomainReliability";
     case TracingDataType::kWebrtcLogs:
       return "WebrtcLogs";
     case TracingDataType::kVideoDecodeHistory:
@@ -1024,12 +992,6 @@ void ChromeBrowsingDataRemoverDelegate::RecordUnfinishedSubTasks() {
   }
 }
 
-
-void ChromeBrowsingDataRemoverDelegate::
-    OverrideDomainReliabilityClearerForTesting(
-        DomainReliabilityClearer clearer) {
-  domain_reliability_clearer_ = std::move(clearer);
-}
 
 bool ChromeBrowsingDataRemoverDelegate::IsForAllTime() const {
   return delete_begin_ == base::Time() && delete_end_ == base::Time::Max();

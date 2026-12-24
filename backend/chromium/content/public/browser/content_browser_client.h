@@ -2195,14 +2195,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // order to make sure that insecure contents will not persist accidentally.
   virtual bool CanAcceptUntrustedExchangesIfNeeded();
 
-  // Called on every request completion to update the data use when network
-  // service is enabled.
-  virtual void OnNetworkServiceDataUseUpdate(
-      GlobalRenderFrameHostId render_frame_host_id,
-      int32_t network_traffic_annotation_id_hash,
-      base::ByteSize recv_bytes,
-      base::ByteSize sent_bytes);
-
   // Returns the absolute path to a directory in which sandboxed out-of-process
   // Storage Service instances should be confined. By default this is empty, and
   // the browser cannot create sandboxed Storage Service instances.

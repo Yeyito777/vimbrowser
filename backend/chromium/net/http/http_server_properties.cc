@@ -6,20 +6,16 @@
 
 #include "base/check_op.h"
 #include "base/containers/adapters.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/default_clock.h"
 #include "base/time/default_tick_clock.h"
 #include "base/values.h"
-#include "net/base/features.h"
 #include "net/base/network_anonymization_key.h"
-#include "net/base/url_util.h"
 #include "net/http/http_network_session.h"
 #include "net/http/http_server_properties_manager.h"
 #include "net/socket/ssl_client_socket.h"
@@ -165,10 +161,7 @@ HttpServerProperties::HttpServerProperties(
       canonical_suffixes_({".ggpht.com", ".c.youtube.com", ".googlevideo.com",
                            ".googleusercontent.com", ".gvt1.com"}),
       quic_server_info_map_(kDefaultMaxQuicServerEntries),
-      max_server_configs_stored_in_properties_(kDefaultMaxQuicServerEntries) {
-  // Identify known QUIC alternative services, if any.
-  MaybeProcessQuicHints();
-}
+      max_server_configs_stored_in_properties_(kDefaultMaxQuicServerEntries) {}
 
 HttpServerProperties::~HttpServerProperties() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -331,22 +324,6 @@ void HttpServerProperties::SetHttp2AlternativeService(
                           alternative_service, expiration)));
 }
 
-void HttpServerProperties::SetQuicAlternativeService(
-    const url::SchemeHostPort& origin,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    const AlternativeService& alternative_service,
-    base::Time expiration,
-    const quic::ParsedQuicVersionVector& advertised_versions) {
-  DCHECK(alternative_service.protocol == NextProto::kProtoQUIC);
-
-  SetAlternativeServices(
-      origin, network_anonymization_key,
-      AlternativeServiceInfoVector(
-          /*size=*/1,
-          AlternativeServiceInfo::CreateQuicAlternativeServiceInfo(
-              alternative_service, expiration, advertised_versions)));
-}
-
 void HttpServerProperties::SetAlternativeServices(
     const url::SchemeHostPort& origin,
     const NetworkAnonymizationKey& network_anonymization_key,
@@ -355,119 +332,6 @@ void HttpServerProperties::SetAlternativeServices(
   SetAlternativeServicesInternal(NormalizeSchemeHostPort(origin),
                                  network_anonymization_key,
                                  alternative_service_info_vector);
-}
-
-void HttpServerProperties::MaybeProcessQuicHints() {
-  if (!base::FeatureList::IsEnabled(features::kConfigureQuicHints)) {
-    return;
-  }
-
-  // QUIC hints are in the format: host,port,alternate_port
-  const std::string comma_separated = features::kQuicHintHostPortPairs.Get();
-  auto split = base::SplitStringPiece(
-      comma_separated, ",", base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL);
-
-  // Only process QUIC hints if they are present and well-formed
-  // i.e. every 3-tuple entry is complete
-  if (!split.empty() && split.size() % 3 == 0) {
-    for (size_t i = 0; i + 2 < split.size(); i += 3) {
-      ValidateAndMaybeAddQuicHint(split[i], split[i + 1], split[i + 2]);
-    }
-  }
-
-  // Wildcard QUIC hints are in the format: .wildcard_suffix,port,alternate_port
-  // Note that a '*' is not included before the wildcard suffix to avoid
-  // needlessly removing it from the parameter.
-  const std::string comma_separated_wildcards =
-      features::kWildcardQuicHintHostPortPairs.Get();
-  auto wildcards_split =
-      base::SplitStringPiece(comma_separated_wildcards, ",",
-                             base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL);
-  if (!wildcards_split.empty() && wildcards_split.size() % 3 == 0) {
-    for (size_t i = 0; i + 2 < wildcards_split.size(); i += 3) {
-      ValidateAndMaybeAddQuicHint(wildcards_split[i], wildcards_split[i + 1],
-                                  wildcards_split[i + 2], /*is_suffix=*/true);
-    }
-  }
-}
-
-void HttpServerProperties::ValidateAndMaybeAddQuicHint(
-    std::string_view host,
-    std::string_view port_string,
-    std::string_view alternate_port_string,
-    bool is_suffix) {
-  url::CanonHostInfo host_info;
-  std::string canon_host(net::CanonicalizeHost(host, &host_info));
-  if (is_suffix) {
-    // Suffixes are required to start with "." to prevent unintentional matching
-    // i.e. "evil-example.com" with "example.com"
-    if (!base::StartsWith(canon_host, ".")) {
-      DLOG(ERROR) << "Invalid QUIC hint suffix: " << host;
-      return;
-    }
-  } else {
-    // IP addresses (e.g. DoH destinations) or well-formed hosts are valid
-    // QUIC hints
-    if (!host_info.IsIPAddress() &&
-        !net::IsCanonicalizedHostCompliant(canon_host)) {
-      DLOG(ERROR) << "Invalid QUIC hint host: " << host;
-      return;
-    }
-  }
-
-  int port = 0;
-  if (!base::StringToInt(port_string, &port)) {
-    DLOG(WARNING) << "Could not parse port number: " << port_string;
-    return;
-  }
-  if (port <= std::numeric_limits<uint16_t>::min() ||
-      port > std::numeric_limits<uint16_t>::max()) {
-    DLOG(ERROR) << "Invalid QUIC hint port: " << port;
-    return;
-  }
-
-  int alternate_port = 0;
-  if (!base::StringToInt(alternate_port_string, &alternate_port)) {
-    DLOG(WARNING) << "Could not parse alternate port number: "
-                  << alternate_port_string;
-    return;
-  }
-  if (alternate_port <= std::numeric_limits<uint16_t>::min() ||
-      alternate_port > std::numeric_limits<uint16_t>::max()) {
-    DLOG(ERROR) << "Invalid QUIC hint alternate port: " << alternate_port;
-    return;
-  }
-
-  SetKnownQuicAlternativeService(canon_host, port, alternate_port, is_suffix);
-}
-
-void HttpServerProperties::SetKnownQuicAlternativeService(
-    std::string_view canon_host,
-    int port,
-    int alternate_port,
-    bool is_suffix) {
-  if (!is_suffix) {
-    url::SchemeHostPort quic_server(url::kHttpsScheme, canon_host, port);
-    AlternativeService alternative_service(
-        net::NextProto::kProtoQUIC, canon_host,
-        static_cast<uint16_t>(alternate_port));
-    known_alternative_service_map_[quic_server] =
-        std::move(alternative_service);
-    return;
-  }
-
-  // Wildcard suffixes are reversed and added to
-  // `reversed_known_alternative_service_suffixes_set_` to allow matching
-  // hostnames to use the corresponding known alternative service.
-  std::string reversed_host(canon_host);
-  std::ranges::reverse(reversed_host);
-  url::SchemeHostPort quic_server(url::kHttpsScheme, reversed_host, port);
-  AlternativeService alternative_service(net::NextProto::kProtoQUIC,
-                                         reversed_host,
-                                         static_cast<uint16_t>(alternate_port));
-  wildcard_known_alternative_service_map_[quic_server] =
-      std::move(alternative_service);
-  reversed_known_alternative_service_suffixes_set_.insert(reversed_host);
 }
 
 void HttpServerProperties::MarkAlternativeServiceBroken(
@@ -871,25 +735,6 @@ HttpServerProperties::GetAlternativeServiceInfosInternal(
     return valid_alternative_service_infos;
   }
 
-  // If a more specific alternative service has not been found, look for
-  // preconfigured known alternative services.
-  std::optional<AlternativeService> known_alternative_service =
-      GetKnownAltSvcHost(origin);
-  if (known_alternative_service) {
-    // Update the host to use the full hostname instead of a possible wildcard
-    // suffix.
-    known_alternative_service->host = origin.host();
-    if (known_alternative_service->protocol == NextProto::kProtoQUIC &&
-        !IsAlternativeServiceBroken(*known_alternative_service,
-                                    network_anonymization_key)) {
-      valid_alternative_service_infos.push_back(
-          AlternativeServiceInfo::CreateQuicAlternativeServiceInfo(
-              *known_alternative_service, base::Time::Max(),
-              DefaultSupportedQuicVersions()));
-      return valid_alternative_service_infos;
-    }
-  }
-
   auto canonical = GetCanonicalAltSvcHost(origin, network_anonymization_key);
   if (canonical == canonical_alt_svc_map_.end()) {
     return AlternativeServiceInfoVector();
@@ -1139,46 +984,6 @@ HttpServerProperties::GetIteratorWithAlternativeServiceInfo(
 
   RemoveAltSvcCanonicalHost(canonical_server, network_anonymization_key);
   return server_info_map_.end();
-}
-
-std::optional<AlternativeService> HttpServerProperties::GetKnownAltSvcHost(
-    const url::SchemeHostPort& server) const {
-  const char* kKnownAltSvcScheme = url::kHttpsScheme;
-  if (server.scheme() != kKnownAltSvcScheme) {
-    return std::nullopt;
-  }
-
-  auto it = known_alternative_service_map_.find(server);
-  if (it != known_alternative_service_map_.end()) {
-    return it->second;
-  }
-  std::string reversed_host = server.host();
-  std::ranges::reverse(reversed_host);
-  const auto lower_bound_it =
-      reversed_known_alternative_service_suffixes_set_.lower_bound(
-          reversed_host);
-  // Exact matches cannot happen because wildcard suffixes are required to start
-  // with "."
-  if (lower_bound_it ==
-      reversed_known_alternative_service_suffixes_set_.begin()) {
-    return std::nullopt;
-  }
-  // lower_bound_it points to the first element greater or equal to
-  // `reversed_host`. The last element that is less than
-  // `reversed_host` contains the most likely wildcard suffix match.
-  const auto possible_prefix_it = std::prev(lower_bound_it);
-  if (!reversed_host.starts_with(*possible_prefix_it)) {
-    return std::nullopt;
-  }
-
-  url::SchemeHostPort suffix_server(kKnownAltSvcScheme, *possible_prefix_it,
-                                    server.port());
-  auto suffix_it = wildcard_known_alternative_service_map_.find(suffix_server);
-  if (suffix_it != wildcard_known_alternative_service_map_.end()) {
-    return suffix_it->second;
-  }
-
-  return std::nullopt;
 }
 
 HttpServerProperties::CanonicalMap::const_iterator

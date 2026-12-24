@@ -302,16 +302,6 @@ class NET_EXPORT HttpServerProperties
       const AlternativeService& alternative_service,
       base::Time expiration);
 
-  // Set a single QUIC alternative service for |origin|.  Previous alternative
-  // services for |origin| are discarded.
-  // |alternative_service.host| may be empty.
-  void SetQuicAlternativeService(
-      const url::SchemeHostPort& origin,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const AlternativeService& alternative_service,
-      base::Time expiration,
-      const quic::ParsedQuicVersionVector& advertised_versions);
-
   // Set alternative services for |origin|, learned in the context of
   // |network_anonymization_key|.  Previous alternative services for |origin|
   // are discarded. Hostnames in |alternative_service_info_vector| may be empty.
@@ -320,25 +310,6 @@ class NET_EXPORT HttpServerProperties
       const url::SchemeHostPort& origin,
       const NetworkAnonymizationKey& network_anonymization_key,
       const AlternativeServiceInfoVector& alternative_service_info_vector);
-
-  // Process configured QUIC hints to identify known QUIC alternative services,
-  // if the kConfigureQuicHints feature is enabled.
-  void MaybeProcessQuicHints();
-
-  // Validates that the QUIC hint is well-formed and adds it as a known
-  // alternative service, if so.
-  // If `is_suffix` is true, `host` is matched as a wildcard suffix.
-  void ValidateAndMaybeAddQuicHint(std::string_view host,
-                                   std::string_view port_string,
-                                   std::string_view alternate_port_string,
-                                   bool is_suffix = false);
-
-  // Sets a single known QUIC alternative service for `canon_host` and `port`,
-  // located at `canon_host` and `alternate_port`.
-  void SetKnownQuicAlternativeService(std::string_view canon_host,
-                                      int port,
-                                      int alternate_port,
-                                      bool is_suffix = false);
 
   // Marks |alternative_service| as broken in the context of
   // |network_anonymization_key|. |alternative_service.host| must not be empty.
@@ -512,10 +483,6 @@ class NET_EXPORT HttpServerProperties
   // friendness is no longer required.
   friend class HttpServerPropertiesPeer;
 
-  using KnownAlternativeServiceMap =
-      base::flat_map<url::SchemeHostPort, AlternativeService>;
-  using KnownAlternativeServiceSuffixSet = base::flat_set<std::string>;
-
   using CanonicalMap = base::flat_map<ServerInfoMapKey, url::SchemeHostPort>;
   using QuicCanonicalMap =
       base::flat_map<QuicServerInfoMapKey, quic::QuicServerId>;
@@ -568,11 +535,6 @@ class NET_EXPORT HttpServerProperties
   ServerInfoMap::const_iterator GetIteratorWithAlternativeServiceInfo(
       const url::SchemeHostPort& server,
       const NetworkAnonymizationKey& network_anonymization_key);
-
-  // Return the known alternative service host for |server|, or std::nullopt if
-  // none exists.
-  std::optional<AlternativeService> GetKnownAltSvcHost(
-      const url::SchemeHostPort& server) const;
 
   // Return the canonical host for |server|  in the context of
   // |network_anonymization_key|, or end if none exists.
@@ -664,22 +626,6 @@ class NET_EXPORT HttpServerProperties
   BrokenAlternativeServices broken_alternative_services_;
 
   IPAddress last_local_address_when_quic_worked_;
-
-  // Contains a map of servers which use a known alternative service.
-  // Map from a scheme/host/port to the AlternativeService
-  // with the known alternative service info.
-  KnownAlternativeServiceMap known_alternative_service_map_;
-
-  // Contains a map of suffixes for servers which use a known alternative
-  // service. Map from a scheme/host/port to the AlternativeService
-  // with the known alternative service info. Hosts are reversed to allow for
-  // efficient comparison.
-  KnownAlternativeServiceMap wildcard_known_alternative_service_map_;
-
-  // Contains list of suffixes of hostnames with known alternative
-  // services. Suffixes are reversed to allow for efficient comparison.
-  KnownAlternativeServiceSuffixSet
-      reversed_known_alternative_service_suffixes_set_;
 
   // Contains a map of servers which could share the same alternate protocol.
   // Map from a Canonical scheme/host/port/NAK (host is some postfix of host

@@ -29,7 +29,6 @@ import "services/network/public/mojom/network_interface.mojom";
 import "services/network/public/mojom/network_interface_change_listener.mojom";
 import "services/network/public/mojom/network_param.mojom";
 import "services/network/public/mojom/network_quality_estimator_manager.mojom";
-import "services/network/public/mojom/network_service_test.mojom";
 import "services/network/public/mojom/parsed_headers.mojom";
 import "services/network/public/mojom/proxy_config.mojom";
 import "services/network/public/mojom/schemeful_site.mojom";
@@ -271,11 +270,6 @@ interface NetworkService {
   GetDnsConfigChangeManager(
       pending_receiver<DnsConfigChangeManager> receiver);
 
-  // Gets list of network interfaces.
-  // The |policy| parameter is a flag that specifies whether to include/exclude
-  // network interfaces. Corresponds to enum net::HostAddressSelectionPolicy.
-  GetNetworkList(uint32 policy) => (array<NetworkInterface>? networks);
-
   // Notification that the certificate trust store has been modified.
   OnTrustStoreChanged();
 
@@ -308,10 +302,6 @@ interface NetworkService {
   [EnableIf=is_android]
   DumpWithoutCrashing(mojo_base.mojom.Time dump_request_time);
 
-  // Binds the test service's testing interface. Available only in some test
-  // environments.
-  BindTestInterfaceForTesting(pending_receiver<NetworkServiceTest> receiver);
-
   // Sets the global First-Party Sets data.
   //
   // Only the first call can have any effect, subsequent invocations are
@@ -332,11 +322,6 @@ interface NetworkService {
   // Extensions, etc.
   ParseHeaders(url.mojom.Url url, HttpResponseHeaders headers)
       => (ParsedHeaders parsed_headers);
-
-  // Enables or disables whether URLLoaders need to call
-  // URLLoaderNetworkServiceObserver::OnDataUseUpdate. By default it's not
-  // enabled.
-  EnableDataUseUpdates(bool enable);
 
   // Set IPv6 reachability override. When `reachability_override` is true, the
   // DNS stack queries AAAA record even when the IPv6 reachability probe fails.

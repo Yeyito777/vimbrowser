@@ -577,13 +577,6 @@ NET_EXPORT BASE_DECLARE_FEATURE(kQuicLongerIdleConnectionTimeout);
 NET_EXPORT BASE_DECLARE_FEATURE(kLowerQuicMaxPacketSize);
 NET_EXPORT BASE_DECLARE_FEATURE_PARAM(size_t, kQuicMaxPacketSize);
 
-// When enabled, races QUIC connection attempts for the specified hostnames
-// even when there is no available ALPN information.
-NET_EXPORT BASE_DECLARE_FEATURE(kConfigureQuicHints);
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(std::string, kQuicHintHostPortPairs);
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(std::string,
-                                      kWildcardQuicHintHostPortPairs);
-
 // When enabled, the browser checks if a navigation URL is in any navigation
 // entry. If so, it sets the
 // `IS_MAIN_FRAME_ORIGIN_RECENTLY_ACCESSED` load flag.
