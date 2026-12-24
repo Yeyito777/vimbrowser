@@ -15,7 +15,6 @@
 #include "base/synchronization/lock.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/sequence_local_storage_slot.h"
-#include "base/unguessable_token.h"
 #include "components/services/font_data/public/mojom/font_data_service.mojom.h"
 #include "content/common/content_export.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -36,7 +35,7 @@ namespace font_data_service {
 // Does the following:
 //     - Instantiate child -> browser connection.
 //     - Request font from the browser based on family name and font style.
-//     - Convert shared memory region to a SkTypeface and cache the results.
+//     - Map the font file, make a SkTypeface of it and cache the results.
 //
 // Instantiated in the child on startup. Font fallback mechanism is still in
 // place/has not changed.
@@ -133,11 +132,9 @@ class CONTENT_EXPORT FontDataManager : public SkFontMgr {
   };
 
   // Calls to this class can be on any thread hence there is a lock to guard
-  // each of the caches. The mapped regions, mapped files, typeface, and family
-  // names caches are independent of one another (they're not read/written in
+  // each of the caches. The mapped files, typeface, and family names caches are independent of one another (they're not read/written in
   // the same circumstances and they don't have to stay in sync), so they can
   // each get a separate lock.
-  mutable base::Lock mapped_regions_lock_;
   mutable base::Lock mapped_files_lock_;
   mutable base::Lock family_names_lock_;
   mutable base::Lock typeface_cache_lock_;
@@ -149,14 +146,6 @@ class CONTENT_EXPORT FontDataManager : public SkFontMgr {
                                 MatchFamilyRequestHash,
                                 MatchFamilyRequestEqual>
       typeface_cache_ GUARDED_BY(typeface_cache_lock_);
-
-  // Cache of the shared memory region by GUID to known font mappings. Allows
-  // reusing a pre-existing shared memory region if it contains the data
-  // required to fulfill a match request even though that match request doesn't
-  // correspond to a typeface cached in `typeface_cache_`.
-  mutable absl::flat_hash_map<base::UnguessableToken,
-                              base::ReadOnlySharedMemoryMapping>
-      mapped_regions_ GUARDED_BY(mapped_regions_lock_);
 
   // Cache of the memory mapped files to ensure the mapping lives.
   // The key is an ID received from the child along with the handle that
