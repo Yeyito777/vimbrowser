@@ -29,7 +29,6 @@
 #include "ui/gfx/x/connection.h"
 
 #if BUILDFLAG(IS_LINUX)
-#include "ui/base/clipboard/clipboard_util_linux.h"
 #endif
 
 // Note: the GetBlah() methods are used immediately by the
@@ -217,17 +216,6 @@ void XOSExchangeDataProvider::SetFilenames(
       base::MakeRefCounted<base::RefCountedString>(
           base::JoinString(paths, "\n")));
   format_map_.Insert(x11::GetAtom(kMimeTypeUriList), mem);
-
-#if BUILDFLAG(IS_LINUX)
-  // Synchronously register files to get the key. This blocks the UI thread
-  // briefly but ensures the key is ready for the data offer.
-  std::string key = ui::clipboard_util::RegisterFilesWithPortal(filenames);
-  if (!key.empty()) {
-    auto mem_key = base::MakeRefCounted<base::RefCountedString>(key);
-    format_map_.Insert(x11::GetAtom(kMimeTypePortalFileTransfer), mem_key);
-    format_map_.Insert(x11::GetAtom(kMimeTypePortalFiles), mem_key);
-  }
-#endif
 }
 
 void XOSExchangeDataProvider::SetPickledData(const ClipboardFormatType& format,

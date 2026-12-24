@@ -94,13 +94,6 @@ component("x") {
 
   if (is_linux) {
     public_deps += [ "//ui/linux:linux_ui" ]
-
-    if (use_dbus) {
-      deps += [
-        "//components/dbus",
-        "//ui/base/clipboard:clipboard_util_linux",
-      ]
-    }
   }
   if (is_linux || is_chromeos) {
     sources += [

@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/chrome_features.h"
-#include "components/search/ntp_features.h"
 #include "content/public/common/content_features.h"
 #include "ui/base/ui_base_features.h"
 
