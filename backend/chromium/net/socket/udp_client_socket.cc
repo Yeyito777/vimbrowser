@@ -254,15 +254,6 @@ void UDPClientSocket::SetIOSNetworkServiceType(int ios_network_service_type) {
   socket_.SetIOSNetworkServiceType(ios_network_service_type);
 }
 
-void UDPClientSocket::RegisterQuicConnectionClosePayload(
-    base::span<uint8_t> payload) {
-  socket_.RegisterQuicConnectionClosePayload(payload);
-}
-
-void UDPClientSocket::UnregisterQuicConnectionClosePayload() {
-  socket_.UnregisterQuicConnectionClosePayload();
-}
-
 int UDPClientSocket::AdoptOpenedSocket(AddressFamily address_family,
                                        SocketDescriptor socket) {
   int rv = socket_.AdoptOpenedSocket(address_family, socket);

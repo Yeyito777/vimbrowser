@@ -47,19 +47,6 @@ void AddUniqueSpdyHeader(std::string_view name,
   CHECK_EQ(insert_result, quiche::HttpHeaderBlock::InsertResult::kInserted);
 }
 
-// Convert `headers` to an HttpResponseHeaders object based on the features
-// enabled at runtime.
-base::expected<scoped_refptr<HttpResponseHeaders>, int>
-SpdyHeadersToHttpResponseHeadersUsingFeatures(
-    const quiche::HttpHeaderBlock& headers) {
-  if (base::FeatureList::IsEnabled(
-          features::kSpdyHeadersToHttpResponseUseBuilder)) {
-    return SpdyHeadersToHttpResponseHeadersUsingBuilder(headers);
-  } else {
-    return SpdyHeadersToHttpResponseHeadersUsingRawString(headers);
-  }
-}
-
 }  // namespace
 
 int SpdyHeadersToHttpResponse(const quiche::HttpHeaderBlock& headers,
@@ -127,72 +114,6 @@ SpdyHeadersToHttpResponseHeadersUsingRawString(
   }
 
   return response_headers;
-}
-
-NET_EXPORT_PRIVATE base::expected<scoped_refptr<HttpResponseHeaders>, int>
-SpdyHeadersToHttpResponseHeadersUsingBuilder(
-    const quiche::HttpHeaderBlock& headers) {
-  // The ":status" header is required.
-  // TODO(ricea): The ":status" header should always come first. Skip this hash
-  // lookup after we no longer need to be compatible with the old
-  // implementation.
-  quiche::HttpHeaderBlock::const_iterator it =
-      headers.find(spdy::kHttp2StatusHeader);
-  if (it == headers.end()) {
-    return base::unexpected(ERR_INCOMPLETE_HTTP2_HEADERS);
-  }
-
-  const auto status = it->second;
-
-  HttpResponseHeaders::Builder builder({1, 1}, status);
-
-  for (const auto& [name, value] : headers) {
-    DCHECK_GT(name.size(), 0u);
-    if (name[0] == ':') {
-      // https://tools.ietf.org/html/rfc7540#section-8.1.2.4
-      // Skip pseudo headers.
-      continue;
-    }
-    // For each value, if the server sends a NUL-separated
-    // list of values, we separate that back out into
-    // individual headers for each value in the list.
-    // e.g.
-    //    Set-Cookie "foo\0bar"
-    // becomes
-    //    Set-Cookie: foo\0
-    //    Set-Cookie: bar\0
-    size_t start = 0;
-    size_t end = 0;
-    std::optional<std::string_view> location_value;
-    do {
-      end = value.find('\0', start);
-      std::string_view tval;
-      if (end != value.npos) {
-        tval = value.substr(start, (end - start));
-
-        // TODO(ricea): Make this comparison case-sensitive when we are no
-        // longer maintaining compatibility with the old version of the
-        // function.
-        if (base::EqualsCaseInsensitiveASCII(name, "location") &&
-            !location_value.has_value()) {
-          location_value = HttpUtil::TrimLWS(tval);
-        }
-      } else {
-        tval = value.substr(start);
-      }
-      if (location_value.has_value() && start > 0) {
-        DCHECK(base::EqualsCaseInsensitiveASCII(name, "location"));
-        std::string_view trimmed_value = HttpUtil::TrimLWS(tval);
-        if (trimmed_value != location_value.value()) {
-          return base::unexpected(ERR_RESPONSE_HEADERS_MULTIPLE_LOCATION);
-        }
-      }
-      builder.AddHeader(name, tval);
-      start = end + 1;
-    } while (end != value.npos);
-  }
-
-  return builder.Build();
 }
 
 void CreateSpdyHeadersFromHttpRequest(const HttpRequestInfo& info,

@@ -45,15 +45,6 @@ NET_EXPORT_PRIVATE base::expected<scoped_refptr<HttpResponseHeaders>, int>
 SpdyHeadersToHttpResponseHeadersUsingRawString(
     const quiche::HttpHeaderBlock& headers);
 
-// Converts a quiche::HttpHeaderBlock object into an HttpResponseHeaders object
-// by using the HttpResponseHeaders::Builder API. Exposed for testing.
-// TODO(crbug.com/40282642): Merge this back into
-// SpdyHeadersToHttpResponse() when
-// SpdyHeadersToHttpResponseHeadersUsingRawString() is removed.
-NET_EXPORT_PRIVATE base::expected<scoped_refptr<HttpResponseHeaders>, int>
-SpdyHeadersToHttpResponseHeadersUsingBuilder(
-    const quiche::HttpHeaderBlock& headers);
-
 // Create a quiche::HttpHeaderBlock from HttpRequestInfo and
 // HttpRequestHeaders.
 NET_EXPORT void CreateSpdyHeadersFromHttpRequest(

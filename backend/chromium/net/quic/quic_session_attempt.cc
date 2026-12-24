@@ -185,14 +185,6 @@ int QuicSessionAttempt::DoCreateSession() {
         std::move(local_endpoint_), std::move(ip_endpoint_),
         std::move(proxy_stream_), std::move(user_agent), net_log());
   } else {
-    if (base::FeatureList::IsEnabled(net::features::kAsyncQuicSession)) {
-      return pool()->CreateSessionAsync(
-          base::BindOnce(&QuicSessionAttempt::OnCreateSessionComplete,
-                         weak_ptr_factory_.GetWeakPtr()),
-          key(), quic_version_, cert_verify_flags_, require_confirmation,
-          ip_endpoint_, metadata_, dns_resolution_start_time_,
-          dns_resolution_end_time_, net_log(), session_creation_initiator_);
-    }
     rv = pool()->CreateSessionSync(
         key(), quic_version_, cert_verify_flags_, require_confirmation,
         ip_endpoint_, metadata_, dns_resolution_start_time_,
@@ -225,13 +217,8 @@ int QuicSessionAttempt::DoCreateSessionComplete(int rv) {
   CHECK(session_);
   session_->StartReading();
   if (!session_->connection()->connected()) {
-    if (base::FeatureList::IsEnabled(net::features::kAsyncQuicSession)) {
-      HistogramProtocolErrorLocation(
-          JobProtocolErrorLocation::kSessionStartReadingFailedAsync);
-    } else {
-      HistogramProtocolErrorLocation(
-          JobProtocolErrorLocation::kSessionStartReadingFailedSync);
-    }
+    HistogramProtocolErrorLocation(
+        JobProtocolErrorLocation::kSessionStartReadingFailedSync);
     return ERR_QUIC_PROTOCOL_ERROR;
   }
   return OK;

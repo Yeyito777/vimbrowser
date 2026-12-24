@@ -69,15 +69,8 @@ void QuicSessionPool::DirectJob::SetRequestExpectations(
   if (!host_resolution_finished_) {
     request->ExpectOnHostResolution();
   }
-  // Callers do not need to wait for OnQuicSessionCreationComplete if the
-  // kAsyncQuicSession flag is not set because session creation will be fully
-  // synchronous, so no need to call ExpectQuicSessionCreation.
-  const bool session_creation_finished =
-      session_attempt_ && session_attempt_->session_creation_finished();
-  if (base::FeatureList::IsEnabled(net::features::kAsyncQuicSession) &&
-      !session_creation_finished) {
-    request->ExpectQuicSessionCreation();
-  }
+  // Callers do not need to wait for OnQuicSessionCreationComplete because session
+  // creation is fully synchronous, so no need to call ExpectQuicSessionCreation.
 }
 
 void QuicSessionPool::DirectJob::UpdatePriority(RequestPriority old_priority,
