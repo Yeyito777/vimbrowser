@@ -87,16 +87,10 @@ void ConvertWsToHttp(url::SchemeHostPort& input) {
 }
 
 void HistogramProxyUsed(const ProxyInfo& proxy_info, bool success) {
-  const ProxyServer::Scheme max_scheme = ProxyServer::Scheme::SCHEME_QUIC;
+  // One past SCHEME_HTTPS, and the bound this histogram has always had.
+  constexpr int max_scheme = 1 << 6;
   ProxyServer::Scheme proxy_scheme = ProxyServer::Scheme::SCHEME_INVALID;
   if (!proxy_info.is_empty() && !proxy_info.is_direct()) {
-    if (proxy_info.proxy_chain().is_multi_proxy()) {
-      // TODO(crbug.com/40284947): Update this histogram to have a new
-      // bucket for multi-chain proxies. Until then, don't influence the
-      // existing metric counts which have historically been only for single-hop
-      // proxies.
-      return;
-    }
     proxy_scheme = proxy_info.proxy_chain().is_direct()
                        ? static_cast<ProxyServer::Scheme>(1)
                        : proxy_info.proxy_chain().First().scheme();
@@ -793,19 +787,6 @@ int HttpStreamFactory::JobController::DoResolveProxyComplete(int rv) {
   if (rv != OK) {
     return rv;
   }
-  // Remove unsupported proxies from the list.
-  int supported_proxies = ProxyServer::SCHEME_HTTP | ProxyServer::SCHEME_HTTPS |
-                          ProxyServer::SCHEME_SOCKS4 |
-                          ProxyServer::SCHEME_SOCKS5;
-  // WebSockets is not supported over QUIC proxies. Direct
-  // WebSocket-over-HTTP/3 is supported via the `WS_OVER_H3` job type
-  // when an existing QUIC session with Extended CONNECT support is
-  // available (see `DoCreateJobs()`).
-  if (session_->IsQuicEnabled() && !is_websocket_) {
-    supported_proxies |= ProxyServer::SCHEME_QUIC;
-  }
-  proxy_info_.RemoveProxiesWithoutScheme(supported_proxies);
-
   if (proxy_info_.is_empty()) {
     // No proxies/direct to choose from.
     return ERR_NO_SUPPORTED_PROXIES;
@@ -1449,10 +1430,7 @@ int HttpStreamFactory::JobController::ReconsiderProxyAfterError(Job* job,
     return error;
   }
 
-  // Clear client certificates for all proxies in the chain.
-  // TODO(crbug.com/40284947): client certificates for multi-proxy
-  // chains are not yet supported, and this is only tested with single-proxy
-  // chains.
+  // Clear the client certificate for the proxy.
   for (auto& proxy_server : proxy_info_.proxy_chain().proxy_servers()) {
     if (proxy_server.is_secure_http_like()) {
       session_->ssl_client_context()->ClearClientCertificate(

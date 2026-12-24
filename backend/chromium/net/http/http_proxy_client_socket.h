@@ -48,7 +48,6 @@ class NET_EXPORT_PRIVATE HttpProxyClientSocket : public ProxyClientSocket {
                         const std::string& user_agent,
                         const HostPortPair& endpoint,
                         const ProxyChain& proxy_chain,
-                        size_t proxy_chain_index,
                         scoped_refptr<HttpAuthController> http_auth_controller,
                         ProxyDelegate* proxy_delegate,
                         const NetworkTrafficAnnotationTag& traffic_annotation);
@@ -177,7 +176,6 @@ class NET_EXPORT_PRIVATE HttpProxyClientSocket : public ProxyClientSocket {
   HttpRequestHeaders proxy_delegate_headers_;
 
   const ProxyChain proxy_chain_;
-  const size_t proxy_chain_index_;
 
   // This delegate must outlive this proxy client socket.
   raw_ptr<ProxyDelegate> proxy_delegate_;

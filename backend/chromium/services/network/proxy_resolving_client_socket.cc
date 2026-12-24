@@ -30,8 +30,8 @@
 #include "net/http/proxy_client_socket.h"
 #include "net/http/proxy_fallback.h"
 #include "net/log/net_log_source_type.h"
-#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_resolution_request.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/socket/connect_job_factory.h"
 #include "net/socket/socket_tag.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
@@ -249,20 +249,6 @@ int ProxyResolvingClientSocket::DoProxyResolve() {
 int ProxyResolvingClientSocket::DoProxyResolveComplete(int result) {
   proxy_resolve_request_ = nullptr;
   if (result == net::OK) {
-    // Removes unsupported proxies from the list. Currently, this removes
-    // just the SCHEME_QUIC proxy.
-    // TODO(crbug.com/41409577): Allow QUIC proxy once
-    // net::QuicProxyClientSocket supports ReadIfReady() and
-    // CancelReadIfReady().
-    proxy_info_.RemoveProxiesWithoutScheme(
-        net::ProxyServer::SCHEME_HTTP | net::ProxyServer::SCHEME_HTTPS |
-        net::ProxyServer::SCHEME_SOCKS4 | net::ProxyServer::SCHEME_SOCKS5);
-
-    if (proxy_info_.is_empty()) {
-      // No proxies/direct to choose from. This happens when we don't support
-      // any of the proxies in the returned list.
-      return net::ERR_NO_SUPPORTED_PROXIES;
-    }
     next_state_ = STATE_INIT_CONNECTION;
     return net::OK;
   }
@@ -271,9 +257,6 @@ int ProxyResolvingClientSocket::DoProxyResolveComplete(int result) {
 
 int ProxyResolvingClientSocket::DoInitConnection() {
   DCHECK(!socket_);
-  // QUIC proxies are currently not supported.
-  DCHECK(proxy_info_.is_direct() ||
-         !proxy_info_.proxy_chain().Last().is_quic());
 
   next_state_ = STATE_INIT_CONNECTION_COMPLETE;
 

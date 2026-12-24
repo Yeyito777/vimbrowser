@@ -94,18 +94,6 @@ void ProxyList::DeprioritizeBadProxyChains(
   }
 }
 
-void ProxyList::RemoveProxiesWithoutScheme(int scheme_bit_field) {
-  std::erase_if(proxy_chains_, [&](const ProxyChain& chain) {
-    auto& proxy_servers = chain.proxy_servers();
-    // Remove the chain if any of the component servers does not match
-    // at least one scheme in `scheme_bit_field`.
-    return std::any_of(proxy_servers.begin(), proxy_servers.end(),
-                       [&](const ProxyServer& server) {
-                         return !(scheme_bit_field & server.scheme());
-                       });
-  });
-}
-
 void ProxyList::Clear() {
   proxy_chains_.clear();
 }
@@ -158,7 +146,6 @@ std::string ProxyList::ToPacString() const {
     if (!proxy_list.empty()) {
       proxy_list += ";";
     }
-    CHECK(!proxy_chain.is_multi_proxy());
     proxy_list += proxy_chain.is_direct()
                       ? "DIRECT"
                       : ProxyServerToPacResultElement(proxy_chain.First());
@@ -173,13 +160,9 @@ std::string ProxyList::ToDebugString() const {
     if (!proxy_list.empty()) {
       proxy_list += ";";
     }
-    if (proxy_chain.is_multi_proxy()) {
-      proxy_list += proxy_chain.ToDebugString();
-    } else {
-      proxy_list += proxy_chain.is_direct()
-                        ? "DIRECT"
-                        : ProxyServerToPacResultElement(proxy_chain.First());
-    }
+    proxy_list += proxy_chain.is_direct()
+                      ? "DIRECT"
+                      : ProxyServerToPacResultElement(proxy_chain.First());
   }
   return proxy_list;
 }

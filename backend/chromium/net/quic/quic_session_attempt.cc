@@ -83,30 +83,6 @@ QuicSessionAttempt::QuicSessionAttempt(
   DCHECK_NE(quic_version_, quic::ParsedQuicVersion::Unsupported());
 }
 
-QuicSessionAttempt::QuicSessionAttempt(
-    Delegate* delegate,
-    IPEndPoint local_endpoint,
-    IPEndPoint proxy_peer_endpoint,
-    quic::ParsedQuicVersion quic_version,
-    int cert_verify_flags,
-    std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream,
-    const HttpUserAgentSettings* http_user_agent_settings,
-    MultiplexedSessionCreationInitiator session_creation_initiator)
-    : delegate_(delegate),
-      ip_endpoint_(std::move(proxy_peer_endpoint)),
-      quic_version_(std::move(quic_version)),
-      cert_verify_flags_(cert_verify_flags),
-      was_alternative_service_recently_broken_(
-          pool()->WasQuicRecentlyBroken(key().session_key())),
-      use_dns_aliases_(false),
-      proxy_stream_(std::move(proxy_stream)),
-      http_user_agent_settings_(http_user_agent_settings),
-      local_endpoint_(std::move(local_endpoint)),
-      session_creation_initiator_(session_creation_initiator) {
-  CHECK(delegate_);
-  DCHECK_NE(quic_version_, quic::ParsedQuicVersion::Unsupported());
-}
-
 QuicSessionAttempt::~QuicSessionAttempt() = default;
 
 int QuicSessionAttempt::Start(CompletionOnceCallback callback) {
@@ -172,25 +148,11 @@ int QuicSessionAttempt::DoCreateSession() {
       NetLogEventType::QUIC_SESSION_POOL_JOB_CONNECT, NetLogEventPhase::BEGIN,
       "require_confirmation", require_confirmation);
 
-  int rv;
-  if (proxy_stream_) {
-    std::string user_agent;
-    if (http_user_agent_settings_) {
-      user_agent = http_user_agent_settings_->GetUserAgent();
-    }
-    rv = pool()->CreateSessionOnProxyStream(
-        base::BindOnce(&QuicSessionAttempt::OnCreateSessionComplete,
-                       weak_ptr_factory_.GetWeakPtr()),
-        key(), quic_version_, cert_verify_flags_, require_confirmation,
-        std::move(local_endpoint_), std::move(ip_endpoint_),
-        std::move(proxy_stream_), std::move(user_agent), net_log());
-  } else {
-    rv = pool()->CreateSessionSync(
-        key(), quic_version_, cert_verify_flags_, require_confirmation,
-        ip_endpoint_, metadata_, dns_resolution_start_time_,
-        dns_resolution_end_time_, net_log(), &session_,
-        session_creation_initiator_);
-  }
+  int rv = pool()->CreateSessionSync(
+      key(), quic_version_, cert_verify_flags_, require_confirmation,
+      ip_endpoint_, metadata_, dns_resolution_start_time_,
+      dns_resolution_end_time_, net_log(), &session_,
+      session_creation_initiator_);
   if (rv == ERR_QUIC_PROTOCOL_ERROR) {
     DCHECK(!session_);
     HistogramProtocolErrorLocation(
@@ -294,29 +256,6 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
       use_dns_aliases_ ? std::move(dns_aliases_) : std::set<std::string>());
 
   return OK;
-}
-
-void QuicSessionAttempt::OnCreateSessionComplete(
-    base::expected<QuicChromiumClientSession*, int> result) {
-  CHECK_EQ(next_state_, State::kCreateSessionComplete);
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.QuicSessionAttempt.CreateSessionTime.",
-                    result.has_value() ? "Success" : "Failure"}),
-      base::TimeTicks::Now() - start_time_);
-  if (result.has_value()) {
-    session_ = result.value();
-  } else {
-    if (result.error() == ERR_QUIC_PROTOCOL_ERROR) {
-      HistogramProtocolErrorLocation(
-          JobProtocolErrorLocation::kCreateSessionFailedAsync);
-    }
-  }
-
-  int rv = DoLoop(result.error_or(OK));
-
-  delegate_->OnQuicSessionCreationComplete(rv);
-
-  MaybeInvokeCallback(rv);
 }
 
 void QuicSessionAttempt::OnCryptoConnectComplete(int rv) {

@@ -38,7 +38,6 @@ class NET_EXPORT ProxyServer {
     SCHEME_HTTPS = 1 << 5,
     // A QUIC proxy is an HTTP proxy in which QUIC is used as the transport,
     // instead of TCP.
-    SCHEME_QUIC = 1 << 6,
   };
 
   // Default copy-constructor and assignment operator are OK!
@@ -95,15 +94,14 @@ class NET_EXPORT ProxyServer {
   }
 
   // Returns true if this ProxyServer is a QUIC proxy.
-  bool is_quic() const { return scheme_ == SCHEME_QUIC; }
 
   // Returns true if the ProxyServer's scheme is HTTP compatible (uses HTTP
   // headers, has a CONNECT method for establishing tunnels).
-  bool is_http_like() const { return is_http() || is_https() || is_quic(); }
+  bool is_http_like() const { return is_http() || is_https(); }
 
   // Returns true if the proxy server has HTTP semantics, AND
   // the channel between the client and proxy server is secure.
-  bool is_secure_http_like() const { return is_https() || is_quic(); }
+  bool is_secure_http_like() const { return is_https(); }
 
   const HostPortPair& host_port_pair() const;
 

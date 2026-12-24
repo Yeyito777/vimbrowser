@@ -13,7 +13,6 @@
 #include "base/memory/ref_counted.h"
 #include "base/time/time.h"
 #include "net/base/host_port_pair.h"
-#include "net/base/net_error_details.h"
 #include "net/base/net_export.h"
 #include "net/base/network_anonymization_key.h"
 #include "net/base/proxy_chain.h"
@@ -21,7 +20,6 @@
 #include "net/dns/public/resolve_error_info.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/http/http_auth.h"
-#include "net/quic/quic_chromium_client_session.h"
 #include "net/socket/connect_job.h"
 #include "net/socket/connect_job_params.h"
 #include "net/socket/next_proto.h"
@@ -40,14 +38,8 @@ class ProxyClientSocket;
 class SpdyStreamRequest;
 class SSLSocketParams;
 class TransportSocketParams;
-class QuicSessionRequest;
 
-// HttpProxySocketParams only needs the socket params for one of the proxy
-// types.  The other param must be NULL.  When using an HTTP proxy,
-// `transport_params` must be set.  When using an HTTPS proxy, `ssl_params` must
-// be set. When using a QUIC proxy, both must be `nullptr` but `quic_ssl_config`
-// must be set.
-
+// The params of the connection to an HTTP or HTTPS proxy.
 class NET_EXPORT_PRIVATE HttpProxySocketParams
     : public base::RefCounted<HttpProxySocketParams> {
  public:
@@ -57,19 +49,6 @@ class NET_EXPORT_PRIVATE HttpProxySocketParams
       ConnectJobParams nested_params,
       const HostPortPair& endpoint,
       const ProxyChain& proxy_chain,
-      size_t proxy_chain_index,
-      bool tunnel,
-      const NetworkTrafficAnnotationTag traffic_annotation,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      SecureDnsPolicy secure_dns_policy);
-
-  // Construct an `HttpProxyConnectJob` over a QUIC connection using the given
-  // SSL config.
-  HttpProxySocketParams(
-      SSLConfig quic_ssl_config,
-      const HostPortPair& endpoint,
-      const ProxyChain& proxy_chain,
-      size_t proxy_chain_index,
       bool tunnel,
       const NetworkTrafficAnnotationTag traffic_annotation,
       const NetworkAnonymizationKey& network_anonymization_key,
@@ -78,35 +57,22 @@ class NET_EXPORT_PRIVATE HttpProxySocketParams
   HttpProxySocketParams(const HttpProxySocketParams&) = delete;
   HttpProxySocketParams& operator=(const HttpProxySocketParams&) = delete;
 
-  bool is_over_transport() const {
-    return nested_params_ && nested_params_->is_transport();
-  }
-  bool is_over_ssl() const {
-    return nested_params_ && nested_params_->is_ssl();
-  }
-  bool is_over_quic() const { return quic_ssl_config_.has_value(); }
+  bool is_over_transport() const { return nested_params_.is_transport(); }
+  bool is_over_ssl() const { return nested_params_.is_ssl(); }
 
   // Get the nested transport params, or fail if not `is_over_transport()`.
   const scoped_refptr<TransportSocketParams>& transport_params() const {
-    return nested_params_->transport();
+    return nested_params_.transport();
   }
 
   // Get the nested SSL params, or fail if not `is_over_ssl()`.
   const scoped_refptr<SSLSocketParams>& ssl_params() const {
-    return nested_params_->ssl();
-  }
-
-  // Get the QUIC ssl config, or fail if not `is_over_quic()`.
-  const std::optional<SSLConfig>& quic_ssl_config() const {
-    return quic_ssl_config_;
+    return nested_params_.ssl();
   }
 
   const HostPortPair& endpoint() const { return endpoint_; }
   const ProxyChain& proxy_chain() const { return proxy_chain_; }
-  const ProxyServer& proxy_server() const {
-    return proxy_chain_.GetProxyServer(proxy_chain_index_);
-  }
-  size_t proxy_chain_index() const { return proxy_chain_index_; }
+  const ProxyServer& proxy_server() const { return proxy_chain_.First(); }
   bool tunnel() const { return tunnel_; }
   const NetworkAnonymizationKey& network_anonymization_key() const {
     return network_anonymization_key_;
@@ -118,23 +84,11 @@ class NET_EXPORT_PRIVATE HttpProxySocketParams
 
  private:
   friend class base::RefCounted<HttpProxySocketParams>;
-  HttpProxySocketParams(
-      std::optional<ConnectJobParams> nested_params,
-      std::optional<SSLConfig> quic_ssl_config,
-      const HostPortPair& endpoint,
-      const ProxyChain& proxy_chain,
-      size_t proxy_chain_index,
-      bool tunnel,
-      const NetworkTrafficAnnotationTag traffic_annotation,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      SecureDnsPolicy secure_dns_policy);
   ~HttpProxySocketParams();
 
-  const std::optional<ConnectJobParams> nested_params_;
-  const std::optional<SSLConfig> quic_ssl_config_;
+  const ConnectJobParams nested_params_;
   const HostPortPair endpoint_;
   const ProxyChain proxy_chain_;
-  const size_t proxy_chain_index_;
   const bool tunnel_;
   const NetworkAnonymizationKey network_anonymization_key_;
   const NetworkTrafficAnnotationTag traffic_annotation_;
@@ -172,12 +126,12 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
 
   ~HttpProxyConnectJob() override;
 
-  // A single priority is used for tunnels over H2 and QUIC, which can be shared
-  // by multiple requests of different priorities either in series (tunnels for
+  // A single priority is used for tunnels over H2, which can be shared by
+  // multiple requests of different priorities either in series (tunnels for
   // HTTP/1.x requests) or simultaneously (tunnels for H2 requests). Changing
   // the priority of the tunnel based on the current request also potentially
   // leaks private data to the proxy.
-  static const RequestPriority kH2QuicTunnelPriority;
+  static const RequestPriority kH2TunnelPriority;
 
   // ConnectJob methods.
   LoadState GetLoadState() const override;
@@ -216,9 +170,7 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
     kTimedOut,
   };
 
-  // Emit a Net.HttpProxy.ConnectLatency.* metric. This is used both by this
-  // class and by QuicSessionPool, which handles QUIC tunnels which will carry
-  // QUIC.
+  // Emit a Net.HttpProxy.ConnectLatency.* metric.
   static void EmitConnectLatency(NextProto http_version,
                                  ProxyServer::Scheme scheme,
                                  HttpConnectResult result,
@@ -233,9 +185,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
     STATE_HTTP_PROXY_CONNECT_COMPLETE,
     STATE_SPDY_PROXY_CREATE_STREAM,
     STATE_SPDY_PROXY_CREATE_STREAM_COMPLETE,
-    STATE_QUIC_PROXY_CREATE_SESSION,
-    STATE_QUIC_PROXY_CREATE_STREAM,
-    STATE_QUIC_PROXY_CREATE_STREAM_COMPLETE,
     STATE_RESTART_WITH_AUTH,
     STATE_RESTART_WITH_AUTH_COMPLETE,
     STATE_NONE,
@@ -271,10 +220,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
   int DoSpdyProxyCreateStream();
   int DoSpdyProxyCreateStreamComplete(int result);
 
-  int DoQuicProxyCreateSession();
-  int DoQuicProxyCreateStream(int result);
-  int DoQuicProxyCreateStreamComplete(int result);
-
   int DoRestartWithAuth();
   int DoRestartWithAuthComplete(int result);
 
@@ -309,12 +254,7 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
 
   std::unique_ptr<SpdyStreamRequest> spdy_stream_request_;
 
-  std::unique_ptr<QuicSessionRequest> quic_session_request_;
-  std::unique_ptr<QuicChromiumClientSession::Handle> quic_session_;
-
   scoped_refptr<HttpAuthController> http_auth_controller_;
-
-  NetErrorDetails quic_net_error_details_;
 
   // Time when the connection to the proxy was started.
   base::TimeTicks connect_start_time_;

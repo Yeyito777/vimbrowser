@@ -288,9 +288,8 @@ bool HttpNetworkSession::ShouldForceQuic(const url::SchemeHostPort& destination,
   if (is_websocket) {
     return false;
   }
-  // If a proxy is being used, the last proxy in the chain must be QUIC if we
-  // are to use QUIC on top of it.
-  if (!proxy_info.is_direct() && !proxy_info.proxy_chain().Last().is_quic()) {
+  // QUIC is not used through a proxy.
+  if (!proxy_info.is_direct()) {
     return false;
   }
   return OriginToForceQuicOnInternal(*context_.quic_context->params(),

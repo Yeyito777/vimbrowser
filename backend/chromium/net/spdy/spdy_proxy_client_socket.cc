@@ -40,7 +40,6 @@ namespace net {
 SpdyProxyClientSocket::SpdyProxyClientSocket(
     const base::WeakPtr<SpdyStream>& spdy_stream,
     const ProxyChain& proxy_chain,
-    size_t proxy_chain_index,
     const std::string& user_agent,
     const HostPortPair& endpoint,
     const NetLogWithSource& source_net_log,
@@ -50,7 +49,6 @@ SpdyProxyClientSocket::SpdyProxyClientSocket(
       endpoint_(endpoint),
       auth_(std::move(auth_controller)),
       proxy_chain_(proxy_chain),
-      proxy_chain_index_(proxy_chain_index),
       proxy_delegate_(proxy_delegate),
       user_agent_(user_agent),
       net_log_(NetLogWithSource::Make(spdy_stream->net_log().net_log(),
@@ -414,7 +412,7 @@ int SpdyProxyClientSocket::DoCalculateHeaders() {
     ASSIGN_OR_RETURN(
         proxy_delegate_headers_,
         proxy_delegate_->OnBeforeTunnelRequest(
-            proxy_chain_, proxy_chain_index_,
+            proxy_chain_, /*proxy_index=*/0,
             base::BindOnce(
                 &SpdyProxyClientSocket::OnBeforeTunnelRequestComplete,
                 weak_factory_.GetWeakPtr())),
@@ -491,7 +489,7 @@ int SpdyProxyClientSocket::DoProcessResponseHeaders() {
 
   if (proxy_delegate_) {
     return proxy_delegate_->OnTunnelHeadersReceived(
-        proxy_chain_, proxy_chain_index_, *response_.headers,
+        proxy_chain_, /*proxy_index=*/0, *response_.headers,
         base::BindOnce(&SpdyProxyClientSocket::OnIOComplete,
                        weak_factory_.GetWeakPtr()));
   }
