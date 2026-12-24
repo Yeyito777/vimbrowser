@@ -218,8 +218,6 @@ static_library("browser") {
     "download/download_target_determiner_delegate.h",
     "download/insecure_download_blocking.cc",
     "download/insecure_download_blocking.h",
-    "download/save_package_file_picker.cc",
-    "download/save_package_file_picker.h",
     "download/simple_download_manager_coordinator_factory.cc",
     "download/simple_download_manager_coordinator_factory.h",
     "download/trusted_sources_manager.cc",

@@ -339,12 +339,6 @@ class BLINK_PLATFORM_EXPORT Platform {
     return WebString();
   }
 
-  // SavableResource ----------------------------------------------------
-
-  virtual bool IsURLSavableForSavableResource(const WebURL& url) {
-    return false;
-  }
-
   // Threads -------------------------------------------------------
 
   // The two compositor-related functions below are called by the embedder.

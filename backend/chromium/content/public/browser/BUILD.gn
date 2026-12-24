@@ -311,7 +311,6 @@ source_set("browser_sources") {
     "runtime_feature_state/runtime_feature_state_document_data.h",
     "sandboxed_process_launcher_delegate.cc",
     "sandboxed_process_launcher_delegate.h",
-    "save_page_type.h",
     "scoped_accessibility_mode.h",
     "screen_orientation_delegate.h",
     "screenlock_observer.h",

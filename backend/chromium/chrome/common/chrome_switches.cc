@@ -626,11 +626,6 @@ const char kWinHttpProxyResolver[] = "winhttp-proxy-resolver";
 const char kWinJumplistAction[] = "win-jumplist-action";
 
 
-// Enables saving webpages as MHTML (Webpage, Single) by default, instead of
-// saving as HTML with a directory of sub-resources. (Webpage, Complete).
-// See http://crbug.com/40179885 for how to remove this switch.
-const char kSavePageAsMHTML[] = "save-page-as-mhtml";
-
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
 // These flags show the man page on Linux. They are equivalent to each
 // other.

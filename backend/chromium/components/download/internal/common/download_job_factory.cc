@@ -10,7 +10,6 @@
 #include "components/download/internal/common/download_job_impl.h"
 #include "components/download/internal/common/parallel_download_job.h"
 #include "components/download/internal/common/parallel_download_utils.h"
-#include "components/download/internal/common/save_package_download_job.h"
 #include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_item.h"
 #include "net/http/http_connection_info.h"
@@ -109,15 +108,9 @@ std::unique_ptr<DownloadJob> DownloadJobFactory::CreateJob(
     DownloadItem* download_item,
     DownloadJob::CancelRequestCallback cancel_request_callback,
     const DownloadCreateInfo& create_info,
-    bool is_save_package_download,
     URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
         url_loader_factory_provider,
     WakeLockProviderBinder wake_lock_provider_binder) {
-  if (is_save_package_download) {
-    return std::make_unique<SavePackageDownloadJob>(
-        download_item, std::move(cancel_request_callback));
-  }
-
   bool is_parallelizable = IsParallelizableDownload(create_info, download_item);
   // Build parallel download job.
   if (IsParallelDownloadEnabled() && is_parallelizable) {

@@ -998,16 +998,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Allows overriding the last committed origin in tests.
   void SetLastCommittedOriginForTesting(const url::Origin& origin);
 
-  // Get HTML data for this RenderFrame by serializing contents on the renderer
-  // side and replacing all links to both same-site and cross-site resources
-  // with paths to local copies as specified by |url_map| and |frame_token_map|.
-  void GetSerializedHtmlWithLocalLinks(
-      const base::flat_map<GURL, base::FilePath>& url_map,
-      const base::flat_map<blink::FrameToken, base::FilePath>& frame_token_map,
-      bool save_with_empty_url,
-      mojo::PendingRemote<mojom::FrameHTMLSerializerHandler>
-          serializer_handler);
-
   // Returns the associated WebUI or null if none applies.
   WebUIImpl* web_ui() const { return web_ui_.get(); }
   WebUI::TypeID web_ui_type() const { return web_ui_type_; }
@@ -2456,8 +2446,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
       CookieAccessDetails::Source source);
 
-  void GetSavableResourceLinksFromRenderer();
-
   // Helper for checking if a navigation to an error page should be excluded
   // from CanAccessDataForOrigin and/or CanCommitOriginAndUrl security checks.
   //
@@ -3349,12 +3337,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Makes a copy of an AXTreeUpdate to send to the destination.
   void CopyAXTreeUpdate(const ui::AXTreeUpdate& snapshot,
                         ui::AXTreeUpdate* snapshot_copy);
-
-  // Callback that will be called as a response to the call to the method
-  // blink::mojom::LocalFrame::GetSavableResourceLinks(). The |reply| passed
-  // will be a nullptr when the url is not the savable URLs or valid.
-  void GetSavableResourceLinksCallback(
-      blink::mojom::GetSavableResourceLinksReplyPtr reply);
 
   // Creates a NavigationRequest for synchronous navigation that have committed
   // in the renderer process. Those are:

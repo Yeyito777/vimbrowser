@@ -207,7 +207,6 @@ class LocalFrameMojoHandler
       mojo::PendingReceiver<mojom::blink::ReportingObserver> receiver) final;
   void UpdateOpener(
       const std::optional<blink::FrameToken>& opener_routing_id) final;
-  void GetSavableResourceLinks(GetSavableResourceLinksCallback callback) final;
   void MixedContentFound(
       const KURL& main_resource_url,
       const KURL& mixed_content_url,

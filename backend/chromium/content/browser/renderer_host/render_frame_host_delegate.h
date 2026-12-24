@@ -624,19 +624,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
       blink::mojom::StorageTypeAccessed storage_type,
       bool blocked) {}
 
-  // Notified that the renderer responded after calling GetSavableResourceLinks.
-  virtual void SavableResourceLinksResponse(
-      RenderFrameHostImpl* source,
-      const std::vector<GURL>& resources_list,
-      blink::mojom::ReferrerPtr referrer,
-      const std::vector<blink::mojom::SavableSubframePtr>& subframes) {}
-
-  // Notified that the renderer returned an error after calling
-  // GetSavableResourceLinks in case the frame contains non-savable content
-  // (i.e. from a non-savable scheme) or if there were errors gathering the
-  // links.
-  virtual void SavableResourceLinksError(RenderFrameHostImpl* source) {}
-
   // Called when |RenderFrameHost::GetLifecycleState()| changes i.e.,
   // when RenderFrameHost LifecycleState changes from old_state to
   // new_state.

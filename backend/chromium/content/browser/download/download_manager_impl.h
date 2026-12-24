@@ -65,9 +65,6 @@ class CONTENT_EXPORT DownloadManagerImpl
       public download::InProgressDownloadManager::Delegate,
       private download::DownloadItemImplDelegate {
  public:
-  using DownloadItemImplCreated =
-      base::OnceCallback<void(download::DownloadItemImpl*)>;
-
   // Caller guarantees that |net_log| will remain valid
   // for the lifetime of DownloadManagerImpl (until Shutdown() is called).
   explicit DownloadManagerImpl(BrowserContext* browser_context);
@@ -78,19 +75,6 @@ class CONTENT_EXPORT DownloadManagerImpl
   ~DownloadManagerImpl() override;
 
   // Implementation functions (not part of the DownloadManager interface).
-
-  // Creates a download item for the SavePackage system.
-  // Must be called on the UI thread.  Note that the DownloadManager
-  // retains ownership.
-  void CreateSavePackageDownloadItem(
-      const base::FilePath& main_file_path,
-      const base::FilePath& main_file_display_name,
-      const GURL& page_url,
-      const std::string& mime_type,
-      int render_process_id,
-      int render_frame_id,
-      download::DownloadJob::CancelRequestCallback cancel_request_callback,
-      DownloadItemImplCreated item_created);
 
   // DownloadManager functions.
   void SetDelegate(DownloadManagerDelegate* delegate) override;
@@ -200,17 +184,6 @@ class CONTENT_EXPORT DownloadManagerImpl
   // For testing.
   friend class DownloadManagerTest;
   friend class DownloadTest;
-
-  void CreateSavePackageDownloadItemWithId(
-      const base::FilePath& main_file_path,
-      const base::FilePath& main_file_display_name,
-      const GURL& page_url,
-      const std::string& mime_type,
-      int render_process_id,
-      int render_frame_id,
-      download::DownloadJob::CancelRequestCallback cancel_request_callback,
-      DownloadItemImplCreated on_started,
-      uint32_t id);
 
   // InProgressDownloadManager::Delegate implementations.
   void OnDownloadsInitialized() override;

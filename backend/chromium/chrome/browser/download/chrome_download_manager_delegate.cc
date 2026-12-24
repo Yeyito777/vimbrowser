@@ -41,7 +41,6 @@
 #include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/download/download_target_determiner.h"
 #include "chrome/browser/download/insecure_download_blocking.h"
-#include "chrome/browser/download/save_package_file_picker.h"
 #include "chrome/browser/platform_util.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -497,28 +496,8 @@ bool ChromeDownloadManagerDelegate::InterceptDownloadIfApplicable(
 
 void ChromeDownloadManagerDelegate::GetSaveDir(
     content::BrowserContext* browser_context,
-    base::FilePath* website_save_dir,
     base::FilePath* download_save_dir) {
-  *website_save_dir = download_prefs_->SaveFilePath();
-  DCHECK(!website_save_dir->empty());
   *download_save_dir = download_prefs_->DownloadPath();
-}
-
-void ChromeDownloadManagerDelegate::ChooseSavePath(
-    content::WebContents* web_contents,
-    const base::FilePath& suggested_path,
-    const base::FilePath::StringType& default_extension,
-    bool can_save_as_complete,
-    content::SavePackagePathPickedCallback callback) {
-  // Deletes itself.
-  new SavePackageFilePicker(web_contents, suggested_path, default_extension,
-                            can_save_as_complete, download_prefs_.get(),
-                            std::move(callback));
-}
-
-void ChromeDownloadManagerDelegate::SanitizeSavePackageResourceName(
-    base::FilePath* filename,
-    const GURL& source_url) {
 }
 
 void ChromeDownloadManagerDelegate::SanitizeDownloadParameters(
@@ -871,16 +850,6 @@ std::unique_ptr<download::DownloadItemRenameHandler>
 ChromeDownloadManagerDelegate::GetRenameHandlerForDownload(
     download::DownloadItem* download_item) {
   return nullptr;
-}
-
-void ChromeDownloadManagerDelegate::CheckSavePackageAllowed(
-    download::DownloadItem* download_item,
-    base::flat_map<base::FilePath, base::FilePath> save_package_files,
-    content::SavePackageAllowedCallback callback) {
-  DCHECK(download_item);
-  DCHECK(download_item->IsSavePackageDownload());
-
-  std::move(callback).Run(true);
 }
 
 void ChromeDownloadManagerDelegate::OnCheckDownloadAllowedComplete(

@@ -18,7 +18,6 @@
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/download/public/common/quarantine_connection.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/save_page_type.h"
 #include "content/public/browser/web_contents.h"
 #include "url/origin.h"
 
@@ -29,39 +28,6 @@ namespace content {
 class BrowserContext;
 class WebContents;
 
-// Called by SavePackage when it creates a download::DownloadItem.
-using SavePackageDownloadCreatedCallback =
-    base::OnceCallback<void(download::DownloadItem*)>;
-
-// Will be called asynchronously with the results of the ChooseSavePath
-// operation.  If the delegate wants notification of the download item created
-// in response to this operation, the SavePackageDownloadCreatedCallback will be
-// non-null.
-struct CONTENT_EXPORT SavePackagePathPickedParams {
-  SavePackagePathPickedParams();
-  ~SavePackagePathPickedParams();
-
-  SavePackagePathPickedParams(const SavePackagePathPickedParams& other);
-  SavePackagePathPickedParams& operator=(
-      const SavePackagePathPickedParams& other);
-  SavePackagePathPickedParams(SavePackagePathPickedParams&& other);
-  SavePackagePathPickedParams& operator=(SavePackagePathPickedParams&& other);
-
-  base::FilePath file_path;
-  SavePageType save_type;
-#if BUILDFLAG(IS_MAC)
-  std::vector<std::string> file_tags;
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-  // Android file path may be content URI, thus we need display name here.
-  base::FilePath display_name;
-#endif
-};
-using SavePackagePathPickedCallback =
-    base::OnceCallback<void(SavePackagePathPickedParams,
-                            SavePackageDownloadCreatedCallback)>;
-
 // Called when a download delayed by the delegate has completed.
 using DownloadOpenDelayedCallback = base::OnceCallback<void(bool)>;
 
@@ -70,10 +36,6 @@ using DownloadIdCallback = base::OnceCallback<void(uint32_t /* next_id */)>;
 
 // Called on whether a download is allowed to continue.
 using CheckDownloadAllowedCallback = base::OnceCallback<void(bool /*allow*/)>;
-
-// Called by CheckSavePackageAllowed when the content of a save package is known
-// to be allowed or not.
-using SavePackageAllowedCallback = base::OnceCallback<void(bool /*allow*/)>;
 
 // Browser's download manager: manages all downloads and destination view.
 class CONTENT_EXPORT DownloadManagerDelegate {
@@ -157,34 +119,9 @@ class CONTENT_EXPORT DownloadManagerDelegate {
       bool is_content_initiated,
       WebContents* web_contents);
 
-  // Retrieve the directories to save html pages and downloads to.
+  // Retrieve the directory to save downloads to.
   virtual void GetSaveDir(BrowserContext* browser_context,
-                          base::FilePath* website_save_dir,
                           base::FilePath* download_save_dir) {}
-
-  // Asks the user for the path to save a page. The delegate calls the callback
-  // to give the answer.
-  virtual void ChooseSavePath(
-      WebContents* web_contents,
-      const base::FilePath& suggested_path,
-      const base::FilePath::StringType& default_extension,
-      bool can_save_as_complete,
-      SavePackagePathPickedCallback callback) {}
-
-  // Sanitize a filename that's going to be used for saving a subresource of a
-  // SavePackage.
-  //
-  // If the delegate does nothing, the default filename already populated in
-  // |filename| will be used. Otherwise, the delegate can update |filename| to
-  // the desired filename.
-  //
-  // |filename| contains a basename with an extension, but without a path. This
-  // should be the case on return as well. I.e. |filename| cannot specify a
-  // relative path.
-  // |source_url| contains the URL from which the download originates and is
-  // needed to determine the file's danger level.
-  virtual void SanitizeSavePackageResourceName(base::FilePath* filename,
-                                               const GURL& source_url) {}
 
   // Sanitize a download parameters
   //
@@ -234,13 +171,6 @@ class CONTENT_EXPORT DownloadManagerDelegate {
 
   // Gets a |DownloadItem| from the GUID, or null if no such GUID is available.
   virtual download::DownloadItem* GetDownloadByGuid(const std::string& guid);
-
-  // Allows the delegate to delay completion of a SavePackage's final renaming
-  // step so it can be disallowed.
-  virtual void CheckSavePackageAllowed(
-      download::DownloadItem* download_item,
-      base::flat_map<base::FilePath, base::FilePath> save_package_files,
-      SavePackageAllowedCallback callback);
 
   // Attaches any extra per-DownloadItem info.
   virtual void AttachExtraInfo(download::DownloadItem* item) {}

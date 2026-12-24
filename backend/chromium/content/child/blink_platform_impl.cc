@@ -219,11 +219,6 @@ BlinkPlatformImpl::GetBrowserInterfaceBroker() {
   return browser_interface_broker_proxy_.get();
 }
 
-bool BlinkPlatformImpl::IsURLSavableForSavableResource(
-    const blink::WebURL& url) {
-  return IsSavableURL(url);
-}
-
 size_t BlinkPlatformImpl::MaxDecodedImageBytes() {
   const int kMB = 1024 * 1024;
   const int kMaxNumberOfBytesPerPixel = 4;

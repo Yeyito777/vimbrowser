@@ -79,7 +79,6 @@ class BrowserOnlineStateObserver;
 class BrowserThreadImpl;
 class MediaKeysListenerManagerImpl;
 class MediaStreamManager;
-class SaveFileManager;
 class ScreenlockMonitor;
 class StartupTaskRunner;
 class TracingControllerImpl;
@@ -320,7 +319,6 @@ class CONTENT_EXPORT BrowserMainLoop {
 #endif
 
   std::unique_ptr<MediaStreamManager> media_stream_manager_;
-  scoped_refptr<SaveFileManager> save_file_manager_;
   std::unique_ptr<content::TracingControllerImpl> tracing_controller_;
   std::unique_ptr<viz::HostFrameSinkManager> host_frame_sink_manager_;
 

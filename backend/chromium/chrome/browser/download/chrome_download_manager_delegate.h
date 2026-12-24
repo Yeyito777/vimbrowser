@@ -13,7 +13,6 @@
 #include <string>
 #include <vector>
 
-#include "base/containers/flat_map.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
@@ -98,15 +97,7 @@ class ChromeDownloadManagerDelegate
       bool is_content_initiated,
       content::WebContents* web_contents) override;
   void GetSaveDir(content::BrowserContext* browser_context,
-                  base::FilePath* website_save_dir,
                   base::FilePath* download_save_dir) override;
-  void ChooseSavePath(content::WebContents* web_contents,
-                      const base::FilePath& suggested_path,
-                      const base::FilePath::StringType& default_extension,
-                      bool can_save_as_complete,
-                      content::SavePackagePathPickedCallback callback) override;
-  void SanitizeSavePackageResourceName(base::FilePath* filename,
-                                       const GURL& source_url) override;
   void SanitizeDownloadParameters(
       download::DownloadUrlParameters* params) override;
   void OpenDownload(download::DownloadItem* download) override;
@@ -126,10 +117,6 @@ class ChromeDownloadManagerDelegate
       override;
   std::unique_ptr<download::DownloadItemRenameHandler>
   GetRenameHandlerForDownload(download::DownloadItem* download_item) override;
-  void CheckSavePackageAllowed(
-      download::DownloadItem* download_item,
-      base::flat_map<base::FilePath, base::FilePath> save_package_files,
-      content::SavePackageAllowedCallback callback) override;
 
   DownloadPrefs* download_prefs() { return download_prefs_.get(); }
 

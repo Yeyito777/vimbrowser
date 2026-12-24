@@ -70,7 +70,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/compositor/viz_process_transport_factory.h"
 #include "content/browser/cpu_performance/cpu_performance.h"
-#include "content/browser/download/save_file_manager.h"
 #include "content/browser/first_party_sets/first_party_set_parser.h"
 #include "content/browser/first_party_sets/first_party_sets_handler_impl.h"
 #include "content/browser/gpu/browser_gpu_channel_host_factory.h"
@@ -1005,9 +1004,6 @@ void BrowserMainLoop::ShutdownThreadsAndCleanUp() {
 
   mojo_ipc_support_.reset();
 
-  if (save_file_manager_)
-    save_file_manager_->Shutdown();
-
   {
     TRACE_EVENT0("shutdown", "BrowserMainLoop::Subsystem:IOThread");
     ResetThread_IO(std::move(io_thread_));
@@ -1148,12 +1144,6 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
 
     media_stream_manager_ =
         std::make_unique<MediaStreamManager>(audio_system_.get());
-  }
-
-  {
-    TRACE_EVENT0("startup",
-                 "BrowserMainLoop::PostCreateThreads::SaveFileManager");
-    save_file_manager_ = new SaveFileManager();
   }
 
   // Alert the clipboard class to which threads are allowed to access the

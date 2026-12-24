@@ -130,8 +130,6 @@ std::string GetDownloadCreationTypeNames(
       return "NEW_DOWNLOAD";
     case DownloadItem::TYPE_HISTORY_IMPORT:
       return "HISTORY_IMPORT";
-    case DownloadItem::TYPE_SAVE_PAGE_AS:
-      return "SAVE_PAGE_AS";
     default:
       NOTREACHED();
   }
@@ -478,34 +476,6 @@ DownloadItemImpl::DownloadItemImpl(DownloadItemImplDelegate* delegate,
   allow_metered_ |= delegate_->IsActiveNetworkMetered();
 
   TRACE_EVENT_INSTANT0("download", "DownloadStarted", TRACE_EVENT_SCOPE_THREAD);
-}
-
-// Constructing for the "Save Page As..." feature:
-DownloadItemImpl::DownloadItemImpl(
-    DownloadItemImplDelegate* delegate,
-    uint32_t download_id,
-    const base::FilePath& path,
-    const base::FilePath& display_name,
-    const GURL& url,
-    const std::string& mime_type,
-    DownloadJob::CancelRequestCallback cancel_request_callback)
-    : request_info_(url),
-      guid_(base::Uuid::GenerateRandomV4().AsLowercaseString()),
-      download_id_(download_id),
-      display_name_(display_name),
-      mime_type_(mime_type),
-      original_mime_type_(mime_type),
-      start_tick_(base::TimeTicks::Now()),
-      state_(IN_PROGRESS_INTERNAL),
-      delegate_(delegate),
-      destination_info_(path, path, 0, false, std::string(), base::Time()),
-      is_updating_observers_(false) {
-  job_ = DownloadJobFactory::CreateJob(
-      this, std::move(cancel_request_callback), DownloadCreateInfo(), true,
-      URLLoaderFactoryProvider::GetNullPtr(),
-      /*wake_lock_provider_binder*/ base::NullCallback());
-  delegate_->Attach();
-  Init(true /* actively downloading */, TYPE_SAVE_PAGE_AS);
 }
 
 DownloadItemImpl::~DownloadItemImpl() {
@@ -896,9 +866,6 @@ const std::string& DownloadItemImpl::GetSerializedEmbedderDownloadData() const {
 }
 
 const GURL& DownloadItemImpl::GetTabUrl() const {
-  if (IsSavePackageDownload()) {
-    return GetURL();
-  }
   return request_info_.tab_url;
 }
 
@@ -950,10 +917,6 @@ const std::string& DownloadItemImpl::GetLastModifiedTime() const {
 
 const std::string& DownloadItemImpl::GetETag() const {
   return etag_;
-}
-
-bool DownloadItemImpl::IsSavePackageDownload() const {
-  return job_ && job_->IsSavePackageDownload();
 }
 
 DownloadSource DownloadItemImpl::GetDownloadSource() const {
@@ -1207,7 +1170,7 @@ const std::optional<net::IsolationInfo>& DownloadItemImpl::GetIsolationInfo()
 void DownloadItemImpl::OnContentCheckCompleted(DownloadDangerType danger_type,
                                                DownloadInterruptReason reason) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(AllDataSaved() || IsSavePackageDownload());
+  DCHECK(AllDataSaved());
 
   // Danger type is only allowed to be set on an active download after all data
   // has been saved. This excludes all other states. In particular,
@@ -1229,7 +1192,7 @@ void DownloadItemImpl::OnContentCheckCompleted(DownloadDangerType danger_type,
 void DownloadItemImpl::OnAsyncScanningCompleted(
     DownloadDangerType danger_type) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(AllDataSaved() || IsSavePackageDownload());
+  DCHECK(AllDataSaved());
 
   DVLOG(20) << __func__ << "() danger_type=" << danger_type
             << " download=" << DebugString(true);
@@ -1444,15 +1407,6 @@ void DownloadItemImpl::OnAllDataSaved(
   UpdateObservers();
 }
 
-void DownloadItemImpl::MarkAsComplete() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  DCHECK(AllDataSaved());
-  destination_info_.end_time = base::Time::Now();
-  TransitionTo(COMPLETE_INTERNAL);
-  UpdateObservers();
-}
-
 void DownloadItemImpl::DestinationUpdate(
     int64_t bytes_so_far,
     int64_t bytes_per_sec,
@@ -1592,7 +1546,7 @@ void DownloadItemImpl::Start(
 
   download_file_ = std::move(file);
   job_ = DownloadJobFactory::CreateJob(
-      this, std::move(cancel_request_callback), new_create_info, false,
+      this, std::move(cancel_request_callback), new_create_info,
       std::move(url_loader_factory_provider),
       base::BindRepeating(&DownloadItemImpl::BindWakeLockProvider,
                           weak_ptr_factory_.GetWeakPtr()));
@@ -1818,8 +1772,6 @@ void DownloadItemImpl::OnDownloadTargetDetermined(
   //               spurious rename when we can just rename to the final
   //               filename. Unnecessary renames may cause bugs like
   //               http://crbug.com/74187.
-  DCHECK(!IsSavePackageDownload());
-
   GetDownloadTaskRunner()->PostTask(
       FROM_HERE,
       base::BindOnce(
@@ -1889,15 +1841,6 @@ void DownloadItemImpl::OnTargetResolved() {
   MaybeCompleteDownload();
 }
 
-// When SavePackage downloads MHTML to GData (see
-// SavePackageFilePickerChromeOS), GData calls MaybeCompleteDownload() like it
-// does for non-SavePackage downloads, but SavePackage downloads never satisfy
-// IsDownloadReadyForCompletion(). GDataDownloadObserver manually calls
-// DownloadItem::UpdateObservers() when the upload completes so that
-// SavePackage notices that the upload has completed and runs its normal
-// Finish() pathway. MaybeCompleteDownload() is never the mechanism by which
-// SavePackage completes downloads. SavePackage always uses its own Finish() to
-// mark downloads complete.
 void DownloadItemImpl::MaybeCompleteDownload() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
@@ -1975,7 +1918,6 @@ void DownloadItemImpl::OnDownloadRenamedToFinalName(
     DownloadInterruptReason reason,
     const base::FilePath& full_path) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(!IsSavePackageDownload());
 
   renaming_ = false;
 
@@ -2344,9 +2286,7 @@ void DownloadItemImpl::TransitionTo(DownloadInternalState new_state) {
   DownloadInternalState old_state = state_;
   state_ = new_state;
 
-  DCHECK(IsSavePackageDownload()
-             ? IsValidSavePackageStateTransition(old_state, new_state)
-             : IsValidStateTransition(old_state, new_state))
+  DCHECK(IsValidStateTransition(old_state, new_state))
       << "Invalid state transition from:" << DebugDownloadStateString(old_state)
       << " to:" << DebugDownloadStateString(new_state);
 
@@ -2672,35 +2612,6 @@ DownloadItemImpl::ExternalToInternalState(DownloadState external_state) {
     default:
       NOTREACHED();
   }
-}
-
-// static
-bool DownloadItemImpl::IsValidSavePackageStateTransition(
-    DownloadInternalState from,
-    DownloadInternalState to) {
-#if DCHECK_IS_ON()
-  switch (from) {
-    case INITIAL_INTERNAL:
-    case TARGET_PENDING_INTERNAL:
-    case INTERRUPTED_TARGET_PENDING_INTERNAL:
-    case TARGET_RESOLVED_INTERNAL:
-    case COMPLETING_INTERNAL:
-    case COMPLETE_INTERNAL:
-    case INTERRUPTED_INTERNAL:
-    case RESUMING_INTERNAL:
-    case CANCELLED_INTERNAL:
-      return false;
-
-    case IN_PROGRESS_INTERNAL:
-      return to == CANCELLED_INTERNAL || to == COMPLETE_INTERNAL ||
-             to == INTERRUPTED_INTERNAL;
-
-    case MAX_DOWNLOAD_INTERNAL_STATE:
-      NOTREACHED();
-  }
-#else
-  return true;
-#endif
 }
 
 // static

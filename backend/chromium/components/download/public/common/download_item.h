@@ -87,8 +87,7 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // How download item is created. Used for trace event.
   enum DownloadCreationType {
     TYPE_ACTIVE_DOWNLOAD,
-    TYPE_HISTORY_IMPORT,
-    TYPE_SAVE_PAGE_AS
+    TYPE_HISTORY_IMPORT
   };
 
   // Result of a rename attempt for a download item.
@@ -345,9 +344,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
 
   // ETag header value.
   virtual const std::string& GetETag() const = 0;
-
-  // Whether this download is a SavePackage download.
-  virtual bool IsSavePackageDownload() const = 0;
 
   // DownloadSource prompting this download.
   virtual DownloadSource GetDownloadSource() const = 0;

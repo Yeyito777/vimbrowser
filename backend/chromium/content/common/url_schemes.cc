@@ -23,26 +23,9 @@ namespace {
 
 bool g_registered_url_schemes = false;
 
-const char* const kDefaultSavableSchemes[] = {
-  url::kHttpScheme,
-  url::kHttpsScheme,
-  url::kFileScheme,
-  url::kFileSystemScheme,
-  kChromeDevToolsScheme,
-  kChromeUIScheme,
-  url::kDataScheme
-};
-
 // These lists are lazily initialized below and are leaked on shutdown to
 // prevent any destructors from being called that will slow us down or cause
 // problems.
-std::vector<std::string>& GetMutableSavableSchemes() {
-  static base::NoDestructor<std::vector<std::string>> schemes;
-  return *schemes;
-}
-
-// This set contains serialized canonicalized origins as well as hostname
-// patterns. The latter are canonicalized by component.
 std::vector<std::string>& GetMutableServiceWorkerSchemes() {
   static base::NoDestructor<std::vector<std::string>> schemes;
   return *schemes;
@@ -128,13 +111,6 @@ void RegisterContentSchemes(bool should_lock_registry) {
   if (should_lock_registry)
     url::LockSchemeRegistries();
 
-  // Combine the default savable schemes with the additional ones given.
-  GetMutableSavableSchemes().assign(std::begin(kDefaultSavableSchemes),
-                                    std::end(kDefaultSavableSchemes));
-  GetMutableSavableSchemes().insert(GetMutableSavableSchemes().end(),
-                                    schemes.savable_schemes.begin(),
-                                    schemes.savable_schemes.end());
-
   GetMutableServiceWorkerSchemes() = std::move(schemes.service_worker_schemes);
 }
 
@@ -142,10 +118,6 @@ void ReRegisterContentSchemesForTests() {
   url::ClearSchemesForTests();
   g_registered_url_schemes = false;
   RegisterContentSchemes();
-}
-
-const std::vector<std::string>& GetSavableSchemes() {
-  return GetMutableSavableSchemes();
 }
 
 const std::vector<std::string>& GetServiceWorkerSchemes() {

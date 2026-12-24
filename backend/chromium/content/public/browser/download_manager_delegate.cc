@@ -13,18 +13,6 @@
 
 namespace content {
 
-SavePackagePathPickedParams::SavePackagePathPickedParams() = default;
-SavePackagePathPickedParams::~SavePackagePathPickedParams() = default;
-
-SavePackagePathPickedParams::SavePackagePathPickedParams(
-    const SavePackagePathPickedParams& other) = default;
-SavePackagePathPickedParams& SavePackagePathPickedParams::operator=(
-    const SavePackagePathPickedParams& other) = default;
-SavePackagePathPickedParams::SavePackagePathPickedParams(
-    SavePackagePathPickedParams&& other) = default;
-SavePackagePathPickedParams& SavePackagePathPickedParams::operator=(
-    SavePackagePathPickedParams&& other) = default;
-
 void DownloadManagerDelegate::GetNextId(DownloadIdCallback callback) {
   std::move(callback).Run(download::DownloadItem::kInvalidId);
 }
@@ -136,13 +124,6 @@ DownloadManagerDelegate::~DownloadManagerDelegate() {}
 download::DownloadItem* DownloadManagerDelegate::GetDownloadByGuid(
     const std::string& guid) {
   return nullptr;
-}
-
-void DownloadManagerDelegate::CheckSavePackageAllowed(
-    download::DownloadItem* download_item,
-    base::flat_map<base::FilePath, base::FilePath> save_package_files,
-    SavePackageAllowedCallback callback) {
-  std::move(callback).Run(true);
 }
 
 #if BUILDFLAG(IS_ANDROID)

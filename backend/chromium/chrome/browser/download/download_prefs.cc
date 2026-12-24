@@ -41,7 +41,6 @@
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/download_manager.h"
-#include "content/public/browser/save_page_type.h"
 
 
 
@@ -142,7 +141,6 @@ DownloadPrefs::DownloadPrefs(Profile* profile) : profile_(profile) {
   prompt_for_download_.Init(prefs::kPromptForDownload, prefs);
   download_path_.Init(prefs::kDownloadDefaultDirectory, prefs);
   save_file_path_.Init(prefs::kSaveFileDefaultDirectory, prefs);
-  save_file_type_.Init(prefs::kSaveFileType, prefs);
   safebrowsing_for_trusted_sources_enabled_.Init(
       prefs::kSafeBrowsingForTrustedSourcesEnabled, prefs);
   download_restriction_.Init(policy::policy_prefs::kDownloadRestrictions,
@@ -206,8 +204,6 @@ void DownloadPrefs::RegisterProfilePrefs(
   registry->RegisterListPref(prefs::kDownloadExtensionsToOpenByPolicy, {});
   registry->RegisterListPref(prefs::kDownloadAllowedURLsForOpenByPolicy, {});
   registry->RegisterBooleanPref(prefs::kDownloadDirUpgraded, false);
-  registry->RegisterIntegerPref(prefs::kSaveFileType,
-                                content::SAVE_PAGE_TYPE_AS_COMPLETE_HTML);
   registry->RegisterIntegerPref(policy::policy_prefs::kDownloadRestrictions, 0);
   // TODO(chlily): Clean up the following two prefs once SysUI integration is
   // enabled by default.
@@ -279,10 +275,6 @@ base::FilePath DownloadPrefs::SaveFilePath() const {
 
 void DownloadPrefs::SetSaveFilePath(const base::FilePath& path) {
   save_file_path_.SetValue(path);
-}
-
-void DownloadPrefs::SetSaveFileType(int type) {
-  save_file_type_.SetValue(type);
 }
 
 bool DownloadPrefs::PromptForDownload() const {

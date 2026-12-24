@@ -40,14 +40,6 @@ bool HasWebUIOrigin(const url::Origin& origin) {
   return IsWebUIScheme(origin.scheme());
 }
 
-bool IsSavableURL(const GURL& url) {
-  for (auto& scheme : GetSavableSchemes()) {
-    if (url.SchemeIs(scheme))
-      return true;
-  }
-  return false;
-}
-
 bool IsURLHandledByNetworkStack(const GURL& url) {
   // Javascript URLs, srcdoc, schemes that don't load data should not send a
   // request to the network stack.

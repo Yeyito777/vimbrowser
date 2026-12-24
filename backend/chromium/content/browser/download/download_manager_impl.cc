@@ -206,20 +206,6 @@ class DownloadItemFactoryImpl : public download::DownloadItemFactory {
       const download::DownloadCreateInfo& info) override {
     return new download::DownloadItemImpl(delegate, download_id, info);
   }
-
-  download::DownloadItemImpl* CreateSavePageItem(
-      download::DownloadItemImplDelegate* delegate,
-      uint32_t download_id,
-      const base::FilePath& path,
-      const base::FilePath& display_name,
-      const GURL& url,
-      const std::string& mime_type,
-      download::DownloadJob::CancelRequestCallback cancel_request_callback)
-      override {
-    return new download::DownloadItemImpl(delegate, download_id, path,
-                                          display_name, url, mime_type,
-                                          std::move(cancel_request_callback));
-  }
 };
 
 std::unique_ptr<network::PendingSharedURLLoaderFactory>
@@ -642,9 +628,7 @@ base::FilePath DownloadManagerImpl::GetDefaultDownloadDirectory() {
   base::FilePath default_download_directory;
 
   if (delegate_ && default_download_directory.empty()) {
-    base::FilePath website_save_directory;  // Unused
-    delegate_->GetSaveDir(GetBrowserContext(), &website_save_directory,
-                          &default_download_directory);
+    delegate_->GetSaveDir(GetBrowserContext(), &default_download_directory);
   }
 
   if (default_download_directory.empty()) {
@@ -899,54 +883,6 @@ std::string DownloadManagerImpl::GetApplicationClientIdForFileScanning() const {
 
 BrowserContext* DownloadManagerImpl::GetBrowserContext() {
   return browser_context_;
-}
-
-void DownloadManagerImpl::CreateSavePackageDownloadItem(
-    const base::FilePath& main_file_path,
-    const base::FilePath& main_file_display_name,
-    const GURL& page_url,
-    const std::string& mime_type,
-    int render_process_id,
-    int render_frame_id,
-    download::DownloadJob::CancelRequestCallback cancel_request_callback,
-    DownloadItemImplCreated item_created) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  GetNextId(base::BindOnce(
-      &DownloadManagerImpl::CreateSavePackageDownloadItemWithId,
-      weak_factory_.GetWeakPtr(), main_file_path, main_file_display_name,
-      page_url, mime_type, render_process_id, render_frame_id,
-      std::move(cancel_request_callback), std::move(item_created)));
-}
-
-void DownloadManagerImpl::CreateSavePackageDownloadItemWithId(
-    const base::FilePath& main_file_path,
-    const base::FilePath& main_file_display_name,
-    const GURL& page_url,
-    const std::string& mime_type,
-    int render_process_id,
-    int render_frame_id,
-    download::DownloadJob::CancelRequestCallback cancel_request_callback,
-    DownloadItemImplCreated item_created,
-    uint32_t id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK_NE(download::DownloadItem::kInvalidId, id);
-  DCHECK(!downloads_.contains(id));
-
-  download::DownloadItemImpl* download_item = item_factory_->CreateSavePageItem(
-      this, id, main_file_path, main_file_display_name, page_url, mime_type,
-      std::move(cancel_request_callback));
-
-  GlobalRenderFrameHostId global_id(render_process_id, render_frame_id);
-  DownloadItemUtils::AttachInfo(
-      download_item, GetBrowserContext(),
-      WebContentsImpl::FromRenderFrameHostID(global_id), global_id);
-  if (delegate_) {
-    delegate_->AttachExtraInfo(download_item);
-  }
-
-  OnDownloadCreated(base::WrapUnique(download_item));
-  if (!item_created.is_null())
-    std::move(item_created).Run(download_item);
 }
 
 // Resume a download of a specific URL. We send the request to the

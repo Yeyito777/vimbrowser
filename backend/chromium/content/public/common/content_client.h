@@ -114,7 +114,6 @@ class CONTENT_EXPORT ContentClient {
     ~Schemes();
     std::vector<std::string> standard_schemes;
     std::vector<std::string> referrer_schemes;
-    std::vector<std::string> savable_schemes;
     // Additional schemes that should be allowed to register service workers.
     // Only secure and trustworthy schemes should be added.
     std::vector<std::string> service_worker_schemes;

@@ -75,7 +75,6 @@
 #include "content/browser/dom_storage/dom_storage_context_wrapper.h"
 #include "content/browser/dom_storage/session_storage_namespace_impl.h"
 #include "content/browser/download/mhtml_generation_manager.h"
-#include "content/browser/download/save_package.h"
 #include "content/browser/find_request_manager.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/host_zoom_map_impl.h"
@@ -175,7 +174,6 @@
 #include "third_party/blink/public/common/custom_handlers/protocol_handler_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
-#include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
 #include "third_party/blink/public/common/page_state/page_state.h"
 #include "third_party/blink/public/common/permissions/permission_utils.h"
@@ -1067,12 +1065,6 @@ WebContentsImpl::~WebContentsImpl() {
     is_currently_audible_ = false;
     observers_.NotifyObservers(&WebContentsObserver::OnAudioStateChanged,
                                false);
-  }
-
-  // |save_package_| is refcounted so make sure we clear the page before
-  // we toss out our reference.
-  if (save_package_) {
-    save_package_->ClearPage();
   }
 
   observers_.NotifyObservers(&WebContentsObserver::WebContentsDestroyed);
@@ -4908,49 +4900,6 @@ void WebContentsImpl::FocusThroughTabTraversal(bool reverse) {
   view_->FocusThroughTabTraversal(reverse);
 }
 
-bool WebContentsImpl::IsSavable() {
-  // WebKit creates Document object when MIME type is application/xhtml+xml,
-  // so we also support this MIME type.
-  std::string mime_type = GetContentsMimeType();
-  return mime_type == "text/html" || mime_type == "text/xml" ||
-         mime_type == "application/xhtml+xml" || mime_type == "text/plain" ||
-         mime_type == "text/css" ||
-         blink::IsSupportedJavascriptMimeType(mime_type);
-}
-
-void WebContentsImpl::OnSavePage() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::OnSavePage");
-  // If we can not save the page, try to download it.
-  if (!IsSavable()) {
-    SaveFrame(GetLastCommittedURL(), Referrer(), GetPrimaryMainFrame());
-    return;
-  }
-
-  Stop();
-
-  // Create the save package and possibly prompt the user for the name to save
-  // the page as. The user prompt is an asynchronous operation that runs on
-  // another thread.
-  save_package_ = new SavePackage(GetPrimaryPage());
-  save_package_->GetSaveInfo();
-}
-
-// Used in automated testing to bypass prompting the user for file names.
-// Instead, the names and paths are hard coded rather than running them through
-// file name sanitation and extension / mime checking.
-bool WebContentsImpl::SavePage(const base::FilePath& main_file,
-                               const base::FilePath& dir_path,
-                               SavePageType save_type) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SavePage", "main_file",
-                        main_file, "dir_path", dir_path);
-  // Stop the page from navigating.
-  Stop();
-
-  save_package_ =
-      new SavePackage(GetPrimaryPage(), save_type, main_file, dir_path);
-  return save_package_->Init(SavePackageDownloadCreatedCallback());
-}
-
 void WebContentsImpl::SaveFrame(const GURL& url,
                                 const Referrer& referrer,
                                 RenderFrameHost* rfh) {
@@ -6427,28 +6376,6 @@ base::ScopedClosureRunner WebContentsImpl::MarkAudible() {
       GetPrimaryMainFrame()->GetGlobalId());
   return base::ScopedClosureRunner(
       base::DoNothingWithBoundArgs(std::move(audible_client)));
-}
-
-void WebContentsImpl::SavableResourceLinksResponse(
-    RenderFrameHostImpl* source,
-    const std::vector<GURL>& resources_list,
-    blink::mojom::ReferrerPtr referrer,
-    const std::vector<blink::mojom::SavableSubframePtr>& subframes) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::SavableResourceLinksResponse",
-                        "render_frame_host", source);
-  if (save_package_) {
-    save_package_->SavableResourceLinksResponse(source, resources_list,
-                                                std::move(referrer), subframes);
-  }
-}
-
-void WebContentsImpl::SavableResourceLinksError(RenderFrameHostImpl* source) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SavableResourceLinksError",
-                        "render_frame_host", source);
-  if (save_package_) {
-    save_package_->SavableResourceLinksError(source);
-  }
 }
 
 void WebContentsImpl::OnServiceWorkerAccessed(
@@ -9304,12 +9231,6 @@ void WebContentsImpl::NotifyPageBecamePrimary(PageImpl& page) {
 
   DCHECK_EQ(&page, &GetPrimaryPage());
 
-
-  // Clear |save_package_| since the primary page changed.
-  if (save_package_) {
-    save_package_->ClearPage();
-    save_package_.reset();
-  }
 
   // Sync draggable regions.
   SetSupportsDraggableRegions(supports_draggable_regions_);

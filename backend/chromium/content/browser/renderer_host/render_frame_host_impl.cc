@@ -3284,19 +3284,6 @@ WeakDocumentPtr RenderFrameHostImpl::GetWeakDocumentPtr() {
   return WeakDocumentPtr(document_associated_data_->GetWeakPtr());
 }
 
-void RenderFrameHostImpl::GetSerializedHtmlWithLocalLinks(
-    const base::flat_map<GURL, base::FilePath>& url_map,
-    const base::flat_map<blink::FrameToken, base::FilePath>& frame_token_map,
-    bool save_with_empty_url,
-    mojo::PendingRemote<mojom::FrameHTMLSerializerHandler> serializer_handler) {
-  if (!IsRenderFrameLive()) {
-    return;
-  }
-  GetMojomFrameInRenderer()->GetSerializedHtmlWithLocalLinks(
-      url_map, frame_token_map, save_with_empty_url,
-      std::move(serializer_handler));
-}
-
 void RenderFrameHostImpl::SetWantErrorMessageStackTrace() {
   GetMojomFrameInRenderer()->SetWantErrorMessageStackTrace();
 }
@@ -9051,18 +9038,6 @@ void RenderFrameHostImpl::DidStopLoading() {
   }
 }
 
-void RenderFrameHostImpl::GetSavableResourceLinksCallback(
-    blink::mojom::GetSavableResourceLinksReplyPtr reply) {
-  if (!reply) {
-    delegate_->SavableResourceLinksError(this);
-    return;
-  }
-
-  delegate_->SavableResourceLinksResponse(this, reply->resources_list,
-                                          std::move(reply->referrer),
-                                          reply->subframes);
-}
-
 std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
 RenderFrameHostImpl::CreateCrossOriginPrefetchLoaderFactoryBundle() {
   // IPCs coming from the renderer talk on behalf of the last-committed
@@ -11758,15 +11733,6 @@ void RenderFrameHostImpl::RequestAXTreeSnapshot(
       std::move(params),
       base::BindOnce(&RenderFrameHostImpl::RequestAXTreeSnapshotCallback,
                      weak_ptr_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-void RenderFrameHostImpl::GetSavableResourceLinksFromRenderer() {
-  if (!IsRenderFrameLive()) {
-    return;
-  }
-  GetAssociatedLocalFrame()->GetSavableResourceLinks(
-      base::BindOnce(&RenderFrameHostImpl::GetSavableResourceLinksCallback,
-                     weak_ptr_factory_.GetWeakPtr()));
 }
 
 void RenderFrameHostImpl::SetAccessibilityCallbackForTesting(

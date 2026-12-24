@@ -55,9 +55,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadJob {
   // TODO(xingliu): Remove this function if download job owns download file.
   virtual void CancelRequestWithOffset(int64_t offset);
 
-  // Whether the download is save package.
-  virtual bool IsSavePackageDownload() const;
-
  protected:
   // Callback from file thread when we initialize the DownloadFile.
   virtual void OnDownloadFileInitialized(
