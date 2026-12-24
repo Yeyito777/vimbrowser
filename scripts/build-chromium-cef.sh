@@ -22,9 +22,7 @@ case "$(uname -s):$(uname -m)" in
     ;;
 esac
 build_dir=${CHROMIUM_BUILD_DIR:-${default_build_dir}}
-# Build the production CEF shared library by default. The //cef group also
-# builds cefclient/ceftests and drags in GTK/test dependencies that vimbrowser
-# does not ship or need.
+# Build the production CEF shared library by default.
 target=${CEF_TARGET:-${default_target}}
 
 # The binary distribution cache needs exactly the same arguments as GN.
@@ -123,7 +121,6 @@ EOF
 target_cpu="${target_cpu}"
 vimbrowser_linux_relr=${relr}
 use_sysroot=true
-cef_use_gtk=false
 # Vimbrowser is an X11 browser. Retain headless Ozone for off-screen CEF use,
 # but do not compile or expose the Wayland backend.
 ozone_auto_platforms=false

@@ -4,14 +4,11 @@
 
 from __future__ import absolute_import
 from __future__ import print_function
-from bazel_util import bazel_substitute, bazel_last_error, bazel_set_quiet
 from cef_version import VersionFormatter
 from clang_util import clang_format_inplace
 from date_util import *
 from exec_util import exec_cmd
 from file_util import *
-import fuse_gtest_files
-import fuse_gmock_files
 import git_util as git
 from io import open
 from make_cmake import process_cmake_template
@@ -22,7 +19,6 @@ import shlex
 import subprocess
 import sys
 import tarfile
-import tempfile
 import zipfile
 
 
@@ -186,108 +182,6 @@ def create_readme():
     sys.stdout.write('Creating README.TXT file.\n')
 
 
-def copy_gtest(tests_dir):
-  """ Generate fused GTest files and copy to the expected directory structure. """
-  if not options.quiet:
-    sys.stdout.write('Generating fused gtest files.\n')
-
-  target_gtest_dir = os.path.join(tests_dir, 'gtest')
-
-  # Create include/gtest directory for the fused header
-  target_gtest_include_dir = os.path.join(target_gtest_dir, 'include')
-  make_dir(os.path.join(target_gtest_include_dir, 'gtest'), options.quiet)
-
-  # Create src directory for the fused source
-  target_gtest_src_dir = os.path.join(target_gtest_dir, 'src')
-  make_dir(target_gtest_src_dir, options.quiet)
-
-  # Generate fused gtest.h and gtest-all.cc using the fuse script.
-  # FuseGTest generates files at: output_dir/gtest/gtest.h and output_dir/gtest/gtest-all.cc
-  # We generate to a temp structure and then move to our desired layout.
-  with tempfile.TemporaryDirectory() as temp_dir:
-    fuse_gtest_files.FuseGTest(fuse_gtest_files.DEFAULT_GTEST_ROOT_DIR,
-                               temp_dir)
-    # Move generated files to target locations
-    copy_file(
-        os.path.join(temp_dir, 'gtest', 'gtest.h'),
-        os.path.join(target_gtest_include_dir, 'gtest', 'gtest.h'),
-        options.quiet)
-    copy_file(
-        os.path.join(temp_dir, 'gtest', 'gtest-all.cc'),
-        os.path.join(target_gtest_src_dir, 'gtest-all.cc'), options.quiet)
-
-  # gtest LICENSE file at tests/gtest/LICENSE (from googletest source)
-  googletest_license = os.path.join(src_dir, 'third_party', 'googletest', 'src',
-                                    'LICENSE')
-  copy_file(googletest_license, target_gtest_dir, options.quiet)
-
-  # CEF README file at tests/gtest/README.cef
-  copy_file(
-      os.path.join(cef_dir, 'tools', 'distrib', 'gtest', 'README.cef'),
-      os.path.join(target_gtest_dir, 'README.cef'), options.quiet)
-
-  # Copy tests/gtest/teamcity files
-  copy_dir(
-      os.path.join(cef_dir, 'tests', 'gtest', 'teamcity'),
-      os.path.join(target_gtest_dir, 'teamcity'), options.quiet)
-
-
-def copy_gmock(tests_dir):
-  """ Generate fused GMock files and copy to the expected directory structure. """
-  if not options.quiet:
-    sys.stdout.write('Generating fused gmock files.\n')
-
-  target_gmock_dir = os.path.join(tests_dir, 'gmock')
-
-  # Create include/gmock directory for the fused header
-  target_gmock_include_dir = os.path.join(target_gmock_dir, 'include')
-  make_dir(os.path.join(target_gmock_include_dir, 'gmock'), options.quiet)
-
-  # Create src directory for the fused source
-  target_gmock_src_dir = os.path.join(target_gmock_dir, 'src')
-  make_dir(target_gmock_src_dir, options.quiet)
-
-  # Generate fused gmock.h using the fuse script.
-  # FuseGMockH generates file at: output_dir/gmock/gmock.h
-  gmock_h_path = os.path.join(target_gmock_include_dir, 'gmock', 'gmock.h')
-  with tempfile.TemporaryDirectory() as temp_dir:
-    # Create the gmock subdirectory for the header
-    os.makedirs(os.path.join(temp_dir, 'gmock'))
-    fuse_gmock_files.FuseGMockH(fuse_gmock_files.DEFAULT_GMOCK_ROOT_DIR,
-                                temp_dir)
-    copy_file(
-        os.path.join(temp_dir, 'gmock', 'gmock.h'), gmock_h_path, options.quiet)
-
-  # Fix the gtest include path in gmock.h for the binary distribution.
-  # The fused gmock.h uses '#include "gtest/gtest.h"' but in the binary
-  # distribution we need '#include "tests/gtest/include/gtest/gtest.h"'.
-  data = read_file(gmock_h_path)
-  data = data.replace('#include "gtest/gtest.h"',
-                      '#include "tests/gtest/include/gtest/gtest.h"')
-  write_file(gmock_h_path, data)
-  if not options.quiet:
-    sys.stdout.write('Fixed gtest include path in %s.\n' % gmock_h_path)
-
-  # Generate fused gmock-all.cc (gmock only, not combined with gtest).
-  # We use FuseGMockAllCcToFile which generates just the gmock source.
-  gmock_all_path = os.path.join(target_gmock_src_dir, 'gmock-all.cc')
-  with open(gmock_all_path, 'w') as output_file:
-    fuse_gmock_files.FuseGMockAllCcToFile(
-        fuse_gmock_files.DEFAULT_GMOCK_ROOT_DIR, output_file)
-  if not options.quiet:
-    sys.stdout.write('Writing %s.\n' % gmock_all_path)
-
-  # gmock LICENSE file at tests/gmock/LICENSE (from googletest source - same license)
-  googletest_license = os.path.join(src_dir, 'third_party', 'googletest', 'src',
-                                    'LICENSE')
-  copy_file(googletest_license, target_gmock_dir, options.quiet)
-
-  # CEF README file at tests/gmock/README.cef
-  copy_file(
-      os.path.join(cef_dir, 'tools', 'distrib', 'gmock', 'README.cef'),
-      os.path.join(target_gmock_dir, 'README.cef'), options.quiet)
-
-
 def transfer_doxyfile(dst_dir, quiet):
   """ Transfer and post-process the Doxyfile. """
   src_file = os.path.join(cef_dir, 'Doxyfile')
@@ -439,64 +333,6 @@ def transfer_tools_files(script_dir, build_dirs, output_dir):
 
   # Transfer other tools files.
   copy_files_list(os.path.join(script_dir, 'distrib', 'tools'), output_dir, files)
-
-
-def copy_bazel_file_with_substitution(path, target_path, variables, relative_path):
-  data = read_file(path)
-  bazel_set_quiet(True)
-  result = bazel_substitute(data, variables, path_relative_to=relative_path, label=path)
-  last_error = bazel_last_error()
-  bazel_set_quiet(False)
-  if not last_error is None:
-    raise Exception(last_error)
-  if not options.quiet:
-    sys.stdout.write('Writing %s file.\n' % target_path)
-  write_file(target_path, result)
-
-
-def transfer_bazel_files(bazel_dir, output_dir, variables, require_parent_dir):
-  # All input files.
-  bazel_files = get_files(os.path.join(bazel_dir, '*')) + get_files(os.path.join(bazel_dir, '.*'))
-
-  # Map of path component to required platform.
-  platform_map = {
-    'linux': 'linux',
-    'mac': 'mac',
-    'win': 'windows',
-  }
-
-  for path in bazel_files:
-    name = os.path.split(path)[1]
-
-    # |name| uses hyphens to indicate directory components.
-    directory_parts = name.split('-')[:-1]
-
-    # Skip files that don't apply for the current platform.
-    skip = False
-    for part in directory_parts:
-      if part in platform_map and platform_map[part] != platform:
-        skip = True
-        break
-    if skip:
-      sys.stdout.write('Skipping %s file.\n' % path)
-      continue
-
-    target_path = os.path.join(output_dir, name.replace('-', '/'))
-    target_dir = os.path.split(target_path)[0]
-    if not os.path.isdir(target_dir):
-      parent_dir = os.path.split(target_dir)[0]
-      if not os.path.isdir(parent_dir) and require_parent_dir:
-        # Don't write tests/* files if the tests/ directory is missing.
-        sys.stdout.write('Skipping %s file.\n' % path)
-        continue
-      make_dir(target_dir)
-    if target_path.endswith('.in'):
-      # Copy with variable substitution.
-      relative_path = '/'.join(directory_parts)
-      copy_bazel_file_with_substitution(path, target_path[:-3], variables, relative_path)
-    else:
-      # Copy as-is.
-      copy_file(path, target_path, options.quiet)
 
 
 def normalize_headers(file, new_path=''):
@@ -1014,91 +850,6 @@ if mode == 'standard' or mode == 'minimal':
                          variables, options.quiet)
 
 if mode == 'standard':
-  # create the tests directory
-  tests_dir = os.path.join(output_dir, 'tests')
-  make_dir(tests_dir, options.quiet)
-
-  # create the tests/shared directory
-  shared_dir = os.path.join(tests_dir, 'shared')
-  make_dir(shared_dir, options.quiet)
-
-  if not options.ozone:
-    # create the tests/cefclient directory
-    cefclient_dir = os.path.join(tests_dir, 'cefclient')
-    make_dir(cefclient_dir, options.quiet)
-
-  # create the tests/cefsimple directory
-  cefsimple_dir = os.path.join(tests_dir, 'cefsimple')
-  make_dir(cefsimple_dir, options.quiet)
-
-  # create the tests/cefsimple_capi directory
-  cefsimple_capi_dir = os.path.join(tests_dir, 'cefsimple_capi')
-  make_dir(cefsimple_capi_dir, options.quiet)
-
-  # create the tests/ceftests directory
-  ceftests_dir = os.path.join(tests_dir, 'ceftests')
-  make_dir(ceftests_dir, options.quiet)
-
-  # transfer common shared files
-  transfer_gypi_files(cef_dir, cef_paths2['shared_sources_browser'], \
-                      'tests/shared/', shared_dir, options.quiet)
-  transfer_gypi_files(cef_dir, cef_paths2['shared_sources_common'], \
-                      'tests/shared/', shared_dir, options.quiet)
-  transfer_gypi_files(cef_dir, cef_paths2['shared_sources_renderer'], \
-                      'tests/shared/', shared_dir, options.quiet)
-  transfer_gypi_files(cef_dir, cef_paths2['shared_sources_resources'], \
-                      'tests/shared/', shared_dir, options.quiet)
-
-  if not options.ozone:
-    # transfer common cefclient files
-    transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_browser'], \
-                        'tests/cefclient/', cefclient_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_common'], \
-                        'tests/cefclient/', cefclient_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_renderer'], \
-                        'tests/cefclient/', cefclient_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_resources'], \
-                        'tests/cefclient/', cefclient_dir, options.quiet)
-
-  # transfer common cefsimple files
-  transfer_gypi_files(cef_dir, cef_paths2['cefsimple_sources_common'], \
-                      'tests/cefsimple/', cefsimple_dir, options.quiet)
-
-  # transfer common cefsimple_capi files
-  transfer_gypi_files(cef_dir, cef_paths2['cefsimple_capi_sources_common'], \
-                      'tests/cefsimple_capi/', cefsimple_capi_dir, options.quiet)
-
-  # transfer common ceftests files
-  transfer_gypi_files(cef_dir, cef_paths2['ceftests_sources_common'], \
-                      'tests/ceftests/', ceftests_dir, options.quiet)
-
-  # copy GTest files
-  copy_gtest(tests_dir)
-
-  # copy GMock files
-  copy_gmock(tests_dir)
-
-  # process cmake templates
-  if not options.ozone:
-    process_cmake_template(os.path.join(cef_dir, 'tests', 'cefclient', 'CMakeLists.txt.in'), \
-                           os.path.join(cefclient_dir, 'CMakeLists.txt'), \
-                           variables, options.quiet)
-  process_cmake_template(os.path.join(cef_dir, 'tests', 'cefsimple', 'CMakeLists.txt.in'), \
-                         os.path.join(cefsimple_dir, 'CMakeLists.txt'), \
-                         variables, options.quiet)
-  process_cmake_template(os.path.join(cef_dir, 'tests', 'cefsimple_capi', 'CMakeLists.txt.in'), \
-                         os.path.join(cefsimple_capi_dir, 'CMakeLists.txt'), \
-                         variables, options.quiet)
-  process_cmake_template(os.path.join(cef_dir, 'tests', 'gtest', 'CMakeLists.txt.in'), \
-                         os.path.join(tests_dir, 'gtest', 'CMakeLists.txt'), \
-                         variables, options.quiet)
-  process_cmake_template(os.path.join(cef_dir, 'tests', 'gmock', 'CMakeLists.txt.in'), \
-                         os.path.join(tests_dir, 'gmock', 'CMakeLists.txt'), \
-                         variables, options.quiet)
-  process_cmake_template(os.path.join(cef_dir, 'tests', 'ceftests', 'CMakeLists.txt.in'), \
-                         os.path.join(ceftests_dir, 'CMakeLists.txt'), \
-                         variables, options.quiet)
-
   # transfer gypi files
   copy_file(os.path.join(cef_dir, 'cef_paths.gypi'), \
             os.path.join(output_dir, 'cef_paths.gypi'), options.quiet)
@@ -1253,36 +1004,6 @@ elif platform == 'windows':
     transfer_files(cef_dir, script_dir, os.path.join(script_dir, 'distrib', 'win'), \
                    mode, output_dir, options.quiet)
 
-  if mode == 'standard':
-    # transfer shared files
-    transfer_gypi_files(cef_dir, cef_paths2['shared_sources_win'], \
-                        'tests/shared/', shared_dir, options.quiet)
-
-    # transfer cefclient files
-    transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_win'] +
-                        cef_paths2['cefclient_sources_resources_win'] +
-                        cef_paths2['cefclient_sources_resources_win_rc'],
-                        'tests/cefclient/', cefclient_dir, options.quiet)
-
-    # transfer cefsimple files
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_sources_win'] +
-                        cef_paths2['cefsimple_sources_resources_win'] +
-                        cef_paths2['cefsimple_sources_resources_win_rc'],
-                        'tests/cefsimple/', cefsimple_dir, options.quiet)
-
-    # transfer cefsimple_capi files
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_capi_sources_win'] +
-                        cef_paths2['cefsimple_capi_sources_resources_win'] +
-                        cef_paths2['cefsimple_capi_sources_resources_win_rc'],
-                        'tests/cefsimple_capi/', cefsimple_capi_dir,
-                        options.quiet)
-
-    # transfer ceftests files
-    transfer_gypi_files(cef_dir, cef_paths2['ceftests_sources_win'] +
-                        cef_paths2['ceftests_sources_resources_win'] +
-                        cef_paths2['ceftests_sources_resources_win_rc'],
-                        'tests/ceftests/', ceftests_dir, options.quiet)
-
 elif platform == 'mac':
   framework_name = 'Chromium Embedded Framework'
   cefclient_app = 'cefclient.app'
@@ -1404,55 +1125,6 @@ elif platform == 'mac':
     transfer_files(cef_dir, script_dir, os.path.join(script_dir, 'distrib', 'mac'), \
                    mode, output_dir, options.quiet)
 
-  if mode == 'standard':
-    # transfer shared files
-    transfer_gypi_files(cef_dir, cef_paths2['shared_sources_mac'], \
-                        'tests/shared/', shared_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['shared_sources_mac_helper'], \
-                        'tests/shared/', shared_dir, options.quiet)
-
-    # transfer cefclient files
-    transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_mac'], \
-                        'tests/cefclient/', cefclient_dir, options.quiet)
-
-    # transfer cefclient/mac files
-    copy_dir(os.path.join(cef_dir, 'tests/cefclient/mac'), \
-             os.path.join(cefclient_dir, 'mac'), \
-             options.quiet)
-
-    # transfer cefsimple files
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_sources_mac'], \
-                        'tests/cefsimple/', cefsimple_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_sources_mac_helper'], \
-                        'tests/cefsimple/', cefsimple_dir, options.quiet)
-
-    # transfer cefsimple/mac files
-    copy_dir(os.path.join(cef_dir, 'tests/cefsimple/mac'), \
-             os.path.join(cefsimple_dir, 'mac'), \
-             options.quiet)
-
-    # transfer cefsimple_capi files
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_capi_sources_mac'], \
-                        'tests/cefsimple_capi/', cefsimple_capi_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_capi_sources_mac_helper'], \
-                        'tests/cefsimple_capi/', cefsimple_capi_dir, options.quiet)
-
-    # transfer cefsimple_capi/mac files
-    copy_dir(os.path.join(cef_dir, 'tests/cefsimple_capi/mac'), \
-             os.path.join(cefsimple_capi_dir, 'mac'), \
-             options.quiet)
-
-    # transfer ceftests files
-    transfer_gypi_files(cef_dir, cef_paths2['ceftests_sources_mac'], \
-                        'tests/ceftests/', ceftests_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['ceftests_sources_mac_helper'], \
-                        'tests/ceftests/', ceftests_dir, options.quiet)
-
-    # transfer ceftests/mac files
-    copy_dir(os.path.join(cef_dir, 'tests/ceftests/mac'), \
-             os.path.join(ceftests_dir, 'mac'), \
-             options.quiet)
-
 elif platform == 'linux':
   libcef_so = 'libcef.so'
   # yapf: disable
@@ -1525,46 +1197,6 @@ elif platform == 'linux':
     # transfer additional files, if any
     transfer_files(cef_dir, script_dir, os.path.join(script_dir, 'distrib', 'linux'), \
                    mode, output_dir, options.quiet)
-
-  if mode == 'standard':
-    # transfer shared files
-    transfer_gypi_files(cef_dir, cef_paths2['shared_sources_linux'], \
-                        'tests/shared/', shared_dir, options.quiet)
-
-    if not options.ozone:
-      # transfer cefclient files
-      transfer_gypi_files(cef_dir, cef_paths2['cefclient_sources_linux'], \
-                          'tests/cefclient/', cefclient_dir, options.quiet)
-
-    # transfer cefsimple files
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_sources_linux'], \
-                        'tests/cefsimple/', cefsimple_dir, options.quiet)
-
-    # transfer cefsimple_capi files
-    transfer_gypi_files(cef_dir, cef_paths2['cefsimple_capi_sources_linux'], \
-                        'tests/cefsimple_capi/', cefsimple_capi_dir, options.quiet)
-
-    # transfer ceftests files
-    transfer_gypi_files(cef_dir, cef_paths2['ceftests_sources_linux'], \
-                        'tests/ceftests/', ceftests_dir, options.quiet)
-
-if mode == 'standard' or mode == 'minimal':
-  variables = {
-      'version_long': version_formatter.get_version_string(),
-      'version_short': version_formatter.get_short_version_string(),
-      'version_plist': version_formatter.get_plist_version_string(),
-  }
-  variables.update(cef_paths2)
-
-  copy_dir(
-      os.path.join(cef_dir, 'bazel'),
-      os.path.join(output_dir, 'bazel'), options.quiet)
-
-  transfer_bazel_files(
-      os.path.join(script_dir, 'distrib', 'bazel'),
-      output_dir,
-      variables,
-      require_parent_dir=(mode != 'standard'))
 
 if not options.noarchive:
   # create an archive for each output directory
