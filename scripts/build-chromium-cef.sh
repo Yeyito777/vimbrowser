@@ -66,6 +66,7 @@ use_qt6=false
 # The build command below passes Siso-only flags. Keep the backend explicit so
 # autoninja never falls back to Ninja when generated gclient metadata is absent.
 use_siso=true
+v8_enable_builtins_optimization=true
 EOF
 
   # Release settings of official Chrome that make a build slower or larger, so
@@ -78,8 +79,6 @@ EOF
     cat <<EOF
 chrome_pgo_phase=2
 pgo_data_path="//chrome/build/pgo_profiles/$(<"${chromium_src}/chrome/build/${profile}.pgo.txt")"
-# V8's builtins have their own profiles.
-v8_enable_builtins_optimization=false
 EOF
   else
     echo 'chrome_pgo_phase=0'
@@ -291,6 +290,8 @@ fi
 if [[ "${VIMBROWSER_ENGINE_PGO:-0}" == "1" ]]; then
   "${repo_dir}/scripts/fetch-pgo-profile.py" >/dev/null
 fi
+# The profile for v8_enable_builtins_optimization.
+"${repo_dir}/scripts/fetch-builtins-profile.py"
 
 cd "${chromium_src}"
 

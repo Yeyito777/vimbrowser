@@ -339,6 +339,26 @@ Set `GN_DEFINES=vimbrowser_linux_relr=false` when targeting a loader without
 RELR support. This only changes the loader requirement for packed relocations.
 Check the versions needed by the shell and its other libraries separately.
 
+V8's embedded builtins are laid out after a profile, on Linux and macOS.
+`scripts/fetch-builtins-profile.py` downloads the one Google publishes for
+our V8 version and checks its SHA-256. It replaces the entries of builtins
+that we changed with those in
+`v8/tools/builtins-pgo/changed-builtins.profile`. After a change to a builtin
+the build still works, but mksnapshot prints `Rejected profile data for` its
+name, builds it without a profile and keeps the default order of all builtins.
+To record the entries again, use a checkout of
+[JetStream](https://github.com/WebKit/JetStream) and the `profiling`
+configuration of `scripts/v8-conformance.py`:
+
+```sh
+python3 scripts/v8-conformance.py --work W build --config profiling --side ours
+d8=W/ours/v8/out/profiling/d8
+(cd JetStream && "$d8" --turbo-profiling-output=/tmp/builtins.log cli.js)
+python3 backend/chromium/v8/tools/builtins-pgo/get_hints.py \
+  /tmp/builtins.log /tmp/ours.profile
+grep -E '^[a-z_]+,(NAME1|NAME2),' /tmp/ours.profile
+```
+
 The stripped Linux x64 release retains frame pointers and uses them for
 native stack collection. For a profiler that needs unwind tables, pass
 `GN_DEFINES=exclude_unwind_tables=false`. Debug, sanitizer and profiling
