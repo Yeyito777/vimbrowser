@@ -234,16 +234,6 @@ const AcceleratorMapping kDevToolsAcceleratorMap[] = {
 #endif  // !BUILDFLAG(IS_MAC)
 };
 
-constexpr int kDebugModifier =
-    ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN | ui::EF_SHIFT_DOWN;
-
-// Accelerators to enable if features::UIDebugTools is true.
-constexpr AcceleratorMapping kUIDebugAcceleratorMap[] = {
-    {ui::VKEY_T, kDebugModifier, IDC_DEBUG_TOGGLE_TABLET_MODE},
-    {ui::VKEY_V, kDebugModifier, IDC_DEBUG_PRINT_VIEW_TREE},
-    {ui::VKEY_M, kDebugModifier, IDC_DEBUG_PRINT_VIEW_TREE_DETAILS},
-};
-
 const int kRepeatableCommandIds[] = {
     IDC_FIND_NEXT,           IDC_FIND_PREVIOUS,       IDC_FOCUS_NEXT_PANE,
     IDC_FOCUS_PREVIOUS_PANE, IDC_MOVE_TAB_NEXT,       IDC_MOVE_TAB_PREVIOUS,
@@ -284,12 +274,6 @@ std::vector<AcceleratorMapping> GetAcceleratorList() {
           << "Accelerators with Ctrl+Alt are reserved by Windows.";
     }
 #endif
-
-    if (base::FeatureList::IsEnabled(features::kUIDebugTools)) {
-      accelerators->insert(accelerators->begin(),
-                           std::begin(kUIDebugAcceleratorMap),
-                           std::end(kUIDebugAcceleratorMap));
-    }
 
     // Prevent conflicts with global_keyboard_shortcuts_mac.mm and chromeos
     // accelerators.

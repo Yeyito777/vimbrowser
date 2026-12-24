@@ -26,13 +26,7 @@ constexpr SkColor kDefaultSystemHighlightColor =
 }  // namespace
 
 void SetSystemColorForCurrentAppearance(ColorMixer& mixer) {
-  if (base::FeatureList::IsEnabled(features::kUseSystemDefaultAccentColors)) {
-    mixer[kColorCssSystemHighlight] = {kDefaultSystemHighlightColor};
-    return;
-  }
-  const SkColor system_highlight_color =
-      skia::NSSystemColorToSkColor(NSColor.selectedTextBackgroundColor);
-  mixer[kColorCssSystemHighlight] = {system_highlight_color};
+  mixer[kColorCssSystemHighlight] = {kDefaultSystemHighlightColor};
 }
 
 // Maps the native Mac system colors to their corresponding CSS system

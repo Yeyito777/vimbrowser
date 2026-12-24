@@ -3124,13 +3124,6 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
     command_line->AppendSwitch(switches::kDisallowV8FeatureFlagOverrides);
   }
 
-  if (features::IsTouchTextEditingRedesignEnabled()) {
-    command_line->AppendSwitchASCII(
-        blink::switches::kTouchTextSelectionStrategy,
-        blink::switches::kTouchTextSelectionStrategy_Direction);
-  }
-
-
   AppendCompositorCommandLineFlags(command_line);
 
   command_line->AppendSwitchASCII(switches::kRendererClientId,
@@ -3280,7 +3273,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       blink::switches::kShowContentfulPaintRects,
       blink::switches::kShowLayoutShiftRegions,
       blink::switches::kShowPaintRects,
-      blink::switches::kTouchTextSelectionStrategy,
       blink::switches::kJavaScriptFlags,
       // Please keep these in alphabetical order. Compositor switches here
       // should also be added to

@@ -699,10 +699,9 @@ void GpuDataManagerImplPrivate::UpdateGpuFeatureInfo(
   }
 
   is_gpu_rasterization_for_ui_enabled_ =
-      features::IsUiGpuRasterizationEnabled() &&
       gpu_feature_info_
-              .status_values[gpu::GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] ==
-          gpu::kGpuFeatureStatusEnabled;
+          .status_values[gpu::GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] ==
+      gpu::kGpuFeatureStatusEnabled;
 }
 
 void GpuDataManagerImplPrivate::UpdateGpuExtraInfo(

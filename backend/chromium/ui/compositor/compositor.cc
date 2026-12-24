@@ -117,10 +117,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   // Disable edge anti-aliasing in order to increase support for HW overlays.
   settings.enable_edge_anti_aliasing = false;
 
-  // GPU rasterization in the UI compositor is controlled by a feature.
-  settings.gpu_rasterization_disabled =
-      !features::IsUiGpuRasterizationEnabled();
-
   if (command_line->HasSwitch(switches::kUIShowCompositedLayerBorders)) {
     std::string layer_borders_string = command_line->GetSwitchValueASCII(
         switches::kUIShowCompositedLayerBorders);
@@ -226,8 +222,7 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
 
   const base::WeakPtr<cc::CompositorDelegateForInput>& compositor_delegate =
       host_->GetDelegateForInput();
-  if (base::FeatureList::IsEnabled(features::kUiCompositorScrollWithLayers) &&
-      compositor_delegate) {
+  if (BUILDFLAG(IS_MAC) && compositor_delegate) {
     input_handler_weak_ = cc::InputHandler::Create(*compositor_delegate);
     scroll_input_handler_ =
         std::make_unique<ScrollInputHandler>(input_handler_weak_);

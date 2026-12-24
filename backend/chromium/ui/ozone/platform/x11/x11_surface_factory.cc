@@ -22,10 +22,6 @@
 #include "ui/ozone/platform/x11/native_pixmap_egl_x11_binding.h"
 #include "ui/ozone/platform/x11/x11_canvas_surface.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "ui/ozone/platform/x11/vulkan_implementation_x11.h"
-#endif
-
 namespace ui {
 namespace {
 
@@ -188,14 +184,6 @@ GLOzone* X11SurfaceFactory::GetGLOzone(
       return nullptr;
   }
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<gpu::VulkanImplementation>
-X11SurfaceFactory::CreateVulkanImplementation(bool use_swiftshader,
-                                              bool allow_protected_memory) {
-  return std::make_unique<VulkanImplementationX11>(use_swiftshader);
-}
-#endif
 
 std::unique_ptr<SurfaceOzoneCanvas> X11SurfaceFactory::CreateCanvasForWidget(
     gfx::AcceleratedWidget widget) {

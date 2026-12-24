@@ -55,10 +55,6 @@
 #include "ui/platform_window/extensions/x11_extension_delegate.h"
 #include "ui/platform_window/wm/wm_drop_handler.h"
 
-#if BUILDFLAG(USE_ATK)
-#include "ui/ozone/platform/x11/atk_event_conversion.h"
-#endif
-
 namespace ui {
 namespace {
 
@@ -1299,20 +1295,8 @@ bool X11Window::IsWmSyncActiveForTest() {
 }
 
 bool X11Window::HandleAsAtkEvent(const x11::Event& event) {
-#if !BUILDFLAG(USE_ATK)
   // TODO(crbug.com/40653448): Support ATK in Ozone/X11.
   NOTREACHED();
-#else
-  if (!x11_extension_delegate_) {
-    return false;
-  }
-  auto atk_key_event = AtkKeyEventFromXEvent(event);
-  if (!atk_key_event) {
-    return false;
-  }
-  return x11_extension_delegate_->OnAtkKeyEvent(
-      atk_key_event.get(), GetWindowForEvent(event) == transient_window_);
-#endif
 }
 
 void X11Window::OnEvent(const x11::Event& xev) {
@@ -1355,11 +1339,6 @@ uint32_t X11Window::DispatchEvent(const PlatformEvent& event) {
   if (event->IsMouseEvent()) {
     X11WindowManager::GetInstance()->MouseOnWindow(this);
   }
-#if BUILDFLAG(USE_ATK)
-  if (HandleAsAtkEvent(current_xevent)) {
-    return POST_DISPATCH_STOP_PROPAGATION;
-  }
-#endif
 
   DispatchUiEvent(event, current_xevent);
   return POST_DISPATCH_STOP_PROPAGATION;

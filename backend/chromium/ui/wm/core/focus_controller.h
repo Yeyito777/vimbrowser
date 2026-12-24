@@ -152,9 +152,6 @@ class COMPONENT_EXPORT(UI_WM) FocusController : public ActivationClient,
 
   base::ScopedMultiSourceObservation<aura::Window, aura::WindowObserver>
       observation_manager_{this};
-
-  // When true, windows can be activated (but not raised) without clicking.
-  bool focus_follows_cursor_ = false;
 };
 
 }  // namespace wm

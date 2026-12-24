@@ -24,8 +24,7 @@
 #include "base/mac/mac_util.h"
 #endif
 
-
-#if !BUILDFLAG(IS_WIN) && (defined(USE_AURA) || BUILDFLAG(IS_MAC))
+#if defined(USE_AURA) || BUILDFLAG(IS_MAC)
 #include "ui/events/keycodes/keyboard_code_conversion.h"
 #endif
 
@@ -143,7 +142,7 @@ std::u16string Accelerator::GetKeyCodeStringForShortcut() const {
 #endif
 
   if (key_string.empty()) {
-#if defined(USE_AURA) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID)
+#if defined(USE_AURA) || BUILDFLAG(IS_MAC)
     const uint16_t c = DomCodeToUsLayoutCharacter(
         UsLayoutKeyboardCodeToDomCode(key_code_), false);
     if (c != 0) {

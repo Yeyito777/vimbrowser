@@ -9,10 +9,6 @@
 #include "ui/base/buildflags.h"
 #include "ui/gfx/geometry/rect.h"
 
-#if BUILDFLAG(USE_ATK)
-using AtkKeyEventStruct = struct _AtkKeyEventStruct;
-#endif
-
 namespace ui {
 
 class X11Extension;
@@ -26,15 +22,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) X11ExtensionDelegate {
   // has this technique. However, explicit grab is available only for popup
   // (menu) windows.
   virtual void OnLostMouseGrab() = 0;
-
-#if BUILDFLAG(USE_ATK)
-  // Notifies an ATK key event to be processed. The transient parameter will be
-  // true if the event target is a transient window (e.g. a modal dialog)
-  // "hanging" from our window. Return true to stop propagation of the original
-  // key event.
-  virtual bool OnAtkKeyEvent(AtkKeyEventStruct* atk_key_event,
-                             bool transient) = 0;
-#endif
 
   // Returns true if this window should be in a forced override-redirect state
   // (not managed by the window manager).

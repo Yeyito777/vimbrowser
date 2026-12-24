@@ -4,7 +4,6 @@
 
 #include "ui/gfx/mojom/gpu_fence_handle_mojom_traits.h"
 
-#include "build/build_config.h"
 #include "mojo/public/cpp/system/platform_handle.h"
 
 namespace mojo {
@@ -23,9 +22,7 @@ bool StructTraits<gfx::mojom::GpuFenceHandleDataView, gfx::GpuFenceHandle>::
 
 void StructTraits<gfx::mojom::GpuFenceHandleDataView,
                   gfx::GpuFenceHandle>::SetToNull(gfx::GpuFenceHandle* handle) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_WIN)
   handle->Reset();
-#endif
 }
 
 bool StructTraits<gfx::mojom::GpuFenceHandleDataView,

@@ -287,10 +287,8 @@ ADD_READONLY_PROPERTY_METADATA(bool, IsContentsViewport)
 END_METADATA
 
 ScrollView::ScrollView()
-    : ScrollView(base::FeatureList::IsEnabled(
-                     ::features::kUiCompositorScrollWithLayers)
-                     ? ScrollWithLayers::kEnabled
-                     : ScrollWithLayers::kDisabled) {}
+    : ScrollView(BUILDFLAG(IS_MAC) ? ScrollWithLayers::kEnabled
+                                   : ScrollWithLayers::kDisabled) {}
 
 ScrollView::ScrollView(ScrollWithLayers scroll_with_layers)
     : horiz_sb_(AddChildView(

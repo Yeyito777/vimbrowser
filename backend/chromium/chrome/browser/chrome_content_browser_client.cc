@@ -2574,8 +2574,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->text_track_window_radius = style->window_radius;
   }
 
-  web_prefs->touch_drag_drop_enabled =
-      base::FeatureList::IsEnabled(features::kTouchDragAndDrop);
+  web_prefs->touch_drag_drop_enabled = false;
 
   for (auto& parts : extra_parts_) {
     parts->OverrideWebPreferences(web_contents, main_frame_site, web_prefs);

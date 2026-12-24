@@ -252,9 +252,7 @@ URLAndTitle* ExtractURLFromStringValue(NSPasteboardItem* item,
     return nil;
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kDragDropOnlySynthesizeHttpOrHttpsUrlsFromText) &&
-      is_renderer_tainted && !url.SchemeIsHTTPOrHTTPS()) {
+  if (is_renderer_tainted && !url.SchemeIsHTTPOrHTTPS()) {
     return nil;
   }
 

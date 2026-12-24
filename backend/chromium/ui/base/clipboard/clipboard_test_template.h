@@ -367,7 +367,7 @@ TYPED_TEST(ClipboardTest, UnicodeHTMLTest) {
 }
 
 // TODO(estade): Port the following test (decide what target we use for urls)
-#if !BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 TYPED_TEST(ClipboardTest, BookmarkTest) {
   std::u16string title(u"The Example Company"), title_result;
   std::string url("http://www.example.com/"), url_result;
@@ -386,7 +386,7 @@ TYPED_TEST(ClipboardTest, BookmarkTest) {
   EXPECT_EQ(title, title_result);
   EXPECT_EQ(url, url_result);
 }
-#endif  // !BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_APPLE)
+#endif  // BUILDFLAG(IS_APPLE)
 
 TYPED_TEST(ClipboardTest, FilenamesTest) {
   base::ScopedAllowBlockingForTesting allow_blocking;
@@ -484,8 +484,7 @@ TYPED_TEST(ClipboardTest, URLTest) {
 
 // TODO(tonikitoo, msisov): enable back for ClipboardOzone implements
 // selection support. https://crbug.com/911992
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID) && \
-    !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_OZONE)
+#if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_OZONE)
   ascii_text = clipboard_test_util::ReadAsciiText(&this->clipboard(),
                                                   ClipboardBuffer::kSelection,
                                                   /* data_dst = */ nullptr);
@@ -675,7 +674,6 @@ TYPED_TEST(ClipboardTest, MultiplePickleTest) {
   EXPECT_EQ(payload2, unpickled_string2);
 }
 
-#if !(BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK))
 TYPED_TEST(ClipboardTest, DataTest) {
   const std::string kFormatString = "web chromium/x-test-format";
   const std::u16string kFormatString16 = u"chromium/x-test-format";
@@ -873,9 +871,8 @@ TYPED_TEST(ClipboardTest, PlatformSpecificDataTest) {
                                     /* data_dst = */ nullptr);
   EXPECT_EQ(platform_specific_result, kPlatformSpecificText);
 }
-#endif
 
-#if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)
+#if !BUILDFLAG(IS_APPLE)
 TYPED_TEST(ClipboardTest, HyperlinkTest) {
   const std::string kTitle("The <Example> Company's \"home page\"");
   const std::string kUrl("http://www.example.com?x=3&lt=3#\"'<>");
@@ -1018,35 +1015,6 @@ TYPED_TEST(ClipboardTest, WriteImageEmptyParams) {
   ScopedClipboardWriter scw(ClipboardBuffer::kCopyPaste);
   scw.WriteImage(SkBitmap());
 }
-
-#if (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID))
-TYPED_TEST(ClipboardTest, BookmarkTestWithoutTitle) {
-  // We're testing platform-specific behavior, so use PlatformClipboardTest.
-  std::string test_suite_name = ::testing::UnitTest::GetInstance()
-                                    ->current_test_info()
-                                    ->test_suite_name();
-  if (test_suite_name != std::string("ClipboardTest/PlatformClipboardTest")) {
-    return;
-  }
-
-  std::u16string title_result;
-  std::string url("http://www.example.com/"), url_result;
-
-  {
-    ScopedClipboardWriter clipboard_writer(ClipboardBuffer::kCopyPaste);
-    clipboard_writer.WriteBookmark(std::u16string(), url);
-  }
-
-  EXPECT_TRUE(this->clipboard().IsFormatAvailable(
-      ClipboardFormatType::UrlType(), ClipboardBuffer::kCopyPaste,
-      /* data_dst = */ nullptr));
-
-  clipboard_test_util::ReadBookmark(&this->clipboard(),
-                                    /* data_dst = */ nullptr, &title_result,
-                                    &url_result);
-  EXPECT_EQ(url, url_result);
-}
-#endif  //(BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID))
 
 // Policy controller is only intended to be used in Chrome OS, so the following
 // policy related tests are only run on Chrome OS.

@@ -331,8 +331,7 @@ void DesktopWindowTreeHostPlatform::OnActiveWindowChanged(bool active) {
   // active, we enter this condition where `active && !is_active_` because
   // subwindows do not get active state from the OS on some platforms (E.g.
   // Wayland). So we need to ensure Activate is conveyed to the platform_window.
-  if (base::FeatureList::IsEnabled(features::kOzoneBubblesUsePlatformWidgets) &&
-      active && !is_active_ && !window_children_.empty()) {
+  if (active && !is_active_ && !window_children_.empty()) {
     Activate();
   }
 #endif
@@ -791,17 +790,15 @@ void DesktopWindowTreeHostPlatform::SetFullscreen(bool fullscreen,
     return;
   }
 
-  if (!base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {
-    // The state must change synchronously to let media react on fullscreen
-    // changes.
-    DCHECK_EQ(fullscreen, IsFullscreen());
+  // The state must change synchronously to let media react on fullscreen
+  // changes.
+  DCHECK_EQ(fullscreen, IsFullscreen());
 
-    if (IsFullscreen() == fullscreen) {
-      ScheduleRelayout();
-    }
-    // Else: the widget will be relaid out either when the window bounds change
-    // or when |platform_window|'s fullscreen state changes.
+  if (IsFullscreen() == fullscreen) {
+    ScheduleRelayout();
   }
+  // Else: the widget will be relaid out either when the window bounds change
+  // or when |platform_window|'s fullscreen state changes.
 }
 
 bool DesktopWindowTreeHostPlatform::IsFullscreen() const {
@@ -1221,7 +1218,7 @@ bool DesktopWindowTreeHostPlatform::RotateFocusForWidget(
 // DesktopWindowTreeHost:
 
 // Linux subclasses this host and adds some Linux specific bits.
-#if !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
+#if !BUILDFLAG(IS_LINUX)
 // static
 DesktopWindowTreeHost* DesktopWindowTreeHost::Create(
     internal::NativeWidgetDelegate* native_widget_delegate,

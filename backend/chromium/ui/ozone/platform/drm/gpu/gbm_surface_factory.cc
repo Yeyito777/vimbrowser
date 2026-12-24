@@ -15,7 +15,6 @@
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/threading/thread_restrictions.h"
-#include "build/build_config.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "third_party/khronos/EGL/egl.h"
 #include "ui/gfx/buffer_types.h"
@@ -42,27 +41,6 @@
 #include "ui/ozone/platform/drm/gpu/screen_manager.h"
 #include "ui/ozone/public/native_pixmap_usage_utils.h"
 #include "ui/ozone/public/surface_ozone_canvas.h"
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_function_pointers.h"
-#include "ui/ozone/platform/drm/gpu/vulkan_implementation_gbm.h"
-#define VK_STRUCTURE_TYPE_DMA_BUF_IMAGE_CREATE_INFO_INTEL 1024
-typedef struct VkDmaBufImageCreateInfo_ {
-  VkStructureType sType;
-  raw_ptr<const void> pNext;
-  int fd;
-  VkFormat format;
-  VkExtent3D extent;
-  uint32_t strideInBytes;
-} VkDmaBufImageCreateInfo;
-
-typedef VkResult(VKAPI_PTR* PFN_vkCreateDmaBufImageINTEL)(
-    VkDevice device,
-    const VkDmaBufImageCreateInfo* pCreateInfo,
-    const VkAllocationCallbacks* pAllocator,
-    VkDeviceMemory* pMem,
-    VkImage* pImage);
-#endif
 
 namespace ui {
 
@@ -253,83 +231,6 @@ GLOzone* GbmSurfaceFactory::GetGLOzone(
       return nullptr;
   }
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<gpu::VulkanImplementation>
-GbmSurfaceFactory::CreateVulkanImplementation(bool use_swiftshader,
-                                              bool allow_protected_memory) {
-  DCHECK(!use_swiftshader)
-      << "Vulkan Swiftshader is not supported on this platform.";
-  return std::make_unique<VulkanImplementationGbm>(allow_protected_memory);
-}
-
-scoped_refptr<gfx::NativePixmap> GbmSurfaceFactory::CreateNativePixmapForVulkan(
-    gfx::AcceleratedWidget widget,
-    gfx::Size size,
-    gfx::BufferUsage usage,
-    VkDevice vk_device,
-    VkDeviceMemory* vk_device_memory,
-    VkImage* vk_image) {
-  std::unique_ptr<GbmBuffer> buffer;
-  scoped_refptr<DrmFramebuffer> framebuffer;
-
-  NativePixmapUsageSet native_pixmap_usage =
-      BufferUsageToNativePixmapUsage(usage);
-  drm_thread_proxy_->CreateBuffer(
-      widget, size, /*framebuffer_size=*/size,
-      viz::SinglePlaneFormat::kBGRA_8888, native_pixmap_usage,
-      GbmPixmap::kFlagNoModifiers, &buffer, &framebuffer);
-  if (!buffer)
-    return nullptr;
-
-  PFN_vkCreateDmaBufImageINTEL create_dma_buf_image_intel =
-      reinterpret_cast<PFN_vkCreateDmaBufImageINTEL>(
-          vkGetDeviceProcAddr(vk_device, "vkCreateDmaBufImageINTEL"));
-  if (!create_dma_buf_image_intel) {
-    LOG(ERROR) << "Scanout buffers can only be imported into vulkan when "
-                  "vkCreateDmaBufImageINTEL is available.";
-    return nullptr;
-  }
-
-  DCHECK(buffer->AreFdsValid());
-  DCHECK_EQ(buffer->GetNumPlanes(), 1U);
-
-  base::ScopedFD vk_image_fd(dup(buffer->GetPlaneFd(0)));
-  DCHECK(vk_image_fd.is_valid());
-
-  // TODO(spang): Fix this for formats other than
-  // viz::SinglePlaneFormat::kBGRA_8888
-  DCHECK_EQ(viz::SinglePlaneFormat::kBGRA_8888,
-            display::DisplaySnapshot::PrimaryFormat());
-  VkFormat vk_format = VK_FORMAT_B8G8R8A8_SRGB;
-
-  VkDmaBufImageCreateInfo dma_buf_image_create_info = {
-      /* .sType = */ static_cast<VkStructureType>(
-          VK_STRUCTURE_TYPE_DMA_BUF_IMAGE_CREATE_INFO_INTEL),
-      /* .pNext = */ nullptr,
-      /* .fd = */ vk_image_fd.release(),
-      /* .format = */ vk_format,
-      /* .extent = */
-      {
-          /* .width = */ static_cast<uint32_t>(size.width()),
-          /* .height = */ static_cast<uint32_t>(size.height()),
-          /* .depth = */ 1,
-      },
-      /* .strideInBytes = */ buffer->GetPlaneStride(0),
-  };
-
-  VkResult result =
-      create_dma_buf_image_intel(vk_device, &dma_buf_image_create_info, nullptr,
-                                 vk_device_memory, vk_image);
-  if (result != VK_SUCCESS) {
-    LOG(ERROR) << "Failed to create a Vulkan image from a dmabuf.";
-    return nullptr;
-  }
-
-  return base::MakeRefCounted<GbmPixmap>(this, std::move(buffer),
-                                         std::move(framebuffer));
-}
-#endif
 
 std::unique_ptr<OverlaySurface> GbmSurfaceFactory::CreateOverlaySurface(
     gfx::AcceleratedWidget window) {

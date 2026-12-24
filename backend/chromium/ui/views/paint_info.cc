@@ -5,7 +5,6 @@
 #include "ui/views/paint_info.h"
 
 #include "base/feature_list.h"
-#include "ui/views/views_features.h"
 
 namespace views {
 namespace {
