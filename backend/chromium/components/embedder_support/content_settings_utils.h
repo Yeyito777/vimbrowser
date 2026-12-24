@@ -8,8 +8,6 @@
 #include <optional>
 
 #include "content/public/browser/allow_service_worker_result.h"
-#include "content/public/browser/global_routing_id.h"
-#include "third_party/blink/public/mojom/worker/shared_worker_info.mojom.h"
 #include "url/origin.h"
 
 class GURL;
@@ -38,40 +36,29 @@ content::AllowServiceWorkerResult AllowServiceWorker(
     const content_settings::CookieSettings* cookie_settings,
     const HostContentSettingsMap* settings_map);
 
-// See ContentBrowserClient::AllowSharedWorker. This also notifies content
-// settings of shared worker access.
+// See ContentBrowserClient::AllowSharedWorker.
 bool AllowSharedWorker(
     const GURL& worker_url,
     const net::SiteForCookies& site_for_cookies,
     const std::optional<url::Origin>& top_frame_origin,
-    const std::string& name,
     const blink::StorageKey& storage_key,
-    const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies,
-    int render_process_id,
-    int render_frame_id,
     const content_settings::CookieSettings* cookie_settings);
 
-// See ContentBrowserClient::AllowWorkerFileSystem. This also notifies content
-// settings of file system access.
+// See ContentBrowserClient::AllowWorkerFileSystem.
 bool AllowWorkerFileSystem(
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key);
 
-// See ContentBrowserClient::AllowWorkerIndexedDB. This also notifies content
-// settings of Indexed DB access.
+// See ContentBrowserClient::AllowWorkerIndexedDB.
 bool AllowWorkerIndexedDB(
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key);
 
-// See ContentBrowserClient::AllowWorkerCacheStorage. This also notifies content
-// settings of cache storage access.
+// See ContentBrowserClient::AllowWorkerCacheStorage.
 bool AllowWorkerCacheStorage(
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key);
 

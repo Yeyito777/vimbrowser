@@ -15,22 +15,16 @@
 #include <vector>
 
 #include "base/containers/enum_set.h"
-#include "base/containers/flat_set.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/scoped_observation.h"
 #include "base/timer/timer.h"
 #include "build/build_config.h"
-#include "components/browsing_data/content/browsing_data_model.h"
-#include "components/browsing_data/content/cookie_helper.h"
-#include "components/content_settings/common/content_settings_manager.mojom.h"
 #include "components/content_settings/core/browser/content_settings_observer.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
-#include "components/privacy_sandbox/canonical_topic.h"
-#include "content/public/browser/allow_service_worker_result.h"
 #include "content/public/browser/page_user_data.h"
 #include "content/public/browser/render_frame_host.h"
 #include "net/base/schemeful_site.h"
@@ -50,45 +44,6 @@ class Origin;
 }  // namespace url
 
 namespace content_settings {
-
-enum class SiteDataType {
-  kUnknown,
-  kStorage,
-  kCookies,
-  kServiceWorker,
-  kSharedWorker,
-  kInterestGroup,
-  kTopic,
-  kTrustToken,
-};
-
-enum class AccessType {
-  // This value represents situations where by the PSCS doesn't have enough
-  // information to assess the accurate nature of site data access.
-  kUnknown,
-  kRead,
-  kWrite,
-};
-
-// Holds extra details about the site data access deemed useful by PSCS
-// observers.
-struct AccessDetails {
-  AccessDetails();
-  AccessDetails(SiteDataType site_data_type,
-                AccessType access_type,
-                GURL url,
-                bool blocked_by_policy,
-                bool is_from_primary_page);
-  ~AccessDetails();
-  bool operator<(const AccessDetails& other) const;
-
-  SiteDataType site_data_type = SiteDataType::kUnknown;
-  AccessType access_type = AccessType::kUnknown;
-  GURL url;
-  bool blocked_by_policy = false;
-  // Specifies whether the access occurred in the primary page.
-  bool is_from_primary_page = false;
-};
 
 // TODO(msramek): Media is storing their state in PageSpecificContentSettings:
 // |microphone_camera_state_| without being tied to a single content setting.
@@ -148,10 +103,6 @@ class PageSpecificContentSettings
     // Gets the settings map for the current web contents.
     virtual HostContentSettingsMap* GetSettingsMap() = 0;
 
-    // Gets the `BrowsingDataModel::Delegate` for the current profile.
-    virtual std::unique_ptr<BrowsingDataModel::Delegate>
-    CreateBrowsingDataModelDelegate() = 0;
-
     // Allows delegate to override content setting rules that will be sent to
     // the renderer.
     virtual void SetDefaultRendererContentSettingRules(
@@ -189,34 +140,6 @@ class PageSpecificContentSettings
         content::RenderFrameHost* render_frame_host) = 0;
   };
 
-  // Classes that want to be notified about site data events must implement
-  // this abstract class and add themselves as observer to the
-  // |PageSpecificContentSettings|.
-  class SiteDataObserver {
-   public:
-    explicit SiteDataObserver(content::WebContents* web_contents);
-
-    SiteDataObserver(const SiteDataObserver&) = delete;
-    SiteDataObserver& operator=(const SiteDataObserver&) = delete;
-
-    virtual ~SiteDataObserver();
-
-    // Called whenever site data is accessed.
-    virtual void OnSiteDataAccessed(const AccessDetails& access_details) = 0;
-
-    // Called whenever this page is loaded via a redirect with stateful bounces.
-    virtual void OnStatefulBounceDetected() = 0;
-
-    content::WebContents* web_contents() { return web_contents_; }
-
-    // Called when the WebContents is destroyed; nulls out
-    // the local reference.
-    void WebContentsDestroyed();
-
-   private:
-    raw_ptr<content::WebContents, DanglingUntriaged> web_contents_;
-  };
-
   class PermissionUsageObserver : public base::CheckedObserver {
    public:
     virtual void OnPermissionUsageChange() = 0;
@@ -250,44 +173,10 @@ class PageSpecificContentSettings
   static PageSpecificContentSettings::Delegate* GetDelegateForWebContents(
       content::WebContents* web_contents);
 
-  static void StorageAccessed(
-      mojom::ContentSettingsManager::StorageType storage_type,
-      std::variant<content::GlobalRenderFrameHostToken,
-                   content::GlobalRenderFrameHostId> frame_id,
-      const blink::StorageKey& storage_key,
-      bool blocked_by_policy);
-
-  static void BrowsingDataAccessed(content::RenderFrameHost* rfh,
-                                   BrowsingDataModel::DataKey data_key,
-                                   BrowsingDataModel::StorageType storage_type,
-                                   bool blocked);
-
   // Called when content access is blocked in the renderer process.
   static void ContentBlocked(
       const content::GlobalRenderFrameHostToken& frame_token,
       ContentSettingsType type);
-
-  // Called when a specific Shared Worker was accessed.
-  static void SharedWorkerAccessed(
-      int render_process_id,
-      int render_frame_id,
-      const GURL& worker_url,
-      const std::string& name,
-      const blink::StorageKey& storage_key,
-      const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies,
-      bool blocked_by_policy);
-
-  // Called when |api_origin| attempts to join an interest group via the
-  // Interest Group API.
-  static void InterestGroupJoined(content::RenderFrameHost* rfh,
-                                  const url::Origin& api_origin,
-                                  bool blocked_by_policy);
-
-  // Called when |api_origin| attempts to access browsing topics.
-  static void TopicAccessed(content::RenderFrameHost* rfh,
-                            const url::Origin& api_origin,
-                            bool blocked_by_policy,
-                            privacy_sandbox::CanonicalTopic topic);
 
   // Called when notifications are accessed on `rfh`.
   static void NotificationsAccessed(content::RenderFrameHost* rfh,
@@ -312,10 +201,6 @@ class PageSpecificContentSettings
 
   // Called when audio has been blocked on the page.
   void OnAudioBlocked();
-
-  // Records one additional stateful bounce during the navigation that led to
-  // this page.
-  void IncrementStatefulBounceCount();
 
   // Returns whether a particular kind of content has been blocked for this
   // page.
@@ -365,16 +250,6 @@ class PageSpecificContentSettings
   // has changed since the last permission request.
   bool IsMicrophoneCameraStateChanged() const;
 
-  int stateful_bounce_count() const { return stateful_bounce_count_; }
-
-  BrowsingDataModel* allowed_browsing_data_model() const {
-    return allowed_browsing_data_model_.get();
-  }
-
-  BrowsingDataModel* blocked_browsing_data_model() const {
-    return blocked_browsing_data_model_.get();
-  }
-
   void OnContentBlocked(ContentSettingsType type);
   void OnContentAllowed(ContentSettingsType type);
 
@@ -383,15 +258,6 @@ class PageSpecificContentSettings
   void OnTwoSitePermissionChanged(ContentSettingsType type,
                                   net::SchemefulSite requesting_site,
                                   ContentSetting content_setting);
-  void OnInterestGroupJoined(const url::Origin& api_origin,
-                             bool blocked_by_policy);
-  void OnTopicAccessed(const url::Origin& api_origin,
-                       bool blocked_by_policy,
-                       privacy_sandbox::CanonicalTopic topic);
-  void OnBrowsingDataAccessed(BrowsingDataModel::DataKey data_key,
-                              BrowsingDataModel::StorageType storage_type,
-                              bool blocked,
-                              content::Page* originating_page = nullptr);
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
   void OnProtectedMediaIdentifierPermissionSet(const GURL& requesting_frame,
@@ -404,15 +270,6 @@ class PageSpecificContentSettings
       const GURL& request_origin,
       MicrophoneCameraState new_microphone_camera_state);
 
-  // |originating_page| is non-null when it differs from page(), which happens
-  // when an embedding page's PSCS is notified of an access that happens in an
-  // embedded page (through |MaybeUpdateParent|).
-  void OnCookiesAccessed(const content::CookieAccessDetails& details,
-                         content::Page* originating_page = nullptr);
-  void OnServiceWorkerAccessed(const GURL& scope,
-                               const blink::StorageKey& storage_key,
-                               content::AllowServiceWorkerResult allowed,
-                               content::Page* originating_page = nullptr);
 
   // Block all content. Used for testing content setting bubbles.
   void BlockAllContentForTesting();
@@ -423,16 +280,6 @@ class PageSpecificContentSettings
   // Returns true if the user changed the given ContentSettingsType via PageInfo
   // since the last navigation.
   bool HasContentSettingChangedViaPageInfo(ContentSettingsType type) const;
-
-  // Returns true if the user was joined to an interest group and if the page
-  // is the joining origin.
-  bool HasJoinedUserToInterestGroup() const;
-
-  // Returns true if the page has accessed the Topics API.
-  bool HasAccessedTopics() const;
-
-  // Returns the topics that were accessed by this page.
-  std::vector<privacy_sandbox::CanonicalTopic> GetAccessedTopics() const;
 
   // Runs any queued updates in |updates_queued_during_prerender_|, should be
   // called after the page activates.
@@ -509,8 +356,6 @@ class PageSpecificContentSettings
     ~PendingUpdates();
 
     std::vector<base::OnceClosure> delegate_updates;
-    bool site_data_accessed = false;
-    AccessDetails access_details;
   };
 
   explicit PageSpecificContentSettings(content::Page& page, Delegate* delegate);
@@ -562,11 +407,6 @@ class PageSpecificContentSettings
     }
   }
 
-  // Notifies observers. Like |NotifyDelegate|, the notification is delayed for
-  // prerendering pages until the page is activated. Embedded pages will not
-  // notify observers directly and rely on the outermost page to do so.
-  void MaybeNotifySiteDataObservers(const AccessDetails& access_details);
-
   // Tells the delegate to update the location bar. This method is a no-op if
   // the page is currently prerendering or is embedded.
   void MaybeUpdateLocationBar();
@@ -608,13 +448,6 @@ class PageSpecificContentSettings
   // Profile-bound, this will outlive this class (which is WebContents bound).
   raw_ptr<HostContentSettingsMap> map_;
 
-  // Stores the count of stateful bounces during the navigation that led to this
-  // page.
-  int stateful_bounce_count_ = 0u;
-
-  std::unique_ptr<BrowsingDataModel> allowed_browsing_data_model_;
-  std::unique_ptr<BrowsingDataModel> blocked_browsing_data_model_;
-
   // The origin of the media stream request. Note that we only support handling
   // settings for one request per tab. The latest request's origin will be
   // stored here. http://crbug.com/259794
@@ -624,14 +457,6 @@ class PageSpecificContentSettings
 
   // The microphone and camera state at the last media stream request.
   MicrophoneCameraState microphone_camera_state_;
-
-  // Contains URLs which attempted to join interest groups. Note: The UI will
-  // only currently show the top frame as having attempted to join.
-  std::vector<url::Origin> allowed_interest_group_api_;
-  std::vector<url::Origin> blocked_interest_group_api_;
-
-  // Contains topics that were accessed by this page.
-  base::flat_set<privacy_sandbox::CanonicalTopic> accessed_topics_;
 
   // The Geolocation, camera, and/or microphone permission was granted to this
   // origin from a permission prompt that was triggered by the currently active
@@ -669,7 +494,7 @@ class PageSpecificContentSettings
   // navigation. Used to determine whether to display the settings in page info.
   std::set<ContentSettingsType> content_settings_changed_via_page_info_;
 
-  // Calls to |delegate_| and SiteDataObservers that have been queued up while
+  // Calls to |delegate_| that have been queued up while
   // the page is prerendering. These calls are run when the page is activated.
   std::unique_ptr<PendingUpdates> updates_queued_during_prerender_;
 

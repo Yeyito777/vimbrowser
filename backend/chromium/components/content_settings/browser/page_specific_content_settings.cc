@@ -20,7 +20,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "components/browsing_data/content/cookie_helper.h"
 #include "components/content_settings/common/content_settings_agent.mojom.h"
 #include "components/content_settings/core/browser/content_settings_utils.h"
 #include "components/content_settings/core/browser/permission_settings_info.h"
@@ -31,12 +30,8 @@
 #include "components/content_settings/core/common/content_settings_types.mojom-shared.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/content_settings/core/common/features.h"
-#include "components/privacy_sandbox/canonical_topic.h"
-#include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/browser/cookie_access_details.h"
 #include "content/public/browser/navigation_handle.h"
-#include "content/public/browser/navigation_handle_user_data.h"
 #include "content/public/browser/page.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
@@ -48,7 +43,6 @@
 #include "content/public/browser/web_contents_user_data.h"
 #include "content/public/common/content_constants.h"
 #include "net/base/schemeful_site.h"
-#include "third_party/abseil-cpp/absl/functional/overload.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/navigation/navigation_params.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -57,8 +51,6 @@
 #include "url/origin.h"
 
 using content::BrowserThread;
-using StorageType =
-    content_settings::mojom::ContentSettingsManager::StorageType;
 using LifecycleState = content::RenderFrameHost::LifecycleState;
 
 namespace content_settings {
@@ -74,10 +66,6 @@ constexpr auto kMediaIndicatorMinimumHoldDurationPhase2 = base::Seconds(4);
 constexpr auto kBlockedMediaIndicatorDismissDelay = base::Minutes(1);
 constexpr auto kBlockedMediaIndicatorDismissDelayPhase2 = base::Seconds(4);
 
-// Determines which taxonomy is used to generate sample topics for the Topics
-// API.
-constexpr int kTopicsAPISampleDataTaxonomy = 1;
-
 bool WillNavigationCreateNewPageSpecificContentSettingsOnCommit(
     content::NavigationHandle* navigation_handle) {
   return navigation_handle->IsInMainFrame() &&
@@ -86,55 +74,18 @@ bool WillNavigationCreateNewPageSpecificContentSettingsOnCommit(
          !navigation_handle->IsPrerenderedPageActivation();
 }
 
-// Keeps track of cookie and service worker access during a navigation.
-// These types of access can happen for the current page or for a new
-// navigation (think cookies sent in the HTTP request or service worker
-// being run to serve a fetch request). A navigation might fail to
-// commit in which case we have to handle it as if it had never
-// occurred. So we cache all cookies and service worker accesses that
-// happen during a navigation and only apply the changes if the
-// navigation commits.
-class InflightNavigationContentSettings
-    : public content::NavigationHandleUserData<
-          InflightNavigationContentSettings> {
- public:
-  ~InflightNavigationContentSettings() override;
-  std::vector<content::CookieAccessDetails> cookie_accesses;
-  std::vector<std::pair<GURL, content::AllowServiceWorkerResult>>
-      service_worker_accesses;
-
- private:
-  explicit InflightNavigationContentSettings(
-      content::NavigationHandle& navigation_handle);
-  friend class content::NavigationHandleUserData<
-      InflightNavigationContentSettings>;
-  NAVIGATION_HANDLE_USER_DATA_KEY_DECL();
-};
-
 // This class attaches to WebContents to listen to events and route them to
-// appropriate PageSpecificContentSettings, store navigation related events
-// until the navigation finishes and then transferring the
-// navigation-associated state to the newly-created page.
+// appropriate PageSpecificContentSettings. Updates that arrive for a pending
+// commit are stored until the navigation finishes.
 class WebContentsHandler
     : public content::WebContentsObserver,
       public content::WebContentsUserData<WebContentsHandler> {
  public:
   using Delegate = PageSpecificContentSettings::Delegate;
-  using SiteDataObserver = PageSpecificContentSettings::SiteDataObserver;
 
   explicit WebContentsHandler(content::WebContents* web_contents,
                               std::unique_ptr<Delegate> delegate);
   ~WebContentsHandler() override;
-  // Adds the given |SiteDataObserver|. The |observer| is notified when a
-  // locale shared object, like for example a cookie, is accessed.
-  void AddSiteDataObserver(SiteDataObserver* observer);
-
-  // Removes the given |SiteDataObserver|.
-  void RemoveSiteDataObserver(SiteDataObserver* observer);
-
-  // Notifies all registered |SiteDataObserver|s.
-  void NotifySiteDataObservers(const AccessDetails& access_details);
-  void NotifyStatefulBounceObservers();
 
   // Queues update sent while the navigation is still in progress. The update
   // is run after the navigation completes (DidFinishNavigation).
@@ -146,42 +97,15 @@ class WebContentsHandler
  private:
   friend class content::WebContentsUserData<WebContentsHandler>;
 
-  // Applies all stored events for the given navigation to the current main
-  // document.
-  void TransferNavigationContentSettingsToCommittedDocument(
-      const InflightNavigationContentSettings& navigation_settings,
-      content::RenderFrameHost* rfh);
-
   // content::WebContentsObserver overrides.
   void ReadyToCommitNavigation(
       content::NavigationHandle* navigation_handle) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-  void OnCookiesAccessed(content::NavigationHandle* navigation,
-                         const content::CookieAccessDetails& details) override;
-  void OnCookiesAccessed(content::RenderFrameHost* rfh,
-                         const content::CookieAccessDetails& details) override;
-  // Called when a specific Service Worker scope was accessed.
-  // If access was blocked due to the user's content settings,
-  // |blocked_by_policy_javascript| or/and |blocked_by_policy_cookie|
-  // should be true, and this function should invoke OnContentBlocked for
-  // JavaScript or/and cookies respectively.
-  void OnServiceWorkerAccessed(
-      content::NavigationHandle* navigation,
-      const GURL& scope,
-      content::AllowServiceWorkerResult allowed) override;
-  void OnServiceWorkerAccessed(
-      content::RenderFrameHost* frame,
-      const GURL& scope,
-      content::AllowServiceWorkerResult allowed) override;
-  void WebContentsDestroyed() override;
 
   std::unique_ptr<Delegate> delegate_;
 
   raw_ptr<HostContentSettingsMap> map_;
-
-  // All currently registered |SiteDataObserver|s.
-  base::ObserverList<SiteDataObserver>::Unchecked observer_list_;
 
   std::map<content::GlobalRenderFrameHostId, std::vector<base::OnceClosure>>
       pending_commit_updates_;
@@ -213,21 +137,7 @@ bool DelayUntilCommitIfNecessary(content::RenderFrameHost* rfh,
   return false;
 }
 
-bool IsThirdPartyCookieDetails(const content::CookieAccessDetails& details) {
-  return !net::SchemefulSite::IsSameSite(details.url,
-                                         details.first_party_url) ||
-         !details.site_for_cookies.IsFirstParty(details.url);
-}
-
 }  // namespace
-
-InflightNavigationContentSettings::InflightNavigationContentSettings(
-    content::NavigationHandle&) {}
-
-InflightNavigationContentSettings::~InflightNavigationContentSettings() =
-    default;
-
-NAVIGATION_HANDLE_USER_DATA_KEY_IMPL(InflightNavigationContentSettings);
 
 WebContentsHandler::WebContentsHandler(content::WebContents* web_contents,
                                        std::unique_ptr<Delegate> delegate)
@@ -242,77 +152,6 @@ WebContentsHandler::WebContentsHandler(content::WebContents* web_contents,
 }
 
 WebContentsHandler::~WebContentsHandler() = default;
-
-void WebContentsHandler::TransferNavigationContentSettingsToCommittedDocument(
-    const InflightNavigationContentSettings& navigation_settings,
-    content::RenderFrameHost* rfh) {
-  for (const auto& cookie_access : navigation_settings.cookie_accesses) {
-    OnCookiesAccessed(rfh, cookie_access);
-  }
-  for (const auto& service_worker_access :
-       navigation_settings.service_worker_accesses) {
-    OnServiceWorkerAccessed(rfh, service_worker_access.first,
-                            service_worker_access.second);
-  }
-}
-
-void WebContentsHandler::OnCookiesAccessed(
-    content::NavigationHandle* navigation,
-    const content::CookieAccessDetails& details) {
-  if (WillNavigationCreateNewPageSpecificContentSettingsOnCommit(navigation)) {
-    auto* inflight_navigation_settings =
-        content::NavigationHandleUserData<InflightNavigationContentSettings>::
-            GetOrCreateForNavigationHandle(*navigation);
-    inflight_navigation_settings->cookie_accesses.push_back(details);
-    return;
-  }
-  // All accesses during main frame navigations should enter the block above and
-  // not reach here. We also don't expect any accesses to be made during page
-  // activations or same-document navigations.
-  DCHECK(navigation->GetParentFrame());
-  OnCookiesAccessed(navigation->GetParentFrame()->GetMainFrame(), details);
-}
-
-void WebContentsHandler::OnCookiesAccessed(
-    content::RenderFrameHost* rfh,
-    const content::CookieAccessDetails& details) {
-  auto* pscs = PageSpecificContentSettings::GetForPage(rfh->GetPage());
-  if (pscs) {
-    pscs->OnCookiesAccessed(details);
-  }
-}
-
-void WebContentsHandler::OnServiceWorkerAccessed(
-    content::NavigationHandle* navigation,
-    const GURL& scope,
-    content::AllowServiceWorkerResult allowed) {
-  DCHECK(scope.is_valid());
-
-  if (WillNavigationCreateNewPageSpecificContentSettingsOnCommit(navigation)) {
-    auto* inflight_navigation_settings =
-        content::NavigationHandleUserData<InflightNavigationContentSettings>::
-            GetOrCreateForNavigationHandle(*navigation);
-    inflight_navigation_settings->service_worker_accesses.emplace_back(scope,
-                                                                       allowed);
-    return;
-  }
-  // All accesses during main frame navigations should enter the block above and
-  // not reach here. We also don't expect any accesses to be made during page
-  // activations or same-document navigations.
-  DCHECK(navigation->GetParentFrame());
-  OnServiceWorkerAccessed(navigation->GetParentFrame()->GetMainFrame(), scope,
-                          allowed);
-}
-
-void WebContentsHandler::OnServiceWorkerAccessed(
-    content::RenderFrameHost* frame,
-    const GURL& scope,
-    content::AllowServiceWorkerResult allowed) {
-  auto* pscs = PageSpecificContentSettings::GetForPage(frame->GetPage());
-  if (pscs) {
-    pscs->OnServiceWorkerAccessed(scope, frame->GetStorageKey(), allowed);
-  }
-}
 
 void WebContentsHandler::ReadyToCommitNavigation(
     content::NavigationHandle* navigation_handle) {
@@ -377,15 +216,6 @@ void WebContentsHandler::DidFinishNavigation(
           navigation_handle)) {
     content::PageUserData<PageSpecificContentSettings>::CreateForPage(
         navigation_handle->GetRenderFrameHost()->GetPage(), delegate_.get());
-    InflightNavigationContentSettings* inflight_settings =
-        content::NavigationHandleUserData<InflightNavigationContentSettings>::
-            GetForNavigationHandle(*navigation_handle);
-
-    if (inflight_settings) {
-      TransferNavigationContentSettingsToCommittedDocument(
-          *inflight_settings, navigation_handle->GetRenderFrameHost());
-    }
-
     content::GlobalRenderFrameHostId rfh_id =
         navigation_handle->GetRenderFrameHost()->GetGlobalId();
     auto it = pending_commit_updates_.find(rfh_id);
@@ -409,26 +239,6 @@ void WebContentsHandler::DidFinishNavigation(
     delegate_->UpdateLocationBar();
 }
 
-void WebContentsHandler::AddSiteDataObserver(SiteDataObserver* observer) {
-  observer_list_.AddObserver(observer);
-}
-
-void WebContentsHandler::RemoveSiteDataObserver(SiteDataObserver* observer) {
-  observer_list_.RemoveObserver(observer);
-}
-
-void WebContentsHandler::NotifySiteDataObservers(
-    const AccessDetails& access_details) {
-  for (SiteDataObserver& observer : observer_list_)
-    observer.OnSiteDataAccessed(access_details);
-}
-
-void WebContentsHandler::NotifyStatefulBounceObservers() {
-  for (SiteDataObserver& observer : observer_list_) {
-    observer.OnStatefulBounceDetected();
-  }
-}
-
 void WebContentsHandler::AddPendingCommitUpdate(
     content::GlobalRenderFrameHostId id,
     base::OnceClosure update) {
@@ -440,63 +250,7 @@ void WebContentsHandler::AddPendingCommitUpdate(
   pending_commit_updates_[id].push_back(std::move(update));
 }
 
-void WebContentsHandler::WebContentsDestroyed() {
-  for (SiteDataObserver& observer : observer_list_) {
-    observer.WebContentsDestroyed();
-  }
-}
-
 WEB_CONTENTS_USER_DATA_KEY_IMPL(WebContentsHandler);
-
-AccessDetails::AccessDetails() = default;
-AccessDetails::AccessDetails(SiteDataType site_data_type,
-                             AccessType access_type,
-                             GURL url,
-                             bool blocked_by_policy,
-                             bool is_from_primary_page)
-    : site_data_type(site_data_type),
-      access_type(access_type),
-      url(url),
-      blocked_by_policy(blocked_by_policy),
-      is_from_primary_page(is_from_primary_page) {}
-
-AccessDetails::~AccessDetails() = default;
-
-bool AccessDetails::operator<(const AccessDetails& other) const {
-  return std::tie(site_data_type, access_type, url, blocked_by_policy,
-                  is_from_primary_page) <
-         std::tie(other.site_data_type, other.access_type, other.url,
-                  other.blocked_by_policy, other.is_from_primary_page);
-}
-
-PageSpecificContentSettings::SiteDataObserver::SiteDataObserver(
-    content::WebContents* web_contents)
-    : web_contents_(web_contents) {
-  // Make sure the handler was attached to the WebContents as some UT might skip
-  // this.
-  auto* handler = WebContentsHandler::FromWebContents(web_contents_);
-  if (handler) {
-    handler->AddSiteDataObserver(this);
-  } else {
-    web_contents_ = nullptr;
-  }
-}
-
-PageSpecificContentSettings::SiteDataObserver::~SiteDataObserver() {
-  if (!web_contents_)
-    return;
-  auto* handler = WebContentsHandler::FromWebContents(web_contents_);
-  if (handler)
-    handler->RemoveSiteDataObserver(this);
-}
-
-void PageSpecificContentSettings::SiteDataObserver::WebContentsDestroyed() {
-  auto* handler = WebContentsHandler::FromWebContents(web_contents_);
-  if (handler) {
-    handler->RemoveSiteDataObserver(this);
-  }
-  web_contents_ = nullptr;
-}
 
 PageSpecificContentSettings::PendingUpdates::PendingUpdates() = default;
 
@@ -506,13 +260,7 @@ PageSpecificContentSettings::PageSpecificContentSettings(content::Page& page,
                                                          Delegate* delegate)
     : content::PageUserData<PageSpecificContentSettings>(page),
       delegate_(delegate),
-      map_(delegate_->GetSettingsMap()),
-      allowed_browsing_data_model_(BrowsingDataModel::BuildEmpty(
-          GetWebContents()->GetPrimaryMainFrame()->GetStoragePartition(),
-          delegate_->CreateBrowsingDataModelDelegate())),
-      blocked_browsing_data_model_(BrowsingDataModel::BuildEmpty(
-          GetWebContents()->GetPrimaryMainFrame()->GetStoragePartition(),
-          delegate_->CreateBrowsingDataModelDelegate())) {
+      map_(delegate_->GetSettingsMap()) {
   observation_.Observe(map_.get());
   if (page.GetMainDocument().GetLifecycleState() ==
       LifecycleState::kPrerendering) {
@@ -576,79 +324,6 @@ PageSpecificContentSettings::GetDelegateForWebContents(
 }
 
 // static
-void PageSpecificContentSettings::StorageAccessed(
-    StorageType storage_type,
-    std::variant<content::GlobalRenderFrameHostToken,
-                 content::GlobalRenderFrameHostId> frame_id,
-    const blink::StorageKey& storage_key,
-    bool blocked_by_policy) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  content::RenderFrameHost* rfh = std::visit(
-      absl::Overload{
-          [](const content::GlobalRenderFrameHostToken& frame_token) {
-            return content::RenderFrameHost::FromFrameToken(frame_token);
-          },
-          [](const content::GlobalRenderFrameHostId& id) {
-            return content::RenderFrameHost::FromID(id);
-          },
-      },
-      frame_id);
-
-  if (DelayUntilCommitIfNecessary(
-          rfh, &PageSpecificContentSettings::StorageAccessed, storage_type,
-          frame_id, storage_key, blocked_by_policy)) {
-    return;
-  }
-  PageSpecificContentSettings* settings = GetForFrame(rfh);
-  if (settings) {
-    auto bdm_storage_type = ([storage_type]() {
-      switch (storage_type) {
-        case StorageType::LOCAL_STORAGE:
-          return BrowsingDataModel::StorageType::kLocalStorage;
-        case StorageType::SESSION_STORAGE:
-          return BrowsingDataModel::StorageType::kSessionStorage;
-        case StorageType::FILE_SYSTEM:
-        case StorageType::INDEXED_DB:
-        case StorageType::CACHE:
-        case StorageType::WEB_LOCKS:
-          return BrowsingDataModel::StorageType::kQuotaStorage;
-      }
-    })();
-    if (storage_type == StorageType::SESSION_STORAGE) {
-      auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-      const auto& session_storage_namespace_map =
-          web_contents->GetController().GetSessionStorageNamespaceMap();
-      const auto& storage_partition_config = web_contents->GetSiteInstance()
-                                                 ->GetSecurityPrincipal()
-                                                 .GetStoragePartitionConfig();
-      const auto& namespace_id =
-          session_storage_namespace_map.at(storage_partition_config);
-
-      content::SessionStorageUsageInfo session_storage_usage_info{
-          storage_key, namespace_id->id()};
-      settings->OnBrowsingDataAccessed(session_storage_usage_info,
-                                       bdm_storage_type, blocked_by_policy);
-    } else {
-      settings->OnBrowsingDataAccessed(storage_key, bdm_storage_type,
-                                       blocked_by_policy);
-    }
-  }
-}
-
-// static
-void PageSpecificContentSettings::BrowsingDataAccessed(
-    content::RenderFrameHost* rfh,
-    BrowsingDataModel::DataKey data_key,
-    BrowsingDataModel::StorageType storage_type,
-    bool blocked) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  PageSpecificContentSettings* settings = GetForFrame(rfh);
-  if (settings) {
-    settings->OnBrowsingDataAccessed(data_key, storage_type, blocked);
-  }
-}
-
-// static
 void PageSpecificContentSettings::ContentBlocked(
     const content::GlobalRenderFrameHostToken& frame_token,
     ContentSettingsType type) {
@@ -662,51 +337,6 @@ void PageSpecificContentSettings::ContentBlocked(
   PageSpecificContentSettings* settings = GetForFrame(rfh);
   if (settings) {
     settings->OnContentBlocked(type);
-  }
-}
-
-// static
-void PageSpecificContentSettings::SharedWorkerAccessed(
-    int render_process_id,
-    int render_frame_id,
-    const GURL& worker_url,
-    const std::string& name,
-    const blink::StorageKey& storage_key,
-    const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies,
-    bool blocked_by_policy) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  PageSpecificContentSettings* settings = GetForFrame(
-      content::RenderFrameHost::FromID(render_process_id, render_frame_id));
-  if (settings) {
-    settings->OnBrowsingDataAccessed(
-        browsing_data::SharedWorkerInfo{worker_url, name, storage_key,
-                                        same_site_cookies},
-        BrowsingDataModel::StorageType::kSharedWorker, blocked_by_policy);
-  }
-}
-
-// static
-void PageSpecificContentSettings::InterestGroupJoined(
-    content::RenderFrameHost* rfh,
-    const url::Origin& api_origin,
-    bool blocked_by_policy) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  PageSpecificContentSettings* settings = GetForFrame(rfh);
-  if (settings) {
-    settings->OnInterestGroupJoined(api_origin, blocked_by_policy);
-  }
-}
-
-// static
-void PageSpecificContentSettings::TopicAccessed(
-    content::RenderFrameHost* rfh,
-    const url::Origin& api_origin,
-    bool blocked_by_policy,
-    privacy_sandbox::CanonicalTopic topic) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  PageSpecificContentSettings* settings = GetForFrame(rfh);
-  if (settings) {
-    settings->OnTopicAccessed(api_origin, blocked_by_policy, topic);
   }
 }
 
@@ -919,154 +549,6 @@ void PageSpecificContentSettings::OnTwoSitePermissionChanged(
   }
 }
 
-void PageSpecificContentSettings::OnCookiesAccessed(
-    const content::CookieAccessDetails& details,
-    content::Page* originating_page) {
-  originating_page = originating_page ? originating_page : &page();
-  if (details.cookie_access_result_list.empty()) {
-    return;
-  }
-
-  bool blocked = details.blocked_by_policy;
-  auto& model =
-      blocked ? blocked_browsing_data_model_ : allowed_browsing_data_model_;
-  for (const auto& cookie_with_access_result :
-       details.cookie_access_result_list) {
-    // The size isn't relevant here and won't be displayed in the UI.
-    model->AddBrowsingData(cookie_with_access_result.cookie,
-                           BrowsingDataModel::StorageType::kCookie,
-                           /*storage_size=*/0,
-                           /*cookie_count=*/1,
-                           /*blocked_third_party=*/
-                           (blocked && IsThirdPartyCookieDetails(details)));
-  }
-
-  if (details.blocked_by_policy) {
-    OnContentBlocked(ContentSettingsType::COOKIES);
-  } else {
-    OnContentAllowed(ContentSettingsType::COOKIES);
-  }
-
-  MaybeUpdateParent(&PageSpecificContentSettings::OnCookiesAccessed, details,
-                    originating_page);
-
-  AccessDetails access_details{
-      SiteDataType::kCookies,
-      details.type == network::mojom::CookieAccessDetails::Type::kChange
-          ? AccessType::kWrite
-          : AccessType::kRead,
-      details.url, details.blocked_by_policy, originating_page->IsPrimary()};
-
-  MaybeNotifySiteDataObservers(access_details);
-}
-
-void PageSpecificContentSettings::OnServiceWorkerAccessed(
-    const GURL& scope,
-    const blink::StorageKey& storage_key,
-    content::AllowServiceWorkerResult allowed_result,
-    content::Page* originating_page) {
-  DCHECK(scope.is_valid());
-  originating_page = originating_page ? originating_page : &page();
-  auto& model = allowed_result ? allowed_browsing_data_model_
-                               : blocked_browsing_data_model_;
-  // The size isn't relevant here and won't be displayed in the UI.
-  model->AddBrowsingData(storage_key,
-                         BrowsingDataModel::StorageType::kQuotaStorage,
-                         /*storage_size=*/0);
-
-  if (allowed_result.javascript_blocked_by_policy()) {
-    OnContentBlocked(ContentSettingsType::JAVASCRIPT);
-  } else {
-    OnContentAllowed(ContentSettingsType::JAVASCRIPT);
-  }
-  if (allowed_result.cookies_blocked_by_policy()) {
-    OnContentBlocked(ContentSettingsType::COOKIES);
-  } else {
-    OnContentAllowed(ContentSettingsType::COOKIES);
-  }
-
-  MaybeUpdateParent(&PageSpecificContentSettings::OnServiceWorkerAccessed,
-                    scope, storage_key, allowed_result, originating_page);
-}
-
-void PageSpecificContentSettings::OnInterestGroupJoined(
-    const url::Origin& api_origin,
-    bool blocked_by_policy) {
-  if (blocked_by_policy) {
-    // TODO(crbug.com/40066162): Report the COOKIES content setting type as
-    // having been blocked when the UI is updated to better reflect site data.
-    blocked_interest_group_api_.push_back(api_origin);
-  } else {
-    allowed_interest_group_api_.push_back(api_origin);
-    OnContentAllowed(ContentSettingsType::COOKIES);
-  }
-
-  MaybeUpdateParent(&PageSpecificContentSettings::OnInterestGroupJoined,
-                    api_origin, blocked_by_policy);
-
-  // Joining an interest is by default modifying data so this is considered an
-  // `AccessType::kWrite`.
-  AccessDetails access_details{SiteDataType::kInterestGroup, AccessType::kWrite,
-                               api_origin.GetURL(), blocked_by_policy, false};
-  MaybeNotifySiteDataObservers(access_details);
-}
-
-void PageSpecificContentSettings::OnTopicAccessed(
-    const url::Origin& api_origin,
-    bool blocked_by_policy,
-    privacy_sandbox::CanonicalTopic topic) {
-  // TODO(crbug.com/40210776): Add URL and Topic to local_shared_objects?
-  accessed_topics_.insert(topic);
-  MaybeUpdateParent(&PageSpecificContentSettings::OnTopicAccessed, api_origin,
-                    blocked_by_policy, topic);
-}
-
-void PageSpecificContentSettings::OnBrowsingDataAccessed(
-    BrowsingDataModel::DataKey data_key,
-    BrowsingDataModel::StorageType storage_type,
-    bool blocked,
-    content::Page* originating_page) {
-  originating_page = originating_page ? originating_page : &page();
-  auto& model =
-      blocked ? blocked_browsing_data_model_ : allowed_browsing_data_model_;
-
-  // The size isn't relevant here and won't be displayed in the UI.
-  model->AddBrowsingData(data_key, storage_type, /*storage_size=*/0);
-
-  if (blocked) {
-    // Reduce the set of items reported for block to things that are obviously
-    // related to cookies, as that is the icon that is displayed.
-    // TODO(crbug.com/40066162): When the COOKIES content setting Omnibox entry
-    // correctly reflects site data, reconsider limiting the types.
-    if (model->IsStorageTypeCookieLike(storage_type)) {
-      OnContentBlocked(ContentSettingsType::COOKIES);
-    }
-  } else {
-    OnContentAllowed(ContentSettingsType::COOKIES);
-  }
-  MaybeUpdateParent(&PageSpecificContentSettings::OnBrowsingDataAccessed,
-                    data_key, storage_type, blocked, originating_page);
-
-  // TODO(njeunje): Look into populating an actual url for this access details.
-  // Could be obtained from the `data_key`.
-  GURL accessing_url =
-      std::holds_alternative<blink::StorageKey>(data_key)
-          ? std::get<blink::StorageKey>(data_key).origin().GetURL()
-          : GURL();
-
-  // Session storage uses a different DataKey than other storage types.
-  if (storage_type == BrowsingDataModel::StorageType::kSessionStorage) {
-    accessing_url = std::get<content::SessionStorageUsageInfo>(data_key)
-                        .storage_key.origin()
-                        .GetURL();
-  }
-
-  AccessDetails access_details{SiteDataType::kStorage, AccessType::kUnknown,
-                               accessing_url, blocked,
-                               originating_page->IsPrimary()};
-  MaybeNotifySiteDataObservers(access_details);
-}
-
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
 void PageSpecificContentSettings::OnProtectedMediaIdentifierPermissionSet(
     const GURL& requesting_origin,
@@ -1204,12 +686,6 @@ void PageSpecificContentSettings::ClearPopupsBlocked() {
 
 void PageSpecificContentSettings::OnAudioBlocked() {
   OnContentBlocked(ContentSettingsType::SOUND);
-}
-
-void PageSpecificContentSettings::IncrementStatefulBounceCount() {
-  stateful_bounce_count_++;
-  WebContentsHandler::FromWebContents(GetWebContents())
-      ->NotifyStatefulBounceObservers();
 }
 
 void PageSpecificContentSettings::OnContentSettingChanged(
@@ -1356,29 +832,6 @@ bool PageSpecificContentSettings::HasContentSettingChangedViaPageInfo(
          content_settings_changed_via_page_info_.end();
 }
 
-bool PageSpecificContentSettings::HasAccessedTopics() const {
-  return !GetAccessedTopics().empty();
-}
-
-std::vector<privacy_sandbox::CanonicalTopic>
-PageSpecificContentSettings::GetAccessedTopics() const {
-  if (accessed_topics_.empty() &&
-      privacy_sandbox::kPrivacySandboxSettings4ShowSampleDataForTesting.Get() &&
-      page().GetMainDocument().GetLastCommittedURL().GetHost() ==
-          "example.com") {
-    // TODO(crbug.com/40210776): Remove sample topic when API is ready.
-    return {privacy_sandbox::CanonicalTopic(browsing_topics::Topic(3),
-                                            kTopicsAPISampleDataTaxonomy),
-            privacy_sandbox::CanonicalTopic(browsing_topics::Topic(4),
-                                            kTopicsAPISampleDataTaxonomy)};
-  }
-  return {accessed_topics_.begin(), accessed_topics_.end()};
-}
-
-bool PageSpecificContentSettings::HasJoinedUserToInterestGroup() const {
-  return !allowed_interest_group_api_.empty();
-}
-
 bool PageSpecificContentSettings::IsPagePrerendering() const {
   // We consider the Page to be prerendering iff
   // |updates_queued_during_prerender_| is non null. Note, the page already may
@@ -1398,14 +851,6 @@ void PageSpecificContentSettings::OnPrerenderingPageActivation() {
   for (auto& delegate_update :
        updates_queued_during_prerender_->delegate_updates) {
     std::move(delegate_update).Run();
-  }
-
-  if (updates_queued_during_prerender_->site_data_accessed) {
-    // TODO(crbug.com/40269100): Re-attribute the
-    // `access_details.is_from_primary_page`.
-    WebContentsHandler::FromWebContents(GetWebContents())
-        ->NotifySiteDataObservers(
-            updates_queued_during_prerender_->access_details);
   }
 
   updates_queued_during_prerender_.reset();
@@ -1619,19 +1064,6 @@ void PageSpecificContentSettings::ResetMediaBlockedState(
 
 void PageSpecificContentSettings::OnRegisteredForAutoPictureInPictureChanged() {
   MaybeUpdateLocationBar();
-}
-
-void PageSpecificContentSettings::MaybeNotifySiteDataObservers(
-    const AccessDetails& access_details) {
-  if (IsEmbeddedPage())
-    return;
-  if (IsPagePrerendering()) {
-    updates_queued_during_prerender_->site_data_accessed = true;
-    updates_queued_during_prerender_->access_details = access_details;
-    return;
-  }
-  WebContentsHandler::FromWebContents(GetWebContents())
-      ->NotifySiteDataObservers(access_details);
 }
 
 void PageSpecificContentSettings::MaybeUpdateLocationBar() {

@@ -41,7 +41,6 @@ static_library("safe_browsing") {
     "//components/language/core/browser",
     "//components/no_state_prefetch/browser",
     "//components/no_state_prefetch/common",
-    "//components/page_info",
     "//components/pref_registry",
     "//components/resources:components_resources_grit",
     "//components/safe_browsing:buildflags",

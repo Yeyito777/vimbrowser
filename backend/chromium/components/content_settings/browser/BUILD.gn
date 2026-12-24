@@ -11,14 +11,11 @@ source_set("browser") {
   ]
   deps = [
     "//base",
-    "//components/browsing_data/content",
-    "//components/browsing_data/core",
     "//components/content_settings/common:mojom",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/browser:cookie_settings",
     "//components/content_settings/core/common",
     "//components/prefs",
-    "//components/privacy_sandbox",
     "//components/security_state/core",
     "//components/url_formatter",
     "//content/public/browser",

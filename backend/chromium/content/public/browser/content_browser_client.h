@@ -221,7 +221,6 @@ class BrowserMainParts;
 class BrowserURLHandler;
 class ClientCertificateDelegate;
 class DevToolsManagerDelegate;
-class BtmService;
 class FontAccessDelegate;
 class HidDelegate;
 class IdentityRequestDialogController;
@@ -2740,12 +2739,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // BTM will be enabled in browser contexts for which this returns true. The
   // default implementation returns true for all contexts.
   virtual bool ShouldEnableBtm(BrowserContext* browser_context);
-
-  // Called once for each BtmService instance when it's created.
-  // BtmService::Get() is guaranteed to return the given instance if called
-  // i.e., BtmService::Get(browser_context) == btm_service.
-  virtual void OnBtmServiceCreated(BrowserContext* browser_context,
-                                   BtmService* btm_service) {}
 
   // The default value returned by ContentBrowserClient::GetBtmRemoveMask().
   // This should contain everything known to //content that can be deleted by

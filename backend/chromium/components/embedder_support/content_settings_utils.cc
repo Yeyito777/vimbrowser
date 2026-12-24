@@ -5,8 +5,8 @@
 #include "components/embedder_support/content_settings_utils.h"
 
 #include "base/feature_list.h"
-#include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
+#include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
@@ -16,13 +16,11 @@
 #include "net/cookies/cookie_setting_override.h"
 #include "net/cookies/cookie_util.h"
 #include "net/cookies/site_for_cookies.h"
+#include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
 namespace embedder_support {
-
-using StorageType =
-    content_settings::mojom::ContentSettingsManager::StorageType;
 
 namespace {
 
@@ -41,9 +39,7 @@ bool PartitionedStorageByDefaultAllowed(
 }
 
 bool AllowWorkerStorageAccess(
-    StorageType storage_type,
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key) {
   // TODO(crbug.com/40247160): Consider whether the following check should
@@ -66,15 +62,6 @@ bool AllowWorkerStorageAccess(
   // developers test their site.
   if (!allow && net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
     allow = true;
-  }
-
-  for (const auto& it : render_frames) {
-    auto* rfh = content::RenderFrameHost::FromID(it);
-    if (!rfh) {
-      continue;
-    }
-    content_settings::PageSpecificContentSettings::StorageAccessed(
-        storage_type, it, rfh->GetStorageKey(), !allow);
   }
 
   return allow;
@@ -148,11 +135,7 @@ bool AllowSharedWorker(
     const GURL& worker_url,
     const net::SiteForCookies& site_for_cookies,
     const std::optional<url::Origin>& top_frame_origin,
-    const std::string& name,
     const blink::StorageKey& storage_key,
-    const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies,
-    int render_process_id,
-    int render_frame_id,
     const content_settings::CookieSettings* cookie_settings) {
   content_settings::CookieSettingsBase::CookieSettingWithMetadata
       cookie_settings_metadata;
@@ -186,45 +169,35 @@ bool AllowSharedWorker(
     allow = true;
   }
 
-  content_settings::PageSpecificContentSettings::SharedWorkerAccessed(
-      render_process_id, render_frame_id, worker_url, name, storage_key,
-      same_site_cookies, !allow);
   return allow;
 }
 
 bool AllowWorkerFileSystem(
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key) {
-  return AllowWorkerStorageAccess(StorageType::FILE_SYSTEM, url, render_frames,
-                                  cookie_settings, storage_key);
+  return AllowWorkerStorageAccess(url, cookie_settings, storage_key);
 }
 
 bool AllowWorkerIndexedDB(
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key) {
-  return AllowWorkerStorageAccess(StorageType::INDEXED_DB, url, render_frames,
-                                  cookie_settings, storage_key);
+  return AllowWorkerStorageAccess(url, cookie_settings, storage_key);
 }
 
 bool AllowWorkerCacheStorage(
     const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key) {
-  return AllowWorkerStorageAccess(StorageType::CACHE, url, render_frames,
-                                  cookie_settings, storage_key);
+  return AllowWorkerStorageAccess(url, cookie_settings, storage_key);
 }
 
 bool AllowWorkerWebLocks(
     const GURL& url,
     const content_settings::CookieSettings* cookie_settings,
     const blink::StorageKey& storage_key) {
-  return AllowWorkerStorageAccess(StorageType::WEB_LOCKS, url, {},
-                                  cookie_settings, storage_key);
+  return AllowWorkerStorageAccess(url, cookie_settings, storage_key);
 }
 
 }  // namespace embedder_support

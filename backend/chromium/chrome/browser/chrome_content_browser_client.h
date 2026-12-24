@@ -74,7 +74,6 @@ class PopupNavigationDelegate;
 
 namespace content {
 class BrowserContext;
-class BtmService;
 class NavigationHandle;
 class RenderFrameHost;
 enum class SmsFetchFailureType;
@@ -333,13 +332,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                                  InterestGroupApiOperation operation,
                                  const url::Origin& top_frame_origin,
                                  const url::Origin& api_origin) override;
-  void OnAuctionComplete(
-      content::RenderFrameHost* render_frame_host,
-      std::optional<content::InterestGroupManager::InterestGroupDataKey>
-          winner_data_key,
-      bool is_server_auction,
-      bool is_on_device_auction,
-      content::AuctionResult result) override;
   bool IsAttributionReportingOperationAllowed(
       content::BrowserContext* browser_context,
       AttributionReportingOperation operation,
@@ -801,8 +793,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const GURL& navigation_url) override;
 
   bool ShouldEnableBtm(content::BrowserContext* browser_context) override;
-  void OnBtmServiceCreated(content::BrowserContext* browser_context,
-                           content::BtmService* dips_service) override;
   uint64_t GetBtmRemoveMask() override;
   bool ShouldBtmDeleteInteractionRecords(uint64_t remove_mask) override;
 
@@ -869,12 +859,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       base::CommandLine* to_command_line,
       const base::CommandLine& from_command_line,
       version_info::Channel channel);
-
-  void FileSystemAccessed(
-      const GURL& url,
-      const std::vector<content::GlobalRenderFrameHostId>& render_frames,
-      base::OnceCallback<void(bool)> callback,
-      bool allow);
 
   // Returns the existing UrlCheckerDelegate object if it is already created.
   // Otherwise, creates a new one and returns it. Updates the

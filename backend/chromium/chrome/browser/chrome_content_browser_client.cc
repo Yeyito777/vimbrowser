@@ -57,9 +57,7 @@
 #include "chrome/browser/browser_about_handler.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/browsing_data/chrome_browsing_data_model_delegate.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
-#include "chrome/browser/btm/stateful_bounce_counter.h"
 #include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/vimbrowser_host.h"
 #include "chrome/browser/chrome_content_browser_client_navigation_throttles.h"
@@ -1863,8 +1861,7 @@ bool ChromeContentBrowserClient::AllowSharedWorker(
       CookieSettingsFactory::GetForProfile(
           Profile::FromBrowserContext(context));
   return embedder_support::AllowSharedWorker(
-      worker_url, site_for_cookies, top_frame_origin, name, storage_key,
-      same_site_cookies, render_process_id, render_frame_id,
+      worker_url, site_for_cookies, top_frame_origin, storage_key,
       cookie_settings.get());
 }
 
@@ -1919,33 +1916,11 @@ void ChromeContentBrowserClient::AllowWorkerFileSystem(
     const std::vector<content::GlobalRenderFrameHostId>& render_frames,
     const blink::StorageKey& storage_key,
     base::OnceCallback<void(bool)> callback) {
-  // An empty list is passed for render_frames here since we manually notify
-  // PageSpecificContentSettings that the file system was accessed below.
   scoped_refptr<content_settings::CookieSettings> cookie_settings =
       CookieSettingsFactory::GetForProfile(
           Profile::FromBrowserContext(browser_context));
-  bool allow = embedder_support::AllowWorkerFileSystem(
-      url, {}, cookie_settings.get(), storage_key);
-  FileSystemAccessed(url, render_frames, std::move(callback), allow);
-}
-
-void ChromeContentBrowserClient::FileSystemAccessed(
-    const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
-    base::OnceCallback<void(bool)> callback,
-    bool allow) {
-  // Record access to file system for potential display in UI.
-  for (const auto& it : render_frames) {
-    auto* rfh = content::RenderFrameHost::FromID(it);
-    if (!rfh) {
-      continue;
-    }
-    content_settings::PageSpecificContentSettings::StorageAccessed(
-        content_settings::mojom::ContentSettingsManager::StorageType::
-            FILE_SYSTEM,
-        it, rfh->GetStorageKey(), !allow);
-  }
-  std::move(callback).Run(allow);
+  std::move(callback).Run(embedder_support::AllowWorkerFileSystem(
+      url, cookie_settings.get(), storage_key));
 }
 
 bool ChromeContentBrowserClient::AllowWorkerIndexedDB(
@@ -1957,7 +1932,7 @@ bool ChromeContentBrowserClient::AllowWorkerIndexedDB(
       CookieSettingsFactory::GetForProfile(
           Profile::FromBrowserContext(browser_context));
   return embedder_support::AllowWorkerIndexedDB(
-      url, render_frames, cookie_settings.get(), storage_key);
+      url, cookie_settings.get(), storage_key);
 }
 
 bool ChromeContentBrowserClient::AllowWorkerCacheStorage(
@@ -1969,7 +1944,7 @@ bool ChromeContentBrowserClient::AllowWorkerCacheStorage(
       CookieSettingsFactory::GetForProfile(
           Profile::FromBrowserContext(browser_context));
   return embedder_support::AllowWorkerCacheStorage(
-      url, render_frames, cookie_settings.get(), storage_key);
+      url, cookie_settings.get(), storage_key);
 }
 
 bool ChromeContentBrowserClient::AllowWorkerWebLocks(
@@ -2029,35 +2004,8 @@ bool ChromeContentBrowserClient::IsInterestGroupAPIAllowed(
       PrivacySandboxSettingsFactory::GetForProfile(profile);
   DCHECK(privacy_sandbox_settings);
 
-  bool allowed = privacy_sandbox_settings->IsFledgeAllowed(
+  return privacy_sandbox_settings->IsFledgeAllowed(
       top_frame_origin, api_origin, operation, render_frame_host);
-
-  if (operation == InterestGroupApiOperation::kJoin) {
-    content_settings::PageSpecificContentSettings::InterestGroupJoined(
-        render_frame_host, api_origin, !allowed);
-    content_settings::PageSpecificContentSettings::BrowsingDataAccessed(
-        render_frame_host,
-        content::InterestGroupManager::InterestGroupDataKey{api_origin,
-                                                            top_frame_origin},
-        BrowsingDataModel::StorageType::kInterestGroup, !allowed);
-  }
-
-  return allowed;
-}
-
-void ChromeContentBrowserClient::OnAuctionComplete(
-    content::RenderFrameHost* render_frame_host,
-    std::optional<content::InterestGroupManager::InterestGroupDataKey>
-        winner_data_key,
-    bool is_server_auction,
-    bool is_on_device_auction,
-    content::AuctionResult result) {
-  if (winner_data_key) {
-    content_settings::PageSpecificContentSettings::BrowsingDataAccessed(
-        render_frame_host, winner_data_key.value(),
-        BrowsingDataModel::StorageType::kInterestGroup,
-        /*blocked=*/false);
-  }
 }
 
 bool ChromeContentBrowserClient::IsAttributionReportingOperationAllowed(
@@ -2081,15 +2029,8 @@ bool ChromeContentBrowserClient::IsAttributionReportingOperationAllowed(
     case AttributionReportingOperation::kOsSource: {
       DCHECK(source_origin);
       DCHECK(reporting_origin);
-      bool allowed = privacy_sandbox_settings->IsAttributionReportingAllowed(
+      return privacy_sandbox_settings->IsAttributionReportingAllowed(
           *source_origin, *reporting_origin, rfh);
-      if (rfh) {
-        content_settings::PageSpecificContentSettings::BrowsingDataAccessed(
-            rfh, content::AttributionDataModel::DataKey(*reporting_origin),
-            BrowsingDataModel::StorageType::kAttributionReporting,
-            /*blocked=*/!allowed);
-      }
-      return allowed;
     }
     case AttributionReportingOperation::kSourceVerboseDebugReport:
     case AttributionReportingOperation::kSourceAggregatableDebugReport:
@@ -2102,15 +2043,8 @@ bool ChromeContentBrowserClient::IsAttributionReportingOperationAllowed(
     case AttributionReportingOperation::kOsTrigger: {
       DCHECK(destination_origin);
       DCHECK(reporting_origin);
-      bool allowed = privacy_sandbox_settings->IsAttributionReportingAllowed(
+      return privacy_sandbox_settings->IsAttributionReportingAllowed(
           *destination_origin, *reporting_origin, rfh);
-      if (rfh) {
-        content_settings::PageSpecificContentSettings::BrowsingDataAccessed(
-            rfh, content::AttributionDataModel::DataKey(*reporting_origin),
-            BrowsingDataModel::StorageType::kAttributionReporting,
-            /*blocked=*/!allowed);
-      }
-      return allowed;
     }
     case AttributionReportingOperation::kTriggerVerboseDebugReport:
     case AttributionReportingOperation::kTriggerAggregatableDebugReport:
@@ -3897,9 +3831,6 @@ void ChromeContentBrowserClient::GetMediaDeviceIDSalt(
   bool allowed = cookie_settings->IsFullCookieAccessAllowed(
       url, site_for_cookies, top_frame_origin, net::CookieSettingOverrides(),
       storage_key.ToCookiePartitionKey());
-  ChromeBrowsingDataModelDelegate::BrowsingDataAccessed(
-      rfh, storage_key,
-      ChromeBrowsingDataModelDelegate::StorageType::kMediaDeviceSalt, !allowed);
   media_device_salt::MediaDeviceSaltService* salt_service =
       MediaDeviceSaltServiceFactory::GetInstance()->GetForBrowserContext(
           browser_context);
@@ -4508,12 +4439,6 @@ bool ShouldBrowserContextEnableBtm(content::BrowserContext* browser_context) {
   CHECK(!result || result == profile)
       << "ApplyProfileSelection() returned a different profile";
   return result == profile;
-}
-
-void ChromeContentBrowserClient::OnBtmServiceCreated(
-    content::BrowserContext* browser_context,
-    content::BtmService* btm_service) {
-  btm::StatefulBounceCounter::CreateFor(btm_service);
 }
 
 static_assert(content::ContentBrowserClient::kDefaultBtmRemoveMask ==

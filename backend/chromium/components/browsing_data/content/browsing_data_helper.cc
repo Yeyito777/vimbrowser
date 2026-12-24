@@ -59,10 +59,6 @@ void OnClearedCookies(
   std::move(done).Run();
 }
 
-bool IsSameHost(const std::string& host, const std::string& top_frame_host) {
-  return host == top_frame_host;
-}
-
 }  // namespace
 
 bool IsWebScheme(const std::string& scheme) {
@@ -222,43 +218,6 @@ void RemoveFederatedSiteSettingsData(
   host_content_settings_map->ClearSettingsForOneTypeWithPredicate(
       ContentSettingsType::FEDERATED_IDENTITY_IDENTITY_PROVIDER_REGISTRATION,
       delete_begin, delete_end, pattern_predicate);
-}
-
-int GetUniqueHostCount(const BrowsingDataModel& browsing_data_model) {
-  std::set<BrowsingDataModel::DataOwner> unique_hosts;
-  for (auto entry : browsing_data_model) {
-    unique_hosts.insert(*entry.data_owner);
-  }
-
-  return unique_hosts.size();
-}
-
-int GetUniqueThirdPartyCookiesHostCount(
-    const GURL& top_frame_url,
-    const BrowsingDataModel& browsing_data_model) {
-  std::string top_frame_domain =
-      net::registry_controlled_domains::GetDomainAndRegistry(
-          top_frame_url,
-          net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-
-  std::set<BrowsingDataModel::DataOwner> unique_hosts;
-  for (auto entry : browsing_data_model) {
-    std::string host = BrowsingDataModel::GetHost(entry.data_owner.get());
-    if (entry.data_details->blocked_third_party ||
-        (top_frame_domain.empty() &&
-         !IsSameHost(host, top_frame_url.GetHost())) ||
-        (!top_frame_domain.empty() && !url::DomainIs(host, top_frame_domain))) {
-      for (auto storage_type : entry.data_details->storage_types) {
-        if (browsing_data_model.IsBlockedByThirdPartyCookieBlocking(
-                entry.data_key.get(), storage_type)) {
-          unique_hosts.insert(*entry.data_owner);
-          break;
-        }
-      }
-    }
-  }
-
-  return unique_hosts.size();
 }
 
 }  // namespace browsing_data

@@ -1,6 +1,4 @@
 include_rules = [
-  "+components/browsing_data/content",
-  "+components/browsing_data/core",
   "+components/security_state/core",
   "+components/services/storage/public/cpp",
   "+components/sync_preferences",
@@ -12,19 +10,9 @@ include_rules = [
   "+net/base/schemeful_site.h",
   "+net/cookies",
   "+third_party/blink/public",
-  "+components/privacy_sandbox",
-  "+components/site_engagement/content",
-  "+services/metrics/public",
-  "+components/strings",
-  "+components/vector_icons",
-  "+ui/base",
-  "+ui/gfx",
 ]
 
 specific_include_rules = {
-  "page_specific_content_settings_unittest.cc": [
-    "+net/shared_dictionary/shared_dictionary_isolation_key.h",
-  ],
   "content_settings_manager_impl.cc": [
     "+net/base/features.h",
   ],

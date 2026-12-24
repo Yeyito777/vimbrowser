@@ -201,7 +201,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser:font_pref",
     "//chrome/browser/background_sync",
     "//chrome/browser/bookmarks",
-    "//chrome/browser/btm",
     "//chrome/browser/client_hints",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/custom_handlers",

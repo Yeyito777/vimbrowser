@@ -366,8 +366,6 @@ BtmServiceImpl* BrowserContextImpl::GetBtmService() {
     }
     btm_service_ = std::make_unique<BtmServiceImpl>(
         base::PassKey<BrowserContextImpl>(), self_);
-    GetContentClient()->browser()->OnBtmServiceCreated(self_,
-                                                       btm_service_.get());
   }
 
   return btm_service_.get();

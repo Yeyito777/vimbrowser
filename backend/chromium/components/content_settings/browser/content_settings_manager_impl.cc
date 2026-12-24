@@ -27,38 +27,6 @@ using content_settings::PageSpecificContentSettings;
 
 namespace content_settings {
 namespace {
-using StorageType = mojom::ContentSettingsManager::StorageType;
-
-void NotifyStorageAccess(const content::GlobalRenderFrameHostToken& frame_token,
-                         StorageType storage_type,
-                         bool allowed) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  bool should_notify_pscs = ([storage_type]() {
-    switch (storage_type) {
-      case StorageType::LOCAL_STORAGE:
-      case StorageType::SESSION_STORAGE:
-      case StorageType::FILE_SYSTEM:
-      case StorageType::INDEXED_DB:
-      case StorageType::CACHE:
-        return true;
-      case StorageType::WEB_LOCKS:
-        // State not persisted, no need to record anything;
-        return false;
-    }
-  })();
-
-  auto* rfh = content::RenderFrameHost::FromFrameToken(frame_token);
-
-  if (!rfh) {
-    return;
-  }
-
-  if (should_notify_pscs) {
-    PageSpecificContentSettings::StorageAccessed(
-        storage_type, frame_token, rfh->GetStorageKey(), !allowed);
-  }
-}
-
 void OnContentBlockedOnUI(
     const content::GlobalRenderFrameHostToken& frame_token,
     ContentSettingsType type) {
@@ -160,12 +128,6 @@ void ContentSettingsManagerImpl::AllowStorageAccess(
     DCHECK(!callback);
     return;
   }
-
-  content::GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE, base::BindOnce(&NotifyStorageAccess,
-                                content::GlobalRenderFrameHostToken(
-                                    render_process_id_, frame_token),
-                                storage_type, allowed));
 
   std::move(callback).Run(allowed);
 }

@@ -10,7 +10,6 @@
 #include <string>
 
 #include "base/functional/callback.h"
-#include "components/browsing_data/content/browsing_data_model.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 
 class GURL;
@@ -91,12 +90,6 @@ void RemoveFederatedSiteSettingsData(
     const base::Time& delete_end,
     HostContentSettingsMap::PatternSourcePredicate pattern_predicate,
     HostContentSettingsMap* host_content_settings_map);
-
-int GetUniqueHostCount(const BrowsingDataModel& browsing_data_model);
-
-int GetUniqueThirdPartyCookiesHostCount(
-    const GURL& first_party_url,
-    const BrowsingDataModel& browsing_data_model);
 
 }  // namespace browsing_data
 
