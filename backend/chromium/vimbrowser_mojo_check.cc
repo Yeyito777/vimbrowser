@@ -46,6 +46,7 @@
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
+#include "mojo/public/cpp/system/functions.h"
 #include "mojo/public/cpp/system/message_pipe.h"
 #include "vimbrowser_tests/probe.test-mojom-shared-message-ids.h"
 #include "vimbrowser_tests/probe.test-mojom.h"
@@ -854,6 +855,58 @@ void CheckShapes() {
   accepts();
 }
 
+// Reports about an array say which element is wrong, or which size it needs.
+void CheckArrayReports() {
+  std::string report;
+  mojo::internal::SetIsValidationErrorLoggingSuppressedForTesting(true);
+  mojo::SetDefaultProcessErrorHandler(base::BindRepeating(
+      [](std::string* out, const std::string& error) { *out = error; },
+      base::Unretained(&report)));
+  Capture sent;
+  vimbrowser::mojom::ShapesProxy proxy(&sent);
+  // Changes one word, and then restores it.
+  auto check = [&](size_t index, uint32_t value, const std::string& expected) {
+    const uint32_t old = std::exchange(sent.words()[index], value);
+    report.clear();
+    CHECK(!mojo::internal::ValidateRequest(Shapes::Info_, &sent.last));
+    CHECK_EQ(report, "Validation failed for vimbrowser.mojom.Shapes [" +
+                         expected + "]");
+    sent.words()[index] = old;
+    CHECK(mojo::internal::ValidateRequest(Shapes::Info_, &sent.last));
+  };
+
+  mojo::PendingRemote<OneWay> peer;
+  auto receiver = peer.InitWithNewPipeAndPassReceiver();
+  proxy.Collect({"a", "b"}, {}, {}, {}, {Kind::kFirst, Kind::kSecond},
+                std::move(peer), mojo::NullRemote());
+  // The second name.
+  check(20, 0,
+        "VALIDATION_ERROR_UNEXPECTED_NULL_POINTER (null in array expecting "
+        "valid pointers: array size - 2; index - 1)");
+  // The kinds come last.
+  check(sent.words().size() - 3, 1,
+        "VALIDATION_ERROR_UNEXPECTED_ARRAY_HEADER (fixed-size array has wrong "
+        "number of elements: array size - 1; expected size - 2)");
+
+  std::vector<ValuePtr> values;
+  values.push_back(Value::NewNumber(3));
+  mojo::MessagePipe pipe;
+  std::vector<mojo::ScopedMessagePipeHandle> pipes;
+  pipes.push_back(std::move(pipe.handle0));
+  proxy.Require(std::move(values), std::move(pipes));
+  CHECK_EQ(sent.words().size(), 16u);
+  check(8, 0,
+        "VALIDATION_ERROR_UNEXPECTED_NULL_POINTER (null in array expecting "
+        "valid unions: array size - 1; index - 0)");
+  check(14, 0xFFFFFFFF,
+        "VALIDATION_ERROR_UNEXPECTED_INVALID_HANDLE (invalid handle or "
+        "interface ID in array expecting valid handles or interface IDs: "
+        "array size - 1; index - 0)");
+
+  mojo::SetDefaultProcessErrorHandler({});
+  mojo::internal::SetIsValidationErrorLoggingSuppressedForTesting(false);
+}
+
 class ShapesSink final : public Shapes {
  public:
   void Visit(uint32_t id,
@@ -897,6 +950,10 @@ class ShapesSink final : public Shapes {
 
   void Ping() override { ++calls; }
   void Finish(FinishCallback reply) override { std::move(reply).Run(); }
+  void Require(std::vector<ValuePtr> values,
+               std::vector<mojo::ScopedMessagePipeHandle> pipes) override {
+    CHECK(false);
+  }
 
   int calls = 0;
 };
@@ -947,6 +1004,7 @@ int main(int argc, char** argv) {
     CheckValidators();
     CheckBadMessages();
     CheckShapes();
+    CheckArrayReports();
     CheckShapesRoundTrip();
   }
   base::RunLoop().RunUntilIdle();

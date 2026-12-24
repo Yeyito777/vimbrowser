@@ -48,4 +48,5 @@ interface Shapes {
           pending_remote<OneWay> peer, pending_remote<OneWay>? other);
   Ping();
   Finish() => ();
+  Require(array<Value> values, array<handle<message_pipe>> pipes);
 };
