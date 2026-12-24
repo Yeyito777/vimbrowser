@@ -150,7 +150,6 @@ rtc_library("aec3") {
     "../../../rtc_base:race_checker",
     "../../../rtc_base:safe_minmax",
     "../../../rtc_base:swap_queue",
-    "../../../rtc_base/experiments:field_trial_parser",
     "../../../rtc_base/system:arch",
     "../../../system_wrappers:metrics",
     "../utility:cascaded_biquad_filter",

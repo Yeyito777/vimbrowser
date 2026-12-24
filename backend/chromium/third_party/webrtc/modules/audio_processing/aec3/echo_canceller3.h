@@ -23,7 +23,6 @@
 #include "api/audio/echo_control.h"
 #include "api/audio/neural_residual_echo_estimator.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/audio_processing/aec3/block.h"
 #include "modules/audio_processing/aec3/block_delay_buffer.h"
 #include "modules/audio_processing/aec3/block_framer.h"
@@ -39,12 +38,6 @@
 #include "rtc_base/thread_annotations.h"
 
 namespace webrtc {
-
-// Method for adjusting config parameter dependencies.
-// Only to be used externally to AEC3 for testing purposes.
-// TODO(webrtc:5298): Move this to a separate file.
-EchoCanceller3Config AdjustConfig(const EchoCanceller3Config& config,
-                                  const FieldTrialsView& field_trials);
 
 // Functor for verifying the invariance of the frames being put into the render
 // queue.
