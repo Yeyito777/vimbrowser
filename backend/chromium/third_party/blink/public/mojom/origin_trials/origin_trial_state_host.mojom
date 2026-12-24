@@ -38,13 +38,4 @@ interface OriginTrialStateHost {
   // security state.
   ApplyFeatureDiffForOriginTrial(map<blink.mojom.RuntimeFeature,
     blink.mojom.OriginTrialFeatureState> origin_trial_features);
-
-  // Enable the trial represented by the |token|, provided the token represents
-  // a persistent origin trial.
-  //
-  // The browser should validate |token| (in case the renderer is compromised).
-  //
-  // The |script_origins| is the list of scripts that could potentially
-  // have injected the token, to allow for third party token validation.
-  EnablePersistentTrial(string token, array<url.mojom.Origin> script_origins);
 };

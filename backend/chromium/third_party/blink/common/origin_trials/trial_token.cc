@@ -267,15 +267,6 @@ std::unique_ptr<TrialToken> TrialToken::Parse(const std::string& token_payload,
 }
 
 bool TrialToken::ValidateOrigin(const url::Origin& origin) const {
-  // TODO(crbug.com/1418906): Remove override for persistent origin trials.
-  // This override is currently in place to let sites enable persistent origin
-  // trials on behalf of services they make requests to, who do not have the
-  // option to enable the trial on their own.
-  if (is_third_party_ &&
-      origin_trials::IsTrialPersistentToNextResponse(feature_name_)) {
-    return true;
-  }
-
   // TODO(crbug.com/1227440): `OriginTrials::MatchesTokenOrigin()` is meant to
   // mirror the logic used in this method (below). Find a way to share/reuse
   // this logic. Otherwise, the logic could change in one place and not the
