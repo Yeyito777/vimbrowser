@@ -212,21 +212,6 @@ blink_python_runner("make_deprecation_info") {
   ]
 }
 
-rust_static_library("xml_ffi") {
-  allow_unsafe = true  # Needed for FFI that underpins the `cxx` crate.
-  crate_root = "xml/parser/xml_ffi.rs"
-  sources = [
-    "xml/parser/entities.rs",
-    crate_root,
-  ]
-  cxx_bindings = [ crate_root ]
-  deps = [
-    "//third_party/blink/renderer/platform/wtf",
-    "//third_party/rust/cxx/v1:lib",
-    "//third_party/rust/xml/v1:lib",
-  ]
-}
-
 # Layout and paint use the same document and layout declarations throughout.
 # Keep the rest of core independent of changes to LayoutObject.
 _rendering_sources = rebase_path(blink_core_sources_layout, "", "layout") +
@@ -402,7 +387,6 @@ component("core") {
   deps = [
     ":generate_eventhandler_names",
     ":make_deprecation_info",
-    ":xml_ffi",
     "//base",
     "//components/paint_preview/common",
     "//components/performance_manager/public/mojom:mojom_blink",
@@ -431,7 +415,6 @@ component("core") {
     "//third_party/blink/public/strings:generate_permission_element_strings_mono_grd",
     "//third_party/blink/public/strings:permission_element_generated_strings",
     "//third_party/blink/public/strings:permission_element_strings_grit",
-    "//third_party/rust/xml/v1:lib",
     "//tools/v8_context_snapshot:buildflags",
     "//ui/base/cursor/mojom:cursor_type_blink",
     "//ui/base/dragdrop/mojom:mojom_blink",
@@ -512,7 +495,6 @@ blink_core_sources("core_hot") {
 
   deps = [
     ":buildflags",
-    ":xml_ffi",
     "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/public:image_resources_grit",
     "//third_party/blink/public/strings",
