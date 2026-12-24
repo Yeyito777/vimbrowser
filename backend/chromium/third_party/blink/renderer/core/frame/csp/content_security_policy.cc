@@ -33,7 +33,6 @@
 
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/content_security_policy.mojom-blink.h"
@@ -172,10 +171,6 @@ bool AllowOpaqueFencedFrames(
   return false;
 }
 
-const char kWarningMessageForSyntheticResponse[] =
-    " Since the synthetic response is enabled on this page, scripts are "
-    "blocked until the new Content Security Policy is added via the <meta> "
-    "tag.";
 }  // namespace
 
 // https://www.w3.org/TR/CSP3/#strip-url-for-use-in-reports
@@ -439,17 +434,6 @@ void ContentSecurityPolicy::ComputeInternalStateForParsedPolicy(
       case CSPDirectiveName::Unknown:
         NOTREACHED();
     }
-
-    // If `disallow_script_for_synthetic_response_` is true, that means the
-    // synthetic response is used, and the script policy is enforced. This
-    // enforcement is completed if the new policy is added via meta tag.
-    if (disallow_script_for_synthetic_response_ &&
-        csp.header->source == ContentSecurityPolicySource::kMeta) {
-      disallow_script_for_synthetic_response_ = false;
-      base::UmaHistogramCounts100(
-          kSyntheticResponseBlockedResourceCountHistogramName,
-          blocked_count_for_synthetic_response_);
-    }
   }
 }
 
@@ -485,37 +469,6 @@ bool ContentSecurityPolicy::AllowInline(
   const bool is_script = IsScriptInlineType(inline_type);
   if (!is_script && override_inline_style_allowed_) {
     return true;
-  }
-
-  // If `disallow_script_for_synthetic_response_` is true, it always returns
-  // false for scripts that are likely covered by `script-src`.
-  if (disallow_script_for_synthetic_response_) {
-    String message;
-    switch (inline_type) {
-      case ContentSecurityPolicy::InlineType::kNavigation:
-        message = "run the JavaScript URL.";
-        break;
-      case ContentSecurityPolicy::InlineType::kScriptSpeculationRules:
-        message = "apply inline speculation rules.";
-        break;
-      case ContentSecurityPolicy::InlineType::kScriptAttribute:
-        message = "execute inline event handler.";
-        break;
-      case ContentSecurityPolicy::InlineType::kScript:
-        message = "execute inline script.";
-        break;
-      default:
-        break;
-    }
-    if (!message.empty()) {
-      blocked_count_for_synthetic_response_++;
-      base::UmaHistogramEnumeration(
-          kSyntheticResponseBlockedInlineResourceTypeHistogramName,
-          inline_type);
-      LogToConsole(StrCat(
-          {"Refused to ", message, kWarningMessageForSyntheticResponse}));
-      return false;
-    }
   }
 
   Vector<network::IntegrityMetadata> csp_hash_values;
@@ -854,23 +807,6 @@ bool ContentSecurityPolicy::AllowFromSource(
     area = SchemeRegistry::kPolicyAreaImage;
   else if (type == CSPDirectiveName::StyleSrcElem)
     area = SchemeRegistry::kPolicyAreaStyle;
-
-  if (disallow_script_for_synthetic_response_) {
-    SyntheticResponseBlockedSrcType blocked_src_type =
-        type == CSPDirectiveName::ScriptSrcElem
-            ? SyntheticResponseBlockedSrcType::kScriptSrcElm
-        : type == CSPDirectiveName::WorkerSrc
-            ? SyntheticResponseBlockedSrcType::kWorkerSrc
-            : SyntheticResponseBlockedSrcType::kUnspecified;
-    if (blocked_src_type != SyntheticResponseBlockedSrcType::kUnspecified) {
-      blocked_count_for_synthetic_response_++;
-      base::UmaHistogramEnumeration(
-          kSyntheticResponseBlockedSrcTypeHistogramName, blocked_src_type);
-      LogToConsole(StrCat({"The script from ", url.GetString(), " was blocked.",
-                           kWarningMessageForSyntheticResponse}));
-    }
-    return false;
-  }
 
   if (ShouldBypassContentSecurityPolicy(url, area)) {
     if (type != CSPDirectiveName::ScriptSrcElem)

@@ -77,29 +77,6 @@ using network::mojom::blink::CSPDirectiveName;
 
 using CSPCheckResult = network::CSPCheckResult;
 
-inline constexpr char kSyntheticResponseBlockedResourceCountHistogramName[] =
-    "ServiceWorker.SyntheticResponse.BlockedResourceCount";
-inline constexpr char kSyntheticResponseBlockedSrcTypeHistogramName[] =
-    "ServiceWorker.SyntheticResponse.BlockedSrcType";
-inline constexpr char
-    kSyntheticResponseBlockedInlineResourceTypeHistogramName[] =
-        "ServiceWorker.SyntheticResponse.BlockedInlineResourceType";
-
-// The src type which is blocked due to the synthetic response. This is a subset
-// of `CSPDirectiveName`.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(SyntheticResponseBlockedSrcType)
-enum class SyntheticResponseBlockedSrcType {
-  kUnspecified = 0,
-  kScriptSrcElm = 1,
-  kWorkerSrc = 2,
-  kMaxValue = kWorkerSrc,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/service/enums.xml:SyntheticResponseBlockedSrcType)
-
 //  A delegate interface to implement violation reporting, support for some
 //  directives and other miscellaneous functionality.
 class CORE_EXPORT ContentSecurityPolicyDelegate : public GarbageCollectedMixin {
@@ -446,11 +423,6 @@ class CORE_EXPORT ContentSecurityPolicy final
 
   void Count(WebFeature) const {}
 
-  // Start the mode to disallow any script executions for synthetic response.
-  void DisallowScriptForSyntheticResponse() {
-    disallow_script_for_synthetic_response_ = true;
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(ContentSecurityPolicyTest, NonceInline);
   FRIEND_TEST_ALL_PREFIXES(ContentSecurityPolicyTest, NonceSinglePolicy);
@@ -527,12 +499,6 @@ class CORE_EXPORT ContentSecurityPolicy final
   bool supports_wasm_eval_ = false;
 
   bool enforces_strict_policy_{false};
-
-  // When this flag is set true, inline script, external script, and script
-  // attribute are blocked. This is a special mode for the synthetic response
-  // experiment.
-  bool disallow_script_for_synthetic_response_ = false;
-  size_t blocked_count_for_synthetic_response_ = 0;
 };
 
 }  // namespace blink
