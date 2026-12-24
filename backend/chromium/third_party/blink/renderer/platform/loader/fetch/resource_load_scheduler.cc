@@ -46,18 +46,6 @@ constexpr char kLimitForRendererSideResourceSchedulerName[] = "limit";
 constexpr char kTightMediumLimitForRendererSideResourceSchedulerName[] =
     "tight_medium_limit";
 
-// Represents a resource load circumstance, e.g. from main frame vs sub-frames,
-// or on throttled state vs on not-throttled state.
-// Used to report histograms. Do not reorder or insert new items.
-enum class ReportCircumstance {
-  kMainframeThrottled,
-  kMainframeNotThrottled,
-  kSubframeThrottled,
-  kSubframeNotThrottled,
-  // Append new items here.
-  kNumOfCircumstances,
-};
-
 uint32_t GetFieldTrialUint32Param(const char* trial_name,
                                   const char* parameter_name,
                                   uint32_t default_param) {

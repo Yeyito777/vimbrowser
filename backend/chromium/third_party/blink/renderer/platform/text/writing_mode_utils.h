@@ -200,35 +200,6 @@ class LogicalToLogical {
 };
 
 template <typename Value, typename Object>
-class LogicalToPhysicalGetter {
-  STACK_ALLOCATED();
-
- public:
-  using Getter = Value (Object::*)() const;
-  LogicalToPhysicalGetter(WritingDirectionMode writing_direction,
-                          const Object& object,
-                          Getter inline_start_getter,
-                          Getter inline_end_getter,
-                          Getter block_start_getter,
-                          Getter block_end_getter)
-      : object_(object),
-        converter_(writing_direction,
-                   inline_start_getter,
-                   inline_end_getter,
-                   block_start_getter,
-                   block_end_getter) {}
-
-  Value Left() const { return (object_.*converter_.Left())(); }
-  Value Right() const { return (object_.*converter_.Right())(); }
-  Value Top() const { return (object_.*converter_.Top())(); }
-  Value Bottom() const { return (object_.*converter_.Bottom())(); }
-
- private:
-  const Object& object_;
-  LogicalToPhysical<Getter> converter_;
-};
-
-template <typename Value, typename Object>
 class PhysicalToLogicalGetter {
   STACK_ALLOCATED();
 

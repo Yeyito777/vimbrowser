@@ -145,40 +145,6 @@ namespace {
 // When enabled, CSS media queries are supported in <source> elements.
 BASE_FEATURE(kVideoSourceMediaQuerySupport, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// This enum is used to record histograms. Do not reorder.
-enum class MediaControlsShow {
-  kAttribute = 0,
-  kFullscreen,
-  kNoScript,
-  kNotShown,
-  kDisabledSettings,
-  kUserExplicitlyEnabled,
-  kUserExplicitlyDisabled,
-  kMaxValue = kUserExplicitlyDisabled,
-};
-
-// The state of the HTMLMediaElement when ProgressEventTimerFired is invoked.
-// These values are histogrammed, so please only add values to the end.
-enum class ProgressEventTimerState {
-  // networkState is not NETWORK_LOADING.
-  kNotLoading,
-  // MediaShouldBeOpaque() is true.
-  kMediaShouldBeOpaque,
-  // "progress" event was scheduled.
-  kProgress,
-  // No progress. The "stalled" event was scheduled.
-  kStalled,
-  // No progress. No "stalled" event scheduled because a Media Source Attachment
-  // is used.
-  kHasMediaSourceAttachment,
-  // No progress. No "stalled" event scheduled because there was recent
-  // progress.
-  kRecentProgress,
-  // No progress. No "stalled" event scheduled because it was already scheduled.
-  kStalledEventAlreadyScheduled,
-  kMaxValue = kStalledEventAlreadyScheduled
-};
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class MediaPlaybackInterruptionType {

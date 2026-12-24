@@ -65,14 +65,6 @@ class BLINK_PLATFORM_EXPORT URLLoaderFactory {
   raw_ptr<base::WaitableEvent> terminate_sync_load_event_ = nullptr;
 };
 
-// A test version of the above factory interface, which supports cloning the
-// factory.
-class URLLoaderFactoryForTest : public URLLoaderFactory {
- public:
-  // Clones this factory.
-  virtual std::unique_ptr<URLLoaderFactoryForTest> Clone() = 0;
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_LOADER_FETCH_URL_LOADER_URL_LOADER_FACTORY_H_

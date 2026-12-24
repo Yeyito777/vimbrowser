@@ -18,20 +18,6 @@ namespace blink {
 class CORE_EXPORT TextFragmentAnchorMetrics final
     : public GarbageCollected<TextFragmentAnchorMetrics> {
  public:
-  // An enum to indicate which parameters were specified in the text fragment.
-  enum class TextFragmentAnchorParameters {
-    kUnknown = 0,
-    kExactText = 1,
-    kExactTextWithPrefix = 2,
-    kExactTextWithSuffix = 3,
-    kExactTextWithContext = 4,
-    kTextRange = 5,
-    kTextRangeWithPrefix = 6,
-    kTextRangeWithSuffix = 7,
-    kTextRangeWithContext = 8,
-    kMaxValue = kTextRangeWithContext,
-  };
-
   explicit TextFragmentAnchorMetrics(Document* document);
 
   void DidCreateAnchor(int selector_count);

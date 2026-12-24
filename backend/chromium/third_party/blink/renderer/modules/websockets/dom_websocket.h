@@ -197,14 +197,6 @@ class MODULES_EXPORT DOMWebSocket
     HeapDeque<Member<Event>> events_;
   };
 
-  enum class WebSocketSendType {
-    kString,
-    kArrayBuffer,
-    kArrayBufferView,
-    kBlob,
-    kMaxValue = kBlob,
-  };
-
   // This function is virtual for unittests.
   virtual WebSocketChannel* CreateChannel(ExecutionContext* context,
                                           WebSocketChannelClient* client) {

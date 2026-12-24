@@ -46,7 +46,6 @@
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_security_origin.h"
 #include "third_party/blink/public/platform/web_string.h"
-#include "third_party/blink/public/web/web_css_origin.h"
 #include "third_party/blink/public/web/web_draggable_region.h"
 #include "third_party/blink/public/web/web_node.h"
 #include "third_party/skia/include/core/SkColor.h"
@@ -68,7 +67,6 @@ class WebElement;
 class WebElementCollection;
 class WebLocalFrame;
 class WebURL;
-struct WebDistillabilityFeatures;
 
 using WebStyleSheetKey = WebString;
 

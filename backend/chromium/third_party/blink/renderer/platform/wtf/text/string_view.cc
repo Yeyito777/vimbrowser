@@ -22,28 +22,6 @@
 
 namespace blink {
 
-namespace {
-class StackStringViewAllocator {
- public:
-  explicit StackStringViewAllocator(
-      StringView::StackBackingStore& backing_store)
-      : backing_store_(backing_store) {}
-  using ResultStringType = StringView;
-
-  template <typename CharType>
-  StringView Alloc(wtf_size_t length, base::span<CharType>& buffer) {
-    buffer = backing_store_.Realloc<CharType>(length);
-    return StringView(buffer);
-  }
-
-  StringView CoerceOriginal(StringView string) { return string; }
-
- private:
-  StringView::StackBackingStore& backing_store_;
-};
-
-}  // namespace
-
 StringView::StringView(const UChar* chars)
     // SAFETY: It's safe if `chars` points to a NUL-terminated string.
     : StringView(UNSAFE_BUFFERS(
