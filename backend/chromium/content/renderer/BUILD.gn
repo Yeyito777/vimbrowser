@@ -196,7 +196,6 @@ target(link_target_type, "renderer") {
     "//components/discardable_memory/client",
     "//components/history/core/browser:features",
     "//components/input",
-    "//components/performance_manager/scenario_api",
     "//components/startup_metric_utils",
     "//components/url_formatter",
     "//components/viz/client",

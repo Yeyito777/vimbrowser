@@ -7,15 +7,12 @@
 #include <memory>
 
 #include "build/build_config.h"
-#include "components/performance_manager/decorators/frame_input_state_decorator.h"
 #include "components/performance_manager/decorators/frame_visibility_decorator.h"
 #include "components/performance_manager/decorators/page_load_tracker_decorator.h"
 #include "components/performance_manager/decorators/process_priority_aggregator.h"
 #include "components/performance_manager/graph/tracing_observer.h"
 #include "components/performance_manager/public/execution_context_priority/priority_voting_system.h"
 #include "components/performance_manager/public/graph/graph.h"
-#include "components/performance_manager/scenarios/input_scenario_observer.h"
-#include "components/performance_manager/scenarios/loading_scenario_observer.h"
 #include "components/performance_manager/v8_memory/v8_context_tracker.h"
 
 namespace performance_manager {
@@ -42,12 +39,6 @@ void GraphFeatures::ConfigureGraph(Graph* graph) const {
     Install<execution_context_priority::PriorityVotingSystem>(graph);
     Install<ProcessPriorityAggregator>(graph);
   }
-  if (flags_.performance_scenarios) {
-    Install<LoadingScenarioObserver>(graph);
-    Install<FrameInputStateDecorator>(graph);
-    Install<InputScenarioObserver>(graph);
-  }
-
   if (flags_.v8_context_tracker) {
     Install<v8_memory::V8ContextTracker>(graph);
   }

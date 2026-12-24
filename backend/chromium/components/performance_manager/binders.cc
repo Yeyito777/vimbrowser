@@ -15,8 +15,6 @@
 #include "components/performance_manager/performance_manager_tab_helper.h"
 #include "components/performance_manager/public/mojom/coordination_unit.mojom.h"
 #include "components/performance_manager/render_process_user_data.h"
-#include "content/public/browser/browser_child_process_host.h"
-#include "content/public/browser/child_process_data.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
@@ -43,32 +41,6 @@ void BindRenderProcessCoordinationUnit(
       std::move(receiver));
 }
 
-void BindChildProcessCoordinationUnit(
-    base::WeakPtr<ProcessNode> process_node,
-    mojo::PendingReceiver<mojom::ChildProcessCoordinationUnit> receiver) {
-  if (process_node) {
-    ProcessNodeImpl::FromNode(process_node.get())
-        ->BindChildProcessCoordinationUnit(std::move(receiver));
-  }
-}
-
-void BindChildProcessCoordinationUnitForRenderProcessHost(
-    content::ChildProcessId render_process_host_id,
-    mojo::PendingReceiver<mojom::ChildProcessCoordinationUnit> receiver) {
-  BindChildProcessCoordinationUnit(
-      PerformanceManagerImpl::GetProcessNodeForRenderProcessHostId(
-          render_process_host_id),
-      std::move(receiver));
-}
-
-void BindChildProcessCoordinationUnitForBrowserChildProcessHost(
-    content::BrowserChildProcessHost* host,
-    mojo::PendingReceiver<mojom::ChildProcessCoordinationUnit> receiver) {
-  BindChildProcessCoordinationUnit(
-      PerformanceManagerImpl::GetProcessNodeForBrowserChildProcessHost(host),
-      std::move(receiver));
-}
-
 void BindDocumentCoordinationUnit(
     content::RenderFrameHost* host,
     mojo::PendingReceiver<mojom::DocumentCoordinationUnit> receiver) {
@@ -92,16 +64,6 @@ void Binders::ExposeInterfacesToRendererProcess(
   registry->AddInterface(
       base::BindRepeating(&BindRenderProcessCoordinationUnit, host->GetID()),
       base::SequencedTaskRunner::GetCurrentDefault());
-  registry->AddInterface(
-      base::BindRepeating(&BindChildProcessCoordinationUnitForRenderProcessHost,
-                          host->GetID()),
-      base::SequencedTaskRunner::GetCurrentDefault());
-}
-
-void Binders::ExposeInterfacesToBrowserChildProcess(
-    mojo::BinderMapWithContext<content::BrowserChildProcessHost*>* map) {
-  map->Add<mojom::ChildProcessCoordinationUnit>(
-      &BindChildProcessCoordinationUnitForBrowserChildProcessHost);
 }
 
 void Binders::ExposeInterfacesToRenderFrame(

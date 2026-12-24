@@ -114,7 +114,6 @@ source_set("browser") {
     "//components/offline_pages/buildflags",
     "//components/offline_pages/core/request_header",
     "//components/payments/mojom",
-    "//components/performance_manager/scenario_api",
     "//components/persistent_cache",
     "//components/power_monitor",
     "//components/schema_org/common:mojom",

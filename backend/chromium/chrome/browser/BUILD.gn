@@ -1096,7 +1096,6 @@ static_library("browser") {
     "//components/pdf/common:constants",
     "//components/pdf/common:util",
     "//components/performance_manager",
-    "//components/performance_manager/scenario_api",
     "//components/permissions",
     "//components/permissions/prediction_service",
     "//components/permissions/prediction_service:prediction_service_messages_proto",

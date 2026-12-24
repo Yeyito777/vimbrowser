@@ -575,13 +575,6 @@ void ShellContentBrowserClient::ExposeInterfacesToRenderer(
       .ExposeInterfacesToRendererProcess(registry, render_process_host);
 }
 
-void ShellContentBrowserClient::ExposeInterfacesToChild(
-    mojo::BinderMapWithContext<content::BrowserChildProcessHost*>* map) {
-  PerformanceManagerRegistry::GetInstance()
-      ->GetBinders()
-      .ExposeInterfacesToBrowserChildProcess(map);
-}
-
 void ShellContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
     mojo::BinderMapWithContext<RenderFrameHost*>* map) {
   PerformanceManagerRegistry::GetInstance()

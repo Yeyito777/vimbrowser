@@ -25,8 +25,6 @@
 #include "components/performance_manager/public/mojom/coordination_unit.mojom.h"
 #include "components/performance_manager/public/mojom/v8_contexts.mojom.h"
 #include "components/performance_manager/public/render_process_host_proxy.h"
-#include "components/performance_manager/scenarios/loading_scenario_data.h"
-#include "components/performance_manager/scenarios/performance_scenario_data.h"
 #include "content/public/browser/background_tracing_manager.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -56,11 +54,8 @@ class ProcessNodeImpl
     : public PublicNodeImpl<ProcessNodeImpl, ProcessNode>,
       public TypedNodeBase<ProcessNodeImpl, ProcessNode, ProcessNodeObserver>,
       public mojom::ProcessCoordinationUnit,
-      public mojom::ChildProcessCoordinationUnit,
       public SupportsNodeInlineData<
           ProcessPriorityAggregatorData,
-          PerformanceScenarioData,
-          LoadingScenarioCounts,
           // Keep this last to avoid merge conflicts.
           NodeAttachedDataStorage> {
  public:
@@ -87,8 +82,6 @@ class ProcessNodeImpl
 
   void BindRenderProcessCoordinationUnit(
       mojo::PendingReceiver<mojom::ProcessCoordinationUnit> receiver);
-  void BindChildProcessCoordinationUnit(
-      mojo::PendingReceiver<mojom::ChildProcessCoordinationUnit> receiver);
 
   // mojom::ProcessCoordinationUnit implementation:
   void SetMainThreadTaskLoadIsLow(bool main_thread_task_load_is_low) override;
@@ -106,10 +99,6 @@ class ProcessNodeImpl
   void OnRemoteIframeDetached(
       const blink::LocalFrameToken& parent_frame_token,
       const blink::RemoteFrameToken& remote_frame_token) override;
-
-  // mojom::ChildProcessCoordinationUnit implementation:
-  void InitializeChildProcessCoordination(
-      InitializeChildProcessCoordinationCallback callback) override;
 
   // Partial ProcessNode implementation:
   content::ProcessType GetProcessType() const override;
@@ -182,10 +171,6 @@ class ProcessNodeImpl
 
   // Receiver for renderer-only messages.
   mojo::Receiver<mojom::ProcessCoordinationUnit> render_process_receiver_
-      GUARDED_BY_CONTEXT(sequence_checker_){this};
-
-  // Receiver for messages from all child processes.
-  mojo::Receiver<mojom::ChildProcessCoordinationUnit> child_process_receiver_
       GUARDED_BY_CONTEXT(sequence_checker_){this};
 
   base::ProcessId process_id_ GUARDED_BY_CONTEXT(sequence_checker_) =

@@ -16,7 +16,6 @@
 #include "components/performance_manager/embedder/graph_features.h"
 #include "components/performance_manager/embedder/performance_manager_lifetime.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
-#include "components/performance_manager/embedder/scoped_global_scenario_memory.h"
 #include "components/performance_manager/graph/policies/process_priority_policy.h"
 #include "components/performance_manager/public/decorators/page_load_tracker_decorator_helper.h"
 #include "components/performance_manager/public/features.h"
@@ -24,9 +23,7 @@
 #include "components/prefs/pref_service.h"
 
 ChromeBrowserMainExtraPartsPerformanceManager::
-    ChromeBrowserMainExtraPartsPerformanceManager()
-    : global_performance_scenario_memory_(
-          std::make_unique<performance_manager::ScopedGlobalScenarioMemory>()) {}
+    ChromeBrowserMainExtraPartsPerformanceManager() = default;
 
 ChromeBrowserMainExtraPartsPerformanceManager::
     ~ChromeBrowserMainExtraPartsPerformanceManager() = default;

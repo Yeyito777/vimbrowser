@@ -94,9 +94,6 @@ class ShellContentBrowserClient : public ContentBrowserClient {
       service_manager::BinderRegistry* registry,
       blink::AssociatedInterfaceRegistry* associated_registry,
       RenderProcessHost* render_process_host) override;
-  void ExposeInterfacesToChild(
-      mojo::BinderMapWithContext<content::BrowserChildProcessHost*>* map)
-      override;
   void RegisterBrowserInterfaceBindersForFrame(
       mojo::BinderMapWithContext<RenderFrameHost*>* map) override;
   void OpenURL(SiteInstance* site_instance,

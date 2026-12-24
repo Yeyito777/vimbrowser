@@ -11,8 +11,6 @@
 #include "components/performance_manager/performance_manager_impl.h"
 #include "components/performance_manager/performance_manager_registry_impl.h"
 #include "components/performance_manager/performance_manager_tab_helper.h"
-#include "content/public/browser/browser_child_process_host.h"
-#include "content/public/browser/child_process_data.h"
 #include "content/public/browser/render_process_host.h"
 
 namespace performance_manager {
@@ -90,15 +88,6 @@ PerformanceManager::GetProcessNodeForRenderProcessHostId(
   if (!rph)
     return nullptr;
   return GetProcessNodeForRenderProcessHost(rph);
-}
-
-// static
-base::WeakPtr<ProcessNode>
-PerformanceManager::GetProcessNodeForBrowserChildProcessHost(
-    content::BrowserChildProcessHost* bcph) {
-  DCHECK(bcph);
-  return GetProcessNodeForBrowserChildProcessHostId(
-      BrowserChildProcessHostId(bcph->GetData().id));
 }
 
 // static
