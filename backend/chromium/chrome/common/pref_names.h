@@ -18,7 +18,6 @@
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 
 namespace prefs {
 
@@ -113,11 +112,6 @@ inline constexpr char kURLsToRestoreOnStartup[] = "session.startup_urls";
 
 // Boolean that is true when user feedback to Google is allowed.
 inline constexpr char kUserFeedbackAllowed[] = "feedback_allowed";
-
-#if BUILDFLAG(ENABLE_RLZ)
-// Integer. RLZ ping delay in seconds.
-inline constexpr char kRlzPingDelaySeconds[] = "rlz_ping_delay";
-#endif  // BUILDFLAG(ENABLE_RLZ)
 
 
 // The default character encoding to assume for a web page in the
