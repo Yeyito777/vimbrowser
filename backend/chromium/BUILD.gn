@@ -23,12 +23,22 @@ group("vimbrowser") {
 group("vimbrowser_checks") {
   testonly = true
   deps = [
+    ":vimbrowser_crl_storage_check",
     ":vimbrowser_mojo_check",
     ":vimbrowser_prefs_check",
   ]
   if (is_linux) {
     deps += [ ":vimbrowser_stack_check" ]
   }
+}
+
+executable("vimbrowser_crl_storage_check") {
+  testonly = true
+  sources = [ "vimbrowser_crl_storage_check.cc" ]
+  deps = [
+    "//base",
+    "//net",
+  ]
 }
 
 if (is_linux) {
