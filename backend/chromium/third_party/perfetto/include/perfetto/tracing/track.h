@@ -520,7 +520,6 @@ class PERFETTO_EXPORT_COMPONENT TrackRegistry {
 
   static void InitializeInstance(
       std::optional<uint64_t> process_uuid = std::nullopt);
-  static void ResetForTesting();
   static uint64_t ComputeProcessUuid();
   static TrackRegistry* Get() { return instance_; }
 

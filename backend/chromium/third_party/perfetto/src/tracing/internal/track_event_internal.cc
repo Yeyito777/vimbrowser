@@ -171,11 +171,6 @@ std::vector<const TrackEventCategoryRegistry*> TrackEventInternal::AddRegistry(
   return registries_;
 }
 
-void TrackEventInternal::ResetRegistriesForTesting() {
-  std::unique_lock<std::mutex> lock(mu_);
-  registries_.clear();
-}
-
 // static
 bool TrackEventInternal::Initialize(
     const std::vector<const TrackEventCategoryRegistry*> registries,

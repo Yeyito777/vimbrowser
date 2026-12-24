@@ -95,13 +95,6 @@ class ProducerEndpoint : public perfetto::ProducerEndpoint,
     producer_host_->UpdateDataSource(descriptor);
   }
 
-  void UnregisterDataSource(const std::string& name) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    // TODO(skyostil): Implement data source unregistering. Data sources are
-    // currently only unregistered in tests, and because the tracing service is
-    // also torn down at the same time, we can ignore unregistrations here.
-  }
-
   void RegisterTraceWriter(uint32_t writer_id,
                            uint32_t target_buffer) override {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -194,18 +187,6 @@ class ProducerEndpoint : public perfetto::ProducerEndpoint,
     auto callback = std::move(it->second);
     ds_stop_callbacks_.erase(it);
     std::move(callback).Run();
-  }
-
-  void ActivateTriggers(const std::vector<std::string>&) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    // TODO(skyostil): Implement.
-    NOTREACHED();
-  }
-
-  void Sync(std::function<void()> callback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    // TODO(skyostil): Implement.
-    NOTREACHED();
   }
 
   // mojom::ProducerClient implementation.
@@ -432,16 +413,6 @@ class ConsumerEndpoint : public perfetto::ConsumerEndpoint,
     tokenizer_.reset();
   }
 
-  void Detach(const std::string& key) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    NOTREACHED() << "Detaching session not supported";
-  }
-
-  void Attach(const std::string& key) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    NOTREACHED() << "Attaching session not supported";
-  }
-
   void GetTraceStats() override {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     // Capturing |this| is safe, because the callback will be cancelled if the
@@ -480,30 +451,6 @@ class ConsumerEndpoint : public perfetto::ConsumerEndpoint,
              ~(perfetto::ObservableEvents::TYPE_DATA_SOURCES_INSTANCES |
                perfetto::ObservableEvents::TYPE_ALL_DATA_SOURCES_STARTED)));
     observed_events_mask_ = events_mask;
-  }
-
-  void QueryServiceState(QueryServiceStateArgs,
-                         QueryServiceStateCallback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    // TODO(skyostil): Implement service state querying.
-    NOTREACHED();
-  }
-
-  void QueryCapabilities(QueryCapabilitiesCallback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    // TODO(skyostil): Implement capability querying.
-    NOTREACHED();
-  }
-
-  void SaveTraceForBugreport(SaveTraceForBugreportCallback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    // Not implemented yet.
-    NOTREACHED();
-  }
-
-  void CloneSession(CloneSessionArgs) override {
-    // The browser's tracing service can't clone sessions.
-    consumer_->OnSessionCloned({.success = false, .error = "Not supported"});
   }
 
   // tracing::mojom::TracingSessionClient implementation:

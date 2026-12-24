@@ -16,13 +16,10 @@
 
 #include "src/tracing/service/tracing_service_endpoints_impl.h"
 #include "perfetto/base/task_runner.h"
-#include "perfetto/ext/base/metatrace.h"
 #include "perfetto/ext/base/string_view.h"
 #include "perfetto/ext/tracing/core/consumer.h"
 #include "perfetto/ext/tracing/core/producer.h"
 #include "perfetto/ext/tracing/core/trace_writer.h"
-#include "perfetto/tracing/core/tracing_service_capabilities.h"
-#include "perfetto/tracing/core/tracing_service_state.h"
 #include "src/tracing/core/shared_memory_arbiter_impl.h"
 #include "src/tracing/service/tracing_service_impl.h"
 #include "src/tracing/service/tracing_service_structs.h"
@@ -148,36 +145,6 @@ void ConsumerEndpointImpl::Flush(uint32_t timeout_ms,
     return;
   }
   service_->Flush(tracing_session_id_, timeout_ms, callback, flush_flags);
-}
-
-// Nothing reaches these: the consumers of this service come in through
-// ConsumerHost, whose Mojo interface has none of them.
-void ConsumerEndpointImpl::Detach(const std::string&) {
-  consumer_->OnDetach(false);
-}
-
-void ConsumerEndpointImpl::Attach(const std::string&) {
-  consumer_->OnAttach(false, TraceConfig());
-}
-
-void ConsumerEndpointImpl::QueryServiceState(
-    QueryServiceStateArgs,
-    QueryServiceStateCallback callback) {
-  callback(/*success=*/false, TracingServiceState());
-}
-
-void ConsumerEndpointImpl::QueryCapabilities(
-    QueryCapabilitiesCallback callback) {
-  callback(TracingServiceCapabilities());
-}
-
-void ConsumerEndpointImpl::SaveTraceForBugreport(
-    SaveTraceForBugreportCallback callback) {
-  callback(false, "Not supported");
-}
-
-void ConsumerEndpointImpl::CloneSession(CloneSessionArgs) {
-  consumer_->OnSessionCloned({false, "Not supported", {}, false});
 }
 
 void ConsumerEndpointImpl::GetTraceStats() {
@@ -315,11 +282,6 @@ void ProducerEndpointImpl::UpdateDataSource(const DataSourceDescriptor& desc) {
   service_->UpdateDataSource(id_, desc);
 }
 
-void ProducerEndpointImpl::UnregisterDataSource(const std::string& name) {
-  PERFETTO_DCHECK_THREAD(thread_checker_);
-  service_->UnregisterDataSource(id_, name);
-}
-
 void ProducerEndpointImpl::RegisterTraceWriter(uint32_t writer_id,
                                                uint32_t target_buffer) {
   PERFETTO_DCHECK_THREAD(thread_checker_);
@@ -336,10 +298,6 @@ void ProducerEndpointImpl::CommitData(const CommitDataRequest& req_untrusted,
                                       CommitDataCallback callback) {
   PERFETTO_DCHECK_THREAD(thread_checker_);
 
-  if (metatrace::IsEnabled(metatrace::TAG_TRACE_SERVICE)) {
-    PERFETTO_METATRACE_COUNTER(TAG_TRACE_SERVICE, TRACE_SERVICE_COMMIT_DATA,
-                               EncodeCommitDataRequest(id_, req_untrusted));
-  }
 
   if (!shared_memory_) {
     PERFETTO_DLOG(
@@ -451,11 +409,6 @@ size_t ProducerEndpointImpl::shared_buffer_page_size_kb() const {
   return shared_buffer_page_size_kb_;
 }
 
-void ProducerEndpointImpl::ActivateTriggers(const std::vector<std::string>&) {
-  // No session can have triggers: ConsumerHost's Mojo interface has no field
-  // for them.
-}
-
 void ProducerEndpointImpl::StopDataSource(DataSourceInstanceID ds_inst_id) {
   // TODO(primiano): When we'll support tearing down the SMB, at this point we
   // should send the Producer a TearDownTracing if all its data sources have
@@ -555,10 +508,6 @@ void ProducerEndpointImpl::ClearIncrementalState(
     base::StringView producer_name(name_);
     producer_->ClearIncrementalState(data_sources.data(), data_sources.size());
   });
-}
-
-void ProducerEndpointImpl::Sync(std::function<void()> callback) {
-  weak_runner_.task_runner()->PostTask(callback);
 }
 
 }  // namespace perfetto::tracing_service

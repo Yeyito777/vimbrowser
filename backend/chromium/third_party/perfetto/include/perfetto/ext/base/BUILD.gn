@@ -38,8 +38,6 @@ source_set("base") {
     "intrusive_list.h",
     "intrusive_tree.h",
     "lock_free_task_runner.h",
-    "metatrace.h",
-    "metatrace_events.h",
     "murmur_hash.h",
     "no_destructor.h",
     "paged_memory.h",

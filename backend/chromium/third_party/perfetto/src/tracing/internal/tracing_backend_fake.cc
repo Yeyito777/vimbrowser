@@ -51,7 +51,6 @@ class UnsupportedProducerEndpoint : public ProducerEndpoint {
 
   void RegisterDataSource(const DataSourceDescriptor&) override {}
   void UpdateDataSource(const DataSourceDescriptor&) override {}
-  void UnregisterDataSource(const std::string& /*name*/) override {}
 
   void RegisterTraceWriter(uint32_t /*writer_id*/,
                            uint32_t /*target_buffer*/) override {}
@@ -79,13 +78,6 @@ class UnsupportedProducerEndpoint : public ProducerEndpoint {
   void NotifyFlushComplete(FlushRequestID) override {}
   void NotifyDataSourceStarted(DataSourceInstanceID) override {}
   void NotifyDataSourceStopped(DataSourceInstanceID) override {}
-  void ActivateTriggers(const std::vector<std::string>&) override {}
-
-  void Sync(std::function<void()> callback) override {
-    if (connected_) {
-      callback();
-    }
-  }
 
  private:
   Producer* const producer_;
@@ -124,17 +116,8 @@ class UnsupportedConsumerEndpoint : public ConsumerEndpoint {
   void ReadBuffers() override {}
   void FreeBuffers() override {}
 
-  void Detach(const std::string& /*key*/) override {}
-  void Attach(const std::string& /*key*/) override {}
-
   void GetTraceStats() override {}
   void ObserveEvents(uint32_t /*events_mask*/) override {}
-  void QueryServiceState(QueryServiceStateArgs,
-                         QueryServiceStateCallback) override {}
-  void QueryCapabilities(QueryCapabilitiesCallback) override {}
-
-  void SaveTraceForBugreport(SaveTraceForBugreportCallback) override {}
-  void CloneSession(CloneSessionArgs) override {}
 
  private:
   Consumer* const consumer_;

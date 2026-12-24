@@ -45,8 +45,7 @@ class StartupTrackEventConfigObserver
 
   // perfetto::TrackEventSessionObserver implementation.
   void OnSetup(const perfetto::DataSourceBase::SetupArgs& args) override {
-    if (args.backend_type != perfetto::kCustomBackend ||
-        args.config->has_interceptor_config()) {
+    if (args.backend_type != perfetto::kCustomBackend) {
       return;
     }
     base::AutoLock lock(lock_);

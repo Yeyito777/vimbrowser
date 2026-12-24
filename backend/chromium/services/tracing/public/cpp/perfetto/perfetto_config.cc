@@ -208,8 +208,6 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
       buffer_config->set_fill_policy(
           perfetto::TraceConfig::BufferConfig::RING_BUFFER);
       break;
-    case base::trace_event::ECHO_TO_CONSOLE:
-      NOTREACHED();
   }
   auto* metadata_buffer_config = perfetto_config.add_buffers();
   metadata_buffer_config->set_size_kb(kMetadataBufferSize.InKiB());
@@ -232,7 +230,6 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
   stripped_config.SetProcessFilterConfig(
       base::trace_event::TraceConfig::ProcessFilterConfig());
   stripped_config.SetTraceBufferSizeInBytes(base::ByteSize(0));
-  stripped_config.SetTraceBufferSizeInEvents(0);
 
   AddDataSourceConfigs(&perfetto_config, chrome_config.process_filter_config(),
                        stripped_config, convert_to_legacy_json,

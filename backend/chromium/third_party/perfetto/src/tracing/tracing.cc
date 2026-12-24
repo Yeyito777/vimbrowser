@@ -51,12 +51,8 @@ void Tracing::InitializeInternal(const TracingInitArgs& args) {
     }
 
     if (args.use_monotonic_clock) {
-      PERFETTO_CHECK(!args.use_monotonic_raw_clock);
       internal::TrackEventInternal::SetClockId(
           protos::pbzero::BUILTIN_CLOCK_MONOTONIC);
-    } else if (args.use_monotonic_raw_clock) {
-      internal::TrackEventInternal::SetClockId(
-          protos::pbzero::BUILTIN_CLOCK_MONOTONIC_RAW);
     }
 
     if (args.disallow_merging_with_system_tracks) {
@@ -75,27 +71,6 @@ bool Tracing::IsInitialized() {
   return g_was_initialized;
 }
 
-// static
-void Tracing::Shutdown() {
-  std::unique_lock<std::mutex> lock(InitializedMutex());
-  if (!g_was_initialized)
-    return;
-  internal::TracingMuxerImpl::Shutdown();
-  g_was_initialized = false;
-}
-
-// static
-void Tracing::ResetForTesting() {
-  std::unique_lock<std::mutex> lock(InitializedMutex());
-  if (!g_was_initialized)
-    return;
-  base::SetLogMessageCallback(nullptr);
-  internal::TracingMuxerImpl::ResetForTesting();
-  internal::TrackRegistry::ResetForTesting();
-  internal::TrackEventDataSource::ResetForTesting();
-  g_was_initialized = false;
-}
-
 //  static
 std::unique_ptr<TracingSession> Tracing::NewTraceInternal(
     BackendType backend,
@@ -105,47 +80,14 @@ std::unique_ptr<TracingSession> Tracing::NewTraceInternal(
 }
 
 //  static
-std::unique_ptr<StartupTracingSession> Tracing::SetupStartupTracing(
+void Tracing::SetupStartupTracingBlocking(
     const TraceConfig& config,
     Tracing::SetupStartupTracingOpts opts) {
-  return static_cast<internal::TracingMuxerImpl*>(internal::TracingMuxer::Get())
-      ->CreateStartupTracingSession(config, std::move(opts));
-}
-
-//  static
-std::unique_ptr<StartupTracingSession> Tracing::SetupStartupTracingBlocking(
-    const TraceConfig& config,
-    Tracing::SetupStartupTracingOpts opts) {
-  return static_cast<internal::TracingMuxerImpl*>(internal::TracingMuxer::Get())
+  static_cast<internal::TracingMuxerImpl*>(internal::TracingMuxer::Get())
       ->CreateStartupTracingSessionBlocking(config, std::move(opts));
 }
 
-//  static
-void Tracing::ActivateTriggers(const std::vector<std::string>& triggers,
-                               uint32_t ttl_ms) {
-  internal::TracingMuxer::Get()->ActivateTriggers(triggers, ttl_ms);
-}
-
 TracingSession::~TracingSession() = default;
-
-void TracingSession::CloneTrace(CloneTraceArgs, CloneTraceCallback) {}
-
-// Can be called from any thread.
-bool TracingSession::FlushBlocking(uint32_t timeout_ms) {
-  std::atomic<bool> flush_result;
-  base::WaitableEvent flush_ack;
-
-  // The non blocking Flush() can be called on any thread. It does the PostTask
-  // internally.
-  Flush(
-      [&flush_ack, &flush_result](bool res) {
-        flush_result = res;
-        flush_ack.Notify();
-      },
-      timeout_ms);
-  flush_ack.Wait();
-  return flush_result;
-}
 
 std::vector<char> TracingSession::ReadTraceBlocking() {
   std::vector<char> raw_trace;
@@ -168,51 +110,5 @@ std::vector<char> TracingSession::ReadTraceBlocking() {
   }
   return raw_trace;
 }
-
-TracingSession::GetTraceStatsCallbackArgs
-TracingSession::GetTraceStatsBlocking() {
-  std::mutex mutex;
-  std::condition_variable cv;
-  GetTraceStatsCallbackArgs result;
-  bool stats_read = false;
-
-  GetTraceStats(
-      [&mutex, &result, &stats_read, &cv](GetTraceStatsCallbackArgs args) {
-        result = std::move(args);
-        std::unique_lock<std::mutex> lock(mutex);
-        stats_read = true;
-        cv.notify_one();
-      });
-
-  {
-    std::unique_lock<std::mutex> lock(mutex);
-    cv.wait(lock, [&stats_read] { return stats_read; });
-  }
-  return result;
-}
-
-TracingSession::QueryServiceStateCallbackArgs
-TracingSession::QueryServiceStateBlocking() {
-  std::mutex mutex;
-  std::condition_variable cv;
-  QueryServiceStateCallbackArgs result;
-  bool status_read = false;
-
-  QueryServiceState(
-      [&mutex, &result, &status_read, &cv](QueryServiceStateCallbackArgs args) {
-        result = std::move(args);
-        std::unique_lock<std::mutex> lock(mutex);
-        status_read = true;
-        cv.notify_one();
-      });
-
-  {
-    std::unique_lock<std::mutex> lock(mutex);
-    cv.wait(lock, [&status_read] { return status_read; });
-  }
-  return result;
-}
-
-StartupTracingSession::~StartupTracingSession() = default;
 
 }  // namespace perfetto

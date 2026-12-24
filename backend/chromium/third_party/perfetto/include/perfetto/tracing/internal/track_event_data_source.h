@@ -360,10 +360,6 @@ class PERFETTO_EXPORT_COMPONENT TrackEventDataSource
 
   const protos::gen::TrackEventConfig& GetConfig() const { return config_; }
 
-  static void ResetForTesting() {
-    TrackEventInternal::GetInstance().ResetRegistriesForTesting();
-  }
-
  private:
   // Config for the current tracing session.
   protos::gen::TrackEventConfig config_;

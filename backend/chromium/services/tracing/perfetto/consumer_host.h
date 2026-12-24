@@ -152,10 +152,6 @@ class ConsumerHost : public perfetto::Consumer, public mojom::ConsumerHost {
   void OnObservableEvents(const perfetto::ObservableEvents&) override;
   void OnTraceStats(bool success, const perfetto::TraceStats&) override;
 
-  // Unused in Chrome.
-  void OnDetach(bool success) override {}
-  void OnAttach(bool success, const perfetto::TraceConfig&) override {}
-
   TracingSession* tracing_session_for_testing() {
     return tracing_session_.get();
   }

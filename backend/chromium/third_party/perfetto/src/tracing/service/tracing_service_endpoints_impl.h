@@ -70,7 +70,6 @@ class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
   void Disconnect() override;
   void RegisterDataSource(const DataSourceDescriptor&) override;
   void UpdateDataSource(const DataSourceDescriptor&) override;
-  void UnregisterDataSource(const std::string& name) override;
   void RegisterTraceWriter(uint32_t writer_id, uint32_t target_buffer) override;
   void UnregisterTraceWriter(uint32_t writer_id) override;
   void CommitData(const CommitDataRequest&, CommitDataCallback) override;
@@ -87,8 +86,6 @@ class ProducerEndpointImpl : public TracingService::ProducerEndpoint {
   void NotifyDataSourceStopped(DataSourceInstanceID) override;
   SharedMemory* shared_memory() const override;
   size_t shared_buffer_page_size_kb() const override;
-  void ActivateTriggers(const std::vector<std::string>&) override;
-  void Sync(std::function<void()> callback) override;
 
   void OnTracingSetup();
   void SetupDataSource(DataSourceInstanceID, const DataSourceConfig&);
@@ -176,15 +173,8 @@ class ConsumerEndpointImpl : public TracingService::ConsumerEndpoint {
   void ReadBuffers() override;
   void FreeBuffers() override;
   void Flush(uint32_t timeout_ms, FlushCallback, FlushFlags) override;
-  void Detach(const std::string& key) override;
-  void Attach(const std::string& key) override;
   void GetTraceStats() override;
   void ObserveEvents(uint32_t enabled_event_types) override;
-  void QueryServiceState(QueryServiceStateArgs,
-                         QueryServiceStateCallback) override;
-  void QueryCapabilities(QueryCapabilitiesCallback) override;
-  void SaveTraceForBugreport(SaveTraceForBugreportCallback) override;
-  void CloneSession(CloneSessionArgs) override;
 
   // Will queue a task to notify the consumer about the state change.
   void OnDataSourceInstanceStateChange(const ProducerEndpointImpl&,
