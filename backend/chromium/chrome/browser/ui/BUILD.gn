@@ -291,7 +291,6 @@ static_library("ui") {
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
     "//components/safe_browsing/core/common/proto:csd_proto",
-    "//components/schema_org/common:improved_mojom",
     "//components/search",
     "//components/search_engines",
     "//components/security_interstitials/content:security_interstitial_page",
@@ -505,7 +504,6 @@ static_library("ui") {
     "//chrome/browser/first_party_sets",
     "//chrome/browser/lifetime:termination_notification",
     "//chrome/browser/privacy_sandbox:countries",
-    "//chrome/browser/privacy_sandbox/notice:notice_mojom",
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/tab_sharing:impl",
 
@@ -560,7 +558,6 @@ static_library("ui") {
     "//ui/color/dynamic_color",
     "//ui/events",
     "//ui/web_dialogs",
-    "//ui/webui/resources/js/browser_command:mojo_bindings",
   ]
 
   # Non-android public_deps for "ui" target.
@@ -927,7 +924,6 @@ static_library("ui") {
       "//components/content_settings/browser/ui",
       "//components/fullscreen_control",
       "//components/global_media_controls",
-      "//components/global_media_controls/public/mojom:device_service",
       "//components/history/core/browser",
       "//components/input",
       "//components/media_message_center",

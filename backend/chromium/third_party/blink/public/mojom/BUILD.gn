@@ -237,7 +237,6 @@ mojom("mojom_platform") {
     "//cc/mojom",
     "//components/content_settings/core/common:content_settings_types",
     "//components/content_settings/core/common:mojo_bindings",
-    "//components/digital_goods/mojom",
     "//components/payments/mojom",
     "//components/persistent_cache/mojom",
     "//components/schema_org/common:mojom",
