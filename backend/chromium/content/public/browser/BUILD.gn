@@ -184,7 +184,6 @@ source_set("browser_sources") {
     "isolated_context_util.h",
     "isolated_web_apps_policy.cc",
     "isolated_web_apps_policy.h",
-    "jank_monitor.h",
     "javascript_dialog_manager.cc",
     "javascript_dialog_manager.h",
     "k_anonymity_service_delegate.h",
@@ -311,7 +310,6 @@ source_set("browser_sources") {
     "renderer_preferences_util.h",
     "replaced_navigation_entry_data.h",
     "resource_coordinator_service.h",
-    "responsiveness_calculator_delegate.h",
     "restore_type.h",
     "runtime_feature_state/runtime_feature_state_document_data.cc",
     "runtime_feature_state/runtime_feature_state_document_data.h",
@@ -519,9 +517,6 @@ source_set("browser_sources") {
 
   if (is_mac) {
     sources += [
-      "native_event_processor_mac.h",
-      "native_event_processor_observer_mac.h",
-      "native_event_processor_observer_mac.mm",
       "remote_cocoa.h",
     ]
   }

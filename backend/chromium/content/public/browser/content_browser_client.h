@@ -232,7 +232,6 @@ class PrefetchServiceDelegate;
 class ProcessSelectionUserData;
 class RenderFrameHost;
 class RenderProcessHost;
-class ResponsivenessCalculatorDelegate;
 class SerialDelegate;
 class ServiceWorkerContext;
 class SiteInstance;
@@ -2634,11 +2633,6 @@ class CONTENT_EXPORT ContentBrowserClient {
 
   // Checks if the BeforeUnload Dialog event should be skipped.
   virtual bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh);
-
-  // Allows the embedder to return a delegate for the responsiveness calculator.
-  // The default implementation returns nullptr.
-  virtual std::unique_ptr<ResponsivenessCalculatorDelegate>
-  CreateResponsivenessCalculatorDelegate();
 
   // Callback will be called with either an error
   // (!=`FileSystemAccessStatus::kOk`) or a list of cloud file handles as

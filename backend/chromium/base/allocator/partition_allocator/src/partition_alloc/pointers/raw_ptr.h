@@ -72,9 +72,6 @@ class JobTaskSource;
 namespace base::test {
 struct RawPtrCountingImplForTest;
 }
-namespace content::responsiveness {
-class Calculator;
-}
 namespace v8 {
 class JobTask;
 }
@@ -196,7 +193,6 @@ struct IsSupportedType {
           // see crbug.com/1287151
           base::internal::DelayTimerBase,
           cc::Scheduler,
-          content::responsiveness::Calculator,
 
           // Performance-sensitive types identified via speedometer3; see
           // crbug.com/335556942

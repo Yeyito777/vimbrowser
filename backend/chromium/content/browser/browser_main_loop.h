@@ -85,9 +85,6 @@ class StartupTaskRunner;
 class TracingControllerImpl;
 struct MainFunctionParams;
 
-namespace responsiveness {
-class Watcher;
-}  // namespace responsiveness
 
 
 // Implements the main browser loop stages called from BrowserMainRunner.
@@ -336,7 +333,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   // END Members initialized in |PostCreateThreads()| --------------------------
 
   // Members initialized in |PreMainMessageLoopRun()| --------------------------
-  scoped_refptr<responsiveness::Watcher> responsiveness_watcher_;
   base::CallbackListSubscription idle_callback_subscription_;
 
   // Members not associated with a specific phase.

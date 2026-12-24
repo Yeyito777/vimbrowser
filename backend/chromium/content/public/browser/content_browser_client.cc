@@ -38,7 +38,6 @@
 #include "content/public/browser/prefetch_service_delegate.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/responsiveness_calculator_delegate.h"
 #include "content/public/browser/sms_fetcher.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
 #include "content/public/browser/web_contents.h"
@@ -1466,11 +1465,6 @@ bool ContentBrowserClient::ShouldUseFirstPartyStorageKey(
 bool ContentBrowserClient::ShouldSkipBeforeUnloadDialog(
     content::RenderFrameHost* rfh) {
   return false;
-}
-
-std::unique_ptr<ResponsivenessCalculatorDelegate>
-ContentBrowserClient::CreateResponsivenessCalculatorDelegate() {
-  return nullptr;
 }
 
 void ContentBrowserClient::GetCloudIdentifiers(

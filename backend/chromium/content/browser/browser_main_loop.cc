@@ -86,7 +86,6 @@
 #include "content/browser/renderer_host/media/media_stream_manager.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/browser/scheduler/browser_task_executor.h"
-#include "content/browser/scheduler/responsiveness/watcher.h"
 #include "content/browser/screenlock_monitor/screenlock_monitor.h"
 #include "content/browser/screenlock_monitor/screenlock_monitor_device_source.h"
 #include "content/browser/service_host/utility_process_host.h"
@@ -848,8 +847,6 @@ int BrowserMainLoop::PreMainMessageLoopRun() {
                       self->parts_->OnFirstIdle();
                     }
 
-                    self->responsiveness_watcher_->OnFirstIdle();
-
                     // Enable MessagePumpPhases metrics/tracing on-first-idle,
                     // not before as queuing time is not relevant before first
                     // idle.
@@ -869,12 +866,8 @@ int BrowserMainLoop::PreMainMessageLoopRun() {
 
 
   // If the UI thread blocks, the whole UI is unresponsive. Do not allow
-  // unresponsive tasks from the UI thread and instantiate a
-  // responsiveness::Watcher to catch jank induced by any unintentionally
-  // blocking tasks.
+  // unresponsive tasks from the UI thread.
   base::DisallowUnresponsiveTasks();
-  responsiveness_watcher_ = new responsiveness::Watcher;
-  responsiveness_watcher_->SetUp();
   return result_code_;
 }
 

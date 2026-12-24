@@ -5,22 +5,13 @@
 #include "content/shell/browser/shell_application_mac.h"
 
 #include "base/auto_reset.h"
-#include "base/observer_list.h"
-#include "content/public/browser/native_event_processor_mac.h"
-#include "content/public/browser/native_event_processor_observer_mac.h"
 #include "content/public/common/url_constants.h"
 #include "content/shell/browser/shell.h"
 #include "content/shell/browser/shell_browser_context.h"
 #include "content/shell/browser/shell_content_browser_client.h"
 #include "url/gurl.h"
 
-@interface ShellCrApplication () <NativeEventProcessor>
-@end
-
 @implementation ShellCrApplication {
-  base::ObserverList<content::NativeEventProcessorObserver>::Unchecked
-      _observers;
-
   BOOL _handlingSendEvent;
 }
 
@@ -31,8 +22,6 @@
 - (void)sendEvent:(NSEvent*)event {
   base::AutoReset<BOOL> scoper(&_handlingSendEvent, YES);
 
-  content::ScopedNotifyNativeEventProcessorObserver scopedObserverNotifier(
-      &_observers, event);
   [super sendEvent:event];
 }
 
@@ -45,16 +34,6 @@
       content::ShellContentBrowserClient::Get()->browser_context();
   content::Shell::CreateNewWindow(browserContext, GURL(url::kAboutBlankURL),
                                   nullptr, gfx::Size());
-}
-
-- (void)addNativeEventProcessorObserver:
-    (content::NativeEventProcessorObserver*)observer {
-  _observers.AddObserver(observer);
-}
-
-- (void)removeNativeEventProcessorObserver:
-    (content::NativeEventProcessorObserver*)observer {
-  _observers.RemoveObserver(observer);
 }
 
 @end
