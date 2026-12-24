@@ -37,8 +37,6 @@ class AXPlatformNodeDelegate;
 namespace views {
 
 class AtomicViewAXTreeManager;
-class AXAuraObjCache;
-class AXAuraObjWrapper;
 class AXVirtualView;
 class ScopedAccessibilityEventBlocker;
 class View;
@@ -80,11 +78,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   enum class State { kUninitialized, kInitializing, kInitialized };
 
   static std::unique_ptr<ViewAccessibility> Create(View* view);
-
-  // Returns whether the Views-sourced accessibility tree is enabled. This
-  // encodes platform policy: returns false on ChromeOS (which never uses the
-  // ViewsAX tree) and defers to the feature flag on other platforms.
-  static bool IsViewsAccessibilityTreeEnabled();
 
   ViewAccessibility(const ViewAccessibility&) = delete;
   ViewAccessibility& operator=(const ViewAccessibility&) = delete;
@@ -386,7 +379,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
       std::optional<std::u16string> old_tooltip_text = std::nullopt);
 
   void OnViewAddedToWidget();
-  void OnViewRemovedFromWidget();
 
   void SetPlaceholder(const std::string& placeholder);
 
@@ -522,21 +514,12 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   virtual Widget* GetWidget() const;
 
-  // Gets or creates a wrapper suitable for use with tree sources.
-  // Returns nullptr if the view is null or on platforms that don't use Aura.
-  virtual AXAuraObjWrapper* GetOrCreateWrapper(AXAuraObjCache* cache);
-
   // Returns the ViewAccessibility object associated with the parent view (or
   // virtual view). Returns nullptr if this is the root view or the parent is
   // not set yet.
   // TODO(crbug.com/40672441): Rename to GetParent once ViewsAX is completed and
   // AXVirtualView no longer needs to extend AXPlatformNodeDelegate.
   virtual ViewAccessibility* GetViewAccessibilityParent() const;
-
-  // Returns the ViewAccessibility object associated with the first ancestor
-  // view (or virtual view) that is not ignored. Returns nullptr if this is the
-  // root view or the parent is not set yet.
-  ViewAccessibility* GetUnignoredParent() const;
 
   //
   // Methods for managing virtual views.
@@ -787,16 +770,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   void SetBlockNotifyEvents(bool block);
 
   ui::AXAttributeChangedCallbacks* GetOrCreateAXAttributeChangedCallbacks();
-
-  // Called from OnViewAddedToWidget. Recursively calls
-  // OnVirtualViewAddedToWidget for all virtual children.
-  void OnVirtualViewAddedToWidget();
-
-  // Inverse of OnVirtualViewAddedToWidget. Called from OnViewRemovedFromWidget.
-  // Recursively calls OnVirtualViewRemovedFromWidget for all virtual children.
-  void OnVirtualViewRemovedFromWidget();
-
-  virtual void NotifyDataChanged();
 
   // Weak. Owns this.
   const raw_ptr<View> view_;

@@ -78,7 +78,6 @@
 #include "ui/gfx/scoped_canvas.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/views/accessibility/accessibility_paint_checks.h"
-#include "ui/views/accessibility/ax_update_notifier.h"
 #include "ui/views/accessibility/ax_virtual_view.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/actions/action_view_interface.h"
@@ -98,7 +97,6 @@
 #include "ui/views/view_observer.h"
 #include "ui/views/view_tracker.h"
 #include "ui/views/view_utils.h"
-#include "ui/views/views_features.h"
 #include "ui/views/views_switches.h"
 #include "ui/views/widget/tooltip_manager.h"
 #include "ui/views/widget/widget.h"
@@ -2905,9 +2903,7 @@ void View::TooltipTextChanged() {
 }
 
 void View::UpdateTooltipForFocus() {
-  if (base::FeatureList::IsEnabled(
-          ::views::features::kKeyboardAccessibleTooltipInViews) &&
-      !kShouldDisableKeyboardTooltipsForTesting) {
+  if (!kShouldDisableKeyboardTooltipsForTesting) {
     Widget* widget = GetWidget();
     if (widget && widget->GetTooltipManager()) {
       widget->GetTooltipManager()->UpdateTooltipForFocus(this);
@@ -2946,9 +2942,6 @@ int View::GetVerticalDragThreshold() {
 }
 
 PaintInfo::ScaleType View::GetPaintScaleType() const {
-  if (::features::IsPixelCanvasRecordingEnabled()) {
-    return PaintInfo::ScaleType::kScaleWithEdgeSnapping;
-  }
   return PaintInfo::ScaleType::kUniformScaling;
 }
 
@@ -3370,7 +3363,6 @@ void View::PropagateRemoveNotifications(View* old_parent,
 
   if (is_removed_from_widget) {
     RemovedFromWidget();
-    GetViewAccessibility().OnViewRemovedFromWidget();
     observers_.Notify(&ViewObserver::OnViewRemovedFromWidget, this);
   }
 }

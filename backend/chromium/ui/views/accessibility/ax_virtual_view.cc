@@ -25,7 +25,6 @@
 #include "ui/base/layout.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/gfx/geometry/rect_conversions.h"
-#include "ui/views/accessibility/ax_update_notifier.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/accessibility/view_ax_platform_node_delegate.h"
 #include "ui/views/view.h"
@@ -52,14 +51,8 @@ AXVirtualView* AXVirtualView::GetFromId(int32_t id) {
 
 AXVirtualView::AXVirtualView() : ViewAccessibility(nullptr) {
   GetIdMap()[ViewAccessibility::GetUniqueId()] = this;
-  // When AccessibilityTreeForViews is enabled, entries in the platform
-  // accessibility tree are created from the WidgetAXManager serialization
-  // of that virtual node. Avoid creating one here as that would be a
-  // duplicate.
-  if (!ViewAccessibility::IsViewsAccessibilityTreeEnabled()) {
-    ax_platform_node_ = ui::AXPlatformNode::Create(*this);
-    DCHECK(ax_platform_node_);
-  }
+  ax_platform_node_ = ui::AXPlatformNode::Create(*this);
+  DCHECK(ax_platform_node_);
   SetClassName(GetViewClassName());
 }
 
@@ -68,12 +61,6 @@ AXVirtualView::~AXVirtualView() {
   DCHECK(!parent_view_ || !virtual_parent_view_)
       << "Either |parent_view_| or |virtual_parent_view_| could be set but "
          "not both.";
-
-#if defined(USE_AURA)
-  if (ax_aura_obj_cache_) {
-    ax_aura_obj_cache_->Remove(this);
-  }
-#endif
 }
 
 void AXVirtualView::AddChildView(std::unique_ptr<AXVirtualView> view) {
@@ -106,8 +93,6 @@ void AXVirtualView::AddChildViewAt(std::unique_ptr<AXVirtualView> view,
   added_view->OnViewHasNewAncestor(
       /* ancestor_focusable */ data().HasState(ax::mojom::State::kFocusable) ||
       has_focusable_ancestor());
-
-  AXUpdateNotifier::Get()->NotifyChildAdded(added_view, this);
 
   if (owner_view) {
     owner_view->NotifyAccessibilityEventDeprecated(
@@ -186,8 +171,6 @@ std::unique_ptr<AXVirtualView> AXVirtualView::RemoveChildView(
         ax::mojom::Event::kChildrenChanged, true);
   }
 
-  AXUpdateNotifier::Get()->NotifyChildRemoved(child.get(), this);
-
   return child;
 }
 
@@ -223,9 +206,6 @@ const char* AXVirtualView::GetViewClassName() const {
 }
 
 gfx::NativeViewAccessible AXVirtualView::GetNativeObject() const {
-  if (ViewAccessibility::IsViewsAccessibilityTreeEnabled()) {
-    return ViewAccessibility::GetNativeObject();
-  }
   DCHECK(ax_platform_node_);
   return ax_platform_node_->GetNativeViewAccessible();
 }
@@ -283,13 +263,6 @@ void AXVirtualView::NotifyEvent(ax::mojom::Event event_type,
 
   // This is used on platforms that have a native accessibility API.
   ax_platform_node_->NotifyAccessibilityEvent(event_type);
-
-  // This is used on platforms that don't have a native accessibility API.
-  AXUpdateNotifier::Get()->NotifyVirtualViewEvent(this, event_type);
-}
-
-void AXVirtualView::NotifyDataChanged() {
-  AXUpdateNotifier::Get()->NotifyVirtualViewDataChanged(this);
 }
 
 // ui::AXPlatformNodeDelegate
@@ -529,16 +502,6 @@ bool AXVirtualView::HandleAccessibleActionInOwnerView(
   return GetOwnerView()->HandleAccessibleAction(forwarded_action_data);
 }
 
-void AXVirtualView::set_cache(AXAuraObjCache* cache) {
-#if defined(USE_AURA)
-  if (ax_aura_obj_cache_ && cache) {
-    ax_aura_obj_cache_->Remove(this);
-  }
-#endif
-
-  ax_aura_obj_cache_ = cache;
-}
-
 View* AXVirtualView::GetOwnerView() const {
   if (parent_view_) {
     return parent_view_->view();
@@ -557,14 +520,6 @@ ViewAXPlatformNodeDelegate* AXVirtualView::GetDelegate() const {
 #if BUILDFLAG(HAS_NATIVE_ACCESSIBILITY)
   return static_cast<ViewAXPlatformNodeDelegate*>(
       &GetOwnerView()->GetViewAccessibility());
-#else
-  return nullptr;
-#endif
-}
-
-AXAuraObjWrapper* AXVirtualView::GetOrCreateWrapper(AXAuraObjCache* cache) {
-#if defined(USE_AURA)
-  return cache->GetOrCreate(this);
 #else
   return nullptr;
 #endif
