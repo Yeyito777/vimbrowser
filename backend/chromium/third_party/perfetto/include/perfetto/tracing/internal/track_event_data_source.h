@@ -644,6 +644,9 @@ class TrackEvent {
   // - Zero or one custom timestamp,
   // - Arbitrary number of debug annotations.
   // - Zero or one lambda.
+  //
+  // The category and the name are passed by value: for nearly all trace points
+  // they are an index and a pointer, which then need no stack slots there.
 
   // Trace point which does not take a track or timestamp.
   template <typename CategoryType,
@@ -651,8 +654,8 @@ class TrackEvent {
             typename... Arguments>
   static void TraceForCategoryBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       Arguments&&... args) PERFETTO_NO_INLINE {
     TraceForCategoryImplNoTimestamp(instances, category, event_name, type,
@@ -673,8 +676,8 @@ class TrackEvent {
                 std::is_convertible<TrackType, Track>::value>::type>
   static void TraceForCategoryBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TrackType&& track,
       Arguments&&... args) PERFETTO_NO_INLINE {
@@ -692,8 +695,8 @@ class TrackEvent {
                 IsValidTimestamp<TimestampType>()>::type>
   static void TraceForCategoryBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TimestampType&& timestamp,
       Arguments&&... args) PERFETTO_NO_INLINE {
@@ -715,8 +718,8 @@ class TrackEvent {
                 IsValidTimestamp<TimestampType>()>::type>
   static void TraceForCategoryBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TrackType&& track,
       TimestampType&& timestamp,
@@ -731,7 +734,7 @@ class TrackEvent {
   template <typename CategoryType, typename EventNameType, typename ValueType>
   static void TraceForCategoryBody(
       uint32_t instances,
-      const CategoryType& category,
+      const CategoryType category,
       const EventNameType&,
       perfetto::protos::pbzero::TrackEvent::Type type,
       CounterTrack track,
@@ -750,7 +753,7 @@ class TrackEvent {
             typename ValueType>
   static void TraceForCategoryBody(
       uint32_t instances,
-      const CategoryType& category,
+      const CategoryType category,
       const EventNameType&,
       perfetto::protos::pbzero::TrackEvent::Type type,
       CounterTrack track,
@@ -801,8 +804,8 @@ class TrackEvent {
                 std::is_convertible<TrackType, Track>::value>::type>
   static void TraceForCategoryLegacyBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TrackType&& track,
       char phase,
@@ -828,8 +831,8 @@ class TrackEvent {
                 IsValidTimestamp<TimestampType>()>::type>
   static void TraceForCategoryLegacyBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TrackType&& track,
       char phase,
@@ -855,8 +858,8 @@ class TrackEvent {
                 std::is_convertible<TrackType, Track>::value>::type>
   static void TraceForCategoryLegacyWithIdBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TrackType&& track,
       char phase,
@@ -887,8 +890,8 @@ class TrackEvent {
                 IsValidTimestamp<TimestampType>()>::type>
   static void TraceForCategoryLegacyWithIdBody(
       uint32_t instances,
-      const CategoryType& category,
-      const EventNameType& event_name,
+      const CategoryType category,
+      const EventNameType event_name,
       perfetto::protos::pbzero::TrackEvent::Type type,
       TrackType&& track,
       char phase,
