@@ -29,7 +29,6 @@
 #include "ui/compositor/layer_tree_owner.h"
 #include "ui/compositor/scoped_layer_animation_settings.h"
 #include "ui/gfx/animation/animation.h"
-#include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/transform_util.h"
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/gfx/geometry/vector3d_f.h"
@@ -38,32 +37,19 @@
 #include "ui/wm/core/window_properties.h"
 #include "ui/wm/core/window_util.h"
 #include "ui/wm/core/wm_core_switches.h"
-#include "ui/wm/public/animation_host.h"
-
-DEFINE_UI_CLASS_PROPERTY_TYPE(wm::WindowVisibilityAnimationCallback*)
 
 namespace wm {
 namespace {
 
-DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(wm::WindowVisibilityAnimationCallback,
-                                   kWindowVisibilityCustomAnimationKey)
-
-// A base class for hiding animation observer which has two roles:
-// 1) Notifies AnimationHost at the end of hiding animation.
-// 2) Detaches the window's layers for hiding animation and deletes
-// them upon completion of the animation. This is necessary to a)
-// ensure that the animation continues in the event of the window being
-// deleted, and b) to ensure that the animation is visible even if the
-// window gets restacked below other windows when focus or activation
-// changes.
+// A base class for hiding animation observers. Detaches the window's layers for
+// the hiding animation and deletes them when it ends, so that the animation
+// continues if the window is deleted and stays visible if the window is
+// restacked below others when focus or activation changes.
 // The subclass will determine when the animation is completed.
 class HidingWindowAnimationObserverBase : public aura::WindowObserver {
  public:
   explicit HidingWindowAnimationObserverBase(aura::Window* window)
       : window_(window) {
-    window_->SetProperty(
-        kWindowHidingAnimationCountKey,
-        window_->GetProperty(kWindowHidingAnimationCountKey) + 1);
     window_->AddObserver(this);
   }
 
@@ -76,10 +62,6 @@ class HidingWindowAnimationObserverBase : public aura::WindowObserver {
     if (!window_)
       return;
     window_->RemoveObserver(this);
-    window_->SetProperty(
-        kWindowHidingAnimationCountKey,
-        window_->GetProperty(kWindowHidingAnimationCountKey) - 1);
-    DCHECK_GE(window_->GetProperty(kWindowHidingAnimationCountKey), 0);
   }
 
   // aura::WindowObserver:
@@ -129,12 +111,6 @@ class HidingWindowAnimationObserverBase : public aura::WindowObserver {
   // 'this', and no operation should be made on this object after this
   // point.
   void OnAnimationCompleted() {
-    // Window may have been destroyed by this point.
-    if (window_) {
-      AnimationHost* animation_host = GetAnimationHost(window_);
-      if (animation_host)
-        animation_host->OnWindowHidingAnimationCompleted();
-    }
     delete this;
   }
 
@@ -216,60 +192,12 @@ int GetWindowVisibilityAnimationType(aura::Window* window) {
   return type;
 }
 
-void GetTransformRelativeToRoot(ui::Layer* layer, gfx::Transform* transform) {
-  const ui::Layer* root = layer;
-  while (root->parent())
-    root = root->parent();
-  layer->GetTargetTransformRelativeTo(root, transform);
-}
-
-gfx::Rect GetLayerWorldBoundsAfterTransform(ui::Layer* layer,
-                                            const gfx::Transform& transform) {
-  gfx::Transform in_world = transform;
-  GetTransformRelativeToRoot(layer, &in_world);
-
-  return in_world.MapRect(layer->bounds());
-}
-
-// Augment the host window so that the enclosing bounds of the full
-// animation will fit inside of it.
-void AugmentWindowSize(aura::Window* window,
-                       const gfx::Transform& end_transform) {
-  AnimationHost* animation_host = GetAnimationHost(window);
-  if (!animation_host)
-    return;
-
-  const gfx::Rect& world_at_start = window->bounds();
-  gfx::Rect world_at_end =
-      GetLayerWorldBoundsAfterTransform(window->layer(), end_transform);
-  gfx::Rect union_in_window_space =
-      gfx::UnionRects(world_at_start, world_at_end);
-
-  // Calculate the top left and bottom right deltas to be added to the window
-  // bounds.
-  gfx::Vector2d top_left_delta(world_at_start.x() - union_in_window_space.x(),
-                               world_at_start.y() - union_in_window_space.y());
-
-  gfx::Vector2d bottom_right_delta(
-      union_in_window_space.x() + union_in_window_space.width() -
-          (world_at_start.x() + world_at_start.width()),
-      union_in_window_space.y() + union_in_window_space.height() -
-          (world_at_start.y() + world_at_start.height()));
-
-  DCHECK(top_left_delta.x() >= 0 && top_left_delta.y() >= 0 &&
-         bottom_right_delta.x() >= 0 && bottom_right_delta.y() >= 0);
-
-  animation_host->SetHostTransitionOffsets(top_left_delta, bottom_right_delta);
-}
-
 // Shows a window using an animation, animating its opacity from 0.f to 1.f,
 // its visibility to true, and its transform from |start_transform| to
 // |end_transform|.
 void AnimateShowWindowCommon(aura::Window* window,
                              const gfx::Transform& start_transform,
                              const gfx::Transform& end_transform) {
-  AugmentWindowSize(window, end_transform);
-
   window->layer()->SetOpacity(kWindowAnimation_HideOpacity);
   window->layer()->SetTransform(start_transform);
   window->layer()->SetVisible(true);
@@ -290,8 +218,6 @@ void AnimateShowWindowCommon(aura::Window* window,
 // its visibility to false, and its transform to |end_transform|.
 void AnimateHideWindowCommon(aura::Window* window,
                              const gfx::Transform& end_transform) {
-  AugmentWindowSize(window, end_transform);
-
   // Property sets within this scope will be implicitly animated.
   ScopedHidingAnimationSettings hiding_settings(window);
 
@@ -324,21 +250,6 @@ void AnimateShowWindow_Drop(aura::Window* window) {
 
 void AnimateHideWindow_Drop(aura::Window* window) {
   AnimateHideWindowCommon(window, GetScaleForWindow(window));
-}
-
-// Show/Hide windows using a vertical Glenimation.
-void AnimateShowWindow_Vertical(aura::Window* window) {
-  gfx::Transform transform;
-  transform.Translate(0, window->GetProperty(
-      kWindowVisibilityAnimationVerticalPositionKey));
-  AnimateShowWindowCommon(window, transform, gfx::Transform());
-}
-
-void AnimateHideWindow_Vertical(aura::Window* window) {
-  gfx::Transform transform;
-  transform.Translate(0, window->GetProperty(
-      kWindowVisibilityAnimationVerticalPositionKey));
-  AnimateHideWindowCommon(window, transform);
 }
 
 // Show/Hide windows using a fade.
@@ -520,20 +431,11 @@ bool AnimateShowWindow(aura::Window* window) {
     case WINDOW_VISIBILITY_ANIMATION_TYPE_DROP:
       AnimateShowWindow_Drop(window);
       return true;
-    case WINDOW_VISIBILITY_ANIMATION_TYPE_VERTICAL:
-      AnimateShowWindow_Vertical(window);
-      return true;
     case WINDOW_VISIBILITY_ANIMATION_TYPE_FADE:
       AnimateShowWindow_Fade(window);
       return true;
     case WINDOW_VISIBILITY_ANIMATION_TYPE_ROTATE:
       AnimateShowWindow_Rotate(window);
-      return true;
-    case WINDOW_VISIBILITY_ANIMATION_TYPE_CUSTOM: {
-      auto* callback = window->GetProperty(kWindowVisibilityCustomAnimationKey);
-      CHECK(callback);
-      (*callback).Run(window, /*visible=*/true);
-    }
       return true;
     default:
       return false;
@@ -555,21 +457,12 @@ bool AnimateHideWindow(aura::Window* window) {
     case WINDOW_VISIBILITY_ANIMATION_TYPE_DROP:
       AnimateHideWindow_Drop(window);
       return true;
-    case WINDOW_VISIBILITY_ANIMATION_TYPE_VERTICAL:
-      AnimateHideWindow_Vertical(window);
-      return true;
     case WINDOW_VISIBILITY_ANIMATION_TYPE_FADE:
       AnimateHideWindow_Fade(window);
       return true;
     case WINDOW_VISIBILITY_ANIMATION_TYPE_ROTATE:
       AnimateHideWindow_Rotate(window);
       return true;
-    case WINDOW_VISIBILITY_ANIMATION_TYPE_CUSTOM: {
-      auto* callback = window->GetProperty(kWindowVisibilityCustomAnimationKey);
-      CHECK(callback);
-      (*callback).Run(window, /*visible=*/false);
-      return true;
-    }
     default:
       return false;
   }
