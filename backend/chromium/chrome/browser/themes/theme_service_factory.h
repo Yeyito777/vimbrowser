@@ -21,10 +21,6 @@ class ThemeServiceFactory : public ProfileKeyedServiceFactory {
   // still needs a ThemeService to hand back the default theme images.
   static ThemeService* GetForProfile(Profile* profile);
 
-  // Same as GetForProfile(), but returns nullptr if the service does not
-  // already exist.
-  static ThemeService* GetForProfileIfExists(Profile* profile);
-
   static ThemeServiceFactory* GetInstance();
 
   ThemeServiceFactory(const ThemeServiceFactory&) = delete;

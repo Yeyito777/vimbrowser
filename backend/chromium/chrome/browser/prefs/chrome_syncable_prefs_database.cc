@@ -27,8 +27,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kHatsSurveyMetadata, {AccountPrefAccess::kStandard}},
     {prefs::kHomePage, {AccountPrefAccess::kStandard}},
     {prefs::kHomePageIsNewTabPage, {AccountPrefAccess::kStandard}},
-    {prefs::kDeprecatedNtpCustomBackgroundDictDoNotUse,
-     {AccountPrefAccess::kStandard}},
     {prefs::kLiveCaptionLanguageCode, {AccountPrefAccess::kStandard}},
     {prefs::kShowHomeButton, {AccountPrefAccess::kStandard}},
 #if BUILDFLAG(IS_MAC)
@@ -36,10 +34,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {performance_manager::user_tuning::prefs::kTabDiscardingExceptionsWithTime,
      {AccountPrefAccess::kRequiresHistory}},
     {prefs::kAccessibilityAXTreeFixingEnabled, {AccountPrefAccess::kStandard}},
-    {prefs::kDeprecatedBrowserColorSchemeDoNotUse,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kDeprecatedBrowserColorVariantDoNotUse,
-     {AccountPrefAccess::kStandard}},
     {prefs::kDefaultCharset, {AccountPrefAccess::kStandard}},
     {prefs::kDevToolsSyncPreferences, {AccountPrefAccess::kStandard}},
     {prefs::kDevToolsSyncedPreferencesSyncEnabled,
@@ -47,8 +41,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kEnableDoNotTrack, {AccountPrefAccess::kStandard}},
     {prefs::kExtensionCommands, {AccountPrefAccess::kStandard}},
     {prefs::kExtensionsUIDeveloperMode, {AccountPrefAccess::kStandard}},
-    {prefs::kDeprecatedGrayscaleThemeEnabledDoNotUse,
-     {AccountPrefAccess::kStandard}},
     {prefs::kHttpsOnlyModeEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kNetworkEasterEggHighScore,
      {AccountPrefAccess::kStandard, MergeBehavior::kMaximumInteger}},
@@ -64,7 +56,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kURLsToRestoreOnStartup,
      {AccountPrefAccess::kRequiresHistory,
       MergeBehavior::kMergeableListWithRewriteOnUpdate}},
-    {prefs::kDeprecatedUserColorDoNotUse, {AccountPrefAccess::kStandard}},
     // The following prefs are constructed from a prefix in
     // website_settings_info and are registered in
     // content_settings_registry.

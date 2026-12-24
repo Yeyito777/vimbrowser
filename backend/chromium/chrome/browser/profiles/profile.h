@@ -27,7 +27,6 @@ class PrefService;
 class ProfileDestroyer;
 class ProfileKey;
 class TestingProfile;
-class ThemeService;
 
 namespace base {
 class FilePath;
@@ -392,15 +391,6 @@ class Profile : public content::BrowserContext {
 
   base::WeakPtr<Profile> GetWeakPtr();
 
-  // Experimental getters/setters to gauge the performance of caching
-  // frequently used KeyedServices in a Profile pointer.
-  void set_theme_service(ThemeService* theme_service) {
-    theme_service_ = theme_service;
-  }
-  const std::optional<raw_ptr<ThemeService>>& theme_service() {
-    return theme_service_;
-  }
-
   // Returns a debug information in std::string.
   std::string ToDebugString() const;
 
@@ -441,10 +431,6 @@ class Profile : public content::BrowserContext {
   // Optional test param that allows tests to override the behavior of
   // `AllowsBrowserWindows()`
   std::optional<bool> allows_browser_windows_for_testing_;
-
-  // Experimental objects to gauge the performance of caching frequently used
-  // KeyedServices in a Profile pointer.
-  std::optional<raw_ptr<ThemeService>> theme_service_;
 
   base::ObserverList<ProfileObserver,
                      /*check_empty=*/true,

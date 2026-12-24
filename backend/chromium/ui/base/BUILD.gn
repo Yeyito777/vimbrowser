@@ -174,8 +174,6 @@ component("base") {
     "scoped_visibility_tracker.h",
     "template_expressions.cc",
     "template_expressions.h",
-    "theme_provider.cc",
-    "theme_provider.h",
     "ui_base_paths.cc",
     "ui_base_paths.h",
     "ui_base_switches.h",

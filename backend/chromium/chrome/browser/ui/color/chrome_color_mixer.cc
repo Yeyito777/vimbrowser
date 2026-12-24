@@ -4,7 +4,6 @@
 
 #include "chrome/browser/ui/color/chrome_color_mixer.h"
 
-#include "chrome/browser/themes/theme_properties.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
 #include "third_party/skia/include/core/SkColor.h"
@@ -42,8 +41,13 @@ void AddChromeColorMixer(ui::ColorProvider* provider,
   mixer[kColorToolbar] = {dark_mode ? SkColorSetRGB(0x35, 0x36, 0x3A)
                                     : SK_ColorWHITE};
   mixer[kColorToolbarButtonIcon] = {kColorToolbarButtonIconDefault};
-  mixer[kColorToolbarButtonIconDefault] = ui::HSLShift(
-      gfx::kGoogleGrey700, GetThemeTint(ThemeProperties::TINT_BUTTONS, key));
+  if (dark_mode) {
+    // kGoogleGrey700 -> kGoogleGrey100
+    mixer[kColorToolbarButtonIconDefault] =
+        ui::HSLShift(gfx::kGoogleGrey700, {-1, 0.57, 0.9605});
+  } else {
+    mixer[kColorToolbarButtonIconDefault] = {gfx::kGoogleGrey700};
+  }
   mixer[kColorToolbarText] = {kColorToolbarTextDefault};
   mixer[kColorToolbarTextDefault] = {dark_mode ? SK_ColorWHITE
                                                : gfx::kGoogleGrey800};

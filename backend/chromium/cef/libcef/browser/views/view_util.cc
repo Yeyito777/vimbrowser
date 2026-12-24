@@ -10,8 +10,6 @@
 #include "cef/include/cef_color_ids.h"
 #include "cef/libcef/browser/views/view_adapter.h"
 #include "cef/libcef/browser/views/widget.h"
-#include "chrome/browser/themes/theme_service.h"
-#include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_manager.h"
@@ -297,21 +295,6 @@ std::optional<SkColor> GetBackgroundColor(const views::View* view,
 bool ShouldUseDarkTheme(views::Widget* widget) {
   DCHECK(widget);
 
-  Profile* profile = nullptr;
-  if (auto* cef_widget = CefWidget::GetForWidget(widget)) {
-    profile = cef_widget->GetThemeProfile();
-  }
-
-  if (profile) {
-    const auto* theme_service = ThemeServiceFactory::GetForProfile(profile);
-    const auto browser_color_scheme = theme_service->GetBrowserColorScheme();
-    if (browser_color_scheme != ThemeService::BrowserColorScheme::kSystem) {
-      // Override the native theme value.
-      return browser_color_scheme == ThemeService::BrowserColorScheme::kDark;
-    }
-  }
-
-  // Use the native theme value.
   return widget->GetNativeTheme()->preferred_color_scheme() ==
          ui::NativeTheme::PreferredColorScheme::kDark;
 }

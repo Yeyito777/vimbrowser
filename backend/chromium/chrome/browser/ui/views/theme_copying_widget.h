@@ -10,8 +10,8 @@
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_observer.h"
 
-// This widget uses a reference widget to provide its NativeTheme and
-// ThemeProvider.
+// This widget uses a reference widget to provide its NativeTheme and custom
+// theme.
 class ThemeCopyingWidget : public views::Widget, public views::WidgetObserver {
  public:
   explicit ThemeCopyingWidget(views::Widget* role_model);
@@ -20,7 +20,6 @@ class ThemeCopyingWidget : public views::Widget, public views::WidgetObserver {
   ~ThemeCopyingWidget() override;
 
   // views::Widget:
-  const ui::ThemeProvider* GetThemeProvider() const override;
   ui::ColorProviderKey::ThemeInitializerSupplier* GetCustomTheme()
       const override;
   const ui::NativeTheme* GetNativeTheme() const override;
