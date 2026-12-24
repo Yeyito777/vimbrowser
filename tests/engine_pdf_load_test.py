@@ -125,6 +125,15 @@ def open_slow(browser, tab, url):
     assert progress(browser, tab, url) != 100, "the PDF was not slow"
 
 
+def path(browser, tab):
+    try:
+        return browser.js(tab, "location.pathname")
+    except RuntimeError as error:
+        if "frame disconnected" in str(error):  # Asked while the page changed.
+            return None
+        raise
+
+
 def run(binary, rounds):
     with site() as base, launch(binary, url=base + "/page") as browser:
         keep = browser.json("tabs")["active_tabid"]
@@ -147,7 +156,7 @@ def run(binary, rounds):
             browser.ipc("reload", tab)  # Without waiting for the viewer.
             browser.ipc("stop", tab)
             browser.ipc("open", tab, base + "/page")
-            until(lambda: browser.js(tab, "location.pathname") == "/page", "page after a slow PDF")
+            until(lambda: path(browser, tab) == "/page", "page after a slow PDF")
             open_slow(browser, tab, slow + "?close")
             browser.ipc("tab-delete", tab)
             until(lambda: all(t["id"] != tab for t in browser.json("tabs")["tabs"]), "tab closed")
