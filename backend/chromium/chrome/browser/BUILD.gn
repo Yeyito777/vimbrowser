@@ -20,7 +20,6 @@ import("//components/crash/core/app/vimbrowser.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/offline_pages/buildflags/features.gni")
 import("//components/os_crypt/sync/features.gni")
-import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
 import("//crypto/features.gni")
 import("//media/gpu/args.gni")
@@ -1193,7 +1192,6 @@ static_library("browser") {
     "//components/supervised_user/core/browser",
     "//components/supervised_user/core/common",
     "//components/supervised_user/core/common:buildflags",
-    "//components/surface_embed/buildflags",
     "//components/sync/service",
     "//components/sync_bookmarks",
     "//components/sync_preferences",
@@ -1224,6 +1222,7 @@ static_library("browser") {
     "//components/version_info",
     "//components/visitedlink/browser",
     "//components/visitedlink/common",
+    "//components/viz/host",
     "//components/web_cache/browser",
     "//components/web_resource",
     "//components/webapps/browser",
@@ -1287,6 +1286,7 @@ static_library("browser") {
     "//services/resource_coordinator/public/cpp/memory_instrumentation:browser",
     "//services/service_manager/public/cpp",
     "//services/strings",
+    "//services/viz/public/mojom",
     "//skia",
     "//sql",
     "//storage/browser",
@@ -2082,13 +2082,6 @@ static_library("browser") {
     deps += [ "//chrome/browser/ui/webui/unexportable_keys_internals:impl" ]
     allow_circular_includes_from +=
         [ "//chrome/browser/ui/webui/unexportable_keys_internals:impl" ]
-  }
-
-  if (enable_surface_embed) {
-    deps += [
-      "//components/surface_embed/browser",
-      "//components/surface_embed/common",
-    ]
   }
 
   if (enable_library_cdms) {
