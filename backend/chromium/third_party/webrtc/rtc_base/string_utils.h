@@ -12,13 +12,12 @@
 #define RTC_BASE_STRING_UTILS_H_
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "absl/strings/string_view.h"
-
-#include <stdlib.h>
-
 #include <string>
+
+#include "absl/strings/string_view.h"
 
 namespace webrtc {
 

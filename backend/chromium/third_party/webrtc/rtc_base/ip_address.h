@@ -11,6 +11,10 @@
 #ifndef RTC_BASE_IP_ADDRESS_H_
 #define RTC_BASE_IP_ADDRESS_H_
 
+#include <arpa/inet.h>  // IWYU pragma: keep
+#include <netdb.h>
+#include <netinet/in.h>  // IWYU pragma: export
+
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -19,10 +23,6 @@
 #include "rtc_base/byte_order.h"
 #include "rtc_base/net_helpers.h"
 #include "rtc_base/system/rtc_export.h"
-
-#include <arpa/inet.h>  // IWYU pragma: keep
-#include <netdb.h>
-#include <netinet/in.h>  // IWYU pragma: export
 
 namespace webrtc {
 

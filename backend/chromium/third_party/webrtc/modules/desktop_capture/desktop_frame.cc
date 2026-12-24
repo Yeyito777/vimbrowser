@@ -19,7 +19,6 @@
 
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_geometry.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/checks.h"
 #include "third_party/libyuv/include/libyuv/planar_functions.h"
 
@@ -28,10 +27,8 @@ namespace webrtc {
 DesktopFrame::DesktopFrame(DesktopSize size,
                            int stride,
                            FourCC pixel_format,
-                           uint8_t* data,
-                           SharedMemory* shared_memory)
+                           uint8_t* data)
     : data_(data),
-      shared_memory_(shared_memory),
       size_(size),
       stride_(stride),
       pixel_format_(pixel_format),
@@ -41,11 +38,8 @@ DesktopFrame::DesktopFrame(DesktopSize size,
   RTC_DCHECK(size_.height() >= 0);
 }
 
-DesktopFrame::DesktopFrame(DesktopSize size,
-                           int stride,
-                           uint8_t* data,
-                           SharedMemory* shared_memory)
-    : DesktopFrame(size, stride, FOURCC_ARGB, data, shared_memory) {}
+DesktopFrame::DesktopFrame(DesktopSize size, int stride, uint8_t* data)
+    : DesktopFrame(size, stride, FOURCC_ARGB, data) {}
 
 DesktopFrame::~DesktopFrame() = default;
 
@@ -180,11 +174,11 @@ BasicDesktopFrame::BasicDesktopFrame(DesktopSize size)
     : BasicDesktopFrame(size, FOURCC_ARGB) {}
 
 BasicDesktopFrame::BasicDesktopFrame(DesktopSize size, FourCC pixel_format)
-    : DesktopFrame(size,
-                   kBytesPerPixel * size.width(),
-                   pixel_format,
-                   new uint8_t[kBytesPerPixel * size.width() * size.height()](),
-                   nullptr) {}
+    : DesktopFrame(
+          size,
+          kBytesPerPixel * size.width(),
+          pixel_format,
+          new uint8_t[kBytesPerPixel * size.width() * size.height()]()) {}
 
 BasicDesktopFrame::~BasicDesktopFrame() {
   delete[] data_;
@@ -203,57 +197,6 @@ DesktopFrame* BasicDesktopFrame::CopyOf(const DesktopFrame& frame) {
   }
   result->CopyFrameInfoFrom(frame);
   return result;
-}
-
-// static
-std::unique_ptr<DesktopFrame> SharedMemoryDesktopFrame::Create(
-    DesktopSize size,
-    FourCC pixel_format,
-    SharedMemoryFactory* shared_memory_factory) {
-  RTC_DCHECK(shared_memory_factory);
-
-  size_t buffer_size = size.height() * size.width() * kBytesPerPixel;
-  std::unique_ptr<SharedMemory> shared_memory =
-      shared_memory_factory->CreateSharedMemory(buffer_size);
-  if (!shared_memory)
-    return nullptr;
-
-  return std::make_unique<SharedMemoryDesktopFrame>(
-      size, size.width() * kBytesPerPixel, pixel_format,
-      std::move(shared_memory));
-}
-
-SharedMemoryDesktopFrame::SharedMemoryDesktopFrame(
-    DesktopSize size,
-    int stride,
-    std::unique_ptr<SharedMemory> shared_memory)
-    : SharedMemoryDesktopFrame(size,
-                               stride,
-                               FOURCC_ARGB,
-                               std::move(shared_memory)) {}
-
-SharedMemoryDesktopFrame::SharedMemoryDesktopFrame(DesktopSize size,
-                                                   int stride,
-                                                   FourCC pixel_format,
-                                                   SharedMemory* shared_memory)
-    : DesktopFrame(size,
-                   stride,
-                   pixel_format,
-                   reinterpret_cast<uint8_t*>(shared_memory->data()),
-                   shared_memory) {}
-
-SharedMemoryDesktopFrame::SharedMemoryDesktopFrame(
-    DesktopSize size,
-    int stride,
-    FourCC pixel_format,
-    std::unique_ptr<SharedMemory> shared_memory)
-    : SharedMemoryDesktopFrame(size,
-                               stride,
-                               pixel_format,
-                               shared_memory.release()) {}
-
-SharedMemoryDesktopFrame::~SharedMemoryDesktopFrame() {
-  delete shared_memory_;
 }
 
 }  // namespace webrtc

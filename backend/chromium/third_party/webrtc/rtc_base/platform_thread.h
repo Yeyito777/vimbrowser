@@ -11,13 +11,13 @@
 #ifndef RTC_BASE_PLATFORM_THREAD_H_
 #define RTC_BASE_PLATFORM_THREAD_H_
 
+#include <pthread.h>  // IWYU pragma: keep
+
 #include <optional>
 
 #include "absl/functional/any_invocable.h"
 #include "absl/strings/string_view.h"
 #include "rtc_base/platform_thread_types.h"  // IWYU pragma: keep
-
-#include <pthread.h>  // IWYU pragma: keep
 
 namespace webrtc {
 

@@ -22,7 +22,6 @@
 #include "modules/desktop_capture/desktop_geometry.h"
 #include "modules/desktop_capture/desktop_region.h"
 #include "modules/desktop_capture/shared_desktop_frame.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/time_utils.h"
 
@@ -74,11 +73,6 @@ DesktopCapturerDifferWrapper::~DesktopCapturerDifferWrapper() {}
 void DesktopCapturerDifferWrapper::Start(DesktopCapturer::Callback* callback) {
   callback_ = callback;
   base_capturer_->Start(this);
-}
-
-void DesktopCapturerDifferWrapper::SetSharedMemoryFactory(
-    std::unique_ptr<SharedMemoryFactory> shared_memory_factory) {
-  base_capturer_->SetSharedMemoryFactory(std::move(shared_memory_factory));
 }
 
 void DesktopCapturerDifferWrapper::CaptureFrame() {

@@ -57,8 +57,7 @@ CroppedDesktopFrame::CroppedDesktopFrame(std::unique_ptr<DesktopFrame> frame,
     : DesktopFrame(rect.size(),
                    frame->stride(),
                    frame->pixel_format(),
-                   frame->GetFrameDataAtPos(rect.top_left()),
-                   frame->shared_memory()),
+                   frame->GetFrameDataAtPos(rect.top_left())),
       frame_(std::move(frame)) {
   MoveFrameInfoFrom(frame_.get());
   set_top_left(frame_->top_left().add(rect.top_left()));

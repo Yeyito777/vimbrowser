@@ -17,7 +17,6 @@
 #include "modules/desktop_capture/desktop_capturer.h"
 #include "modules/desktop_capture/desktop_frame.h"
 #include "modules/desktop_capture/desktop_frame_generator.h"
-#include "modules/desktop_capture/shared_memory.h"
 
 namespace webrtc {
 
@@ -56,8 +55,7 @@ void FakeDesktopCapturer::CaptureFrame() {
       return;
     }
 
-    std::unique_ptr<DesktopFrame> frame(
-        generator_->GetNextFrame(shared_memory_factory_.get()));
+    std::unique_ptr<DesktopFrame> frame(generator_->GetNextFrame());
     if (frame) {
       num_frames_captured_++;
       callback_->OnCaptureResult(result_, std::move(frame));
@@ -68,11 +66,6 @@ void FakeDesktopCapturer::CaptureFrame() {
     return;
   }
   callback_->OnCaptureResult(DesktopCapturer::Result::ERROR_PERMANENT, nullptr);
-}
-
-void FakeDesktopCapturer::SetSharedMemoryFactory(
-    std::unique_ptr<SharedMemoryFactory> shared_memory_factory) {
-  shared_memory_factory_ = std::move(shared_memory_factory);
 }
 
 bool FakeDesktopCapturer::GetSourceList(DesktopCapturer::SourceList* sources) {

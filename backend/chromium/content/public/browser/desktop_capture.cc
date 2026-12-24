@@ -33,8 +33,6 @@ namespace content::desktop_capture {
 
 webrtc::DesktopCaptureOptions CreateDesktopCaptureOptions() {
   auto options = webrtc::DesktopCaptureOptions::CreateDefault();
-  // Leave desktop effects enabled during WebRTC captures.
-  options.set_disable_effects(false);
 #if BUILDFLAG(IS_MAC)
   // Enabling IO surface capturer means that we will be using the
   // CGDisplayStreamCreate() API. This is marked as deprecated from macOS 14
@@ -56,10 +54,6 @@ std::unique_ptr<webrtc::DesktopCapturer> CreateScreenCapturer(
 
 std::unique_ptr<webrtc::DesktopCapturer> CreateWindowCapturer(
     webrtc::DesktopCaptureOptions options) {
-#if defined(RTC_ENABLE_WIN_WGC)
-  options.set_allow_wgc_capturer_fallback(true);
-#endif  // defined(RTC_ENABLE_WIN_WGC)
-
   return webrtc::DesktopCapturer::CreateWindowCapturer(options);
 }
 

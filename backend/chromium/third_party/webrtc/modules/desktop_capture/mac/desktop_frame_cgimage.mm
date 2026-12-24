@@ -109,7 +109,7 @@ DesktopFrameCGImage::DesktopFrameCGImage(
     uint8_t* data,
     webrtc::ScopedCFTypeRef<CGImageRef> cg_image,
     webrtc::ScopedCFTypeRef<CFDataRef> cg_data)
-    : DesktopFrame(size, stride, data, nullptr),
+    : DesktopFrame(size, stride, data),
       cg_image_(cg_image),
       cg_data_(cg_data) {
   RTC_DCHECK(cg_image_);

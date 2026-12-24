@@ -11,6 +11,8 @@
 #ifndef RTC_BASE_BYTE_ORDER_H_
 #define RTC_BASE_BYTE_ORDER_H_
 
+#include <arpa/inet.h>  // IWYU pragma: keep
+
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -18,8 +20,6 @@
 #include "api/array_view.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/system/arch.h"  // IWYU pragma: keep
-
-#include <arpa/inet.h>  // IWYU pragma: keep
 
 #if defined(WEBRTC_MAC)
 #include <libkern/OSByteOrder.h>

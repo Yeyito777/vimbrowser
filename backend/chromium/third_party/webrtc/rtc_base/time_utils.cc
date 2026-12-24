@@ -8,14 +8,15 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
+#include "rtc_base/time_utils.h"
+
+#include <sys/time.h>
+
 #include <cstdint>
 #include <ctime>
 
 #include "rtc_base/checks.h"
 #include "rtc_base/system_time.h"
-#include "rtc_base/time_utils.h"
-
-#include <sys/time.h>
 
 namespace webrtc {
 

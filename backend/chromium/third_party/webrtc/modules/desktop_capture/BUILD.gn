@@ -28,8 +28,6 @@ rtc_library("primitives") {
     "desktop_region.h",
     "shared_desktop_frame.cc",
     "shared_desktop_frame.h",
-    "shared_memory.cc",
-    "shared_memory.h",
   ]
 
   deps = [
@@ -63,7 +61,6 @@ if (rtc_include_tests) {
       deps += [
         ":desktop_capture_mock",
         ":primitives",
-        ":screen_drawer",
         "../../api:array_view",
         "../../rtc_base:base64",
         "../../rtc_base:threading",
@@ -71,7 +68,6 @@ if (rtc_include_tests) {
       ]
       sources += [
         "screen_capturer_integration_test.cc",
-        "screen_drawer_unittest.cc",
         "window_finder_unittest.cc",
       ]
 
@@ -134,41 +130,6 @@ if (rtc_include_tests) {
     }
   }
 
-  rtc_library("screen_drawer") {
-    testonly = true
-
-    sources = [
-      "screen_drawer.cc",
-      "screen_drawer.h",
-    ]
-
-    if (is_linux || is_chromeos) {
-      sources += [ "screen_drawer_linux.cc" ]
-      libs = [ "X11" ]
-    }
-
-    if (is_mac) {
-      sources += [ "screen_drawer_mac.cc" ]
-    }
-
-    deps = [
-      ":desktop_capture",
-      ":primitives",
-      "../../api:scoped_refptr",
-      "../../rtc_base:checks",
-      "../../rtc_base:logging",
-      "../../rtc_base:threading",
-      "//third_party/abseil-cpp/absl/strings:string_view",
-    ]
-
-    if (is_posix || is_fuchsia) {
-      sources += [
-        "screen_drawer_lock_posix.cc",
-        "screen_drawer_lock_posix.h",
-      ]
-    }
-  }
-
   rtc_library("desktop_capture_mock") {
     testonly = true
 
@@ -200,8 +161,6 @@ rtc_library("desktop_capture") {
   sources = [
     "cropped_desktop_frame.cc",
     "cropped_desktop_frame.h",
-    "cropping_window_capturer.cc",
-    "cropping_window_capturer.h",
     "delegated_source_list_controller.h",
     "desktop_and_cursor_composer.cc",
     "desktop_and_cursor_composer.h",
@@ -296,7 +255,6 @@ rtc_library("desktop_capture") {
     libs = [
       "X11",
       "Xcomposite",
-      "Xdamage",
       "Xext",
       "Xfixes",
 
@@ -305,14 +263,6 @@ rtc_library("desktop_capture") {
 
       "Xrender",
       "Xtst",
-    ]
-  }
-
-  if (!is_win && !is_mac && !rtc_use_x11_extensions && !is_fuchsia) {
-    sources += [
-      "mouse_cursor_monitor_null.cc",
-      "screen_capturer_null.cc",
-      "window_capturer_null.cc",
     ]
   }
 
@@ -375,12 +325,8 @@ if (is_mac) {
       "mac/desktop_frame_iosurface.mm",
       "mac/desktop_frame_provider.h",
       "mac/desktop_frame_provider.mm",
-      "mac/sck_picker_handle.h",
-      "mac/sck_picker_handle.mm",
       "mac/screen_capturer_mac.h",
       "mac/screen_capturer_mac.mm",
-      "mac/screen_capturer_sck.h",
-      "mac/screen_capturer_sck.mm",
       "mac/window_list_utils.h",
       "mouse_cursor.h",
       "mouse_cursor_monitor.h",
@@ -417,6 +363,5 @@ if (is_mac) {
       "IOKit.framework",
       "IOSurface.framework",
     ]
-    weak_frameworks = [ "ScreenCaptureKit.framework" ]  # macOS 12.3
   }
 }

@@ -86,7 +86,7 @@ DesktopFrameIOSurface::DesktopFrameIOSurface(
     int32_t width,
     int32_t height,
     int32_t stride)
-    : DesktopFrame(DesktopSize(width, height), stride, data, nullptr),
+    : DesktopFrame(DesktopSize(width, height), stride, data),
       io_surface_(io_surface) {
   RTC_DCHECK(io_surface_);
 }

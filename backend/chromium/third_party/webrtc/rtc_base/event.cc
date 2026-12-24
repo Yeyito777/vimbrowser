@@ -10,8 +10,10 @@
 
 #include "rtc_base/event.h"
 
+#include <pthread.h>
 #include <time.h>
 
+#include <cerrno>
 #include <cstdlib>
 #include <optional>
 
@@ -19,10 +21,6 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/synchronization/yield_policy.h"
 #include "rtc_base/system/warn_current_thread_is_deadlocked.h"
-
-#include <pthread.h>
-
-#include <cerrno>
 #ifdef WEBRTC_MAC
 #include <sys/time.h>
 #endif

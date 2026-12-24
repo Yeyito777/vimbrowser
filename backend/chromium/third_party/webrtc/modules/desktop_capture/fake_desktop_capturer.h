@@ -15,7 +15,6 @@
 
 #include "modules/desktop_capture/desktop_capturer.h"
 #include "modules/desktop_capture/desktop_frame_generator.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
@@ -54,8 +53,6 @@ class RTC_EXPORT FakeDesktopCapturer : public DesktopCapturer {
   // DesktopCapturer interface
   void Start(DesktopCapturer::Callback* callback) override;
   void CaptureFrame() override;
-  void SetSharedMemoryFactory(
-      std::unique_ptr<SharedMemoryFactory> shared_memory_factory) override;
   bool GetSourceList(DesktopCapturer::SourceList* sources) override;
   bool SelectSource(DesktopCapturer::SourceId id) override;
 
@@ -64,7 +61,6 @@ class RTC_EXPORT FakeDesktopCapturer : public DesktopCapturer {
   static constexpr DesktopCapturer::SourceId kScreenId = 1378277496;
 
   DesktopCapturer::Callback* callback_ = nullptr;
-  std::unique_ptr<SharedMemoryFactory> shared_memory_factory_;
   DesktopCapturer::Result result_ = Result::SUCCESS;
   DesktopFrameGenerator* generator_ = nullptr;
   int num_frames_captured_ = 0;
