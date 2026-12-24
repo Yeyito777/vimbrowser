@@ -7,12 +7,10 @@
 
 #include <stdint.h>
 
-#include <memory>
-#include <tuple>
+#include <string>
 #include <vector>
 
 #include "base/files/file.h"
-#include "base/memory/read_only_shared_memory_region.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_util.h"
 #include "components/services/font_data/public/mojom/font_data_service.mojom.h"
@@ -27,9 +25,8 @@ namespace font_data_service {
 // Does the following:
 //     1) Construct the SkTypeface based on the font request details via
 //     DWriteFactory.
-//     2) Store that SkTypeface as an SkStreamAsset (wrapper of the font data as
-//     raw bytes) into a shared memory map to be fetched by the renderer.
-//     3) Cache the value for future requests.
+//     2) Open the font file it came from, for the renderer to map.
+//     3) Cache the open file for future requests.
 //
 // Instantiated in the browser process and lives on a sequence running in the
 // thread pool.
@@ -50,10 +47,6 @@ class FontDataServiceImpl : public mojom::FontDataService {
   void BindReceiver(mojo::PendingReceiver<mojom::FontDataService> receiver);
   static void ConnectToFontService(
       mojo::PendingReceiver<mojom::FontDataService> receiver);
-
-  size_t GetCacheSizeForTesting() const {
-    return typeface_to_asset_index_.size();
-  }
 
   // FontDataService:
   // Provides font data from a cache that is populated on-demand. Font data will
@@ -82,13 +75,6 @@ class FontDataServiceImpl : public mojom::FontDataService {
                           LegacyMakeTypefaceCallback callback) override;
 
  protected:
-  // Returns a file handle based on the SkTypeface. The file handle may be empty
-  // if there is no file associated with the typeface or if the typeface is
-  // null. This is a helper method that can be overridden for testing purposes.
-  // The second member of the tuple is an ID that uniquely identifies a given
-  // file on disk, even for multiple different file handles to that same file.
-  virtual std::tuple<base::File, uint64_t> GetFileHandle(SkTypeface& typeface);
-
   // Checks if `actual_size` matches the required styles for the requested
   // family. See the comments in the implementation for more information.
   // Protected to allow unit testing.
@@ -97,12 +83,16 @@ class FontDataServiceImpl : public mojom::FontDataService {
                                  const SkFontStyle& requested_style);
 
  private:
-  // Checks the shared memory region cache and returns an index if found. On
-  // cache miss, creates a new entry caching the data.
-  size_t GetOrCreateAssetIndex(std::unique_ptr<SkStreamAsset> asset);
+  // Where a typeface's data is: an index into `files_`, and its index in that
+  // file or 0 if the file is not a collection.
+  struct TypefaceSource {
+    size_t file_index;
+    int ttc_index;
+  };
 
-  // Gets or generate an ID that uniquely represents `path`.
-  uint64_t GetUniqueFileId(base::FilePath path);
+  // Returns where the data of `typeface` is, opening its file on first use, or
+  // null if it has no readable file.
+  const TypefaceSource* GetSource(SkTypeface& typeface);
 
   // Prepares a MatchFamilyNameResult representing `typeface` that can be sent
   // over mojo from `MatchFamilyName*` calls.
@@ -117,39 +107,14 @@ class FontDataServiceImpl : public mojom::FontDataService {
   // Windows, this would be the DWrite font manager (SkFontMgr_DirectWrite).
   sk_sp<SkFontMgr> font_manager_;
 
-  // Wrapper that binds the SkStreamAsset and its shared memory
-  // map region. Used by the `assets_` cache.
-  struct MappedAsset {
-    MappedAsset() = delete;
-    MappedAsset(std::unique_ptr<SkStreamAsset> asset,
-                base::MappedReadOnlyRegion shared_memory);
-    ~MappedAsset();
-    MappedAsset(const MappedAsset&) = delete;
-    MappedAsset& operator=(const MappedAsset&) = delete;
+  // The font files in use, read-only. Never reordered: the index is the ID the
+  // children know a file by.
+  std::vector<base::File> files_;
 
-    std::unique_ptr<SkStreamAsset> asset;
-    base::MappedReadOnlyRegion shared_memory;
-  };
-  // The primary font cache. Items must not be reordered after insertion.
-  std::vector<std::unique_ptr<MappedAsset>> assets_;
+  // Path of a font file to its index in `files_`.
+  absl::flat_hash_map<std::string, size_t> file_indexes_;
 
-  // Wrapper that binds the index and a ttc_index. Used for
-  // typeface-to-asset-index lookup.
-  struct MappedTypeface {
-    size_t asset_index;
-
-    // Set to index of this Typeface or 0 if the stream is not a collection.
-    int ttc_index;
-  };
-  // A mapping of a typeface's identifier to the index in the cache (i.e.,
-  // assets_).
-  absl::flat_hash_map<SkTypefaceID, MappedTypeface> typeface_to_asset_index_;
-
-  // A mapping from a font data's base address to its index in the primary font
-  // cache (i.e., assets_).
-  absl::flat_hash_map<intptr_t, size_t> address_to_asset_index_;
-
-  absl::flat_hash_map<base::FilePath, uint64_t> unique_path_ids_;
+  absl::flat_hash_map<SkTypefaceID, TypefaceSource> typeface_sources_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };
