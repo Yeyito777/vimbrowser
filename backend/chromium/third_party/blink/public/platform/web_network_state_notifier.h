@@ -46,7 +46,6 @@ class BLINK_PLATFORM_EXPORT WebNetworkStateNotifier {
                                 base::TimeDelta http_rtt,
                                 base::TimeDelta transport_rtt,
                                 int downlink_throughput_kbps);
-  static void SetNetworkQualityWebHoldback(WebEffectiveConnectionType);
   static void SetSaveDataEnabled(bool enabled);
   static bool SaveDataEnabled();
 

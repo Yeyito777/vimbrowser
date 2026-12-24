@@ -83,8 +83,6 @@ class NetworkInformation final
 
   const String Host() const;
 
-  void MaybeShowWebHoldbackConsoleMsg();
-
   // Current effective connection type, which is the connection type whose
   // typical performance is most similar to the measured performance of the
   // network in use.
@@ -100,11 +98,6 @@ class NetworkInformation final
 
   // Whether the data saving mode is enabled.
   bool save_data_;
-
-  // True if the console message indicating that network quality is overridden
-  // using a holdback experiment has been shown. Set to true if the console
-  // message has been shown, or if the holdback experiment is not enabled.
-  bool web_holdback_console_message_shown_;
 
   // Whether ExecutionContextLifecycleObserver::contextDestroyed has been
   // called.

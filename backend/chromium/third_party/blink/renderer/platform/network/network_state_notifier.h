@@ -63,12 +63,6 @@ class PLATFORM_EXPORT NetworkStateNotifier {
     std::optional<base::TimeDelta> transport_rtt;
     std::optional<double> downlink_throughput_mbps;
     bool save_data = false;
-
-    // If set, then network quality corresponding to
-    // |network_quality_web_holdback| should be returned to the web consumers.
-    // Consumers within Blink should still receive the actual network quality
-    // values.
-    std::optional<WebEffectiveConnectionType> network_quality_web_holdback;
   };
 
   class NetworkStateObserver {
@@ -223,7 +217,6 @@ class PLATFORM_EXPORT NetworkStateNotifier {
                          base::TimeDelta http_rtt,
                          base::TimeDelta transport_rtt,
                          int downlink_throughput_kbps);
-  void SetNetworkQualityWebHoldback(WebEffectiveConnectionType);
   void SetSaveDataEnabled(bool enabled);
 
   // When called, successive setWebConnectionType/setOnLine calls are stored,
@@ -275,33 +268,14 @@ class PLATFORM_EXPORT NetworkStateNotifier {
   // amount of noise for a given origin.
   uint8_t RandomizationSalt() const { return randomization_salt_; }
 
-  // Returns the overriding effective connection type that should be returned to
-  // the web consumers. If the returned value is null, then the actual network
-  // quality value should be returned to the web consumers.
-  // Consumers within Blink should not call this API.
-  std::optional<WebEffectiveConnectionType> GetWebHoldbackEffectiveType() const;
-
-  // Returns the overriding HTTP RTT estimate that should be returned to
-  // the web consumers. If the returned value is null, then the actual network
-  // quality value should be returned to the web consumers.
-  // Consumers within Blink should not call this API.
-  std::optional<base::TimeDelta> GetWebHoldbackHttpRtt() const;
-
-  // Returns the overriding HTTP RTT estimate that should be returned to
-  // the web consumers. If the returned value is null, then the actual network
-  // quality value should be returned to the web consumers.
-  // Consumers within Blink should not call this API.
-  std::optional<double> GetWebHoldbackDownlinkThroughputMbps() const;
-
-  // Sets the metrics of all the values while taking into account any network
-  // quality web holdbacks in place. The caller must guarantee that all pointers
-  // are non-null.
-  void GetMetricsWithWebHoldback(WebConnectionType* type,
-                                 double* downlink_max_mbps,
-                                 WebEffectiveConnectionType* effective_type,
-                                 std::optional<base::TimeDelta>* http_rtt,
-                                 std::optional<double>* downlink_mbps,
-                                 bool* save_data) const;
+  // Sets the metrics of all the values. The caller must guarantee that all
+  // pointers are non-null.
+  void GetMetrics(WebConnectionType* type,
+                  double* downlink_max_mbps,
+                  WebEffectiveConnectionType* effective_type,
+                  std::optional<base::TimeDelta>* http_rtt,
+                  std::optional<double>* downlink_mbps,
+                  bool* save_data) const;
 
  private:
   friend class NetworkStateObserverHandle;
