@@ -11,7 +11,6 @@
 #include "base/auto_reset.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
@@ -180,13 +179,7 @@ ServiceTransferCache::CacheEntryInternal::CacheEntryInternal(
     std::unique_ptr<cc::ServiceTransferCacheEntry> entry)
     : handle(handle), entry(std::move(entry)) {}
 
-ServiceTransferCache::CacheEntryInternal::~CacheEntryInternal() {
-  if (entry) {
-    UMA_HISTOGRAM_COUNTS_1M("GPU.TransferCache.ReusedTimes", num_reuse);
-    UMA_HISTOGRAM_LONG_TIMES("GPU.TransferCache.TimeSinceLastUseOnDelete",
-                             base::TimeTicks::Now() - last_use);
-  }
-}
+ServiceTransferCache::CacheEntryInternal::~CacheEntryInternal() = default;
 
 ServiceTransferCache::CacheEntryInternal::CacheEntryInternal(
     CacheEntryInternal&& other) = default;
@@ -302,22 +295,9 @@ bool ServiceTransferCache::DeleteEntry(const EntryKey& key) {
 cc::ServiceTransferCacheEntry* ServiceTransferCache::GetEntry(
     const EntryKey& key) {
   auto entry = entries_.Get(key);
-  bool found = entry != entries_.end();
-  UMA_HISTOGRAM_BOOLEAN("GPU.TransferCache.EntryFound", found);
-  if (!found) {
+  if (entry == entries_.end()) {
     return nullptr;
   }
-  base::TimeTicks now = base::TimeTicks::Now();
-  base::TimeDelta last_use_delta = now - entry->second.last_use;
-  if (last_use_delta > entry->second.max_last_use_delta) {
-    entry->second.max_last_use_delta = last_use_delta;
-  }
-  entry->second.last_use = now;
-  entry->second.num_reuse++;
-  UMA_HISTOGRAM_LONG_TIMES("GPU.TransferCache.TimeSinceLastUse",
-                           last_use_delta);
-  UMA_HISTOGRAM_LONG_TIMES("GPU.TransferCache.MaxHistoricalTimeSinceLastUse",
-                           entry->second.max_last_use_delta);
   return entry->second.entry.get();
 }
 

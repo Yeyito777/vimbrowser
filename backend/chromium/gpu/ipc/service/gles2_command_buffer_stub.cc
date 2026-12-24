@@ -14,7 +14,6 @@
 #include "base/memory/memory_pressure_listener.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -220,15 +219,6 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
 
   if (!active_url_.is_empty()) {
     manager->delegate()->DidCreateOffscreenContext(active_url_.url());
-  }
-
-  if (IsWebGLContextType(attribs.context_type)) {
-    gl::GLDisplayEGL* display_egl = display->GetAs<gl::GLDisplayEGL>();
-    if (display_egl) {
-      UMA_HISTOGRAM_ENUMERATION("GPU.WebGLDisplayType",
-                                display_egl->GetDisplayType(),
-                                gl::DISPLAY_TYPE_MAX);
-    }
   }
 
   manager->delegate()->DidCreateContextSuccessfully();

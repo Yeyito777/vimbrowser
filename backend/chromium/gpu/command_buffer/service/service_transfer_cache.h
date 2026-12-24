@@ -89,11 +89,7 @@ class GPU_GLES2_EXPORT ServiceTransferCache
     ~CacheEntryInternal();
     std::optional<ServiceDiscardableHandle> handle;
     std::unique_ptr<cc::ServiceTransferCacheEntry> entry;
-    base::TimeTicks last_use = base::TimeTicks::Now();
 
-    // For metrics.
-    uint32_t num_reuse = 0u;
-    base::TimeDelta max_last_use_delta;
   };
 
   struct EntryKeyComp {

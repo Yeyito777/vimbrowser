@@ -12,7 +12,6 @@
 #include "base/lazy_instance.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/strings/string_util.h"
 #include "base/trace_event/trace_event.h"
@@ -116,16 +115,6 @@ bool GLContext::MakeCurrent(GLSurface* surface) {
   if (!MakeCurrentImpl(surface)) {
     return false;
   }
-
-#if (BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-       BUILDFLAG(IS_WIN))
-  static bool recorded_emulated_gles_version = false;
-  if (!recorded_emulated_gles_version) {
-    base::UmaHistogramBoolean("GPU.ANGLECanEmulateGLES3",
-                              current_gl_->Version->IsAtLeastGLES(3, 0));
-    recorded_emulated_gles_version = true;
-  }
-#endif
 
   return true;
 }
