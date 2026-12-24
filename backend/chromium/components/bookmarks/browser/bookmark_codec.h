@@ -83,10 +83,6 @@ class BookmarkCodec {
     return computed_checksum_;
   }
 
-  const std::string& ComputedSha256ChecksumForTest() const {
-    return computed_sha256_checksum_;
-  }
-
   std::set<int64_t> release_assigned_ids() { return std::move(ids_); }
 
   // Names of the various keys written to the Value.
@@ -96,7 +92,6 @@ class BookmarkCodec {
   static const char kMobileBookmarkFolderNameKey[];
   static const char kVersionKey[];
   static const char kChecksumKey[];
-  static const char kChecksumSHA256Key[];
   static const char kIdKey[];
   static const char kTypeKey[];
   static const char kNameKey[];
@@ -201,15 +196,8 @@ class BookmarkCodec {
   // MD5 context used to compute MD5 hash of all bookmark data.
   crypto::obsolete::Md5 md5_hasher_;
 
-  // SHA context used to compute SHA256 hash of all bookmark data.
-  // Intended to replace MD5 hasher (crbug.com/426243026)
-  crypto::hash::Hasher sha256_hasher_{crypto::hash::kSha256};
-
   // MD5 checksum computed during last encoding call.
   std::string computed_checksum_;
-
-  // SHA256 checksum computed during last encoding call.
-  std::string computed_sha256_checksum_;
 
   // Maximum ID assigned when decoding data.
   int64_t maximum_id_{0};
