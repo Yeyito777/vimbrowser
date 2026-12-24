@@ -69,20 +69,8 @@ static std::unique_ptr<ui::GbmDevice> CreateGbmDevice(
     const base::FilePath dev_path(FILE_PATH_LITERAL(
         base::StrCat({drm_node_file_prefix, base::NumberToString(i)})));
 
-#if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_V4L2_CODEC)
-    const bool is_render_node = drm_node_file_prefix.contains("render");
-
-    // TODO(b/313513760): don't guard base::File::FLAG_WRITE behind
-    // BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_V4L2_CODEC) once the hardware video
-    // decoding sandbox allows R+W access to the render nodes.
-    // base::File::FLAG_WRITE is needed on Linux for gbm_create_device().
-    const uint32_t kDrmNodeFileFlags =
-        base::File::FLAG_OPEN | base::File::FLAG_READ |
-        (is_render_node ? base::File::FLAG_WRITE : 0);
-#else
     const uint32_t kDrmNodeFileFlags =
         base::File::FLAG_OPEN | base::File::FLAG_READ;
-#endif
 
     base::File drm_node_file(dev_path, kDrmNodeFileFlags);
     if (!drm_node_file.IsValid()) {
@@ -121,11 +109,8 @@ static std::unique_ptr<ui::GbmDevice> CreateGbmDevice(
 // GbmDeviceWrapper is a singleton that provides thread-safe access to a
 // ui::GbmDevice for the purposes of creating native BOs. The ui::GbmDevice is
 // initialized with the first non-vgem render node found that works starting at
-// /dev/dri/renderD128. Render node doesn't exist when minigbm buffer allocation
-// is done using dumb driver with vkms. If this happens, the ui::GbmDevice is
-// initialized with the first primary node found that works starting at
-// /dev/dri/card0. Note that we have our own FD to the render node or the
-// primary node (i.e., it's not shared with other components). Therefore, there
+// /dev/dri/renderD128. Note that we have our own FD to the render node
+// (i.e., it's not shared with other components). Therefore, there
 // should not be any concurrency issues if other components in the GPU process
 // (like the VA-API driver) access the render node or the primary node using
 // their own FD.
@@ -179,20 +164,8 @@ class GbmDeviceWrapper {
             switches::kRenderNodeOverride)});
     for (const auto& dev_path : dev_paths) {
       if (!dev_path.empty()) {
-#if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_V4L2_CODEC)
-        const bool is_render_node = dev_path.value().contains("render");
-
-        // TODO(b/313513760): don't guard base::File::FLAG_WRITE behind
-        // BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_V4L2_CODEC) once the hardware
-        // video decoding sandbox allows R+W access to the render nodes.
-        // base::File::FLAG_WRITE is needed on Linux for gbm_create_device().
-        const uint32_t kDrmNodeFileFlags =
-            base::File::FLAG_OPEN | base::File::FLAG_READ |
-            (is_render_node ? base::File::FLAG_WRITE : 0);
-#else
         const uint32_t kDrmNodeFileFlags =
             base::File::FLAG_OPEN | base::File::FLAG_READ;
-#endif
         base::File drm_node_file(dev_path, kDrmNodeFileFlags);
         if (drm_node_file.IsValid()) {
           // GbmDevice expects its owner to keep |drm_node_file| open during the
@@ -217,27 +190,6 @@ class GbmDeviceWrapper {
       gbm_device_ = std::move(gbm_device_from_render_node);
       return;
     }
-
-    // For V4L2 testing with VISL, dumb driver is used with vkms for minigbm
-    // backend. In this case, the primary node needs to be used instead of the
-    // render node.
-    // TODO(b/316993034): Remove this when having a render node for vkms.
-#if BUILDFLAG(USE_V4L2_CODEC)
-    const base::CommandLine* cmd_line = base::CommandLine::ForCurrentProcess();
-    CHECK(cmd_line);
-
-    if (cmd_line->HasSwitch(switches::kEnablePrimaryNodeAccessForVkmsTesting)) {
-      constexpr char kPrimaryNodeFilePrefix[] = "/dev/dri/card";
-      const int kMinPrimaryNodeNum = 0;
-
-      auto gbm_device_from_primary_node =
-          CreateGbmDevice(kPrimaryNodeFilePrefix, kMinPrimaryNodeNum, "vkms");
-
-      if (gbm_device_from_primary_node) {
-        gbm_device_ = std::move(gbm_device_from_primary_node);
-      }
-    }
-#endif
   }
   ~GbmDeviceWrapper() = default;
 
@@ -264,9 +216,7 @@ class GbmDeviceWrapper {
     constexpr auto kScanoutUsages = base::MakeFixedFlatSet<gfx::BufferUsage>(
         {gfx::BufferUsage::SCANOUT,
          gfx::BufferUsage::PROTECTED_SCANOUT,
-#if !BUILDFLAG(USE_V4L2_CODEC)
          gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE,
-#endif
          gfx::BufferUsage::SCANOUT_FRONT_RENDERING});
     if (!kScanoutUsages.contains(buffer_usage))
       flags &= ~GBM_BO_USE_SCANOUT;

@@ -8,9 +8,7 @@
 #include "base/notreached.h"
 #include "media/gpu/macros.h"
 
-#if BUILDFLAG(USE_V4L2_CODEC)
-#include <linux/videodev2.h>
-#elif BUILDFLAG(USE_VAAPI)
+#if BUILDFLAG(USE_VAAPI)
 #include <va/va.h>
 #endif  // BUILDFLAG(USE_VAAPI)
 
@@ -206,20 +204,7 @@ VideoPixelFormat Fourcc::ToVideoPixelFormat() const {
   NOTREACHED() << "Unmapped Fourcc: " << ToString();
 }
 
-#if BUILDFLAG(USE_V4L2_CODEC)
-// static
-std::optional<Fourcc> Fourcc::FromV4L2PixFmt(uint32_t v4l2_pix_fmt) {
-  // We can do that because we adopt the same internal definition of Fourcc as
-  // V4L2.
-  return FromUint32(v4l2_pix_fmt);
-}
-
-uint32_t Fourcc::ToV4L2PixFmt() const {
-  // Note that we can do that because we adopt the same internal definition of
-  // Fourcc as V4L2.
-  return static_cast<uint32_t>(value_);
-}
-#elif BUILDFLAG(USE_VAAPI)
+#if BUILDFLAG(USE_VAAPI)
 // static
 std::optional<Fourcc> Fourcc::FromVAFourCC(uint32_t va_fourcc) {
   switch (va_fourcc) {
@@ -345,33 +330,4 @@ std::string Fourcc::ToString() const {
   return FourccToString(static_cast<uint32_t>(value_));
 }
 
-#if BUILDFLAG(USE_V4L2_CODEC)
-static_assert(Fourcc::YU12 == V4L2_PIX_FMT_YUV420, "Mismatch Fourcc");
-static_assert(Fourcc::YV12 == V4L2_PIX_FMT_YVU420, "Mismatch Fourcc");
-static_assert(Fourcc::YM12 == V4L2_PIX_FMT_YUV420M, "Mismatch Fourcc");
-static_assert(Fourcc::YM21 == V4L2_PIX_FMT_YVU420M, "Mismatch Fourcc");
-static_assert(Fourcc::YUYV == V4L2_PIX_FMT_YUYV, "Mismatch Fourcc");
-static_assert(Fourcc::NV12 == V4L2_PIX_FMT_NV12, "Mismatch Fourcc");
-static_assert(Fourcc::NV21 == V4L2_PIX_FMT_NV21, "Mismatch Fourcc");
-static_assert(Fourcc::NM12 == V4L2_PIX_FMT_NV12M, "Mismatch Fourcc");
-static_assert(Fourcc::NM21 == V4L2_PIX_FMT_NV21M, "Mismatch Fourcc");
-static_assert(Fourcc::YU16 == V4L2_PIX_FMT_YUV422P, "Mismatch Fourcc");
-static_assert(Fourcc::YM16 == V4L2_PIX_FMT_YUV422M, "Mismatch Fourcc");
-static_assert(Fourcc::MM21 == V4L2_PIX_FMT_MM21, "Mismatch Fourcc");
-static_assert(Fourcc::MT21 == V4L2_PIX_FMT_MT21C, "Mismatch Fourcc");
-static_assert(Fourcc::AR24 == V4L2_PIX_FMT_ABGR32, "Mismatch Fourcc");
-static_assert(Fourcc::P010 == V4L2_PIX_FMT_P010, "Mismatch Fourcc");
-// MT2T has not been upstreamed yet
-#ifdef V4L2_PIX_FMT_MT2T
-static_assert(Fourcc::MT2T == V4L2_PIX_FMT_MT2T, "Mismatch Fourcc");
-#endif  // V4L2_PIX_FMT_MT2T
-// TODO(b/189218019): The following formats are upstream, but not in the
-// ChromeOS headers
-#ifdef V4L2_PIX_FMT_QC08C
-static_assert(Fourcc::Q08C == V4L2_PIX_FMT_QC08C, "Mismatch Fourcc");
-#endif  // V4L2_PIX_FMT_QC08C
-#ifdef V4L2_PIX_FMT_QC10C
-static_assert(Fourcc::Q10C == V4L2_PIX_FMT_QC10C, "Mismatch Fourcc");
-#endif  // V4L2_PIX_FMT_QC10C
-#endif  // BUILDFLAG(USE_V4L2_CODEC)
 }  // namespace media

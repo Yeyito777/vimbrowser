@@ -27,16 +27,7 @@ bool GetSpatialLayerFrameSize(const DecoderBuffer& decoder_buffer,
     return true;
   }
 
-  bool enable_vp9_ksvc =
-  // V4L2 stateless decoder does not support VP9 kSVC streams.
-  // See comments in media::IsVp9kSVCHWDecodingEnabled().
-#if BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM_FAMILY)
-      false;
-#else
-      media::IsVp9kSVCHWDecodingEnabled();
-#endif  // BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM_FAMILY)
-
-  if (!enable_vp9_ksvc) {
+  if (!media::IsVp9kSVCHWDecodingEnabled()) {
     DLOG(ERROR) << "VP9 k-SVC hardware decoding is disabled";
     return false;
   }

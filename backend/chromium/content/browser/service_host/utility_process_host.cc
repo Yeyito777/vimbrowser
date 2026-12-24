@@ -363,18 +363,11 @@ bool UtilityProcessHost::StartProcess() {
       switches::kDisableAudioOutput,
       switches::kFailAudioStreamCreation,
       switches::kMuteAudio,
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FREEBSD) || \
-    BUILDFLAG(IS_SOLARIS)
+#if BUILDFLAG(IS_LINUX)
       switches::kAlsaInputDevice,
       switches::kAlsaOutputDevice,
 #endif
-#if BUILDFLAG(USE_CRAS)
-      switches::kUseCras,
-#endif
       switches::kFakeBackgroundBlurTogglePeriod,
-#if BUILDFLAG(USE_V4L2_CODEC)
-      switches::kHardwareVideoDecodeFrameRate,
-#endif
 #if BUILDFLAG(IS_OZONE)
       switches::kRenderNodeOverride,
 #endif

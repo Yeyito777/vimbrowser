@@ -4,7 +4,6 @@
 
 #include "media/base/mime_util_internal.h"
 
-#include "base/command_line.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/no_destructor.h"
@@ -21,14 +20,6 @@
 #include "media/base/video_codecs.h"
 #include "media/base/video_color_space.h"
 #include "media/media_buildflags.h"
-
-#if BUILDFLAG(IS_ANDROID)
-
-// TODO(dalecurtis): This include is not allowed by media/base since
-// media/base/android is technically a different component. We should move
-// mime_util*.{cc,h} out of media/base to fix this.
-#include "media/base/android/media_codec_util.h"  // nogncheck
-#endif
 
 namespace media::internal {
 
@@ -147,11 +138,6 @@ static MimeUtil::ParsedCodecResult MakeDefaultParsedCodecResult() {
 }
 
 MimeUtil::MimeUtil() {
-#if BUILDFLAG(IS_ANDROID)
-  platform_info_.has_platform_vp8_decoder =
-      MediaCodecUtil::IsVp8DecoderAvailable();
-#endif  // BUILDFLAG(IS_ANDROID)
-
   InitializeMimeTypeMaps();
 }
 
@@ -572,103 +558,6 @@ SupportsType MimeUtil::IsSupportedMediaFormat(
   return AreSupportedCodecs(parsed_results, mime_type_lower_case, is_encrypted);
 }
 
-// static
-bool MimeUtil::IsCodecSupportedOnAndroid(Codec codec,
-                                         std::string_view mime_type_lower_case,
-                                         bool is_encrypted,
-                                         VideoCodecProfile video_profile,
-                                         const PlatformInfo& platform_info) {
-  DVLOG(3) << __func__;
-  DCHECK_NE(mime_type_lower_case, "");
-
-  // NOTE: We do not account for Media Source Extensions (MSE) within these
-  // checks since it has its own isTypeSupported() which will handle platform
-  // specific codec rejections.  See http://crbug.com/587303.
-
-  switch (codec) {
-    // ----------------------------------------------------------------------
-    // The following codecs are never supported.
-    // ----------------------------------------------------------------------
-    case INVALID_CODEC:
-    case THEORA:
-      return false;
-
-    // ----------------------------------------------------------------------
-    // The remaining codecs may be supported depending on platform abilities.
-    // ----------------------------------------------------------------------
-    case AV1:
-      return BUILDFLAG(ENABLE_AV1_DECODER);
-
-    case MPEG2_AAC:
-      // MPEG2_AAC cannot be used in HLS (mpegurl suffix), but this is enforced
-      // in the parsing step by excluding MPEG2_AAC from the list of
-      // valid codecs to be used with HLS mime types.
-      DCHECK(!base::EndsWith(mime_type_lower_case, "mpegurl",
-                             base::CompareCase::SENSITIVE));
-      [[fallthrough]];
-    case PCM:
-    case MP3:
-    case MPEG4_AAC:
-    case FLAC:
-    case VORBIS:
-    case OPUS:
-      // These codecs are always supported; via a platform decoder (when used
-      // with MSE/EME) or with a software decoder (the unified pipeline).
-      return true;
-
-    case MPEG4_XHE_AAC:
-      return true;
-
-    case MPEG_H_AUDIO:
-      return false;
-
-    case H264:
-      return true;
-
-    case HEVC:
-      return BUILDFLAG(ENABLE_PLATFORM_HEVC);
-
-    case VP8:
-      // If clear, the unified pipeline can always decode VP8 in software.
-      return is_encrypted ? platform_info.has_platform_vp8_decoder : true;
-
-    case VP9: {
-      return !base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kReportVp9AsAnUnsupportedMimeType);
-    }
-
-    case DOLBY_VISION:
-#if BUILDFLAG(ENABLE_PLATFORM_DOLBY_VISION)
-      return true;
-#else
-      return false;
-#endif
-
-    case AC3:
-    case EAC3:
-#if BUILDFLAG(ENABLE_PLATFORM_AC3_EAC3_AUDIO)
-      return true;
-#else
-      return false;
-#endif
-
-    case DTS:
-    case DTSXP2:
-    case DTSE:
-#if BUILDFLAG(ENABLE_PLATFORM_DTS_AUDIO)
-      return true;
-#else
-      return false;
-#endif
-
-    case AC4:
-    case IAMF:
-      return false;
-  }
-
-  return false;
-}
-
 bool MimeUtil::ParseCodecStrings(
     std::string_view mime_type_lower_case,
     const std::vector<std::string>& codecs,
@@ -963,15 +852,6 @@ SupportsType MimeUtil::IsCodecSupported(std::string_view mime_type_lower_case,
       return SupportsType::kNotSupported;
     }
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  // TODO(chcunningham): Delete this. Android platform support should be
-  // handled by (android specific) media::IsDecoderSupportedVideoType() above.
-  if (!IsCodecSupportedOnAndroid(codec, mime_type_lower_case, is_encrypted,
-                                 video_profile, platform_info_)) {
-    return SupportsType::kNotSupported;
-  }
-#endif
 
   return ambiguous_platform_support ? SupportsType::kMaybeSupported
                                     : SupportsType::kSupported;

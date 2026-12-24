@@ -167,33 +167,7 @@ void MediaInterfaceProxy::CreateCdm(const media::CdmConfig& cdm_config,
       std::move(create_cdm_cb), mojo::NullRemote(), nullptr,
       media::CreateCdmStatus::kDisconnectionError);
 
-  // Handle `use_hw_secure_codecs` cases first.
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-  bool enable_cdm_factory_daemon = true;
-#if defined(ARCH_CPU_ARM_FAMILY)
-  if (!base::FeatureList::IsEnabled(media::kEnableArmHwdrm)) {
-    enable_cdm_factory_daemon = false;
-  }
-#endif  // defined(ARCH_CPU_ARM_FAMILY)
-  if (enable_cdm_factory_daemon && cdm_config.use_hw_secure_codecs &&
-      cdm_config.allow_distinctive_identifier) {
-    auto* factory = media_interface_factory_ptr_->Get();
-    if (factory) {
-      // We need to intercept the callback in this case so we can fallback to
-      // the library CDM in case of failure.
-      factory->CreateCdm(
-          cdm_config, base::BindOnce(&MediaInterfaceProxy::OnChromeOsCdmCreated,
-                                     weak_factory_.GetWeakPtr(), cdm_config,
-                                     std::move(callback)));
-      return;
-    }
-  }
-  // Fallback to use library CDM below.
-  ReportCdmTypeUMA(CrosCdmType::kChromeCdm);
-#endif  // BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
-  // Fallback to use CdmFactory even if `use_hw_secure_codecs` is true.
   auto* factory = GetCdmFactory(cdm_config.key_system);
 #else
   // CDM service lives together with audio/video decoder service.

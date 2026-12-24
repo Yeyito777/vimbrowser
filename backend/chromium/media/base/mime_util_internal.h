@@ -58,12 +58,6 @@ class MEDIA_EXPORT MimeUtil {
     LAST_CODEC = IAMF
   };
 
-  // Platform configuration structure.  Controls which codecs are supported at
-  // runtime.  Also used by tests to simulate platform differences.
-  struct PlatformInfo {
-    bool has_platform_vp8_decoder = false;
-  };
-
   struct ParsedCodecResult {
     Codec codec;
     bool is_ambiguous;
@@ -86,17 +80,6 @@ class MEDIA_EXPORT MimeUtil {
   SupportsType IsSupportedMediaFormat(std::string_view mime_type,
                                       const std::vector<std::string>& codecs,
                                       bool is_encrypted) const;
-
-  // Checks android platform specific codec restrictions. Returns true if
-  // |codec| is supported when contained in |mime_type_lower_case|.
-  // |is_encrypted| means the codec will be used with encrypted blocks.
-  // |platform_info| describes the availability of various platform features;
-  // see PlatformInfo for more details.
-  static bool IsCodecSupportedOnAndroid(Codec codec,
-                                        std::string_view mime_type_lower_case,
-                                        bool is_encrypted,
-                                        VideoCodecProfile video_profile,
-                                        const PlatformInfo& platform_info);
 
  private:
   typedef base::flat_set<int> CodecSet;
@@ -181,11 +164,6 @@ class MEDIA_EXPORT MimeUtil {
   // |*default_codec| is undefined.
   bool GetDefaultCodec(std::string_view mime_type_lower_case,
                        Codec* default_codec) const;
-
-#if BUILDFLAG(IS_ANDROID)
-  // Indicates the support of various codecs within the platform.
-  PlatformInfo platform_info_;
-#endif
 
   // A map of mime_types and hash map of the supported codecs for the mime_type.
   MediaFormatMappings media_format_map_;

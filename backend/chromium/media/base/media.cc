@@ -55,9 +55,6 @@ class MediaInitializer {
 #if BUILDFLAG(ENABLE_LIBVPX)
     InitLibVpxThreadWrapper();
 #endif  // BUILDFLAG(ENABLE_LIBVPX)
-#if BUILDFLAG(ENABLE_LIBAOM)
-    InitLibAomThreadWrapper();
-#endif  // BUILDFLAG(ENABLE_LIBAOM)
   }
 
   MediaInitializer(const MediaInitializer&) = delete;
