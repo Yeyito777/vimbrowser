@@ -35,7 +35,6 @@ namespace content {
 class BrowserContextImpl;
 class BrowsingDataRemoverImpl;
 class DownloadManager;
-class InMemoryFederatedPermissionContext;
 class PermissionController;
 class PrefetchService;
 class StoragePartitionImplMap;
@@ -93,9 +92,6 @@ class CONTENT_EXPORT BrowserContextImpl {
       std::unique_ptr<PrefetchService> prefetch_service);
 
 
-  InMemoryFederatedPermissionContext* GetFederatedPermissionContext();
-  void ResetFederatedPermissionContext();
-
   using TraceProto = perfetto::protos::pbzero::ChromeBrowserContext;
   // Write a representation of this object into a trace.
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> context) const;
@@ -140,8 +136,6 @@ class CONTENT_EXPORT BrowserContextImpl {
   std::unique_ptr<DownloadManager> download_manager_;
   std::unique_ptr<PermissionController> permission_controller_;
   std::unique_ptr<PrefetchService> prefetch_service_;
-  std::unique_ptr<InMemoryFederatedPermissionContext>
-      federated_permission_context_;
 
   std::unique_ptr<media::VideoDecodePerfHistory> video_decode_perf_history_;
   std::unique_ptr<media::WebrtcVideoPerfHistory> webrtc_video_perf_history_;

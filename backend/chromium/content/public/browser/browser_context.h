@@ -351,7 +351,7 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // Returns the FileSystemAccessPermissionContext associated with this context
   // if any, nullptr otherwise.
   virtual FileSystemAccessPermissionContext*
-  GetFileSystemAccessPermissionContext();
+  GetFileSystemAccessPermissionContext() = 0;
 
   // Returns true iff the sandboxed file system implementation should be disk
   // backed, even if this browser context is off the record. By default this
@@ -372,16 +372,16 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // Gets the permission context for determining whether the FedCM API is
   // enabled in site settings.
   virtual FederatedIdentityApiPermissionContextDelegate*
-  GetFederatedIdentityApiPermissionContext();
+  GetFederatedIdentityApiPermissionContext() = 0;
   // Gets the permission context for determining whether the FedCM API's auto
   // re-authentication feature is enabled in site settings.
   virtual FederatedIdentityAutoReauthnPermissionContextDelegate*
-  GetFederatedIdentityAutoReauthnPermissionContext();
+  GetFederatedIdentityAutoReauthnPermissionContext() = 0;
   // Gets the permission context for allowing session management capabilities
   // between an identity provider and a relying party if one exists, or
   // nullptr otherwise.
   virtual FederatedIdentityPermissionContextDelegate*
-  GetFederatedIdentityPermissionContext();
+  GetFederatedIdentityPermissionContext() = 0;
 
   // Gets the KAnonymityServiceDelegate if supported. Returns nullptr if
   // unavailable.
