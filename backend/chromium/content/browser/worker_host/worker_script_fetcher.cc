@@ -421,7 +421,6 @@ void WorkerScriptFetcher::CreateScriptLoader(
     // safely.
     factory_params->is_trusted = true;
 
-    bool bypass_redirect_checks = false;
     // TODO(crbug.com/40139181): The UKM ID could be computed.
     constexpr ukm::SourceIdObj source_id = ukm::kInvalidSourceIdObj;
     url_loader_factory::CreateAndConnectToPendingReceiver(
@@ -436,13 +435,11 @@ void WorkerScriptFetcher::CreateScriptLoader(
         url_loader_factory::ContentClientParams(
             browser_context, creator_render_frame_host,
             factory_process->GetDeprecatedID(), request_initiator,
-            net::IsolationInfo(), source_id, &bypass_redirect_checks),
+            net::IsolationInfo(), source_id),
         devtools_instrumentation::WillCreateURLLoaderFactoryParams::
             ForWorkerMainScript(devtools_agent_host, devtools_worker_token,
                                 ancestor_render_frame_host));
 
-    factory_bundle_for_browser_info->set_bypass_redirect_checks(
-        bypass_redirect_checks);
     url_loader_factory = base::MakeRefCounted<blink::URLLoaderFactoryBundle>(
         std::move(factory_bundle_for_browser_info));
   }

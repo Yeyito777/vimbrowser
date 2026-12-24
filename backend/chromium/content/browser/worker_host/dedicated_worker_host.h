@@ -262,8 +262,7 @@ class CONTENT_EXPORT DedicatedWorkerHost final
   // network factory is meant to be passed to the renderer.
   mojo::PendingRemote<network::mojom::URLLoaderFactory>
   CreateNetworkFactoryForSubresources(
-      RenderFrameHostImpl* ancestor_render_frame_host,
-      bool* bypass_redirect_checks);
+      RenderFrameHostImpl* ancestor_render_frame_host);
 
   void OnNetworkServiceCrash();
 

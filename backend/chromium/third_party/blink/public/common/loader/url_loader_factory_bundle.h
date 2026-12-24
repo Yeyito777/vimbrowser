@@ -50,8 +50,7 @@ class BLINK_COMMON_EXPORT PendingURLLoaderFactoryBundle
           pending_default_factory,
       SchemeMap scheme_specific_pending_factories,
       OriginMap isolated_world_pending_factories,
-      mojom::LocalResourceLoaderConfigPtr local_resource_loader_config,
-      bool bypass_redirect_checks);
+      mojom::LocalResourceLoaderConfigPtr local_resource_loader_config);
   PendingURLLoaderFactoryBundle(const PendingURLLoaderFactoryBundle&) = delete;
   PendingURLLoaderFactoryBundle& operator=(
       const PendingURLLoaderFactoryBundle&) = delete;
@@ -77,11 +76,6 @@ class BLINK_COMMON_EXPORT PendingURLLoaderFactoryBundle
     local_resource_loader_config_ = std::move(local_resource_loader_config);
   }
 
-  bool bypass_redirect_checks() const { return bypass_redirect_checks_; }
-  void set_bypass_redirect_checks(bool bypass_redirect_checks) {
-    bypass_redirect_checks_ = bypass_redirect_checks;
-  }
-
   virtual bool IsTrackedChildPendingURLLoaderFactoryBundle() const;
 
  protected:
@@ -99,7 +93,6 @@ class BLINK_COMMON_EXPORT PendingURLLoaderFactoryBundle
 
   mojom::LocalResourceLoaderConfigPtr local_resource_loader_config_;
 
-  bool bypass_redirect_checks_ = false;
 };
 
 // Encapsulates a collection of URLLoaderFactoryPtrs which can be usd to acquire
@@ -124,7 +117,6 @@ class BLINK_COMMON_EXPORT URLLoaderFactoryBundle
   void Clone(mojo::PendingReceiver<network::mojom::URLLoaderFactory> receiver)
       override;
   std::unique_ptr<network::PendingSharedURLLoaderFactory> Clone() override;
-  bool BypassRedirectChecks() const override;
 
   // The |pending_factories| contains replacement factories for a subset of the
   // existing bundle.
@@ -181,7 +173,6 @@ class BLINK_COMMON_EXPORT URLLoaderFactoryBundle
 
   mojom::LocalResourceLoaderConfigPtr local_resource_loader_config_;
 
-  bool bypass_redirect_checks_ = false;
 };
 
 }  // namespace blink

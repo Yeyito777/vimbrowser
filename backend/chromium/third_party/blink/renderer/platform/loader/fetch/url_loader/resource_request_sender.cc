@@ -252,8 +252,8 @@ int ResourceRequestSender::SendAsync(
   }
 
   auto url_loader_client = std::make_unique<MojoURLLoaderClient>(
-      this, loading_task_runner, url_loader_factory->BypassRedirectChecks(),
-      request->url, std::move(evict_from_bfcache_callback),
+      this, loading_task_runner, request->url,
+      std::move(evict_from_bfcache_callback),
       std::move(did_buffer_load_while_in_bfcache_callback));
 
   std::vector<std::string> std_cors_exempt_header_list =

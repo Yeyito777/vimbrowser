@@ -37,7 +37,6 @@ scoped_refptr<network::SharedURLLoaderFactory> CreatePrefetchURLLoaderFactory(
     ukm_source_id = ukm::kInvalidSourceIdObj;
   }
 
-  bool bypass_redirect_checks = false;
   auto factory_params = network::mojom::URLLoaderFactoryParams::New();
   factory_params->process_id = network::OriginatingProcessId::browser();
   factory_params->is_trusted = true;
@@ -51,7 +50,7 @@ scoped_refptr<network::SharedURLLoaderFactory> CreatePrefetchURLLoaderFactory(
           prefetch_request.browser_context(), referring_render_frame_host,
           referring_render_process_id,
           prefetch_request.referring_origin().value_or(url::Origin()),
-          net::IsolationInfo(), ukm_source_id, &bypass_redirect_checks));
+          net::IsolationInfo(), ukm_source_id));
 }
 
 }  // namespace content

@@ -490,7 +490,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
       int max_area,
       base::OnceCallback<void(const SkBitmap&, const gfx::Rect&)> callback)
       override;
-  bool CreateNetworkServiceDefaultFactory(
+  void CreateNetworkServiceDefaultFactory(
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver) override;
   bool IsSandboxed(network::mojom::WebSandboxFlags flags) override;
@@ -2964,7 +2964,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Like CreateNetworkServiceDefaultFactoryInternal but also sets up a
   // connection error handler to detect and recover from NetworkService
   // crashes.
-  bool CreateNetworkServiceDefaultFactoryAndObserve(
+  void CreateNetworkServiceDefaultFactoryAndObserve(
       network::mojom::URLLoaderFactoryParamsPtr params,
       ukm::SourceIdObj ukm_source_id,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
@@ -2976,12 +2976,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // The callers typically base the `params` on either 1) the current state of
   // `this` RenderFrameHostImpl (e.g. the origin of the initial empty document,
   // or the last committed origin) or 2) a pending NavigationRequest.
-  //
-  // If this returns true, any redirect safety checks should be bypassed in
-  // downstream loaders.  (This indicates that a layer above //content has
-  // wrapped `default_factory_receiver` and may inject arbitrary redirects - for
-  // example see WebRequestAPI::MaybeProxyURLLoaderFactory.)
-  bool CreateNetworkServiceDefaultFactoryInternal(
+  void CreateNetworkServiceDefaultFactoryInternal(
       network::mojom::URLLoaderFactoryParamsPtr params,
       ukm::SourceIdObj ukm_source_id,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>

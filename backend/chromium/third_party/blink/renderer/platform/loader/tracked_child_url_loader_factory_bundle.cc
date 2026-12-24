@@ -30,8 +30,7 @@ TrackedChildPendingURLLoaderFactoryBundle::
         mojo::PendingAssociatedRemote<blink::mojom::FetchLaterLoaderFactory>
             pending_fetch_later_loader_factory,
         mojom::LocalResourceLoaderConfigPtr local_resource_loader_config,
-        std::unique_ptr<HostPtrAndTaskRunner> main_thread_host_bundle,
-        bool bypass_redirect_checks)
+        std::unique_ptr<HostPtrAndTaskRunner> main_thread_host_bundle)
     : ChildPendingURLLoaderFactoryBundle(
           std::move(pending_default_factory),
           std::move(pending_scheme_specific_factories),
@@ -39,8 +38,7 @@ TrackedChildPendingURLLoaderFactoryBundle::
           std::move(pending_subresource_proxying_loader_factory),
           std::move(pending_keep_alive_loader_factory),
           std::move(pending_fetch_later_loader_factory),
-          std::move(local_resource_loader_config),
-          bypass_redirect_checks),
+          std::move(local_resource_loader_config)),
       main_thread_host_bundle_(std::move(main_thread_host_bundle)) {}
 
 TrackedChildPendingURLLoaderFactoryBundle::
@@ -68,7 +66,6 @@ TrackedChildPendingURLLoaderFactoryBundle::CreateFactory() {
   other->local_resource_loader_config_ =
       std::move(local_resource_loader_config_);
   other->main_thread_host_bundle_ = std::move(main_thread_host_bundle_);
-  other->bypass_redirect_checks_ = bypass_redirect_checks_;
 
   return base::MakeRefCounted<TrackedChildURLLoaderFactoryBundle>(
       std::move(other));
@@ -110,8 +107,7 @@ TrackedChildURLLoaderFactoryBundle::Clone() {
       std::move(pending_factories->pending_keep_alive_loader_factory()),
       std::move(pending_factories->pending_fetch_later_loader_factory()),
       std::move(pending_factories->local_resource_loader_config()),
-      std::move(main_thread_host_bundle_clone),
-      pending_factories->bypass_redirect_checks());
+      std::move(main_thread_host_bundle_clone));
 }
 
 void TrackedChildURLLoaderFactoryBundle::AddObserverOnMainThread() {
@@ -180,8 +176,7 @@ HostChildURLLoaderFactoryBundle::Clone() {
       std::move(pending_factories->pending_keep_alive_loader_factory()),
       std::move(pending_factories->pending_fetch_later_loader_factory()),
       std::move(pending_factories->local_resource_loader_config()),
-      std::move(main_thread_host_bundle_clone),
-      pending_factories->bypass_redirect_checks());
+      std::move(main_thread_host_bundle_clone));
 }
 
 void HostChildURLLoaderFactoryBundle::UpdateThisAndAllClones(

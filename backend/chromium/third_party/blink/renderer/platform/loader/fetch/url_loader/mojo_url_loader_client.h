@@ -46,7 +46,6 @@ class BLINK_PLATFORM_EXPORT MojoURLLoaderClient final
   MojoURLLoaderClient(
       ResourceRequestSender* resource_request_sender,
       scoped_refptr<base::SequencedTaskRunner> task_runner,
-      bool bypass_redirect_checks,
       const GURL& request_url,
       base::OnceCallback<void(mojom::blink::RendererEvictionReason)>
           evict_from_bfcache_callback,
@@ -112,7 +111,6 @@ class BLINK_PLATFORM_EXPORT MojoURLLoaderClient final
   const raw_ptr<ResourceRequestSender, DanglingUntriaged>
       resource_request_sender_;
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
-  bool bypass_redirect_checks_ = false;
   KURL last_loaded_url_;
   base::OnceCallback<void(mojom::blink::RendererEvictionReason)>
       evict_from_bfcache_callback_;
