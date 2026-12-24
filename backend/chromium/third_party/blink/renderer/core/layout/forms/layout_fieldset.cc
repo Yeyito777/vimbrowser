@@ -77,8 +77,6 @@ void LayoutFieldset::InsertedIntoTree() {
   // done by the anonymous child. This includes display type, multicol,
   // scrollbars, and even padding.
 
-  // TODO(crbug.com/875235): Consider other display types not mentioned in the
-  // spec (ex. EDisplay::kLayoutCustom).
   EDisplay display = EDisplay::kFlowRoot;
   switch (StyleRef().Display()) {
     case EDisplay::kFlex:
