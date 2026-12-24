@@ -78,7 +78,6 @@
 // Per-platform #include blocks, in alphabetical order.
 
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
-#include "chrome/browser/storage/storage_notification_service_factory.h"
 #include "ui/accessibility/accessibility_features.h"
 
 
@@ -194,7 +193,6 @@ void RegisterVimbrowserProfileServices() {
 #endif
   StatefulSSLHostStateDelegateFactory::GetInstance();
   StorageAccessAPIServiceFactory::GetInstance();
-  StorageNotificationServiceFactory::GetInstance();
   ThemeServiceFactory::GetInstance();
   UrlLanguageHistogramFactory::GetInstance();
 }

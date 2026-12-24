@@ -80,7 +80,6 @@ class ResourceContext;
 class SSLHostStateDelegate;
 class SharedCorsOriginAccessList;
 class SiteInstance;
-class StorageNotificationService;
 class StoragePartition;
 class StoragePartitionConfig;
 
@@ -267,12 +266,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
 
   // Returns a special storage policy implementation, or nullptr.
   virtual storage::SpecialStoragePolicy* GetSpecialStoragePolicy() = 0;
-
-  // Returns a storage notification service associated with that context,
-  // nullptr otherwise. In the case that nullptr is returned, QuotaManager
-  // and the rest of the storage layer will have no connection to the Chrome
-  // layer for UI purposes.
-  virtual StorageNotificationService* GetStorageNotificationService() = 0;
 
   // Returns the SSL host state decisions for this context. The context may
   // return nullptr, implementing the default exception storage strategy.

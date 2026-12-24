@@ -304,11 +304,6 @@ OffTheRecordProfileImpl::GetSpecialStoragePolicy() {
   return NULL;
 }
 
-content::StorageNotificationService*
-OffTheRecordProfileImpl::GetStorageNotificationService() {
-  return nullptr;
-}
-
 content::SSLHostStateDelegate*
 OffTheRecordProfileImpl::GetSSLHostStateDelegate() {
   return StatefulSSLHostStateDelegateFactory::GetForProfile(this);
@@ -357,10 +352,6 @@ OffTheRecordProfileImpl::CreateVideoDecodePerfHistory() {
 content::FileSystemAccessPermissionContext*
 OffTheRecordProfileImpl::GetFileSystemAccessPermissionContext() {
   return FileSystemAccessPermissionContextFactory::GetForProfile(this);
-}
-
-bool OffTheRecordProfileImpl::IsSameOrParent(Profile* profile) {
-  return (profile == this) || (profile == profile_);
 }
 
 base::Time OffTheRecordProfileImpl::GetStartTime() const {

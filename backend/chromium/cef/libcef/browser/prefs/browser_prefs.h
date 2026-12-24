@@ -8,12 +8,9 @@
 #include <memory>
 #include <string>
 
-class PrefRegistrySimple;
 class Profile;
 
 namespace browser_prefs {
-
-void RegisterProfilePrefs(PrefRegistrySimple* registry);
 
 // Returns the value for populating the accept-language HTTP request header.
 // |browser_context| and/or |browser| may be nullptr. If |expand| is true then

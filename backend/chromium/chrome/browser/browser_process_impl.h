@@ -134,7 +134,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void SetApplicationLocale(const std::string& actual_locale) override;
   DownloadStatusUpdater* download_status_updater() override;
   DownloadRequestLimiter* download_request_limiter() override;
-  StatusTray* status_tray() override;
 
   component_updater::ComponentUpdateService* component_updater() override;
   network_time::NetworkTimeTracker* network_time_tracker() override;

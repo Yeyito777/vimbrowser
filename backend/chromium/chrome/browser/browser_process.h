@@ -40,7 +40,6 @@ class GpuModeManager;
 class IconManager;
 class PrefService;
 class ProfileManager;
-class StatusTray;
 class SystemNetworkContextManager;
 
 
@@ -166,12 +165,6 @@ class BrowserProcess {
 
   virtual DownloadStatusUpdater* download_status_updater() = 0;
   virtual DownloadRequestLimiter* download_request_limiter() = 0;
-
-  // Returns the StatusTray, which provides an API for displaying status icons
-  // in the system status tray. Returns NULL if status icons are not supported
-  // on this platform (or this is a unit test).
-  virtual StatusTray* status_tray() = 0;
-
 
   virtual component_updater::ComponentUpdateService* component_updater() = 0;
 

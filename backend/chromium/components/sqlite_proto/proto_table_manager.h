@@ -67,9 +67,6 @@ class ProtoTableManager : public TableManager {
   // TableManager implementation.
   void CreateOrClearTablesIfNecessary() override;
 
-  // Currently unused.
-  void LogDatabaseStats() override {}
-
   std::vector<std::string> table_names_;
   int schema_version_;
 };

@@ -105,7 +105,6 @@
 #include "content/public/browser/service_process_host.h"
 #include "content/public/browser/session_storage_usage_info.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
-#include "content/public/browser/storage_notification_service.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/browser/storage_usage_info.h"
 #include "content/public/common/child_process_id_util.h"
@@ -1069,19 +1068,6 @@ void StoragePartitionImpl::Initialize(
   quota_manager_ = quota_context_->quota_manager();
   scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy =
       quota_manager_->proxy();
-
-  StorageNotificationService* storage_notification_service =
-      browser_context_->GetStorageNotificationService();
-  if (storage_notification_service) {
-    // The weak ptr associated with the pressure notification callback will be
-    // created and evaluated by a task runner on the UI thread, as confirmed by
-    // the DCHECK's above, ensuring that the task runner does not attempt to run
-    // the callback in the case that the storage notification service is already
-    // destructed.
-    quota_manager_->SetStoragePressureCallback(
-        storage_notification_service
-            ->CreateThreadSafePressureNotificationCallback());
-  }
 
   // Each consumer is responsible for registering its QuotaClient during
   // its construction.
