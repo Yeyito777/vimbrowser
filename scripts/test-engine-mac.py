@@ -138,6 +138,7 @@ def main():
         run(python, "tests/engine_text_fragment_test.py", binary)
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
         run(python, "tests/engine_https_first_test.py", binary)
+        run(python, "tests/engine_opaque_origin_test.py", binary)
         run(python, "tests/engine_google_login_test.py", binary)
         run(python, "tests/engine_network_test.py", binary, "--wrap")
         run(python, "tests/engine_speculation_test.py", binary)

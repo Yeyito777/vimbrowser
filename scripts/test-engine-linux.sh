@@ -153,6 +153,7 @@ shell_tests=(
   resources
   permission
   https_first
+  opaque_origin
   google_login
   dialog_keys
   crash
