@@ -658,12 +658,6 @@ const char kMetricsClientID[] = "metrics-client-id";
 // chrome/browser/mac/relauncher.h.
 const char kRelauncherProcess[] = "relauncher";
 
-// When switches::kProcessType is switches::kRelauncherProcess, if this switch
-// is also present, the relauncher process will unmount and eject a mounted disk
-// image and move its disk image file to the trash.  The argument's value must
-// be a BSD device name of the form "diskN" or "diskNsM".
-const char kRelauncherProcessDMGDevice[] = "dmg-device";
-
 // Indicates whether Chrome should be set as the default browser during
 // installation.
 const char kMakeChromeDefault[] = "make-chrome-default";

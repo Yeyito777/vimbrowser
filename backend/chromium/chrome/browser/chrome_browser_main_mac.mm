@@ -21,7 +21,6 @@
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/enterprise/platform_auth/platform_auth_policy_observer.h"
 #include "chrome/browser/first_run/first_run.h"
-#include "chrome/browser/mac/install_from_dmg.h"
 #include "chrome/browser/ui/cocoa/renderer_context_menu/chrome_swizzle_services_menu_updater.h"
 #include "chrome/browser/updater/updater.h"
 #include "chrome/common/channel_info.h"
@@ -70,30 +69,6 @@ void ChromeBrowserMainPartsMac::PreCreateMainMessageLoop() {
   // ChromeBrowserMainParts should have loaded the resource bundle by this
   // point (needed to load the nib).
   CHECK(ui::ResourceBundle::HasSharedInstance());
-
-#if !BUILDFLAG(CHROME_FOR_TESTING)
-  // Disk image installation is sort of a first-run task, so it shares the
-  // no first run switches.
-  //
-  // This needs to be done after the resource bundle is initialized (for
-  // access to localizations in the UI) and after Keystone is initialized
-  // (because the installation may need to promote Keystone) but before the
-  // app controller is set up (and thus before MainMenu.nib is loaded, because
-  // the app controller assumes that a browser has been set up and will crash
-  // upon receipt of certain notifications if no browser exists), before
-  // anyone tries doing anything silly like firing off an import job, and
-  // before anything creating preferences like Local State in order for the
-  // relaunched installed application to still consider itself as first-run.
-  if (!first_run::IsFirstRunSuppressed(
-          *base::CommandLine::ForCurrentProcess())) {
-    if (MaybeInstallFromDiskImage()) {
-      // The application was installed and the installed copy has been
-      // launched.  This process is now obsolete.  Exit.
-      exit(0);
-    }
-  }
-#endif  // !BUILDFLAG(CHROME_FOR_TESTING)
-
 
   ui::WarmScreenCapture();
 

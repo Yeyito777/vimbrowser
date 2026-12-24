@@ -34,7 +34,6 @@
 #include "base/process/launch.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
-#include "chrome/browser/mac/install_from_dmg.h"
 #include "chrome/common/chrome_switches.h"
 #include "content/public/common/content_paths.h"
 #include "content/public/common/content_switches.h"
@@ -93,19 +92,9 @@ bool RelaunchApp(const std::vector<std::string>& args) {
     return false;
   }
 
-  std::vector<std::string> relauncher_args;
-  return RelaunchAppAtPathWithHelper(child_path, base::apple::OuterBundlePath(),
-                                     relauncher_args, args);
-}
-
-bool RelaunchAppAtPathWithHelper(
-    const base::FilePath& helper,
-    const base::FilePath& app_bundle,
-    const std::vector<std::string>& relauncher_args,
-    const std::vector<std::string>& args) {
   std::vector<std::string> relaunch_args;
-  relaunch_args.reserve(relauncher_args.size() + args.size() + 4);
-  relaunch_args.push_back(helper.value());
+  relaunch_args.reserve(args.size() + 4);
+  relaunch_args.push_back(child_path.value());
   relaunch_args.push_back(RelauncherTypeArg());
 
   // If this application isn't in the foreground, the relaunched one shouldn't
@@ -114,15 +103,12 @@ bool RelaunchAppAtPathWithHelper(
     relaunch_args.push_back(kRelauncherBackgroundArg);
   }
 
-  relaunch_args.insert(relaunch_args.end(),
-                       relauncher_args.begin(), relauncher_args.end());
-
   relaunch_args.push_back(kRelauncherArgSeparator);
 
   // The relauncher uses base::mac::LaunchApplication, which requires a URL to
   // the bundle. Therefore, substitute in the bundle path as the first
   // "argument"; RelauncherMain is expecting it and will handle it specifically.
-  relaunch_args.push_back(app_bundle.value());
+  relaunch_args.push_back(base::apple::OuterBundlePath().value());
   for (size_t i = 1; i < args.size(); ++i) {
     // Strip any PSN arguments, as they apply to a specific process.
     if (args[i].compare(0, strlen(kPSNArg), kPSNArg) != 0 &&
@@ -296,11 +282,8 @@ int RelauncherMain(content::MainFunctionParams main_parameters) {
     // start it activated.
     bool activate = true;
     bool in_relaunch_args = false;
-    std::string dmg_bsd_device_name;
     bool seen_relaunch_executable = false;
     std::string relaunch_executable;
-    const std::string relauncher_dmg_device_arg =
-        base::StringPrintf("--%s=", switches::kRelauncherProcessDMGDevice);
     for (int argv_index = 2; argv_index < argc; ++argv_index) {
       const std::string arg(argv[argv_index]);
 
@@ -314,10 +297,6 @@ int RelauncherMain(content::MainFunctionParams main_parameters) {
           in_relaunch_args = true;
         } else if (arg == kRelauncherBackgroundArg) {
           activate = false;
-        } else if (arg.compare(0, relauncher_dmg_device_arg.size(),
-                               relauncher_dmg_device_arg) == 0) {
-          dmg_bsd_device_name.assign(
-              arg.substr(relauncher_dmg_device_arg.size()));
         }
       } else {
         if (!seen_relaunch_executable) {
@@ -354,10 +333,6 @@ int RelauncherMain(content::MainFunctionParams main_parameters) {
 
     // This is running the main thread.
     CFRunLoopRun();
-
-    if (!dmg_bsd_device_name.empty()) {
-      EjectAndTrashDiskImage(dmg_bsd_device_name);
-    }
 
     return 0;
   }

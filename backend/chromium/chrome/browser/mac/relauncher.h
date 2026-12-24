@@ -32,10 +32,6 @@
 #include <string>
 #include <vector>
 
-namespace base {
-class FilePath;
-}
-
 namespace content {
 struct MainFunctionParams;
 }
@@ -48,30 +44,13 @@ namespace mac_relauncher {
 // command line arguments of the form normally passed to execv, to be passed to
 // the new instance of Chrome as it is launched. `args[0]` is ignored, as this
 // always relaunches the installation of Chrome used by the currently running
-// instance. If a different installation of Chrome needs to be launched, use
-// RelaunchAppAtPathWithHelper below.
+// instance.
 //
 // The caller should exit soon after RelaunchApp returns successfully. Returns
 // true on success, although some failures can occur after this function returns
 // true if, for example, they occur within the relauncher process. Returns false
 // when the relaunch definitely failed.
 bool RelaunchApp(const std::vector<std::string>& args);
-
-// Identical to RelaunchApp, but uses `helper` as the path to use for the
-// relauncher process, launches the app at `app_bundle`, and allows additional
-// arguments to be supplied to the relauncher process in `relauncher_args`.
-// `args[0]` is ignored in favor of `app_bundle`.
-//
-// The specified helper must be from the same version of Chrome as the running
-// parent browser process, as there are no guarantees that the parent and
-// relauncher processes from different versions will be able to communicate with
-// one another. This variant can be useful to relaunch the same version of
-// Chrome from another location, using that location's helper.
-bool RelaunchAppAtPathWithHelper(
-    const base::FilePath& helper,
-    const base::FilePath& app_bundle,
-    const std::vector<std::string>& relauncher_args,
-    const std::vector<std::string>& args);
 
 namespace internal {
 
