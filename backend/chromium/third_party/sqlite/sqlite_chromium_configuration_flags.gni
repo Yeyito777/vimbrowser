@@ -65,6 +65,29 @@ sqlite_chromium_configuration_flags = [
   # Chrome does not use sqlite3_{get,free}_table().
   "SQLITE_OMIT_GET_TABLE",
 
+  # No database is opened with sqlite3_set_authorizer().
+  "SQLITE_OMIT_AUTHORIZATION",
+
+  # sqlite3_complete() is for command shells.
+  "SQLITE_OMIT_COMPLETE",
+
+  # SQL here takes times as integers from base::Time; it never calls date(),
+  # strftime() and the like, nor uses CURRENT_TIMESTAMP.
+  "SQLITE_OMIT_DATETIME_FUNCS",
+
+  # sqlite3_{serialize,deserialize}() are not used.
+  "SQLITE_OMIT_DESERIALIZE",
+
+  # Foreign keys are off unless a connection asks for them with a pragma, and
+  # none does. Table definitions with REFERENCES still parse.
+  "SQLITE_OMIT_FOREIGN_KEY",
+
+  # No table has generated columns.
+  "SQLITE_OMIT_GENERATED_COLUMNS",
+
+  # SQLITE_OMIT_INTEGRITY_CHECK would break ALTER TABLE ADD COLUMN: SQLite runs
+  # pragma_quick_check itself when the new column is NOT NULL.
+
   # Chrome does not use PRAGMA {function,module,pragma}_list.
   "SQLITE_OMIT_INTROSPECTION_PRAGMAS",
 
