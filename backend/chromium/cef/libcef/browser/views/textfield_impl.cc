@@ -33,7 +33,7 @@ CefString CefTextfieldImpl::GetText() {
 
 void CefTextfieldImpl::SetText(const CefString& text) {
   CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetText(text.ToString16());
+  root_view()->SetCefText(text);
 }
 
 bool CefTextfieldImpl::HasSelection() {
@@ -58,31 +58,31 @@ size_t CefTextfieldImpl::GetCursorPosition() {
 
 void CefTextfieldImpl::SetTextColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetTextColor(color);
+  root_view()->SetCefTextColor(color);
 }
 
 void CefTextfieldImpl::SetSelectionTextColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetSelectionTextColor(color);
+  root_view()->SetCefSelectionTextColor(color);
 }
 
 void CefTextfieldImpl::SetSelectionBackgroundColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetSelectionBackgroundColor(color);
+  root_view()->SetCefSelectionBackgroundColor(color);
 }
 
 void CefTextfieldImpl::SetFontList(const CefString& font_list) {
   CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetFontList(gfx::FontList(font_list));
+  root_view()->SetCefFontList(font_list);
 }
 
 void CefTextfieldImpl::ApplyTextColor(cef_color_t color,
                                       const CefRange& range) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (range.from == range.to) {
-    root_view()->SetColor(color);
+    root_view()->SetDisplayedColor(color);
   } else {
-    root_view()->ApplyColor(color, gfx::Range(range.from, range.to));
+    root_view()->SetRangeColor(color, gfx::Range(range.from, range.to));
   }
 }
 

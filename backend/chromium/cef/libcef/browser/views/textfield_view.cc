@@ -34,7 +34,62 @@ void CefTextfieldView::Initialize() {
 void CefTextfieldView::SetCefBackgroundColor(SkColor color) {
   configured_background_color_ = color;
   if (!mouse_hovered_ || !hover_background_color_) {
+    ShowBackgroundColor(color);
+  }
+}
+
+void CefTextfieldView::ShowBackgroundColor(SkColor color) {
+  if (shown_background_color_ != color) {
+    shown_background_color_ = color;
     views::Textfield::SetBackgroundColor(color);
+  }
+}
+
+void CefTextfieldView::SetCefText(const std::u16string& text) {
+  has_range_colors_ = false;
+  SetText(text);
+}
+
+void CefTextfieldView::SetCefTextColor(SkColor color) {
+  if (uniform_text_color_ != color) {
+    views::Textfield::SetTextColor(color);
+    if (!has_range_colors_) {
+      uniform_text_color_ = color;
+    }
+  }
+}
+
+void CefTextfieldView::SetDisplayedColor(SkColor color) {
+  uniform_text_color_.reset();
+  views::Textfield::SetColor(color);
+}
+
+void CefTextfieldView::SetRangeColor(SkColor color, const gfx::Range& range) {
+  // New text takes the color of the first character of the old text, so the
+  // configured color must be set again after it.
+  has_range_colors_ = true;
+  uniform_text_color_.reset();
+  ApplyColor(color, range);
+}
+
+void CefTextfieldView::SetCefSelectionTextColor(SkColor color) {
+  if (configured_selection_text_color_ != color) {
+    configured_selection_text_color_ = color;
+    views::Textfield::SetSelectionTextColor(color);
+  }
+}
+
+void CefTextfieldView::SetCefSelectionBackgroundColor(SkColor color) {
+  if (configured_selection_background_color_ != color) {
+    configured_selection_background_color_ = color;
+    views::Textfield::SetSelectionBackgroundColor(color);
+  }
+}
+
+void CefTextfieldView::SetCefFontList(const std::string& description) {
+  if (font_description_ != description) {
+    font_description_ = description;
+    SetFontList(gfx::FontList(description));
   }
 }
 
@@ -49,9 +104,8 @@ void CefTextfieldView::SetHoverBackgroundColor(SkColor color) {
   // their normal and per-range text colors remain untouched.
   RemoveHoverEffect();
   mouse_hovered_ = IsMouseHovered();
-  views::Textfield::SetBackgroundColor(
-      mouse_hovered_ ? *hover_background_color_
-                     : *configured_background_color_);
+  ShowBackgroundColor(mouse_hovered_ ? *hover_background_color_
+                                     : *configured_background_color_);
 }
 
 bool CefTextfieldView::HandleKeyEvent(views::Textfield* sender,
@@ -116,7 +170,7 @@ void CefTextfieldView::OnMouseEntered(const ui::MouseEvent& event) {
   ParentClass::OnMouseEntered(event);
   mouse_hovered_ = true;
   if (hover_background_color_) {
-    views::Textfield::SetBackgroundColor(*hover_background_color_);
+    ShowBackgroundColor(*hover_background_color_);
   }
 }
 
@@ -124,7 +178,7 @@ void CefTextfieldView::OnMouseExited(const ui::MouseEvent& event) {
   ParentClass::OnMouseExited(event);
   mouse_hovered_ = false;
   if (hover_background_color_ && configured_background_color_) {
-    views::Textfield::SetBackgroundColor(*configured_background_color_);
+    ShowBackgroundColor(*configured_background_color_);
   }
 }
 

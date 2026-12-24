@@ -502,6 +502,11 @@ CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::RequestFocus() {
 
 CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetBackgroundColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
+  // Setting a background repaints the view. A theme change clears it first.
+  const auto* background = root_view()->background();
+  if (background && background->color() == color) {
+    return;
+  }
   root_view()->SetBackground(views::CreateSolidBackground(color));
 }
 

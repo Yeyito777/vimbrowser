@@ -44,7 +44,10 @@ class SolidBackground : public Background {
   void Paint(gfx::Canvas* canvas, View* view) const override {
     // Fill the background. Note that we don't constrain to the bounds as
     // canvas is already clipped for us.
-    canvas->DrawColor(color().ResolveToSkColor(view->GetColorProvider()));
+    // Finding the color provider costs a dozen pref lookups. Only a color
+    // named by its id needs it.
+    canvas->DrawColor(color().ResolveToSkColor(
+        color().IsLogical() ? view->GetColorProvider() : nullptr));
   }
 
   void OnViewThemeChanged(View* view) override {

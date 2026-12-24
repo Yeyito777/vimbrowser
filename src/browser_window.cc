@@ -3792,11 +3792,6 @@ void BrowserWindow::Layout() {
     // regular full-width commands retain their established 13px editing font.
     command_field_->SetFontList(sidebar_search ? "monospace, 12px"
                                                : "monospace, 13px");
-    command_field_->SetBounds(
-        CefRect(kCommandTextInsetX - kCommandFieldBleed, -kCommandFieldBleed,
-                std::max(1, command_surface_width - kCommandTextInsetX +
-                                2 * kCommandFieldBleed),
-                command_surface_height + 2 * kCommandFieldBleed));
   }
   const int autocomplete_row_width =
       std::max(1, autocomplete_width - kCommandAutocompleteBorder * 2);
@@ -5224,6 +5219,16 @@ void BrowserWindow::UpdateModeIndicator() {
   mode_indicator_label_->SetState(CEF_BUTTON_STATE_NORMAL);
 }
 
+// Replaces the text and shows its start. Rewriting the same text would shape,
+// lay out and repaint the field again.
+static void ShowTextFromStart(CefRefPtr<CefTextfield> field,
+                              const std::string& text) {
+  if (field->GetText().ToString() != text) field->SetText(text);
+  if (field->HasSelection() || field->GetCursorPosition() != 0) {
+    field->SelectRange(CefRange(0, 0));
+  }
+}
+
 void BrowserWindow::UpdateStatusBar() {
   UpdateA26Chrome();
   ShowNextMediaPermissionRequest();
@@ -5249,17 +5254,16 @@ void BrowserWindow::UpdateStatusBar() {
     sidebar_border_overlay_panel_->SetBackgroundColor(SidebarBorderColor());
   }
   if (status_output_field_) {
-    status_output_field_->SetText(
+    ShowTextFromStart(
+        status_output_field_,
         status_output_text_.empty() ? "" : " " + status_output_text_);
     status_output_field_->SetTextColor(theme::kText);
     status_output_field_->SetBackgroundColor(background);
-    status_output_field_->SelectRange(CefRange(0, 0));
   }
   if (status_mode_field_) {
-    status_mode_field_->SetText(mode);
+    ShowTextFromStart(status_mode_field_, mode);
     status_mode_field_->SetTextColor(ModeIndicatorColor());
     status_mode_field_->SetBackgroundColor(background);
-    status_mode_field_->SelectRange(CefRange(0, 0));
   }
 
   if (!status_url_label_) {
@@ -5291,10 +5295,7 @@ void BrowserWindow::UpdateA26Chrome() {
     if (url.empty()) {
       url = "about:blank";
     }
-    if (a26_url_field_->GetText().ToString() != url) {
-      a26_url_field_->SetText(url);
-    }
-    a26_url_field_->SelectRange(CefRange(0, 0));
+    ShowTextFromStart(a26_url_field_, url);
   }
 
   std::string title;

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 
 #include "cef/include/views/cef_textfield.h"
 #include "cef/include/views/cef_textfield_delegate.h"
@@ -36,6 +37,18 @@ class CefTextfieldView
   void SetCefBackgroundColor(SkColor color);
   void SetHoverBackgroundColor(SkColor color);
 
+  // The client restyles its fields whenever something may have changed. Only a
+  // new value may cost a text layout or a repaint.
+  void SetCefText(const std::u16string& text);
+  void SetCefTextColor(SkColor color);
+  void SetCefSelectionTextColor(SkColor color);
+  void SetCefSelectionBackgroundColor(SkColor color);
+  void SetCefFontList(const std::string& description);
+
+  // Color the current text without changing the configured color.
+  void SetDisplayedColor(SkColor color);
+  void SetRangeColor(SkColor color, const gfx::Range& range);
+
   // Returns the CefTextfield associated with this view. See comments on
   // CefViewView::GetCefView.
   CefRefPtr<CefTextfield> GetCefTextfield() const {
@@ -58,8 +71,17 @@ class CefTextfieldView
   void OnMouseExited(const ui::MouseEvent& event) override;
 
  private:
+  void ShowBackgroundColor(SkColor color);
+
   std::optional<SkColor> configured_background_color_;
   std::optional<SkColor> hover_background_color_;
+  std::optional<SkColor> shown_background_color_;
+  // Set while the whole text is known to have the configured color.
+  std::optional<SkColor> uniform_text_color_;
+  bool has_range_colors_ = false;
+  std::optional<SkColor> configured_selection_text_color_;
+  std::optional<SkColor> configured_selection_background_color_;
+  std::string font_description_;
   bool mouse_hovered_ = false;
 };
 
