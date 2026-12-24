@@ -223,18 +223,16 @@ void AddRegionByteStats(VMRegion* dest, const VMRegion& source) {
 
 // static
 bool OSMetrics::FillOSMemoryDump(base::ProcessHandle handle,
-                                 const MemDumpFlagSet& flags,
                                  mojom::RawOSMemDump* dump) {
   auto current_handle = base::GetCurrentProcessHandle();
   if (handle != base::kNullProcessId && handle != current_handle) {
     return false;
   }
-  return FillOSMemoryDump(current_handle, flags, nullptr, dump);
+  return FillOSMemoryDump(current_handle, nullptr, dump);
 }
 
 // static
 bool OSMetrics::FillOSMemoryDump(base::ProcessHandle handle,
-                                 const MemDumpFlagSet& flags,
                                  base::PortProvider* port_provider,
                                  mojom::RawOSMemDump* dump) {
   auto process_metrics =
@@ -250,8 +248,6 @@ bool OSMetrics::FillOSMemoryDump(base::ProcessHandle handle,
 
   dump->platform_private_footprint->phys_footprint_bytes =
       info->physical_footprint_bytes;
-  dump->platform_private_footprint->internal_bytes = info->internal_bytes;
-  dump->platform_private_footprint->compressed_bytes = info->compressed_bytes;
   dump->resident_set_kb =
       base::saturated_cast<uint32_t>(info->resident_set_bytes / 1024);
   return true;

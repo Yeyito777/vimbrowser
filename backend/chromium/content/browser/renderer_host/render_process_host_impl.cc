@@ -2386,8 +2386,7 @@ void RenderProcessHostImpl::RegisterCoordinatorClient(
                  base::ProcessId pid) {
                 GetMemoryInstrumentationRegistry()->RegisterClientProcess(
                     std::move(receiver), std::move(client_process),
-                    memory_instrumentation::mojom::ProcessType::RENDERER, pid,
-                    /*service_name=*/std::nullopt);
+                    memory_instrumentation::mojom::ProcessType::RENDERER, pid);
               },
               std::move(receiver), std::move(client_process),
               GetProcess().Pid()));
@@ -4808,11 +4807,11 @@ uint64_t RenderProcessHostImpl::GetPrivateMemoryFootprint() {
       memory_instrumentation::mojom::PlatformPrivateFootprint::New();
 #if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
   bool success = memory_instrumentation::OSMetrics::FillOSMemoryDump(
-      GetProcess().Handle(), {}, ChildProcessTaskPortProvider::GetInstance(),
+      GetProcess().Handle(), ChildProcessTaskPortProvider::GetInstance(),
       dump.get());
 #else
   bool success = memory_instrumentation::OSMetrics::FillOSMemoryDump(
-      GetProcess().Handle(), {}, dump.get());
+      GetProcess().Handle(), dump.get());
 #endif
 
   // Failed to get private memory for the process, e.g. the process has died.
