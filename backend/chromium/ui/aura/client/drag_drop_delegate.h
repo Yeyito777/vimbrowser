@@ -62,10 +62,9 @@ class AURA_EXPORT DragDropDelegate {
   // when the drag session was canceled and the mouse was over the window.
   virtual void OnDragExited() = 0;
 
-  // Invoked during a drag and drop session when the user release the mouse, but
-  // the drop is held because of the DataTransferPolicyController. If the
-  // returned callback is null, there's nothing to do and the drop event is
-  // ignored.
+  // Invoked during a drag and drop session when the user releases the mouse.
+  // If the returned callback is null, there's nothing to do and the drop event
+  // is ignored.
   virtual DropCallback GetDropCallback(const ui::DropTargetEvent& event) = 0;
 
  protected:

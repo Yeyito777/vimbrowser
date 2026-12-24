@@ -48,17 +48,6 @@ ScopedClipboardWriter::~ScopedClipboardWriter() {
     objects_[index] = Clipboard::ObjectMapParams(std::move(data));
   }
 
-  if (main_frame_url_.is_valid() || frame_url_.is_valid()) {
-    auto text_iter = objects_.find(
-        base::VariantIndexOfType<Clipboard::Data, Clipboard::TextData>());
-    if (text_iter != objects_.end()) {
-      const auto& text_data =
-          std::get<Clipboard::TextData>(text_iter->second.data);
-      Clipboard::GetForCurrentThread()->NotifyCopyWithUrl(
-          text_data.data, frame_url_, main_frame_url_);
-    }
-  }
-
   if (!objects_.empty() || !raw_objects_.empty() ||
       !platform_representations_.empty()) {
     std::vector<Clipboard::RawData> raw_objects;
@@ -77,12 +66,6 @@ ScopedClipboardWriter::~ScopedClipboardWriter() {
 void ScopedClipboardWriter::SetDataSource(
     std::unique_ptr<DataTransferEndpoint> data_src) {
   data_src_ = std::move(data_src);
-}
-
-void ScopedClipboardWriter::SetDataSourceURL(const GURL& main_frame,
-                                             const GURL& frame_url) {
-  main_frame_url_ = main_frame;
-  frame_url_ = frame_url;
 }
 
 void ScopedClipboardWriter::WriteText(std::u16string_view text) {
