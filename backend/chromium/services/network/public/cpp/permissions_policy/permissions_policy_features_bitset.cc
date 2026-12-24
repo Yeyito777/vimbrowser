@@ -81,10 +81,6 @@ bool PermissionsPolicyFeaturesBitset::Deserialize(std::string_view data) {
   return true;
 }
 
-size_t PermissionsPolicyFeaturesBitset::bitset_size() const {
-  return kPermissionsPolicyFeaturesBitsetSize;
-}
-
 size_t PermissionsPolicyFeaturesBitset::ToInternalIndex(size_t index) const {
   // Note: internally, the bitset is stored from right to left. For example,
   // index 0 maps to the least significant bit of the last element of `bitset_`.

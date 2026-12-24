@@ -38,14 +38,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) OriginWithPossibleWildcards {
   static std::optional<OriginWithPossibleWildcards> FromOrigin(
       const url::Origin& origin);
 
-  // This is a shortcut for making a OriginWithPossibleWildcards while
-  // overriding the wildcard options. Non-tests should use Parse() if they want
-  // wildcard support, or FromOrigin() if they don't need it.
-  // The returned value will be empty if the origin is opaque or Parse fails.
-  static std::optional<OriginWithPossibleWildcards>
-  FromOriginAndWildcardsForTest(const url::Origin& origin,
-                                bool has_subdomain_wildcard);
-
   // This constructs a OriginWithPossibleWildcards from an allowlist_entry which
   // might or might not have a subdomain wildcard (only if the type is kHeader).
   // This does not support special types like *, 'self', 'src', or 'none'.

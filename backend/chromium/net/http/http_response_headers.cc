@@ -201,10 +201,6 @@ struct HttpResponseHeaders::ParsedHeader {
   // preceding header.  (Header values are comma separated.)
   bool is_continuation() const { return name_begin == name_end; }
 
-  // Provided for use in HttpResponseHeaders::StrictlyEquals(), which is only
-  // used in testing.
-  bool operator==(const ParsedHeader&) const = default;
-
   size_t name_begin;
   size_t name_end;
   size_t value_begin;
@@ -1456,12 +1452,6 @@ bool HttpResponseHeaders::HasStrongValidators() const {
       EnumerateHeader(nullptr, "Date"));
 }
 
-bool HttpResponseHeaders::HasValidators() const {
-  return HttpUtil::HasValidators(GetHttpVersion(),
-                                 EnumerateHeader(nullptr, "etag"),
-                                 EnumerateHeader(nullptr, "Last-Modified"));
-}
-
 // From RFC 2616:
 // Content-Length = "Content-Length" ":" 1*DIGIT
 std::optional<base::ByteCount> HttpResponseHeaders::GetContentLength() const {
@@ -1551,16 +1541,6 @@ void HttpResponseHeaders::WriteIntoTrace(perfetto::TracedValue context) const {
     header.Add("name", header_name(parsed));
     header.Add("value", header_value(parsed));
   }
-}
-
-bool HttpResponseHeaders::StrictlyEquals(
-    const HttpResponseHeaders& other) const {
-  // This is used only for unit testing this class, so while the `raw_headers_`
-  // values being equal should imply that `parsed_` are equal as well, assuming
-  // there are no bugs, this method exists in part to detect for such bugs.
-  return http_version_ == other.http_version_ &&
-         response_code_ == other.response_code_ &&
-         raw_headers_ == other.raw_headers_ && parsed_ == other.parsed_;
 }
 
 }  // namespace net

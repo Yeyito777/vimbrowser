@@ -259,17 +259,6 @@ class NET_EXPORT HttpUtil {
       std::optional<std::string_view> last_modified_header,
       std::optional<std::string_view> date_header);
 
-  // Returns true if this response has any validator (either a Last-Modified or
-  // an ETag) regardless of whether it is strong or weak.  See section 13.3.3 of
-  // RFC 2616.
-  //
-  // Non-nullopt times will be converted to std::strings and parsed, which can
-  // be somewhat expensive.
-  static bool HasValidators(
-      HttpVersion version,
-      std::optional<std::string_view> etag_header,
-      std::optional<std::string_view> last_modified_header);
-
   // Gets a vector of common HTTP status codes for histograms of status
   // codes.  Currently returns everything in the range [100, 600), plus 0
   // (for invalid responses/status codes).

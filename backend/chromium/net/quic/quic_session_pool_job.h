@@ -18,10 +18,8 @@ namespace net {
 // notifying any associated requests when complete.
 //
 // A single Job can be associated with any number of `QuicSessionRequest`
-// instances, and will update all of them with its progress, calling some or
-// all of their `OnHostResolution()` or `OnQuicSessionCreationComplete()`
-// methods, as indicated by calls to `ExpectOnHostResolution()` and
-// `ExpectQuicSessionCreation()`, respectively.
+// instances, and will update all of them with its progress, calling their
+// `OnHostResolutionComplete()` method if `ExpectOnHostResolution()` was called.
 //
 // When the session is confirmed, the job will call the pool's
 // `ActivateSession` method before invoking the callback from `Run`.
@@ -79,7 +77,6 @@ class QuicSessionPool::Job : public QuicSessionAttempt::Delegate {
   QuicSessionPool* GetQuicSessionPool() override;
   const QuicSessionAliasKey& GetKey() override;
   const NetLogWithSource& GetNetLog() override;
-  void OnQuicSessionCreationComplete(int rv) override;
 
  protected:
   // Set a new `QuicSessionRequest`'s expectations about which callbacks

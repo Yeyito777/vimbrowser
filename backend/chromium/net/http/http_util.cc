@@ -852,28 +852,6 @@ bool HttpUtil::HasStrongValidators(
   return ((date - last_modified).InSeconds() >= 60);
 }
 
-bool HttpUtil::HasValidators(
-    HttpVersion version,
-    std::optional<std::string_view> etag_header,
-    std::optional<std::string_view> last_modified_header) {
-  if (version < HttpVersion(1, 0))
-    return false;
-
-  base::Time last_modified;
-  // Have to construct a C-style string here, since that's what
-  // base::Time::FromString requires.
-  if (last_modified_header &&
-      base::Time::FromString(std::string(*last_modified_header).c_str(),
-                             &last_modified)) {
-    return true;
-  }
-
-  // It is OK to consider an empty string in etag_header to be a missing header
-  // since valid ETags are always quoted-strings (see RFC 2616 3.11) and thus
-  // empty ETags aren't empty strings (i.e., an empty ETag might be "\"\"").
-  return version >= HttpVersion(1, 1) && etag_header && !etag_header->empty();
-}
-
 // Functions for histogram initialization.  The code 0 is put in the map to
 // track status codes that are invalid.
 // TODO(gavinp): Greatly prune the collected codes once we learn which

@@ -164,19 +164,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
   // ERR_IO_PENDING.
   bool WaitForHostResolution(CompletionOnceCallback callback);
 
-  // This function must be called after Request() returns ERR_IO_PENDING.
-  // Returns true if no QUIC session has been created yet. If true is returned,
-  // `callback` will be run when the QUIC session has been created and will be
-  // called with the result of OnCreateSessionComplete. For example, if session
-  // creation returned OK but CryptoConnect returns ERR_IO_PENDING then
-  // `callback` will be run with ERR_IO_PENDING.
-  bool WaitForQuicSessionCreation(CompletionOnceCallback callback);
-
-  // QuicSessionPool::Jobs may notify associated requests at two points in the
-  // connection process before completion: host resolution and session creation.
-  // The `Expect` methods below inform the request whether it should expect
-  // these notifications.
-
   // Tells QuicSessionRequest that `QuicSessionPool::Job` will call
   // `OnHostResolutionComplete()` in the future. Must be called before
   // `WaitForHostResolution()`
@@ -190,16 +177,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
   void OnHostResolutionComplete(int rv,
                                 base::TimeTicks dns_resolution_start_time,
                                 base::TimeTicks dns_resolution_end_time);
-
-  // Tells QuicSessionRequest that `QuicSessionPool::Job` will call
-  // `OnQuicSessionCreationComplete()` in the future. Must be called before
-  // `WaitForQuicSessionCreation()`.
-  void ExpectQuicSessionCreation();
-
-  // Will be called by the associated `QuicSessionPool::Job` when session
-  // creation completes asynchronously after Request(), if
-  // `ExpectQuicSessionCreation` was called.
-  void OnQuicSessionCreationComplete(int rv);
 
   void OnRequestComplete(int rv);
 
@@ -262,11 +239,8 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
   // be called in the future.
   bool expect_on_host_resolution_ = false;
 
-  bool expect_on_quic_session_creation_ = false;
   // Callback passed to WaitForHostResolution().
   CompletionOnceCallback host_resolution_callback_;
-
-  CompletionOnceCallback create_session_callback_;
 };
 
 // Manages a pool of QuicChromiumClientSessions.

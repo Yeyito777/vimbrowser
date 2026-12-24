@@ -38,19 +38,6 @@ class COMPONENT_EXPORT(URL) ScopedSchemeRegistryForTests {
 
 // Schemes ---------------------------------------------------------------------
 
-// Changes the behavior of SchemeHostPort / Origin to allow non-standard schemes
-// to be specified, instead of canonicalizing them to an invalid SchemeHostPort
-// or opaque Origin, respectively. This is used for Android WebView backwards
-// compatibility, which allows the use of custom schemes: content hosted in
-// Android WebView assumes that one URL with a non-standard scheme will be
-// same-origin to another URL with the same non-standard scheme.
-//
-// Not thread-safe.
-COMPONENT_EXPORT(URL) void EnableNonStandardSchemesForAndroidWebView();
-
-// Whether or not SchemeHostPort and Origin allow non-standard schemes.
-COMPONENT_EXPORT(URL) bool AllowNonStandardSchemesForAndroidWebView();
-
 // The following Add*Scheme method are not threadsafe and can not be called
 // concurrently with any other url_util function. They will assert if the lists
 // of schemes have been locked (see LockSchemeRegistries), or used.
@@ -380,13 +367,6 @@ class UriComponentEncoder {
 COMPONENT_EXPORT(URL)
 std::string EncodeUriComponent(std::string_view input);
 
-// Returns true if `c` is a character that does not require escaping in
-// encodeURIComponent.
-// TODO(crbug.com/40281561): Remove this when event-level reportEvent is removed
-// (if it is still this function's only consumer).
-COMPONENT_EXPORT(URL)
-bool IsUriComponentChar(char c);
-
 // Checks an arbitrary string for invalid escape sequences.
 //
 // A valid percent-encoding is '%' followed by exactly two hex-digits. This
@@ -395,8 +375,6 @@ bool IsUriComponentChar(char c);
 COMPONENT_EXPORT(URL)
 bool HasInvalidUrlEscapeSequences(std::string_view input);
 
-// Check if a scheme is affected by the Android WebView Hack.
-bool IsAndroidWebViewHackEnabledScheme(std::string_view scheme);
 }  // namespace url
 
 #endif  // URL_URL_UTIL_H_

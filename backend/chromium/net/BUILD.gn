@@ -786,8 +786,6 @@ component("net") {
     "quic/network_connection.h",
     "quic/platform/impl/quic_chromium_clock.cc",
     "quic/platform/impl/quic_chromium_clock.h",
-    "quic/quic_address_mismatch.cc",
-    "quic/quic_address_mismatch.h",
     "quic/quic_chromium_alarm_factory.cc",
     "quic/quic_chromium_alarm_factory.h",
     "quic/quic_chromium_client_session.cc",

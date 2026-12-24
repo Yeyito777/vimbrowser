@@ -250,8 +250,6 @@ class NET_EXPORT_PRIVATE BufferedSpdyFramer
 
   // Updates the maximum size of the header encoder compression table.
   void UpdateHeaderEncoderTableSize(uint32_t value);
-  // Returns the maximum size of the header encoder compression table.
-  uint32_t header_encoder_table_size() const;
 
  private:
   spdy::SpdyFramer spdy_framer_;

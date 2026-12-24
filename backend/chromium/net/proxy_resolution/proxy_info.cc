@@ -58,10 +58,6 @@ void ProxyInfo::OverrideProxyList(const ProxyList& proxy_list) {
   proxy_list_ = proxy_list;
 }
 
-std::string ProxyInfo::ToPacString() const {
-  return proxy_list_.ToPacString();
-}
-
 std::string ProxyInfo::ToDebugString() const {
   return proxy_list_.ToDebugString();
 }

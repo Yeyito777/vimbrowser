@@ -173,10 +173,6 @@ scoped_refptr<SSLCertRequestInfo> SSLConnectJob::GetCertRequestInfo() {
   return ssl_cert_request_info_;
 }
 
-base::TimeDelta SSLConnectJob::HandshakeTimeoutForTesting() {
-  return kSSLHandshakeTimeout;
-}
-
 void SSLConnectJob::OnIOComplete(int result) {
   int rv = DoLoop(result);
   if (rv != ERR_IO_PENDING) {

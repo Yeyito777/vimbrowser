@@ -288,9 +288,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
   // like command line or field trials.
   static bool IsSplitCacheEnabled();
 
-  // Resets g_init_cache and g_enable_split_cache for tests.
-  static void ClearGlobalsForTesting();
-
  private:
   // Types --------------------------------------------------------------------
 

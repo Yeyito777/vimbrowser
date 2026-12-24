@@ -111,11 +111,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   static std::unique_ptr<NetworkService> Create(
       mojo::PendingReceiver<mojom::NetworkService> receiver);
 
-  // Creates a testing instance of NetworkService not bound to an actual
-  // Service pipe. This instance must be driven by direct calls onto the
-  // NetworkService object.
-  static std::unique_ptr<NetworkService> CreateForTesting();
-
   // These are called by NetworkContexts as they are being created and
   // destroyed.
   // TODO(mmenke): Remove once all NetworkContexts are owned by the
@@ -301,8 +296,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
  private:
   class DelayedDohProbeActivator;
 
-  void InitMockNetworkChangeNotifierForTesting();
-
   void DestroyNetworkContexts();
 
   void StopNetLog();
@@ -415,8 +408,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
 
   // This is used only in tests. It avoids leaky SystemDnsConfigChangeNotifiers
   // leaking stale listeners between tests.
-  std::unique_ptr<net::NetworkChangeNotifier> mock_network_change_notifier_;
-
 #if BUILDFLAG(IS_LINUX)
   mojo::Remote<mojom::GssapiLibraryLoadObserver> gssapi_library_load_observer_;
 #endif  // BUILDFLAG(IS_LINUX)

@@ -130,19 +130,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) NetworkQualityTracker
   void RemoveRTTAndThroughputEstimatesObserver(
       RTTAndThroughputEstimatesObserver* observer);
 
-  // Changes effective connection type estimate to the provided value, and
-  // reports |effective_connection_type| to all
-  // EffectiveConnectionTypeObservers. Calling this also disables all organic
-  // notifications sent to observers.
-  void ReportEffectiveConnectionTypeForTesting(
-      net::EffectiveConnectionType effective_connection_type);
-
-  // Changes RTT and throughput estimate to the provided estimates, and
-  // reports it to all RTTAndThroughputEstimatesObservers. Calling this also
-  // disables all organic notifications sent to observers.
-  void ReportRTTsAndThroughputForTesting(base::TimeDelta http_rtt,
-                                         int32_t downstream_throughput_kbps);
-
  protected:
   // Constructor for testing purposes only without the network service instance.
   NetworkQualityTracker();

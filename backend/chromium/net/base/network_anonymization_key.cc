@@ -220,12 +220,6 @@ void NetworkAnonymizationKey::PartitionByDefault() {
   }
 }
 
-// static
-void NetworkAnonymizationKey::ClearGlobalsForTesting() {
-  g_partition_by_default = false;
-  g_partition_by_default_locked.store(false);
-}
-
 NET_EXPORT std::ostream& operator<<(std::ostream& os,
                                     const NetworkAnonymizationKey& nak) {
   os << nak.ToDebugString();

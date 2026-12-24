@@ -31,10 +31,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_INTEGRITY_METADATA) IntegrityMetadata {
   auto operator<=>(const IntegrityMetadata&) const = default;
   bool operator==(const IntegrityMetadata&) const = default;
 
-  static std::optional<IntegrityMetadata> CreateFromBase64(
-      mojom::IntegrityAlgorithm algorithm,
-      std::string_view base64_encoded_value);
-
   mojom::IntegrityAlgorithm algorithm;
   std::vector<uint8_t> value;
 };

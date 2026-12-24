@@ -671,7 +671,7 @@ void HttpStreamFactory::Job::ResumeInitConnection() {
 int HttpStreamFactory::Job::DoInitConnection() {
   net_log_.BeginEvent(NetLogEventType::HTTP_STREAM_JOB_INIT_CONNECTION);
   int result = DoInitConnectionImpl();
-  if (!expect_on_quic_session_created_ && !expect_on_quic_host_resolution_) {
+  if (!expect_on_quic_host_resolution_) {
     delegate_->OnConnectionInitialized(this, result);
   }
   return result;
@@ -827,13 +827,10 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
     // delay the main job.
     delegate_->MaybeSetWaitTimeForMainJob(
         quic_request_.GetTimeDelayForWaitingJob());
-    // Set up to get notified of either host resolution completion or session
-    // creation, in order to call the delegate's `OnConnectionInitialized`
-    // callback.
+    // Set up to get notified of host resolution completion, in order to call
+    // the delegate's `OnConnectionInitialized` callback.
     expect_on_quic_host_resolution_ = quic_request_.WaitForHostResolution(
         base::BindOnce(&Job::OnQuicHostResolution, base::Unretained(this)));
-    expect_on_quic_session_created_ = quic_request_.WaitForQuicSessionCreation(
-        base::BindOnce(&Job::OnQuicSessionCreated, ptr_factory_.GetWeakPtr()));
   }
   return rv;
 }
@@ -846,19 +843,10 @@ void HttpStreamFactory::Job::OnQuicHostResolution(int result) {
                                   quic_request_.dns_resolution_start_time(),
                                   quic_request_.dns_resolution_end_time());
 
-  // If no `OnQuicSessionCreated` call is expected, then consider the
-  // connection "initialized" and inform the delegate. Note that
+  // Consider the connection "initialized" and inform the delegate. Note that
   // `OnQuicHostResolution` is actually called somewhat _after_ host resolution
   // is complete -- the `Job` has already run to the point where it can make no
   // further progress.
-  if (!expect_on_quic_session_created_) {
-    delegate_->OnConnectionInitialized(this, result);
-  }
-}
-
-void HttpStreamFactory::Job::OnQuicSessionCreated(int result) {
-  DCHECK(expect_on_quic_session_created_);
-  expect_on_quic_session_created_ = false;
   delegate_->OnConnectionInitialized(this, result);
 }
 

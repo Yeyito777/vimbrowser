@@ -84,13 +84,7 @@ bool IsValidInput(std::string_view scheme,
     // remove this local scheme exception.
     // For standard compliant non special scheme url parsing, a host can be
     // empty for non-special URLs. Therefore, we don't check a host nor port.
-    if (std::ranges::contains(GetLocalSchemes(), scheme)) {
-      return true;
-    }
-
-    // Otherwise, allow non-standard schemes only if the Android WebView
-    // workaround is enabled.
-    return AllowNonStandardSchemesForAndroidWebView();
+    return std::ranges::contains(GetLocalSchemes(), scheme);
   }
 
   switch (scheme_type) {
@@ -149,11 +143,6 @@ SchemeHostPort::SchemeHostPort(std::string scheme,
                                std::string host,
                                uint16_t port,
                                ConstructPolicy policy) {
-  if (ShouldDiscardHostAndPort(scheme)) {
-    host = "";
-    port = 0;
-  }
-
   if (!IsValidInput(scheme, host, port, policy)) {
     DCHECK(!IsValid());
     return;
@@ -188,11 +177,6 @@ SchemeHostPort::SchemeHostPort(const GURL& url) {
   } else {
     DCHECK_GE(port, 0);
     DCHECK_LE(port, 65535);
-  }
-
-  if (ShouldDiscardHostAndPort(scheme)) {
-    host = "";
-    port = 0;
   }
 
   if (!IsValidInput(scheme, host, port, ALREADY_CANONICALIZED))
@@ -284,10 +268,6 @@ std::string SchemeHostPort::SerializeInternal(url::Parsed* parsed) const {
   }
 
   return result;
-}
-
-bool SchemeHostPort::ShouldDiscardHostAndPort(std::string_view scheme) {
-  return IsAndroidWebViewHackEnabledScheme(scheme);
 }
 
 std::ostream& operator<<(std::ostream& out,

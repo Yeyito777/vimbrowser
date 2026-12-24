@@ -185,10 +185,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
     // code.
     int GetPeerAddress(IPEndPoint* address) const;
 
-    // Copies the local udp address into |address| and returns a net error
-    // code.
-    int GetSelfAddress(IPEndPoint* address) const;
-
     // Returns the session's server ID.
     quic::QuicServerId server_id() const { return server_id_; }
 

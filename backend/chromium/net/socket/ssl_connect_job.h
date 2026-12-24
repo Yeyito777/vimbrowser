@@ -132,10 +132,6 @@ class NET_EXPORT_PRIVATE SSLConnectJob : public ConnectJob,
   bool IsSSLError() const override;
   scoped_refptr<SSLCertRequestInfo> GetCertRequestInfo() override;
 
-  // Returns the timeout for the SSL handshake. This is the same for all
-  // connections regardless of whether or not there is a proxy in use.
-  static base::TimeDelta HandshakeTimeoutForTesting();
-
  private:
   enum State {
     STATE_TRANSPORT_CONNECT,

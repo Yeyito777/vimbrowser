@@ -169,9 +169,6 @@ class NET_EXPORT NetworkAnonymizationKey {
   // be called before any calls to `IsPartitioningEnabled()`.
   static void PartitionByDefault();
 
-  // Clear partitioning-related globals.
-  static void ClearGlobalsForTesting();
-
  private:
   // Holds all the data of a NetworkAnonymizationKey. This is ref-counted to
   // make copying NetworkAnonymizationKey objects cheaper.
