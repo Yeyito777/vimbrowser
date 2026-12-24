@@ -7,12 +7,8 @@
 
 #include <stddef.h>
 
-#if defined(__clang__)
-#define PA_STACK_ALLOCATED_IGNORE(reason) \
-  __attribute__((annotate("stack_allocated_ignore")))
-#else  // !defined(__clang__)
+// See pointers/raw_ptr_exclusion.h for why this is not an annotation.
 #define PA_STACK_ALLOCATED_IGNORE(reason)
-#endif  // !defined(__clang__)
 
 // If a class or one of its ancestor classes is annotated with
 // PA_STACK_ALLOCATED() in its class definition, then instances of the class may

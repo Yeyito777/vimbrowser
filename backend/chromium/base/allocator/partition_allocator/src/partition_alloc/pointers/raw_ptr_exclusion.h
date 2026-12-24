@@ -13,13 +13,12 @@
 #include "partition_alloc/buildflags.h"
 #include "partition_alloc/partition_alloc_base/compiler_specific.h"  // nogncheck
 
-#if PA_HAS_ATTRIBUTE(annotate)
-#if defined(OFFICIAL_BUILD) && !PA_BUILDFLAG(FORCE_ENABLE_RAW_PTR_EXCLUSION)
-// The annotation changed compiler output and increased binary size so disable
-// for official builds.
-// TODO(crbug.com/40836910): Remove when issue is resolved.
-#define RAW_PTR_EXCLUSION
-#else
+// Upstream leaves the annotation out of official builds only. Clang turns every
+// access to an annotated field into a call that its optimizer can't see through:
+// the object stays in memory, with a copy for every step. base::span's iterator
+// has such fields, so every loop over a span paid for it. Only Chromium's Clang
+// plugin reads the annotation, and we never build with that.
+#if PA_HAS_ATTRIBUTE(annotate) && PA_BUILDFLAG(FORCE_ENABLE_RAW_PTR_EXCLUSION)
 // Marks a field as excluded from the `raw_ptr<T>` usage enforcement via
 // Chromium Clang plugin.
 //
@@ -31,7 +30,6 @@
 // For additional guidance please see the "When to use raw_ptr<T>" section of
 // `//base/memory/raw_ptr.md`.
 #define RAW_PTR_EXCLUSION __attribute__((annotate("raw_ptr_exclusion")))
-#endif
 #else
 #define RAW_PTR_EXCLUSION
 #endif

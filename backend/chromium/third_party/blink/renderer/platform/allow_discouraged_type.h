@@ -5,11 +5,9 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_ALLOW_DISCOURAGED_TYPE_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_ALLOW_DISCOURAGED_TYPE_H_
 
-#if defined(__clang__)
-#define ALLOW_DISCOURAGED_TYPE(reason) \
-  __attribute__((annotate("allow_discouraged_type")))
-#else  // !defined(__clang__)
+// This only talks to Chromium's Clang plugin, which we never build with. As an
+// annotation on a field it would keep the optimizer from looking through it:
+// see partition_alloc/pointers/raw_ptr_exclusion.h.
 #define ALLOW_DISCOURAGED_TYPE(reason)
-#endif  // !defined(__clang__)
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_ALLOW_DISCOURAGED_TYPE_H_
