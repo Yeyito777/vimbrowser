@@ -7,7 +7,8 @@ generates both revisions' features and IDL database and checks that:
   * every feature has the same value by default, with experimental features on,
     and after enabling or disabling any other feature by either kind of switch,
   * a switch naming a fixed feature changes nothing,
-  * every IDL construct is exposed under exactly the same conditions.
+  * every IDL construct is exposed under exactly the same conditions,
+  * stylesheets ask only for features that exist.
 Features and constructs may be gone if they were off by default.
 
     python3 scripts/check-runtime-features.py [--control REV] [--list FILE]
@@ -41,6 +42,21 @@ PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
 # Features that were on but only applied inside an interface that was off.
 INNER = {"FencedFramesAPIChanges": "HTMLFencedFrameElement",
          "NonEmptyVisibleTextSelectionForTextFragment": "TextFragmentHandler"}
+# Features that were on and went with the last code that asked for them: printing,
+# the spellcheck engine, and APIs this browser doesn't have. Read every use of a
+# feature, stylesheets included, before adding it here.
+GONE = set("""
+AIPromptAPIStructuredOutput BarcodeDetector
+CheckForCanonicalPositionInIdleSpellCheck ControlledFrameWebRequestSecurityInfo
+EnforceAnonymityExposure FindFirstMisspellingEndWhenNonEditable
+FledgeBiddingAndAuctionServerAPIMultiSeller
+FledgeDeprecatedRenderURLReplacements FledgeDirectFromSellerSignalsHeaderAdSlot
+FledgeMultiBid FledgeSellerNonce FledgeTrustedSignalsKVv2Support
+HTMLPrintingArtifactAnnotations InteractivityInertImportant
+IntersectionObserverCompositedAnimationsForceMainFrames PointerLockOnAndroid
+PrivateAggregationApiMaxContributions TextSpacingTrimYuGothicUI
+WebUSBOnDedicatedWorkers
+""".split())
 
 STUBS = {
     "build/build_config.h": "",
@@ -337,6 +353,15 @@ def same_condition(control, new, fixed):
     return True
 
 
+def stylesheet_problems(names):
+    """@supports blink-feature(NAME) is false, silently, for an unknown name."""
+    return [f"{path.relative_to(SRC)} asks for the unknown feature {name}"
+            for path in sorted((SRC / BLINK).rglob("*.css"))
+            for name in sorted(set(re.findall(r"blink-feature\((\w+)\)",
+                                              path.read_text())))
+            if name not in names]
+
+
 def compare_features(platform, control, new):
     problems = []
     fixed = new["fixed"]
@@ -344,7 +369,9 @@ def compare_features(platform, control, new):
               for x in (control, new)]
     problems += [f"removed feature {n} was on"
                  for n in sorted(values[0].keys() - values[1].keys())
-                 if values[0][n] == "1" and n not in INNER]
+                 if values[0][n] == "1" and n not in INNER
+                 and n not in GONE]
+    problems += stylesheet_problems(values[1])
     names = [n for n in new["names"] if n in values[0]]
 
     def common(side, state):
