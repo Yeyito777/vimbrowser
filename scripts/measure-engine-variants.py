@@ -192,6 +192,8 @@ def cpu_seconds(browser):
 
 @contextlib.contextmanager
 def opened(binary, url, *switches, **options):
+    if MAC:  # The hidden window's pages would only run on the slow cores.
+        switches += ("--disable-features=MacAllowBackgroundingRenderProcesses",)
     with launch(binary, url=url, switches=switches, **options) as browser:
         yield browser, browser.json("tabs")["active_tabid"]
 
@@ -206,7 +208,13 @@ def finish(browser, tab, start, timeout):
                     "r={error:String(e&&e.stack||e)}}"
                     "fetch('/answer',{method:'POST',body:JSON.stringify(r)})})();1")
     deadline = time.monotonic() + timeout
+    lease = 0
     while time.monotonic() < deadline:
+        # The hidden window of macOS is only drawn while a tab is in use, which ends a
+        # minute after the last script.
+        if MAC and time.monotonic() > lease:
+            browser.ipc("tab-activity", tab, 300000)
+            lease = time.monotonic() + 60
         with contextlib.suppress(queue.Empty):
             result = json.loads(ANSWERS.get(timeout=1))
             if "error" in result:
