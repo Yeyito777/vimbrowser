@@ -23,8 +23,6 @@ component("prediction") {
     "linear_resampling.h",
     "one_euro_filter.cc",
     "one_euro_filter.h",
-    "prediction_metrics_handler.cc",
-    "prediction_metrics_handler.h",
   ]
 
   defines = [ "IS_UI_BASE_PREDICTION_IMPL" ]

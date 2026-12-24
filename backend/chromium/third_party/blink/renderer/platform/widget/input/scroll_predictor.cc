@@ -19,10 +19,7 @@ namespace blink {
 
 using ::perfetto::protos::pbzero::ChromeLatencyInfo2;
 
-ScrollPredictor::ScrollPredictor()
-    : metrics_handler_("Event.InputEventPrediction.Scroll"),
-      fling_metrics_handler_("Event.InputEventPrediction.Fling",
-                             /*report_score_metrics=*/false) {
+ScrollPredictor::ScrollPredictor() {
   // Get the predictor from feature flags
   std::string predictor_name = GetFieldTrialParamValueByFeature(
       blink::features::kResamplingScrollEvents, "predictor");
@@ -64,13 +61,6 @@ ScrollPredictor::ScrollPredictor()
 }
 
 ScrollPredictor::~ScrollPredictor() = default;
-
-ui::PredictionMetricsHandler& ScrollPredictor::GetMetricsHandler(
-    WebGestureEvent::InertialPhaseState phase) {
-  return phase == WebGestureEvent::InertialPhaseState::kMomentum
-             ? fling_metrics_handler_
-             : metrics_handler_;
-}
 
 void ScrollPredictor::ResetOnGestureScrollBegin(const WebGestureEvent& event) {
   DCHECK(event.GetType() == WebInputEvent::Type::kGestureScrollBegin);
@@ -118,7 +108,7 @@ std::unique_ptr<EventWithCallback> ScrollPredictor::ResampleScrollEvents(
       return event_with_callback;
 
     for (auto& coalesced_event : original_events)
-      UpdatePrediction(coalesced_event.event_->Event(), frame_time);
+      UpdatePrediction(coalesced_event.event_->Event());
 
     // Update the predictor with the next event in the queue (the first to
     // arrive after the `sample_time` cutoff). This improves prediction accuracy
@@ -135,9 +125,6 @@ std::unique_ptr<EventWithCallback> ScrollPredictor::ResampleScrollEvents(
                     event_with_callback->event_pointer(), trace_id,
                     /*use_synthetic_predictor=*/false);
     }
-
-    metrics_handler_.EvaluatePrediction();
-    fling_metrics_handler_.EvaluatePrediction();
 
   } else if (event_with_callback->event().GetType() ==
              WebInputEvent::Type::kGestureScrollEnd) {
@@ -231,8 +218,6 @@ void ScrollPredictor::Reset() {
   last_raw_linear_pos_ = gfx::PointF();
   last_prediction_update_timestamp_ = base::TimeTicks();  // Reset the timestamp
   last_inertial_phase_ = WebGestureEvent::InertialPhaseState::kUnknownMomentum;
-  metrics_handler_.Reset();
-  fling_metrics_handler_.Reset();
 }
 
 base::TimeDelta ScrollPredictor::ResampleLatency(
@@ -266,8 +251,7 @@ void ScrollPredictor::UpdatePredictionForEventAfterSampleTime(
   }
 }
 
-void ScrollPredictor::UpdatePrediction(const WebInputEvent& event,
-                                       base::TimeTicks frame_time) {
+void ScrollPredictor::UpdatePrediction(const WebInputEvent& event) {
   DCHECK(event.GetType() == WebInputEvent::Type::kGestureScrollUpdate);
   const WebGestureEvent& gesture_event =
       static_cast<const WebGestureEvent&>(event);
@@ -302,10 +286,6 @@ void ScrollPredictor::UpdatePrediction(const WebInputEvent& event,
     synthetic_predictor_->Update(data);
     last_prediction_update_timestamp_ = gesture_event.TimeStamp();
   }
-
-  GetMetricsHandler(gesture_event.data.scroll_update.inertial_phase)
-      .AddRealEvent(current_event_accumulated_delta_, gesture_event.TimeStamp(),
-                    frame_time, true /* Scrolling */);
 }
 
 void ScrollPredictor::ResampleEvent(base::TimeTicks frame_time,
@@ -449,11 +429,6 @@ void ScrollPredictor::ResampleEvent(base::TimeTicks frame_time,
       gesture_event->data.scroll_update.delta_x,
       gesture_event->data.scroll_update.delta_y);
 
-  if (predicted) {
-    GetMetricsHandler(gesture_event->data.scroll_update.inertial_phase)
-        .AddPredictedEvent(predicted_accumulated_delta, result->time_stamp,
-                           frame_time, true /* Scrolling */);
-  }
   last_resample_time_ = gesture_event->TimeStamp();
 }
 

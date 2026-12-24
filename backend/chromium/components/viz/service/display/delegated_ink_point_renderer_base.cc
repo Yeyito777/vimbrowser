@@ -122,10 +122,6 @@ DelegatedInkPointRendererBase::FilterPoints() {
 
   DelegatedInkTrailData& trail_data = pointer_ids_[pointer_id_.value()];
 
-  // Make sure the metrics handler is provided the new real events to accurately
-  // measure the prediction later.
-  trail_data.UpdateMetrics(metadata_.get());
-
   // Any remaining points must be the points that should be part of the
   // delegated ink trail
   std::vector<gfx::DelegatedInkPoint> points_to_draw;

@@ -12,7 +12,6 @@
 
 #include "base/time/time.h"
 #include "components/viz/service/viz_service_export.h"
-#include "ui/base/prediction/prediction_metrics_handler.h"
 #include "ui/gfx/delegated_ink_point.h"
 #include "ui/gfx/geometry/point_f.h"
 
@@ -39,7 +38,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkTrailData {
   gfx::DelegatedInkPoint GetMatchingPoint(
       gfx::DelegatedInkMetadata* metadata) const;
   void ErasePointsOlderThanMetadata(gfx::DelegatedInkMetadata* metadata);
-  void UpdateMetrics(gfx::DelegatedInkMetadata* metadata);
 
   std::map<base::TimeTicks, gfx::DelegatedInkPoint>& GetPoints() {
     return points_;
@@ -50,10 +48,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkTrailData {
   }
 
  private:
-  // Handler for calculating useful metrics for evaluating predicted points
-  // and populating the histograms with those metrics.
-  ui::PredictionMetricsHandler metrics_handler_;
-
   // Predictor for improving the perceived benefits of using Delegated Ink.
   std::unique_ptr<ui::LinearResampling> predictor_;
 

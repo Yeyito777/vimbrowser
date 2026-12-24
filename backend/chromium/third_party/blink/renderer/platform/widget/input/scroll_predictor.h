@@ -11,7 +11,6 @@
 #include "third_party/blink/renderer/platform/widget/input/event_with_callback.h"
 #include "third_party/blink/renderer/platform/widget/input/prediction/filter_factory.h"
 #include "ui/base/prediction/input_predictor.h"
-#include "ui/base/prediction/prediction_metrics_handler.h"
 
 namespace blink {
 
@@ -68,7 +67,7 @@ class PLATFORM_EXPORT ScrollPredictor {
   void Reset();
 
   // Update the prediction with GestureScrollUpdate deltaX and deltaY
-  void UpdatePrediction(const WebInputEvent& event, base::TimeTicks frame_time);
+  void UpdatePrediction(const WebInputEvent& event);
 
   // Apply resampled deltaX/deltaY to gesture events.
   void ResampleEvent(base::TimeTicks frame_time,
@@ -76,13 +75,6 @@ class PLATFORM_EXPORT ScrollPredictor {
                      WebInputEvent* event,
                      int64_t trace_id,
                      bool use_synthetic_predictor);
-
-  // Reports metrics scores UMA histogram based on the metrics defined
-  // in |PredictionMetricsHandler|
-  void EvaluatePrediction();
-
-  ui::PredictionMetricsHandler& GetMetricsHandler(
-      WebGestureEvent::InertialPhaseState phase);
 
   std::unique_ptr<ui::InputPredictor> predictor_;
   // Predictor used specifically for generating synthetic scroll events to fill
@@ -126,10 +118,6 @@ class PLATFORM_EXPORT ScrollPredictor {
 
   // Whether current scroll event should be resampled.
   bool should_resample_scroll_events_ = false;
-
-  // Handlers used for evaluating the prediction
-  ui::PredictionMetricsHandler metrics_handler_;
-  ui::PredictionMetricsHandler fling_metrics_handler_;
 
   // Track the inertial phase of the last scroll update for synthetic
   // generation.

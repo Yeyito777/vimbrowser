@@ -23,8 +23,7 @@ static const int kMillisecondsIntoFuturePerPoint = 6;
 }  // namespace
 
 DelegatedInkTrailData::DelegatedInkTrailData()
-    : metrics_handler_("Renderer.DelegatedInkTrail.Prediction"),
-      predictor_(std::make_unique<ui::LinearResampling>()) {}
+    : predictor_(std::make_unique<ui::LinearResampling>()) {}
 
 DelegatedInkTrailData::~DelegatedInkTrailData() = default;
 
@@ -60,16 +59,12 @@ void DelegatedInkTrailData::PredictPoints(
           base::Milliseconds(kMillisecondsIntoFuturePerPoint);
       std::unique_ptr<ui::InputPredictor::InputData> predicted_point =
           predictor_->GeneratePrediction(timestamp, base::Seconds(0));
-      metrics_handler_.AddPredictedEvent(predicted_point->pos,
-                                         predicted_point->time_stamp,
-                                         metadata->frame_time());
       latency_improvement_with_prediction =
           predicted_point->time_stamp - metadata->timestamp();
       ink_points_to_draw->emplace_back(
           predicted_point->pos, predicted_point->time_stamp, pointer_id_);
     }
   }
-  metrics_handler_.EvaluatePrediction();
   base::UmaHistogramTimes(
       "Renderer.DelegatedInkTrail.LatencyImprovement.Skia.WithPrediction",
       latency_improvement_with_prediction);
@@ -77,7 +72,6 @@ void DelegatedInkTrailData::PredictPoints(
 
 void DelegatedInkTrailData::Reset() {
   predictor_->Reset();
-  metrics_handler_.Reset();
 }
 
 bool DelegatedInkTrailData::ContainsMatchingPoint(
@@ -102,13 +96,6 @@ void DelegatedInkTrailData::ErasePointsOlderThanMetadata(
   while (!points_.empty() &&
          points_.begin()->second.timestamp() < metadata->timestamp()) {
     points_.erase(points_.begin());
-  }
-}
-
-void DelegatedInkTrailData::UpdateMetrics(gfx::DelegatedInkMetadata* metadata) {
-  for (const auto& [_, point] : points_) {
-    metrics_handler_.AddRealEvent(point.point(), point.timestamp(),
-                                  metadata->frame_time());
   }
 }
 
