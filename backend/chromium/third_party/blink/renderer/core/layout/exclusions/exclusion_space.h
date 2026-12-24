@@ -16,6 +16,7 @@
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
 #include "third_party/blink/renderer/platform/geometry/layout_unit.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
+#include "third_party/blink/renderer/platform/heap/layout_spaces.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -30,6 +31,8 @@ typedef HeapVector<LayoutOpportunity, 1> LayoutOpportunityVector;
 class CORE_EXPORT ExclusionSpaceInternal final
     : public GarbageCollected<ExclusionSpaceInternal> {
  public:
+  using AllocationSpace = LayoutResultSpace;
+
   ExclusionSpaceInternal();
   ExclusionSpaceInternal(const ExclusionSpaceInternal&);
   ExclusionSpaceInternal(ExclusionSpaceInternal&&) noexcept;

@@ -25,6 +25,7 @@
 #include "third_party/blink/renderer/core/layout/physical_fragment.h"
 #include "third_party/blink/renderer/core/layout/physical_fragment_link.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
+#include "third_party/blink/renderer/platform/heap/layout_spaces.h"
 #include "third_party/blink/renderer/platform/wtf/bit_field.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -45,6 +46,8 @@ class LineBoxFragmentBuilder;
 // LogicalFragment et al.
 class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
  public:
+  using AllocationSpace = LayoutResultSpace;
+
   enum EStatus {
     kSuccess = 0,
     kBfcBlockOffsetResolved = 1,
@@ -640,6 +643,8 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
 
   struct RareData final : public GarbageCollected<RareData> {
    public:
+    using AllocationSpace = LayoutResultSpace;
+
     // RareData has fields which are mutually exclusive. They are grouped into
     // unions.
     //

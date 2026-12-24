@@ -32,6 +32,7 @@
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/mathml_names.h"
 #include "third_party/blink/renderer/core/svg_names.h"
+#include "third_party/blink/renderer/platform/heap/layout_spaces.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 
@@ -44,6 +45,8 @@ class ContainerNode;
 // also saves a little bit of memory, as a side effect.)
 class HTMLStackItem final : public GarbageCollected<HTMLStackItem> {
  public:
+  using AllocationSpace = TemporarySpace;
+
   enum ItemType { kItemForContextElement, kItemForDocumentFragmentNode };
 
   HTMLStackItem(ContainerNode* node, ItemType type)
