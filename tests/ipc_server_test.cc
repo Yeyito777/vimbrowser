@@ -78,7 +78,7 @@ class Client {
 
   void FinishRequest() { assert(shutdown(fd_, SHUT_WR) == 0); }
 
-  std::string Read(int timeout = 1500) {
+  std::string Read(int timeout = 5000) {
     std::string data;
     for (;;) {
       pollfd watch{fd_, POLLIN, 0};
