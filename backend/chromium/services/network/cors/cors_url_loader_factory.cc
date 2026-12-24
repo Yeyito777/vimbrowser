@@ -187,8 +187,7 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
       is_main_frame_origin_recently_accessed_(
           params->is_main_frame_origin_recently_accessed),
       block_trackers_(params->block_trackers),
-      origin_access_list_(origin_access_list),
-      network_restrictions_id_(params->network_restrictions_id) {
+      origin_access_list_(origin_access_list) {
   TRACE_EVENT("loading", "CorsURLLoaderFactory::CorsURLLoaderFactory",
               perfetto::Flow::FromPointer(this));
   DCHECK(context_);
@@ -381,29 +380,6 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
     isolation_info_ptr = &isolation_info.value();
   }
 
-  // Check if the initiator's network access has been revoked.
-  // This check is only relevant if there is a partition nonce in the
-  // isolation info. (All requests originating from a fenced frame have a
-  // nonce specified.)
-  if (isolation_info.has_value() && isolation_info->nonce().has_value() &&
-      !context_->IsNetworkForNonceAndUrlAllowed(*isolation_info->nonce(),
-                                                resource_request.url)) {
-    mojo::Remote<mojom::URLLoaderClient>(std::move(client))
-        ->OnComplete(
-            URLLoaderCompletionStatus(net::ERR_NETWORK_ACCESS_REVOKED));
-    return;
-  }
-  if (network_restrictions_id_.has_value() &&
-      !context_->IsNetworkForNonceAndUrlAllowed(*network_restrictions_id_,
-                                                resource_request.url)) {
-    // TODO(crbug.com/447954811): Perhaps change to a new error code and
-    // add console messages.
-    mojo::Remote<mojom::URLLoaderClient>(std::move(client))
-        ->OnComplete(
-            URLLoaderCompletionStatus(net::ERR_NETWORK_ACCESS_REVOKED));
-    return;
-  }
-
   if (!disable_web_security_) {
     mojo::PendingRemote<mojom::DevToolsObserver> devtools_observer;
     const bool always_clone = !base::FeatureList::IsEnabled(
@@ -438,7 +414,7 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
         origin_access_list_, *isolation_info_ptr, std::move(devtools_observer),
         client_security_state_.get(), &url_loader_network_service_observer_,
         cross_origin_embedder_policy_, shared_dictionary_storage,
-        context_, network_restrictions_id_, factory_cookie_setting_overrides_,
+        context_, factory_cookie_setting_overrides_,
         devtools_cookie_setting_overrides_, block_trackers_);
     auto* raw_loader = loader.get();
     OnCorsURLLoaderCreated(std::move(loader));
@@ -920,25 +896,6 @@ net::handles::NetworkHandle CorsURLLoaderFactory::GetBoundNetworkForTesting()
     const {
   CHECK(!factory_override_);
   return network_loader_factory_->GetBoundNetworkForTesting();  // IN-TEST
-}
-
-void CorsURLLoaderFactory::CancelRequestsIfNonceMatches(
-    const base::UnguessableToken& nonce) {
-  auto iterate_over_set = [&nonce](auto& url_loaders) {
-    // Cancelling the request may cause the URL loader to be deleted from the
-    // data structure, invalidating the iterator if it is currently pointing to
-    // that element. So advance to the next element first and delete the
-    // previous one.
-    for (auto loader_it = url_loaders.begin(); loader_it != url_loaders.end();
-         /* iteration performed inside the loop */) {
-      auto* loader = loader_it->get();
-      ++loader_it;
-      loader->CancelRequestIfNonceMatches(nonce);
-    }
-  };
-
-  iterate_over_set(url_loaders_);
-  iterate_over_set(cors_url_loaders_);
 }
 
 }  // namespace network::cors

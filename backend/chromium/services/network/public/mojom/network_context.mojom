@@ -787,23 +787,6 @@ struct URLLoaderFactoryParams {
   // If this is true, requests and redirects to tracker hosts are aborted.
   // See services/network/public/cpp/tracker_list.h.
   bool block_trackers = false;
-
-  // An unguessable token used to apply network restrictions to outgoing
-  // requests using this factory. The token is matched against the tokens in
-  // `NetworkContext::network_revocation_nonces_`.
-  // If no value is present, network restrictions will not be checked.
-  mojo_base.mojom.UnguessableToken? network_restrictions_id;
-};
-
-// If allowlisted_patterns is empty then it falls back to the earlier use case
-// of all network revoked (only applicable to fenced frames).
-struct NonceAndAllowlistedPatterns {
-  mojo_base.mojom.UnguessableToken nonce;
-  // TODO(crbug.com/447954811): It would be ideal for us to have a URLPattern
-  // representation in mojo rather than using a string here. Moving
-  // `blink::SafeUrlPattern` somewhere usable by both the network service
-  // and Blink might be a reasonable approach in the future.
-  array<string> allowlisted_patterns;
 };
 
 // Represents a distinct context for making network requests, with its own
@@ -813,19 +796,6 @@ struct NonceAndAllowlistedPatterns {
 // interface that must not be sent to an untrusted process like a renderer
 // process. Only the browser process or privileged utilities should have access
 // to it.
-//
-// WARNING: When adding a new entry point function in the NetworkContext to
-// send a network request, if it is passed the IsolationInfo, either directly
-// or via one of its resultant keys like NetworkIsolationKey,
-// NetworkAnonymizationKey etc., or via its container like
-// `URLRequest.trusted_params`, make sure to check that the nonce in the key is
-// not revoked via NetworkContext::IsNetworkForNonceAndUrlAllowed() (See
-// example check in NetworkContext::ResolveHost). If it is, the request should
-// most likely be abandoned unless it is considered privacy safe, since the
-// initiating context has revoked access to the network. If the request is
-// allowed to access the network, please add a comment in the function as to
-// why network revocation doesn’t apply to that request. More context on
-// network revocation is in the comment for `RevokeNetworkForNonces()` below.
 [RequireContext=sandbox.mojom.Context.kPrivilegedUtility]
 interface NetworkContext {
   // Sets a client for this network context.
@@ -1199,19 +1169,11 @@ interface NetworkContext {
   // `credentials_mode` and `network_anonymization_key`.
   // `traffic_annotation` will be used to distinguish where the preconnect was
   // initiated from.
-  // The preconnect is aborted if
-  // 1. network access is disabled for `network_anonymization_key->GetNonce()`.
-  // 2. or the url is blocked by the connection-allowlist associated with the
-  // `network_restrictions_id`. Please see: crbug.com/447954811.
-  // More context on network revocation and connection-allowlist is in the
-  // comment for `RevokeNetworkForNonces()`. If `network_restrictions_id` is
-  // nullopt, connection-allowlist is not enforced on the preconnect.
   PreconnectSockets(
       uint32 num_streams,
       url.mojom.Url url,
       network.mojom.CredentialsMode credentials_mode,
       NetworkAnonymizationKey network_anonymization_key,
-      mojo_base.mojom.UnguessableToken? network_restrictions_id,
       MutableNetworkTrafficAnnotationTag traffic_annotation);
 
   // Creates a P2PSocketManager instance, used for WebRTC.
@@ -1380,44 +1342,6 @@ interface NetworkContext {
   // Flushes all cached client certificate decisions. Used when client cert
   // selection policy changes (e.g., AutoSelectCertificateForUrls).
   FlushClientCertCache();
-
-  // Clients should revoke network access for nonces using
-  // `StoragePartitionImpl::RevokeNetworkForNoncesInNetworkContext` instead of
-  // this function. This is because `RevokeNetworkForNoncesInNetworkContext`
-  // replicates the nonces so that they can be restored in case of a
-  // `NetworkService` crash.
-  // TODO(crbug.com/447954811): Rename this function when connection-allowlist
-  // feature is beyond the prototype phase. Initially this name made sense
-  // since it was intended to revoke network access for fenced frames. But with
-  // the connection-allowlist feature it is extended to also add allowlisted
-  // URLs for iframes and top-level frames. Also rename the corresponding
-  // NetworkContext::network_revocation_nonces_ to network_restriction_nonces_.
-  // Used for the following scenarios:
-  // 1. Used for fenced frames network
-  // revocation:
-  // https://github.com/WICG/fenced-frame/blob/master/explainer/fenced_frames_with_local_unpartitioned_data_access.md#revoking-network-access
-  // Each fenced frame tree primarily uses one "fenced frame nonce" for
-  // requests that originate from it, but requests from credentialless iframes
-  // within the fenced frame tree use a different "credentialless iframes
-  // nonce". Currently these are the two nonces passed in `nonces`.
-  //
-  // 2. Used for connection-allowlist (see
-  // https://github.com/WICG/connection-allowlists). Network from the
-  // URLLoaderfactory whose `network_restriction_id` matches `nonces` will only
-  // be allowed to `allowlisted_patterns` and blocked otherwise.
-  RevokeNetworkForNonces(
-      array<NonceAndAllowlistedPatterns> nonces_to_patterns) => ();
-
-  // Clients should clear nonces tagged for network revocation using
-  // `StoragePartitionImpl::ClearNoncesInNetworkContextAfterDelay` instead of
-  // this function. This is because `StoragePartitionImpl` also handles clearing
-  // the nonces in the browser-side replication data structure, which will
-  // ensure that stale nonces aren't re-added to the `NetworkContext` after a
-  // `NetworkService` crash. Note that this will only clear nonces specified
-  // previously in `RevokeNetworkForNonces`, and should only be called when
-  // those nonces are no longer relevant (for instance, after the corresponding
-  // fenced frame is destroyed).
-  ClearNonces(array<mojo_base.mojom.UnguessableToken> nonces);
 
   // Returns whether this NetworkContext was bound to a network.
   // `bound_network` represents a net::handles::NetworkHandle,

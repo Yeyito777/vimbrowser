@@ -91,11 +91,7 @@ void PrefetchURLLoaderServiceContext::CreatePrefetchLoaderAndStart(
     // Cross-site prefetches shouldn't include SameSite cookies.
     resource_request.site_for_cookies = net::SiteForCookies();
 
-    // Attach the fenced frame nonce to the request's IsolationInfo. If the
-    // nonce is marked revoked for untrusted network access, the request will
-    // either not be created due to the check in
-    // `CorsURLLoaderFactory::CreateLoaderAndStart` or cancelled due to the
-    // check `CancelRequestIfNonceMatchesAndUrlNotExempted`.
+    // Attach the fenced frame nonce to the request's IsolationInfo.
     // TODO(crbug.com/349978810): Attach credentialless iframe nonce.
     std::optional<base::UnguessableToken> fenced_frame_nonce =
         current_context.render_frame_host->frame_tree_node()
@@ -262,11 +258,7 @@ PrefetchURLLoaderServiceContext::GenerateRecursivePrefetchToken(
     return base::UnguessableToken::Create();
   }
 
-  // Attach the fenced frame nonce to the request's IsolationInfo. If the nonce
-  // is marked revoked for untrusted network access, the request will either not
-  // be created due to the check in `CorsURLLoaderFactory::CreateLoaderAndStart`
-  // or cancelled due to the check
-  // `CancelRequestIfNonceMatchesAndUrlNotExempted`.
+  // Attach the fenced frame nonce to the request's IsolationInfo.
   // TODO(crbug.com/349978810): Attach credentialless iframe nonce.
   std::optional<base::UnguessableToken> fenced_frame_nonce =
       current_context->render_frame_host

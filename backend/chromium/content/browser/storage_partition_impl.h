@@ -422,28 +422,6 @@ class CONTENT_EXPORT StoragePartitionImpl
           receiver,
       std::unique_ptr<NavigationStateKeepAlive> handle);
 
-  // Forward the call to `NetworkContext::RevokeNetworkForNonces` and save the
-  // nonces in `StoragePartitionImpl`. Clients should revoke network access for
-  // nonces using this function instead of calling
-  // `NetworkContext::RevokeNetworkForNonces` directly. This is because this
-  // function saves the nonces so that they can be restored in case of a
-  // `NetworkService` crash.
-  void RevokeNetworkForNoncesInNetworkContext(
-      const std::map<base::UnguessableToken, std::set<std::string>>&
-          nonces_to_patterns,
-      base::OnceClosure callback);
-
-  // Forward the call to `NetworkContext::ClearNonces` and remove the stored
-  // nonce values in `StoragePartitionImpl`. Clients should clear nonces using
-  // this function instead of calling `NetworkContext::ClearNonces` directly.
-  // This should only be called when the nonces saved by
-  // `RevokeNetworkForNoncesInNetworkContext` are no longer relevant.
-  // The nonces are cleared after a time delay, which will prevent races where
-  // network requests succeed while the fenced frame corresponding to the
-  // nonces is being destroyed.
-  void ClearNoncesInNetworkContextAfterDelay(
-      const std::vector<base::UnguessableToken>& nonces);
-
   // Get the NavigationStateKeepAlive associated with `frame_token`. See
   // `navigation_state_keep_alive_map_`.
   NavigationStateKeepAlive* GetNavigationStateKeepAlive(
@@ -453,10 +431,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // should be called when the keep alive is destructed.
   void RemoveKeepAliveHandleFromMap(blink::LocalFrameToken frame_token,
                                     NavigationStateKeepAlive* keep_alive);
-
-  void SetClearNoncesInNetworkContextParamsForTesting(
-      const base::TimeDelta& delay,
-      base::RepeatingClosure callback);
 
   base::UnguessableToken GetPartitionUUIDPerStorageKey(
       const blink::StorageKey& storage_key);
@@ -651,9 +625,6 @@ class CONTENT_EXPORT StoragePartitionImpl
 
   void DeleteStaleSessionOnlyCookiesAfterDelay();
 
-  void ClearNoncesInNetworkContextAfterDelayCallback(
-      const std::vector<base::UnguessableToken>& nonces);
-
   // The callback for BindLockManager, invoked after bucket info is resolved.
   void CreateLockManagerWithBucketInfo(
       mojo::PendingReceiver<blink::mojom::LockManager> receiver,
@@ -804,27 +775,10 @@ class CONTENT_EXPORT StoragePartitionImpl
   bool on_browser_context_will_be_destroyed_called_ = false;
 #endif
 
-  // A copy of the network restriction nonces and their corresponding URL
-  // allowlists in `NetworkContext`. It is used for restoring the
-  // `NetworkContext` nonces when there is a `NetworkService`
-  // crash.
-  std::map<base::UnguessableToken, std::set<std::string>>
-      network_revocation_nonces_;
-
   // We need to delay deleting stale session cookies until after the cookie db
   // has initialized, otherwise we will bypass lazy loading and block.
   // See crbug.com/40285083 for more info.
   base::TimeDelta delete_stale_session_only_cookies_delay_{base::Minutes(1)};
-
-  // We need a delay when removing fenced frame nonces from here and from the
-  // network service, to avoid races where a fenced frame could regain network
-  // access during destruction. See the comment on
-  // `ClearNoncesInNetworkContextAfterDelay` for more info.
-  base::TimeDelta clear_nonces_in_network_context_delay_{base::Minutes(1)};
-  // Because removing the nonces after a delay is async, we need a callback to
-  // execute when the task completes in order to test it.
-  base::RepeatingClosure clear_nonces_in_network_context_callback_for_testing_ =
-      base::DoNothing();
 
   // Tracks the number of active documents within the same StoragePartition,
   // keyed by NetworkIsolationKeys.

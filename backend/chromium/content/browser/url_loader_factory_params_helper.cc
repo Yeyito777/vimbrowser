@@ -66,8 +66,7 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
     net::CookieSettingOverrides cookie_setting_overrides,
     std::string_view debug_tag,
     bool require_cross_site_request_for_cookies,
-    bool is_for_service_worker,
-    const std::optional<base::UnguessableToken>& network_restrictions_id) {
+    bool is_for_service_worker) {
   DCHECK(process);
 
   network::mojom::URLLoaderFactoryParamsPtr params =
@@ -80,7 +79,6 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
   if (top_frame_token)
     params->top_frame_id = top_frame_token.value().value();
 
-  params->network_restrictions_id = network_restrictions_id;
   params->isolation_info = isolation_info;
 
   params->disable_web_security =
@@ -148,7 +146,6 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
         dip_reporter,
     RenderProcessHost* process,
     net::CookieSettingOverrides cookie_setting_overrides,
-    const std::optional<base::UnguessableToken>& network_restrictions_id,
     std::string_view debug_tag) {
   auto params = CreateParams(
       process,
@@ -166,7 +163,7 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       cookie_setting_overrides, debug_tag,
       /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false, network_restrictions_id);
+      /*is_for_service_worker=*/false);
   params->block_trackers =
       GetContentClient()->browser()->ShouldBlockTrackers(frame);
   return params;
@@ -199,8 +196,7 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
       cookie_setting_overrides,
       "ParamHelper::CreateForIsolatedWorld",
       /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false,
-      /*TODO(crbug.com/447954811): network_restrictions_id*/ std::nullopt);
+      /*is_for_service_worker=*/false);
   params->block_trackers =
       GetContentClient()->browser()->ShouldBlockTrackers(frame);
   return params;
@@ -233,8 +229,7 @@ URLLoaderFactoryParamsHelper::CreateForPrefetch(
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       cookie_setting_overrides, "ParamHelper::CreateForPrefetch",
       /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false,
-      /*TODO(crbug.com/447954811): network_restrictions_id*/ std::nullopt);
+      /*is_for_service_worker=*/false);
   params->block_trackers =
       GetContentClient()->browser()->ShouldBlockTrackers(frame);
   return params;
@@ -258,7 +253,6 @@ URLLoaderFactoryParamsHelper::CreateForWorker(
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
     network::mojom::ClientSecurityStatePtr client_security_state,
-    const std::optional<base::UnguessableToken>& network_restrictions_id,
     std::string_view debug_tag,
     bool require_cross_site_request_for_cookies,
     bool is_for_service_worker) {
@@ -276,8 +270,7 @@ URLLoaderFactoryParamsHelper::CreateForWorker(
           ->CreateCookieAccessObserverForServiceWorker(),
       std::move(url_loader_network_observer), std::move(devtools_observer),
       net::CookieSettingOverrides(), debug_tag,
-      require_cross_site_request_for_cookies, is_for_service_worker,
-      network_restrictions_id);
+      require_cross_site_request_for_cookies, is_for_service_worker);
 }
 
 // static
@@ -331,8 +324,7 @@ URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
       /*devtools_observer=*/mojo::NullRemote(),
       net::CookieSettingOverrides(), "ParamHelper::CreateForEarlyHintsPreload",
       /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false,
-      /*TODO(crbug.com/447954811): network_restrictions_id*/ std::nullopt);
+      /*is_for_service_worker=*/false);
 }
 
 // static

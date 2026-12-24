@@ -129,11 +129,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   // guarantee that the overriding factory behaves correctly).
   net::handles::NetworkHandle GetBoundNetworkForTesting() const;
 
-  // Cancels all requests matching `nonce` associated with this factory. Used
-  // to cancel in-progress requests when network revocation is triggered.
-  void CancelRequestsIfNonceMatches(
-      const base::UnguessableToken& nonce);
-
   // Returns whether CORS preflight request flowing through this
   // URLLoaderFactory should represent an error or not.
   bool IsCorsPreflighLoadOptionAllowed() const;
@@ -227,8 +222,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   static bool allow_external_preflights_for_testing_;
 
   base::MetricsSubSampler metrics_subsampler_;
-
-  std::optional<base::UnguessableToken> network_restrictions_id_;
 
   mojo::ReceiverSet<mojom::URLLoaderFactory> receivers_;
 };

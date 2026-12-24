@@ -176,8 +176,7 @@ SharedWorkerHost::SharedWorkerHost(
       ukm_source_id_(ukm::ConvertToSourceId(ukm::AssignNewSourceId(),
                                             ukm::SourceIdType::WORKER_ID)),
       reporting_source_(base::UnguessableToken::Create()),
-      creator_policy_container_host_(std::move(creator_policy_container_host)),
-      network_restrictions_id_(base::UnguessableToken::Create()) {
+      creator_policy_container_host_(std::move(creator_policy_container_host)) {
   DCHECK(GetProcessHost());
   DCHECK(GetProcessHost()->IsInitializedAndNotDead());
 
@@ -221,10 +220,6 @@ SharedWorkerHost::~SharedWorkerHost() {
     if (auto* lock_manager = GetStoragePartitionImpl()->GetLockManager()) {
       lock_manager->RemoveLockObserver(token().value());
     }
-
-    GetStoragePartitionImpl()->ClearNoncesInNetworkContextAfterDelay({
-        network_restrictions_id_,
-    });
   }
 
   // Notify the service that each client still connected will be removed and
@@ -423,7 +418,7 @@ void SharedWorkerHost::Start(
         service_worker_handle_->scoped_service_worker_client()
             ->CommitResponseAndRelease(
                 /*rfh_id=*/std::nullopt,
-                std::move(result.policy_container_policies),
+                PolicyContainerPolicies(),
                 std::move(coep_reporter), std::move(dip_reporter),
                 ukm_source_id());
   }
@@ -536,7 +531,7 @@ SharedWorkerHost::CreateNetworkFactoryParamsForSubresources() {
               ->CreateURLLoaderNetworkObserverForServiceOrSharedWorker(
                   ToOriginatingProcessId(GetProcessHost()->GetID()), origin),
           /*devtools_observer=*/mojo::NullRemote(),
-          mojo::Clone(worker_client_security_state_), network_restrictions_id_,
+          mojo::Clone(worker_client_security_state_),
           /*debug_tag=*/
           "SharedWorkerHost::CreateNetworkFactoryForSubresource",
           instance_.DoesRequireCrossSiteRequestForCookies(),

@@ -59,7 +59,6 @@ class URLLoaderFactoryParamsHelper {
           dip_reporter,
       RenderProcessHost* process,
       net::CookieSettingOverrides cookie_setting_overrides,
-      const std::optional<base::UnguessableToken>& network_restrictions_id,
       std::string_view debug_tag);
 
   // Creates URLLoaderFactoryParams to be used by |isolated_world_origin| hosted
@@ -94,7 +93,6 @@ class URLLoaderFactoryParamsHelper {
           url_loader_network_observer,
       mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
       network::mojom::ClientSecurityStatePtr client_security_state,
-      const std::optional<base::UnguessableToken>& network_restrictions_id,
       std::string_view debug_tag,
       bool require_cross_site_request_for_cookies,
       bool is_for_service_worker);

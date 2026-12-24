@@ -273,12 +273,6 @@ struct ResolveHostParameters {
 
   // Specifies the purpose of the request.
   Purpose purpose = Purpose.kUnspecified;
-
-  // Identifier for network requests that the network service may block via the
-  // Connection Allowlist API. Defaults to empty, meaning no DNS requests will
-  // be blocked. See https://github.com/WICG/connection-allowlists for more
-  // info on the Connection Allowlist API.
-  mojo_base.mojom.UnguessableToken? network_restrictions_id;
 };
 
 // Interface that can be passed to code/processes without direct access to

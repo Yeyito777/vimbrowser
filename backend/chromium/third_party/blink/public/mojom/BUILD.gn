@@ -245,7 +245,6 @@ mojom("mojom_platform") {
     "//services/device/public/mojom:generic_sensor",
     "//services/media_session/public/mojom",
     "//services/network/public/mojom",
-    "//services/network/public/mojom:mojom_connection_allowlist",
     "//services/network/public/mojom:mojom_integrity_policy",
     "//services/network/public/mojom:mojom_ip_address",
     "//services/network/public/mojom:mojom_permissions_policy",
