@@ -1016,13 +1016,8 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
   // Helper function to check texture 3D target and texture bound to the target.
   // Generates GL errors and returns 0 if target is invalid or texture bound is
   // null.  Otherwise, returns the texture bound to the target.
-  // If |validate_opaque_textures| is true, the helper will also generate a GL
-  // error when the texture bound to the target is opaque.
-  // See https://www.w3.org/TR/webxrlayers-1/#opaque-texture for details about
-  // opaque textures.
   WebGLTexture* ValidateTexture3DBinding(const char* function_name,
-                                         GLenum target,
-                                         bool validate_opaque_textures = false);
+                                         GLenum target);
 
   WebGLBuffer* ValidateBufferDataTarget(const char* function_name,
                                         GLenum target) override;
