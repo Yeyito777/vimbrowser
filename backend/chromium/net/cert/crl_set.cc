@@ -9,7 +9,6 @@
 
 #include "base/base64.h"
 #include "base/containers/span.h"
-#include "base/containers/to_vector.h"
 #include "base/json/json_reader.h"
 #include "base/strings/string_view_util.h"
 #include "base/time/time.h"
@@ -89,7 +88,7 @@ static const int kCurrentFileVersion = 0;
 
 bool ReadCRL(std::string_view* data,
              std::string* out_parent_spki_hash,
-             std::vector<std::vector<uint8_t>>* out_serials) {
+             std::vector<std::string>* out_serials) {
   if (data->size() < crypto::hash::kSha256Size) {
     return false;
   }
@@ -120,8 +119,7 @@ bool ReadCRL(std::string_view* data,
     if (data->size() < serial_length)
       return false;
 
-    out_serials->push_back(
-        base::ToVector(base::as_byte_span(data->substr(0, serial_length))));
+    out_serials->emplace_back(data->substr(0, serial_length));
     data->remove_prefix(serial_length);
   }
 
@@ -252,7 +250,7 @@ bool CRLSet::Parse(std::string_view data, scoped_refptr<CRLSet>* out_crl_set) {
 
   while (!data.empty()) {
     std::string spki_hash;
-    std::vector<std::vector<uint8_t>> blocked_serials;
+    std::vector<std::string> blocked_serials;
 
     if (!ReadCRL(&data, &spki_hash, &blocked_serials)) {
       return false;
@@ -348,7 +346,7 @@ CRLSet::Result CRLSet::CheckSerial(base::span<const uint8_t> serial_number,
     return UNKNOWN;
 
   for (const auto& issuer_serial : it->second) {
-    if (issuer_serial == serial)
+    if (base::as_byte_span(issuer_serial) == serial)
       return REVOKED;
   }
 
@@ -441,9 +439,9 @@ scoped_refptr<CRLSet> CRLSet::ForTesting(
 
   if (issuer_spki) {
     std::string spki(base::as_string_view(*issuer_spki));
-    std::vector<std::vector<uint8_t>> serials;
+    std::vector<std::string> serials;
     if (!serial_number.empty()) {
-      serials.push_back(base::ToVector(serial_number));
+      serials.emplace_back(base::as_string_view(serial_number));
       // |serial_number| is in DER-encoded form, which means it may have a
       // leading 0x00 to indicate it is a positive INTEGER. CRLSets are stored
       // without these leading 0x00, as handled in CheckSerial(), so remove
@@ -452,7 +450,7 @@ scoped_refptr<CRLSet> CRLSet::ForTesting(
       // be one, and the next byte should have the high bit set.
       DCHECK_EQ(serials[0][0] & 0x80, 0);  // Negative serials are not allowed.
       if (serials[0][0] == 0x00) {
-        serials[0] = base::ToVector(serial_number.subspan(1u));
+        serials[0] = base::as_string_view(serial_number.subspan(1u));
         // If there was a leading 0x00, then the high-bit of the next byte
         // should have been set.
         DCHECK(!serials[0].empty() && serials[0][0] & 0x80);
