@@ -302,9 +302,7 @@ PrefetchContainer::TriggeringOutcomeFromStatusForServingHandle(
   return TriggeringOutcomeFromStatus(prefetch_status);
 }
 
-// Please follow go/preloading-dashboard-updates if a new outcome enum or a
-// failure reason enum is added.
-void PrefetchContainer::CheckAndRecordStatusAfterStart(
+void PrefetchContainer::CheckStatusAfterStart(
     PrefetchStatus new_prefetch_status) {
   std::optional<PrefetchStatus> old_prefetch_status = prefetch_status_;
   if (old_prefetch_status &&
@@ -337,19 +335,6 @@ void PrefetchContainer::CheckAndRecordStatusAfterStart(
                    << static_cast<int>(new_prefetch_status) << ")";
     }
   }
-
-  // We record the prefetch status to UMA if it's a failure, or if the prefetch
-  // response is being used. For other statuses, there may be more updates in
-  // the future, so we only record them in the destructor.
-  // Note: The prefetch may have an updated failure status in the future
-  // (for example: if the triggering speculation candidate for a failed prefetch
-  // is removed), but the original failure is more pertinent for metrics
-  // purposes.
-  if (TriggeringOutcomeFromStatus(new_prefetch_status) ==
-          PreloadingTriggeringOutcome::kFailure ||
-      new_prefetch_status == PrefetchStatus::kPrefetchResponseUsed) {
-    MaybeRecordPrefetchStatusToUMA(new_prefetch_status);
-  }
 }
 
 void PrefetchContainer::SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
@@ -374,15 +359,15 @@ void PrefetchContainer::SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
 }
 
 void PrefetchContainer::SetPrefetchStatus(PrefetchStatus prefetch_status) {
-  // Only the outcomes of prefetches that have actually started are recorded,
-  // not of ineligible ones or those waiting on a queue.
+  // Only prefetches that have actually started have their transitions checked,
+  // not ineligible ones or those waiting on a queue.
   switch (GetLoadState()) {
     case LoadState::kStarted:
     case LoadState::kDeterminedHead:
     case LoadState::kFailedDeterminedHead:
     case LoadState::kCompleted:
     case LoadState::kFailed:
-      CheckAndRecordStatusAfterStart(prefetch_status);
+      CheckStatusAfterStart(prefetch_status);
       break;
     case LoadState::kNotStarted:
     case LoadState::kEligible:
@@ -530,7 +515,6 @@ void PrefetchContainer::OnEligibilityCheckComplete(
       SetLoadState(LoadState::kFailedIneligible);
       PrefetchStatus new_prefetch_status =
           PrefetchStatusFromIneligibleReason(eligibility);
-      MaybeRecordPrefetchStatusToUMA(new_prefetch_status);
       SetPrefetchStatusWithoutUpdatingTriggeringOutcome(new_prefetch_status);
       OnInitialPrefetchFailedIneligible(eligibility);
     }

@@ -555,9 +555,8 @@ class CONTENT_EXPORT PrefetchContainer {
   void SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
       PrefetchStatus prefetch_status);
 
-  // Checks that a started prefetch may move to `new_prefetch_status`, and
-  // records it if it is final.
-  void CheckAndRecordStatusAfterStart(PrefetchStatus new_prefetch_status);
+  // Checks that a started prefetch may move to `new_prefetch_status`.
+  void CheckStatusAfterStart(PrefetchStatus new_prefetch_status);
 
   template <typename Method, typename... Args>
   void NotifyObservers(Method method, const Args&... args) {
