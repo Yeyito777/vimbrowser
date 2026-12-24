@@ -126,7 +126,6 @@ source_set("common") {
     "associated_interfaces/associated_interface_provider.cc",
     "associated_interfaces/associated_interface_registry.cc",
     "blob/blob_utils.cc",
-    "bluetooth/web_bluetooth_device_id.cc",
     "cache_storage/cache_storage_utils.cc",
     "chrome_debug_urls.cc",
     "client_hints/client_hints.cc",
@@ -168,16 +167,6 @@ source_set("common") {
     "input/web_mouse_wheel_event.cc",
     "input/web_pointer_event.cc",
     "input/web_touch_event.cc",
-    "interest_group/ad_auction_constants.cc",
-    "interest_group/ad_auction_currencies.cc",
-    "interest_group/ad_display_size.cc",
-    "interest_group/ad_display_size_mojom_traits.cc",
-    "interest_group/ad_display_size_utils.cc",
-    "interest_group/auction_config.cc",
-    "interest_group/auction_config_mojom_traits.cc",
-    "interest_group/devtools_serialization.cc",
-    "interest_group/interest_group.cc",
-    "interest_group/interest_group_mojom_traits.cc",
     "loader/code_cache_util.cc",
     "loader/inter_process_time_ticks_converter.cc",
     "loader/lcp_critical_path_predictor_util.cc",
@@ -349,14 +338,6 @@ if (use_fuzzing_engine_with_lpm) {
       "//third_party/blink/public/common",
     ]
     seed_corpus = "//third_party/blink/common/storage_key/storage_key_corpus"
-  }
-
-  fuzzer_test("ad_display_size_parser_fuzzer") {
-    sources = [ "interest_group/ad_display_size_parser_fuzzer.cc" ]
-    deps = [
-      ":common",
-      "//content/public/common",
-    ]
   }
 }
 

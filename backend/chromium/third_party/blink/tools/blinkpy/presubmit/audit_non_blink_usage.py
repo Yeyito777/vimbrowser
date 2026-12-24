@@ -425,27 +425,6 @@ _CONFIG = [
         ],
     },
     {
-        'paths': [
-            'third_party/blink/common/interest_group/',
-            'third_party/blink/public/common/interest_group/',
-        ],
-        'allowed': [
-            "base::DictValue",
-            "base::ListValue",
-
-            # For hashing of k-anonymity keys
-            'crypto::hash::Sha256',
-
-            # Types used to compute k-anonymity keys, also many IG fields are
-            # origins and URLs.
-            "url::Origin",
-            "GURL",
-
-            # For checking if origins in interest group are https.
-            "url::kHttpsScheme",
-        ],
-    },
-    {
         'paths': ['third_party/blink/common/mime_util/'],
         'allowed': [
             # sets of ASCII strings are used
