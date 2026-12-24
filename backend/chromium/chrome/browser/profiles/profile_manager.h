@@ -145,10 +145,6 @@ class ProfileManager : public Profile::Delegate {
   virtual std::unique_ptr<Profile> CreateProfileAsyncHelper(
       const base::FilePath& path);
 
-  void set_do_final_services_init(bool do_final_services_init) {
-    do_final_services_init_ = do_final_services_init;
-  }
-
  private:
   friend class TestingProfileManager;
   FRIEND_TEST_ALL_PREFIXES(ProfileManagerBrowserTest, DeleteAllProfiles);
@@ -287,9 +283,6 @@ class ProfileManager : public Profile::Delegate {
   using ProfilesInfoMap =
       std::map<base::FilePath, std::unique_ptr<ProfileInfo>>;
   ProfilesInfoMap profiles_info_;
-
-  // Controls whether to initialize some services. Only disabled for testing.
-  bool do_final_services_init_ = true;
 
   // TODO(chrome/browser/profiles/OWNERS): Usage of this in profile_manager.cc
   // should likely be turned into DCHECK_CURRENTLY_ON(BrowserThread::UI) for

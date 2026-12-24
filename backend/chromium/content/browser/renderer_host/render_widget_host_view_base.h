@@ -552,9 +552,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // possible.
   int handwriting_radius_ = 0;
 
-  // Indicates whether keyboard lock is active for this view.
-  bool keyboard_locked_ = false;
-
   // A reference to current TextInputManager instance this RWHV is registered
   // with. This is initially nullptr until the first time the view calls
   // GetTextInputManager(). It also becomes nullptr when TextInputManager is

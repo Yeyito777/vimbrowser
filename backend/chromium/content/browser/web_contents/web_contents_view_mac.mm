@@ -69,9 +69,6 @@ void PromiseWriterHelper(const DropData& drop_data, base::File file) {
   file.WriteAtCurrentPos(base::as_bytes(base::span(drop_data.file_contents)));
 }
 
-WebContentsViewMac::RenderWidgetHostViewCreateFunction
-    g_create_render_widget_host_view = nullptr;
-
 // Sets read/write permissions on `file` based on the users umask.
 void SetReadWritePermissionsForFile(base::File& file) {
   // Get the umask. There's no way to get the mask without changing it, so
@@ -380,9 +377,7 @@ RenderWidgetHostViewBase* WebContentsViewMac::CreateViewForWidget(
   }
 
   RenderWidgetHostViewMac* view =
-      g_create_render_widget_host_view
-          ? g_create_render_widget_host_view(render_widget_host)
-          : new RenderWidgetHostViewMac(render_widget_host);
+      new RenderWidgetHostViewMac(render_widget_host);
   if (delegate()) {
     view->SetDelegate(
         delegate()->GetDelegateForHost(render_widget_host, /*is_popup=*/false));
