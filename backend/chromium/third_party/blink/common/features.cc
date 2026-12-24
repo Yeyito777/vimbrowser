@@ -28,16 +28,6 @@ namespace blink::features {
 // `RuntimeEnabledFeatures)`, they should still be ordered in this section based
 // on the identifier name of the generated feature.
 
-// Controls the capturing of the Ad-Auction-Signals header, and the maximum
-// allowed Ad-Auction-Signals header value.
-BASE_FEATURE(kAdAuctionSignals, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(int,
-                   kAdAuctionSignalsMaxSizeBytes,
-                   &kAdAuctionSignals,
-                   "ad-auction-signals-max-size-bytes",
-                   10000);
-
-
 // Avoids copying ResourceRequest::TrustedParams when possible.
 BASE_FEATURE(kAvoidTrustedParamsCopies, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -174,12 +164,6 @@ BASE_FEATURE(kBoostRenderBlockingStyleLoadingTaskPriority,
 BASE_FEATURE(kBoostNonRenderBlockingStyleLoadingTaskPriority,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// If enabled, the check for whether the IP address is publicly routable will be
-// bypassed when determining the eligibility for a page to be included in topics
-// calculation. This is useful for developers to test in local environment.
-BASE_FEATURE(kBrowsingTopicsBypassIPIsPubliclyRoutableCheck,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables calling the Topics API through Javascript (i.e.
 // document.browsingTopics()). For this feature to take effect, the main Topics
 // feature has to be enabled first (i.e. `kBrowsingTopics` is enabled, and,
@@ -190,12 +174,6 @@ BASE_FEATURE(kBrowsingTopicsDocumentAPI, base::FEATURE_ENABLED_BY_DEFAULT);
 // Decoupled with the main `kBrowsingTopics` feature, so it allows us to
 // decouple the server side configs.
 BASE_FEATURE(kBrowsingTopicsParameters, base::FEATURE_ENABLED_BY_DEFAULT);
-// The periodic topics calculation interval.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kBrowsingTopicsTimePeriodPerEpoch,
-                   &kBrowsingTopicsParameters,
-                   "time_period_per_epoch",
-                   base::Days(7));
 // The number of epochs from where to calculate the topics to give to a
 // requesting contexts.
 BASE_FEATURE_PARAM(int,
@@ -203,87 +181,6 @@ BASE_FEATURE_PARAM(int,
                    &kBrowsingTopicsParameters,
                    "number_of_epochs_to_expose",
                    3);
-// The number of top topics to derive and to keep for each epoch (week).
-BASE_FEATURE_PARAM(int,
-                   kBrowsingTopicsNumberOfTopTopicsPerEpoch,
-                   &kBrowsingTopicsParameters,
-                   "number_of_top_topics_per_epoch",
-                   5);
-// The probability (in percent number) to return the random topic to a site. The
-// "random topic" is per-site, and is selected from the full taxonomy uniformly
-// at random, and each site has a
-// `kBrowsingTopicsUseRandomTopicProbabilityPercent`% chance to see their random
-// topic instead of one of the top topics.
-BASE_FEATURE_PARAM(int,
-                   kBrowsingTopicsUseRandomTopicProbabilityPercent,
-                   &kBrowsingTopicsParameters,
-                   "use_random_topic_probability_percent",
-                   5);
-// Maximum delay between the calculation of the latest epoch and when a site
-// starts seeing that epoch's topics. Each site transitions to the latest epoch
-// at a per-site, per-epoch random time within
-// [calculation time, calculation time + max delay).
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kBrowsingTopicsMaxEpochIntroductionDelay,
-                   &kBrowsingTopicsParameters,
-                   "max_epoch_introduction_delay",
-                   base::Days(2));
-// The duration an epoch is retained before deletion.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kBrowsingTopicsEpochRetentionDuration,
-                   &kBrowsingTopicsParameters,
-                   "epoch_retention_duration",
-                   base::Days(28));
-// Maximum time offset between when a site stops seeing an epoch's topics and
-// when the epoch is actually deleted. Each site transitions away from the
-// epoch at a per-site, per-epoch random time within
-// [deletion time - max offset, deletion time].
-//
-// Note: The actual phase-out time can be influenced by the
-// 'kBrowsingTopicsNumberOfEpochsToExpose' setting. If this setting enforces a
-// more restrictive phase-out, that will take precedence.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kBrowsingTopicsMaxEpochPhaseOutTimeOffset,
-                   &kBrowsingTopicsParameters,
-                   "max_epoch_phase_out_time_offset",
-                   base::Days(2));
-// How many epochs (weeks) of API usage data (i.e. topics observations) will be
-// based off for the filtering of topics for a calling context.
-BASE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsNumberOfEpochsOfObservationDataToUseForFiltering,
-    &kBrowsingTopicsParameters,
-    "number_of_epochs_of_observation_data_to_use_for_filtering",
-    3);
-// The max number of observed-by context domains to keep for each top topic
-// during the epoch topics calculation. The final number of domains associated
-// with each topic may be larger than this threshold, because that set of
-// domains will also include all domains associated with the topic's descendant
-// topics. The intent is to cap the in-use memory.
-BASE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsMaxNumberOfApiUsageContextDomainsToKeepPerTopic,
-    &kBrowsingTopicsParameters,
-    "max_number_of_api_usage_context_domains_to_keep_per_topic",
-    1000);
-// The max number of entries allowed to be retrieved from the
-// `BrowsingTopicsSiteDataStorage` database for each query for the API usage
-// contexts. The query will occur once per epoch (week) at topics calculation
-// time. The intent is to cap the peak memory usage.
-BASE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsMaxNumberOfApiUsageContextEntriesToLoadPerEpoch,
-    &kBrowsingTopicsParameters,
-    "max_number_of_api_usage_context_entries_to_load_per_epoch",
-    100000);
-// The max number of API usage context domains allowed to be stored per page
-// load.
-BASE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsMaxNumberOfApiUsageContextDomainsToStorePerPageLoad,
-    &kBrowsingTopicsParameters,
-    "max_number_of_api_usage_context_domains_to_store_per_page_load",
-    30);
 // The taxonomy version. This only affects the topics classification that occurs
 // during this browser session, and doesn't affect the pre-existing epochs.
 BASE_FEATURE_PARAM(int,
@@ -305,13 +202,6 @@ BASE_FEATURE_PARAM(std::string,
                    &kBrowsingTopicsParameters,
                    "prioritized_topics_list",
                    "57,86,126,149,172,180,196,207,239,254,263,272,289,299,332");
-// When a topics calculation times out for the first time, the duration to wait
-// before starting a new one.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kBrowsingTopicsFirstTimeoutRetryDelay,
-                   &kBrowsingTopicsParameters,
-                   "first_timeout_retry_delay",
-                   base::Minutes(1));
 
 // When enabled allows the header name used in the blink
 // CacheStorageCodeCacheHint runtime feature to be modified.  This runtime
@@ -705,153 +595,9 @@ BASE_FEATURE(kFledge, base::FEATURE_DISABLED_BY_DEFAULT);
 // See
 // https://github.com/WICG/turtledove/blob/main/FLEDGE_browser_bidding_and_auction_API.md
 BASE_FEATURE(kFledgeBiddingAndAuctionServer, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(std::string,
-                   kFledgeBiddingAndAuctionKeyURL,
-                   &kFledgeBiddingAndAuctionServer,
-                   "FledgeBiddingAndAuctionKeyURL",
-                   "");
-BASE_FEATURE_PARAM(std::string,
-                   kFledgeBiddingAndAuctionKeyConfig,
-                   &kFledgeBiddingAndAuctionServer,
-                   "FledgeBiddingAndAuctionKeyConfig",
-                   "");
-
-// See https://github.com/WICG/turtledove/issues/1334
-BASE_FEATURE(kFledgeOriginScopedKeys, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(std::string,
-                   kFledgeOriginScopedKeyConfig,
-                   &kFledgeOriginScopedKeys,
-                   "FledgeOriginScopedKeyConfig",
-                   "");
 
 BASE_FEATURE(kBlockPartialResponseWithoutRange,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// See in the header.
-BASE_FEATURE(kFledgeConsiderKAnonymity, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE(kFledgeEnforceKAnonymity, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// See the header for more details.
-BASE_FEATURE(kFledgeLimitSelectableBuyerAndSellerReportingIds,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(int,
-                   kFledgeSelectableBuyerAndSellerReportingIdsSoftLimit,
-                   &kFledgeLimitSelectableBuyerAndSellerReportingIds,
-                   "SelectableBuyerAndSellerReportingIdsSoftLimit",
-                   -1);
-BASE_FEATURE_PARAM(int,
-                   kFledgeSelectableBuyerAndSellerReportingIdsHardLimit,
-                   &kFledgeLimitSelectableBuyerAndSellerReportingIds,
-                   "SelectableBuyerAndSellerReportingIdsHardLimit",
-                   -1);
-
-BASE_FEATURE(kFledgeMaxGroupLifetimeFeature, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeMaxGroupLifetime,
-                   &kFledgeMaxGroupLifetimeFeature,
-                   "fledge_max_group_lifetime",
-                   base::Days(30));
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeMaxGroupLifetimeForMetadata,
-                   &kFledgeMaxGroupLifetimeFeature,
-                   "fledge_max_group_lifetime_for_metadata",
-                   base::Days(30));
-
-BASE_FEATURE(kFledgeEnableSampleDebugReportOnCookieSetting,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kFledgeSampleDebugReports, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeDebugReportLockout,
-                   &kFledgeSampleDebugReports,
-                   "fledge_debug_report_lockout",
-                   base::Days(365 * 3));
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeDebugReportRestrictedCooldown,
-                   &kFledgeSampleDebugReports,
-                   "fledge_debug_report_restricted_cooldown",
-                   base::Days(365));
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeDebugReportShortCooldown,
-                   &kFledgeSampleDebugReports,
-                   "fledge_debug_report_short_cooldown",
-                   base::Days(14));
-BASE_FEATURE_PARAM(int,
-                   kFledgeDebugReportSamplingRandomMax,
-                   &kFledgeSampleDebugReports,
-                   "fledge_debug_report_sampling_random_max",
-                   1000);
-BASE_FEATURE_PARAM(
-    int,
-    kFledgeDebugReportSamplingRestrictedCooldownRandomMax,
-    &kFledgeSampleDebugReports,
-    "fledge_debug_report_sampling_restricted_cooldown_random_max",
-    10);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeEnableFilteringDebugReportStartingFrom,
-                   &kFledgeSampleDebugReports,
-                   "fledge_enable_filtering_debug_report_starting_from",
-                   base::Milliseconds(0));
-
-BASE_FEATURE_PARAM(int,
-                   kFledgeCustomMaxAuctionAdComponentsValue,
-                   &kFledgeCustomMaxAuctionAdComponents,
-                   "FledgeAdComponentLimit",
-                   40);
-
-BASE_FEATURE_PARAM(int,
-                   kFledgeRealTimeReportingNumBuckets,
-                   &kFledgeRealTimeReporting,
-                   "FledgeRealTimeReportingNumBuckets",
-                   1024);
-BASE_FEATURE_PARAM(double,
-                   kFledgeRealTimeReportingEpsilon,
-                   &kFledgeRealTimeReporting,
-                   "FledgeRealTimeReportingEpsilon",
-                   1);
-BASE_FEATURE_PARAM(double,
-                   kFledgeRealTimeReportingPlatformContributionPriority,
-                   &kFledgeRealTimeReporting,
-                   "FledgeRealTimeReportingPlatformContributionPriority",
-                   1);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kFledgeRealTimeReportingWindow,
-                   &kFledgeRealTimeReporting,
-                   "FledgeRealTimeReportingWindow",
-                   base::Seconds(20));
-BASE_FEATURE_PARAM(int,
-                   kFledgeRealTimeReportingMaxReports,
-                   &kFledgeRealTimeReporting,
-                   "FledgeRealTimeReportingMaxReports",
-                   10);
-
-// Enable enforcement of permission policy for
-// privateAggregation.contributeToHistogramOnEvent.
-BASE_FEATURE(kFledgeEnforcePermissionPolicyContributeOnEvent,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kFledgeDisableLocalAdsAuctions, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Provides a configurable limit on the number of
-// `selectableBuyerAndSellerReportingIds` for which the browser fetches k-anon
-// keys. If the `SelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit` is
-// negative, no limit is enforced.
-BASE_FEATURE(kFledgeLimitSelectableBuyerAndSellerReportingIdsFetchedFromKAnon,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(
-    int,
-    kFledgeSelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit,
-    &kFledgeLimitSelectableBuyerAndSellerReportingIdsFetchedFromKAnon,
-    "SelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit",
-    -1);
-
-// Feature flag to truncate the set of `selectableBuyerAndSellerReportingIds`
-// to only those for which k-anon status was fetched, as limited by the
-// `kFledgeSelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit` parameter
-// defined above. This is only meaningful if
-// `kFledgeSelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit` is >= 0.
-BASE_FEATURE(kFledgeTruncateSelectableBuyerAndSellerReportingIdsToKAnonLimit,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kForceHighPerformanceGPUForWebGL,
              base::FEATURE_DISABLED_BY_DEFAULT);
@@ -864,24 +610,6 @@ BASE_FEATURE(kForceOffTextAutosizing, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kForceWebContentsDarkMode,
              "WebContentsForceDark",
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Do not invert text lighter than this.
-// Range: 0 (do not invert any text) to 255 (invert all text)
-// Can also set to -1 to let Blink's internal settings control the value
-BASE_FEATURE_PARAM(int,
-                   kForceDarkForegroundLightnessThresholdParam,
-                   &kForceWebContentsDarkMode,
-                   "foreground_lightness_threshold",
-                   -1);
-
-// Do not invert backgrounds darker than this.
-// Range: 0 (invert all backgrounds) to 255 (invert no backgrounds)
-// Can also set to -1 to let Blink's internal settings control the value
-BASE_FEATURE_PARAM(int,
-                   kForceDarkBackgroundLightnessThresholdParam,
-                   &kForceWebContentsDarkMode,
-                   "background_lightness_threshold",
-                   -1);
 
 BASE_FEATURE(kFreezeSharedWorker, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -896,8 +624,6 @@ BASE_FEATURE(kFrequencyCappingForLargeStickyAdDetection,
 // are the interstitials that pop up and block the main content of the page.
 BASE_FEATURE(kFrequencyCappingForOverlayPopupDetection,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kGMSCoreEmoji, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // If enabled, then display audio track permission failures are ignored.
 BASE_FEATURE(kGetDisplayMediaIgnoreAudioPermissionFailures,
@@ -1705,10 +1431,6 @@ BASE_FEATURE_PARAM(int,
 
 BASE_FEATURE(kMHTML_Improvements, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Used to control the collection of anchor element metrics (crbug.com/856683).
-BASE_FEATURE(kNoForcedFrameUpdatesForWebTests,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kNoReferrerForPreloadFromSubresource,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -1783,12 +1505,6 @@ BASE_FEATURE(kPreferCompositingToLCDText,
 #endif
 );
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-BASE_FEATURE(kPrefetchFontLookupTables,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
-#endif
-
 // Launch mouse hover feature only on Desktop. Note that Android Desktop mode is
 // currently out of scope.
 BASE_FEATURE(kPreloadingEagerHoverHeuristics,
@@ -1804,39 +1520,6 @@ BASE_FEATURE_PARAM(base::TimeDelta,
                    &kPreloadingEagerHoverHeuristics,
                    "hover_dwell_time",
                    base::Milliseconds(10));
-
-// Enables the Private Aggregation API.
-// vimbrowser: Privacy Sandbox web APIs are removed.
-BASE_FEATURE(kPrivateAggregationApi, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Selectively allows the JavaScript API to be disabled in just one of the
-// contexts. The Protected Audience param's name has not been updated (from
-// "fledge") for consistency across versions
-BASE_FEATURE_PARAM(bool,
-                   kPrivateAggregationApiEnabledInSharedStorage,
-                   &kPrivateAggregationApi,
-                   "enabled_in_shared_storage",
-                   /*default_value=*/true);
-BASE_FEATURE_PARAM(bool,
-                   kPrivateAggregationApiEnabledInProtectedAudience,
-                   &kPrivateAggregationApi,
-                   "enabled_in_fledge",
-                   /*default_value=*/true);
-
-// Selectively allows the debug mode to be disabled while leaving the rest of
-// the API in place. If disabled, any `enableDebugMode()` calls will essentially
-// have no effect.
-BASE_FEATURE_PARAM(bool,
-                   kPrivateAggregationApiDebugModeEnabledAtAll,
-                   &kPrivateAggregationApi,
-                   "debug_mode_enabled_at_all",
-                   /*default_value=*/true);
-
-// Adds some additional functionality (new reserved event types, base values)
-// to things enabled by
-// kPrivateAggregationApiEnabledInProtectedAudience.
-BASE_FEATURE(kPrivateAggregationApiProtectedAudienceAdditionalExtensions,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kProcessHtmlDataImmediately, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -1864,16 +1547,10 @@ BASE_FEATURE_PARAM(bool,
                    "rest",
                    false);
 
-BASE_FEATURE(kForceProduceCompileHints, base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kLocalCompileHints, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kQuoteEmptySecChUaStringHeadersConsistently,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Reduce the amount of information in the default 'referer' header for
-// cross-origin requests.
-BASE_FEATURE(kReducedReferrerGranularity, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Whether `blink::MemoryCache` and `blink::ResourceFetcher` release their
 // strong references to resources on memory pressure.
@@ -1919,9 +1596,6 @@ BASE_FEATURE_PARAM(int,
                    &features::kRenderBlockingFonts,
                    "max-fcp-delay",
                    100);
-
-BASE_FEATURE(kRenderSizeInScoreAdBrowserSignals,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kResamplingInputEvents, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -2006,15 +1680,11 @@ BASE_FEATURE(kSendCnameAliasesToSubresourceFilterFromRenderer,
 // Tracking bug: https://crbug.com/402694.
 BASE_FEATURE(kSetIntervalWithoutClamp, base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kSharedStorageAPIEnableWALForDatabase,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const char kSkipTouchEventFilterTypeParamName[] = "type";
 const char kSkipTouchEventFilterTypeParamValueDiscrete[] = "discrete";
 const char kSkipTouchEventFilterTypeParamValueAll[] = "all";
 const char kSkipTouchEventFilterFilteringProcessParamName[] =
     "skip_filtering_process";
-const char kSkipTouchEventFilterFilteringProcessParamValueBrowser[] = "browser";
 const char kSkipTouchEventFilterFilteringProcessParamValueBrowserAndRenderer[] =
     "browser_and_renderer";
 
@@ -2061,24 +1731,6 @@ BASE_FEATURE_PARAM(std::string,
                    &kBoostRenderProcessForLoading,
                    "target_urls",
                    "[]");
-
-// If true is specified, kBoostRenderProcessForLoading feature also prioritizes
-// the renderer process that is used for prerendering. This is a part of an
-// ablation study. See https://crbug.com/351953350.
-BASE_FEATURE_PARAM(bool,
-                   kBoostRenderProcessForLoadingPrioritizePrerendering,
-                   &kBoostRenderProcessForLoading,
-                   "prioritize_prerendering",
-                   true);
-
-// If true is specified, kBoostRenderProcessForLoading feature only prioritizes
-// the renderer process that is used for prerendering. This is a part of an
-// ablation study. See https://crbug.com/351953350.
-BASE_FEATURE_PARAM(bool,
-                   kBoostRenderProcessForLoadingPrioritizePrerenderingOnly,
-                   &kBoostRenderProcessForLoading,
-                   "prioritize_prerendering_only",
-                   false);
 
 // If true is specified, kBoostRenderProcessForLoading feature also prioritizes
 // the renderer process for restore cases.
@@ -2229,19 +1881,6 @@ BASE_FEATURE(kVSyncEncoding, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kVisualRectMappingApplyLocalVisualViewportTransform,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kWebBluetoothCancelConnect,
-// TODO(382556910): Enable on Windows when DCHECK issue is resolved.
-// TODO(40502943): Enable on Android when connect callback can be called when
-// cancelled.
-// GATT connect on Windows/Android will timeout after a few seconds if the
-// device is unreachable, so it does not have hang issue like MacOS which
-// definitely needs cancel to get from the hang state.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-             base::FEATURE_DISABLED_BY_DEFAULT);
-#else
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-
 BASE_FEATURE(kWebRtcUseCaptureBeginTimestamp, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kWebRtcAudioSinkUseTimestampAligner,
@@ -2325,9 +1964,6 @@ BASE_FEATURE(kWebRtcUseMinMaxVEADimensions,
 // Kill switch for crbug.com/407785197.
 BASE_FEATURE(kWebRtcAllowDataChannelRecordingInWebrtcInternals,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Kill switch for https://crbug.com/338955051.
-BASE_FEATURE(kWebUSBTransferSizeLimit, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Enables small accelerated canvases for webview (crbug.com/1004304)
 BASE_FEATURE(kWebviewAccelerateSmallCanvases,
