@@ -13,7 +13,6 @@
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "content/public/browser/audio_stream_broker.h"
-#include "content/public/browser/color_chooser.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
 #include "content/public/browser/render_view_host.h"
@@ -246,15 +245,6 @@ void WebContentsDelegate::RequestKeyboardLock(WebContents* web_contents,
   // on the permissions state.
   web_contents->GotResponseToKeyboardLockRequest(true);
 }
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-std::unique_ptr<ColorChooser> WebContentsDelegate::OpenColorChooser(
-    WebContents* web_contents,
-    SkColor color,
-    const std::vector<blink::mojom::ColorSuggestionPtr>& suggestions) {
-  return nullptr;
-}
-#endif
 
 std::unique_ptr<EyeDropper> WebContentsDelegate::OpenEyeDropper(
     RenderFrameHost* frame,

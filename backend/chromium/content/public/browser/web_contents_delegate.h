@@ -30,7 +30,6 @@
 #include "content/public/common/window_container_type.mojom-forward.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
 #include "third_party/blink/public/common/page/drag_operation.h"
-#include "third_party/blink/public/mojom/choosers/color_chooser.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/blocked_navigation_types.mojom.h"
 #include "third_party/blink/public/mojom/frame/fullscreen.mojom-forward.h"
 #include "third_party/blink/public/mojom/installedapp/related_application.mojom.h"
@@ -90,7 +89,6 @@ namespace content {
 
 class AudioStreamBrokerFactory;
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE)
-class ColorChooser;
 #endif
 class EyeDropperListener;
 class FileSelectListener;
@@ -425,16 +423,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   // nullptr in which case dialogs aren't shown.
   virtual JavaScriptDialogManager* GetJavaScriptDialogManager(
       WebContents* source);
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  // Called when color chooser should open. Returns the opened color chooser.
-  // Returns nullptr if we failed to open the color chooser. The color chooser
-  // is supported/required for Android or iOS.
-  virtual std::unique_ptr<ColorChooser> OpenColorChooser(
-      WebContents* web_contents,
-      SkColor color,
-      const std::vector<blink::mojom::ColorSuggestionPtr>& suggestions);
-#endif
 
   // Called when an eye dropper should open. Returns the eye dropper window.
   // The eye dropper is responsible for calling listener->ColorSelected() or

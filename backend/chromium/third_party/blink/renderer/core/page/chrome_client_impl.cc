@@ -77,7 +77,6 @@
 #include "third_party/blink/renderer/core/html/forms/color_chooser.h"
 #include "third_party/blink/renderer/core/html/forms/color_chooser_client.h"
 #include "third_party/blink/renderer/core/html/forms/color_chooser_popup_ui_controller.h"
-#include "third_party/blink/renderer/core/html/forms/color_chooser_ui_controller.h"
 #include "third_party/blink/renderer/core/html/forms/date_time_chooser.h"
 #include "third_party/blink/renderer/core/html/forms/date_time_chooser_client.h"
 #include "third_party/blink/renderer/core/html/forms/date_time_chooser_impl.h"
@@ -748,10 +747,10 @@ ColorChooser* ChromeClientImpl::OpenColorChooser(
     ColorChooserClient* chooser_client,
     const Color&) {
   NotifyPopupOpeningObservers();
-  ColorChooserUIController* controller =
+  auto* controller =
       MakeGarbageCollected<ColorChooserPopupUIController>(frame, this,
                                                           chooser_client);
-  controller->OpenUI();
+  controller->OpenPopup();
   return controller;
 }
 

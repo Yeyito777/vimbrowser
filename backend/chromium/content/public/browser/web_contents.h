@@ -1120,14 +1120,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Returns false if the request is no longer valid, otherwise true.
   virtual bool GotResponseToKeyboardLockRequest(bool allowed) = 0;
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  // Called when the user has selected a color in the color chooser.
-  virtual void DidChooseColorInColorChooser(SkColor color) = 0;
-
-  // Called when the color chooser has ended.
-  virtual void DidEndColorChooser() = 0;
-#endif
-
   // Returns true if the location bar should be focused by default rather than
   // the page contents. The view calls this function when the tab is focused
   // to see what it should do.

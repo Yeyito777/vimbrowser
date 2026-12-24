@@ -30,7 +30,6 @@
 
 #include "third_party/blink/renderer/core/html/forms/color_input_type.h"
 
-#include "third_party/blink/public/mojom/choosers/color_chooser.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/color_scheme.mojom-blink.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser.h"
 #include "third_party/blink/renderer/core/css/parser/css_property_parser.h"
@@ -59,8 +58,6 @@ namespace blink {
 
 // Upper limit of number of datalist suggestions shown.
 static const unsigned kMaxSuggestions = 1000;
-// Upper limit for the length of the labels for datalist suggestions.
-static const unsigned kMaxSuggestionLabelLength = 1000;
 // Constant for black color value.
 static const char kBlackColorValue[] = "#000000";
 // Default color value when input is empty or invalid.
@@ -155,8 +152,6 @@ void ColorInputType::DidSetValue(const String&, bool value_changed) {
   if (!value_changed)
     return;
   GetElement().UpdateView();
-  if (chooser_)
-    chooser_->SetSelectedColor(ValueAsColor());
 }
 
 void ColorInputType::HandleDOMActivateEvent(Event& event) {
@@ -291,8 +286,8 @@ bool ColorInputType::ShouldShowSuggestions() const {
   return GetElement().FastHasAttribute(html_names::kListAttr);
 }
 
-Vector<mojom::blink::ColorSuggestionPtr> ColorInputType::Suggestions() const {
-  Vector<mojom::blink::ColorSuggestionPtr> suggestions;
+Vector<Color> ColorInputType::Suggestions() const {
+  Vector<Color> suggestions;
   HTMLDataListElement* data_list = GetElement().DataList();
   if (data_list) {
     HTMLDataListOptionsCollection* options = data_list->options();
@@ -304,8 +299,7 @@ Vector<mojom::blink::ColorSuggestionPtr> ColorInputType::Suggestions() const {
       Color color;
       if (!color.SetFromString(option->value()))
         continue;
-      suggestions.push_back(mojom::blink::ColorSuggestion::New(
-          color.Rgb(), option->label().Left(kMaxSuggestionLabelLength)));
+      suggestions.push_back(Color::FromRGBA32(color.Rgb()));
       if (suggestions.size() >= kMaxSuggestions)
         break;
     }

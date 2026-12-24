@@ -121,7 +121,6 @@
 #include "content/common/features.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/browser/color_chooser.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/browser/device_service.h"
@@ -6346,13 +6345,6 @@ void WebContentsImpl::OnServiceWorkerAccessed(
                                     AllowServiceWorkerResult) =
       &WebContentsObserver::OnServiceWorkerAccessed;
   observers_.NotifyObservers(func, navigation, scope, allowed);
-}
-
-void WebContentsImpl::OnColorChooserFactoryReceiver(
-    mojo::PendingReceiver<blink::mojom::ColorChooserFactory> receiver) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::OnColorChooserFactoryReceiver");
-  color_chooser_factory_receivers_.Add(this, std::move(receiver));
 }
 
 

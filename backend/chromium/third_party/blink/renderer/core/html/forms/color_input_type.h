@@ -55,7 +55,7 @@ class ColorInputType final : public InputType,
   gfx::Rect ElementRectRelativeToLocalRoot() const override;
   Color CurrentColor() override;
   bool ShouldShowSuggestions() const override;
-  Vector<mojom::blink::ColorSuggestionPtr> Suggestions() const override;
+  Vector<Color> Suggestions() const override;
   ColorChooserClient* GetColorChooserClient() override;
   bool TypeMismatchFor(const String&) const;
 

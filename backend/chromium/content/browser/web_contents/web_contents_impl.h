@@ -70,7 +70,6 @@
 #include "third_party/blink/public/common/page/color_provider_color_maps.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
-#include "third_party/blink/public/mojom/choosers/color_chooser.mojom.h"
 #include "third_party/blink/public/mojom/choosers/popup_menu.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/blocked_navigation_types.mojom-shared.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-forward.h"
@@ -185,7 +184,6 @@ class CONTENT_EXPORT WebContentsImpl
       public RenderWidgetHostDelegate,
       public RenderFrameHostManager::Delegate,
       public PageDelegate,
-      public blink::mojom::ColorChooserFactory,
       public NavigationControllerDelegate,
       public NavigatorDelegate,
       public ui::NativeThemeObserver,
@@ -487,10 +485,6 @@ class CONTENT_EXPORT WebContentsImpl
   RenderFrameHostImpl* GetOpener() override;
   bool HasLiveOriginalOpenerChain() override;
   WebContents* GetFirstWebContentsInLiveOriginalOpenerChain() override;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  void DidChooseColorInColorChooser(SkColor color) override;
-  void DidEndColorChooser() override;
-#endif
   int DownloadImageFromAxNode(const ui::AXTreeID tree_id,
                               const ui::AXNodeID node_id,
                               const gfx::Size& preferred_size,
@@ -1028,17 +1022,6 @@ class CONTENT_EXPORT WebContentsImpl
   void DidInferColorScheme(PageImpl& page) override;
   void OnVirtualKeyboardModeChanged(PageImpl& page) override;
   void NotifyPageBecamePrimary(PageImpl& page) override;
-
-  // blink::mojom::ColorChooserFactory ---------------------------------------
-  void OnColorChooserFactoryReceiver(
-      mojo::PendingReceiver<blink::mojom::ColorChooserFactory> receiver);
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  void OpenColorChooser(
-      mojo::PendingReceiver<blink::mojom::ColorChooser> chooser,
-      mojo::PendingRemote<blink::mojom::ColorChooserClient> client,
-      SkColor color,
-      std::vector<blink::mojom::ColorSuggestionPtr> suggestions) override;
-#endif
 
   // FrameTree::Delegate -------------------------------------------------------
 
@@ -1994,12 +1977,6 @@ class CONTENT_EXPORT WebContentsImpl
   gfx::Size device_emulation_size_;
   gfx::Size view_size_before_emulation_;
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  // Holds information about a current color chooser dialog, if one is visible.
-  class ColorChooserHolder;
-  std::unique_ptr<ColorChooserHolder> color_chooser_holder_;
-#endif
-
   // All live RenderWidgetHostImpls that are created by this object and may
   // outlive it.
   base::flat_map<viz::FrameSinkId,
@@ -2053,9 +2030,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::unique_ptr<blink::web_pref::WebPreferences> web_preferences_;
 
   bool updating_web_preferences_ = false;
-
-  mojo::ReceiverSet<blink::mojom::ColorChooserFactory>
-      color_chooser_factory_receivers_;
 
   std::unique_ptr<ScreenOrientationProvider> screen_orientation_provider_;
 

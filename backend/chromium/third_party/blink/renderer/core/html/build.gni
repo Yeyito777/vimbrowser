@@ -102,8 +102,6 @@ blink_core_sources_html = [
   "forms/color_chooser_client.h",
   "forms/color_chooser_popup_ui_controller.cc",
   "forms/color_chooser_popup_ui_controller.h",
-  "forms/color_chooser_ui_controller.cc",
-  "forms/color_chooser_ui_controller.h",
   "forms/color_input_type.cc",
   "forms/color_input_type.h",
   "forms/control_key.h",
