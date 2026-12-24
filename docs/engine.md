@@ -114,6 +114,16 @@ The viewer reuses link targets while scrolling within the same pages and
 recomputes them after a layout change. Keep PDF page coordinates and
 viewer CSS pixels distinct when testing rotation and HiDPI displays.
 
+Blink compiles a set of stable or test-only features at their desktop
+defaults. The `--enable-features`, `--disable-features`, `--enable-blink-features`
+and `--disable-blink-features` switches ignore those names. Enabling Blink
+test features leaves the fixed-off ones disabled. To list the fixed
+features, run `python3 scripts/check-runtime-features.py --list features.txt`
+in a checkout with the control revision available. To switch one for
+debugging, add `switchable: true` to its entry in
+`runtime_enabled_features.json5` and rebuild. Origin trials, experimental
+features and the WebGPU and WebGL developer switches remain configurable.
+
 ## Test a macOS build
 
 Run the checks from the repository root after `make mac-build`. Use the
@@ -189,8 +199,9 @@ With the desktop `xenv` tool available, also run
 `scripts/vimbrowser-key-regression --binary build-source/Release/vimbrowser`
 to exercise native window focus, the sidebar, hints and shortcuts.
 
-To compare web API exposure, run the two binaries under one private
-display. The test lists the JavaScript globals and prototype members in
+To compare web API exposure, set `VIMBROWSER_EXPOSURE_REFERENCE` to the
+previous executable in the Linux test run, or run the comparison alone
+as shown below. It lists the JavaScript globals and prototype members in
 secure and insecure documents and workers, plus CSS properties, HTML
 elements and permissions policy features in documents.
 

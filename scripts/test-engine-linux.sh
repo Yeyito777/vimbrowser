@@ -77,9 +77,14 @@ fi
 shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
-for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc gl v8; do
+for name in session frame_rate popup popup_race audio lifecycle workload \
+    style_sharing media rtc gl v8 resources permission download; do
   shell_test "$name"
 done
+if [[ -n ${VIMBROWSER_EXPOSURE_REFERENCE:-} ]]; then
+  private_display python3 scripts/test-engine-exposure.py --software-gl \
+    --control "$VIMBROWSER_EXPOSURE_REFERENCE" --browser "$binary"
+fi
 shell_test eval --limit
 run python3 scripts/test-engine-pdf.py "$build"
 run python3 scripts/test-engine-host.py "$build" --devtools-contexts
