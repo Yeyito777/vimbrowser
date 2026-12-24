@@ -33,23 +33,12 @@ class MEDIA_GPU_EXPORT VP9Decoder : public AcceleratedVideoDecoder {
  public:
   class MEDIA_GPU_EXPORT VP9Accelerator {
    public:
-    // Methods may return kTryAgain if they need additional data (provided
-    // independently) in order to proceed. Examples are things like not having
-    // an appropriate key to decode encrypted content. This is not considered an
-    // unrecoverable error, but rather a pause to allow an application to
-    // independently provide the required data. When VP9Decoder::Decode()
-    // is called again, it will attempt to resume processing of the stream
-    // by calling the same method again.
     enum class Status {
       // Operation completed successfully.
       kOk,
 
       // Operation failed.
       kFail,
-
-      // Operation failed because some external data is missing. Retry the same
-      // operation later, once the data has been provided.
-      kTryAgain,
     };
     VP9Accelerator();
 
@@ -70,15 +59,6 @@ class MEDIA_GPU_EXPORT VP9Decoder : public AcceleratedVideoDecoder {
     // provide any new pictures at the given time. The decoder must handle this
     // case and treat it as normal, returning kRanOutOfSurfaces from Decode().
     virtual scoped_refptr<VP9Picture> CreateVP9Picture() = 0;
-
-    // |secure_handle| is a reference to the corresponding secure memory when
-    // doing secure decoding on ARM. This is invoked instead of CreateAV1Picture
-    // when doing secure decoding on ARM. Default implementation returns
-    // nullptr.
-    // TODO(jkardatzke): Remove this once we move to the V4L2 flat stateless
-    // decoder and add a field to media::CodecPicture instead.
-    virtual scoped_refptr<VP9Picture> CreateVP9PictureSecure(
-        uint64_t secure_handle);
 
     // Submit decode for |pic| to be run in accelerator, taking as arguments
     // information contained in it, as well as current segmentation and loop
@@ -145,8 +125,7 @@ class MEDIA_GPU_EXPORT VP9Decoder : public AcceleratedVideoDecoder {
 
  private:
   // Decode and possibly output |pic| (if the picture is to be shown).
-  // Return kOk on success, kTryAgain if this should be attempted again on the
-  // next Decode call, and kFail otherwise.
+  // Return kOk on success and kFail otherwise.
   VP9Accelerator::Status DecodeAndOutputPicture(scoped_refptr<VP9Picture> pic);
 
   // Called on error, when decoding cannot continue. Sets state_ to kError and
@@ -169,17 +148,8 @@ class MEDIA_GPU_EXPORT VP9Decoder : public AcceleratedVideoDecoder {
   // Most recent call to SetStream().
   scoped_refptr<media::DecoderBuffer> decoder_buffer_;
 
-  // Current frame header and decrypt config to be used in decoding the next
-  // picture.
+  // Current frame header to be used in decoding the next picture.
   std::unique_ptr<Vp9FrameHeader> curr_frame_hdr_;
-  std::unique_ptr<DecryptConfig> decrypt_config_;
-
-  // Secure handle to pass through to the accelerator when doing secure playback
-  // on ARM.
-  uint64_t secure_handle_ = 0;
-
-  // Current frame size that is necessary to decode |curr_frame_hdr_|.
-  gfx::Size curr_frame_size_;
 
   // Color space provided by the container.
   const VideoColorSpace container_color_space_;
@@ -206,9 +176,6 @@ class MEDIA_GPU_EXPORT VP9Decoder : public AcceleratedVideoDecoder {
   VideoChromaSampling chroma_sampling_ = VideoChromaSampling::kUnknown;
   // Video color space of input bitstream.
   VideoColorSpace picture_color_space_;
-
-  // Pending picture for decode when accelerator returns kTryAgain.
-  scoped_refptr<VP9Picture> pending_pic_;
 
   size_t size_change_failure_counter_ = 0;
 

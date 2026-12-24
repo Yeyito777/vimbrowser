@@ -56,17 +56,13 @@ std::string GetHostFromProcessFrame(RenderFrameHostImpl* rfh) {
   return net::GetHostOrSpecFromURL(url);
 }
 
-// Allows HostZoomMap to grant independent zoom to subframes.
-BASE_FEATURE(kSubframeZoom, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Returns true if local root subframes may have different zoom levels than
 // the primary main frame.
 bool IsIndependentSubframeZoomEnabled() {
   // kSubframeZoom acts as a killswitch here. It is enabled by default, but
   // only return true here if some feature that requires subframe zoom is also
   // enabled.
-  return base::FeatureList::IsEnabled(kSubframeZoom) &&
-         GetContentClient()->browser()->ShouldEnableSubframeZoom();
+  return GetContentClient()->browser()->ShouldEnableSubframeZoom();
 }
 
 }  // namespace

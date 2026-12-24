@@ -28,9 +28,6 @@ class CPDF_FileSpec {
   static WideString DecodeFileName(const WideString& filepath);
 
   WideString GetFileName() const;
-  RetainPtr<const CPDF_Stream> GetFileStream() const;
-  RetainPtr<const CPDF_Dictionary> GetParamsDict() const;
-  RetainPtr<CPDF_Dictionary> GetMutableParamsDict();
 
  private:
   RetainPtr<const CPDF_Object> const obj_;

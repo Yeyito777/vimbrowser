@@ -15,13 +15,6 @@ class CPDF_Page;
 class CPDF_PageRenderContext;
 struct FX_RECT;
 
-void CPDFSDK_RenderPage(CPDF_PageRenderContext* context,
-                        CPDF_Page* pPage,
-                        const CFX_Matrix& matrix,
-                        const FX_RECT& clipping_rect,
-                        int flags,
-                        const FPDF_COLORSCHEME* color_scheme);
-
 // TODO(thestig): Consider giving this a better name, and make its parameters
 // more similar to those of CPDFSDK_RenderPage().
 void CPDFSDK_RenderPageWithContext(CPDF_PageRenderContext* context,
@@ -32,7 +25,6 @@ void CPDFSDK_RenderPageWithContext(CPDF_PageRenderContext* context,
                                    int size_y,
                                    int rotate,
                                    int flags,
-                                   const FPDF_COLORSCHEME* color_scheme,
                                    bool need_to_restore,
                                    CPDFSDK_PauseAdapter* pause);
 

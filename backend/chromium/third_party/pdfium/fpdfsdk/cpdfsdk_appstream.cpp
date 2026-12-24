@@ -1713,12 +1713,6 @@ void CPDFSDK_AppStream::SetAsTextField(std::optional<WideString> sValue) {
   bool bCharArray = dwFieldFlags & pdfium::form_flags::kTextComb;
   float fFontSize = widget_->GetFontSize();
 
-#ifdef PDF_ENABLE_XFA
-  if (!sValue.has_value() && widget_->GetMixXFAWidget()) {
-    sValue = widget_->GetValue();
-  }
-#endif  // PDF_ENABLE_XFA
-
   if (nMaxLen > 0) {
     if (bCharArray) {
       pEdit->SetCharArray(nMaxLen);

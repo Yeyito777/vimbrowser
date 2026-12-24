@@ -11,13 +11,6 @@
 
 namespace chrome_pdf {
 
-// static
-PDFiumPermissions PDFiumPermissions::CreateForTesting(
-    int permissions_handler_revision,
-    uint32_t permission_bits) {
-  return PDFiumPermissions(permissions_handler_revision, permission_bits);
-}
-
 // Note that `FPDF_GetDocPermissions()` returns `unsigned long`, but is
 // specified to return a 32-bit integer. The implementation also uses `uint32_t`
 // internally.

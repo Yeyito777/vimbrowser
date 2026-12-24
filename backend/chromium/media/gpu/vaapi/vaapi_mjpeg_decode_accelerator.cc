@@ -178,7 +178,6 @@ void VaapiMjpegDecodeAccelerator::Decoder::Initialize(
   vpp_vaapi_wrapper_ =
       VaapiWrapper::Create(
           VaapiWrapper::kVideoProcess, VAProfileNone,
-          EncryptionScheme::kUnencrypted,
           base::BindRepeating(
               &ReportVaapiErrorToUMA,
               "Media.VaapiMjpegDecodeAccelerator.Vpp.VAAPIError"))

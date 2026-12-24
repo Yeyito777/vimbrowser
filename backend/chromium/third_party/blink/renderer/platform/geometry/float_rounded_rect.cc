@@ -257,8 +257,7 @@ void FloatRoundedRect::OutsetWithCornerCorrection(
 
   const gfx::SizeF size = rect_.size();
   rect_.Outset(outsets);
-  if (RuntimeEnabledFeatures::ShadowContourFollowsBorderEnabled() &&
-      !size.IsEmpty()) {
+  if (!size.IsEmpty()) {
     radii_.OutsetWithCornerCorrectionUsingCoverageFactor(outsets, size);
   } else {
     radii_.OutsetWithCornerCorrection(outsets);

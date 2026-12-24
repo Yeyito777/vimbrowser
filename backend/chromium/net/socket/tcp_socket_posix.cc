@@ -47,10 +47,6 @@
 #include "net/traffic_annotation/network_traffic_annotation.h"
 
 
-#if BUILDFLAG(IS_MAC)
-#include "net/socket/ephemeral_port_randomizer_mac.h"
-#endif  // BUILDFLAG(IS_MAC)
-
 // If we don't have a definition for TCPI_OPT_SYN_DATA, create one.
 #if !defined(TCPI_OPT_SYN_DATA)
 #define TCPI_OPT_SYN_DATA 32
@@ -59,7 +55,7 @@
 // Fuchsia defines TCP_INFO, but it's not implemented.
 // TODO(crbug.com/42050612): Enable TCP_INFO on Fuchsia once it's implemented
 // there (see NET-160).
-#if defined(TCP_INFO) && !BUILDFLAG(IS_FUCHSIA)
+#if defined(TCP_INFO)
 #define HAVE_TCP_INFO
 #endif
 
@@ -83,7 +79,7 @@ bool SetTCPKeepAlive(int fd, bool enable, int delay) {
   // A delay of 0 doesn't work, and is the default, so ignore that and rely on
   // whatever the OS defaults are once we turned it on above.
   if (delay) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
     // Setting the keepalive interval varies by platform.
 
     // Set seconds until first TCP keep alive.
@@ -286,47 +282,6 @@ int TCPSocketPosix::Connect(const IPEndPoint& address,
   }
 
 #if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(features::kTcpPortRandomizationMac)) {
-    port_randomization_data_.reset();
-    EphemeralPortRandomizer& randomizer =
-        EphemeralPortRandomizer::GetInstance();
-    constexpr int kMaxBindAttempts = 5;
-    for (int attempt = 0; attempt < kMaxBindAttempts; ++attempt) {
-      std::optional<uint16_t> port = randomizer.PickPort(address);
-      if (!port) {
-        break;
-      }
-
-      IPAddress local_ip = address.address().IsIPv6()
-                               ? IPAddress::IPv6AllZeros()
-                               : IPAddress::IPv4AllZeros();
-      IPEndPoint local_endpoint(local_ip, *port);
-      SockaddrStorage local_storage;
-      if (!local_endpoint.ToSockAddr(local_storage.addr(),
-                                     &local_storage.addr_len)) {
-        break;
-      }
-
-      int bind_result = HANDLE_EINTR(bind(
-          socket_->socket_fd(), local_storage.addr(), local_storage.addr_len));
-      if (bind_result == 0) {
-        port_randomization_data_ = {address, *port};
-        break;
-      }
-
-      int bind_error = errno;
-      if (bind_error == EADDRINUSE || bind_error == EACCES) {
-        // Someone else is using this port. Record it as used so we won't
-        // try it again in the near future.
-        randomizer.RecordPortUse(address, *port);
-        continue;
-      }
-      if (bind_error != EINVAL) {
-        DPLOG(ERROR) << "bind() failed while randomizing source port";
-      }
-      break;
-    }
-  }
 #endif  // BUILDFLAG(IS_MAC)
 
   int rv = socket_->Connect(
@@ -473,11 +428,9 @@ void TCPSocketPosix::SetDefaultOptionsForClient() {
   // are very high (on the order of seconds). Given the number of
   // retransmissions required before killing the connection, this can lead to
   // tens of seconds or even minutes of delay, depending on OS.
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   const int kTCPKeepAliveSeconds = 45;
 
   SetTCPKeepAlive(socket_->socket_fd(), true, kTCPKeepAliveSeconds);
-#endif
 }
 
 int TCPSocketPosix::AllowAddressReuse() {
@@ -519,14 +472,6 @@ int TCPSocketPosix::SetIPv6Only(bool ipv6_only) {
 
 void TCPSocketPosix::Close() {
   TRACE_EVENT("base", perfetto::StaticString{"CloseSocketTCP"});
-#if BUILDFLAG(IS_MAC)
-  if (port_randomization_data_) {
-    EphemeralPortRandomizer::GetInstance().RecordPortUse(
-        port_randomization_data_->peer_address,
-        port_randomization_data_->local_port);
-    port_randomization_data_.reset();
-  }
-#endif  // BUILDFLAG(IS_MAC)
   socket_.reset();
   tag_ = SocketTag();
 }
@@ -634,12 +579,6 @@ int TCPSocketPosix::HandleConnectCompleted(int rv) {
     net_log_.EndEvent(NetLogEventType::TCP_CONNECT_ATTEMPT);
     NotifySocketPerformanceWatcher();
   }
-
-#if BUILDFLAG(IS_MAC)
-  if (port_randomization_data_.has_value()) {
-    base::UmaHistogramSparse("Net.EphemeralPortRandomizer.ConnectResult", -rv);
-  }
-#endif  // BUILDFLAG(IS_MAC)
 
   // Give a more specific error when the user is offline.
   if (rv == ERR_ADDRESS_UNREACHABLE && NetworkChangeNotifier::IsOffline())

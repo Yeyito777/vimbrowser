@@ -45,7 +45,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/views/accessibility/tree/widget_ax_manager.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/controls/menu/menu_controller.h"
 #include "ui/views/drag_controller.h"
@@ -503,16 +502,6 @@ void Widget::Init(InitParams params) {
     owned_native_widget_ = base::WrapUnique(native_widget_raw_ptr);
   }
 
-  // The WidgetAXManager must be initialized *before* RootView is created,
-  // because RootView's constructor may access it (e.g., to fire events).
-  // However, the rest of InitAccessibility() depends on `root_view_`, so we
-  // defer calling it until after `root_view_` is initialized.
-  if (ViewAccessibility::IsViewsAccessibilityTreeEnabled()) {
-    CHECK(!ax_manager_)
-        << "Widget::InitAccessibility() should only be called once";
-    ax_manager_ = std::make_unique<WidgetAXManager>(this);
-  }
-
   root_view_.reset(CreateRootView());
   InitAccessibility();  // Requires `root_view_`.
 
@@ -619,11 +608,6 @@ void Widget::InitAccessibility() {
   AddObserver(&root_view_->GetViewAccessibility());
 
   ax_mode_observation_.Observe(&ui::AXPlatform::GetInstance());
-
-  // Must be called after `root_view_` is initialized.
-  if (ax_manager_) {
-    ax_manager_->Init();
-  }
 }
 
 void Widget::ShowEmojiPanel() {
@@ -2782,17 +2766,11 @@ void Widget::HandleWidgetDestroyed() {
 
 void Widget::OnChildAdded(Widget* child_widget) {
   CHECK(child_widget);
-  if (ax_manager_ && child_widget->ax_manager_) {
-    ax_manager_->OnChildManagerAdded(*child_widget->ax_manager_);
-  }
   observers_.Notify(&WidgetObserver::OnWidgetChildAdded, this, child_widget);
 }
 
 void Widget::OnChildRemoved(Widget* child_widget) {
   CHECK(child_widget);
-  if (ax_manager_ && child_widget->ax_manager_) {
-    ax_manager_->OnChildManagerRemoved(*child_widget->ax_manager_);
-  }
   observers_.Notify(&WidgetObserver::OnWidgetChildRemoved, this, child_widget);
 }
 

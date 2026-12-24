@@ -57,7 +57,6 @@
 #include "net/spdy/multiplexed_session_creation_initiator.h"
 #include "net/ssl/ssl_config_service.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/quic_client_session_cache.h"
-#include "net/third_party/quiche/src/quiche/quic/core/deterministic_connection_id_generator.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_config.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_connection_id.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_crypto_stream.h"
@@ -87,7 +86,6 @@ struct NetworkTrafficAnnotationTag;
 class ProxyDelegate;
 class QuicChromiumConnectionHelper;
 class QuicCryptoClientStreamFactory;
-class QuicServerInfo;
 class QuicSessionPool;
 class QuicContext;
 class SocketPerformanceWatcherFactory;
@@ -112,7 +110,6 @@ const size_t kDefaultQuicSessionCacheSize = 1024;
 
 enum AllActiveSessionsGoingAwayReason {
   kClockSkewDetected,
-  kIPAddressChanged,
   kCertDBChanged,
   kCertVerifierChanged
 };
@@ -280,8 +277,7 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
 
 // Manages a pool of QuicChromiumClientSessions.
 class NET_EXPORT_PRIVATE QuicSessionPool
-    : public NetworkChangeNotifier::IPAddressObserver,
-      public CertDatabase::Observer,
+    : public CertDatabase::Observer,
       public CertVerifier::Observer {
  public:
   QuicSessionPool(
@@ -354,9 +350,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // Called by a session after it shuts down.
   void OnSessionClosed(QuicChromiumClientSession* session);
 
-  // Called by a session when it blackholes after the handshake is confirmed.
-  void OnBlackholeAfterHandshakeConfirmed(QuicChromiumClientSession* session);
-
   // Cancels a pending request. Does nothing if the request is not active.
   // This method is virtual to facilitate mocking for tests.
   virtual void CancelRequest(QuicSessionRequest* request);
@@ -370,11 +363,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   void CloseAllSessions(int error, quic::QuicErrorCode quic_error);
 
   base::Value QuicSessionPoolInfoToValue() const;
-
-  // Delete cached state objects in |crypto_config_|. If |origin_filter| is not
-  // null, only objects on matching origins will be deleted.
-  void ClearCachedStatesInCryptoConfig(
-      const base::RepeatingCallback<bool(const GURL&)>& origin_filter);
 
   // Helper method that connects a DatagramClientSocket. This method calls
   // DatagramClientSocket::ConnectAsync and always completes asynchronously,
@@ -414,13 +402,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       NetLog* net_log,
       const NetLogSource& source);
 
-  // NetworkChangeNotifier::IPAddressObserver methods:
-
-  // Until the servers support roaming, close all connections when the local
-  // IP address changes.
-  void OnIPAddressChanged(
-      NetworkChangeNotifier::IPAddressChangeType change_type) override;
-
   // CertDatabase::Observer methods:
 
   // We close all sessions when certificate database is changed.
@@ -432,13 +413,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   bool has_quic_ever_worked_on_current_network() const {
     return has_quic_ever_worked_on_current_network_;
-  }
-
-  bool allow_server_migration() const { return params_.allow_server_migration; }
-
-  // Returns true is gQUIC 0-RTT is disabled from quic_context.
-  bool gquic_zero_rtt_disabled() const {
-    return params_.disable_gquic_zero_rtt;
   }
 
   void set_has_quic_ever_worked_on_current_network(
@@ -553,18 +527,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // the commit description of crrev.com/c/5858326.
   using CreateSessionCallback = base::OnceCallback<void(
       base::expected<QuicChromiumClientSession*, int>)>;
-  int CreateSessionAsync(
-      CreateSessionCallback callback,
-      QuicSessionAliasKey key,
-      quic::ParsedQuicVersion quic_version,
-      int cert_verify_flags,
-      bool require_confirmation,
-      IPEndPoint peer_address,
-      ConnectionEndpointMetadata metadata,
-      base::TimeTicks dns_resolution_start_time,
-      base::TimeTicks dns_resolution_end_time,
-      const NetLogWithSource& net_log,
-      MultiplexedSessionCreationInitiator session_creation_initiator);
   int CreateSessionOnProxyStream(
       CreateSessionCallback callback,
       QuicSessionAliasKey key,
@@ -635,13 +597,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // Helper methods.
   bool WasQuicRecentlyBroken(const QuicSessionKey& session_key) const;
 
-  // Initializes the cached state associated with |server_id| in
-  // |crypto_config_| with the information in |server_info|.
-  void InitializeCachedStateInCryptoConfig(
-      const CryptoClientConfigHandle& crypto_config_handle,
-      const quic::QuicServerId& server_id,
-      const std::unique_ptr<QuicServerInfo>& server_info);
-
   void ProcessGoingAwaySession(QuicChromiumClientSession* session,
                                const quic::QuicServerId& server_id,
                                bool was_session_active);
@@ -673,12 +628,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // |recent_crypto_config_map_|, an MRU cache.
   void OnAllCryptoClientRefReleased(
       QuicCryptoClientConfigMap::iterator& map_iterator);
-
-  std::unique_ptr<QuicCryptoClientConfigHandle> GetCryptoConfigForTesting(
-      QuicCryptoClientConfigKey key);
-
-  bool CryptoConfigCacheIsEmptyForTesting(const quic::QuicServerId& server_id,
-                                          QuicCryptoClientConfigKey key);
 
   const quic::ParsedQuicVersionVector& supported_versions() const {
     return params_.supported_versions;
@@ -755,11 +704,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   JobMap active_jobs_;
 
   // PING timeout for connections.
-  quic::QuicTime::Delta ping_timeout_;
-  quic::QuicTime::Delta reduced_ping_timeout_;
-
-  // Timeout for how long the wire can have no retransmittable packets.
-  quic::QuicTime::Delta retransmittable_on_wire_timeout_;
+  const quic::QuicTime::Delta ping_timeout_;
 
   // If more than |yield_after_packets_| packets have been read or more than
   // |yield_after_duration_| time has passed, then
@@ -772,8 +717,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // True if we need to check HttpServerProperties if QUIC was supported last
   // time.
   bool need_to_check_persisted_supports_quic_ = true;
-  bool prefer_aes_gcm_recorded_ = false;
-
   NetworkConnection network_connection_;
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_ = nullptr;
@@ -795,17 +738,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // respecting NAKs, as that data is fed into the crypto config map using the
   // corresponding NAK.
   const bool use_network_anonymization_key_for_crypto_configs_;
-
-  // If true, skip DNS resolution for a hostname if the ORIGIN frame received on
-  // an active session encompasses that hostname.
-  const bool skip_dns_with_origin_frame_;
-
-  // If true, a request will be sent on the existing session iff the hostname
-  // matches the certificate presented during the handshake.
-  const bool ignore_ip_matching_when_finding_existing_sessions_;
-
-  quic::DeterministicConnectionIdGenerator connection_id_generator_{
-      quic::kQuicDefaultConnectionIdLength};
 
   std::optional<base::TimeDelta> time_delay_for_waiting_job_for_testing_;
 

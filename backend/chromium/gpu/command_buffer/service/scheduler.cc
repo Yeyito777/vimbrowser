@@ -114,7 +114,6 @@ Scheduler::Sequence::Sequence(
     CommandBufferNamespace namespace_id,
     CommandBufferId command_buffer_id)
     : TaskGraph::Sequence(&scheduler->task_graph_,
-                          task_runner,
                           namespace_id,
                           command_buffer_id),
       scheduler_(scheduler),

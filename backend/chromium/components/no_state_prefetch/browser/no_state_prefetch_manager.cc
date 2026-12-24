@@ -494,13 +494,6 @@ NoStatePrefetchManager::StartPrefetchingWithPreconnectFallback(
     return nullptr;
   }
 
-  if (base::FeatureList::IsEnabled(features::kNoStatePrefetchHoldback)) {
-    SetPrefetchFinalStatusForUrl(url, FINAL_STATUS_PREFETCH_HOLDBACK);
-    SkipNoStatePrefetchContentsAndMaybePreconnect(
-        url, origin, FINAL_STATUS_PREFETCH_HOLDBACK);
-    return nullptr;
-  }
-
   if (NoStatePrefetchData* preexisting_prefetch_data =
           FindNoStatePrefetchData(url, session_storage_namespace)) {
     SkipNoStatePrefetchContentsAndMaybePreconnect(url, origin,

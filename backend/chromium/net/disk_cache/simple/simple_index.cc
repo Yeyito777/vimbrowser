@@ -33,10 +33,8 @@
 #include "net/disk_cache/simple/simple_synchronous_entry.h"
 #include "net/disk_cache/simple/simple_util.h"
 
-#if BUILDFLAG(IS_POSIX)
 #include <sys/stat.h>
 #include <sys/time.h>
-#endif
 
 namespace {
 
@@ -57,6 +55,11 @@ constexpr uint32_t kBytesInMiB = 1024 * 1024;
 // the curve so that 1-byte entries and 2-byte entries are basically
 // treated the same.
 constexpr int kEstimatedEntryOverhead = 512;
+
+// The eviction order treats an entry with the high priority hint that was used
+// within this period as this many times younger than it is.
+constexpr uint64_t kCachingPrioritizationPeriodInSeconds = 24 * 60 * 60;
+constexpr uint64_t kCachingPrioritizationFactor = 10;
 
 // On the disk, the entry info is filled in like following:
 // (upper bits)
@@ -248,16 +251,7 @@ SimpleIndex::SimpleIndex(
       delegate_(delegate),
       cache_type_(cache_type),
       index_file_(std::move(index_file)),
-      task_runner_(task_runner),
-      prioritized_caching_enabled_(base::FeatureList::IsEnabled(
-          net::features::kSimpleCachePrioritizedCaching)),
-      caching_prioritization_factor_(
-          net::features::kSimpleCachePrioritizedCachingPrioritizationFactor
-              .Get()),
-      caching_prioritization_period_in_seconds_(static_cast<uint64_t>(
-          net::features::kSimpleCachePrioritizedCachingPrioritizationPeriod
-              .Get()
-              .InSeconds())) {
+      task_runner_(task_runner) {
   // Creating the callback once so it is reused every time
   // write_to_disk_timer_.Start() is called.
   write_to_disk_cb_ = base::BindRepeating(&SimpleIndex::WriteToDisk,
@@ -276,26 +270,6 @@ SimpleIndex::~SimpleIndex() {
 
 void SimpleIndex::Initialize(base::Time cache_mtime) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-#if BUILDFLAG(IS_ANDROID)
-  if (app_status_listener_getter_) {
-    base::android::ApplicationStatusListener* listener =
-        app_status_listener_getter_.Run();
-    if (listener) {
-      listener->SetCallback(
-          base::BindRepeating(&SimpleIndex::OnApplicationStateChange,
-                              weak_ptr_factory_.GetWeakPtr()));
-    }
-    // Not using the fallback on purpose here --- if the getter is set, we may
-    // be in a process where the base::android::ApplicationStatusListener::New
-    // impl is unavailable.
-    // (See https://crbug.com/881572)
-  } else if (base::android::IsJavaAvailable()) {
-    owned_app_status_listener_ = base::android::ApplicationStatusListener::New(
-        base::BindRepeating(&SimpleIndex::OnApplicationStateChange,
-                            weak_ptr_factory_.GetWeakPtr()));
-  }
-#endif
 
   auto load_result = std::make_unique<SimpleIndexLoadResult>();
   auto* load_result_ptr = load_result.get();
@@ -507,14 +481,12 @@ void SimpleIndex::StartEvictionIfNeeded() {
     // them in a 64-bit variable.
     if (use_size_heuristic) {
       sort_value *= i->second.GetEntrySize() + kEstimatedEntryOverhead;
-      // When prioritized caching is enabled, we want to evict entries that are
-      // not prioritized before entries that are prioritized. So we divide the
-      // sort value by the `caching_prioritization_factor`.
-      if (prioritized_caching_enabled_ &&
-          time_since_last_used < caching_prioritization_period_in_seconds_ &&
+      // We want to evict entries that are not prioritized before entries that
+      // are prioritized. So we divide the sort value by a factor.
+      if (time_since_last_used < kCachingPrioritizationPeriodInSeconds &&
           (i->second.GetInMemoryData() & HINT_HIGH_PRIORITY) ==
               HINT_HIGH_PRIORITY) {
-        sort_value /= caching_prioritization_factor_;
+        sort_value /= kCachingPrioritizationFactor;
       }
     }
     // Subtract so we don't need a custom comparator.
@@ -696,22 +668,6 @@ void SimpleIndex::MergeInitializingSet(
   }
   to_run_when_initialized_.clear();
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void SimpleIndex::OnApplicationStateChange(
-    base::android::ApplicationState state) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // For more info about android activities, see:
-  // developer.android.com/training/basics/activity-lifecycle/pausing.html
-  if (state == base::android::APPLICATION_STATE_HAS_RUNNING_ACTIVITIES) {
-    app_on_background_ = false;
-  } else if (state ==
-      base::android::APPLICATION_STATE_HAS_STOPPED_ACTIVITIES) {
-    app_on_background_ = true;
-    WriteToDisk(INDEX_WRITE_REASON_ANDROID_STOPPED);
-  }
-}
-#endif
 
 void SimpleIndex::WriteToDisk(IndexWriteToDiskReason reason) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

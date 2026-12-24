@@ -83,10 +83,6 @@ void ChildFrameCompositingHelper::SetSurfaceId(
 void ChildFrameCompositingHelper::MaybeSetUpPaintHolding(
     const viz::SurfaceId& fallback_id,
     AllowPaintHolding allow_paint_holding) {
-  if (!RuntimeEnabledFeatures::PaintHoldingForIframesEnabled()) {
-    return;
-  }
-
   if (fallback_id.is_valid() &&
       allow_paint_holding == AllowPaintHolding::kYes) {
     surface_layer_->SetOldestAcceptableFallback(fallback_id);
@@ -101,7 +97,6 @@ void ChildFrameCompositingHelper::MaybeSetUpPaintHolding(
 }
 
 void ChildFrameCompositingHelper::PaintHoldingTimerFired() {
-  CHECK(RuntimeEnabledFeatures::PaintHoldingForIframesEnabled());
   if (surface_layer_) {
     surface_layer_->SetOldestAcceptableFallback(viz::SurfaceId());
   }

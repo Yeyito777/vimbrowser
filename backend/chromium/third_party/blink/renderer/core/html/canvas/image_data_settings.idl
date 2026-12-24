@@ -21,5 +21,5 @@ enum ImageDataPixelFormat {
 
 dictionary ImageDataSettings {
   PredefinedColorSpace colorSpace;
-  [RuntimeEnabled=ImageDataPixelFormat] ImageDataPixelFormat pixelFormat = "rgba-unorm8";
+  ImageDataPixelFormat pixelFormat = "rgba-unorm8";
 };

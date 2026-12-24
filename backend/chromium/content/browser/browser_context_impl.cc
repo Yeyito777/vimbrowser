@@ -9,13 +9,11 @@
 #include "base/check_is_test.h"
 #include "base/debug/crash_logging.h"
 #include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/memory/ref_counted.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "components/content_settings/core/common/features.h"
 #include "content/browser/browsing_data/browsing_data_remover_impl.h"
 #include "content/browser/btm/btm_service_impl.h"
 #include "content/browser/download/download_manager_impl.h"
@@ -47,11 +45,6 @@ void NotifyContextWillBeDestroyed(StoragePartition* partition) {
       ->OnBrowserContextWillBeDestroyed();
 }
 
-// Kill switch that controls whether to cancel navigations as part of
-// BrowserContext shutdown. See https://crbug.com/40274462.
-BASE_FEATURE(kCancelNavigationsDuringBrowserContextShutdown,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 // static
@@ -59,46 +52,8 @@ BrowserContextImpl* BrowserContextImpl::From(BrowserContext* self) {
   return self->impl();
 }
 
-void BrowserContextImpl::MaybeCleanupBtm() {
-  base::ScopedClosureRunner quit_runner(btm_cleanup_loop_.QuitClosure());
-  // Don't attempt to delete the database if the BTM feature is enabled; we need
-  // it.
-  if (base::FeatureList::IsEnabled(features::kBtm)) {
-    return;
-  }
-
-  // Don't attempt to delete the database if this browser context should never
-  // have BTM enabled. (This is important for embedders like ChromeOS, which
-  // have internal non-user-facing browser contexts. We don't want to touch
-  // them.)
-  if (!GetContentClient()->browser()->ShouldEnableBtm(self_)) {
-    return;
-  }
-
-  // Don't attempt to delete the database if this browser context doesn't write
-  // to disk. (This is important for embedders like Chrome, which can make OTR
-  // browser contexts share the same data directory as a non-OTR context.)
-  if (self_->IsOffTheRecord()) {
-    return;
-  }
-
-  BtmStorage::DeleteDatabaseFiles(GetBtmFilePath(self_), quit_runner.Release());
-}
-
-void BrowserContextImpl::WaitForBtmCleanupForTesting() {
-  btm_cleanup_loop_.Run();
-}
-
 BrowserContextImpl::BrowserContextImpl(BrowserContext* self) : self_(self) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // Run MaybeCleanupBtm() very soon. We can't call it right now because it
-  // calls a virtual function (BrowserContext::IsOffTheRecord()), which causes
-  // undefined behavior since we're called by the BrowserContext constructor
-  // and the method is not implemented by that class.
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE, base::BindOnce(&BrowserContextImpl::MaybeCleanupBtm,
-                                weak_factory_.GetWeakPtr()));
 }
 
 BrowserContextImpl::~BrowserContextImpl() {
@@ -170,10 +125,7 @@ void BrowserContextImpl::NotifyWillBeDestroyed() {
 
   // Cancel navigations that are happening in the BrowserContext that's going
   // away.
-  if (base::FeatureList::IsEnabled(
-          kCancelNavigationsDuringBrowserContextShutdown)) {
-    RenderFrameHostImpl::CancelAllNavigationsForBrowserContextShutdown(self_);
-  }
+  RenderFrameHostImpl::CancelAllNavigationsForBrowserContextShutdown(self_);
 
   // Also forcibly release keep alive refcounts on RenderProcessHosts, to ensure
   // they destruct before the BrowserContext does.
@@ -303,15 +255,6 @@ void BrowserContextImpl::SetPermissionControllerForTesting(
   permission_controller_ = std::move(permission_controller);
 }
 
-storage::ExternalMountPoints* BrowserContextImpl::GetMountPoints() {
-  // Ensure that these methods are called on the UI thread, except for
-  // unittests where a UI thread might not have been created.
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI) ||
-         !BrowserThread::IsThreadInitialized(BrowserThread::UI));
-
-  return nullptr;
-}
-
 PrefetchService* BrowserContextImpl::GetPrefetchService() {
   if (!prefetch_service_) {
     prefetch_service_ = std::make_unique<PrefetchService>(self_);
@@ -333,10 +276,6 @@ void BrowserContextImpl::WriteIntoTrace(
 
 namespace {
 bool ShouldEnableBtm(BrowserContext* browser_context) {
-  if (!base::FeatureList::IsEnabled(features::kBtm)) {
-    return false;
-  }
-
   if (!GetContentClient()->browser()->ShouldEnableBtm(browser_context)) {
     return false;
   }

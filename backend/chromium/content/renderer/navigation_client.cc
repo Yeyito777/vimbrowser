@@ -128,8 +128,6 @@ void NavigationClient::MoveOwnershipToCommitTargetIfNeeded(
   if (!commit_target_frame_token.has_value()) {
     return;
   }
-  CHECK(base::FeatureList::IsEnabled(
-      features::kSkipRendererCancellationThrottle));
   auto* commit_target_web_frame =
       blink::WebLocalFrame::FromFrameToken(commit_target_frame_token.value());
   CHECK(commit_target_web_frame);
@@ -150,26 +148,9 @@ void NavigationClient::MoveOwnershipToCommitTargetIfNeeded(
   render_frame_ = commit_target_render_frame;
 }
 
-void NavigationClient::SetUpRendererInitiatedNavigation(
-    mojo::PendingRemote<mojom::NavigationRendererCancellationListener>
-        renderer_cancellation_listener_remote) {
+void NavigationClient::SetUpRendererInitiatedNavigation() {
   DCHECK(!was_initiated_in_this_frame_);
   was_initiated_in_this_frame_ = true;
-  renderer_cancellation_listener_remote_.Bind(
-      std::move(renderer_cancellation_listener_remote),
-      render_frame_->GetTaskRunner(
-          blink::TaskType::kInternalNavigationCancellation));
-
-  // Renderer-initiated navigations can be canceled from the JS task it was
-  // initiated from. If we post a task here, the task will run after the JS task
-  // that started the navigation had finished running. So, we can post a task to
-  // notify the browser that navigation cancellation is no longer possible from
-  // here.
-  render_frame_->GetTaskRunner(blink::TaskType::kInternalNavigationCancellation)
-      ->PostTask(FROM_HERE,
-                 base::BindOnce(
-                     &NavigationClient::NotifyNavigationCancellationWindowEnded,
-                     weak_ptr_factory_.GetWeakPtr()));
 }
 
 void NavigationClient::ResetWithoutCancelling() {
@@ -191,12 +172,6 @@ void NavigationClient::ResetForAbort() {
       std::to_underlying(
           mojom::NavigationClientDisconnectReason::kResetForAbort),
       "");
-}
-
-void NavigationClient::NotifyNavigationCancellationWindowEnded() {
-  DCHECK(was_initiated_in_this_frame_);
-  renderer_cancellation_listener_remote_->RendererCancellationWindowEnded();
-  renderer_cancellation_listener_remote_.reset();
 }
 
 void NavigationClient::SetDisconnectionHandler() {

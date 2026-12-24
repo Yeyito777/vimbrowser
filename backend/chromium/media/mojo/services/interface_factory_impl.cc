@@ -48,11 +48,7 @@ class InterfaceFactoryImpl::AudioDecoderReceivers {
                         MojoCdmServiceContext* mojo_cdm_service_context,
                         base::RepeatingClosure disconnect_handler)
       : task_runner_(
-            base::FeatureList::IsEnabled(
-                kUseTaskRunnerForMojoAudioDecoderService)
-                ? base::ThreadPool::CreateSingleThreadTaskRunner(
-                      {base::TaskPriority::USER_BLOCKING, base::MayBlock()})
-                : base::SingleThreadTaskRunner::GetCurrentDefault()),
+            base::SingleThreadTaskRunner::GetCurrentDefault()),
         receivers_(task_runner_),
         mojo_media_client_(mojo_media_client),
         mojo_cdm_service_context_(mojo_cdm_service_context),

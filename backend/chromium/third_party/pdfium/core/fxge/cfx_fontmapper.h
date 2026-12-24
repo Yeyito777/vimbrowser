@@ -13,16 +13,11 @@
 #include <utility>
 #include <vector>
 
-#include "build/build_config.h"
 #include "core/fxcrt/bytestring.h"
 #include "core/fxcrt/fx_codepage_forward.h"
 #include "core/fxcrt/retain_ptr.h"
 #include "core/fxcrt/unowned_ptr.h"
 #include "core/fxge/cfx_face.h"
-
-#ifdef PDF_ENABLE_XFA
-#include "core/fxcrt/fixed_size_data_vector.h"
-#endif
 
 class CFX_FontMgr;
 class CFX_SubstFont;
@@ -62,8 +57,7 @@ class CFX_FontMapper {
   }
 
   void SetSystemFontInfo(std::unique_ptr<SystemFontInfoIface> font_info);
-  std::unique_ptr<SystemFontInfoIface> TakeSystemFontInfo();
-  void SetSkipFontEnumeration(bool skip) { skip_font_enumeration_ = skip; }
+  void SetSkipFontEnumeration() { skip_font_enumeration_ = true; }
   void AddInstalledFont(const ByteString& name, FX_Charset charset);
   void LoadInstalledFonts();
 
@@ -75,17 +69,11 @@ class CFX_FontMapper {
                                     FX_CodePage code_page,
                                     CFX_SubstFont* subst_font);
 
-  size_t GetFaceSize() const;
   // `index` must be less than GetFaceSize().
   ByteString GetFaceName(size_t index) const;
   bool HasInstalledFont(ByteStringView name) const;
   bool HasLocalizedFont(ByteStringView name) const;
 
-
-#ifdef PDF_ENABLE_XFA
-  // `index` must be less than GetFaceSize().
-  FixedSizeDataVector<uint8_t> RawBytesForIndex(size_t index);
-#endif  // PDF_ENABLE_XFA
 
  private:
   friend class TestFontMapper;

@@ -59,7 +59,6 @@
 #include "pdf/paint_ready_rect.h"
 #include "pdf/parsed_params.h"
 #include "pdf/pdf_accessibility_data_handler.h"
-#include "pdf/pdf_features.h"
 #include "pdf/pdfium/pdfium_engine.h"
 #include "pdf/pdfium/pdfium_engine_client.h"
 #include "pdf/post_message_receiver.h"
@@ -179,7 +178,7 @@ class PerProcessInitializer final {
       return;
     }
 
-    InitializeSDK(/*enable_v8=*/true, FontMappingMode::kBlink);
+    InitializeSDK();
   }
 
   void Release() {
@@ -254,10 +253,6 @@ PdfViewWebPlugin::PdfViewWebPlugin(
       max_save_buffer_size_(kMaxSaveBufferSize) {
   DCHECK(pdf_host_);
   pdf_host_->SetListener(listener_receiver_.BindNewPipeAndPassRemote());
-  if (base::FeatureList::IsEnabled(
-          chrome_pdf::features::kPdfGetSaveDataInBlocks)) {
-    SetPluginCanSave(true);
-  }
 }
 
 PdfViewWebPlugin::~PdfViewWebPlugin() = default;
@@ -267,10 +262,6 @@ bool PdfViewWebPlugin::Initialize(blink::WebPluginContainer* container) {
   client_->SetPluginContainer(container);
   DCHECK_EQ(container->Plugin(), this);
 
-  return InitializeCommon();
-}
-
-bool PdfViewWebPlugin::InitializeForTesting() {
   return InitializeCommon();
 }
 
@@ -961,9 +952,6 @@ void PdfViewWebPlugin::DocumentLoadComplete() {
 
   RecordDocumentMetrics();
 
-  if (base::FeatureList::IsEnabled(chrome_pdf::features::kPdfPortfolio)) {
-    SendAttachments();
-  }
   SendBookmarks();
   SendMetadata();
 
@@ -1207,7 +1195,6 @@ void PdfViewWebPlugin::OnMessage(const base::DictValue& message) {
           {"rotateCounterclockwise",
            &PdfViewWebPlugin::HandleRotateCounterclockwiseMessage},
           {"save", &PdfViewWebPlugin::HandleSaveMessage},
-          {"saveAttachment", &PdfViewWebPlugin::HandleSaveAttachmentMessage},
           {"selectAll", &PdfViewWebPlugin::HandleSelectAllMessage},
           {"setBackgroundColor",
            &PdfViewWebPlugin::HandleSetBackgroundColorMessage},
@@ -1378,25 +1365,6 @@ void PdfViewWebPlugin::HandleRotateClockwiseMessage(
 void PdfViewWebPlugin::HandleRotateCounterclockwiseMessage(
     const base::DictValue& /*message*/) {
   engine_->RotateCounterclockwise();
-}
-
-void PdfViewWebPlugin::HandleSaveAttachmentMessage(
-    const base::DictValue& message) {
-  const int index = message.FindInt("attachmentIndex").value();
-  CHECK_GE(index, 0);
-
-  const std::vector<DocumentAttachmentInfo>& list =
-      engine_->GetDocumentAttachmentInfoList();
-  CHECK_LT(static_cast<size_t>(index), list.size());
-  CHECK(list[index].is_readable);
-  CHECK(IsSaveDataSizeValid(list[index].size_bytes));
-
-  std::vector<uint8_t> data = engine_->GetAttachmentData(index);
-  base::Value data_to_save(
-      IsSaveDataSizeValid(data.size()) ? data : std::vector<uint8_t>());
-
-  client_->PostMessage(
-      PrepareReplyMessage(message).Set("dataToSave", std::move(data_to_save)));
 }
 
 // static
@@ -2163,33 +2131,6 @@ void PdfViewWebPlugin::RecordDocumentMetrics() {
 
 }
 
-void PdfViewWebPlugin::SendAttachments() {
-  const std::vector<DocumentAttachmentInfo>& attachment_infos =
-      engine_->GetDocumentAttachmentInfoList();
-  if (attachment_infos.empty()) {
-    return;
-  }
-
-  base::ListValue attachments;
-  attachments.reserve(attachment_infos.size());
-  for (const DocumentAttachmentInfo& attachment_info : attachment_infos) {
-    // Send `size` as -1 to indicate that the attachment is too large to be
-    // downloaded.
-    const int size = attachment_info.size_bytes <= kMaximumSavedFileSize
-                         ? static_cast<int>(attachment_info.size_bytes)
-                         : -1;
-
-    attachments.Append(base::DictValue()
-                           .Set("name", attachment_info.name)
-                           .Set("size", size)
-                           .Set("readable", attachment_info.is_readable));
-  }
-
-  client_->PostMessage(base::DictValue()
-                           .Set("type", "attachments")
-                           .Set("attachmentsData", std::move(attachments)));
-}
-
 void PdfViewWebPlugin::SendBookmarks() {
   base::ListValue bookmarks = engine_->GetBookmarks();
   if (bookmarks.empty()) {
@@ -2274,12 +2215,6 @@ void PdfViewWebPlugin::HandleReleaseSaveInBlockBuffers(
   ReleaseBuffer(save_data_buffer_);
 }
 
-void PdfViewWebPlugin::SendThumbnailForTesting(base::DictValue reply,
-                                               int page_index,
-                                               Thumbnail thumbnail) {
-  SendThumbnail(std::move(reply), page_index, std::move(thumbnail));
-}
-
 void PdfViewWebPlugin::SendThumbnail(base::DictValue reply,
                                      int page_index,
                                      Thumbnail thumbnail) {
@@ -2305,12 +2240,6 @@ std::unique_ptr<AccessibilityDocInfo>
 PdfViewWebPlugin::GetAccessibilityDocInfo() const {
   auto doc_info = std::make_unique<AccessibilityDocInfo>();
   doc_info->page_count = engine_->GetNumberOfPages();
-  if (base::FeatureList::IsEnabled(chrome_pdf::features::kPdfTags)) {
-    doc_info->is_tagged = engine_->IsPDFDocTagged();
-    if (doc_info->is_tagged) {
-      doc_info->structure_tree_root = engine_->GetStructureTree();
-    }
-  }
   doc_info->text_accessible =
       engine_->HasPermission(DocumentPermission::kCopyAccessible);
   doc_info->text_copyable = engine_->HasPermission(DocumentPermission::kCopy);

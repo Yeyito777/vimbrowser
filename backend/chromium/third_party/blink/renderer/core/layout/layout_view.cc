@@ -858,9 +858,6 @@ bool LayoutView::BackgroundIsKnownToBeOpaqueInRect(const PhysicalRect&) const {
 
 gfx::SizeF LayoutView::SubtractUnconditionalScrollbarsFromViewportUnits(
     const gfx::SizeF& viewport_size) const {
-  if (!RuntimeEnabledFeatures::SmallerViewportUnitsEnabled()) {
-    return viewport_size;
-  }
   gfx::SizeF scrollbars_removed =
       viewport_size -
       gfx::SizeF(vertical_scrollbar_width_for_viewport_units_,

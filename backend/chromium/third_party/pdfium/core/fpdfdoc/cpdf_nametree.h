@@ -28,21 +28,8 @@ class CPDF_NameTree {
   static std::unique_ptr<CPDF_NameTree> Create(CPDF_Document* doc,
                                                ByteStringView category);
 
-  // If necessary, create missing Names dictionary in |doc|, and/or missing
-  // Names array in the dictionary that corresponds to |category|, if necessary.
-  // Returns nullptr on failure.
-  static std::unique_ptr<CPDF_NameTree> CreateWithRootNameArray(
-      CPDF_Document* doc,
-      ByteStringView category);
-
-  static std::unique_ptr<CPDF_NameTree> CreateForTesting(
-      CPDF_Dictionary* pRoot);
-
   static RetainPtr<const CPDF_Array> LookupNamedDest(CPDF_Document* doc,
                                                      const ByteString& name);
-
-  bool AddValueAndName(RetainPtr<CPDF_Object> pObj, const WideString& name);
-  bool DeleteValueAndName(size_t nIndex);
 
   RetainPtr<CPDF_Object> LookupValueAndName(size_t nIndex,
                                             WideString* csName) const;

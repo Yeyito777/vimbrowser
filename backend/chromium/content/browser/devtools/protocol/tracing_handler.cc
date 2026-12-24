@@ -54,7 +54,6 @@
 #include "services/tracing/public/cpp/perfetto/perfetto_session.h"
 #include "services/tracing/public/cpp/perfetto/trace_packet_tokenizer.h"
 #include "services/tracing/public/cpp/trace_startup_config.h"
-#include "services/tracing/public/cpp/tracing_features.h"
 #include "services/tracing/public/mojom/constants.mojom-forward.h"
 #include "third_party/abseil-cpp/absl/strings/ascii.h"
 #include "third_party/inspector_protocol/crdtp/json.h"
@@ -258,24 +257,17 @@ bool IsChromeDataSource(const std::string& data_source_name) {
          data_source_name == "track_event";
 }
 
-std::optional<perfetto::BackendType> GetBackendTypeFromParameters(
-    const std::string& tracing_backend,
-    perfetto::TraceConfig& perfetto_config) {
-  if (tracing_backend == Tracing::TracingBackendEnum::Chrome)
-    return perfetto::BackendType::kCustomBackend;
-  if (tracing_backend == Tracing::TracingBackendEnum::System)
-    return perfetto::BackendType::kSystemBackend;
+// Whether the request needs a system-wide tracing daemon, which the browser does
+// not talk to: explicitly, or with a data source that is not the browser's own.
+bool WantsSystemTracing(const std::string& tracing_backend,
+                        const perfetto::TraceConfig& perfetto_config) {
   if (tracing_backend == Tracing::TracingBackendEnum::Auto) {
-    // Use the Chrome backend by default, unless there are non-Chrome data
-    // sources specified in the config.
-    for (auto& data_source : *(perfetto_config.mutable_data_sources())) {
-      auto* source_config = data_source.mutable_config();
-      if (!IsChromeDataSource(source_config->name()))
-        return perfetto::BackendType::kSystemBackend;
-    }
-    return perfetto::BackendType::kCustomBackend;
+    return std::ranges::any_of(
+        perfetto_config.data_sources(), [](const auto& data_source) {
+          return !IsChromeDataSource(data_source.config().name());
+        });
   }
-  return std::nullopt;
+  return tracing_backend == Tracing::TracingBackendEnum::System;
 }
 
 // Perfetto SDK build expects track_event data source to be configured via
@@ -315,8 +307,8 @@ static bool g_any_agent_tracing = false;
 
 class TracingHandler::PerfettoTracingSession {
  public:
-  PerfettoTracingSession(bool use_proto, perfetto::BackendType backend_type)
-      : use_proto_format_(use_proto), backend_type_(backend_type) {}
+  explicit PerfettoTracingSession(bool use_proto)
+      : use_proto_format_(use_proto) {}
 
   ~PerfettoTracingSession() { g_any_agent_tracing = false; }
 
@@ -337,7 +329,7 @@ class TracingHandler::PerfettoTracingSession {
     }
 #endif
 
-    tracing_session_ = perfetto::Tracing::NewTrace(backend_type_);
+    tracing_session_ = perfetto::Tracing::NewTrace(perfetto::kCustomBackend);
     tracing_session_->Setup(perfetto_config);
 
     auto weak_ptr = weak_factory_.GetWeakPtr();
@@ -538,8 +530,6 @@ class TracingHandler::PerfettoTracingSession {
 
   std::unique_ptr<perfetto::TracingSession> tracing_session_;
   const bool use_proto_format_;
-  perfetto::BackendType backend_type_ =
-      perfetto::BackendType::kUnspecifiedBackend;
   base::OnceCallback<void(const std::string&)> start_callback_;
   base::OnceCallback<
       void(bool success, float percent_full, size_t approximate_event_count)>
@@ -777,21 +767,24 @@ void TracingHandler::Start(
                                                proto_format);
   }
 
-  std::optional<perfetto::BackendType> backend = GetBackendTypeFromParameters(
-      tracing_backend.value_or(Tracing::TracingBackendEnum::Auto),
-      trace_config);
-
-  if (!backend) {
+  const std::string backend =
+      tracing_backend.value_or(Tracing::TracingBackendEnum::Auto);
+  if (backend != Tracing::TracingBackendEnum::Auto &&
+      backend != Tracing::TracingBackendEnum::Chrome &&
+      backend != Tracing::TracingBackendEnum::System) {
     callback->sendFailure(Response::InvalidParams(
         "Unsupported value for tracing_backend parameter."));
+    return;
+  }
+  if (WantsSystemTracing(backend, trace_config)) {
+    callback->sendFailure(
+        Response::ServerError("System tracing is not supported."));
     return;
   }
 
   // Check if we should adopt the startup tracing session. Only the first
   // Tracing.start() sent to the browser endpoint can adopt it.
-  // TODO(crbug.com/40171330): Add tests for system-controlled startup traces.
-  AttemptAdoptStartupSession(return_as_stream, gzip_compression, proto_format,
-                             *backend);
+  AttemptAdoptStartupSession(return_as_stream, gzip_compression, proto_format);
 
   if (IsTracing()) {
     callback->sendFailure(Response::ServerError(
@@ -835,9 +828,8 @@ void TracingHandler::Start(
 
     base::ProcessId browser_pid = base::Process::Current().Pid();
     pids.insert(browser_pid);
-    if (auto* gpu_process_host =
-            GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED,
-                                /* force_create */ false)) {
+    if (auto* gpu_process_host = GpuProcessHost::Get(
+            /* force_create */ false)) {
       base::ProcessId gpu_pid = gpu_process_host->process_id();
       if (gpu_pid != base::kNullProcessId) {
         pids.insert(gpu_pid);
@@ -846,7 +838,7 @@ void TracingHandler::Start(
     AddPidsToProcessFilter(pids, trace_config_);
   }
 
-  session_ = std::make_unique<PerfettoTracingSession>(proto_format_, *backend);
+  session_ = std::make_unique<PerfettoTracingSession>(proto_format_);
   session_->EnableTracing(
       trace_config_,
       base::BindOnce(&TracingHandler::OnRecordingEnabled,
@@ -877,8 +869,7 @@ void TracingHandler::AddProcessToFilter(base::ProcessId pid) {
 void TracingHandler::AttemptAdoptStartupSession(
     bool return_as_stream,
     bool gzip_compression,
-    bool proto_format,
-    perfetto::BackendType tracing_backend) {
+    bool proto_format) {
   // Only adopt startup session for browser-level sessions.
   if (session_for_process_filter_) {
     return;
@@ -896,8 +887,7 @@ void TracingHandler::AttemptAdoptStartupSession(
   perfetto::TraceConfig perfetto_config =
       tracing::TraceStartupConfig::GetInstance().GetPerfettoConfig();
 
-  session_ =
-      std::make_unique<PerfettoTracingSession>(proto_format_, tracing_backend);
+  session_ = std::make_unique<PerfettoTracingSession>(proto_format_);
   session_->AdoptStartupTracingSession(perfetto_config);
 }
 

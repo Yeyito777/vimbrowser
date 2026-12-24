@@ -22,7 +22,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/policy/core/common/chrome_schema.h"
-#include "components/policy/core/common/features.h"
 #include "components/policy/core/common/mac_util.h"
 #include "components/policy/core/common/policy_bundle.h"
 #include "components/policy/core/common/policy_loader_common.h"
@@ -144,9 +143,7 @@ PolicyBundle PolicyLoaderMac::Load() {
   // Note: Policy loading can happen before FeatureList is initialized (during
   // early startup in CreatePrefService). In that case, use the old behavior.
   bool should_filter;
-  if (base::FeatureList::GetInstance() &&
-      base::FeatureList::IsEnabled(
-          features::kUseManagementServiceForSensitivePolicies)) {
+  if (base::FeatureList::GetInstance()) {
     should_filter = ShouldFilterSensitivePolicies();
   } else {
     should_filter = !ShouldHonorPolicies();

@@ -17,7 +17,6 @@
 #include "media/gpu/vaapi/vaapi_wrapper.h"
 #include "media/gpu/vp8_picture.h"
 #include "media/gpu/vp8_reference_frame_vector.h"
-#include "third_party/libva_protected_content/va_protected_content.h"
 
 namespace media {
 
@@ -383,8 +382,7 @@ void FillVP8DataStructures(const Vp8FrameHeader& frame_header,
 }
 
 bool IsValidVABufferType(VABufferType type) {
-  return type < VABufferTypeMax ||
-         type == VACencStatusParameterBufferType;
+  return type < VABufferTypeMax;
 }
 
 }  // namespace media

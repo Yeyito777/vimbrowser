@@ -19,7 +19,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "url/url_canon_internal.h"
 #include "url/url_constants.h"
-#include "url/url_features.h"
 #include "url/url_file.h"
 #include "url/url_parse_internal.h"
 #include "url/url_util_internal.h"

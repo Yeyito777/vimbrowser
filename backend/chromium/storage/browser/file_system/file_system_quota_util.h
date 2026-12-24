@@ -23,7 +23,6 @@ namespace storage {
 struct BucketLocator;
 class FileSystemContext;
 class QuotaManagerProxy;
-class QuotaReservation;
 
 // An abstract interface that provides common quota-related utility functions
 // for file_system_quota_client.
@@ -59,11 +58,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemQuotaUtil {
       FileSystemContext* file_system_context,
       const BucketLocator& bucket_locator,
       FileSystemType type) = 0;
-
-  // Creates new reservation object for the `storage_key` and the `type`.
-  virtual scoped_refptr<QuotaReservation>
-  CreateQuotaReservationOnFileTaskRunner(const blink::StorageKey& storage_key,
-                                         FileSystemType type) = 0;
 };
 
 }  // namespace storage

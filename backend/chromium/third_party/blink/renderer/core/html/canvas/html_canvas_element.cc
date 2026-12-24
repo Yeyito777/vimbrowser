@@ -161,7 +161,6 @@ constexpr int kDefaultCanvasHeight = 150;
 // It is in an invalid range (outside 0.0 - 1.0) so that it will not be
 // misinterpreted as a user-input value
 constexpr int kUndefinedQualityValue = -1.0;
-constexpr int kMinimumAccelerated2dCanvasSize = 128 * 129;
 
 // Tracks whether canvases should start out with acceleration disabled.
 class DisabledAccelerationCounterSupplement final
@@ -1467,21 +1466,6 @@ bool HTMLCanvasElement::ShouldAccelerate() const {
   // The command line flag --disable-accelerated-2d-canvas toggles this option
   if (!RuntimeEnabledFeatures::Accelerated2dCanvasEnabled())
     return false;
-
-  // Webview crashes with accelerated small canvases (crbug.com/1004304)
-  // Experimenting to see if this still causes crashes (crbug.com/1136603)
-  if (!RuntimeEnabledFeatures::AcceleratedSmallCanvasesEnabled() &&
-      !base::FeatureList::IsEnabled(
-          features::kWebviewAccelerateSmallCanvases)) {
-    base::CheckedNumeric<int> checked_canvas_pixel_count =
-        Size().GetCheckedArea();
-    if (!checked_canvas_pixel_count.IsValid())
-      return false;
-    int canvas_pixel_count = checked_canvas_pixel_count.ValueOrDie();
-
-    if (canvas_pixel_count < kMinimumAccelerated2dCanvasSize)
-      return false;
-  }
 
   // The following is necessary for handling the special case of canvases in
   // the dev tools overlay, which run in a process that supports accelerated

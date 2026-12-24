@@ -20,7 +20,7 @@
 #include "net/base/net_errors.h"
 #include "storage/browser/file_system/file_stream_writer.h"
 #include "storage/browser/file_system/file_system_context.h"
-#include "storage/common/file_system/file_system_mount_option.h"
+#include "storage/browser/file_system/flush_policy.h"
 #include "storage/common/file_system/file_system_util.h"
 
 namespace storage {
@@ -299,7 +299,6 @@ void FileWriterDelegate::MaybeFlushForCompletion(
   DCHECK(flush_policy_ == FlushPolicy::FLUSH_ON_COMPLETION);
 
   int flush_error = file_stream_writer_->Flush(
-      FlushMode::kEndOfFile,
       base::BindOnce(&FileWriterDelegate::OnFlushed, weak_factory_.GetWeakPtr(),
                      error, bytes_written, progress_status));
   if (flush_error != net::ERR_IO_PENDING)

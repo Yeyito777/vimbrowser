@@ -96,13 +96,10 @@ class CPDF_TextPage {
   // These methods CHECK() to make sure |index| is within bounds.
   const CharInfo& GetCharInfo(size_t index) const;
   CharInfo& GetCharInfo(size_t index);
-  float GetCharFontSize(size_t index) const;
   CFX_FloatRect GetCharLooseBounds(size_t index) const;
 
   std::vector<CFX_FloatRect> GetRectArray(int start, int count) const;
   int GetIndexAtPos(const CFX_PointF& point, const CFX_SizeF& tolerance) const;
-  WideString GetTextByRect(const CFX_FloatRect& rect) const;
-  WideString GetTextByObject(const CPDF_TextObject* pTextObj) const;
 
   // Returns string with the text from |text_buf_| that are covered by the input
   // range. |start| and |count| are in terms of the |char_indices_|, so the
@@ -110,7 +107,6 @@ class CPDF_TextPage {
   WideString GetPageText(int start, int count) const;
   WideString GetAllPageText() const { return GetPageText(0, CountChars()); }
 
-  int CountRects(int start, int nCount);
   bool GetRect(int rectIndex, CFX_FloatRect* pRect) const;
 
  private:
@@ -178,8 +174,6 @@ class CPDF_TextPage {
                                 const CFX_Matrix& form_matrix,
                                 bool use_temp_buffer);
   void SwapTempTextBuf(size_t iCharListStartAppend, size_t iBufStartAppend);
-  WideString GetTextByPredicate(
-      const std::function<bool(const CharInfo&)>& predicate) const;
 
   UnownedPtr<const CPDF_Page> const page_;
   DataVector<TextPageCharSegment> char_indices_;

@@ -69,8 +69,6 @@ class ProfileImpl : public Profile {
   content::ClientHintsControllerDelegate* GetClientHintsControllerDelegate()
       override;
   content::BackgroundSyncController* GetBackgroundSyncController() override;
-  content::ReduceAcceptLanguageControllerDelegate*
-  GetReduceAcceptLanguageControllerDelegate() override;
   std::unique_ptr<download::InProgressDownloadManager>
   RetrieveInProgressDownloadManager() override;
   content::FileSystemAccessPermissionContext*
@@ -81,8 +79,6 @@ class ProfileImpl : public Profile {
   GetFederatedIdentityAutoReauthnPermissionContext() override;
   content::FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() override;
-  content::OriginTrialsControllerDelegate* GetOriginTrialsControllerDelegate()
-      override;
   std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
   TakeDefaultProtoDatabaseProvider() override;
 

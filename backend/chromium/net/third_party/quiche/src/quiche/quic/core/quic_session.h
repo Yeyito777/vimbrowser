@@ -20,12 +20,9 @@
 #include "absl/types/span.h"
 #include "quiche/quic/core/crypto/tls_connection.h"
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/frames/quic_stop_sending_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
 #include "quiche/quic/core/handshaker_delegate_interface.h"
-#include "quiche/quic/core/legacy_quic_stream_id_manager.h"
-#include "quiche/quic/core/proto/cached_network_parameters_proto.h"
 #include "quiche/quic/core/quic_connection.h"
 #include "quiche/quic/core/quic_constants.h"
 #include "quiche/quic/core/quic_control_frame_manager.h"
@@ -248,7 +245,7 @@ class QUICHE_EXPORT QuicSession
     std::unique_ptr<QuicConfig> config_;
     // TODO(b/461482627): Delete this when retiring the flag.
     bool config_deleted_ = false;
-    bool delete_config_ = GetQuicReloadableFlag(quic_delete_config);
+    bool delete_config_ = false;
 
     bool has_received_initial_stream_flow_control_window_bytes_ = false;
     bool has_received_initial_max_stream_data_bytes_unidirectional_ = false;
@@ -294,8 +291,6 @@ class QUICHE_EXPORT QuicSession
   void OnStreamFrame(const QuicStreamFrame& frame) override;
   void OnCryptoFrame(const QuicCryptoFrame& frame) override;
   void OnRstStream(const QuicRstStreamFrame& frame) override;
-  void OnResetStreamAt(const QuicResetStreamAtFrame& frame) override;
-  void OnGoAway(const QuicGoAwayFrame& frame) override;
   void OnDatagramReceived(absl::string_view datagram) override;
   void OnHandshakeDoneReceived() override;
   void OnNewTokenReceived(absl::string_view token) override;
@@ -308,27 +303,13 @@ class QUICHE_EXPORT QuicSession
       const ParsedQuicVersion& version) override;
   void OnCanWrite() override;
   void OnCongestionWindowChange(QuicTime /*now*/) override {}
-  void OnConnectionMigration(AddressChangeType /*type*/) override {}
   // Adds a connection level WINDOW_UPDATE frame.
   void OnAckNeedsRetransmittableFrame() override;
-  void SendAckFrequency(const QuicAckFrequencyFrame& frame) override;
-  void SendNewConnectionId(const QuicNewConnectionIdFrame& frame) override;
   void SendRetireConnectionId(uint64_t sequence_number) override;
-  // Returns true if server_connection_id can be issued. If returns true,
-  // |visitor_| may establish a mapping from |server_connection_id| to this
-  // session, if that's not desired,
-  // OnServerConnectionIdRetired(server_connection_id) can be used to remove the
-  // mapping.
-  bool MaybeReserveConnectionId(
-      const QuicConnectionId& server_connection_id) override;
-  void OnServerConnectionIdRetired(
-      const QuicConnectionId& server_connection_id) override;
   bool WillingAndAbleToWrite() const override;
   std::string GetStreamsInfoForLogging() const override;
   void OnPathDegrading() override;
   void OnForwardProgressMadeAfterPathDegrading() override;
-  void OnForwardProgressMadeAfterFlowLabelChange() override;
-  bool AllowSelfAddressChange() const override;
   HandshakeState GetHandshakeState() const override;
   bool OnMaxStreamsFrame(const QuicMaxStreamsFrame& frame) override;
   bool OnStreamsBlockedFrame(const QuicStreamsBlockedFrame& frame) override;
@@ -340,14 +321,6 @@ class QUICHE_EXPORT QuicSession
   std::unique_ptr<QuicDecrypter> AdvanceKeysAndCreateCurrentOneRttDecrypter()
       override;
   std::unique_ptr<QuicEncrypter> CreateCurrentOneRttEncrypter() override;
-  void BeforeConnectionCloseSent() override {}
-  bool ValidateToken(absl::string_view token) override;
-  bool MaybeSendAddressToken() override;
-  void CreateContextForMultiPortPath(
-      std::unique_ptr<MultiPortPathContextObserver> /*context_observer*/)
-      override {}
-  void MigrateToMultiPortPath(
-      std::unique_ptr<QuicPathValidationContext> /*context*/) override {}
   void OnServerPreferredAddressAvailable(
       const QuicSocketAddress& /*server_preferred_address*/) override;
   void MaybeBundleOpportunistically() override {}
@@ -446,9 +419,6 @@ class QUICHE_EXPORT QuicSession
   // |id| does not exist, just send RST_STREAM (and STOP_SENDING).
   virtual void ResetStream(QuicStreamId id, QuicRstStreamErrorCode error);
 
-  // Called when the session wants to go away and not accept any new streams.
-  virtual void SendGoAway(QuicErrorCode error_code, const std::string& reason);
-
   // Sends a BLOCKED frame.
   virtual void SendBlocked(QuicStreamId id, QuicStreamOffset byte_offset);
 
@@ -497,8 +467,6 @@ class QUICHE_EXPORT QuicSession
   ParsedQuicVersion parsed_version() const override { return version(); }
   void OnEncryptedClientHelloSent(
       absl::string_view client_hello) const override;
-  void OnEncryptedClientHelloReceived(
-      absl::string_view client_hello) const override;
 
   // Implement StreamDelegateInterface.
   void OnStreamError(QuicErrorCode error_code,
@@ -528,14 +496,6 @@ class QUICHE_EXPORT QuicSession
   size_t SendCryptoData(EncryptionLevel level, size_t write_length,
                         QuicStreamOffset offset,
                         TransmissionType type) override;
-
-  // Called by the QuicCryptoStream when a handshake message is sent.
-  virtual void OnCryptoHandshakeMessageSent(
-      const CryptoHandshakeMessage& message);
-
-  // Called by the QuicCryptoStream when a handshake message is received.
-  virtual void OnCryptoHandshakeMessageReceived(
-      const CryptoHandshakeMessage& message);
 
   // Returns mutable config for this session. Returned config is owned
   // by QuicSession. Must not be called after the handshake completes.
@@ -578,10 +538,6 @@ class QUICHE_EXPORT QuicSession
   // Returns true if there is pending handshake data in the crypto stream.
   // TODO(ianswett): Make this private or remove.
   bool HasPendingHandshake() const;
-
-  // Returns true if the session has data to be sent, either queued in the
-  // connection, or in a write-blocked stream.
-  bool HasDataToWrite() const;
 
   // Initiates a path validation on the path described in the given context,
   // asynchronously calls |result_delegate| upon success or failure.
@@ -664,10 +620,6 @@ class QUICHE_EXPORT QuicSession
   // connection ID lengths do not change.
   QuicPacketLength GetGuaranteedLargestDatagramPayload() const;
 
-  bool transport_goaway_sent() const { return transport_goaway_sent_; }
-
-  bool transport_goaway_received() const { return transport_goaway_received_; }
-
   // Returns the Google QUIC error code
   QuicErrorCode error() const { return on_closed_frame_.quic_error_code; }
   // The error code on the wire.  For Google QUIC frames, this has the same
@@ -696,9 +648,6 @@ class QUICHE_EXPORT QuicSession
   size_t max_open_incoming_bidirectional_streams() const;
   size_t max_open_incoming_unidirectional_streams() const;
 
-  size_t MaxAvailableBidirectionalStreams() const;
-  size_t MaxAvailableUnidirectionalStreams() const;
-
   // Returns existing stream with id = |stream_id|. If no
   // such stream exists, and |stream_id| is a peer-created stream id,
   // then a new stream is created and returned. In all other cases, nullptr is
@@ -725,12 +674,6 @@ class QUICHE_EXPORT QuicSession
   // Return true if given stream is peer initiated.
   bool IsIncomingStream(QuicStreamId id) const;
 
-  // Record errors when a connection is closed at the server side, should only
-  // be called from server's perspective.
-  // Noop if |error| is QUIC_NO_ERROR.
-  static void RecordConnectionCloseAtServer(QuicErrorCode error,
-                                            ConnectionCloseSource source);
-
   QuicTransportVersion transport_version() const {
     return connection_->transport_version();
   }
@@ -739,20 +682,12 @@ class QUICHE_EXPORT QuicSession
 
   bool is_configured() const { return is_configured_; }
 
-  // Called to neuter crypto data of encryption |level|.
-  void NeuterCryptoDataOfEncryptionLevel(EncryptionLevel level);
-
   // Returns the ALPN values to negotiate on this session.
   virtual std::vector<std::string> GetAlpnsToOffer() const {
     // TODO(vasilvv): this currently sets HTTP/3 by default.  Switch all
     // non-HTTP applications to appropriate ALPNs.
     return std::vector<std::string>({AlpnForVersion(connection()->version())});
   }
-
-  // Provided a list of ALPNs offered by the client, selects an ALPN from the
-  // list, or alpns.end() if none of the ALPNs are acceptable.
-  virtual std::vector<absl::string_view>::const_iterator SelectAlpn(
-      const std::vector<absl::string_view>& alpns) const;
 
   // Called when the ALPN of the connection is established for a connection that
   // uses TLS handshake.
@@ -778,12 +713,6 @@ class QUICHE_EXPORT QuicSession
   virtual void MaybeSendRstStreamFrame(QuicStreamId id,
                                        QuicResetStreamError error,
                                        QuicStreamOffset bytes_written);
-  // Does actual work of sending RESET_STREAM_AT, if the stream type allows.
-  // Also informs the connection so that pending stream frames can be flushed.
-  virtual void MaybeSendResetStreamAtFrame(QuicStreamId id,
-                                           QuicResetStreamError error,
-                                           QuicStreamOffset bytes_written,
-                                           QuicStreamOffset reliable_size);
 
   // Sends a STOP_SENDING frame if the stream type allows.
   virtual void MaybeSendStopSendingFrame(QuicStreamId id,
@@ -791,16 +720,6 @@ class QUICHE_EXPORT QuicSession
 
   // Returns the encryption level to send application data.
   EncryptionLevel GetEncryptionLevelToSendApplicationData() const;
-
-  const std::optional<std::string> user_agent_id() const {
-    return user_agent_id_;
-  }
-
-  // TODO(wub): remove saving user-agent to QuicSession.
-  void SetUserAgentId(std::string user_agent_id) {
-    user_agent_id_ = std::move(user_agent_id);
-    connection()->OnUserAgentIdKnown(*user_agent_id_);
-  }
 
   void SetSourceAddressTokenToSend(absl::string_view token) {
     connection()->SetSourceAddressTokenToSend(token);
@@ -863,9 +782,7 @@ class QUICHE_EXPORT QuicSession
     return enable_stop_sending_for_zombie_streams_;
   }
 
-  bool notify_stream_soon_to_destroy() const {
-    return notify_stream_soon_to_destroy_;
-  }
+  bool notify_stream_soon_to_destroy() const { return true; }
 
  protected:
   using StreamMap =
@@ -913,10 +830,6 @@ class QUICHE_EXPORT QuicSession
   bool CanOpenNextOutgoingBidirectionalStream();
   bool CanOpenNextOutgoingUnidirectionalStream();
 
-  // Returns the maximum bidirectional streams parameter sent with the handshake
-  // as a transport parameter, or in the most recent MAX_STREAMS frame.
-  QuicStreamCount GetAdvertisedMaxIncomingBidirectionalStreams() const;
-
   // When a stream is closed locally, it may not yet know how many bytes the
   // peer sent on that stream.
   // When this data arrives (via stream frame w. FIN, trailing headers, or RST)
@@ -943,18 +856,12 @@ class QUICHE_EXPORT QuicSession
 
   ClosedStreams* closed_streams() { return &closed_streams_; }
 
-  void set_largest_peer_created_stream_id(
-      QuicStreamId largest_peer_created_stream_id);
-
   QuicWriteBlockedListInterface* write_blocked_streams() {
     return write_blocked_streams_.get();
   }
 
   // Returns true if the stream is still active.
   bool IsOpenStream(QuicStreamId id);
-
-  // Returns true if the stream is a static stream.
-  bool IsStaticStream(QuicStreamId id) const;
 
   // Close connection when receiving a frame for a locally-created nonexistent
   // stream.
@@ -971,16 +878,8 @@ class QUICHE_EXPORT QuicSession
   virtual void HandleRstOnValidNonexistentStream(
       const QuicRstStreamFrame& frame);
 
-  // Returns a stateless reset token which will be included in the public reset
-  // packet.
-  virtual StatelessResetToken GetStatelessResetToken() const;
-
   QuicControlFrameManager& control_frame_manager() {
     return control_frame_manager_;
-  }
-
-  const LegacyQuicStreamIdManager& stream_id_manager() const {
-    return stream_id_manager_;
   }
 
   QuicDatagramQueue* datagram_queue() { return &datagram_queue_; }
@@ -1027,27 +926,8 @@ class QUICHE_EXPORT QuicSession
   // times is safe.
   void DeleteConnection();
 
-  // Call SetPriority() on stream id |id| and return true if stream is active.
-  bool MaybeSetStreamPriority(QuicStreamId stream_id,
-                              const QuicStreamPriority& priority);
-
-  void SetLossDetectionTuner(
-      std::unique_ptr<LossDetectionTunerInterface> tuner) {
-    connection()->SetLossDetectionTuner(std::move(tuner));
-  }
-
   UberQuicStreamIdManager& ietf_streamid_manager() {
-    QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
     return ietf_streamid_manager_;
-  }
-
-  // Only called at a server session. Generate a CachedNetworkParameters that
-  // can be sent to the client as part of the address token, based on the latest
-  // bandwidth/rtt information. If return std::nullopt, address token will not
-  // contain the CachedNetworkParameters.
-  virtual std::optional<CachedNetworkParameters>
-  GenerateCachedNetworkParameters() const {
-    return std::nullopt;
   }
 
   // Debug helper for OnCanWrite. Check that after QuicStream::OnCanWrite(),
@@ -1063,7 +943,7 @@ class QUICHE_EXPORT QuicSession
     max_streams_accepted_per_loop_ = max_streams_accepted_per_loop;
   }
 
-  bool enforce_immediate_goaway() const { return enforce_immediate_goaway_; }
+  bool enforce_immediate_goaway() const { return true; }
 
   void set_delete_config(bool delete_config) {
     saved_config_.set_delete_config(delete_config);
@@ -1071,10 +951,6 @@ class QUICHE_EXPORT QuicSession
 
  private:
   friend class test::QuicSessionPeer;
-
-  // Called in OnConfigNegotiated when we receive a new stream level flow
-  // control window in a negotiated config. Closes the connection if invalid.
-  void OnNewStreamFlowControlWindow(QuicStreamOffset new_window);
 
   // Called in OnConfigNegotiated when we receive a new unidirectional stream
   // flow control window in a negotiated config.
@@ -1099,10 +975,6 @@ class QUICHE_EXPORT QuicSession
   bool CheckStreamNotBusyLooping(QuicStream* stream,
                                  uint64_t previous_bytes_written,
                                  bool previous_fin_sent);
-
-  // Called in OnConfigNegotiated for Finch trials to measure performance of
-  // starting with larger flow control receive windows.
-  void AdjustInitialFlowControlWindows(size_t stream_window);
 
   // Find stream with |id|, returns nullptr if the stream does not exist or
   // closed.
@@ -1138,7 +1010,6 @@ class QUICHE_EXPORT QuicSession
   // Creates or gets pending strea, feed it with |frame|, and closes the pending
   // stream.
   void PendingStreamOnRstStream(const QuicRstStreamFrame& frame);
-  void PendingStreamOnResetStreamAt(const QuicResetStreamAtFrame& frame);
 
   // Creates or gets pending stream, feeds it with |frame|, and records the
   // max_data in the pending stream.
@@ -1214,23 +1085,7 @@ class QUICHE_EXPORT QuicSession
 
   QuicPriorityType priority_type_;
 
-  const bool enable_stop_sending_for_zombie_streams_ =
-      GetQuicReloadableFlag(quic_deliver_stop_sending_to_zombie_streams);
-
-  // Whether a transport layer GOAWAY frame has been sent.
-  // Such a frame only exists in Google QUIC, therefore |transport_goaway_sent_|
-  // is always false when using IETF QUIC.
-  bool transport_goaway_sent_;
-  const bool notify_stream_soon_to_destroy_ =
-      GetQuicReloadableFlag(quic_notify_stream_soon_to_destroy);
-
-  const bool enforce_immediate_goaway_ =
-      GetQuicReloadableFlag(quic_enforce_immediate_goaway);
-
-  // Whether a transport layer GOAWAY frame has been received.
-  // Such a frame only exists in Google QUIC, therefore
-  // |transport_goaway_received_| is always false when using IETF QUIC.
-  bool transport_goaway_received_;
+  const bool enable_stop_sending_for_zombie_streams_ = true;
 
   // This indicates a liveness testing is in progress, and push back the
   // creation of new outgoing bidirectional streams.
@@ -1279,8 +1134,6 @@ class QUICHE_EXPORT QuicSession
   // list may be a superset of the connection framer's supported versions.
   ParsedQuicVersionVector supported_versions_;
 
-  std::optional<std::string> user_agent_id_;
-
   // Keep track of highest received byte offset of locally closed streams, while
   // waiting for a definitive final highest offset from the peer.
   absl::flat_hash_map<QuicStreamId, QuicStreamOffset>
@@ -1290,11 +1143,6 @@ class QUICHE_EXPORT QuicSession
   PendingStreamMap pending_stream_map_;
   // Received information for a connection close.
   QuicConnectionCloseFrame on_closed_frame_;
-
-  // TODO(fayang): Consider moving LegacyQuicStreamIdManager into
-  // UberQuicStreamIdManager.
-  // Manages stream IDs for Google QUIC.
-  LegacyQuicStreamIdManager stream_id_manager_;
 
   // Manages stream IDs for version99/IETF QUIC
   UberQuicStreamIdManager ietf_streamid_manager_;

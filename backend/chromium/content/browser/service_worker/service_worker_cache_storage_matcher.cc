@@ -55,21 +55,8 @@ void ServiceWorkerCacheStorageMatcher::Run() {
   CHECK(cache_lookup_start_.is_null());
   cache_lookup_start_ = base::TimeTicks::Now();
 
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerStaticRouterConsolidateMainScriptResponse)) {
-    // Ensure that the main script response is set before proceeding.
-    version_->EnsureMainScriptResponseSet(base::DoNothing());
-  } else {
-    // If `GetMainScriptResponse` is not set, it need to be set from the
-    // installed script.  Or, calling the fallback function may fail.
-    if (!version_->GetMainScriptResponse()) {
-      CHECK(ServiceWorkerVersion::IsInstalled(version_->status()));
-      CHECK(!installed_scripts_sender_);
-      installed_scripts_sender_ =
-          std::make_unique<ServiceWorkerInstalledScriptsSender>(version_.get());
-      installed_scripts_sender_->Start();
-    }
-  }
+  // Ensure that the main script response is set before proceeding.
+  version_->EnsureMainScriptResponseSet(base::DoNothing());
 
   // Gets receiver.
   if (!version_->context()) {
@@ -200,27 +187,13 @@ void ServiceWorkerCacheStorageMatcher::RunCallback(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerStaticRouterConsolidateMainScriptResponse)) {
-    // Wait until the main script response is ready.
-    if (!version_->main_script_fetched()) {
-      version_->EnsureMainScriptResponseSet(base::BindOnce(
-          &ServiceWorkerCacheStorageMatcher::RunCallback,
-          weak_ptr_factory_.GetWeakPtr(), status, fetch_result,
-          std::move(response), std::move(body_as_stream), std::move(timing)));
-      return;
-    }
-  } else {
-    // Wait until `installed_scripts_sender_` updates the main script response.
-    if (installed_scripts_sender_ &&
-        installed_scripts_sender_->last_finished_reason() ==
-            ServiceWorkerInstalledScriptReader::FinishedReason::kNotFinished) {
-      installed_scripts_sender_->SetFinishCallback(base::BindOnce(
-          &ServiceWorkerCacheStorageMatcher::RunCallback,
-          weak_ptr_factory_.GetWeakPtr(), status, fetch_result,
-          std::move(response), std::move(body_as_stream), std::move(timing)));
-      return;
-    }
+  // Wait until the main script response is ready.
+  if (!version_->main_script_fetched()) {
+    version_->EnsureMainScriptResponseSet(base::BindOnce(
+        &ServiceWorkerCacheStorageMatcher::RunCallback,
+        weak_ptr_factory_.GetWeakPtr(), status, fetch_result,
+        std::move(response), std::move(body_as_stream), std::move(timing)));
+    return;
   }
 
   // Fall back if the main script response is not available.

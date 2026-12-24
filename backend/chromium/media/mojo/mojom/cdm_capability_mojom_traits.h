@@ -24,10 +24,6 @@ struct StructTraits<media::mojom::VideoCodecInfoDataView,
     return input.supported_profiles;
   }
 
-  static const bool& supports_clear_lead(const media::VideoCodecInfo& input) {
-    return input.supports_clear_lead;
-  }
-
   static bool Read(media::mojom::VideoCodecInfoDataView input,
                    media::VideoCodecInfo* output);
 };
@@ -63,18 +59,6 @@ struct StructTraits<media::mojom::CdmCapabilityDataView, media::CdmCapability> {
 
   static bool Read(media::mojom::CdmCapabilityDataView input,
                    media::CdmCapability* output);
-};
-
-template <>
-struct EnumTraits<media::mojom::CdmCapabilityQueryStatus,
-                  media::CdmCapabilityQueryStatus> {
-  static media::mojom::CdmCapabilityQueryStatus ToMojom(
-      media::CdmCapabilityQueryStatus input);
-
-  // Returning false results in deserialization failure and causes the
-  // message pipe receiving it to be disconnected.
-  static bool FromMojom(media::mojom::CdmCapabilityQueryStatus input,
-                        media::CdmCapabilityQueryStatus* output);
 };
 
 }  // namespace mojo

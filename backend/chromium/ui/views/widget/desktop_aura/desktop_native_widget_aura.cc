@@ -623,10 +623,6 @@ void DesktopNativeWidgetAura::InitNativeWidget(Widget::InitParams params) {
           std::unique_ptr<wm::NativeCursorManager>(native_cursor_manager_));
       cursor_manager_->SetDisplay(
           display::Screen::Get()->GetDisplayNearestWindow(host_->window()));
-      if (features::IsSystemCursorSizeSupported() ||
-          features::ShouldUseCursorEventHook()) {
-        native_cursor_manager_->InitSystemCursorObservers(cursor_manager_);
-      }
     }
     aura::client::SetCursorClient(host_->window(), cursor_manager_);
   }

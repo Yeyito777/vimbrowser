@@ -36,7 +36,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT GpuInProcessThreadServiceDelegate {
   virtual ~GpuInProcessThreadServiceDelegate();
 
   virtual scoped_refptr<SharedContextState> GetSharedContextState() = 0;
-  virtual scoped_refptr<gl::GLShareGroup> GetShareGroup() = 0;
 };
 
 // Default Service class when no service is specified. GpuInProcessThreadService
@@ -49,7 +48,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT GpuInProcessThreadService
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       Scheduler* scheduler,
       SyncPointManager* sync_point_manager,
-      gl::GLSurfaceFormat share_group_surface_format,
       const GpuFeatureInfo& gpu_feature_info,
       const GpuPreferences& gpu_preferences,
       SharedImageManager* shared_image_manager,
@@ -62,13 +60,11 @@ class GL_IN_PROCESS_CONTEXT_EXPORT GpuInProcessThreadService
   ~GpuInProcessThreadService() override;
 
   // CommandBufferTaskExecutor implementation.
-  bool ForceVirtualizedGLContexts() const override;
   std::unique_ptr<SingleTaskSequence> CreateSequence() override;
   void ScheduleOutOfOrderTask(base::OnceClosure task) override;
   void ScheduleDelayedWork(base::OnceClosure task) override;
   void PostNonNestableToClient(base::OnceClosure callback) override;
   scoped_refptr<SharedContextState> GetSharedContextState() override;
-  scoped_refptr<gl::GLShareGroup> GetShareGroup() override;
   scoped_refptr<base::SingleThreadTaskRunner> GetTaskRunner() override;
 
  private:

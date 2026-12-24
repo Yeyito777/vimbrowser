@@ -21,14 +21,9 @@
 #include "ui/accessibility/ax_text_attributes.h"
 #include "ui/accessibility/platform/ax_platform_node.h"
 #include "ui/accessibility/platform/ax_platform_node_delegate.h"
-#include "ui/accessibility/platform/ax_platform_text_boundary.h"
 #include "ui/base/buildflags.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/native_ui_types.h"
-
-#if BUILDFLAG(USE_ATK)
-#include <atk/atk.h>
-#endif
 
 namespace ui {
 
@@ -482,11 +477,7 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // Sets the hypertext selection in this object if possible.
   bool SetHypertextSelection(int start_offset, int end_offset);
 
-#if BUILDFLAG(USE_ATK)
-  using PlatformAttributeList = AtkAttributeSet*;
-#else
   using PlatformAttributeList = std::vector<std::wstring>;
-#endif
 
   // Compute the attributes exposed via platform accessibility objects and put
   // them into an attribute list, |attributes|. Currently only used by

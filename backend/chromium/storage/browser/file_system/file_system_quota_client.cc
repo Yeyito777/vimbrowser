@@ -24,7 +24,6 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "storage/browser/file_system/file_system_backend.h"
 #include "storage/browser/file_system/file_system_context.h"
-#include "storage/browser/file_system/file_system_features.h"
 #include "storage/common/file_system/file_system_types.h"
 #include "storage/common/file_system/file_system_util.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -34,10 +33,9 @@ namespace storage {
 
 namespace {
 
-static const FileSystemType kTemporaryAndPersistentAndSyncable[] = {
+static const FileSystemType kTemporaryAndPersistent[] = {
     kFileSystemTypeTemporary,
     kFileSystemTypePersistent,
-    kFileSystemTypeSyncable,
 };
 
 template <typename T>
@@ -225,7 +223,7 @@ std::vector<FileSystemType> FileSystemQuotaClient::GetFileSystemTypes() const {
   std::vector<FileSystemType> backend_types =
       file_system_context_->GetFileSystemTypes();
   std::vector<FileSystemType> fs_types;
-  for (auto fs_type : kTemporaryAndPersistentAndSyncable) {
+  for (auto fs_type : kTemporaryAndPersistent) {
     if (std::ranges::contains(backend_types, fs_type)) {
       fs_types.push_back(fs_type);
     }

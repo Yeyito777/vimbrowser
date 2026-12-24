@@ -66,9 +66,6 @@ UDPClientSocket::~UDPClientSocket() {
 
 int UDPClientSocket::Connect(const IPEndPoint& address) {
   CHECK(!connect_called_);
-  if (!IsPortAllowedForIpEndpoint(address)) {
-    return ERR_UNSAFE_PORT;
-  }
   if (connect_using_network_ != handles::kInvalidNetworkHandle)
     return ConnectUsingNetwork(connect_using_network_, address);
 
@@ -252,15 +249,6 @@ void UDPClientSocket::EnableRecvOptimization() {
 
 void UDPClientSocket::SetIOSNetworkServiceType(int ios_network_service_type) {
   socket_.SetIOSNetworkServiceType(ios_network_service_type);
-}
-
-void UDPClientSocket::RegisterQuicConnectionClosePayload(
-    base::span<uint8_t> payload) {
-  socket_.RegisterQuicConnectionClosePayload(payload);
-}
-
-void UDPClientSocket::UnregisterQuicConnectionClosePayload() {
-  socket_.UnregisterQuicConnectionClosePayload();
 }
 
 int UDPClientSocket::AdoptOpenedSocket(AddressFamily address_family,

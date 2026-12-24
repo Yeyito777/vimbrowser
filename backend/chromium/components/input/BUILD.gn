@@ -16,8 +16,6 @@ component("input") {
     "event_with_latency_info.h",
     "events_helper.cc",
     "events_helper.h",
-    "features.cc",
-    "features.h",
     "fling_controller.cc",
     "fling_controller.h",
     "fling_scheduler_base.h",

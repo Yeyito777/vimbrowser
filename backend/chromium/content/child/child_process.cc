@@ -111,18 +111,12 @@ ChildProcess::ChildProcess(base::ThreadType io_thread_type,
   thread_options.thread_type = io_thread_type;
 // TODO(crbug.com/40226692): Figure out whether IS_ANDROID can be lifted here.
 
-  if (base::FeatureList::IsEnabled(features::kIOThreadInteractiveThreadType)) {
-    thread_options.thread_type = base::ThreadType::kAudioProcessing;
-  }
-
   // If the NetworkServiceTaskScheduler feature is enabled and this is the main
   // thread for the Network Service Utility process, configure the
   // SequenceManager with specific settings for network service task scheduler.
   // This ensures the network thread's task scheduling is handled by the
   // experimental scheduler infrastructure.
-  if (base::FeatureList::IsEnabled(
-          network::features::kNetworkServiceTaskScheduler) &&
-      base::ThreadIdNameManager::GetInstance()->GetName(
+  if (base::ThreadIdNameManager::GetInstance()->GetName(
           base::PlatformThread::CurrentId()) ==
           std::string_view("network.CrUtilityMain")) {
     network::ConfigureSequenceManager(thread_options);

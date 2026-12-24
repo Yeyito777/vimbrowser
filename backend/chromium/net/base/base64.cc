@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/strings/string_util.h"
-#include "net/base/features.h"
 #include "third_party/simdutf/simdutf.h"
 
 namespace net {
@@ -18,7 +17,6 @@ namespace net {
 bool SimdutfBase64Decode(std::string_view input,
                          std::string* output,
                          base::Base64DecodePolicy policy) {
-  CHECK(base::FeatureList::IsEnabled(features::kSimdutfBase64Support));
   if (policy == base::Base64DecodePolicy::kStrict) {
     if (input.size() % 4 != 0) {
       // The input is not properly padded.
@@ -49,6 +47,5 @@ bool SimdutfBase64Decode(std::string_view input,
   *output = std::move(decode_buf);
   return true;
 }
-
 
 }  // namespace net

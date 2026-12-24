@@ -67,9 +67,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileChangeObserver {
   virtual ~FileChangeObserver() = default;
 
   virtual void OnCreateFile(const FileSystemURL& url) = 0;
-  // File copy
-  virtual void OnCreateFileFrom(const FileSystemURL& url,
-                                const FileSystemURL& src) = 0;
   // File move
   virtual void OnMoveFileFrom(const FileSystemURL& url,
                               const FileSystemURL& src) = 0;

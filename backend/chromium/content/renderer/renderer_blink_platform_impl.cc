@@ -34,7 +34,6 @@
 #include "base/time/time_delta_from_string.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
-#include "components/input/features.h"
 #include "components/input/input_constants.h"
 #include "components/url_formatter/url_formatter.h"
 #include "components/viz/common/features.h"
@@ -52,7 +51,6 @@
 #include "content/renderer/media/inspector_media_event_handler.h"
 #include "content/renderer/media/render_media_event_handler.h"
 #include "content/renderer/media/renderer_webaudiodevice_impl.h"
-#include "content/renderer/memory_coordinator/renderer_memory_coordinator_policy.h"
 #include "content/renderer/render_frame_impl.h"
 #include "content/renderer/render_thread_impl.h"
 #include "content/renderer/service_worker/controller_service_worker_connector.h"
@@ -73,7 +71,6 @@
 #include "media/base/media_switches.h"
 #include "media/filters/stream_parser_factory.h"
 #include "media/video/gpu_video_accelerator_factories.h"
-#include "media/webrtc/webrtc_features.h"
 #include "mojo/public/cpp/base/big_buffer.h"
 #include "mojo/public/cpp/system/platform_handle.h"
 #include "net/base/schemeful_site.h"
@@ -455,7 +452,7 @@ unsigned RendererBlinkPlatformImpl::AudioHardwareOutputChannels() {
 }
 
 base::TimeDelta RendererBlinkPlatformImpl::GetHungRendererDelay() {
-  return input::features::kRendererHangWatcherDelay.Get();
+  return input::kHungRendererDelay;
 }
 
 std::unique_ptr<WebAudioDevice> RendererBlinkPlatformImpl::CreateAudioDevice(
@@ -614,11 +611,11 @@ void RendererBlinkPlatformImpl::GetWebRTCRendererPreferences(
 }
 
 bool RendererBlinkPlatformImpl::IsWebRtcHWEncodingEnabled() {
-  return base::FeatureList::IsEnabled(::features::kWebRtcHWEncoding);
+  return true;
 }
 
 bool RendererBlinkPlatformImpl::IsWebRtcHWDecodingEnabled() {
-  return base::FeatureList::IsEnabled(::features::kWebRtcHWDecoding);
+  return true;
 }
 
 bool RendererBlinkPlatformImpl::AllowsLoopbackInPeerConnection() {
@@ -1055,16 +1052,6 @@ RendererBlinkPlatformImpl::VideoFrameCompositorTaskRunner() {
         base::Thread::Options(base::ThreadType::kPresentation));
   }
   return video_frame_compositor_thread_->task_runner();
-}
-
-
-void RendererBlinkPlatformImpl::OnV8HeapLastResortGC() {
-  // In --single-process mode, the RendererMemoryCoordinatorPolicy does not run.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSingleProcess)) {
-    return;
-  }
-  RendererMemoryCoordinatorPolicy::Get().OnV8HeapLastResortGC();
 }
 
 }  // namespace content

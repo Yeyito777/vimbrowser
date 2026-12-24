@@ -57,22 +57,6 @@
 
 namespace content {
 
-// Release video source provider in VideoCaptureDevicesChangedObserver
-// if it is not used.
-// Do not enable by default until https://crbug.com/377749384 is fixed.
-#if BUILDFLAG(IS_MAC)
-BASE_FEATURE(kReleaseVideoSourceProviderIfNotInUse,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<base::TimeDelta> kReleaseVideoSourceProviderTimeout{
-    &kReleaseVideoSourceProviderIfNotInUse,
-    "release_video_source_provider_timeout", base::Seconds(60)};
-#endif
-
-BASE_FEATURE(kEnumerateDevicesRelaxedCache,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 namespace {
 using media::mojom::DeviceEnumerationResult;
 
@@ -316,10 +300,6 @@ std::string GuessVideoGroupID(const blink::WebMediaDeviceInfoArray& audio_infos,
   return video_info.device_id;
 }
 
-bool MediaDevicesManager::IsRelaxedCacheFeatureEnabled() {
-  return base::FeatureList::IsEnabled(kEnumerateDevicesRelaxedCache);
-}
-
 struct MediaDevicesManager::EnumerationRequest {
   EnumerationRequest(const BoolDeviceTypes& requested_types,
                      EnumerationCallback callback)
@@ -341,18 +321,8 @@ struct MediaDevicesManager::EnumerationRequest {
 // on each device change. The cost of performing multiple redundant
 // invalidations is significantly lower than the cost of issuing multiple
 // redundant enumerations.
-// In some rare cases, issuing an enumeration might also trigger (spurious)
-// system notifications. This can cause an infinite loop of
-// enumerations/notifications that can keep a cache invalid indefinitely
-// (see https://crbug.com/325590346) and leave the system consuming resources.
-// To prevent this, the cache enters a relaxed mode after multiple spurious
-// invalidations, such that further invalidations are ignored and the cache is
-// considered valid for some time after an enumeration.
 class MediaDevicesManager::CacheInfo {
  public:
-  explicit CacheInfo(bool allow_relaxed_mode)
-      : allow_relaxed_mode_(allow_relaxed_mode) {}
-
   void InvalidateCache() {
     DCHECK(thread_checker_.CalledOnValidThread());
     seq_last_invalidation_ = NewEventSequence();
@@ -361,30 +331,11 @@ class MediaDevicesManager::CacheInfo {
   // Returns true if the cached result is valid according to the cache policy
   // after receiving a new value from the lower layers (as a result of a
   // low-level enumeration request).
-  // In normal cache mode the result is considered invalid if a new invalidation
-  // was received after the low-level enumeration started.
-  // In relaxed mode the result is valid as long as it is recent enough,
-  // regardless of any invalidations.
+  // The result is considered invalid if a new invalidation was received after
+  // the low-level enumeration started.
   bool IsLastUpdateValid() const {
     DCHECK(thread_checker_.CalledOnValidThread());
-    return (seq_last_update_ > seq_last_invalidation_ && !is_update_ongoing_) ||
-           (IsRelaxedCacheFeatureEnabled() && is_in_relaxed_mode_ &&
-            !IsCacheExpired());
-  }
-
-  // Returns true if the current cached values need to be updated upon receiving
-  // an invalidation, depending on the cache policy.
-  // This is intended to be used to decide if a new low-level enumeration needs
-  // to be issued.
-  // In normal cache mode, the cache needs to be updated as soon as an
-  // invalidation is received.
-  // In relaxed mode if the cached value is recent enough, it does not need to
-  // be updated even if there is an invalidation.
-  bool NeedsUpdateUponInvalidation() const {
-    CHECK(IsRelaxedCacheFeatureEnabled());
-    return is_in_relaxed_mode_
-               ? seq_last_invalidation_ > seq_last_update_ && IsCacheExpired()
-               : seq_last_invalidation_ > seq_last_update_;
+    return seq_last_update_ > seq_last_invalidation_ && !is_update_ongoing_;
   }
 
   void UpdateStarted() {
@@ -398,10 +349,6 @@ class MediaDevicesManager::CacheInfo {
     DCHECK(thread_checker_.CalledOnValidThread());
     DCHECK(is_update_ongoing_);
     is_update_ongoing_ = false;
-    if (IsRelaxedCacheFeatureEnabled() && is_in_relaxed_mode_) {
-      seq_last_update_ = NewEventSequence();
-      time_last_update_ = base::TimeTicks::Now();
-    }
   }
 
   bool is_update_ongoing() const {
@@ -409,37 +356,7 @@ class MediaDevicesManager::CacheInfo {
     return is_update_ongoing_;
   }
 
-  // This should be called whenever a legitimate reason to allow a future
-  // low-level device enumeration is detected.
-  void ResetSpuriousInvalidations() {
-    DCHECK(thread_checker_.CalledOnValidThread());
-    CHECK(IsRelaxedCacheFeatureEnabled());
-    num_spurious_invalidations_ = 0;
-  }
-
-  // This should be called whenever a low-level enumeration does not result in
-  // changes to the cache.
-  void RecordSpuriousInvalidation() {
-    DCHECK(thread_checker_.CalledOnValidThread());
-    CHECK(IsRelaxedCacheFeatureEnabled());
-    if (is_in_relaxed_mode_ || !allow_relaxed_mode_) {
-      return;
-    }
-    if (++num_spurious_invalidations_ >= kMaxSpuriousInvalidations) {
-      is_in_relaxed_mode_ = true;
-      ResetSpuriousInvalidations();
-    }
-  }
-
-  bool allow_relaxed_mode() const { return allow_relaxed_mode_; }
-
  private:
-  bool IsCacheExpired() const {
-    CHECK(IsRelaxedCacheFeatureEnabled());
-    return (base::TimeTicks::Now() - time_last_update_) >=
-           kExpireTimeInRelaxedMode;
-  }
-
   int64_t NewEventSequence() {
     DCHECK(thread_checker_.CalledOnValidThread());
     return ++current_event_sequence_;
@@ -449,16 +366,6 @@ class MediaDevicesManager::CacheInfo {
   int64_t seq_last_update_ = 0;
   int64_t seq_last_invalidation_ = 0;
   bool is_update_ongoing_ = false;
-  int num_spurious_invalidations_ = 0;
-  const bool allow_relaxed_mode_;
-  // This is eventually set to true on systems where the normal cache policy
-  // can result in notification loops. Once set to true, it is never set back
-  // to false in order to avoid these loops. See https://crbug.com/325590346.
-  // An invariant that must be preserved at all times is that
-  // `is_in_relaxed_mode_` can be set to true only if `allow_relaxed_mode_` is
-  // true.
-  bool is_in_relaxed_mode_ = false;
-  base::TimeTicks time_last_update_;
   base::ThreadChecker thread_checker_;
 };
 
@@ -554,6 +461,7 @@ MediaDevicesManager::MediaDevicesManager(
       stop_removed_input_device_cb_(std::move(stop_removed_input_device_cb)),
       ui_input_device_change_cb_(std::move(ui_input_device_change_cb)),
       permission_checker_(std::make_unique<MediaDevicesPermissionChecker>()),
+      cache_infos_(static_cast<size_t>(MediaDeviceType::kNumMediaDeviceTypes)),
       get_salt_and_origin_cb_(
           base::BindRepeating(&GetMediaDeviceSaltAndOrigin)) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
@@ -561,29 +469,10 @@ MediaDevicesManager::MediaDevicesManager(
   DCHECK(video_capture_manager_.get());
   DCHECK(!stop_removed_input_device_cb_.is_null());
   DCHECK(!ui_input_device_change_cb_.is_null());
-  // Enable relaxed mode only for cameras.
-  // Audio devices do not need relaxed mode and it can interfere with bluetooth
-  // notifications. See https://crbug.com/417256410
-  cache_infos_.emplace_back(/*allow_relaxed_mode=*/false);
-  cache_infos_.emplace_back(/*allow_relaxed_mode=*/true);
-  cache_infos_.emplace_back(/*allow_relaxed_mode=*/false);
-  CHECK_EQ(cache_infos_.size(),
-           static_cast<size_t>(MediaDeviceType::kNumMediaDeviceTypes));
-  CHECK(!cache_infos_[static_cast<size_t>(MediaDeviceType::kMediaAudioInput)]
-             .allow_relaxed_mode());
-  CHECK(cache_infos_[static_cast<size_t>(MediaDeviceType::kMediaVideoInput)]
-            .allow_relaxed_mode());
-  CHECK(!cache_infos_[static_cast<size_t>(MediaDeviceType::kMediaAudioOutput)]
-             .allow_relaxed_mode());
   cache_policies_.fill(CachePolicy::NO_CACHE);
 }
 MediaDevicesManager::~MediaDevicesManager() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
-#if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-    disconnect_video_source_provider_timer_.Stop();
-  }
-#endif
 }
 
 void MediaDevicesManager::EnumerateDevices(
@@ -613,12 +502,6 @@ void MediaDevicesManager::EnumerateDevices(
   bool all_results_cached = true;
   for (size_t i = 0;
        i < static_cast<size_t>(MediaDeviceType::kNumMediaDeviceTypes); ++i) {
-    if (IsRelaxedCacheFeatureEnabled()) {
-      // Reset the spurious invalidation count in case of a new client request
-      // to reduce the probability of entering relaxed mode in the cache and
-      // returning potentially outdated results.
-      cache_infos_[i].ResetSpuriousInvalidations();
-    }
     if (requested_types[i] && cache_policies_[i] == CachePolicy::NO_CACHE) {
       all_results_cached = false;
       DoEnumerateDevices(request_id, static_cast<MediaDeviceType>(i));
@@ -756,12 +639,6 @@ uint32_t MediaDevicesManager::SubscribeDeviceChangeNotifications(
       subscription_id,
       SubscriptionRequest(render_frame_host_id, subscribe_types,
                           std::move(media_devices_listener)));
-#if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-    MaybeScheduleDisconnectVideoSourceProviderTimer();
-  }
-#endif
-
   // Fetch the first device_id_salt for this subscriber's frame, to be able to
   // later detect changes.
   GetUIThreadTaskRunner({})->PostTask(
@@ -791,11 +668,6 @@ void MediaDevicesManager::UnsubscribeDeviceChangeNotifications(
     uint32_t subscription_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   subscriptions_.erase(subscription_id);
-#if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-    MaybeScheduleDisconnectVideoSourceProviderTimer();
-  }
-#endif
 }
 
 void MediaDevicesManager::SetCachePolicy(MediaDeviceType type,
@@ -831,16 +703,6 @@ void MediaDevicesManager::StartMonitoring(
   bool start_video_device_monitoring_mode =
       (start_monitoring_mode == DeviceStartMonitoringMode::kStartVideo) ||
       (start_monitoring_mode == DeviceStartMonitoringMode::kStartAudioAndVideo);
-
-#if BUILDFLAG(IS_MAC)
-  if (monitoring_started_for_video_ &&
-      base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-    if (video_capture_service_device_changed_observer_) {
-      video_capture_service_device_changed_observer_
-          ->EnsureConnectedToService();
-    }
-  }
-#endif
 
   if (!base::SystemMonitor::Get())
     return;
@@ -925,11 +787,6 @@ void MediaDevicesManager::StopMonitoring(
   }
 
   if (stop_video_device_monitoring_mode && monitoring_started_for_video_) {
-#if BUILDFLAG(IS_MAC)
-    if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-      disconnect_video_source_provider_timer_.Stop();
-    }
-#endif
     video_capture_service_device_changed_observer_.reset();
     monitoring_started_for_video_ = false;
     SetCachePolicy(MediaDeviceType::kMediaVideoInput, CachePolicy::NO_CACHE);
@@ -1501,7 +1358,6 @@ void MediaDevicesManager::UpdateSnapshot(
   DCHECK(blink::IsValidMediaDeviceType(type));
 
   bool need_update_device_change_subscribers = false;
-  bool current_snapshot_changed = false;
   blink::WebMediaDeviceInfoArray& old_snapshot =
       current_snapshot_[static_cast<size_t>(type)];
 
@@ -1536,19 +1392,6 @@ void MediaDevicesManager::UpdateSnapshot(
         (type != MediaDeviceType::kMediaVideoInput ||
          is_video_with_good_group_ids);
     current_snapshot_[static_cast<size_t>(type)] = new_snapshot;
-    current_snapshot_changed = true;
-  }
-
-  if (IsRelaxedCacheFeatureEnabled() && !use_group_id) {
-    // `use_group_id` is true only to update group IDs for video devices before
-    // potentially sending a result to clients, and false when it is the result
-    // of an enumeration potentially triggered by an invalidation. Update the
-    // spurious invalidation counts only in the latter case.
-    if (!current_snapshot_changed) {
-      cache_infos_[static_cast<size_t>(type)].RecordSpuriousInvalidation();
-    } else {
-      cache_infos_[static_cast<size_t>(type)].ResetSpuriousInvalidations();
-    }
   }
 
   // Generate salts for each subscriber even if the device list hasn't changed,
@@ -1638,10 +1481,7 @@ void MediaDevicesManager::HandleDevicesChanged(MediaDeviceType type) {
                            DeviceTypeToString(type), request_id));
   }
   cache_infos_[static_cast<size_t>(type)].InvalidateCache();
-  if (!IsRelaxedCacheFeatureEnabled() ||
-      cache_infos_[static_cast<size_t>(type)].NeedsUpdateUponInvalidation()) {
-    DoEnumerateDevices(request_id, type);
-  }
+  DoEnumerateDevices(request_id, type);
 }
 
 void MediaDevicesManager::MaybeStopRemovedInputDevices(
@@ -1708,13 +1548,6 @@ void MediaDevicesManager::OnSaltAndOriginForSubscription(
   bool salt_reset =
       request.last_seen_device_id_salt_ &&
       salt_and_origin.device_id_salt() != request.last_seen_device_id_salt_;
-  if (IsRelaxedCacheFeatureEnabled() && salt_reset) {
-    // Salt changes fire invalidations because the device IDs as seen by
-    // clients change. This means that if we see a new salt it may be due
-    // to a valid invalidation, so we reset the spurious count.
-    cache_infos_[static_cast<size_t>(type)].ResetSpuriousInvalidations();
-  }
-
   if (devices_changed || salt_reset) {
     MediaDevicesManager::CheckPermissionForDeviceChange(
         subscription_id, render_frame_host_id, type, device_infos,
@@ -1788,13 +1621,6 @@ void MediaDevicesManager::NotifyDeviceChange(
 #if BUILDFLAG(IS_MAC)
 void MediaDevicesManager::RegisterVideoCaptureDevicesChangedObserver() {
   CHECK(!video_capture_service_device_changed_observer_);
-  if (base::FeatureList::IsEnabled(
-          features::kRunVideoCaptureServiceInBrowserProcess)) {
-    // Do not create a mojo connection when the video capture service is running
-    // in the browser process as the device monitor will send device change
-    // notifications directly to the system monitor in the browser process.
-    return;
-  }
   // base::Unretained(this) is safe here because |this| owns
   // |video_capture_service_device_changed_observer_|.
   video_capture_service_device_changed_observer_ =
@@ -1811,45 +1637,6 @@ void MediaDevicesManager::RegisterVideoCaptureDevicesChangedObserver() {
   video_capture_service_device_changed_observer_->EnsureConnectedToService();
 }
 
-void MediaDevicesManager::OnDisconnectVideoSourceProviderTimer() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  CHECK(video_capture_service_device_changed_observer_);
-  if (is_video_capture_hosts_set_empty_ && subscriptions_.empty()) {
-    SendLogMessage("It is time to disconnect video source provider interface.");
-    video_capture_service_device_changed_observer_
-        ->DisconnectVideoSourceProvider();
-  }
-}
-
-void MediaDevicesManager::MaybeScheduleDisconnectVideoSourceProviderTimer() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  if (!video_capture_service_device_changed_observer_) {
-    return;
-  }
-
-  if (is_video_capture_hosts_set_empty_ && subscriptions_.empty()) {
-    if (!disconnect_video_source_provider_timer_.IsRunning()) {
-      SendLogMessage("Start disconnect video source provider timer.");
-      disconnect_video_source_provider_timer_.Start(
-          FROM_HERE, kReleaseVideoSourceProviderTimeout.Get(),
-          base::BindOnce(
-              &MediaDevicesManager::OnDisconnectVideoSourceProviderTimer,
-              base::Unretained(this)));
-    }
-  } else {
-    if (disconnect_video_source_provider_timer_.IsRunning()) {
-      SendLogMessage(
-          "Disconnect video source provider timer is running, stop it.");
-      disconnect_video_source_provider_timer_.Stop();
-    }
-  }
-}
-
-void MediaDevicesManager::UpdateVideoCaptureHostsEmptyState(bool empty) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  is_video_capture_hosts_set_empty_ = empty;
-  MaybeScheduleDisconnectVideoSourceProviderTimer();
-}
 #endif
 
 MediaDevicesManager::EnumerationState::EnumerationState() = default;

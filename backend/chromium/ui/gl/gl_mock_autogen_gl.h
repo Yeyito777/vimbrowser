@@ -80,10 +80,6 @@ MOCK_METHOD10(BlitFramebuffer,
                    GLint dstY1,
                    GLbitfield mask,
                    GLenum filter));
-MOCK_METHOD3(BlobCacheCallbacksANGLE,
-             void(GLSETBLOBPROCANGLE set,
-                  GLGETBLOBPROCANGLE get,
-                  const void* userData));
 MOCK_METHOD4(
     BufferData,
     void(GLenum target, GLsizeiptr size, const void* data, GLenum usage));
@@ -146,16 +142,6 @@ MOCK_METHOD9(CompressedTexImage2DRobustANGLE,
                   GLsizei imageSize,
                   GLsizei dataSize,
                   const void* data));
-MOCK_METHOD9(CompressedTexImage3D,
-             void(GLenum target,
-                  GLint level,
-                  GLenum internalformat,
-                  GLsizei width,
-                  GLsizei height,
-                  GLsizei depth,
-                  GLint border,
-                  GLsizei imageSize,
-                  const void* data));
 MOCK_METHOD10(CompressedTexImage3DRobustANGLE,
               void(GLenum target,
                    GLint level,
@@ -188,8 +174,6 @@ MOCK_METHOD10(CompressedTexSubImage2DRobustANGLE,
                    GLsizei imageSize,
                    GLsizei dataSize,
                    const void* data));
-// TODO(zmo): crbug.com/456340
-// glCompressedTexSubImage3D cannot be mocked because it has 11 args.
 // TODO(zmo): crbug.com/456340
 // glCompressedTexSubImage3DRobustANGLE cannot be mocked because it has 12 args.
 MOCK_METHOD5(CopyBufferSubData,
@@ -282,7 +266,6 @@ MOCK_METHOD2(DepthRange, void(GLclampd zNear, GLclampd zFar));
 MOCK_METHOD2(DepthRangef, void(GLclampf zNear, GLclampf zFar));
 MOCK_METHOD2(DetachShader, void(GLuint program, GLuint shader));
 MOCK_METHOD1(Disable, void(GLenum cap));
-MOCK_METHOD1(DisableExtensionANGLE, void(const char* name));
 MOCK_METHOD2(DisableiOES, void(GLenum target, GLuint index));
 MOCK_METHOD1(DisableVertexAttribArray, void(GLuint index));
 MOCK_METHOD3(DiscardFramebufferEXT,
@@ -324,8 +307,6 @@ MOCK_METHOD6(DrawRangeElements,
                   GLsizei count,
                   GLenum type,
                   const void* indices));
-MOCK_METHOD2(EGLImageTargetRenderbufferStorageOES,
-             void(GLenum target, GLeglImageOES image));
 MOCK_METHOD2(EGLImageTargetTexture2DOES,
              void(GLenum target, GLeglImageOES image));
 MOCK_METHOD1(Enable, void(GLenum cap));
@@ -333,7 +314,6 @@ MOCK_METHOD2(EnableiOES, void(GLenum target, GLuint index));
 MOCK_METHOD1(EnableVertexAttribArray, void(GLuint index));
 MOCK_METHOD2(EndPixelLocalStorageANGLE,
              void(GLsizei n, const GLenum* storeops));
-MOCK_METHOD0(EndPixelLocalStorageImplicitANGLE, void());
 MOCK_METHOD1(EndQuery, void(GLenum target));
 MOCK_METHOD1(EndTilingQCOM, void(GLbitfield preserveMask));
 MOCK_METHOD0(EndTransformFeedback, void());
@@ -343,8 +323,6 @@ MOCK_METHOD1(FinishFenceNV, void(GLuint fence));
 MOCK_METHOD0(Flush, void());
 MOCK_METHOD3(FlushMappedBufferRange,
              void(GLenum target, GLintptr offset, GLsizeiptr length));
-MOCK_METHOD3(FramebufferMemorylessPixelLocalStorageANGLE,
-             void(GLint plane, GLenum internalformat, GLbitfield usage));
 MOCK_METHOD3(FramebufferParameteriMESA,
              void(GLenum target, GLenum pname, GLint param));
 MOCK_METHOD2(FramebufferPixelLocalClearValuefvANGLE,
@@ -444,20 +422,11 @@ MOCK_METHOD5(GetActiveUniformsiv,
                   const GLuint* uniformIndices,
                   GLenum pname,
                   GLint* params));
-MOCK_METHOD4(
-    GetAttachedShaders,
-    void(GLuint program, GLsizei maxcount, GLsizei* count, GLuint* shaders));
 MOCK_METHOD2(GetAttribLocation, GLint(GLuint program, const char* name));
 MOCK_METHOD2(GetBooleanv, void(GLenum pname, GLboolean* params));
 MOCK_METHOD4(
     GetBooleanvRobustANGLE,
     void(GLenum pname, GLsizei bufSize, GLsizei* length, GLboolean* data));
-MOCK_METHOD5(GetBufferParameteri64vRobustANGLE,
-             void(GLenum target,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLint64* params));
 MOCK_METHOD3(GetBufferParameteriv,
              void(GLenum target, GLenum pname, GLint* params));
 MOCK_METHOD5(GetBufferParameterivRobustANGLE,
@@ -466,12 +435,6 @@ MOCK_METHOD5(GetBufferParameterivRobustANGLE,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLint* params));
-MOCK_METHOD5(GetBufferPointervRobustANGLE,
-             void(GLenum target,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  void** params));
 MOCK_METHOD8(GetDebugMessageLogKHR,
              GLuint(GLuint count,
                     GLsizei bufSize,
@@ -482,12 +445,10 @@ MOCK_METHOD8(GetDebugMessageLogKHR,
                     GLsizei* lengths,
                     char* messageLog));
 MOCK_METHOD0(GetError, GLenum());
-MOCK_METHOD3(GetFenceivNV, void(GLuint fence, GLenum pname, GLint* params));
 MOCK_METHOD2(GetFloatv, void(GLenum pname, GLfloat* params));
 MOCK_METHOD4(
     GetFloatvRobustANGLE,
     void(GLenum pname, GLsizei bufSize, GLsizei* length, GLfloat* data));
-MOCK_METHOD2(GetFragDataIndex, GLint(GLuint program, const char* name));
 MOCK_METHOD2(GetFragDataLocation, GLint(GLuint program, const char* name));
 MOCK_METHOD4(
     GetFramebufferAttachmentParameterivEXT,
@@ -499,16 +460,12 @@ MOCK_METHOD6(GetFramebufferAttachmentParameterivRobustANGLE,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLint* params));
-MOCK_METHOD3(GetFramebufferPixelLocalStorageParameterfvANGLE,
-             void(GLint plane, GLenum pname, GLfloat* params));
 MOCK_METHOD5(GetFramebufferPixelLocalStorageParameterfvRobustANGLE,
              void(GLint plane,
                   GLenum pname,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLfloat* params));
-MOCK_METHOD3(GetFramebufferPixelLocalStorageParameterivANGLE,
-             void(GLint plane, GLenum pname, GLint* params));
 MOCK_METHOD5(GetFramebufferPixelLocalStorageParameterivRobustANGLE,
              void(GLint plane,
                   GLenum pname,
@@ -516,7 +473,6 @@ MOCK_METHOD5(GetFramebufferPixelLocalStorageParameterivRobustANGLE,
                   GLsizei* length,
                   GLint* params));
 MOCK_METHOD0(GetGraphicsResetStatusARB, GLenum());
-MOCK_METHOD3(GetInteger64i_v, void(GLenum target, GLuint index, GLint64* data));
 MOCK_METHOD5(GetInteger64i_vRobustANGLE,
              void(GLenum target,
                   GLuint index,
@@ -527,7 +483,6 @@ MOCK_METHOD2(GetInteger64v, void(GLenum pname, GLint64* params));
 MOCK_METHOD4(
     GetInteger64vRobustANGLE,
     void(GLenum pname, GLsizei bufSize, GLsizei* length, GLint64* data));
-MOCK_METHOD3(GetIntegeri_v, void(GLenum target, GLuint index, GLint* data));
 MOCK_METHOD5(GetIntegeri_vRobustANGLE,
              void(GLenum target,
                   GLuint index,
@@ -550,28 +505,6 @@ MOCK_METHOD6(GetInternalformativRobustANGLE,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLint* params));
-MOCK_METHOD6(GetInternalformatSampleivNV,
-             void(GLenum target,
-                  GLenum internalformat,
-                  GLsizei samples,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLint* params));
-MOCK_METHOD5(GetMultisamplefvRobustANGLE,
-             void(GLenum pname,
-                  GLuint index,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLfloat* val));
-MOCK_METHOD5(GetObjectLabelKHR,
-             void(GLenum identifier,
-                  GLuint name,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  char* label));
-MOCK_METHOD4(GetObjectPtrLabelKHR,
-             void(void* ptr, GLsizei bufSize, GLsizei* length, char* label));
-MOCK_METHOD2(GetPointervKHR, void(GLenum pname, void** params));
 MOCK_METHOD5(GetProgramBinary,
              void(GLuint program,
                   GLsizei bufSize,
@@ -589,42 +522,11 @@ MOCK_METHOD5(GetProgramivRobustANGLE,
                   GLsizei* length,
                   GLint* params));
 MOCK_METHOD3(GetQueryiv, void(GLenum target, GLenum pname, GLint* params));
-MOCK_METHOD5(GetQueryivRobustANGLE,
-             void(GLenum target,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLint* params));
 MOCK_METHOD3(GetQueryObjecti64v,
              void(GLuint id, GLenum pname, GLint64* params));
-MOCK_METHOD5(GetQueryObjecti64vRobustANGLE,
-             void(GLuint id,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLint64* params));
-MOCK_METHOD3(GetQueryObjectiv, void(GLuint id, GLenum pname, GLint* params));
-MOCK_METHOD5(GetQueryObjectivRobustANGLE,
-             void(GLuint id,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLint* params));
 MOCK_METHOD3(GetQueryObjectui64v,
              void(GLuint id, GLenum pname, GLuint64* params));
-MOCK_METHOD5(GetQueryObjectui64vRobustANGLE,
-             void(GLuint id,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLuint64* params));
 MOCK_METHOD3(GetQueryObjectuiv, void(GLuint id, GLenum pname, GLuint* params));
-MOCK_METHOD5(GetQueryObjectuivRobustANGLE,
-             void(GLuint id,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLuint* params));
 MOCK_METHOD3(GetRenderbufferParameterivEXT,
              void(GLenum target, GLenum pname, GLint* params));
 MOCK_METHOD5(GetRenderbufferParameterivRobustANGLE,
@@ -633,16 +535,12 @@ MOCK_METHOD5(GetRenderbufferParameterivRobustANGLE,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLint* params));
-MOCK_METHOD3(GetSamplerParameterfv,
-             void(GLuint sampler, GLenum pname, GLfloat* params));
 MOCK_METHOD5(GetSamplerParameterfvRobustANGLE,
              void(GLuint sampler,
                   GLenum pname,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLfloat* params));
-MOCK_METHOD3(GetSamplerParameteriv,
-             void(GLuint sampler, GLenum pname, GLint* params));
 MOCK_METHOD5(GetSamplerParameterivRobustANGLE,
              void(GLuint sampler,
                   GLenum pname,
@@ -664,37 +562,8 @@ MOCK_METHOD4(GetShaderPrecisionFormat,
                   GLenum precisiontype,
                   GLint* range,
                   GLint* precision));
-MOCK_METHOD4(
-    GetShaderSource,
-    void(GLuint shader, GLsizei bufsize, GLsizei* length, char* source));
 MOCK_METHOD1(GetString, const GLubyte*(GLenum name));
 MOCK_METHOD2(GetStringi, const GLubyte*(GLenum name, GLuint index));
-MOCK_METHOD5(GetSynciv,
-             void(GLsync sync,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLint* values));
-MOCK_METHOD4(GetTexLevelParameterfvANGLE,
-             void(GLenum target, GLint level, GLenum pname, GLfloat* params));
-MOCK_METHOD6(GetTexLevelParameterfvRobustANGLE,
-             void(GLenum target,
-                  GLint level,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLfloat* params));
-MOCK_METHOD4(GetTexLevelParameterivANGLE,
-             void(GLenum target, GLint level, GLenum pname, GLint* params));
-MOCK_METHOD6(GetTexLevelParameterivRobustANGLE,
-             void(GLenum target,
-                  GLint level,
-                  GLenum pname,
-                  GLsizei bufSize,
-                  GLsizei* length,
-                  GLint* params));
-MOCK_METHOD3(GetTexParameterfv,
-             void(GLenum target, GLenum pname, GLfloat* params));
 MOCK_METHOD5(GetTexParameterfvRobustANGLE,
              void(GLenum target,
                   GLenum pname,
@@ -722,8 +591,6 @@ MOCK_METHOD4(
     void(GLuint shader, GLsizei bufsize, GLsizei* length, char* source));
 MOCK_METHOD2(GetUniformBlockIndex,
              GLuint(GLuint program, const char* uniformBlockName));
-MOCK_METHOD3(GetUniformfv,
-             void(GLuint program, GLint location, GLfloat* params));
 MOCK_METHOD5(GetUniformfvRobustANGLE,
              void(GLuint program,
                   GLint location,
@@ -735,7 +602,6 @@ MOCK_METHOD4(GetUniformIndices,
                   GLsizei uniformCount,
                   const char* const* uniformNames,
                   GLuint* uniformIndices));
-MOCK_METHOD3(GetUniformiv, void(GLuint program, GLint location, GLint* params));
 MOCK_METHOD5(GetUniformivRobustANGLE,
              void(GLuint program,
                   GLint location,
@@ -743,16 +609,12 @@ MOCK_METHOD5(GetUniformivRobustANGLE,
                   GLsizei* length,
                   GLint* params));
 MOCK_METHOD2(GetUniformLocation, GLint(GLuint program, const char* name));
-MOCK_METHOD3(GetUniformuiv,
-             void(GLuint program, GLint location, GLuint* params));
 MOCK_METHOD5(GetUniformuivRobustANGLE,
              void(GLuint program,
                   GLint location,
                   GLsizei bufSize,
                   GLsizei* length,
                   GLuint* params));
-MOCK_METHOD3(GetVertexAttribfv,
-             void(GLuint index, GLenum pname, GLfloat* params));
 MOCK_METHOD5(GetVertexAttribfvRobustANGLE,
              void(GLuint index,
                   GLenum pname,
@@ -790,18 +652,8 @@ MOCK_METHOD5(GetVertexAttribPointervRobustANGLE,
 MOCK_METHOD2(Hint, void(GLenum target, GLenum mode));
 MOCK_METHOD4(ImportMemoryFdEXT,
              void(GLuint memory, GLuint64 size, GLenum handleType, GLint fd));
-MOCK_METHOD4(
-    ImportMemoryWin32HandleEXT,
-    void(GLuint memory, GLuint64 size, GLenum handleType, void* handle));
-MOCK_METHOD4(
-    ImportMemoryZirconHandleANGLE,
-    void(GLuint memory, GLuint64 size, GLenum handleType, GLuint handle));
 MOCK_METHOD3(ImportSemaphoreFdEXT,
              void(GLuint semaphore, GLenum handleType, GLint fd));
-MOCK_METHOD3(ImportSemaphoreWin32HandleEXT,
-             void(GLuint semaphore, GLenum handleType, void* handle));
-MOCK_METHOD3(ImportSemaphoreZirconHandleANGLE,
-             void(GLuint semaphore, GLenum handleType, GLuint handle));
 MOCK_METHOD2(InsertEventMarkerEXT, void(GLsizei length, const char* marker));
 MOCK_METHOD3(InvalidateFramebuffer,
              void(GLenum target,
@@ -815,14 +667,11 @@ MOCK_METHOD7(InvalidateSubFramebuffer,
                   GLint y,
                   GLint width,
                   GLint height));
-MOCK_METHOD1(InvalidateTextureANGLE, void(GLenum target));
 MOCK_METHOD1(IsBuffer, GLboolean(GLuint buffer));
 MOCK_METHOD1(IsEnabled, GLboolean(GLenum cap));
-MOCK_METHOD2(IsEnablediOES, GLboolean(GLenum target, GLuint index));
 MOCK_METHOD1(IsFenceNV, GLboolean(GLuint fence));
 MOCK_METHOD1(IsFramebufferEXT, GLboolean(GLuint framebuffer));
 MOCK_METHOD1(IsProgram, GLboolean(GLuint program));
-MOCK_METHOD1(IsQuery, GLboolean(GLuint query));
 MOCK_METHOD1(IsRenderbufferEXT, GLboolean(GLuint renderbuffer));
 MOCK_METHOD1(IsSampler, GLboolean(GLuint sampler));
 MOCK_METHOD1(IsShader, GLboolean(GLuint shader));
@@ -884,13 +733,10 @@ MOCK_METHOD8(MultiDrawElementsInstancedBaseVertexBaseInstanceANGLE,
 MOCK_METHOD4(
     ObjectLabelKHR,
     void(GLenum identifier, GLuint name, GLsizei length, const char* label));
-MOCK_METHOD3(ObjectPtrLabelKHR,
-             void(void* ptr, GLsizei length, const char* label));
 MOCK_METHOD2(PatchParameteriOES, void(GLenum pname, GLint value));
 MOCK_METHOD0(PauseTransformFeedback, void());
 MOCK_METHOD0(PixelLocalStorageBarrierANGLE, void());
 MOCK_METHOD2(PixelStorei, void(GLenum pname, GLint param));
-MOCK_METHOD2(PointParameteri, void(GLenum pname, GLint param));
 MOCK_METHOD2(PolygonMode, void(GLenum face, GLenum mode));
 MOCK_METHOD2(PolygonModeANGLE, void(GLenum face, GLenum mode));
 MOCK_METHOD2(PolygonOffset, void(GLfloat factor, GLfloat units));
@@ -898,7 +744,6 @@ MOCK_METHOD3(PolygonOffsetClampEXT,
              void(GLfloat factor, GLfloat units, GLfloat clamp));
 MOCK_METHOD0(PopDebugGroupKHR, void());
 MOCK_METHOD0(PopGroupMarkerEXT, void());
-MOCK_METHOD1(PrimitiveRestartIndex, void(GLuint index));
 MOCK_METHOD4(ProgramBinary,
              void(GLuint program,
                   GLenum binaryFormat,
@@ -923,7 +768,6 @@ MOCK_METHOD7(ReadPixels,
                   void* pixels));
 // TODO(zmo): crbug.com/456340
 // glReadPixelsRobustANGLE cannot be mocked because it has 11 args.
-MOCK_METHOD0(ReleaseShaderCompiler, void());
 MOCK_METHOD3(ReleaseTexturesANGLE,
              void(GLuint numTextures, const GLuint* textures, GLenum* layouts));
 MOCK_METHOD4(
@@ -953,26 +797,12 @@ MOCK_METHOD0(ResumeTransformFeedback, void());
 MOCK_METHOD2(SampleCoverage, void(GLclampf value, GLboolean invert));
 MOCK_METHOD3(SamplerParameterf,
              void(GLuint sampler, GLenum pname, GLfloat param));
-MOCK_METHOD3(SamplerParameterfv,
-             void(GLuint sampler, GLenum pname, const GLfloat* params));
-MOCK_METHOD4(
-    SamplerParameterfvRobustANGLE,
-    void(GLuint sampler, GLenum pname, GLsizei bufSize, const GLfloat* param));
 MOCK_METHOD3(SamplerParameteri,
              void(GLuint sampler, GLenum pname, GLint param));
 MOCK_METHOD3(SamplerParameteriv,
              void(GLuint sampler, GLenum pname, const GLint* params));
-MOCK_METHOD4(
-    SamplerParameterivRobustANGLE,
-    void(GLuint sampler, GLenum pname, GLsizei bufSize, const GLint* param));
 MOCK_METHOD4(Scissor, void(GLint x, GLint y, GLsizei width, GLsizei height));
 MOCK_METHOD2(SetFenceNV, void(GLuint fence, GLenum condition));
-MOCK_METHOD5(ShaderBinary,
-             void(GLsizei n,
-                  const GLuint* shaders,
-                  GLenum binaryformat,
-                  const void* binary,
-                  GLsizei length));
 MOCK_METHOD4(ShaderSource,
              void(GLuint shader,
                   GLsizei count,
@@ -1018,15 +848,6 @@ MOCK_METHOD9(TexImage2D,
                   GLenum format,
                   GLenum type,
                   const void* pixels));
-MOCK_METHOD8(TexImage2DExternalANGLE,
-             void(GLenum target,
-                  GLint level,
-                  GLint internalformat,
-                  GLsizei width,
-                  GLsizei height,
-                  GLint border,
-                  GLenum format,
-                  GLenum type));
 MOCK_METHOD10(TexImage2DRobustANGLE,
               void(GLenum target,
                    GLint level,
@@ -1038,31 +859,14 @@ MOCK_METHOD10(TexImage2DRobustANGLE,
                    GLenum type,
                    GLsizei bufSize,
                    const void* pixels));
-MOCK_METHOD10(TexImage3D,
-              void(GLenum target,
-                   GLint level,
-                   GLint internalformat,
-                   GLsizei width,
-                   GLsizei height,
-                   GLsizei depth,
-                   GLint border,
-                   GLenum format,
-                   GLenum type,
-                   const void* pixels));
 // TODO(zmo): crbug.com/456340
 // glTexImage3DRobustANGLE cannot be mocked because it has 11 args.
 MOCK_METHOD3(TexParameterf, void(GLenum target, GLenum pname, GLfloat param));
 MOCK_METHOD3(TexParameterfv,
              void(GLenum target, GLenum pname, const GLfloat* params));
-MOCK_METHOD4(
-    TexParameterfvRobustANGLE,
-    void(GLenum target, GLenum pname, GLsizei bufSize, const GLfloat* params));
 MOCK_METHOD3(TexParameteri, void(GLenum target, GLenum pname, GLint param));
 MOCK_METHOD3(TexParameteriv,
              void(GLenum target, GLenum pname, const GLint* params));
-MOCK_METHOD4(
-    TexParameterivRobustANGLE,
-    void(GLenum target, GLenum pname, GLsizei bufSize, const GLint* params));
 MOCK_METHOD5(TexStorage2DEXT,
              void(GLenum target,
                   GLsizei levels,
@@ -1116,8 +920,6 @@ MOCK_METHOD10(TexSubImage2DRobustANGLE,
                    GLenum type,
                    GLsizei bufSize,
                    const void* pixels));
-// TODO(zmo): crbug.com/456340
-// glTexSubImage3D cannot be mocked because it has 11 args.
 // TODO(zmo): crbug.com/456340
 // glTexSubImage3DRobustANGLE cannot be mocked because it has 12 args.
 MOCK_METHOD4(TransformFeedbackVaryings,

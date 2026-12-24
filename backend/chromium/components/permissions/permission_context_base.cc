@@ -34,9 +34,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/features.h"
-#include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_context_base.h"
 #include "components/permissions/permission_decision.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
@@ -44,7 +41,6 @@
 #include "components/permissions/permission_request.h"
 #include "components/permissions/permission_request_id.h"
 #include "components/permissions/permission_request_manager.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "components/permissions/permissions_client.h"
 #include "components/permissions/request_type.h"
@@ -163,8 +159,6 @@ void PermissionContextBase::RequestPermission(
         static constexpr char kPermissionBlockedKillSwitchReason[] = ".";
         LogPermissionBlockedMessage(rfh, kPermissionBlockedKillSwitchReason,
                                     content_settings_type_);
-        PermissionUmaUtil::RecordPermissionRequestedFromFrame(
-            content_settings_type_, rfh);
         std::move(callback).Run(content::PermissionResult(
             PermissionStatus::DENIED,
             content::PermissionStatusSource::UNSPECIFIED));
@@ -177,8 +171,6 @@ void PermissionContextBase::RequestPermission(
             base::StrCat({kPermissionBlockedRepeatedDismissalsReason,
                           kResetInstructions}),
             content_settings_type_);
-        PermissionUmaUtil::RecordPermissionRequestedFromFrame(
-            content_settings_type_, rfh);
         break;
       case content::PermissionStatusSource::MULTIPLE_IGNORES:
         static constexpr char kPermissionBlockedRepeatedIgnoresReason[] =
@@ -188,8 +180,6 @@ void PermissionContextBase::RequestPermission(
             base::StrCat(
                 {kPermissionBlockedRepeatedIgnoresReason, kResetInstructions}),
             content_settings_type_);
-        PermissionUmaUtil::RecordPermissionRequestedFromFrame(
-            content_settings_type_, rfh);
         break;
       case content::PermissionStatusSource::FEATURE_POLICY:
         static constexpr char kPermissionBlockedPermissionsPolicyReason[] =
@@ -206,8 +196,6 @@ void PermissionContextBase::RequestPermission(
                                     content_settings_type_);
         break;
       case content::PermissionStatusSource::UNSPECIFIED:
-        PermissionUmaUtil::RecordPermissionRequestedFromFrame(
-            content_settings_type_, rfh);
         break;
       case content::PermissionStatusSource::APP_LEVEL_SETTINGS:
         static constexpr char kPermissionBlockedAppLevelSettingsReason[] =
@@ -225,9 +213,6 @@ void PermissionContextBase::RequestPermission(
         break;
     }
 
-    // If we are under embargo, record the embargo reason for which we have
-    // suppressed the prompt.
-    PermissionUmaUtil::RecordEmbargoPromptSuppressionFromSource(result.source);
     bool persist =
         result.source == content::PermissionStatusSource::HEURISTIC_GRANT;
     PermissionDecision allow_decision =
@@ -260,14 +245,8 @@ void PermissionContextBase::RequestPermission(
             .is_final = true});
     return;
   }
-  PermissionUmaUtil::RecordPermissionRequestedFromFrame(content_settings_type_,
-                                                        rfh);
 
   // We are going to show a prompt now.
-  PermissionUmaUtil::PermissionRequested(content_settings_type_);
-  PermissionUmaUtil::RecordEmbargoPromptSuppression(
-      PermissionEmbargoStatus::NOT_EMBARGOED);
-
   DecidePermission(std::move(request_data), std::move(callback));
 }
 
@@ -315,16 +294,6 @@ GURL PermissionContextBase::GetEffectiveEmbedderOrigin(
 content::PermissionResult PermissionContextBase::GetPermissionStatus(
     const PermissionRequestData& request_data,
     content::RenderFrameHost* render_frame_host) const {
-  if (base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
-      request_data.IsEligibleForHeuristicAutoGrant() &&
-      PermissionsClient::Get()
-          ->GetPermissionActionsHistory(browser_context_)
-          ->CheckHeuristicallyAutoGranted(request_data.requesting_origin,
-                                          content_settings_type_)) {
-    return content::PermissionResult(
-        PermissionStatus::GRANTED,
-        content::PermissionStatusSource::HEURISTIC_GRANT);
-  }
   return GetPermissionStatus(*request_data.resolver, render_frame_host,
                              request_data.requesting_origin,
                              request_data.embedding_origin);
@@ -341,14 +310,11 @@ content::PermissionResult PermissionContextBase::GetPermissionStatus(
         PermissionStatus::DENIED, content::PermissionStatusSource::KILL_SWITCH);
   }
 
-  if (base::FeatureList::IsEnabled(features::kGlicActorPermissionsAutoReject) &&
-      render_frame_host) {
+  if (render_frame_host) {
     content::WebContents* web_contents =
         content::WebContents::FromRenderFrameHost(render_frame_host);
     bool is_actor_operating =
         PermissionsClient::Get()->IsActorOperatingOnWebContents(web_contents);
-    PermissionUmaUtil::RecordPermissionAutoRejectForActor(
-        content_settings_type_, is_actor_operating);
     if (is_actor_operating) {
       return content::PermissionResult(
           PermissionStatus::DENIED,
@@ -703,10 +669,6 @@ void PermissionContextBase::NotifyPermissionSet(
         request_data,
         decision.overall_decision == PermissionDecision::kAllow ||
             decision.overall_decision == PermissionDecision::kAllowThisTime);
-    if (rfh && decision.overall_decision == PermissionDecision::kAllow) {
-      PermissionUmaUtil::RecordPermissionsUsageSourceAndPolicyConfiguration(
-          content_settings_type_, rfh);
-    }
   }
 
   auto request = pending_requests_.find(request_data.id.ToString());
@@ -775,11 +737,6 @@ void PermissionContextBase::UpdateSetting(
     constraints.set_track_last_visit_for_autoexpiration(true);
   }
 
-  if (is_one_time) {
-    if (content_settings::ShouldTypeExpireActively(content_settings_type())) {
-      constraints.set_lifetime(kOneTimePermissionMaximumLifetime);
-    }
-  }
   PermissionsClient::Get()
       ->GetSettingsMap(browser_context())
       ->SetPermissionSettingDefaultScope(

@@ -15,11 +15,6 @@
 
 namespace gl {
 
-namespace {
-bool g_check_egl_fence_before_wait = false;
-bool g_flush_before_create_fence = false;
-}  // namespace
-
 GLFenceEGL::GLFenceEGL() = default;
 
 // static
@@ -49,22 +44,10 @@ std::unique_ptr<GLFenceEGL> GLFenceEGL::Create(EGLenum type, EGLint* attribs) {
   return fence;
 }
 
-// static
-void GLFenceEGL::CheckEGLFenceBeforeWait() {
-  g_check_egl_fence_before_wait = true;
-}
-
-// static
-void GLFenceEGL::FlushBeforeCreateFence() {
-  g_flush_before_create_fence = true;
-}
-
 bool GLFenceEGL::InitializeInternal(EGLenum type, EGLint* attribs) {
   sync_ = EGL_NO_SYNC_KHR;
   display_ = eglGetCurrentDisplay();
   if (display_ != EGL_NO_DISPLAY) {
-    if (g_flush_before_create_fence)
-      glFlush();
     sync_ = eglCreateSyncKHR(display_, type, attribs);
     glFlush();
   }
@@ -107,15 +90,7 @@ void GLFenceEGL::ServerWait() {
   }
   EGLint flags = 0;
 
-  bool completed = false;
-  if (g_check_egl_fence_before_wait) {
-    // The i965 driver ends up doing a bunch of flushing if an already
-    // signalled fence is waited on. This causes performance to suffer.
-    // Check whether the fence is signalled before waiting.
-    completed = HasCompleted();
-  }
-
-  if (!completed && eglWaitSyncKHR(display_, sync_, flags) == EGL_FALSE) {
+  if (eglWaitSyncKHR(display_, sync_, flags) == EGL_FALSE) {
     NOTREACHED() << "Failed to wait for EGLSync. error:"
                  << ui::GetLastEGLErrorString();
   }

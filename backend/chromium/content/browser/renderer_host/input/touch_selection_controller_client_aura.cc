@@ -29,7 +29,6 @@
 #include "ui/strings/grit/ui_strings.h"
 #include "ui/touch_selection/touch_editing_controller.h"
 #include "ui/touch_selection/touch_handle_drawable_aura.h"
-#include "ui/touch_selection/touch_selection_magnifier_aura.h"
 #include "ui/touch_selection/touch_selection_menu_runner.h"
 
 namespace content {
@@ -155,29 +154,6 @@ bool TouchSelectionControllerClientAura::HandleContextMenu(
     return true;
   }
 
-  if (::features::IsTouchTextEditingRedesignEnabled() &&
-      params.source_type == ui::mojom::MenuSourceType::kTouch &&
-      params.is_editable && params.selection_text.empty()) {
-    if (IsQuickMenuAvailable()) {
-      // The selection controller might have been reset between the last
-      // selection bound update and the current context menu event (e.g. if
-      // handles were hidden because the mouse moved). In this case, re-notify
-      // the selection controller of the most recently used selection bounds and
-      // show the handles and menu at these bounds.
-      if (rwhva_->selection_controller()->active_status() ==
-          ui::TouchSelectionController::ActiveStatus::kInactive) {
-        rwhva_->selection_controller()->OnSelectionBoundsChanged(
-            manager_selection_start_, manager_selection_end_);
-      }
-      quick_menu_requested_ = !quick_menu_requested_;
-    } else {
-      rwhva_->selection_controller()->HideAndDisallowShowingAutomatically();
-      quick_menu_requested_ = false;
-    }
-    UpdateQuickMenu();
-    return true;
-  }
-
   const bool from_touch =
       params.source_type == ui::mojom::MenuSourceType::kLongPress ||
       params.source_type == ui::mojom::MenuSourceType::kLongTap ||
@@ -194,7 +170,6 @@ void TouchSelectionControllerClientAura::DidStopFlinging() {
 }
 
 void TouchSelectionControllerClientAura::OnSwipeToMoveCursorBegin() {
-  GetTouchSelectionController()->OnSwipeToMoveCursorBegin();
   OnSelectionEvent(ui::INSERTION_HANDLE_DRAG_STARTED);
 }
 
@@ -277,14 +252,6 @@ void TouchSelectionControllerClientAura::ShowQuickMenu() {
   if (!ui::TouchSelectionMenuRunner::GetInstance())
     return;
 
-  // Don't show the menu if the selection bounds are zero, since this usually
-  // means that touch selection is not active or that there is no cursor or
-  // selection.
-  if (::features::IsTouchTextEditingRedesignEnabled() &&
-      rwhva_->selection_controller()->GetRectBetweenBounds() == gfx::RectF()) {
-    return;
-  }
-
   gfx::Rect anchor_rect = gfx::ToRoundedRect(
       rwhva_->selection_controller()->GetVisibleRectBetweenBounds());
 
@@ -327,38 +294,6 @@ void TouchSelectionControllerClientAura::UpdateQuickMenu() {
     else
       quick_menu_timer_.Reset();
   }
-}
-
-void TouchSelectionControllerClientAura::ShowMagnifier() {
-  if (!::features::IsTouchTextEditingRedesignEnabled()) {
-    return;
-  }
-
-  aura::Window* context = rwhva_->GetNativeView();
-  aura::Window* root_window = context->GetRootWindow();
-  DCHECK(root_window);
-
-  if (!touch_selection_magnifier_) {
-    touch_selection_magnifier_ =
-        std::make_unique<ui::TouchSelectionMagnifierAura>();
-  }
-
-  DCHECK_NE(GetTouchSelectionController()->active_status(),
-            ui::TouchSelectionController::ActiveStatus::kInactive);
-  const gfx::SelectionBound& focus_bound_in_context =
-      GetTouchSelectionController()->GetFocusBound();
-
-  // Convert focus bound to root window coordinates.
-  gfx::Point focus_start = focus_bound_in_context.edge_start_rounded();
-  gfx::Point focus_end = focus_bound_in_context.edge_end_rounded();
-  aura::Window::ConvertPointToTarget(context, root_window, &focus_start);
-  aura::Window::ConvertPointToTarget(context, root_window, &focus_end);
-  touch_selection_magnifier_->ShowFocusBound(root_window->layer(), focus_start,
-                                             focus_end);
-}
-
-void TouchSelectionControllerClientAura::HideMagnifier() {
-  touch_selection_magnifier_ = nullptr;
 }
 
 bool TouchSelectionControllerClientAura::SupportsAnimation() const {
@@ -448,14 +383,10 @@ void TouchSelectionControllerClientAura::OnSelectionEvent(
     case ui::INSERTION_HANDLE_DRAG_STOPPED:
       handle_drag_in_progress_ = false;
       UpdateQuickMenu();
-      HideMagnifier();
       break;
     case ui::SELECTION_HANDLES_MOVED:
     case ui::INSERTION_HANDLE_MOVED:
       UpdateQuickMenu();
-      if (handle_drag_in_progress_) {
-        ShowMagnifier();
-      }
       break;
     case ui::INSERTION_HANDLE_TAPPED:
       quick_menu_requested_ = !quick_menu_requested_;

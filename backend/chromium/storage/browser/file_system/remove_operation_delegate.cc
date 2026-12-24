@@ -35,8 +35,7 @@ void RemoveOperationDelegate::RunRecursively() {
   DCHECK(!did_run_);
   did_run_ = true;
 #endif
-  StartRecursiveOperation(url_, FileSystemOperation::ERROR_BEHAVIOR_ABORT,
-                          std::move(callback_));
+  StartRecursiveOperation(url_, std::move(callback_));
 }
 
 void RemoveOperationDelegate::ProcessFile(const FileSystemURL& url,

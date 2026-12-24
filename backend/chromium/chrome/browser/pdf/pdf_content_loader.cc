@@ -9,19 +9,15 @@
 #include <utility>
 
 #include "base/check_op.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "base/no_destructor.h"
-#include "chrome/browser/pdf/pdf_pref_names.h"
 #include "chrome/browser/pdf/pdf_stream.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
-#include "chrome/browser/profiles/profile.h"
 #include "chrome/grit/pdf_resources.h"
 #include "components/pdf/browser/plugin_response_writer.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
-#include "components/prefs/pref_service.h"
 #include "content/public/browser/document_user_data.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
@@ -30,7 +26,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/net_errors.h"
-#include "pdf/pdf_features.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
@@ -39,23 +34,6 @@
 
 namespace pdf {
 namespace {
-
-// Determines whether the PDF viewer should allow XFA forms based on the build
-// flag, users' choice, the enterprise policy and the finch experiment. The
-// priority hierarchy is: enterprise policy > user choice > finch experiment.
-bool ShouldEnableXfaForms(content::WebContents* contents) {
-  CHECK(contents);
-  const PrefService* prefs =
-      Profile::FromBrowserContext(contents->GetBrowserContext())->GetPrefs();
-
-  // When the enterprise policy is set.
-  if (prefs->IsManagedPreference(prefs::kPdfXfaFormsEnabled)) {
-    return prefs->GetBoolean(prefs::kPdfXfaFormsEnabled);
-  }
-
-  //  When the enterprise policy is not set, use finch/feature flag choice.
-  return base::FeatureList::IsEnabled(chrome_pdf::features::kPdfXfaSupport);
-}
 
 // A viewer may authorize exactly one child node to load the wrapper. Leave
 // the reservation on that viewer document after consumption to reject replay.
@@ -114,7 +92,6 @@ std::optional<PluginResponseInfo> TakeResponse(
   info.background_color = GetPdfBackgroundColor();
   info.full_frame = !stream->embedded();
   info.allow_javascript = *stream->allow_javascript();
-  info.allow_xfa_forms = ShouldEnableXfaForms(contents);
   info.coep_header = stream->coep_header();
 
   static const base::NoDestructor<std::string> injected_script(

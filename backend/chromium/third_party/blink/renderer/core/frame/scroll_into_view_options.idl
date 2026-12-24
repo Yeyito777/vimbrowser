@@ -4,5 +4,5 @@ enum ScrollContainer { "all", "nearest" };
 dictionary ScrollIntoViewOptions : ScrollOptions {
     ScrollLogicalPosition block = "start";
     [ImplementedAs=inlinePosition] ScrollLogicalPosition inline = "nearest";
-    [RuntimeEnabled=ScrollIntoViewNearest] ScrollContainer container = "all";
+    ScrollContainer container = "all";
 };

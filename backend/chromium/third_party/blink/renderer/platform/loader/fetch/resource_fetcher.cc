@@ -193,14 +193,7 @@ bool ShouldResourceBeAddedToMemoryCache(const FetchParameters& params,
   return IsMainThread() &&
          params.GetResourceRequest().HttpMethod() == http_names::kGET &&
          params.Options().data_buffering_policy != kDoNotBufferData &&
-         !IsRawResource(*resource) &&
-         // Always create a new resource for SVG resource documents since they
-         // are tied to the requesting document. There's a document-scoped cache
-         // in-front of the ResourceFetcher that will handle reuse (see
-         // SVGResourceDocumentContent::Fetch()).
-         (resource->GetType() != ResourceType::kSVGDocument ||
-          RuntimeEnabledFeatures::
-              SvgPartitionSVGDocumentResourcesInMemoryCacheEnabled());
+         !IsRawResource(*resource);
 }
 
 bool ShouldResourceBeKeptStrongReferenceByType(
@@ -1237,14 +1230,12 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
   bool is_preloaded_response_candidate_present = false;
   bool is_stale_revalidation = params.IsStaleRevalidation();
 
-  if (RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled()) {
-    resource_request.SetCanChangeUrl(false);
-    if (!is_stale_revalidation && !archive_) {
-      preloads_list_iterator =
-          preloads_.find(PreloadKey(params.Url(), resource_type));
-      is_preloaded_response_candidate_present =
-          preloads_list_iterator != preloads_.end();
-    }
+  resource_request.SetCanChangeUrl(false);
+  if (!is_stale_revalidation && !archive_) {
+    preloads_list_iterator =
+        preloads_.find(PreloadKey(params.Url(), resource_type));
+    is_preloaded_response_candidate_present =
+        preloads_list_iterator != preloads_.end();
   }
 
   Resource* resource = nullptr;
@@ -1281,10 +1272,7 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
 
   if (!is_stale_revalidation && !resource) {
     if (!prepare_helper.WasUpgradeForLoaderCalled() &&
-        (is_preloaded_response_candidate_present ||
-         (!RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled() &&
-          preloads_.find(PreloadKey(params.Url(), resource_type)) !=
-              preloads_.end()))) {
+        is_preloaded_response_candidate_present) {
       prepare_helper.UpgradeForLoaderIfNecessary(pauser);
     }
     resource = MatchPreload(params, resource_type, preloads_list_iterator);
@@ -1434,8 +1422,8 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
   }
 
   if (policy != RevalidationPolicy::kUse ||
-      (RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled() && is_data_url &&
-       defer_policy != DeferPolicy::kDefer && params.IsLinkPreload())) {
+      (is_data_url && defer_policy != DeferPolicy::kDefer &&
+       params.IsLinkPreload())) {
     // If `resource` needs to be loaded, or is a data URL preloaded via a link
     // element, store it in the preloads list.
     // Note: params.IsLinkPreload() indicates that this request was initiated
@@ -1660,9 +1648,6 @@ Resource* ResourceFetcher::MatchPreload(
   // account the DOMWrapperWorld corresponding to the resource. This is because
   // we probably don't want to share preloaded resources across different
   // DOMWrapperWorlds to ensure predicatable behavior for preloads.
-  if (!RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled()) {
-    it = preloads_.find(PreloadKey(params.Url(), type));
-  }
   if (it == preloads_.end()) {
     return nullptr;
   }
@@ -2080,23 +2065,7 @@ void ResourceFetcher::ReloadImagesIfNotDeferred() {
 void ResourceFetcher::PopulateResourceRequestPermissionsPolicy(
     network::ResourceRequest* request) {
   // TODO(crbug.com/382291442): Remove feature guarding once launched.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest)) {
-    return;
-  }
-
-  if (Context().GetPermissionsPolicy()) {
-    request->permissions_policy = *Context().GetPermissionsPolicy();
-  } else {
-    // If the context has no permissions policy (e.g. because it's a worker that
-    // doesn't support permissions policies), set a conservative, all-blocking
-    // permissions policy on the request.
-    // TODO(https://crbug.com/406525486): Once workers support permissions
-    // policies, this might be removed.
-    request->permissions_policy =
-        *network::PermissionsPolicy::CreateFromParsedPolicy(
-            {}, url::Origin::Create(request->url));
-  }
+  return;
 }
 
 FetchContext& ResourceFetcher::Context() const {
@@ -2681,12 +2650,9 @@ String ResourceFetcher::GetCacheIdentifier(const KURL& url,
 String ResourceFetcher::GetCacheIdentifier(ResourceType type,
                                            const KURL& url,
                                            bool skip_service_worker) const {
-  // For SVG resource documents, use the SVG-specific cache identifier when the
-  // feature is enabled and a cache identifier is available from the fetch
-  // context.
-  if (RuntimeEnabledFeatures::
-          SvgPartitionSVGDocumentResourcesInMemoryCacheEnabled() &&
-      type == ResourceType::kSVGDocument) {
+  // For SVG resource documents, use the SVG-specific cache identifier of the
+  // fetch context.
+  if (type == ResourceType::kSVGDocument) {
     String svg_cache_identifier = context_->GetSVGCacheIdentifier();
     DCHECK(!svg_cache_identifier.empty());
     return svg_cache_identifier;

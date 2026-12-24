@@ -40,11 +40,7 @@ class COMPONENT_EXPORT(NETWORK_CPP_BASE) TransferableSocket {
   // the `socket` handle.
   // On Windows, a `destination_process` must be supplied which must match the
   // process that the TransferableSocket will be transmitted to using IPC.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   explicit TransferableSocket(net::SocketDescriptor socket);
-#else
-#error "Unsupported Platform"
-#endif
 
   TransferableSocket(TransferableSocket&& other);
   TransferableSocket& operator=(TransferableSocket&& other);
@@ -59,12 +55,8 @@ class COMPONENT_EXPORT(NETWORK_CPP_BASE) TransferableSocket {
  private:
   friend struct mojo::StructTraits<network::mojom::TransferableSocketDataView,
                                    network::TransferableSocket>;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   explicit TransferableSocket(mojo::PlatformHandle socket);
   mojo::PlatformHandle socket_;
-#else
-#error "Unsupported platform"
-#endif  // BUILDFLAG(IS_WIN)
 
 #if DCHECK_IS_ON()
   bool has_been_transferred_ = false;

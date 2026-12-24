@@ -29,9 +29,5 @@ export function getHtml(this: ViewerPdfSidenavElement) {
   <viewer-document-outline id="outline"
       ?hidden="${this.hideOutlineView_()}" .bookmarks="${this.bookmarks}">
   </viewer-document-outline>
-  <viewer-attachment-bar id="attachment-bar"
-      ?hidden="${this.hideAttachmentView_()}"
-      .attachments="${this.attachments}">
-  </viewer-attachment-bar>
 </div>`;
 }

@@ -17,7 +17,6 @@
 #include "media/base/cross_origin_data_source.h"
 #include "media/base/data_source.h"
 #include "media/base/ranges.h"
-#include "media/base/tuneable.h"
 #include "third_party/blink/renderer/platform/media/url_index.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -265,12 +264,10 @@ class PLATFORM_EXPORT MultiBufferDataSource
   DownloadingCB downloading_cb_;
 
   // Preload this many seconds of data by default.
-  media::Tuneable<int> preload_seconds_ = {"SrcMediaMultiBufferPreloadSeconds",
-                                           0, 10, 60};
+  static constexpr int kPreloadSeconds = 10;
 
   // Keep this many seconds of data for going back by default.
-  media::Tuneable<int> keep_after_playback_seconds_ = {
-      "SrcMediaMultiBufferKeepAfterPlaybackSeconds", 0, 2, 60};
+  static constexpr int kKeepAfterPlaybackSeconds = 2;
 
   // Disallow rebinding WeakReference ownership to a different thread by keeping
   // a persistent reference. This avoids problems with the thread-safety of

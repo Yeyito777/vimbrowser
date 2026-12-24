@@ -26,24 +26,17 @@
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-#include "services/audio/loopback_reference_manager.h"
 #include "services/audio/output_device_mixer.h"
+#endif
+
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
+#include "services/audio/loopback_reference_manager.h"
 #endif
 
 namespace audio {
 
 namespace {
-#if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-std::unique_ptr<OutputDeviceMixerManager> MaybeCreateOutputDeviceMixerManager(
-    media::AudioManager* audio_manager) {
-  if (!media::IsChromeWideEchoCancellationEnabled()) {
-    return nullptr;
-  }
-
-  return std::make_unique<OutputDeviceMixerManager>(
-      audio_manager, base::BindRepeating(&OutputDeviceMixer::Create));
-}
-
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
 std::unique_ptr<LoopbackReferenceManager> MaybeCreateLoopbackReferenceManager(
     media::AudioManager* audio_manager) {
   if (!media::IsSystemLoopbackAsAecReferenceEnabled()) {
@@ -52,7 +45,7 @@ std::unique_ptr<LoopbackReferenceManager> MaybeCreateLoopbackReferenceManager(
 
   return std::make_unique<LoopbackReferenceManager>(audio_manager);
 }
-#endif  // BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
+#endif  // BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
 
 // Ideally, this would be based on the incoming audio's buffer durations.
 // However, we might deal with multiple streams, with multiple buffer durations.
@@ -69,7 +62,11 @@ StreamFactory::StreamFactory(
       aecdump_recording_manager_(aecdump_recording_manager),
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
       output_device_mixer_manager_(
-          MaybeCreateOutputDeviceMixerManager(audio_manager)),
+          std::make_unique<OutputDeviceMixerManager>(
+              audio_manager,
+              base::BindRepeating(&OutputDeviceMixer::Create))),
+#endif
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
       loopback_reference_manager_(
           MaybeCreateLoopbackReferenceManager(audio_manager)),
 #endif
@@ -356,15 +353,7 @@ void StreamFactory::CreateOutputStreamInternal(
   // TODO(crbug.com/1336055): Determine if this condition should instead be
   // ENABLE_CAST_RECEIVER && !IS_FUCHSIA.
   const std::string device_id_or_group_id =
-#if BUILDFLAG(IS_CASTOS) || BUILDFLAG(IS_CAST_ANDROID)
-      (::media::AudioDeviceDescription::IsCommunicationsDevice(
-           output_device_id) ||
-       group_id.is_empty())
-          ? output_device_id
-          : group_id.ToString();
-#else
       output_device_id;
-#endif
 
 #if !BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
   // This is forbidden by IPC validation.
@@ -377,11 +366,9 @@ void StreamFactory::CreateOutputStreamInternal(
       managed_device_output_stream_create_callback;
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-  if (output_device_mixer_manager_) {
-    managed_device_output_stream_create_callback = base::BindRepeating(
-        &OutputDeviceMixerManager::MakeOutputStream,
-        base::Unretained(output_device_mixer_manager_.get()));
-  }
+  managed_device_output_stream_create_callback = base::BindRepeating(
+      &OutputDeviceMixerManager::MakeOutputStream,
+      base::Unretained(output_device_mixer_manager_.get()));
 #endif
 
   output_streams_.insert(std::make_unique<OutputStream>(
@@ -407,6 +394,7 @@ StreamFactory::GetNewReferenceSignalProvider(
     return nullptr;
   }
   if (processing_config->settings.use_loopback_aec_reference) {
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
     CHECK(loopback_reference_manager_);
     if (audio_log) {
       audio_log->OnLogMessage(
@@ -414,16 +402,16 @@ StreamFactory::GetNewReferenceSignalProvider(
           "LoopbackReferenceManager");
     }
     return loopback_reference_manager_->GetReferenceSignalProvider();
+#else
+    NOTREACHED();
+#endif
   }
-  if (output_device_mixer_manager_) {
-    if (audio_log) {
-      audio_log->OnLogMessage(
-          "SF::GetNewReferenceSignalProvider: using "
-          "OutputDeviceMixerManager");
-    }
-    return output_device_mixer_manager_->GetReferenceSignalProvider();
+  if (audio_log) {
+    audio_log->OnLogMessage(
+        "SF::GetNewReferenceSignalProvider: using "
+        "OutputDeviceMixerManager");
   }
-  return nullptr;
+  return output_device_mixer_manager_->GetReferenceSignalProvider();
 }
 #endif
 

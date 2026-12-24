@@ -250,10 +250,6 @@ const char kEnableBookmarkUndo[] = "enable-bookmark-undo";
 // Proxy component within the service process.
 const char kEnableCloudPrintProxy[] = "enable-cloud-print-proxy";
 
-
-// Enables the experimental GreenDev UI in DevTools.
-const char kEnableDevToolsGreenDevUi[] = "devtools-greendev-ui";
-
 // Enables the network-related benchmarking extensions.
 const char kEnableNetBenchmarking[] = "enable-net-benchmarking";
 

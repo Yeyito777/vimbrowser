@@ -29,9 +29,7 @@ bool ListItemOrdinal::IsListOwner(const Node& node) {
   bool is_list_owner_element = IsA<HTMLUListElement>(node) ||
                                IsA<HTMLOListElement>(node) ||
                                IsA<HTMLMenuElement>(node);
-  return (is_list_owner_element &&
-          (!RuntimeEnabledFeatures::ListOwnerMustHaveCSSBoxEnabled() ||
-           node.GetLayoutObject())) ||
+  return (is_list_owner_element && node.GetLayoutObject()) ||
          HasStyleContainment(node);
 }
 

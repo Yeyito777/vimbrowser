@@ -11,7 +11,6 @@
 #include "net/log/net_log_values.h"
 #include "net/quic/address_utils.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_protocol.h"
-#include "net/third_party/quiche/src/quiche/quic/core/quic_socket_address_coder.h"
 #include "third_party/boringssl/src/include/openssl/ssl.h"
 
 namespace net {
@@ -139,16 +138,6 @@ base::DictValue NetLogQuicAckFrameParams(const quic::QuicAckFrame* frame) {
     smallest_observed = frame->largest_acked;
   }
 
-  base::ListValue received;
-  for (const auto& packet_time : frame->received_packet_times) {
-    received.Append(
-        base::DictValue()
-            .Set("packet_number",
-                 NetLogNumberValue(packet_time.first.ToUint64()))
-            .Set("received",
-                 NetLogNumberValue(packet_time.second.ToDebuggingValue())));
-  }
-
   base::DictValue rv;
   rv.Set("largest_observed",
          NetLogNumberValue(frame->largest_acked.ToUint64()));
@@ -156,7 +145,6 @@ base::DictValue NetLogQuicAckFrameParams(const quic::QuicAckFrame* frame) {
          NetLogNumberValue(frame->ack_delay_time.ToMicroseconds()));
   rv.Set("smallest_observed", NetLogNumberValue(smallest_observed.ToUint64()));
   rv.Set("missing_packets", std::move(missing));
-  rv.Set("received_packet_times", std::move(received));
   if (frame->ecn_counters.has_value()) {
     rv.Set("ECT0", NetLogNumberValue(frame->ecn_counters->ect0));
     rv.Set("ECT1", NetLogNumberValue(frame->ecn_counters->ect1));
@@ -214,20 +202,6 @@ base::DictValue NetLogQuicBlockedFrameParams(
   return base::DictValue().Set("stream_id", static_cast<int>(frame.stream_id));
 }
 
-base::DictValue NetLogQuicGoAwayFrameParams(
-    const quic::QuicGoAwayFrame* frame) {
-  return base::DictValue()
-      .Set("quic_error", static_cast<int>(frame->error_code))
-      .Set("last_good_stream_id", static_cast<int>(frame->last_good_stream_id))
-      .Set("reason_phrase", frame->reason_phrase);
-}
-
-base::DictValue NetLogQuicStopWaitingFrameParams(
-    const quic::QuicStopWaitingFrame* frame) {
-  return base::DictValue().Set(
-      "least_unacked", NetLogNumberValue(frame->least_unacked.ToUint64()));
-}
-
 base::DictValue NetLogQuicVersionNegotiationPacketParams(
     const quic::QuicVersionNegotiationPacket* packet) {
   base::ListValue versions;
@@ -239,12 +213,6 @@ base::DictValue NetLogQuicVersionNegotiationPacketParams(
 
 base::DictValue NetLogQuicPathData(const quic::QuicPathFrameBuffer& buffer) {
   return base::DictValue().Set("data", NetLogBinaryValue(buffer));
-}
-
-base::DictValue NetLogQuicCryptoHandshakeMessageParams(
-    const quic::CryptoHandshakeMessage* message) {
-  return base::DictValue().Set("quic_crypto_handshake_message",
-                               message->DebugString());
 }
 
 base::DictValue NetLogQuicTransportParametersParams(
@@ -392,11 +360,6 @@ void QuicEventLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
                 frame.connection_close_frame);
           });
       break;
-    case quic::GOAWAY_FRAME:
-      net_log_.AddEvent(NetLogEventType::QUIC_SESSION_GOAWAY_FRAME_SENT, [&] {
-        return NetLogQuicGoAwayFrameParams(frame.goaway_frame);
-      });
-      break;
     case quic::WINDOW_UPDATE_FRAME:
       net_log_.AddEvent(
           NetLogEventType::QUIC_SESSION_WINDOW_UPDATE_FRAME_SENT, [&] {
@@ -408,26 +371,9 @@ void QuicEventLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
         return NetLogQuicBlockedFrameParams(frame.blocked_frame);
       });
       break;
-    case quic::STOP_WAITING_FRAME:
-      net_log_.AddEvent(
-          NetLogEventType::QUIC_SESSION_STOP_WAITING_FRAME_SENT, [&] {
-            return NetLogQuicStopWaitingFrameParams(&frame.stop_waiting_frame);
-          });
-      break;
     case quic::PING_FRAME:
       // PingFrame has no contents to log, so just record that it was sent.
       net_log_.AddEvent(NetLogEventType::QUIC_SESSION_PING_FRAME_SENT);
-      break;
-    case quic::MTU_DISCOVERY_FRAME:
-      // MtuDiscoveryFrame is PingFrame on wire, it does not have any payload.
-      net_log_.AddEvent(NetLogEventType::QUIC_SESSION_MTU_DISCOVERY_FRAME_SENT);
-      break;
-    case quic::NEW_CONNECTION_ID_FRAME:
-      net_log_.AddEvent(
-          NetLogEventType::QUIC_SESSION_NEW_CONNECTION_ID_FRAME_SENT, [&] {
-            return NetLogQuicNewConnectionIdFrameParams(
-                frame.new_connection_id_frame);
-          });
       break;
     case quic::MAX_STREAMS_FRAME:
       net_log_.AddEvent(
@@ -470,11 +416,6 @@ void QuicEventLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
         return NetLogQuicCryptoFrameParams(frame.crypto_frame,
                                            /*has_buffer = */ false);
       });
-      break;
-    case quic::NEW_TOKEN_FRAME:
-      net_log_.AddEvent(
-          NetLogEventType::QUIC_SESSION_NEW_TOKEN_FRAME_SENT,
-          [&] { return NetLogQuicNewTokenFrameParams(frame.new_token_frame); });
       break;
     case quic::RETIRE_CONNECTION_ID_FRAME:
       net_log_.AddEvent(
@@ -660,11 +601,6 @@ void QuicEventLogger::OnBlockedFrame(const quic::QuicBlockedFrame& frame) {
                     [&] { return NetLogQuicBlockedFrameParams(frame); });
 }
 
-void QuicEventLogger::OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) {
-  net_log_.AddEvent(NetLogEventType::QUIC_SESSION_GOAWAY_FRAME_RECEIVED,
-                    [&] { return NetLogQuicGoAwayFrameParams(&frame); });
-}
-
 void QuicEventLogger::OnPingFrame(
     const quic::QuicPingFrame& frame,
     quic::QuicTime::Delta /*ping_received_delay*/) {
@@ -722,30 +658,6 @@ void QuicEventLogger::OnVersionNegotiationPacket(
   net_log_.AddEvent(
       NetLogEventType::QUIC_SESSION_VERSION_NEGOTIATION_PACKET_RECEIVED,
       [&] { return NetLogQuicVersionNegotiationPacketParams(&packet); });
-}
-
-void QuicEventLogger::OnCryptoHandshakeMessageReceived(
-    const quic::CryptoHandshakeMessage& message) {
-  if (message.tag() == quic::kSHLO) {
-    std::string_view address;
-    quic::QuicSocketAddressCoder decoder;
-    if (message.GetStringPiece(quic::kCADR, &address) &&
-        decoder.Decode(address.data(), address.size())) {
-      local_address_from_shlo_ =
-          IPEndPoint(ToIPAddress(decoder.ip()), decoder.port());
-    }
-  }
-
-  net_log_.AddEvent(
-      NetLogEventType::QUIC_SESSION_CRYPTO_HANDSHAKE_MESSAGE_RECEIVED,
-      [&] { return NetLogQuicCryptoHandshakeMessageParams(&message); });
-}
-
-void QuicEventLogger::OnCryptoHandshakeMessageSent(
-    const quic::CryptoHandshakeMessage& message) {
-  net_log_.AddEvent(
-      NetLogEventType::QUIC_SESSION_CRYPTO_HANDSHAKE_MESSAGE_SENT,
-      [&] { return NetLogQuicCryptoHandshakeMessageParams(&message); });
 }
 
 void QuicEventLogger::OnConnectionClosed(

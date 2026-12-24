@@ -8,7 +8,6 @@
 
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_pageimagecache.h"
 #include "core/fpdfapi/page/cpdf_pageobject.h"
 #include "core/fpdfapi/page/cpdf_pageobjectholder.h"
@@ -34,26 +33,6 @@ CPDF_RenderContext::CPDF_RenderContext(
 
 CPDF_RenderContext::~CPDF_RenderContext() = default;
 
-void CPDF_RenderContext::GetBackgroundToDevice(
-    CFX_RenderDevice* device,
-    const CPDF_PageObject* object,
-    const CPDF_RenderOptions* options,
-    const CFX_Matrix& matrix) {
-  device->FillRect(FX_RECT(0, 0, device->GetWidth(), device->GetHeight()),
-                   0xffffffff);
-  Render(device, object, options, &matrix);
-}
-
-#if BUILDFLAG(IS_WIN)
-void CPDF_RenderContext::GetBackgroundToBitmap(RetainPtr<CFX_DIBitmap> bitmap,
-                                               const CPDF_PageObject* object,
-                                               const CFX_Matrix& matrix) {
-  CFX_DefaultRenderDevice device;
-  device.Attach(std::move(bitmap));
-  GetBackgroundToDevice(&device, object, /*options=*/nullptr, matrix);
-}
-#endif
-
 void CPDF_RenderContext::AppendLayer(CPDF_PageObjectHolder* pObjectHolder,
                                      const CFX_Matrix& mtObject2Device) {
   layers_.emplace_back(pObjectHolder, mtObject2Device);
@@ -78,10 +57,6 @@ void CPDF_RenderContext::Render(CFX_RenderDevice* pDevice,
     }
     status.Initialize(nullptr, nullptr);
     status.RenderObjectList(layer.GetObjectHolder(), final_matrix);
-    if (status.GetRenderOptions().GetOptions().bLimitedImageCache) {
-      page_cache_->CacheOptimization(
-          status.GetRenderOptions().GetCacheSizeLimit());
-    }
     if (status.IsStopped()) {
       break;
     }

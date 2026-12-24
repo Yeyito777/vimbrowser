@@ -170,10 +170,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
     syncs_id_map_.erase(client_id);
   }
 
-  bool use_passthrough_cmd_decoder() const {
-    return use_passthrough_cmd_decoder_;
-  }
-
   PassthroughResources* passthrough_resources() const {
     return passthrough_resources_.get();
   }
@@ -196,8 +192,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   // than refer to the one passed in to the constructor.
   const GpuPreferences gpu_preferences_;
   scoped_refptr<MemoryTracker> memory_tracker_;
-
-  bool enforce_gl_minimums_;
 
   uint32_t max_vertex_attribs_;
   uint32_t max_texture_units_;
@@ -228,7 +222,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   // Mappings from client side IDs to service side IDs.
   std::unordered_map<GLuint, GLsync> syncs_id_map_;
 
-  bool use_passthrough_cmd_decoder_;
   std::unique_ptr<PassthroughResources> passthrough_resources_;
 
   // Used to notify the watchdog thread of progress during destruction,

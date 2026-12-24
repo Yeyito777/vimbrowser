@@ -63,7 +63,6 @@
 #include "content/browser/network/cross_origin_embedder_policy_reporter.h"
 #include "content/browser/network_service_instance_impl.h"
 #include "content/browser/origin_agent_cluster_isolation_state.h"
-#include "content/browser/origin_trials/origin_trials_utils.h"
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/process_lock.h"
@@ -120,10 +119,7 @@
 #include "content/public/browser/navigation_ui_data.h"
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/network_service_util.h"
-#include "content/public/browser/origin_trials_controller_delegate.h"
 #include "content/public/browser/page_user_data.h"
-#include "content/public/browser/reduce_accept_language_controller_delegate.h"
-#include "content/public/browser/reduce_accept_language_utils.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/site_isolation_policy.h"
@@ -224,13 +220,6 @@ constexpr base::TimeDelta kDefaultCommitTimeout = base::Seconds(30);
 // Timeout for the READY_TO_COMMIT -> COMMIT transition.
 // Overrideable via SetCommitTimeoutForTesting.
 base::TimeDelta g_commit_timeout = kDefaultCommitTimeout;
-
-
-// Flag to control whether redirect URLs are being sanitized before sending
-// them to the renderer process as part of the navigation.
-// See https://crbug.com/40095391.
-BASE_FEATURE(kSanitizeRedirectUrlsDuringNavigation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Denotes the type of user agent string value sent in the User-Agent request
 // header.
@@ -371,17 +360,6 @@ void AddAdditionalRequestHeaders(
         url, origin_header_value, referrer->policy);
     headers->SetHeader(net::HttpRequestHeaders::kOrigin,
                        origin_header_value.Serialize());
-  }
-
-  if (base::FeatureList::IsEnabled(features::kDocumentPolicyNegotiation)) {
-    const blink::DocumentPolicyFeatureState& required_policy =
-        frame_tree_node->effective_frame_policy().required_document_policy;
-    if (!required_policy.empty()) {
-      std::optional<std::string> policy_header =
-          blink::DocumentPolicy::Serialize(required_policy);
-      DCHECK(policy_header);
-      headers->SetHeader("Sec-Required-Document-Policy", policy_header.value());
-    }
   }
 }
 
@@ -776,35 +754,6 @@ bool IsOptedInFencedFrame(const net::HttpResponseHeaders& http_headers) {
                                network::mojom::LoadingMode::kFencedFrame);
 }
 
-// If there are any "Origin-Trial" headers on the |response|, persist those
-// that correspond to persistent origin trials, provided the tokens are valid.
-void PersistOriginTrialsFromHeaders(
-    const url::Origin& origin,
-    const url::Origin& partition_origin,
-    const network::mojom::URLResponseHead* response,
-    BrowserContext* browser_context,
-    ukm::SourceId source_id) {
-  // It is not possible to serialize opaque origins, so we cannot save any
-  // information for them.
-  if (origin.opaque())
-    return;
-
-  // Skip About:blank, about:srcdoc and a few other URLs, because they can't
-  // have any Origin-Trial header.
-  if (!response || !response->headers)
-    return;
-
-  OriginTrialsControllerDelegate* origin_trials_delegate =
-      browser_context->GetOriginTrialsControllerDelegate();
-  if (!origin_trials_delegate)
-    return;
-
-  std::vector<std::string> tokens =
-      GetOriginTrialHeaderValues(response->headers.get());
-  origin_trials_delegate->PersistTrialsFromTokens(
-      origin, partition_origin, tokens, base::Time::Now(), source_id);
-}
-
 ukm::SourceId GetPageUkmSourceId(FrameTreeNode* frame_tree_node) {
   CHECK(frame_tree_node);
   RenderFrameHost* render_frame_host = frame_tree_node->current_frame_host();
@@ -1132,7 +1081,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       GetRenderFrameHostForBackForwardCacheRestore(frame_tree_node, entry),
       initiator_process_id, was_opener_suppressed, is_pdf,
       is_embedder_initiated_fenced_frame_navigation,
-      mojo::NullReceiver() /* renderer_cancellation_listener */,
       mojo::NullReceiver() /* deferred_commit_resume_listener */));
 
   return navigation_request;
@@ -1151,8 +1099,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     scoped_refptr<PrefetchedSignedExchangeCache>
         prefetched_signed_exchange_cache,
-    mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-        renderer_cancellation_listener,
     mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
         deferred_commit_resume_listener) {
   TRACE_EVENT("navigation", "NavigationRequest::CreateRendererInitiated");
@@ -1216,7 +1162,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           /*should_load_data_url=*/false,
           /*ancestor_or_self_has_cspee=*/
           frame_tree_node->AncestorOrSelfHasCSPEE(),
-          /*reduced_accept_language=*/std::string(),
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
@@ -1262,7 +1207,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
       initiator_process_id,
       /*was_opener_suppressed=*/false, /*is_pdf=*/false,
       /*is_embedder_initiated_fenced_frame_navigation=*/false,
-      std::move(renderer_cancellation_listener),
       std::move(deferred_commit_resume_listener)));
 
   return navigation_request;
@@ -1365,7 +1309,6 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           /*should_load_data_url=*/false,
           /*ancestor_or_self_has_cspee=*/
           frame_tree_node->AncestorOrSelfHasCSPEE(),
-          /*reduced_accept_language=*/std::string(),
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
@@ -1463,8 +1406,6 @@ NavigationRequest::NavigationRequest(
     bool was_opener_suppressed,
     bool is_pdf,
     bool is_embedder_initiated_fenced_frame_navigation,
-    mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-        renderer_cancellation_listener,
     mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
         deferred_commit_resume_listener)
     : frame_tree_node_(frame_tree_node),
@@ -1628,20 +1569,6 @@ NavigationRequest::NavigationRequest(
     DCHECK(navigation_client.is_valid());
     SetNavigationClient(std::move(navigation_client));
 
-    // Wait for renderer-initiated cancellation if needed. Navigation can
-    // proceed as soon as the corresponding JS task in the renderer finishes
-    // without calling window.stop() or other navigation cancellation triggers.
-    // That means there is no need to synchronise this signal with other
-    // renderer events, so this interface doesn't have to be associated and can
-    // use a prioritized task runner.
-    // kNavigationNetworkResponse is used as CommitNavigation typically already
-    // runs in on a task from this task runner (via OnResponseReceived message
-    // received from the network service).
-    if (renderer_cancellation_listener.is_valid()) {
-      renderer_cancellation_listener_.Bind(
-          std::move(renderer_cancellation_listener),
-          GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}));
-    }
   } else if (entry) {
     DCHECK(!navigation_client.is_valid());
     if (frame_entry) {
@@ -1756,27 +1683,6 @@ NavigationRequest::NavigationRequest(
           frame_tree_node_, commit_params_->frame_policy.container_policy,
           common_params_->url);
       headers.MergeFrom(client_hints_headers);
-    }
-
-    // Add reduced accept language header.
-    if (auto reduce_accept_lang_utils =
-            ReduceAcceptLanguageUtils::Create(browser_context);
-        reduce_accept_lang_utils && !devtools_accept_language_override_ &&
-        !ReduceAcceptLanguageUtils::CheckDisableReduceAcceptLanguageOriginTrial(
-            common_params_->url, frame_tree_node_,
-            browser_context->GetOriginTrialsControllerDelegate())) {
-      // Add the Accept-Language header with the reduce accept language value.
-      // Chromium network stack won't overwrite the value if Accept-Language
-      // header was already added in the request header.
-      net::HttpRequestHeaders accept_language_headers;
-      std::optional<std::string> reduced_accept_language =
-          reduce_accept_lang_utils.value()
-              .AddNavigationRequestAcceptLanguageHeaders(
-                  url::Origin::Create(common_params_->url), frame_tree_node_,
-                  &accept_language_headers);
-      commit_params_->reduced_accept_language =
-          reduced_accept_language.value_or("");
-      headers.MergeFrom(accept_language_headers);
     }
 
     headers.AddHeadersFromString(begin_params_->headers);
@@ -1910,9 +1816,7 @@ NavigationRequest::~NavigationRequest() {
 
   // If navigation has started but not finished, mark it as aborted for
   // Navigation callbacks.
-  if (base::FeatureList::IsEnabled(
-          features::kAbortNavigationsFromTabClosures) &&
-      state_ < DID_COMMIT && net_error_ == net::OK) {
+  if (state_ < DID_COMMIT && net_error_ == net::OK) {
     net_error_ = net::ERR_ABORTED;
   }
 
@@ -2552,11 +2456,8 @@ void NavigationRequest::StartNavigation() {
   throttle_registry_ = std::make_unique<NavigationThrottleRegistryImpl>(this);
 
   commit_deferrer_ = CommitDeferringConditionRunner::Create(*this);
-  if (base::FeatureList::IsEnabled(
-          features::kProcessSelectionDeferringConditions)) {
-    process_selection_deferrer_ =
-        ProcessSelectionDeferringConditionRunner::Create(*this);
-  }
+  process_selection_deferrer_ =
+      ProcessSelectionDeferringConditionRunner::Create(*this);
 
   navigation_visible_to_embedder_ = true;
 
@@ -3172,11 +3073,6 @@ bool NavigationRequest::IsOriginAgentClusterOptInRequested() {
     return false;
   }
 
-  // Do not attempt isolation if the feature is not enabled.
-  if (!SiteIsolationPolicy::IsOriginAgentClusterEnabled()) {
-    return false;
-  }
-
   return response_head_->parsed_headers->origin_agent_cluster ==
          network::mojom::OriginAgentClusterValue::kTrue;
 }
@@ -3193,8 +3089,7 @@ bool NavigationRequest::IsOriginAgentClusterOptOutRequested() {
     return false;
   }
 
-  // We only allow explicit opt-outs when OAC-by-default is enabled. The
-  // following check will be false if IsOriginAgentClusterEnabled() is false.
+  // We only allow explicit opt-outs when OAC-by-default is enabled.
   if (!SiteIsolationPolicy::AreOriginAgentClustersEnabledByDefault(
           frame_tree_node_->navigator().controller().GetBrowserContext())) {
     return false;
@@ -3419,75 +3314,6 @@ bool NavigationRequest::HasCommittingOrigin(const url::Origin& origin) {
   return origin == url::Origin::Create(GetURL());
 }
 
-bool NavigationRequest::ShouldRequestSiteIsolationForCOOP() {
-  if (!SiteIsolationPolicy::IsSiteIsolationForCOOPEnabled())
-    return false;
-
-  // COOP headers are only served once a response is available.
-  if (state_ < WILL_PROCESS_RESPONSE)
-    return false;
-
-  // COOP isolation can only be triggered from main frames.  COOP headers
-  // aren't honored in subframes.
-  if (!IsInMainFrame())
-    return false;
-
-  // Filter out URLs with origins that are considered invalid for being
-  // isolated. Note that the origin we'll eventually attempt to isolate should
-  // be based on agent_cluster_key(), so that we apply isolation to the actual
-  // site rather than the effective URL in the case of hosted apps.
-  url::Origin origin =
-      site_info_.agent_cluster_key().IsOriginKeyed()
-          ? site_info_.agent_cluster_key().GetOrigin()
-          : url::Origin::Create(site_info_.agent_cluster_key().GetSite());
-  if (!IsolatedOriginUtil::IsValidIsolatedOrigin(origin))
-    return false;
-
-  // Check the COOP header value. All same-origin values are considered to be
-  // an implicit hint for site isolation.
-  bool should_header_value_trigger_isolation = false;
-  switch (coop_status_.current_coop().value) {
-    case network::mojom::CrossOriginOpenerPolicyValue::kSameOrigin:
-    case network::mojom::CrossOriginOpenerPolicyValue::kSameOriginPlusCoep:
-    case network::mojom::CrossOriginOpenerPolicyValue::kSameOriginAllowPopups:
-    case network::mojom::CrossOriginOpenerPolicyValue::kNoopenerAllowPopups:
-      should_header_value_trigger_isolation = true;
-      break;
-    case network::mojom::CrossOriginOpenerPolicyValue::kUnsafeNone:
-      should_header_value_trigger_isolation = false;
-      break;
-      // Don't handle the default case on purpose to force a compiler error if
-      // new COOP values are added, so that they are explicitly handled here.
-  }
-  if (!should_header_value_trigger_isolation)
-    return false;
-
-  // There's no need for additional isolation if the site already requires a
-  // dedicated process via other isolation mechanisms.  However, we still
-  // return true if the site has been isolated due to COOP previously, so that
-  // we can go through the COOP isolation flow to update the timestamp of when
-  // the COOP isolation for this site was last used.
-  //
-  // Note: we can use `site_info_` here, since that has been assigned at
-  // request start time and updated by redirects, but it is not (currently)
-  // recomputed when response is received, so it does not include the COOP
-  // isolation request (which would cause RequiresDedicatedProcess to return
-  // true regardless of prior isolation). If we ever decide to update
-  // `site_info_` at response time, we should revisit this and ensure that we
-  // call RequiresDedicatedProcess on a SiteInfo that does not already have an
-  // isolation request (enforced by DCHECK below).
-  DCHECK(!site_info_.does_site_request_dedicated_process_for_coop());
-  if (site_info_.RequiresDedicatedProcess(
-          GetStartingSiteInstance()->GetIsolationContext())) {
-    bool is_already_isolated_due_to_coop =
-        ChildProcessSecurityPolicyImpl::GetInstance()->IsIsolatedSiteFromSource(
-            origin,
-            ChildProcessSecurityPolicy::IsolatedOriginSource::WEB_TRIGGERED);
-    return is_already_isolated_due_to_coop;
-  }
-  return true;
-}
-
 UrlInfo NavigationRequest::GetUrlInfo() {
   // If the navigation has an OAC header, pass along an
   // OriginAgentClusterIsolationState request that represents the origin
@@ -3517,7 +3343,6 @@ UrlInfo NavigationRequest::GetUrlInfo() {
 
   UrlInfoInit url_info_init(GetURL());
   url_info_init.WithOACHeaderRequest(oac_header_request)
-      .WithCOOPSiteIsolation(ShouldRequestSiteIsolationForCOOP())
       .WithWebExposedIsolationInfo(web_exposed_isolation_info)
       .WithCrossOriginIsolationKey(cross_origin_isolation_key)
       .WithIsPdf(is_pdf_);
@@ -3716,18 +3541,13 @@ UrlInfo NavigationRequest::GetUrlInfo() {
   // relationship with other windows should be severed to make this more
   // difficult to use to leak cross-site state.
   // https://crbug.com/1439246
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchStateContaminationMitigation) &&
-      response_head_ &&
+  if (response_head_ &&
       response_head_->is_prefetch_with_cross_site_contamination) {
     url_info_init.WithCrossSitePrefetchContamination(true);
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kProcessSelectionDeferringConditions)) {
-    url_info_init.WithProcessSelectionUserData(
-        GetProcessSelectionUserData().GetSafeRef());
-  }
+  url_info_init.WithProcessSelectionUserData(
+      GetProcessSelectionUserData().GetSafeRef());
 
   return UrlInfo(url_info_init);
 }
@@ -4761,7 +4581,7 @@ void NavigationRequest::OnStartChecksComplete(
   devtools_instrumentation::ApplyNetworkRequestOverrides(
       frame_tree_node_, begin_params_.get(), &report_raw_headers,
       &devtools_accepted_stream_types, &devtools_user_agent_override_,
-      &devtools_accept_language_override_, &devtools_referrer_override);
+      &devtools_referrer_override);
 
   if (!devtools_referrer_override.is_empty()) {
     // When the `Referer` header is overridden by DevTools (e.g. by CDP command
@@ -5038,31 +4858,6 @@ void NavigationRequest::OnRedirectChecksComplete(
     }
   }
 
-  // Add reduced accept language header to the current request.
-  // If devtools has overridden the Accept-Language header, skip reduce
-  // Accept-Language header.
-  if (auto reduce_accept_lang_utils =
-          ReduceAcceptLanguageUtils::Create(browser_context);
-      reduce_accept_lang_utils && !devtools_accept_language_override_) {
-    if (!ReduceAcceptLanguageUtils::CheckDisableReduceAcceptLanguageOriginTrial(
-            common_params_->url, frame_tree_node_,
-            browser_context->GetOriginTrialsControllerDelegate())) {
-      net::HttpRequestHeaders accept_language_headers;
-      std::optional<std::string> reduced_accept_language =
-          reduce_accept_lang_utils.value()
-              .AddNavigationRequestAcceptLanguageHeaders(
-                  url::Origin::Create(common_params_->url), frame_tree_node_,
-                  &accept_language_headers);
-      commit_params_->reduced_accept_language =
-          reduced_accept_language.value_or("");
-      modified_headers.MergeFrom(accept_language_headers);
-    } else {
-      // Remove the Accept-Language header passed from previous request, if any.
-      removed_headers.push_back(net::HttpRequestHeaders::kAcceptLanguage);
-      commit_params_->reduced_accept_language = "";
-    }
-  }
-
   loader_->FollowRedirect(std::move(removed_headers),
                           std::move(modified_headers),
                           /*modified_cors_exempt_headers=*/{});
@@ -5307,8 +5102,7 @@ void NavigationRequest::InheritServiceWorkerControllerFromParentIfNeeded() {
       network::mojom::WebSandboxFlags::kOrigin) {
     return;
   }
-  if (!base::FeatureList::IsEnabled(features::kServiceWorkerSrcdocSupport) ||
-      !GetContentClient()->browser()->AllowServiceWorkerToControlSrcdocIframe(
+  if (!GetContentClient()->browser()->AllowServiceWorkerToControlSrcdocIframe(
           frame_tree_node_->navigator().controller().GetBrowserContext())) {
     return;
   }
@@ -5507,9 +5301,6 @@ void NavigationRequest::CommitNavigation() {
   }
 
   url::Origin origin_to_commit = GetOriginToCommit().value();
-  if (base::FeatureList::IsEnabled(features::kValidateCommitOriginAtCommit)) {
-    ValidateCommitOrigin(origin_to_commit);
-  }
   isolation_info_for_subresources_ =
       GetRenderFrameHost()->ComputeIsolationInfoForSubresourcesForPendingCommit(
           origin_to_commit, is_credentialless(), ComputeFencedFrameNonce());
@@ -5591,34 +5382,6 @@ void NavigationRequest::CommitNavigation() {
         LookupAcceptCHForCommit(origin_to_commit, client_hints_delegate,
                                 frame_tree_node_, common_params_->url);
   }
-  // Navigation requests should use the new origin as the partition origin
-  // except if embedded in an outer frame.
-  url::Origin partition_origin = origin_to_commit;
-  bool is_top_level = frame_tree_node()->GetParentOrOuterDocument() == nullptr;
-  if (!is_top_level) {
-    partition_origin = frame_tree_node()
-                           ->GetParentOrOuterDocument()
-                           ->GetOutermostMainFrame()
-                           ->GetLastCommittedOrigin();
-  }
-
-  PersistOriginTrialsFromHeaders(origin_to_commit, partition_origin, response(),
-                                 browser_context, GetNextPageUkmSourceId());
-
-  // Clean the reduced accept-language to commit if the final response have a
-  // valid deprecation origin trial token.
-  if (auto reduce_accept_lang_utils =
-          ReduceAcceptLanguageUtils::Create(browser_context);
-      reduce_accept_lang_utils && !devtools_accept_language_override_ &&
-      ReduceAcceptLanguageUtils::CheckDisableReduceAcceptLanguageOriginTrial(
-          common_params_->url, frame_tree_node_,
-          browser_context->GetOriginTrialsControllerDelegate()) &&
-      !commit_params_->reduced_accept_language.empty()) {
-    reduce_accept_lang_utils.value().RemoveReducedAcceptLanguage(
-        origin_to_commit, frame_tree_node_);
-    commit_params_->reduced_accept_language = "";
-  }
-
   // Sticky user activation should only be preserved for same-site subframe
   // navigations, and same-origin top-frame navigations behind the feature flag
   // StickyUserActivationAcrossSameOriginNavigation. These checks limit newly
@@ -5847,11 +5610,6 @@ void NavigationRequest::CommitNavigation() {
     service_worker_handle_->service_worker_client()->SetContainerReady();
   }
 
-  if (base::FeatureList::IsEnabled(
-          net::features::kUpdateIsMainFrameOriginRecentlyAccessed) &&
-      IsInMainFrame()) {
-    URLLoaderFactoryParamsHelper::OnMainFrameNavigation(origin_to_commit);
-  }
   commit_sent_time_ = base::TimeTicks::Now();
 
   // Give SpareRenderProcessHostManager a heads-up about the most recently used
@@ -6432,9 +6190,6 @@ void NavigationRequest::UpdateHistoryParamsInCommitNavigationParams() {
 
 void NavigationRequest::SanitizeRedirectsForCommit(
     blink::mojom::CommitNavigationParamsPtr& commit_params) {
-  if (!base::FeatureList::IsEnabled(kSanitizeRedirectUrlsDuringNavigation)) {
-    return;
-  }
   // It is safe to convert GURL to an Origin and back in the code below because
   // we only want to discard the rest of the URL (e.g., path and params). The
   // actual underlying Origin is not needed, which could be inherited or opaque
@@ -6463,11 +6218,9 @@ void NavigationRequest::OnNavigationClientDisconnected(
     uint32_t reason,
     const std::string& description) {
   // Renderer-initiated navigation cancellations can only happen before the
-  // navigation gets into the READY_TO_COMMIT state, because
-  // RendererCancellationThrottle will prevent renderer-initiated navigations
-  // from entering that state before the JS task that started the navigation
-  // finishes. After navigation reaches READY_TO_COMMIT stage, we should
-  // ignore these navigation cancellations, except for these two cases:
+  // navigation gets into the READY_TO_COMMIT state. After navigation reaches
+  // READY_TO_COMMIT stage, we should ignore these navigation cancellations,
+  // except for these two cases:
   // 1. It reuses the current RenderFrame(Host), because the RenderFrame expects
   // the navigation to be cancelled successfully (as the state in the renderer
   // is already updated to cancel the navigation).
@@ -6515,9 +6268,7 @@ void NavigationRequest::OnNavigationClientDisconnected(
   } else if (GetRenderFrameHost() ==
                  frame_tree_node_->render_manager()->current_frame_host() ||
              !GetRenderFrameHost()->IsRenderFrameLive() ||
-             (base::FeatureList::IsEnabled(
-                  features::kSkipRendererCancellationThrottle) &&
-              commit_params_->commit_target_frame_token.has_value())) {
+             commit_params_->commit_target_frame_token.has_value()) {
     // If the NavigationRequest has already reached READY_TO_COMMIT,
     // `render_frame_host_` owns `this`. Cache any needed state in stack
     // variables to avoid a use-after-free.
@@ -6541,9 +6292,7 @@ void NavigationRequest::ReuseRequestNavigationClientForCommitIfNeeded() {
   if (GetRenderFrameHost() == rfh_at_construction) {
     // Reuse the request NavigationClient for commit.
     commit_navigation_client_ = std::move(request_navigation_client_);
-  } else if (base::FeatureList::IsEnabled(
-                 features::kSkipRendererCancellationThrottle) &&
-             rfh_at_construction &&
+  } else if (rfh_at_construction &&
              (rfh_at_construction == frame_tree_node_->current_frame_host()) &&
              rfh_at_construction->GetSiteInstance()->group() ==
                  GetRenderFrameHost()->GetSiteInstance()->group()) {
@@ -7114,18 +6863,7 @@ void NavigationRequest::DidCommitNavigation(
   // knows locally about it because we sent an empty name at frame creation
   // time. The renderer has now committed the page and we can safely enforce the
   // empty name on the browser side.
-  BrowserContext* context =
-      frame_tree_node_->navigator().controller().GetBrowserContext();
-  bool should_clear_browsing_instance_name =
-      browsing_context_group_swap().ShouldClearWindowName() ||
-      (commit_params().is_cross_site_cross_browsing_context_group &&
-       base::FeatureList::IsEnabled(
-           features::kClearCrossSiteCrossBrowsingContextGroupWindowName) &&
-       GetContentClient()
-           ->browser()
-           ->IsClearWindowNameForNewBrowsingContextGroupAllowed(context));
-
-  if (should_clear_browsing_instance_name) {
+  if (browsing_context_group_swap().ShouldClearWindowName()) {
     // The "swap" only affect main frames, that have an empty unique name.
     DCHECK(frame_tree_node_->unique_name().empty());
     GetRenderFrameHost()->browsing_context_state()->SetFrameName(
@@ -7560,8 +7298,10 @@ url::Origin NavigationRequest::GetOriginForURLLoaderFactoryBeforeResponse(
   if (!origin.GetURL().IsStandard()) {
     // Always return an opaque origin for non-standard URLs. Otherwise, the
     // CanAccessDataForOrigin() check may fail for unregistered custom
-    // scheme requests in CEF.
-    use_opaque_origin = true;
+    // scheme requests in CEF. An origin that is opaque already keeps its nonce:
+    // about:srcdoc and about:blank inherit it from a page with an opaque
+    // origin, and the renderer checks that both sides chose the same one.
+    use_opaque_origin |= !origin.opaque();
     if (cef_nonstandard) {
       *cef_nonstandard = true;
     }
@@ -8468,10 +8208,6 @@ NavigationRequest::ComputeCrossOriginEmbedderPolicy() {
 NavigationRequest::IntegrityPolicies
 NavigationRequest::ComputeIntegrityPolicies() {
   IntegrityPolicies policies;
-  if (!base::FeatureList::IsEnabled(
-          network::features::kIntegrityPolicyScript)) {
-    return policies;
-  }
   if (response_head_ && response_head_->parsed_headers) {
     policies.enforced = response_head_->parsed_headers->integrity_policy;
     policies.report_only =
@@ -8883,9 +8619,7 @@ void NavigationRequest::ComputePoliciesToCommit() {
   // Support for origin trial tokens in <meta> tags or programmatically are not
   // supported, for the same reasons as in the previous PNA trial:
   // https://developer.chrome.com/blog/private-network-access-update#register-deprecation-trial
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      // If there is no response or no headers in the response, there are
+  if (// If there is no response or no headers in the response, there are
       // definitely no trial token headers.
       response_head_ && response_head_->headers &&
       blink::TrialTokenValidator().RequestEnablesDeprecatedFeature(
@@ -9526,26 +9260,6 @@ NavigationRequest::ComputeWebExposedIsolationInfo() {
              : WebExposedIsolationInfo::CreateIsolated(origin);
 }
 
-void NavigationRequest::RendererCancellationWindowEnded() {
-  // The renderer had indicated that the navigation cancellation window had
-  // ended, so the navigation can resume if it is currently waiting for this
-  // signal.
-  renderer_cancellation_window_ended_ = true;
-  renderer_cancellation_listener_.reset();
-  if (renderer_cancellation_window_ended_callback_) {
-    std::move(renderer_cancellation_window_ended_callback_).Run();
-    // DO NOT ADD CODE after this. The callback triggers
-    // RendererCancellationThrottle::NavigationCancellationWindowEnded() and
-    // eventually NavigationThrottle::Resume(), which might have destroyed the
-    // NavigationRequest.
-  }
-}
-
-bool NavigationRequest::ShouldWaitForRendererCancellationWindowToEnd() {
-  return renderer_cancellation_listener_.is_bound() &&
-         !renderer_cancellation_window_ended_;
-}
-
 NavigationRequest::ScopedCrashKeys::ScopedCrashKeys(
     NavigationRequest& navigation_request)
     : initiator_origin_(
@@ -9707,7 +9421,6 @@ void NavigationRequest::RecordMetricsForBlockedGetFrameHostAttempt(
 }
 
 void NavigationRequest::PostResumeCommitTask() {
-  DCHECK(ShouldAvoidRedundantNavigationCancellations());
   DCHECK(!ShouldQueueDueToExistingPendingCommitRFH());
   // TODO(crbug.com/40186427): Add some metrics for how often:
   // - this is run
@@ -10154,15 +9867,6 @@ void NavigationRequest::SanitizeDocumentIsolationPolicyHeader() {
     return;
   }
 
-  // If the DocumentIsolationPolicy feature is not enabled, set its
-  // DocumentIsolationPolicy to its default value.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kDocumentIsolationPolicy)) {
-    response_head_->parsed_headers->document_isolation_policy =
-        network::DocumentIsolationPolicy();
-    return;
-  }
-
   // Check if the process model of the platform supports
   // DocumentIsolationPolicy.
   bool document_isolation_policy_supported = false;
@@ -10174,16 +9878,13 @@ void NavigationRequest::SanitizeDocumentIsolationPolicyHeader() {
   // When kDocumentIsolationPolicyWithoutSiteIsolation is enabled,
   // DocumentIsolationPolicy is also supported in some modes without full
   // SiteIsolation.
-  if (base::FeatureList::IsEnabled(
-          features::kDocumentIsolationPolicyWithoutSiteIsolation)) {
-    // DocumentIsolationPolicy is supported in partial SiteIsolation mode.
-    document_isolation_policy_supported |=
-        SiteIsolationPolicy::AreDynamicIsolatedOriginsEnabled();
+  // DocumentIsolationPolicy is supported in partial SiteIsolation mode.
+  document_isolation_policy_supported |=
+      SiteIsolationPolicy::AreDynamicIsolatedOriginsEnabled();
 
-    // DocumentIsolationPolicy is supported in no-SiteIsolation mode iff
-    // default SiteInstanceGroups are enabled.
-    document_isolation_policy_supported |= ShouldUseDefaultSiteInstanceGroup();
-  }
+  // DocumentIsolationPolicy is supported in no-SiteIsolation mode iff
+  // default SiteInstanceGroups are enabled.
+  document_isolation_policy_supported |= ShouldUseDefaultSiteInstanceGroup();
 
   // If the process model cannot support DocumentIoslationPolicy, set the header
   // to its default value.

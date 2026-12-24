@@ -20,7 +20,6 @@
 #include "absl/strings/string_view.h"
 #include "quiche/quic/core/crypto/crypto_protocol.h"
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
 #include "quiche/quic/core/quic_connection.h"
 #include "quiche/quic/core/quic_connection_context.h"
@@ -108,11 +107,7 @@ void QuicSession::SavedConfig::DeleteConfig(ParsedQuicVersion version) {
     return;
   }
 
-  if (version.IsIetfQuic()) {
-    QUIC_BUG_IF(no_config_in_delete_config, config_ == nullptr);
-  } else if (config_ == nullptr) {
-    return;
-  }
+  QUIC_BUG_IF(no_config_in_delete_config, config_ == nullptr);
 
   if (config_->HasReceivedInitialStreamFlowControlWindowBytes()) {
     has_received_initial_stream_flow_control_window_bytes_ = true;
@@ -151,12 +146,10 @@ void QuicSession::SavedConfig::DeleteConfig(ParsedQuicVersion version) {
   received_max_bidirectional_streams_ =
       config_->ReceivedMaxBidirectionalStreams();
   idle_network_timeout_ = config_->IdleNetworkTimeout();
-  QUICHE_RELOADABLE_FLAG_COUNT(quic_delete_config);
   config_.reset();
 }
 
-#define ENDPOINT \
-  (perspective() == Perspective::IS_SERVER ? "Server: " : "Client: ")
+#define ENDPOINT ("Client: ")
 
 QuicSession::QuicSession(
     QuicConnection* connection, Visitor* owner, const QuicConfig& config,
@@ -166,7 +159,9 @@ QuicSession::QuicSession(
                   num_expected_unidirectional_static_streams, nullptr) {}
 
 QuicSession::QuicSession(
-    QuicConnection* connection, Visitor* owner, const QuicConfig& config,
+    QuicConnection* connection,
+    Visitor* owner,
+    const QuicConfig& config,
     const ParsedQuicVersionVector& supported_versions,
     QuicStreamCount num_expected_unidirectional_static_streams,
     std::unique_ptr<QuicDatagramQueue::Observer> datagram_observer,
@@ -178,20 +173,19 @@ QuicSession::QuicSession(
       num_zombie_streams_(0),
       num_static_streams_(0),
       flow_controller_(
-          this, QuicUtils::GetInvalidStreamId(connection->transport_version()),
+          this,
+          QuicUtils::GetInvalidStreamId(connection->transport_version()),
           /*is_connection_flow_controller*/ true,
-          connection->version().IsIetfQuic() ? 0
-                                             : kMinimumFlowControlSendWindow,
+          0,
           config.GetInitialSessionFlowControlWindowToSend(),
-          kSessionReceiveWindowLimit, perspective() == Perspective::IS_SERVER,
+          kSessionReceiveWindowLimit,
+          false,
           nullptr),
       control_frame_manager_(this),
       datagram_queue_(this, std::move(datagram_observer)),
       is_configured_(false),
       was_zero_rtt_rejected_(false),
       priority_type_(priority_type),
-      transport_goaway_sent_(false),
-      transport_goaway_received_(false),
       liveness_testing_in_progress_(false),
       last_datagram_id_(0),
       currently_writing_stream_id_(0),
@@ -202,10 +196,10 @@ QuicSession::QuicSession(
           absl::WrapUnique<QuicAlarm>(connection->alarm_factory()->CreateAlarm(
               new StreamCountResetAlarmDelegate(this)))),
       supported_versions_(supported_versions),
-      stream_id_manager_(perspective(), connection->transport_version(),
-                         kDefaultMaxStreamsPerConnection,
-                         config.GetMaxBidirectionalStreamsToSend()),
-      ietf_streamid_manager_(perspective(), connection->version(), this, 0,
+      ietf_streamid_manager_(perspective(),
+                             connection->version(),
+                             this,
+                             0,
                              num_expected_unidirectional_static_streams,
                              config.GetMaxBidirectionalStreamsToSend(),
                              config.GetMaxUnidirectionalStreamsToSend() +
@@ -214,11 +208,9 @@ QuicSession::QuicSession(
   closed_streams_clean_up_alarm_ =
       absl::WrapUnique<QuicAlarm>(connection_->alarm_factory()->CreateAlarm(
           new ClosedStreamsCleanUpDelegate(this)));
-  if (VersionIsIetfQuic(transport_version())) {
-    this->config()->SetMaxUnidirectionalStreamsToSend(
-        this->config()->GetMaxUnidirectionalStreamsToSend() +
-        num_expected_unidirectional_static_streams);
-  }
+  this->config()->SetMaxUnidirectionalStreamsToSend(
+      this->config()->GetMaxUnidirectionalStreamsToSend() +
+      num_expected_unidirectional_static_streams);
 }
 
 void QuicSession::Initialize() {
@@ -226,40 +218,11 @@ void QuicSession::Initialize() {
   connection_->SetSessionNotifier(this);
   connection_->SetDataProducer(this);
   connection_->SetUnackedMapInitialCapacity();
-  if (perspective_ == Perspective::IS_CLIENT) {
-    if (config()->HasClientSentConnectionOption(kCHP1, perspective_)) {
-      config()->SetDiscardLengthToSend(kDefaultMaxPacketSize);
-    } else if (config()->HasClientSentConnectionOption(kCHP2, perspective_)) {
-      config()->SetDiscardLengthToSend(kDefaultMaxPacketSize * 2);
-    }
-    if (config()->HasClientRequestedIndependentOption(kAFIA, perspective_) &&
-        connection_->version().IsIetfQuic()) {
-      config()->SetMinAckDelayDraft10Ms(kDefaultMinAckDelayTimeMs);
-    }
-  } else if (GetQuicReloadableFlag(quic_receive_ack_frequency) &&
-             connection_->version().IsIetfQuic()) {
-    config()->SetMinAckDelayDraft10Ms(kDefaultMinAckDelayTimeMs);
-  }
   connection_->SetFromConfig(*config());
-  if (perspective() == Perspective::IS_SERVER &&
-      connection_->version().IsIetfQuic()) {
-    config()->SetStatelessResetTokenToSend(GetStatelessResetToken());
-  }
 
   connection_->CreateConnectionIdManager();
 
-  // On the server side, version negotiation has been done by the dispatcher,
-  // and the server session is created with the right version.
-  if (perspective() == Perspective::IS_SERVER) {
-    connection_->OnSuccessfulVersionNegotiation();
-  }
-
-  if (VersionIsIetfQuic(transport_version())) {
-    return;
-  }
-
-  QUICHE_DCHECK_EQ(QuicUtils::GetCryptoStreamId(transport_version()),
-                   GetMutableCryptoStream()->id());
+  return;
 }
 
 QuicSession::~QuicSession() {
@@ -273,7 +236,6 @@ QuicSession::~QuicSession() {
 
 PendingStream* QuicSession::PendingStreamOnStreamFrame(
     const QuicStreamFrame& frame) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   QuicStreamId stream_id = frame.stream_id;
 
   PendingStream* pending = GetOrCreatePendingStream(stream_id);
@@ -341,7 +303,6 @@ bool QuicSession::MaybeProcessPendingStream(PendingStream* pending) {
 
 void QuicSession::PendingStreamOnWindowUpdateFrame(
     const QuicWindowUpdateFrame& frame) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   PendingStream* pending = GetOrCreatePendingStream(frame.stream_id);
   if (pending) {
     pending->OnWindowUpdateFrame(frame);
@@ -350,7 +311,6 @@ void QuicSession::PendingStreamOnWindowUpdateFrame(
 
 void QuicSession::PendingStreamOnStopSendingFrame(
     const QuicStopSendingFrame& frame) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   PendingStream* pending = GetOrCreatePendingStream(frame.stream_id);
   if (pending) {
     pending->OnStopSending(frame.error());
@@ -395,7 +355,6 @@ void QuicSession::OnCryptoFrame(const QuicCryptoFrame& frame) {
 
 void QuicSession::OnStopSendingFrame(const QuicStopSendingFrame& frame) {
   // STOP_SENDING is in IETF QUIC only.
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
 
   QuicStreamId stream_id = frame.stream_id;
   // If Stream ID is invalid then close the connection.
@@ -438,11 +397,7 @@ void QuicSession::OnStopSendingFrame(const QuicStopSendingFrame& frame) {
     stream = GetStream(stream_id);
     if (stream != nullptr) {
       if (stream->IsZombie()) {
-        QUIC_RELOADABLE_FLAG_COUNT_N(
-            quic_deliver_stop_sending_to_zombie_streams, 1, 3);
       } else {
-        QUIC_RELOADABLE_FLAG_COUNT_N(
-            quic_deliver_stop_sending_to_zombie_streams, 2, 3);
       }
       stream->OnStopSending(frame.error());
       return;
@@ -483,7 +438,6 @@ std::unique_ptr<QuicEncrypter> QuicSession::CreateCurrentOneRttEncrypter() {
 }
 
 void QuicSession::PendingStreamOnRstStream(const QuicRstStreamFrame& frame) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   QuicStreamId stream_id = frame.stream_id;
 
   PendingStream* pending = GetOrCreatePendingStream(stream_id);
@@ -501,21 +455,6 @@ void QuicSession::PendingStreamOnRstStream(const QuicRstStreamFrame& frame) {
   ClosePendingStream(stream_id);
 }
 
-void QuicSession::PendingStreamOnResetStreamAt(
-    const QuicResetStreamAtFrame& frame) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
-  QuicStreamId stream_id = frame.stream_id;
-
-  PendingStream* pending = GetOrCreatePendingStream(stream_id);
-
-  if (!pending) {
-    HandleRstOnValidNonexistentStream(frame.ToRstStream());
-    return;
-  }
-
-  pending->OnResetStreamAtFrame(frame);
-}
-
 void QuicSession::OnRstStream(const QuicRstStreamFrame& frame) {
   QuicStreamId stream_id = frame.stream_id;
   if (stream_id == QuicUtils::GetInvalidStreamId(transport_version())) {
@@ -525,8 +464,7 @@ void QuicSession::OnRstStream(const QuicRstStreamFrame& frame) {
     return;
   }
 
-  if (VersionIsIetfQuic(transport_version()) &&
-      QuicUtils::GetStreamType(stream_id, perspective(),
+  if (QuicUtils::GetStreamType(stream_id, perspective(),
                                IsIncomingStream(stream_id),
                                version()) == WRITE_UNIDIRECTIONAL) {
     connection()->CloseConnection(
@@ -553,47 +491,6 @@ void QuicSession::OnRstStream(const QuicRstStreamFrame& frame) {
   stream->OnStreamReset(frame);
 }
 
-void QuicSession::OnResetStreamAt(const QuicResetStreamAtFrame& frame) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
-  QuicStreamId stream_id = frame.stream_id;
-  if (stream_id == QuicUtils::GetInvalidStreamId(transport_version())) {
-    connection()->CloseConnection(
-        QUIC_INVALID_STREAM_ID, "Received data for an invalid stream",
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-
-  if (VersionIsIetfQuic(transport_version()) &&
-      QuicUtils::GetStreamType(stream_id, perspective(),
-                               IsIncomingStream(stream_id),
-                               version()) == WRITE_UNIDIRECTIONAL) {
-    connection()->CloseConnection(
-        QUIC_INVALID_STREAM_ID, "Received RESET_STREAM for a write-only stream",
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-
-  if (ShouldProcessFrameByPendingStream(RESET_STREAM_AT_FRAME, stream_id)) {
-    PendingStreamOnResetStreamAt(frame);
-    return;
-  }
-
-  QuicStream* stream = GetOrCreateStream(stream_id);
-
-  if (!stream) {
-    HandleRstOnValidNonexistentStream(frame.ToRstStream());
-    return;  // Errors are handled by GetOrCreateStream.
-  }
-  stream->OnResetStreamAtFrame(frame);
-}
-
-void QuicSession::OnGoAway(const QuicGoAwayFrame& /*frame*/) {
-  QUIC_BUG_IF(quic_bug_12435_1, version().IsIetfQuic())
-      << "gQUIC GOAWAY received on version " << version();
-
-  transport_goaway_received_ = true;
-}
-
 void QuicSession::OnDatagramReceived(absl::string_view datagram) {
   QUIC_DVLOG(1) << ENDPOINT << "Received datagram of length "
                 << datagram.length();
@@ -612,28 +509,9 @@ void QuicSession::OnNewTokenReceived(absl::string_view token) {
   GetMutableCryptoStream()->OnNewTokenReceived(token);
 }
 
-// static
-void QuicSession::RecordConnectionCloseAtServer(QuicErrorCode error,
-                                                ConnectionCloseSource source) {
-  if (error != QUIC_NO_ERROR) {
-    if (source == ConnectionCloseSource::FROM_SELF) {
-      QUIC_SERVER_HISTOGRAM_ENUM(
-          "quic_server_connection_close_errors", error, QUIC_LAST_ERROR,
-          "QuicErrorCode for server-closed connections.");
-    } else {
-      QUIC_SERVER_HISTOGRAM_ENUM(
-          "quic_client_connection_close_errors", error, QUIC_LAST_ERROR,
-          "QuicErrorCode for client-closed connections.");
-    }
-  }
-}
-
 void QuicSession::OnConnectionClosed(const QuicConnectionCloseFrame& frame,
                                      ConnectionCloseSource source) {
   QUICHE_DCHECK(!connection_->connected());
-  if (perspective() == Perspective::IS_SERVER) {
-    RecordConnectionCloseAtServer(frame.quic_error_code, source);
-  }
 
   if (on_closed_frame_.quic_error_code == QUIC_NO_ERROR) {
     // Save all of the connection close information
@@ -643,32 +521,16 @@ void QuicSession::OnConnectionClosed(const QuicConnectionCloseFrame& frame,
 
   GetMutableCryptoStream()->OnConnectionClosed(frame, source);
 
-  if (!notify_stream_soon_to_destroy_) {
-    PerformActionOnActiveStreams([this, frame, source](QuicStream* stream) {
-      QuicStreamId id = stream->id();
-      stream->OnConnectionClosed(frame, source);
-      auto it = stream_map_.find(id);
-      if (it != stream_map_.end()) {
-        QUIC_BUG_IF(quic_bug_12435_2, !it->second->IsZombie())
-            << ENDPOINT << "Non-zombie stream " << id
-            << " failed to close under OnConnectionClosed";
-      }
-      return true;
-    });
-  } else {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_notify_stream_soon_to_destroy, 1, 2);
-    PerformActionOnNonStaticStreams([this, frame, source](QuicStream* stream) {
-      QuicStreamId id = stream->id();
-      stream->OnConnectionClosed(frame, source);
-      QUIC_BUG_IF(quic_bug_12435_12, stream_map_.contains(id))
-          << ENDPOINT << "Non-static stream " << id
-          << " failed to be moved to closed stream list under "
-             "OnConnectionClosed";
-      return true;
-    });
-    QUIC_BUG_IF(zombie_stream_not_ready_for_destruction,
-                num_zombie_streams_ > 0);
-  }
+  PerformActionOnNonStaticStreams([this, frame, source](QuicStream* stream) {
+    QuicStreamId id = stream->id();
+    stream->OnConnectionClosed(frame, source);
+    QUIC_BUG_IF(quic_bug_12435_12, stream_map_.contains(id))
+        << ENDPOINT << "Non-static stream " << id
+        << " failed to be moved to closed stream list under "
+           "OnConnectionClosed";
+    return true;
+  });
+  QUIC_BUG_IF(zombie_stream_not_ready_for_destruction, num_zombie_streams_ > 0);
 
   closed_streams_clean_up_alarm_->Cancel();
   stream_count_reset_alarm_->Cancel();
@@ -707,10 +569,6 @@ void QuicSession::OnPathDegrading() {
 
 void QuicSession::OnForwardProgressMadeAfterPathDegrading() {}
 
-void QuicSession::OnForwardProgressMadeAfterFlowLabelChange() {}
-
-bool QuicSession::AllowSelfAddressChange() const { return false; }
-
 void QuicSession::OnWindowUpdateFrame(const QuicWindowUpdateFrame& frame) {
   // Stream may be closed by the time we receive a WINDOW_UPDATE, so we can't
   // assume that it still exists.
@@ -726,8 +584,7 @@ void QuicSession::OnWindowUpdateFrame(const QuicWindowUpdateFrame& frame) {
     return;
   }
 
-  if (VersionIsIetfQuic(transport_version()) &&
-      QuicUtils::GetStreamType(stream_id, perspective(),
+  if (QuicUtils::GetStreamType(stream_id, perspective(),
                                IsIncomingStream(stream_id),
                                version()) == READ_UNIDIRECTIONAL) {
     connection()->CloseConnection(
@@ -834,34 +691,26 @@ void QuicSession::OnCanWrite() {
                           : write_blocked_streams_->NumBlockedStreams();
   if (num_writes == 0 && !control_frame_manager_.WillingToWrite() &&
       datagram_queue_.empty() &&
-      (!VersionIsIetfQuic(transport_version()) ||
-       !GetCryptoStream()->HasBufferedCryptoFrames())) {
+      (!GetCryptoStream()->HasBufferedCryptoFrames())) {
     return;
   }
 
   QuicConnection::ScopedPacketFlusher flusher(connection_);
-  if (VersionIsIetfQuic(transport_version())) {
-    QuicCryptoStream* crypto_stream = GetMutableCryptoStream();
-    if (crypto_stream->HasBufferedCryptoFrames()) {
-      crypto_stream->WriteBufferedCryptoFrames();
+  QuicCryptoStream* crypto_stream = GetMutableCryptoStream();
+  if (crypto_stream->HasBufferedCryptoFrames()) {
+    crypto_stream->WriteBufferedCryptoFrames();
+  }
+  if ((!connection_->connected()) || crypto_stream->HasBufferedCryptoFrames()) {
+    if (!connection_->connected()) {
     }
-    if ((GetQuicReloadableFlag(
-             quic_no_write_control_frame_upon_connection_close) &&
-         !connection_->connected()) ||
-        crypto_stream->HasBufferedCryptoFrames()) {
-      if (!connection_->connected()) {
-        QUIC_RELOADABLE_FLAG_COUNT(
-            quic_no_write_control_frame_upon_connection_close);
-      }
-      // Cannot finish writing buffered crypto frames, connection is either
-      // write blocked or closed.
-      return;
-    }
+    // Cannot finish writing buffered crypto frames, connection is either
+    // write blocked or closed.
+    return;
   }
   if (control_frame_manager_.WillingToWrite()) {
     control_frame_manager_.OnCanWrite();
   }
-  if (version().IsIetfQuic() && GetHandshakeState() != HANDSHAKE_CONFIRMED &&
+  if (GetHandshakeState() != HANDSHAKE_CONFIRMED &&
       connection_->in_probe_time_out()) {
     QUIC_CODE_COUNT(quic_donot_pto_stream_data_before_handshake_confirmed);
     // Do not PTO stream data before handshake gets confirmed.
@@ -927,31 +776,18 @@ bool QuicSession::WillingAndAbleToWrite() const {
   // 3) If the crypto or headers streams are blocked, or
   // 4) connection is not flow control blocked and there are write blocked
   // streams.
-  if (VersionIsIetfQuic(transport_version())) {
-    if (HasPendingHandshake()) {
-      return true;
-    }
-    if (!IsEncryptionEstablished()) {
-      return false;
-    }
+  if (HasPendingHandshake()) {
+    return true;
+  }
+  if (!IsEncryptionEstablished()) {
+    return false;
   }
   if (control_frame_manager_.WillingToWrite() ||
       !streams_with_pending_retransmission_.empty()) {
     return true;
   }
-  // Datagrams may be queued.
-  if (GetQuicReloadableFlag(quic_include_datagrams_in_willing_to_write) &&
-      !datagram_queue_.empty()) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_include_datagrams_in_willing_to_write);
-    return true;
-  }
   if (flow_controller_.IsBlocked()) {
-    if (VersionIsIetfQuic(transport_version())) {
-      return false;
-    }
-    // Crypto and headers streams are not blocked by connection level flow
-    // control.
-    return write_blocked_streams_->HasWriteBlockedSpecialStream();
+    return false;
   }
   return write_blocked_streams_->HasWriteBlockedSpecialStream() ||
          write_blocked_streams_->HasWriteBlockedDataStreams();
@@ -986,14 +822,8 @@ std::string QuicSession::GetStreamsInfoForLogging() const {
 }
 
 bool QuicSession::HasPendingHandshake() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return GetCryptoStream()->HasPendingCryptoRetransmission() ||
-           GetCryptoStream()->HasBufferedCryptoFrames();
-  }
-  return streams_with_pending_retransmission_.contains(
-             QuicUtils::GetCryptoStreamId(transport_version())) ||
-         write_blocked_streams_->IsStreamBlocked(
-             QuicUtils::GetCryptoStreamId(transport_version()));
+  return GetCryptoStream()->HasPendingCryptoRetransmission() ||
+         GetCryptoStream()->HasBufferedCryptoFrames();
 }
 
 void QuicSession::ProcessUdpPacket(const QuicSocketAddress& self_address,
@@ -1025,28 +855,15 @@ QuicConsumedData QuicSession::WritevData(QuicStreamId id, size_t write_length,
     // Do not let streams write without encryption. The calling stream will end
     // up write blocked until OnCanWrite is next called.
     if (was_zero_rtt_rejected_ && !OneRttKeysAvailable()) {
-      QUICHE_DCHECK(version().IsIetfQuic() &&
-                    perspective() == Perspective::IS_CLIENT);
       QUIC_DLOG(INFO) << ENDPOINT
                       << "Suppress the write while 0-RTT gets rejected and "
                          "1-RTT keys are not available. Version: "
                       << ParsedQuicVersionToString(version());
-    } else if (version().IsIetfQuic() ||
-               perspective() == Perspective::IS_SERVER) {
+    } else {
       QUIC_BUG(quic_bug_10866_2)
           << ENDPOINT << "Try to send data of stream " << id
           << " before encryption is established. Version: "
           << ParsedQuicVersionToString(version());
-    } else {
-      // In QUIC crypto, this could happen when the client sends full CHLO and
-      // 0-RTT request, then receives an inchoate REJ and sends an inchoate
-      // CHLO. The client then gets the ACK of the inchoate CHLO or the client
-      // gets the full REJ and needs to verify the proof (before it sends the
-      // full CHLO), such that there is no outstanding crypto data.
-      // Retransmission alarm fires in TLP mode which tries to retransmit the
-      // 0-RTT request (without encryption).
-      QUIC_DLOG(INFO) << ENDPOINT << "Try to send data of stream " << id
-                      << " before encryption is established.";
     }
     return QuicConsumedData(0, false);
   }
@@ -1067,7 +884,6 @@ QuicConsumedData QuicSession::WritevData(QuicStreamId id, size_t write_length,
 size_t QuicSession::SendCryptoData(EncryptionLevel level, size_t write_length,
                                    QuicStreamOffset offset,
                                    TransmissionType type) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   if (!connection()->framer().HasEncrypterOfEncryptionLevel(level)) {
     const std::string error_details = absl::StrCat(
         "Try to send crypto data with missing keys of encryption level: ",
@@ -1134,8 +950,7 @@ void QuicSession::MaybeSendRstStreamFrame(QuicStreamId id,
   if (!connection()->connected()) {
     return;
   }
-  if (!VersionIsIetfQuic(transport_version()) ||
-      QuicUtils::GetStreamType(id, perspective(), IsIncomingStream(id),
+  if (QuicUtils::GetStreamType(id, perspective(), IsIncomingStream(id),
                                version()) != READ_UNIDIRECTIONAL) {
     control_frame_manager_.WriteOrBufferRstStream(id, error, bytes_written);
   }
@@ -1143,52 +958,15 @@ void QuicSession::MaybeSendRstStreamFrame(QuicStreamId id,
   connection_->OnStreamReset(id, error.internal_code());
 }
 
-void QuicSession::MaybeSendResetStreamAtFrame(QuicStreamId id,
-                                              QuicResetStreamError error,
-                                              QuicStreamOffset bytes_written,
-                                              QuicStreamOffset reliable_size) {
-  QUICHE_DCHECK(connection()->reliable_stream_reset_enabled());
-  if (!connection()->connected()) {
-    return;
-  }
-  control_frame_manager_.WriteOrBufferResetStreamAt(id, error, bytes_written,
-                                                    reliable_size);
-}
-
 void QuicSession::MaybeSendStopSendingFrame(QuicStreamId id,
                                             QuicResetStreamError error) {
   if (!connection()->connected()) {
     return;
   }
-  if (VersionIsIetfQuic(transport_version()) &&
-      QuicUtils::GetStreamType(id, perspective(), IsIncomingStream(id),
+  if (QuicUtils::GetStreamType(id, perspective(), IsIncomingStream(id),
                                version()) != WRITE_UNIDIRECTIONAL) {
     control_frame_manager_.WriteOrBufferStopSending(error, id);
   }
-}
-
-void QuicSession::SendGoAway(QuicErrorCode error_code,
-                             const std::string& reason) {
-  // GOAWAY frame is not supported in IETF QUIC.
-  QUICHE_DCHECK(!VersionIsIetfQuic(transport_version()));
-  if (!IsEncryptionEstablished()) {
-    QUIC_CODE_COUNT(quic_goaway_before_encryption_established);
-    connection_->CloseConnection(
-        error_code, reason,
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-  if (transport_goaway_sent_) {
-    return;
-  }
-  transport_goaway_sent_ = true;
-
-  QUICHE_DCHECK_EQ(perspective(), Perspective::IS_SERVER);
-  control_frame_manager_.WriteOrBufferGoAway(
-      error_code,
-      QuicUtils::GetMaxClientInitiatedBidirectionalStreamId(
-          transport_version()),
-      reason);
 }
 
 void QuicSession::SendBlocked(QuicStreamId id, QuicStreamOffset byte_offset) {
@@ -1285,28 +1063,18 @@ void QuicSession::OnStreamClosed(QuicStreamId stream_id) {
     // Stream Id manager has been informed with draining streams.
     return;
   }
-  if (!VersionIsIetfQuic(transport_version())) {
-    stream_id_manager_.OnStreamClosed(
-        /*is_incoming=*/IsIncomingStream(stream_id));
-  }
   if (!connection_->connected()) {
     return;
   }
   if (IsIncomingStream(stream_id)) {
     // Stream Id manager is only interested in peer initiated stream IDs.
-    if (VersionIsIetfQuic(transport_version())) {
-      ietf_streamid_manager_.OnStreamClosed(stream_id);
-    }
+    ietf_streamid_manager_.OnStreamClosed(stream_id);
     return;
-  }
-  if (!VersionIsIetfQuic(transport_version())) {
-    OnCanCreateNewOutgoingStream(type != BIDIRECTIONAL);
   }
 }
 
 void QuicSession::ClosePendingStream(QuicStreamId stream_id) {
   QUIC_DVLOG(1) << ENDPOINT << "Closing stream " << stream_id;
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   pending_stream_map_.erase(stream_id);
   if (connection_->connected()) {
     ietf_streamid_manager_.OnStreamClosed(stream_id);
@@ -1316,8 +1084,7 @@ void QuicSession::ClosePendingStream(QuicStreamId stream_id) {
 bool QuicSession::ShouldProcessFrameByPendingStream(QuicFrameType type,
                                                     QuicStreamId id) const {
   return stream_map_.find(id) == stream_map_.end() &&
-         ((version().IsIetfQuic() && ExceedsPerLoopStreamLimit()) ||
-          UsesPendingStreamForFrame(type, id));
+         ((ExceedsPerLoopStreamLimit()) || UsesPendingStreamForFrame(type, id));
 }
 
 void QuicSession::OnFinalByteOffsetReceived(
@@ -1344,16 +1111,8 @@ void QuicSession::OnFinalByteOffsetReceived(
 
   flow_controller_.AddBytesConsumed(offset_diff);
   locally_closed_streams_highest_offset_.erase(it);
-  if (!VersionIsIetfQuic(transport_version())) {
-    stream_id_manager_.OnStreamClosed(
-        /*is_incoming=*/IsIncomingStream(stream_id));
-  }
   if (IsIncomingStream(stream_id)) {
-    if (VersionIsIetfQuic(transport_version())) {
-      ietf_streamid_manager_.OnStreamClosed(stream_id);
-    }
-  } else if (!VersionIsIetfQuic(transport_version())) {
-    OnCanCreateNewOutgoingStream(false);
+    ietf_streamid_manager_.OnStreamClosed(stream_id);
   }
 }
 
@@ -1377,7 +1136,7 @@ void QuicSession::OnConfigNegotiated() {
   }
   // In versions with TLS, the configs will be set twice if 0-RTT is available.
   // In the second config setting, 1-RTT keys are guaranteed to be available.
-  if (version().IsIetfQuic() && is_configured_ &&
+  if (is_configured_ &&
       connection_->encryption_level() != ENCRYPTION_FORWARD_SECURE) {
     QUIC_BUG(quic_bug_12435_6)
         << ENDPOINT
@@ -1392,176 +1151,103 @@ void QuicSession::OnConfigNegotiated() {
   QUIC_DVLOG(1) << ENDPOINT << "OnConfigNegotiated";
   connection_->SetFromConfig(*config());
 
-  if (VersionIsIetfQuic(transport_version())) {
-    uint32_t max_streams = 0;
-    if (config()->HasReceivedMaxBidirectionalStreams()) {
-      max_streams = config()->ReceivedMaxBidirectionalStreams();
-    }
-    if (was_zero_rtt_rejected_ &&
-        max_streams <
-            ietf_streamid_manager_.outgoing_bidirectional_stream_count()) {
-      connection_->CloseConnection(
-          QUIC_ZERO_RTT_UNRETRANSMITTABLE,
-          absl::StrCat(
-              "Server rejected 0-RTT, aborting because new bidirectional "
-              "initial stream limit ",
-              max_streams, " is less than current open streams: ",
-              ietf_streamid_manager_.outgoing_bidirectional_stream_count()),
-          ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-      return;
-    }
-    QUIC_DVLOG(1) << ENDPOINT
-                  << "Setting Bidirectional outgoing_max_streams_ to "
-                  << max_streams;
-    if (perspective_ == Perspective::IS_CLIENT &&
-        max_streams <
-            ietf_streamid_manager_.max_outgoing_bidirectional_streams()) {
-      connection_->CloseConnection(
-          was_zero_rtt_rejected_ ? QUIC_ZERO_RTT_REJECTION_LIMIT_REDUCED
-                                 : QUIC_ZERO_RTT_RESUMPTION_LIMIT_REDUCED,
-          absl::StrCat(
-              was_zero_rtt_rejected_
-                  ? "Server rejected 0-RTT, aborting because "
-                  : "",
-              "new bidirectional limit ", max_streams,
-              " decreases the current limit: ",
-              ietf_streamid_manager_.max_outgoing_bidirectional_streams()),
-          ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-      return;
-    }
-    if (ietf_streamid_manager_.MaybeAllowNewOutgoingBidirectionalStreams(
-            max_streams)) {
-      OnCanCreateNewOutgoingStream(/*unidirectional = */ false);
-    }
-
-    max_streams = 0;
-    if (config()->HasReceivedMaxUnidirectionalStreams()) {
-      max_streams = config()->ReceivedMaxUnidirectionalStreams();
-    }
-
-    if (was_zero_rtt_rejected_ &&
-        max_streams <
-            ietf_streamid_manager_.outgoing_unidirectional_stream_count()) {
-      connection_->CloseConnection(
-          QUIC_ZERO_RTT_UNRETRANSMITTABLE,
-          absl::StrCat(
-              "Server rejected 0-RTT, aborting because new unidirectional "
-              "initial stream limit ",
-              max_streams, " is less than current open streams: ",
-              ietf_streamid_manager_.outgoing_unidirectional_stream_count()),
-          ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-      return;
-    }
-
-    if (max_streams <
-        ietf_streamid_manager_.max_outgoing_unidirectional_streams()) {
-      connection_->CloseConnection(
-          was_zero_rtt_rejected_ ? QUIC_ZERO_RTT_REJECTION_LIMIT_REDUCED
-                                 : QUIC_ZERO_RTT_RESUMPTION_LIMIT_REDUCED,
-          absl::StrCat(
-              was_zero_rtt_rejected_
-                  ? "Server rejected 0-RTT, aborting because "
-                  : "",
-              "new unidirectional limit ", max_streams,
-              " decreases the current limit: ",
-              ietf_streamid_manager_.max_outgoing_unidirectional_streams()),
-          ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-      return;
-    }
-    QUIC_DVLOG(1) << ENDPOINT
-                  << "Setting Unidirectional outgoing_max_streams_ to "
-                  << max_streams;
-    if (ietf_streamid_manager_.MaybeAllowNewOutgoingUnidirectionalStreams(
-            max_streams)) {
-      OnCanCreateNewOutgoingStream(/*unidirectional = */ true);
-    }
-  } else {
-    uint32_t max_streams = 0;
-    if (config()->HasReceivedMaxBidirectionalStreams()) {
-      max_streams = config()->ReceivedMaxBidirectionalStreams();
-    }
-    QUIC_DVLOG(1) << ENDPOINT << "Setting max_open_outgoing_streams_ to "
-                  << max_streams;
-    if (was_zero_rtt_rejected_ &&
-        max_streams < stream_id_manager_.num_open_outgoing_streams()) {
-      connection_->CloseConnection(
-          QUIC_INTERNAL_ERROR,
-          absl::StrCat(
-              "Server rejected 0-RTT, aborting because new stream limit ",
-              max_streams, " is less than current open streams: ",
-              stream_id_manager_.num_open_outgoing_streams()),
-          ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-      return;
-    }
-    stream_id_manager_.set_max_open_outgoing_streams(max_streams);
+  uint32_t max_streams = 0;
+  if (config()->HasReceivedMaxBidirectionalStreams()) {
+    max_streams = config()->ReceivedMaxBidirectionalStreams();
+  }
+  if (was_zero_rtt_rejected_ &&
+      max_streams <
+          ietf_streamid_manager_.outgoing_bidirectional_stream_count()) {
+    connection_->CloseConnection(
+        QUIC_ZERO_RTT_UNRETRANSMITTABLE,
+        absl::StrCat(
+            "Server rejected 0-RTT, aborting because new bidirectional "
+            "initial stream limit ",
+            max_streams, " is less than current open streams: ",
+            ietf_streamid_manager_.outgoing_bidirectional_stream_count()),
+        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+    return;
+  }
+  QUIC_DVLOG(1) << ENDPOINT << "Setting Bidirectional outgoing_max_streams_ to "
+                << max_streams;
+  if (max_streams <
+      ietf_streamid_manager_.max_outgoing_bidirectional_streams()) {
+    connection_->CloseConnection(
+        was_zero_rtt_rejected_ ? QUIC_ZERO_RTT_REJECTION_LIMIT_REDUCED
+                               : QUIC_ZERO_RTT_RESUMPTION_LIMIT_REDUCED,
+        absl::StrCat(
+            was_zero_rtt_rejected_ ? "Server rejected 0-RTT, aborting because "
+                                   : "",
+            "new bidirectional limit ", max_streams,
+            " decreases the current limit: ",
+            ietf_streamid_manager_.max_outgoing_bidirectional_streams()),
+        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+    return;
+  }
+  if (ietf_streamid_manager_.MaybeAllowNewOutgoingBidirectionalStreams(
+          max_streams)) {
+    OnCanCreateNewOutgoingStream(/*unidirectional = */ false);
   }
 
-  if (perspective() == Perspective::IS_SERVER) {
-    if (config()->HasReceivedConnectionOptions()) {
-      // The following variations change the initial receive flow control
-      // window sizes.
-      if (ContainsQuicTag(config()->ReceivedConnectionOptions(), kIFW6)) {
-        AdjustInitialFlowControlWindows(64 * 1024);
-      }
-      if (ContainsQuicTag(config()->ReceivedConnectionOptions(), kIFW7)) {
-        AdjustInitialFlowControlWindows(128 * 1024);
-      }
-      if (ContainsQuicTag(config()->ReceivedConnectionOptions(), kIFW8)) {
-        AdjustInitialFlowControlWindows(256 * 1024);
-      }
-      if (ContainsQuicTag(config()->ReceivedConnectionOptions(), kIFW9)) {
-        AdjustInitialFlowControlWindows(512 * 1024);
-      }
-      if (ContainsQuicTag(config()->ReceivedConnectionOptions(), kIFWa)) {
-        AdjustInitialFlowControlWindows(1024 * 1024);
-      }
-    }
-
-    config()->SetStatelessResetTokenToSend(GetStatelessResetToken());
+  max_streams = 0;
+  if (config()->HasReceivedMaxUnidirectionalStreams()) {
+    max_streams = config()->ReceivedMaxUnidirectionalStreams();
   }
 
-  if (VersionIsIetfQuic(transport_version())) {
-    ietf_streamid_manager_.SetMaxOpenIncomingBidirectionalStreams(
-        config()->GetMaxBidirectionalStreamsToSend());
-    ietf_streamid_manager_.SetMaxOpenIncomingUnidirectionalStreams(
-        config()->GetMaxUnidirectionalStreamsToSend());
-  } else {
-    // A small number of additional incoming streams beyond the limit should be
-    // allowed. This helps avoid early connection termination when FIN/RSTs for
-    // old streams are lost or arrive out of order.
-    // Use a minimum number of additional streams, or a percentage increase,
-    // whichever is larger.
-    uint32_t max_incoming_streams_to_send =
-        config()->GetMaxBidirectionalStreamsToSend();
-    uint32_t max_incoming_streams =
-        std::max(max_incoming_streams_to_send + kMaxStreamsMinimumIncrement,
-                 static_cast<uint32_t>(max_incoming_streams_to_send *
-                                       kMaxStreamsMultiplier));
-    stream_id_manager_.set_max_open_incoming_streams(max_incoming_streams);
+  if (was_zero_rtt_rejected_ &&
+      max_streams <
+          ietf_streamid_manager_.outgoing_unidirectional_stream_count()) {
+    connection_->CloseConnection(
+        QUIC_ZERO_RTT_UNRETRANSMITTABLE,
+        absl::StrCat(
+            "Server rejected 0-RTT, aborting because new unidirectional "
+            "initial stream limit ",
+            max_streams, " is less than current open streams: ",
+            ietf_streamid_manager_.outgoing_unidirectional_stream_count()),
+        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+    return;
   }
 
-  if (connection_->version().IsIetfQuic()) {
-    // When using IETF-style TLS transport parameters, inform existing streams
-    // of new flow-control limits.
-    if (config()->HasReceivedInitialMaxStreamDataBytesOutgoingBidirectional()) {
-      OnNewStreamOutgoingBidirectionalFlowControlWindow(
-          config()->ReceivedInitialMaxStreamDataBytesOutgoingBidirectional());
-    }
-    if (config()->HasReceivedInitialMaxStreamDataBytesIncomingBidirectional()) {
-      OnNewStreamIncomingBidirectionalFlowControlWindow(
-          config()->ReceivedInitialMaxStreamDataBytesIncomingBidirectional());
-    }
-    if (config()->HasReceivedInitialMaxStreamDataBytesUnidirectional()) {
-      OnNewStreamUnidirectionalFlowControlWindow(
-          config()->ReceivedInitialMaxStreamDataBytesUnidirectional());
-    }
-  } else {  // The version uses Google QUIC Crypto.
-    if (config()->HasReceivedInitialStreamFlowControlWindowBytes()) {
-      // Streams which were created before the SHLO was received (0-RTT
-      // requests) are now informed of the peer's initial flow control window.
-      OnNewStreamFlowControlWindow(
-          config()->ReceivedInitialStreamFlowControlWindowBytes());
-    }
+  if (max_streams <
+      ietf_streamid_manager_.max_outgoing_unidirectional_streams()) {
+    connection_->CloseConnection(
+        was_zero_rtt_rejected_ ? QUIC_ZERO_RTT_REJECTION_LIMIT_REDUCED
+                               : QUIC_ZERO_RTT_RESUMPTION_LIMIT_REDUCED,
+        absl::StrCat(
+            was_zero_rtt_rejected_ ? "Server rejected 0-RTT, aborting because "
+                                   : "",
+            "new unidirectional limit ", max_streams,
+            " decreases the current limit: ",
+            ietf_streamid_manager_.max_outgoing_unidirectional_streams()),
+        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+    return;
+  }
+  QUIC_DVLOG(1) << ENDPOINT
+                << "Setting Unidirectional outgoing_max_streams_ to "
+                << max_streams;
+  if (ietf_streamid_manager_.MaybeAllowNewOutgoingUnidirectionalStreams(
+          max_streams)) {
+    OnCanCreateNewOutgoingStream(/*unidirectional = */ true);
+  }
+
+  ietf_streamid_manager_.SetMaxOpenIncomingBidirectionalStreams(
+      config()->GetMaxBidirectionalStreamsToSend());
+  ietf_streamid_manager_.SetMaxOpenIncomingUnidirectionalStreams(
+      config()->GetMaxUnidirectionalStreamsToSend());
+
+  // When using IETF-style TLS transport parameters, inform existing streams
+  // of new flow-control limits.
+  if (config()->HasReceivedInitialMaxStreamDataBytesOutgoingBidirectional()) {
+    OnNewStreamOutgoingBidirectionalFlowControlWindow(
+        config()->ReceivedInitialMaxStreamDataBytesOutgoingBidirectional());
+  }
+  if (config()->HasReceivedInitialMaxStreamDataBytesIncomingBidirectional()) {
+    OnNewStreamIncomingBidirectionalFlowControlWindow(
+        config()->ReceivedInitialMaxStreamDataBytesIncomingBidirectional());
+  }
+  if (config()->HasReceivedInitialMaxStreamDataBytesUnidirectional()) {
+    OnNewStreamUnidirectionalFlowControlWindow(
+        config()->ReceivedInitialMaxStreamDataBytesUnidirectional());
   }
 
   if (config()->HasReceivedInitialSessionFlowControlWindowBytes()) {
@@ -1569,53 +1255,13 @@ void QuicSession::OnConfigNegotiated() {
         config()->ReceivedInitialSessionFlowControlWindowBytes());
   }
 
-  if (perspective_ == Perspective::IS_SERVER && version().IsIetfQuic() &&
-      connection_->effective_peer_address().IsInitialized()) {
-    if (config()->SupportsServerPreferredAddress(perspective_)) {
-      quiche::IpAddressFamily address_family =
-          connection_->effective_peer_address()
-              .Normalized()
-              .host()
-              .address_family();
-      std::optional<QuicSocketAddress> expected_preferred_address =
-          config()->GetMappedAlternativeServerAddress(address_family);
-      if (expected_preferred_address.has_value()) {
-        // Set connection ID and token if SPAD has received and a preferred
-        // address of the same address family is configured.
-        std::optional<QuicNewConnectionIdFrame> frame =
-            connection_->MaybeIssueNewConnectionIdForPreferredAddress();
-        if (frame.has_value()) {
-          config()->SetPreferredAddressConnectionIdAndTokenToSend(
-              frame->connection_id, frame->stateless_reset_token);
-        }
-        connection_->set_expected_server_preferred_address(
-            *expected_preferred_address);
-      }
-      // Clear the alternative address of the other address family in the
-      // config.
-      config()->ClearAlternateServerAddressToSend(
-          address_family == quiche::IpAddressFamily::IP_V4
-              ? quiche::IpAddressFamily::IP_V6
-              : quiche::IpAddressFamily::IP_V4);
-    } else {
-      // Clear alternative IPv(4|6) addresses in config if the server hasn't
-      // received 'SPAD' connection option.
-      config()->ClearAlternateServerAddressToSend(
-          quiche::IpAddressFamily::IP_V4);
-      config()->ClearAlternateServerAddressToSend(
-          quiche::IpAddressFamily::IP_V6);
-    }
-  }
-
   is_configured_ = true;
-  connection()->OnConfigNegotiated();
 
   // Ask flow controllers to try again since the config could have unblocked us.
   // Or if this session is configured on TLS enabled QUIC versions,
   // attempt to retransmit 0-RTT data if there's any.
   // TODO(fayang): consider removing this OnCanWrite call.
-  if (!connection_->framer().is_processing_packet() &&
-      (connection_->version().IsIetfQuic() || version().IsIetfQuic())) {
+  if (!connection_->framer().is_processing_packet()) {
     QUIC_CODE_COUNT(quic_session_on_can_write_on_config_negotiated);
     OnCanWrite();
   }
@@ -1626,45 +1272,15 @@ std::optional<std::string> QuicSession::OnAlpsData(const uint8_t* /*alps_data*/,
   return std::nullopt;
 }
 
-void QuicSession::AdjustInitialFlowControlWindows(size_t stream_window) {
-  const float session_window_multiplier =
-      config()->GetInitialStreamFlowControlWindowToSend()
-          ? static_cast<float>(
-                config()->GetInitialSessionFlowControlWindowToSend()) /
-                config()->GetInitialStreamFlowControlWindowToSend()
-          : 1.5;
-
-  QUIC_DVLOG(1) << ENDPOINT << "Set stream receive window to " << stream_window;
-  config()->SetInitialStreamFlowControlWindowToSend(stream_window);
-
-  size_t session_window = session_window_multiplier * stream_window;
-  QUIC_DVLOG(1) << ENDPOINT << "Set session receive window to "
-                << session_window;
-  config()->SetInitialSessionFlowControlWindowToSend(session_window);
-  flow_controller_.UpdateReceiveWindowSize(session_window);
-  // Inform all existing streams about the new window.
-  for (auto const& kv : stream_map_) {
-    kv.second->UpdateReceiveWindowSize(stream_window);
-  }
-  if (!VersionIsIetfQuic(transport_version())) {
-    GetMutableCryptoStream()->UpdateReceiveWindowSize(stream_window);
-  }
-}
-
 void QuicSession::HandleFrameOnNonexistentOutgoingStream(
     QuicStreamId stream_id) {
   QUICHE_DCHECK(!IsClosedStream(stream_id));
   // Received a frame for a locally-created stream that is not currently
   // active. This is an error.
-  if (VersionIsIetfQuic(transport_version())) {
-    connection()->CloseConnection(
-        QUIC_HTTP_STREAM_WRONG_DIRECTION, "Data for nonexistent stream",
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
   connection()->CloseConnection(
-      QUIC_INVALID_STREAM_ID, "Data for nonexistent stream",
+      QUIC_HTTP_STREAM_WRONG_DIRECTION, "Data for nonexistent stream",
       ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+  return;
 }
 
 void QuicSession::HandleRstOnValidNonexistentStream(
@@ -1679,54 +1295,15 @@ void QuicSession::HandleRstOnValidNonexistentStream(
   }
 }
 
-void QuicSession::OnNewStreamFlowControlWindow(QuicStreamOffset new_window) {
-  QUICHE_DCHECK(!version().IsIetfQuic());
-  QUIC_DVLOG(1) << ENDPOINT << "OnNewStreamFlowControlWindow " << new_window;
-  if (new_window < kMinimumFlowControlSendWindow) {
-    QUIC_LOG_FIRST_N(ERROR, 1)
-        << "Peer sent us an invalid stream flow control send window: "
-        << new_window << ", below minimum: " << kMinimumFlowControlSendWindow;
-    connection_->CloseConnection(
-        QUIC_FLOW_CONTROL_INVALID_WINDOW, "New stream window too low",
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-
-  // Inform all existing streams about the new window.
-  for (auto const& kv : stream_map_) {
-    QUIC_DVLOG(1) << ENDPOINT << "Informing stream " << kv.first
-                  << " of new stream flow control window " << new_window;
-    if (!kv.second->MaybeConfigSendWindowOffset(
-            new_window, /* was_zero_rtt_rejected = */ false)) {
-      return;
-    }
-  }
-  if (!VersionIsIetfQuic(transport_version())) {
-    QUIC_DVLOG(1)
-        << ENDPOINT
-        << "Informing crypto stream of new stream flow control window "
-        << new_window;
-    GetMutableCryptoStream()->MaybeConfigSendWindowOffset(
-        new_window, /* was_zero_rtt_rejected = */ false);
-  }
-}
-
 void QuicSession::OnNewStreamUnidirectionalFlowControlWindow(
     QuicStreamOffset new_window) {
-  QUICHE_DCHECK(connection_->version().IsIetfQuic());
   QUIC_DVLOG(1) << ENDPOINT << "OnNewStreamUnidirectionalFlowControlWindow "
                 << new_window;
   // Inform all existing outgoing unidirectional streams about the new window.
   for (auto const& kv : stream_map_) {
     const QuicStreamId id = kv.first;
-    if (!version().IsIetfQuic()) {
-      if (kv.second->type() == BIDIRECTIONAL) {
-        continue;
-      }
-    } else {
-      if (QuicUtils::IsBidirectionalStreamId(id, version())) {
-        continue;
-      }
+    if (QuicUtils::IsBidirectionalStreamId(id, version())) {
+      continue;
     }
     if (!QuicUtils::IsOutgoingStreamId(connection_->version(), id,
                                        perspective())) {
@@ -1743,21 +1320,14 @@ void QuicSession::OnNewStreamUnidirectionalFlowControlWindow(
 
 void QuicSession::OnNewStreamOutgoingBidirectionalFlowControlWindow(
     QuicStreamOffset new_window) {
-  QUICHE_DCHECK(connection_->version().IsIetfQuic());
   QUIC_DVLOG(1) << ENDPOINT
                 << "OnNewStreamOutgoingBidirectionalFlowControlWindow "
                 << new_window;
   // Inform all existing outgoing bidirectional streams about the new window.
   for (auto const& kv : stream_map_) {
     const QuicStreamId id = kv.first;
-    if (!version().IsIetfQuic()) {
-      if (kv.second->type() != BIDIRECTIONAL) {
-        continue;
-      }
-    } else {
-      if (!QuicUtils::IsBidirectionalStreamId(id, version())) {
-        continue;
-      }
+    if (!QuicUtils::IsBidirectionalStreamId(id, version())) {
+      continue;
     }
     if (!QuicUtils::IsOutgoingStreamId(connection_->version(), id,
                                        perspective())) {
@@ -1774,21 +1344,14 @@ void QuicSession::OnNewStreamOutgoingBidirectionalFlowControlWindow(
 
 void QuicSession::OnNewStreamIncomingBidirectionalFlowControlWindow(
     QuicStreamOffset new_window) {
-  QUICHE_DCHECK(connection_->version().IsIetfQuic());
   QUIC_DVLOG(1) << ENDPOINT
                 << "OnNewStreamIncomingBidirectionalFlowControlWindow "
                 << new_window;
   // Inform all existing incoming bidirectional streams about the new window.
   for (auto const& kv : stream_map_) {
     const QuicStreamId id = kv.first;
-    if (!version().IsIetfQuic()) {
-      if (kv.second->type() != BIDIRECTIONAL) {
-        continue;
-      }
-    } else {
-      if (!QuicUtils::IsBidirectionalStreamId(id, version())) {
-        continue;
-      }
+    if (!QuicUtils::IsBidirectionalStreamId(id, version())) {
+      continue;
     }
     if (QuicUtils::IsOutgoingStreamId(connection_->version(), id,
                                       perspective())) {
@@ -1818,19 +1381,7 @@ void QuicSession::OnNewSessionFlowControlWindow(QuicStreamOffset new_window) {
         ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
     return;
   }
-  if (!connection_->version().IsIetfQuic() &&
-      new_window < kMinimumFlowControlSendWindow) {
-    std::string error_details = absl::StrCat(
-        "Peer sent us an invalid session flow control send window: ",
-        new_window, ", below minimum: ", kMinimumFlowControlSendWindow);
-    QUIC_LOG_FIRST_N(ERROR, 1) << error_details;
-    connection_->CloseConnection(
-        QUIC_FLOW_CONTROL_INVALID_WINDOW, error_details,
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-  if (perspective_ == Perspective::IS_CLIENT &&
-      new_window < flow_controller_.send_window_offset()) {
+  if (new_window < flow_controller_.send_window_offset()) {
     // The client receives a lower limit than remembered, violating
     // https://tools.ietf.org/html/draft-ietf-quic-transport-27#section-7.3.1
     std::string error_details = absl::StrCat(
@@ -1852,33 +1403,20 @@ void QuicSession::OnNewSessionFlowControlWindow(QuicStreamOffset new_window) {
 bool QuicSession::OnNewDecryptionKeyAvailable(
     EncryptionLevel level, std::unique_ptr<QuicDecrypter> decrypter,
     bool set_alternative_decrypter, bool latch_once_used) {
-  if (connection_->version().IsIetfQuic() &&
-      !connection()->framer().HasEncrypterOfEncryptionLevel(
+  if (!connection()->framer().HasEncrypterOfEncryptionLevel(
           QuicUtils::GetEncryptionLevelToSendAckofSpace(
               QuicUtils::GetPacketNumberSpace(level)))) {
     // This should never happen because connection should never decrypt a packet
     // while an ACK for it cannot be encrypted.
     return false;
   }
-  if (connection()->version().IsIetfQuic()) {
-    connection()->InstallDecrypter(level, std::move(decrypter));
-    return true;
-  }
-  if (set_alternative_decrypter) {
-    connection()->SetAlternativeDecrypter(level, std::move(decrypter),
-                                          latch_once_used);
-    return true;
-  }
-  connection()->SetDecrypter(level, std::move(decrypter));
+  connection()->InstallDecrypter(level, std::move(decrypter));
   return true;
 }
 
 void QuicSession::OnNewEncryptionKeyAvailable(
     EncryptionLevel level, std::unique_ptr<QuicEncrypter> encrypter) {
   connection()->SetEncrypter(level, std::move(encrypter));
-  if (!connection_->version().IsIetfQuic()) {
-    return;
-  }
 
   bool reset_encryption_level = false;
   if (IsEncryptionEstablished() && level == ENCRYPTION_HANDSHAKE) {
@@ -1903,7 +1441,7 @@ void QuicSession::OnNewEncryptionKeyAvailable(
 }
 
 void QuicSession::SetDefaultEncryptionLevel(EncryptionLevel level) {
-  QUICHE_DCHECK(!connection_->version().IsIetfQuic());
+  QUICHE_DCHECK(false);
   QUIC_DVLOG(1) << ENDPOINT << "Set default encryption level to " << level;
   connection()->SetDefaultEncryptionLevel(level);
 
@@ -1911,17 +1449,14 @@ void QuicSession::SetDefaultEncryptionLevel(EncryptionLevel level) {
     case ENCRYPTION_INITIAL:
       break;
     case ENCRYPTION_ZERO_RTT:
-      if (perspective() == Perspective::IS_CLIENT) {
-        // Retransmit old 0-RTT data (if any) with the new 0-RTT keys, since
-        // they can't be decrypted by the server.
-        connection_->MarkZeroRttPacketsForRetransmission(0);
-        if (!connection_->framer().is_processing_packet()) {
-          // TODO(fayang): consider removing this OnCanWrite call.
-          // Given any streams blocked by encryption a chance to write.
-          QUIC_CODE_COUNT(
-              quic_session_on_can_write_set_default_encryption_level);
-          OnCanWrite();
-        }
+      // Retransmit old 0-RTT data (if any) with the new 0-RTT keys, since
+      // they can't be decrypted by the server.
+      connection_->MarkZeroRttPacketsForRetransmission(0);
+      if (!connection_->framer().is_processing_packet()) {
+        // TODO(fayang): consider removing this OnCanWrite call.
+        // Given any streams blocked by encryption a chance to write.
+        QUIC_CODE_COUNT(quic_session_on_can_write_set_default_encryption_level);
+        OnCanWrite();
       }
       break;
     case ENCRYPTION_HANDSHAKE:
@@ -1938,7 +1473,6 @@ void QuicSession::SetDefaultEncryptionLevel(EncryptionLevel level) {
 }
 
 void QuicSession::OnTlsHandshakeComplete() {
-  QUICHE_DCHECK(connection_->version().IsIetfQuic());
   QUIC_BUG_IF(quic_bug_12435_9,
               !GetCryptoStream()->crypto_negotiated_params().cipher_suite)
       << ENDPOINT << "Handshake completes without cipher suite negotiation.";
@@ -1946,60 +1480,15 @@ void QuicSession::OnTlsHandshakeComplete() {
       << ENDPOINT << "Handshake completes without parameter negotiation.";
   connection()->mutable_stats().handshake_completion_time =
       connection()->clock()->ApproximateNow();
-  if (connection()->ShouldFixTimeouts(*config())) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_fix_timeouts, 2, 2);
-    // Handshake complete, set handshake timeout to Infinite.
-    connection()->SetNetworkTimeouts(QuicTime::Delta::Infinite(),
-                                     config()->IdleNetworkTimeout());
-  }
-  if (connection()->version().IsIetfQuic() &&
-      perspective_ == Perspective::IS_SERVER) {
-    // Server sends HANDSHAKE_DONE to signal confirmation of the handshake
-    // to the client.
-    control_frame_manager_.WriteOrBufferHandshakeDone();
-    if (connection()->version().IsIetfQuic()) {
-      MaybeSendAddressToken();
-    }
-  }
-}
-
-bool QuicSession::MaybeSendAddressToken() {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_SERVER &&
-                connection()->version().IsIetfQuic());
-  std::optional<CachedNetworkParameters> cached_network_params =
-      GenerateCachedNetworkParameters();
-
-  std::string address_token = GetCryptoStream()->GetAddressToken(
-      cached_network_params.has_value() ? &*cached_network_params : nullptr);
-  if (address_token.empty()) {
-    return false;
-  }
-  const size_t buf_len = address_token.length() + 1;
-  auto buffer = std::make_unique<char[]>(buf_len);
-  QuicDataWriter writer(buf_len, buffer.get());
-  // Add |kAddressTokenPrefix| for token sent in NEW_TOKEN frame.
-  writer.WriteUInt8(kAddressTokenPrefix);
-  writer.WriteBytes(address_token.data(), address_token.length());
-  control_frame_manager_.WriteOrBufferNewToken(
-      absl::string_view(buffer.get(), buf_len));
-  if (cached_network_params.has_value()) {
-    connection()->OnSendConnectionState(*cached_network_params);
-  }
-  return true;
 }
 
 void QuicSession::DiscardOldDecryptionKey(EncryptionLevel level) {
-  if (!connection()->version().IsIetfQuic()) {
-    return;
-  }
   connection()->RemoveDecrypter(level);
 }
 
 void QuicSession::DiscardOldEncryptionKey(EncryptionLevel level) {
   QUIC_DLOG(INFO) << ENDPOINT << "Discarding " << level << " keys";
-  if (connection()->version().IsIetfQuic()) {
-    connection()->RemoveEncrypter(level);
-  }
+  connection()->RemoveEncrypter(level);
   switch (level) {
     case ENCRYPTION_INITIAL:
       NeuterUnencryptedData();
@@ -2041,17 +1530,8 @@ void QuicSession::OnZeroRttRejected(int reason) {
 }
 
 bool QuicSession::FillTransportParameters(TransportParameters* params) {
-  if (version().IsIetfQuic()) {
-    if (perspective() == Perspective::IS_SERVER) {
-      config()->SetOriginalConnectionIdToSend(
-          connection_->GetOriginalDestinationConnectionId());
-      config()->SetInitialSourceConnectionIdToSend(
-          connection_->connection_id());
-    } else {
-      config()->SetInitialSourceConnectionIdToSend(
-          connection_->client_connection_id());
-    }
-  }
+  config()->SetInitialSourceConnectionIdToSend(
+      connection_->client_connection_id());
   return config()->FillTransportParameters(params);
 }
 
@@ -2082,17 +1562,6 @@ void QuicSession::OnEncryptedClientHelloSent(
   connection()->OnEncryptedClientHelloSent(client_hello);
 }
 
-void QuicSession::OnEncryptedClientHelloReceived(
-    absl::string_view client_hello) const {
-  connection()->OnEncryptedClientHelloReceived(client_hello);
-}
-
-void QuicSession::OnCryptoHandshakeMessageSent(
-    const CryptoHandshakeMessage& /*message*/) {}
-
-void QuicSession::OnCryptoHandshakeMessageReceived(
-    const CryptoHandshakeMessage& /*message*/) {}
-
 void QuicSession::RegisterStreamPriority(QuicStreamId id, bool is_static,
                                          const QuicStreamPriority& priority) {
   write_blocked_streams()->RegisterStream(id, is_static, priority);
@@ -2108,7 +1577,6 @@ void QuicSession::UpdateStreamPriority(QuicStreamId id,
 }
 
 void QuicSession::ActivateStream(std::unique_ptr<QuicStream> stream) {
-  const bool should_keep_alive = ShouldKeepConnectionAlive();
   QuicStreamId stream_id = stream->id();
   bool is_static = stream->is_static();
   QUIC_DVLOG(1) << ENDPOINT << "num_streams: " << stream_map_.size()
@@ -2119,7 +1587,7 @@ void QuicSession::ActivateStream(std::unique_ptr<QuicStream> stream) {
     ++num_static_streams_;
     return;
   }
-  if (version().IsIetfQuic() && IsIncomingStream(stream_id) &&
+  if (IsIncomingStream(stream_id) &&
       max_streams_accepted_per_loop_ != kMaxQuicStreamCount) {
     QUICHE_DCHECK(!ExceedsPerLoopStreamLimit());
     // Per-loop stream limit is emposed.
@@ -2128,80 +1596,44 @@ void QuicSession::ActivateStream(std::unique_ptr<QuicStream> stream) {
       stream_count_reset_alarm_->Set(connection()->clock()->ApproximateNow());
     }
   }
-  if (!VersionIsIetfQuic(transport_version())) {
-    // Do not inform stream ID manager of static streams.
-    stream_id_manager_.ActivateStream(
-        /*is_incoming=*/IsIncomingStream(stream_id));
-  }
-  if (perspective() == Perspective::IS_CLIENT &&
-      connection()->multi_port_stats() != nullptr && !should_keep_alive &&
-      ShouldKeepConnectionAlive()) {
-    connection()->MaybeProbeMultiPortPath();
-  }
 }
 
 QuicStreamId QuicSession::GetNextOutgoingBidirectionalStreamId() {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.GetNextOutgoingBidirectionalStreamId();
-  }
-  return stream_id_manager_.GetNextOutgoingStreamId();
+  return ietf_streamid_manager_.GetNextOutgoingBidirectionalStreamId();
 }
 
 QuicStreamId QuicSession::GetNextOutgoingUnidirectionalStreamId() {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.GetNextOutgoingUnidirectionalStreamId();
-  }
-  return stream_id_manager_.GetNextOutgoingStreamId();
+  return ietf_streamid_manager_.GetNextOutgoingUnidirectionalStreamId();
 }
 
 bool QuicSession::CanOpenNextOutgoingBidirectionalStream() {
-  if (connection_->quic_close_on_idle_timeout() && !connection_->connected()) {
-    return false;
-  }
-
   if (liveness_testing_in_progress_) {
     QUICHE_DCHECK_EQ(Perspective::IS_CLIENT, perspective());
     QUIC_CODE_COUNT(
         quic_client_fails_to_create_stream_liveness_testing_in_progress);
     return false;
   }
-  if (!VersionIsIetfQuic(transport_version())) {
-    if (!stream_id_manager_.CanOpenNextOutgoingStream()) {
-      return false;
+  if (!ietf_streamid_manager_.CanOpenNextOutgoingBidirectionalStream()) {
+    QUIC_CODE_COUNT(quic_fails_to_create_stream_close_too_many_streams_created);
+    if (is_configured_) {
+      // Send STREAM_BLOCKED after config negotiated.
+      control_frame_manager_.WriteOrBufferStreamsBlocked(
+          ietf_streamid_manager_.max_outgoing_bidirectional_streams(),
+          /*unidirectional=*/false);
     }
-  } else {
-    if (!ietf_streamid_manager_.CanOpenNextOutgoingBidirectionalStream()) {
-      QUIC_CODE_COUNT(
-          quic_fails_to_create_stream_close_too_many_streams_created);
-      if (is_configured_) {
-        // Send STREAM_BLOCKED after config negotiated.
-        control_frame_manager_.WriteOrBufferStreamsBlocked(
-            ietf_streamid_manager_.max_outgoing_bidirectional_streams(),
-            /*unidirectional=*/false);
-      }
-      return false;
-    }
+    return false;
   }
-  if (perspective() == Perspective::IS_CLIENT &&
-      connection_->MaybeTestLiveness()) {
+  if (connection_->MaybeTestLiveness()) {
     // Now is relatively close to the idle timeout having the risk that requests
     // could be discarded at the server.
     liveness_testing_in_progress_ = true;
     QUIC_CODE_COUNT(quic_client_fails_to_create_stream_close_to_idle_timeout);
     return false;
   }
-  // It's possible that the connection was closed in MaybeTestLiveness().
-  if (connection_->quic_close_on_idle_timeout()) {
-    return connection_->connected();
-  }
   return true;
 }
 
 bool QuicSession::CanOpenNextOutgoingUnidirectionalStream() {
-  // TODO(ianswett): Should this also check liveness?
-  if (!VersionIsIetfQuic(transport_version())) {
-    return stream_id_manager_.CanOpenNextOutgoingStream();
-  }
   if (ietf_streamid_manager_.CanOpenNextOutgoingUnidirectionalStream()) {
     return true;
   }
@@ -2212,12 +1644,6 @@ bool QuicSession::CanOpenNextOutgoingUnidirectionalStream() {
         /*unidirectional=*/true);
   }
   return false;
-}
-
-QuicStreamCount QuicSession::GetAdvertisedMaxIncomingBidirectionalStreams()
-    const {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
-  return ietf_streamid_manager_.advertised_max_incoming_bidirectional_streams();
 }
 
 QuicStream* QuicSession::GetOrCreateStream(const QuicStreamId stream_id) {
@@ -2249,21 +1675,10 @@ QuicStream* QuicSession::GetOrCreateStream(const QuicStreamId stream_id) {
     return nullptr;
   }
 
-  if (!VersionIsIetfQuic(transport_version()) &&
-      !stream_id_manager_.CanOpenIncomingStream()) {
+  if (ShouldRefuseIncomingStream(stream_id)) {
     // Refuse to open the stream.
     ResetStream(stream_id, QUIC_REFUSED_STREAM);
     return nullptr;
-  }
-
-  if (enforce_immediate_goaway_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_enforce_immediate_goaway, 1, 3);
-    if (ShouldRefuseIncomingStream(stream_id)) {
-      QUIC_RELOADABLE_FLAG_COUNT_N(quic_enforce_immediate_goaway, 2, 3);
-      // Refuse to open the stream.
-      ResetStream(stream_id, QUIC_REFUSED_STREAM);
-      return nullptr;
-    }
   }
 
   return CreateIncomingStream(stream_id);
@@ -2272,43 +1687,24 @@ QuicStream* QuicSession::GetOrCreateStream(const QuicStreamId stream_id) {
 void QuicSession::StreamDraining(QuicStreamId stream_id, bool unidirectional) {
   QUICHE_DCHECK(stream_map_.contains(stream_id));
   QUIC_DVLOG(1) << ENDPOINT << "Stream " << stream_id << " is draining";
-  if (VersionIsIetfQuic(transport_version())) {
-    ietf_streamid_manager_.OnStreamClosed(stream_id);
-  } else {
-    stream_id_manager_.OnStreamClosed(
-        /*is_incoming=*/IsIncomingStream(stream_id));
-  }
+  ietf_streamid_manager_.OnStreamClosed(stream_id);
   ++num_draining_streams_;
   if (!IsIncomingStream(stream_id)) {
     ++num_outgoing_draining_streams_;
-    if (!VersionIsIetfQuic(transport_version())) {
-      OnCanCreateNewOutgoingStream(unidirectional);
-    }
   }
 }
 
 bool QuicSession::MaybeIncreaseLargestPeerStreamId(
     const QuicStreamId stream_id) {
-  if (VersionIsIetfQuic(transport_version())) {
-    std::string error_details;
-    if (ietf_streamid_manager_.MaybeIncreaseLargestPeerStreamId(
-            stream_id, &error_details)) {
-      return true;
-    }
-    connection()->CloseConnection(
-        QUIC_INVALID_STREAM_ID, error_details,
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return false;
+  std::string error_details;
+  if (ietf_streamid_manager_.MaybeIncreaseLargestPeerStreamId(stream_id,
+                                                              &error_details)) {
+    return true;
   }
-  if (!stream_id_manager_.MaybeIncreaseLargestPeerStreamId(stream_id)) {
-    connection()->CloseConnection(
-        QUIC_TOO_MANY_AVAILABLE_STREAMS,
-        absl::StrCat(stream_id, " exceeds available streams ",
-                     stream_id_manager_.MaxAvailableStreams()),
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return false;
-  }
-  return true;
+  connection()->CloseConnection(
+      QUIC_INVALID_STREAM_ID, error_details,
+      ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+  return false;
 }
 
 bool QuicSession::ShouldYield(QuicStreamId stream_id) {
@@ -2335,17 +1731,9 @@ PendingStream* QuicSession::GetOrCreatePendingStream(QuicStreamId stream_id) {
   return unowned_pending;
 }
 
-void QuicSession::set_largest_peer_created_stream_id(
-    QuicStreamId largest_peer_created_stream_id) {
-  QUICHE_DCHECK(!VersionIsIetfQuic(transport_version()));
-  stream_id_manager_.set_largest_peer_created_stream_id(
-      largest_peer_created_stream_id);
-}
-
 QuicStreamId QuicSession::GetLargestPeerCreatedStreamId(
     bool unidirectional) const {
   // This method is only used in IETF QUIC.
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   return ietf_streamid_manager_.GetLargestPeerCreatedStreamId(unidirectional);
 }
 
@@ -2356,17 +1744,6 @@ void QuicSession::DeleteConnection() {
   }
 }
 
-bool QuicSession::MaybeSetStreamPriority(QuicStreamId stream_id,
-                                         const QuicStreamPriority& priority) {
-  auto active_stream = stream_map_.find(stream_id);
-  if (active_stream != stream_map_.end()) {
-    active_stream->second->SetPriority(priority);
-    return true;
-  }
-
-  return false;
-}
-
 bool QuicSession::IsClosedStream(QuicStreamId id) {
   QUICHE_DCHECK_NE(QuicUtils::GetInvalidStreamId(transport_version()), id);
   if (IsOpenStream(id)) {
@@ -2374,11 +1751,7 @@ bool QuicSession::IsClosedStream(QuicStreamId id) {
     return false;
   }
 
-  if (VersionIsIetfQuic(transport_version())) {
-    return !ietf_streamid_manager_.IsAvailableStream(id);
-  }
-
-  return !stream_id_manager_.IsAvailableStream(id);
+  return !ietf_streamid_manager_.IsAvailableStream(id);
 }
 
 bool QuicSession::IsOpenStream(QuicStreamId id) {
@@ -2393,14 +1766,6 @@ bool QuicSession::IsOpenStream(QuicStreamId id) {
     return true;
   }
   return false;
-}
-
-bool QuicSession::IsStaticStream(QuicStreamId id) const {
-  auto it = stream_map_.find(id);
-  if (it == stream_map_.end()) {
-    return false;
-  }
-  return it->second->is_static();
 }
 
 size_t QuicSession::GetNumActiveStreams() const {
@@ -2426,54 +1791,15 @@ bool QuicSession::MarkConnectionLevelWriteBlocked(QuicStreamId id) {
   return ok;
 }
 
-bool QuicSession::HasDataToWrite() const {
-  return write_blocked_streams_->HasWriteBlockedSpecialStream() ||
-         write_blocked_streams_->HasWriteBlockedDataStreams() ||
-         connection_->HasQueuedData() ||
-         !streams_with_pending_retransmission_.empty() ||
-         control_frame_manager_.WillingToWrite();
-}
-
 void QuicSession::OnAckNeedsRetransmittableFrame() {
   flow_controller_.SendWindowUpdate();
 }
 
-void QuicSession::SendAckFrequency(const QuicAckFrequencyFrame& frame) {
-  control_frame_manager_.WriteOrBufferAckFrequency(frame);
-}
-
-void QuicSession::SendNewConnectionId(const QuicNewConnectionIdFrame& frame) {
-  control_frame_manager_.WriteOrBufferNewConnectionId(
-      frame.connection_id, frame.sequence_number, frame.retire_prior_to,
-      frame.stateless_reset_token);
-}
-
 void QuicSession::SendRetireConnectionId(uint64_t sequence_number) {
-  if (GetQuicReloadableFlag(
-          quic_no_write_control_frame_upon_connection_close2)) {
-    QUIC_RELOADABLE_FLAG_COUNT(
-        quic_no_write_control_frame_upon_connection_close2);
-    if (!connection_->connected()) {
-      return;
-    }
+  if (!connection_->connected()) {
+    return;
   }
   control_frame_manager_.WriteOrBufferRetireConnectionId(sequence_number);
-}
-
-bool QuicSession::MaybeReserveConnectionId(
-    const QuicConnectionId& server_connection_id) {
-  if (visitor_) {
-    return visitor_->TryAddNewConnectionId(
-        connection_->GetOneActiveServerConnectionId(), server_connection_id);
-  }
-  return true;
-}
-
-void QuicSession::OnServerConnectionIdRetired(
-    const QuicConnectionId& server_connection_id) {
-  if (visitor_) {
-    visitor_->OnConnectionIdRetired(server_connection_id);
-  }
 }
 
 bool QuicSession::IsConnectionFlowControlBlocked() const {
@@ -2486,32 +1812,11 @@ bool QuicSession::IsStreamFlowControlBlocked() {
       return true;
     }
   }
-  if (!VersionIsIetfQuic(transport_version()) &&
-      GetMutableCryptoStream()->IsFlowControlBlocked()) {
-    return true;
-  }
   return false;
 }
 
-size_t QuicSession::MaxAvailableBidirectionalStreams() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.GetMaxAllowdIncomingBidirectionalStreams();
-  }
-  return stream_id_manager_.MaxAvailableStreams();
-}
-
-size_t QuicSession::MaxAvailableUnidirectionalStreams() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.GetMaxAllowdIncomingUnidirectionalStreams();
-  }
-  return stream_id_manager_.MaxAvailableStreams();
-}
-
 bool QuicSession::IsIncomingStream(QuicStreamId id) const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return !QuicUtils::IsOutgoingStreamId(version(), id, perspective_);
-  }
-  return stream_id_manager_.IsIncomingStream(id);
+  return !QuicUtils::IsOutgoingStreamId(version(), id, perspective_);
 }
 
 void QuicSession::MaybeCloseZombieStream(QuicStreamId id) {
@@ -2739,10 +2044,6 @@ bool QuicSession::WriteCryptoData(EncryptionLevel level,
                                                     writer);
 }
 
-StatelessResetToken QuicSession::GetStatelessResetToken() const {
-  return QuicUtils::GenerateStatelessResetToken(connection_->connection_id());
-}
-
 bool QuicSession::CanWriteStreamData() const {
   // Don't write stream data if there are queued data packets.
   if (connection_->HasQueuedPackets()) {
@@ -2758,7 +2059,7 @@ bool QuicSession::CanWriteStreamData() const {
 bool QuicSession::RetransmitLostData() {
   QuicConnection::ScopedPacketFlusher retransmission_flusher(connection_);
   // Retransmit crypto data first.
-  bool uses_crypto_frames = VersionIsIetfQuic(transport_version());
+  bool uses_crypto_frames = true;
   if (QuicCryptoStream* const crypto_stream = GetMutableCryptoStream();
       uses_crypto_frames && crypto_stream->HasPendingCryptoRetransmission()) {
     crypto_stream->WritePendingCryptoRetransmission();
@@ -2819,11 +2120,6 @@ bool QuicSession::RetransmitLostData() {
 void QuicSession::NeuterUnencryptedData() {
   QuicCryptoStream* crypto_stream = GetMutableCryptoStream();
   crypto_stream->NeuterUnencryptedStreamData();
-  if (!crypto_stream->HasPendingRetransmission() &&
-      !VersionIsIetfQuic(transport_version())) {
-    streams_with_pending_retransmission_.erase(
-        QuicUtils::GetCryptoStreamId(transport_version()));
-  }
   connection_->NeuterUnencryptedPackets();
 }
 
@@ -2878,17 +2174,11 @@ QuicPacketLength QuicSession::GetGuaranteedLargestDatagramPayload() const {
 }
 
 QuicStreamId QuicSession::next_outgoing_bidirectional_stream_id() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.next_outgoing_bidirectional_stream_id();
-  }
-  return stream_id_manager_.next_outgoing_stream_id();
+  return ietf_streamid_manager_.next_outgoing_bidirectional_stream_id();
 }
 
 QuicStreamId QuicSession::next_outgoing_unidirectional_stream_id() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.next_outgoing_unidirectional_stream_id();
-  }
-  return stream_id_manager_.next_outgoing_stream_id();
+  return ietf_streamid_manager_.next_outgoing_unidirectional_stream_id();
 }
 
 bool QuicSession::OnMaxStreamsFrame(const QuicMaxStreamsFrame& frame) {
@@ -2917,33 +2207,15 @@ bool QuicSession::OnStreamsBlockedFrame(const QuicStreamsBlockedFrame& frame) {
 }
 
 size_t QuicSession::max_open_incoming_bidirectional_streams() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.GetMaxAllowdIncomingBidirectionalStreams();
-  }
-  return stream_id_manager_.max_open_incoming_streams();
+  return ietf_streamid_manager_.GetMaxAllowdIncomingBidirectionalStreams();
 }
 
 size_t QuicSession::max_open_incoming_unidirectional_streams() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return ietf_streamid_manager_.GetMaxAllowdIncomingUnidirectionalStreams();
-  }
-  return stream_id_manager_.max_open_incoming_streams();
-}
-
-std::vector<absl::string_view>::const_iterator QuicSession::SelectAlpn(
-    const std::vector<absl::string_view>& alpns) const {
-  const std::string alpn = AlpnForVersion(connection()->version());
-  return std::find(alpns.cbegin(), alpns.cend(), alpn);
+  return ietf_streamid_manager_.GetMaxAllowdIncomingUnidirectionalStreams();
 }
 
 void QuicSession::OnAlpnSelected(absl::string_view alpn) {
-  QUIC_DLOG(INFO) << (perspective() == Perspective::IS_SERVER ? "Server: "
-                                                              : "Client: ")
-                  << "ALPN selected: " << alpn;
-}
-
-void QuicSession::NeuterCryptoDataOfEncryptionLevel(EncryptionLevel level) {
-  GetMutableCryptoStream()->NeuterStreamDataOfEncryptionLevel(level);
+  QUIC_DLOG(INFO) << ("Client: ") << "ALPN selected: " << alpn;
 }
 
 void QuicSession::PerformActionOnActiveStreams(
@@ -3026,28 +2298,6 @@ bool QuicSession::MigratePath(const QuicSocketAddress& self_address,
                                   owns_writer);
 }
 
-bool QuicSession::ValidateToken(absl::string_view token) {
-  QUICHE_DCHECK_EQ(perspective_, Perspective::IS_SERVER);
-  if (GetQuicFlag(quic_reject_retry_token_in_initial_packet)) {
-    return false;
-  }
-  if (token.empty() || token[0] != kAddressTokenPrefix) {
-    // Validate the prefix for token received in NEW_TOKEN frame.
-    return false;
-  }
-  const bool valid = GetCryptoStream()->ValidateAddressToken(
-      absl::string_view(token.data() + 1, token.length() - 1));
-  if (valid) {
-    const CachedNetworkParameters* cached_network_params =
-        GetCryptoStream()->PreviousCachedNetworkParams();
-    if (cached_network_params != nullptr &&
-        cached_network_params->timestamp() > 0) {
-      connection()->OnReceiveConnectionState(*cached_network_params);
-    }
-  }
-  return valid;
-}
-
 void QuicSession::OnServerPreferredAddressAvailable(
     const QuicSocketAddress& server_preferred_address) {
   QUICHE_DCHECK_EQ(perspective_, Perspective::IS_CLIENT);
@@ -3062,7 +2312,6 @@ bool QuicSession::MaybeMitigateWriteError(const WriteResult& /*write_result*/) {
 }
 
 QuicStream* QuicSession::ProcessPendingStream(PendingStream* pending) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   QUICHE_DCHECK(connection()->connected());
   QuicStreamId stream_id = pending->id();
   QUIC_BUG_IF(bad pending stream, !IsIncomingStream(stream_id))
@@ -3091,7 +2340,6 @@ QuicStream* QuicSession::ProcessPendingStream(PendingStream* pending) {
 }
 
 bool QuicSession::ExceedsPerLoopStreamLimit() const {
-  QUICHE_DCHECK(version().IsIetfQuic());
   return new_incoming_streams_in_current_loop_ >=
          max_streams_accepted_per_loop_;
 }

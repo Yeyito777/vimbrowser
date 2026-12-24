@@ -23,9 +23,6 @@ namespace media {
 
 namespace {
 
-// TODO(crbug.com/486351442): Kill-switch to be removed after M147 goes stable.
-BASE_FEATURE(kMergeRangesDuringAppend, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // The minimum interbuffer decode timestamp delta (or buffer duration) for use
 // in fudge room for range membership, adjacency and coalescing.
 const int kMinimumInterbufferDistanceInMs = 1;
@@ -411,9 +408,7 @@ void SourceBufferStream::Append(const BufferQueue& buffers) {
 
   SetSelectedRangeIfNeeded(next_buffer_timestamp);
 
-  if (base::FeatureList::IsEnabled(kMergeRangesDuringAppend)) {
-    MergeAllAdjacentRanges();
-  }
+  MergeAllAdjacentRanges();
   DVLOG(1) << __func__ << " " << GetStreamTypeName()
            << ": done. ranges_=" << RangesToString(ranges_);
   DCHECK(IsRangeListSorted(ranges_));
@@ -736,8 +731,6 @@ void SourceBufferStream::SetConfigIds(const BufferQueue& buffers) {
     (*itr)->SetConfigId(append_config_index_);
   }
 }
-
-
 
 bool SourceBufferStream::GarbageCollectIfNeeded(base::TimeDelta media_time,
                                                 size_t newDataSize) {

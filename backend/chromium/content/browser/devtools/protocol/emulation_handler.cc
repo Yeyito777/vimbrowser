@@ -1110,19 +1110,15 @@ Response EmulationHandler::ClearDisplayFeaturesOverride() {
   return Response::Success();
 }
 
-void EmulationHandler::ApplyOverrides(net::HttpRequestHeaders* headers,
-                                      bool* user_agent_overridden,
-                                      bool* accept_language_overridden) {
+bool EmulationHandler::ApplyOverrides(net::HttpRequestHeaders* headers) {
   if (!user_agent_.empty()) {
     headers->SetHeader(net::HttpRequestHeaders::kUserAgent, user_agent_);
   }
-  *user_agent_overridden = !user_agent_.empty();
   if (!accept_language_.empty()) {
     headers->SetHeader(
         net::HttpRequestHeaders::kAcceptLanguage,
         net::HttpUtil::GenerateAcceptLanguageHeader(accept_language_));
   }
-  *accept_language_overridden = !accept_language_.empty();
   if (!prefers_color_scheme_.empty()) {
     const auto& prefers_color_scheme_client_hint_name =
         network::GetClientHintToNameMap().at(
@@ -1150,6 +1146,7 @@ void EmulationHandler::ApplyOverrides(net::HttpRequestHeaders* headers,
                          prefers_reduced_transparency_);
     }
   }
+  return !user_agent_.empty();
 }
 
 bool EmulationHandler::ApplyUserAgentMetadataOverrides(
@@ -1165,9 +1162,7 @@ bool EmulationHandler::ApplyUserAgentMetadataOverrides(
 void EmulationHandler::ApplyNetworkOverridesForDownload(
     download::DownloadUrlParameters* parameters) {
   net::HttpRequestHeaders headers;
-  bool user_agent_overridden;
-  bool accept_language_overridden;
-  ApplyOverrides(&headers, &user_agent_overridden, &accept_language_overridden);
+  ApplyOverrides(&headers);
   for (net::HttpRequestHeaders::Iterator it(headers); it.GetNext();) {
     parameters->add_request_header(it.name(), it.value());
   }

@@ -124,10 +124,6 @@ class PageSpecificContentSettings
     // otherwise.
     virtual bool IsPiPWindow(content::WebContents* web_contents) = 0;
 
-    // Notifies the delegate a particular content settings type was allowed for
-    // the first time on this page.
-    virtual void OnContentAllowed(ContentSettingsType type) = 0;
-
     // Notifies the delegate a particular content settings type was blocked.
     virtual void OnContentBlocked(ContentSettingsType type) = 0;
 

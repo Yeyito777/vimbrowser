@@ -32,7 +32,6 @@ broken DhcpWpadUrlClient linux
 broken DhcpWpadUrlClient mac
 broken DiscoveryObserver linux
 broken DiscoveryObserver mac
-broken ExternalBeginFrameControllerClient linux
 broken HeapProfiler linux
 broken HeapProfiler mac
 broken HidConnectionClient linux  # optional; gamepads and security keys pass null
@@ -81,8 +80,6 @@ broken VSyncParameterObserver linux
 broken VSyncParameterObserver mac
 broken VibrationManagerListener linux
 broken VibrationManagerListener mac
-broken VideoDetectorObserver linux
-broken VideoDetectorObserver mac
 broken WakeLockObserver linux
 broken WakeLockObserver mac
 broken WebAppInternalsHandler linux

@@ -17,7 +17,6 @@ PrefetchKey::PrefetchKey(
     GURL url)
     : referring_document_token_or_nik_(std::move(referring_document_token)),
       url_(std::move(url)) {
-  CHECK(!PrefetchNIKScopeEnabled());
 }
 
 PrefetchKey::PrefetchKey(
@@ -26,7 +25,7 @@ PrefetchKey::PrefetchKey(
     : referring_document_token_or_nik_(
           std::move(referring_network_isolation_key)),
       url_(std::move(url)) {
-  CHECK(PrefetchNIKScopeEnabled());
+  CHECK(false);
 }
 
 PrefetchKey::~PrefetchKey() = default;

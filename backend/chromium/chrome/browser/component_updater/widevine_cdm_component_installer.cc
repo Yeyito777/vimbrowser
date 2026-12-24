@@ -84,10 +84,9 @@ void RegisterWidevineCdmWithChrome(const base::Version& cdm_version,
 
   VLOG(1) << "Registering Widevine CDM " << cdm_version << " with Chrome";
 
-  content::CdmInfo cdm_info(
-      kWidevineKeySystem, content::CdmInfo::Robustness::kSoftwareSecure,
-      std::move(capability), /*supports_sub_key_systems=*/false,
-      kWidevineCdmDisplayName, kWidevineCdmType, cdm_path);
+  content::CdmInfo cdm_info(kWidevineKeySystem, std::move(capability),
+                            kWidevineCdmDisplayName, kWidevineCdmType,
+                            cdm_path);
   content::CdmRegistry::GetInstance()->RegisterCdm(cdm_info);
 }
 #endif  // !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)

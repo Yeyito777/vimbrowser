@@ -80,10 +80,8 @@ void CSSScopeRule::SetPreludeText(const ExecutionContext* execution_context,
       parent_rule_for_nesting = style_rule->GetStyleRule();
       break;
     }
-    if (const auto* scope_rule = DynamicTo<CSSScopeRule>(parent)) {
+    if (IsA<CSSScopeRule>(parent)) {
       nesting_type = CSSNestingType::kScope;
-      parent_rule_for_nesting =
-          scope_rule->GetStyleRuleScope().GetStyleScope().RuleForNesting();
       break;
     }
   }
@@ -104,14 +102,12 @@ void CSSScopeRule::SetPreludeText(const ExecutionContext* execution_context,
     // behavior of CSSStyleRule::setSelectorText).
     return;
   }
-  // Any '&' selectors in child rules must now point to new_style_scope's
-  // internally-held style rule.
   HeapVector<Member<StyleRuleBase>> new_child_rules;
   new_child_rules.ReserveInitialCapacity(
       GetStyleRuleScope().ChildRules().size());
   for (StyleRuleBase* child_rule : GetStyleRuleScope().ChildRules()) {
     new_child_rules.push_back(
-        child_rule->Clone(new_style_scope->RuleForNesting(),
+        child_rule->Clone(/*new_parent=*/nullptr,
                           /*mixin_parameter_bindings=*/nullptr));
   }
   StyleRuleScope* new_group_rule = MakeGarbageCollected<StyleRuleScope>(

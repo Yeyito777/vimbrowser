@@ -19,7 +19,6 @@
 #include "base/task/thread_pool.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/expected.h"
-#include "components/file_access/scoped_file_access.h"
 #include "net/base/io_buffer.h"
 #include "net/base/net_errors.h"
 #include "storage/browser/blob/blob_data_handle.h"
@@ -730,8 +729,7 @@ std::unique_ptr<FileStreamReader> BlobReader::CreateFileStreamReader(
       }
       return FileStreamReader::CreateForLocalFile(
           file_task_runner_.get(), item.path(),
-          item.offset() + additional_offset, item.expected_modification_time(),
-          item.file_access());
+          item.offset() + additional_offset, item.expected_modification_time());
     case BlobDataItem::Type::kFileFilesystem: {
       int64_t max_bytes_to_read =
           item.length() == std::numeric_limits<uint64_t>::max()
@@ -744,8 +742,7 @@ std::unique_ptr<FileStreamReader> BlobReader::CreateFileStreamReader(
       }
       return item.file_system_context()->CreateFileStreamReader(
           item.filesystem_url(), item.offset() + additional_offset,
-          max_bytes_to_read, item.expected_modification_time(),
-          item.file_access());
+          max_bytes_to_read, item.expected_modification_time());
     }
     case BlobDataItem::Type::kBytes:
     case BlobDataItem::Type::kBytesDescription:

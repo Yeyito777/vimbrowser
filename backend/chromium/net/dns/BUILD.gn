@@ -33,8 +33,6 @@ source_set("dns") {
     "address_info.cc",
     "address_info.h",
     "address_sorter.h",
-    "canary_domain_service.cc",
-    "canary_domain_service.h",
     "context_host_resolver.cc",
     "context_host_resolver.h",
     "dns_alias_utility.cc",
@@ -136,7 +134,7 @@ source_set("dns") {
   if (enable_built_in_dns) {
     sources += [ "dns_client.cc" ]
 
-    if (is_posix || is_fuchsia) {
+    if (is_posix) {
       sources += [
         "address_sorter_posix.cc",
         "address_sorter_posix.h",

@@ -184,30 +184,6 @@ std::string DoubleToSpecCompliantString(double value) {
   return "0" + result;
 }
 
-// Return the effective connection type value overridden for web APIs.
-// If no override value has been set, a null value is returned.
-std::optional<net::EffectiveConnectionType>
-GetWebHoldbackEffectiveConnectionType() {
-  if (!base::FeatureList::IsEnabled(
-          features::kNetworkQualityEstimatorWebHoldback)) {
-    return std::nullopt;
-  }
-  std::string effective_connection_type_param =
-      base::GetFieldTrialParamValueByFeature(
-          features::kNetworkQualityEstimatorWebHoldback,
-          "web_effective_connection_type_override");
-
-  std::optional<net::EffectiveConnectionType> effective_connection_type =
-      net::GetEffectiveConnectionTypeForName(effective_connection_type_param);
-  DCHECK(effective_connection_type_param.empty() || effective_connection_type);
-
-  if (!effective_connection_type)
-    return std::nullopt;
-  DCHECK_NE(net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN,
-            effective_connection_type.value());
-  return effective_connection_type;
-}
-
 void SetHeaderToDouble(net::HttpRequestHeaders* headers,
                        WebClientHintsType client_hint_type,
                        double value) {
@@ -386,14 +362,8 @@ void AddRttHeader(net::HttpRequestHeaders* headers,
                   const GURL& url) {
   DCHECK(headers);
 
-  std::optional<net::EffectiveConnectionType> web_holdback_ect =
-      GetWebHoldbackEffectiveConnectionType();
-
   base::TimeDelta http_rtt;
-  if (web_holdback_ect.has_value()) {
-    http_rtt = net::NetworkQualityEstimatorParams::GetDefaultTypicalHttpRtt(
-        web_holdback_ect.value());
-  } else if (network_quality_tracker) {
+  if (network_quality_tracker) {
     http_rtt = network_quality_tracker->GetHttpRTT();
   } else {
     http_rtt = net::NetworkQualityEstimatorParams::GetDefaultTypicalHttpRtt(
@@ -407,16 +377,9 @@ void AddDownlinkHeader(net::HttpRequestHeaders* headers,
                        network::NetworkQualityTracker* network_quality_tracker,
                        const GURL& url) {
   DCHECK(headers);
-  std::optional<net::EffectiveConnectionType> web_holdback_ect =
-      GetWebHoldbackEffectiveConnectionType();
-
   int32_t downlink_throughput_kbps;
 
-  if (web_holdback_ect.has_value()) {
-    downlink_throughput_kbps =
-        net::NetworkQualityEstimatorParams::GetDefaultTypicalDownlinkKbps(
-            web_holdback_ect.value());
-  } else if (network_quality_tracker) {
+  if (network_quality_tracker) {
     downlink_throughput_kbps =
         network_quality_tracker->GetDownstreamThroughputKbps();
   } else {
@@ -434,13 +397,8 @@ void AddEctHeader(net::HttpRequestHeaders* headers,
                   const GURL& url) {
   DCHECK(headers);
 
-  std::optional<net::EffectiveConnectionType> web_holdback_ect =
-      GetWebHoldbackEffectiveConnectionType();
-
   int effective_connection_type;
-  if (web_holdback_ect.has_value()) {
-    effective_connection_type = web_holdback_ect.value();
-  } else if (network_quality_tracker) {
+  if (network_quality_tracker) {
     effective_connection_type =
         static_cast<int>(network_quality_tracker->GetEffectiveConnectionType());
   } else {
@@ -1056,53 +1014,6 @@ CriticalHintsMissingStatus GetCriticalHintsMissingStatus(
   return contains_not_allowed
              ? CriticalHintsMissingStatus::kPresentButContainsNotAllowed
              : CriticalHintsMissingStatus::kPresent;
-}
-
-// Determines if a hint that is not allowed by the permissions policy should be
-// explicitly passed to the network service. This is part of an optimization
-// (`kOffloadAcceptCHFrameCheck`) where the network service, rather than the
-// browser process, handles `Accept-CH` headers. The network service needs the
-// list of not-allowed hints to do this correctly for cross-origin iframes.
-// This function returns true if the offload feature is enabled, one of the
-// controlling feature params (`kAcceptCHFrameOffloadNotAllowedHints` or
-// `kAlwaysGenerateNotAllowedClientHints`) is true, and the hint is indeed not
-// allowed by the policy.
-bool ShouldAddNotAllowedClientHint(const ClientHintsExtendedData& data,
-                                   network::mojom::WebClientHintsType hint) {
-  return base::FeatureList::IsEnabled(
-             network::features::kOffloadAcceptCHFrameCheck) &&
-         (network::features::kAcceptCHFrameOffloadNotAllowedHints.Get() ||
-          network::features::kAlwaysGenerateNotAllowedClientHints.Get()) &&
-         !IsClientHintAllowed(data, hint);
-}
-
-network::ResourceRequest::TrustedParams::EnabledClientHints
-GetEnabledClientHints(const url::Origin& origin,
-                      FrameTreeNode* frame_tree_node,
-                      ClientHintsControllerDelegate* delegate) {
-  ClientHintsExtendedData data(origin, frame_tree_node, delegate);
-
-  network::ResourceRequest::TrustedParams::EnabledClientHints
-      enabled_client_hints;
-  enabled_client_hints.is_outermost_main_frame = data.is_outermost_main_frame;
-  const auto& client_hints_map = network::GetClientHintToNameMap();
-  // Note: these only check for per-hint origin/permissions policy settings, not
-  // origin-level or "browser-level" policies like disabling JS or other
-  // features.
-  for (const auto& [hint, _] : client_hints_map) {
-    // `enabled_client_hints.hints` are client hints that are enabled for the
-    // origin and allowed to be attached to the request.
-    if (ShouldAddClientHint(data, hint)) {
-      enabled_client_hints.hints.push_back(hint);
-    }
-    // `enabled_client_hints.not_allowed_hints` are client hints that are
-    // currently not allowed to be attached to the request.
-    if (ShouldAddNotAllowedClientHint(data, hint)) {
-      enabled_client_hints.not_allowed_hints.push_back(hint);
-    }
-  }
-  enabled_client_hints.origin = data.main_frame_origin;
-  return enabled_client_hints;
 }
 
 }  // namespace content

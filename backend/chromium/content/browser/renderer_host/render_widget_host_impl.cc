@@ -46,7 +46,6 @@
 #include "cc/trees/browser_controls_params.h"
 #include "cc/trees/render_frame_metadata.h"
 #include "components/input/dispatch_to_renderer_callback.h"
-#include "components/input/features.h"
 #include "components/input/input_constants.h"
 #include "components/input/input_router_config_helper.h"
 #include "components/input/native_web_keyboard_event.h"
@@ -389,7 +388,7 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
       last_view_screen_rect_(kInvalidScreenRect),
       last_window_screen_rect_(kInvalidScreenRect),
       new_content_rendering_delay_(blink::kNewContentRenderingDelay),
-      hung_renderer_delay_(input::features::kRendererHangWatcherDelay.Get()),
+      hung_renderer_delay_(input::kHungRendererDelay),
       render_frame_metadata_provider_(
 #if BUILDFLAG(IS_MAC)
           ui::WindowResizeHelperMac::Get()->task_runner()
@@ -412,8 +411,6 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
   CHECK(delegate_);
   CHECK_NE(IPC::mojom::kRoutingIdNone, routing_id_);
   CHECK(base::ThreadPoolInstance::Get());
-
-  AddInputEventObserver(BrowserAccessibilityStateImpl::GetInstance());
 
   std::pair<RoutingIDWidgetMap::iterator, bool> result =
       g_routing_id_widget_map.Get().insert(std::make_pair(
@@ -2159,20 +2156,16 @@ void RenderWidgetHostImpl::GetSnapshotFromBrowser(
   if (from_surface) {
     pending_surface_browser_snapshots_.insert(
         std::make_pair(snapshot_id, std::move(callback)));
-    if (base::FeatureList::IsEnabled(features::kCDPScreenshotNewSurface)) {
-      // 1. Force content redraw in the renderer.
-      blink_widget_->ForceRedraw(base::DoNothing());
-      // 2. Force a repaint to ensure that surface is updated.
-      RequestRepaintOnNewSurface();
-      // 3. Create a copy request from the newest surface. This
-      // should wait until the requested repaint has arrived.
-      GetView()->CopyFromSurface(
-          gfx::Rect(), gfx::Size(), base::TimeDelta(),
-          base::BindOnce(&RenderWidgetHostImpl::OnSnapshotFromSurfaceReceived,
-                         weak_factory_.GetWeakPtr(), snapshot_id, 0));
-    } else {
-      RequestForceRedraw(snapshot_id);
-    }
+    // 1. Force content redraw in the renderer.
+    blink_widget_->ForceRedraw(base::DoNothing());
+    // 2. Force a repaint to ensure that surface is updated.
+    RequestRepaintOnNewSurface();
+    // 3. Create a copy request from the newest surface. This
+    // should wait until the requested repaint has arrived.
+    GetView()->CopyFromSurface(
+        gfx::Rect(), gfx::Size(), base::TimeDelta(),
+        base::BindOnce(&RenderWidgetHostImpl::OnSnapshotFromSurfaceReceived,
+                       weak_factory_.GetWeakPtr(), snapshot_id, 0));
     return;
   }
 

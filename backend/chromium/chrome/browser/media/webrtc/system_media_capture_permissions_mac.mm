@@ -18,7 +18,7 @@ bool ScreenCaptureNeedsSystemLevelPermissions() {
   if (@available(macOS 15, *)) {
     // The native picker does not require TCC, as macOS considers the user's
     // direct interaction with the OS as conferring one-time permission.
-    return !base::FeatureList::IsEnabled(media::kUseSCContentSharingPicker);
+    return true;
   }
   return true;
 }

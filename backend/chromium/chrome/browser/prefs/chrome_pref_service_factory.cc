@@ -60,7 +60,6 @@
 #include "components/search_engines/default_search_manager.h"
 #include "components/search_engines/search_engines_pref_names.h"
 #include "components/signin/public/base/signin_pref_names.h"
-#include "components/signin/public/base/signin_switches.h"
 #include "components/sync/base/pref_names.h"
 #include "components/sync_preferences/dual_layer_user_pref_store.h"
 #include "content/public/browser/browser_context.h"
@@ -69,7 +68,6 @@
 #include "services/preferences/public/cpp/tracked/configuration.h"
 #include "services/preferences/public/cpp/tracked/pref_names.h"
 #include "services/preferences/tracked/pref_hash_filter.h"
-#include "sql/error_delegate_util.h"
 #include "ui/base/resource/resource_bundle.h"
 
 
@@ -202,9 +200,7 @@ GetTrackingConfiguration() {
 
     // Add the account value equivalent for syncable prefs for tracking, by
     // prefixing the pref name with `kAccountPreferencesPrefix`.
-    if (base::FeatureList::IsEnabled(
-            switches::kEnablePreferencesAccountStorage) &&
-        syncable_prefs_db.IsPreferenceSyncable(data->name)) {
+    if (syncable_prefs_db.IsPreferenceSyncable(data->name)) {
       auto account_data = data->Clone();
       account_data->name = base::StringPrintf(
           "%s.%s", chrome_prefs::kAccountPreferencesPrefix, data->name.c_str());
@@ -239,8 +235,8 @@ void PrepareFactory(PrefServiceFactory* factory,
   factory->set_command_line_prefs(
       base::MakeRefCounted<ChromeCommandLinePrefStore>(
           base::CommandLine::ForCurrentProcess()));
-  factory->set_read_error_callback(base::BindRepeating(
-      &chrome_prefs::HandlePersistentPrefStoreReadError, pref_filename));
+  factory->set_read_error_callback(
+      base::BindRepeating(&chrome_prefs::HandlePersistentPrefStoreReadError));
   factory->set_user_prefs(std::move(user_pref_store));
 }
 
@@ -302,20 +298,17 @@ std::unique_ptr<PrefService> CreateProfilePrefs(
   }
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
-  if (base::FeatureList::IsEnabled(
-          switches::kEnablePreferencesAccountStorage)) {
-    // Existing desktop profiles keep account-scoped values in Preferences.
-    // Share only the immutable merge rules. Both layers, tracked filters
-    // and observers belong to this profile's store.
-    static const base::NoDestructor<browser_sync::ChromeSyncablePrefsDatabase>
-        database;
-    auto account = base::MakeRefCounted<WrapWithPrefixPrefStore>(
-        user_pref_store, kAccountPreferencesPrefix);
-    user_pref_store =
-        base::MakeRefCounted<sync_preferences::DualLayerUserPrefStore>(
-            user_pref_store, std::move(account), *database);
-    pref_registry->RegisterDictionaryPref(kAccountPreferencesPrefix);
-  }
+  // Existing desktop profiles keep account-scoped values in Preferences.
+  // Share only the immutable merge rules. Both layers, tracked filters
+  // and observers belong to this profile's store.
+  static const base::NoDestructor<browser_sync::ChromeSyncablePrefsDatabase>
+      database;
+  auto account = base::MakeRefCounted<WrapWithPrefixPrefStore>(
+      user_pref_store, kAccountPreferencesPrefix);
+  user_pref_store =
+      base::MakeRefCounted<sync_preferences::DualLayerUserPrefStore>(
+          user_pref_store, std::move(account), *database);
+  pref_registry->RegisterDictionaryPref(kAccountPreferencesPrefix);
 
   PrepareFactory(&factory, profile_path, policy_service,
                  std::move(user_pref_store), async, connector);
@@ -368,7 +361,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
 }
 
 void HandlePersistentPrefStoreReadError(
-    const base::FilePath& pref_filename,
     PersistentPrefStore::PrefReadError error) {
   // The error callback is always invoked back on the main thread (which is
   // BrowserThread::UI unless called during early initialization before the main
@@ -395,8 +387,7 @@ void HandlePersistentPrefStoreReadError(
       base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
           FROM_HERE,
           base::BindOnce(&ShowProfileErrorDialog, ProfileErrorType::PREFERENCES,
-                         message_id,
-                         sql::GetCorruptFileDiagnosticsInfo(pref_filename)));
+                         message_id));
     }
   }
 }

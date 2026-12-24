@@ -29,12 +29,10 @@ void RecursiveOperationDelegate::Cancel() {
 
 void RecursiveOperationDelegate::StartRecursiveOperation(
     const FileSystemURL& root,
-    ErrorBehavior error_behavior,
     StatusCallback callback) {
   DCHECK(pending_directory_stack_.empty());
   DCHECK(pending_files_.empty());
 
-  error_behavior_ = error_behavior;
   callback_ = std::move(callback);
 
   TryProcessFile(root);
@@ -85,16 +83,7 @@ void RecursiveOperationDelegate::DidProcessDirectory(base::File::Error error) {
   DCHECK(!pending_directory_stack_.top().empty());
 
   if (canceled_ || error != base::File::FILE_OK) {
-    if (canceled_ ||
-        error_behavior_ == FileSystemOperation::ERROR_BEHAVIOR_ABORT) {
-      Done(error);
-      return;
-    }
-    SetPreviousError(error);
-    // For ERROR_BEHAVIOR_SKIP, we skip processing the current directory and
-    // proceed with the next.
-    pending_directory_stack_.top().pop();
-    ProcessSubDirectory();
+    Done(error);
     return;
   }
 
@@ -165,15 +154,11 @@ void RecursiveOperationDelegate::ProcessPendingFiles() {
 void RecursiveOperationDelegate::DidProcessFile(const FileSystemURL& url,
                                                 base::File::Error error) {
   if (error != base::File::FILE_OK) {
-    if (error_behavior_ == FileSystemOperation::ERROR_BEHAVIOR_ABORT) {
-      // If an error occurs, invoke Done immediately (even if there remain
-      // running operations). It is because in the callback, this instance is
-      // deleted.
-      Done(error);
-      return;
-    }
-
-    SetPreviousError(error);
+    // If an error occurs, invoke Done immediately (even if there remain
+    // running operations). It is because in the callback, this instance is
+    // deleted.
+    Done(error);
+    return;
   }
 
   ProcessPendingFiles();
@@ -217,30 +202,18 @@ void RecursiveOperationDelegate::DidPostProcessDirectory(
 
   pending_directory_stack_.top().pop();
   if (canceled_ || error != base::File::FILE_OK) {
-    if (canceled_ || error_behavior_ == ErrorBehavior::ERROR_BEHAVIOR_ABORT) {
-      Done(error);
-      return;
-    }
-    SetPreviousError(error);
+    Done(error);
+    return;
   }
 
   ProcessSubDirectory();
-}
-
-void RecursiveOperationDelegate::SetPreviousError(base::File::Error error) {
-  DCHECK_NE(error, base::File::FILE_OK);
-  previous_error_ = error;
 }
 
 void RecursiveOperationDelegate::Done(base::File::Error error) {
   if (canceled_ && error == base::File::FILE_OK) {
     std::move(callback_).Run(base::File::FILE_ERROR_ABORT);
   } else {
-    if (error != base::File::FILE_OK) {
-      std::move(callback_).Run(error);
-    } else {
-      std::move(callback_).Run(previous_error_);
-    }
+    std::move(callback_).Run(error);
   }
 }
 

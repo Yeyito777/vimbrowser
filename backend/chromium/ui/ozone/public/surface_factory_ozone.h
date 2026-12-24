@@ -25,10 +25,6 @@
 #include "ui/ozone/public/drm_modifiers_filter.h"
 #include "ui/ozone/public/gl_ozone.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_implementation.h"
-#endif
-
 namespace gfx {
 class NativePixmap;
 }
@@ -87,29 +83,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
   // Returns the current GLOzone based on the OzonePlatform and
   // GLImplementationParts currently in use.
   GLOzone* GetCurrentGLOzone();
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  // Creates the vulkan implementation. This object should be capable of
-  // creating surfaces that swap to a platform window.
-  // |use_swiftshader| suggests using Swiftshader.  The actual support depends
-  // on the platform.
-  // |allow_protected_memory| suggests that the vulkan implementation should
-  // create protected-capable resources, such as VkQueue.
-  virtual std::unique_ptr<gpu::VulkanImplementation> CreateVulkanImplementation(
-      bool use_swiftshader,
-      bool allow_protected_memory);
-
-  // Creates a BGRA_8888 scanout NativePixmap that can be rendered using Vulkan.
-  // TODO(spang): Remove this once VK_EXT_image_drm_format_modifier is
-  // available.
-  virtual scoped_refptr<gfx::NativePixmap> CreateNativePixmapForVulkan(
-      gfx::AcceleratedWidget widget,
-      gfx::Size size,
-      gfx::BufferUsage usage,
-      VkDevice vk_device,
-      VkDeviceMemory* vk_device_memory,
-      VkImage* vk_image);
-#endif
 
   // Creates a rendering and presentation API agnostic surface for a platform
   // window.

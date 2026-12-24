@@ -26,7 +26,6 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "net/base/io_buffer.h"
 #include "net/base/net_errors.h"
-#include "storage/browser/file_system/copy_or_move_hook_delegate.h"
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/file_system_backend.h"
 #include "storage/browser/file_system/file_system_context.h"
@@ -301,9 +300,7 @@ void FileSystemAccessSafeMoveHelper::DidAfterWriteCheck(
   }
   manager_->DoFileSystemOperation(
       FROM_HERE, &storage::FileSystemOperationRunner::Move,
-      std::move(result_callback), source_url(), dest_url(), options_,
-      storage::FileSystemOperationRunner::ErrorBehavior::ERROR_BEHAVIOR_ABORT,
-      std::make_unique<storage::CopyOrMoveHookDelegate>());
+      std::move(result_callback), source_url(), dest_url(), options_);
 }
 
 void FileSystemAccessSafeMoveHelper::DidFileSkipQuarantine(
@@ -332,8 +329,7 @@ void FileSystemAccessSafeMoveHelper::DidFileDoQuarantine(
   // On ChromeOS on the other hand anything that isn't in the sandboxed file
   // system is also uniquely identifiable by its FileSystemURL::path(), and
   // thus we accept all other FileSystemURL types.
-  DCHECK(target_url.type() == storage::kFileSystemTypeLocal ||
-         target_url.type() == storage::kFileSystemTypeTest)
+  DCHECK(target_url.type() == storage::kFileSystemTypeLocal)
       << target_url.type();
 
   GURL authority_url =

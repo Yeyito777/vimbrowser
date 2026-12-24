@@ -21,7 +21,6 @@
 #include "components/unexportable_keys/background_task_origin.h"
 #include "components/unexportable_keys/background_task_priority.h"
 #include "components/unexportable_keys/background_task_type.h"
-#include "components/unexportable_keys/features.h"
 #include "components/unexportable_keys/ref_counted_unexportable_signing_key.h"
 #include "components/unexportable_keys/service_error.h"
 #include "components/unexportable_keys/unexportable_key_id.h"
@@ -107,11 +106,6 @@ UnexportableKeyTaskManager::~UnexportableKeyTaskManager() = default;
 std::unique_ptr<crypto::UnexportableKeyProvider>
 UnexportableKeyTaskManager::GetUnexportableKeyProvider(
     crypto::UnexportableKeyProvider::Config config) {
-  if (base::FeatureList::IsEnabled(
-          kEnableBoundSessionCredentialsSoftwareKeysForManualTesting)) {
-    return crypto::GetSoftwareUnsecureUnexportableKeyProvider();
-  }
-
   return crypto::GetUnexportableKeyProvider(std::move(config));
 }
 

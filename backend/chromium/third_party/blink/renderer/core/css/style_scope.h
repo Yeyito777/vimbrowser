@@ -39,7 +39,8 @@ class CORE_EXPORT StyleScope final : public GarbageCollected<StyleScope> {
   // Note that the `nesting_type` and `parent_rule_for_nesting` provided here
   // are only used for parsing the <scope-start> selector. The <scope-end>
   // selector and style rules within the scope's body will use
-  // CSSNestingType::kScope and `RuleForNesting()` instead.
+  // CSSNestingType::kScope and no parent rule instead: '&' behaves like
+  // :where(:scope) there.
   static StyleScope* Parse(CSSParserTokenStream& stream,
                            const CSSParserContext* context,
                            CSSNestingType nesting_type,
@@ -55,10 +56,6 @@ class CORE_EXPORT StyleScope final : public GarbageCollected<StyleScope> {
   const CSSSelector* From() const;
   const CSSSelector* To() const;
   const StyleScope* Parent() const { return parent_.Get(); }
-
-  // The rule to use for resolving the nesting selector (&) for this scope's
-  // inner rules.
-  StyleRule* RuleForNesting() const;
 
   // Returns a copy of StyleScope, with any '&' selectors in the prelude updated
   // to `new_parent`.

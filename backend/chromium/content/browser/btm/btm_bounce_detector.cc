@@ -168,7 +168,7 @@ BtmBounceDetector::BtmBounceDetector(BtmBounceDetectorDelegate* delegate,
           /*redirect_prefix_count=*/0u),
       client_bounce_detection_timer_(
           FROM_HERE,
-          features::kBtmClientBounceDetectionTimeout.Get(),
+          base::Seconds(10),
           base::BindRepeating(
               &BtmBounceDetector::OnClientBounceDetectionTimeout,
               base::Unretained(this)),

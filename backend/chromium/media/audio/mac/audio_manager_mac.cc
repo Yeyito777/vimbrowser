@@ -37,7 +37,6 @@
 #include "media/audio/apple/audio_low_latency_input.h"
 #include "media/audio/apple/scoped_audio_unit.h"
 #include "media/audio/audio_device_description.h"
-#include "media/audio/audio_features.h"
 #include "media/audio/mac/audio_loopback_input_mac.h"
 #include "media/audio/mac/avfoundation_output_stream.h"
 #include "media/audio/mac/core_audio_util_mac.h"
@@ -50,16 +49,6 @@
 
 namespace media {
 namespace {
-bool IsCatapLoopbackAudioEnabledForDevice(const std::string& device_id) {
-  if (!IsMacCatapSystemLoopbackCaptureSupported()) {
-    return false;
-  }
-
-  if (device_id == AudioDeviceDescription::kLoopbackAllDevicesId) {
-    return base::FeatureList::IsEnabled(kSystemLoopbackAsAecReference);
-  }
-  return base::FeatureList::IsEnabled(kMacCatapLoopbackAudioForScreenShare);
-}
 }  // namespace
 
 // Maximum number of output streams that can be open simultaneously.
@@ -679,7 +668,7 @@ AudioParameters AudioManagerMac::GetInputStreamParameters(
     const std::string& device_id) {
   DCHECK(GetTaskRunner()->BelongsToCurrentThread());
   if (AudioDeviceDescription::IsLoopbackDevice(device_id)) {
-    if (IsCatapLoopbackAudioEnabledForDevice(device_id)) {
+    if (IsMacCatapSystemLoopbackCaptureSupported()) {
       return AudioParameters(AudioParameters::AUDIO_PCM_LOW_LATENCY,
                              ChannelLayoutConfig::Stereo(), kLoopbackSampleRate,
                              kCatapLoopbackDefaultFramesPerBuffer);
@@ -733,12 +722,6 @@ AudioParameters AudioManagerMac::GetInputStreamParameters(
   base::UmaHistogramBoolean(
       "Media.Audio.Mac.NoiseSuppressionAvailable",
       params.effects() & AudioParameters::NOISE_SUPPRESSION);
-
-  if (AUAudioInputStream::IsEchoCancellationSupported(device, params)) {
-    params.set_effects(params.effects() | AudioParameters::ECHO_CANCELLER);
-    params.set_effects(params.effects() |
-                       AudioParameters::AUTOMATIC_GAIN_CONTROL);
-  }
 
   return params;
 }
@@ -836,13 +819,6 @@ AudioOutputStream* AudioManagerMac::MakeLowLatencyOutputStream(
 
   // Use AVFoundationOutputStream for kPlayback audio output streams as it is
   // able to tell the OS to use Spatial Audio.
-  if (base::FeatureList::IsEnabled(features::kMacAVFoundationPlayback) &&
-      params.latency_tag() == AudioLatency::Type::kPlayback) {
-    DVLOG(1) << __func__ << ": Creating AVFoundationOutputStream for "
-             << ChannelLayoutToString(params.channel_layout()) << " layout.";
-    auto* stream = new AVFoundationOutputStream(this, params, device_id);
-    return stream;
-  }
 
   AUHALStream* stream = new AUHALStream(this, params, device, log_callback);
   output_streams_.insert(stream);
@@ -885,7 +861,7 @@ AudioInputStream* AudioManagerMac::MakeLowLatencyInputStream(
   DCHECK_EQ(AudioParameters::AUDIO_PCM_LOW_LATENCY, params.format());
 
   if (AudioDeviceDescription::IsLoopbackDevice(device_id)) {
-    if (IsCatapLoopbackAudioEnabledForDevice(device_id)) {
+    if (IsMacCatapSystemLoopbackCaptureSupported()) {
       return CreateCatapAudioInputStream(
           params, device_id, log_callback,
           base::BindOnce(&AudioManagerBase::ReleaseInputStream,
@@ -964,15 +940,7 @@ AudioParameters AudioManagerMac::GetPreferredOutputStreamParameters(
   // work correctly.
   int output_channels = input_params.channels();
   ChannelLayout output_channel_layout = input_params.channel_layout();
-  // The AVFoundation backend can handle multichannel audio and perform mixing
-  // itself. In this case, we can pass the original layout to the OS instead of
-  // downmixing. This is only done for playback streams.
-  const bool use_avf_streams =
-      base::FeatureList::IsEnabled(features::kMacAVFoundationPlayback) &&
-      input_params.latency_tag() == AudioLatency::Type::kPlayback;
-
-  if (!has_valid_input_params ||
-      (output_channels > hardware_channels && !use_avf_streams)) {
+  if (!has_valid_input_params || output_channels > hardware_channels) {
     output_channels = hardware_channels;
     output_channel_layout = hardware_channel_layout;
   }
@@ -1445,45 +1413,6 @@ int AudioManagerMac::HardwareSampleRateForDevice(AudioDeviceID device_id) {
   }
 
   return static_cast<int>(nominal_sample_rate);
-}
-
-// static
-AudioDeviceID AudioManagerMac::FindFirstOutputSubdevice(
-    AudioDeviceID aggregate_device_id) {
-  const AudioObjectPropertyAddress property_address = {
-      kAudioAggregateDevicePropertyFullSubDeviceList,
-      kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
-  base::apple::ScopedCFTypeRef<CFArrayRef> subdevices;
-  UInt32 size = sizeof(subdevices);
-  OSStatus result = AudioObjectGetPropertyData(
-      aggregate_device_id, &property_address, 0 /* inQualifierDataSize */,
-      nullptr /* inQualifierData */, &size, subdevices.InitializeInto());
-
-  if (result != noErr) {
-    OSSTATUS_LOG(WARNING, result)
-        << "Failed to read property "
-        << kAudioAggregateDevicePropertyFullSubDeviceList << " for device "
-        << aggregate_device_id;
-    return kAudioObjectUnknown;
-  }
-
-  AudioDeviceID output_subdevice_id = kAudioObjectUnknown;
-  DCHECK_EQ(CFGetTypeID(subdevices.get()), CFArrayGetTypeID());
-  const CFIndex count = CFArrayGetCount(subdevices.get());
-  for (CFIndex i = 0; i < count; ++i) {
-    CFStringRef value = base::apple::CFCast<CFStringRef>(
-        CFArrayGetValueAtIndex(subdevices.get(), i));
-    if (value) {
-      std::string uid = base::SysCFStringRefToUTF8(value);
-      output_subdevice_id = AudioManagerMac::GetAudioDeviceIdByUId(false, uid);
-      if (output_subdevice_id != kAudioObjectUnknown &&
-          CoreAudioUtilMac().GetNumStreams(output_subdevice_id, false) > 0) {
-        return output_subdevice_id;
-      }
-    }
-  }
-
-  return kAudioObjectUnknown;
 }
 
 // static

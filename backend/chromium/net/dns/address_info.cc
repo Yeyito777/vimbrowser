@@ -63,10 +63,8 @@ AddressInfo::AddressInfoAndResult AddressInfo::Get(
 
     // If the call to getaddrinfo() failed because of a system error, report
     // it separately from ERR_NAME_NOT_RESOLVED.
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_FREEBSD)
     if (os_error != EAI_NONAME && os_error != EAI_NODATA)
       err = ERR_NAME_RESOLUTION_FAILED;
-#endif
 
     return AddressInfoAndResult(std::optional<AddressInfo>(), err, os_error);
   }

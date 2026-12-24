@@ -13,15 +13,10 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/favicon/core/favicon_service.h"
-#include "components/permissions/features.h"
-#include "components/permissions/origin_keyed_permission_action_service.h"
 #include "components/permissions/permission_prompt.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
-#include "components/permissions/prediction_service/permission_ui_selector.h"
 #include "components/permissions/request_type.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/origin.h"
 
 #if BUILDFLAG(IS_ANDROID)
@@ -42,7 +37,6 @@ class CookieSettings;
 
 namespace permissions {
 class ObjectPermissionContextBase;
-class PermissionActionsHistory;
 class PermissionDecisionAutoBlocker;
 class PermissionPromptAndroid;
 
@@ -75,14 +69,6 @@ class PermissionsClient {
   virtual scoped_refptr<content_settings::CookieSettings> GetCookieSettings(
       content::BrowserContext* browser_context) = 0;
 
-  // Holds and mediates access to an in-memory origin-keyed map, that holds the
-  // last PermissionAction and its  timestamp for each Content Setting. Used for
-  // metrics collection.
-  virtual OriginKeyedPermissionActionService*
-  GetOriginKeyedPermissionActionService(
-      content::BrowserContext* browser_context) = 0;
-  virtual PermissionActionsHistory* GetPermissionActionsHistory(
-      content::BrowserContext* browser_context) = 0;
   // Retrieves the PermissionDecisionAutoBlocker for this context. The returned
   // pointer has the same lifetime as |browser_context|.
   virtual PermissionDecisionAutoBlocker* GetPermissionDecisionAutoBlocker(
@@ -116,80 +102,10 @@ class PermissionsClient {
       content::BrowserContext* browser_context,
       const GURL& origin);
 
-  // Retrieves the ukm::SourceId (if any) associated with this
-  // |permission_type|, |browser_context|, and |render_frame_host|.
-  // |render_frame_host| may be null. |callback| will be called with the result,
-  // and may be run synchronously if the result is available immediately.
-  using GetUkmSourceIdCallback =
-      base::OnceCallback<void(std::optional<ukm::SourceId>)>;
-  virtual void GetUkmSourceId(ContentSettingsType permission_type,
-                              content::BrowserContext* browser_context,
-                              content::RenderFrameHost* render_frame_host,
-                              const GURL& requesting_origin,
-                              GetUkmSourceIdCallback callback);
-
   // Returns the icon ID that should be used for permissions UI for |type|. If
   // the embedder returns an empty IconId, the default icon for |type| will be
   // used.
   virtual IconId GetOverrideIconId(RequestType request_type);
-
-  // Allows the embedder to provide a list of selectors for choosing the UI to
-  // use for permission requests. If the embedder returns an empty list, the
-  // normal UI will be used always. Then for each request, if none of the
-  // returned selectors prescribe the quiet UI, the normal UI will be used.
-  // Otherwise the quiet UI will be used. Selectors at lower indices have higher
-  // priority when determining the quiet UI flavor.
-  virtual std::vector<std::unique_ptr<PermissionUiSelector>>
-  CreatePermissionUiSelectors(content::BrowserContext* browser_context);
-
-  using QuietUiReason = PermissionUiSelector::QuietUiReason;
-
-  virtual void TriggerPromptHatsSurveyIfEnabled(
-      content::WebContents* web_contents,
-      permissions::RequestType request_type,
-      std::optional<permissions::PermissionAction> action,
-      permissions::PermissionPromptDisposition prompt_disposition,
-      permissions::PermissionPromptDispositionReason prompt_disposition_reason,
-      permissions::PermissionRequestGestureType gesture_type,
-      std::optional<base::TimeDelta> prompt_display_duration,
-      bool is_post_prompt,
-      const GURL& gurl,
-      std::optional<
-          permissions::feature_params::PermissionElementPromptPosition>
-          pepc_prompt_position,
-      ContentSetting initial_permission_status,
-      base::OnceCallback<void()> hats_shown_callback_,
-      PromptOptions prompt_options);
-
-  // Called for each request type when a permission prompt is resolved.
-  virtual void OnPromptResolved(
-      const PermissionRequest* request,
-      PermissionAction action,
-      const PromptOptions& prompt_options,
-      PermissionPromptDisposition prompt_disposition,
-      PermissionPromptDispositionReason prompt_disposition_reason,
-      std::optional<QuietUiReason> quiet_ui_reason,
-      base::TimeDelta prompt_display_duration,
-      std::optional<
-          permissions::feature_params::PermissionElementPromptPosition>
-          pepc_prompt_position,
-      ContentSetting initial_permission_status,
-      content::WebContents* web_contents);
-
-  // Returns true if user has 3 consecutive notifications permission denies,
-  // returns false otherwise.
-  // Returns std::nullopt if the user is not in the adoptive activation quiet
-  // ui dry run experiment group.
-  virtual std::optional<bool> HadThreeConsecutiveNotificationPermissionDenies(
-      content::BrowserContext* browser_context);
-
-  // Returns whether the |permission| has already been auto-revoked due to abuse
-  // at least once for the given |origin|. Returns `nullopt` if permission
-  // auto-revocation is not supported for a given permission type.
-  virtual std::optional<bool> HasPreviouslyAutoRevokedPermission(
-      content::BrowserContext* browser_context,
-      const GURL& origin,
-      ContentSettingsType permission);
 
   // If the embedder returns an origin here, any requests matching that origin
   // will be approved. Requests that do not match the returned origin will
@@ -222,10 +138,6 @@ class PermissionsClient {
   // main frame origin.
   virtual std::optional<GURL> GetEmbeddingOriginOverride(
       const GURL& requesting_origin,
-      content::WebContents* web_contents);
-
-  // Determines the reason why a prompt was ignored.
-  virtual permissions::PermissionIgnoredReason DetermineIgnoreReason(
       content::WebContents* web_contents);
 
 #if BUILDFLAG(IS_ANDROID)

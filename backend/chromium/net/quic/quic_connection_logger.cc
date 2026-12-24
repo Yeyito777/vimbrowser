@@ -18,11 +18,9 @@
 #include "net/cert/x509_certificate.h"
 #include "net/quic/address_utils.h"
 #include "net/quic/quic_address_mismatch.h"
-#include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_handshake_message.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_protocol.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_connection_id.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_packets.h"
-#include "net/third_party/quiche/src/quiche/quic/core/quic_socket_address_coder.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_time.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_utils.h"
 
@@ -106,24 +104,16 @@ void QuicConnectionLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
       break;
     case quic::CONNECTION_CLOSE_FRAME:
       break;
-    case quic::GOAWAY_FRAME:
-      break;
     case quic::WINDOW_UPDATE_FRAME:
       break;
     case quic::BLOCKED_FRAME:
       ++num_blocked_frames_sent_;
-      break;
-    case quic::STOP_WAITING_FRAME:
       break;
     case quic::PING_FRAME:
       UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.ConnectionFlowControlBlocked",
                             session_->IsConnectionFlowControlBlocked());
       UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.StreamFlowControlBlocked",
                             session_->IsStreamFlowControlBlocked());
-      break;
-    case quic::MTU_DISCOVERY_FRAME:
-      break;
-    case quic::NEW_CONNECTION_ID_FRAME:
       break;
     case quic::MAX_STREAMS_FRAME:
       break;
@@ -140,8 +130,6 @@ void QuicConnectionLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
     case quic::DATAGRAM_FRAME:
       break;
     case quic::CRYPTO_FRAME:
-      break;
-    case quic::NEW_TOKEN_FRAME:
       break;
     case quic::RETIRE_CONNECTION_ID_FRAME:
       break;
@@ -266,11 +254,6 @@ void QuicConnectionLogger::OnDuplicatePacket(
     quic::QuicPacketNumber packet_number) {
   ++num_duplicate_packets_;
   event_logger_.OnDuplicatePacket(packet_number);
-}
-
-void QuicConnectionLogger::OnProtocolVersionMismatch(
-    quic::ParsedQuicVersion received_version) {
-  // TODO(rtenneti): Add logging.
 }
 
 void QuicConnectionLogger::OnPacketHeader(const quic::QuicPacketHeader& header,
@@ -405,13 +388,6 @@ void QuicConnectionLogger::OnBlockedFrame(const quic::QuicBlockedFrame& frame) {
   event_logger_.OnBlockedFrame(frame);
 }
 
-void QuicConnectionLogger::OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) {
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.GoAwayReceivedForConnectionMigration",
-                        frame.error_code == quic::QUIC_ERROR_MIGRATING_PORT);
-
-  event_logger_.OnGoAwayFrame(frame);
-}
-
 void QuicConnectionLogger::OnPingFrame(
     const quic::QuicPingFrame& frame,
     quic::QuicTime::Delta ping_received_delay) {
@@ -458,40 +434,6 @@ void QuicConnectionLogger::OnVersionNegotiationPacket(
   event_logger_.OnVersionNegotiationPacket(packet);
 }
 
-void QuicConnectionLogger::OnCryptoHandshakeMessageReceived(
-    const quic::CryptoHandshakeMessage& message) {
-  if (message.tag() == quic::kSHLO) {
-    std::string_view address;
-    quic::QuicSocketAddressCoder decoder;
-    if (message.GetStringPiece(quic::kCADR, &address) &&
-        decoder.Decode(address.data(), address.size())) {
-      local_address_from_shlo_ =
-          IPEndPoint(ToIPAddress(decoder.ip()), decoder.port());
-      UMA_HISTOGRAM_ENUMERATION(
-          "Net.QuicSession.ConnectionTypeFromPeer",
-          GetRealAddressFamily(local_address_from_shlo_.address()),
-          ADDRESS_FAMILY_LAST);
-
-      int sample = GetAddressMismatch(local_address_from_shlo_,
-                                      local_address_from_self_);
-      // If `sample` is negative, we are seemingly talking to an older server
-      // that does not support the feature, so we can't report the results in
-      // the histogram.
-      if (sample >= 0) {
-        UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.SelfShloAddressMismatch",
-                                  static_cast<QuicAddressMismatch>(sample),
-                                  QUIC_ADDRESS_MISMATCH_MAX);
-      }
-    }
-  }
-  event_logger_.OnCryptoHandshakeMessageReceived(message);
-}
-
-void QuicConnectionLogger::OnCryptoHandshakeMessageSent(
-    const quic::CryptoHandshakeMessage& message) {
-  event_logger_.OnCryptoHandshakeMessageSent(message);
-}
-
 void QuicConnectionLogger::OnConnectionClosed(
     const quic::QuicConnectionCloseFrame& frame,
     quic::ConnectionCloseSource source) {
@@ -507,11 +449,8 @@ void QuicConnectionLogger::UpdateReceivedFrameCounts(
     quic::QuicStreamId stream_id,
     int num_frames_received,
     int num_duplicate_frames_received) {
-  if (!quic::QuicUtils::IsCryptoStreamId(session_->transport_version(),
-                                         stream_id)) {
-    num_frames_received_ += num_frames_received;
-    num_duplicate_frames_received_ += num_duplicate_frames_received;
-  }
+  num_frames_received_ += num_frames_received;
+  num_duplicate_frames_received_ += num_duplicate_frames_received;
 }
 
 void QuicConnectionLogger::OnCertificateVerified(

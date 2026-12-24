@@ -33,8 +33,6 @@ bool PartitionedStorageByDefaultAllowed(
         cookie_settings) {
   return base::FeatureList::IsEnabled(
              net::features::kThirdPartyStoragePartitioning) &&
-         base::FeatureList::IsEnabled(
-             net::features::kThirdPartyPartitionedStorageAllowedByDefault) &&
          cookie_settings.BlockedByThirdPartyCookieBlocking();
 }
 

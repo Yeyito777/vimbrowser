@@ -4,9 +4,7 @@
 
 #include "services/tracing/public/cpp/perfetto/perfetto_traced_process.h"
 
-#include "base/command_line.h"
 #include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
@@ -25,28 +23,13 @@
 #include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
 #include "services/tracing/public/cpp/system_metrics_sampler.h"
 #include "services/tracing/public/cpp/trace_startup.h"
-#include "services/tracing/public/cpp/traced_process_impl.h"
-#include "services/tracing/public/cpp/tracing_features.h"
 #include "services/tracing/public/mojom/tracing_service.mojom.h"
 #include "third_party/perfetto/include/perfetto/tracing/tracing.h"
-
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-// As per 'gn help check':
-/*
-  If you have conditional includes, make sure the build conditions and the
-  preprocessor conditions match, and annotate the line with "nogncheck" (see
-  "gn help nogncheck" for an example).
-*/
-// We add the nogncheck to ensure this doesn't trigger incorrect errors on
-// non-android builds.
-#include "third_party/perfetto/include/perfetto/tracing/default_socket.h"  // nogncheck
-#endif  // BUILDFLAG(IS_POSIX)
 
 namespace tracing {
 namespace {
 
 PerfettoTracedProcess* g_instance = nullptr;
-bool g_system_consumer_enabled_for_testing = false;
 
 static scoped_refptr<base::SequencedTaskRunner>& GetDataSourceTaskRunner() {
   static base::NoDestructor<scoped_refptr<base::SequencedTaskRunner>>
@@ -60,57 +43,6 @@ void OnPerfettoLogMessage(perfetto::base::LogMessageCallbackArgs args) {
   ::logging::LogMessage(args.filename, args.line, severity).stream()
       << args.message;
 }
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-// The async socket connection function passed to the client library for
-// connecting the producer socket in the browser process via mojo IPC.
-// |cb| is a callback from within the client library this function calls when
-// the socket is opened.
-void ConnectProducerSocketViaMojo(perfetto::CreateSocketCallback cb,
-                                  base::TimeDelta retry_delay) {
-  // Binary backoff with a max of 30 sec.
-  constexpr base::TimeDelta kMaxRetry = base::Milliseconds(30 * 1000);
-  auto next_retry_delay = std::min(retry_delay * 2, kMaxRetry);
-  // Delayed reconnect function is bound with the increased retry delay.
-  auto delayed_reconnect_cb = base::BindRepeating(
-      [](perfetto::CreateSocketCallback cb, base::TimeDelta next_retry_delay) {
-        ConnectProducerSocketViaMojo(cb, next_retry_delay);
-      },
-      cb, next_retry_delay);
-
-  auto& remote = TracedProcessImpl::GetInstance()->system_tracing_service();
-  if (!remote.is_bound()) {
-    // Retry if the mojo remote is not bound yet.
-    PerfettoTracedProcess::GetTaskRunner()->PostDelayedTask(
-        FROM_HERE, delayed_reconnect_cb, next_retry_delay);
-    return;
-  }
-
-  auto callback = base::BindOnce(
-      [](perfetto::CreateSocketCallback cb,
-         base::RepeatingClosure delayed_reconnect_cb,
-         base::TimeDelta retry_delay, base::File file) {
-        if (!file.IsValid()) {
-          PerfettoTracedProcess::GetTaskRunner()->PostDelayedTask(
-              FROM_HERE, delayed_reconnect_cb, retry_delay);
-          return;
-        }
-
-        // Success, call |cb| into the Perfetto client library with a valid
-        // socket handle.
-        cb(file.TakePlatformFile());
-      },
-      cb, delayed_reconnect_cb, retry_delay);
-
-  // Open the socket remotely using Mojo.
-  remote->OpenProducerSocket(std::move(callback));
-}
-
-// Wrapper for |ConnectProducerSocketViaMojo| to be used as a function pointer.
-void ConnectProducerSocketAsync(perfetto::CreateSocketCallback cb) {
-  PerfettoTracedProcess::Get().DeferOrConnectProducerSocket(std::move(cb));
-}
-#endif
 
 }  // namespace
 
@@ -181,12 +113,6 @@ void PerfettoTracedProcess::RestartThreadInSandbox() {
   tracing_backend_->DetachFromMuxerSequence();
   CustomEventRecorder::GetInstance()->DetachFromSequence();
   will_trace_thread_restart_ = false;
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  if (system_tracing_producer_socket_cb_) {
-    task_runner_->PostTask(FROM_HERE,
-                           std::move(system_tracing_producer_socket_cb_));
-  }
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 }
 
 // static
@@ -276,7 +202,7 @@ void PerfettoTracedProcess::SetupForTesting(
   DataSourceBase::ResetTaskRunner(task_runner_);
 
   tracing_backend_ = std::make_unique<PerfettoTracingBackend>();
-  SetupClientLibrary(/*enable_consumer=*/true, ShouldSetupSystemTracing());
+  SetupClientLibrary(/*is_browser=*/true);
   // Disassociate the PerfettoTracedProcess from any prior task runner.
   DETACH_FROM_SEQUENCE(sequence_checker_);
 }
@@ -308,23 +234,8 @@ void PerfettoTracedProcess::ResetForTesting() {
   task_runner_ = nullptr;
 }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-void PerfettoTracedProcess::DeferOrConnectProducerSocket(
-    perfetto::CreateSocketCallback cb) {
-  CHECK(!system_tracing_producer_socket_cb_);
-  // Hold off the attempts to get socket fd until trace thread restarts.
-  if (will_trace_thread_restart_) {
-    system_tracing_producer_socket_cb_ = base::BindOnce(
-        ConnectProducerSocketViaMojo, cb, base::Milliseconds(100));
-  } else {
-    ConnectProducerSocketViaMojo(cb, base::Milliseconds(100));
-  }
-}
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-
 void PerfettoTracedProcess::SetupClientLibrary(
-    bool enable_consumer,
-    bool enable_system_backend,
+    bool is_browser,
     std::optional<uint64_t> process_track_uuid) {
   perfetto::TracingInitArgs init_args;
   init_args.platform = platform_.get();
@@ -336,18 +247,6 @@ void PerfettoTracedProcess::SetupClientLibrary(
   init_args.use_monotonic_clock = true;
   init_args.disallow_merging_with_system_tracks = true;
   init_args.process_uuid = process_track_uuid;
-  if (enable_system_backend) {
-    init_args.backends |= perfetto::kSystemBackend;
-    init_args.tracing_policy = this;
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-    auto type =
-        base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII("type");
-    if (!type.empty()) {  // Sandboxed. Need to delegate to the browser process
-                          // using Mojo.
-      init_args.create_socket_async = ConnectProducerSocketAsync;
-    }
-#endif
-  }
   // Proxy perfetto log messages into Chrome logs, so they are retained on all
   // platforms. In particular, on Windows, Perfetto's stderr log messages are
   // not reliable.
@@ -363,66 +262,9 @@ void PerfettoTracedProcess::SetupClientLibrary(
   tracing::HistogramSamplesDataSource::Register();
   // SystemMetricsSampler will be started when enabling
   // kSystemMetricsSourceName.
-  tracing::SystemMetricsSampler::Register(/*system_wide=*/enable_consumer);
+  tracing::SystemMetricsSampler::Register(/*system_wide=*/is_browser);
   TrackNameRecorder::GetInstance();
   CustomEventRecorder::GetInstance();
-}
-
-void PerfettoTracedProcess::SetAllowSystemTracingConsumerCallback(
-    base::RepeatingCallback<bool()> callback) {
-  base::AutoLock lock(allow_system_consumer_lock_);
-  DCHECK(!allow_system_consumer_callback_ || !callback);
-  allow_system_consumer_callback_ = std::move(callback);
-  allow_system_consumer_callback_runner_ =
-      base::SequencedTaskRunner::GetCurrentDefault();
-}
-
-void PerfettoTracedProcess::SetAllowSystemTracingConsumerForTesting(
-    bool enabled) {
-  g_system_consumer_enabled_for_testing = enabled;
-}
-
-void PerfettoTracedProcess::ShouldAllowConsumerSession(
-    const perfetto::TracingPolicy::ShouldAllowConsumerSessionArgs& args) {
-  // Consumer connections should only be attempted in the browser process.
-  CHECK(base::CommandLine::ForCurrentProcess()
-            ->GetSwitchValueASCII("type")
-            .empty());
-
-  // Integrated tracing backends are always allowed.
-  if (args.backend_type != perfetto::BackendType::kSystemBackend) {
-    args.result_callback(true);
-    return;
-  }
-
-  // System backend is only allowed in tests or if the embedder provided a
-  // callback that allows it.
-  ShouldAllowSystemConsumerSession(args.result_callback);
-}
-
-void PerfettoTracedProcess::ShouldAllowSystemConsumerSession(
-    std::function<void(bool)> result_callback) {
-  base::AutoLock lock(allow_system_consumer_lock_);
-
-  if (g_system_consumer_enabled_for_testing) {
-    result_callback(true);
-    return;
-  }
-  if (!allow_system_consumer_callback_) {
-    result_callback(false);
-    return;
-  }
-
-  if (!allow_system_consumer_callback_runner_->RunsTasksInCurrentSequence()) {
-    allow_system_consumer_callback_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&PerfettoTracedProcess::ShouldAllowSystemConsumerSession,
-                       base::Unretained(this), result_callback));
-    return;
-  }
-
-  bool result = allow_system_consumer_callback_.Run();
-  result_callback(result);
 }
 
 }  // namespace tracing

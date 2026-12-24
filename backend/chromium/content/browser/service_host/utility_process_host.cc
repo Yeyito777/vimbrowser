@@ -331,7 +331,6 @@ bool UtilityProcessHost::StartProcess() {
       network::switches::kHostRules,
       network::switches::kIgnoreBadMessageForTesting,
       network::switches::kIgnoreCertificateErrorsSPKIList,
-      network::switches::kTestThirdPartyCookiePhaseout,
       network::switches::kDisableSharedDictionaryStorageCleanupForTesting,
       sandbox::policy::switches::kNoSandbox,
       sandbox::policy::switches::kDisableLandlockSandbox,
@@ -344,15 +343,12 @@ bool UtilityProcessHost::StartProcess() {
       sandbox::policy::switches::kEnableSandboxLogging,
 #endif
       switches::kBackgroundThreadPoolFieldTrial,
-      switches::kEnableExperimentalCookieFeatures,
       switches::kForceTextDirection,
       switches::kForceUIDirection,
       switches::kIgnoreCertificateErrors,
       switches::kOverrideUseSoftwareGLForTests,
       switches::kOverrideEnabledCdmInterfaceVersion,
-      switches::kDisableAcceleratedMjpegDecode,
       switches::kUseFakeDeviceForMediaStream,
-      switches::kUseFakeMjpegDecodeAccelerator,
       switches::kUseMockCertVerifierForTesting,
       switches::kMockCertVerifierDefaultResultForTesting,
       switches::kUtilityStartupDialog,
@@ -365,18 +361,11 @@ bool UtilityProcessHost::StartProcess() {
       switches::kDisableAudioOutput,
       switches::kFailAudioStreamCreation,
       switches::kMuteAudio,
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FREEBSD) || \
-    BUILDFLAG(IS_SOLARIS)
+#if BUILDFLAG(IS_LINUX)
       switches::kAlsaInputDevice,
       switches::kAlsaOutputDevice,
 #endif
-#if BUILDFLAG(USE_CRAS)
-      switches::kUseCras,
-#endif
       switches::kFakeBackgroundBlurTogglePeriod,
-#if BUILDFLAG(USE_V4L2_CODEC)
-      switches::kHardwareVideoDecodeFrameRate,
-#endif
 #if BUILDFLAG(IS_OZONE)
       switches::kRenderNodeOverride,
 #endif

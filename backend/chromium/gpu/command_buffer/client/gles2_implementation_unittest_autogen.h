@@ -367,17 +367,6 @@ TEST_F(GLES2ImplementationTest, DeleteSamplers) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, DeleteSync) {
-  struct Cmds {
-    cmds::DeleteSync cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init(1);
-
-  gl_->DeleteSync(reinterpret_cast<GLsync>(1));
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, DeleteShader) {
   struct Cmds {
     cmds::DeleteShader cmd;
@@ -676,24 +665,6 @@ TEST_F(GLES2ImplementationTest, GetBooleanv) {
   EXPECT_EQ(static_cast<ResultType>(1), result);
 }
 
-TEST_F(GLES2ImplementationTest, GetBufferParameteri64v) {
-  struct Cmds {
-    cmds::GetBufferParameteri64v cmd;
-  };
-  typedef cmds::GetBufferParameteri64v::Result::Type ResultType;
-  ResultType result = 0;
-  Cmds expected;
-  ExpectedMemoryInfo result1 =
-      GetExpectedResultMemory(sizeof(uint32_t) + sizeof(ResultType));
-  expected.cmd.Init(123, GL_BUFFER_SIZE, result1.id, result1.offset);
-  EXPECT_CALL(*command_buffer(), OnFlush())
-      .WillOnce(SetMemory(result1.ptr, SizedResultHelper<ResultType>(1)))
-      .RetiresOnSaturation();
-  gl_->GetBufferParameteri64v(123, GL_BUFFER_SIZE, &result);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-  EXPECT_EQ(static_cast<ResultType>(1), result);
-}
-
 TEST_F(GLES2ImplementationTest, GetBufferParameteriv) {
   struct Cmds {
     cmds::GetBufferParameteriv cmd;
@@ -910,25 +881,6 @@ TEST_F(GLES2ImplementationTest, GetShaderiv) {
       .WillOnce(SetMemory(result1.ptr, SizedResultHelper<ResultType>(1)))
       .RetiresOnSaturation();
   gl_->GetShaderiv(123, GL_SHADER_TYPE, &result);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-  EXPECT_EQ(static_cast<ResultType>(1), result);
-}
-
-TEST_F(GLES2ImplementationTest, GetSynciv) {
-  struct Cmds {
-    cmds::GetSynciv cmd;
-  };
-  typedef cmds::GetSynciv::Result::Type ResultType;
-  ResultType result = 0;
-  Cmds expected;
-  ExpectedMemoryInfo result1 =
-      GetExpectedResultMemory(sizeof(uint32_t) + sizeof(ResultType));
-  expected.cmd.Init(123, GL_SYNC_STATUS, result1.id, result1.offset);
-  EXPECT_CALL(*command_buffer(), OnFlush())
-      .WillOnce(SetMemory(result1.ptr, SizedResultHelper<ResultType>(1)))
-      .RetiresOnSaturation();
-  gl_->GetSynciv(reinterpret_cast<GLsync>(123), GL_SYNC_STATUS, 3, nullptr,
-                 &result);
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
   EXPECT_EQ(static_cast<ResultType>(1), result);
 }
@@ -1206,25 +1158,6 @@ TEST_F(GLES2ImplementationTest, IsShader) {
   EXPECT_TRUE(result);
 }
 
-TEST_F(GLES2ImplementationTest, IsSync) {
-  struct Cmds {
-    cmds::IsSync cmd;
-  };
-
-  Cmds expected;
-  ExpectedMemoryInfo result1 =
-      GetExpectedResultMemory(sizeof(cmds::IsSync::Result));
-  expected.cmd.Init(1, result1.id, result1.offset);
-
-  EXPECT_CALL(*command_buffer(), OnFlush())
-      .WillOnce(SetMemory(result1.ptr, uint32_t(GL_TRUE)))
-      .RetiresOnSaturation();
-
-  GLboolean result = gl_->IsSync(reinterpret_cast<GLsync>(1));
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-  EXPECT_TRUE(result);
-}
-
 TEST_F(GLES2ImplementationTest, IsTexture) {
   struct Cmds {
     cmds::IsTexture cmd;
@@ -1329,17 +1262,6 @@ TEST_F(GLES2ImplementationTest, ReadBuffer) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, ReleaseShaderCompiler) {
-  struct Cmds {
-    cmds::ReleaseShaderCompiler cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init();
-
-  gl_->ReleaseShaderCompiler();
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, RenderbufferStorage) {
   struct Cmds {
     cmds::RenderbufferStorage cmd;
@@ -1384,22 +1306,6 @@ TEST_F(GLES2ImplementationTest, SamplerParameterf) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, SamplerParameterfv) {
-  GLfloat data[1] = {};
-  struct Cmds {
-    cmds::SamplerParameterfvImmediate cmd;
-    GLfloat data[1];
-  };
-
-  for (int jj = 0; jj < 1; ++jj) {
-    data[jj] = static_cast<GLfloat>(jj);
-  }
-  Cmds expected;
-  expected.cmd.Init(1, GL_TEXTURE_MAG_FILTER, &data[0]);
-  gl_->SamplerParameterfv(1, GL_TEXTURE_MAG_FILTER, &data[0]);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, SamplerParameteri) {
   struct Cmds {
     cmds::SamplerParameteri cmd;
@@ -1408,22 +1314,6 @@ TEST_F(GLES2ImplementationTest, SamplerParameteri) {
   expected.cmd.Init(1, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
   gl_->SamplerParameteri(1, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, SamplerParameteriv) {
-  GLint data[1] = {};
-  struct Cmds {
-    cmds::SamplerParameterivImmediate cmd;
-    GLint data[1];
-  };
-
-  for (int jj = 0; jj < 1; ++jj) {
-    data[jj] = static_cast<GLint>(jj);
-  }
-  Cmds expected;
-  expected.cmd.Init(1, GL_TEXTURE_MAG_FILTER, &data[0]);
-  gl_->SamplerParameteriv(1, GL_TEXTURE_MAG_FILTER, &data[0]);
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
@@ -1602,22 +1492,6 @@ TEST_F(GLES2ImplementationTest, TexParameterf) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, TexParameterfv) {
-  GLfloat data[1] = {};
-  struct Cmds {
-    cmds::TexParameterfvImmediate cmd;
-    GLfloat data[1];
-  };
-
-  for (int jj = 0; jj < 1; ++jj) {
-    data[jj] = static_cast<GLfloat>(jj);
-  }
-  Cmds expected;
-  expected.cmd.Init(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, &data[0]);
-  gl_->TexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, &data[0]);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, TexParameteri) {
   struct Cmds {
     cmds::TexParameteri cmd;
@@ -1626,22 +1500,6 @@ TEST_F(GLES2ImplementationTest, TexParameteri) {
   expected.cmd.Init(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
   gl_->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, TexParameteriv) {
-  GLint data[1] = {};
-  struct Cmds {
-    cmds::TexParameterivImmediate cmd;
-    GLint data[1];
-  };
-
-  for (int jj = 0; jj < 1; ++jj) {
-    data[jj] = static_cast<GLint>(jj);
-  }
-  Cmds expected;
-  expected.cmd.Init(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, &data[0]);
-  gl_->TexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, &data[0]);
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
@@ -2545,17 +2403,6 @@ TEST_F(GLES2ImplementationTest, EndTransformFeedback) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, PopGroupMarkerEXT) {
-  struct Cmds {
-    cmds::PopGroupMarkerEXT cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init();
-
-  gl_->PopGroupMarkerEXT();
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, GenVertexArraysOES) {
   GLuint ids[2] = {};
   struct Cmds {
@@ -2613,17 +2460,6 @@ TEST_F(GLES2ImplementationTest, FramebufferParameteri) {
   expected.cmd.Init(GL_FRAMEBUFFER, 2, 3);
 
   gl_->FramebufferParameteri(GL_FRAMEBUFFER, 2, 3);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, FlushMappedBufferRange) {
-  struct Cmds {
-    cmds::FlushMappedBufferRange cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init(GL_ARRAY_BUFFER, 2, 3);
-
-  gl_->FlushMappedBufferRange(GL_ARRAY_BUFFER, 2, 3);
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
@@ -2744,57 +2580,6 @@ TEST_F(GLES2ImplementationTest, DrawBuffersEXT) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, FlushDriverCachesCHROMIUM) {
-  struct Cmds {
-    cmds::FlushDriverCachesCHROMIUM cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init();
-
-  gl_->FlushDriverCachesCHROMIUM();
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, WindowRectanglesEXT) {
-  GLint data[2][4] = {};
-  struct Cmds {
-    cmds::WindowRectanglesEXTImmediate cmd;
-    GLint data[2][4];
-  };
-
-  Cmds expected;
-  for (int ii = 0; ii < 2; ++ii) {
-    for (int jj = 0; jj < 4; ++jj) {
-      data[ii][jj] = static_cast<GLint>(ii * 4 + jj);
-    }
-  }
-  expected.cmd.Init(GL_INCLUSIVE_EXT, 2, &data[0][0]);
-  gl_->WindowRectanglesEXT(GL_INCLUSIVE_EXT, 2, &data[0][0]);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, WaitGpuFenceCHROMIUM) {
-  struct Cmds {
-    cmds::WaitGpuFenceCHROMIUM cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init(1);
-
-  gl_->WaitGpuFenceCHROMIUM(1);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, DestroyGpuFenceCHROMIUM) {
-  struct Cmds {
-    cmds::DestroyGpuFenceCHROMIUM cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init(1);
-
-  gl_->DestroyGpuFenceCHROMIUM(1);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, FramebufferTextureMultiviewOVR) {
   struct Cmds {
     cmds::FramebufferTextureMultiviewOVR cmd;
@@ -2814,22 +2599,6 @@ TEST_F(GLES2ImplementationTest, EndSharedImageAccessDirectCHROMIUM) {
   expected.cmd.Init(1);
 
   gl_->EndSharedImageAccessDirectCHROMIUM(1);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, CopySharedImageINTERNAL) {
-  GLbyte data[32] = {};
-  struct Cmds {
-    cmds::CopySharedImageINTERNALImmediate cmd;
-    GLbyte data[32];
-  };
-
-  for (int jj = 0; jj < 32; ++jj) {
-    data[jj] = static_cast<GLbyte>(jj);
-  }
-  Cmds expected;
-  expected.cmd.Init(1, 2, 3, 4, 5, 6, &data[0]);
-  gl_->CopySharedImageINTERNAL(1, 2, 3, 4, 5, 6, &data[0]);
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
@@ -2937,17 +2706,6 @@ TEST_F(GLES2ImplementationTest, ProvokingVertexANGLE) {
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 
-TEST_F(GLES2ImplementationTest, FramebufferMemorylessPixelLocalStorageANGLE) {
-  struct Cmds {
-    cmds::FramebufferMemorylessPixelLocalStorageANGLE cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init(1, 2, 3);
-
-  gl_->FramebufferMemorylessPixelLocalStorageANGLE(1, 2, 3);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
 TEST_F(GLES2ImplementationTest, FramebufferTexturePixelLocalStorageANGLE) {
   struct Cmds {
     cmds::FramebufferTexturePixelLocalStorageANGLE cmd;
@@ -3040,17 +2798,6 @@ TEST_F(GLES2ImplementationTest, EndPixelLocalStorageANGLE) {
   }
   expected.cmd.Init(1, &data[0][0]);
   gl_->EndPixelLocalStorageANGLE(1, &data[0][0]);
-  EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
-}
-
-TEST_F(GLES2ImplementationTest, EndPixelLocalStorageImplicitANGLE) {
-  struct Cmds {
-    cmds::EndPixelLocalStorageImplicitANGLE cmd;
-  };
-  Cmds expected;
-  expected.cmd.Init();
-
-  gl_->EndPixelLocalStorageImplicitANGLE();
   EXPECT_EQ(0, memcmp(&expected, commands_, sizeof(expected)));
 }
 

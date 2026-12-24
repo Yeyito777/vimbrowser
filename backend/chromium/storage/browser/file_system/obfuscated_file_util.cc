@@ -392,8 +392,7 @@ base::File::Error ObfuscatedFileUtil::EnsureFileExists(
   int64_t growth = UsageForPath(file_info.name.size());
   if (!AllocateQuota(context, growth))
     return base::File::FILE_ERROR_NO_SPACE;
-  base::File::Error error = CreateFile(
-      context, base::FilePath(), false /* foreign_source */, url, &file_info);
+  base::File::Error error = CreateFile(context, url, &file_info);
   if (created && base::File::FILE_OK == error) {
     *created = true;
     UpdateUsage(context, url, growth);
@@ -567,14 +566,12 @@ base::File::Error ObfuscatedFileUtil::Truncate(
   return error;
 }
 
-base::File::Error ObfuscatedFileUtil::CopyOrMoveFile(
+base::File::Error ObfuscatedFileUtil::MoveFile(
     FileSystemOperationContext* context,
     const FileSystemURL& src_url,
     const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    bool copy) {
+    CopyOrMoveOptionSet options) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Cross-filesystem copies and moves should be handled via CopyInForeignFile.
   DCHECK(src_url.origin() == dest_url.origin());
   DCHECK(src_url.type() == dest_url.type());
 
@@ -626,11 +623,7 @@ base::File::Error ObfuscatedFileUtil::CopyOrMoveFile(
     dest_file_info.name = VirtualPath::BaseName(dest_url.path()).value();
   }
 
-  int64_t growth = 0;
-  if (copy)
-    growth += src_platform_file_info.size;
-  else
-    growth -= UsageForPath(src_file_info.name.size());
+  int64_t growth = -UsageForPath(src_file_info.name.size());
   if (overwrite)
     growth -= dest_platform_file_info.size;
   else
@@ -639,11 +632,6 @@ base::File::Error ObfuscatedFileUtil::CopyOrMoveFile(
     return base::File::FILE_ERROR_NO_SPACE;
 
   /*
-   * Copy-with-overwrite
-   *  Just overwrite data file
-   * Copy-without-overwrite
-   *  Copy backing file
-   *  Create new metadata pointing to new backing file.
    * Move-with-overwrite
    *  transaction:
    *    Remove source entry.
@@ -652,130 +640,23 @@ base::File::Error ObfuscatedFileUtil::CopyOrMoveFile(
    * Move-without-overwrite
    *  Just update metadata
    */
-  error = base::File::FILE_ERROR_FAILED;
-  if (copy) {
-    if (overwrite) {
-      error = delegate_->CopyOrMoveFile(
-          src_local_path, dest_local_path, options,
-          delegate_->CopyOrMoveModeForDestination(dest_url, true /* copy */));
-    } else {  // non-overwrite
-      error = CreateFile(context, src_local_path, false /* foreign_source */,
-                         dest_url, &dest_file_info);
-    }
-  } else {
-    if (overwrite) {
-      if (db->OverwritingMoveFile(src_file_id, dest_file_id)) {
-        if (base::File::FILE_OK != delegate_->DeleteFile(dest_local_path))
-          LOG(WARNING) << "Leaked a backing file.";
-        error = base::File::FILE_OK;
-      } else {
-        error = base::File::FILE_ERROR_FAILED;
-      }
-    } else {  // non-overwrite
-      if (db->UpdateFileInfo(src_file_id, dest_file_info))
-        error = base::File::FILE_OK;
-      else
-        error = base::File::FILE_ERROR_FAILED;
-    }
-  }
-
-  if (error != base::File::FILE_OK)
-    return error;
-
-  if (copy) {
-    context->change_observers()->Notify(&FileChangeObserver::OnCreateFileFrom,
-                                        dest_url, src_url);
-  } else {
-    context->change_observers()->Notify(&FileChangeObserver::OnMoveFileFrom,
-                                        dest_url, src_url);
-    TouchDirectory(db, src_file_info.parent_id);
-  }
-
-  TouchDirectory(db, dest_file_info.parent_id);
-
-  UpdateUsage(context, dest_url, growth);
-  return error;
-}
-
-base::File::Error ObfuscatedFileUtil::CopyInForeignFile(
-    FileSystemOperationContext* context,
-    const base::FilePath& src_file_path,
-    const FileSystemURL& dest_url) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  SandboxDirectoryDatabase* db = GetDirectoryDatabase(dest_url, true);
-  if (!db)
-    return base::File::FILE_ERROR_FAILED;
-
-  base::File::Info src_platform_file_info;
-  // Foreign files are from another on-disk file system and don't require path
-  // conversion.
-  if (ObfuscatedFileUtilDiskDelegate().GetFileInfo(
-          src_file_path, &src_platform_file_info) != base::File::FILE_OK)
-    return base::File::FILE_ERROR_NOT_FOUND;
-
-  FileId dest_file_id;
-  bool overwrite = db->GetFileWithPath(dest_url.path(), &dest_file_id);
-
-  FileInfo dest_file_info;
-  base::File::Info dest_platform_file_info;  // overwrite case only
   if (overwrite) {
-    base::FilePath dest_local_path;
-    base::File::Error error = GetFileInfoInternal(
-        db, context, dest_url, dest_file_id, &dest_file_info,
-        &dest_platform_file_info, &dest_local_path);
-    if (error == base::File::FILE_ERROR_NOT_FOUND)
-      overwrite = false;  // fallback to non-overwrite case
-    else if (error != base::File::FILE_OK)
-      return error;
-    else if (dest_file_info.is_directory())
-      return base::File::FILE_ERROR_INVALID_OPERATION;
-  }
-  if (!overwrite) {
-    FileId dest_parent_id;
-    if (!db->GetFileWithPath(VirtualPath::DirName(dest_url.path()),
-                             &dest_parent_id)) {
-      return base::File::FILE_ERROR_NOT_FOUND;
-    }
-    if (!dest_file_info.is_directory())
+    if (!db->OverwritingMoveFile(src_file_id, dest_file_id)) {
       return base::File::FILE_ERROR_FAILED;
-    InitFileInfo(&dest_file_info, dest_parent_id,
-                 VirtualPath::BaseName(dest_url.path()).value());
+    }
+    if (base::File::FILE_OK != delegate_->DeleteFile(dest_local_path)) {
+      LOG(WARNING) << "Leaked a backing file.";
+    }
+  } else if (!db->UpdateFileInfo(src_file_id, dest_file_info)) {
+    return base::File::FILE_ERROR_FAILED;
   }
 
-  int64_t growth = src_platform_file_info.size;
-  if (overwrite)
-    growth -= dest_platform_file_info.size;
-  else
-    growth += UsageForPath(dest_file_info.name.size());
-  if (!AllocateQuota(context, growth))
-    return base::File::FILE_ERROR_NO_SPACE;
-
-  base::File::Error error;
-  if (overwrite) {
-    base::FilePath dest_local_path =
-        DataPathToLocalPath(dest_url, dest_file_info.data_path);
-    error = delegate_->CopyInForeignFile(
-        src_file_path, dest_local_path,
-        FileSystemOperation::CopyOrMoveOptionSet(),
-        delegate_->CopyOrMoveModeForDestination(dest_url, true /* copy */));
-  } else {
-    error = CreateFile(context, src_file_path, true /* foreign_source */,
-                       dest_url, &dest_file_info);
-  }
-
-  if (error != base::File::FILE_OK)
-    return error;
-
-  if (overwrite) {
-    context->change_observers()->Notify(&FileChangeObserver::OnModifyFile,
-                                        dest_url);
-  } else {
-    context->change_observers()->Notify(&FileChangeObserver::OnCreateFile,
-                                        dest_url);
-  }
+  context->change_observers()->Notify(&FileChangeObserver::OnMoveFileFrom,
+                                      dest_url, src_url);
+  TouchDirectory(db, src_file_info.parent_id);
+  TouchDirectory(db, dest_file_info.parent_id);
 
   UpdateUsage(context, dest_url, growth);
-  TouchDirectory(db, dest_file_info.parent_id);
   return base::File::FILE_OK;
 }
 
@@ -1208,8 +1089,6 @@ base::File ObfuscatedFileUtil::CreateAndOpenFile(
 
 base::File::Error ObfuscatedFileUtil::CreateFile(
     FileSystemOperationContext* context,
-    const base::FilePath& src_file_path,
-    bool foreign_source,
     const FileSystemURL& dest_url,
     FileInfo* dest_file_info) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -1221,32 +1100,17 @@ base::File::Error ObfuscatedFileUtil::CreateFile(
   if (error != base::File::FILE_OK)
     return error;
 
-  bool created = false;
-  if (src_file_path.empty()) {
-    if (delegate_->PathExists(dest_local_path)) {
-      if (!delegate_->DeleteFileOrDirectory(dest_local_path,
-                                            false /* recursive */))
-        return base::File::FILE_ERROR_FAILED;
-      LOG(WARNING) << "A stray file detected";
-      InvalidateUsageCache(context, dest_url.storage_key(), dest_url.type());
+  if (delegate_->PathExists(dest_local_path)) {
+    if (!delegate_->DeleteFileOrDirectory(dest_local_path,
+                                          false /* recursive */)) {
+      return base::File::FILE_ERROR_FAILED;
     }
-
-    error = delegate_->EnsureFileExists(dest_local_path, &created);
-  } else {
-    if (foreign_source) {
-      error = delegate_->CopyInForeignFile(
-          src_file_path, dest_local_path,
-          FileSystemOperation::CopyOrMoveOptionSet(),
-          delegate_->CopyOrMoveModeForDestination(dest_url, true /* copy */));
-    } else {
-      error = delegate_->CopyOrMoveFile(
-          src_file_path, dest_local_path,
-          FileSystemOperation::CopyOrMoveOptionSet(),
-          delegate_->CopyOrMoveModeForDestination(dest_url, true /* copy */));
-    }
-    created = true;
+    LOG(WARNING) << "A stray file detected";
+    InvalidateUsageCache(context, dest_url.storage_key(), dest_url.type());
   }
 
+  bool created = false;
+  error = delegate_->EnsureFileExists(dest_local_path, &created);
   if (error != base::File::FILE_OK)
     return error;
   if (!created)

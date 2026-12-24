@@ -17,23 +17,20 @@ QuicTransmissionInfo::QuicTransmissionInfo()
       transmission_type(NOT_RETRANSMISSION),
       in_flight(false),
       state(OUTSTANDING),
-      has_crypto_handshake(false),
-      has_ack_frequency(false),
-      ecn_codepoint(ECN_NOT_ECT) {}
+      has_crypto_handshake(false) {}
 
-QuicTransmissionInfo::QuicTransmissionInfo(
-    EncryptionLevel level, TransmissionType transmission_type,
-    QuicTime sent_time, QuicPacketLength bytes_sent, bool has_crypto_handshake,
-    bool has_ack_frequency, QuicEcnCodepoint ecn_codepoint)
+QuicTransmissionInfo::QuicTransmissionInfo(EncryptionLevel level,
+                                           TransmissionType transmission_type,
+                                           QuicTime sent_time,
+                                           QuicPacketLength bytes_sent,
+                                           bool has_crypto_handshake)
     : sent_time(sent_time),
       bytes_sent(bytes_sent),
       encryption_level(level),
       transmission_type(transmission_type),
       in_flight(false),
       state(OUTSTANDING),
-      has_crypto_handshake(has_crypto_handshake),
-      has_ack_frequency(has_ack_frequency),
-      ecn_codepoint(ecn_codepoint) {}
+      has_crypto_handshake(has_crypto_handshake) {}
 
 QuicTransmissionInfo::QuicTransmissionInfo(const QuicTransmissionInfo& other) =
     default;
@@ -48,7 +45,6 @@ std::string QuicTransmissionInfo::DebugString() const {
       ", transmission_type: ", TransmissionTypeToString(transmission_type),
       ", in_flight: ", in_flight, ", state: ", state,
       ", has_crypto_handshake: ", has_crypto_handshake,
-      ", has_ack_frequency: ", has_ack_frequency,
       ", first_sent_after_loss: ", first_sent_after_loss.ToString(),
       ", largest_acked: ", largest_acked.ToString(),
       ", retransmittable_frames: ", QuicFramesToString(retransmittable_frames),

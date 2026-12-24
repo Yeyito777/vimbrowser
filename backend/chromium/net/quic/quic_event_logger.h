@@ -77,7 +77,6 @@ class NET_EXPORT_PRIVATE QuicEventLogger
   void OnWindowUpdateFrame(const quic::QuicWindowUpdateFrame& frame,
                            const quic::QuicTime& receive_time) override;
   void OnBlockedFrame(const quic::QuicBlockedFrame& frame) override;
-  void OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) override;
   void OnPingFrame(const quic::QuicPingFrame& frame,
                    quic::QuicTime::Delta ping_received_delay) override;
   void OnPaddingFrame(const quic::QuicPaddingFrame& frame) override;
@@ -107,10 +106,6 @@ class NET_EXPORT_PRIVATE QuicEventLogger
 
   // Events that are not received via the visitor and have to be called manually
   // from the session.
-  void OnCryptoHandshakeMessageReceived(
-      const quic::CryptoHandshakeMessage& message);
-  void OnCryptoHandshakeMessageSent(
-      const quic::CryptoHandshakeMessage& message);
   void OnCertificateVerified(
       const CertVerifyResult& result,
       const std::vector<std::vector<uint8_t>>& server_tais);
@@ -119,8 +114,6 @@ class NET_EXPORT_PRIVATE QuicEventLogger
   raw_ptr<quic::QuicSession> session_;  // Unowned.
   NetLogWithSource net_log_;
 
-  // The quic::kCADR value provided by the server in ServerHello.
-  IPEndPoint local_address_from_shlo_;
 };
 
 }  // namespace net

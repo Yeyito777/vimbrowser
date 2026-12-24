@@ -341,10 +341,6 @@ bool ContentBrowserClient::OverridesAudioManager() {
   return false;
 }
 
-bool ContentBrowserClient::EnforceSystemAudioEchoCancellation() {
-  return false;
-}
-
 std::vector<url::Origin>
 ContentBrowserClient::GetOriginsRequiringDedicatedProcess() {
   return std::vector<url::Origin>();
@@ -523,15 +519,6 @@ void ContentBrowserClient::UpdateRendererPreferencesForWorker(
     BrowserContext* browser_context,
     blink::RendererPreferences* out_prefs) {
   // |browser_context| may be null (e.g. during shutdown of a service worker).
-}
-
-void ContentBrowserClient::RequestFilesAccess(
-    const std::vector<base::FilePath>& files,
-    const GURL& destination_url,
-    base::OnceCallback<void(file_access::ScopedFileAccess)>
-        continuation_callback) {
-  std::move(continuation_callback)
-      .Run(file_access::ScopedFileAccess::Allowed());
 }
 
 void ContentBrowserClient::AllowWorkerFileSystem(
@@ -726,10 +713,6 @@ base::FilePath ContentBrowserClient::GetGrShaderDiskCacheDirectory() {
 }
 
 base::FilePath ContentBrowserClient::GetGraphiteDawnDiskCacheDirectory() {
-  return base::FilePath();
-}
-
-base::FilePath ContentBrowserClient::GetGPUPersistentCacheDirectory() {
   return base::FilePath();
 }
 
@@ -1259,8 +1242,7 @@ ContentBrowserClient::CreateIdentityRequestDialogController(
 
 bool ContentBrowserClient::SuppressDifferentOriginSubframeJSDialogs(
     BrowserContext* browser_context) {
-  return base::FeatureList::IsEnabled(
-      features::kSuppressDifferentOriginSubframeJSDialogs);
+  return false;
 }
 
 std::unique_ptr<AnchorElementPreconnectDelegate>
@@ -1380,11 +1362,6 @@ bool ContentBrowserClient::IsBlobUrlPartitioningEnabled(
   return true;
 }
 
-bool ContentBrowserClient::ShouldReduceAcceptLanguage(
-    content::BrowserContext* browser_context) {
-  return true;
-}
-
 bool ContentBrowserClient::IsClearWindowNameForNewBrowsingContextGroupAllowed(
     content::BrowserContext* browser_context) {
   return true;
@@ -1444,12 +1421,6 @@ ContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
 }
 
 bool ContentBrowserClient::ShouldEnableSubframeZoom() {
-  return false;
-}
-
-bool ContentBrowserClient::ShouldPrioritizeForBackForwardCache(
-    BrowserContext* browser_context,
-    const GURL& url) {
   return false;
 }
 

@@ -171,12 +171,9 @@ Element* ClipboardCommands::FindEventTargetForClipboardEvent(
   //   or the body element if no node has focus."
   if (source == EditorCommandSource::kMenuOrKeyBinding &&
       frame.Selection().IsHidden()) {
-    if (RuntimeEnabledFeatures::
-            ClipboardEventTargetCanBeFocusedElementEnabled()) {
-      Element* focusedElement = frame.GetDocument()->FocusedElement();
-      if (focusedElement && !IsEditable(*focusedElement)) {
-        return focusedElement;
-      }
+    Element* focusedElement = frame.GetDocument()->FocusedElement();
+    if (focusedElement && !IsEditable(*focusedElement)) {
+      return focusedElement;
     }
     return frame.Selection().GetDocument().body();
   }
@@ -580,9 +577,7 @@ void ClipboardCommands::Paste(LocalFrame& frame, EditorCommandSource source) {
   }
 
   if (paste_mode == PasteMode::kAllMimeTypes) {
-    RuntimeEnabledFeatures::InputEventDataTransferForInsertCmdEnabled()
-        ? PasteFromClipboard(frame, source, data_transfer)
-        : PasteFromClipboard(frame, source);
+    PasteFromClipboard(frame, source, data_transfer);
     return;
   }
   PasteAsPlainTextFromClipboard(frame, source);

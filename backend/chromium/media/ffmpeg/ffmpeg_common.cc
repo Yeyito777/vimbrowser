@@ -6,7 +6,6 @@
 
 #include "base/containers/span.h"
 #include "base/feature_list.h"
-#include "base/hash/sha1.h"
 #include "base/logging.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
@@ -42,9 +41,6 @@
 namespace media {
 
 namespace {
-
-// TODO(crbug.com/379418979): Remove after M133 is stable.
-BASE_FEATURE(kStrictFFmpegCodecs, base::FEATURE_ENABLED_BY_DEFAULT);
 
 EncryptionScheme GetEncryptionScheme(const AVStream* stream) {
   AVDictionaryEntry* key =
@@ -88,9 +84,7 @@ void ApplyCodecContextSecuritySettings(AVCodecContext* codec_context) {
 
   // Note: This is security sensitive. FFmpeg may not always continue safely
   // in the presence of errors. See https://crbug.com/379418979
-  if (base::FeatureList::IsEnabled(kStrictFFmpegCodecs)) {
-    codec_context->err_recognition |= AV_EF_EXPLODE;
-  }
+  codec_context->err_recognition |= AV_EF_EXPLODE;
 }
 
 template <typename T>
@@ -1059,14 +1053,6 @@ std::string AVErrorToString(int errnum) {
   char errbuf[AV_ERROR_MAX_STRING_SIZE] = {};
   av_strerror(errnum, errbuf, AV_ERROR_MAX_STRING_SIZE);
   return std::string(errbuf);
-}
-
-int32_t HashCodecName(const char* codec_name) {
-  // Use the first 32-bits from the SHA1 hash as the identifier.
-  int32_t hash;
-  base::byte_span_from_ref(hash).copy_from_nonoverlapping(
-      base::as_byte_span(base::SHA1HashString(codec_name)).first<4>());
-  return hash;
 }
 
 const char* GetAllowedAudioDecoders() {

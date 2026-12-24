@@ -212,16 +212,6 @@ float DateTimeFieldElement::MaximumWidth(const ComputedStyle&) {
   return kPaddingLeftAndRightCSSPixels * GetDocument().DevicePixelRatio();
 }
 
-void DateTimeFieldElement::SetDisabled() {
-  // Set HTML attribute disabled to change apperance.
-  SetBooleanAttribute(html_names::kDisabledAttr, true);
-  setAttribute(html_names::kAriaDisabledAttr, AtomicString("true"));
-  SetNeedsStyleRecalc(kSubtreeStyleChange,
-                      StyleChangeReasonForTracing::CreateWithExtraData(
-                          style_change_reason::kPseudoClass,
-                          style_change_extra_data::g_disabled));
-}
-
 FocusableState DateTimeFieldElement::SupportsFocus(UpdateBehavior) const {
   return (!IsDisabled() && !IsFieldOwnerDisabled())
              ? FocusableState::kFocusable

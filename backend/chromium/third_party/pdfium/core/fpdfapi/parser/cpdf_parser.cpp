@@ -17,10 +17,8 @@
 #include "core/fpdfapi/parser/cpdf_crypto_handler.h"
 #include "core/fpdfapi/parser/cpdf_dictionary.h"
 #include "core/fpdfapi/parser/cpdf_document.h"
-#include "core/fpdfapi/parser/cpdf_linearized_header.h"
 #include "core/fpdfapi/parser/cpdf_number.h"
 #include "core/fpdfapi/parser/cpdf_object_stream.h"
-#include "core/fpdfapi/parser/cpdf_read_validator.h"
 #include "core/fpdfapi/parser/cpdf_reference.h"
 #include "core/fpdfapi/parser/cpdf_security_handler.h"
 #include "core/fpdfapi/parser/cpdf_stream.h"
@@ -195,16 +193,17 @@ bool CPDF_Parser::IsObjectFree(uint32_t objnum) const {
   return !info || info->type == ObjectType::kFree;
 }
 
-bool CPDF_Parser::InitSyntaxParser(RetainPtr<CPDF_ReadValidator> validator) {
-  const std::optional<FX_FILESIZE> header_offset = GetHeaderOffset(validator);
+bool CPDF_Parser::InitSyntaxParser(
+    RetainPtr<IFX_SeekableReadStream> file_access) {
+  const std::optional<FX_FILESIZE> header_offset = GetHeaderOffset(file_access);
   if (!header_offset.has_value()) {
     return false;
   }
-  if (validator->GetSize() < header_offset.value() + kPDFHeaderSize) {
+  if (file_access->GetSize() < header_offset.value() + kPDFHeaderSize) {
     return false;
   }
 
-  syntax_ = std::make_unique<CPDF_SyntaxParser>(std::move(validator),
+  syntax_ = std::make_unique<CPDF_SyntaxParser>(std::move(file_access),
                                                 header_offset.value());
   return ParseFileVersion();
 }
@@ -235,8 +234,7 @@ bool CPDF_Parser::ParseFileVersion() {
 CPDF_Parser::Error CPDF_Parser::StartParse(
     RetainPtr<IFX_SeekableReadStream> pFileAccess,
     const ByteString& password) {
-  if (!InitSyntaxParser(pdfium::MakeRetain<CPDF_ReadValidator>(
-          std::move(pFileAccess), nullptr))) {
+  if (!InitSyntaxParser(std::move(pFileAccess))) {
     return FORMAT_ERROR;
   }
   SetPassword(password);
@@ -466,63 +464,6 @@ bool CPDF_Parser::LoadAllCrossRefTablesAndStreams(FX_FILESIZE xref_offset) {
   if (is_xref_stream) {
     object_stream_map_.clear();
     xref_stream_ = true;
-  }
-
-  return true;
-}
-
-bool CPDF_Parser::LoadLinearizedAllCrossRefTable(FX_FILESIZE main_xref_offset) {
-  if (!LoadCrossRefTable(main_xref_offset, /*skip=*/false)) {
-    return false;
-  }
-
-  RetainPtr<CPDF_Dictionary> main_trailer = LoadTrailer();
-  if (!main_trailer) {
-    return false;
-  }
-
-  // GetTrailer() currently returns the first-page trailer.
-  if (GetTrailer()->GetDirectIntegerFor("Size") == 0) {
-    return false;
-  }
-
-  // Read /XRefStm from the first-page trailer. No need to read /Prev for the
-  // first-page trailer, as the caller already did that and passed it in as
-  // |main_xref_offset|.
-  FX_FILESIZE xref_stm = GetTrailer()->GetDirectIntegerFor("XRefStm");
-  std::vector<FX_FILESIZE> xref_list{main_xref_offset};
-  std::vector<FX_FILESIZE> xref_stream_list{xref_stm};
-
-  // Merge the trailers. Now GetTrailer() returns the merged trailer, where
-  // /Prev is from the main-trailer.
-  cross_ref_table_ = CPDF_CrossRefTable::MergeUp(
-      std::make_unique<CPDF_CrossRefTable>(std::move(main_trailer),
-                                           kNoTrailerObjectNumber),
-      std::move(cross_ref_table_));
-
-  if (!FindAllCrossReferenceTablesAndStream(main_xref_offset, xref_list,
-                                            xref_stream_list)) {
-    return false;
-  }
-
-  // Unlike LoadAllCrossRefTablesAndStreams(), the first XRefStm entry in
-  // `xref_stream_list` should be processed.
-  if (xref_stream_list[0] > 0 &&
-      !LoadCrossRefStream(&xref_stream_list[0], /*is_main_xref=*/false)) {
-    return false;
-  }
-
-  // Cross reference table entries take precedence over cross reference stream
-  // entries. So process the stream entries first and then give the cross
-  // reference tables a chance to overwrite them.
-  for (size_t i = 1; i < xref_list.size(); ++i) {
-    if (xref_stream_list[i] > 0 &&
-        !LoadCrossRefStream(&xref_stream_list[i], /*is_main_xref=*/false)) {
-      return false;
-    }
-    if (xref_list[i] > 0 && !LoadCrossRefTable(xref_list[i], /*skip=*/false)) {
-      return false;
-    }
   }
 
   return true;
@@ -1035,10 +976,6 @@ const CPDF_Dictionary* CPDF_Parser::GetTrailer() const {
   return cross_ref_table_->trailer();
 }
 
-CPDF_Dictionary* CPDF_Parser::GetMutableTrailerForTesting() {
-  return cross_ref_table_->GetMutableTrailerForTesting();
-}
-
 uint32_t CPDF_Parser::GetTrailerObjectNumber() const {
   return cross_ref_table_->trailer_object_number();
 }
@@ -1166,15 +1103,6 @@ FX_FILESIZE CPDF_Parser::GetDocumentSize() const {
   return syntax_->GetDocumentSize();
 }
 
-uint32_t CPDF_Parser::GetFirstPageNo() const {
-  return linearized_ ? linearized_->GetFirstPageNo() : 0;
-}
-
-void CPDF_Parser::SetLinearizedHeaderForTesting(
-    std::unique_ptr<CPDF_LinearizedHeader> pLinearized) {
-  linearized_ = std::move(pLinearized);
-}
-
 RetainPtr<CPDF_Dictionary> CPDF_Parser::LoadTrailer() {
   if (syntax_->GetKeyword() != "trailer") {
     return nullptr;
@@ -1186,210 +1114,6 @@ RetainPtr<CPDF_Dictionary> CPDF_Parser::LoadTrailer() {
 uint32_t CPDF_Parser::GetPermissions(bool get_owner_perms) const {
   return security_handler_ ? security_handler_->GetPermissions(get_owner_perms)
                            : 0xFFFFFFFF;
-}
-
-std::unique_ptr<CPDF_LinearizedHeader> CPDF_Parser::ParseLinearizedHeader() {
-  return CPDF_LinearizedHeader::Parse(syntax_.get());
-}
-
-CPDF_Parser::Error CPDF_Parser::StartLinearizedParse(
-    RetainPtr<CPDF_ReadValidator> validator,
-    const ByteString& password) {
-  DCHECK(!has_parsed_);
-  DCHECK(!xref_table_rebuilt_);
-  SetPassword(password);
-  xref_stream_ = false;
-  last_xref_offset_ = 0;
-
-  if (!InitSyntaxParser(std::move(validator))) {
-    return FORMAT_ERROR;
-  }
-
-  linearized_ = ParseLinearizedHeader();
-  if (!linearized_) {
-    return StartParseInternal();
-  }
-
-  has_parsed_ = true;
-
-  last_xref_offset_ = linearized_->GetLastXRefOffset();
-  FX_FILESIZE dwFirstXRefOffset = last_xref_offset_;
-  const bool loaded_xref_table =
-      LoadCrossRefTable(dwFirstXRefOffset, /*skip=*/false);
-  if (!loaded_xref_table &&
-      !LoadCrossRefStream(&dwFirstXRefOffset, /*is_main_xref=*/true)) {
-    if (!RebuildCrossRef()) {
-      return FORMAT_ERROR;
-    }
-
-    xref_table_rebuilt_ = true;
-    last_xref_offset_ = 0;
-  }
-  if (loaded_xref_table) {
-    RetainPtr<CPDF_Dictionary> trailer = LoadTrailer();
-    if (!trailer) {
-      return SUCCESS;
-    }
-
-    cross_ref_table_->SetTrailer(std::move(trailer), kNoTrailerObjectNumber);
-    const int32_t xrefsize = GetTrailer()->GetDirectIntegerFor("Size");
-    if (xrefsize > 0) {
-      // Check if `xrefsize` is correct. If it is incorrect, give up and rebuild
-      // the xref table.
-      const uint32_t expected_last_obj_num = xrefsize - 1;
-      if (GetLastObjNum() != expected_last_obj_num && !RebuildCrossRef()) {
-        return FORMAT_ERROR;
-      }
-    }
-  }
-
-  Error eRet = SetEncryptHandler();
-  if (eRet != SUCCESS) {
-    return eRet;
-  }
-
-  if (!GetRoot() || !objects_holder_->TryInit()) {
-    if (xref_table_rebuilt_) {
-      return FORMAT_ERROR;
-    }
-
-    ReleaseEncryptHandler();
-    if (!RebuildCrossRef()) {
-      return FORMAT_ERROR;
-    }
-
-    eRet = SetEncryptHandler();
-    if (eRet != SUCCESS) {
-      return eRet;
-    }
-
-    objects_holder_->TryInit();
-    if (!GetRoot()) {
-      return FORMAT_ERROR;
-    }
-  }
-
-  if (GetRootObjNum() == CPDF_Object::kInvalidObjNum) {
-    ReleaseEncryptHandler();
-    if (!RebuildCrossRef() || GetRootObjNum() == CPDF_Object::kInvalidObjNum) {
-      return FORMAT_ERROR;
-    }
-
-    eRet = SetEncryptHandler();
-    if (eRet != SUCCESS) {
-      return eRet;
-    }
-  }
-
-  if (security_handler_ && security_handler_->IsMetadataEncrypted()) {
-    RetainPtr<const CPDF_Reference> pMetadata =
-        ToReference(GetRoot()->GetObjectFor("Metadata"));
-    if (pMetadata) {
-      metadata_objnum_ = pMetadata->GetRefObjNum();
-    }
-  }
-  return SUCCESS;
-}
-
-bool CPDF_Parser::LoadLinearizedAllCrossRefStream(
-    FX_FILESIZE main_xref_offset) {
-  FX_FILESIZE xref_offset = main_xref_offset;
-  if (!LoadCrossRefStream(&xref_offset, /*is_main_xref=*/false)) {
-    return false;
-  }
-
-  std::set<FX_FILESIZE> seen_xref_offset;
-  while (xref_offset) {
-    seen_xref_offset.insert(xref_offset);
-    if (!LoadCrossRefStream(&xref_offset, /*is_main_xref=*/false)) {
-      return false;
-    }
-
-    // Check for circular references.
-    if (pdfium::Contains(seen_xref_offset, xref_offset)) {
-      return false;
-    }
-  }
-  object_stream_map_.clear();
-  xref_stream_ = true;
-  return true;
-}
-
-CPDF_Parser::Error CPDF_Parser::LoadLinearizedMainXRefTable() {
-  const FX_SAFE_FILESIZE prev = GetTrailer()->GetIntegerFor("Prev");
-  const FX_FILESIZE main_xref_offset = prev.ValueOrDefault(-1);
-  if (main_xref_offset < 0) {
-    return FORMAT_ERROR;
-  }
-
-  if (main_xref_offset == 0) {
-    return SUCCESS;
-  }
-
-  const AutoRestorer<uint32_t> save_metadata_objnum(&metadata_objnum_);
-  metadata_objnum_ = 0;
-  object_stream_map_.clear();
-
-  if (!LoadLinearizedAllCrossRefTable(main_xref_offset) &&
-      !LoadLinearizedAllCrossRefStream(main_xref_offset)) {
-    last_xref_offset_ = 0;
-    return FORMAT_ERROR;
-  }
-
-  return SUCCESS;
-}
-
-void CPDF_Parser::SetSyntaxParserForTesting(
-    std::unique_ptr<CPDF_SyntaxParser> parser) {
-  syntax_ = std::move(parser);
-}
-
-std::vector<unsigned int> CPDF_Parser::GetTrailerEnds() {
-  std::vector<unsigned int> trailer_ends;
-  syntax_->SetTrailerEnds(&trailer_ends);
-
-  // Traverse the document.
-  syntax_->SetPos(0);
-  while (true) {
-    CPDF_SyntaxParser::WordResult word_result = syntax_->GetNextWord();
-    if (word_result.is_number) {
-      // The object number was read. Read the generation number.
-      word_result = syntax_->GetNextWord();
-      if (!word_result.is_number) {
-        break;
-      }
-
-      word_result = syntax_->GetNextWord();
-      if (word_result.word != "obj") {
-        break;
-      }
-
-      syntax_->GetObjectBody(nullptr);
-
-      word_result = syntax_->GetNextWord();
-      if (word_result.word != "endobj") {
-        break;
-      }
-    } else if (word_result.word == "trailer") {
-      syntax_->GetObjectBody(nullptr);
-    } else if (word_result.word == "startxref") {
-      syntax_->GetNextWord();
-    } else if (word_result.word == "xref") {
-      while (true) {
-        word_result = syntax_->GetNextWord();
-        if (word_result.word.IsEmpty() || word_result.word == "startxref") {
-          break;
-        }
-      }
-      syntax_->GetNextWord();
-    } else {
-      break;
-    }
-  }
-
-  // Stop recording trailer ends.
-  syntax_->SetTrailerEnds(nullptr);
-  return trailer_ends;
 }
 
 bool CPDF_Parser::WriteToArchive(IFX_ArchiveStream* archive,

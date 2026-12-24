@@ -28,16 +28,13 @@ class GPU_GLES2_EXPORT ServiceFontManager
     virtual void ReportProgress() = 0;
   };
 
-  ServiceFontManager(Client* client, bool disable_oopr_debug_crash_dump);
+  explicit ServiceFontManager(Client* client);
   void Destroy();
 
   bool Deserialize(base::span<const volatile uint8_t> memory,
                    std::vector<SkDiscardableHandleId>* locked_handles);
   bool Unlock(const std::vector<SkDiscardableHandleId>& handles);
   SkStrikeClient* strike_client() { return strike_client_.get(); }
-  bool disable_oopr_debug_crash_dump() const {
-    return disable_oopr_debug_crash_dump_;
-  }
 
  private:
   friend class base::RefCountedThreadSafe<ServiceFontManager>;
@@ -77,7 +74,6 @@ class GPU_GLES2_EXPORT ServiceFontManager
   base::flat_map<SkDiscardableHandleId, Handle> discardable_handle_map_
       GUARDED_BY(lock_);
   bool destroyed_ GUARDED_BY(lock_) = false;
-  const bool disable_oopr_debug_crash_dump_;
 };
 
 }  // namespace gpu

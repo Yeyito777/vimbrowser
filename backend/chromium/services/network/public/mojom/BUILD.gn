@@ -533,7 +533,7 @@ mojom("url_loader_base") {
   ]
 
   enabled_features = []
-  if (is_chromeos || is_linux) {
+  if (is_linux) {
     enabled_features += [ "network_change_notifier_in_browser" ]
   }
 
@@ -1472,7 +1472,6 @@ mojom("mojom") {
     "cookie_encryption_provider.mojom",
     "ct_policy.mojom",
     "default_credentials.mojom",
-    "dhcp_wpad_url_client.mojom",
     "digitally_signed.mojom",
     "first_party_sets_access_delegate.mojom",
     "hash_value.mojom",
@@ -1540,11 +1539,6 @@ mojom("mojom") {
       "p2p.mojom",
       "p2p_trusted.mojom",
     ]
-  }
-
-  has_dchecks = is_debug || dcheck_always_on
-  if (has_dchecks && is_win) {
-    enabled_features += [ "win_permissions_validation" ]
   }
 
   export_class_attribute_blink = "BLINK_PLATFORM_EXPORT"

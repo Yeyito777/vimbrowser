@@ -202,8 +202,7 @@ bool ScrollSnapshotTimeline::UpdateSnapshotInternal(bool service_animations) {
 
   const HeapHashSet<WeakMember<Animation>>& animations = GetAnimations();
 
-  if (RuntimeEnabledFeatures::TimelineTriggerEnabled() &&
-      (snapshot_changed || update_triggers_)) {
+  if (snapshot_changed || update_triggers_) {
     for (TimelineTrigger* trigger : GetTriggers()) {
       bool trigger_changed = !trigger->Update();
       if (trigger_changed) {

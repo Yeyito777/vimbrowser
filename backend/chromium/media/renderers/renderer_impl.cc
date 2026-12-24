@@ -754,7 +754,7 @@ void RendererImpl::OnBufferingStateChange(DemuxerStream::Type type,
       has_deferred_buffering_state_change_ = true;
       task_runner_->PostDelayedTask(FROM_HERE,
                                     deferred_video_underflow_cb_.callback(),
-                                    video_underflow_threshold_.value());
+                                    kVideoUnderflowThreshold);
       return;
     }
 

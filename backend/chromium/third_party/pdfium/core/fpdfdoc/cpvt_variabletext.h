@@ -133,7 +133,6 @@ class CPVT_VariableText {
   float GetPlateWidth() const { return plate_rect_.right - plate_rect_.left; }
   float GetPlateHeight() const { return plate_rect_.top - plate_rect_.bottom; }
   CFX_PointF GetBTPoint() const;
-  CFX_PointF GetETPoint() const;
 
   CFX_PointF InToOut(const CFX_PointF& point) const;
   CFX_PointF OutToIn(const CFX_PointF& point) const;

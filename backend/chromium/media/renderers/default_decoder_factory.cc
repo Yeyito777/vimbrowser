@@ -42,10 +42,6 @@
 #include "media/filters/vpx_video_decoder.h"
 #endif
 
-#if BUILDFLAG(ENABLE_SYMPHONIA)
-#include "media/filters/symphonia_audio_decoder.h"
-#endif
-
 namespace media {
 
 DefaultDecoderFactory::DefaultDecoderFactory(
@@ -64,23 +60,6 @@ void DefaultDecoderFactory::CreateAudioDecoders(
 
   // DecryptingAudioDecoder is only needed in External Clear Key testing to
   // cover the audio decrypt-and-decode path.
-  if (base::FeatureList::IsEnabled(kExternalClearKeyForTesting)) {
-    audio_decoders->push_back(
-        std::make_unique<DecryptingAudioDecoder>(task_runner, media_log));
-  }
-
-#if BUILDFLAG(ENABLE_PLATFORM_DTS_AUDIO) && BUILDFLAG(IS_WIN)
-  audio_decoders->push_back(
-      std::make_unique<PassthroughDTSAudioDecoder>(task_runner, media_log));
-#endif  // BUILDFLAG(ENABLE_PLATFORM_DTS_AUDIO) && BUILDFLAG(IS_WIN)
-
-#if BUILDFLAG(ENABLE_SYMPHONIA)
-  if (base::FeatureList::IsEnabled(kSymphoniaAudioDecoding) ||
-      base::FeatureList::IsEnabled(kSymphoniaMp3Decoding)) {
-    audio_decoders->push_back(
-        std::make_unique<SymphoniaAudioDecoder>(task_runner, media_log));
-  }
-#endif
 
 #if BUILDFLAG(ENABLE_FFMPEG)
   audio_decoders->push_back(
@@ -97,7 +76,6 @@ void DefaultDecoderFactory::CreateVideoDecoders(
     scoped_refptr<base::SequencedTaskRunner> task_runner,
     GpuVideoAcceleratorFactories* gpu_factories,
     MediaLog* media_log,
-    RequestOverlayInfoCB request_overlay_info_cb,
     const gfx::ColorSpace& target_color_space,
     std::vector<std::unique_ptr<VideoDecoder>>* video_decoders) {
   base::AutoLock auto_lock(shutdown_lock_);
@@ -118,8 +96,8 @@ void DefaultDecoderFactory::CreateVideoDecoders(
     DCHECK_EQ(gpu_factories->GetTaskRunner(), task_runner);
 
     external_decoder_factory_->CreateVideoDecoders(
-        task_runner, gpu_factories, media_log,
-        std::move(request_overlay_info_cb), target_color_space, video_decoders);
+        task_runner, gpu_factories, media_log, target_color_space,
+        video_decoders);
   }
 
 #if BUILDFLAG(ENABLE_LIBVPX)

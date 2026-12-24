@@ -112,11 +112,6 @@ bool GpuDataManagerImpl::IsEssentialGpuInfoAvailable() {
   return private_->IsEssentialGpuInfoAvailable();
 }
 
-bool GpuDataManagerImpl::IsDx12VulkanVersionAvailable() const {
-  base::AutoLock auto_lock(lock_);
-  return private_->IsDx12VulkanVersionAvailable();
-}
-
 bool GpuDataManagerImpl::IsGpuFeatureInfoAvailable() const {
   base::AutoLock auto_lock(lock_);
   return private_->IsGpuFeatureInfoAvailable();
@@ -153,10 +148,9 @@ bool GpuDataManagerImpl::IsGpuRasterizationForUIEnabled() {
   return private_->IsGpuRasterizationForUIEnabled();
 }
 
-void GpuDataManagerImpl::AppendGpuCommandLine(base::CommandLine* command_line,
-                                              GpuProcessKind kind) {
+void GpuDataManagerImpl::AppendGpuCommandLine(base::CommandLine* command_line) {
   base::AutoLock auto_lock(lock_);
-  private_->AppendGpuCommandLine(command_line, kind);
+  private_->AppendGpuCommandLine(command_line);
 }
 
 void GpuDataManagerImpl::StartUmaTimer() {
@@ -193,12 +187,14 @@ void GpuDataManagerImpl::UpdateMojoMediaVideoDecoderCapabilities(
   private_->UpdateMojoMediaVideoDecoderCapabilities(configs);
 }
 
+#if BUILDFLAG(IS_MAC)
 void GpuDataManagerImpl::UpdateMojoMediaVideoEncoderCapabilities(
     const media::VideoEncodeAccelerator::SupportedProfiles&
         supported_profiles) {
   base::AutoLock auto_lock(lock_);
   private_->UpdateMojoMediaVideoEncoderCapabilities(supported_profiles);
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 gpu::GpuFeatureInfo GpuDataManagerImpl::GetGpuFeatureInfo() const {
   base::AutoLock auto_lock(lock_);
@@ -242,10 +238,9 @@ void GpuDataManagerImpl::SetGpuCompositingDisabled() {
 }
 
 void GpuDataManagerImpl::UpdateGpuPreferences(
-    gpu::GpuPreferences* gpu_preferences,
-    GpuProcessKind kind) const {
+    gpu::GpuPreferences* gpu_preferences) const {
   base::AutoLock auto_lock(lock_);
-  private_->UpdateGpuPreferences(gpu_preferences, kind);
+  private_->UpdateGpuPreferences(gpu_preferences);
 }
 
 void GpuDataManagerImpl::AddLogMessage(int level,

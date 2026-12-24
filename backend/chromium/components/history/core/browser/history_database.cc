@@ -18,7 +18,6 @@
 #include "base/rand_util.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "components/history/core/browser/features.h"
 #include "components/history/core/browser/history_types.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "sql/database.h"
@@ -109,10 +108,7 @@ bool HistoryDatabase::RazeDbIfTooOld() {
   }
 
   base::UmaHistogramSparse("History.DatabaseTooOld", db_version);
-  if (!base::FeatureList::IsEnabled(kRazeOldHistoryDatabase)) {
-    return true;
-  }
-  return db_.Raze();
+  return true;
 }
 
 sql::InitStatus HistoryDatabase::Init(const base::FilePath& history_name) {
@@ -362,16 +358,6 @@ void HistoryDatabase::Vacuum() {
 
 bool HistoryDatabase::Raze() {
   return db_.Raze();
-}
-
-std::string HistoryDatabase::GetDiagnosticInfo(
-    int extended_error,
-    sql::Statement* statement,
-    sql::DatabaseDiagnostics* diagnostics) {
-  if (!db_.is_open()) {
-    return "Database is not opened.";
-  }
-  return db_.GetDiagnosticInfo(extended_error, statement, diagnostics);
 }
 
 base::Time HistoryDatabase::GetEarlyExpirationThreshold() {

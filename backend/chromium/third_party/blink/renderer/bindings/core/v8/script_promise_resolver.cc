@@ -36,13 +36,8 @@ ScriptPromiseResolverBase::ScriptPromiseResolverBase(
   resolver_.Reset(
       script_state->GetIsolate(),
       v8::Promise::Resolver::New(script_state->GetContext()).ToLocalChecked());
-  if (RuntimeEnabledFeatures::LongAnimationFrameSourceCharPositionEnabled()) {
-    lazy_source_location_ =
-        LazySourceLocation::FromCurrentStack(script_state->GetIsolate());
-  } else {
-    lazy_source_location_ = MakeGarbageCollected<LazySourceLocation>(
-        CaptureCurrentScriptUrl(script_state->GetIsolate()));
-  }
+  lazy_source_location_ =
+      LazySourceLocation::FromCurrentStack(script_state->GetIsolate());
 }
 
 ScriptPromiseResolverBase::~ScriptPromiseResolverBase() = default;

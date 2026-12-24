@@ -1122,16 +1122,6 @@ WebGLRenderingContextBase::WebGLRenderingContextBase(
   WebGLContextObjectSupport::OnContextRestored(drawing_buffer_->ContextGL());
   SetupFlags();
 
-  String disabled_webgl_extensions(GetDrawingBuffer()
-                                       ->ContextProvider()
-                                       ->GetGpuFeatureInfo()
-                                       .disabled_webgl_extensions.c_str());
-  Vector<String> disabled_extension_list =
-      disabled_webgl_extensions.SplitSkippingEmpty(' ');
-  for (const auto& entry : disabled_extension_list) {
-    disabled_extensions_.insert(entry);
-  }
-
 #define ADD_VALUES_TO_SET(set, values)             \
   for (size_t i = 0; i < std::size(values); ++i) { \
     set.insert(values[i]);                         \
@@ -3466,11 +3456,7 @@ bool WebGLRenderingContextBase::ExtensionSupportedAndAllowed(
   if (tracker->Developer() &&
       !RuntimeEnabledFeatures::WebGLDeveloperExtensionsEnabled())
     return false;
-  if (!tracker->Supported(this))
-    return false;
-  if (disabled_extensions_.Contains(String(tracker->ExtensionName())))
-    return false;
-  return true;
+  return tracker->Supported(this);
 }
 
 WebGLExtension* WebGLRenderingContextBase::EnableExtensionIfSupported(

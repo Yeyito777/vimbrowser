@@ -41,7 +41,6 @@
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_switches.h"
 #include "content/public/common/url_constants.h"
-#include "gpu/config/device_perf_info.h"
 #include "gpu/config/gpu_feature_type.h"
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_lists_version.h"
@@ -161,8 +160,6 @@ base::ListValue GetBasicGpuInfo(const gpu::GPUInfo& gpu_info,
       display::BuildGpuInfoEntry("GL_EXTENSIONS", gpu_info.gl_extensions));
   basic_info.Append(display::BuildGpuInfoEntry(
       "Disabled Extensions", gpu_feature_info.disabled_extensions));
-  basic_info.Append(display::BuildGpuInfoEntry(
-      "Disabled WebGL Extensions", gpu_feature_info.disabled_webgl_extensions));
   basic_info.Append(display::BuildGpuInfoEntry("Window system binding vendor",
                                                gpu_info.gl_ws_vendor));
   basic_info.Append(display::BuildGpuInfoEntry("Window system binding version",
@@ -294,43 +291,6 @@ base::ListValue GetDisplayInfo() {
   return display_info;
 }
 
-
-base::ListValue GetDevicePerfInfo() {
-  base::ListValue list;
-  const std::optional<gpu::DevicePerfInfo> device_perf_info =
-      gpu::GetDevicePerfInfo();
-  if (device_perf_info.has_value()) {
-    list.Append(display::BuildGpuInfoEntry(
-        "Total Physical Memory (Gb)",
-        base::NumberToString(device_perf_info->total_physical_memory_mb /
-                             1024)));
-    list.Append(display::BuildGpuInfoEntry(
-        "Total Disk Space (Gb)",
-        base::NumberToString(device_perf_info->total_disk_space_mb / 1024)));
-    list.Append(display::BuildGpuInfoEntry(
-        "Hardware Concurrency",
-        base::NumberToString(device_perf_info->hardware_concurrency)));
-
-
-    if (device_perf_info->intel_gpu_generation !=
-        gpu::IntelGpuGeneration::kNonIntel) {
-      std::string intel_gpu_gen;
-      if (device_perf_info->intel_gpu_generation ==
-          gpu::IntelGpuGeneration::kUnknownIntel) {
-        intel_gpu_gen = "unknown";
-      } else {
-        intel_gpu_gen = base::NumberToString(
-            static_cast<int>(device_perf_info->intel_gpu_generation));
-      }
-      list.Append(
-          display::BuildGpuInfoEntry("Intel GPU Generation", intel_gpu_gen));
-    }
-    list.Append(display::BuildGpuInfoEntry(
-        "Software Rendering",
-        device_perf_info->software_rendering ? "Yes" : "No"));
-  }
-  return list;
-}
 
 const char* GetProfileName(gpu::VideoCodecProfile profile) {
   switch (profile) {
@@ -575,8 +535,8 @@ void GpuMessageHandler::HandleGetGpuInfo(const base::ListValue& args) {
   GpuDataManagerImpl::GetInstance()->RequestVideoCapabilities();
 #if BUILDFLAG(USE_DAWN)
   // Driver enumeration is expensive. Only request it for this diagnostics page.
-  if (auto* host = GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED,
-                                       /*force_create=*/false)) {
+  if (auto* host = GpuProcessHost::Get(
+          /*force_create=*/false)) {
     host->gpu_service()->GetDawnInfo(base::BindOnce(
         &GpuMessageHandler::OnDawnInfo, weak_ptr_factory_.GetWeakPtr()));
   }
@@ -658,7 +618,6 @@ base::DictValue GpuMessageHandler::GetGpuInfoDict() {
   gpu_info_val.Set("displayInfo", GetDisplayInfo());
   gpu_info_val.Set("videoAcceleratorsInfo", GetVideoAcceleratorsInfo());
   gpu_info_val.Set("ANGLEFeatures", GetANGLEFeatures());
-  gpu_info_val.Set("devicePerfInfo", GetDevicePerfInfo());
 #if BUILDFLAG(USE_DAWN)
   gpu_info_val.Set("dawnInfo", dawn_info_.Clone());
 #else

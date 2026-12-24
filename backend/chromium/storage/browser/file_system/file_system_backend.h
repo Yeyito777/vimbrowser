@@ -16,7 +16,6 @@
 #include "base/files/file.h"
 #include "base/files/file_path.h"
 #include "base/functional/callback_forward.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "storage/browser/file_system/file_permission_policy.h"
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/open_file_system_mode.h"
@@ -29,14 +28,12 @@ class GURL;
 namespace storage {
 
 class AsyncFileUtil;
-class CopyOrMoveFileValidatorFactory;
 class FileSystemURL;
 class FileStreamReader;
 class FileStreamWriter;
 class FileSystemContext;
 class FileSystemOperation;
 class FileSystemQuotaUtil;
-class WatcherManager;
 
 enum class OperationType;
 
@@ -86,16 +83,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemBackend {
   // Returns the specialized AsyncFileUtil for this backend.
   virtual AsyncFileUtil* GetAsyncFileUtil(FileSystemType type) = 0;
 
-  // Returns the specialized WatcherManager for this backend.
-  virtual WatcherManager* GetWatcherManager(FileSystemType type) = 0;
-
-  // Returns the specialized CopyOrMoveFileValidatorFactory for this backend
-  // and |type|.  If |error_code| is File::FILE_OK and the result is nullptr,
-  // then no validator is required.
-  virtual CopyOrMoveFileValidatorFactory* GetCopyOrMoveFileValidatorFactory(
-      FileSystemType type,
-      base::File::Error* error_code) = 0;
-
   // Returns a new instance of the specialized FileSystemOperation for this
   // backend based on the given triplet of |origin_url|, |file_system_type|
   // and |virtual_path|. On failure to create a file system operation, set
@@ -113,11 +100,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemBackend {
   // AsyncFileUtil::CreateSnapshotFile.
   virtual bool SupportsStreaming(const FileSystemURL& url) const = 0;
 
-  // Returns true if specified |type| of filesystem can handle Copy()
-  // of the files in the same file system instead of streaming
-  // read/write implementation.
-  virtual bool HasInplaceCopyImplementation(FileSystemType type) const = 0;
-
   // Creates a new file stream reader for a given filesystem URL |url| with an
   // offset |offset|. |expected_modification_time| specifies the expected last
   // modification if the value is non-null, the reader will check the underlying
@@ -126,17 +108,13 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemBackend {
   // ERR_UPLOAD_FILE_CHANGED error.
   // This method itself does *not* check if the given path exists and is a
   // regular file. At most |max_bytes_to_read| can be fetched from the file
-  // stream reader. The callback `file_access` grants access to dlp restricted
-  // files. Passing a NullCallback will lead to default behaviour of
-  // ScopedFileAccessDelegate::RequestDefaultFilesAccessIO.
+  // stream reader.
   virtual std::unique_ptr<FileStreamReader> CreateFileStreamReader(
       const FileSystemURL& url,
       int64_t offset,
       int64_t max_bytes_to_read,
       const base::Time& expected_modification_time,
-      FileSystemContext* context,
-      file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-          file_access) const = 0;
+      FileSystemContext* context) const = 0;
 
   // Creates a new file stream writer for a given filesystem URL |url| with an
   // offset |offset|.

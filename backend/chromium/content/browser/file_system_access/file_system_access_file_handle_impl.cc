@@ -14,7 +14,6 @@
 #include "base/task/thread_pool.h"
 #include "base/uuid.h"
 #include "build/build_config.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/file_system_access/features.h"
 #include "content/browser/file_system_access/file_system_access_access_handle_host_impl.h"
@@ -32,7 +31,6 @@
 #include "storage/browser/blob/blob_data_builder.h"
 #include "storage/browser/blob/blob_impl.h"
 #include "storage/browser/blob/blob_storage_context.h"
-#include "storage/browser/file_system/copy_or_move_hook_delegate.h"
 #include "storage/browser/file_system/file_system_operation_runner.h"
 #include "storage/common/file_system/file_system_types.h"
 #include "third_party/blink/public/mojom/blob/blob.mojom.h"
@@ -100,14 +98,6 @@ base::File::Error CreateCowSwapFile(const storage::FileSystemURL& source_url,
              : base::File::GetLastFileError();
 }
 #endif  // BUILDFLAG(IS_MAC)
-
-file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-CreateFileAccessCallback(const GURL& destination) {
-  if (auto* file_access = file_access::ScopedFileAccessDelegate::Get()) {
-    return file_access->CreateFileAccessCallback(destination);
-  }
-  return base::NullCallback();
-}
 
 }  // namespace
 
@@ -493,12 +483,11 @@ void FileSystemAccessFileHandleImpl::DidGetMetaDataForBlob(
 
   GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE,
-      base::BindOnce(
-          &ChromeBlobStorageContext::CreateFileSystemBlobWithFileAccess,
-          base::WrapRefCounted(manager()->blob_context()),
-          base::WrapRefCounted(file_system_context()), std::move(blob_receiver),
-          url(), std::move(uuid), std::move(content_type), info.size,
-          info.last_modified, CreateFileAccessCallback(context().url)));
+      base::BindOnce(&ChromeBlobStorageContext::CreateFileSystemBlob,
+                     base::WrapRefCounted(manager()->blob_context()),
+                     base::WrapRefCounted(file_system_context()),
+                     std::move(blob_receiver), url(), std::move(uuid),
+                     std::move(content_type), info.size, info.last_modified));
 }
 
 void FileSystemAccessFileHandleImpl::CreateFileWriterImpl(
@@ -720,9 +709,7 @@ void FileSystemAccessFileHandleImpl::CreateSwapFileFromCopy(
       url(), swap_url,
       storage::FileSystemOperation::CopyOrMoveOptionSet(
           {storage::FileSystemOperation::CopyOrMoveOption::
-               kPreserveLastModified}),
-      storage::FileSystemOperation::ERROR_BEHAVIOR_ABORT,
-      std::make_unique<storage::CopyOrMoveHookDelegate>());
+               kPreserveLastModified}));
 }
 
 #if BUILDFLAG(IS_MAC)

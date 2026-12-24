@@ -115,17 +115,14 @@ void SiteDataCountingHelper::CountAndDestroySelfWhenFinished() {
     GetOriginsFromHostContentSettignsMap(hcsm, type);
   }
 
-  if (base::FeatureList::IsEnabled(
-          network::features::kCompressionDictionaryTransport)) {
-    tasks_ += 1;
-    partition->GetNetworkContext()->GetSharedDictionaryOriginsBetween(
-        begin_, end_,
-        mojo::WrapCallbackWithDefaultInvokeIfNotRun(
-            base::BindOnce(
-                &SiteDataCountingHelper::GetSharedDictionaryOriginsCallback,
-                base::Unretained(this)),
-            std::vector<url::Origin>()));
-  }
+  tasks_ += 1;
+  partition->GetNetworkContext()->GetSharedDictionaryOriginsBetween(
+      begin_, end_,
+      mojo::WrapCallbackWithDefaultInvokeIfNotRun(
+          base::BindOnce(
+              &SiteDataCountingHelper::GetSharedDictionaryOriginsCallback,
+              base::Unretained(this)),
+          std::vector<url::Origin>()));
 }
 
 void SiteDataCountingHelper::GetOriginsFromHostContentSettignsMap(

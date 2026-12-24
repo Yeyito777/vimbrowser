@@ -959,7 +959,7 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   void InvalidateSVGResourcesAfterDetach();
 
   void RebuildLayoutTreeForTraversalRootAncestors(Element* parent,
-                                                  Element* container_parent);
+                                                  Element* size_container);
 
   // Separate path for layout tree rebuild for re-attaching children of a
   // fieldset size query container, or a size query container which must use

@@ -30,15 +30,11 @@ enum class SocketPoolAdditionalCapacityError {
 
 // static
 SocketPoolAdditionalCapacity SocketPoolAdditionalCapacity::Create() {
-  if (base::FeatureList::IsEnabled(
-          features::kTcpSocketPoolLimitRandomization)) {
-    return SocketPoolAdditionalCapacity(
-        features::kTcpSocketPoolLimitRandomizationBase.Get(),
-        features::kTcpSocketPoolLimitRandomizationCapacity.Get(),
-        features::kTcpSocketPoolLimitRandomizationMinimum.Get(),
-        features::kTcpSocketPoolLimitRandomizationNoise.Get());
-  }
-  return SocketPoolAdditionalCapacity();
+  return SocketPoolAdditionalCapacity(
+      0.000001,
+      256,
+      0.01,
+      0.2);
 }
 
 SocketPoolAdditionalCapacity SocketPoolAdditionalCapacity::CreateEmpty() {

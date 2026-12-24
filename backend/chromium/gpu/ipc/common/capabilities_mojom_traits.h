@@ -57,9 +57,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::CapabilitiesDataView,
   static bool msaa_is_slow(const gpu::Capabilities& cap) {
     return cap.msaa_is_slow;
   }
-  static bool avoid_stencil_buffers(const gpu::Capabilities& cap) {
-    return cap.avoid_stencil_buffers;
-  }
   static bool supports_rgb_to_yuv_conversion(const gpu::Capabilities& cap) {
     return cap.supports_rgb_to_yuv_conversion;
   }

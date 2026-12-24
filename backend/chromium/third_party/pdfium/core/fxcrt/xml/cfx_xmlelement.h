@@ -29,17 +29,8 @@ class CFX_XMLElement final : public CFX_XMLNode {
   const std::map<WideString, WideString>& GetAttributes() const {
     return attrs_;
   }
-  bool HasAttribute(const WideString& name) const;
   void SetAttribute(const WideString& name, const WideString& value);
   WideString GetAttribute(const WideString& name) const;
-  void RemoveAttribute(const WideString& name);
-
-  CFX_XMLElement* GetFirstChildNamed(WideStringView name) const;
-  CFX_XMLElement* GetNthChildNamed(WideStringView name, size_t idx) const;
-
-  WideString GetLocalTagName() const;
-  WideString GetNamespacePrefix() const;
-  WideString GetNamespaceURI() const;
 
   WideString GetTextData() const;
 

@@ -67,7 +67,6 @@
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/data_saver/data_saver.h"
 #include "chrome/browser/defaults.h"
-#include "chrome/browser/devtools/features.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
@@ -195,7 +194,6 @@
 #include "components/pdf/common/pdf_util.h"
 #include "components/permissions/content_setting_permission_context_base.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
-#include "components/policy/core/common/features.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -351,7 +349,6 @@
 #include "chrome/browser/pdf/pdf_content_loader.h"
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
 #include "components/pdf/common/constants.h"
-#include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -402,13 +399,6 @@ bool IsViewerProcess(content::RenderProcessHost* host) {
 // Whether to disable caching of the advanced-protection state in
 // ShouldEnableStrictSiteIsolation().
 bool g_disable_advanced_protection_caching_for_tests = false;
-
-#if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
-// Kill-switch for the request integrity headers support for prefetches
-// initiated by `content::PrefetchContainer`.
-BASE_FEATURE(kPrefetchRequestIntegrityHeaders,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 // Cached version of the locale so we can return the locale on the I/O
 // thread.
@@ -506,31 +496,10 @@ blink::mojom::AutoplayPolicy DetermineWebContentsAutoplayPolicy(
 
   // If we can show a setting to disable autoplay policy and are currently set
   // to `kDocumentUserActivationRequired`, return the user preference.
-  if (base::FeatureList::IsEnabled(media::kAutoplayDisableSettings) &&
-      current_policy ==
-          blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired) {
-    return UnifiedAutoplayConfig::ShouldBlockAutoplay(profile)
-               ? blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired
-               : blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
-  }
 
   // Allow Autoplay if the user provided mic/cam access. This is for cases such
   // as received-video-call rings occurring before the user interacted with the
   // page.
-  if (base::FeatureList::IsEnabled(media::kAutoplayBypassForMicCamera)) {
-    const HostContentSettingsMap* const content_settings =
-        HostContentSettingsMapFactory::GetForProfile(profile);
-    const GURL& url = web_contents->GetLastCommittedURL();
-
-    if (content_settings->GetContentSetting(
-            url, url, ContentSettingsType::MEDIASTREAM_MIC) ==
-            CONTENT_SETTING_ALLOW ||
-        content_settings->GetContentSetting(
-            url, url, ContentSettingsType::MEDIASTREAM_CAMERA) ==
-            CONTENT_SETTING_ALLOW) {
-      return blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
-    }
-  }
 
   return current_policy;
 }
@@ -632,28 +601,6 @@ ChromeContentBrowserClient::PopupNavigationDelegateFactory
     g_popup_navigation_delegate_factory = &CreatePopupNavigationDelegate;
 
 #if !BUILDFLAG(CHROME_FOR_TESTING)
-bool DetermineIfDevToolsUserForProcessPerSite() {
-  bool is_devtools_user = false;
-  // Only count uses of DevTools from within the last week.
-  constexpr base::TimeDelta kDevToolsUserActivityWindow = base::Days(7);
-  auto now = base::Time::Now();
-  if (ProfileManager* profile_manager = g_browser_process->profile_manager()) {
-    std::vector<Profile*> profiles = profile_manager->GetLoadedProfiles();
-    for (auto* profile : profiles) {
-      base::Time last_open_time = base::Time::FromDeltaSinceWindowsEpoch(
-          base::Milliseconds(profile->GetPrefs()->GetInt64(
-              prefs::kDevToolsLastOpenTimestamp)));
-      if (now - last_open_time < kDevToolsUserActivityWindow) {
-        is_devtools_user = true;
-        break;
-      }
-    }
-  }
-  base::UmaHistogramBoolean(
-      "SiteIsolation.ProcessPerSiteWithMainFrameThreshold.IsDevToolsUser",
-      is_devtools_user);
-  return is_devtools_user;
-}
 #endif
 
 net::handles::NetworkHandle GetBoundNetworkFromRenderFrameHost(
@@ -791,9 +738,6 @@ void ChromeContentBrowserClient::RegisterProfilePrefs(
           kAllowBackForwardCacheForCacheControlNoStorePageEnabled,
       true);
 
-  registry->RegisterBooleanPref(
-      policy::policy_prefs::kForcePermissionPolicyUnloadDefaultEnabled, false);
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
   registry->RegisterBooleanPref(
       policy::policy_prefs::kProtectedContentIdentifiersAllowed, true);
@@ -803,7 +747,6 @@ void ChromeContentBrowserClient::RegisterProfilePrefs(
   registry->RegisterBooleanPref(prefs::kSharedWorkerBlobURLFixEnabled, true);
   registry->RegisterBooleanPref(
       prefs::kServiceWorkerToControlSrcdocIframeEnabled, true);
-  registry->RegisterBooleanPref(prefs::kReduceAcceptLanguageEnabled, true);
   registry->RegisterBooleanPref(
       prefs::kClearWindowNameForNewBrowsingContextGroup, true);
   registry->RegisterBooleanPref(prefs::kPrefetchWithServiceWorkerEnabled, true);
@@ -1001,12 +944,6 @@ bool ChromeContentBrowserClient::
     ShouldReuseAnyExistingProcessForNewMainFrameSiteInstance(
         content::BrowserContext* browser_context,
         const GURL& site_instance_original_url) {
-  // When `kProcessPerSiteForDSE` is disabled,
-  // `ProcessPerSiteUpToMainFrameThreshold` can be used for any site.
-  if (!base::FeatureList::IsEnabled(features::kProcessPerSiteForDSE)) {
-    return true;
-  }
-
   Profile* profile = Profile::FromBrowserContext(browser_context);
   CHECK(profile);
 
@@ -1015,30 +952,16 @@ bool ChromeContentBrowserClient::
 
 bool ChromeContentBrowserClient::ShouldAllowProcessPerSiteForMultipleMainFrames(
     content::BrowserContext* browser_context) {
-#if BUILDFLAG(CHROME_FOR_TESTING)
-  static bool is_devtools_user = true;
-#else
-  static bool is_devtools_user =
-      DetermineIfDevToolsUserForProcessPerSite() || headless::IsHeadlessMode();
-#endif
-
-  if (is_devtools_user && base::FeatureList::IsEnabled(
-                              features::kProcessPerSiteSkipDevtoolsUsers)) {
+  // Skip enterprise users.
+  Profile* profile = Profile::FromBrowserContext(browser_context);
+  if (!profile) {
     return false;
   }
-  // Skip enterprise users.
-  if (base::FeatureList::IsEnabled(
-          features::kProcessPerSiteSkipEnterpriseUsers)) {
-    Profile* profile = Profile::FromBrowserContext(browser_context);
-    if (!profile) {
-      return false;
-    }
-    auto* management_service =
-        policy::ManagementServiceFactory::GetForProfile(profile);
-    if (policy::ManagementServiceFactory::GetForPlatform()->IsManaged() &&
-        management_service && management_service->IsManaged()) {
-      return false;
-    }
+  auto* management_service =
+      policy::ManagementServiceFactory::GetForProfile(profile);
+  if (policy::ManagementServiceFactory::GetForPlatform()->IsManaged() &&
+      management_service && management_service->IsManaged()) {
+    return false;
   }
   return true;
 }
@@ -1361,26 +1284,11 @@ bool ChromeContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
 }
 
 bool ChromeContentBrowserClient::ShouldEnableStrictSiteIsolation() {
-  if (base::FeatureList::IsEnabled(features::kSitePerProcess)) {
-    return true;
-  }
-
-  return false;
+  return true;
 }
 
 std::optional<bool>
 ChromeContentBrowserClient::GetOverrideValueForOriginKeyedProcesses() {
-  // Users can override the enterprise policy.
-  // Note: This function and
-  // SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault() are expected
-  // to be the only places features::kOriginKeyedProcessesByDefault is checked
-  // outside of tests.
-  if (base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-          features::kOriginKeyedProcessesByDefault.name)) {
-    return base::FeatureList::IsEnabled(
-        features::kOriginKeyedProcessesByDefault);
-  }
-
   // Enterprise overrides take next priority.
   PrefService* local_state = g_browser_process->local_state();
   const PrefService::Preference* pref =
@@ -1608,12 +1516,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
             blink::switches::kCSSCustomStateDeprecatedSyntaxEnabled);
       }
 
-      if (prefs->GetBoolean(policy::policy_prefs::
-                                kForcePermissionPolicyUnloadDefaultEnabled)) {
-        command_line->AppendSwitch(
-            network::switches::kForcePermissionPolicyUnloadDefaultEnabled);
-      }
-
       if (local_state->GetBoolean(
               policy::policy_prefs::
                   kLocalNetworkAccessPermissionsPolicyDefaultEnabled)) {
@@ -1625,11 +1527,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       if (prefs->GetBoolean(prefs::kWebAudioOutputBufferingEnabled)) {
         command_line->AppendSwitch(
             blink::switches::kWebAudioBypassOutputBufferingOptOut);
-      }
-
-      if (!prefs->GetBoolean(prefs::kReduceAcceptLanguageEnabled)) {
-        command_line->AppendSwitch(
-            blink::switches::kDisableReduceAcceptLanguage);
       }
 
       // Enable SharedArrayBuffer on desktop if allowed by Enterprise Policy.
@@ -1860,16 +1757,6 @@ bool ChromeContentBrowserClient::AllowSharedWorkerBlobURLFix(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   Profile* profile = Profile::FromBrowserContext(browser_context);
   return profile->GetPrefs()->GetBoolean(prefs::kSharedWorkerBlobURLFixEnabled);
-}
-
-void ChromeContentBrowserClient::RequestFilesAccess(
-    const std::vector<base::FilePath>& files,
-    const GURL& destination_url,
-    base::OnceCallback<void(file_access::ScopedFileAccess)>
-        continuation_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  std::move(continuation_callback)
-      .Run(file_access::ScopedFileAccess::Allowed());
 }
 
 void ChromeContentBrowserClient::AllowWorkerFileSystem(
@@ -2517,26 +2404,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
         web_contents->GetDelegate()->ShouldAllowLazyLoad();
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kNetworkQualityEstimatorWebHoldback)) {
-    std::string effective_connection_type_param =
-        base::GetFieldTrialParamValueByFeature(
-            features::kNetworkQualityEstimatorWebHoldback,
-            "web_effective_connection_type_override");
-
-    std::optional<net::EffectiveConnectionType> effective_connection_type =
-        net::GetEffectiveConnectionTypeForName(effective_connection_type_param);
-    DCHECK(effective_connection_type_param.empty() ||
-           effective_connection_type);
-    if (effective_connection_type) {
-      DCHECK_NE(net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN,
-                effective_connection_type.value());
-      web_prefs->network_quality_estimator_web_holdback =
-          static_cast<EffectiveConnectionType>(
-              effective_connection_type.value());
-    }
-  }
-
   web_prefs->autoplay_policy = GetAutoplayPolicyForWebContents(web_contents);
   web_prefs->require_transient_activation_for_get_display_media =
       capture_policy::IsTransientActivationRequiredForGetDisplayMedia(
@@ -2571,8 +2438,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->text_track_window_radius = style->window_radius;
   }
 
-  web_prefs->touch_drag_drop_enabled =
-      base::FeatureList::IsEnabled(features::kTouchDragAndDrop);
+  web_prefs->touch_drag_drop_enabled = false;
 
   for (auto& parts : extra_parts_) {
     parts->OverrideWebPreferences(web_contents, main_frame_site, web_prefs);
@@ -2581,8 +2447,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->prefers_default_scrollbar_styles =
       prefs->GetBoolean(prefs::kPrefersDefaultScrollbarStyles);
 
-  if (web_contents->GetVisibleURL().SchemeIs(content::kChromeDevToolsScheme) &&
-      base::FeatureList::IsEnabled(::features::kDevToolsAiOriginTrialsApis)) {
+  if (web_contents->GetVisibleURL().SchemeIs(content::kChromeDevToolsScheme)) {
     web_prefs->ai_ot_apis_enabled = true;
   }
 }
@@ -2714,13 +2579,6 @@ base::FilePath ChromeContentBrowserClient::GetGraphiteDawnDiskCacheDirectory() {
   return user_data_dir.Append(FILE_PATH_LITERAL("GraphiteDawnCache"));
 }
 
-base::FilePath ChromeContentBrowserClient::GetGPUPersistentCacheDirectory() {
-  base::FilePath user_data_dir;
-  base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir);
-  DCHECK(!user_data_dir.empty());
-  return user_data_dir.Append(FILE_PATH_LITERAL("GPUPersistentCache"));
-}
-
 base::FilePath ChromeContentBrowserClient::GetNetLogDefaultDirectory() {
   base::FilePath user_data_dir;
   base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir);
@@ -2756,25 +2614,6 @@ void ChromeContentBrowserClient::GetAdditionalAllowedSchemesForFileSystem(
 void ChromeContentBrowserClient::GetSchemesBypassingSecureContextCheckAllowlist(
     std::set<std::string>* schemes) {
   *schemes = secure_origin_allowlist::GetSchemesBypassingSecureContextCheck();
-}
-
-void ChromeContentBrowserClient::GetURLRequestAutoMountHandlers(
-    std::vector<storage::URLRequestAutoMountHandler>* handlers) {
-  for (auto& part : extra_parts_) {
-    part->GetURLRequestAutoMountHandlers(handlers);
-  }
-}
-
-void ChromeContentBrowserClient::GetAdditionalFileSystemBackends(
-    content::BrowserContext* browser_context,
-    const base::FilePath& storage_partition_path,
-    std::vector<std::unique_ptr<storage::FileSystemBackend>>*
-        additional_backends) {
-
-  for (auto& part : extra_parts_) {
-    part->GetAdditionalFileSystemBackends(
-        browser_context, storage_partition_path, additional_backends);
-  }
 }
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
@@ -2835,19 +2674,6 @@ ChromeContentBrowserClient::GetNavigationUIData(
 std::unique_ptr<media::ScreenEnumerator>
 ChromeContentBrowserClient::CreateScreenEnumerator() const {
   return std::make_unique<ChromeScreenEnumerator>();
-}
-
-bool ChromeContentBrowserClient::EnforceSystemAudioEchoCancellation() {
-  // TODO(b/270042522): This is a short term solution to enforce the system
-  // audio cancellation.
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CRAS)
-  bool system_aec_enabled = false;
-  ash::CrosSettings::Get()->GetBoolean(ash::kDeviceSystemAecEnabled,
-                                       &system_aec_enabled);
-  return system_aec_enabled;
-#else
-  return false;
-#endif
 }
 
 std::unique_ptr<content::DevToolsManagerDelegate>
@@ -3374,12 +3200,6 @@ bool ChromeContentBrowserClient::HandleWebUI(
     *url = ReplaceURLHostAndPath(*url, chrome::kChromeUISettingsHost,
                                  chrome::kChromeUIHelpHost);
   }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
   if (url->SchemeIs(content::kChromeUIScheme) &&
@@ -4145,20 +3965,6 @@ bool ChromeContentBrowserClient::IsBlobUrlPartitioningEnabled(
   return true;
 }
 
-bool ChromeContentBrowserClient::ShouldReduceAcceptLanguage(
-    content::BrowserContext* browser_context) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  const PrefService::Preference* pref =
-      Profile::FromBrowserContext(browser_context)
-          ->GetPrefs()
-          ->FindPreference(prefs::kReduceAcceptLanguageEnabled);
-
-  if (pref && pref->IsManaged() && pref->GetValue()->is_bool()) {
-    return pref->GetValue()->GetBool();
-  }
-  return true;
-}
-
 // TODO(crbug.com/40133611): ladan@ - Remove this method and its refrencesonce
 // ClearWindowNameForNewBrowsingContextGroup policy is removed.
 bool ChromeContentBrowserClient::
@@ -4290,16 +4096,6 @@ ChromeContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
 }
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-bool ChromeContentBrowserClient::ShouldPrioritizeForBackForwardCache(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-  if (!browser_context) {
-    return false;
-  }
-  return IsDefaultSearchEngine(Profile::FromBrowserContext(browser_context),
-                               url);
-}
-
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
     WebContents* web_contents) {
   // vimbrowser: the actor is removed.
@@ -4336,8 +4132,7 @@ void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(
     net::HttpRequestHeaders& modified_headers,
     net::HttpRequestHeaders& modified_cors_exempt_headers) {
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
-  if (base::FeatureList::IsEnabled(kPrefetchRequestIntegrityHeaders) &&
-      request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
+  if (request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
           IsFeatureEnabled()) {
     request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
         ModifyRequestIntegrityHeadersForPrefetch(url, removed_headers,
@@ -4349,8 +4144,7 @@ void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(
 void ChromeContentBrowserClient::UpdateCorsExemptHeaderForPrefetch(
     network::mojom::NetworkContextParams* params) {
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
-  if (base::FeatureList::IsEnabled(kPrefetchRequestIntegrityHeaders) &&
-      request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
+  if (request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
           IsFeatureEnabled()) {
     request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
         UpdateCorsExemptHeaders(params);

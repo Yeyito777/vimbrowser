@@ -52,11 +52,6 @@ constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
 constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(16);
 constexpr int kHistogramTimeBuckets = 50;
 
-// Control use of AVFoundation to draw video content.
-BASE_FEATURE(kAVFoundationOverlays,
-             "avfoundation-overlays",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 #if BUILDFLAG(IS_MAC)
 
 // Record the delay from the system CVDisplayLink or CADisplaylink source to
@@ -99,9 +94,6 @@ ImageTransportSurfaceOverlayMacEGL::ImageTransportSurfaceOverlayMacEGL(
     scoped_refptr<SharedContextState> context_state,
     SurfaceHandle surface_handle)
     : weak_ptr_factory_(this) {
-  static bool av_disabled_at_command_line =
-      !base::FeatureList::IsEnabled(kAVFoundationOverlays);
-
   auto buffer_presented_callback =
       base::BindRepeating(&ImageTransportSurfaceOverlayMacEGL::BufferPresented,
                           weak_ptr_factory_.GetWeakPtr());
@@ -111,8 +103,9 @@ ImageTransportSurfaceOverlayMacEGL::ImageTransportSurfaceOverlayMacEGL(
                           /*surface=*/nullptr, /*needs_gl=*/true);
 
   ca_layer_tree_coordinator_ = std::make_unique<ui::CALayerTreeCoordinator>(
-      !av_disabled_at_command_line, std::move(buffer_presented_callback),
-      std::move(gl_make_current_callback), GetMTLDevice(context_state));
+      /*allow_av_sample_buffer_display_layer=*/true,
+      std::move(buffer_presented_callback), std::move(gl_make_current_callback),
+      GetMTLDevice(context_state));
 
 #if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
   // The BELayerHierarchy needs to be created on a thread that supports
@@ -202,16 +195,14 @@ void ImageTransportSurfaceOverlayMacEGL::Present(
             weak_ptr_factory_.GetWeakPtr()));
   }
 
-  bool delay_presentation_until_next_vsync =
-      features::IsVSyncAlignedPresentEnabled() && data.is_handling_interaction;
+  bool delay_presentation_until_next_vsync = data.is_handling_interaction;
 
   // The current frame has been added to
   // ca_layer_tree_coordinator_->NumPendingSwaps() after calling
   // ca_layer_tree_coordinator_->Present(). Check NumPendingSwaps() > 1 to see
   // whether there is any previous pending frame. The current frame must wait in
   // the queue if there is already one before this.
-  if (features::IsVSyncAlignedPresentEnabled() &&
-      ca_layer_tree_coordinator_->NumPendingSwaps() > 1) {
+  if (ca_layer_tree_coordinator_->NumPendingSwaps() > 1) {
     delay_presentation_until_next_vsync = true;
   }
 

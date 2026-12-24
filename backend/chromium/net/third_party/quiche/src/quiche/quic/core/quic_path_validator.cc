@@ -118,12 +118,6 @@ QuicPathValidationContext* QuicPathValidator::GetContext() const {
   return path_context_.get();
 }
 
-std::unique_ptr<QuicPathValidationContext> QuicPathValidator::ReleaseContext() {
-  auto ret = std::move(path_context_);
-  ResetPathValidation();
-  return ret;
-}
-
 const QuicPathFrameBuffer& QuicPathValidator::GeneratePathChallengePayload() {
   probing_data_.emplace_back(clock_->Now());
   random_->RandBytes(probing_data_.back().frame_buffer.data(),
@@ -154,26 +148,6 @@ void QuicPathValidator::SendPathChallengeAndSetAlarm() {
   }
   retry_timer_->Set(send_delegate_->GetRetryTimeout(
       path_context_->peer_address(), path_context_->WriterToUse()));
-}
-
-bool QuicPathValidator::IsValidatingPeerAddress(
-    const QuicSocketAddress& effective_peer_address) {
-  return path_context_ != nullptr &&
-         path_context_->effective_peer_address() == effective_peer_address;
-}
-
-void QuicPathValidator::MaybeWritePacketToAddress(
-    const char* buffer, size_t buf_len, const QuicSocketAddress& peer_address) {
-  if (!HasPendingPathValidation() ||
-      path_context_->peer_address() != peer_address) {
-    return;
-  }
-  QUIC_DVLOG(1) << "Path validator is sending packet of size " << buf_len
-                << " from " << path_context_->self_address() << " to "
-                << path_context_->peer_address();
-  path_context_->WriterToUse()->WritePacket(
-      buffer, buf_len, path_context_->self_address().host(),
-      path_context_->peer_address(), nullptr, QuicPacketWriterParams());
 }
 
 }  // namespace quic

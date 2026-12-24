@@ -54,7 +54,6 @@ PrefetchMatchResolver::PrefetchMatchResolver(
     case PrefetchServiceWorkerState::kAllowed:
       NOTREACHED();
     case PrefetchServiceWorkerState::kControlled:
-      CHECK(base::FeatureList::IsEnabled(features::kPrefetchServiceWorker));
       break;
     case PrefetchServiceWorkerState::kDisallowed:
       break;
@@ -165,12 +164,6 @@ void PrefetchMatchResolver::FindPrefetchInternal(
       RegisterCandidate(*prefetch_container);
     } else if (prefetch_container->service_worker_state() ==
                PrefetchServiceWorkerState::kAllowed) {
-      // Also register the candidate if `PrefetchServiceWorkerState::kAllowed`,
-      // so that we anyway start BlockUntilHead (if eligible) before service
-      // worker controller check is done, and remove the candidate later (in
-      // `OnDeterminedHead()`) if the final `PrefetchServiceWorkerState` turns
-      // not matching.
-      CHECK(base::FeatureList::IsEnabled(features::kPrefetchServiceWorker));
       RegisterCandidate(*prefetch_container);
     } else {
       DVLOG(1) << "Serving " << *prefetch_container
@@ -353,7 +346,6 @@ void PrefetchMatchResolver::OnDeterminedHead(
            PrefetchServiceWorkerState::kAllowed);
   if (prefetch_container.service_worker_state() !=
       expected_service_worker_state_) {
-    CHECK(base::FeatureList::IsEnabled(features::kPrefetchServiceWorker));
     MaybeUnblockForUnmatch(prefetch_container,
                            PrefetchPotentialCandidateServingResult::
                                kNotServedPrefetchServiceWorkerStateMismatch);

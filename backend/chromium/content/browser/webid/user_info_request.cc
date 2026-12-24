@@ -165,7 +165,7 @@ void UserInfoRequest::SetCallbackAndStart(
   // registration API is not enabled since we only really need this for that
   // case.
   config_fetcher_->Start(
-      {{idp_config_url_, webid::IsIdPRegistrationEnabled()}},
+      {{idp_config_url_, false}},
       /*icon_ideal_size=*/0,
       /*icon_minimum_size=*/0,
       base::BindOnce(&UserInfoRequest::OnAllConfigAndWellKnownFetched,
@@ -199,8 +199,7 @@ void UserInfoRequest::OnAllConfigAndWellKnownFetched(
   }
 
   network_manager_->SendAccountsRequest(
-      url::Origin::Create(idp_config_url_), fetch_results[0].endpoints.accounts,
-      client_id_,
+      fetch_results[0].endpoints.accounts, client_id_,
       base::BindOnce(&UserInfoRequest::OnAccountsResponseReceived,
                      weak_ptr_factory_.GetWeakPtr()));
 }

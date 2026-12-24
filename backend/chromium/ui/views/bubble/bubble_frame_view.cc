@@ -162,10 +162,8 @@ std::unique_ptr<Label> BubbleFrameView::CreateDefaultTitleLabel(
     const std::u16string& title_text) {
   std::unique_ptr<Label> label = CreateLabelWithContextAndStyle(
       title_text, style::CONTEXT_DIALOG_TITLE, style::STYLE_PRIMARY);
-  if (base::FeatureList::IsEnabled(features::kBubbleFrameViewTitleIsHeading)) {
-    label->GetViewAccessibility().SetRole(ax::mojom::Role::kHeading);
-    label->GetViewAccessibility().SetHierarchicalLevel(1);
-  }
+  label->GetViewAccessibility().SetRole(ax::mojom::Role::kHeading);
+  label->GetViewAccessibility().SetHierarchicalLevel(1);
   return label;
 }
 
@@ -728,10 +726,8 @@ void BubbleFrameView::PaintChildren(const PaintInfo& paint_info) {
   FrameView::PaintChildren(paint_info);
 
   ui::PaintCache paint_cache;
-  ui::PaintRecorder recorder(
-      paint_info.context(), paint_info.paint_recording_size(),
-      paint_info.paint_recording_scale_x(),
-      paint_info.paint_recording_scale_y(), &paint_cache);
+  ui::PaintRecorder recorder(paint_info.context(),
+                             paint_info.paint_recording_size(), &paint_cache);
   OnPaintBorder(recorder.canvas());
 }
 

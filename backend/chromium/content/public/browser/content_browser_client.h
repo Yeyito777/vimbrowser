@@ -27,7 +27,6 @@
 #include "build/build_config.h"
 #include "build/buildflag.h"
 #include "components/download/public/common/quarantine_connection.h"
-#include "components/file_access/scoped_file_access.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/allow_service_worker_result.h"
 #include "content/public/browser/auction_result.h"
@@ -198,10 +197,6 @@ class ClipboardFormatType;
 namespace url {
 class Origin;
 }  // namespace url
-
-namespace storage {
-class FileSystemBackend;
-}  // namespace storage
 
 namespace content {
 enum class SiteIsolationMode;
@@ -922,15 +917,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       BrowserContext* browser_context,
       blink::RendererPreferences* out_prefs);
 
-  // Requests access to |files| in order to be sent to |destination_url|.
-  // |continuation_callback| is called with a token that should be held until
-  // `open()` operation on the files is finished.
-  virtual void RequestFilesAccess(
-      const std::vector<base::FilePath>& files,
-      const GURL& destination_url,
-      base::OnceCallback<void(file_access::ScopedFileAccess)>
-          continuation_callback);
-
   // Allow the embedder to control if access to file system by a shared worker
   // is allowed.
   virtual void AllowWorkerFileSystem(
@@ -1232,9 +1218,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // graphite dawn.
   virtual base::FilePath GetGraphiteDawnDiskCacheDirectory();
 
-  // Returns the path to the GPU persistent cache root.
-  virtual base::FilePath GetGPUPersistentCacheDirectory();
-
   // Returns the path to the net log default directory.
   virtual base::FilePath GetNetLogDefaultDirectory();
 
@@ -1255,20 +1238,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // See http://www.w3.org/TR/powerful-features/#settings-privileged
   virtual void GetSchemesBypassingSecureContextCheckAllowlist(
       std::set<std::string>* schemes) {}
-
-  // Returns auto mount handlers for URL requests for FileSystem APIs.
-  virtual void GetURLRequestAutoMountHandlers(
-      std::vector<storage::URLRequestAutoMountHandler>* handlers) {}
-
-  // Returns additional file system backends for FileSystem API.
-  // |browser_context| is needed in the additional FileSystemBackends.
-  // It has mount points to create objects returned by additional
-  // FileSystemBackends, and SpecialStoragePolicy for permission granting.
-  virtual void GetAdditionalFileSystemBackends(
-      BrowserContext* browser_context,
-      const base::FilePath& storage_partition_path,
-      std::vector<std::unique_ptr<storage::FileSystemBackend>>*
-          additional_backends) {}
 
   // Creates a new DevToolsManagerDelegate. It's valid to return nullptr.
   virtual std::unique_ptr<content::DevToolsManagerDelegate>
@@ -1409,9 +1378,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if (and only if) CreateAudioManager() is implemented and
   // returns a non-null value.
   virtual bool OverridesAudioManager();
-
-  // Returns true if the system audio echo cancellation shall be enforced.
-  virtual bool EnforceSystemAudioEchoCancellation();
 
   // Populates |mappings| with all files that need to be mapped before launching
   // a child process.
@@ -2452,11 +2418,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsBlobUrlPartitioningEnabled(
       content::BrowserContext* browser_context);
 
-  // Checks if the given BrowserContext allows to reduce Accept-Language in HTTP
-  // header and Javascript getter.
-  virtual bool ShouldReduceAcceptLanguage(
-      content::BrowserContext* browser_context);
-
   // Checks whether window.name is allowed to be cleared for top-level
   // cross-site navigations that create a new BrowsingContextGroup.
   virtual bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
@@ -2572,13 +2533,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if subframe zoom should be enabled for one or more features in
   // a higher layer.
   virtual bool ShouldEnableSubframeZoom();
-
-  // Returns true if the given `url` should be prioritized for BFCache.
-  // Depending on the corresponding feature flag values, the prioritized page
-  // might be kept in BFCache even when it exceeds the entries limit.
-  virtual bool ShouldPrioritizeForBackForwardCache(
-      BrowserContext* browser_context,
-      const GURL& url);
 
   // Should return true if the process priority of a renderer can be dynamically
   // adjusted depending on its visibility and other properties (i.e. audibility,

@@ -21,17 +21,14 @@
 #include "build/build_config.h"
 #include "components/viz/common/buildflags.h"
 #include "components/viz/common/features.h"
-#include "components/viz/host/persistent_cache_sandboxed_file_factory.h"
 #include "gpu/config/gpu_driver_bug_workaround_type.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_info.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
 #include "gpu/ipc/host/gpu_disk_cache.h"
-#include "gpu/webgpu/dawn_commit_hash.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
 #include "skia/buildflags.h"
-#include "skia/ext/skia_commit_hash.h"
 #include "ui/gfx/font_render_params.h"
 
 
@@ -93,17 +90,6 @@ FontRenderParams& GetFontRenderParams() {
 bool IsHdrEnabledForGpuInfo(const gpu::GPUInfo& gpu_info) {
   return gpu_info.skia_backend_type != gpu::SkiaBackendType::kUnknown &&
          gpu_info.skia_backend_type != gpu::SkiaBackendType::kNone;
-}
-#endif
-
-#if BUILDFLAG(SKIA_USE_DAWN)
-std::string GraphiteDawnCacheVersion() {
-  // We use a combination of Dawn and Skia's git hashes as the cache version.
-  // - Dawn's git hash is because a new Dawn's version might change the way
-  // shaders are compiled.
-  // - Skia's git hash is because some cached shaders might not be used in a
-  // newer version of Skia.
-  return SKIA_COMMIT_HASH "_" DAWN_COMMIT_HASH;
 }
 #endif
 
@@ -169,19 +155,12 @@ GpuHostImpl::GpuHostImpl(Delegate* delegate,
       use_shader_cache_shm_count_.CloneRegion(), std::move(gpu_service_params));
   MaybeSendFontRenderParams();
 
-  // The persistent cache is not used by the GPU process for info collection.
-  // Avoid loading the cache files multiple times.
-  if (!params_.info_collection_gpu_process) {
-    InitPersistentCache();
-  }
-
 #if BUILDFLAG(IS_OZONE)
   InitOzone();
 #endif  // BUILDFLAG(IS_OZONE)
 }
 
 GpuHostImpl::~GpuHostImpl() {
-  ClearPersistentCaches(false);
   GetFontRenderParams().SetGpuHostImpl(nullptr);
   SendOutstandingReplies();
 }
@@ -206,10 +185,6 @@ void GpuHostImpl::OnProcessCrashed() {
   // cached binaries. Completely clear the shader cache to force shader binaries
   // to be re-created.
   if (use_shader_cache_shm_count_.GetCount() > 0) {
-    // Clear persistent cache files
-    send_persistent_cache_files_to_service_ = false;
-    ClearPersistentCaches(true);
-
     auto* gpu_disk_cache_factory = delegate_->GetGpuDiskCacheFactory();
     for (auto& [_, cache] : client_id_to_caches_) {
       // This call will temporarily extend the lifetime of the cache (kept
@@ -301,8 +276,7 @@ void GpuHostImpl::EstablishGpuChannel(int client_id,
   }
 
   // The gpu host channel uses the same cache as the compositor client.
-  if (is_gpu_host &&
-      !base::FeatureList::IsEnabled(features::kGpuPersistentCache)) {
+  if (is_gpu_host) {
     SetChannelDiskCacheHandle(client_id,
                               gpu::kDisplayCompositorGpuDiskCacheHandle);
   }
@@ -427,56 +401,6 @@ void GpuHostImpl::TerminateGpuProcess(const std::string& message) {
 
 #endif  // BUILDFLAG(IS_OZONE)
 
-void GpuHostImpl::InitPersistentCache() {
-    auto* persistent_cache_file_factory =
-        PersistentCacheSandboxedFileFactory::GetInstance();
-    if (!persistent_cache_file_factory) {
-      // This can happen in tests when the cache directory is not defined.
-      return;
-    }
-
-    auto load_persistent_cache = [&](gpu::GpuDiskCacheHandle handle,
-                                     std::string cache_version) {
-      persistent_cache_file_factory->CreateFilesAsync(
-          GetGpuDiskCacheSubdir(gpu::GetHandleType(handle)), cache_version,
-          base::BindOnce(
-              [](base::WeakPtr<GpuHostImpl> gpu_host,
-                 gpu::GpuDiskCacheHandle handle,
-                 std::optional<persistent_cache::PendingBackend>
-                     pending_backend) {
-                if (!gpu_host || !pending_backend) {
-                  return;
-                }
-
-                gpu_host->OnPersistentCacheFilesCreated(
-                    handle, std::move(*pending_backend));
-              },
-              weak_ptr_factory_.GetWeakPtr(), handle));
-    };
-
-    if (base::FeatureList::IsEnabled(features::kGpuPersistentCache)) {
-      // The compositor and Skia cache both use GrShaderGpuDiskCache with the
-      // persistent cache.
-      load_persistent_cache(gpu::kGrShaderGpuDiskCacheHandle, params_.product);
-    }
-#if BUILDFLAG(SKIA_USE_DAWN)
-    if (features::kSkiaGraphiteDawnUsePersistentCache.Get()) {
-      load_persistent_cache(gpu::kGraphiteDawnGpuDiskCacheHandle,
-                            GraphiteDawnCacheVersion());
-    }
-#endif  // BUILDFLAG(SKIA_USE_DAWN)
-}
-
-void GpuHostImpl::SetChannelPersistentCachePendingBackend(
-    int client_id,
-    const gpu::GpuDiskCacheHandle& handle,
-    persistent_cache::PendingBackend pending_backend) {
-  TRACE_EVENT2("gpu", "GpuHostImpl::SetChannelPersistentCachePendingBackend",
-               "client_id", client_id, "handle_type", GetHandleType(handle));
-  gpu_service()->SetChannelPersistentCachePendingBackend(
-      client_id, handle, std::move(pending_backend));
-}
-
 std::string GpuHostImpl::GetShaderPrefixKey() {
   if (shader_prefix_key_.empty()) {
     const gpu::GPUInfo& info = delegate_->GetGPUInfo();
@@ -570,32 +494,13 @@ void GpuHostImpl::DidInitialize(
                            gpu_feature_info_for_hardware_gpu, gpu_extra_info);
 
   if (!params_.disable_gpu_shader_disk_cache) {
-    // Signal that any delayed loads of the persistent cache files should be
-    // immediately forwarded to the GPU process.
-    send_persistent_cache_files_to_service_ = true;
-
-    // Forward existing persistent cache files now. They would only have been
-    // loaded if the experiment is active.
-    for (auto& persistent_cache_files : persistent_cache_files_) {
-      const gpu::GpuDiskCacheHandle& handle = persistent_cache_files.first;
-      persistent_cache::PendingBackend files =
-          std::move(persistent_cache_files.second);
-      SetChannelPersistentCachePendingBackend(gpu::GetHandleValue(handle),
-                                              handle, std::move(files));
-    }
-    persistent_cache_files_.clear();
-
-    if (!base::FeatureList::IsEnabled(features::kGpuPersistentCache)) {
-      SetChannelDiskCacheHandle(gpu::kDisplayCompositorClientId,
-                                gpu::kDisplayCompositorGpuDiskCacheHandle);
-      SetChannelDiskCacheHandle(gpu::kGrShaderCacheClientId,
-                                gpu::kGrShaderGpuDiskCacheHandle);
-    }
+    SetChannelDiskCacheHandle(gpu::kDisplayCompositorClientId,
+                              gpu::kDisplayCompositorGpuDiskCacheHandle);
+    SetChannelDiskCacheHandle(gpu::kGrShaderCacheClientId,
+                              gpu::kGrShaderGpuDiskCacheHandle);
 #if BUILDFLAG(SKIA_USE_DAWN)
-    if (!features::kSkiaGraphiteDawnUsePersistentCache.Get()) {
-      SetChannelDiskCacheHandle(gpu::kGraphiteDawnClientId,
-                                gpu::kGraphiteDawnGpuDiskCacheHandle);
-    }
+    SetChannelDiskCacheHandle(gpu::kGraphiteDawnClientId,
+                              gpu::kGraphiteDawnGpuDiskCacheHandle);
 #endif
   }
 }
@@ -725,22 +630,6 @@ void GpuHostImpl::StoreBlobToDisk(const gpu::GpuDiskCacheHandle& handle,
   cache->Cache(key, blob);
 }
 
-void GpuHostImpl::ClearGrShaderDiskCache() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  auto* gpu_disk_cache_factory = delegate_->GetGpuDiskCacheFactory();
-  for (auto& [client_id, cache] : client_id_to_caches_) {
-    // This call will temporarily extend the lifetime of the cache (kept
-    // alive in the factory), and may drop loads of cached shader binaries if
-    // it takes a while to complete. As we are intentionally dropping all
-    // binaries, this behavior is fine.
-    if (client_id == gpu::kGrShaderCacheClientId) {
-      gpu_disk_cache_factory->ClearByCache(
-          cache, base::Time(), base::Time::Max(), base::DoNothing());
-    }
-  }
-}
-
 
 void GpuHostImpl::RecordLogMessage(int32_t severity,
                                    const std::string& header,
@@ -754,55 +643,5 @@ void GpuHostImpl::LogFrame(base::Value frame_data) {
     viz_debug_output_callback_.Run(std::move(frame_data));
 }
 #endif
-
-void GpuHostImpl::ClearPersistentCaches(bool delete_cache_files) {
-  auto* persistent_cache_file_factory =
-      PersistentCacheSandboxedFileFactory::GetInstance();
-  if (!persistent_cache_file_factory) {
-    return;
-  }
-
-  auto clear_persistent_cache = [&](const gpu::GpuDiskCacheHandle& handle,
-                                    const std::string& cache_version) {
-    // If a pending backend was created but not sent to the service yet, tell
-    // the factory to asynchronously delete it since it is a potentially
-    // blocking call.
-    if (auto iter = persistent_cache_files_.find(handle);
-        iter != persistent_cache_files_.end()) {
-      persistent_cache_file_factory->DeletePendingBackendAsync(
-          std::move(iter->second));
-      persistent_cache_files_.erase(iter);
-    }
-
-    // if `delete_cache_files` is set, delete all cache data.
-    if (delete_cache_files) {
-      persistent_cache_file_factory->ClearFilesAsync(
-          GetGpuDiskCacheSubdir(gpu::GetHandleType(handle)), cache_version,
-          base::DoNothing());
-    }
-  };
-
-  clear_persistent_cache(gpu::kGrShaderGpuDiskCacheHandle, params_.product);
-#if BUILDFLAG(SKIA_USE_DAWN)
-  clear_persistent_cache(gpu::kGraphiteDawnGpuDiskCacheHandle,
-                         GraphiteDawnCacheVersion());
-#endif
-
-  DCHECK(persistent_cache_files_.empty());
-}
-
-void GpuHostImpl::OnPersistentCacheFilesCreated(
-    gpu::GpuDiskCacheHandle handle,
-    persistent_cache::PendingBackend pending_backend) {
-  TRACE_EVENT0("gpu", "GpuHostImpl::OnPersistentCacheFilesCreated");
-
-  if (send_persistent_cache_files_to_service_) {
-    // If the service is already initialized, we send the files  immediately.
-    SetChannelPersistentCachePendingBackend(gpu::GetHandleValue(handle), handle,
-                                            std::move(pending_backend));
-  } else {
-    persistent_cache_files_[handle] = std::move(pending_backend);
-  }
-}
 
 }  // namespace viz

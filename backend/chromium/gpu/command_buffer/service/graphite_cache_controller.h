@@ -31,7 +31,6 @@ class GPU_GLES2_EXPORT GraphiteCacheController final
   // DawnContextProvider which live on GPU main thread.
   explicit GraphiteCacheController(
       skgpu::graphite::Recorder* recorder,
-      bool can_handle_context_resources = false,
       DawnContextProvider* dawn_context_provider = nullptr);
 
   GraphiteCacheController(const GraphiteCacheController&) = delete;
@@ -78,7 +77,6 @@ class GPU_GLES2_EXPORT GraphiteCacheController final
   // TODO(crbug.com/407874799): Fix the issue that dawn cleanup won't happen if
   // no work is done on CrGpuMain to call into ScheduleCleanup() and start the
   // timer.
-  const bool can_handle_context_resources_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

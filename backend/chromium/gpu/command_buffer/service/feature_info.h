@@ -43,38 +43,23 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool chromium_framebuffer_multisample = false;
     bool chromium_sync_query = false;
     bool multisampled_render_to_texture = false;
-    // Use the IMG GLenum values rather than EXT.
-    bool use_img_for_multisampled_render_to_texture = false;
     bool oes_standard_derivatives = false;
     bool oes_egl_image_external = false;
     bool oes_egl_image_external_essl3 = false;
-    bool nv_egl_stream_consumer_external = false;
-    bool oes_depth24 = false;
     bool oes_compressed_etc1_rgb8_texture = false;
-    bool npot_ok = false;
-    bool enable_texture_float_linear = false;
     bool enable_texture_half_float_linear = false;
     bool angle_translated_shader_source = false;
     bool arb_texture_rectangle = false;
     bool angle_instanced_arrays = false;
     bool occlusion_query_boolean = false;
-    bool native_vertex_array_object = false;
-    bool ext_texture_format_astc_hdr = false;
     bool ext_texture_format_bgra8888 = false;
     bool disable_mac_swangle_rgbx = false;
-    bool enable_shader_name_hashing = false;
-    bool enable_samplers = false;
     bool ext_draw_buffers = false;
-    bool nv_draw_buffers = false;
-    bool ext_frag_depth = false;
-    bool ext_shader_texture_lod = false;
     bool use_async_readpixels = false;
     bool map_buffer_range = false;
     bool ext_discard_framebuffer = false;
-    bool angle_depth_texture = false;
     bool angle_texture_usage = false;
     bool ext_texture_storage = false;
-    bool blend_equation_advanced = false;
     bool ext_texture_rg = false;
     bool ext_texture_norm16 = false;
     bool chromium_image_ar30 = false;
@@ -89,8 +74,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool khr_debug = false;
     bool chromium_bind_generates_resource = false;
     bool angle_webgl_compatibility = false;
-    bool ext_srgb_write_control = false;
-    bool ext_srgb = false;
     bool chromium_copy_texture = false;
     bool ext_disjoint_timer_query = false;
     bool angle_client_arrays = false;
@@ -98,29 +81,22 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool ext_debug_marker = false;
     bool ext_pixel_buffer_object = false;
     bool ext_window_rectangles = false;
-    bool chromium_gpu_fence = false;
-    bool separate_stencil_ref_mask_writemask = false;
     bool mesa_framebuffer_flip_y = false;
     bool ovr_multiview2 = false;
     bool khr_parallel_shader_compile = false;
     bool webgl_multi_draw = false;
-    bool nv_internalformat_sample_query = false;
     bool amd_framebuffer_multisample_advanced = false;
     bool ext_float_blend = false;
-    bool chromium_completion_query = false;
     bool oes_fbo_render_mipmap = false;
     bool webgl_draw_instanced_base_vertex_base_instance = false;
     bool webgl_multi_draw_instanced_base_vertex_base_instance = false;
     bool oes_draw_buffers_indexed = false;
-    bool ext_yuv_target = false;
     bool angle_shader_pixel_local_storage = false;
     bool angle_rgbx_internal_format = false;
     bool angle_provoking_vertex = false;
-    bool angle_clip_cull_distance = false;
     bool angle_polygon_mode = false;
     bool ext_clip_control = false;
     bool ext_polygon_offset_clamp = false;
-    bool angle_blob_cache = false;
   };
 
   FeatureInfo();
@@ -134,14 +110,12 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
 
   // Initializes the feature information. Needs a current GL context.
   void Initialize(ContextType context_type,
-                  bool is_passthrough_cmd_decoder,
                   const DisallowedFeatures& disallowed_features);
 
   // Same as initialize but with a provided `complete_fbo_for_workarounds` to
   // use with the ensure_previous_framebuffer_not_deleted driver bug workaround.
   void InitializeWithCompleteFramebufferForWorkarounds(
       ContextType context_type,
-      bool is_passthrough_cmd_decoder,
       const DisallowedFeatures& disallowed_features,
       uint32_t complete_fbo_for_workarounds);
 
@@ -181,7 +155,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   bool IsES3Capable() const;
   void EnableES3Validators();
 
-  bool disable_shader_translator() const { return disable_shader_translator_; }
 
   bool IsWebGLContext() const;
   bool IsWebGL1OrES2Context() const;
@@ -219,10 +192,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     return oes_texture_half_float_linear_available_;
   }
 
-  bool is_passthrough_cmd_decoder() const {
-    return is_passthrough_cmd_decoder_;
-  }
-
  private:
   friend class base::RefCounted<FeatureInfo>;
   friend class BufferManagerClientSideArraysTest;
@@ -230,7 +199,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   ~FeatureInfo();
 
   void AddExtensionString(std::string_view s);
-  void InitializeBasicState(const base::CommandLine* command_line);
   void InitializeFeatures(uint32_t complete_fbo_for_workarounds);
   void InitializeFloatAndHalfFloatFeatures(const gfx::ExtensionSet& extensions);
 
@@ -244,7 +212,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   DisallowedFeatures disallowed_features_;
 
   ContextType context_type_ = CONTEXT_TYPE_OPENGLES2;
-  bool is_passthrough_cmd_decoder_ = false;
 
   // The set of extensions returned by glGetString(GL_EXTENSIONS);
   gfx::ExtensionSet extensions_;
@@ -262,7 +229,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   bool oes_texture_float_linear_available_ = false;
   bool oes_texture_half_float_linear_available_ = false;
 
-  bool disable_shader_translator_;
   std::unique_ptr<gl::GLVersionInfo> gl_version_info_;
 };
 

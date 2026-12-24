@@ -20,13 +20,8 @@ class VP9Picture;
 class VP9VaapiVideoDecoderDelegate : public VP9Decoder::VP9Accelerator,
                                      public VaapiVideoDecoderDelegate {
  public:
-  VP9VaapiVideoDecoderDelegate(
-      VaapiDecodeSurfaceHandler* const vaapi_dec,
-      scoped_refptr<VaapiWrapper> vaapi_wrapper,
-      ProtectedSessionUpdateCB on_protected_session_update_cb =
-          base::DoNothing(),
-      CdmContext* cdm_context = nullptr,
-      EncryptionScheme encryption_scheme = EncryptionScheme::kUnencrypted);
+  VP9VaapiVideoDecoderDelegate(VaapiDecodeSurfaceHandler* const vaapi_dec,
+                               scoped_refptr<VaapiWrapper> vaapi_wrapper);
 
   VP9VaapiVideoDecoderDelegate(const VP9VaapiVideoDecoderDelegate&) = delete;
   VP9VaapiVideoDecoderDelegate& operator=(const VP9VaapiVideoDecoderDelegate&) =
@@ -49,8 +44,6 @@ class VP9VaapiVideoDecoderDelegate : public VP9Decoder::VP9Accelerator,
  private:
   std::unique_ptr<ScopedVABuffer> picture_params_;
   std::unique_ptr<ScopedVABuffer> slice_params_;
-  std::unique_ptr<ScopedVABuffer> crypto_params_;
-  std::unique_ptr<ScopedVABuffer> protected_params_;
 };
 
 }  // namespace media

@@ -5,13 +5,13 @@
 #ifndef MEDIA_BASE_IPC_MEDIA_PARAM_TRAITS_MACROS_H_
 #define MEDIA_BASE_IPC_MEDIA_PARAM_TRAITS_MACROS_H_
 
+#include "base/pickle.h"
 #include "ipc/param_traits_macros.h"
 #include "media/base/audio_codecs.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/buffering_state.h"
 #include "media/base/cdm_promise.h"
 #include "media/base/channel_layout.h"
-#include "media/base/container_names.h"
 #include "media/base/content_decryption_module.h"
 #include "media/base/decoder.h"
 #include "media/base/decryptor.h"
@@ -22,7 +22,6 @@
 #include "media/base/media_log_record.h"
 #include "media/base/media_status.h"
 #include "media/base/output_device_info.h"
-#include "media/base/overlay_info.h"
 #include "media/base/pipeline_status.h"
 #include "media/base/sample_format.h"
 #include "media/base/subsample_entry.h"
@@ -33,10 +32,6 @@
 #include "media/base/waiting.h"
 #include "media/media_buildflags.h"
 #include "third_party/blink/public/platform/web_fullscreen_video_status.h"
-
-#if BUILDFLAG(ENABLE_MEDIA_DRM_STORAGE)
-#include "media/base/media_drm_key_type.h"
-#endif  // BUILDFLAG(ENABLE_MEDIA_DRM_STORAGE)
 
 // Note that this file historically used the default value and
 // not `COMPONENT_EXPORT(MEDIA)`.
@@ -131,16 +126,6 @@ IPC_ENUM_TRAITS_MAX_VALUE(media::VideoPixelFormat, media::PIXEL_FORMAT_MAX)
 
 IPC_ENUM_TRAITS_MAX_VALUE(media::VideoRotation, media::VIDEO_ROTATION_MAX)
 
-IPC_ENUM_TRAITS_MAX_VALUE(
-    media::container_names::MediaContainerName,
-    media::container_names::MediaContainerName::kMaxValue)
-
-#if BUILDFLAG(ENABLE_MEDIA_DRM_STORAGE)
-IPC_ENUM_TRAITS_MIN_MAX_VALUE(media::MediaDrmKeyType,
-                              media::MediaDrmKeyType::MIN,
-                              media::MediaDrmKeyType::MAX)
-#endif  // BUILDFLAG(ENABLE_MEDIA_DRM_STORAGE)
-
 IPC_ENUM_TRAITS_VALIDATE(
     media::VideoColorSpace::PrimaryID,
     static_cast<int>(value) ==
@@ -171,12 +156,6 @@ IPC_STRUCT_TRAITS_END()
 IPC_STRUCT_TRAITS_BEGIN(media::SubsampleEntry)
   IPC_STRUCT_TRAITS_MEMBER(clear_bytes)
   IPC_STRUCT_TRAITS_MEMBER(cypher_bytes)
-IPC_STRUCT_TRAITS_END()
-
-IPC_STRUCT_TRAITS_BEGIN(media::OverlayInfo)
-  IPC_STRUCT_TRAITS_MEMBER(routing_token)
-  IPC_STRUCT_TRAITS_MEMBER(is_fullscreen)
-  IPC_STRUCT_TRAITS_MEMBER(is_persistent_video)
 IPC_STRUCT_TRAITS_END()
 
 #endif  // MEDIA_BASE_IPC_MEDIA_PARAM_TRAITS_MACROS_H_

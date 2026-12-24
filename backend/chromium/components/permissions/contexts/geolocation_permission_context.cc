@@ -14,12 +14,9 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_context_base.h"
 #include "components/permissions/permission_request_id.h"
 #include "components/permissions/permissions_client.h"
-#include "components/permissions/resolvers/geolocation_permission_resolver.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/device_service.h"
 #include "content/public/browser/render_frame_host.h"
@@ -33,7 +30,7 @@ GeolocationPermissionContext::GeolocationPermissionContext(
     content::BrowserContext* browser_context)
     : PermissionContextBase(
           browser_context,
-          content_settings::GeolocationContentSettingsType(),
+          ContentSettingsType::GEOLOCATION,
           network::mojom::PermissionsPolicyFeature::kGeolocation) {}
 
 GeolocationPermissionContext::~GeolocationPermissionContext() = default;
@@ -41,19 +38,6 @@ GeolocationPermissionContext::~GeolocationPermissionContext() = default;
 base::WeakPtr<GeolocationPermissionContext>
 GeolocationPermissionContext::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
-}
-
-std::unique_ptr<PermissionResolver>
-GeolocationPermissionContext::CreatePermissionResolver(
-    const blink::mojom::PermissionDescriptorPtr& permission_descriptor) const {
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kApproximateGeolocationPermission)) {
-    return std::make_unique<GeolocationPermissionResolver>(
-        *permission_descriptor);
-  } else {
-    return PermissionContextBase::CreatePermissionResolver(
-        permission_descriptor);
-  }
 }
 
 void GeolocationPermissionContext::UpdateTabContext(

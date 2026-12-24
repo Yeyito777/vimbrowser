@@ -557,18 +557,11 @@ void BrowsingDataRemoverImpl::RemoveImpl(
         delete_begin, delete_end, filter_builder->BuildNetworkServiceFilter(),
         CreateTaskCompletionClosureForMojo(TracingDataType::kHttpCache));
 
-    if (base::FeatureList::IsEnabled(
-            features::kCodeCacheDeletionWithoutFilter)) {
-      // Experimentally perform preservelist deletions without filter and skip
-      // origin specific deletions. See crbug.com/1040039#26.
-      if (filter_builder->MatchesMostOriginsAndDomains()) {
-        storage_partition->ClearCodeCaches(
-            delete_begin, delete_end, /*url_matcher=*/base::NullCallback(),
-            CreateTaskCompletionClosureForMojo(TracingDataType::kCodeCaches));
-      }
-    } else {
+    // Experimentally perform preservelist deletions without filter and skip
+    // origin specific deletions. See crbug.com/1040039#26.
+    if (filter_builder->MatchesMostOriginsAndDomains()) {
       storage_partition->ClearCodeCaches(
-          delete_begin, delete_end, nullable_url_filter,
+          delete_begin, delete_end, /*url_matcher=*/base::NullCallback(),
           CreateTaskCompletionClosureForMojo(TracingDataType::kCodeCaches));
     }
 
@@ -672,15 +665,12 @@ void BrowsingDataRemoverImpl::RemoveImpl(
   //////////////////////////////////////////////////////////////////////////////
   // Shared Dictionaries.
   if ((remove_mask & DATA_TYPE_COOKIES) || (remove_mask & DATA_TYPE_CACHE)) {
-    if (base::FeatureList::IsEnabled(
-            network::features::kCompressionDictionaryTransport)) {
-      network::mojom::NetworkContext* network_context =
-          storage_partition->GetNetworkContext();
-      network_context->ClearSharedDictionaryCache(
-          delete_begin, delete_end, filter_builder->BuildNetworkServiceFilter(),
-          CreateTaskCompletionClosureForMojo(
-              TracingDataType::kSharedDictionary));
-    }
+    network::mojom::NetworkContext* network_context =
+        storage_partition->GetNetworkContext();
+    network_context->ClearSharedDictionaryCache(
+        delete_begin, delete_end, filter_builder->BuildNetworkServiceFilter(),
+        CreateTaskCompletionClosureForMojo(
+            TracingDataType::kSharedDictionary));
   }
 
   // Different types of BTM events are cleared for DATA_TYPE_HISTORY and

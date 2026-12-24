@@ -3,8 +3,6 @@
 # found in the LICENSE file.
 
 import("//build_overrides/build.gni")
-import("../../pdfium.gni")
-import("../../testing/test.gni")
 
 source_set("fxcrt") {
   visibility = [
@@ -20,7 +18,6 @@ source_set("fxcrt") {
     "../../third_party:fx_lcms2",
     "../../third_party:fx_libopenjpeg",
     "../../third_party:fx_tiff",
-    "../../xfa/*",
   ]
   sources = [
     "autonuller.h",
@@ -32,10 +29,6 @@ source_set("fxcrt") {
     "bytestring.h",
     "cfx_bitstream.cpp",
     "cfx_bitstream.h",
-    "cfx_datetime.cpp",
-    "cfx_datetime.h",
-    "cfx_fileaccess_stream.cpp",
-    "cfx_fileaccess_stream.h",
     "cfx_read_only_container_stream.cpp",
     "cfx_read_only_container_stream.h",
     "cfx_read_only_span_stream.cpp",
@@ -54,7 +47,6 @@ source_set("fxcrt") {
     "data_vector.h",
     "debug/alias.cc",
     "debug/alias.h",
-    "fileaccess_iface.h",
     "fixed_size_data_vector.h",
     "fx_2d_size.h",
     "fx_bidi.cpp",
@@ -154,25 +146,11 @@ source_set("fxcrt") {
     "//third_party/abseil-cpp:absl",
     "//third_party/icu:icuuc",
   ]
-  if (pdf_use_partition_alloc) {
-    sources += [ "fx_memory_pa.cpp" ]
-    public_deps += [ "../../third_party:pdfium_pa" ]
-  } else {
-    sources += [ "fx_memory_malloc.cpp" ]
-  }
+  sources += [ "fx_memory_pa.cpp" ]
+  public_deps += [ "../../third_party:pdfium_pa" ]
   if (is_posix) {
     sources += [
-      "cfx_fileaccess_posix.cpp",
-      "cfx_fileaccess_posix.h",
       "fx_folder_posix.cpp",
-      "mapped_data_bytes.cpp",
-      "mapped_data_bytes.h",
-    ]
-  }
-  if (pdf_enable_xfa) {
-    sources += [
-      "cfx_memorystream.cpp",
-      "cfx_memorystream.h",
     ]
   }
 }

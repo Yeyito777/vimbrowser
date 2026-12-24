@@ -87,9 +87,6 @@ class QUICHE_EXPORT HandshakerDelegateInterface {
   virtual void OnEncryptedClientHelloSent(
       absl::string_view client_hello) const = 0;
 
-  // Called after an ClientHelloInner is received and decrypted as a server.
-  virtual void OnEncryptedClientHelloReceived(
-      absl::string_view client_hello) const = 0;
 };
 
 }  // namespace quic

@@ -19,45 +19,11 @@
 #include "base/mac/mac_util.h"
 #endif
 
-
 #include "third_party/dawn/include/dawn/webgpu_cpp.h"
 
 namespace gpu {
 
 namespace detail {
-
-#if BUILDFLAG(USE_DAWN)
-// List of patterns, delimited by |. Each pattern is of the form:
-// `vendorId(:deviceIdOrArchitecture(:driverDescription)?)?`
-// Vendor and device ids should be in hexadecimal representation, without a
-// leading `0x`.
-// The FeatureParam may be overriden via Finch config, or via the command line
-// with
-// --force-fieldtrial-params=WebGPU.Enabled:AdapterBlockList/params
-// where `params` is URL-encoded.
-const base::FeatureParam<std::string> kAdapterBlockList{
-    &features::kWebGPUService, "AdapterBlockList",
-    // We aim to enable Qualcomm (0x4d4f4351) Windows starting from 0x36334330
-    // (8380) onwards, with a driver version of 31.0.117.0 or higher.
-
-    // Currently, Qualcomm Windows supports two architectures: adreno-6xx and
-    // adreno-7xx. The adreno-6xx architecture includes 0x41333830 (7180),
-    // 0x36334130 (7280), 0x41333430 (8180), and 0x36333630 (8280), while the
-    // adreno-7xx architecture encompasses 0x37314430 (8340) and 0x36334330
-    // (8380).
-
-    "4d4f4351:41333830|4d4f4351:36334130|4d4f4351:41333430|4d4f4351:36333630|"
-    "4d4f4351:37314430|"
-
-    // Regarding driver versions, all of them are in 31.0.??.* or 31.0.???.*
-    // format.
-
-    "4d4f4351:36334330:*31.0.??.*|4d4f4351:36334330:*31.0.10?.*|"
-    "4d4f4351:36334330:*31.0.110.*|4d4f4351:36334330:*31.0.111.*|"
-    "4d4f4351:36334330:*31.0.112.*|4d4f4351:36334330:*31.0.113.*|"
-    "4d4f4351:36334330:*31.0.114.*|4d4f4351:36334330:*31.0.115.*|"
-    "4d4f4351:36334330:*31.0.116.*"};
-#endif  // BUILDFLAG(USE_DAWN)
 
 WebGPUBlocklistReason GetWebGPUAdapterBlocklistReason(
     const wgpu::AdapterInfo& info,
@@ -70,9 +36,6 @@ WebGPUBlocklistReason GetWebGPUAdapterBlocklistReason(
     reason = reason | WebGPUBlocklistReason::DynamicArrayIndexInStruct;
   }
 #endif
-
-
-
 
   if (info.adapterType == wgpu::AdapterType::CPU) {
     reason = reason | WebGPUBlocklistReason::CPUAdapter;
@@ -104,21 +67,9 @@ WebGPUBlocklistReason GetWebGPUAdapterBlocklistReason(
     return o.str();
   };
 
-  std::string blocklist_string;
-
-#if BUILDFLAG(USE_DAWN)
-  blocklist_string = kAdapterBlockList.Get();
-#endif
-
-  if (!options.blocklist_string.empty()) {
-    if (!blocklist_string.empty()) {
-      blocklist_string += "|";
-    }
-    blocklist_string += options.blocklist_string;
-  }
-
-  auto blocked_patterns = base::SplitString(
-      blocklist_string, "|", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
+  auto blocked_patterns =
+      base::SplitString(options.blocklist_string, "|", base::TRIM_WHITESPACE,
+                        base::SPLIT_WANT_ALL);
 
   for (const auto& blocked_pattern : blocked_patterns) {
     std::vector<std::string> segments = base::SplitString(

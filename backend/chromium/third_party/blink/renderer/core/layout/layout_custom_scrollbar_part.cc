@@ -119,8 +119,7 @@ int LayoutCustomScrollbarPart::ComputeSize(
     return MinimumValueForLength(length, LayoutUnit(container_size)).ToInt();
   }
 
-  if (RuntimeEnabledFeatures::CustomScrollbarApplyMinimumThumbLengthEnabled() &&
-      compute_mode == ScrollbarSizeComputeMode::kLength &&
+  if (compute_mode == ScrollbarSizeComputeMode::kLength &&
       part_ == kThumbPart) {
     return CustomScrollbarTheme::GetCustomScrollbarTheme()
         ->NativeThemeMinimumThumbLength(*scrollbar_);

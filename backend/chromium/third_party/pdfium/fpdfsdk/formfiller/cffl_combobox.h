@@ -48,9 +48,6 @@ class CFFL_ComboBox final : public CFFL_TextObject {
       const CPDFSDK_PageView* pPageView) override;
   bool SetIndexSelected(int index, bool selected) override;
   bool IsIndexSelected(int index) override;
-#ifdef PDF_ENABLE_XFA
-  bool IsFieldFull(const CPDFSDK_PageView* pPageView) override;
-#endif
 
   // CPWL_Wnd::ProviderIface:
   void OnSetFocusForEdit(CPWL_Edit* pEdit) override;

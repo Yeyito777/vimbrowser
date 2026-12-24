@@ -19,7 +19,6 @@
 #include "base/threading/scoped_blocking_call.h"
 #include "build/build_config.h"
 #include "storage/browser/quota/quota_device_info_helper.h"
-#include "storage/browser/quota/quota_features.h"
 #include "storage/browser/quota/quota_macros.h"
 
 namespace storage {
@@ -63,13 +62,7 @@ std::optional<QuotaSettings> CalculateNominalDynamicSettings(
 
   // The fraction of the device's storage the browser is willing to use for
   // temporary storage.
-  const double kTemporaryPoolSizeRatio = features::kPoolSizeRatio.Get();
-
-  // The fixed size in bytes the browser is willing to use for temporary
-  // storage. If both the ratio and the absolute size are set, the lower value
-  // will be honored.
-  const int64_t kTemporaryPoolSizeFixed =
-      static_cast<int64_t>(features::kPoolSizeBytes.Get());
+  const double kTemporaryPoolSizeRatio = 0.8;
 
   // The amount of the device's storage the browser attempts to
   // keep free. If there is less than this amount of storage free
@@ -84,10 +77,8 @@ std::optional<QuotaSettings> CalculateNominalDynamicSettings(
   // *  64GB storage -- min(6GB,2GB) = 2GB
   // *  16GB storage -- min(1.6GB,2GB) = 1.6GB
   // *   8GB storage -- min(800MB,2GB) = 800MB
-  const int64_t kShouldRemainAvailableFixed =
-      static_cast<int64_t>(features::kShouldRemainAvailableBytes.Get());
-  const double kShouldRemainAvailableRatio =
-      features::kShouldRemainAvailableRatio.Get();
+  const int64_t kShouldRemainAvailableFixed = 2048 * kMBytes;
+  const double kShouldRemainAvailableRatio = 0.1;
 
   // The amount of the device's storage the browser attempts to
   // keep free at all costs. Data will be aggressively evicted.
@@ -101,10 +92,8 @@ std::optional<QuotaSettings> CalculateNominalDynamicSettings(
   // *  64GB storage -- min(640MB,1GB) = 640MB
   // *  16GB storage -- min(160MB,1GB) = 160MB
   // *   8GB storage -- min(80MB,1GB) = 80MB
-  const int64_t kMustRemainAvailableFixed =
-      static_cast<int64_t>(features::kMustRemainAvailableBytes.Get());
-  const double kMustRemainAvailableRatio =
-      features::kMustRemainAvailableRatio.Get();
+  const int64_t kMustRemainAvailableFixed = 1024 * kMBytes;
+  const double kMustRemainAvailableRatio = 0.01;
 
   // The fraction of the temporary pool that can be utilized by a single
   // StorageKey.
@@ -123,13 +112,7 @@ std::optional<QuotaSettings> CalculateNominalDynamicSettings(
     return std::nullopt;
   }
 
-  // Pool size calculated by ratio.
-  int64_t pool_size_by_ratio = total * kTemporaryPoolSizeRatio;
-
-  int64_t pool_size =
-      kTemporaryPoolSizeFixed > 0
-          ? std::min(kTemporaryPoolSizeFixed, pool_size_by_ratio)
-          : pool_size_by_ratio;
+  int64_t pool_size = total * kTemporaryPoolSizeRatio;
 
   settings.pool_size = pool_size;
   settings.should_remain_available =

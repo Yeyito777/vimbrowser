@@ -36,17 +36,8 @@ std::atomic<uint32_t> g_current_idle_id = 0;
 
 GraphiteCacheController::GraphiteCacheController(
     skgpu::graphite::Recorder* recorder,
-    bool can_handle_context_resources,
     DawnContextProvider* dawn_context_provider)
-    : recorder_(recorder),
-      dawn_context_provider_(dawn_context_provider),
-#if BUILDFLAG(SKIA_USE_DAWN)
-      can_handle_context_resources_(can_handle_context_resources &&
-                                    dawn_context_provider) {
-#else
-      can_handle_context_resources_(false) {
-#endif
-
+    : recorder_(recorder), dawn_context_provider_(dawn_context_provider) {
   CHECK(recorder_);
   DETACH_FROM_SEQUENCE(sequence_checker_);
 }
@@ -57,7 +48,7 @@ GraphiteCacheController::~GraphiteCacheController() {
 
 void GraphiteCacheController::ScheduleCleanup() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (can_handle_context_resources_) {
+  if (dawn_context_provider_) {
     GetGraphiteSharedContext()->performDeferredCleanup(
         std::chrono::seconds(kResourceNotUsedSinceDelay.InSeconds()));
   }
@@ -80,7 +71,7 @@ void GraphiteCacheController::ScheduleCleanup() {
 
 void GraphiteCacheController::CleanUpScratchResources() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (can_handle_context_resources_) {
+  if (dawn_context_provider_) {
     GetGraphiteSharedContext()->freeGpuResources();
   }
   recorder_->freeGpuResources();
@@ -132,7 +123,7 @@ void GraphiteCacheController::CleanUpAllResourcesImpl() {
   CleanUpScratchResources();
 
 #if BUILDFLAG(SKIA_USE_DAWN)
-  if (can_handle_context_resources_) {
+  if (dawn_context_provider_) {
     if (dawn::native::ReduceMemoryUsage(
             dawn_context_provider_->GetDevice().Get())) {
       // There is scheduled work on the GPU that must complete before finishing

@@ -303,7 +303,6 @@ void ClipboardWriter::WriteToSystem(V8UnionBlobOrString* clipboard_item_data) {
         this, std::move(file_reading_task_runner_));
     file_reader_->Start(clipboard_item_data->GetAsBlob()->GetBlobDataHandle());
   } else if (clipboard_item_data->IsString()) {
-    DCHECK(RuntimeEnabledFeatures::ClipboardItemWithDOMStringSupportEnabled());
     WriteString(clipboard_item_data->GetAsString());
   } else {
     NOTREACHED();

@@ -53,11 +53,6 @@ class CPDF_RenderContext {
               const CPDF_RenderOptions* pOptions,
               const CFX_Matrix* pLastMatrix);
 
-  void GetBackgroundToDevice(CFX_RenderDevice* device,
-                             const CPDF_PageObject* object,
-                             const CPDF_RenderOptions* options,
-                             const CFX_Matrix& matrix);
-
   size_t CountLayers() const { return layers_.size(); }
   Layer* GetLayer(uint32_t index) { return &layers_[index]; }
 

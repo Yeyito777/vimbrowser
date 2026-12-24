@@ -166,8 +166,7 @@ bool CdmModule::Initialize(const base::FilePath& cdm_path) {
 
 
 #if BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
-  if (base::FeatureList::IsEnabled(media::kCdmHostVerification))
-    InitCdmHostVerification(library_.get(), cdm_path_, cdm_host_file_paths);
+  InitCdmHostVerification(library_.get(), cdm_path_, cdm_host_file_paths);
 #endif  // BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
 
   ReportLoadResult(kUmaPrefix, CdmLoadResult::kLoadSuccess);

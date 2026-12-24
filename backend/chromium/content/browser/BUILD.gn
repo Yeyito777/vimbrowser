@@ -29,19 +29,6 @@ if (is_mac) {
   import("//content/public/app/mac_helpers.gni")
 }
 
-rust_static_library("child_process_security_policy_impl") {
-  # allow_unsafe is needed for FFI that underpins the `cxx` crate. While this
-  # allows allow_unsafe for the entire crate, the Rust file also implements
-  # finer-grained controls that allow unsafe code only for FFI code while
-  # disallowing it by default for other code.
-  allow_unsafe = true
-  crate_root = "child_process_security_policy_impl.rs"
-  sources = [ "child_process_security_policy_impl.rs" ]
-  cxx_bindings = [ "child_process_security_policy_impl.rs" ]
-  visibility = [ ":browser" ]
-  deps = [ "//third_party/rust/cxx/v1:lib" ]
-}
-
 source_set("browser") {
   # Reuse the process host's IPC and storage declarations for this target.
   # A frame host prefix also pulls in the much larger navigation graph.
@@ -77,7 +64,6 @@ source_set("browser") {
   ldflags = []
 
   deps = [
-    ":child_process_security_policy_impl",
     "//base",
     "//base:base_static",
     "//base:clang_profiling_buildflags",
@@ -99,9 +85,7 @@ source_set("browser") {
     "//components/download/public/common:public",
     "//components/embedder_support",
     "//components/embedder_support:user_agent",
-    "//components/file_access",
     "//components/filename_generation",
-    "//components/history/core/browser:features",
     "//components/input",
     "//components/language/core/common",
     "//components/link_header_util",
@@ -909,8 +893,6 @@ source_set("browser") {
     # capture code so we can only build this if actually necessary.
     "digital_credentials/digital_identity_request_impl.cc",
     "digital_credentials/digital_identity_request_impl.h",
-    "media/capture/native_screen_capture_picker.cc",
-    "media/capture/native_screen_capture_picker.h",
     "media/capture_handle_manager.cc",
     "media/capture_handle_manager.h",
     "media/cdm_registry_impl.cc",
@@ -947,8 +929,6 @@ source_set("browser") {
     "media/media_keys_listener_manager_impl.cc",
     "media/media_keys_listener_manager_impl.h",
     "media/media_service.cc",
-    "media/media_stream_web_contents_observer.cc",
-    "media/media_stream_web_contents_observer.h",
     "media/media_web_contents_observer.cc",
     "media/media_web_contents_observer.h",
     "media/session/audio_focus_delegate.h",
@@ -967,8 +947,6 @@ source_set("browser") {
     "media/session/media_session_service_impl.h",
     "media/system_media_controls/system_media_controls_notifier.cc",
     "media/system_media_controls/system_media_controls_notifier.h",
-    "media/url_provision_fetcher.cc",
-    "media/url_provision_fetcher.h",
     "media/webaudio/audio_context_manager_impl.cc",
     "media/webaudio/audio_context_manager_impl.h",
     "media_session/media_session_service.cc",
@@ -1030,10 +1008,6 @@ source_set("browser") {
     "notifications/platform_notification_service_proxy.h",
     "origin_agent_cluster_isolation_state.cc",
     "origin_agent_cluster_isolation_state.h",
-    "origin_trials/critical_origin_trials_throttle.cc",
-    "origin_trials/critical_origin_trials_throttle.h",
-    "origin_trials/origin_trials_utils.cc",
-    "origin_trials/origin_trials_utils.h",
     "per_web_ui_browser_interface_broker.cc",
     "performance_manager/frame_rate_throttling.cc",
     "permissions/embedded_permission_control_checker.cc",
@@ -1159,8 +1133,6 @@ source_set("browser") {
     "quota/quota_context.h",
     "quota/quota_manager_host.cc",
     "quota/quota_manager_host.h",
-    "reduce_accept_language/reduce_accept_language_throttle.cc",
-    "reduce_accept_language/reduce_accept_language_throttle.h",
     "renderer_host/agent_scheduling_group_host.cc",
     "renderer_host/agent_scheduling_group_host.h",
     "renderer_host/ancestor_throttle.cc",
@@ -1391,8 +1363,6 @@ source_set("browser") {
     "renderer_host/render_process_host_impl.cc",
     "renderer_host/render_process_host_impl.h",
     "renderer_host/render_process_host_impl_receiver_bindings.cc",
-    "renderer_host/render_process_host_internal_observer.cc",
-    "renderer_host/render_process_host_internal_observer.h",
     "renderer_host/render_view_host_delegate.cc",
     "renderer_host/render_view_host_delegate.h",
     "renderer_host/render_view_host_delegate_view.cc",
@@ -1417,8 +1387,6 @@ source_set("browser") {
     "renderer_host/render_widget_host_view_base.h",
     "renderer_host/render_widget_host_view_child_frame.cc",
     "renderer_host/render_widget_host_view_child_frame.h",
-    "renderer_host/renderer_cancellation_throttle.cc",
-    "renderer_host/renderer_cancellation_throttle.h",
     "renderer_host/renderer_sandboxed_process_launcher_delegate.cc",
     "renderer_host/renderer_sandboxed_process_launcher_delegate.h",
     "renderer_host/scoped_view_transition_resources.cc",
@@ -1611,8 +1579,6 @@ source_set("browser") {
     "theme_helper.h",
     "tpcd_heuristics/opener_heuristic_tab_helper.cc",
     "tpcd_heuristics/opener_heuristic_tab_helper.h",
-    "tpcd_heuristics/opener_heuristic_utils.cc",
-    "tpcd_heuristics/opener_heuristic_utils.h",
     "tpcd_heuristics/redirect_heuristic_tab_helper.cc",
     "tpcd_heuristics/redirect_heuristic_tab_helper.h",
     "tracing/file_tracing_provider_impl.cc",
@@ -1698,7 +1664,6 @@ source_set("browser") {
     "web_ui_browser_interface_broker_registry.cc",
     "webid/accounts_fetcher.cc",
     "webid/accounts_fetcher.h",
-    "webid/autofill_source.cc",
     "webid/config_fetcher.cc",
     "webid/config_fetcher.h",
     "webid/disconnect_request.cc",
@@ -1706,7 +1671,6 @@ source_set("browser") {
     "webid/document_metadata.h",
     "webid/fake_identity_request_dialog_controller.cc",
     "webid/fake_identity_request_dialog_controller.h",
-    "webid/federated_embedder_login_request.cc",
     "webid/flags.cc",
     "webid/flags.h",
     "webid/identity_provider_info.cc",
@@ -1716,12 +1680,8 @@ source_set("browser") {
     "webid/identity_registry_delegate.h",
     "webid/idp_network_request_manager.cc",
     "webid/idp_network_request_manager.h",
-    "webid/idp_registration_handler.cc",
-    "webid/idp_registration_handler.h",
     "webid/mappers.cc",
     "webid/mappers.h",
-    "webid/navigation_interceptor.cc",
-    "webid/navigation_interceptor.h",
     "webid/network_request_manager.cc",
     "webid/network_request_manager.h",
     "webid/request_page_data.cc",
@@ -1734,11 +1694,8 @@ source_set("browser") {
     "webid/user_info_request.h",
     "webid/webid_utils.cc",
     "webid/webid_utils.h",
-    "webrtc/webrtc_connections_observer.cc",
-    "webrtc/webrtc_connections_observer.h",
     "webrtc/webrtc_internals.cc",
     "webrtc/webrtc_internals.h",
-    "webrtc/webrtc_internals_connections_observer.h",
     "webrtc/webrtc_internals_message_handler.cc",
     "webrtc/webrtc_internals_message_handler.h",
     "webrtc/webrtc_internals_ui.cc",
@@ -1957,8 +1914,6 @@ source_set("browser") {
       "file_system_access/file_path_watcher/file_path_watcher_kqueue.cc",
       "file_system_access/file_path_watcher/file_path_watcher_kqueue.h",
       "file_system_access/file_path_watcher/file_path_watcher_mac.cc",
-      "gpu/browser_child_process_backgrounded_bridge.h",
-      "gpu/browser_child_process_backgrounded_bridge.mm",
       "gpu/ca_transaction_gpu_coordinator.cc",
       "gpu/ca_transaction_gpu_coordinator.h",
       "media/desktop_media_window_registry_mac.mm",
@@ -2028,9 +1983,6 @@ source_set("browser") {
     sources += [
       "media/capture/frame_sink_video_capture_device.cc",
       "media/capture/frame_sink_video_capture_device.h",
-      "media/capture/pip_screen_capture_coordinator.cc",
-      "media/capture/pip_screen_capture_coordinator.h",
-      "media/capture/pip_screen_capture_coordinator_proxy.h",
       "media/capture/sub_capture_target_id_web_contents_helper.cc",
       "media/capture/sub_capture_target_id_web_contents_helper.h",
       "media/capture/web_contents_auto_scaler.cc",
@@ -2069,12 +2021,6 @@ source_set("browser") {
         "media/capture/io_surface_capture_device_base_mac.cc",
         "media/capture/io_surface_capture_device_base_mac.h",
         "media/capture/mouse_cursor_overlay_controller_mac.mm",
-        "media/capture/native_screen_capture_picker_mac.h",
-        "media/capture/native_screen_capture_picker_mac.mm",
-        "media/capture/pip_screen_capture_coordinator_impl.cc",
-        "media/capture/pip_screen_capture_coordinator_impl.h",
-        "media/capture/pip_screen_capture_coordinator_proxy_impl.cc",
-        "media/capture/pip_screen_capture_coordinator_proxy_impl.h",
         "media/capture/screen_capture_kit_device_mac.h",
         "media/capture/screen_capture_kit_device_mac.mm",
         "media/capture/screen_capture_kit_fullscreen_module.h",
@@ -2168,7 +2114,6 @@ source_set("browser") {
   ]
 
   deps += [
-    "//components/crash/content/browser/error_reporting",
   ]
 
   deps += [

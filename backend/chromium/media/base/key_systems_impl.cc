@@ -168,17 +168,12 @@ class ClearKeyKeySystemInfo : public KeySystemInfo {
   EmeConfig::Rule GetRobustnessConfigRule(
       const std::string& key_system,
       EmeMediaType media_type,
-      const std::string& requested_robustness,
-      const bool* /*hw_secure_requirement*/) const final {
+      const std::string& requested_robustness) const final {
     if (requested_robustness.empty()) {
       return EmeConfig::SupportedRule();
     } else {
       return EmeConfig::UnsupportedRule();
     }
-  }
-
-  EmeConfig::Rule GetPersistentLicenseSessionSupport() const final {
-    return EmeConfig::UnsupportedRule();
   }
 
   EmeFeatureSupport GetPersistentStateSupport() const final {
@@ -197,14 +192,6 @@ class ClearKeyKeySystemInfo : public KeySystemInfo {
 static bool CanBlock(const KeySystemInfo& key_system_info) {
   // When AesDecryptor is used, we are sure we can block.
   if (key_system_info.UseAesDecryptor()) {
-    return true;
-  }
-
-  // For External Clear Key, it is either implemented as a library CDM (Clear
-  // Key CDM), which is covered above, or by using AesDecryptor remotely, e.g.
-  // via MojoCdm. In both cases, we can block. This is only used for testing.
-  if (base::FeatureList::IsEnabled(kExternalClearKeyForTesting) &&
-      IsExternalClearKey(key_system_info.GetBaseKeySystemName())) {
     return true;
   }
 
@@ -353,13 +340,6 @@ void KeySystemsImpl::ProcessSupportedKeySystems(KeySystemInfos key_systems) {
     DCHECK(key_system->GetDistinctiveIdentifierSupport() !=
            EmeFeatureSupport::INVALID);
 
-    // Supporting persistent state is a prerequisite for supporting persistent
-    // sessions.
-    if (key_system->GetPersistentStateSupport() ==
-        EmeFeatureSupport::NOT_SUPPORTED) {
-      DCHECK(!key_system->GetPersistentLicenseSessionSupport().has_value());
-    }
-
     if (!CanBlock(*key_system)) {
       DCHECK(key_system->GetDistinctiveIdentifierSupport() ==
              EmeFeatureSupport::ALWAYS_ENABLED);
@@ -377,10 +357,7 @@ const KeySystemInfo* KeySystemsImpl::GetKeySystemInfo(
     const std::string& key_system) const {
   DCHECK(!is_updating_);
   for (const auto& key_system_info : key_system_info_vector_) {
-    const auto& base_key_system = key_system_info->GetBaseKeySystemName();
-    if ((key_system == base_key_system ||
-         IsSubKeySystemOf(key_system, base_key_system)) &&
-        key_system_info->IsSupportedKeySystem(key_system)) {
+    if (key_system == key_system_info->GetBaseKeySystemName()) {
       return key_system_info.get();
     }
   }
@@ -473,34 +450,10 @@ void KeySystemsImpl::ResetForTesting() {
   Initialize();
 }
 
-std::string KeySystemsImpl::GetBaseKeySystemName(
-    const std::string& key_system) const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  const auto* key_system_info = GetKeySystemInfo(key_system);
-  if (!key_system_info) {
-    NOTREACHED() << "Key system support should have been checked";
-  }
-
-  return key_system_info->GetBaseKeySystemName();
-}
-
 bool KeySystemsImpl::IsSupportedKeySystem(const std::string& key_system) const {
   DCHECK(thread_checker_.CalledOnValidThread());
 
   return GetKeySystemInfo(key_system);
-}
-
-bool KeySystemsImpl::ShouldUseBaseKeySystemName(
-    const std::string& key_system) const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  const auto* key_system_info = GetKeySystemInfo(key_system);
-  if (!key_system_info) {
-    NOTREACHED() << "Key system support should have been checked";
-  }
-
-  return key_system_info->ShouldUseBaseKeySystemName();
 }
 
 bool KeySystemsImpl::CanUseAesDecryptor(const std::string& key_system) const {
@@ -544,21 +497,12 @@ EmeConfig::Rule KeySystemsImpl::GetContentTypeConfigRule(
     NOTREACHED() << "Key system support should have been checked";
   }
 
-  // Look up the key system's supported codecs and secure codecs.
+  // Look up the key system's supported codecs.
   SupportedCodecs key_system_codec_mask = key_system_info->GetSupportedCodecs();
-  SupportedCodecs key_system_hw_secure_codec_mask =
-      key_system_info->GetSupportedHwSecureCodecs();
   SupportedCodecs mime_type_codec_mask =
       GetCodecMaskForMimeType(container_mime_type);
 
-  // Check that the codecs are supported by the key system and container based
-  // on the following rule:
-  // SupportedCodecs  | SupportedSecureCodecs  | Result
-  //       yes        |         yes            | SUPPORTED
-  //       yes        |         no             | HW_SECURE_CODECS_NOT_ALLOWED
-  //       no         |         yes            | HW_SECURE_CODECS_REQUIRED
-  //       no         |         no             | NOT_SUPPORTED
-  auto to_support = EmeConfig::SupportedRule();
+  // Check that the codecs are supported by the key system and container.
   for (auto& codec_iterator : codecs) {
     EmeCodec codec =
         GetEmeCodecForString(media_type, container_mime_type, codec_iterator);
@@ -570,61 +514,28 @@ EmeConfig::Rule KeySystemsImpl::GetContentTypeConfigRule(
     // Currently all EmeCodecs only have one bit set. In case there could be
     // codecs with multiple bits set, e.g. to cover multiple profiles, we check
     // (codec & mask) == codec instead of (codec & mask) != 0 to make sure all
-    // bits are set. Same below.
-    if ((codec & key_system_codec_mask & mime_type_codec_mask) != codec &&
-        (codec & key_system_hw_secure_codec_mask & mime_type_codec_mask) !=
-            codec) {
+    // bits are set.
+    if ((codec & key_system_codec_mask & mime_type_codec_mask) != codec) {
       DVLOG(2) << "Container/codec pair (" << container_mime_type << " / "
                << codec_iterator << ") not supported by " << key_system;
       return EmeConfig::UnsupportedRule();
     }
-
-    // Check whether the codec supports a hardware-secure mode (any level).
-    if ((codec & key_system_hw_secure_codec_mask) != codec) {
-      DCHECK_EQ(codec & key_system_codec_mask, codec);
-      if (to_support->hw_secure_codecs == EmeConfigRuleState::kRequired) {
-        return EmeConfig::UnsupportedRule();
-      }
-
-      to_support->hw_secure_codecs = EmeConfigRuleState::kNotAllowed;
-    }
-
-    // Check whether the codec requires a hardware-secure mode (any level).
-    if ((codec & key_system_codec_mask) != codec) {
-      DCHECK_EQ(codec & key_system_hw_secure_codec_mask, codec);
-      if (to_support->hw_secure_codecs == EmeConfigRuleState::kNotAllowed) {
-        return EmeConfig::UnsupportedRule();
-      }
-
-      to_support->hw_secure_codecs = EmeConfigRuleState::kRequired;
-    }
   }
 
-  return to_support;
+  return EmeConfig::SupportedRule();
 }
 
 EmeConfig::Rule KeySystemsImpl::GetRobustnessConfigRule(
     const std::string& key_system,
     EmeMediaType media_type,
-    const std::string& requested_robustness,
-    const bool* hw_secure_requirement) const {
+    const std::string& requested_robustness) const {
   DCHECK(thread_checker_.CalledOnValidThread());
 
   const auto* key_system_info = GetKeySystemInfo(key_system);
   CHECK(key_system_info);
 
-  return key_system_info->GetRobustnessConfigRule(
-      key_system, media_type, requested_robustness, hw_secure_requirement);
-}
-
-EmeConfig::Rule KeySystemsImpl::GetPersistentLicenseSessionSupport(
-    const std::string& key_system) const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  const auto* key_system_info = GetKeySystemInfo(key_system);
-  CHECK(key_system_info);
-
-  return key_system_info->GetPersistentLicenseSessionSupport();
+  return key_system_info->GetRobustnessConfigRule(key_system, media_type,
+                                                  requested_robustness);
 }
 
 EmeFeatureSupport KeySystemsImpl::GetPersistentStateSupport(

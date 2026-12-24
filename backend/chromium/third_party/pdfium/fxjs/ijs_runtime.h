@@ -46,7 +46,7 @@ class IJS_Runtime {
     UnownedPtr<IJS_EventContext> context_;
   };
 
-  static void Initialize(unsigned int slot, void* isolate, void* platform);
+  static void Initialize(unsigned int slot, void* isolate);
   static void Destroy();
   static std::unique_ptr<IJS_Runtime> Create(
       CPDFSDK_FormFillEnvironment* pFormFillEnv);

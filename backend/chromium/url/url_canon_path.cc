@@ -12,7 +12,6 @@
 #include "base/compiler_specific.h"
 #include "url/url_canon.h"
 #include "url/url_canon_internal.h"
-#include "url/url_features.h"
 #include "url/url_parse_internal.h"
 
 namespace url {
@@ -188,9 +187,6 @@ bool DoPartialPathInternal(std::optional<std::basic_string_view<CHAR>> path,
 
   auto& path_value = *path;
 
-  const bool is_preserving_percent_encoded_dot_in_path =
-      IsPreservingPercentEncodedDotInPath();
-
   bool success = true;
   for (size_t i = 0; i < path_value.size(); i++) {
     UCHAR uch = static_cast<UCHAR>(path_value[i]);
@@ -225,7 +221,7 @@ bool DoPartialPathInternal(std::optional<std::basic_string_view<CHAR>> path,
                                      &consumed_len)) {
               case NOT_A_DIRECTORY:
                 // Copy the dot to the output, it means nothing special.
-                if (dotlen == 3 && is_preserving_percent_encoded_dot_in_path) {
+                if (dotlen == 3) {
                   // Preserve %2E/%2e case.
                   output->push_back('%');
                   output->push_back('2');
@@ -246,7 +242,7 @@ bool DoPartialPathInternal(std::optional<std::basic_string_view<CHAR>> path,
           } else {
             // This dot is not preceded by a slash, it is just part of some
             // file name.
-            if (dotlen == 3 && is_preserving_percent_encoded_dot_in_path) {
+            if (dotlen == 3) {
               // Preserve %2E/%2e case.
               output->push_back('%');
               output->push_back('2');
@@ -331,17 +327,13 @@ bool DoPath(std::optional<std::basic_string_view<CHAR>> path,
     // and then canonicalize it, it will of course have a slash already. This
     // check is for the replacement and relative URL resolving cases of file
     // URLs.
-    bool has_leading_slash;
-    if (IsNonSpecialLeadingSlashHandlingEnabled()) {
-      // For non-special URLs, backslash is NOT a path separator, so only check
-      // for forward slash.
-      has_leading_slash =
-          ((*path)[0] == '/') || ((canon_mode == CanonMode::kSpecialURL ||
-                                   canon_mode == CanonMode::kFileURL) &&
-                                  (*path)[0] == '\\');
-    } else {
-      has_leading_slash = IsSlashOrBackslash((*path)[0]);
-    }
+    //
+    // For non-special URLs, backslash is NOT a path separator, so only check
+    // for forward slash.
+    const bool has_leading_slash =
+        ((*path)[0] == '/') || ((canon_mode == CanonMode::kSpecialURL ||
+                                 canon_mode == CanonMode::kFileURL) &&
+                                (*path)[0] == '\\');
     if (!has_leading_slash) {
       output->push_back('/');
     }

@@ -91,7 +91,6 @@ class ColorChooserClient;
 class DateTimeChooser;
 class DateTimeChooserClient;
 class Element;
-class ExternalDateTimeChooser;
 class FileChooser;
 class Frame;
 class FullscreenOptions;
@@ -422,20 +421,14 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
                                          const Color&) = 0;
 
   // This function is used for:
-  //  - Mandatory date/time choosers if InputMultipleFieldsUI flag is not set
   //  - Date/time choosers for types for which
-  //    LayoutTheme::SupportsCalendarPicker returns true, if
-  //    InputMultipleFieldsUI flag is set
-  //  - <datalist> UI for date/time input types regardless of
-  //    InputMultipleFieldsUI flag
+  //    LayoutTheme::SupportsCalendarPicker returns true
+  //  - <datalist> UI for date/time input types
   // |LocalFrame| should not be null.
   virtual DateTimeChooser* OpenDateTimeChooser(
       LocalFrame*,
       DateTimeChooserClient*,
       const DateTimeChooserParameters&) = 0;
-  virtual ExternalDateTimeChooser* GetExternalDateTimeChooserForTesting() {
-    return nullptr;
-  }
 
   virtual void OpenTextDataListChooser(HTMLInputElement&) = 0;
 

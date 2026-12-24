@@ -241,7 +241,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
       const blink::WebSecurityOrigin& origin) override;
   scoped_refptr<base::SingleThreadTaskRunner> VideoFrameCompositorTaskRunner()
       override;
-  void OnV8HeapLastResortGC() override;
 
   void DevToolsAgentAttached() override;
   void DevToolsAgentDetached() override;

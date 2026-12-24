@@ -143,13 +143,7 @@ class PLATFORM_EXPORT ScrollPaintPropertyNode final
   // Rect of the contents that is scrolled within the container rect, in the
   // space of the associated transform node (ScrollTranslation). It has the
   // same origin as ContainerRect().
-  gfx::Rect ContentsRect() const {
-    if (RuntimeEnabledFeatures::ScrollbarGutterBugFixEnabled()) {
-      return state_.contents_rect;
-    }
-    return gfx::Rect(state_.container_rect.origin(),
-                     state_.contents_rect.size());
-  }
+  gfx::Rect ContentsRect() const { return state_.contents_rect; }
 
   const ClipPaintPropertyNode* OverflowClipNode() const {
     return state_.overflow_clip_node.Get();

@@ -45,7 +45,6 @@ class WebContentsImpl;
 class CONTENT_EXPORT BrowserAccessibilityStateImpl
     : public BrowserAccessibilityState,
       public ui::AXPlatform::Delegate,
-      public content::RenderWidgetHost::InputEventObserver,
       public ScopedModeCollection::Delegate {
  public:
   BrowserAccessibilityStateImpl(const BrowserAccessibilityStateImpl&) = delete;
@@ -84,7 +83,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   bool IsAXModeChangeAllowed() const override;
   void SetActivationFromPlatformEnabled(bool enabled) override;
   bool IsActivationFromPlatformEnabled() override;
-  bool IsAccessibilityPerformanceMeasurementExperimentActive() const override;
   void NotifyWebContentsPreferencesChanged() const override;
 
   // ui::AXPlatform::Delegate:
@@ -96,22 +94,8 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   void OnHTMLAttributesUsed() override;
   void OnActionFromAssistiveTech() override;
 
-  // content::RenderWidgetHost::InputEventObserver:
-  void OnInputEvent(const RenderWidgetHost& widget,
-                    const blink::WebInputEvent& event,
-                    InputEventSource source) override;
-
-  // The global accessibility mode is automatically enabled based on
-  // usage of accessibility APIs. When we detect a significant amount
-  // of user inputs within a certain time period, but no accessibility
-  // API usage, we automatically disable accessibility.
-  void OnUserInputEvent();
-
   // Notifies listeners that the focused element changed inside a WebContents.
   void OnFocusChangedInPage(const FocusedNodeDetails& details);
-
-  // Return true if auto-disable should be blocked.
-  bool ShouldBlockAutoDisable();
 
   // Signal to BrowserAccessibilityState that a page navigation has occurred.
   void OnPageNavigationComplete();
@@ -171,8 +155,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   ui::AXPlatform& ax_platform() { return ax_platform_; }
 
  private:
-  void UpdateAccessibilityActivityTask();
-
   // Stops tracking `web_contents` for disabling accessibility while it is
   // hidden.
   void OnDisablerDestroyedForWebContents(WebContentsImpl* web_contents);
@@ -214,18 +196,8 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // discovery.
   virtual void RefreshAssistiveTech();
 
-  // Helper function to configure the accessibility performance experiment.
-  std::unique_ptr<ScopedAccessibilityMode>
-  ConfigureAccessibilityPerformanceExperiment();
-
-  // Helper to disable and clean-up the accessibility performance experiment.
-  void ExitPerformanceExperiment();
-
   // The process's single AXPlatform instance.
   ui::AXPlatform ax_platform_{*this};
-
-  // Whether there is a pending task to run UpdateAccessibilityActivityTask.
-  bool accessibility_update_task_pending_ = false;
 
   // Whether changes to the AXMode are allowed.
   // Changes are disallowed while running tests or when
@@ -253,26 +225,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // and engine first-use.
   uint32_t num_page_navs_before_first_use_ = 0;
 
-  // The time of the first user input event; if we receive multiple
-  // user input events within a 30-second period and no
-  base::TimeTicks first_user_input_event_time_;
-  int user_input_event_count_ = 0;
-
-  // The time accessibility became active, used to calculate active time.
-  base::TimeTicks accessibility_active_start_time_;
-
-  // The time accessibility became inactive, used to calculate inactive time.
-  base::TimeTicks accessibility_inactive_start_time_;
-
-  // The last time accessibility was active, used to calculate active time.
-  base::TimeTicks accessibility_last_usage_time_;
-
-  // The time accessibility was enabled, for statistics.
-  base::TimeTicks accessibility_enabled_time_;
-
-  // The time accessibility was auto-disabled, for statistics.
-  base::TimeTicks accessibility_disabled_time_;
-
   base::RepeatingCallbackList<void(const FocusedNodeDetails&)>
       focus_changed_callbacks_;
 
@@ -287,14 +239,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // A ScopedAccessibilityMode that holds process-wide mode flags required to
   // support the platform API calls being used.
   std::unique_ptr<ScopedAccessibilityMode> platform_ax_mode_;
-
-  // Keeps track of whether the Accessibility Performance Measurement Experiment
-  // is currently active. This is necessary because there are cases where we
-  // don't want to make the experiment active, and checking the state of the
-  // feature flag causes the study to be active. In this case, if the conditions
-  // are met, this will contain the mode of the current experiment group,
-  // nullptr otherwise.
-  std::unique_ptr<ScopedAccessibilityMode> experiment_accessibility_mode_;
 
   // The most recently hidden WebContentses; used only when the disable-on-hide
   // feature of ProgressiveAccessibility is enabled. This container holds the

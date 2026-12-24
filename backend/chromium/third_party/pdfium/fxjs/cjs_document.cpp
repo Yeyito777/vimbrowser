@@ -435,50 +435,6 @@ CJS_Result CJS_Document::mailForm(CJS_Runtime* pRuntime,
 
 CJS_Result CJS_Document::print(CJS_Runtime* pRuntime,
                                pdfium::span<v8::Local<v8::Value>> params) {
-  v8::LocalVector<v8::Value> newParams = ExpandKeywordParams(
-      pRuntime, params, 8, "bUI", "nStart", "nEnd", "bSilent", "bShrinkToFit",
-      "bPrintAsImage", "bReverse", "bAnnotations");
-
-  bool bUI = true;
-  if (IsExpandedParamKnown(newParams[0])) {
-    bUI = pRuntime->ToBoolean(newParams[0]);
-  }
-
-  int nStart = 0;
-  if (IsExpandedParamKnown(newParams[1])) {
-    nStart = pRuntime->ToInt32(newParams[1]);
-  }
-
-  int nEnd = 0;
-  if (IsExpandedParamKnown(newParams[2])) {
-    nEnd = pRuntime->ToInt32(newParams[2]);
-  }
-
-  bool bSilent = false;
-  if (IsExpandedParamKnown(newParams[3])) {
-    bSilent = pRuntime->ToBoolean(newParams[3]);
-  }
-
-  bool bShrinkToFit = false;
-  if (IsExpandedParamKnown(newParams[4])) {
-    bShrinkToFit = pRuntime->ToBoolean(newParams[4]);
-  }
-
-  bool bPrintAsImage = false;
-  if (IsExpandedParamKnown(newParams[5])) {
-    bPrintAsImage = pRuntime->ToBoolean(newParams[5]);
-  }
-
-  bool bReverse = false;
-  if (IsExpandedParamKnown(newParams[6])) {
-    bReverse = pRuntime->ToBoolean(newParams[6]);
-  }
-
-  bool bAnnotations = false;
-  if (IsExpandedParamKnown(newParams[7])) {
-    bAnnotations = pRuntime->ToBoolean(newParams[7]);
-  }
-
   if (!form_fill_env_) {
     return CJS_Result::Failure(JSMessage::kBadObjectError);
   }
@@ -488,8 +444,7 @@ CJS_Result CJS_Document::print(CJS_Runtime* pRuntime,
     return CJS_Result::Failure(JSMessage::kUserGestureRequiredError);
   }
 
-  form_fill_env_->JS_docprint(bUI, nStart, nEnd, bSilent, bShrinkToFit,
-                              bPrintAsImage, bReverse, bAnnotations);
+  // Printing is not supported, so an allowed request does nothing.
   return CJS_Result::Success();
 }
 
@@ -525,7 +480,7 @@ CJS_Result CJS_Document::removeField(
       continue;
     }
 
-    IPDF_Page* pPage = pWidget->GetPage();
+    CPDF_Page* pPage = pWidget->GetPDFPage();
     DCHECK(pPage);
 
     // If there is currently no pageview associated with the page being used

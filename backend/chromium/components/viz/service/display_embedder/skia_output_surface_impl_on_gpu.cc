@@ -132,7 +132,6 @@
 #include "third_party/skia/include/gpu/graphite/Surface.h"
 #endif
 
-
 namespace viz {
 
 namespace {
@@ -279,7 +278,6 @@ std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
     LOG(ERROR) << "Failed to make current during initialization.";
     return nullptr;
   }
-  context_state->set_need_context_state_reset(true);
 
   auto impl_on_gpu = std::make_unique<SkiaOutputSurfaceImplOnGpu>(
       base::PassKey<SkiaOutputSurfaceImplOnGpu>(), deps,
@@ -669,17 +667,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     // TODO(crbug.com/40264581): Implement pipeline caching for Graphite.
     cache_use.emplace(dependency_->GetGrShaderCache(),
                       gpu::kDisplayCompositorClientId);
-  }
-
-  // When CompositorGpuThread is disabled, this cleanup for gpu main
-  // thread context already happens in raster decoder and hence we do not want
-  // to do additional cleanup here on same context. That results in more skia
-  // reported memory on mac - crbug.com/1396279.
-  // When CompositorGpuThread is enabled, we want to do cleanup here for every
-  // render pass instead of once per frame as it results in less outstanding
-  // allocated memory.
-  if (dependency_->IsUsingCompositorGpuThread()) {
-    dependency_->ScheduleGrContextCleanup();
   }
 
   // Only overlayed images require end_semaphore synchronization.
@@ -1929,7 +1916,6 @@ void SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID(int64_t display_id) {
   output_device_->SetVSyncDisplayID(display_id);
 }
 
-
 void SkiaOutputSurfaceImplOnGpu::SetCapabilitiesForTesting(
     const OutputSurface::Capabilities& capabilities) {
   // Check that we're using an offscreen surface.
@@ -2164,7 +2150,6 @@ bool SkiaOutputSurfaceImplOnGpu::MakeCurrent(bool need_framebuffer) {
     }
   }
 
-  context_state_->set_need_context_state_reset(true);
   return true;
 }
 
@@ -2312,7 +2297,6 @@ bool SkiaOutputSurfaceImplOnGpu::PresentFrame(OutputSurfaceFrame frame) {
 
   return true;
 }
-
 
 const gpu::gles2::FeatureInfo* SkiaOutputSurfaceImplOnGpu::GetFeatureInfo()
     const {
@@ -2581,7 +2565,6 @@ gpu::SkiaImageRepresentation* SkiaOutputSurfaceImplOnGpu::GetSkiaRepresentation(
   }
   return it->second.get();
 }
-
 
 void SkiaOutputSurfaceImplOnGpu::CheckAsyncWorkCompletion() {
 #if BUILDFLAG(SKIA_USE_DAWN)

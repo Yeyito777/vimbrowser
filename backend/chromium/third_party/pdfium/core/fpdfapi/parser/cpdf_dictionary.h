@@ -44,7 +44,6 @@ class CPDF_Dictionary final : public CPDF_Object {
 
   size_t size() const { return map_.size(); }
   RetainPtr<const CPDF_Object> GetObjectFor(ByteStringView key) const;
-  RetainPtr<CPDF_Object> GetMutableObjectFor(ByteStringView key);
 
   RetainPtr<const CPDF_Object> GetDirectObjectFor(ByteStringView key) const;
   RetainPtr<CPDF_Object> GetMutableDirectObjectFor(ByteStringView key);
@@ -113,9 +112,6 @@ class CPDF_Dictionary final : public CPDF_Object {
   // Convenience functions to convert native objects to array form.
   void SetRectFor(const ByteString& key, const CFX_FloatRect& rect);
   void SetMatrixFor(const ByteString& key, const CFX_Matrix& matrix);
-
-  void ConvertToIndirectObjectFor(const ByteString& key,
-                                  CPDF_IndirectObjectHolder* pHolder);
 
   // Invalidates iterators for the element with the key |key|.
   RetainPtr<CPDF_Object> RemoveFor(ByteStringView key);

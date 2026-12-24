@@ -34,8 +34,6 @@ class QUICHE_EXPORT QuicNetworkBlackholeDetector {
     // Called when the path blackhole alarm fires.
     virtual void OnBlackholeDetected() = 0;
 
-    // Called when the path mtu reduction alarm fires.
-    virtual void OnPathMtuReductionDetected() = 0;
   };
 
   QuicNetworkBlackholeDetector(Delegate* delegate, QuicAlarmProxy alarm);
@@ -44,12 +42,11 @@ class QUICHE_EXPORT QuicNetworkBlackholeDetector {
   // permanently and future calls to RestartDetection will be no-op.
   void StopDetection(bool permanent);
 
-  // Called to restart path degrading, path mtu reduction and blackhole
-  // detections. Please note, if |blackhole_deadline| is set, it must be the
-  // furthest in the future of all deadlines.
+  // Called to restart path degrading and blackhole detections. Please note, if
+  // |blackhole_deadline| is set, it must be the furthest in the future of all
+  // deadlines.
   void RestartDetection(QuicTime path_degrading_deadline,
-                        QuicTime blackhole_deadline,
-                        QuicTime path_mtu_reduction_deadline);
+                        QuicTime blackhole_deadline);
 
   // Called when |alarm_| fires.
   void OnAlarm();
@@ -75,9 +72,6 @@ class QUICHE_EXPORT QuicNetworkBlackholeDetector {
   // Time that Delegate::OnBlackholeDetected will be called. 0 means no
   // blackhole detection is in progress.
   QuicTime blackhole_deadline_ = QuicTime::Zero();
-  // Time that Delegate::OnPathMtuReductionDetected will be called. 0 means no
-  // path mtu reduction detection is in progress.
-  QuicTime path_mtu_reduction_deadline_ = QuicTime::Zero();
 
   QuicAlarmProxy alarm_;
 };

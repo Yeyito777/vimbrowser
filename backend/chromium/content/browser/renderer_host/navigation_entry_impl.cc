@@ -1019,7 +1019,6 @@ NavigationEntryImpl::ConstructCommitNavigationParams(
           std::vector<GURL>() /* early_hints_preloaded_resources */,
           std::string() /* srcdoc_value */, false /* should_load_data_url */,
           ancestor_or_self_has_cspee,
-          std::string() /* reduced_accept_language */,
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,

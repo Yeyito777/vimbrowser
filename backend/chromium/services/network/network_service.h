@@ -55,9 +55,6 @@
 #include "services/network/public/mojom/network_change_manager.mojom.h"
 #include "services/network/public/mojom/network_quality_estimator_manager.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
-#if BUILDFLAG(IS_ANDROID)
-#include "services/network/public/mojom/network_context.mojom.h"
-#endif  // BUILDFLAG(IS_ANDROID)
 #include "services/network/public/mojom/system_dns_resolution.mojom.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "services/network/restricted_cookie_manager.h"
@@ -158,8 +155,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
       bool insecure_dns_client_enabled,
       net::SecureDnsMode secure_dns_mode,
       const net::DnsOverHttpsConfig& dns_over_https_config,
-      bool additional_dns_types_enabled,
-      const std::vector<net::IPEndPoint>& fallback_doh_nameservers) override;
+      bool additional_dns_types_enabled) override;
   void DisableQuic() override;
   void SetUpHttpAuth(
       mojom::HttpAuthStaticParamsPtr http_auth_static_params) override;
@@ -178,10 +174,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   void OnTrustStoreChanged() override;
   void OnClientCertStoreChanged() override;
   void SetEncryptionKey(const std::string& encryption_key) override;
-  void OnPeerToPeerConnectionsCountChange(uint32_t count) override;
-#if BUILDFLAG(IS_ANDROID)
-  void OnApplicationStateChange(base::android::ApplicationState state) override;
-#endif  // BUILDFLAG(IS_ANDROID)
   void ParseHeaders(const GURL& url,
                     const scoped_refptr<net::HttpResponseHeaders>& headers,
                     ParseHeadersCallback callback) override;
@@ -195,9 +187,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   void UpdateKeyPinsList(mojom::PinListPtr pin_list,
                          base::Time update_time) override;
 
-#if BUILDFLAG(IS_ANDROID)
-  void DumpWithoutCrashing(base::Time dump_request_time) override;
-#endif  // BUILDFLAG(IS_ANDROID)
   void SetFirstPartySets(net::GlobalFirstPartySets sets) override;
 
   void SetTpcdMetadataGrants(
@@ -407,31 +396,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   // NetworkService itself is.
   std::set<std::unique_ptr<NetworkContext>, base::UniquePtrComparator>
       owned_network_contexts_;
-
-#if BUILDFLAG(IS_ANDROID)
-  // Holds state for a NetworkContext whose creation is deferred until
-  // CookieStoreReadyCallback::OnCookieStoreReady() is received.
-  struct PendingNetworkContext : public mojom::CookieStoreReadyCallback {
-    PendingNetworkContext(NetworkService* service,
-                          mojo::PendingReceiver<mojom::NetworkContext> receiver,
-                          mojom::NetworkContextParamsPtr params);
-    ~PendingNetworkContext() override;
-
-    // mojom::CookieStoreReadyCallback:
-    void OnCookieStoreReady() override;
-
-    raw_ptr<NetworkService> service;
-    mojo::PendingReceiver<mojom::NetworkContext> context_receiver;
-    mojom::NetworkContextParamsPtr params;
-    mojo::Receiver<mojom::CookieStoreReadyCallback> ready_receiver{this};
-  };
-
-  void OnPendingNetworkContextReady(PendingNetworkContext* pending);
-  void OnPendingNetworkContextDisconnected(PendingNetworkContext* pending);
-
-  std::set<std::unique_ptr<PendingNetworkContext>, base::UniquePtrComparator>
-      pending_network_contexts_;
-#endif  // BUILDFLAG(IS_ANDROID)
 
   // List of all NetworkContexts that are associated with the NetworkService,
   // including ones it does not own.

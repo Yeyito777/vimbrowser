@@ -18,7 +18,6 @@
 #include "base/containers/circular_deque.h"
 #include "base/containers/span.h"
 #include "base/containers/span_reader.h"
-#include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/numerics/checked_math.h"
@@ -155,135 +154,6 @@ int ClampLf(int lf) {
   return std::clamp(lf, 0, kMaxLoopFilterLevel);
 }
 
-std::string IncrementIV(std::string_view iv, uint32_t by) {
-  // What we call the 'IV' value is actually somewhat of a misnomer:
-  // "IV" = 0xFFFFFFFFFFFFFFFF0000000000000000
-  //          └──actual IV───┘└─block counter┘
-  //
-  // We want to 'increment' this structure by incrementing just the block
-  // counter. We pull out the block counter, convert to native endian,
-  // increment, convert back to big endian and write it back into the byte
-  // array. Then we return the byte array as a string.
-  //
-  // `by` is usually going to be the number of blocks (aka 16 byte chunks)
-  //      of cipher data.
-  DCHECK_EQ(iv.size(), 16u);
-  std::array<uint8_t, 16u> bytes;
-  base::span(bytes).copy_from(base::as_byte_span(iv).first<16u>());
-  auto counter_bytes = base::span(bytes).last<8u>();
-  counter_bytes.copy_from(
-      base::U64ToBigEndian(base::U64FromBigEndian(counter_bytes) + by));
-  return std::string(bytes.begin(), bytes.end());
-}
-
-// |frame_size|: The size of the current frame; this controls how long we
-//               loop through the subsamples.
-// |current_subsample_index|: An index into the |subsamples| vector, we need
-//                            to have this saved between function calls.
-// |extra_clear_bytes|: The previous call may have set this variable to show
-//                      that a subsample mey have already started being parsed
-//                      and that only X bytes of free data are left in it.
-// |base_decrypt_config|: Not an output parameter, it is just a raw ptr from a
-//                        unique_ptr.
-// |subsamples|: A vector of subsamples.
-// |iv|: The initialization vector (128bit number stored as std::string). This
-//       gets incremented by (cipher_bytes % 16) for each frame, and must be
-//       preserved across function calls.
-std::unique_ptr<DecryptConfig> SplitSubsamples(
-    uint32_t frame_size,
-    size_t* current_subsample_index,
-    size_t* extra_clear_subsample_bytes,
-    const DecryptConfig* base_decrypt_config,
-    const std::vector<SubsampleEntry>& subsamples,
-    std::string* iv) {
-  // We copy iv so that we can use the starting value in our
-  // new config while still incrementing IV for the next frame.
-  std::string frame_dc_iv = *iv;
-  std::vector<SubsampleEntry> frame_dc_subsamples;
-  do {
-    if (*current_subsample_index >= subsamples.size()) {
-      DVLOG(1) << "Not enough subsamples in the superframe decrypt config";
-      return nullptr;
-    }
-
-    uint32_t subsample_clear = subsamples[*current_subsample_index].clear_bytes;
-    uint32_t subsample_cipher =
-        subsamples[*current_subsample_index].cypher_bytes;
-
-    // if clear+cipher bytes would be over the max of uint32_t, we need to
-    // quit immediately, to prevent malicious overflowing.
-    if (!base::CheckAdd(subsample_clear, subsample_cipher).IsValid()) {
-      DVLOG(1) << "Invalid subsample alignment";
-      return nullptr;
-    }
-
-    // It's possible that the previous frame didn't use all the clear bytes
-    // in this subsample, in which case we have to start from midway through
-    // the clear section.
-    if (*extra_clear_subsample_bytes) {
-      subsample_clear = *extra_clear_subsample_bytes;
-    }
-
-    if (subsample_clear > frame_size) {
-      // Support scenario where clear section is larger than our frame:
-      // The entire length is clear. If |subsample_clear| is the same length,
-      // we handle it below.
-      frame_dc_subsamples.push_back(SubsampleEntry(frame_size, 0));
-      *extra_clear_subsample_bytes = subsample_clear - frame_size;
-      frame_size = 0;
-    } else if (subsample_clear + subsample_cipher > frame_size) {
-      // Only a clear section can cross over a frame boundary, otherwise
-      // the frame header for the next frame would be encrypted, which is not
-      // spec compliant.
-      DVLOG(1) << "Invalid subsample alignment";
-      return nullptr;
-    } else if (subsample_clear + subsample_cipher <= frame_size) {
-      // In this case a subsample is less than or equal to a whole frame
-      // This is the most likely case for almost all encrypted media.
-      // note that |subsample_cipher| can be 0.
-      frame_dc_subsamples.push_back(
-          SubsampleEntry(subsample_clear, subsample_cipher));
-      frame_size -= (subsample_clear + subsample_cipher);
-      *extra_clear_subsample_bytes = 0;
-
-      // IV gets incremented by 1 for every 16 bytes of cypher
-      *iv = IncrementIV(*iv, subsample_cipher >> 4);  // uint32 logical shift.
-    }
-
-    // Don't go to the next subsample if there are more clear bytes.
-    if (!*extra_clear_subsample_bytes) {
-      (*current_subsample_index)++;
-    }
-
-    // It is possible for there to be more than one subsample associated
-    // with a single frame, so we need to try again if there are more bytes
-    // left unaccounted for in this frame.
-  } while (frame_size);
-
-  return base_decrypt_config->CopyNewSubsamplesIV(frame_dc_subsamples,
-                                                  frame_dc_iv);
-}
-
-bool IsByteNEncrypted(size_t byte,
-                      const std::vector<SubsampleEntry>& subsamples) {
-  size_t original_byte = byte;
-  for (const SubsampleEntry& subsample : subsamples) {
-    if (byte < 0) {
-      return false;
-    }
-    if (byte < subsample.clear_bytes) {
-      return false;
-    }
-    byte -= subsample.clear_bytes;
-    if (byte < subsample.cypher_bytes) {
-      return true;
-    }
-    byte -= subsample.cypher_bytes;
-  }
-  DVLOG(3) << "Subsamples do not extend to cover offset " << original_byte;
-  return false;
-}
-
 template <typename T>
 bool ContainsZero(const T& data) {
   base::span<const uint8_t> span = base::as_byte_span(data);
@@ -359,18 +229,6 @@ VideoColorSpace Vp9FrameHeader::GetColorSpace() const {
   }
   return ret;
 }
-
-Vp9Parser::FrameInfo::FrameInfo() = default;
-
-Vp9Parser::FrameInfo::FrameInfo(base::span<const uint8_t> input)
-    : data(input) {}
-
-Vp9Parser::FrameInfo::FrameInfo(FrameInfo&& other) = default;
-
-Vp9Parser::FrameInfo& Vp9Parser::FrameInfo::operator=(FrameInfo&& other) =
-    default;
-
-Vp9Parser::FrameInfo::~FrameInfo() = default;
 
 bool Vp9FrameContext::IsValid() const {
   // probs should be in [1, 255] range.
@@ -486,41 +344,28 @@ Vp9Parser::Vp9Parser() {
 
 Vp9Parser::~Vp9Parser() = default;
 
-void Vp9Parser::SetStream(const uint8_t* stream,
-                          off_t stream_size,
-                          const std::vector<uint32_t>& spatial_layer_frame_size,
-                          std::unique_ptr<DecryptConfig> stream_config) {
+void Vp9Parser::SetStream(const uint8_t* stream, off_t stream_size) {
   DCHECK(stream);
   stream_ =
       UNSAFE_TODO(base::span(stream, base::checked_cast<size_t>(stream_size)));
   frames_.clear();
-  spatial_layer_frame_size_ = spatial_layer_frame_size;
-  stream_decrypt_config_ = std::move(stream_config);
-}
-
-void Vp9Parser::SetStream(const uint8_t* stream,
-                          off_t stream_size,
-                          std::unique_ptr<DecryptConfig> stream_config) {
-  SetStream(stream, stream_size, {}, std::move(stream_config));
 }
 
 void Vp9Parser::Reset() {
   stream_ = {};
   frames_.clear();
-  spatial_layer_frame_size_.clear();
 
   context_.Reset();
 }
 
-bool Vp9Parser::ParseUncompressedHeader(const FrameInfo& frame_info,
+bool Vp9Parser::ParseUncompressedHeader(base::span<const uint8_t> frame,
                                         Vp9FrameHeader* fhdr,
-                                        Result* result,
-                                        Vp9Parser::Context* context) {
+                                        Result* result) {
   curr_frame_header_ = {};
   *result = kInvalidStream;
 
-  Vp9UncompressedHeaderParser uncompressed_parser(context);
-  if (!uncompressed_parser.Parse(frame_info.data, &curr_frame_header_)) {
+  Vp9UncompressedHeaderParser uncompressed_parser(&context_);
+  if (!uncompressed_parser.Parse(frame, &curr_frame_header_)) {
     *result = kInvalidStream;
     return true;
   }
@@ -528,7 +373,7 @@ bool Vp9Parser::ParseUncompressedHeader(const FrameInfo& frame_info,
   if (curr_frame_header_.header_size_in_bytes == 0) {
     // Verify padding bits are zero.
     const bool is_padding_bit_all_zero = std::ranges::all_of(
-        frame_info.data.subspan(curr_frame_header_.uncompressed_header_size),
+        frame.subspan(curr_frame_header_.uncompressed_header_size),
         [](const auto& v) { return v == 0; });
     if (!is_padding_bit_all_zero) {
       DVLOG(1) << "Padding bits are not zeros.";
@@ -545,12 +390,11 @@ bool Vp9Parser::ParseUncompressedHeader(const FrameInfo& frame_info,
       curr_frame_header_.uncompressed_header_size;
   total_header_size_checked += curr_frame_header_.header_size_in_bytes;
   if (!total_header_size_checked.AssignIfValid(&total_header_size) ||
-      total_header_size > base::checked_cast<size_t>(frame_info.data.size())) {
+      total_header_size > base::checked_cast<size_t>(frame.size())) {
     DVLOG(1) << "header_size_in_bytes="
              << curr_frame_header_.header_size_in_bytes
              << " is larger than bytes left in buffer: "
-             << frame_info.data.size() -
-                    curr_frame_header_.uncompressed_header_size;
+             << frame.size() - curr_frame_header_.uncompressed_header_size;
     *result = kInvalidStream;
     return true;
   }
@@ -558,15 +402,9 @@ bool Vp9Parser::ParseUncompressedHeader(const FrameInfo& frame_info,
   return false;
 }
 
-Vp9Parser::Result Vp9Parser::ParseNextFrame(
-    Vp9FrameHeader* fhdr,
-    gfx::Size* allocate_size,
-    std::unique_ptr<DecryptConfig>* frame_decrypt_config) {
+Vp9Parser::Result Vp9Parser::ParseNextFrame(Vp9FrameHeader* fhdr) {
   DCHECK(fhdr);
-  DCHECK(allocate_size);
   DVLOG(2) << "ParseNextFrame";
-  FrameInfo frame_info;
-  Result result;
 
   if (frames_.empty()) {
     // No frames to be decoded, if there is no more stream, request more.
@@ -575,31 +413,18 @@ Vp9Parser::Result Vp9Parser::ParseNextFrame(
     }
 
     // New stream to be parsed, parse it and fill frames_.
-    if (!spatial_layer_frame_size_.empty()) {
-      // If it is SVC stream, we have to parse the stream with
-      // |spatial_layer_frame_size_|.
-      frames_ = ParseSVCFrame();
-    } else {
-      frames_ = ParseSuperframe();
-    }
-
+    frames_ = ParseSuperframe();
     if (frames_.empty()) {
-      DVLOG(1) << "Failed parsing superframes/SVC frame";
+      DVLOG(1) << "Failed parsing superframes";
       return kInvalidStream;
     }
   }
 
-  frame_info = std::move(frames_.front());
+  const base::span<const uint8_t> frame = frames_.front();
   frames_.pop_front();
-  if (frame_decrypt_config) {
-    if (frame_info.decrypt_config) {
-      *frame_decrypt_config = frame_info.decrypt_config->Clone();
-    } else {
-      *frame_decrypt_config = nullptr;
-    }
-  }
 
-  if (ParseUncompressedHeader(frame_info, fhdr, &result, &context_)) {
+  Result result;
+  if (ParseUncompressedHeader(frame, fhdr, &result)) {
     return result;
   }
 
@@ -607,85 +432,25 @@ Vp9Parser::Result Vp9Parser::ParseNextFrame(
     return kInvalidStream;
   }
   SetupLoopFilter();
-  UpdateSlots(&context_);
+  UpdateSlots();
 
   *fhdr = curr_frame_header_;
-  // show_frame must be true for the last frame, otherwise false in SVC frame.
-  if (!spatial_layer_frame_size_.empty()) {
-    fhdr->show_frame = frames_.empty();
-  }
-
-  if (frame_info.allocate_size.IsEmpty()) {
-    allocate_size->SetSize(fhdr->frame_width, fhdr->frame_height);
-  } else {
-    *allocate_size = frame_info.allocate_size;
-  }
-
   return kOk;
 }
 
-std::unique_ptr<DecryptConfig> Vp9Parser::NextFrameDecryptContextForTesting() {
-  if (frames_.empty()) {
-    // No frames to be decoded, if there is no more stream, request more.
-    if (stream_.empty()) {
-      return nullptr;
-    }
-
-    // New stream to be parsed, parse it and fill frames_.
-    frames_ = ParseSuperframe();
-    if (frames_.empty()) {
-      return nullptr;
-    }
-  }
-  FrameInfo frame_info = std::move(frames_.front());
-  frames_.pop_front();
-  return std::move(frame_info.decrypt_config);
-}
-
-std::string Vp9Parser::IncrementIVForTesting(std::string_view iv, uint32_t by) {
-  return IncrementIV(iv, by);
-}
-
-// static
-bool Vp9Parser::IsSuperframe(base::span<const uint8_t> stream,
-                             const DecryptConfig* decrypt_config) {
-  if (stream.size() < 1) {
-    return false;
-  }
-
-  // The marker byte might be encrypted, in which case we should treat
-  // the stream as a single frame.
-  size_t marker_offset = stream.size() - 1;
-  if (decrypt_config &&
-      IsByteNEncrypted(marker_offset, decrypt_config->subsamples())) {
-    return false;
-  }
+// Annex B Superframes
+base::circular_deque<base::raw_span<const uint8_t>>
+Vp9Parser::ParseSuperframe() {
+  // Make sure we don't parse stream_ more than once.
+  const base::span<const uint8_t> stream = stream_;
+  stream_ = {};
 
   // If this is a superframe, the last byte in the stream will contain the
   // superframe marker. If not, the whole buffer contains a single frame.
-  uint8_t marker = stream.back();
-  return ((marker & 0xe0) == 0xc0);
-}
-
-// static
-base::circular_deque<Vp9Parser::FrameInfo> Vp9Parser::ExtractFrames(
-    base::span<const uint8_t> stream,
-    const DecryptConfig* decrypt_config) {
-  base::circular_deque<FrameInfo> frames;
-
-  if (stream.size() < 1) {
-    return frames;
-  }
-
-  if (!IsSuperframe(stream, decrypt_config)) {
-    frames.push_back(FrameInfo(stream));
-    if (decrypt_config) {
-      frames[0].decrypt_config = decrypt_config->Clone();
-    }
-    return frames;
-  }
-
   const uint8_t marker = stream.back();
+  if ((marker & 0xe0) != 0xc0) {
+    return {stream};
+  }
 
   DVLOG(1) << "Parsing a superframe";
 
@@ -697,12 +462,12 @@ base::circular_deque<Vp9Parser::FrameInfo> Vp9Parser::ExtractFrames(
   const size_t index_size = 2 + mag * num_frames;
 
   if (stream.size() < index_size) {
-    return base::circular_deque<FrameInfo>();
+    return {};
   }
 
   auto [frame_buffer, index] = stream.split_at(stream.size() - index_size);
   if (marker != index[0]) {
-    return base::circular_deque<FrameInfo>();
+    return {};
   }
 
   base::SpanReader index_reader(index.subspan<1u>());
@@ -710,17 +475,7 @@ base::circular_deque<Vp9Parser::FrameInfo> Vp9Parser::ExtractFrames(
 
   // Parse frame information contained in the index and add a pointer to and
   // size of each frame to frames.
-
-  // Use this to calculate the per-frame IV value.
-  std::string iv;
-  std::vector<SubsampleEntry> subsamples;
-  size_t current_subsample = 0;
-  size_t extra_clear_subsample_bytes = 0;
-  if (decrypt_config) {
-    iv = decrypt_config->iv();
-    subsamples = decrypt_config->subsamples();
-  }
-
+  base::circular_deque<base::raw_span<const uint8_t>> frames;
   for (size_t i = 0; i < num_frames; ++i) {
     uint32_t size = 0;
     for (size_t j = 0; j < mag; ++j) {
@@ -731,99 +486,14 @@ base::circular_deque<Vp9Parser::FrameInfo> Vp9Parser::ExtractFrames(
 
     if (size > frame_reader.remaining()) {
       DVLOG(1) << "Not enough data in the buffer for frame " << i;
-      frames.clear();
-      return frames;
+      return {};
     }
 
-    FrameInfo frame = FrameInfo(frame_reader.Read(size).value());
-    if (subsamples.size()) {
-      std::unique_ptr<DecryptConfig> frame_dc = SplitSubsamples(
-          size, &current_subsample, &extra_clear_subsample_bytes,
-          decrypt_config, subsamples, &iv);
-      if (!frame_dc) {
-        DVLOG(1) << "Failed to calculate decrypt config for frame " << i;
-        frames.clear();
-        return frames;
-      }
-
-      frame.decrypt_config = std::move(frame_dc);
-    }
-
-    frames.push_back(std::move(frame));
+    frames.emplace_back(frame_reader.Read(size).value());
 
     DVLOG(1) << "Frame " << i << ", size: " << size;
   }
 
-  return frames;
-}
-
-// Annex B Superframes
-base::circular_deque<Vp9Parser::FrameInfo> Vp9Parser::ParseSuperframe() {
-  base::span<const uint8_t> stream = stream_;
-
-  // Make sure we don't parse stream_ more than once.
-  stream_ = {};
-
-  return ExtractFrames(stream, stream_decrypt_config_.get());
-}
-
-base::circular_deque<Vp9Parser::FrameInfo> Vp9Parser::ParseSVCFrame() {
-  if (stream_decrypt_config_) {
-    LOG(ERROR) << "Encrypted frame with SVC stream is not supported";
-    return {};
-  }
-
-  base::span<const uint8_t> stream = stream_;
-
-  // Make sure we don't parse stream_ more than once.
-  stream_ = {};
-
-  base::circular_deque<FrameInfo> frames;
-
-  for (size_t i = 0; i < spatial_layer_frame_size_.size(); i++) {
-    const uint32_t size = spatial_layer_frame_size_[i];
-    if (size > stream.size()) {
-      DVLOG(1) << "Not enough data in the buffer for frame " << i;
-      return {};
-    }
-
-    auto [frame, remaining] = stream.split_at(size);
-    frames.emplace_back(frame);
-    stream = remaining;
-    DVLOG(1) << "Frame " << i << ", size: " << size;
-  }
-
-  DCHECK(!frames.empty());
-
-  gfx::Size max_frame_size;
-
-  // Context is not copyable because it has base::WeakPtrFactory. The weak
-  // pointer is necessary to update context for compressed header. To parse
-  // uncompressed header, |segmentation_|, |loop_filter| and |ref_slots_| are
-  // sufficient. Copy the variables manually here.
-  Context tmp_context;
-  tmp_context.segmentation_ = context_.segmentation_;
-  tmp_context.loop_filter_ = context_.loop_filter_;
-  base::span(tmp_context.ref_slots_)
-      .copy_from_nonoverlapping(context_.ref_slots_);
-  for (const auto& frame_info : frames) {
-    // |curr_frame_header_| is used safely because it is reset every
-    // ParseUncompressedHeader().
-    Vp9FrameHeader dummy_fhdr;
-    Result result;
-    if (ParseUncompressedHeader(frame_info, &dummy_fhdr, &result,
-                                &tmp_context) &&
-        result != kOk) {
-      return {};
-    }
-    UpdateSlots(&tmp_context);
-    max_frame_size.SetToMax(gfx::Size(curr_frame_header_.frame_width,
-                                      curr_frame_header_.frame_height));
-  }
-
-  for (auto& frame_info : frames) {
-    frame_info.allocate_size = max_frame_size;
-  }
   return frames;
 }
 
@@ -927,7 +597,7 @@ void Vp9Parser::SetupLoopFilter() {
   }
 }
 
-void Vp9Parser::UpdateSlots(Vp9Parser::Context* context) {
+void Vp9Parser::UpdateSlots() {
   // 8.10 Reference frame update process
   for (size_t i = 0; i < kVp9NumRefFrames; i++) {
     if (curr_frame_header_.RefreshFlag(i)) {
@@ -942,7 +612,7 @@ void Vp9Parser::UpdateSlots(Vp9Parser::Context* context) {
 
       ref_slot.profile = curr_frame_header_.profile;
       ref_slot.color_space = curr_frame_header_.color_space;
-      context->UpdateRefSlot(i, ref_slot);
+      context_.UpdateRefSlot(i, ref_slot);
     }
   }
 }

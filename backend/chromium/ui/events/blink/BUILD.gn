@@ -8,8 +8,6 @@ component("blink_features") {
   defines = [ "IS_BLINK_FEATURES_IMPL" ]
 
   sources = [
-    "blink_features.cc",
-    "blink_features.h",
   ]
 
   deps = [ "//base" ]

@@ -139,9 +139,7 @@ void SharedWorkerDevToolsAgentHost::WorkerReadyForInspection(
   state_ = WORKER_READY;
   pending_agent_remote_ = std::move(agent_remote);
   pending_agent_host_receiver_ = std::move(agent_host_receiver);
-  UpdateRendererChannel(IsAttached() ||
-                        !base::FeatureList::IsEnabled(
-                            ::features::kSharedWorkerDevToolsWorkerReadyCheck));
+  UpdateRendererChannel(IsAttached());
   for (auto* inspector : protocol::InspectorHandler::ForAgentHost(this))
     inspector->TargetReloadedAfterCrash();
 }

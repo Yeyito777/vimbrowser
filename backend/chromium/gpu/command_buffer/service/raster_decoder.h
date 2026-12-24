@@ -51,25 +51,15 @@ class GPU_GLES2_EXPORT RasterDecoder : public DecoderContext,
 
   ~RasterDecoder() override;
 
+  bool initialized() const;
+
   // DecoderContext implementation.
-  bool initialized() const override;
-  TextureBase* GetTextureBase(uint32_t client_id) override;
-  void SetLevelInfo(uint32_t client_id,
-                    int level,
-                    unsigned internal_format,
-                    unsigned width,
-                    unsigned height,
-                    unsigned depth,
-                    unsigned format,
-                    unsigned type,
-                    const gfx::Rect& cleared_rect) override;
   void BeginDecoding() override;
   void EndDecoding() override;
   std::string_view GetLogPrefix() override;
 
   virtual gles2::GLES2Util* GetGLES2Util() = 0;
   virtual gles2::Logger* GetLogger() = 0;
-  virtual void SetIgnoreCachedStateForTest(bool ignore) = 0;
 
   void set_initialized() { initialized_ = true; }
 

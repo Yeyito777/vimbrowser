@@ -40,9 +40,6 @@ void ClearHttpAllowlistForHostnamesForTesting(PrefService* prefs);
 security_interstitials::https_only_mode::HttpInterstitialState
 ComputeInterstitialState(content::WebContents* web_contents, const GURL& url);
 
-// Returns true if the HTTPS-First Balanced Mode feature flag is enabled.
-bool IsBalancedModeAvailable();
-
 // Returns true if HTTPS-First Balanced Mode is enabled by the user's selection
 // in security settings.
 bool IsBalancedModeEnabled(PrefService* prefs);
@@ -78,12 +75,6 @@ bool ShouldExcludeUrlFromInterstitial(
 // prefs already having been set may also disable the heuristic on startup, but
 // this is the bare minimum that must be checked.
 bool MustDisableSiteEngagementHeuristic(Profile* profile);
-
-// Returns true if the Typically Secure User heuristic for HTTPS-First Mode must
-// be disabled and not cause an interstitial. Other conditions such as relevant
-// prefs already having been set may also disable the heuristic on startup, but
-// this is the bare minimum that must be checked.
-bool MustDisableTypicallySecureUserHeuristic(Profile* profile);
 
 // An instance of this class adds `hostnames` to the HttpAllowlist enterprise
 // policy for testing and clears the allowlist when it goes out of scope.

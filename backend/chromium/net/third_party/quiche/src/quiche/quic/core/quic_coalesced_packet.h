@@ -26,8 +26,7 @@ class QUICHE_EXPORT QuicCoalescedPacket {
                            const QuicSocketAddress& self_address,
                            const QuicSocketAddress& peer_address,
                            quiche::QuicheBufferAllocator* allocator,
-                           QuicPacketLength current_max_packet_length,
-                           QuicEcnCodepoint ecn_codepoint, uint32_t flow_label);
+                           QuicPacketLength current_max_packet_length);
 
   // Clears this coalesced packet.
   void Clear();
@@ -50,9 +49,6 @@ class QUICHE_EXPORT QuicCoalescedPacket {
   // when this coalesced packet contains packet of |level|.
   TransmissionType TransmissionTypeOfPacket(EncryptionLevel level) const;
 
-  // Returns number of packets contained in this coalesced packet.
-  size_t NumberOfPackets() const;
-
   const SerializedPacket* initial_packet() const {
     return initial_packet_.get();
   }
@@ -66,10 +62,6 @@ class QUICHE_EXPORT QuicCoalescedPacket {
   QuicPacketLength max_packet_length() const { return max_packet_length_; }
 
   std::vector<size_t> packet_lengths() const;
-
-  QuicEcnCodepoint ecn_codepoint() const { return ecn_codepoint_; }
-
-  uint32_t flow_label() const { return flow_label_; }
 
  private:
   friend class test::QuicCoalescedPacketPeer;
@@ -95,11 +87,6 @@ class QUICHE_EXPORT QuicCoalescedPacket {
   // gets sent.
   std::unique_ptr<SerializedPacket> initial_packet_;
 
-  // A coalesced packet shares an ECN codepoint.
-  QuicEcnCodepoint ecn_codepoint_;
-
-  // A coalesced packet shares an single flow label.
-  uint32_t flow_label_;
 };
 
 }  // namespace quic

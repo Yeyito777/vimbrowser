@@ -10,7 +10,6 @@
 #include <memory>
 #include <vector>
 
-#include "build/build_config.h"
 #include "core/fxcrt/fx_coordinates.h"
 #include "core/fxcrt/retain_ptr.h"
 #include "core/fxcrt/span.h"
@@ -47,11 +46,6 @@ class CFX_RenderDevice {
   };
 
   virtual ~CFX_RenderDevice();
-
-  static CFX_Matrix GetFlipMatrix(float width,
-                                  float height,
-                                  float left,
-                                  float top);
 
   void SaveState();
   void RestoreState(bool bKeepSaved);
@@ -188,20 +182,6 @@ class CFX_RenderDevice {
   // See RenderDeviceDriverIface methods of the same name.
   bool MultiplyAlpha(float alpha);
   bool MultiplyAlphaMask(RetainPtr<const CFX_DIBitmap> mask);
-
-#if defined(PDF_USE_SKIA)
-  bool DrawShading(const CPDF_ShadingPattern& pattern,
-                   const CFX_Matrix& matrix,
-                   const FX_RECT& clip_rect,
-                   int alpha);
-  bool SetBitsWithMask(RetainPtr<const CFX_DIBBase> bitmap,
-                       RetainPtr<const CFX_DIBBase> mask,
-                       int left,
-                       int top,
-                       float alpha,
-                       BlendMode blend_type);
-  void SyncInternalBitmaps();
-#endif  // defined(PDF_USE_SKIA)
 
  protected:
   CFX_RenderDevice();

@@ -29,47 +29,27 @@ class GPU_CONFIG_EXPORT GpuControlList {
   enum OsType {
     kOsLinux,
     kOsMacosx,
-    kOsWin,
-    kOsChromeOS,
+    // Only named by exceptions.
     kOsAndroid,
     kOsFuchsia,
-    kOsIOS,
     kOsAny
   };
 
-  enum OsFilter {
-    // In loading, ignore all entries that belong to other OS.
-    kCurrentOsOnly,
-    // In loading, keep all entries. This is for testing only.
-    kAllOs
-  };
-
   enum NumericOp {
-    kBetween,  // <= * <=
-    kEQ,  // =
-    kLT,  // <
-    kLE,  // <=
-    kGT,  // >
-    kGE,  // >=
-    kAny,
+    kEQ,      // =
+    kLT,      // <
+    kLE,      // <=
+    kGT,      // >
+    kGE,      // >=
     kUnknown  // Indicates the data is invalid.
   };
 
   enum MultiGpuStyle {
     kMultiGpuStyleOptimus,
-    kMultiGpuStyleAMDSwitchable,
-    kMultiGpuStyleAMDSwitchableIntegrated,
-    kMultiGpuStyleAMDSwitchableDiscrete,
     kMultiGpuStyleNone
   };
 
   enum MultiGpuCategory {
-    // This entry applies if this is the primary GPU on the system.
-    kMultiGpuCategoryPrimary,
-    // This entry applies if this is a secondary GPU on the system.
-    kMultiGpuCategorySecondary,
-    // This entry applies if this is the NPU on the system.
-    kMultiGpuCategoryNpu,
     // This entry applies if this is the active GPU on the system.
     kMultiGpuCategoryActive,
     // This entry applies if this is any of the GPUs on the system.
@@ -91,39 +71,14 @@ class GPU_CONFIG_EXPORT GpuControlList {
     kVersionStyleUnknown
   };
 
-  enum VersionSchema {
-    // All digits are meaningful when distinguishing versions.
-    kVersionSchemaCommon,
-    // The version format of Intel graphics driver is AA.BB.CCC.DDDD.
-    // DDDD(old schema) or CCC.DDDD(new schema) is the build number.
-    // That is, indicates the actual driver number.
-    kVersionSchemaIntelDriver,
-    // The version format of Nvidia drivers is XX.XX.XXXA.AAAA where the X's
-    // can be any digits, and the A's are the actual version.  The workaround
-    // list specifies them as AAA.AA to match how Nvidia publishes them.
-    kVersionSchemaNvidiaDriver,
-  };
-
-  enum SupportedOrNot {
-    kSupported,
-    kUnsupported,
-    kDontCare,
-  };
-
   struct GPU_CONFIG_EXPORT Version {
     NumericOp op;
     VersionStyle style;
-    VersionSchema schema;
-    const char* value1;
-    const char* value2;
+    const char* value;
 
     bool IsSpecified() const { return op != kUnknown; }
 
-    bool Contains(std::string_view version_string, char splitter) const;
-
-    bool Contains(std::string_view version_string) const {
-      return Contains(version_string, '.');
-    }
+    bool Contains(std::string_view version_string) const;
 
     // Compare two version strings.
     // Return 1 if version > version_ref,
@@ -150,15 +105,7 @@ class GPU_CONFIG_EXPORT GpuControlList {
   struct GPU_CONFIG_EXPORT GLStrings {
     const char* gl_vendor;
     const char* gl_renderer;
-    const char* gl_extensions;
     const char* gl_version;
-
-    bool Contains(const GPUInfo& gpu_info) const;
-  };
-
-  struct GPU_CONFIG_EXPORT MachineModelInfo {
-    base::raw_span<const char* const> machine_model_names;
-    Version machine_model_version;
 
     bool Contains(const GPUInfo& gpu_info) const;
   };
@@ -168,28 +115,13 @@ class GPU_CONFIG_EXPORT GpuControlList {
     // Putting them to a separate struct to save Entry data size.
     GLType gl_type;
     Version gl_version;
-    Version pixel_shader_version;
-    Version d3d11_feature_level;
-    bool in_process_gpu;
-    uint32_t gl_reset_notification_strategy;
     Version direct_rendering_version;
-    Version gpu_count;
-    SupportedOrNot hardware_overlay;
-
-    uint32_t test_group;
-
-    SupportedOrNot subpixel_font_rendering;
 
     // Return true if GL_VERSION string does not fit the entry info
     // on GL version.
     bool GLVersionInfoMismatch(std::string_view gl_version_string) const;
 
     bool Contains(const GPUInfo& gpu_info) const;
-  };
-
-  struct GPU_CONFIG_EXPORT Device {
-    uint32_t device_id;
-    uint32_t revision = 0u;
   };
 
   struct GPU_CONFIG_EXPORT IntelConditions {
@@ -205,7 +137,7 @@ class GPU_CONFIG_EXPORT GpuControlList {
     Version os_version;
     uint32_t vendor_id;
     // TODO(367764863) Rewrite to base::raw_span.
-    RAW_PTR_EXCLUSION base::span<const Device> devices;
+    RAW_PTR_EXCLUSION base::span<const uint32_t> device_ids;
     MultiGpuCategory multi_gpu_category;
     MultiGpuStyle multi_gpu_style;
     // RAW_PTR_EXCLUSION: since these pointers only ever point to other
@@ -214,19 +146,17 @@ class GPU_CONFIG_EXPORT GpuControlList {
     // `NoDestructor`.
     RAW_PTR_EXCLUSION const DriverInfo* driver_info;
     RAW_PTR_EXCLUSION const GLStrings* gl_strings;
-    RAW_PTR_EXCLUSION const MachineModelInfo* machine_model_info;
     RAW_PTR_EXCLUSION const IntelConditions* intel_conditions;
     RAW_PTR_EXCLUSION const More* more;
 
     Conditions(OsType os_type,
                Version os_version,
                uint32_t vendor_id,
-               base::span<const Device> devices,
+               base::span<const uint32_t> device_ids,
                MultiGpuCategory multi_gpu_category,
                MultiGpuStyle multi_gpu_style,
                const DriverInfo* driver_info,
                const GLStrings* gl_strings,
-               const MachineModelInfo* machine_model_info,
                const IntelConditions* intel_conditions,
                const More* more);
     Conditions(const Conditions& other);
@@ -255,7 +185,6 @@ class GPU_CONFIG_EXPORT GpuControlList {
     // dangle, so making them raw_span is unnecessary.
     RAW_PTR_EXCLUSION base::span<const int> features;
     RAW_PTR_EXCLUSION base::span<const char* const> disabled_extensions;
-    RAW_PTR_EXCLUSION base::span<const char* const> disabled_webgl_extensions;
     RAW_PTR_EXCLUSION base::span<const uint32_t> cr_bugs;
     Conditions conditions;
     RAW_PTR_EXCLUSION base::span<const Conditions> exceptions;
@@ -263,8 +192,6 @@ class GPU_CONFIG_EXPORT GpuControlList {
     bool Contains(OsType os_type,
                   std::string_view os_version,
                   const GPUInfo& gpu_info) const;
-
-    bool AppliesToTestGroup(uint32_t target_test_group) const;
 
     // Determines whether we needs more gpu info to make the blocklisting
     // decision.  It should only be checked if Contains() returns true.
@@ -288,13 +215,6 @@ class GPU_CONFIG_EXPORT GpuControlList {
   std::set<int32_t> MakeDecision(OsType os,
                                  std::string_view os_version,
                                  const GPUInfo& gpu_info);
-  // Same as the above function, but instead of using the entries with no
-  // "test_group" specified or "test_group" = 0, using the entries with
-  // "test_group" = |target_test_group|.
-  std::set<int32_t> MakeDecision(OsType os,
-                                 std::string_view os_version,
-                                 const GPUInfo& gpu_info,
-                                 uint32_t target_test_group);
 
   // Return the active entry indices from the last MakeDecision() call.
   const std::vector<uint32_t>& GetActiveEntries() const;
@@ -304,8 +224,6 @@ class GPU_CONFIG_EXPORT GpuControlList {
 
   // Collects all disabled extensions.
   std::vector<std::string> GetDisabledExtensions();
-  // Collects all disabled WebGL extensions.
-  std::vector<std::string> GetDisabledWebGLExtensions();
 
   // Returns the description and bugs from active entries provided.
   // Each problems has:

@@ -132,16 +132,12 @@ void AudioRendererImpl::StartTicking() {
 void AudioRendererImpl::StartRendering_Locked() {
   DVLOG(1) << __func__;
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(state_ == kPlaying || state_ == kReinitializingSink);
+  DCHECK(state_ == kPlaying);
   DCHECK(!sink_playing_);
   DCHECK_NE(playback_rate_, 0.0);
   lock_.AssertAcquired();
 
   sink_playing_ = true;
-  if (state_ == kReinitializingSink) {
-    // Do not start the sink yet if the sink is reinitializing.
-    return;
-  }
   base::AutoUnlock auto_unlock(lock_);
   if (volume_ || render_muted_audio_) {
     MaybeStartRealSink();
@@ -170,14 +166,11 @@ void AudioRendererImpl::StopTicking() {
 
 void AudioRendererImpl::StopRendering_Locked() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(state_ == kPlaying || state_ == kReinitializingSink);
+  DCHECK(state_ == kPlaying);
   DCHECK(sink_playing_);
   lock_.AssertAcquired();
 
   sink_playing_ = false;
-  if (state_ == kReinitializingSink) {
-    return;
-  }
 
   base::AutoUnlock auto_unlock(lock_);
   if (volume_ || render_muted_audio_) {
@@ -300,14 +293,10 @@ void AudioRendererImpl::Flush(base::OnceClosure callback) {
   }
 
   base::AutoLock auto_lock(lock_);
-  DCHECK(state_ == kPlaying || state_ == kReinitializingSink);
+  DCHECK(state_ == kPlaying);
   DCHECK(!flush_cb_);
 
   flush_cb_ = std::move(callback);
-  if (state_ == kReinitializingSink) {
-    // Defer flush if the sink is reinitializing.
-    return;
-  }
   ChangeState_Locked(kFlushing);
 
   if (pending_read_)
@@ -411,27 +400,6 @@ void AudioRendererImpl::InitializeSink() {
   SetVolume(volume_);
 }
 
-void AudioRendererImpl::OnSourceChannelCountChanged(
-    OutputDeviceInfo /* output_device_info */) {
-  DVLOG(1) << __func__ << ": Reconfiguring sink for channel count:"
-           << audio_parameters_.channels();
-  InitializeSink();
-  base::AutoLock auto_lock(lock_);
-  if (flush_cb_) {
-    DCHECK(!sink_playing_);
-    DVLOG(1) << __func__ << ": Complete flush during sink reinitialization.";
-    ChangeState_Locked(kFlushed);
-    DoFlush_Locked();
-    return;
-  }
-  ChangeState_Locked(kPlaying);
-  AttemptRead_Locked();
-  if (sink_playing_) {
-    sink_playing_ = false;
-    StartRendering_Locked();
-  }
-}
-
 void AudioRendererImpl::OnDeviceInfoReceived(
     DemuxerStream* stream,
     CdmContext* cdm_context,
@@ -480,24 +448,11 @@ void AudioRendererImpl::OnDeviceInfoReceived(
     is_passthrough_ = false;
   }
   expecting_config_changes_ = stream->SupportsConfigChanges();
-  // AC3/EAC3 windows decoder supports input channel count in the range 1 (mono)
-  // to 8 (7.1 channel configuration), but output channel config are stereo, 5.1
-  // and 7.1. There will be channel config changes, so here force
-  // 'expecting_config_changes_' to true to use 'hw_channel_layout'.
-  // Refer to
-  // https://learn.microsoft.com/en-us/windows/win32/medfound/dolby-audio-decoder
-#if BUILDFLAG(ENABLE_PLATFORM_AC3_EAC3_AUDIO) && BUILDFLAG(IS_WIN)
-  if (current_decoder_config_.codec() == AudioCodec::kAC3 ||
-      current_decoder_config_.codec() == AudioCodec::kEAC3) {
-    expecting_config_changes_ = true;
-  }
-#endif  // BUILDFLAG(ENABLE_PLATFORM_AC3_EAC3_AUDIO) && BUILDFLAG(IS_WIN)
 
   bool use_stream_params =
       !expecting_config_changes_ || !hw_params.IsValid() ||
       hw_params.format() == AudioParameters::AUDIO_FAKE ||
-      !sink_->IsOptimizedForHardwareParameters() ||
-      base::FeatureList::IsEnabled(kMatchSourceAudioChannelLayout);
+      !sink_->IsOptimizedForHardwareParameters();
 
   if (stream->audio_decoder_config().channel_layout() ==
           CHANNEL_LAYOUT_DISCRETE &&
@@ -780,10 +735,6 @@ void AudioRendererImpl::OnStatisticsUpdate(const PipelineStatistics& stats) {
 void AudioRendererImpl::OnBufferingStateChange(BufferingState buffering_state) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
 
-  if (state_ == kReinitializingSink) {
-    // Defer buffering state changes if the sink is reinitializing.
-    return;
-  }
   // "Underflow" is only possible when playing. This avoids noise like blaming
   // the decoder for an "underflow" that is really just a seek.
   BufferingStateChangeReason reason = BUFFERING_CHANGE_REASON_UNKNOWN;
@@ -808,8 +759,7 @@ void AudioRendererImpl::OnWaiting(WaitingReason reason) {
 void AudioRendererImpl::SetVolume(float volume) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
 
-  if (state_ == kUninitialized || state_ == kInitializing ||
-      state_ == kReinitializingSink) {
+  if (state_ == kUninitialized || state_ == kInitializing) {
     volume_ = volume;
     return;
   }
@@ -861,8 +811,7 @@ void AudioRendererImpl::SetRenderMutedAudio(bool render_muted_audio) {
   }
 
   render_muted_audio_ = render_muted_audio;
-  if (!volume_ && state_ != kUninitialized && state_ != kInitializing &&
-      state_ != kReinitializingSink) {
+  if (!volume_ && state_ != kUninitialized && state_ != kInitializing) {
     if (render_muted_audio_) {
       MaybeStartRealSink();
     } else {
@@ -920,52 +869,6 @@ void AudioRendererImpl::DecodedAudioReady(
   bool need_another_buffer = true;
 
   bool allow_config_changes = expecting_config_changes_;
-  if (base::FeatureList::IsEnabled(kMatchSourceAudioChannelLayout) &&
-      !buffer->end_of_stream() &&
-      ((audio_parameters_.channels() != buffer->channel_count()) ||
-       (audio_parameters_.sample_rate() != buffer->sample_rate()))) {
-    // If the incoming buffer's channel count or sample rate has changed,
-    // we need to reconfigure the sink to match. This drops all
-    // in-progress audio buffers and may cause audible glitches,
-    // but this is deemed acceptable for this use case.
-    DVLOG(1) << __func__ << ": Reconfiguring sink: channel count from "
-             << audio_parameters_.channels() << " to "
-             << buffer->channel_count() << ", sample rate from "
-             << audio_parameters_.sample_rate() << " to "
-             << buffer->sample_rate();
-    allow_config_changes = false;
-    {
-      base::AutoUnlock auto_unlock(lock_);
-      sink_->Stop();
-      null_sink_->Stop();
-    }
-    ChangeState_Locked(kReinitializingSink);
-
-    last_decoded_channel_layout_ = buffer->channel_layout();
-    last_decoded_channels_ = buffer->channel_count();
-    audio_parameters_.SetChannelLayoutConfig(last_decoded_channel_layout_,
-                                             last_decoded_channels_);
-
-    last_decoded_sample_rate_ = buffer->sample_rate();
-    audio_parameters_.set_sample_rate(last_decoded_sample_rate_);
-
-    // Recreate the algorithm with the new audio parameters.
-    algorithm_->FlushBuffers();
-    algorithm_->Initialize(audio_parameters_, is_encrypted_);
-    if (latency_hint_) {
-      algorithm_->SetLatencyHint(latency_hint_);
-    }
-    algorithm_->SetPreservesPitch(preserves_pitch_);
-    ConfigureChannelMask();
-
-    // Asynchronously reconfigure the sink with the new parameters.
-    {
-      base::AutoUnlock auto_unlock(lock_);
-      sink_->GetOutputDeviceInfoAsync(
-          base::BindOnce(&AudioRendererImpl::OnSourceChannelCountChanged,
-                         weak_factory_.GetWeakPtr()));
-    }
-  }
 
   // FFmpeg allows "channel pair element" and "single channel element" type
   // AAC streams to masquerade as mono and stereo respectively. Allow these
@@ -1071,8 +974,7 @@ bool AudioRendererImpl::HandleDecodedBuffer_Locked(
     if (first_packet_timestamp_ == kNoTimestamp)
       should_render_end_of_stream = true;
   } else {
-    if (buffer->IsBitstreamFormat() &&
-        (state_ == kPlaying || state_ == kReinitializingSink)) {
+    if (buffer->IsBitstreamFormat() && state_ == kPlaying) {
       if (IsBeforeStartTime(*buffer))
         return true;
 
@@ -1084,7 +986,7 @@ bool AudioRendererImpl::HandleDecodedBuffer_Locked(
         audio_clock_ = std::make_unique<AudioClock>(
             buffer->timestamp(), audio_parameters_.sample_rate());
       }
-    } else if (state_ == kPlaying || state_ == kReinitializingSink) {
+    } else if (state_ == kPlaying) {
       if (IsBeforeStartTime(*buffer))
         return true;
 
@@ -1132,7 +1034,6 @@ bool AudioRendererImpl::HandleDecodedBuffer_Locked(
       DCHECK(!pending_read_);
       return false;
 
-    case kReinitializingSink:
     case kPlaying:
       if (received_end_of_stream_ || algorithm_->IsQueueAdequateForPlayback()) {
         if (buffering_state_ == BUFFERING_HAVE_NOTHING)
@@ -1181,7 +1082,6 @@ bool AudioRendererImpl::CanRead_Locked() {
     case kInitializing:
     case kFlushing:
     case kFlushed:
-    case kReinitializingSink:
       return false;
 
     case kPlaying:
@@ -1228,7 +1128,7 @@ void AudioRendererImpl::SetPlaybackRate(double playback_rate) {
 }
 
 bool AudioRendererImpl::IsBeforeStartTime(const AudioBuffer& buffer) {
-  DCHECK(state_ == kPlaying || state_ == kReinitializingSink);
+  DCHECK(state_ == kPlaying);
   return !buffer.end_of_stream() &&
          (buffer.timestamp() + buffer.duration()) < start_timestamp_;
 }
@@ -1263,8 +1163,6 @@ int AudioRendererImpl::Render(base::TimeDelta delay,
   int frames_written = 0;
   {
     base::AutoLock auto_lock(lock_);
-    DCHECK_NE(state_, kReinitializingSink);
-
     last_render_time_ = tick_clock_->NowTicks();
 
     int64_t frames_delayed = AudioTimestampHelper::TimeToFrames(
@@ -1484,7 +1382,6 @@ void AudioRendererImpl::HandleAbortedReadOrDecodeError(PipelineStatus status) {
 
     case kFlushed:
     case kPlaying:
-    case kReinitializingSink:
       if (status != PIPELINE_OK) {
         MEDIA_LOG(ERROR, media_log_)
             << "audio error during playing, status: " << status;

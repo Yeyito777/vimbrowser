@@ -88,9 +88,7 @@ class COMPONENT_EXPORT(TRACING_CPP) TraceStartupConfig {
  public:
   enum class SessionOwner {
     kTracingController,
-    kDevToolsTracingHandler,
-    // We expect the System tracing to take over.
-    kSystemTracing
+    kDevToolsTracingHandler
   };
 
   enum class OutputFormat {

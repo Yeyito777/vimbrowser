@@ -2991,21 +2991,8 @@ bool ComputedStyle::GapRuleColorIsTransparent(
 }
 
 bool ComputedStyle::IsRenderedInTopLayer(const Element& element) const {
-  if (RuntimeEnabledFeatures::OverlayPropertyEnabled()) {
-    return (element.IsInTopLayer() && Overlay() == EOverlay::kAuto) ||
-           StyleType() == kPseudoIdBackdrop;
-  }
-
-  if (StyleType() == kPseudoIdBackdrop) {
-    return true;
-  }
-  if (!element.IsInTopLayer()) {
-    return false;
-  }
-  if (element.IsRenderedInTopLayer()) {
-    return true;
-  }
-  return false;
+  return (element.IsInTopLayer() && Overlay() == EOverlay::kAuto) ||
+         StyleType() == kPseudoIdBackdrop;
 }
 
 bool ComputedStyle::HasAnimationTrigger() const {

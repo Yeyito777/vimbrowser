@@ -35,7 +35,6 @@ mojom("mojom") {
     "compositing/texture_releaser.mojom",
     "compositing/transferable_resource.mojom",
     "compositing/vertical_scroll_direction.mojom",
-    "compositing/video_detector_observer.mojom",
     "compositing/view_transition_element_resource_id.mojom",
     "gpu.mojom",
     "hit_test/aggregated_hit_test_region.mojom",
@@ -47,7 +46,6 @@ mojom("mojom") {
     ":surfaces",
     "//cc/mojom:mojom_layer_trees",
     "//gpu/ipc/common:interfaces",
-    "//media/mojo/mojom:video_encode",
     "//mojo/public/mojom/base",
     "//services/viz/public/mojom/compositing:shared_image_format",
     "//services/viz/public/mojom/compositing/internal:singleplanar_format",
@@ -59,6 +57,9 @@ mojom("mojom") {
     "//ui/gl/mojom",
     "//ui/latency/mojom",
   ]
+  if (is_mac) {
+    public_deps += [ "//media/mojo/mojom:video_encode" ]
+  }
   export_class_attribute_blink = "BLINK_PLATFORM_EXPORT"
   export_define_blink = "BLINK_PLATFORM_IMPLEMENTATION=1"
   export_header_blink = "third_party/blink/public/platform/web_common.h"
@@ -155,15 +156,6 @@ mojom("mojom") {
           cpp = "::viz::BeginFrameAck"
         },
       ]
-
-      if (is_mac) {
-        types += [
-          {
-            mojom = "viz.mojom.CADisplayLinkParams"
-            cpp = "::viz::CADisplayLinkParams"
-          },
-        ]
-      }
 
       traits_sources = [ "//services/viz/public/cpp/compositing/begin_frame_args_mojom_traits.cc" ]
       traits_headers =

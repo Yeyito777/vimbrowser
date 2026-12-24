@@ -570,9 +570,6 @@ inline InlineItemResult* LineBreaker::AddItem(const InlineItem& item,
     DCHECK_GE(end_offset, current_.text_offset);
     DCHECK_LE(end_offset, item.EndOffset());
   }
-  if (item.IsTextCombine()) [[unlikely]] {
-    line_info->SetHaveTextCombineOrRubyItem();
-  }
   InlineItemResults* item_results = line_info->MutableResults();
   return &item_results->emplace_back(
       item, current_.item_index,
@@ -2278,20 +2275,14 @@ void LineBreaker::AppendCandidates(const InlineItemResult& item_result,
 
 bool LineBreaker::CanBreakInside(const LineInfo& line_info) {
   const InlineItemResults& item_results = line_info.Results();
-  if (RuntimeEnabledFeatures::SkipOofItemForBreakCandidateEnabled()) {
-    for (wtf_size_t i = 0; i < item_results.size() - 1; ++i) {
-      if (item_results[i].can_break_after) {
-        for (++i; i < item_results.size(); ++i) {
-          if (!item_results[i].item->IsFloatingOrOutOfFlowPositioned()) {
-            return true;
-          }
+  for (wtf_size_t i = 0; i < item_results.size() - 1; ++i) {
+    if (item_results[i].can_break_after) {
+      for (++i; i < item_results.size(); ++i) {
+        if (!item_results[i].item->IsFloatingOrOutOfFlowPositioned()) {
+          return true;
         }
       }
     }
-  } else if (std::ranges::any_of(
-                 base::span(item_results).first(item_results.size() - 1),
-                 std::identity(), &InlineItemResult::can_break_after)) {
-    return true;
   }
   for (const InlineItemResult& item_result : item_results) {
     DCHECK(item_result.item);
@@ -2918,9 +2909,7 @@ void LineBreaker::HandleControlItem(const InlineItem& item,
         HandleEmptyText(item, line_info);
         return;
       }
-      const Font* font = RuntimeEnabledFeatures::TabSizeAncestorEnabled()
-                             ? &node_.FontForTab()
-                             : style.GetFont();
+      const Font* font = &node_.FontForTab();
       const ShapeResult* shape_result =
           ShapeResult::CreateForTabulationCharacters(
               font, item.Direction(), style.GetTabSize(), position_,
@@ -3540,7 +3529,6 @@ InlineItemResult* LineBreaker::AddRubyColumnResult(
   if (data->base_line.MayHaveRubyOverhang()) {
     line_info.SetMayHaveRubyOverhang();
   }
-  line_info.SetHaveTextCombineOrRubyItem();
   data->is_continuation = is_continuation;
 
   data->annotation_line_list = annotation_line_list;

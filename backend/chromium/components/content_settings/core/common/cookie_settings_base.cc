@@ -21,7 +21,6 @@
 #include "components/content_settings/core/common/content_settings_enums.mojom.h"
 #include "components/content_settings/core/common/content_settings_metadata.h"
 #include "components/content_settings/core/common/content_settings_types.h"
-#include "components/content_settings/core/common/features.h"
 #include "net/base/features.h"
 #include "net/base/net_errors.h"
 #include "net/base/schemeful_site.h"
@@ -135,20 +134,7 @@ bool IsStorageAccessAllowedByPermissionsPolicy(
   // TODO(crbug.com/382291442): Remove feature guarding once launched.
   // If these features are not enabled, return true to maintain the existing
   // behavior.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest) ||
-      !base::FeatureList::IsEnabled(
-          network::features::kStorageAccessHeadersRespectPermissionsPolicy)) {
-    return true;
-  }
-
-  // TODO(crbug.com/382291442): Once the feature guarding is removed, change the
-  // function argument to a required `network::PermissionsPolicy` and move the
-  // `CHECK` to the caller.
-  CHECK(permissions_policy.has_value());
-
-  return permissions_policy->IsFeatureEnabledForOrigin(
-      network::mojom::PermissionsPolicyFeature::kStorageAccessAPI, origin);
+  return true;
 }
 
 }  // namespace
@@ -509,8 +495,7 @@ std::optional<bool> CookieSettingsBase::MaybeBlockThirdPartyCookiesPerModifiers(
 bool CookieSettingsBase::ShouldConsider3pcdMetadataGrantsSettings(
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides) const {
-  return base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants) &&
-         !overrides.Has(net::CookieSettingOverride::kSkipTPCDMetadataGrant) &&
+  return !overrides.Has(net::CookieSettingOverride::kSkipTPCDMetadataGrant) &&
          ShouldConsiderMitigationsFor3pcd(overrides);
 }
 
@@ -532,10 +517,7 @@ bool CookieSettingsBase::IsAllowedBy3pcdHeuristicsGrantsSettings(
     const GURL& url,
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides) const {
-  return base::FeatureList::IsEnabled(
-             content_settings::features::kTpcdHeuristicsGrants) &&
-         features::kTpcdReadHeuristicsGrants.Get() &&
-         !overrides.Has(net::CookieSettingOverride::kSkipTPCDHeuristicsGrant) &&
+  return !overrides.Has(net::CookieSettingOverride::kSkipTPCDHeuristicsGrant) &&
          ShouldConsiderMitigationsFor3pcd(overrides) &&
          GetContentSetting(url, first_party_url,
                            ContentSettingsType::TPCD_HEURISTICS_GRANTS,
@@ -813,17 +795,6 @@ bool CookieSettingsBase::IsAllowedByStorageAccessGrant(
     const GURL& url,
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides) const {
-  if (base::FeatureList::IsEnabled(features::kForceAllowStorageAccess)) {
-    // TODO(crbug.com/415223384):
-    // `document.requestStorageAccess` is racy when permission has been
-    // overridden (e.g. via `test_driver.set_permission`). This is because the
-    // RFHI in the browser process may not be aware that the renderer has
-    // requested (and gotten) permission by the time StorageAccessHandle tries
-    // to bind mojo endpoints. This is used in the virtual test suite
-    // `force-allow-storage-access` to ensure no WPTs go stale while we wait on
-    // the less temporary fix in the task linked above.
-    return true;
-  }
   if (!overrides.Has(net::CookieSettingOverride::kStorageAccessGrantEligible) &&
       !overrides.Has(
           net::CookieSettingOverride::kStorageAccessGrantEligibleViaHeader)) {

@@ -167,8 +167,7 @@ void AddDataSourceConfigs(
 }
 
 void AdaptBuiltinDataSourcesConfig(
-    perfetto::TraceConfig::BuiltinDataSource* config,
-    bool privacy_filtering_enabled) {
+    perfetto::TraceConfig::BuiltinDataSource* config) {
   // Sets primary trace clock to CLOCK_MONOTONIC only if the config doesn't set
   // it.
   if (!config->has_primary_trace_clock()) {
@@ -184,48 +183,29 @@ void AdaptBuiltinDataSourcesConfig(
   }
 
   // Chrome emits system / trace config metadata itself.
-  config->set_disable_trace_config(privacy_filtering_enabled);
-  config->set_disable_system_info(privacy_filtering_enabled);
-  config->set_disable_service_events(privacy_filtering_enabled);
+  config->set_disable_trace_config(false);
+  config->set_disable_system_info(false);
+  config->set_disable_service_events(false);
 }
 
-void AdaptTrackEventConfig(perfetto::protos::gen::TrackEventConfig* config,
-                           bool privacy_filtering_enabled) {
+void AdaptTrackEventConfig(perfetto::protos::gen::TrackEventConfig* config) {
   if (!config->has_enable_thread_time_sampling()) {
     config->set_enable_thread_time_sampling(true);
   }
   if (!config->has_timestamp_unit_multiplier()) {
     config->set_timestamp_unit_multiplier(1000);
   }
-  if (privacy_filtering_enabled) {
-    config->set_filter_dynamic_event_names(true);
-    config->set_filter_debug_annotations(true);
-  }
 }
 
-void AdaptDataSourceConfig(
-    perfetto::DataSourceConfig* config,
-    bool privacy_filtering_enabled,
-    bool enable_package_name_filter,
-    bool enable_system_backend) {
+void AdaptDataSourceConfig(perfetto::DataSourceConfig* config) {
   if (!config->has_target_buffer()) {
     config->set_target_buffer(0);
   }
 
-  // Adapt data source config if
-  // 1. the scenario uses the default custom backend, or
-  // 2. the scenario uses the system backend. Only Chrome data source should be
-  // adapted. Other data source names are ignored.
-  if (!enable_system_backend || (config->name() == "track_event" ||
-                                 config->name().starts_with("org.chromium."))) {
-    auto* chrome_config = config->mutable_chrome_config();
-    chrome_config->set_privacy_filtering_enabled(privacy_filtering_enabled);
-    // There are no use case for legacy json, since this is used to adapt
-    // background tracing configs.
-    chrome_config->set_convert_to_legacy_json(false);
-    chrome_config->set_event_package_name_filter_enabled(
-        enable_package_name_filter);
-  }
+  auto* chrome_config = config->mutable_chrome_config();
+  chrome_config->set_privacy_filtering_enabled(false);
+  chrome_config->set_convert_to_legacy_json(false);
+  chrome_config->set_event_package_name_filter_enabled(false);
 
   if (config->name() == tracing::mojom::kHistogramSampleSourceName) {
     perfetto::protos::gen::ChromiumHistogramSamplesConfig histogram_config;
@@ -235,7 +215,7 @@ void AdaptDataSourceConfig(
       DLOG(ERROR) << "Failed to parse chromium_histogram_samples";
       return;
     }
-    histogram_config.set_filter_histogram_names(privacy_filtering_enabled);
+    histogram_config.set_filter_histogram_names(false);
     config->set_chromium_histogram_samples_raw(
         histogram_config.SerializeAsString());
   }
@@ -244,7 +224,7 @@ void AdaptDataSourceConfig(
     config->set_name("track_event");
     perfetto::protos::gen::TrackEventConfig track_event_config;
     track_event_config.ParseFromString(config->track_event_config_raw());
-    AdaptTrackEventConfig(&track_event_config, privacy_filtering_enabled);
+    AdaptTrackEventConfig(&track_event_config);
     config->set_track_event_config_raw(track_event_config.SerializeAsString());
   }
 }
@@ -300,8 +280,7 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
   metadata_buffer_config->set_fill_policy(
       perfetto::TraceConfig::BufferConfig::DISCARD);
 
-  AdaptBuiltinDataSourcesConfig(perfetto_config.mutable_builtin_data_sources(),
-                                privacy_filtering_enabled);
+  AdaptBuiltinDataSourcesConfig(perfetto_config.mutable_builtin_data_sources());
 
   perfetto_config.mutable_incremental_state_config()->set_clear_period_ms(
       kDefaultIncrementalStateClearPeriodMs);
@@ -328,11 +307,7 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
   return perfetto_config;
 }
 
-bool AdaptPerfettoConfigForChrome(
-    perfetto::TraceConfig* perfetto_config,
-    bool privacy_filtering_enabled,
-    bool enable_package_name_filter,
-    bool enable_system_backend) {
+void AdaptPerfettoConfigForChrome(perfetto::TraceConfig* perfetto_config) {
   if (perfetto_config->buffers_size() < 1) {
     auto* buffer_config = perfetto_config->add_buffers();
     buffer_config->set_size_kb(GetDefaultTraceBufferSize().InKiB());
@@ -340,19 +315,15 @@ bool AdaptPerfettoConfigForChrome(
         perfetto::TraceConfig::BufferConfig::RING_BUFFER);
   }
 
-  AdaptBuiltinDataSourcesConfig(perfetto_config->mutable_builtin_data_sources(),
-                                privacy_filtering_enabled);
+  AdaptBuiltinDataSourcesConfig(perfetto_config->mutable_builtin_data_sources());
   if (!perfetto_config->has_incremental_state_config()) {
     perfetto_config->mutable_incremental_state_config()->set_clear_period_ms(
         kDefaultIncrementalStateClearPeriodMs);
   }
 
   for (auto& data_source_config : *perfetto_config->mutable_data_sources()) {
-    AdaptDataSourceConfig(data_source_config.mutable_config(),
-                          privacy_filtering_enabled, enable_package_name_filter,
-                          enable_system_backend);
+    AdaptDataSourceConfig(data_source_config.mutable_config());
   }
-  return true;
 }
 
 }  // namespace tracing

@@ -22,9 +22,10 @@ struct QUICHE_EXPORT QuicTransmissionInfo {
   // Constructs a Transmission with a new all_transmissions set
   // containing |packet_number|.
   QuicTransmissionInfo(EncryptionLevel level,
-                       TransmissionType transmission_type, QuicTime sent_time,
-                       QuicPacketLength bytes_sent, bool has_crypto_handshake,
-                       bool has_ack_frequency, QuicEcnCodepoint ecn_codepoint);
+                       TransmissionType transmission_type,
+                       QuicTime sent_time,
+                       QuicPacketLength bytes_sent,
+                       bool has_crypto_handshake);
 
   QuicTransmissionInfo(const QuicTransmissionInfo& other);
 
@@ -44,16 +45,12 @@ struct QUICHE_EXPORT QuicTransmissionInfo {
   SentPacketState state;
   // True if the packet contains stream data from the crypto stream.
   bool has_crypto_handshake;
-  // True if the packet contains ack frequency frame.
-  bool has_ack_frequency;
   // Records the first sent packet after this packet was detected lost. Zero if
   // this packet has not been detected lost. This is used to keep lost packet
   // for another RTT (for potential spurious loss detection)
   QuicPacketNumber first_sent_after_loss;
   // The largest_acked in the ack frame, if the packet contains an ack.
   QuicPacketNumber largest_acked;
-  // The ECN codepoint with which this packet was sent.
-  QuicEcnCodepoint ecn_codepoint;
 };
 // TODO(ianswett): Add static_assert when size of this struct is reduced below
 // 64 bytes.

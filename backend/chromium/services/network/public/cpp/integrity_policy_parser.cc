@@ -63,8 +63,6 @@ void HandleKeyValue(base::cstring_view key,
 IntegrityPolicy ParseIntegrityPolicyFromHeaders(
     const net::HttpResponseHeaders& headers,
     IntegrityPolicyHeaderType type) {
-  CHECK(
-      base::FeatureList::IsEnabled(network::features::kIntegrityPolicyScript));
   IntegrityPolicy parsed_policy;
   const std::string header_name = (type == IntegrityPolicyHeaderType::kEnforce)
                                       ? "Integrity-Policy"

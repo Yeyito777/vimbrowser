@@ -284,7 +284,6 @@ static_library("ui") {
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
     "//components/safe_browsing/core/common/proto:csd_proto",
-    "//components/search",
     "//components/search_engines",
     "//components/security_interstitials/content:security_interstitial_page",
     "//components/security_interstitials/core",
@@ -525,7 +524,6 @@ static_library("ui") {
     "//components/ui_metrics",
     "//components/url_formatter",
     "//components/vector_icons",
-    "//components/wallet/core/common:features",
     "//components/web_modal",
     "//device/bluetooth/strings:strings_grit",
     "//device/fido/public",
@@ -1092,20 +1090,7 @@ static_library("ui") {
       # - c/b/ui/side_panel/read_anything/read_anything_untrusted_page_handler.cc
       # - c/b/ui/webui/print_preview/print_preview_ui.cc
       "//chrome/browser/pdf",
-
-      # TODO(crbug.com/340272378, crbug.com/372750819): Remove this dependency
-      # when "PdfOopif" feature gets enabled by default or the following files
-      # are built off of modularized GN targets:
-      # - c/b/ui/browser_commands.cc
-      # - c/b/ui/side_panel/read_anything/read_anything_untrusted_page_handler.cc
-      "//pdf:features",
     ]
-
-    if (enable_pdf_save_to_drive) {
-      deps += [ "//chrome/browser/ui/views/save_to_drive" ]
-      allow_circular_includes_from +=
-          [ "//chrome/browser/ui/views/save_to_drive:save_to_drive" ]
-    }
   }
 
   if (use_dbus) {
@@ -1234,7 +1219,6 @@ source_set("ui_features") {
   ]
   deps = [
     "//chrome/common:chrome_features",
-    "//components/search",
     "//content/public/common",
     "//ui/base:features",
   ]

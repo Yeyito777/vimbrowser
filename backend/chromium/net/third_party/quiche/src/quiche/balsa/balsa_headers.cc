@@ -25,7 +25,6 @@
 #include "quiche/common/platform/api/quiche_flags.h"
 #include "quiche/common/platform/api/quiche_header_policy.h"
 #include "quiche/common/platform/api/quiche_logging.h"
-#include "quiche/common/quiche_feature_flags_list.h"
 
 namespace {
 

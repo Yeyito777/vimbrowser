@@ -75,20 +75,7 @@ void GpuDriverBugList::AppendWorkaroundsFromCommandLine(
         continue;
       }
 
-      // Removing conflicting workarounds.
-      switch (feature.type) {
-        case FORCE_HIGH_PERFORMANCE_GPU:
-          workarounds->erase(FORCE_LOW_POWER_GPU);
-          workarounds->insert(FORCE_HIGH_PERFORMANCE_GPU);
-          break;
-        case FORCE_LOW_POWER_GPU:
-          workarounds->erase(FORCE_HIGH_PERFORMANCE_GPU);
-          workarounds->insert(FORCE_LOW_POWER_GPU);
-          break;
-        default:
-          workarounds->insert(feature.type);
-          break;
-      }
+      workarounds->insert(feature.type);
     }
   }
 }

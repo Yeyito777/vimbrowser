@@ -124,13 +124,6 @@
 namespace content {
 namespace {
 
-// Enables a CHECK in RendererDidNavigate to ensure that session
-// history navigations commit in the expected SiteInstance when the
-// document sequence number matches. Helps detect navigation process
-// mismatches and potential security issues.
-BASE_FEATURE(kCheckSiteInstanceOnHistoryNavigation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Invoked when entries have been pruned, or removed. For example, if the
 // current entries are [google, digg, yahoo], with the current entry google,
 // and the user types in cnet, then digg and yahoo are pruned.
@@ -1816,8 +1809,7 @@ bool NavigationControllerImpl::RendererDidNavigate(
   // after a race with an OOPIF (see https://crbug.com/616820).
   FrameNavigationEntry* frame_entry =
       active_entry->GetFrameEntry(rfh->frame_tree_node());
-  if (base::FeatureList::IsEnabled(kCheckSiteInstanceOnHistoryNavigation) &&
-      frame_entry && frame_entry->site_instance()) {
+  if (frame_entry && frame_entry->site_instance()) {
     int64_t dsn = navigation_request->frame_entry_document_sequence_number();
     if (dsn != -1 && dsn == frame_entry->document_sequence_number()) {
       // We CHECK that the SiteInstance matches the one stored in the session
@@ -4270,7 +4262,6 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
           /*srcdoc_value=*/std::string(),
           /*should_load_data_url=*/false,
           /*ancestor_or_self_has_cspee=*/node->AncestorOrSelfHasCSPEE(),
-          /*reduced_accept_language=*/std::string(),
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,

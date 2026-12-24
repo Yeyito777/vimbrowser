@@ -370,16 +370,9 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
       const AccessibilityActionData& action_data) override;
   void LoadOrReloadAccessibility() override;
 
-  // Initializes the plugin for testing, bypassing certain consistency checks.
-  bool InitializeForTesting();
-
   const gfx::Rect& GetPluginRectForTesting() const { return plugin_rect_; }
 
   float GetDeviceScaleForTesting() const { return device_scale_; }
-
-  void SendThumbnailForTesting(base::DictValue reply,
-                               int page_index,
-                               Thumbnail thumbnail);
 
   DocumentLoadState document_load_state_for_testing() const {
     return document_load_state_;
@@ -492,7 +485,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void HandleReleaseSaveInBlockBuffers(const base::DictValue& /*message*/);
   void HandleRotateClockwiseMessage(const base::DictValue& /*message*/);
   void HandleRotateCounterclockwiseMessage(const base::DictValue& /*message*/);
-  void HandleSaveAttachmentMessage(const base::DictValue& message);
   void HandleSaveMessage(const base::DictValue& message);
   void HandleSelectAllMessage(const base::DictValue& /*message*/);
   void HandleSetBackgroundColorMessage(const base::DictValue& message);
@@ -596,9 +588,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   // Records metrics about the document metadata.
   void RecordDocumentMetrics();
-
-  // Sends the attachments data to the frontend.
-  void SendAttachments();
 
   // Sends the bookmarks data to the frontend.
   void SendBookmarks();

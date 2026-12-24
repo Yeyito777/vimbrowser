@@ -33,7 +33,6 @@
 #include "components/viz/service/frame_sinks/frame_sink_observer.h"
 #include "components/viz/service/frame_sinks/root_compositor_frame_sink_impl.h"
 #include "components/viz/service/frame_sinks/video_capture/frame_sink_video_capturer_manager.h"
-#include "components/viz/service/frame_sinks/video_detector.h"
 #include "components/viz/service/gl/gpu_service_impl.h"
 #include "components/viz/service/hit_test/hit_test_aggregator_delegate.h"
 #include "components/viz/service/hit_test/hit_test_manager.h"
@@ -48,7 +47,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
-#include "services/viz/public/mojom/compositing/video_detector_observer.mojom.h"
 
 namespace viz {
 
@@ -60,7 +58,6 @@ class OutputSurfaceProvider;
 class SharedImageInterfaceProvider;
 struct VideoCaptureTarget;
 #if BUILDFLAG(IS_MAC)
-class ExternalBeginFrameSourceMojoMac;
 #endif
 
 // FrameSinkManagerImpl manages BeginFrame hierarchy. This is the implementation
@@ -129,11 +126,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void CreateRootCompositorFrameSink(
       mojom::RootCompositorFrameSinkParamsPtr params) override;
 
-#if BUILDFLAG(IS_MAC)
-  void CreateCompositorDisplayLink(
-      mojom::CompositorDisplayLinkParamsPtr params) override;
-#endif
-
   void CreateFrameSinkBundle(
       const FrameSinkBundleId& bundle_id,
       mojo::PendingReceiver<mojom::FrameSinkBundle> receiver,
@@ -152,8 +144,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void UnregisterFrameSinkHierarchy(
       const FrameSinkId& parent_frame_sink_id,
       const FrameSinkId& child_frame_sink_id) override;
-  void AddVideoDetectorObserver(
-      mojo::PendingRemote<mojom::VideoDetectorObserver> observer) override;
   void CreateVideoCapturer(
       mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
       uint32_t capture_version_source) override;
@@ -243,12 +233,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       uint64_t frame_index,
       std::optional<HitTestRegionList> hit_test_region_list);
 
-  // Instantiates |video_detector_| for tests where we simulate the passage of
-  // time.
-  VideoDetector* CreateVideoDetectorForTesting(
-      const base::TickClock* tick_clock,
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
-
   void OnFrameTokenChangedDirect(const FrameSinkId& frame_sink_id,
                                  uint32_t frame_token,
                                  base::TimeTicks activation_time);
@@ -256,14 +240,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // Called when |frame_token| is changed on a submitted CompositorFrame.
   void OnFrameTokenChanged(const FrameSinkId& frame_sink_id,
                            uint32_t frame_token);
-
-  void DidBeginFrame(const FrameSinkId& frame_sink_id,
-                     const BeginFrameArgs& args);
-  void DidFinishFrame(const FrameSinkId& frame_sink_id,
-                      const BeginFrameArgs& args);
-
-  // Returns ids of all FrameSinks that were registered.
-  std::vector<FrameSinkId> GetRegisteredFrameSinkIds() const;
 
   // Returns oldest(first) parent's FrameSinkId attached to
   // `child_frame_sink_id`, since all frame production/input processing uses the
@@ -343,14 +319,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void RequestBeginFrameForGpuService(bool toggle);
 
   GpuServiceImpl* GetGpuService();
-
-#if BUILDFLAG(IS_MAC)
-  // This is called after SetSupportedDisplayLinkId() in the browser process.
-  // This function will force ExternalDisplayLinkMac in every
-  // RootCompositorFrameSink to check whether we need to get a new
-  // DisplayLinkMac when a display is added or removed.
-  void UpdateVSyncDisplays();
-#endif
 
  private:
   void OnViewTransitionResourcesCaptured(
@@ -535,10 +503,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   SEQUENCE_CHECKER(sequence_checker_);
 
-  // |video_detector_| is instantiated lazily in order to avoid overhead on
-  // platforms that don't need video detection.
-  std::unique_ptr<VideoDetector> video_detector_;
-
   scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner_;
   mojo::Remote<mojom::FrameSinkManagerClient> client_remote_;
   // There are three states this can be in:
@@ -559,12 +523,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   mojo::Receiver<mojom::FrameSinkManager> frame_sink_manager_receiver_;
 
   base::ObserverList<FrameSinkObserver>::Unchecked observer_list_;
-
-#if BUILDFLAG(IS_MAC)
-  // Only one ExternalBeginFrameSourceMojoMac object is created and is
-  // shared by all RootCompositorFrameSinks.
-  std::unique_ptr<ExternalBeginFrameSourceMojoMac> external_begin_frame_source_;
-#endif
 
   raw_ptr<SharedImageInterfaceProvider> shared_image_interface_provider_ =
       nullptr;

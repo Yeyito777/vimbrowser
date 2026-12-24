@@ -8,8 +8,6 @@ static_library("common") {
     "fragment_directives_constants.h",
     "fragment_directives_utils.cc",
     "fragment_directives_utils.h",
-    "shared_highlighting_features.cc",
-    "shared_highlighting_features.h",
     "shared_highlighting_metrics.cc",
     "shared_highlighting_metrics.h",
     "text_fragment.cc",

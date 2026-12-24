@@ -48,9 +48,6 @@ ConvertToOptionalTimeDelta(std::optional<webrtc::TimeDelta> time_delta);
 bool PLATFORM_EXPORT
 IsH264ConstrainedBaselineProfileAvailableForAcceleratedEncoder();
 
-// Checks whether the accelerated H.264 encoder can be used in WebRTC.
-bool PLATFORM_EXPORT UseH264AcceleratedEncoderForWebRTC();
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_PEERCONNECTION_WEBRTC_UTIL_H_

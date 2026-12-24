@@ -65,7 +65,6 @@ component("quiche") {
               "overrides/quiche_platform_impl/quiche_stack_trace_impl.cc",
               "overrides/quiche_platform_impl/quiche_stack_trace_impl.h",
               "overrides/quiche_platform_impl/quiche_url_utils_impl.h",
-              "src/quiche/common/platform/default/quiche_platform_impl/quiche_flags_impl.cc",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_flags_impl.h",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_time_utils_impl.cc",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_time_utils_impl.h",
@@ -76,12 +75,10 @@ component("quiche") {
 
   deps = [
     "//net/third_party/uri_template",
-    "//third_party/protobuf:protobuf_lite",
     "//third_party/zlib",
   ]
 
   public_deps = [
-    ":net_quic_proto",
     "//base",
     "//third_party/abseil-cpp:absl",
     "//third_party/boringssl",
@@ -89,27 +86,6 @@ component("quiche") {
   ]
 
   defines = [ "IS_QUICHE_IMPL" ]
-}
-
-proto_library("net_quic_proto") {
-  visibility = [ ":quiche" ]
-
-  sources = [
-    "src/quiche/quic/core/proto/cached_network_parameters.proto",
-    "src/quiche/quic/core/proto/crypto_server_config.proto",
-    "src/quiche/quic/core/proto/source_address_token.proto",
-  ]
-  cc_generator_options = "dllexport_decl=COMPONENT_EXPORT(QUICHE):"
-  cc_include = "base/component_export.h"
-  component_build_force_source_set = true
-
-  proto_in_dir = "src"
-
-  link_deps = [ "//base" ]
-
-  defines = [ "IS_QUICHE_IMPL" ]
-
-  extra_configs = [ "//build/config/compiler:wexit_time_destructors" ]
 }
 
 proto_library("net_quic_test_tools_proto") {

@@ -197,8 +197,7 @@ class MEDIA_EXPORT FFmpegDemuxer : public Demuxer {
                 DataSource* data_source,
                 const EncryptedMediaInitDataCB& encrypted_media_init_data_cb,
                 MediaTracksUpdatedCB media_tracks_updated_cb,
-                MediaLog* media_log,
-                bool is_local_file);
+                MediaLog* media_log);
 
   FFmpegDemuxer(const FFmpegDemuxer&) = delete;
   FFmpegDemuxer& operator=(const FFmpegDemuxer&) = delete;
@@ -381,7 +380,6 @@ class MEDIA_EXPORT FFmpegDemuxer : public Demuxer {
   base::flat_map<MediaTrack::Id, raw_ptr<FFmpegDemuxerStream, CtnExperimental>>
       track_id_to_demux_stream_map_;
 
-  const bool is_local_file_;
 
   // NOTE: Weak pointers must be invalidated before all other member variables.
   base::WeakPtr<FFmpegDemuxer> weak_this_;

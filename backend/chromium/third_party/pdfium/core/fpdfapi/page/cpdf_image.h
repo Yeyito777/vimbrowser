@@ -31,9 +31,6 @@ class CPDF_Image final : public Retainable {
   static bool IsValidJpegComponent(int32_t comps);
   static bool IsValidJpegBitsPerComponent(int32_t bpc);
 
-  // Can only be called when `IsInline()` returns true.
-  void ConvertStreamToIndirectObject();
-
   RetainPtr<const CPDF_Dictionary> GetDict() const;
   RetainPtr<const CPDF_Stream> GetStream() const;
   RetainPtr<const CPDF_Dictionary> GetOC() const;
@@ -50,12 +47,6 @@ class CPDF_Image final : public Retainable {
 
   RetainPtr<CPDF_DIB> CreateNewDIB() const;
   RetainPtr<CFX_DIBBase> LoadDIBBase() const;
-
-  void SetImage(const RetainPtr<CFX_DIBitmap>& pBitmap);
-  void SetJpegImage(RetainPtr<IFX_SeekableReadStream> pFile);
-  void SetJpegImageInline(RetainPtr<IFX_SeekableReadStream> pFile);
-
-  void ResetCache(CPDF_Page* pPage);
 
   void WillBeDestroyed();
   bool IsGoingToBeDestroyed() const { return will_be_destroyed_; }
@@ -81,8 +72,6 @@ class CPDF_Image final : public Retainable {
   ~CPDF_Image() override;
 
   void FinishInitialization();
-  RetainPtr<CPDF_Dictionary> InitJPEG(pdfium::span<uint8_t> src_span);
-  RetainPtr<CPDF_Dictionary> CreateXObjectImageDict(int width, int height);
 
   int32_t height_ = 0;
   int32_t width_ = 0;

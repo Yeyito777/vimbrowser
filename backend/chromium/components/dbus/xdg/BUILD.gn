@@ -5,8 +5,6 @@
 source_set("xdg") {
   visibility = [ "//components/dbus/*" ]
   sources = [
-    "file_transfer_portal.cc",
-    "file_transfer_portal.h",
     "portal.cc",
     "portal.h",
     "portal_constants.h",

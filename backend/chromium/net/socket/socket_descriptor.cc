@@ -6,10 +6,8 @@
 
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/socket.h>
 #include <sys/types.h>
-#endif
 
 #if BUILDFLAG(IS_APPLE)
 #include <unistd.h>
@@ -18,10 +16,8 @@
 namespace net {
 
 SocketDescriptor CreatePlatformSocket(int family, int type, int protocol) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   SocketDescriptor result = ::socket(family, type, protocol);
   return result;
-#endif  // BUILDFLAG(IS_WIN)
 }
 
 }  // namespace net

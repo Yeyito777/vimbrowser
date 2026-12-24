@@ -20,8 +20,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/task_traits.h"
 #include "build/build_config.h"
-#include "components/file_access/scoped_file_access.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "components/services/filesystem/public/mojom/types.mojom.h"
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -49,7 +47,6 @@
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/file_system_context.h"
 #include "storage/browser/file_system/file_system_operation_runner.h"
-#include "storage/browser/file_system/file_system_request_info.h"
 #include "storage/browser/file_system/file_system_url.h"
 #include "storage/common/file_system/file_system_util.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -68,9 +65,7 @@ namespace {
 
 struct FactoryParams {
   int render_process_host_id;
-  FrameTreeNodeId frame_tree_node_id;
   scoped_refptr<FileSystemContext> file_system_context;
-  std::string storage_domain;
   blink::StorageKey storage_key;
 };
 
@@ -152,15 +147,6 @@ class FileSystemEntryURLLoader : public network::mojom::URLLoader {
       net_error = net::ERR_INVALID_URL;
     }
 
-    if (request.request_initiator &&
-        file_access::ScopedFileAccessDelegate::HasInstance()) {
-      file_access_ =
-          file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback(
-              file_access::ScopedFileAccessDelegate::Get()
-                  ->CreateFileAccessCallback(
-                      request.request_initiator->GetURL()));
-    }
-
     io_task_runner->PostTask(
         FROM_HERE, base::BindOnce(&FileSystemEntryURLLoader::StartOnIOThread,
                                   AsWeakPtr(), request, net_error,
@@ -192,8 +178,6 @@ class FileSystemEntryURLLoader : public network::mojom::URLLoader {
   std::unique_ptr<mojo::DataPipeProducer> data_producer_;
   net::HttpByteRange byte_range_;
   FileSystemURL url_;
-  file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-      file_access_ = base::NullCallback();
 
  private:
   void StartOnIOThread(
@@ -229,27 +213,6 @@ class FileSystemEntryURLLoader : public network::mojom::URLLoader {
           return;
         }
       }
-    }
-    url_ =
-        params_.file_system_context->CrackURL(request.url, params_.storage_key);
-    if (!url_.is_valid()) {
-      const storage::FileSystemRequestInfo request_info = {
-          request.url, params_.storage_domain,
-          params_.frame_tree_node_id.value(), params_.storage_key};
-      params_.file_system_context->AttemptAutoMountForURLRequest(
-          request_info,
-          base::BindOnce(&FileSystemEntryURLLoader::DidAttemptAutoMount,
-                         AsWeakPtr(), request));
-      return;
-    }
-    FileSystemIsMounted();
-  }
-
-  void DidAttemptAutoMount(const network::ResourceRequest& request,
-                           base::File::Error result) {
-    if (result != base::File::Error::FILE_OK) {
-      OnClientComplete(result);
-      return;
     }
     url_ =
         params_.file_system_context->CrackURL(request.url, params_.storage_key);
@@ -523,8 +486,8 @@ class FileSystemFileURLLoader final : public FileSystemEntryURLLoader {
 
     DCHECK(!reader_.get());
     reader_ = params_.file_system_context->CreateFileStreamReader(
-        url_, byte_range_.first_byte_position(), remaining_bytes_, base::Time(),
-        std::move(file_access_));
+        url_, byte_range_.first_byte_position(), remaining_bytes_,
+        base::Time());
 
     MojoCreateDataPipeOptions options;
     options.struct_size = sizeof(MojoCreateDataPipeOptions);
@@ -707,15 +670,13 @@ class FileSystemURLLoaderFactory
 mojo::PendingRemote<network::mojom::URLLoaderFactory>
 CreateFileSystemURLLoaderFactory(
     int render_process_host_id,
-    FrameTreeNodeId frame_tree_node_id,
     scoped_refptr<FileSystemContext> file_system_context,
-    const std::string& storage_domain,
     const blink::StorageKey& storage_key) {
   CHECK_CURRENTLY_ON(BrowserThread::UI);
 
   mojo::PendingRemote<network::mojom::URLLoaderFactory> pending_remote;
-  FactoryParams params = {render_process_host_id, frame_tree_node_id,
-                          file_system_context, storage_domain, storage_key};
+  FactoryParams params = {render_process_host_id, file_system_context,
+                          storage_key};
 
   // The FileSystemURLLoaderFactory will delete itself when there are no more
   // receivers - see the network::SelfDeletingURLLoaderFactory::OnDisconnect

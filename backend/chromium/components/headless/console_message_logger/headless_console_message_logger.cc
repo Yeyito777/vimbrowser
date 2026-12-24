@@ -38,10 +38,6 @@ void LogConsoleMessage(blink::mojom::ConsoleMessageLevel log_level,
     return;
   }
 
-  if (!base::FeatureList::IsEnabled(features::kLogJsConsoleMessages)) {
-    return;
-  }
-
   logging::LogMessage("CONSOLE", line_number, resolved_level).stream()
       << "\"" << message << "\", source: "
       << (source_id.starts_with(u"data:") ? TruncateDataUrl(source_id)

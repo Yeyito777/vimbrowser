@@ -42,11 +42,7 @@ NameNodeList::NameNodeList(ContainerNode& root_node,
 NameNodeList::~NameNodeList() = default;
 
 bool NameNodeList::ElementMatches(const Element& element) const {
-  if (RuntimeEnabledFeatures::GetElementsByNameOnlyHTMLElementsEnabled()) {
-    return element.IsHTMLElement() && element.GetNameAttribute() == name_;
-  } else {
-    return element.GetNameAttribute() == name_;
-  }
+  return element.IsHTMLElement() && element.GetNameAttribute() == name_;
 }
 
 }  // namespace blink

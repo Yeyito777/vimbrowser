@@ -177,11 +177,10 @@ void MojoCdm::CreateSessionAndGenerateRequest(
     return;
   }
 
-  std::string uma_name =
-      "Media.EME." +
-      GetKeySystemNameForUMA(cdm_config_.key_system,
-                             cdm_config_.use_hw_secure_codecs) +
-      ".GenerateRequest.MojoCdmTimeout";
+  std::string uma_name = "Media.EME." +
+                         GetKeySystemNameForUMA(cdm_config_.key_system,
+                                                /*with_robustness=*/true) +
+                         ".GenerateRequest.MojoCdmTimeout";
   // Report "kCreate" as a baseline.
   base::UmaHistogramEnumeration(uma_name, CallbackTimeoutStatus::kCreate);
 

@@ -95,7 +95,7 @@
 #include "services/network/url_loader.h"
 
 
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
 #include "components/os_crypt/sync/key_storage_config_linux.h"
 #endif
 
@@ -250,19 +250,14 @@ NetworkService::NetworkService(
   DCHECK(!g_network_service);
   g_network_service = this;
 
-  if (base::FeatureList::IsEnabled(features::kNetworkServiceTaskScheduler)) {
-    NetworkServiceTaskScheduler::MaybeCreate();
-  }
+  NetworkServiceTaskScheduler::MaybeCreate();
 
   // |registry_| is nullptr when a NetworkService is out-of-process.
   if (registry_) {
     mojo::SetDefaultProcessErrorHandler(base::BindRepeating(&HandleBadMessage));
 #if BUILDFLAG(IS_LINUX)
-    if (base::FeatureList::IsEnabled(
-            net::features::kAddressTrackerLinuxIsProxied)) {
-      net::NetworkChangeNotifier::SetFactory(
-          new network::NetworkChangeNotifierPassiveFactory());
-    }
+    net::NetworkChangeNotifier::SetFactory(
+        new network::NetworkChangeNotifierPassiveFactory());
 #endif
   }
 
@@ -305,8 +300,6 @@ void NetworkService::Initialize(mojom::NetworkServiceParamsPtr params,
     // The NetworkChangeNotifierPassive should only be included if it's
     // necessary to instantiate an AddressMapCacheLinux rather than an
     // AddressTrackerLinux.
-    DCHECK(base::FeatureList::IsEnabled(
-        net::features::kAddressTrackerLinuxIsProxied));
     // There should be a factory that creates NetworkChangeNotifierPassives.
     DCHECK(net::NetworkChangeNotifier::GetFactory());
     // Network service should be out of process or it's unsandboxed and can just
@@ -556,8 +549,7 @@ void NetworkService::ConfigureStubHostResolver(
     bool insecure_dns_client_enabled,
     net::SecureDnsMode secure_dns_mode,
     const net::DnsOverHttpsConfig& dns_over_https_config,
-    bool additional_dns_types_enabled,
-    const std::vector<net::IPEndPoint>& fallback_doh_nameservers) {
+    bool additional_dns_types_enabled) {
   // Enable or disable the insecure part of DnsClient. "DnsClient" is the class
   // that implements the stub resolver.
   host_resolver_manager_->SetInsecureDnsClientEnabled(
@@ -571,9 +563,7 @@ void NetworkService::ConfigureStubHostResolver(
   net::DnsConfigOverrides overrides;
   overrides.dns_over_https_config = dns_over_https_config;
   overrides.secure_dns_mode = secure_dns_mode;
-  overrides.allow_dns_over_https_upgrade =
-      base::FeatureList::IsEnabled(features::kDnsOverHttpsUpgrade);
-  overrides.fallback_doh_nameservers = fallback_doh_nameservers;
+  overrides.allow_dns_over_https_upgrade = true;
   host_resolver_manager_->SetDnsConfigOverrides(overrides);
 }
 
@@ -676,11 +666,6 @@ void NetworkService::OnClientCertStoreChanged() {
 
 void NetworkService::SetEncryptionKey(const std::string& encryption_key) {
   OSCrypt::SetRawEncryptionKey(encryption_key);
-}
-
-void NetworkService::OnPeerToPeerConnectionsCountChange(uint32_t count) {
-  network_quality_estimator_manager_->GetNetworkQualityEstimator()
-      ->OnPeerToPeerConnectionsCountChange(count);
 }
 
 

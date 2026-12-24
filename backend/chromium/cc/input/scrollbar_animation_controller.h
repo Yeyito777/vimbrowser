@@ -27,7 +27,6 @@ class CC_EXPORT ScrollbarAnimationControllerClient {
   virtual void SetNeedsAnimateForScrollbarAnimation() = 0;
   virtual void DidChangeScrollbarVisibility() = 0;
   virtual ScrollbarSet ScrollbarsFor(ElementId scroll_element_id) const = 0;
-  virtual bool IsFluentOverlayScrollbar() const = 0;
 
  protected:
   virtual ~ScrollbarAnimationControllerClient() {}

@@ -10,16 +10,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "build/build_config.h"
-
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-#endif
-
-#if BUILDFLAG(IS_WIN)
-static_assert(sizeof(FX_COLORREF) == sizeof(COLORREF),
-              "FX_COLORREF vs. COLORREF mismatch");
-#endif
 
 // Assert that FX_*_STRUCTS are packed.
 static_assert(sizeof(FX_RGB_STRUCT<uint8_t>) == 3u);
@@ -41,20 +31,12 @@ static_assert(std::is_aggregate_v<FX_CMYK_STRUCT<float>>);
 
 FXDIB_ResampleOptions::FXDIB_ResampleOptions() = default;
 
-bool FXDIB_ResampleOptions::HasAnyOptions() const {
-  return bInterpolateBilinear || bHalftone || bNoSmoothing || bLossy;
-}
-
 FX_BGRA_STRUCT<uint8_t> ArgbToBGRAStruct(FX_ARGB argb) {
   return {FXARGB_B(argb), FXARGB_G(argb), FXARGB_R(argb), FXARGB_A(argb)};
 }
 
 FX_BGR_STRUCT<uint8_t> ArgbToBGRStruct(FX_ARGB argb) {
   return {FXARGB_B(argb), FXARGB_G(argb), FXARGB_R(argb)};
-}
-
-std::pair<uint8_t, FX_COLORREF> ArgbToAlphaAndColorRef(FX_ARGB argb) {
-  return {FXARGB_A(argb), ArgbToColorRef(argb)};
 }
 
 FX_COLORREF ArgbToColorRef(FX_ARGB argb) {

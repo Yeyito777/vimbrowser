@@ -95,10 +95,6 @@ struct VideoTransformation {
 [Native]
 enum WaitingReason;
 
-// See media/base/container_names.h for descriptions.
-[Native]
-enum MediaContainerName;
-
 // See media/base/media_status.h for description.
 [Native]
 enum MediaStatusState;
@@ -266,14 +262,6 @@ struct DecoderBufferSideData {
   // VP9 specific information.
   array<uint32> spatial_layers;
   array<uint8> alpha_data;
-
-  // Secure buffer handle corresponding to the decrypted contents of the
-  // associated DecoderBuffer. A non-zero value indicates this was set.
-  //
-  // Required by some hardware content protection mechanisms to ensure the
-  // decrypted buffer never leaves secure memory. When set, this DecoderBuffer
-  // generally carries the partially (headers in the clear) encrypted payload;
-  uint64 secure_handle;
 
   // These fields indicate the amount of data to discard after decoding.
   mojo_base.mojom.TimeDelta front_discard;
@@ -536,8 +524,6 @@ struct PredictionFeatures {
     double frames_per_sec = 0;
     // Name of the key system used for EME playbacks.
     string key_system;
-    // Indicates when CDM will use HW secure decoding for EME playbacks.
-    bool use_hw_secure_codecs = false;
 };
 
 // Target values for MediaCapabilities predictions.

@@ -134,10 +134,9 @@ bool TemporalScalabilityIdExtractor::ParseVP9(base::span<const uint8_t> chunk,
                                               int tid_by_svc_spec,
                                               BitstreamMetadata& md) {
   Vp9FrameHeader header;
-  gfx::Size coded_size;
-  vp9_->SetStream(chunk.data(), chunk.size(), nullptr);
+  vp9_->SetStream(chunk.data(), chunk.size());
 
-  if (vp9_->ParseNextFrame(&header, &coded_size, nullptr) != Vp9Parser::kOk) {
+  if (vp9_->ParseNextFrame(&header) != Vp9Parser::kOk) {
     return false;
   }
   // VP9 bitstream spec doesn't provide the temporal information, we can

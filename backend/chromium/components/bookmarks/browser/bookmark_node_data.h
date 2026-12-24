@@ -95,8 +95,6 @@ struct BookmarkNodeData {
     void WriteToLegacyPickle(base::Pickle* pickle) const;
     bool ReadFromLegacyPickle(base::PickleIterator* iterator);
 
-    // Serializes this Element to a pickle.
-    base::Pickle ToPickle() const;
     // Deserializes this Element from an iterator. Returns true if the
     // operation succeeds.
     bool FromPickle(base::PickleIterator iterator);

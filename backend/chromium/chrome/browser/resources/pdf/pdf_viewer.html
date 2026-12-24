@@ -29,15 +29,14 @@
   <div id="sidenav-container" ?closed="${this.sidenavCollapsed_}"
       ?hidden="${!this.toolbarEnabled_}">
     <viewer-pdf-sidenav id="sidenav"
-        .activePage="${this.pageNo_}" .attachments="${this.attachments_}"
+        .activePage="${this.pageNo_}"
         .bookmarks="${this.bookmarks_}"
         .clockwiseRotations="${this.clockwiseRotations_}"
         .docLength="${this.docLength_}"
         .strings="${this.strings}"
         @change-page="${this.onChangePage_}"
         @change-page-and-xy="${this.onChangePageAndXy_}"
-        @navigate="${this.onNavigate_}"
-        @save-attachment="${this.onSaveAttachment_}">
+        @navigate="${this.onNavigate_}">
     </viewer-pdf-sidenav>
   </div>
   <div id="main">

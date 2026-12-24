@@ -87,8 +87,7 @@ void PostStyleUpdateScope::ApplyAnimations() {
   // propagating them through the fragment tree which happens during layout.
   // Otherwise, we run the risk of performing attachments based on obsolete
   // trigger names and scopes.
-  if (RuntimeEnabledFeatures::AnimationTriggerEnabled() &&
-      !document_.View()->NeedsLayout()) {
+  if (!document_.View()->NeedsLayout()) {
     document_.GetDocumentAnimations().UpdateAnimationTriggerAttachments();
   }
 

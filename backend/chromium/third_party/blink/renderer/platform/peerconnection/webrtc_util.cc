@@ -12,7 +12,6 @@
 #include "build/build_config.h"
 #include "media/base/video_codecs.h"
 #include "media/media_buildflags.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/blink/public/common/buildflags.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/network/parsed_content_type.h"
@@ -70,11 +69,7 @@ ConvertToBaseTimeDelta(webrtc::TimeDelta time_delta) {
 std::optional<media::VideoCodecProfile> WebRTCFormatToCodecProfile(
     const webrtc::SdpVideoFormat& sdp) {
   if (sdp.name == "H264") {
-    if (UseH264AcceleratedEncoderForWebRTC()) {
-      return media::VideoCodecProfile::H264PROFILE_MIN;
-    } else {
-      return std::nullopt;
-    }
+    return media::VideoCodecProfile::H264PROFILE_MIN;
   } else if (sdp.name == "VP8") {
     return media::VideoCodecProfile::VP8PROFILE_MIN;
   } else if (sdp.name == "VP9") {
@@ -122,13 +117,6 @@ IsH264ConstrainedBaselineProfileAvailableForAcceleratedEncoder() {
 #else
   return false;
 #endif
-}
-
-bool PLATFORM_EXPORT UseH264AcceleratedEncoderForWebRTC() {
-  // On non-Android, H264 HW encoder cannot be used unless SW encoder is also
-  // available because of assumptions that SW fallback is always possible. This
-  // check should be removed when SW implementation is always available.
-  return ::features::IsOpenH264SoftwareEncoderEnabledForWebRTC();
 }
 
 }  // namespace blink

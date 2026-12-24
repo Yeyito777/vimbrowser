@@ -22,11 +22,8 @@ class QuicConnectionPeer;
 class QuicPingManagerPeer;
 }  // namespace test
 
-// QuicPingManager manages an alarm that has two modes:
-// 1) keep-alive. When alarm fires, send packet to extend idle timeout to keep
-// connection alive.
-// 2) retransmittable-on-wire. When alarm fires, send packets to detect path
-// degrading (used in IP/port migrations).
+// QuicPingManager manages the keep-alive alarm. When it fires, a packet is sent
+// to extend the idle timeout and keep the connection alive.
 class QUICHE_EXPORT QuicPingManager {
  public:
   // Interface that get notified when |alarm_| fires.
@@ -34,18 +31,14 @@ class QUICHE_EXPORT QuicPingManager {
    public:
     virtual ~Delegate() {}
 
-    // Called when alarm fires in keep-alive mode.
+    // Called when alarm fires.
     virtual void OnKeepAliveTimeout() = 0;
-    // Called when alarm fires in retransmittable-on-wire mode.
-    virtual void OnRetransmittableOnWireTimeout() = 0;
   };
 
-  QuicPingManager(Perspective perspective, Delegate* delegate,
-                  QuicAlarmProxy alarm);
+  QuicPingManager(Delegate* delegate, QuicAlarmProxy alarm);
 
   // Called to set |alarm_|.
-  void SetAlarm(QuicTime now, bool should_keep_alive,
-                bool has_in_flight_packets, QuicTime::Delta pto_delay);
+  void SetAlarm(QuicTime now, bool should_keep_alive);
 
   // Called when |alarm_| fires.
   void OnAlarm();
@@ -58,59 +51,19 @@ class QUICHE_EXPORT QuicPingManager {
     keep_alive_timeout_ = keep_alive_timeout;
   }
 
-  void set_initial_retransmittable_on_wire_timeout(
-      QuicTime::Delta retransmittable_on_wire_timeout) {
-    QUICHE_DCHECK(!alarm_.IsSet());
-    initial_retransmittable_on_wire_timeout_ = retransmittable_on_wire_timeout;
-  }
-
-  void reset_consecutive_retransmittable_on_wire_count() {
-    consecutive_retransmittable_on_wire_count_ = 0;
-  }
-
-  void set_num_ptos_for_retransmittable_on_wire_timeout(
-      uint8_t num_ptos_for_retransmittable_on_wire_timeout) {
-    num_ptos_for_retransmittable_on_wire_timeout_ =
-        num_ptos_for_retransmittable_on_wire_timeout;
-  }
-
  private:
   friend class test::QuicConnectionPeer;
   friend class test::QuicPingManagerPeer;
 
-  // Update |retransmittable_on_wire_deadline_| and |keep_alive_deadline_|.
-  void UpdateDeadlines(QuicTime now, bool should_keep_alive,
-                       bool has_in_flight_packets, QuicTime::Delta pto_delay);
-
-  // Get earliest deadline of |retransmittable_on_wire_deadline_| and
-  // |keep_alive_deadline_|. Returns 0 if both deadlines are not initialized.
-  QuicTime GetEarliestDeadline() const;
-
-  Perspective perspective_;
-
   Delegate* delegate_;  // Not owned.
-
-  // Initial timeout for how long the wire can have no retransmittable packets.
-  QuicTime::Delta initial_retransmittable_on_wire_timeout_ =
-      QuicTime::Delta::Infinite();
-
-  // Indicates how many consecutive retransmittable-on-wire has been armed
-  // (since last reset).
-  int consecutive_retransmittable_on_wire_count_ = 0;
-
-  // Indicates how many retransmittable-on-wire has been armed in total.
-  int retransmittable_on_wire_count_ = 0;
 
   QuicTime::Delta keep_alive_timeout_ =
       QuicTime::Delta::FromSeconds(kPingTimeoutSecs);
-
-  QuicTime retransmittable_on_wire_deadline_ = QuicTime::Zero();
 
   QuicTime keep_alive_deadline_ = QuicTime::Zero();
 
   QuicAlarmProxy alarm_;
 
-  uint8_t num_ptos_for_retransmittable_on_wire_timeout_ = 0;
 };
 
 }  // namespace quic

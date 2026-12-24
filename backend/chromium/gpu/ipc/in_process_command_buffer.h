@@ -57,10 +57,6 @@ class GLContext;
 class GLShareGroup;
 }
 
-namespace gfx {
-struct GpuFenceHandle;
-}
-
 namespace gpu {
 class SharedContextState;
 class GpuProcessShmCount;
@@ -127,10 +123,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT InProcessCommandBuffer
   const GLCapabilities& GetGLCapabilities() const override;
   void SignalQuery(uint32_t query_id, base::OnceClosure callback) override;
   void CancelAllQueries() override;
-  void CreateGpuFence(uint32_t gpu_fence_id, ClientGpuFence source) override;
-  void GetGpuFence(uint32_t gpu_fence_id,
-                   base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)>
-                       callback) override;
   void SetLock(base::Lock*) override;
   void EnsureWorkVisible() override;
   CommandBufferNamespace GetNamespaceID() const override;
@@ -246,12 +238,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT InProcessCommandBuffer
 
   void SetGetBufferOnGpuThread(int32_t shm_id, base::WaitableEvent* completion);
 
-  void CreateGpuFenceOnGpuThread(uint32_t gpu_fence_id,
-                                 gfx::GpuFenceHandle handle);
-  void GetGpuFenceOnGpuThread(
-      uint32_t gpu_fence_id,
-      base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback);
-
   // Sets |active_url_| as the active GPU process URL. Should be called on GPU
   // thread only.
   void UpdateActiveUrl();
@@ -269,7 +255,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT InProcessCommandBuffer
 
   // Members accessed on the gpu thread (possibly with the exception of
   // creation):
-  bool use_virtualized_gl_context_ = false;
   raw_ptr<raster::GrShaderCache> gr_shader_cache_ = nullptr;
   scoped_refptr<base::SingleThreadTaskRunner> origin_task_runner_;
   std::unique_ptr<CommandBufferService> command_buffer_;
@@ -315,7 +300,6 @@ class GL_IN_PROCESS_CONTEXT_EXPORT InProcessCommandBuffer
   // The group of contexts that share namespaces with this context.
   scoped_refptr<gles2::ContextGroup> context_group_;
 
-  scoped_refptr<gl::GLShareGroup> gl_share_group_;
   base::WaitableEvent fence_sync_wait_event_;
 
   scoped_refptr<SharedContextState> context_state_;

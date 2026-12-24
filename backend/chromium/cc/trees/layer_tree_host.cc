@@ -907,8 +907,7 @@ void LayerTreeHost::AddViewTransitionRequest(
   if (auto callback = request->TakeFinishedCallback()) {
     view_transition_callbacks_[request->sequence_id()] = std::move(callback);
   }
-  if (request->maybe_cross_frame_sink() &&
-      features::ShouldAckCOREarlyForViewTransition()) {
+  if (request->maybe_cross_frame_sink()) {
     auto request_token = request->token();
     auto request_type = request->type();
     if (request_type == viz::CompositorFrameTransitionDirective::Type::kSave &&
@@ -1429,13 +1428,6 @@ void LayerTreeHost::StartPageScaleAnimation(const gfx::Point& target_offset,
 
 bool LayerTreeHost::HasPendingPageScaleAnimation() const {
   return !!pending_commit_state()->pending_page_scale_animation.get();
-}
-
-void LayerTreeHost::SetRecordingScaleFactor(float recording_scale_factor) {
-  DCHECK(IsMainThread());
-  if (recording_scale_factor_ == recording_scale_factor)
-    return;
-  recording_scale_factor_ = recording_scale_factor;
 }
 
 void LayerTreeHost::SetDisplayColorSpaces(

@@ -15,7 +15,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
-#include "gpu/config/gpu_finch_features.h"
 #include "gpu/ipc/client/client_shared_image_interface.h"
 #include "gpu/ipc/common/command_buffer_id.h"
 #include "gpu/ipc/common/command_buffer_trace_utils.h"
@@ -42,42 +41,22 @@ GpuChannelHost::GpuChannelHost(
       channel_id_(channel_id),
       gpu_info_(gpu_info),
       gpu_feature_info_(gpu_feature_info),
-      listener_(nullptr, base::OnTaskRunnerDeleter(io_thread_)),
+      listener_(new Listener(), base::OnTaskRunnerDeleter(io_thread_)),
       connection_tracker_(base::MakeRefCounted<ConnectionTracker>()),
       shared_image_interface_(
           this,
           static_cast<int32_t>(GpuChannelReservedRoutes::kSharedImageInterface),
-          shared_image_capabilities),
-      sync_point_graph_validation_enabled_(
-          features::IsSyncPointGraphValidationEnabled()) {
-  if (features::IsLegacyIpcDisabled()) {
-    gpu_channel_.emplace<SharedRemote>(
-        mojo::PendingRemote<mojom::GpuChannel>(std::move(handle), 0),
-        io_thread_);
-  } else {
-    listener_ = std::unique_ptr<Listener, base::OnTaskRunnerDeleter>(
-        new Listener(), base::OnTaskRunnerDeleter(io_thread_));
-    mojo::PendingAssociatedRemote<mojom::GpuChannel> channel;
-    listener_->Initialize(std::move(handle),
-                          channel.InitWithNewEndpointAndPassReceiver(),
-                          io_thread_);
-    gpu_channel_.emplace<SharedAssociatedRemote>(
-        mojo::SharedAssociatedRemote<mojom::GpuChannel>(std::move(channel),
-                                                        io_thread_));
-  }
-
-  std::visit(
-      [&](auto& gpu_channel_remote) {
-        // Test callers may pass an invalid handle, leaving `gpu_channel_remote`
-        // unbound.
-        if (gpu_channel_remote) {
-          gpu_channel_remote.set_disconnect_handler(
-              base::BindOnce(&ConnectionTracker::OnDisconnectedFromGpuProcess,
-                             connection_tracker_),
-              io_thread_);
-        }
-      },
-      gpu_channel_);
+          shared_image_capabilities) {
+  mojo::PendingAssociatedRemote<mojom::GpuChannel> channel;
+  listener_->Initialize(std::move(handle),
+                        channel.InitWithNewEndpointAndPassReceiver(),
+                        io_thread_);
+  gpu_channel_ = mojo::SharedAssociatedRemote<mojom::GpuChannel>(
+      std::move(channel), io_thread_);
+  gpu_channel_.set_disconnect_handler(
+      base::BindOnce(&ConnectionTracker::OnDisconnectedFromGpuProcess,
+                     connection_tracker_),
+      io_thread_);
 
   next_image_id_.GetNext();
   for (int32_t i = 0;
@@ -86,9 +65,7 @@ GpuChannelHost::GpuChannelHost(
 }
 
 mojom::GpuChannel& GpuChannelHost::GetGpuChannel() {
-  return *std::visit(
-      [](auto& gpu_channel_remote) { return gpu_channel_remote.get(); },
-      gpu_channel_);
+  return *gpu_channel_.get();
 }
 
 uint32_t GpuChannelHost::OrderingBarrier(
@@ -198,28 +175,19 @@ void GpuChannelHost::VerifyFlush(uint32_t deferred_message_id) {
     cached_flushed_deferred_message_id = flushed_deferred_message_id_;
   }
 
-  if (sync_point_graph_validation_enabled_) {
-    // No need to do synchronous flush when graph validation of sync points is
-    // enabled.
-    return;
-  }
-
   bool ipc_needed = false;
-  const bool skip_flush_if_possible =
-      base::FeatureList::IsEnabled(features::kConditionallySkipGpuChannelFlush);
 
   // A few different scenarios can happen here.
   //
-  // 1) There is no attempt to skip the flush.
-  // 2) A sync call is issued to establish the shared memory communication.
+  // 1) A sync call is issued to establish the shared memory communication.
   //    This in itself syncs so no further IPCs are needed to flush.
-  // 3) The communication is already established and confirms the need for an
+  // 2) The communication is already established and confirms the need for an
   //    IPC.
-  // 4) The communication is already established and confirms no need for
+  // 3) The communication is already established and confirms no need for
   //    an IPC. In that case the default value of `ipc_needed` which is false
   //    is used.
   //
-  if (skip_flush_if_possible) {
+  {
     base::AutoLock lock(shared_memory_version_lock_);
 
     // If shared memory communication is not established, do so.
@@ -236,8 +204,6 @@ void GpuChannelHost::VerifyFlush(uint32_t deferred_message_id) {
                  cached_flushed_deferred_message_id)) {
       ipc_needed = true;
     }
-  } else {
-    ipc_needed = true;
   }
 
   // Flush is needed.
@@ -321,19 +287,15 @@ void GpuChannelHost::InternalFlush(uint32_t deferred_message_id) {
 }
 
 void GpuChannelHost::DestroyChannel() {
-  std::visit([](auto& gpu_channel_remote) { gpu_channel_remote.Disconnect(); },
-             gpu_channel_);
+  gpu_channel_.Disconnect();
   connection_tracker_->OnDisconnectedFromGpuProcess();
-  if (!features::IsLegacyIpcDisabled()) {
-    io_thread_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&Listener::Close, base::Unretained(listener_.get())));
-  }
+  io_thread_->PostTask(
+      FROM_HERE,
+      base::BindOnce(&Listener::Close, base::Unretained(listener_.get())));
 }
 
 void GpuChannelHost::ResetChannelRemoteForTesting() {
-  std::visit([](auto& gpu_channel_remote) { gpu_channel_remote.reset(); },
-             gpu_channel_);
+  gpu_channel_.reset();
 }
 
 int32_t GpuChannelHost::ReserveImageId() {

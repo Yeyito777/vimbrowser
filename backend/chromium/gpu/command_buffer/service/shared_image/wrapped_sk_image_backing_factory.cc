@@ -79,7 +79,6 @@ WrappedSkImageBackingFactory::WrappedSkImageBackingFactory(
     : SharedImageBackingFactory(GetSupportedUsage(context_state.get())),
       context_state_(std::move(context_state)),
       use_graphite_(context_state_->graphite_shared_context()),
-      is_drdc_enabled_(context_state_->is_drdc_enabled()),
       graphite_supports_compressed_textures_(
           GraphiteSupportsCompressedTextures(context_state_.get())) {}
 
@@ -171,21 +170,9 @@ bool WrappedSkImageBackingFactory::IsSupported(
     return false;
   }
 
-  // Note that this backing support thread safety only for DawnMetal or Vulkan
-  // mode because DawnMetal is already thread safe and the underlying vulkan
-  // resources like vulkan images can be shared across multiple vulkan queues.
-  // Also note that this backing currently only supports thread safety for DrDc
-  // mode where both gpu main and drdc thread uses/shared a single vulkan queue
-  // to submit work and hence do not need to synchronize the reads/writes using
-  // semaphores. For this backing to support thread safety across multiple
-  // queues, we need to synchronize the reads/writes via semaphores.
+  // This backing does not synchronize accesses from different threads.
   if (thread_safe) {
-    bool is_vulkan = gr_context_type == GrContextType::kVulkan ||
-                     context_state_->IsGraphiteDawnVulkan();
-    bool is_dawn_metal = context_state_->IsGraphiteDawnMetal();
-    if (!is_drdc_enabled_ || (!is_vulkan && !is_dawn_metal)) {
-      return false;
-    }
+    return false;
   }
 
   if (format == viz::SinglePlaneFormat::kALPHA_8) {
@@ -227,15 +214,6 @@ bool WrappedSkImageBackingFactory::IsSupported(
     // Check that skia-ganesh can create the required backend textures.
     for (int plane = 0; plane < format.NumberOfPlanes(); ++plane) {
       SkColorType color_type = viz::ToClosestSkColorType(format, plane);
-      // For ALPHA8 skia will pick format depending on context version and
-      // extensions available and we'll have to match that format when we record
-      // DDLs. To avoid matching logic here, fallback to other backings (e.g
-      // GLTextureImageBacking) where we control what format was used.
-      if ((color_type == kAlpha_8_SkColorType ||
-           color_type == kR8_unorm_SkColorType) &&
-          context_state_->feature_info()->workarounds().r8_egl_images_broken) {
-        return false;
-      }
       auto backend_format = context_state_->gr_context()->defaultBackendFormat(
           color_type, GrRenderable::kYes);
       if (!backend_format.isValid()) {

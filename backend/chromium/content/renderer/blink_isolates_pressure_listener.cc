@@ -35,10 +35,7 @@ void BlinkIsolatesPressureListener::OnMemoryPressure(
   }
 #endif  // !BUILDFLAG(ALLOW_CRITICAL_MEMORY_PRESSURE_HANDLING_IN_FOREGROUND)
 
-  if (base::FeatureList::IsEnabled(
-          features::kForwardMemoryPressureToBlinkIsolates)) {
-    blink::MemoryPressureNotificationToAllIsolates(v8_memory_pressure_level);
-  }
+  blink::MemoryPressureNotificationToAllIsolates(v8_memory_pressure_level);
 }
 
 void BlinkIsolatesPressureListener::OnRendererVisible() {

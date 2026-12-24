@@ -2,9 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("../pdfium.gni")
-import("../testing/test.gni")
-
 source_set("fpdfsdk") {
   sources = [
     "cpdfsdk_annot.cpp",
@@ -17,8 +14,6 @@ source_set("fpdfsdk") {
     "cpdfsdk_appstream.h",
     "cpdfsdk_baannot.cpp",
     "cpdfsdk_baannot.h",
-    "cpdfsdk_customaccess.cpp",
-    "cpdfsdk_customaccess.h",
     "cpdfsdk_filewriteadapter.cpp",
     "cpdfsdk_filewriteadapter.h",
     "cpdfsdk_formfillenvironment.cpp",
@@ -36,7 +31,6 @@ source_set("fpdfsdk") {
     "cpdfsdk_widget.cpp",
     "cpdfsdk_widget.h",
     "fpdf_annot.cpp",
-    "fpdf_attachment.cpp",
     "fpdf_catalog.cpp",
     "fpdf_dataavail.cpp",
     "fpdf_doc.cpp",
@@ -82,14 +76,4 @@ source_set("fpdfsdk") {
     "formfiller",
   ]
   visibility = [ "../*" ]
-
-  if (pdf_enable_xfa) {
-    deps += [
-      "../xfa/fgas/font",
-      "../xfa/fxfa",
-      "../xfa/fxfa/parser",
-      "fpdfxfa",
-    ]
-    allow_circular_includes_from += [ "fpdfxfa" ]
-  }
 }

@@ -228,8 +228,6 @@ class UkmRecorder;
 
 namespace features {
 
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kDoNotEvictOnAXLocationChange);
-
 }  // namespace features
 
 namespace content {
@@ -342,8 +340,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::ReportBadMessageCallback* process_mismatch_callback = nullptr);
 
   static RenderFrameHostImpl* FromAXTreeID(ui::AXTreeID ax_tree_id);
-  static RenderFrameHostImpl* FromOverlayRoutingToken(
-      const base::UnguessableToken& token);
 
   // Clears the all prefetched cached signed exchanges.
   static void ClearAllPrefetchedSignedExchangeCache();
@@ -1401,11 +1397,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     on_process_before_unload_completed_for_testing_ = std::move(callback);
   }
 
-  // Indicates that this process wants the |untrusted_stack_trace| parameter of
-  // FrameHost.DidAddMessageToConsole() to be filled in as much as possible for
-  // log_level == kError messages.
-  void SetWantErrorMessageStackTrace();
-
   // Listens to the change events of the cookies associated with the domain of
   // the specified URL during initialization. It also contains the information
   // of whether any cookie/HTTPOnly cookie had been changed before, which can be
@@ -1585,19 +1576,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void SetVisibilityForChildViews(bool visible);
 
   const blink::LocalFrameToken& GetTopFrameToken();
-
-  // Returns an unguessable token for this RFHI.  This provides a temporary way
-  // to identify a RenderFrameHost that's compatible with IPC.  Else, one needs
-  // to send pid + RoutingID, but one cannot send pid.  One can get it from the
-  // channel, but this makes it much harder to get wrong.
-  // Once media switches to mojo, we should be able to remove this in favor of
-  // sending a mojo overlay factory. Note that this value should only be shared
-  // with the renderer process that hosts the frame and other utility processes;
-  // it should specifically *not* be shared with any renderer processes that
-  // do not host the frame.
-  const base::UnguessableToken& GetOverlayRoutingToken() const {
-    return frame_token_.value();
-  }
 
   // Binds the receiver end of the BrowserInterfaceBroker interface through
   // which services provided by this RenderFrameHost are exposed to the
@@ -3154,8 +3132,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
       mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
           initiator_navigation_state_keep_alive_handle,
-      mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-          renderer_cancellation_listener,
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
           deferred_commit_resume_listener) override;

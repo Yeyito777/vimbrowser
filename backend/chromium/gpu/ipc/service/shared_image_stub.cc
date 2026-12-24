@@ -30,7 +30,6 @@
 #include "ui/gfx/native_pixmap_handle.h"
 #include "ui/gl/gl_context.h"
 
-
 namespace {
 
 constexpr char kSICreationFailureError[] =
@@ -45,9 +44,7 @@ SharedImageStub::SharedImageStub(GpuChannel* channel, int32_t route_id)
           CommandBufferIdFromChannelAndRoute(channel->client_id(), route_id)),
       sequence_(channel->scheduler()->CreateSequence(
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-          base::FeatureList::IsEnabled(features::kSharedImageStubHighPriority)
-              ? SchedulingPriority::kHigh
-              : SchedulingPriority::kLow,
+          SchedulingPriority::kLow,
 #else
           SchedulingPriority::kLow,
 #endif
@@ -402,8 +399,6 @@ void SharedImageStub::OnCopyToGpuMemoryBuffer(const Mailbox& mailbox) {
   }
 }
 
-
-
 void SharedImageStub::OnRegisterSharedImageUploadBuffer(
     base::ReadOnlySharedMemoryRegion shm) {
   TRACE_EVENT0("gpu", "SharedImageStub::OnRegisterSharedImageUploadBuffer");
@@ -430,7 +425,7 @@ bool SharedImageStub::MakeContextCurrent(bool needs_gl) {
 
   // |factory_| never writes to the surface, so pass nullptr to
   // improve performance. https://crbug.com/457431
-  auto* context = context_state_->real_context();
+  auto* context = context_state_->context();
   if (context->IsCurrent(nullptr))
     return !context_state_->CheckResetStatus(needs_gl);
   return context_state_->MakeCurrent(/*surface=*/nullptr, needs_gl);

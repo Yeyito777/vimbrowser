@@ -22,7 +22,7 @@ namespace content {
 // A directory name that is created below the http cache path and passed to the
 // network context when creating a network context with cache enabled.
 // This must be a directory below the main cache path so operations such as
-// resetting the cache via HttpCacheParams.reset_cache can function correctly
+// resetting the cache can function correctly
 // as they rely on having access to the parent directory of the cache.
 inline constexpr base::FilePath::CharType kCacheDataDirectoryName[] =
     FILE_PATH_LITERAL("Cache_Data");

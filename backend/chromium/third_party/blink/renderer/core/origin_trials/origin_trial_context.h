@@ -251,14 +251,6 @@ class CORE_EXPORT OriginTrialContext final
   bool IsSecureContext();
   OriginInfo GetCurrentOriginInfo();
 
-  // Send the token to the browser process to update persistent origin trial
-  // tokens. Will check if |parsed_token| is persistable before sending to the
-  // browser, and |parsed_token| should be the parsed version of |raw_token|.
-  void SendTokenToBrowser(const OriginInfo& origin_info,
-                          const TrialToken& parsed_token,
-                          const String& raw_token,
-                          const Vector<OriginInfo>* script_origin_info);
-
   HashSet<mojom::blink::OriginTrialFeature> enabled_features_;
   HashSet<mojom::blink::OriginTrialFeature> installed_features_;
   HashSet<mojom::blink::OriginTrialFeature> navigation_activated_features_;

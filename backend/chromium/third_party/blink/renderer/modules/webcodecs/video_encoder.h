@@ -10,6 +10,7 @@
 
 #include "base/containers/flat_map.h"
 #include "base/time/time.h"
+#include "build/build_config.h"
 #include "media/base/video_codecs.h"
 #include "media/base/video_color_space.h"
 #include "media/base/video_decoder_config.h"
@@ -145,12 +146,14 @@ class MODULES_EXPORT VideoEncoder : public EncoderBase<VideoEncoderTraits> {
       Request* request,
       media::GpuVideoAcceleratorFactories* gpu_factories);
   void ContinueConfigureAfterFlush(Request* request);
+#if BUILDFLAG(IS_MAC)
   media::EncoderStatus::Or<std::unique_ptr<media::VideoEncoder>>
   CreateAcceleratedVideoEncoder(
       media::VideoCodecProfile profile,
       const media::VideoEncoder::Options& options,
       media::GpuVideoAcceleratorFactories* gpu_factories,
       HardwarePreference hw_pref);
+#endif  // BUILDFLAG(IS_MAC)
   bool CanReconfigure(ParsedConfig& original_config,
                       ParsedConfig& new_config) override;
 

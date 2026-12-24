@@ -62,9 +62,6 @@
 #include "net/url_request/url_request_context.h"
 #include "url/scheme_host_port.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "net/base/winsock_init.h"
-#endif
 
 namespace net {
 
@@ -693,16 +690,6 @@ MockHostResolverBase::CreateDohProbeRequest() {
 
 HostCache* MockHostResolverBase::GetHostCache() {
   return cache_.get();
-}
-
-std::unique_ptr<CanaryDomainService>
-MockHostResolverBase::CreateCanaryDomainService() {
-  if (!resolve_context_) {
-    return nullptr;
-  }
-
-  return std::make_unique<CanaryDomainService>(resolve_context_->AsSafeRef(),
-                                               weak_ptr_factory_.GetSafeRef());
 }
 
 int MockHostResolverBase::LoadIntoCache(

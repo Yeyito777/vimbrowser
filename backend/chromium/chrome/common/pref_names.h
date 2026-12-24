@@ -18,7 +18,6 @@
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 
 namespace prefs {
 
@@ -69,15 +68,6 @@ inline constexpr char kHttpsFirstModeIncognito[] =
 inline constexpr char kHttpsOnlyModeAutoEnabled[] =
     "https_only_mode_auto_enabled";
 
-// A dictionary containing information about HTTPS Upgrade failures in the
-// recent days. Failure entries are stored in a list with a timestamp. Old
-// entries are evicted from the list and new entries are added when a new HTTPS
-// Upgrade fallback happens.
-inline constexpr char kHttpsUpgradeFallbacks[] = "https_upgrade_fallbacks";
-
-// A dictionary containing information about HTTPS Upgrade related navigations.
-inline constexpr char kHttpsUpgradeNavigations[] = "https_upgrade_navigations";
-
 // A boolean specifying whether Related Website Sets are used. Set by the
 // RelatedWebsiteSetsEnabled policy.
 inline constexpr char kPrivacySandboxRelatedWebsiteSetsEnabled[] =
@@ -113,11 +103,6 @@ inline constexpr char kURLsToRestoreOnStartup[] = "session.startup_urls";
 
 // Boolean that is true when user feedback to Google is allowed.
 inline constexpr char kUserFeedbackAllowed[] = "feedback_allowed";
-
-#if BUILDFLAG(ENABLE_RLZ)
-// Integer. RLZ ping delay in seconds.
-inline constexpr char kRlzPingDelaySeconds[] = "rlz_ping_delay";
-#endif  // BUILDFLAG(ENABLE_RLZ)
 
 
 // The default character encoding to assume for a web page in the
@@ -608,11 +593,6 @@ inline constexpr char kDataUrlInSvgUseEnabled[] =
 // Boolean indicating whether Blob URL should be partitioned.
 inline constexpr char kPartitionedBlobUrlUsage[] =
     "profile.content_settings.partitioned_blob_url_usage";
-
-// Boolean value indicating if the Reduce Accept-Language feature should be
-// enabled. Defaults to network::features::kReduceAcceptLanguage field trial.
-inline constexpr char kReduceAcceptLanguageEnabled[] =
-    "profile.reduce_accept_language_enabled";
 
 // Boolean indicating if JS dialogs triggered from a different origin iframe
 // should be blocked. Has no effect if
@@ -1309,12 +1289,6 @@ inline constexpr char kDnsOverHttpsMode[] = "dns_over_https.mode";
 // insecure resolvers.
 inline constexpr char kDnsOverHttpsTemplates[] = "dns_over_https.templates";
 
-// Boolean that specifies whether Secure DNS in automatic mode should prefer to
-// fallback to DoH with Google DNS instead of using insecure DNS.
-inline constexpr char kDnsOverHttpsAutomaticModeFallbackToDoh[] =
-    "dns_over_https.automatic_mode_fallback_to_doh";
-
-
 // Boolean that specifies whether additional DNS query types (e.g. HTTPS) may be
 // queried alongside the traditional A and AAAA queries.
 inline constexpr char kAdditionalDnsQueryTypesEnabled[] =
@@ -1729,7 +1703,7 @@ inline constexpr char kCaretBrowsingEnabled[] =
 inline constexpr char kFetchKeepaliveDurationOnShutdown[] =
     "fetch_keepalive_duration_on_shutdown";
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
+#if BUILDFLAG(IS_CHROMEOS)
 // Boolean pref to control whether to enable annotation mode in the PDF viewer
 // or not.
 inline constexpr char kPdfAnnotationsEnabled[] = "pdf.enable_annotations";

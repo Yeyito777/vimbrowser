@@ -25,7 +25,6 @@
 #include "base/mac/mac_util.h"
 #endif
 
-
 #ifndef EGL_ANGLE_create_context_passthrough_shaders
 #define EGL_ANGLE_create_context_passthrough_shaders 1
 #define EGL_CONTEXT_PASSTHROUGH_SHADERS_ANGLE 0x3463
@@ -148,8 +147,7 @@ bool GLContextEGL::InitializeImpl(GLSurface* compatible_surface,
 
   if (attribs.webgl_compatibility_context && is_swangle &&
       IsARMSwiftShaderPlatform() &&
-      !features::IsSwiftShaderAllowedByCommandLine(
-          base::CommandLine::ForCurrentProcess())) {
+      !features::IsSwiftShaderAllowed(base::CommandLine::ForCurrentProcess())) {
     // crbug.com/1378476: LLVM 10 is used as the JIT compiler for SwiftShader,
     // which doesn't fully support ARM. Disable Swiftshader on ARM CPUs for
     // WebGL until LLVM is upgraded.
@@ -283,13 +281,6 @@ bool GLContextEGL::InitializeImpl(GLSurface* compatible_surface,
         break;
       default:
         NOTREACHED();
-    }
-  }
-
-  if (gl_display_->ext->b_EGL_ANGLE_external_context_and_surface) {
-    if (attribs.angle_create_from_external_context) {
-      context_attributes.push_back(EGL_EXTERNAL_CONTEXT_ANGLE);
-      context_attributes.push_back(EGL_TRUE);
     }
   }
 
@@ -490,7 +481,7 @@ bool GLContextEGL::IsCurrent(GLSurface* surface) {
   // If our context is current then our notion of which GLContext is
   // current must be correct. On the other hand, third-party code
   // using OpenGL might change the current context.
-  DCHECK(!native_context_is_current || (GetRealCurrent() == this));
+  DCHECK(!native_context_is_current || (GetCurrent() == this));
 
   if (!native_context_is_current)
     return false;

@@ -275,11 +275,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
     load_flags |= net::LOAD_CAN_USE_RESTRICTED_PREFETCH_FOR_MAIN_FRAME;
   }
 
-  if (URLLoaderFactoryParamsHelper::IsMainFrameOriginRecentlyAccessed(
-          request_info.isolation_info)) {
-    load_flags |= net::LOAD_IS_MAIN_FRAME_ORIGIN_RECENTLY_ACCESSED;
-  }
-
   // Sync loads should have maximum priority and should be the only
   // requests that have the ignore limits flag set.
   DCHECK(!(load_flags & net::LOAD_IGNORE_LIMITS));
@@ -315,25 +310,9 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
   new_request->skip_service_worker =
       request_info.begin_params->skip_service_worker;
 
-  // TODO(crbug.com/382291442): Remove feature guarding once launched.
-  if (base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest) &&
-      frame_tree_node && frame_tree_node->current_frame_host() &&
-      frame_tree_node->current_frame_host()->GetPermissionsPolicy()) {
-    new_request->permissions_policy =
-        *frame_tree_node->current_frame_host()->GetPermissionsPolicy();
-  }
-
   base::UmaHistogramBoolean(
       "Navigation.URLLoader.HasClientHintsControllerDelegate",
       client_hints_controller_delegate != nullptr);
-  if (base::FeatureList::IsEnabled(
-          network::features::kOffloadAcceptCHFrameCheck) &&
-      client_hints_controller_delegate) {
-    new_request->trusted_params->enabled_client_hints = GetEnabledClientHints(
-        url::Origin::Create(new_request->url), frame_tree_node,
-        client_hints_controller_delegate);
-  }
 
   return new_request;
 }
@@ -366,57 +345,6 @@ void LogQueueTimeHistogram(std::string_view name,
 
 void LogAcceptCHFrameStatus(AcceptCHFrameRestart status) {
   base::UmaHistogramEnumeration("ClientHints.AcceptCHFrame", status);
-}
-
-void RecordEnabledClientHintsMismatchHistograms(
-    const network::ResourceRequest::TrustedParams::EnabledClientHints&
-        old_hints,
-    const network::ResourceRequest::TrustedParams::EnabledClientHints&
-        new_hints) {
-  constexpr std::string_view kEnabledClientHintsMatch =
-      "Navigation.URLLoader.OnAcceptCHFrameReceived.EnabledClientHintsMatch";
-
-  const bool enabled_client_hints_match = (new_hints == old_hints);
-  base::UmaHistogramBoolean(kEnabledClientHintsMatch,
-                            enabled_client_hints_match);
-
-  if (enabled_client_hints_match) {
-    return;
-  }
-
-  base::UmaHistogramBoolean(base::StrCat({kEnabledClientHintsMatch, ".Origin"}),
-                            new_hints.origin == old_hints.origin);
-  base::UmaHistogramBoolean(
-      base::StrCat({kEnabledClientHintsMatch, ".IsOutermostMainFrame"}),
-      new_hints.is_outermost_main_frame == old_hints.is_outermost_main_frame);
-
-  // See services/network/public/mojom/web_client_hints_types.mojom for the
-  // full list of client hints. As of 2025-08-19, there are 23 non-deprecated
-  // entries.
-  std::vector<network::mojom::WebClientHintsType> old_hints_vector =
-      old_hints.hints;
-  std::vector<network::mojom::WebClientHintsType> new_hints_vector =
-      new_hints.hints;
-  std::sort(old_hints_vector.begin(), old_hints_vector.end());
-  std::sort(new_hints_vector.begin(), new_hints_vector.end());
-
-  const bool are_equal = (old_hints_vector == new_hints_vector);
-  base::UmaHistogramBoolean(base::StrCat({kEnabledClientHintsMatch, ".Hints"}),
-                            are_equal);
-
-  if (are_equal) {
-    return;
-  }
-
-  std::vector<network::mojom::WebClientHintsType> diff;
-  std::set_symmetric_difference(
-      old_hints_vector.begin(), old_hints_vector.end(),
-      new_hints_vector.begin(), new_hints_vector.end(),
-      std::back_inserter(diff));
-  for (const auto& hint : diff) {
-    base::UmaHistogramEnumeration(
-        "Navigation.URLLoader.OnAcceptCHFrameReceived.HintsMismatch", hint);
-  }
 }
 
 bool IsSameOriginRedirect(const std::vector<GURL>& url_chain) {
@@ -513,8 +441,6 @@ void CheckParsedHeadersEquals(const network::mojom::ParsedHeadersPtr& lhs,
   CHECK(mojo::Equals(adjusted_lhs->reporting_endpoints,
                      rhs->reporting_endpoints));
   CHECK(mojo::Equals(adjusted_lhs->cookie_indices, rhs->cookie_indices));
-  CHECK(mojo::Equals(adjusted_lhs->avail_language, rhs->avail_language));
-  CHECK(mojo::Equals(adjusted_lhs->content_language, rhs->content_language));
   CHECK(mojo::Equals(adjusted_lhs->no_vary_search_with_parse_error,
                      rhs->no_vary_search_with_parse_error));
   CHECK(mojo::Equals(adjusted_lhs->allow_cross_origin_event_reporting,
@@ -1523,10 +1449,7 @@ void NavigationURLLoaderImpl::OnReceiveRedirect(
                         resource_request_->is_outermost_main_frame);
   net::Error error = net::OK;
 
-  bool bypass_redirect_checks =
-      base::FeatureList::IsEnabled(features::kBypassRedirectChecksPerRequest)
-          ? head->bypass_redirect_checks
-          : bypass_redirect_checks_;
+  bool bypass_redirect_checks = head->bypass_redirect_checks;
 
   if (!bypass_redirect_checks &&
       !IsSafeRedirectTarget(url_, redirect_info.new_url)) {
@@ -1686,12 +1609,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
       base::ScopedUmaHistogramTimer::ScopedHistogramTiming::kMicrosecondTimes);
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::OnAcceptCHFrameReceived");
   const bool is_off_the_record = browser_context_->IsOffTheRecord();
-  if (!base::FeatureList::IsEnabled(network::features::kAcceptCHFrame)) {
-    std::move(callback).Run(net::OK);
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kNotEnabled, is_off_the_record);
-    return;
-  }
 
   LogAcceptCHFrameStatus(AcceptCHFrameRestart::kFramePresent);
 
@@ -1709,16 +1626,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
         OnAcceptCHFrameReceivedReturnLocation::kNoClientHintDelegate,
         is_off_the_record);
     return;
-  }
-
-  if (resource_request_->trusted_params->enabled_client_hints) {
-    network::ResourceRequest::TrustedParams::EnabledClientHints
-        current_hints_obj = GetEnabledClientHints(origin, frame_tree_node,
-                                                  client_hint_delegate);
-    network::ResourceRequest::TrustedParams::EnabledClientHints& old_hints_obj =
-        *resource_request_->trusted_params->enabled_client_hints;
-    RecordEnabledClientHintsMismatchHistograms(old_hints_obj,
-                                               current_hints_obj);
   }
 
   // Filter out hints that are disabled by features and the like.
@@ -2114,11 +2021,9 @@ NavigationURLLoaderImpl::CreateTerminalNonNetworkLoaderFactory(
       // navigations, but it is incorrect to always use first-party
       // StorageKeys for renderer-initiated navigations when third party
       // storage partitioning is enabled.
-      const std::string storage_domain;
       return CreateFileSystemURLLoaderFactory(
           ChildProcessHost::kInvalidUniqueID,
-          frame_tree_node->frame_tree_node_id(),
-          storage_partition->GetFileSystemContext(), storage_domain,
+          storage_partition->GetFileSystemContext(),
           blink::StorageKey::CreateFirstParty(url::Origin::Create(url)));
     }
 
@@ -2263,33 +2168,9 @@ void NavigationURLLoaderImpl::FollowRedirect(
     resource_request_->request_body.reset();
   }
 
-  const GURL previous_url = resource_request_->url;
   resource_request_->UpdateOnRedirect(redirect_info_);
   resource_request_->navigation_redirect_chain.push_back(
       redirect_info_.new_url);
-
-  if (base::FeatureList::IsEnabled(
-          network::features::kOffloadAcceptCHFrameCheck)) {
-    const url::Origin new_origin = url::Origin::Create(resource_request_->url);
-    const url::Origin old_origin = url::Origin::Create(previous_url);
-    if (!new_origin.IsSameOriginWith(old_origin)) {
-      // For cross-origin redirects, the existing client hints are invalid.
-      // Clear them to avoid sending unintentional hints.
-      resource_request_->trusted_params->enabled_client_hints.reset();
-
-      if (network::features::kAcceptCHOffloadWithRedirect.Get()) {
-        FrameTreeNode* frame_tree_node =
-            FrameTreeNode::GloballyFindByID(frame_tree_node_id_);
-        ClientHintsControllerDelegate* client_hints_controller_delegate =
-            browser_context_->GetClientHintsControllerDelegate();
-        if (client_hints_controller_delegate && frame_tree_node) {
-          resource_request_->trusted_params->enabled_client_hints =
-              GetEnabledClientHints(new_origin, frame_tree_node,
-                                    client_hints_controller_delegate);
-        }
-      }
-    }
-  }
 
   // Need to cache modified headers for `url_loader_` since it doesn't use
   // `resource_request_` during redirect.

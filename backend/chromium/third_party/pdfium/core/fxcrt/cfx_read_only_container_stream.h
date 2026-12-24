@@ -10,12 +10,10 @@
 #include <memory>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fxcrt/bytestring.h"
 #include "core/fxcrt/cfx_read_only_span_stream.h"
 #include "core/fxcrt/data_vector.h"
 #include "core/fxcrt/fixed_size_data_vector.h"
-#include "core/fxcrt/mapped_data_bytes.h"
 #include "core/fxcrt/retain_ptr.h"
 #include "core/fxcrt/span.h"
 
@@ -69,13 +67,5 @@ using CFX_ReadOnlyFixedSizeDataVectorStream =
     CFX_ReadOnlyContainerStream<FixedSizeDataVector<uint8_t>>;
 
 using CFX_ReadOnlyByteStringStream = CFX_ReadOnlyContainerStream<ByteString>;
-
-#if BUILDFLAG(IS_POSIX)
-extern template class CFX_ReadOnlyContainerStream<
-    std::unique_ptr<MappedDataBytes>>;
-
-using CFX_ReadOnlyMappedDataBytesStream =
-    CFX_ReadOnlyContainerStream<std::unique_ptr<MappedDataBytes>>;
-#endif  // BUILDFLAG(IS_POSIX)
 
 #endif  // CORE_FXCRT_CFX_READ_ONLY_CONTAINER_STREAM_H_

@@ -39,9 +39,6 @@
 #if BUILDFLAG(USE_VAAPI)
 #include <drm_fourcc.h>
 #include "media/gpu/vaapi/vaapi_video_decoder.h"
-#elif BUILDFLAG(USE_V4L2_CODEC)
-#include "media/gpu/v4l2/v4l2_stateful_video_decoder.h"
-#include "media/gpu/v4l2/v4l2_video_decoder.h"
 #else
 #error Either VA-API or V4L2 must be used for decode acceleration on Chrome OS.
 #endif
@@ -75,34 +72,19 @@ std::optional<Fourcc> PickRenderableFourcc(
 // Estimates the number of buffers needed in the output frame pool to fill the
 // Renderer pipeline (this pool may provide buffers to the VideoDecoder
 // directly or to the ImageProcessor, when this is instantiated).
-size_t EstimateRequiredRendererPipelineBuffers(bool low_delay,
-                                               bool use_protected) {
+size_t EstimateRequiredRendererPipelineBuffers(bool low_delay) {
   // kMaxVideoFrames is meant to be the number of VideoFrames needed to populate
   // the whole Renderer playback pipeline when there's no smoothing playback
   // queue, i.e. in low latency scenarios such as WebRTC etc. For non-low
   // latency scenarios, a large smoothing playback is used in the Renderer
   // process. Heuristically, the extra depth needed is in the range of 15 or
   // so, so we need to add a few extra buffers.
-  // For V4L2 secure playback, we need to limit the pipeline depth or we will
-  // run out of memory. We are going further than we are with the test because
-  // the memory consequences of using more are too great and so far have yielded
-  // no problems in testing.
   constexpr size_t kExpectedNonLatencyPipelineDepth = 16;
-#if BUILDFLAG(USE_V4L2_CODEC)
-  constexpr size_t kExpectedNonLatencyPipelineDepthSecure = 6;
-#endif
   static_assert(kExpectedNonLatencyPipelineDepth > limits::kMaxVideoFrames,
                 "kMaxVideoFrames is expected to be relatively small");
-  constexpr size_t kReducedNonLatencyPipelineDepth = 8;
 
   if (low_delay) {
     return limits::kMaxVideoFrames + 1;
-#if BUILDFLAG(USE_V4L2_CODEC)
-  } else if (use_protected) {
-    return kExpectedNonLatencyPipelineDepthSecure;
-#endif
-  } else if (base::FeatureList::IsEnabled(kReduceHardwareVideoDecoderBuffers)) {
-    return kReducedNonLatencyPipelineDepth;
   } else {
     return kExpectedNonLatencyPipelineDepth;
   }
@@ -120,15 +102,6 @@ scoped_refptr<base::SequencedTaskRunner> CreateDecoderTaskRunner() {
       base::SingleThreadTaskRunnerThreadMode::DEDICATED);
 }
 
-int GetMaxNumDecoderInstances(const gpu::GpuDriverBugWorkarounds& workarounds) {
-  constexpr int kDefaultMaxNumDecoderInstances =
-      std::numeric_limits<int>::max();
-  if (workarounds.max_num_hw_video_decoders_10) {
-    return 10;
-  }
-  return kDefaultMaxNumDecoderInstances;
-}
-
 }  //  namespace
 
 VideoDecoderMixin::VideoDecoderMixin(
@@ -141,15 +114,6 @@ VideoDecoderMixin::VideoDecoderMixin(
 
 VideoDecoderMixin::~VideoDecoderMixin() = default;
 
-bool VideoDecoderMixin::NeedsTranscryption() {
-  return false;
-}
-
-CroStatus VideoDecoderMixin::AttachSecureBuffer(
-    scoped_refptr<DecoderBuffer>& buffer) {
-  return CroStatus::Codes::kOk;
-}
-
 void VideoDecoderMixin::Initialize(const VideoDecoderConfig& config,
                                    bool low_delay,
                                    CdmContext* cdm_context,
@@ -158,8 +122,6 @@ void VideoDecoderMixin::Initialize(const VideoDecoderConfig& config,
                                    const WaitingCB& waiting_cb) {
   NOTREACHED() << "FrameResource version of Initialize is used instead";
 }
-
-void VideoDecoderMixin::ReleaseSecureBuffer(uint64_t secure_handle) {}
 
 size_t VideoDecoderMixin::GetMaxOutputFramePoolSize() const {
   return std::numeric_limits<size_t>::max();
@@ -219,19 +181,12 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::Create(
   CreateDecoderFunctionCB create_decoder_function_cb;
 #if BUILDFLAG(USE_VAAPI)
   create_decoder_function_cb = base::BindOnce(&VaapiVideoDecoder::Create);
-#elif BUILDFLAG(USE_V4L2_CODEC)
-  if (IsV4L2DecoderStateful()) {
-    create_decoder_function_cb =
-        base::BindOnce(&V4L2StatefulVideoDecoder::Create);
-  } else {
-    create_decoder_function_cb = base::BindOnce(&V4L2VideoDecoder::Create);
-  }
 #else
   return nullptr;
 #endif
 
   std::unique_ptr<DecoderReservation> decoder_reservation =
-      DecoderReservation::Take(GetMaxNumDecoderInstances(workarounds));
+      DecoderReservation::Take(std::numeric_limits<int>::max());
   if (!decoder_reservation) {
     return nullptr;
   }
@@ -259,14 +214,12 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForARC(
   CreateDecoderFunctionCB create_decoder_function_cb;
 #if BUILDFLAG(USE_VAAPI)
   create_decoder_function_cb = base::BindOnce(&VaapiVideoDecoder::Create);
-#elif BUILDFLAG(USE_V4L2_CODEC)
-  create_decoder_function_cb = base::BindOnce(&V4L2VideoDecoder::Create);
 #else
   return nullptr;
 #endif
 
   std::unique_ptr<DecoderReservation> decoder_reservation =
-      DecoderReservation::Take(GetMaxNumDecoderInstances(workarounds));
+      DecoderReservation::Take(std::numeric_limits<int>::max());
   if (!decoder_reservation) {
     return nullptr;
   }
@@ -290,13 +243,6 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForTesting(
   CreateDecoderFunctionCB create_decoder_function_cb;
 #if BUILDFLAG(USE_VAAPI)
   create_decoder_function_cb = base::BindOnce(&VaapiVideoDecoder::Create);
-#elif BUILDFLAG(USE_V4L2_CODEC)
-  if (IsV4L2DecoderStateful()) {
-    create_decoder_function_cb =
-        base::BindOnce(&V4L2StatefulVideoDecoder::Create);
-  } else {
-    create_decoder_function_cb = base::BindOnce(&V4L2VideoDecoder::Create);
-  }
 #endif
 
   std::unique_ptr<DecoderReservation> decoder_reservation =
@@ -341,58 +287,9 @@ VideoDecoderPipeline::GetSupportedConfigs(
     case VideoDecoderType::kVaapi:
       configs = VaapiVideoDecoder::GetSupportedConfigs();
       break;
-#elif BUILDFLAG(USE_V4L2_CODEC)
-    case VideoDecoderType::kV4L2:
-      configs = GetSupportedV4L2DecoderConfigs();
-      break;
 #endif
     default:
       configs = std::nullopt;
-  }
-
-  if (!configs)
-    return std::nullopt;
-
-  if (workarounds.disable_accelerated_vp8_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= VP8PROFILE_MIN &&
-             config.profile_max <= VP8PROFILE_MAX;
-    });
-  }
-
-  if (workarounds.disable_accelerated_vp9_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= VP9PROFILE_PROFILE0 &&
-             config.profile_max <= VP9PROFILE_PROFILE0;
-    });
-  }
-
-  if (workarounds.disable_accelerated_vp9_profile2_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= VP9PROFILE_PROFILE2 &&
-             config.profile_max <= VP9PROFILE_PROFILE2;
-    });
-  }
-
-  if (workarounds.disable_accelerated_h264_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= H264PROFILE_MIN &&
-             config.profile_max <= H264PROFILE_MAX;
-    });
-  }
-
-  if (workarounds.disable_accelerated_hevc_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= HEVCPROFILE_MIN &&
-             config.profile_max <= HEVCPROFILE_MAX;
-    });
-  }
-
-  if (workarounds.disable_accelerated_av1_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= AV1PROFILE_MIN &&
-             config.profile_max <= AV1PROFILE_MAX;
-    });
   }
 
   return configs;
@@ -472,8 +369,6 @@ VideoDecoderType VideoDecoderPipeline::GetDecoderType() const {
 
 #if BUILDFLAG(USE_VAAPI)
   return VideoDecoderType::kVaapi;
-#elif BUILDFLAG(USE_V4L2_CODEC)
-  return VideoDecoderType::kV4L2;
 #else
   return VideoDecoderType::kUnknown;
 #endif
@@ -530,19 +425,11 @@ void VideoDecoderPipeline::Initialize(const VideoDecoderConfig& config,
     std::move(init_cb).Run(DecoderStatus::Codes::kUnsupportedConfig);
     return;
   }
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-  if (config.is_encrypted() && !cdm_context) {
-    VLOGF(1) << "Encrypted streams require a CdmContext";
-    std::move(init_cb).Run(DecoderStatus::Codes::kUnsupportedConfig);
-    return;
-  }
-#else   // BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
   if (config.is_encrypted() && !allow_encrypted_content_for_testing_) {
     VLOGF(1) << "Encrypted streams are not supported for this VD";
     std::move(init_cb).Run(DecoderStatus::Codes::kUnsupportedEncryptionMode);
     return;
   }
-#endif  // !BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
 
   // Make sure that the configuration requested is supported by the driver,
   // which must provide such information.
@@ -630,12 +517,7 @@ void VideoDecoderPipeline::InitializeTask(const VideoDecoderConfig& config,
   }
 
   estimated_num_buffers_for_renderer_ =
-      EstimateRequiredRendererPipelineBuffers(low_delay, config.is_encrypted());
-
-#if BUILDFLAG(USE_V4L2_CODEC)
-  decryption_needs_vp9_superframe_splitting_ =
-      config.codec() == VideoCodec::kVP9;
-#endif
+      EstimateRequiredRendererPipelineBuffers(low_delay);
 
 #if BUILDFLAG(USE_VAAPI)
   if (ignore_resolution_changes_to_smaller_for_testing_) {
@@ -672,7 +554,6 @@ void VideoDecoderPipeline::OnInitializeDone(InitCB init_cb,
         << "VideoDecoderPipeline |decoder_| Initialize() successful";
   }
 
-
   client_task_runner_->PostTask(FROM_HERE,
                                 base::BindOnce(std::move(init_cb), status));
 }
@@ -703,7 +584,6 @@ void VideoDecoderPipeline::OnResetDone(base::OnceClosure reset_cb) {
     image_processor_->Reset();
   frame_converter_->AbortPendingFrames();
 
-
   CallFlushCbIfNeeded(/*override_status=*/DecoderStatus::Codes::kAborted);
 
   if (need_frame_pool_rebuild_) {
@@ -713,7 +593,6 @@ void VideoDecoderPipeline::OnResetDone(base::OnceClosure reset_cb) {
     if (auxiliary_frame_pool_)
       auxiliary_frame_pool_->ReleaseAllFrames();
   }
-
 
   client_task_runner_->PostTask(FROM_HERE, std::move(reset_cb));
 }
@@ -871,7 +750,6 @@ void VideoDecoderPipeline::OnError(const std::string& msg) {
     image_processor_->Reset();
   frame_converter_->AbortPendingFrames();
 
-
   CallFlushCbIfNeeded(/*override_status=*/DecoderStatus::Codes::kFailed);
 }
 
@@ -947,7 +825,6 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
     const gfx::Size& decoder_natural_size,
     std::optional<gfx::Size> output_size,
     size_t num_codec_reference_frames,
-    bool use_protected,
     bool need_aux_frame_pool,
     std::optional<DmabufVideoFramePool::CreateFrameCB> allocator) {
   DVLOGF(3);
@@ -981,21 +858,6 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
     }
   }
 
-  // TODO(jkardatzke): Remove this when we have protected content rendering on
-  // ARM working. This is temporary so that video will actually decode on HWDRM
-  // ARM devices during development (even though it won't be visible).
-#if BUILDFLAG(USE_V4L2_CODEC) && BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-  if (use_protected) {
-    for (const auto& candidate : candidates) {
-      if (candidate.fourcc == Fourcc(Fourcc::MM21) ||
-          candidate.fourcc == Fourcc(Fourcc::MT2T)) {
-        LOG(WARNING) << "Forcing MM21/MT2T format for V4L2 protected content";
-        viable_candidate = candidate;
-      }
-    }
-  }
-#endif
-
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_VAAPI)
   // Linux should always use a custom allocator (to allocate buffers using
   // libva) and a PlatformVideoFramePool.
@@ -1005,20 +867,6 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
   // VideoFrame::StorageType of VideoFrame::STORAGE_DMABUFS.
   main_frame_pool_->AsPlatformVideoFramePool()->SetCustomFrameAllocator(
       *allocator, VideoFrame::STORAGE_DMABUFS);
-#elif BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_V4L2_CODEC)
-  // Linux w/ V4L2 should not use a custom allocator
-  // Only tested with video_decode_accelerator_tests
-  // TODO(wenst@) Test with full Chromium Browser
-  CHECK(!allocator.has_value());
-  if (viable_candidate) {
-    // Instead, let V4L2 allocate the buffers if it can decode directly
-    // to the preferred formats. There's no need to allocate frames.
-    // This is not compatible with VdVideoDecodeAccelerator, which
-    // expects GPU buffers in VdVideoDecodeAccelerator::GetPicture()
-    frame_converter_->set_get_original_frame_cb(base::NullCallback());
-    main_frame_pool_.reset();
-    return *viable_candidate;
-  }
 #else
 #error "Unsupported platform"
 #endif
@@ -1041,39 +889,10 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
     VLOGF(1) << "Initializing frame pool with up to " << num_pictures
              << " VideoFrames. No ImageProcessor needed.";
 
-#if BUILDFLAG(USE_V4L2_CODEC)
-    if (use_protected) {
-      // Check to make sure we aren't going to blow our memory budget for V4L2
-      // secure playback. We have 210MB reserved for the frame pool we allocate
-      // here.
-      constexpr size_t kMaxV4L2ProtectedMemory = 210 * 1024 * 1024;
-      // Resolution
-      size_t mem_required =
-          viable_candidate->size.width() * viable_candidate->size.height();
-      // YUV 4:2:0
-      mem_required = mem_required * 3 / 2;
-      if (viable_candidate->fourcc == Fourcc(Fourcc::MT2T)) {
-        // 10-bit
-        mem_required = mem_required * 5 / 4;
-      }
-      // For each picture
-      mem_required *= num_pictures;
-      VLOGF(1) << "V4L2 secure memory requirement is "
-               << (mem_required / (1024 * 1024)) << "MB";
-      if (mem_required > kMaxV4L2ProtectedMemory) {
-        LOG(ERROR) << "Exceeded max memory for secure V4L2: "
-                   << (mem_required / (1024 * 1024)) << "MB of "
-                   << (kMaxV4L2ProtectedMemory / (1024 * 1024)) << "MB";
-        return CroStatus::Codes::kUnableToAllocateSecureBuffer;
-      }
-    }
-#endif  // BUILDFLAG(USE_V4L2_CODEC)
-
     CroStatus::Or<GpuBufferLayout> status_or_layout =
-        main_frame_pool_->Initialize(viable_candidate->fourcc,
-                                     viable_candidate->size,
-                                     decoder_visible_rect, decoder_natural_size,
-                                     num_pictures, use_protected);
+        main_frame_pool_->Initialize(
+            viable_candidate->fourcc, viable_candidate->size,
+            decoder_visible_rect, decoder_natural_size, num_pictures);
     if (!status_or_layout.has_value())
       return std::move(status_or_layout).error();
 
@@ -1082,25 +901,7 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
     // that callers of this method don't need to inspect GetGpuBufferLayout()
     // of this class' GetVideoFramePool().
 
-#if BUILDFLAG(USE_VAAPI) && BUILDFLAG(IS_CHROMEOS)
-    // Linux does not check the modifiers since it does not set any.
-    const GpuBufferLayout layout(std::move(status_or_layout).value());
-    if (layout.modifier() == viable_candidate->modifier) {
-      return *viable_candidate;
-    } else if (layout.modifier() != DRM_FORMAT_MOD_LINEAR) {
-      // In theory, we could accept any |layout|.modifier(). However, the only
-      // known use case for a modifier different than the one native to the
-      // |decoder_| is when Android wishes to get linear decoded data. Thus, to
-      // reduce the number of of moving parts that can fail, we restrict the
-      // modifiers of pool buffers to be either the hardware decoder's native
-      // modifier or DRM_FORMAT_MOD_LINEAR.
-      DVLOGF(2) << "Unsupported modifier, " << std::hex
-                << viable_candidate->modifier << ", passed in";
-      return CroStatus::Codes::kFailedToCreateImageProcessor;
-    }
-#else
     return *viable_candidate;
-#endif  // BUILDFLAG(USE_VAAPI) && BUILDFLAG(IS_CHROMEOS)
   }
 
   // We haven't found a |viable_candidate|, and need to instantiate an
@@ -1186,7 +987,7 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
         auxiliary_frame_pool_->Initialize(
             image_processor->input_config().fourcc,
             image_processor->input_config().size, decoder_visible_rect,
-            decoder_natural_size, num_pictures, use_protected);
+            decoder_natural_size, num_pictures);
     if (!status_or_layout.has_value()) {
       // A PlatformVideoFramePool should never abort initialization.
       DCHECK_NE(status_or_layout.code(), CroStatus::Codes::kResetRequired);
@@ -1206,13 +1007,7 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
   // kMinImageProcessorOutputFramePoolSize.
   // TODO(b/270990622): Add VD renderer buffer count parameter and plumb it back
   // to clients
-#if BUILDFLAG(USE_V4L2_CODEC)
-  const size_t kMinImageProcessorOutputFramePoolSize = 10;
-  num_buffers = std::max<size_t>(estimated_num_buffers_for_renderer_,
-                                 kMinImageProcessorOutputFramePoolSize);
-#else
   num_buffers = estimated_num_buffers_for_renderer_;
-#endif
 
   // TODO(b/203240043): Verify that if we're using the image processor for tiled
   // to linear transformation, that the created frame pool is of linear format.
@@ -1222,7 +1017,7 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
            << num_buffers << " VideoFrames";
   auto status_or_image_processor = ImageProcessorWithPool::Create(
       std::move(image_processor), main_frame_pool_.get(), num_buffers,
-      use_protected, decoder_task_runner_);
+      decoder_task_runner_);
   if (!status_or_image_processor.has_value()) {
     DVLOGF(2) << "Unable to create ImageProcessorWithPool.";
     return std::move(status_or_image_processor).error();
@@ -1239,6 +1034,5 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
   return PixelLayoutCandidate{fourcc, size,
                               gfx::NativePixmapHandle::kNoModifier};
 }
-
 
 }  // namespace media

@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <string>
 
-#include "quiche/quic/core/congestion_control/send_algorithm_interface.h"
-#include "quiche/quic/core/quic_types.h"
 #include "quiche/common/quiche_endian.h"
+#include "quiche/quic/core/congestion_control/tcp_cubic_sender_bytes.h"
+#include "quiche/quic/core/quic_types.h"
 
 namespace quic {
 
@@ -71,23 +71,17 @@ void QuicTraceVisitor::OnPacketSent(
       case WINDOW_UPDATE_FRAME:
       case BLOCKED_FRAME:
       case PING_FRAME:
-      case HANDSHAKE_DONE_FRAME:
-      case ACK_FREQUENCY_FRAME:
         PopulateFrameInfo(frame, event->add_frames());
         break;
 
       case PADDING_FRAME:
-      case MTU_DISCOVERY_FRAME:
-      case STOP_WAITING_FRAME:
       case ACK_FRAME:
-      case IMMEDIATE_ACK_FRAME:
         QUIC_BUG(quic_bug_12732_1)
             << "Frames of type are not retransmittable and are not supposed "
                "to be in retransmittable_frames";
         break;
 
       // New IETF frames, not used in current gQUIC version.
-      case NEW_CONNECTION_ID_FRAME:
       case RETIRE_CONNECTION_ID_FRAME:
       case MAX_STREAMS_FRAME:
       case STREAMS_BLOCKED_FRAME:
@@ -96,26 +90,15 @@ void QuicTraceVisitor::OnPacketSent(
       case STOP_SENDING_FRAME:
       case DATAGRAM_FRAME:
       case CRYPTO_FRAME:
-      case NEW_TOKEN_FRAME:
-      case RESET_STREAM_AT_FRAME:
         break;
 
       // Ignore gQUIC-specific frames.
-      case GOAWAY_FRAME:
-        break;
-
       case NUM_FRAME_TYPES:
         QUIC_BUG(quic_bug_10284_2) << "Unknown frame type encountered";
         break;
     }
   }
 
-  // Output PCC DebugState on packet sent for analysis.
-  if (connection_->sent_packet_manager()
-          .GetSendAlgorithm()
-          ->GetCongestionControlType() == kPCC) {
-    PopulateTransportState(event->mutable_transport_state());
-  }
 }
 
 void QuicTraceVisitor::PopulateFrameInfo(const QuicFrame& frame,
@@ -172,11 +155,6 @@ void QuicTraceVisitor::PopulateFrameInfo(const QuicFrame& frame,
       break;
     }
 
-    case GOAWAY_FRAME:
-      // Do not bother logging this since the frame in question is
-      // gQUIC-specific.
-      break;
-
     case WINDOW_UPDATE_FRAME: {
       bool is_connection = frame.window_update_frame.stream_id == 0;
       frame_record->set_frame_type(is_connection ? quic_trace::MAX_DATA
@@ -205,8 +183,6 @@ void QuicTraceVisitor::PopulateFrameInfo(const QuicFrame& frame,
     }
 
     case PING_FRAME:
-    case MTU_DISCOVERY_FRAME:
-    case HANDSHAKE_DONE_FRAME:
       frame_record->set_frame_type(quic_trace::PING);
       break;
 
@@ -214,12 +190,7 @@ void QuicTraceVisitor::PopulateFrameInfo(const QuicFrame& frame,
       frame_record->set_frame_type(quic_trace::PADDING);
       break;
 
-    case STOP_WAITING_FRAME:
-      // We're going to pretend those do not exist.
-      break;
-
     // New IETF frames, not used in current gQUIC version.
-    case NEW_CONNECTION_ID_FRAME:
     case RETIRE_CONNECTION_ID_FRAME:
     case MAX_STREAMS_FRAME:
     case STREAMS_BLOCKED_FRAME:
@@ -228,10 +199,6 @@ void QuicTraceVisitor::PopulateFrameInfo(const QuicFrame& frame,
     case STOP_SENDING_FRAME:
     case DATAGRAM_FRAME:
     case CRYPTO_FRAME:
-    case NEW_TOKEN_FRAME:
-    case ACK_FREQUENCY_FRAME:
-    case IMMEDIATE_ACK_FRAME:
-    case RESET_STREAM_AT_FRAME:
       break;
 
     case NUM_FRAME_TYPES:
@@ -293,24 +260,6 @@ void QuicTraceVisitor::OnApplicationLimited() {
   event->set_event_type(quic_trace::APPLICATION_LIMITED);
 }
 
-void QuicTraceVisitor::OnAdjustNetworkParameters(QuicBandwidth bandwidth,
-                                                 QuicTime::Delta rtt,
-                                                 QuicByteCount /*old_cwnd*/,
-                                                 QuicByteCount /*new_cwnd*/) {
-  quic_trace::Event* event = trace_.add_events();
-  event->set_time_us(NowInRecordedFormat());
-  event->set_event_type(quic_trace::EXTERNAL_PARAMETERS);
-
-  quic_trace::ExternalNetworkParameters* parameters =
-      event->mutable_external_network_parameters();
-  if (!bandwidth.IsZero()) {
-    parameters->set_bandwidth_bps(bandwidth.ToBitsPerSecond());
-  }
-  if (!rtt.IsZero()) {
-    parameters->set_rtt_us(rtt.ToMicroseconds());
-  }
-}
-
 uint64_t QuicTraceVisitor::ConvertTimestampToRecordedFormat(
     QuicTime timestamp) {
   if (timestamp < start_time_) {
@@ -329,7 +278,7 @@ void QuicTraceVisitor::PopulateTransportState(
   state->set_smoothed_rtt_us(rtt_stats->smoothed_rtt().ToMicroseconds());
   state->set_last_rtt_us(rtt_stats->latest_rtt().ToMicroseconds());
 
-  const SendAlgorithmInterface* send_algorithm =
+  const TcpCubicSenderBytes* send_algorithm =
       connection_->sent_packet_manager().GetSendAlgorithm();
   state->set_cwnd_bytes(
       connection_->sent_packet_manager().GetCongestionWindowInBytes());
@@ -340,10 +289,6 @@ void QuicTraceVisitor::PopulateTransportState(
       send_algorithm->PacingRate(in_flight).ToBitsPerSecond());
   state->set_bandwidth_estimate_bps(
       send_algorithm->BandwidthEstimate().ToBitsPerSecond());
-
-  if (send_algorithm->GetCongestionControlType() == kPCC) {
-    state->set_congestion_control_state(send_algorithm->GetDebugState());
-  }
 }
 
 uint64_t QuicTraceVisitor::NowInRecordedFormat() {

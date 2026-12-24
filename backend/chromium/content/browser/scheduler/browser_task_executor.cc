@@ -60,22 +60,13 @@ QueueType BrowserTaskExecutor::GetQueueType(const BrowserTaskTraits& traits) {
       return QueueType::kUserInput;
 
     case BrowserTaskType::kNavigationNetworkResponse:
-      if (base::FeatureList::IsEnabled(
-              features::kNavigationNetworkResponseQueue)) {
-        return QueueType::kNavigationNetworkResponse;
-      }
-      // Defer to traits.priority() below.
-      break;
+      return QueueType::kNavigationNetworkResponse;
 
     case BrowserTaskType::kServiceWorkerStorageControlResponse:
       return QueueType::kServiceWorkerStorageControlResponse;
 
     case BrowserTaskType::kBeforeUnloadBrowserResponse:
-      if (base::FeatureList::IsEnabled(
-              features::kBeforeUnloadBrowserResponseQueue)) {
-        return QueueType::kBeforeUnloadBrowserResponse;
-      }
-      break;
+      return QueueType::kBeforeUnloadBrowserResponse;
 
     case BrowserTaskType::kStartup:
       return QueueType::kStartup;
@@ -255,10 +246,7 @@ std::unique_ptr<BrowserProcessIOThread> BrowserTaskExecutor::CreateIOThread() {
   options.delegate = std::move(Get()->browser_io_thread_delegate_);
   // Up the priority of the |io_thread_| as some of its IPCs relate to
   // display tasks, or use |kInteractive| for experiments.
-  options.thread_type =
-      base::FeatureList::IsEnabled(features::kIOThreadInteractiveThreadType)
-          ? base::ThreadType::kAudioProcessing
-          : base::ThreadType::kPresentation;
+  options.thread_type = base::ThreadType::kPresentation;
   if (!io_thread->StartWithOptions(std::move(options)))
     LOG(FATAL) << "Failed to start BrowserThread:IO";
   return io_thread;

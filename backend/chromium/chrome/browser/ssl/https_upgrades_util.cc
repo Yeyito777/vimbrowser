@@ -71,11 +71,9 @@ ComputeInterstitialState(content::WebContents* web_contents, const GURL& url) {
   interstitial_state.enabled_by_pref =
       prefs && prefs->GetBoolean(prefs::kHttpsOnlyModeEnabled);
 
-  if (base::FeatureList::IsEnabled(features::kHttpsFirstModeIncognito)) {
-    if (profile->IsIncognitoProfile() && prefs &&
-        prefs->GetBoolean(prefs::kHttpsFirstModeIncognito)) {
-      interstitial_state.enabled_by_incognito = true;
-    }
+  if (profile->IsIncognitoProfile() && prefs &&
+      prefs->GetBoolean(prefs::kHttpsFirstModeIncognito)) {
+    interstitial_state.enabled_by_incognito = true;
   }
 
   StatefulSSLHostStateDelegate* state =
@@ -90,12 +88,8 @@ ComputeInterstitialState(content::WebContents* web_contents, const GURL& url) {
   auto* storage_partition =
       web_contents->GetPrimaryMainFrame()->GetStoragePartition();
 
-  HttpsFirstModeService* hfm_service =
-      HttpsFirstModeServiceFactory::GetForProfile(profile);
-  if (hfm_service) {
-    interstitial_state.enabled_by_typically_secure_browsing =
-        hfm_service->IsInterstitialEnabledByTypicallySecureUserHeuristic();
-  }
+  // Creates the service, which keeps the site engagement enforcement list.
+  HttpsFirstModeServiceFactory::GetForProfile(profile);
 
   // StatefulSSLHostStateDelegate can be null during tests.
   if (state && state->IsHttpsEnforcedForUrl(url, storage_partition) &&
@@ -107,29 +101,23 @@ ComputeInterstitialState(content::WebContents* web_contents, const GURL& url) {
   return interstitial_state;
 }
 
-bool IsBalancedModeAvailable() {
-  return base::FeatureList::IsEnabled(features::kHttpsFirstBalancedMode);
-}
-
 bool IsBalancedModeEnabled(PrefService* prefs) {
-  if (!prefs || !IsBalancedModeAvailable()) {
+  if (!prefs) {
     return false;
   }
   bool user_has_modified_settings =
       prefs->HasPrefPath(prefs::kHttpsOnlyModeEnabled) ||
       prefs->HasPrefPath(prefs::kHttpsFirstBalancedMode);
   if (!user_has_modified_settings) {
-    return base::FeatureList::IsEnabled(
-        features::kHttpsFirstBalancedModeAutoEnable);
+    return false;
   }
   return prefs->GetBoolean(prefs::kHttpsFirstBalancedMode);
 }
 
 bool IsBalancedModeInterstitialEnabledByHeuristics(
     const HttpInterstitialState& state) {
-  return IsBalancedModeAvailable() &&
-         (state.enabled_by_engagement_heuristic ||
-          state.enabled_by_typically_secure_browsing);
+  return state.enabled_by_engagement_heuristic ||
+         state.enabled_by_typically_secure_browsing;
 }
 
 bool IsBalancedModeUniquelyEnabled(const HttpInterstitialState& state) {
@@ -138,13 +126,12 @@ bool IsBalancedModeUniquelyEnabled(const HttpInterstitialState& state) {
   if (state.enabled_by_pref) {
     return false;
   }
-  if (base::FeatureList::IsEnabled(features::kHttpsFirstModeIncognito) &&
-      state.enabled_by_incognito) {
+  if (state.enabled_by_incognito) {
     return false;
   }
 
   // ...then ensure balanced mode is enabled.
-  return (IsBalancedModeAvailable() && state.enabled_in_balanced_mode) ||
+  return state.enabled_in_balanced_mode ||
          IsBalancedModeInterstitialEnabledByHeuristics(state);
 }
 
@@ -153,7 +140,7 @@ bool IsInterstitialEnabled(const HttpInterstitialState& state) {
   if (IsStrictInterstitialEnabled(state)) {
     return true;
   }
-  if (IsBalancedModeAvailable() && state.enabled_in_balanced_mode) {
+  if (state.enabled_in_balanced_mode) {
     return true;
   }
   return IsBalancedModeInterstitialEnabledByHeuristics(state);
@@ -163,8 +150,7 @@ bool IsStrictInterstitialEnabled(const HttpInterstitialState& state) {
   if (state.enabled_by_pref) {
     return true;
   }
-  if (base::FeatureList::IsEnabled(features::kHttpsFirstModeIncognito) &&
-      state.enabled_by_incognito) {
+  if (state.enabled_by_incognito) {
     return true;
   }
   if (state.enabled_by_advanced_protection) {
@@ -192,17 +178,7 @@ bool ShouldExcludeUrlFromInterstitial(const HttpInterstitialState& state,
 }
 
 bool MustDisableSiteEngagementHeuristic(Profile* profile) {
-  return !base::FeatureList::IsEnabled(
-             features::kHttpsFirstModeV2ForEngagedSites) ||
-         !IsBalancedModeAvailable() ||
-         ChromeSecurityBlockingPageFactory::IsEnterpriseManaged(profile);
-}
-
-bool MustDisableTypicallySecureUserHeuristic(Profile* profile) {
-  return !base::FeatureList::IsEnabled(
-             features::kHttpsFirstModeV2ForTypicallySecureUsers) ||
-         !IsBalancedModeAvailable() ||
-         ChromeSecurityBlockingPageFactory::IsEnterpriseManaged(profile);
+  return ChromeSecurityBlockingPageFactory::IsEnterpriseManaged(profile);
 }
 
 ScopedAllowHttpForHostnamesForTesting::ScopedAllowHttpForHostnamesForTesting(

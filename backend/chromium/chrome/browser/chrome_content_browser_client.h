@@ -26,7 +26,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "chrome/common/renderer_configuration.mojom.h"
-#include "components/file_access/scoped_file_access.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
@@ -295,11 +294,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool AllowCompressionDictionaryTransport(
       content::BrowserContext* context) override;
   bool AllowSharedWorkerBlobURLFix(content::BrowserContext* context) override;
-  void RequestFilesAccess(
-      const std::vector<base::FilePath>& files,
-      const GURL& destination_url,
-      base::OnceCallback<void(file_access::ScopedFileAccess)>
-          continuation_callback) override;
   void AllowWorkerFileSystem(
       const GURL& url,
       content::BrowserContext* browser_context,
@@ -402,7 +396,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   base::FilePath GetShaderDiskCacheDirectory() override;
   base::FilePath GetGrShaderDiskCacheDirectory() override;
   base::FilePath GetGraphiteDawnDiskCacheDirectory() override;
-  base::FilePath GetGPUPersistentCacheDirectory() override;
   base::FilePath GetNetLogDefaultDirectory() override;
   base::FilePath GetFirstPartySetsDirectory() override;
   std::unique_ptr<ui::SelectFilePolicy> CreateSelectFilePolicy(
@@ -411,13 +404,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       std::vector<std::string>* additional_schemes) override;
   void GetSchemesBypassingSecureContextCheckAllowlist(
       std::set<std::string>* schemes) override;
-  void GetURLRequestAutoMountHandlers(
-      std::vector<storage::URLRequestAutoMountHandler>* handlers) override;
-  void GetAdditionalFileSystemBackends(
-      content::BrowserContext* browser_context,
-      const base::FilePath& storage_partition_path,
-      std::vector<std::unique_ptr<storage::FileSystemBackend>>*
-          additional_backends) override;
   std::unique_ptr<content::DevToolsManagerDelegate>
   CreateDevToolsManagerDelegate() override;
   void UpdateDevToolsBackgroundServiceExpiration(
@@ -478,7 +464,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::NavigationHandle* navigation_handle) override;
   std::unique_ptr<media::ScreenEnumerator> CreateScreenEnumerator()
       const override;
-  bool EnforceSystemAudioEchoCancellation() override;
   base::FilePath GetLoggingFileName(
       const base::CommandLine& command_line) override;
   std::vector<std::unique_ptr<blink::URLLoaderThrottle>>
@@ -721,9 +706,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsBlobUrlPartitioningEnabled(
       content::BrowserContext* browser_context) override;
 
-  bool ShouldReduceAcceptLanguage(
-      content::BrowserContext* browser_context) override;
-
   bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
       content::BrowserContext* browser_context) override;
 
@@ -754,12 +736,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       std::unique_ptr<ChromeContentBrowserClientParts> part);
 
   bool ShouldEnableSubframeZoom() override;
-
-  // Returns true if the given `url` is the search results page from the current
-  // default search engine for `browser_context`.
-  bool ShouldPrioritizeForBackForwardCache(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
 
   void ModifyRequestHeadersForPrefetch(
       const GURL& url,

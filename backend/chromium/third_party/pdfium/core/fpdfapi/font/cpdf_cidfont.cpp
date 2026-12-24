@@ -143,8 +143,6 @@ constexpr CIDTransform kJapan1VerticalCIDs[] = {
     {8818, 0, 129, 127, 0, 19, 114}, {8819, 0, 129, 127, 0, 218, 108},
 };
 
-#if !BUILDFLAG(IS_WIN)
-
 bool IsValidEmbeddedCharcodeFromUnicodeCharset(CIDSet charset) {
   switch (charset) {
     case CIDSET_GB1:
@@ -194,8 +192,6 @@ uint32_t EmbeddedCharcodeFromUnicode(const fxcmap::CMap* pEmbedMap,
   }
   return 0;
 }
-
-#endif  // !BUILDFLAG(IS_WIN)
 
 void UseCIDCharmap(const RetainPtr<CFX_Face>& face, CIDCoding coding) {
   fxge::FontEncoding encoding;
@@ -339,29 +335,11 @@ wchar_t CPDF_CIDFont::GetUnicodeFromCharCode(uint32_t charcode) const {
     return cid2unicode_map_->UnicodeFromCID(CIDFromCharCode(charcode));
   }
 
-#if BUILDFLAG(IS_WIN)
-  uint8_t sequence[2] = {};
-  const int charsize = charcode < 256 ? 1 : 2;
-  if (charsize == 1) {
-    sequence[0] = charcode;
-  } else {
-    sequence[0] = charcode / 256;
-    sequence[1] = charcode % 256;
-  }
-  wchar_t unicode;
-  size_t ret = FX_MultiByteToWideChar(
-      kCharsetCodePages[static_cast<size_t>(cmap_->GetCoding())],
-      ByteStringView(
-          pdfium::span(sequence).first(static_cast<size_t>(charsize))),
-      pdfium::span_from_ref(unicode));
-  return ret == 1 ? unicode : 0;
-#else
   if (!cmap_->GetEmbedMap()) {
     return 0;
   }
   return EmbeddedUnicodeFromCharcode(cmap_->GetEmbedMap(), cmap_->GetCharset(),
                                      charcode);
-#endif
 }
 
 uint32_t CPDF_CIDFont::CharCodeFromUnicode(wchar_t unicode) const {
@@ -401,24 +379,10 @@ uint32_t CPDF_CIDFont::CharCodeFromUnicode(wchar_t unicode) const {
   if (cmap_->GetCoding() == CIDCoding::kCID) {
     return 0;
   }
-#if BUILDFLAG(IS_WIN)
-  uint8_t buffer[32];
-  size_t ret = FX_WideCharToMultiByte(
-      kCharsetCodePages[static_cast<size_t>(cmap_->GetCoding())],
-      WideStringView(unicode),
-      pdfium::as_writable_chars(pdfium::span(buffer).first(4u)));
-  if (ret == 1) {
-    return buffer[0];
-  }
-  if (ret == 2) {
-    return buffer[0] * 256 + buffer[1];
-  }
-#else
   if (cmap_->GetEmbedMap()) {
     return EmbeddedCharcodeFromUnicode(cmap_->GetEmbedMap(),
                                        cmap_->GetCharset(), unicode);
   }
-#endif
   return 0;
 }
 

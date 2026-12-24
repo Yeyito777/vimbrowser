@@ -24,7 +24,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "components/favicon/core/favicon_database.h"
-#include "components/history/core/browser/features.h"
 #include "components/history/core/browser/history_backend_client.h"
 #include "components/history/core/browser/history_backend_notifier.h"
 #include "components/history/core/browser/history_database.h"
@@ -463,33 +462,29 @@ void ExpireHistoryBackend::DeleteVisitRelatedInfo(const VisitVector& visits,
 
     // Decrease the visit count of the corresponding VisitedLinkRow if the flag
     // is enabled.
-    if (base::FeatureList::IsEnabled(kPopulateVisitedLinkDatabase)) {
-      VisitedLinkRow visited_link_row;
-      if (visit.visited_link_id &&
-          main_db_->GetVisitedLinkRow(visit.visited_link_id,
-                                      visited_link_row)) {
-        int new_visit_count = visited_link_row.visit_count - 1;
-        // If we deleted the last visit associated with this VisitedLink, then
-        // we delete the VisitedLinkRow.
-        if (new_visit_count > 0) {
-          main_db_->UpdateVisitedLinkRowVisitCount(visited_link_row.id,
-                                                   new_visit_count);
-        } else {
-          // In our VisitedLinkRow, we are given a URLID. We need to obtain the
-          // GURL associated with that URLID from the URLDatabase.
-          URLRow link_url_info;
-          if (main_db_->GetURLRow(visited_link_row.link_url_id,
-                                  &link_url_info)) {
-            // We only want to send our deleted VisitedLink if we can determine
-            // its link_url.
-            DeletedVisitedLink link;
-            link.link_url = link_url_info.url();
-            link.visited_link_row = visited_link_row;
-            deleted_visit.deleted_visited_link = link;
-          }
-          // This deletes the VisitedLinkRow from the VisitedLinkDatabase.
-          main_db_->DeleteVisitedLinkRow(visit.visited_link_id);
+    VisitedLinkRow visited_link_row;
+    if (visit.visited_link_id &&
+        main_db_->GetVisitedLinkRow(visit.visited_link_id, visited_link_row)) {
+      int new_visit_count = visited_link_row.visit_count - 1;
+      // If we deleted the last visit associated with this VisitedLink, then
+      // we delete the VisitedLinkRow.
+      if (new_visit_count > 0) {
+        main_db_->UpdateVisitedLinkRowVisitCount(visited_link_row.id,
+                                                 new_visit_count);
+      } else {
+        // In our VisitedLinkRow, we are given a URLID. We need to obtain the
+        // GURL associated with that URLID from the URLDatabase.
+        URLRow link_url_info;
+        if (main_db_->GetURLRow(visited_link_row.link_url_id, &link_url_info)) {
+          // We only want to send our deleted VisitedLink if we can determine
+          // its link_url.
+          DeletedVisitedLink link;
+          link.link_url = link_url_info.url();
+          link.visited_link_row = visited_link_row;
+          deleted_visit.deleted_visited_link = link;
         }
+        // This deletes the VisitedLinkRow from the VisitedLinkDatabase.
+        main_db_->DeleteVisitedLinkRow(visit.visited_link_id);
       }
     }
     deleted_visits.push_back(deleted_visit);

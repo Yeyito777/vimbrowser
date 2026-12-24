@@ -187,7 +187,6 @@ void NavigateEvent::intercept(NavigationInterceptOptions* options,
   }
 
   if (options->hasPrecommitHandler()) {
-    CHECK(RuntimeEnabledFeatures::NavigateEventCommitBehaviorEnabled());
     if (!cancelable()) {
       exception_state.ThrowDOMException(
           DOMExceptionCode::kInvalidStateError,
@@ -504,11 +503,6 @@ void NavigateEvent::CommitNow(ScriptState* script_state) {
                navigation_type_ == V8NavigationType::Enum::kTraverse)
           ? FirePopstate::kYes
           : FirePopstate::kNo;
-  if (!RuntimeEnabledFeatures::NavigateEventPopstateLimitationsEnabled() &&
-      fire_popstate == FirePopstate::kNo &&
-      dispatch_params_->event_type != NavigateEventType::kHistoryApi) {
-    fire_popstate = FirePopstate::kYes;
-  }
 
   // In the spec, the URL and history update steps are not called for reloads.
   // In our implementation, we call the corresponding function anyway, but
@@ -578,7 +572,6 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
   delayed_load_start_task_handle_.Cancel();
 
   CHECK_EQ(this, window->navigation()->ongoing_navigate_event_);
-  window->navigation()->ongoing_navigate_event_ = nullptr;
 
   if (intercept_state_ == InterceptState::kIntercepted) {
     CHECK(!did_fulfill);
@@ -587,6 +580,11 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
 
   if (intercept_state_ >= InterceptState::kCommitted) {
     PotentiallyResetTheFocus();
+    if (signal_->aborted() || !DomWindow()) {
+      // A blur or focus listener started another navigation or removed the
+      // frame, which has ended this one.
+      return;
+    }
     if (did_fulfill) {
       PotentiallyProcessScrollBehavior();
     }
@@ -594,6 +592,7 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
   }
 
   if (did_fulfill) {
+    window->navigation()->ongoing_navigate_event_ = nullptr;
     window->navigation()->DidFinishOngoingNavigation();
   } else {
     Abort(script_state, value);
@@ -613,12 +612,20 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
 
 void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
   if (IsBeingDispatched()) {
-    preventDefault();
+    // This also cancels events that the page may not cancel, such as those for
+    // a traversal in a frame. DispatchNavigateEvent() must not go on with them.
+    SetDefaultPrevented();
   }
 
   NavigationApi* navigation = DomWindow()->navigation();
+  CHECK_EQ(this, navigation->ongoing_navigate_event_);
   CHECK(controller_);
   controller_->abort(script_state, error);
+  if (navigation->ongoing_navigate_event_ != this) {
+    // An abort listener started another navigation or removed the frame. That
+    // has aborted this event again, and completely.
+    return;
+  }
   navigation->ongoing_navigate_event_ = nullptr;
   delayed_load_start_task_handle_.Cancel();
   if (!defaultPrevented()) {

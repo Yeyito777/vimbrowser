@@ -506,11 +506,9 @@ bool CoreAudioUtilMac::IsInputDevice(AudioObjectID device_id) const {
   // `num_undefined_input_streams` the same in the return below, e.g. change
   // `num_undefined_input_streams > 0` to
   // `num_undefined_input_streams + num_voice_processing_input_streams > 0`.
-  if (!media::IsSystemEchoCancellationEnforced()) {
-    base::UmaHistogramBoolean(
-        "Media.Audio.Mac.VoiceProcessedInputStreamDetectedWithoutNativeAEC",
-        num_voice_processing_input_streams > 0);
-  }
+  base::UmaHistogramBoolean(
+      "Media.Audio.Mac.VoiceProcessedInputStreamDetectedWithoutNativeAEC",
+      num_voice_processing_input_streams > 0);
 
   // I've only seen INPUT_UNDEFINED introduced by the VoiceProcessing AudioUnit,
   // but to err on the side of caution, let's allow a device with only undefined

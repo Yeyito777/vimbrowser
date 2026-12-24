@@ -14,7 +14,6 @@
 #include "base/memory/weak_ptr.h"
 #include "cc/layers/surface_layer.h"
 #include "media/base/media_player_logging_id.h"
-#include "media/base/routing_token_callback.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_media_player.h"
 
@@ -82,7 +81,6 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
       scoped_refptr<base::SingleThreadTaskRunner>
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
-      media::RequestRoutingTokenCallback request_routing_token_cb,
       bool embedded_media_experience_enabled,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,

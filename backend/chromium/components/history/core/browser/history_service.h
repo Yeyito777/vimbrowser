@@ -529,8 +529,7 @@ class HistoryService : public KeyedService {
   void SetInMemoryBackend(std::unique_ptr<InMemoryHistoryBackend> mem_backend);
 
   // Called by our BackendDelegate when there is a problem reading the database.
-  void NotifyProfileError(sql::InitStatus init_status,
-                          const std::string& diagnostics);
+  void NotifyProfileError(sql::InitStatus init_status);
 
   // Call to post a given task for running on the history backend sequence with
   // the specified priority. The task will have ownership taken.

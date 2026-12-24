@@ -40,7 +40,6 @@
 namespace net {
 
 class AddressList;
-class CanaryDomainService;
 class ContextHostResolver;
 class DnsClient;
 struct DnsConfigOverrides;
@@ -209,27 +208,6 @@ class NET_EXPORT HostResolver {
     virtual int Start() = 0;
   };
 
-  // The options for features::kUseDnsHttpsSvcb experiment. See the comments
-  // in net/base/features.h for more details.
-  struct NET_EXPORT HttpsSvcbOptions {
-    HttpsSvcbOptions();
-    HttpsSvcbOptions(const HttpsSvcbOptions&);
-    HttpsSvcbOptions(HttpsSvcbOptions&&);
-    HttpsSvcbOptions& operator=(const HttpsSvcbOptions&) = default;
-    HttpsSvcbOptions& operator=(HttpsSvcbOptions&&) = default;
-    ~HttpsSvcbOptions();
-
-    static HttpsSvcbOptions FromDict(const base::DictValue& dict);
-    static HttpsSvcbOptions FromFeatures();
-
-    base::TimeDelta insecure_extra_time_max;
-    int insecure_extra_time_percent = 0;
-    base::TimeDelta insecure_extra_time_min;
-    base::TimeDelta secure_extra_time_max;
-    int secure_extra_time_percent = 0;
-    base::TimeDelta secure_extra_time_min;
-  };
-
   // Parameter-grouping struct for additional optional parameters for creation
   // of HostResolverManagers and stand-alone HostResolvers.
   struct NET_EXPORT ManagerOptions {
@@ -271,10 +249,6 @@ class NET_EXPORT HostResolver {
     // unreachable without actually checking. See https://crbug.com/696569 for
     // further context.
     bool check_ipv6_on_wifi = true;
-
-    // An experimental options for features::kUseDnsHttpsSvcb
-    // and features::kUseDnsHttpsSvcbAlpn.
-    std::optional<HostResolver::HttpsSvcbOptions> https_svcb_options;
   };
 
   // Factory class. Useful for classes that need to inject and override resolver
@@ -424,10 +398,6 @@ class NET_EXPORT HostResolver {
   virtual HostResolverManager* GetManagerForTesting();
   virtual const URLRequestContext* GetContextForTesting() const;
   virtual handles::NetworkHandle GetTargetNetworkForTesting() const;
-
-  // Creates a CanaryDomainService that uses this resolver. Can return nullptr,
-  // for example, if the resolver is shutting down.
-  virtual std::unique_ptr<CanaryDomainService> CreateCanaryDomainService();
 
   // Creates a new HostResolver. `manager` must outlive the returned resolver.
   //

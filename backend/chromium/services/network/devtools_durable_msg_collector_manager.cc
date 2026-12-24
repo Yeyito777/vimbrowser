@@ -22,7 +22,7 @@ constexpr const char* kDumpProviderName =
 
 DevtoolsDurableMessageCollectorManager::DevtoolsDurableMessageCollectorManager()
     : max_global_buffer_size_(static_cast<uint64_t>(
-          network::features::kDurableMessagesGlobalBufferSize.Get())) {
+          0)) {
   base::trace_event::MemoryDumpManager::GetInstance()->RegisterDumpProvider(
       this, kDumpProviderName,
       base::SingleThreadTaskRunner::GetCurrentDefault());

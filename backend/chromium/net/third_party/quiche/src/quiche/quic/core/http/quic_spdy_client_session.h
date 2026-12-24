@@ -84,7 +84,6 @@ class QUICHE_EXPORT QuicSpdyClientSession
   const QuicCryptoClientStreamBase* GetCryptoStream() const override;
 
   // QuicSpdyClientSessionBase methods:
-  void OnProofValid(const QuicCryptoClientConfig::CachedState& cached) override;
   void OnProofVerifyDetailsAvailable(
       const ProofVerifyDetails& verify_details) override;
 
@@ -103,11 +102,6 @@ class QUICHE_EXPORT QuicSpdyClientSession
   // Performs a crypto handshake with the server.
   virtual void CryptoConnect();
 
-  // Returns the number of client hello messages that have been sent on the
-  // crypto stream. If the handshake has completed then this is one greater
-  // than the number of round-trips needed for the handshake.
-  int GetNumSentClientHellos() const;
-
   // Return true if the client attempted a TLS resumption.
   // Always return false for QUIC Crypto.
   bool ResumptionAttempted() const;
@@ -119,16 +113,6 @@ class QUICHE_EXPORT QuicSpdyClientSession
   // Returns true if early data (0-RTT data) was sent and the server accepted
   // it.
   bool EarlyDataAccepted() const;
-
-  // Returns true if the handshake was delayed one round trip by the server
-  // because the server wanted proof the client controls its source address
-  // before progressing further. In Google QUIC, this would be due to an
-  // inchoate REJ in the QUIC Crypto handshake; in IETF QUIC this would be due
-  // to a Retry packet.
-  // TODO(nharper): Consider a better name for this method.
-  bool ReceivedInchoateReject() const;
-
-  int GetNumReceivedServerConfigUpdates() const;
 
   using QuicSession::CanOpenNextOutgoingBidirectionalStream;
 

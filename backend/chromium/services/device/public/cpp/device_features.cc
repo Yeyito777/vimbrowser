@@ -8,81 +8,10 @@
 
 namespace features {
 
-// Enables an extra set of concrete sensors classes based on Generic Sensor API,
-// which expose previously unexposed platform features, e.g. ALS or Magnetometer
-BASE_FEATURE(kGenericSensorExtraClasses, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables an Allow/Ask/Block set of default permissions for sensors.
-BASE_FEATURE(kSensorsAllowAskBlockPermissionModel,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Expose serial port logical connection state and dispatch connection events
 // for Bluetooth serial ports when the Bluetooth device connection state
 // changes.
-BASE_FEATURE(kSerialPortConnected,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
-
-// This feature allows to dynamically introduce an additional list of devices
-// blocked by WebUSB via a Finch parameter. This parameter should be specified
-// in the Finch configuration to manage the list of blocked devices.
-BASE_FEATURE(kWebUsbBlocklist,
-             "WebUSBBlocklist",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, WebUSB control transfers are blocked if they target a
-// protected interface class, even if the recipient is not set to interface
-// or endpoint. This protects devices which ignore this field.
-BASE_FEATURE(kWebUsbProtectedClassControlTransferBlock,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, accessing the navigator.hid attribute does not prevent the
-// frame from entering the back forward cache.
-BASE_FEATURE(kWebHidAttributeAllowsBackForwardCache,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-
-// Enables usage of the location provider manager to select between
-// the operating system's location API or our network-based provider
-// as the source of location data for Geolocation API.
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-BASE_FEATURE(kLocationProviderManager, base::FEATURE_ENABLED_BY_DEFAULT);
-#else
-BASE_FEATURE(kLocationProviderManager, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-
-// Modifies the internal allowlist behavior that enables privileged extensions
-// to bypass the HID blocklist when accessing FIDO devices. When enabled,
-// privileged extensions can access non-FIDO interfaces on known security keys.
-BASE_FEATURE(kSecurityKeyHidInterfacesAreFido,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-const base::FeatureParam<device::mojom::LocationProviderManagerMode>::Option
-    location_provider_manager_mode_options[] = {
-        {device::mojom::LocationProviderManagerMode::kNetworkOnly,
-         "NetworkOnly"},
-        {device::mojom::LocationProviderManagerMode::kPlatformOnly,
-         "PlatformOnly"},
-        {device::mojom::LocationProviderManagerMode::kHybridPlatform,
-         "HybridPlatform"},
-        {device::mojom::LocationProviderManagerMode::kHybridPlatform2,
-         "HybridPlatform2"},
-};
-
-#if BUILDFLAG(IS_MAC)
-const base::FeatureParam<device::mojom::LocationProviderManagerMode>
-    kLocationProviderManagerParam{
-        &kLocationProviderManager, "LocationProviderManagerMode",
-        device::mojom::LocationProviderManagerMode::kHybridPlatform,
-        &location_provider_manager_mode_options};
-#else
-const base::FeatureParam<device::mojom::LocationProviderManagerMode>
-    kLocationProviderManagerParam{
-        &kLocationProviderManager, "LocationProviderManagerMode",
-        device::mojom::LocationProviderManagerMode::kNetworkOnly,
-        &location_provider_manager_mode_options};
-#endif  // BUILDFLAG(IS_MAC)
+BASE_FEATURE(kSerialPortConnected, base::FEATURE_ENABLED_BY_DEFAULT);
 
 bool IsOsLevelGeolocationPermissionSupportEnabled() {
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
@@ -91,31 +20,5 @@ bool IsOsLevelGeolocationPermissionSupportEnabled() {
   return false;
 #endif  // BUILDFLAG(IS_WIN)
 }
-
-// Controls whether Chrome will try to automatically detach kernel drivers when
-// a USB interface is busy.
-#if BUILDFLAG(IS_LINUX)
-BASE_FEATURE(kAutomaticUsbDetach, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_ANDROID)
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-// Controls whether we report the product name (like macOS and Win)
-// over the HID_NAME in the WebHID API.
-BASE_FEATURE(kProductNameOverHidName, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-
-// Splits DTR and RTS control signals. See crbug.com/420689824.
-// Can be disabled as a kill switch if needed.
-BASE_FEATURE(kSerialSplitDtrAndRts, base::FEATURE_ENABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_MAC)
-BASE_FEATURE(kHidReportRequestExactLength, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_MAC)
-
-#if BUILDFLAG(IS_APPLE) && BUILDFLAG(USE_BLINK)
-// Controls whether to use the ellipsoidal altitude from Core Location
-// instead of the default altitude attribute.
-BASE_FEATURE(kEllipsoidalAltitude, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_APPLE) && BUILDFLAG(USE_BLINK)
 
 }  // namespace features

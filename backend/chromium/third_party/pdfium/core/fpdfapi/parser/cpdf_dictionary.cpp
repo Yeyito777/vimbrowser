@@ -80,12 +80,6 @@ RetainPtr<const CPDF_Object> CPDF_Dictionary::GetObjectFor(
   return pdfium::WrapRetain(GetObjectForInternal(key));
 }
 
-RetainPtr<CPDF_Object> CPDF_Dictionary::GetMutableObjectFor(
-    ByteStringView key) {
-  return pdfium::WrapRetain(
-      const_cast<CPDF_Object*>(GetObjectForInternal(key)));
-}
-
 const CPDF_Object* CPDF_Dictionary::GetDirectObjectForInternal(
     ByteStringView key) const {
   const CPDF_Object* p = GetObjectForInternal(key);
@@ -286,19 +280,6 @@ CPDF_Object* CPDF_Dictionary::SetForInternal(const ByteString& key,
   CPDF_Object* pRet = pObj.Get();
   map_[MaybeIntern(key)] = std::move(pObj);
   return pRet;
-}
-
-void CPDF_Dictionary::ConvertToIndirectObjectFor(
-    const ByteString& key,
-    CPDF_IndirectObjectHolder* pHolder) {
-  CHECK(!IsLocked());
-  auto it = map_.find(key);
-  if (it == map_.end() || it->second->IsReference()) {
-    return;
-  }
-
-  pHolder->AddIndirectObject(it->second);
-  it->second = it->second->MakeReference(pHolder);
 }
 
 RetainPtr<CPDF_Object> CPDF_Dictionary::RemoveFor(ByteStringView key) {

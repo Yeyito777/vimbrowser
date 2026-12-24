@@ -270,21 +270,6 @@ const char kEnableBlinkFeatures[]           = "enable-blink-features";
 // just a keyboard. See https://crbug.com/977390 for links to i2i.
 const char kEnableCaretBrowsing[] = "enable-caret-browsing";
 
-// Flag that turns on a group of experimental/newly added cookie-related
-// features together, as a convenience for e.g. testing, to avoid having to set
-// multiple switches individually which may be error-prone (not to mention
-// tedious). There is not a corresponding switch to disable all these features,
-// because that is discouraged, and for testing purposes you'd need to switch
-// them off individually to identify the problematic feature anyway.
-//
-// At present this turns on:
-//   net::features::kSameSiteDefaultChecksMethodRigorously
-//   net::features::kCookieSameSiteConsidersRedirectChain
-//   net::features::kEnablePortBoundCookies
-//   net::features::kEnableSchemeBoundCookies
-const char kEnableExperimentalCookieFeatures[] =
-    "enable-experimental-cookie-features";
-
 // Enables Web Platform features that are in development.
 const char kEnableExperimentalWebPlatformFeatures[] =
     "enable-experimental-web-platform-features";
@@ -531,14 +516,6 @@ const char kPseudonymizationSaltHandle[] = "pseudonymization-salt-handle";
 // Defaults to disabled.
 const char kPullToRefresh[] = "pull-to-refresh";
 
-// Reduce the accept-language for HTTP header and JS navigator.languages, and
-// only most preferred language: https://github.com/Tanych/accept-language.
-const char kReduceAcceptLanguage[] = "reduce-accept-language";
-
-// Reduce the accept-language for HTTP header, and only send most preferred
-// language in the request header: https://github.com/Tanych/accept-language.
-const char kReduceAcceptLanguageHTTP[] = "reduce-accept-language-http";
-
 // Reduce the minor version number in the User-Agent string. This flag
 // implements phase 4 of User-Agent reduction:
 // https://blog.chromium.org/2021/09/user-agent-reduction-origin-trial-and-dates.html.
@@ -754,7 +731,6 @@ const char kZygoteCmdPrefix[] = "zygote-cmd-prefix";
 // Causes the process to run as a zygote.
 const char kZygoteProcess[] = "zygote";
 
-
 // Disables encryption of RTP Media for WebRTC. When Chrome embeds Content, it
 // ignores this switch on its stable and beta channels.
 const char kDisableWebRtcEncryption[]      = "disable-webrtc-encryption";
@@ -782,7 +758,6 @@ const char kEnableAggressiveDOMStorageFlushing[] =
 
 // Enable indication that browser is controlled by automation.
 const char kEnableAutomation[] = "enable-automation";
-
 
 #if defined(ENABLE_IPC_FUZZER)
 // Dumps IPC messages sent from renderer processes to the browser process to

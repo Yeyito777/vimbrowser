@@ -38,17 +38,15 @@ int ToFPDFStatus(CPDF_ProgressiveRenderer::Status status) {
 
 }  // namespace
 
-FPDF_EXPORT int FPDF_CALLCONV
-FPDF_RenderPageBitmapWithColorScheme_Start(FPDF_BITMAP bitmap,
-                                           FPDF_PAGE page,
-                                           int start_x,
-                                           int start_y,
-                                           int size_x,
-                                           int size_y,
-                                           int rotate,
-                                           int flags,
-                                           const FPDF_COLORSCHEME* color_scheme,
-                                           IFSDK_PAUSE* pause) {
+FPDF_EXPORT int FPDF_CALLCONV FPDF_RenderPageBitmap_Start(FPDF_BITMAP bitmap,
+                                                          FPDF_PAGE page,
+                                                          int start_x,
+                                                          int start_y,
+                                                          int size_x,
+                                                          int size_y,
+                                                          int rotate,
+                                                          int flags,
+                                                          IFSDK_PAUSE* pause) {
   if (!pause || pause->version != 1) {
     return FPDF_RENDER_FAILED;
   }
@@ -69,29 +67,16 @@ FPDF_RenderPageBitmapWithColorScheme_Start(FPDF_BITMAP bitmap,
   pPage->SetRenderContext(std::move(owned_context));
   context->return_premultiplied_ = pBitmap->IsPremultiplied();
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-    pBitmap->PreMultiply();
-  }
-#endif
-
   auto device = std::make_unique<CFX_DefaultRenderDevice>();
   device->AttachWithRgbByteOrder(pBitmap, !!(flags & FPDF_REVERSE_BYTE_ORDER));
   context->device_ = std::move(device);
 
   CPDFSDK_PauseAdapter pause_adapter(pause);
   CPDFSDK_RenderPageWithContext(context, pPage, start_x, start_y, size_x,
-                                size_y, rotate, flags, color_scheme,
+                                size_y, rotate, flags,
                                 /*need_to_restore=*/false, &pause_adapter);
 
   if (!context->renderer_) {
-#if defined(PDF_USE_SKIA)
-    if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-        !context->return_premultiplied_) {
-      pBitmap->UnPreMultiply();
-    }
-#endif  // defined(PDF_USE_SKIA)
-
     return FPDF_RENDER_FAILED;
   }
 
@@ -105,27 +90,7 @@ FPDF_RenderPageBitmapWithColorScheme_Start(FPDF_BITMAP bitmap,
     return FPDF_RENDER_TOBECONTINUED;
   }
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-      !context->return_premultiplied_) {
-    pBitmap->UnPreMultiply();
-  }
-#endif  // defined(PDF_USE_SKIA)
   return status;
-}
-
-FPDF_EXPORT int FPDF_CALLCONV FPDF_RenderPageBitmap_Start(FPDF_BITMAP bitmap,
-                                                          FPDF_PAGE page,
-                                                          int start_x,
-                                                          int start_y,
-                                                          int size_x,
-                                                          int size_y,
-                                                          int rotate,
-                                                          int flags,
-                                                          IFSDK_PAUSE* pause) {
-  return FPDF_RenderPageBitmapWithColorScheme_Start(
-      bitmap, page, start_x, start_y, size_x, size_y, rotate, flags,
-      /*color_scheme=*/nullptr, pause);
 }
 
 FPDF_EXPORT int FPDF_CALLCONV FPDF_RenderPage_Continue(FPDF_PAGE page,
@@ -153,12 +118,6 @@ FPDF_EXPORT int FPDF_CALLCONV FPDF_RenderPage_Continue(FPDF_PAGE page,
     return FPDF_RENDER_TOBECONTINUED;
   }
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-      !context->return_premultiplied_) {
-    context->device_->GetBitmap()->UnPreMultiply();
-  }
-#endif  // defined(PDF_USE_SKIA)
   return status;
 }
 

@@ -303,11 +303,7 @@ void TextIteratorAlgorithm<Strategy>::Advance() {
 
   if (HandleRememberedProgress())
     return;
-  bool should_continue_iteration = (node_ != past_end_node_ || shadow_depth_);
-  if (RuntimeEnabledFeatures::EnterInOpenShadowRootsEnabled()) {
-    should_continue_iteration = (node_ != past_end_node_);
-  }
-  while (node_ && should_continue_iteration) {
+  while (node_ && node_ != past_end_node_) {
     // TODO(crbug.com/1296290): Disable this DCHECK as it's troubling CrOS engs.
     // TODO(crbug.com/421311110): Disable this DCHECK as it's troubling android
     // engs.
@@ -460,12 +456,10 @@ void TextIteratorAlgorithm<Strategy>::Advance() {
               node_ ? node_->GetLayoutObject() : nullptr;
           LayoutObject* parent_node_layout =
               parent_node ? parent_node->GetLayoutObject() : nullptr;
-          bool should_exit_node = have_layout_object ||
-              (RuntimeEnabledFeatures::
-                   CallExitNodeWithoutLayoutObjectEnabled() &&
-               node_layout && parent_node_layout &&
-               node_layout->IsLayoutBlock() &&
-               !parent_node_layout->IsInline());
+          bool should_exit_node =
+              have_layout_object ||
+              (node_layout && parent_node_layout &&
+               node_layout->IsLayoutBlock() && !parent_node_layout->IsInline());
           if (should_exit_node) {
             ExitNode();
           }
@@ -522,12 +516,6 @@ void TextIteratorAlgorithm<Strategy>::Advance() {
     // how would this ever be?
     if (text_state_.PositionNode())
       return;
-
-    if (RuntimeEnabledFeatures::EnterInOpenShadowRootsEnabled()) {
-      should_continue_iteration = (node_ != past_end_node_);
-    } else {
-      should_continue_iteration = (node_ != past_end_node_ || shadow_depth_);
-    }
   }
 }
 

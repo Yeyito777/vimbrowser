@@ -35,7 +35,6 @@
 #include "media/base/media_switches.h"
 #include "media/webrtc/constants.h"
 #include "media/webrtc/helpers.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/webrtc/modules/audio_processing/include/audio_processing.h"
 #include "third_party/webrtc_overrides/task_queue_factory.h"
 

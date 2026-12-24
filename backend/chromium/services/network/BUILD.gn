@@ -19,8 +19,6 @@ component("network_service") {
   sources = [
     "accept_ch_frame_interceptor.cc",
     "accept_ch_frame_interceptor.h",
-    "ad_heuristic_cookie_overrides.cc",
-    "ad_heuristic_cookie_overrides.h",
     "chunked_data_pipe_upload_data_stream.cc",
     "chunked_data_pipe_upload_data_stream.h",
     "conditional_cache_deletion_helper.cc",
@@ -144,8 +142,6 @@ component("network_service") {
     "resource_scheduler/resource_scheduler.h",
     "resource_scheduler/resource_scheduler_client.cc",
     "resource_scheduler/resource_scheduler_client.h",
-    "resource_scheduler/resource_scheduler_params_manager.cc",
-    "resource_scheduler/resource_scheduler_params_manager.h",
     "restricted_cookie_manager.cc",
     "restricted_cookie_manager.h",
     "scheduler/network_service_task_queues.cc",
@@ -328,7 +324,7 @@ component("network_service") {
     "//url",
   ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [
       ":network_sandbox_hook",
       "//sandbox/linux:sandbox_services",  # TODO(crbug.com/40220505): remove.
@@ -351,7 +347,7 @@ component("network_service") {
   defines = [ "IS_NETWORK_SERVICE_IMPL" ]
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   source_set("network_sandbox_hook") {
     sources = [
       "network_sandbox_hook_linux.cc",

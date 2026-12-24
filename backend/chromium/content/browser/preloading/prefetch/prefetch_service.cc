@@ -781,18 +781,15 @@ void PrefetchService::OnGotCookiesForEligibilityCheck(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchStateContaminationMitigation)) {
-    // The cookie eligibility check just happened, and we might proceed anyway.
-    // We might therefore need to delay further processing to the extent
-    // required to obscure the outcome of this check from the current site.
-    const bool is_contamination_exempt =
-        delegate_ && params.request().referring_origin().has_value() &&
-        delegate_->IsContaminationExempt(
-            params.request().referring_origin().value());
-    if (!is_contamination_exempt) {
-      params.MarkCrossSiteContaminated();
-    }
+  // The cookie eligibility check just happened, and we might proceed anyway.
+  // We might therefore need to delay further processing to the extent
+  // required to obscure the outcome of this check from the current site.
+  const bool is_contamination_exempt =
+      delegate_ && params.request().referring_origin().has_value() &&
+      delegate_->IsContaminationExempt(
+          params.request().referring_origin().value());
+  if (!is_contamination_exempt) {
+    params.MarkCrossSiteContaminated();
   }
 
   // Cookies are tricky because cookies for different paths or a higher level
@@ -1234,14 +1231,6 @@ void PrefetchService::SendPrefetchRequest(
   DVLOG(1) << prefetch_container << ": PrefetchStreamingURLLoader is created.";
 }
 
-namespace {
-
-// Enable Zstd for cross-site prefetch (crbug.com/444393104).
-BASE_FEATURE(kZstdForCrossSiteSpeculationRulesPrefetch,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-}  // namespace
-
 mojo::Remote<network::mojom::NetworkContext>
 PrefetchService::CreateIsolatedNetworkContext(
     bool is_proxy_required_when_cross_origin) {
@@ -1252,8 +1241,7 @@ PrefetchService::CreateIsolatedNetworkContext(
   // `SystemNetworkContextManager::ConfigureDefaultNetworkContextParams()`.
   // TODO(crbug.com/444335342): Unify NetworkContextParams setup with other
   // places.
-  context_params->enable_zstd =
-      base::FeatureList::IsEnabled(kZstdForCrossSiteSpeculationRulesPrefetch);
+  context_params->enable_zstd = false;
   context_params->user_agent = embedder_support::GetUserAgent();
 
   // The verifier created here does not have the same parameters as used in the

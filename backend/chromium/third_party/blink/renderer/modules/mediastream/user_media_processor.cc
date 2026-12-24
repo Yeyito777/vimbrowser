@@ -1762,12 +1762,10 @@ MediaStreamSource* UserMediaProcessor::InitializeAudioSourceObject(
   capabilities.noise_suppression = {true, false};
   capabilities.voice_isolation = {true, false};
 
-  if (RuntimeEnabledFeatures::RestrictOwnAudioEnabled()) {
-    if (device.type == mojom::blink::MediaStreamType::DISPLAY_AUDIO_CAPTURE) {
-      capabilities.restrict_own_audio = {false};
-      if (media::IsRestrictOwnAudioSupported()) {
-        capabilities.restrict_own_audio->push_back(true);
-      }
+  if (device.type == mojom::blink::MediaStreamType::DISPLAY_AUDIO_CAPTURE) {
+    capabilities.restrict_own_audio = {false};
+    if (media::IsRestrictOwnAudioSupported()) {
+      capabilities.restrict_own_audio->push_back(true);
     }
   }
 

@@ -199,15 +199,6 @@ void ImplementationBase::SignalQuery(uint32_t query,
                      weak_ptr_factory_.GetWeakPtr(), std::move(callback)));
 }
 
-void ImplementationBase::GetGpuFence(
-    uint32_t gpu_fence_id,
-    base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)> callback) {
-  // This ShallowFlush is required to ensure that the GetGpuFence
-  // call is processed after the preceding CreateGpuFenceCHROMIUM call.
-  IssueShallowFlush();
-  gpu_control_->GetGpuFence(gpu_fence_id, std::move(callback));
-}
-
 bool ImplementationBase::OnMemoryDump(
     const base::trace_event::MemoryDumpArgs& args,
     base::trace_event::ProcessMemoryDump* pmd) {

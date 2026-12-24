@@ -31,13 +31,7 @@ LayoutBlock* LayoutFieldset::FindAnonymousFieldsetContentBox() const {
 
 void LayoutFieldset::AddChild(LayoutObject* new_child,
                               LayoutObject* before_child) {
-  if (!RuntimeEnabledFeatures::LayoutReinsertOnInFlowStateChangeEnabled() &&
-      !new_child->IsText() && !new_child->IsAnonymous()) {
-    // Adding a child LayoutObject always causes reattach of <fieldset>. So
-    // |before_child| is always nullptr.
-    // See HTMLFieldSetElement::DidRecalcStyle().
-    DCHECK(!before_child);
-  } else if (before_child && before_child->IsRenderedLegend()) {
+  if (before_child && before_child->IsRenderedLegend()) {
     // Whitespace changes resulting from removed nodes are handled in
     // MarkForWhitespaceReattachment(), and don't trigger
     // HTMLFieldSetElement::DidRecalcStyle(). So the fieldset is not

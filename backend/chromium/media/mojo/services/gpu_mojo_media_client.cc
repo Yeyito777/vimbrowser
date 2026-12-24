@@ -23,11 +23,8 @@
 #include "media/base/media_switches.h"
 #include "media/base/media_util.h"
 #include "media/base/video_decoder.h"
-#include "media/gpu/gpu_video_accelerator_util.h"
-#include "media/gpu/gpu_video_decode_accelerator_helpers.h"
 #include "media/gpu/ipc/service/media_gpu_channel_manager.h"
 #include "media/mojo/mojom/video_decoder.mojom.h"
-#include "media/video/video_decode_accelerator.h"
 
 namespace media {
 
@@ -51,14 +48,12 @@ gpu::CommandBufferStub* GetCommandBufferStub(
   if (!stub)
     return nullptr;
 
-#if !BUILDFLAG(IS_ANDROID)
   // Only allow stubs that have a ContextGroup, that is, the GLES2 ones. Later
   // code assumes the ContextGroup is valid. ContextGroup is used only by the
   // legacy VDA implementation, which is not supported on Android.
   if (!stub->decoder_context()->GetContextGroup()) {
     return nullptr;
   }
-#endif
 
   return stub;
 }
@@ -74,13 +69,11 @@ VideoDecoderTraits::~VideoDecoderTraits() = default;
 VideoDecoderTraits::VideoDecoderTraits(
     scoped_refptr<base::SequencedTaskRunner> task_runner,
     std::unique_ptr<MediaLog> media_log,
-    RequestOverlayInfoCB request_overlay_info_cb,
     const gfx::ColorSpace* target_color_space,
     GetConfigCacheCB get_cached_configs_cb,
     GetCommandBufferStubCB get_command_buffer_stub_cb)
     : task_runner(std::move(task_runner)),
       media_log(std::move(media_log)),
-      request_overlay_info_cb(request_overlay_info_cb),
       target_color_space(target_color_space),
       get_cached_configs_cb(std::move(get_cached_configs_cb)),
       get_command_buffer_stub_cb(std::move(get_command_buffer_stub_cb)) {}
@@ -196,12 +189,10 @@ GpuMojoMediaClient::GetSupportedVideoDecoderConfigs() {
   return supported_config_cache_.value_or(SupportedVideoDecoderConfigs{});
 }
 
-
 std::unique_ptr<VideoDecoder> GpuMojoMediaClient::CreateVideoDecoder(
     scoped_refptr<base::SequencedTaskRunner> task_runner,
     MediaLog* media_log,
     mojom::CommandBufferIdPtr command_buffer_id,
-    RequestOverlayInfoCB request_overlay_info_cb,
     const gfx::ColorSpace& target_color_space) {
   // Always respect GPU features.
   if (gpu_preferences_.disable_accelerated_video_decode ||
@@ -219,8 +210,7 @@ std::unique_ptr<VideoDecoder> GpuMojoMediaClient::CreateVideoDecoder(
       &GetCommandBufferStub, gpu_task_runner_, media_gpu_channel_manager_,
       command_buffer_id->channel_token, command_buffer_id->route_id);
   VideoDecoderTraits traits(
-      task_runner, std::move(log), std::move(request_overlay_info_cb),
-      &target_color_space,
+      task_runner, std::move(log), &target_color_space,
       // CreatePlatformVideoDecoder does not keep a reference to |traits|
       // so this bound method will not outlive |this|
       base::BindRepeating(&GpuMojoMediaClient::GetSupportedVideoDecoderConfigs,

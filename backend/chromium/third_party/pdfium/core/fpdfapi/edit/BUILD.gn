@@ -2,24 +2,13 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("../../../pdfium.gni")
-import("../../../testing/test.gni")
-
 source_set("edit") {
   sources = [
     "cpdf_creator.cpp",
     "cpdf_creator.h",
-    "cpdf_font_util.cpp",
-    "cpdf_font_util.h",
     "cpdf_npagetooneexporter.h",
-    "cpdf_pagecontentgenerator.cpp",
-    "cpdf_pagecontentgenerator.h",
-    "cpdf_pagecontentmanager.cpp",
-    "cpdf_pagecontentmanager.h",
     "cpdf_pageexporter.h",
     "cpdf_pageorganizer.h",
-    "cpdf_stringarchivestream.cpp",
-    "cpdf_stringarchivestream.h",
   ]
   configs += [
     "../../../:pdfium_strict_config",

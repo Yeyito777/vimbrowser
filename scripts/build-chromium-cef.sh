@@ -161,10 +161,6 @@ EOF
 # Linux and macOS share these settings. Both link against the reduced
 # desktop source tree. Keep Linux-only settings in the block above.
 # See docs/engine.md for the build graph and source filter checks.
-#
-# PDFium XFA forms: kPdfXfaSupport is FEATURE_DISABLED_BY_DEFAULT, so XFA is
-# compiled but never used. Ordinary PDF viewing/AcroForms/PDF JS are retained.
-pdf_enable_xfa=false
 # Dawn's Vulkan validation layers and SPIR-V validator are debugging aids.
 # (spirv-tools itself stays; SwiftShader needs it.)
 dawn_enable_vulkan_validation_layers=false
@@ -199,9 +195,6 @@ enable_webui_certificate_viewer=false
 # No XNNPACK (TFLite's CPU delegate; TFLite itself is off, see "debloat3
 # services" below).
 build_tflite_with_xnnpack=false
-# PDF viewing stays (incl. vimbrowser's PDF hint links); drop Ink annotation
-# editing (third_party/ink, ink_stroke_modeler, libtess2). -111 compiles.
-enable_pdf_ink2=false
 # No JS Temporal API in V8: drops temporal_capi and its ICU4X Rust crate tree
 # (41 of 187 Rust crates). Sites feature-detect/polyfill Temporal; re-enable
 # by deleting this line.
@@ -215,10 +208,9 @@ safe_browsing_use_unrar=false
 media_use_symphonia=false
 enable_jxl_decoder=false
 # Google/enterprise features with no use in vimbrowser (no sign-in, no
-# management): PDF "Save to Drive", enterprise content analysis/DLP (cloud and
+# management): enterprise content analysis/DLP (cloud and
 # local scanning, data controls, Telomere reporting), and the Compute
 # Pressure web API (feature-detected by sites).
-enable_pdf_save_to_drive=false
 enterprise_cloud_content_analysis=false
 enterprise_local_content_analysis=false
 enterprise_content_analysis=false

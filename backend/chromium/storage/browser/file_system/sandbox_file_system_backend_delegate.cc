@@ -26,9 +26,6 @@
 #include "storage/browser/file_system/file_system_usage_cache.h"
 #include "storage/browser/file_system/obfuscated_file_util.h"
 #include "storage/browser/file_system/obfuscated_file_util_memory_delegate.h"
-#include "storage/browser/file_system/quota/quota_backend_impl.h"
-#include "storage/browser/file_system/quota/quota_reservation.h"
-#include "storage/browser/file_system/quota/quota_reservation_manager.h"
 #include "storage/browser/file_system/sandbox_file_stream_reader.h"
 #include "storage/browser/file_system/sandbox_file_stream_writer.h"
 #include "storage/browser/file_system/sandbox_file_system_backend.h"
@@ -42,14 +39,11 @@ namespace storage {
 
 namespace {
 
-constexpr int64_t kMinimumStatsCollectionIntervalHours = 1;
-
 // For type directory names in ObfuscatedFileUtil.
 // TODO(kinuko,nhiroki): Each type string registration should be done
 // via its own backend.
 const char kTemporaryDirectoryName[] = "t";
 const char kPersistentDirectoryName[] = "p";
-const char kSyncableDirectoryName[] = "s";
 
 // Restricted names.
 // http://dev.w3.org/2009/dap/file-system/file-dir-sys.html#naming-restrictions
@@ -68,7 +62,6 @@ std::set<std::string> GetKnownTypeStrings() {
   std::set<std::string> known_type_strings;
   known_type_strings.insert(kTemporaryDirectoryName);
   known_type_strings.insert(kPersistentDirectoryName);
-  known_type_strings.insert(kSyncableDirectoryName);
   return known_type_strings;
 }
 
@@ -106,12 +99,9 @@ base::File::Error OpenSandboxFileSystemOnFileTaskRunner(
 }
 
 void DidOpenFileSystem(
-    base::WeakPtr<SandboxFileSystemBackendDelegate> delegate,
     base::OnceClosure quota_callback,
     base::OnceCallback<void(base::File::Error error)> callback,
     base::File::Error error) {
-  if (delegate)
-    delegate->CollectOpenFileSystemMetrics(error);
   if (error == base::File::FILE_OK)
     std::move(quota_callback).Run();
   std::move(callback).Run(error);
@@ -133,9 +123,6 @@ std::string SandboxFileSystemBackendDelegate::GetTypeString(
       return kTemporaryDirectoryName;
     case kFileSystemTypePersistent:
       return kPersistentDirectoryName;
-    case kFileSystemTypeSyncable:
-    case kFileSystemTypeSyncableForInternalSync:
-      return kSyncableDirectoryName;
     case kFileSystemTypeUnknown:
     default:
       NOTREACHED() << "Unknown filesystem type requested:" << type;
@@ -166,11 +153,6 @@ SandboxFileSystemBackendDelegate::SandboxFileSystemBackendDelegate(
                                                  file_task_runner_,
                                                  obfuscated_file_util(),
                                                  usage_cache())),
-      quota_reservation_manager_(std::make_unique<QuotaReservationManager>(
-          std::make_unique<QuotaBackendImpl>(file_task_runner_,
-                                             obfuscated_file_util(),
-                                             usage_cache(),
-                                             quota_manager_proxy_))),
       special_storage_policy_(std::move(special_storage_policy)),
       file_system_options_(file_system_options),
       is_filesystem_opened_(false) {}
@@ -179,7 +161,6 @@ SandboxFileSystemBackendDelegate::~SandboxFileSystemBackendDelegate() {
   DETACH_FROM_THREAD(io_thread_checker_);
 
   if (!file_task_runner_->RunsTasksInCurrentSequence()) {
-    DeleteSoon(file_task_runner_.get(), quota_reservation_manager_.release());
     // `quota_observer_` depends on `sandbox_file_util_` and
     // `file_system_usage_cache_` so it must be released first.
     DeleteSoon(file_task_runner_.get(), quota_observer_.release());
@@ -193,17 +174,6 @@ SandboxFileSystemBackendDelegate::~SandboxFileSystemBackendDelegate() {
 SandboxFileSystemBackendDelegate::StorageKeyEnumerator*
 SandboxFileSystemBackendDelegate::CreateStorageKeyEnumerator() {
   return new SandboxObfuscatedStorageKeyEnumerator(obfuscated_file_util());
-}
-
-base::FilePath
-SandboxFileSystemBackendDelegate::GetBaseDirectoryForStorageKeyAndType(
-    const blink::StorageKey& storage_key,
-    FileSystemType type,
-    bool create) {
-  base::FileErrorOr<base::FilePath> path =
-      obfuscated_file_util()->GetDirectoryForStorageKeyAndType(storage_key,
-                                                               type, create);
-  return path.value_or(base::FilePath());
 }
 
 base::FilePath
@@ -246,8 +216,7 @@ void SandboxFileSystemBackendDelegate::OpenFileSystem(
       FROM_HERE,
       base::BindOnce(&OpenSandboxFileSystemOnFileTaskRunner,
                      obfuscated_file_util(), bucket_locator, type, mode),
-      base::BindOnce(&DidOpenFileSystem, weak_factory_.GetWeakPtr(),
-                     std::move(quota_callback),
+      base::BindOnce(&DidOpenFileSystem, std::move(quota_callback),
                      base::BindOnce(std::move(callback), root_url, name)));
 
   DETACH_FROM_THREAD(io_thread_checker_);
@@ -401,16 +370,6 @@ int64_t SandboxFileSystemBackendDelegate::GetBucketUsageOnFileTaskRunner(
   // This clears the dirty flag too.
   usage_cache()->UpdateUsage(usage_file_path, usage);
   return usage;
-}
-
-scoped_refptr<QuotaReservation>
-SandboxFileSystemBackendDelegate::CreateQuotaReservationOnFileTaskRunner(
-    const blink::StorageKey& storage_key,
-    FileSystemType type) {
-  DCHECK(file_task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(quota_reservation_manager_);
-  return quota_reservation_manager_->CreateReservation(storage_key.origin(),
-                                                       type);
 }
 
 void SandboxFileSystemBackendDelegate::AddFileUpdateObserver(
@@ -608,16 +567,6 @@ int64_t SandboxFileSystemBackendDelegate::RecalculateBucketUsage(
   }
 
   return usage;
-}
-
-void SandboxFileSystemBackendDelegate::CollectOpenFileSystemMetrics(
-    base::File::Error error_code) {
-  base::Time now = base::Time::Now();
-  bool throttled = now < next_release_time_for_open_filesystem_stat_;
-  if (!throttled) {
-    next_release_time_for_open_filesystem_stat_ =
-        now + base::Hours(kMinimumStatsCollectionIntervalHours);
-  }
 }
 
 ObfuscatedFileUtil* SandboxFileSystemBackendDelegate::obfuscated_file_util() {

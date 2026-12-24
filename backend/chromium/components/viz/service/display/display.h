@@ -64,14 +64,6 @@ class SkiaOutputSurface;
 class SoftwareRenderer;
 class OcclusionCuller;
 
-class VIZ_SERVICE_EXPORT DisplayObserver {
- public:
-  virtual ~DisplayObserver() = default;
-
-  virtual void OnDisplayDidFinishFrame(const BeginFrameAck& ack) = 0;
-  virtual void OnDisplayDestroyed() = 0;
-};
-
 // A Display produces a surface that can be used to draw to a physical display
 // (OutputSurface). The client is responsible for creating and sizing the
 // surface IDs used to draw into the display and deciding when to draw.
@@ -113,9 +105,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   FrameIntervalDecider* frame_interval_decider() const {
     return frame_interval_decider_.get();
   }
-
-  void AddObserver(DisplayObserver* observer);
-  void RemoveObserver(DisplayObserver* observer);
 
   // device_scale_factor is used to communicate to the external window system
   // what scale this was rendered at.
@@ -187,7 +176,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   }
 
   void ForceImmediateDrawAndSwapIfPossible();
-  void SetNeedsOneBeginFrame();
 
 #if BUILDFLAG(IS_ANDROID)
   bool OutputSurfaceSupportsSetFrameRate();
@@ -269,7 +257,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   const raw_ptr<const DebugRendererSettings> debug_settings_;
 
   raw_ptr<DisplayClient> client_ = nullptr;
-  base::ObserverList<DisplayObserver>::Unchecked observers_;
   raw_ptr<SurfaceManager> surface_manager_ = nullptr;
   const FrameSinkId frame_sink_id_;
   SurfaceId current_surface_id_;

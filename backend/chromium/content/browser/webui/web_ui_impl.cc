@@ -211,12 +211,10 @@ void WebUIImpl::WebUIRenderFrameCreated(RenderFrameHost* render_frame_host) {
   }
 #endif
 
-  if (base::FeatureList::IsEnabled(features::kWebUIInProcessResourceLoading)) {
-    CHECK(frame_host_);
-    frame_host_->UpdateLocalResourceLoader(CreateLocalResourceLoaderConfig(
-        URLDataManagerBackend::GetForBrowserContext(
-            web_contents_->GetBrowserContext())));
-  }
+  CHECK(frame_host_);
+  frame_host_->UpdateLocalResourceLoader(CreateLocalResourceLoaderConfig(
+      URLDataManagerBackend::GetForBrowserContext(
+          web_contents_->GetBrowserContext())));
 }
 
 void WebUIImpl::RenderFrameHostUnloading() {

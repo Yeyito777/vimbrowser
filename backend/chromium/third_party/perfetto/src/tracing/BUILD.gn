@@ -16,23 +16,19 @@ import("../../gn/fuzzer.gni")
 import("../../gn/perfetto.gni")
 import("../../gn/test.gni")
 
-# Full version of the client API. Supports both the in-process backend and the
-# system backend (on posix systems and if enabled by the enable_perfetto_ipc).
+# Full version of the client API. vimbrowser: without the system backend and the
+# IPC layer it needs.
 # The backends are designed to be dead-code-eliminated via linker's gc-section
 # when not use. See comments in Tracing::Initialize() in tracing.h.
 group("client_api") {
   public_deps = [
     ":client_api_without_backends",
     ":in_process_backend",
+    ":system_backend_fake",
     "../../gn:default_deps",
     "../../include/perfetto/tracing",
     "../../include/perfetto/tracing/core",
   ]
-  if (enable_perfetto_ipc) {
-    public_deps += [ ":system_backend" ]
-  } else {
-    public_deps += [ ":system_backend_fake" ]
-  }
 }
 
 # This target checks that the client API builds without backends. This is to
@@ -111,42 +107,15 @@ source_set("client_api_without_backends") {
     "virtual_destructors.cc",
   ]
   assert_no_deps = [ "service" ]
-  if (enable_perfetto_ipc) {
-    assert_no_deps += [
-      "../ipc:common",
-      "ipc/common",
-    ]
-  }
 }
 
-# System backend: connects to an external "traced" instance via a UNIX socket.
-# Requires the IPC layer and is supported only on posix systems.
-if (enable_perfetto_ipc) {
-  source_set("system_backend") {
-    public_deps = [ "../../include/perfetto/tracing" ]
-    deps = [
-      ":client_api_without_backends",
-      "../../gn:default_deps",
-      "../../include/perfetto/tracing/core",
-      "../base",
-      "ipc:common",
-      "ipc/producer",
-      "ipc/service",
-    ]
-    if (enable_perfetto_system_consumer) {
-      deps += [ "ipc/consumer" ]
-    }
-    sources = [ "internal/system_tracing_backend.cc" ]
-  }
-} else {
-  source_set("system_backend_fake") {
-    public_deps = [ "../../include/perfetto/tracing" ]
-    deps = [
-      "../../gn:default_deps",
-      "../base",
-    ]
-    sources = [ "internal/system_tracing_backend_fake.cc" ]
-  }
+source_set("system_backend_fake") {
+  public_deps = [ "../../include/perfetto/tracing" ]
+  deps = [
+    "../../gn:default_deps",
+    "../base",
+  ]
+  sources = [ "internal/system_tracing_backend_fake.cc" ]
 }
 
 # In-process backend: starts the tracing service in-process on a dedicated

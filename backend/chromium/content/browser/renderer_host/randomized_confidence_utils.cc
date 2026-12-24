@@ -15,9 +15,8 @@ double GetConfidenceRandomizedTriggerRate() {
   static double g_max_navigation_confidence_epsilon = 18;
 
   int32_t state_count = 1 + (int32_t)blink::mojom::ConfidenceLevel::kMaxValue;
-  double navigation_confidence_epsilon = std::max(
-      0.0, std::min(g_max_navigation_confidence_epsilon,
-                    features::kNavigationConfidenceEpsilonValue.Get()));
+  double navigation_confidence_epsilon =
+      std::max(0.0, std::min(g_max_navigation_confidence_epsilon, 1.1));
   double randomized_response_rate =
       state_count /
       ((state_count - 1) + std::exp(navigation_confidence_epsilon));

@@ -54,7 +54,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/embedder_support/pref_names.h"
 #include "components/embedder_support/switches.h"
@@ -62,7 +61,6 @@
 #include "components/language/core/browser/language_prefs.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/metrics/metrics_pref_names.h"
-#include "components/permissions/features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
@@ -71,7 +69,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/first_party_sets_handler.h"
 #include "content/public/browser/network_service_instance.h"
-#include "content/public/browser/reduce_accept_language_utils.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/url_constants.h"
@@ -79,7 +76,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/base/features.h"
 #include "net/cert/asn1_util.h"
-#include "net/disk_cache/backend_experiment.h"
 #include "net/http/http_auth_preferences.h"
 #include "net/http/http_util.h"
 #include "net/net_buildflags.h"
@@ -121,9 +117,6 @@
 
 
 namespace {
-
-const char kHttpCacheFinchExperimentGroups[] =
-    "profile_network_context_service.http_cache_finch_experiment_groups";
 
 std::vector<std::string> TranslateStringArray(const base::ListValue& list) {
   std::vector<std::string> strings;
@@ -327,55 +320,6 @@ bool MaybeAddCertWithConstraints(
 }
 #endif
 
-constexpr std::string_view kDiskCacheExperimentNameSeparator = " ";
-constexpr std::string_view kDiskCacheExperimentNameNone = "None";
-
-bool GetHttpCacheBackendResetParam(PrefService* local_state) {
-  // Get the field trial groups.  If the server cannot be reached, then
-  // this corresponds to "None" for each experiment.
-  base::FieldTrial* isolation_key_field_trial =
-      base::FeatureList::GetFieldTrial(
-          net::features::kSplitCacheByNetworkIsolationKey);
-  base::FieldTrial* credentials_field_trial = base::FeatureList::GetFieldTrial(
-      net::features::kSplitCacheByIncludeCredentials);
-  base::FieldTrial* backend_field_trial = base::FeatureList::GetFieldTrial(
-      net::features::kDiskCacheBackendExperiment);
-
-  std::vector<std::string_view> experiment_parts;
-  // SplitCacheByNetworkIsolationKey experiment:
-  experiment_parts.push_back(isolation_key_field_trial
-                                 ? isolation_key_field_trial->group_name()
-                                 : kDiskCacheExperimentNameNone);
-  // This used to be used for keying on main frame only vs main frame +
-  // innermost frame, but the feature was removed, and now it's always
-  // keyed on both.
-  experiment_parts.push_back(kDiskCacheExperimentNameNone);
-  // This used to be for keying on scheme + eTLD+1 vs origin, but the trial
-  // was removed, and now it's always keyed on eTLD+1. Still keeping a
-  // third "None" to avoid resetting the disk cache.
-  experiment_parts.push_back(kDiskCacheExperimentNameNone);
-  // SplitCacheByIncludeCredentials experiment:
-  experiment_parts.push_back(credentials_field_trial
-                                 ? credentials_field_trial->group_name()
-                                 : kDiskCacheExperimentNameNone);
-
-  // Add the disk cache backend experiment group if active.
-  if (backend_field_trial) {
-    experiment_parts.push_back(backend_field_trial->group_name());
-  }
-
-  const std::string current_field_trial_status =
-      base::JoinString(experiment_parts, kDiskCacheExperimentNameSeparator);
-
-  const std::string previous_field_trial_status =
-      local_state->GetString(kHttpCacheFinchExperimentGroups);
-  local_state->SetString(kHttpCacheFinchExperimentGroups,
-                         current_field_trial_status);
-
-  return !previous_field_trial_status.empty() &&
-         current_field_trial_status != previous_field_trial_status;
-}
-
 }  // namespace
 
 ProfileNetworkContextService::ProfileNetworkContextService(Profile* profile)
@@ -519,7 +463,6 @@ void ProfileNetworkContextService::RegisterLocalStatePrefs(
 
   // For information about whether to reset the HTTP Cache or not, defaults
   // to the empty string, which does not prompt a reset.
-  registry->RegisterStringPref(kHttpCacheFinchExperimentGroups, "");
 }
 
 void ProfileNetworkContextService::DisableQuicIfNotAllowed() {
@@ -563,18 +506,13 @@ void ProfileNetworkContextService::OnMitigationsEnabledFor3pcdChanged(
 }
 
 std::string ProfileNetworkContextService::ComputeAcceptLanguage() const {
-  // TODO:(https://crbug.com/40224802) Return only single language without
-  // expanding the language list if the DisableReduceAcceptLanguage deprecation
-  // trial ends.
-
   if (profile_->IsOffTheRecord()) {
     // In incognito mode return only the first language.
     return ComputeAcceptLanguageFromPref(
         language::GetFirstLanguage(pref_accept_language_.GetValue()));
   }
   return ComputeAcceptLanguageFromPref(
-      content::ReduceAcceptLanguageUtils::GetLanguagesWithMaxCount(
-          pref_accept_language_.GetValue()));
+      language::GetLanguagesWithMaxCount(pref_accept_language_.GetValue()));
 }
 
 void ProfileNetworkContextService::UpdateReferrersEnabled() {
@@ -891,8 +829,7 @@ bool ProfileNetworkContextService::ShouldSplitAuthCacheByNetworkIsolationKey()
           prefs::kGloballyScopeHTTPAuthCacheEnabled)) {
     return false;
   }
-  return base::FeatureList::IsEnabled(
-      network::features::kSplitAuthCacheByNetworkIsolationKey);
+  return false;
 }
 
 void ProfileNetworkContextService::UpdateSplitAuthCacheByNetworkIsolationKey() {
@@ -964,8 +901,7 @@ ProfileNetworkContextService::CreateCookieManagerParams(
   out->mitigations_enabled_for_3pcd =
       cookie_settings.MitigationsEnabledFor3pcd();
 
-  out->tracking_protection_enabled_for_3pcd = base::FeatureList::IsEnabled(
-      content_settings::features::kTrackingProtection3pcd);
+  out->tracking_protection_enabled_for_3pcd = false;
 
   return out;
 }
@@ -1086,8 +1022,7 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
     network_context_params->file_paths->data_directory =
         path.Append(chrome::kNetworkDataDirname);
     network_context_params->file_paths->unsandboxed_data_path = path;
-    network_context_params->file_paths->trigger_migration =
-        base::FeatureList::IsEnabled(features::kTriggerNetworkDataMigration);
+    network_context_params->file_paths->trigger_migration = false;
 
     // Currently this just contains HttpServerProperties, but that will likely
     // change.
@@ -1155,9 +1090,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
   cert_verifier_creation_params->initial_additional_certificates =
       GetCertificatePolicy(GetPartitionPath(relative_partition_path));
 #endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-
-  network_context_params->reset_http_cache_backend =
-      GetHttpCacheBackendResetParam(g_browser_process->local_state());
 
 
   network_context_params->split_auth_cache_by_network_anonymization_key =

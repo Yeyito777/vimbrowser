@@ -9,8 +9,6 @@ component("touch_selection") {
   output_name = "ui_touch_selection"
 
   sources = [
-    "longpress_drag_selector.cc",
-    "longpress_drag_selector.h",
     "selection_event_type.h",
     "touch_handle.cc",
     "touch_handle.h",
@@ -54,8 +52,6 @@ component("touch_selection") {
     sources += [
       "touch_handle_drawable_aura.cc",
       "touch_handle_drawable_aura.h",
-      "touch_selection_magnifier_aura.cc",
-      "touch_selection_magnifier_aura.h",
     ]
   }
 

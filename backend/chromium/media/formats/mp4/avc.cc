@@ -242,28 +242,26 @@ BitstreamConverter::AnalysisResult AVC::AnalyzeAnnexB(
 
             order_state = kBeforeFirstVCL;
 
-            if (base::FeatureList::IsEnabled(kParseSEIRecoveryPoints)) {
-              H264SEI sei;
-              if (parser.ParseSEI(&sei) != H264Parser::kOk) {
-                // This is non-fatal for historical compliance.
-                break;
-              }
+            H264SEI sei;
+            if (parser.ParseSEI(&sei) != H264Parser::kOk) {
+              // This is non-fatal for historical compliance.
+              break;
+            }
 
-              const bool is_sei_recovery_point =
-                  std::ranges::any_of(sei.msgs, [](const auto& msg) {
-                    auto sei_recovery_msg =
-                        std::get_if<H264SEIRecoveryPoint>(&msg);
-                    return sei_recovery_msg &&
-                           sei_recovery_msg->recovery_frame_cnt == 0;
-                  });
+            const bool is_sei_recovery_point =
+                std::ranges::any_of(sei.msgs, [](const auto& msg) {
+                  auto sei_recovery_msg =
+                      std::get_if<H264SEIRecoveryPoint>(&msg);
+                  return sei_recovery_msg &&
+                         sei_recovery_msg->recovery_frame_cnt == 0;
+                });
 
-              // SEI recovery points generally function as key frames. However
-              // we don't mark them as such since `is_keyframe` is used to
-              // insert parameter sets -- which can cause decoding errors when
-              // done to non-IDR frames. See https://crbug.com/464062740.
-              if (is_sei_recovery_point) {
-                result.is_sei_recovery_point = true;
-              }
+            // SEI recovery points generally function as key frames. However
+            // we don't mark them as such since `is_keyframe` is used to
+            // insert parameter sets -- which can cause decoding errors when
+            // done to non-IDR frames. See https://crbug.com/464062740.
+            if (is_sei_recovery_point) {
+              result.is_sei_recovery_point = true;
             }
 
             break;

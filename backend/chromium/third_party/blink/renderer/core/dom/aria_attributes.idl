@@ -14,7 +14,7 @@ interface mixin AriaAttributes {
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_checked] attribute DOMString? ariaChecked;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_colcount] attribute DOMString? ariaColCount;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_colindex] attribute DOMString? ariaColIndex;
-    [RuntimeEnabled=AriaRowColIndexText, CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_colindextext] attribute DOMString? ariaColIndexText;
+    [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_colindextext] attribute DOMString? ariaColIndexText;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_colspan] attribute DOMString? ariaColSpan;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_current] attribute DOMString? ariaCurrent;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_description] attribute DOMString? ariaDescription;
@@ -40,7 +40,7 @@ interface mixin AriaAttributes {
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_roledescription] attribute DOMString? ariaRoleDescription;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_rowcount] attribute DOMString? ariaRowCount;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_rowindex] attribute DOMString? ariaRowIndex;
-    [RuntimeEnabled=AriaRowColIndexText, CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_rowindextext] attribute DOMString? ariaRowIndexText;
+    [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_rowindextext] attribute DOMString? ariaRowIndexText;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_rowspan] attribute DOMString? ariaRowSpan;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_selected] attribute DOMString? ariaSelected;
     [CEReactions, MeasureAs="WebDXFeature::kAriaAttributeReflection", Reflect=aria_setsize] attribute DOMString? ariaSetSize;

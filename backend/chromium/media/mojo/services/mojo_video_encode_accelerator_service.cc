@@ -78,35 +78,6 @@ void MojoVideoEncodeAcceleratorService::Initialize(
   media_log_ = std::make_unique<MojoMediaLog>(
       std::move(media_log), base::SequencedTaskRunner::GetCurrentDefault());
 
-  if (gpu_workarounds_.disable_accelerated_vp8_encode &&
-      config.output_profile == VP8PROFILE_ANY) {
-    MEDIA_LOG(ERROR, media_log_.get())
-        << __func__ << " VP8 encoding disabled by GPU policy";
-    std::move(success_callback)
-        .Run({EncoderStatus::Codes::kEncoderInitializationError});
-    return;
-  }
-
-  if (gpu_workarounds_.disable_accelerated_vp9_encode &&
-      config.output_profile >= VP9PROFILE_PROFILE0 &&
-      config.output_profile <= VP9PROFILE_PROFILE3) {
-    MEDIA_LOG(ERROR, media_log_.get())
-        << __func__ << " VP9 encoding disabled by GPU policy";
-    std::move(success_callback)
-        .Run({EncoderStatus::Codes::kEncoderInitializationError});
-    return;
-  }
-
-  if (gpu_workarounds_.disable_accelerated_h264_encode &&
-      config.output_profile >= H264PROFILE_MIN &&
-      config.output_profile <= H264PROFILE_MAX) {
-    MEDIA_LOG(ERROR, media_log_.get())
-        << __func__ << " H.264 encoding disabled by GPU policy";
-    std::move(success_callback)
-        .Run({EncoderStatus::Codes::kEncoderInitializationError});
-    return;
-  }
-
   if (encoder_) {
     MEDIA_LOG(ERROR, media_log_.get())
         << __func__ << " VEA is already initialized";

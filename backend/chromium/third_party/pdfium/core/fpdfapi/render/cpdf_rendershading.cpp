@@ -780,9 +780,6 @@ struct PatchDrawer {
       CFX_FillRenderOptions fill_options(
           CFX_FillRenderOptions::WindingOptions());
       fill_options.full_cover = true;
-      if (bNoPathSmooth) {
-        fill_options.aliased_path = true;
-      }
 
       FX_ARGB color;
       if (shading_steps) {
@@ -838,7 +835,6 @@ struct PatchDrawer {
   int max_delta;
   CFX_Path path;
   UnownedPtr<CFX_RenderDevice> pDevice;
-  bool bNoPathSmooth;
   int alpha;
   std::array<CoonColor, 4> patch_colors;
 };
@@ -850,7 +846,6 @@ void DrawCoonPatchMeshes(
     RetainPtr<const CPDF_Stream> pShadingStream,
     const std::vector<std::unique_ptr<CPDF_Function>>& funcs,
     RetainPtr<CPDF_ColorSpace> pCS,
-    bool bNoPathSmooth,
     int alpha) {
   DCHECK_EQ(pBitmap->GetFormat(), FXDIB_Format::kBgra);
   DCHECK(type == kCoonsPatchMeshShading ||
@@ -877,7 +872,6 @@ void DrawCoonPatchMeshes(
   PatchDrawer patch_drawer;
   patch_drawer.alpha = alpha;
   patch_drawer.pDevice = &device;
-  patch_drawer.bNoPathSmooth = bNoPathSmooth;
 
   for (int i = 0; i < 13; i++) {
     patch_drawer.path.AppendPoint(
@@ -1033,12 +1027,6 @@ void CPDF_RenderShading::Draw(CFX_RenderDevice* pDevice,
     clip_rect_bbox.Intersect(
         mtMatrix.TransformRect(dict->GetRectFor("BBox")).GetOuterRect());
   }
-#if defined(PDF_USE_SKIA)
-  if ((pDevice->GetDeviceCaps(FXDC_RENDER_CAPS) & FXRC_SHADING) &&
-      pDevice->DrawShading(*pPattern, mtMatrix, clip_rect_bbox, alpha)) {
-    return;
-  }
-#endif  // defined(PDF_USE_SKIA)
   CPDF_DeviceBuffer buffer(context, pDevice, clip_rect_bbox, pCurObj, 150);
   RetainPtr<CFX_DIBitmap> pBitmap = buffer.Initialize();
   if (!pBitmap) {
@@ -1097,7 +1085,7 @@ void CPDF_RenderShading::Draw(CFX_RenderDevice* pDevice,
       if (pStream) {
         DrawCoonPatchMeshes(pPattern->GetShadingType(), pBitmap, final_matrix,
                             std::move(pStream), funcs, pColorSpace,
-                            options.GetOptions().bNoPathSmooth, alpha);
+                            alpha);
       }
       break;
     }
@@ -1105,8 +1093,6 @@ void CPDF_RenderShading::Draw(CFX_RenderDevice* pDevice,
 
   if (options.ColorModeIs(CPDF_RenderOptions::kAlpha)) {
     pBitmap->SetRedFromAlpha();
-  } else if (options.ColorModeIs(CPDF_RenderOptions::kGray)) {
-    pBitmap->ConvertColorScale(0, 0xffffff);
   }
 
   buffer.OutputToDevice();

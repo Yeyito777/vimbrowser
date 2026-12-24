@@ -14,17 +14,10 @@
 #include "ui/gfx/geometry/vector2d_f.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gfx/selection_bound.h"
-#include "ui/touch_selection/longpress_drag_selector.h"
 #include "ui/touch_selection/selection_event_type.h"
 #include "ui/touch_selection/touch_handle.h"
 #include "ui/touch_selection/touch_handle_orientation.h"
 #include "ui/touch_selection/ui_touch_selection_export.h"
-
-#if BUILDFLAG(IS_ANDROID)
-namespace cc::slim {
-class Layer;
-}
-#endif
 
 namespace ui {
 class MotionEvent;
@@ -51,8 +44,7 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionControllerClient {
 
 // Controller for manipulating text selection via touch input.
 class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
-    : public TouchHandleClient,
-      public LongPressDragSelectorClient {
+    : public TouchHandleClient {
  public:
   enum class ActiveStatus {
     kInactive,
@@ -70,13 +62,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
     // Controls whether adaptive orientation for selection handles is enabled.
     // Defaults to false.
     bool enable_adaptive_handle_orientation = false;
-
-    // Controls whether drag selection after a longpress is enabled.
-    // Defaults to false.
-    bool enable_longpress_drag_selection = false;
-
-    // Should we hide the active handle.
-    bool hide_active_handle = false;
   };
 
   TouchSelectionController(TouchSelectionControllerClient* client,
@@ -119,22 +104,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   // long-press drag.
   void OnScrollBeginEvent();
 
-#if BUILDFLAG(IS_ANDROID)
-  void OnUpdateNativeViewTree(gfx::NativeView parent_native_view,
-                              cc::slim::Layer* parent_layer);
-#endif
-
-// TODO(crbug.com/375388841): Remove once Aura also uses
-// TouchSelectionControllerInputObserver for receiving inputs.
-#if BUILDFLAG(IS_ANDROID)
-  // Called when a scroll event ack is received.
-  void HandleSwipeToMoveCursorGestureAck(
-      ui::EventType type,
-      const gfx::PointF& point,
-      const std::optional<bool>& cursor_control,
-      bool is_in_root_view);
-#endif  // BUILDFLAG(IS_ANDROID)
-
   // Hide the handles and suppress bounds updates until the next explicit
   // showing allowance.
   void HideAndDisallowShowingAutomatically();
@@ -175,8 +144,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   const gfx::PointF& GetStartPosition() const;
   const gfx::PointF& GetEndPosition() const;
 
-  // To be called when swipe-to-move-cursor motion begins.
-  void OnSwipeToMoveCursorBegin();
   // To be called when swipe-to-move-cursor motion ends.
   void OnSwipeToMoveCursorEnd();
 
@@ -195,8 +162,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
     kNone,
   };
 
-  enum class DragSelectorInitiatingGesture { kNone, kLongPress, kDoublePress };
-
   bool WillHandleTouchEventImpl(const MotionEvent& event);
 
   // TouchHandleClient implementation.
@@ -212,11 +177,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   base::TimeDelta GetMaxTapDuration() const override;
   bool IsAdaptiveHandleOrientationEnabled() const override;
 
-  // LongPressDragSelectorClient implementation.
-  void OnLongPressDragActiveStateChanged() override;
-  gfx::PointF GetSelectionStart() const override;
-  gfx::PointF GetSelectionEnd() const override;
-
   void OnInsertionChanged();
   void OnSelectionChanged();
 
@@ -228,8 +188,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   void DeactivateSelection();
   void UpdateHandleLayoutIfNecessary();
 
-  bool WillHandleTouchEventForLongPressDrag(const MotionEvent& event);
-  void SetTemporarilyHiddenForLongPressDrag(bool hidden);
   void RefreshHandleVisibility();
 
   // Returns the y-coordinate of middle point of selection bound corresponding
@@ -275,15 +233,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   // between lines.
   bool anchor_drag_to_selection_start_;
 
-  // Allows the text selection to be adjusted by touch dragging after a long
-  // press or double press initiated selection.
-  LongPressDragSelector longpress_drag_selector_;
-
-  // Used to track whether a selection drag gesture was initiated by a long
-  // press or double press.
-  DragSelectorInitiatingGesture drag_selector_initiating_gesture_ =
-      DragSelectorInitiatingGesture::kNone;
-
   gfx::RectF viewport_rect_;
 
   // Whether a selection handle was dragged during the current 'selection
@@ -294,9 +243,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   bool consume_touch_sequence_;
 
   bool show_touch_handles_;
-
-  // Whether a swipe-to-move-cursor gesture is activated.
-  bool swipe_to_move_cursor_activated_ = false;
 };
 
 }  // namespace ui

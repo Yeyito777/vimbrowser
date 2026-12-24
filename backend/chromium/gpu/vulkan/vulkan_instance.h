@@ -62,7 +62,7 @@ class COMPONENT_EXPORT(VULKAN) VulkanInstance {
   bool CollectDeviceInfo(VkPhysicalDevice physical_device = VK_NULL_HANDLE);
   void Destroy();
 
-  const bool is_from_angle_;
+  const bool is_from_angle_ = false;
 
   VulkanInfo vulkan_info_;
   // Additional features desired by Skia. This is owned by the instance and

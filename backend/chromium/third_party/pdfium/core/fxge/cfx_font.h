@@ -32,18 +32,8 @@ class CFX_Path;
 class CFX_SubstFont;
 struct CFX_TextRenderOptions;
 
-#if defined(PDF_USE_SKIA)
-class SkTypeface;
-#endif
-
 class CFX_Font {
  public:
-  // This struct should be the same as FPDF_CharsetFontMap.
-  struct CharsetFontMap {
-    int charset;           // Character Set Enum value, see FX_Charset::kXXX.
-    const char* fontname;  // Name of default font to use with that charset.
-  };
-
   enum class FontType {
     kUnknown,
     kCIDTrueType,
@@ -55,7 +45,6 @@ class CFX_Font {
   static const char kDefaultAnsiFontName[];
   static const char kUniversalDefaultFontName[];
 
-  static pdfium::span<const CharsetFontMap> GetDefaultTTFMapSpan();
   static ByteString GetDefaultFontNameByCharset(FX_Charset nCharset);
   static FX_Charset GetCharSetFromUnicode(uint16_t word);
 
@@ -79,16 +68,6 @@ class CFX_Font {
   bool HasFaceRec() const { return face_ && face_->HasFaceRec(); }
   CFX_SubstFont* GetSubstFont() const { return subst_font_.get(); }
   int GetSubstFontItalicAngle() const;
-  std::vector<CharCodeAndIndex> GetCharCodesAndIndices(char32_t max_char);
-
-#if defined(PDF_ENABLE_XFA)
-  bool LoadFromSpanStream(const RetainPtr<CFX_ReadOnlySpanStream>& stream,
-                          int face_index);
-
-  void SetFaceFromFont(const CFX_Font& that);
-  void SetFontSpan(pdfium::span<uint8_t> pSpan) { font_data_ = pSpan; }
-  void SetSubstFont(std::unique_ptr<CFX_SubstFont> subst);
-#endif  // defined(PDF_ENABLE_XFA)
 
   const CFX_GlyphBitmap* LoadGlyphBitmap(
       uint32_t glyph_index,
@@ -99,7 +78,6 @@ class CFX_Font {
       CFX_TextRenderOptions* text_options) const;
   const CFX_Path* LoadGlyphPath(uint32_t glyph_index, int dest_width) const;
 
-  bool HasAnyGlyphs() const;
   int GetGlyphWidth(uint32_t glyph_index) const;
   int GetGlyphWidth(uint32_t glyph_index, int dest_width, int weight) const;
   int GetAscent() const;
@@ -128,11 +106,6 @@ class CFX_Font {
                                               int dest_width) const;
   int GetGlyphWidthImpl(uint32_t glyph_index, int dest_width, int weight) const;
 
-#if defined(PDF_USE_SKIA)
-  SkTypeface* GetSkTypeface() const;
-  bool IsSubstFontBold() const;
-#endif
-
 #if BUILDFLAG(IS_APPLE)
   void* GetPlatformFont() const { return platform_font_; }
   void SetPlatformFont(void* font) { platform_font_ = font; }
@@ -140,7 +113,6 @@ class CFX_Font {
 
  private:
   RetainPtr<CFX_GlyphCache> GetOrCreateGlyphCache() const;
-  void ClearGlyphCache();
 #if BUILDFLAG(IS_APPLE)
   void ReleasePlatformResource();
 #endif

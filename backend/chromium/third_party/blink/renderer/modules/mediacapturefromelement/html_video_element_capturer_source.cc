@@ -21,10 +21,6 @@
 
 namespace {
 constexpr float kMinFramesPerSecond = 1.0;
-
-BASE_FEATURE(kUseVideoFrameRateForCaptureRate,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // anonymous namespace
 
 namespace blink {
@@ -64,12 +60,10 @@ HtmlVideoElementCapturerSource::GetPreferredFormats() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   double capture_rate = blink::MediaStreamVideoSource::kDefaultFrameRate;
-  if (base::FeatureList::IsEnabled(kUseVideoFrameRateForCaptureRate)) {
-    if (auto metadata =
-            web_media_player_->GetVideoFramePresentationMetadata()) {
-      if (metadata->average_frame_duration.is_positive()) {
-        capture_rate = 1.0 / metadata->average_frame_duration.InSecondsF();
-      }
+  if (auto metadata =
+          web_media_player_->GetVideoFramePresentationMetadata()) {
+    if (metadata->average_frame_duration.is_positive()) {
+      capture_rate = 1.0 / metadata->average_frame_duration.InSecondsF();
     }
   }
 

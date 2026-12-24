@@ -21,10 +21,7 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/engagement/important_sites_util.h"
 #include "chrome/browser/media/webrtc/media_stream_device_permissions.h"
-#include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
-#include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
-#include "chrome/browser/permissions/pref_based_quiet_permission_ui_selector.h"
 #include "chrome/browser/permissions/system/system_permission_settings.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
@@ -39,18 +36,13 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/google/core/common/google_util.h"
 #include "components/permissions/constants.h"
-#include "components/permissions/features.h"
-#include "components/permissions/permission_actions_history.h"
-#include "components/permissions/permission_hats_trigger_helper.h"
 #include "components/permissions/permission_request.h"
-#include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "components/permissions/permissions_client.h"
 #include "components/permissions/request_type.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "components/prefs/pref_service.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "components/unified_consent/pref_names.h"
 #include "components/version_info/version_info.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
@@ -58,7 +50,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "url/origin.h"
 
@@ -67,13 +58,6 @@
 
 
 namespace {
-
-using permissions::PermissionPromptDisposition;
-using permissions::PermissionPromptDispositionReason;
-using permissions::PermissionRequest;
-using permissions::PermissionRequestGestureType;
-
-
 
 bool IsPermissionSetByAdministator(
     PermissionSetting setting,
@@ -112,20 +96,6 @@ ChromePermissionsClient::GetChooserContext(
   // vimbrowser: WebUSB, Web Bluetooth and Web Serial are not built, so there
   // are no device chooser contexts.
   return nullptr;
-}
-
-permissions::OriginKeyedPermissionActionService*
-ChromePermissionsClient::GetOriginKeyedPermissionActionService(
-    content::BrowserContext* browser_context) {
-  return OriginKeyedPermissionActionServiceFactory::GetForProfile(
-      Profile::FromBrowserContext(browser_context));
-}
-
-permissions::PermissionActionsHistory*
-ChromePermissionsClient::GetPermissionActionsHistory(
-    content::BrowserContext* browser_context) {
-  return PermissionActionsHistoryFactory::GetForProfile(
-      Profile::FromBrowserContext(browser_context));
 }
 
 permissions::PermissionDecisionAutoBlocker*
@@ -186,95 +156,9 @@ bool ChromePermissionsClient::IsCookieDeletionDisabled(
                                          google_util::ALLOW_NON_STANDARD_PORTS);
 }
 
-void ChromePermissionsClient::GetUkmSourceId(
-    ContentSettingsType permission_type,
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* render_frame_host,
-    const GURL& requesting_origin,
-    GetUkmSourceIdCallback callback) {
-  if (render_frame_host) {
-    ukm::SourceId source_id = render_frame_host->GetPageUkmSourceId();
-    std::move(callback).Run(source_id);
-  } else {
-    std::move(callback).Run(std::nullopt);
-  }
-}
-
 permissions::IconId ChromePermissionsClient::GetOverrideIconId(
     permissions::RequestType request_type) {
   return PermissionsClient::GetOverrideIconId(request_type);
-}
-
-permissions::PermissionIgnoredReason
-ChromePermissionsClient::DetermineIgnoreReason(
-    content::WebContents* web_contents) {
-  return permissions::PermissionIgnoredReason::UNKNOWN;
-}
-
-std::vector<std::unique_ptr<permissions::PermissionUiSelector>>
-ChromePermissionsClient::CreatePermissionUiSelectors(
-    content::BrowserContext* browser_context) {
-  std::vector<std::unique_ptr<permissions::PermissionUiSelector>> selectors;
-  // vimbrowser: no Safe Browsing or prediction-service selectors; both
-  // needed Google services, and the on-device models needed TFLite.
-  selectors.emplace_back(std::make_unique<PrefBasedQuietPermissionUiSelector>(
-      Profile::FromBrowserContext(browser_context)));
-  return selectors;
-}
-
-void ChromePermissionsClient::OnPromptResolved(
-    const PermissionRequest* request,
-    permissions::PermissionAction action,
-    const PromptOptions& prompt_options,
-    PermissionPromptDisposition prompt_disposition,
-    PermissionPromptDispositionReason prompt_disposition_reason,
-    std::optional<QuietUiReason> quiet_ui_reason,
-    base::TimeDelta prompt_display_duration,
-    std::optional<permissions::feature_params::PermissionElementPromptPosition>
-        pepc_prompt_position,
-    ContentSetting initial_permission_status,
-    content::WebContents* web_contents) {
-  permissions::RequestType request_type = request->request_type();
-  const GURL& origin = request->requesting_origin();
-  PermissionRequestGestureType gesture_type = request->GetGestureType();
-
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  PermissionActionsHistoryFactory::GetForProfile(profile)->RecordAction(
-      action, request_type, prompt_disposition);
-
-  // We're interested only in the granted prompts as in case of a permission
-  // grant, Chrome needs to inform the page about a permission status change.
-  if (quiet_ui_reason &&
-      (action == permissions::PermissionAction::GRANTED ||
-       action == permissions::PermissionAction::GRANTED_ONCE) &&
-      (request->request_type() == permissions::RequestType::kNotifications ||
-       request->request_type() == permissions::RequestType::kGeolocation)) {
-    content::PermissionController* permission_controller =
-        web_contents->GetBrowserContext()->GetPermissionController();
-    if (permission_controller) {
-      permissions::PermissionUmaUtil::
-          RecordOnPermissionStatusChangedEventSubscribed(
-              request->request_type(),
-              request->IsSourceSubscribedToPermissionChangeEvent(
-                  permission_controller));
-    }
-  }
-
-  auto content_setting_type = RequestTypeToContentSettingsType(request_type);
-  if (content_setting_type.has_value()) {
-    permissions::PermissionHatsTriggerHelper::
-        IncrementOneTimePermissionPromptsDecidedIfApplicable(
-            content_setting_type.value(), profile->GetPrefs());
-  }
-
-  TriggerPromptHatsSurveyIfEnabled(
-      web_contents, request_type, std::make_optional(action),
-      prompt_disposition, prompt_disposition_reason, gesture_type,
-      std::make_optional(prompt_display_duration), /*is_post_prompt=*/true,
-      web_contents->GetPrimaryMainFrame()->GetLastCommittedOrigin().GetURL(),
-      pepc_prompt_position, initial_permission_status, base::DoNothing(),
-      prompt_options);
 }
 
 std::optional<url::Origin> ChromePermissionsClient::GetAutoApprovalOrigin(
@@ -286,12 +170,9 @@ std::optional<permissions::PermissionAction>
 ChromePermissionsClient::GetAutoApprovalStatus(
     content::BrowserContext* browser_context,
     const GURL& origin) {
-  if (base::FeatureList::IsEnabled(
-          permissions::features::kAllowMultipleOriginsForWebKioskPermissions)) {
-    Profile* profile = Profile::FromBrowserContext(browser_context);
-    if (IsWebKioskOriginAllowed(profile->GetPrefs(), origin)) {
-      return permissions::PermissionAction::GRANTED_ONCE;
-    }
+  Profile* profile = Profile::FromBrowserContext(browser_context);
+  if (IsWebKioskOriginAllowed(profile->GetPrefs(), origin)) {
+    return permissions::PermissionAction::GRANTED_ONCE;
   }
 
   std::optional<url::Origin> auto_approval_origin =

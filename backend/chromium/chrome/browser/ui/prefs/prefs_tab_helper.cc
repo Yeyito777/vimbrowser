@@ -282,9 +282,7 @@ void PrefsTabHelper::RegisterProfilePrefs(
                                 pref_defaults.tabs_to_links);
   registry->RegisterBooleanPref(prefs::kWebKitAllowRunningInsecureContent,
                                 false);
-  registry->RegisterBooleanPref(
-      prefs::kEnableReferrers,
-      !base::FeatureList::IsEnabled(features::kNoReferrers));
+  registry->RegisterBooleanPref(prefs::kEnableReferrers, true);
   registry->RegisterBooleanPref(prefs::kEnableEncryptedMedia, true);
   registry->RegisterBooleanPref(prefs::kScrollToTextFragmentEnabled, true);
 

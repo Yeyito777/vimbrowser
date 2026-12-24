@@ -65,8 +65,6 @@ class Origin;
 
 namespace net {
 
-NET_EXPORT BASE_DECLARE_FEATURE(kHttpCacheInitializeDiskCacheBackendEarly);
-
 class HttpNetworkSession;
 class HttpResponseInfo;
 class NetLog;
@@ -99,17 +97,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
         NetLog* net_log,
         base::OnceCallback<void(disk_cache::BackendResult)> callback) = 0;
 
-#if BUILDFLAG(IS_ANDROID)
-    virtual void SetAppStatusListenerGetter(
-        disk_cache::ApplicationStatusListenerGetter
-            app_status_listener_getter) {}
-#endif
-
-    virtual std::optional<CacheType> GetCacheType() const;
-
-    // Returns true via `callback` if existing cache files are found, indicating
-    // that early initialization of the backend is appropriate.
-    virtual void HasExistingFileToLoad(base::OnceCallback<void(bool)> callback);
   };
 
   // A default backend factory for the common use cases.
@@ -128,7 +115,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
                        file_operations_factory,
                    const base::FilePath& path,
                    int max_bytes,
-                   bool hard_reset,
                    net::CacheEncryptionDelegate* cache_encryption_delegate);
     ~DefaultBackend() override;
 
@@ -140,15 +126,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
         NetLog* net_log,
         base::OnceCallback<void(disk_cache::BackendResult)> callback) override;
 
-#if BUILDFLAG(IS_ANDROID)
-    void SetAppStatusListenerGetter(disk_cache::ApplicationStatusListenerGetter
-                                        app_status_listener_getter) override;
-#endif
-
-    std::optional<CacheType> GetCacheType() const override;
-    void HasExistingFileToLoad(
-        base::OnceCallback<void(bool)> callback) override;
-
    private:
     CacheType type_;
     BackendType backend_type_;
@@ -156,11 +133,7 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
         file_operations_factory_;
     const base::FilePath path_;
     int max_bytes_;
-    bool hard_reset_;
     raw_ptr<net::CacheEncryptionDelegate> cache_encryption_delegate_;
-#if BUILDFLAG(IS_ANDROID)
-    disk_cache::ApplicationStatusListenerGetter app_status_listener_getter_;
-#endif
   };
 
   // Whether a transaction can join parallel writing or not is a function of the
@@ -265,38 +238,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
                               base::Time delete_begin,
                               base::Time delete_end);
 
-  // InvalidationFilter represents a request to logically clear parts of the
-  // cache. Instead of waiting for slow disk deletion, any entry matching
-  // these criteria is treated as a cache miss.
-  struct NET_EXPORT InvalidationFilter {
-    InvalidationFilter();
-    ~InvalidationFilter();
-    InvalidationFilter(const InvalidationFilter&);
-    InvalidationFilter& operator=(const InvalidationFilter&);
-
-    // Checks if the given cache entry matches this filter's criteria
-    // (time bounds and URL).
-    bool Matches(const GURL& url, const disk_cache::Entry* entry) const;
-
-    // The time range of entries to invalidate based on their 'LastUsed' time.
-    base::Time begin_time;
-    base::Time end_time;
-
-    // Filter type (e.g., exclude vs include) and the specific origins/domains.
-    UrlFilterType filter_type;
-    base::flat_set<url::Origin> origins;
-    base::flat_set<std::string> domains;
-  };
-
-  // Adds a filter to the logical invalidation list. Any subsequent access
-  // to an entry matching this filter will result in a cache miss.
-  void AddInvalidationFilter(InvalidationFilter filter);
-
-  // Orchestrator for invalidation checks. This provides a fast-path bailout
-  // when no filters are active, decodes the URL from the cache key exactly once,
-  // and iterates over all active filters to see if any match the given entry.
-  bool IsInvalidated(disk_cache::Entry* entry);
-
   // Causes all transactions created after this point to simulate lock timeout
   // and effectively bypass the cache lock whenever there is lock contention.
   void SimulateCacheLockTimeoutForTesting() { bypass_lock_for_test_ = true; }
@@ -379,7 +320,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
     kNumCacheEntryDataIndices
   };
 
-  class QuicServerInfoFactoryAdaptor;
   class Transaction;
   class WorkItem;
   class Writers;
@@ -781,17 +721,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
   bool RemovePendingTransactionFromPendingOp(PendingOp* pending_op,
                                              Transaction* transaction);
 
-  // Notes that `key` led to receiving a no-store response.
-  // Stored keys rotate out in an LRU fashion so there is no guarantee that keys
-  // are accounted for throughout the lifetime of this class.
-  void MarkKeyNoStore(const std::string& key);
-
-  // Returns true if the `key` is has probably led to a no-store response.
-  // Collisions are possible so this function should not be used to make
-  // decisions that affect correctness. A correct use is to use the information
-  // to avoid attempting creating cache entries uselessly.
-  bool DidKeyLeadToNoStoreResponse(const std::string& key);
-
   // Calls NoVarySearchCacheStorage::Load() if `file_operations_` is set. Since
   // this gives away `file_operations_`, it will only call it once.
   void MaybeLoadNoVarySearchCacheFromDisk();
@@ -865,9 +794,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
   // The set of active entries indexed by cache key.
   ActiveEntriesMap active_entries_;
 
-  // The set of invalidation filters.
-  std::vector<InvalidationFilter> invalidation_filters_;
-
   // The set of doomed entries.
   ActiveEntriesSet doomed_entries_;
 
@@ -876,9 +802,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
 
   // A clock that can be swapped out for testing.
   raw_ptr<base::Clock> clock_;
-
-  // Used to track which keys led to a no-store response.
-  base::LRUCacheSet<SHA256HashValue> keys_marked_no_store_;
 
   // Set if the kHttpCacheNoVarySearch feature is enabled. Translates the URL in
   // the request into the URL of a previous response that is equivalent

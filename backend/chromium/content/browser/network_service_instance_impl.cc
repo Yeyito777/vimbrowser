@@ -117,7 +117,6 @@ std::unique_ptr<network::NetworkService>& GetLocalNetworkService() {
 
 base::Thread& GetNetworkServiceDedicatedThread() {
   static base::NoDestructor<base::Thread> thread{"NetworkService"};
-  DCHECK(base::FeatureList::IsEnabled(kNetworkServiceDedicatedThread));
   return *thread;
 }
 
@@ -271,22 +270,15 @@ void CreateInProcessNetworkService(
     mojo::PendingReceiver<network::mojom::NetworkService> receiver) {
   TRACE_EVENT0("loading", "CreateInProcessNetworkService");
   scoped_refptr<base::SingleThreadTaskRunner> task_runner;
-  if (base::FeatureList::IsEnabled(kNetworkServiceDedicatedThread)) {
-    base::Thread::Options options(base::MessagePumpType::IO, 0);
-    if (base::FeatureList::IsEnabled(
-            network::features::kNetworkServiceTaskScheduler)) {
-      network::ConfigureSequenceManager(options);
-    }
-    GetNetworkServiceDedicatedThread().StartWithOptions(std::move(options));
-    task_runner = GetNetworkServiceDedicatedThread().task_runner();
-    task_runner->PostTask(
-        FROM_HERE, base::BindOnce([]() {
-          mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics(
-              "NetworkService");
-        }));
-  } else {
-    task_runner = GetIOThreadTaskRunner({});
-  }
+  base::Thread::Options options(base::MessagePumpType::IO, 0);
+  network::ConfigureSequenceManager(options);
+  GetNetworkServiceDedicatedThread().StartWithOptions(std::move(options));
+  task_runner = GetNetworkServiceDedicatedThread().task_runner();
+  task_runner->PostTask(
+      FROM_HERE, base::BindOnce([]() {
+        mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics(
+            "NetworkService");
+      }));
 
   GetNetworkTaskRunnerStorage() = std::move(task_runner);
 
@@ -320,9 +312,7 @@ network::mojom::NetworkServiceParamsPtr CreateNetworkServiceParams() {
       GetContentClient()->browser()->IsFirstPartySetsEnabled();
 
 #if BUILDFLAG(IS_LINUX)
-  if (base::FeatureList::IsEnabled(
-          net::features::kAddressTrackerLinuxIsProxied) &&
-      IsOutOfProcessNetworkService()) {
+  if (IsOutOfProcessNetworkService()) {
     auto [address_map, online_links] =
         net::NetworkChangeNotifier::GetAddressMapOwner()
             ->GetAddressTrackerLinux()
@@ -489,10 +479,6 @@ base::StrictNumeric<uint64_t> GetNetLogMaximumFileSizeFromCommandLine(
 }
 
 }  // namespace
-
-// If this feature is enabled, the Network Service will run on its own thread
-// when running in-process; otherwise it will run on the IO thread.
-BASE_FEATURE(kNetworkServiceDedicatedThread, base::FEATURE_ENABLED_BY_DEFAULT);
 
 uint64_t GetNetLogMaximumFileSizeFromCommandLineForTesting(  // IN-TEST
     const base::CommandLine& command_line) {

@@ -22,9 +22,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/swap_buffers_flags.h"
-#include "gpu/command_buffer/service/gl_context_virtual.h"
-#include "gpu/command_buffer/service/gl_state_restorer_impl.h"
-#include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/scheduler.h"
@@ -47,7 +44,6 @@
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/gl_utils.h"
 #include "ui/gl/init/gl_factory.h"
-
 
 namespace gpu {
 
@@ -106,18 +102,6 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
       return gpu::ContextResult::kFatalFailure;
     }
   }
-
-#if BUILDFLAG(IS_MAC)
-  // Virtualize GpuPreference::kLowPower contexts by default on OS X to prevent
-  // performance regressions when enabling FCM.
-  // http://crbug.com/180463
-  if (attribs.gpu_preference == gl::GpuPreference::kLowPower) {
-    use_virtualized_gl_context_ = true;
-  }
-#endif
-
-  use_virtualized_gl_context_ |=
-      context_group_->feature_info()->workarounds().use_virtualized_gl_contexts;
 
   command_buffer_ =
       std::make_unique<CommandBufferService>(this, memory_tracker_);
@@ -183,91 +167,22 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
     surface_ = gl::init::CreateOffscreenGLSurface(display, gfx::Size());
   }
 
-  if (context_group_->use_passthrough_cmd_decoder()) {
-    // Virtualized contexts don't work with passthrough command decoder.
-    // See https://crbug.com/914976
-    use_virtualized_gl_context_ = false;
-    // When using the passthrough command decoder, only share with other
-    // contexts in the explicitly requested share group
-    share_group_ = base::MakeRefCounted<gl::GLShareGroup>();
-  } else {
-    // When using the validating command decoder, always use the global share
-    // group
-    share_group_ = channel_->share_group();
+  // Only share with other contexts in the explicitly requested share group.
+  auto share_group = base::MakeRefCounted<gl::GLShareGroup>();
+
+  scoped_refptr<gl::GLContext> context = gl::init::CreateGLContext(
+      share_group.get(), surface_.get(),
+      GenerateGLContextAttribsForDecoder(
+          attribs.context_type, attribs.gpu_preference, context_group_.get()));
+  if (!context) {
+    // TODO(piman): This might not be fatal, we could recurse into
+    // CreateGLContext to get more info, tho it should be exceedingly
+    // rare and may not be recoverable anyway.
+    LOG(ERROR) << "ContextResult::kFatalFailure: Failed to create context.";
+    return gpu::ContextResult::kFatalFailure;
   }
 
-  // TODO(sunnyps): Should this use ScopedCrashKey instead?
-  crash_keys::gpu_gl_context_is_virtual.Set(use_virtualized_gl_context_ ? "1"
-                                                                        : "0");
-
-  scoped_refptr<gl::GLContext> context;
-  if (use_virtualized_gl_context_ && share_group_) {
-    context = share_group_->shared_context();
-    if (context && (!context->MakeCurrent(surface_.get()) ||
-                    context->CheckStickyGraphicsResetStatus() != GL_NO_ERROR)) {
-      context = nullptr;
-    }
-    if (!context) {
-      context = gl::init::CreateGLContext(
-          share_group_.get(), surface_.get(),
-          GenerateGLContextAttribsForDecoder(attribs.context_type,
-                                             attribs.gpu_preference,
-                                             context_group_.get()));
-      if (!context) {
-        // TODO(piman): This might not be fatal, we could recurse into
-        // CreateGLContext to get more info, tho it should be exceedingly
-        // rare and may not be recoverable anyway.
-        LOG(ERROR) << "ContextResult::kFatalFailure: "
-                      "Failed to create shared context for virtualization.";
-        return gpu::ContextResult::kFatalFailure;
-      }
-      // Ensure that context creation did not lose track of the intended share
-      // group.
-      DCHECK(context->share_group() == share_group_.get());
-      share_group_->SetSharedContext(context.get());
-
-      // This needs to be called against the real shared context, not the
-      // virtual context created below.
-      manager->gpu_feature_info().ApplyToGLContext(context.get());
-    }
-    // This should be either:
-    // (1) a non-virtual GL context, or
-    // (2) a mock/stub context.
-    DCHECK(context->GetHandle() ||
-           gl::GetGLImplementation() == gl::kGLImplementationMockGL ||
-           gl::GetGLImplementation() == gl::kGLImplementationStubGL);
-    context = base::MakeRefCounted<GLContextVirtual>(
-        share_group_.get(), context.get(), gles2_decoder_->AsWeakPtr());
-    if (!context->Initialize(surface_.get(),
-                             GenerateGLContextAttribsForDecoder(
-                                 attribs.context_type, attribs.gpu_preference,
-                                 context_group_.get()))) {
-      // The real context created above for the default offscreen surface
-      // might not be compatible with this surface.
-      context = nullptr;
-      // TODO(piman): This might not be fatal, we could recurse into
-      // CreateGLContext to get more info, tho it should be exceedingly
-      // rare and may not be recoverable anyway.
-      LOG(ERROR) << "ContextResult::kFatalFailure: "
-                    "Failed to initialize virtual GL context.";
-      return gpu::ContextResult::kFatalFailure;
-    }
-  } else {
-    context = gl::init::CreateGLContext(
-        share_group_.get(), surface_.get(),
-        GenerateGLContextAttribsForDecoder(attribs.context_type,
-                                           attribs.gpu_preference,
-                                           context_group_.get()));
-    if (!context) {
-      // TODO(piman): This might not be fatal, we could recurse into
-      // CreateGLContext to get more info, tho it should be exceedingly
-      // rare and may not be recoverable anyway.
-      LOG(ERROR) << "ContextResult::kFatalFailure: Failed to create context.";
-      return gpu::ContextResult::kFatalFailure;
-    }
-
-    manager->gpu_feature_info().ApplyToGLContext(context.get());
-  }
+  manager->gpu_feature_info().ApplyToGLContext(context.get());
 
   if (!context->MakeCurrent(surface_.get())) {
     LOG(ERROR) << "ContextResult::kTransientFailure: "
@@ -275,17 +190,7 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
     return gpu::ContextResult::kTransientFailure;
   }
 
-  // The GLStateRestorer is not used with the passthrough command decoder
-  // because not all state is tracked in the decoder. Virtualized contexts are
-  // also not used.
-  if (!context->GetGLStateRestorer() &&
-      !context_group_->use_passthrough_cmd_decoder()) {
-    context->SetGLStateRestorer(
-        new GLStateRestorerImpl(gles2_decoder_->AsWeakPtr()));
-  }
-
-  if (!context_group_->has_program_cache() &&
-      !context_group_->feature_info()->workarounds().disable_program_cache) {
+  if (!context_group_->has_program_cache()) {
     context_group_->set_program_cache(manager->program_cache());
   }
 
@@ -317,22 +222,6 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
     manager->delegate()->DidCreateOffscreenContext(active_url_.url());
   }
 
-  if (use_virtualized_gl_context_) {
-    // If virtualized GL contexts are in use, then real GL context state
-    // is in an indeterminate state, since the GLStateRestorer was not
-    // initialized at the time the GLContextVirtual was made current. In
-    // the case that this command decoder is the next one to be
-    // processed, force a "full virtual" MakeCurrent to be performed.
-    // Note that GpuChannel's initialization of the gpu::Capabilities
-    // expects the context to be left current.
-    context->ForceReleaseVirtuallyCurrent();
-    if (!context->MakeCurrent(surface_.get())) {
-      LOG(ERROR) << "ContextResult::kTransientFailure: "
-                    "Failed to make context current after initialization.";
-      return gpu::ContextResult::kTransientFailure;
-    }
-  }
-
   if (IsWebGLContextType(attribs.context_type)) {
     gl::GLDisplayEGL* display_egl = display->GetAs<gl::GLDisplayEGL>();
     if (display_egl) {
@@ -353,59 +242,6 @@ base::WeakPtr<CommandBufferStub> GLES2CommandBufferStub::AsWeakPtr() {
 
 void GLES2CommandBufferStub::OnGpuSwitched() {
   client().OnGpuSwitched();
-}
-
-void GLES2CommandBufferStub::CreateGpuFenceFromHandle(
-    uint32_t gpu_fence_id,
-    gfx::GpuFenceHandle handle) {
-  ScopedContextOperation operation(*this);
-  if (!operation.is_context_current())
-    return;
-
-  if (!context_group_->feature_info()->feature_flags().chromium_gpu_fence) {
-    DLOG(ERROR) << "CHROMIUM_gpu_fence unavailable";
-    command_buffer_->SetParseError(error::kLostContext);
-    return;
-  }
-
-  if (gles2_decoder_->GetGpuFenceManager()->CreateGpuFenceFromHandle(
-          gpu_fence_id, std::move(handle)))
-    return;
-
-  // The insertion failed. This shouldn't happen, force context loss to avoid
-  // inconsistent state.
-  command_buffer_->SetParseError(error::kLostContext);
-  CheckContextLost();
-}
-
-void GLES2CommandBufferStub::GetGpuFenceHandle(
-    uint32_t gpu_fence_id,
-    GetGpuFenceHandleCallback callback) {
-  ScopedContextOperation operation(*this);
-  if (!operation.is_context_current())
-    return;
-
-  if (!context_group_->feature_info()->feature_flags().chromium_gpu_fence) {
-    DLOG(ERROR) << "CHROMIUM_gpu_fence unavailable";
-    command_buffer_->SetParseError(error::kLostContext);
-    return;
-  }
-
-  auto* manager = gles2_decoder_->GetGpuFenceManager();
-  gfx::GpuFenceHandle handle;
-  if (manager->IsValidGpuFence(gpu_fence_id)) {
-    std::unique_ptr<gfx::GpuFence> gpu_fence =
-        manager->GetGpuFence(gpu_fence_id);
-    handle = gpu_fence->GetGpuFenceHandle().Clone();
-  } else {
-    // Retrieval failed. This shouldn't happen, force context loss to avoid
-    // inconsistent state.
-    DLOG(ERROR) << "GpuFence not found";
-    command_buffer_->SetParseError(error::kLostContext);
-    CheckContextLost();
-  }
-
-  std::move(callback).Run(std::move(handle));
 }
 
 }  // namespace gpu

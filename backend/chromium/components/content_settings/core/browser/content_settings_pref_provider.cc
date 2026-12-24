@@ -29,7 +29,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_registry.h"
@@ -465,33 +464,9 @@ void PrefProvider::MigrateGeolocationExceptions() {
 
   auto* info = PermissionSettingsRegistry::GetInstance()->Get(
       ContentSettingsType::GEOLOCATION_WITH_OPTIONS);
-  // Migrate when the feature gets enabled the first time.
-  if (base::FeatureList::IsEnabled(
-          features::kApproximateGeolocationPermission) &&
-      !prefs_->GetBoolean(kGeolocationMigrateExceptionsPref)) {
-    auto* old_pref = GetPref(ContentSettingsType::GEOLOCATION);
-    auto* options_pref = GetPref(ContentSettingsType::GEOLOCATION_WITH_OPTIONS);
-    auto it = old_pref->GetRuleIterator(false);
-    while (it && it->HasNext()) {
-      auto rule = it->Next();
-      auto content_setting = ValueToContentSetting(rule->value);
-      auto geolocation_setting =
-          GeolocationSetting{ToPermissionOption(content_setting),
-                             ToPermissionOption(content_setting)};
-      options_pref->SetWebsiteSetting(
-          rule->primary_pattern, rule->secondary_pattern,
-          info->delegate().ToValue(geolocation_setting),
-          std::move(rule->metadata));
-    }
-    it.reset();
-    old_pref->ClearAllContentSettingsRules();
-    prefs_->SetBoolean(kGeolocationMigrateExceptionsPref, true);
-  }
 
   // Migrate back when the feature is disabled the first time.
-  if (!base::FeatureList::IsEnabled(
-          features::kApproximateGeolocationPermission) &&
-      prefs_->GetBoolean(kGeolocationMigrateExceptionsPref)) {
+  if (prefs_->GetBoolean(kGeolocationMigrateExceptionsPref)) {
     auto* old_pref = GetPref(ContentSettingsType::GEOLOCATION);
     auto* options_pref = GetPref(ContentSettingsType::GEOLOCATION_WITH_OPTIONS);
     auto it = options_pref->GetRuleIterator(false);
@@ -512,11 +487,6 @@ void PrefProvider::MigrateGeolocationExceptions() {
 
 void PrefProvider::MigrateLocalNetworkAccessExceptions() {
   if (off_the_record_) {
-    return;
-  }
-  // If LNA isn't turned on at all, don't try to migrate anything.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
     return;
   }
 
@@ -553,9 +523,7 @@ void PrefProvider::MigrateLocalNetworkAccessExceptions() {
   // unclear in all cases of how to reconcile the differences. But make sure to
   // clear the new exceptions and unset the migration pref so that when the
   // feature gets turned back on we'll migrate again.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      !base::FeatureList::IsEnabled(
+  if (!base::FeatureList::IsEnabled(
           network::features::kLocalNetworkAccessChecksSplitPermissions) &&
       prefs_->GetBoolean(kLocalNetworkAccessMigrateExceptionsPref)) {
     auto* local_pref = GetPref(ContentSettingsType::LOCAL_NETWORK);

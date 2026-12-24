@@ -22,7 +22,7 @@ BASE_FEATURE(kLoginDetection,
 );
 
 bool IsLoginDetectionFeatureEnabled() {
-  return base::FeatureList::IsEnabled(kLoginDetection);
+  return true;
 }
 
 std::string GetSiteNameForURL(const GURL& url) {

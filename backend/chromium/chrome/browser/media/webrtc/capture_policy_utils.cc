@@ -72,11 +72,6 @@ AllowedScreenCaptureLevel GetAllowedCaptureLevel(
   // properly on all platforms, and since it's not clear that we actually want
   // to support this anyway, turn it off for now.  Note that direct calls into
   // `GetAllowedCaptureLevel(..., PrefService)` will miss this check.
-  if (!base::FeatureList::IsEnabled(media::kDocumentPictureInPictureCapture) &&
-      PictureInPictureWindowManager::IsChildWebContents(
-          capturer_web_contents)) {
-    return AllowedScreenCaptureLevel::kDisallowed;
-  }
 
   // If we can't get the PrefService, then we won't apply any restrictions.
   Profile* profile =

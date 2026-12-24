@@ -1568,17 +1568,6 @@ void CPDF_GenerateAP::GenerateFormAP(CPDF_Document* doc,
 }
 
 // static
-void CPDF_GenerateAP::GenerateEmptyAP(CPDF_Document* doc,
-                                      CPDF_Dictionary* annot_dict) {
-  auto gs_dict = GenerateExtGStateDict(*annot_dict, "Normal");
-  auto resources_dict = GenerateResourcesDict(doc, std::move(gs_dict), nullptr);
-
-  fxcrt::ostringstream stream;
-  GenerateAndSetAPDict(doc, annot_dict, &stream, std::move(resources_dict),
-                       false);
-}
-
-// static
 bool CPDF_GenerateAP::GenerateAnnotAP(CPDF_Document* doc,
                                       CPDF_Dictionary* annot_dict,
                                       CPDF_Annot::Subtype subtype) {
@@ -1608,43 +1597,3 @@ bool CPDF_GenerateAP::GenerateAnnotAP(CPDF_Document* doc,
   }
 }
 
-// static
-bool CPDF_GenerateAP::GenerateDefaultAppearanceWithColor(
-    CPDF_Document* doc,
-    CPDF_Dictionary* annot_dict,
-    const CFX_Color& color) {
-  RetainPtr<CPDF_Dictionary> root_dict = doc->GetMutableRoot();
-  if (!root_dict) {
-    return false;
-  }
-
-  RetainPtr<CPDF_Dictionary> acroform_dict =
-      root_dict->GetMutableDictFor("AcroForm");
-  if (!acroform_dict) {
-    acroform_dict = CPDF_InteractiveForm::InitAcroFormDict(doc);
-    CHECK(acroform_dict);
-  }
-
-  CPDF_DefaultAppearance default_appearance(annot_dict, acroform_dict);
-  auto maybe_font_name_and_size = default_appearance.GetFont();
-  if (!maybe_font_name_and_size.has_value()) {
-    return false;
-  }
-
-  ByteString new_default_appearance_font_name_and_size =
-      StringFromFontNameAndSize(maybe_font_name_and_size.value().name,
-                                maybe_font_name_and_size.value().size);
-  if (new_default_appearance_font_name_and_size.IsEmpty()) {
-    return false;
-  }
-
-  ByteString new_default_appearance_color =
-      GenerateColorAP(color, PaintOperation::kFill);
-  CHECK(!new_default_appearance_color.IsEmpty());
-  annot_dict->SetNewFor<CPDF_String>(
-      "DA",
-      new_default_appearance_font_name_and_size + new_default_appearance_color);
-
-  // TODO(thestig): Call GenerateAnnotAP();
-  return true;
-}

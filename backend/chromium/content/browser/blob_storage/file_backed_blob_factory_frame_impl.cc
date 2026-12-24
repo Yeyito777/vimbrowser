@@ -7,7 +7,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_process_host.h"
-#include "url/gurl.h"
 
 namespace content {
 
@@ -24,16 +23,6 @@ FileBackedBlobFactoryFrameImpl::FileBackedBlobFactoryFrameImpl(
   blob_storage_context_ = base::WrapRefCounted(ChromeBlobStorageContext::GetFor(
       render_frame_host().GetBrowserContext()));
   CHECK(blob_storage_context_);
-}
-
-GURL FileBackedBlobFactoryFrameImpl::GetCurrentUrl() {
-  // TODO(b/276857839): handling of fenced frames is still in discussion. For
-  // now we use an invalid GURL as destination URL. This will allow access to
-  // unrestricted files but block access to restricted ones.
-  if (render_frame_host().IsNestedWithinFencedFrame()) {
-    return GURL();
-  }
-  return render_frame_host().GetOutermostMainFrame()->GetLastCommittedURL();
 }
 
 mojo::ReportBadMessageCallback

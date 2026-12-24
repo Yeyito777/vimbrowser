@@ -206,7 +206,6 @@ void WorkerScriptFetcher::CreateAndStart(
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_override,
     StoragePartitionImpl* storage_partition,
-    const std::string& storage_domain,
     DevToolsAgentHostImpl* devtools_agent_host,
     const base::UnguessableToken& devtools_worker_token,
     bool require_cross_site_request_for_cookies,
@@ -242,12 +241,12 @@ void WorkerScriptFetcher::CreateAndStart(
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
       factory_bundle_for_browser = CreateFactoryBundle(
           LoaderType::kMainResource, worker_process_id, storage_partition,
-          storage_domain, constructor_uses_file_url, filesystem_url_support,
+          constructor_uses_file_url, filesystem_url_support,
           creator_render_frame_host, request_initiator_storage_key);
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
       subresource_loader_factories = CreateFactoryBundle(
           LoaderType::kSubResource, worker_process_id, storage_partition,
-          storage_domain, constructor_uses_file_url, filesystem_url_support,
+          constructor_uses_file_url, filesystem_url_support,
           creator_render_frame_host, request_initiator_storage_key);
 
   // Create a resource request for initiating worker script fetch from the
@@ -495,7 +494,6 @@ WorkerScriptFetcher::CreateFactoryBundle(
     LoaderType loader_type,
     int worker_process_id,
     StoragePartitionImpl* storage_partition,
-    const std::string& storage_domain,
     bool file_support,
     bool filesystem_url_support,
     RenderFrameHostImpl* creator_render_frame_host,
@@ -512,8 +510,7 @@ WorkerScriptFetcher::CreateFactoryBundle(
     non_network_factories.emplace(
         url::kFileSystemScheme,
         CreateFileSystemURLLoaderFactory(
-            worker_process_id, FrameTreeNodeId(),
-            storage_partition->GetFileSystemContext(), storage_domain,
+            worker_process_id, storage_partition->GetFileSystemContext(),
             request_initiator_storage_key));
   }
   if (file_support) {

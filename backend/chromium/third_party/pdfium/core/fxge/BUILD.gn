@@ -3,8 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/freetype/freetype.gni")
-import("../../pdfium.gni")
-import("../../testing/test.gni")
 
 source_set("fxge") {
   sources = [
@@ -21,8 +19,6 @@ source_set("fxge") {
     "cfx_face.cpp",
     "cfx_face.h",
     "cfx_fillrenderoptions.h",
-    "cfx_folderfontinfo.cpp",
-    "cfx_folderfontinfo.h",
     "cfx_font.cpp",
     "cfx_font.h",
     "cfx_fontmapper.cpp",
@@ -115,34 +111,19 @@ source_set("fxge") {
     defines += [ "DEFINE_PS_TABLES_DATA" ]
   }
 
-  if (pdf_use_agg) {
-    sources += [
-      "agg/cfx_agg_bitmapcomposer.cpp",
-      "agg/cfx_agg_bitmapcomposer.h",
-      "agg/cfx_agg_cliprgn.cpp",
-      "agg/cfx_agg_cliprgn.h",
-      "agg/cfx_agg_devicedriver.cpp",
-      "agg/cfx_agg_devicedriver.h",
-      "agg/cfx_agg_imagerenderer.cpp",
-      "agg/cfx_agg_imagerenderer.h",
-    ]
-    deps += [ "../../third_party:fx_agg" ]
-  }
+  sources += [
+    "agg/cfx_agg_bitmapcomposer.cpp",
+    "agg/cfx_agg_bitmapcomposer.h",
+    "agg/cfx_agg_cliprgn.cpp",
+    "agg/cfx_agg_cliprgn.h",
+    "agg/cfx_agg_devicedriver.cpp",
+    "agg/cfx_agg_devicedriver.h",
+    "agg/cfx_agg_imagerenderer.cpp",
+    "agg/cfx_agg_imagerenderer.h",
+  ]
+  deps += [ "../../third_party:fx_agg" ]
 
-  if (pdf_use_skia) {
-    sources += [
-      "skia/cfx_dibbase_skia.cpp",
-      "skia/fx_skia_device.cpp",
-    ]
-    public_deps += [ "//skia" ]
-
-    if (pdf_skia_font_manager_target != "") {
-      defines += [ "PDF_USE_SKIA_CUSTOM_FONT_MANAGER" ]
-      deps += [ pdf_skia_font_manager_target ]
-    }
-  }
-
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "linux/fx_linux_impl.cpp" ]
   }
 
@@ -153,6 +134,8 @@ source_set("fxge") {
       "apple/fx_apple_platform.h",
       "apple/fx_quartz_device.cpp",
       "apple/fx_quartz_device.h",
+      "cfx_folderfontinfo.cpp",
+      "cfx_folderfontinfo.h",
     ]
     frameworks = [ "CoreGraphics.framework" ]
   }

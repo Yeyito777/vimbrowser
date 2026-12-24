@@ -28,10 +28,6 @@ class MediaKeySystemAccess final : public ScriptWrappable {
   MediaKeySystemConfiguration* getConfiguration() const;
   ScriptPromise<MediaKeys> createMediaKeys(ScriptState*);
 
-  bool UseHardwareSecureCodecs() const {
-    return access_->UseHardwareSecureCodecs();
-  }
-
   // Used internally and returns the internal key system (base key system if it
   // exists). Note that this is different from `keySystem()` which returns the
   // key system that was requested by JS.

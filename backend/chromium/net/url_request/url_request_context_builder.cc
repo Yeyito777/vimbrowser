@@ -255,7 +255,6 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
 
   context->set_enable_brotli(enable_brotli_);
   context->set_enable_zstd(enable_zstd_);
-  context->set_check_cleartext_permitted(check_cleartext_permitted_);
   context->set_require_network_anonymization_key(
       require_network_anonymization_key_);
   context->set_network_quality_estimator(network_quality_estimator_);
@@ -298,15 +297,6 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
 
     host_resolver_ = HostResolver::CreateStandaloneNetworkBoundResolver(
         context->net_log(), bound_network_, manager_options_);
-
-    if (!quic_context_) {
-      set_quic_context(std::make_unique<QuicContext>());
-    }
-    auto* quic_params = quic_context_->params();
-    // QUIC sessions for this context should not be closed (or go away) after a
-    // network change.
-    quic_params->close_sessions_on_ip_change = false;
-    quic_params->goaway_sessions_on_ip_change = false;
 
     // Objects used by network sessions for this context shouldn't listen to
     // network changes.
@@ -407,7 +397,7 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
   }
 
   if (!proxy_resolution_service_) {
-#if !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
+#if !BUILDFLAG(IS_LINUX)
     // TODO(willchan): Switch to using this code when
     // ProxyConfigService::CreateSystemProxyConfigService()'s
     // signature doesn't suck.
@@ -416,7 +406,7 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
           ProxyConfigService::CreateSystemProxyConfigService(
               base::SingleThreadTaskRunner::GetCurrentDefault().get());
     }
-#endif  // !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS) &&
+#endif
         // !BUILDFLAG(IS_ANDROID)
     proxy_resolution_service_ = CreateProxyResolutionService(
         std::move(proxy_config_service_), context.get(),
@@ -518,9 +508,6 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
         case HttpCacheParams::DISK:
           backend_type = CACHE_BACKEND_DEFAULT;
           break;
-        case HttpCacheParams::DISK_BLOCKFILE:
-          backend_type = CACHE_BACKEND_BLOCKFILE;
-          break;
         case HttpCacheParams::DISK_SIMPLE:
           backend_type = CACHE_BACKEND_SIMPLE;
           break;
@@ -530,10 +517,8 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
       http_cache_backend = std::make_unique<HttpCache::DefaultBackend>(
           DISK_CACHE, backend_type, http_cache_params_.file_operations_factory,
           http_cache_params_.path, http_cache_params_.max_size,
-          http_cache_params_.reset_cache, cache_encryption_delegate_.get());
-      if (base::FeatureList::IsEnabled(features::kHttpCacheNoVarySearch) &&
-          features::kHttpCacheNoVarySearchPersistenceEnabled.Get() &&
-          !http_cache_params_.no_vary_search_path.empty()) {
+          cache_encryption_delegate_.get());
+      if (!http_cache_params_.no_vary_search_path.empty()) {
         CHECK(!http_cache_params_.path.empty());
         file_operations = NoVarySearchCacheStorageFileOperations::Create(
             http_cache_params_.no_vary_search_path, http_cache_params_.path);

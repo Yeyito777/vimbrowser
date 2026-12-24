@@ -37,10 +37,6 @@
 #include "core/fxge/text_char_pos.h"
 #include "core/fxge/text_glyph_pos.h"
 
-#if defined(PDF_USE_SKIA)
-#include "third_party/skia/include/core/SkTypes.h"  // nogncheck
-#endif
-
 namespace {
 
 void AdjustGlyphSpace(std::vector<TextGlyphPos>* pGlyphAndPos) {
@@ -494,11 +490,6 @@ FXDIB_Format GetCreateCompatibleBitmapFormat(int render_caps,
   if (render_caps & FXRC_BYTEMASK_OUTPUT) {
     return FXDIB_Format::k8bppMask;
   }
-#if defined(PDF_USE_SKIA)
-  if (use_argb_premul && (render_caps & FXRC_PREMULTIPLIED_ALPHA)) {
-    return FXDIB_Format::kBgraPremul;
-  }
-#endif
   if (render_caps & FXRC_ALPHA_OUTPUT) {
     return FXDIB_Format::kBgra;
   }
@@ -511,14 +502,6 @@ CFX_RenderDevice::CFX_RenderDevice() = default;
 
 CFX_RenderDevice::~CFX_RenderDevice() {
   RestoreState(false);
-}
-
-// static
-CFX_Matrix CFX_RenderDevice::GetFlipMatrix(float width,
-                                           float height,
-                                           float left,
-                                           float top) {
-  return CFX_Matrix(width, 0, 0, -height, left, top + height);
 }
 
 void CFX_RenderDevice::SetDeviceDriver(
@@ -737,24 +720,6 @@ bool CFX_RenderDevice::DrawPath(const CFX_Path& path,
   }
 
   if (fill && fill_alpha && stroke_alpha < 0xff && fill_options.stroke) {
-#if defined(PDF_USE_SKIA)
-    if (render_caps_ & FXRC_FILLSTROKE_PATH) {
-      const bool using_skia = CFX_DefaultRenderDevice::UseSkiaRenderer();
-      if (using_skia) {
-        device_driver_->SetGroupKnockout(true);
-      }
-      bool draw_fillstroke_path_result =
-          device_driver_->DrawPath(path, pObject2Device, pGraphState,
-                                   fill_color, stroke_color, fill_options);
-
-      if (using_skia) {
-        // Restore the group knockout status for `device_driver_` after
-        // finishing painting a fill-and-stroke path.
-        device_driver_->SetGroupKnockout(false);
-      }
-      return draw_fillstroke_path_result;
-    }
-#endif  // defined(PDF_USE_SKIA)
     return DrawFillStrokePath(path, pObject2Device, pGraphState, fill_color,
                               stroke_color, fill_options);
   }
@@ -1057,29 +1022,6 @@ bool CFX_RenderDevice::ContinueDIBits(
   return device_driver_->ContinueDIBits(continuation, pPause);
 }
 
-#if defined(PDF_USE_SKIA)
-bool CFX_RenderDevice::DrawShading(const CPDF_ShadingPattern& pattern,
-                                   const CFX_Matrix& matrix,
-                                   const FX_RECT& clip_rect,
-                                   int alpha) {
-  return device_driver_->DrawShading(pattern, matrix, clip_rect, alpha);
-}
-
-bool CFX_RenderDevice::SetBitsWithMask(RetainPtr<const CFX_DIBBase> bitmap,
-                                       RetainPtr<const CFX_DIBBase> mask,
-                                       int left,
-                                       int top,
-                                       float alpha,
-                                       BlendMode blend_type) {
-  return device_driver_->SetBitsWithMask(std::move(bitmap), std::move(mask),
-                                         left, top, alpha, blend_type);
-}
-
-void CFX_RenderDevice::SyncInternalBitmaps() {
-  device_driver_->SyncInternalBitmaps();
-}
-#endif  // defined(PDF_USE_SKIA)
-
 bool CFX_RenderDevice::DrawNormalText(pdfium::span<const TextCharPos> pCharPos,
                                       CFX_Font* font,
                                       float font_size,
@@ -1102,13 +1044,6 @@ bool CFX_RenderDevice::DrawNormalText(pdfium::span<const TextCharPos> pCharPos,
         // one expires 10/7/19.  This makes LCD anti-aliasing very ugly, so we
         // instead fall back on NORMAL anti-aliasing.
         anti_alias = FontAntiAliasingMode::kNormal;
-        if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-          // Since |anti_alias| doesn't affect Skia rendering, and Skia only
-          // follows strictly to the options provided by |text_options|, we need
-          // to update |text_options| so that Skia falls back on normal
-          // anti-aliasing as well.
-          text_options.aliasing_type = CFX_TextRenderOptions::kAntiAliasing;
-        }
       } else if ((render_caps_ & FXRC_ALPHA_OUTPUT)) {
         // Whether Skia uses LCD optimization should strictly follow the
         // rendering options provided by |text_options|. No change needs to be
@@ -1129,28 +1064,8 @@ bool CFX_RenderDevice::DrawNormalText(pdfium::span<const TextCharPos> pCharPos,
     }
   }
 
-#if BUILDFLAG(IS_WIN)
-  const bool is_printer = GetDeviceType() == DeviceType::kPrinter;
-  bool try_native_text = true;
-#else
   static constexpr bool is_printer = false;
   static constexpr bool try_native_text = true;
-#endif
-
-#if BUILDFLAG(IS_WIN)
-  if (GetDeviceType() == DeviceType::kPrinter) {
-    if (ShouldDrawDeviceText(font, options) &&
-        device_driver_->DrawDeviceText(pCharPos, font, mtText2Device, font_size,
-                                       fill_color, text_options)) {
-      return true;
-    }
-    if (FXARGB_A(fill_color) < 255) {
-      return false;
-    }
-
-    try_native_text = false;
-  }
-#endif
 
   if (try_native_text && options.native_text) {
     if (ShouldDrawDeviceText(font, options) &&

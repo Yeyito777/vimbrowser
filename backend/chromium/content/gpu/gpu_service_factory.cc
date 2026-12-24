@@ -46,26 +46,12 @@ GpuServiceFactory::~GpuServiceFactory() {}
 void GpuServiceFactory::RunMediaService(
     mojo::PendingReceiver<media::mojom::MediaService> receiver) {
 #if BUILDFLAG(ENABLE_MOJO_MEDIA_IN_GPU_PROCESS)
-  scoped_refptr<base::SequencedTaskRunner> task_runner = task_runner_;
-  const bool use_dedicated_media_service_thread = [&]() {
-
-    return media::IsDedicatedMediaServiceThreadEnabled(
-        gpu_info_.gl_implementation_parts.angle);
-  }();
-
-  if (use_dedicated_media_service_thread) {
-    // This service will host audio/video decoders, and if these decoding
-    // operations are blocked, user may hear audio glitch or see video
-    // freezing, hence "user blocking".
-    if (base::FeatureList::IsEnabled(
-            media::kUseSequencedTaskRunnerForMediaService)) {
-      task_runner = base::ThreadPool::CreateSequencedTaskRunner(
+  // This service will host audio/video decoders, and if these decoding
+  // operations are blocked, user may hear audio glitch or see video
+  // freezing, hence "user blocking".
+  scoped_refptr<base::SequencedTaskRunner> task_runner =
+      base::ThreadPool::CreateSingleThreadTaskRunner(
           {base::TaskPriority::USER_BLOCKING});
-    } else {
-      task_runner = base::ThreadPool::CreateSingleThreadTaskRunner(
-          {base::TaskPriority::USER_BLOCKING});
-    }
-  }
 
   media::GpuMojoMediaClientTraits traits(
       gpu_preferences_, gpu_workarounds_, gpu_feature_info_, gpu_info_,

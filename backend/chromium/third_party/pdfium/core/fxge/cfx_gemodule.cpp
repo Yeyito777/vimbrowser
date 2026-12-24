@@ -16,20 +16,22 @@ CFX_GEModule* g_GEModule = nullptr;
 
 }  // namespace
 
-CFX_GEModule::CFX_GEModule(const char** pUserFontPaths)
+CFX_GEModule::CFX_GEModule()
     : platform_(PlatformIface::Create()),
-      font_mgr_(std::make_unique<CFX_FontMgr>()),
-      user_font_paths_(pUserFontPaths) {}
+      font_mgr_(std::make_unique<CFX_FontMgr>()) {}
 
 CFX_GEModule::~CFX_GEModule() = default;
 
 // static
-void CFX_GEModule::Create(const char** pUserFontPaths) {
+void CFX_GEModule::Create() {
   DCHECK(!g_GEModule);
-  g_GEModule = new CFX_GEModule(pUserFontPaths);
+  g_GEModule = new CFX_GEModule();
   g_GEModule->platform_->Init();
+#if BUILDFLAG(IS_APPLE)
+  // Elsewhere the embedder calls FPDF_SetSystemFontInfo().
   g_GEModule->font_mgr_->GetBuiltinMapper()->SetSystemFontInfo(
       g_GEModule->platform_->CreateDefaultSystemFontInfo());
+#endif
 }
 
 // static

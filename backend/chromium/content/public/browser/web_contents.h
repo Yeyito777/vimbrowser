@@ -623,11 +623,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
 
   virtual const blink::UserAgentOverride& GetUserAgentOverride() = 0;
 
-  // Updates all renderers to start sending subresource notifications since a
-  // certificate error or HTTP exception has been allowed by the user.
-  virtual void SetAlwaysSendSubresourceNotifications() = 0;
-  virtual bool GetSendSubresourceNotification() = 0;
-
   // Returns true only if the WebContentsObserver accessibility mode is
   // enabled.
   virtual bool IsWebContentsOnlyAccessibilityModeForTesting() = 0;
@@ -645,11 +640,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Returns a pointer to the root node of the live accessibility tree for the
   // main frame, if accessibility is turned on. Otherwise, returns nullptr.
   virtual ui::AXNode* GetAccessibilityRootNode() = 0;
-
-  // Applies a fix to an AXTree from an AXTreeFixing service.
-  virtual void ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
-                                       ui::AXNodeID node_id,
-                                       ax::mojom::Role role) = 0;
 
   // Tab navigation state ------------------------------------------------------
 

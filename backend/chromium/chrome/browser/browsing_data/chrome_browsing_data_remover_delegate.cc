@@ -48,7 +48,6 @@
 #include "chrome/browser/login_detection/login_detection_prefs.h"
 #include "chrome/browser/media/media_engagement_service.h"
 #include "chrome/browser/media/webrtc/media_device_salt_service_factory.h"
-#include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
@@ -77,10 +76,7 @@
 #include "components/media_device_salt/media_device_salt_service.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
-#include "components/open_from_clipboard/clipboard_recent_content.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
-#include "components/permissions/features.h"
-#include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/default_search_engine.h"
@@ -92,7 +88,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/browsing_data_filter_builder.h"
 #include "content/public/browser/host_zoom_map.h"
-#include "content/public/browser/origin_trials_controller_delegate.h"
 #include "content/public/browser/prefetch_service_delegate.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/ssl_host_state_delegate.h"
@@ -269,8 +264,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
           CreateTaskCompletionClosure(TracingDataType::kHistory),
           &history_task_tracker_);
     }
-    if (ClipboardRecentContent::GetInstance())
-      ClipboardRecentContent::GetInstance()->SuppressClipboardContent();
 
     language::UrlLanguageHistogram* language_histogram =
         UrlLanguageHistogramFactory::GetForBrowserContext(profile_);
@@ -420,19 +413,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
 
     }
 
-    // Persistent Origin Trial tokens are only saved until the next page
-    // load from the same origin. For that reason, they are not saved with
-    // last-modified information, so deletion will clear all stored information.
-    // Sites should omit setting the Origin-Trial header to clear their
-    // individual information, so rather than filtering origins, we only perform
-    // the removal if we are removing information for all origins.
-    if (filter_builder->MatchesAllOriginsAndDomains()) {
-      content::OriginTrialsControllerDelegate* delegate =
-          profile_->GetOriginTrialsControllerDelegate();
-      if (delegate)
-        delegate->ClearPersistedTokens();
-    }
-
     if (auto* media_device_salt_service =
             MediaDeviceSaltServiceFactory::GetInstance()->GetForBrowserContext(
                 profile_)) {
@@ -530,9 +510,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
         MediaEngagementService::Get(profile_)->ClearDataBetweenTime(
             delete_begin_, delete_end_);
       }
-
-      PermissionActionsHistoryFactory::GetForProfile(profile_)->ClearHistory(
-          delete_begin_, delete_end_);
     }
   }
 
@@ -592,11 +569,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
 
     PermissionDecisionAutoBlockerFactory::GetForProfile(profile_)
         ->RemoveEmbargoAndResetCounts(filter);
-    if (base::FeatureList::IsEnabled(
-            permissions::features::kPermissionHeuristicAutoGrant)) {
-      PermissionActionsHistoryFactory::GetForProfile(profile_)
-          ->ResetHeuristicData(filter);
-    }
   }
 
   //////////////////////////////////////////////////////////////////////////////

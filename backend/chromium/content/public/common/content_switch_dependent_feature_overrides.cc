@@ -8,8 +8,6 @@
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
 #include "net/base/features.h"
-#include "services/network/public/cpp/features.h"
-#include "services/network/public/cpp/network_switches.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
 #include "ui/gfx/switches.h"
@@ -29,9 +27,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
     base::FeatureList::OverrideState override_state;
   } override_info[] = {
       // Overrides for --enable-experimental-web-platform-features.
-      {switches::kEnableExperimentalWebPlatformFeatures,
-       std::cref(net::features::kCookieSameSiteConsidersRedirectChain),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
        std::cref(features::kDocumentPolicyNegotiation),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
@@ -54,38 +49,10 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
        std::cref(net::features::kThirdPartyStoragePartitioning),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
-       std::cref(network::features::kCookieIndicesHeader),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalWebPlatformFeatures,
        std::cref(features::kPrefetchCookieIndices),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
        std::cref(net::features::kHstsTopLevelNavigationsOnly),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-
-      // Overrides for --enable-experimental-cookie-features.
-      {switches::kEnableExperimentalCookieFeatures,
-       std::cref(net::features::kCookieSameSiteConsidersRedirectChain),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalCookieFeatures,
-       std::cref(net::features::kSameSiteDefaultChecksMethodRigorously),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalCookieFeatures,
-       std::cref(net::features::kEnablePortBoundCookies),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalCookieFeatures,
-       std::cref(net::features::kEnableSchemeBoundCookies),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalCookieFeatures,
-       std::cref(net::features::kDisallowNonAsciiCookies),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-
-      // Test behavior for third-party cookie phaseout.
-      {network::switches::kTestThirdPartyCookiePhaseout,
-       std::cref(net::features::kForceThirdPartyCookieBlocking),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {network::switches::kTestThirdPartyCookiePhaseout,
-       std::cref(net::features::kThirdPartyStoragePartitioning),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
 
       // Overrides for headless
@@ -95,16 +62,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
       // Override for --reduce-user-agent-minor-version.
       {switches::kReduceUserAgentMinorVersion,
        std::cref(blink::features::kReduceUserAgentMinorVersion),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-
-      // Override for --reduce-accept-language.
-      {switches::kReduceAcceptLanguage,
-       std::cref(network::features::kReduceAcceptLanguage),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-
-      // Override for --reduce-accept-language-http.
-      {switches::kReduceAcceptLanguageHTTP,
-       std::cref(network::features::kReduceAcceptLanguageHTTP),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
 
       // Override for --privacy-sandbox-ads-apis. See also chrome layer

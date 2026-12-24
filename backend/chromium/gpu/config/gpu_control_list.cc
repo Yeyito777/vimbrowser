@@ -4,6 +4,7 @@
 
 #include "gpu/config/gpu_control_list.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "base/json/values_util.h"
@@ -18,7 +19,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/crash/core/common/crash_key.h"
-#include "gpu/config/device_perf_info.h"
 #include "gpu/config/gpu_util.h"
 #include "third_party/re2/src/re2/re2.h"
 
@@ -29,22 +29,12 @@ namespace {
 // Break a version string into segments.  Return true if each segment is
 // a valid number, and not all segment is 0.
 bool ProcessVersionString(std::string_view version_string,
-                          char splitter,
                           std::vector<std::string>* version) {
   DCHECK(version);
-  *version = base::SplitString(version_string, std::string_view(&splitter, 1),
-                               base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
+  *version = base::SplitString(version_string, ".", base::TRIM_WHITESPACE,
+                               base::SPLIT_WANT_ALL);
   if (version->size() == 0)
     return false;
-  // If the splitter is '-', we assume it's a date with format "mm-dd-yyyy";
-  // we split it into the order of "yyyy", "mm", "dd".
-  if (splitter == '-') {
-    std::string year = version->back();
-    for (size_t i = version->size() - 1; i > 0; --i) {
-      (*version)[i] = (*version)[i - 1];
-    }
-    (*version)[0] = year;
-  }
   bool all_zero = true;
   for (size_t i = 0; i < version->size(); ++i) {
     unsigned num = 0;
@@ -119,67 +109,17 @@ bool StringMismatch(std::string_view input, const char* pattern) {
 
 }  // namespace
 
-bool GpuControlList::Version::Contains(std::string_view version_string,
-                                       char splitter) const {
+bool GpuControlList::Version::Contains(std::string_view version_string) const {
   if (op == kUnknown)
     return false;
-  if (op == kAny)
-    return true;
   std::vector<std::string> version;
-  if (!ProcessVersionString(version_string, splitter, &version))
+  if (!ProcessVersionString(version_string, &version)) {
     return false;
-  std::vector<std::string> ref_version1, ref_version2;
-  bool valid = ProcessVersionString(value1, '.', &ref_version1);
+  }
+  std::vector<std::string> ref_version;
+  bool valid = ProcessVersionString(value, &ref_version);
   DCHECK(valid);
-  if (op == kBetween) {
-    valid = ProcessVersionString(value2, '.', &ref_version2);
-    DCHECK(valid);
-  }
-  if (schema == kVersionSchemaIntelDriver) {
-    // Intel graphics driver version schema should only be specified on Windows.
-    // https://www.intel.com/content/www/us/en/support/articles/000005654/graphics-drivers.html
-    // If either of the two versions doesn't match the Intel driver version
-    // schema, they should not be compared.
-    if (version.size() != 4 || ref_version1.size() != 4)
-      return false;
-    if (op == kBetween && ref_version2.size() != 4) {
-      return false;
-    }
-    for (size_t ii = 0; ii < 2; ++ii) {
-      version.erase(version.begin());
-      ref_version1.erase(ref_version1.begin());
-      if (op == kBetween)
-        ref_version2.erase(ref_version2.begin());
-    }
-  } else if (schema == kVersionSchemaNvidiaDriver) {
-    // The driver version we get from the os is "XX.XX.XXXA.BBCC", while the
-    // workaround is of the form "ABB.CC".  Drop the first two stanzas from the
-    // detected version, erase all but the last character of the third, and move
-    // "B" to the previous stanza.
-    if (version.size() != 4)
-      return false;
-    // Remember that the detected version might not have leading zeros, so we
-    // have to be a bit careful.  [2] is of the form "001A", where A > 0, so we
-    // just care that there's at least one digit.  However, if there's less than
-    // that, the splitter stops anyway on that stanza, and the check for four
-    // stanzas will fail instead.
-    version.erase(version.begin(), version.begin() + 2);
-    version[0].erase(0, version[0].length() - 1);
-    // The last stanza may be missing leading zeros, so handle them.
-    if (version[1].length() < 3) {
-      // Two or more removed leading zeros, so BB are both zero.
-      version[0] += "00";
-    } else if (version[1].length() < 4) {
-      // One removed leading zero.  BB is 0[1-9].
-      version[0] += "0" + version[1].substr(0, 1);
-      version[1].erase(0, 1);
-    } else {
-      // No leading zeros.
-      version[0] += version[1].substr(0, 2);
-      version[1].erase(0, 2);
-    }
-  }
-  int relation = Version::Compare(version, ref_version1, style);
+  int relation = Version::Compare(version, ref_version, style);
   switch (op) {
     case kEQ:
       return (relation == 0);
@@ -191,13 +131,10 @@ bool GpuControlList::Version::Contains(std::string_view version_string,
       return (relation > 0);
     case kGE:
       return (relation >= 0);
-    case kBetween:
-      if (relation < 0)
-        return false;
-      return Version::Compare(version, ref_version2, style) <= 0;
-    default:
-      NOTREACHED();
+    case kUnknown:
+      break;
   }
+  NOTREACHED();
 }
 
 // static
@@ -268,10 +205,6 @@ bool GpuControlList::DriverInfo::Contains(
 }
 
 bool GpuControlList::GLStrings::Contains(const GPUInfo& gpu_info) const {
-  if (StringMismatch(gpu_info.gl_extensions, gl_extensions)) {
-    return false;
-  }
-
   std::string gl_vendor_string = gpu_info.gl_vendor;
   std::string gl_renderer_string = gpu_info.gl_renderer;
   std::string gl_version_string = gpu_info.gl_version;
@@ -292,28 +225,6 @@ bool GpuControlList::GLStrings::Contains(const GPUInfo& gpu_info) const {
     return false;
   }
   if (StringMismatch(gl_version_string, gl_version)) {
-    return false;
-  }
-  return true;
-}
-
-bool GpuControlList::MachineModelInfo::Contains(const GPUInfo& gpu_info) const {
-  if (machine_model_names.size() > 0) {
-    if (gpu_info.machine_model_name.empty())
-      return false;
-    bool found_match = false;
-    for (auto* const machine_model_name : machine_model_names) {
-      if (RE2::FullMatch(gpu_info.machine_model_name, machine_model_name)) {
-        found_match = true;
-        break;
-      }
-    }
-    if (!found_match)
-      return false;
-  }
-  if (machine_model_version.IsSpecified() &&
-      (gpu_info.machine_model_version.empty() ||
-       !machine_model_version.Contains(gpu_info.machine_model_version))) {
     return false;
   }
   return true;
@@ -348,39 +259,8 @@ bool GpuControlList::More::Contains(const GPUInfo& gpu_info) const {
       break;
   }
 
-  if (gl_reset_notification_strategy != 0 &&
-      gl_reset_notification_strategy !=
-          gpu_info.gl_reset_notification_strategy) {
-    return false;
-  }
-  if (gpu_count.IsSpecified()) {
-    if (!gpu_count.Contains(base::NumberToString(gpu_info.GpuCount()))) {
-      return false;
-    }
-  }
   if (direct_rendering_version.IsSpecified() &&
       !direct_rendering_version.Contains(gpu_info.direct_rendering_version)) {
-    return false;
-  }
-  if (in_process_gpu && !gpu_info.in_process_gpu) {
-    return false;
-  }
-  if (pixel_shader_version.IsSpecified() &&
-      !pixel_shader_version.Contains(gpu_info.pixel_shader_version)) {
-    return false;
-  }
-  switch (hardware_overlay) {
-    case kDontCare:
-      break;
-    case kSupported:
-      break;
-    case kUnsupported:
-      break;
-  }
-  if ((subpixel_font_rendering == kUnsupported &&
-       gpu_info.subpixel_font_rendering) ||
-      (subpixel_font_rendering == kSupported &&
-       !gpu_info.subpixel_font_rendering)) {
     return false;
   }
   return true;
@@ -421,27 +301,24 @@ bool GpuControlList::IntelConditions::Contains(
   return false;
 }
 
-GpuControlList::Conditions::Conditions(
-    OsType os_type,
-    Version os_version,
-    uint32_t vendor_id,
-    base::span<const Device> devices,
-    MultiGpuCategory multi_gpu_category,
-    MultiGpuStyle multi_gpu_style,
-    const DriverInfo* driver_info,
-    const GLStrings* gl_strings,
-    const MachineModelInfo* machine_model_info,
-    const IntelConditions* intel_conditions,
-    const More* more)
+GpuControlList::Conditions::Conditions(OsType os_type,
+                                       Version os_version,
+                                       uint32_t vendor_id,
+                                       base::span<const uint32_t> device_ids,
+                                       MultiGpuCategory multi_gpu_category,
+                                       MultiGpuStyle multi_gpu_style,
+                                       const DriverInfo* driver_info,
+                                       const GLStrings* gl_strings,
+                                       const IntelConditions* intel_conditions,
+                                       const More* more)
     : os_type(os_type),
       os_version(os_version),
       vendor_id(vendor_id),
-      devices(devices),
+      device_ids(device_ids),
       multi_gpu_category(multi_gpu_category),
       multi_gpu_style(multi_gpu_style),
       driver_info(driver_info),
       gl_strings(gl_strings),
-      machine_model_info(machine_model_info),
       intel_conditions(intel_conditions),
       more(more) {}
 
@@ -460,15 +337,6 @@ bool GpuControlList::Conditions::Contains(OsType target_os_type,
 
   std::vector<GPUInfo::GPUDevice> candidates;
   switch (multi_gpu_category) {
-    case kMultiGpuCategoryPrimary:
-      candidates.push_back(gpu_info.gpu);
-      break;
-    case kMultiGpuCategorySecondary:
-      candidates = gpu_info.secondary_gpus;
-      break;
-    case kMultiGpuCategoryNpu:
-      candidates = gpu_info.npus;
-      break;
     case kMultiGpuCategoryAny:
       candidates = gpu_info.secondary_gpus;
       candidates.push_back(gpu_info.gpu);
@@ -491,7 +359,7 @@ bool GpuControlList::Conditions::Contains(OsType target_os_type,
     if (intel_conditions) {
       found = intel_conditions->Contains(candidates, gpu_info);
     } else {
-      if (devices.size() == 0) {
+      if (device_ids.empty()) {
         for (auto& candidate : candidates) {
           if (vendor_id == candidate.vendor_id) {
             found = true;
@@ -499,19 +367,9 @@ bool GpuControlList::Conditions::Contains(OsType target_os_type,
           }
         }
       } else {
-        for (size_t ii = 0; !found && ii < devices.size(); ++ii) {
-          uint32_t device_id = devices[ii].device_id;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-          uint32_t revision = devices[ii].revision;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-          for (auto& candidate : candidates) {
-            if (vendor_id != candidate.vendor_id ||
-                device_id != candidate.device_id)
-              continue;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-            if (revision && revision != candidate.revision)
-              continue;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
+        for (auto& candidate : candidates) {
+          if (vendor_id == candidate.vendor_id &&
+              std::ranges::contains(device_ids, candidate.device_id)) {
             found = true;
             break;
           }
@@ -521,33 +379,8 @@ bool GpuControlList::Conditions::Contains(OsType target_os_type,
     if (!found)
       return false;
   }
-  switch (multi_gpu_style) {
-    case kMultiGpuStyleOptimus:
-      if (!gpu_info.optimus)
-        return false;
-      break;
-    case kMultiGpuStyleAMDSwitchable:
-      if (!gpu_info.amd_switchable)
-        return false;
-      break;
-    case kMultiGpuStyleAMDSwitchableDiscrete:
-      if (!gpu_info.amd_switchable)
-        return false;
-      // The discrete GPU is always the primary GPU.
-      // This is guaranteed by GpuInfoCollector.
-      if (!gpu_info.gpu.active)
-        return false;
-      break;
-    case kMultiGpuStyleAMDSwitchableIntegrated:
-      if (!gpu_info.amd_switchable)
-        return false;
-      // Assume the integrated GPU is the first in the secondary GPU list.
-      if (gpu_info.secondary_gpus.size() == 0 ||
-          !gpu_info.secondary_gpus[0].active)
-        return false;
-      break;
-    case kMultiGpuStyleNone:
-      break;
+  if (multi_gpu_style == kMultiGpuStyleOptimus && !gpu_info.optimus) {
+    return false;
   }
 
   if (driver_info) {
@@ -567,9 +400,6 @@ bool GpuControlList::Conditions::Contains(OsType target_os_type,
       return false;
   }
   if (gl_strings && !gl_strings->Contains(gpu_info)) {
-    return false;
-  }
-  if (machine_model_info && !machine_model_info->Contains(gpu_info)) {
     return false;
   }
   if (more && !more->Contains(gpu_info)) {
@@ -597,15 +427,6 @@ bool GpuControlList::Entry::Contains(OsType target_os_type,
   return true;
 }
 
-bool GpuControlList::Entry::AppliesToTestGroup(
-    uint32_t target_test_group) const {
-  // If an entry specifies non-zero test group, then the entry only applies
-  // if that test group is enabled (as specified in |target_test_group|).
-  if (conditions.more && conditions.more->test_group)
-    return conditions.more->test_group == target_test_group;
-  return true;
-}
-
 bool GpuControlList::Conditions::NeedsMoreInfo(const GPUInfo& gpu_info) const {
   // We only check for missing info that might be collected with a gl context.
   // If certain info is missing due to some error, say, we fail to collect
@@ -630,10 +451,6 @@ bool GpuControlList::Conditions::NeedsMoreInfo(const GPUInfo& gpu_info) const {
     return true;
   }
   if (gl_strings && gl_strings->gl_renderer && gpu_info.gl_renderer.empty()) {
-    return true;
-  }
-  if (more && more->pixel_shader_version.IsSpecified() &&
-      gpu_info.pixel_shader_version.empty()) {
     return true;
   }
   return false;
@@ -679,13 +496,6 @@ GpuControlList::~GpuControlList() = default;
 std::set<int32_t> GpuControlList::MakeDecision(GpuControlList::OsType os,
                                                std::string_view os_version,
                                                const GPUInfo& gpu_info) {
-  return MakeDecision(os, os_version, gpu_info, 0);
-}
-
-std::set<int32_t> GpuControlList::MakeDecision(GpuControlList::OsType os,
-                                               std::string_view os_version,
-                                               const GPUInfo& gpu_info,
-                                               uint32_t target_test_group) {
   active_entries_.clear();
   std::set<int> features;
 
@@ -712,8 +522,6 @@ std::set<int32_t> GpuControlList::MakeDecision(GpuControlList::OsType os,
   for (size_t ii = 0; ii < entries_.size(); ++ii) {
     const Entry& entry = entries_[ii];
     DCHECK_NE(0u, entry.id);
-    if (!entry.AppliesToTestGroup(target_test_group))
-      continue;
     if (entry.Contains(os, processed_os_version, gpu_info)) {
       bool needs_more_info_main = entry.NeedsMoreInfo(gpu_info, false);
       bool needs_more_info_exception = entry.NeedsMoreInfo(gpu_info, true);
@@ -769,18 +577,6 @@ std::vector<std::string> GpuControlList::GetDisabledExtensions() {
   }
   return std::vector<std::string>(disabled_extensions.begin(),
                                   disabled_extensions.end());
-}
-
-std::vector<std::string> GpuControlList::GetDisabledWebGLExtensions() {
-  std::set<std::string> disabled_webgl_extensions;
-  for (auto index : active_entries_) {
-    const Entry& entry = entries_[index];
-    for (auto* const extension : entry.disabled_webgl_extensions) {
-      disabled_webgl_extensions.insert(extension);
-    }
-  }
-  return std::vector<std::string>(disabled_webgl_extensions.begin(),
-                                  disabled_webgl_extensions.end());
 }
 
 void GpuControlList::GetReasons(base::ListValue& problem_list,

@@ -15,7 +15,6 @@
 
 #include "absl/strings/string_view.h"
 #include "openssl/ssl.h"
-#include "quiche/quic/core/crypto/client_proof_source.h"
 #include "quiche/quic/core/crypto/crypto_handshake.h"
 #include "quiche/quic/core/crypto/crypto_protocol.h"
 #include "quiche/quic/core/crypto/proof_verifier.h"
@@ -51,25 +50,10 @@ TlsClientHandshaker::TlsClientHandshaker(
       verify_context_(std::move(verify_context)),
       proof_handler_(proof_handler),
       session_cache_(crypto_config->session_cache()),
-      user_agent_id_(crypto_config->user_agent_id()),
-      pre_shared_key_(crypto_config->pre_shared_key()),
       crypto_negotiated_params_(new QuicCryptoNegotiatedParameters),
       has_application_state_(has_application_state),
       tls_connection_(crypto_config->ssl_ctx(), this, session->GetSSLConfig()),
       ssl_compliance_policy_(crypto_config->ssl_compliance_policy()) {
-  if (crypto_config->tls_signature_algorithms().has_value()) {
-    SSL_set1_sigalgs_list(ssl(),
-                          crypto_config->tls_signature_algorithms()->c_str());
-  }
-  if (crypto_config->proof_source() != nullptr) {
-    std::shared_ptr<const ClientProofSource::CertAndKey> cert_and_key =
-        crypto_config->proof_source()->GetCertAndKey(server_id.host());
-    if (cert_and_key != nullptr) {
-      QUIC_DVLOG(1) << "Setting client cert and key for " << server_id.host();
-      tls_connection_.SetCertChain(cert_and_key->chain->ToCryptoBuffers().value,
-                                   cert_and_key->private_key.private_key());
-    }
-  }
   if (!crypto_config->preferred_groups().empty()) {
     SSL_set1_group_ids(ssl(), crypto_config->preferred_groups().data(),
                        crypto_config->preferred_groups().size());
@@ -89,22 +73,6 @@ TlsClientHandshaker::TlsClientHandshaker(
 TlsClientHandshaker::~TlsClientHandshaker() {}
 
 bool TlsClientHandshaker::CryptoConnect() {
-  if (!pre_shared_key_.empty()) {
-    // TODO(b/154162689) add PSK support to QUIC+TLS.
-    std::string error_details =
-        "QUIC client pre-shared keys not yet supported with TLS";
-    QUIC_BUG(quic_bug_10576_1) << error_details;
-    CloseConnection(QUIC_HANDSHAKE_FAILED, error_details);
-    return false;
-  }
-
-  // Make sure we use the right TLS extension codepoint.
-  int use_legacy_extension = 0;
-  if (session()->version().UsesLegacyTlsExtension()) {
-    use_legacy_extension = 1;
-  }
-  SSL_set_quic_use_legacy_codepoint(ssl(), use_legacy_extension);
-
   // TODO(b/193650832) Add SetFromConfig to QUIC handshakers and remove reliance
   // on session pointer.
   // Ask BoringSSL to randomize the order of TLS extensions.
@@ -112,19 +80,13 @@ bool TlsClientHandshaker::CryptoConnect() {
 
   // Set the SNI to send, if any.
   SSL_set_connect_state(ssl());
-  const bool allow_invalid_sni_for_test =
-      GetQuicFlag(quic_client_allow_invalid_sni_for_test);
   if (QUIC_DLOG_INFO_IS_ON() &&
       !QuicHostnameUtils::IsValidSNI(server_id_.host())) {
     QUIC_DLOG(INFO) << "Client configured with invalid hostname \""
-                    << server_id_.host() << "\", "
-                    << (allow_invalid_sni_for_test
-                            ? "sending it anyway for test."
-                            : "not sending as SNI.");
+                    << server_id_.host() << "\", not sending as SNI.";
   }
   if (!server_id_.host().empty() &&
-      (QuicHostnameUtils::IsValidSNI(server_id_.host()) ||
-       allow_invalid_sni_for_test) &&
+      QuicHostnameUtils::IsValidSNI(server_id_.host()) &&
       SSL_set_tlsext_host_name(ssl(), server_id_.host().c_str()) != 1) {
     return false;
   }
@@ -231,10 +193,6 @@ static bool IsValidAlpn(const std::string& alpn_string) {
 bool TlsClientHandshaker::SetAlpn() {
   std::vector<std::string> alpns = session()->GetAlpnsToOffer();
   if (alpns.empty()) {
-    if (allow_empty_alpn_for_tests_) {
-      return true;
-    }
-
     QUIC_BUG(quic_bug_10576_4) << "ALPN missing";
     return false;
   }
@@ -265,7 +223,7 @@ bool TlsClientHandshaker::SetAlpn() {
   // Enable ALPS only for versions that use HTTP/3 frames.
   for (const std::string& alpn_string : alpns) {
     for (const ParsedQuicVersion& version : session()->supported_versions()) {
-      if (!version.IsIetfQuic() || AlpnForVersion(version) != alpn_string) {
+      if (AlpnForVersion(version) != alpn_string) {
         continue;
       }
       if (SSL_add_application_settings(
@@ -285,14 +243,7 @@ bool TlsClientHandshaker::SetAlpn() {
 bool TlsClientHandshaker::SetTransportParameters() {
   TransportParameters params;
   params.perspective = Perspective::IS_CLIENT;
-  if (GetQuicRestartFlag(quic_stop_sending_legacy_version_info)) {
-    QUIC_RESTART_FLAG_COUNT_N(quic_stop_sending_legacy_version_info, 4, 4);
-  } else {
-    params.legacy_version_information =
-        TransportParameters::LegacyVersionInformation();
-    params.legacy_version_information->version =
-        CreateQuicVersionLabel(session()->supported_versions().front());
-  }
+
   params.version_information = TransportParameters::VersionInformation();
   const QuicVersionLabel version = CreateQuicVersionLabel(session()->version());
   params.version_information->chosen_version = version;
@@ -300,18 +251,6 @@ bool TlsClientHandshaker::SetTransportParameters() {
 
   if (!handshaker_delegate()->FillTransportParameters(&params)) {
     return false;
-  }
-
-  // The `debugging_sni` field must not be sent when attempting Encrypted Client
-  // Hello (ECH) because it would reveal the real SNI in cleartext. When only
-  // ECH GREASE will be sent, it's still sensible to omit `debugging_sni`
-  // because it would enable observers to discriminate real ECH from GREASE. The
-  // `kDSNI` option forces `debugging_sni` to be sent despite ECH GREASE.
-  if (!tls_connection_.ssl_config().ech_config_list.empty() ||
-      (tls_connection_.ssl_config().ech_grease_enabled &&
-       !session_->config()->HasClientSentConnectionOption(
-           kDSNI, Perspective::IS_CLIENT))) {
-    params.debugging_sni.reset();
   }
 
   // Notify QuicConnectionDebugVisitor.
@@ -347,25 +286,7 @@ bool TlsClientHandshaker::ProcessTransportParameters(
   // Notify QuicConnectionDebugVisitor.
   session()->connection()->OnTransportParametersReceived(
       *received_transport_params_);
-  if (GetQuicRestartFlag(quic_stop_parsing_legacy_version_info)) {
-    QUIC_RESTART_FLAG_COUNT_N(quic_stop_parsing_legacy_version_info, 1, 3);
-  } else {
-    if (received_transport_params_->legacy_version_information.has_value()) {
-      if (received_transport_params_->legacy_version_information->version !=
-          CreateQuicVersionLabel(session()->connection()->version())) {
-        *error_details = "Version mismatch detected";
-        return false;
-      }
-      if (CryptoUtils::ValidateServerHelloVersions(
-              received_transport_params_->legacy_version_information
-                  ->supported_versions,
-              session()->connection()->server_supported_versions(),
-              error_details) != QUIC_NO_ERROR) {
-        QUICHE_DCHECK(!error_details->empty());
-        return false;
-      }
-    }
-  }
+
   if (received_transport_params_->version_information.has_value()) {
     if (!CryptoUtils::ValidateChosenVersion(
             received_transport_params_->version_information->chosen_version,
@@ -398,8 +319,6 @@ bool TlsClientHandshaker::ProcessTransportParameters(
   return true;
 }
 
-int TlsClientHandshaker::num_sent_client_hellos() const { return 0; }
-
 bool TlsClientHandshaker::ResumptionAttempted() const {
   // Don't call this method if the session cache lookup hasn't completed yet.
   QUIC_BUG_IF(quic_tls_client_resumption_attempted,
@@ -421,33 +340,11 @@ ssl_early_data_reason_t TlsClientHandshaker::EarlyDataReason() const {
   return TlsHandshaker::EarlyDataReason();
 }
 
-bool TlsClientHandshaker::ReceivedInchoateReject() const {
-  QUIC_BUG_IF(quic_bug_12736_3, !one_rtt_keys_available());
-  // REJ messages are a QUIC crypto feature, so TLS always returns false.
-  return false;
-}
-
-int TlsClientHandshaker::num_scup_messages_received() const {
-  // SCUP messages aren't sent or received when using the TLS handshake.
-  return 0;
-}
-
-std::string TlsClientHandshaker::chlo_hash() const { return ""; }
-
 bool TlsClientHandshaker::ExportKeyingMaterial(absl::string_view label,
                                                absl::string_view context,
                                                size_t result_len,
                                                std::string* result) {
   return ExportKeyingMaterialForLabel(label, context, result_len, result);
-}
-
-bool TlsClientHandshaker::MatchedTrustAnchorIdForTesting() const {
-  return matched_trust_anchor_id_;
-}
-
-std::optional<ssl_compliance_policy_t>
-TlsClientHandshaker::SslCompliancePolicyForTesting() const {
-  return ssl_compliance_policy_;
 }
 
 bool TlsClientHandshaker::encryption_established() const {
@@ -568,8 +465,6 @@ QuicAsyncStatus TlsClientHandshaker::VerifyCertChain(
     const std::vector<std::string>& certs, std::string* error_details,
     std::unique_ptr<ProofVerifyDetails>* details, uint8_t* out_alert,
     std::unique_ptr<ProofVerifierCallback> callback) {
-  matched_trust_anchor_id_ = SSL_peer_matched_trust_anchor(ssl());
-
   const uint8_t* ocsp_response_raw;
   size_t ocsp_response_len;
   SSL_get0_ocsp_response(ssl(), &ocsp_response_raw, &ocsp_response_len);

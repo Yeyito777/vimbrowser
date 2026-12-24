@@ -410,8 +410,7 @@ void ImageLoader::UpdateImageState(ImageResourceContent* new_image_content) {
   } else {
     image_complete_ = false;
     if (lazy_image_load_state_ == LazyImageLoadState::kDeferred) {
-      if (new_image_content->IsLoaded() &&
-          RuntimeEnabledFeatures::LazyImageConformantLoadEventTimingEnabled()) {
+      if (new_image_content->IsLoaded()) {
         LazyImageHelper::StopMonitoring(GetElement());
         lazy_image_load_state_ = LazyImageLoadState::kFullImage;
         EnqueueImageLoadingMicroTask(kUpdateNormal);
@@ -746,8 +745,7 @@ void ImageLoader::ImageChanged(ImageResourceContent* content,
   if (!document.IsActive())
     return;
 
-  if (lazy_image_load_state_ != LazyImageLoadState::kDeferred ||
-      !RuntimeEnabledFeatures::LazyImageConformantLoadEventTimingEnabled()) {
+  if (lazy_image_load_state_ != LazyImageLoadState::kDeferred) {
     delay_until_image_notify_finished_ =
         std::make_unique<IncrementLoadEventDelayCount>(document);
   }
@@ -775,14 +773,7 @@ void ImageLoader::ImageNotifyFinished(ImageResourceContent* content) {
     // implementation (unlike in the spec), the image content itself can be
     // still loaded/updated even in this case, which can be observed via e.g.
     // <img>'s width/height.
-    if (RuntimeEnabledFeatures::LazyImageConformantLoadEventTimingEnabled()) {
-      return;
-    }
-    // TODO(paint-dev): This is incorrect legacy behavior: the loading="lazy"
-    // <img> will fire its load event immediately. If the above feature flag
-    // doesn't cause breakage this should be removed.
-    LazyImageHelper::StopMonitoring(GetElement());
-    lazy_image_load_state_ = LazyImageLoadState::kFullImage;
+    return;
   }
 
   image_complete_ = true;

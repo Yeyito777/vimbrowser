@@ -4,17 +4,9 @@
 
 import("//build/config/cast.gni")
 
-# Most build code only needs "//pdf:buildflags" or "//pdf:features", which exist
-# whether or not PDF support is enabled.
+# Most build code only needs "//pdf:buildflags", which exists whether or not PDF
+# support is enabled.
 
 declare_args() {
   enable_pdf = !is_ios && !is_castos && !is_fuchsia
-}
-
-declare_args() {
-  # Enable the modern generation of Ink libraries and PDF annotation features.
-  enable_pdf_ink2 = false
-
-  # Enable the ability to save PDF to Google Drive.
-  enable_pdf_save_to_drive = false
 }

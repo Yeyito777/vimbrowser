@@ -13,7 +13,7 @@
 namespace network {
 
 SharedDictionaryCache::SharedDictionaryCache()
-    : cache_(features::kSharedDictionaryCacheSize.Get()) {}
+    : cache_(2) {}
 
 SharedDictionaryCache::~SharedDictionaryCache() = default;
 
@@ -30,9 +30,8 @@ void SharedDictionaryCache::Put(
     const base::UnguessableToken& cache_key,
     mojom::RequestDestination destination,
     scoped_refptr<net::SharedDictionary> dictionary) {
-  if (base::FeatureList::IsEnabled(features::kSharedDictionaryCache) &&
-      dictionary->size() <=
-          features::kSharedDictionaryCacheMaxSizeBytes.Get() &&
+  if (dictionary->size() <=
+          1'000'000 &&
       (destination == mojom::RequestDestination::kDocument ||
        destination == mojom::RequestDestination::kFrame ||
        destination == mojom::RequestDestination::kIframe)) {

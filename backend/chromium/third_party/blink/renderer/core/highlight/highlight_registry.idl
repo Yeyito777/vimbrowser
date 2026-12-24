@@ -11,7 +11,6 @@
   // coordinates, ordered by priority. It also returns highlights inside
   // shadow trees if the shadow root is passed in as part of the |options|
   // parameter.
-  [RuntimeEnabled=HighlightsFromPoint]
   sequence<HighlightHitResult> highlightsFromPoint(
       float x,
       float y,

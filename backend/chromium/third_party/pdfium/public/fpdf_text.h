@@ -108,141 +108,29 @@ FPDFText_IsGenerated(FPDF_TEXTPAGE text_page, int index);
 // Function: FPDFText_IsHyphen
 //          Get if a character in a page is a hyphen.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage function.
-//          index       -   Zero-based index of the character.
-// Return value:
-//          1 if the character is a hyphen.
-//          0 if the character is not a hyphen.
-//          -1 if there was an error.
-//
-FPDF_EXPORT int FPDF_CALLCONV
-FPDFText_IsHyphen(FPDF_TEXTPAGE text_page, int index);
-
 // Experimental API.
 // Function: FPDFText_HasUnicodeMapError
 //          Get if a character in a page has an invalid unicode mapping.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage function.
-//          index       -   Zero-based index of the character.
-// Return value:
-//          1 if the character has an invalid unicode mapping.
-//          0 if the character has no known unicode mapping issues.
-//          -1 if there was an error.
-//
-FPDF_EXPORT int FPDF_CALLCONV
-FPDFText_HasUnicodeMapError(FPDF_TEXTPAGE text_page, int index);
-
 // Function: FPDFText_GetFontSize
 //          Get the font size of a particular character.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage function.
-//          index       -   Zero-based index of the character.
-// Return value:
-//          The font size of the particular character, measured in points (about
-//          1/72 inch). This is the typographic size of the font (so called
-//          "em size").
-//
-FPDF_EXPORT double FPDF_CALLCONV FPDFText_GetFontSize(FPDF_TEXTPAGE text_page,
-                                                      int index);
-
 // Experimental API.
 // Function: FPDFText_GetFontInfo
 //          Get the font name and flags of a particular character.
 // Parameters:
-//          text_page - Handle to a text page information structure.
-//                      Returned by FPDFText_LoadPage function.
-//          index     - Zero-based index of the character.
-//          buffer    - A buffer receiving the font name.
-//          buflen    - The length of |buffer| in bytes.
-//          flags     - Optional pointer to an int receiving the font flags.
-//                      These flags should be interpreted per PDF spec 1.7
-//                      Section 5.7.1 Font Descriptor Flags.
-// Return value:
-//          On success, return the length of the font name, including the
-//          trailing NUL character, in bytes. If this length is less than or
-//          equal to |length|, |buffer| is set to the font name, |flags| is
-//          set to the font flags. |buffer| is in UTF-8 encoding. Return 0 on
-//          failure.
-//
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDFText_GetFontInfo(FPDF_TEXTPAGE text_page,
-                     int index,
-                     void* buffer,
-                     unsigned long buflen,
-                     int* flags);
-
 // Experimental API.
 // Function: FPDFText_GetFontWeight
 //          Get the font weight of a particular character.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage function.
-//          index       -   Zero-based index of the character.
-// Return value:
-//          On success, return the font weight of the particular character. If
-//          |text_page| is invalid, if |index| is out of bounds, or if the
-//          character's text object is undefined, return -1.
-//
-FPDF_EXPORT int FPDF_CALLCONV FPDFText_GetFontWeight(FPDF_TEXTPAGE text_page,
-                                                     int index);
-
 // Experimental API.
 // Function: FPDFText_GetFillColor
 //          Get the fill color of a particular character.
 // Parameters:
-//          text_page      -   Handle to a text page information structure.
-//                             Returned by FPDFText_LoadPage function.
-//          index          -   Zero-based index of the character.
-//          R              -   Pointer to an unsigned int number receiving the
-//                             red value of the fill color.
-//          G              -   Pointer to an unsigned int number receiving the
-//                             green value of the fill color.
-//          B              -   Pointer to an unsigned int number receiving the
-//                             blue value of the fill color.
-//          A              -   Pointer to an unsigned int number receiving the
-//                             alpha value of the fill color.
-// Return value:
-//          Whether the call succeeded. If false, |R|, |G|, |B| and |A| are
-//          unchanged.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDFText_GetFillColor(FPDF_TEXTPAGE text_page,
-                      int index,
-                      unsigned int* R,
-                      unsigned int* G,
-                      unsigned int* B,
-                      unsigned int* A);
-
 // Experimental API.
 // Function: FPDFText_GetStrokeColor
 //          Get the stroke color of a particular character.
 // Parameters:
-//          text_page      -   Handle to a text page information structure.
-//                             Returned by FPDFText_LoadPage function.
-//          index          -   Zero-based index of the character.
-//          R              -   Pointer to an unsigned int number receiving the
-//                             red value of the stroke color.
-//          G              -   Pointer to an unsigned int number receiving the
-//                             green value of the stroke color.
-//          B              -   Pointer to an unsigned int number receiving the
-//                             blue value of the stroke color.
-//          A              -   Pointer to an unsigned int number receiving the
-//                             alpha value of the stroke color.
-// Return value:
-//          Whether the call succeeded. If false, |R|, |G|, |B| and |A| are
-//          unchanged.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDFText_GetStrokeColor(FPDF_TEXTPAGE text_page,
-                        int index,
-                        unsigned int* R,
-                        unsigned int* G,
-                        unsigned int* B,
-                        unsigned int* A);
-
 // Experimental API.
 // Function: FPDFText_GetCharAngle
 //          Get character rotation angle.
@@ -310,20 +198,6 @@ FPDFText_GetLooseCharBox(FPDF_TEXTPAGE text_page, int index, FS_RECTF* rect);
 // Function: FPDFText_GetMatrix
 //          Get the effective transformation matrix for a particular character.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage().
-//          index       -   Zero-based index of the character.
-//          matrix      -   Pointer to a FS_MATRIX receiving the transformation
-//                          matrix.
-// Return Value:
-//          On success, return TRUE and fill in |matrix|. If |text_page| is
-//          invalid, or if |index| is out of bounds, or if |matrix| is NULL,
-//          then return FALSE, and |matrix| remains unmodified.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFText_GetMatrix(FPDF_TEXTPAGE text_page,
-                                                       int index,
-                                                       FS_MATRIX* matrix);
-
 // Function: FPDFText_GetCharOrigin
 //          Get origin of a particular character.
 // Parameters:
@@ -337,14 +211,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFText_GetMatrix(FPDF_TEXTPAGE text_page,
 // Return Value:
 //          Whether the call succeeded. If false, x and y are unchanged.
 // Comments:
-//          All positions are measured in PDF "user space".
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDFText_GetCharOrigin(FPDF_TEXTPAGE text_page,
-                       int index,
-                       double* x,
-                       double* y);
-
 // Function: FPDFText_GetCharIndexAtPos
 //          Get the index of a character at or nearby a certain position on the
 //          page.
@@ -406,45 +272,10 @@ FPDF_EXPORT int FPDF_CALLCONV FPDFText_GetText(FPDF_TEXTPAGE text_page,
 //          Number of rectangles, 0 if text_page is null, or -1 on bad
 //          start_index.
 // Comments:
-//          This function, along with FPDFText_GetRect can be used by
-//          applications to detect the position on the page for a text segment,
-//          so proper areas can be highlighted. The FPDFText_* functions will
-//          automatically merge small character boxes into bigger one if those
-//          characters are on the same line and use same font settings.
-//
-FPDF_EXPORT int FPDF_CALLCONV FPDFText_CountRects(FPDF_TEXTPAGE text_page,
-                                                  int start_index,
-                                                  int count);
-
 // Function: FPDFText_GetRect
 //          Get a rectangular area from the result generated by
 //          FPDFText_CountRects.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage function.
-//          rect_index  -   Zero-based index for the rectangle.
-//          left        -   Pointer to a double value receiving the rectangle
-//                          left boundary.
-//          top         -   Pointer to a double value receiving the rectangle
-//                          top boundary.
-//          right       -   Pointer to a double value receiving the rectangle
-//                          right boundary.
-//          bottom      -   Pointer to a double value receiving the rectangle
-//                          bottom boundary.
-// Return Value:
-//          On success, return TRUE and fill in |left|, |top|, |right|, and
-//          |bottom|. If |text_page| is invalid then return FALSE, and the out
-//          parameters remain unmodified. If |text_page| is valid but
-//          |rect_index| is out of bounds, then return FALSE and set the out
-//          parameters to 0.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFText_GetRect(FPDF_TEXTPAGE text_page,
-                                                     int rect_index,
-                                                     double* left,
-                                                     double* top,
-                                                     double* right,
-                                                     double* bottom);
-
 // Function: FPDFText_GetBoundedText
 //          Extract unicode text within a rectangular boundary on the page.
 // Parameters:
@@ -466,17 +297,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFText_GetRect(FPDF_TEXTPAGE text_page,
 //          values copied into the buffer, including the terminating NUL when
 //          space for it is available.
 // Comment:
-//          If the buffer is too small, as much text as will fit is copied into
-//          it. May return a split surrogate in that case.
-//
-FPDF_EXPORT int FPDF_CALLCONV FPDFText_GetBoundedText(FPDF_TEXTPAGE text_page,
-                                                      double left,
-                                                      double top,
-                                                      double right,
-                                                      double bottom,
-                                                      unsigned short* buffer,
-                                                      int buflen);
-
 // Flags used by FPDFText_FindStart function.
 //
 // If not set, it will not match case by default.
@@ -489,71 +309,21 @@ FPDF_EXPORT int FPDF_CALLCONV FPDFText_GetBoundedText(FPDF_TEXTPAGE text_page,
 // Function: FPDFText_FindStart
 //          Start a search.
 // Parameters:
-//          text_page   -   Handle to a text page information structure.
-//                          Returned by FPDFText_LoadPage function.
-//          findwhat    -   A unicode match pattern.
-//          flags       -   Option flags.
-//          start_index -   Start from this character. -1 for end of the page.
-// Return Value:
-//          A handle for the search context. FPDFText_FindClose must be called
-//          to release this handle.
-//
-FPDF_EXPORT FPDF_SCHHANDLE FPDF_CALLCONV
-FPDFText_FindStart(FPDF_TEXTPAGE text_page,
-                   FPDF_WIDESTRING findwhat,
-                   unsigned long flags,
-                   int start_index);
-
 // Function: FPDFText_FindNext
 //          Search in the direction from page start to end.
 // Parameters:
-//          handle      -   A search context handle returned by
-//                          FPDFText_FindStart.
-// Return Value:
-//          Whether a match is found.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFText_FindNext(FPDF_SCHHANDLE handle);
-
 // Function: FPDFText_FindPrev
 //          Search in the direction from page end to start.
 // Parameters:
-//          handle      -   A search context handle returned by
-//                          FPDFText_FindStart.
-// Return Value:
-//          Whether a match is found.
-//
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFText_FindPrev(FPDF_SCHHANDLE handle);
-
 // Function: FPDFText_GetSchResultIndex
 //          Get the starting character index of the search result.
 // Parameters:
-//          handle      -   A search context handle returned by
-//                          FPDFText_FindStart.
-// Return Value:
-//          Index for the starting character.
-//
-FPDF_EXPORT int FPDF_CALLCONV FPDFText_GetSchResultIndex(FPDF_SCHHANDLE handle);
-
 // Function: FPDFText_GetSchCount
 //          Get the number of matched characters in the search result.
 // Parameters:
-//          handle      -   A search context handle returned by
-//                          FPDFText_FindStart.
-// Return Value:
-//          Number of matched characters.
-//
-FPDF_EXPORT int FPDF_CALLCONV FPDFText_GetSchCount(FPDF_SCHHANDLE handle);
-
 // Function: FPDFText_FindClose
 //          Release a search context.
 // Parameters:
-//          handle      -   A search context handle returned by
-//                          FPDFText_FindStart.
-// Return Value:
-//          None.
-//
-FPDF_EXPORT void FPDF_CALLCONV FPDFText_FindClose(FPDF_SCHHANDLE handle);
-
 // Function: FPDFLink_LoadWebLinks
 //          Prepare information about weblinks in a page.
 // Parameters:

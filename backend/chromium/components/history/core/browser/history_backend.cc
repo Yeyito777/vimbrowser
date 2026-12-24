@@ -36,14 +36,12 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/typed_macros.h"
-#include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "build/build_config.h"
 #include "build/ios_buildflags.h"
 #include "components/favicon/core/favicon_backend.h"
 #include "components/favicon/core/favicon_types.h"
 #include "components/history/core/browser/download_constants.h"
 #include "components/history/core/browser/download_row.h"
-#include "components/history/core/browser/features.h"
 #include "components/history/core/browser/history_backend_client.h"
 #include "components/history/core/browser/history_constants.h"
 #include "components/history/core/browser/history_database.h"
@@ -739,7 +737,6 @@ void HistoryBackend::InitImpl(
   db_->set_error_callback(base::BindRepeating(
       &HistoryBackend::DatabaseErrorCallback, base::Unretained(this)));
 
-  diagnostics_string_.clear();
   sql::InitStatus status = db_->Init(history_name);
   switch (status) {
     case sql::INIT_OK:
@@ -759,8 +756,7 @@ void HistoryBackend::InitImpl(
       [[fallthrough]];
     }
     case sql::INIT_TOO_NEW: {
-      diagnostics_string_ += sql::GetCorruptFileDiagnosticsInfo(history_name);
-      delegate_->NotifyProfileError(status, diagnostics_string_);
+      delegate_->NotifyProfileError(status);
       db_.reset();
       return;
     }
@@ -843,12 +839,10 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
     std::optional<VisitID> originator_opener_visit,
     bool is_known_to_sync) {
   DCHECK(url.is_valid());
-  if (!base::FeatureList::IsEnabled(history::kVisitedLinksOn404)) {
-    // 404s should not be recorded in history unless the feature
-    // `history::kVisitedLinksOn404` is enabled. If 404s are reaching this point
-    // with the flag disabled, something is broken.
-    CHECK_NE(response_code_category, VisitResponseCodeCategory::k404);
-  }
+  // 404s should not be recorded in history unless the feature
+  // `history::kVisitedLinksOn404` is enabled. If 404s are reaching this point
+  // with the flag disabled, something is broken.
+  CHECK_NE(response_code_category, VisitResponseCodeCategory::k404);
   // See if this URL is already in the DB.
   URLRow url_info(url);
   URLID url_id = db_->GetRowForURL(url, &url_info);
@@ -887,32 +881,30 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
   }
 
   VisitedLinkRow visited_link_info;
-  if (base::FeatureList::IsEnabled(kPopulateVisitedLinkDatabase)) {
-    if (ShouldAddToVisitedLinkDatabase(top_level_url, frame_url,
-                                       visit_context_ephemerality)) {
-      // Determine if the visited link is already in the database.
-      VisitedLinkID existing_row_id = db_->GetRowForVisitedLink(
-          url_id, *top_level_url, *frame_url, visited_link_info);
-      // If the returned row id is valid, we update this existing row.
-      if (existing_row_id) {
-        if (!db_->UpdateVisitedLinkRowVisitCount(
-                existing_row_id, visited_link_info.visit_count + 1)) {
-          // If the update fails, log an error and return.
-          DLOG(ERROR) << "AddPageVisit: Updating VisitedLink failed: " << url
-                      << " " << *top_level_url << " " << *frame_url;
-          return std::make_pair(0, 0);
-        }
-      } else {  // otherwise, insert this new visited link.
-        VisitedLinkID new_row_id =
-            db_->AddVisitedLink(url_id, *top_level_url, *frame_url, 1);
-        if (!new_row_id) {
-          // If the insert fails, log an error and return.
-          DLOG(ERROR) << "AddPageVisit: Inserting VisitedLink failed: " << url
-                      << " " << *top_level_url << " " << *frame_url;
-          return std::make_pair(0, 0);
-        }
-        db_->GetVisitedLinkRow(new_row_id, visited_link_info);
+  if (ShouldAddToVisitedLinkDatabase(top_level_url, frame_url,
+                                     visit_context_ephemerality)) {
+    // Determine if the visited link is already in the database.
+    VisitedLinkID existing_row_id = db_->GetRowForVisitedLink(
+        url_id, *top_level_url, *frame_url, visited_link_info);
+    // If the returned row id is valid, we update this existing row.
+    if (existing_row_id) {
+      if (!db_->UpdateVisitedLinkRowVisitCount(
+              existing_row_id, visited_link_info.visit_count + 1)) {
+        // If the update fails, log an error and return.
+        DLOG(ERROR) << "AddPageVisit: Updating VisitedLink failed: " << url
+                    << " " << *top_level_url << " " << *frame_url;
+        return std::make_pair(0, 0);
       }
+    } else {  // otherwise, insert this new visited link.
+      VisitedLinkID new_row_id =
+          db_->AddVisitedLink(url_id, *top_level_url, *frame_url, 1);
+      if (!new_row_id) {
+        // If the insert fails, log an error and return.
+        DLOG(ERROR) << "AddPageVisit: Inserting VisitedLink failed: " << url
+                    << " " << *top_level_url << " " << *frame_url;
+        return std::make_pair(0, 0);
+      }
+      db_->GetVisitedLinkRow(new_row_id, visited_link_info);
     }
   }
 
@@ -1589,14 +1581,6 @@ void HistoryBackend::URLsNoLongerBookmarked(const std::set<GURL>& urls) {
 }
 
 void HistoryBackend::DatabaseErrorCallback(int error, sql::Statement* stmt) {
-  // Collect Perfetto traces of any database errors, catastrophic or not, so
-  // we can detect wrong SQL statements in the wild.
-  diagnostics_string_ = db_->GetDiagnosticInfo(error, stmt, &diagnostics_);
-  TRACE_EVENT_INSTANT(
-      "history", "HistoryBackend::DatabaseErrorCallback",
-      perfetto::protos::pbzero::ChromeTrackEvent::kSqlDiagnostics,
-      diagnostics_);
-
   // Raze the database for catastrophic errors.
   if (!scheduled_kill_db_ && sql::IsErrorCatastrophic(error)) {
     scheduled_kill_db_ = true;
@@ -1799,16 +1783,6 @@ bool HistoryBackend::ClearAllMainHistory(const URLRows& kept_urls) {
 std::vector<GURL> HistoryBackend::GetCachedRecentRedirectsForPage(
     const GURL& page_url) {
   return GetCachedRecentRedirects(page_url);
-}
-
-std::optional<GURL> HistoryBackend::GetMostRecentlyVisitedURLForOrigin(
-    const url::Origin& origin) {
-  HistoryLastVisitResult result =
-      GetLastVisitToOrigin(origin, base::Time(), base::Time::Now(),
-                           VisitQuery404sPolicy::kInclude404s);
-  return result.success && result.last_visited_url.is_valid()
-             ? std::make_optional(result.last_visited_url)
-             : std::nullopt;
 }
 
 bool HistoryBackend::ProcessSetFaviconsResult(

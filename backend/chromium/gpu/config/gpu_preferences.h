@@ -134,15 +134,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Starts the GPU sandbox before creating a GL context.
   bool gpu_sandbox_start_early = false;
 
-  // Enables using CODECAPI_AVLowLatencyMode. Windows only.
-  bool enable_low_latency_dxva = true;
-
-  // Enables support for avoiding copying DXGI NV12 textures. Windows only.
-  bool enable_zero_copy_dxgi_video = false;
-
-  // Enables support for outputting NV12 video frames. Windows only.
-  bool enable_nv12_dxgi_video = false;
-
   // Disables the use of a 3D software rasterizer, for example, SwiftShader.
   bool disable_software_rasterizer = false;
 
@@ -151,17 +142,8 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // ===================================
   // Settings from //gpu/command_buffer/service/gpu_switches.cc
 
-  // Always return success when compiling a shader. Linking will still fail.
-  bool compile_shader_always_succeeds = false;
-
   // Disable the GL error log limit.
   bool disable_gl_error_limit = false;
-
-  // Disable the GLSL translator.
-  bool disable_glsl_translator = false;
-
-  // Turn off user-defined name hashing in shaders.
-  bool disable_shader_name_hashing = false;
 
   // Turn on Logging GPU commands.
   bool enable_gpu_command_logging = false;
@@ -178,9 +160,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Turn off gpu program caching
   bool disable_gpu_program_cache = false;
 
-  // Enforce GL minimums.
-  bool enforce_gl_minimums = false;
-
   // Sets the maximum discardable cache size limit for GPU resources.
   uint32_t force_gpu_mem_discardable_limit_bytes = 0u;
 
@@ -193,30 +172,11 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Disables the GPU shader on disk cache.
   bool disable_gpu_shader_disk_cache = false;
 
-  // Simulates shared textures when share groups are not available.
-  // Not available everywhere.
-  bool enable_threaded_texture_mailboxes = false;
-
-  // Include ANGLE's intermediate representation (AST) output in shader
-  // compilation info logs.
-  bool gl_shader_interm_output = false;
-
-  // ===================================
-  // Settings from //gpu/config/gpu_switches.h
-
-  // An additional Graphite Precompilation control that only enables
-  // precompilation when not testing.
-  bool perform_graphite_precompilation = false;
-
   // ===================================
   // Settings from //ui/gl/gl_switches.h
 
   // Turns on GPU logging (debug build only).
   bool enable_gpu_service_logging = false;
-
-  // Use the Pass-through command decoder, skipping all validation and state
-  // tracking.
-  bool use_passthrough_cmd_decoder = false;
 
   // ===================================
   // Settings from //gpu/config/gpu_switches.h
@@ -297,13 +257,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // The Dawn features(toggles) disabled on the creation of Dawn devices.
   std::vector<std::string> disabled_dawn_features_list;
 
-  // Enable measuring blocked time on GPU Main thread
-  bool enable_gpu_blocked_time_metric = false;
-
-  // Enable collecting perf data for device categorization purpose. Currently
-  // only enabled on Windows platform for the info collection GPU process.
-  bool enable_perf_data_collection = false;
-
 #if BUILDFLAG(IS_OZONE)
   // Determines message pump type for the GPU thread.
   base::MessagePumpType message_pump_type = base::MessagePumpType::DEFAULT;
@@ -314,9 +267,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
 
   // Enable native CPU-mappable GPU memory buffer support on Linux.
   bool enable_native_gpu_memory_buffers = false;
-
-  // Disables oppr debug crash dumps.
-  bool disable_oopr_debug_crash_dump = false;
 
   // Forces the use of a separate EGL display for WebGL contexts even when one
   // GPU is used.

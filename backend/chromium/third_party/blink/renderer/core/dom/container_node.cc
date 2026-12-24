@@ -331,8 +331,6 @@ bool ContainerNode::EnsurePreInsertionValidity(
     // could potentially make this faster by using a DOMMutationDetector in
     // ConvertNodeUnionsIntoNodes and storing whether we need to do this.)
     if (new_children->size() != 1u &&
-        RuntimeEnabledFeatures::
-            RecheckParentDuringNodeVectorInsertionEnabled() &&
         !RecheckNodeInsertionStructuralPrereq(*new_children, next,
                                               exception_state)) {
       return false;
@@ -399,19 +397,10 @@ void ContainerNode::InsertNodeVector(
       Node& child = *target_node;
       mutator(*this, child, next);
       ChildListMutationScope(*this).ChildAdded(child);
-      if (RuntimeEnabledFeatures::
-              SendSlotChangeSignalAfterNodeInsertedEnabled()) {
-        probe::DidInsertDOMNode(&child);
-        NotifyNodeInsertedInternal(child, post_insertion_notification_targets);
-        if (GetDocument().MayContainShadowRoots()) {
-          child.CheckSlotChangeAfterInserted();
-        }
-      } else {
-        if (GetDocument().MayContainShadowRoots()) {
-          child.CheckSlotChangeAfterInserted();
-        }
-        probe::DidInsertDOMNode(&child);
-        NotifyNodeInsertedInternal(child, post_insertion_notification_targets);
+      probe::DidInsertDOMNode(&child);
+      NotifyNodeInsertedInternal(child, post_insertion_notification_targets);
+      if (GetDocument().MayContainShadowRoots()) {
+        child.CheckSlotChangeAfterInserted();
       }
     }
   }

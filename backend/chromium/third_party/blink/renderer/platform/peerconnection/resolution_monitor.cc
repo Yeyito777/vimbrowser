@@ -63,20 +63,13 @@ class Vp9ResolutionMonitor : public ResolutionMonitor {
 
   std::optional<gfx::Size> GetResolution(
       const media::DecoderBuffer& buffer) override {
-    std::vector<uint32_t> frame_sizes;
-    if (buffer.side_data()) {
-      frame_sizes = buffer.side_data()->spatial_layers;
-    }
-
     auto buffer_span = base::span(buffer);
     parser_.SetStream(buffer_span.data(),
-                      base::checked_cast<off_t>(buffer_span.size()),
-                      frame_sizes,
-                      /*stream_config=*/nullptr);
+                      base::checked_cast<off_t>(buffer_span.size()));
 
     gfx::Size frame_size;
     bool parse_error = false;
-    // Get the maximum resolution in spatial layers.
+    // Get the maximum resolution in the superframe.
     std::optional<gfx::Size> max_resolution;
     while (GetNextFrameSize(frame_size, parse_error)) {
       if (max_resolution.value_or(gfx::Size()).GetArea() <
@@ -93,9 +86,8 @@ class Vp9ResolutionMonitor : public ResolutionMonitor {
  private:
   bool GetNextFrameSize(gfx::Size& frame_size, bool& parse_error) {
     media::Vp9FrameHeader frame_header;
-    gfx::Size allocate_size;
-    media::Vp9Parser::Result result = parser_.ParseNextFrame(
-        &frame_header, &allocate_size, /*frame_decrypt_config=*/nullptr);
+    const media::Vp9Parser::Result result =
+        parser_.ParseNextFrame(&frame_header);
     switch (result) {
       case media::Vp9Parser::Result::kOk:
         frame_size.SetSize(frame_header.frame_width, frame_header.frame_height);

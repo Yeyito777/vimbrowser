@@ -20,8 +20,6 @@
 
 #if BUILDFLAG(IS_APPLE)
 #include <GSS/gssapi.h>
-#elif BUILDFLAG(IS_FREEBSD)
-#include <gssapi/gssapi.h>
 #else
 #include <gssapi.h>
 #endif

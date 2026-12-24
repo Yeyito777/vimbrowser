@@ -80,7 +80,7 @@ GLSurfaceEGLSurfaceControl::GLSurfaceEGLSurfaceControl(
       root_surface_(std::move(root_surface)),
       transaction_ack_timeout_manager_(task_runner),
       gpu_task_runner_(std::move(task_runner)),
-      use_target_deadline_(features::IsAndroidFrameDeadlineEnabled()),
+      use_target_deadline_(false),
       using_on_commit_callback_(!use_target_deadline_ &&
                                 gfx::SurfaceControl::SupportsOnCommit()) {}
 

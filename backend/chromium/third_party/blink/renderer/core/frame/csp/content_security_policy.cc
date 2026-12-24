@@ -1504,10 +1504,6 @@ CSPDirectiveName ContentSecurityPolicy::GetDirectiveType(const String& name) {
     return CSPDirectiveName::Sandbox;
   if (name == "script-src")
     return CSPDirectiveName::ScriptSrc;
-  if (base::FeatureList::IsEnabled(network::features::kCSPScriptSrcV2) &&
-      name == "script-src-v2") {
-    return CSPDirectiveName::ScriptSrcV2;
-  }
   if (name == "script-src-attr")
     return CSPDirectiveName::ScriptSrcAttr;
   if (name == "script-src-elem")

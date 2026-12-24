@@ -63,13 +63,8 @@ ViewTransitionPseudoElementBase::CustomStyleForLayoutObject(
     style_request.pseudo_ident_list =
         style_tracker_->GetViewTransitionClassList(view_transition_name());
   }
-  if (RuntimeEnabledFeatures::CSSNestedPseudoElementsEnabled()) {
-    style_request.pseudo_id = kPseudoIdNone;
-    return StyleForPseudoElement(style_recalc_context, style_request);
-  }
-  // Use the originating element to get the style for the pseudo-element.
-  return UltimateOriginatingElement().StyleForPseudoElement(
-      style_recalc_context, style_request);
+  style_request.pseudo_id = kPseudoIdNone;
+  return StyleForPseudoElement(style_recalc_context, style_request);
 }
 
 void ViewTransitionPseudoElementBase::Trace(Visitor* visitor) const {

@@ -67,9 +67,7 @@ VulkanWarningCallback(VkDebugReportFlagsEXT flags,
 
 }  // namespace
 
-VulkanInstance::VulkanInstance()
-    : is_from_angle_(base::FeatureList::IsEnabled(features::kVulkanFromANGLE)) {
-}
+VulkanInstance::VulkanInstance() = default;
 
 VulkanInstance::~VulkanInstance() {
   Destroy();

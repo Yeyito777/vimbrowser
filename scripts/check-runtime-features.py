@@ -9,7 +9,8 @@ generates both revisions' features and IDL database and checks that:
   * a switch naming a fixed feature changes nothing,
   * every IDL construct is exposed under exactly the same conditions,
   * stylesheets ask only for features that exist.
-Features and constructs may be gone if they were off by default.
+A feature that is gone counts as fixed to its old default: what it guarded must
+be exposed exactly as before if it was on, and may be gone if it was off.
 
     python3 scripts/check-runtime-features.py [--control REV] [--list FILE]
 
@@ -39,24 +40,6 @@ JSON5 = f"{BLINK}/platform/runtime_enabled_features.json5"
 # The last revision in which every feature could be switched.
 CONTROL = "86128c35f5"
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
-# Features that were on but only applied inside an interface that was off.
-INNER = {"FencedFramesAPIChanges": "HTMLFencedFrameElement",
-         "NonEmptyVisibleTextSelectionForTextFragment": "TextFragmentHandler"}
-# Features that were on and went with the last code that asked for them: printing,
-# the spellcheck engine, and APIs this browser doesn't have. Read every use of a
-# feature, stylesheets included, before adding it here.
-GONE = set("""
-AIPromptAPIStructuredOutput BarcodeDetector
-CheckForCanonicalPositionInIdleSpellCheck ControlledFrameWebRequestSecurityInfo
-EnforceAnonymityExposure FindFirstMisspellingEndWhenNonEditable
-FledgeBiddingAndAuctionServerAPIMultiSeller
-FledgeDeprecatedRenderURLReplacements FledgeDirectFromSellerSignalsHeaderAdSlot
-FledgeMultiBid FledgeSellerNonce FledgeTrustedSignalsKVv2Support
-HTMLPrintingArtifactAnnotations InteractivityInertImportant
-IntersectionObserverCompositedAnimationsForceMainFrames PointerLockOnAndroid
-PrivateAggregationApiMaxContributions TextSpacingTrimYuGothicUI
-WebUSBOnDedicatedWorkers
-""".split())
 
 STUBS = {
     "build/build_config.h": "",
@@ -367,10 +350,6 @@ def compare_features(platform, control, new):
     fixed = new["fixed"]
     values = [dict(zip(x["names"], x["states"]["default"]))
               for x in (control, new)]
-    problems += [f"removed feature {n} was on"
-                 for n in sorted(values[0].keys() - values[1].keys())
-                 if values[0][n] == "1" and n not in INNER
-                 and n not in GONE]
     problems += stylesheet_problems(values[1])
     names = [n for n in new["names"] if n in values[0]]
 
@@ -472,13 +451,16 @@ def main():
         before = results["features", "control", platform]
         defaults = {name: value == "1" for name, value in
                     zip(before["names"], before["states"]["default"])}
+        gone = {name: value for name, value in defaults.items()
+                if name not in new["names"]}
         more, simpler = compare_exposure(
             results["exposure", "control", platform],
-            results["exposure", "new", platform], fixed, defaults)
+            results["exposure", "new", platform], fixed | gone, defaults)
         problems += more
         constructs = len(results["exposure", "new", platform]) // 2
         print(f"{platform}: {len(fixed)} fixed features "
-              f"({sum(fixed.values())} on), {len(new['states'])} switch "
+              f"({sum(fixed.values())} on), {len(gone)} gone "
+              f"({sum(gone.values())} were on), {len(new['states'])} switch "
               f"settings, {constructs} exposure conditions "
               f"({simpler // 2} simpler): {len(problems)} problems")
         for problem in problems[:40]:

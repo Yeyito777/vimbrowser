@@ -45,19 +45,11 @@ constexpr std::array<uint8_t, 64> kZigzagScan8x8 = {
 }  // namespace
 
 // This is the size of the data block which the AMD_SLICE_PARAMS is stored in.
-constexpr size_t kAmdEncryptedSliceHeaderSize = 1024;
 
 H264VaapiVideoDecoderDelegate::H264VaapiVideoDecoderDelegate(
     VaapiDecodeSurfaceHandler* const vaapi_dec,
-    scoped_refptr<VaapiWrapper> vaapi_wrapper,
-    ProtectedSessionUpdateCB on_protected_session_update_cb,
-    CdmContext* cdm_context,
-    EncryptionScheme encryption_scheme)
-    : VaapiVideoDecoderDelegate(vaapi_dec,
-                                std::move(vaapi_wrapper),
-                                std::move(on_protected_session_update_cb),
-                                cdm_context,
-                                encryption_scheme) {}
+    scoped_refptr<VaapiWrapper> vaapi_wrapper)
+    : VaapiVideoDecoderDelegate(vaapi_dec, std::move(vaapi_wrapper)) {}
 
 H264VaapiVideoDecoderDelegate::~H264VaapiVideoDecoderDelegate() = default;
 
@@ -78,20 +70,6 @@ static void InitVAPicture(VAPictureH264* va_pic) {
   va_pic->flags = VA_PICTURE_H264_INVALID;
 }
 
-void H264VaapiVideoDecoderDelegate::ProcessSPS(
-    const H264SPS* sps,
-    base::span<const uint8_t> sps_nalu_data) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  last_sps_nalu_data_.assign(sps_nalu_data.begin(), sps_nalu_data.end());
-}
-
-void H264VaapiVideoDecoderDelegate::ProcessPPS(
-    const H264PPS* pps,
-    base::span<const uint8_t> pps_nalu_data) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  last_pps_nalu_data_.assign(pps_nalu_data.begin(), pps_nalu_data.end());
-}
-
 DecodeStatus H264VaapiVideoDecoderDelegate::SubmitFrameMetadata(
     const H264SPS* sps,
     const H264PPS* pps,
@@ -105,7 +83,6 @@ DecodeStatus H264VaapiVideoDecoderDelegate::SubmitFrameMetadata(
                "H264VaapiVideoDecoderDelegate::SubmitFrameMetadata");
   VAPictureParameterBufferH264 pic_param;
   UNSAFE_TODO(memset(&pic_param, 0, sizeof(pic_param)));
-  full_sample_ = false;
 
 #define FROM_SPS_TO_PP(a) pic_param.a = sps->a
 #define FROM_SPS_TO_PP2(a, b) pic_param.b = sps->a
@@ -210,19 +187,6 @@ DecodeStatus H264VaapiVideoDecoderDelegate::SubmitFrameMetadata(
   return success ? DecodeStatus::kOk : DecodeStatus::kFail;
 }
 
-DecodeStatus H264VaapiVideoDecoderDelegate::ParseEncryptedSliceHeader(
-    const std::vector<base::span<const uint8_t>>& data,
-    const std::vector<SubsampleEntry>& subsamples,
-    uint64_t /*secure_handle*/,
-    H264SliceHeader* slice_header_out) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(slice_header_out);
-  DCHECK(!subsamples.empty());
-  DCHECK(!data.empty());
-
-  return DecodeStatus::kFail;
-}
-
 DecodeStatus H264VaapiVideoDecoderDelegate::SubmitSlice(
     const H264PPS* pps,
     const H264SliceHeader* slice_hdr,
@@ -230,24 +194,9 @@ DecodeStatus H264VaapiVideoDecoderDelegate::SubmitSlice(
     const H264Picture::Vector& ref_pic_list1,
     scoped_refptr<H264Picture> pic,
     const uint8_t* data,
-    size_t size,
-    const std::vector<SubsampleEntry>& subsamples) {
+    size_t size) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("media,gpu", "H264VaapiVideoDecoderDelegate::SubmitSlice");
-  if (slice_hdr->full_sample_encryption && !IsTranscrypted()) {
-    // We do not need to submit all the slice data, instead we just submit the
-    // index for what was already sent for parsing. The HW decoder already has
-    // the full slice data from when we decrypted the header on Intel.
-    full_sample_ = true;
-    VACencStatusParameters cenc_status = {};
-    cenc_status.status_report_index_feedback = slice_hdr->full_sample_index;
-    return vaapi_wrapper_->SubmitBuffer(VACencStatusParameterBufferType,
-                                        sizeof(VACencStatusParameters),
-                                        &cenc_status)
-               ? DecodeStatus::kOk
-               : DecodeStatus::kFail;
-  }
-
   VASliceParameterBufferH264 slice_param;
   UNSAFE_TODO(memset(&slice_param, 0, sizeof(slice_param)));
 
@@ -335,20 +284,6 @@ DecodeStatus H264VaapiVideoDecoderDelegate::SubmitSlice(
     if (ref_pic_list1[i])
       FillVAPicture(UNSAFE_TODO(&slice_param.RefPicList1[i]), ref_pic_list1[i]);
   }
-  if (IsTranscrypted()) {
-    CHECK_EQ(subsamples.size(), 1u);
-    uint32_t cypher_skip =
-        slice_hdr->full_sample_encryption ? kAmdEncryptedSliceHeaderSize : 0;
-    return vaapi_wrapper_->SubmitBuffers(
-               {{VAProtectedSliceDataBufferType, GetDecryptKeyId().length(),
-                 GetDecryptKeyId().data()},
-                {VASliceParameterBufferType, sizeof(slice_param), &slice_param},
-                {VASliceDataBufferType,
-                 subsamples[0].cypher_bytes - cypher_skip,
-                 UNSAFE_TODO(data + subsamples[0].clear_bytes + cypher_skip)}})
-               ? DecodeStatus::kOk
-               : DecodeStatus::kFail;
-  }
 
   return vaapi_wrapper_->SubmitBuffers(
              {{VASliceParameterBufferType, sizeof(slice_param), &slice_param},
@@ -365,11 +300,6 @@ DecodeStatus H264VaapiVideoDecoderDelegate::SubmitDecode(
   const VaapiH264Picture* vaapi_pic = pic->AsVaapiH264Picture();
   const bool success = vaapi_wrapper_->ExecuteAndDestroyPendingBuffers(
       vaapi_pic->va_surface_id());
-  if (!success && NeedsProtectedSessionRecovery())
-    return DecodeStatus::kTryAgain;
-
-  if (success && IsEncryptedSession())
-    ProtectedDecodedSucceeded();
   return success ? DecodeStatus::kOk : DecodeStatus::kFail;
 }
 
@@ -387,16 +317,6 @@ bool H264VaapiVideoDecoderDelegate::OutputPicture(
 void H264VaapiVideoDecoderDelegate::Reset() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   vaapi_wrapper_->DestroyPendingBuffers();
-}
-
-DecodeStatus H264VaapiVideoDecoderDelegate::SetStream(
-    base::span<const uint8_t> /*stream*/,
-    const DecryptConfig* decrypt_config) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!decrypt_config)
-    return Status::kOk;
-  return SetDecryptConfig(decrypt_config->Clone()) ? Status::kOk
-                                                   : Status::kFail;
 }
 
 bool H264VaapiVideoDecoderDelegate::RequiresRefLists() {

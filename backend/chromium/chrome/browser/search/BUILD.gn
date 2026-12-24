@@ -18,7 +18,6 @@ source_set("search") {
     "//components/policy:generated",
     "//components/policy/core/common",
     "//components/prefs",
-    "//components/search",
     "//components/search_engines",
     "//url",
   ]

@@ -8,7 +8,6 @@
 
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_pageobject.h"
 #include "core/fpdfapi/parser/cpdf_dictionary.h"
 #include "core/fpdfapi/render/cpdf_renderoptions.h"
@@ -17,19 +16,11 @@
 #include "core/fxge/dib/cfx_dibitmap.h"
 #include "core/fxge/dib/fx_dib.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "core/fpdfapi/render/cpdf_rendercontext.h"
-#else
 #include "core/fxcrt/notreached.h"
-#endif
 
 namespace {
 
-#if BUILDFLAG(IS_WIN)
-constexpr bool kScaleDeviceBuffer = true;
-#else
 constexpr bool kScaleDeviceBuffer = false;
-#endif
 
 }  // namespace
 
@@ -65,9 +56,6 @@ CPDF_DeviceBuffer::CPDF_DeviceBuffer(CPDF_RenderContext* context,
                                      const CPDF_PageObject* pObj,
                                      int max_dpi)
     : device_(pDevice),
-#if BUILDFLAG(IS_WIN)
-      context_(context),
-#endif
       object_(pObj),
       bitmap_(pdfium::MakeRetain<CFX_DIBitmap>()),
       rect_(rect),
@@ -95,27 +83,8 @@ void CPDF_DeviceBuffer::OutputToDevice() {
       return;
     }
 
-#if BUILDFLAG(IS_WIN)
-    device_->StretchDIBits(bitmap_, rect_.left, rect_.top, rect_.Width(),
-                           rect_.Height());
-    return;
-#else
     NOTREACHED();
-#endif
   }
 
-#if BUILDFLAG(IS_WIN)
-  auto buffer = pdfium::MakeRetain<CFX_DIBitmap>();
-  if (!device_->CreateCompatibleBitmap(buffer, bitmap_->GetWidth(),
-                                       bitmap_->GetHeight())) {
-    return;
-  }
-  context_->GetBackgroundToBitmap(buffer, object_, matrix_);
-  buffer->CompositeBitmap(0, 0, buffer->GetWidth(), buffer->GetHeight(),
-                          bitmap_, 0, 0, BlendMode::kNormal);
-  device_->StretchDIBits(std::move(buffer), rect_.left, rect_.top,
-                         rect_.Width(), rect_.Height());
-#else
   NOTREACHED();
-#endif
 }

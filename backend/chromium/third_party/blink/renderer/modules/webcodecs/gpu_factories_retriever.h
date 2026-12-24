@@ -5,6 +5,7 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_WEBCODECS_GPU_FACTORIES_RETRIEVER_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_WEBCODECS_GPU_FACTORIES_RETRIEVER_H_
 
+#include "build/build_config.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 
 namespace media {
@@ -16,6 +17,7 @@ namespace blink {
 using OutputCB = CrossThreadOnceFunction<void(
     media::GpuVideoAcceleratorFactories* factories)>;
 
+#if BUILDFLAG(IS_MAC)
 // Retrieves an instance of GpuVideoAcceleratorFactories ready
 // for accelerated video encoding.
 // Specifically
@@ -23,6 +25,7 @@ using OutputCB = CrossThreadOnceFunction<void(
 //   2. Makes sure that GPU factories already know about supported encoding
 //      profiles.
 void RetrieveGpuFactoriesWithKnownEncoderSupport(OutputCB callback);
+#endif  // BUILDFLAG(IS_MAC)
 
 // Retrieves an instance of GpuVideoAcceleratorFactories ready
 // for accelerated video decoding.

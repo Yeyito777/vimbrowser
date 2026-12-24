@@ -36,9 +36,6 @@ FederatedIdentityApiPermissionContext::
 content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus
 FederatedIdentityApiPermissionContext::GetApiPermissionStatus(
     const url::Origin& relying_party_embedder) {
-  if (!base::FeatureList::IsEnabled(features::kFedCm))
-    return PermissionStatus::BLOCKED_VARIATIONS;
-
   const GURL rp_embedder_url = relying_party_embedder.GetURL();
 
   const ContentSetting setting = host_content_settings_map_->GetContentSetting(
@@ -76,8 +73,7 @@ void FederatedIdentityApiPermissionContext::RecordDismissAndEmbargo(
         ContentSettingsType::FEDERATED_IDENTITY_API, CONTENT_SETTING_DEFAULT);
   }
   permission_autoblocker_->RecordDismissAndEmbargo(
-      rp_embedder_url, ContentSettingsType::FEDERATED_IDENTITY_API,
-      /*dismissed_prompt_was_quiet=*/false);
+      rp_embedder_url, ContentSettingsType::FEDERATED_IDENTITY_API);
 }
 
 void FederatedIdentityApiPermissionContext::RemoveEmbargoAndResetCounts(

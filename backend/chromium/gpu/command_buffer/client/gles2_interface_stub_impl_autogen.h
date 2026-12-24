@@ -81,11 +81,6 @@ void GLES2InterfaceStub::ClearColor(GLclampf /* red */,
                                     GLclampf /* alpha */) {}
 void GLES2InterfaceStub::ClearDepthf(GLclampf /* depth */) {}
 void GLES2InterfaceStub::ClearStencil(GLint /* s */) {}
-GLenum GLES2InterfaceStub::ClientWaitSync(GLsync /* sync */,
-                                          GLbitfield /* flags */,
-                                          GLuint64 /* timeout */) {
-  return 0;
-}
 void GLES2InterfaceStub::ColorMask(GLboolean /* red */,
                                    GLboolean /* green */,
                                    GLboolean /* blue */,
@@ -175,7 +170,6 @@ void GLES2InterfaceStub::DeleteRenderbuffers(
     const GLuint* /* renderbuffers */) {}
 void GLES2InterfaceStub::DeleteSamplers(GLsizei /* n */,
                                         const GLuint* /* samplers */) {}
-void GLES2InterfaceStub::DeleteSync(GLsync /* sync */) {}
 void GLES2InterfaceStub::DeleteShader(GLuint /* shader */) {}
 void GLES2InterfaceStub::DeleteTextures(GLsizei /* n */,
                                         const GLuint* /* textures */) {}
@@ -204,10 +198,6 @@ void GLES2InterfaceStub::DrawRangeElements(GLenum /* mode */,
                                            const void* /* indices */) {}
 void GLES2InterfaceStub::Enable(GLenum /* cap */) {}
 void GLES2InterfaceStub::EnableVertexAttribArray(GLuint /* index */) {}
-GLsync GLES2InterfaceStub::FenceSync(GLenum /* condition */,
-                                     GLbitfield /* flags */) {
-  return 0;
-}
 void GLES2InterfaceStub::Finish() {}
 void GLES2InterfaceStub::Flush() {}
 void GLES2InterfaceStub::FramebufferRenderbuffer(
@@ -264,19 +254,12 @@ void GLES2InterfaceStub::GetActiveUniformsiv(GLuint /* program */,
                                              const GLuint* /* indices */,
                                              GLenum /* pname */,
                                              GLint* /* params */) {}
-void GLES2InterfaceStub::GetAttachedShaders(GLuint /* program */,
-                                            GLsizei /* maxcount */,
-                                            GLsizei* /* count */,
-                                            GLuint* /* shaders */) {}
 GLint GLES2InterfaceStub::GetAttribLocation(GLuint /* program */,
                                             const char* /* name */) {
   return 0;
 }
 void GLES2InterfaceStub::GetBooleanv(GLenum /* pname */,
                                      GLboolean* /* params */) {}
-void GLES2InterfaceStub::GetBufferParameteri64v(GLenum /* target */,
-                                                GLenum /* pname */,
-                                                GLint64* /* params */) {}
 void GLES2InterfaceStub::GetBufferParameteriv(GLenum /* target */,
                                               GLenum /* pname */,
                                               GLint* /* params */) {}
@@ -334,22 +317,9 @@ void GLES2InterfaceStub::GetShaderPrecisionFormat(GLenum /* shadertype */,
                                                   GLenum /* precisiontype */,
                                                   GLint* /* range */,
                                                   GLint* /* precision */) {}
-void GLES2InterfaceStub::GetShaderSource(GLuint /* shader */,
-                                         GLsizei /* bufsize */,
-                                         GLsizei* /* length */,
-                                         char* /* source */) {}
 const GLubyte* GLES2InterfaceStub::GetString(GLenum /* name */) {
   return 0;
 }
-const GLubyte* GLES2InterfaceStub::GetStringi(GLenum /* name */,
-                                              GLuint /* index */) {
-  return 0;
-}
-void GLES2InterfaceStub::GetSynciv(GLsync /* sync */,
-                                   GLenum /* pname */,
-                                   GLsizei /* bufsize */,
-                                   GLsizei* /* length */,
-                                   GLint* /* values */) {}
 void GLES2InterfaceStub::GetTexParameterfv(GLenum /* target */,
                                            GLenum /* pname */,
                                            GLfloat* /* params */) {}
@@ -433,9 +403,6 @@ GLboolean GLES2InterfaceStub::IsSampler(GLuint /* sampler */) {
 GLboolean GLES2InterfaceStub::IsShader(GLuint /* shader */) {
   return 0;
 }
-GLboolean GLES2InterfaceStub::IsSync(GLsync /* sync */) {
-  return 0;
-}
 GLboolean GLES2InterfaceStub::IsTexture(GLuint /* texture */) {
   return 0;
 }
@@ -457,7 +424,6 @@ void GLES2InterfaceStub::ReadPixels(GLint /* x */,
                                     GLenum /* format */,
                                     GLenum /* type */,
                                     void* /* pixels */) {}
-void GLES2InterfaceStub::ReleaseShaderCompiler() {}
 void GLES2InterfaceStub::RenderbufferStorage(GLenum /* target */,
                                              GLenum /* internalformat */,
                                              GLsizei /* width */,
@@ -468,29 +434,17 @@ void GLES2InterfaceStub::SampleCoverage(GLclampf /* value */,
 void GLES2InterfaceStub::SamplerParameterf(GLuint /* sampler */,
                                            GLenum /* pname */,
                                            GLfloat /* param */) {}
-void GLES2InterfaceStub::SamplerParameterfv(GLuint /* sampler */,
-                                            GLenum /* pname */,
-                                            const GLfloat* /* params */) {}
 void GLES2InterfaceStub::SamplerParameteri(GLuint /* sampler */,
                                            GLenum /* pname */,
                                            GLint /* param */) {}
-void GLES2InterfaceStub::SamplerParameteriv(GLuint /* sampler */,
-                                            GLenum /* pname */,
-                                            const GLint* /* params */) {}
 void GLES2InterfaceStub::Scissor(GLint /* x */,
                                  GLint /* y */,
                                  GLsizei /* width */,
                                  GLsizei /* height */) {}
-void GLES2InterfaceStub::ShaderBinary(GLsizei /* n */,
-                                      const GLuint* /* shaders */,
-                                      GLenum /* binaryformat */,
-                                      const void* /* binary */,
-                                      GLsizei /* length */) {}
 void GLES2InterfaceStub::ShaderSource(GLuint /* shader */,
                                       GLsizei /* count */,
                                       const GLchar* const* /* str */,
                                       const GLint* /* length */) {}
-void GLES2InterfaceStub::ShallowFinishCHROMIUM() {}
 void GLES2InterfaceStub::OrderingBarrierCHROMIUM() {}
 void GLES2InterfaceStub::MultiDrawArraysWEBGL(GLenum /* mode */,
                                               const GLint* /* firsts */,
@@ -569,15 +523,9 @@ void GLES2InterfaceStub::TexImage3D(GLenum /* target */,
 void GLES2InterfaceStub::TexParameterf(GLenum /* target */,
                                        GLenum /* pname */,
                                        GLfloat /* param */) {}
-void GLES2InterfaceStub::TexParameterfv(GLenum /* target */,
-                                        GLenum /* pname */,
-                                        const GLfloat* /* params */) {}
 void GLES2InterfaceStub::TexParameteri(GLenum /* target */,
                                        GLenum /* pname */,
                                        GLint /* param */) {}
-void GLES2InterfaceStub::TexParameteriv(GLenum /* target */,
-                                        GLenum /* pname */,
-                                        const GLint* /* params */) {}
 void GLES2InterfaceStub::TexStorage3D(GLenum /* target */,
                                       GLsizei /* levels */,
                                       GLenum /* internalFormat */,
@@ -775,9 +723,6 @@ void GLES2InterfaceStub::Viewport(GLint /* x */,
                                   GLint /* y */,
                                   GLsizei /* width */,
                                   GLsizei /* height */) {}
-void GLES2InterfaceStub::WaitSync(GLsync /* sync */,
-                                  GLbitfield /* flags */,
-                                  GLuint64 /* timeout */) {}
 void GLES2InterfaceStub::BlitFramebufferCHROMIUM(GLint /* srcX0 */,
                                                  GLint /* srcY0 */,
                                                  GLint /* srcX1 */,
@@ -835,24 +780,15 @@ void GLES2InterfaceStub::EndTransformFeedback() {}
 void GLES2InterfaceStub::GetQueryivEXT(GLenum /* target */,
                                        GLenum /* pname */,
                                        GLint* /* params */) {}
-void GLES2InterfaceStub::GetQueryObjectivEXT(GLuint /* id */,
-                                             GLenum /* pname */,
-                                             GLint* /* params */) {}
 void GLES2InterfaceStub::GetQueryObjectuivEXT(GLuint /* id */,
                                               GLenum /* pname */,
                                               GLuint* /* params */) {}
-void GLES2InterfaceStub::GetQueryObjecti64vEXT(GLuint /* id */,
-                                               GLenum /* pname */,
-                                               GLint64* /* params */) {}
 void GLES2InterfaceStub::GetQueryObjectui64vEXT(GLuint /* id */,
                                                 GLenum /* pname */,
                                                 GLuint64* /* params */) {}
 void GLES2InterfaceStub::SetDisjointValueSyncCHROMIUM() {}
-void GLES2InterfaceStub::InsertEventMarkerEXT(GLsizei /* length */,
-                                              const GLchar* /* marker */) {}
 void GLES2InterfaceStub::PushGroupMarkerEXT(GLsizei /* length */,
                                             const GLchar* /* marker */) {}
-void GLES2InterfaceStub::PopGroupMarkerEXT() {}
 void GLES2InterfaceStub::GenVertexArraysOES(GLsizei /* n */,
                                             GLuint* /* arrays */) {}
 void GLES2InterfaceStub::DeleteVertexArraysOES(GLsizei /* n */,
@@ -864,29 +800,6 @@ void GLES2InterfaceStub::BindVertexArrayOES(GLuint /* array */) {}
 void GLES2InterfaceStub::FramebufferParameteri(GLenum /* target */,
                                                GLenum /* pname */,
                                                GLint /* param */) {}
-GLuint GLES2InterfaceStub::GetMaxValueInBufferCHROMIUM(GLuint /* buffer_id */,
-                                                       GLsizei /* count */,
-                                                       GLenum /* type */,
-                                                       GLuint /* offset */) {
-  return 0;
-}
-GLboolean GLES2InterfaceStub::EnableFeatureCHROMIUM(const char* /* feature */) {
-  return 0;
-}
-void* GLES2InterfaceStub::MapBufferCHROMIUM(GLuint /* target */,
-                                            GLenum /* access */) {
-  return 0;
-}
-GLboolean GLES2InterfaceStub::UnmapBufferCHROMIUM(GLuint /* target */) {
-  return 0;
-}
-void* GLES2InterfaceStub::MapBufferSubDataCHROMIUM(GLuint /* target */,
-                                                   GLintptr /* offset */,
-                                                   GLsizeiptr /* size */,
-                                                   GLenum /* access */) {
-  return 0;
-}
-void GLES2InterfaceStub::UnmapBufferSubDataCHROMIUM(const void* /* mem */) {}
 void* GLES2InterfaceStub::MapBufferRange(GLenum /* target */,
                                          GLintptr /* offset */,
                                          GLsizeiptr /* size */,
@@ -896,21 +809,6 @@ void* GLES2InterfaceStub::MapBufferRange(GLenum /* target */,
 GLboolean GLES2InterfaceStub::UnmapBuffer(GLenum /* target */) {
   return 0;
 }
-void GLES2InterfaceStub::FlushMappedBufferRange(GLenum /* target */,
-                                                GLintptr /* offset */,
-                                                GLsizeiptr /* size */) {}
-void* GLES2InterfaceStub::MapTexSubImage2DCHROMIUM(GLenum /* target */,
-                                                   GLint /* level */,
-                                                   GLint /* xoffset */,
-                                                   GLint /* yoffset */,
-                                                   GLsizei /* width */,
-                                                   GLsizei /* height */,
-                                                   GLenum /* format */,
-                                                   GLenum /* type */,
-                                                   GLenum /* access */) {
-  return 0;
-}
-void GLES2InterfaceStub::UnmapTexSubImage2DCHROMIUM(const void* /* mem */) {}
 const GLchar* GLES2InterfaceStub::GetRequestableExtensionsCHROMIUM() {
   return 0;
 }
@@ -989,9 +887,6 @@ void GLES2InterfaceStub::DrawElementsInstancedBaseVertexBaseInstanceANGLE(
     GLuint /* baseinstance */) {}
 void GLES2InterfaceStub::VertexAttribDivisorANGLE(GLuint /* index */,
                                                   GLuint /* divisor */) {}
-void GLES2InterfaceStub::BindUniformLocationCHROMIUM(GLuint /* program */,
-                                                     GLint /* location */,
-                                                     const char* /* name */) {}
 void GLES2InterfaceStub::TraceBeginCHROMIUM(const char* /* category_name */,
                                             const char* /* trace_name */) {}
 void GLES2InterfaceStub::TraceEndCHROMIUM() {}
@@ -1003,7 +898,6 @@ void GLES2InterfaceStub::LoseContextCHROMIUM(GLenum /* current */,
                                              GLenum /* other */) {}
 void GLES2InterfaceStub::DrawBuffersEXT(GLsizei /* count */,
                                         const GLenum* /* bufs */) {}
-void GLES2InterfaceStub::FlushDriverCachesCHROMIUM() {}
 GLuint GLES2InterfaceStub::GetLastFlushIdCHROMIUM() {
   return 0;
 }
@@ -1013,31 +907,6 @@ void GLES2InterfaceStub::ContextVisibilityHintCHROMIUM(
 GLenum GLES2InterfaceStub::GetGraphicsResetStatusKHR() {
   return 0;
 }
-void GLES2InterfaceStub::BlendBarrierKHR() {}
-void GLES2InterfaceStub::BindFragDataLocationIndexedEXT(
-    GLuint /* program */,
-    GLuint /* colorNumber */,
-    GLuint /* index */,
-    const char* /* name */) {}
-void GLES2InterfaceStub::BindFragDataLocationEXT(GLuint /* program */,
-                                                 GLuint /* colorNumber */,
-                                                 const char* /* name */) {}
-GLint GLES2InterfaceStub::GetFragDataIndexEXT(GLuint /* program */,
-                                              const char* /* name */) {
-  return 0;
-}
-void GLES2InterfaceStub::WindowRectanglesEXT(GLenum /* mode */,
-                                             GLsizei /* count */,
-                                             const GLint* /* box */) {}
-GLuint GLES2InterfaceStub::CreateGpuFenceCHROMIUM() {
-  return 0;
-}
-GLuint GLES2InterfaceStub::CreateClientGpuFenceCHROMIUM(
-    ClientGpuFence /* source */) {
-  return 0;
-}
-void GLES2InterfaceStub::WaitGpuFenceCHROMIUM(GLuint /* gpu_fence_id */) {}
-void GLES2InterfaceStub::DestroyGpuFenceCHROMIUM(GLuint /* gpu_fence_id */) {}
 void GLES2InterfaceStub::InvalidateReadbackBufferShadowDataCHROMIUM(
     GLuint /* buffer_id */) {}
 void GLES2InterfaceStub::FramebufferTextureMultiviewOVR(
@@ -1057,14 +926,6 @@ void GLES2InterfaceStub::BeginSharedImageAccessDirectCHROMIUM(
     GLenum /* mode */) {}
 void GLES2InterfaceStub::EndSharedImageAccessDirectCHROMIUM(
     GLuint /* texture */) {}
-void GLES2InterfaceStub::CopySharedImageINTERNAL(
-    GLint /* xoffset */,
-    GLint /* yoffset */,
-    GLint /* x */,
-    GLint /* y */,
-    GLsizei /* width */,
-    GLsizei /* height */,
-    const GLbyte* /* mailboxes */) {}
 void GLES2InterfaceStub::CopySharedImageToTextureINTERNAL(
     GLuint /* texture */,
     GLenum /* target */,
@@ -1076,41 +937,6 @@ void GLES2InterfaceStub::CopySharedImageToTextureINTERNAL(
     GLsizei /* height */,
     GLboolean /* is_dst_origin_top_left */,
     const GLbyte* /* src_mailbox */) {}
-GLboolean GLES2InterfaceStub::ReadbackARGBImagePixelsINTERNAL(
-    const GLbyte* /* mailbox */,
-    const void* /* dst_color_space */,
-    GLuint /* dst_color_space_size */,
-    GLuint /* dst_size */,
-    GLuint /* dst_width */,
-    GLuint /* dst_height */,
-    GLuint /* dst_color_type */,
-    GLuint /* dst_alpha_type */,
-    GLuint /* dst_row_bytes */,
-    GLint /* src_x */,
-    GLint /* src_y */,
-    GLint /* plane_index */,
-    void* /* pixels */) {
-  return 0;
-}
-void GLES2InterfaceStub::WritePixelsYUVINTERNAL(
-    const GLbyte* /* mailbox */,
-    GLuint /* src_size_plane1 */,
-    GLuint /* src_size_plane2 */,
-    GLuint /* src_size_plane3 */,
-    GLuint /* src_size_plane4 */,
-    GLuint /* src_width */,
-    GLuint /* src_height */,
-    GLuint /* src_plane_config */,
-    GLuint /* src_subsampling */,
-    GLuint /* src_datatype */,
-    GLuint /* src_row_bytes_plane1 */,
-    GLuint /* src_row_bytes_plane2 */,
-    GLuint /* src_row_bytes_plane3 */,
-    GLuint /* src_row_bytes_plane4 */,
-    const void* /* src_pixels_plane1 */,
-    const void* /* src_pixels_plane2 */,
-    const void* /* src_pixels_plane3 */,
-    const void* /* src_pixels_plane4 */) {}
 void GLES2InterfaceStub::EnableiOES(GLenum /* target */, GLuint /* index */) {}
 void GLES2InterfaceStub::DisableiOES(GLenum /* target */, GLuint /* index */) {}
 void GLES2InterfaceStub::BlendEquationiOES(GLuint /* buf */,
@@ -1131,15 +957,7 @@ void GLES2InterfaceStub::ColorMaskiOES(GLuint /* buf */,
                                        GLboolean /* g */,
                                        GLboolean /* b */,
                                        GLboolean /* a */) {}
-GLboolean GLES2InterfaceStub::IsEnablediOES(GLenum /* target */,
-                                            GLuint /* index */) {
-  return 0;
-}
 void GLES2InterfaceStub::ProvokingVertexANGLE(GLenum /* provokeMode */) {}
-void GLES2InterfaceStub::FramebufferMemorylessPixelLocalStorageANGLE(
-    GLint /* plane */,
-    GLenum /* internalformat */,
-    GLbitfield /* usage */) {}
 void GLES2InterfaceStub::FramebufferTexturePixelLocalStorageANGLE(
     GLint /* plane */,
     GLuint /* backingtexture */,
@@ -1161,7 +979,6 @@ void GLES2InterfaceStub::BeginPixelLocalStorageANGLE(
 void GLES2InterfaceStub::EndPixelLocalStorageANGLE(
     GLsizei /* count */,
     const GLenum* /* storeops */) {}
-void GLES2InterfaceStub::EndPixelLocalStorageImplicitANGLE() {}
 void GLES2InterfaceStub::PixelLocalStorageBarrierANGLE() {}
 void GLES2InterfaceStub::FramebufferPixelLocalStorageInterruptANGLE() {}
 void GLES2InterfaceStub::FramebufferPixelLocalStorageRestoreANGLE() {}

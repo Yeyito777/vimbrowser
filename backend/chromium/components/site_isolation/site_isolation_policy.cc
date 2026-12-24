@@ -38,12 +38,6 @@ struct IsolationDisableDecisions {
 bool ShouldDisableSiteIsolationDueToMemorySlow(
     content::SiteIsolationMode site_isolation_mode) {
 #if BUILDFLAG(IS_ANDROID)
-  if (!base::FeatureList::IsEnabled(
-          features::kSiteIsolationEnableMemoryThresholdAndroid)) {
-    // If kSiteIsolationEnableMemoryThresholdAndroid is disabled, site isolation
-    // should be enabled regardless of memory constraints.
-    return false;
-  }
   // The memory threshold behavior differs for desktop and Android:
   // - Android uses a 1900MB default threshold for partial site isolation modes
   //   and a 3200MB default threshold for strict site isolation. See docs in
@@ -58,24 +52,6 @@ bool ShouldDisableSiteIsolationDueToMemorySlow(
     default_memory_threshold_mb = 3200;
   } else {
     default_memory_threshold_mb = 1900;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kSiteIsolationMemoryThresholdsAndroid)) {
-    std::string param_name;
-    switch (site_isolation_mode) {
-      case content::SiteIsolationMode::kStrictSiteIsolation:
-        param_name = features::kStrictSiteIsolationMemoryThresholdParamName;
-        break;
-      case content::SiteIsolationMode::kPartialSiteIsolation:
-        param_name = features::kPartialSiteIsolationMemoryThresholdParamName;
-        break;
-    }
-    int memory_threshold_mb = base::GetFieldTrialParamByFeatureAsInt(
-        features::kSiteIsolationMemoryThresholdsAndroid, param_name,
-        default_memory_threshold_mb);
-    return base::SysInfo::AmountOfPhysicalMemory().InMiB() <=
-           memory_threshold_mb;
   }
 
   if (base::SysInfo::AmountOfPhysicalMemory().InMiB() <=
@@ -103,33 +79,6 @@ bool CachedDisableSiteIsolation(
     return decisions.should_disable_strict;
   }
   return decisions.should_disable_partial;
-}
-
-bool ShouldDisableOriginIsolationDueToMemorySlow() {
-#if BUILDFLAG(IS_ANDROID)
-  // We won't enable OI on Android by default, but users should be able to turn
-  // it on themselves if they wish. No need for us to enforce memory
-  // restrictions in that case.
-  return false;
-#else
-  // This value matches the threshold in the origin isolation study.
-  int default_memory_threshold_mb = 4096;
-  if (base::FeatureList::IsEnabled(features::kOriginIsolationMemoryThreshold)) {
-    int memory_threshold_mb = base::GetFieldTrialParamByFeatureAsInt(
-        features::kOriginIsolationMemoryThreshold,
-        features::kOriginIsolationMemoryThresholdParamName,
-        default_memory_threshold_mb);
-    return base::SysInfo::AmountOfPhysicalMemory().InMiB() <=
-           memory_threshold_mb;
-  }
-  return false;
-#endif
-}
-
-bool CachedDisableOriginIsolation() {
-  static const bool should_disable_origin_isolation =
-      ShouldDisableOriginIsolationDueToMemorySlow();
-  return should_disable_origin_isolation;
 }
 
 }  // namespace
@@ -187,14 +136,13 @@ bool SiteIsolationPolicy::IsIsolationForOAuthSitesEnabled() {
   // The feature needs to be checked last, because checking the feature
   // activates the field trial and assigns the client either to a control or an
   // experiment group - such assignment should be final.
-  return base::FeatureList::IsEnabled(features::kSiteIsolationForOAuthSites);
+  return false;
 }
 
 // static
 bool SiteIsolationPolicy::IsOriginIsolationForJsOptExceptionsEnabled(
     content::BrowserContext* browser_context) {
-  if (content::SiteIsolationPolicy::IsStrictOriginIsolationEnabled() ||
-      content::SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
+  if (content::SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
           browser_context)) {
     // Origin isolation for JavaScript optimizer exceptions isn't needed if
     // origin isolation is enabled for everything because an origin gets passed
@@ -202,9 +150,7 @@ bool SiteIsolationPolicy::IsOriginIsolationForJsOptExceptionsEnabled(
     // the outcome that is specified by the configured rules.
     return false;
   }
-  return IsOriginIsolationForJsOptExceptionsSupported() &&
-         base::FeatureList::IsEnabled(
-             site_isolation::features::kOriginIsolationForJsOptExceptions);
+  return IsOriginIsolationForJsOptExceptionsSupported();
 }
 
 // static
@@ -240,10 +186,7 @@ bool SiteIsolationPolicy::ShouldDisableSiteIsolationDueToMemoryThreshold(
 
 // static
 bool SiteIsolationPolicy::ShouldDisableOriginIsolationDueToMemoryThreshold() {
-  if (!g_disallow_memory_threshold_caching_for_testing) {
-    return CachedDisableOriginIsolation();
-  }
-  return ShouldDisableOriginIsolationDueToMemorySlow();
+  return false;
 }
 
 // static

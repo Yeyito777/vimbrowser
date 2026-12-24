@@ -26,9 +26,6 @@
 #if BUILDFLAG(USE_GTK)
 #include "ui/gtk/gtk_ui_factory.h"
 #endif
-#if BUILDFLAG(USE_QT)
-#include "ui/qt/qt_ui.h"
-#endif
 
 namespace ui {
 
@@ -95,13 +92,7 @@ LinuxUiAndTheme* GetGtkUi() {
 }
 
 LinuxUiAndTheme* GetQtUi() {
-  auto create_qt_ui = []() {
-#if BUILDFLAG(USE_QT)
-    return qt::CreateQtUi(GetGtkUi());
-#else
-    return nullptr;
-#endif
-  };
+  auto create_qt_ui = []() { return nullptr; };
   return GetLinuxUi(create_qt_ui);
 }
 

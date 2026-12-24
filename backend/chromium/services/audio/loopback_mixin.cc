@@ -20,9 +20,6 @@
 
 namespace audio {
 
-BASE_FEATURE(kRestrictOwnAudioAddChromiumBack,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // static
 std::unique_ptr<LoopbackMixin>
 LoopbackMixin::MaybeCreateRestrictOwnAudioLoopbackMixin(
@@ -31,8 +28,7 @@ LoopbackMixin::MaybeCreateRestrictOwnAudioLoopbackMixin(
     std::string_view device_id,
     const media::AudioParameters& params,
     OnDataCallback on_data_callback) {
-  if (!(media::IsRestrictOwnAudioSupported() &&
-        base::FeatureList::IsEnabled(kRestrictOwnAudioAddChromiumBack))) {
+  if (!(media::IsRestrictOwnAudioSupported())) {
     return nullptr;
   }
 

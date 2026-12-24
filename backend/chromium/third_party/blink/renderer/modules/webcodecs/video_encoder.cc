@@ -19,6 +19,7 @@
 #include "base/time/time.h"
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"
+#include "build/build_config.h"
 #include "components/viz/common/gpu/raster_context_provider.h"
 #include "gpu/GLES2/gl2extchromium.h"
 #include "gpu/command_buffer/client/raster_interface.h"
@@ -38,8 +39,6 @@
 #include "media/parsers/h264_level_limits.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "media/video/offloading_video_encoder.h"
-#include "media/video/video_encode_accelerator_adapter.h"
-#include "media/video/video_encoder_fallback.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
@@ -92,6 +91,11 @@
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier_std.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 
+#if BUILDFLAG(IS_MAC)
+#include "media/video/video_encode_accelerator_adapter.h"
+#include "media/video/video_encoder_fallback.h"
+#endif
+
 #if BUILDFLAG(ENABLE_LIBAOM)
 #include "media/video/av1_video_encoder.h"
 #endif
@@ -106,7 +110,9 @@
 
 namespace blink {
 
+#if BUILDFLAG(IS_MAC)
 using EncoderType = media::VideoEncodeAccelerator::Config::EncoderType;
+#endif  // BUILDFLAG(IS_MAC)
 
 namespace {
 
@@ -155,22 +161,14 @@ int ComputeMaxActiveEncodes(std::optional<int> frame_delay = std::nullopt,
              : preferred_capacity;
 }
 
+#if BUILDFLAG(IS_MAC)
 media::VideoEncodeAccelerator::SupportedRateControlMode BitrateToSupportedMode(
     const media::Bitrate& bitrate) {
   switch (bitrate.mode()) {
     case media::Bitrate::Mode::kConstant:
       return media::VideoEncodeAccelerator::kConstantMode;
     case media::Bitrate::Mode::kVariable:
-      return media::VideoEncodeAccelerator::kVariableMode
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-             // On Android and ChromeOS we allow CBR-only encoders to be used
-             // for VBR because most devices don't properly advertise support
-             // for VBR encoding. In most cases they will initialize
-             // successfully when configured for VBR.
-             | media::VideoEncodeAccelerator::kConstantMode
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-          ;
-
+      return media::VideoEncodeAccelerator::kVariableMode;
     case media::Bitrate::Mode::kExternal:
       return media::VideoEncodeAccelerator::kExternalMode;
   }
@@ -260,6 +258,7 @@ media::EncoderStatus IsAcceleratedConfigurationSupported(
              ? media::EncoderStatus::Codes::kOk
              : media::EncoderStatus::Codes::kEncoderUnsupportedConfig;
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 VideoEncoderTraits::ParsedConfig* ParseConfigStatic(
     const VideoEncoderConfig* config,
@@ -579,6 +578,7 @@ bool CanUseGpuMemoryBufferReadback(media::VideoPixelFormat format,
              IsGpuMemoryBufferReadbackFromTextureEnabled();
 }
 
+#if BUILDFLAG(IS_MAC)
 EncoderType GetRequiredEncoderType(media::VideoCodecProfile profile,
                                    HardwarePreference hw_pref) {
   if (hw_pref != HardwarePreference::kPreferHardware &&
@@ -590,6 +590,7 @@ EncoderType GetRequiredEncoderType(media::VideoCodecProfile profile,
   }
   return EncoderType::kHardware;
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 }  // namespace
 
@@ -641,6 +642,7 @@ bool VideoEncoder::VerifyCodecSupport(ParsedConfig* config,
   return VerifyCodecSupportStatic(config, js_error_message);
 }
 
+#if BUILDFLAG(IS_MAC)
 media::EncoderStatus::Or<std::unique_ptr<media::VideoEncoder>>
 VideoEncoder::CreateAcceleratedVideoEncoder(
     media::VideoCodecProfile profile,
@@ -661,6 +663,7 @@ VideoEncoder::CreateAcceleratedVideoEncoder(
               gpu_factories, logger_->log()->Clone(), callback_runner_,
               required_encoder_type)));
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 std::unique_ptr<media::VideoEncoder> CreateAv1VideoEncoder() {
 #if BUILDFLAG(ENABLE_LIBAOM)
@@ -680,9 +683,7 @@ std::unique_ptr<media::VideoEncoder> CreateVpxVideoEncoder() {
 
 std::unique_ptr<media::VideoEncoder> CreateOpenH264VideoEncoder() {
 #if BUILDFLAG(ENABLE_OPENH264)
-  return media::IsOpenH264SoftwareEncoderEnabled()
-             ? std::make_unique<media::OpenH264VideoEncoder>()
-             : nullptr;
+  return std::make_unique<media::OpenH264VideoEncoder>();
 #else
   return nullptr;
 #endif  // BUILDFLAG(ENABLE_OPENH264)
@@ -724,6 +725,7 @@ VideoEncoder::CreateMediaVideoEncoder(
     media::GpuVideoAcceleratorFactories* gpu_factories,
     bool& is_platform_encoder) {
   is_platform_encoder = true;
+#if BUILDFLAG(IS_MAC)
   if (config.hw_pref == HardwarePreference::kPreferHardware ||
       config.hw_pref == HardwarePreference::kNoPreference ||
       media::MayHaveAndAllowSelectOSSoftwareEncoder(config.codec)) {
@@ -742,22 +744,29 @@ VideoEncoder::CreateMediaVideoEncoder(
                                       config.codec))));
     }
   }
+#else
+  if (config.hw_pref == HardwarePreference::kPreferHardware) {
+    return media::EncoderStatus::Codes::kEncoderAccelerationSupportMissing;
+  }
+#endif  // BUILDFLAG(IS_MAC)
 
   is_platform_encoder = false;
   return CreateSoftwareVideoEncoder(this, config.codec);
 }
 
 void VideoEncoder::ContinueConfigureAfterFlush(Request* request) {
-  if (active_config_->hw_pref == HardwarePreference::kPreferSoftware &&
-      !media::MayHaveAndAllowSelectOSSoftwareEncoder(active_config_->codec)) {
-    ContinueConfigureWithGpuFactories(request, nullptr);
+#if BUILDFLAG(IS_MAC)
+  if (active_config_->hw_pref != HardwarePreference::kPreferSoftware ||
+      media::MayHaveAndAllowSelectOSSoftwareEncoder(active_config_->codec)) {
+    RetrieveGpuFactoriesWithKnownEncoderSupport(
+        CrossThreadBindOnce(&VideoEncoder::ContinueConfigureWithGpuFactories,
+                            MakeUnwrappingCrossThreadWeakHandle(this),
+                            MakeUnwrappingCrossThreadHandle(request)));
     return;
   }
+#endif  // BUILDFLAG(IS_MAC)
 
-  RetrieveGpuFactoriesWithKnownEncoderSupport(
-      CrossThreadBindOnce(&VideoEncoder::ContinueConfigureWithGpuFactories,
-                          MakeUnwrappingCrossThreadWeakHandle(this),
-                          MakeUnwrappingCrossThreadHandle(request)));
+  ContinueConfigureWithGpuFactories(request, nullptr);
 }
 
 void VideoEncoder::ContinueConfigureWithGpuFactories(
@@ -1646,6 +1655,7 @@ static void isConfigSupportedWithSoftwareOnly(
           MakeUnwrappingCrossThreadHandle(support))));
 }
 
+#if BUILDFLAG(IS_MAC)
 static void isConfigSupportedWithHardwareOnly(
     CrossThreadOnceFunction<void(blink::VideoEncoderSupport*)> callback,
     VideoEncoderSupport* support,
@@ -1660,6 +1670,7 @@ static void isConfigSupportedWithHardwareOnly(
   support->setSupported(supported);
   std::move(callback).Run(support);
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 // static
 ScriptPromise<VideoEncoderSupport> VideoEncoder::isConfigSupported(
@@ -1704,6 +1715,7 @@ ScriptPromise<VideoEncoderSupport> VideoEncoder::isConfigSupported(
     // Hardware support not denied, detect support by hardware encoders.
     auto* support = VideoEncoderSupport::Create();
     support->setConfig(config_copy);
+#if BUILDFLAG(IS_MAC)
     auto gpu_retrieved_callback =
         CrossThreadBindOnce(isConfigSupportedWithHardwareOnly,
                             CrossThreadBindOnce(find_any_callback),
@@ -1711,6 +1723,10 @@ ScriptPromise<VideoEncoderSupport> VideoEncoder::isConfigSupported(
                             MakeUnwrappingCrossThreadHandle(parsed_config));
     RetrieveGpuFactoriesWithKnownEncoderSupport(
         std::move(gpu_retrieved_callback));
+#else
+    support->setSupported(false);
+    find_any_callback.Run(support);
+#endif  // BUILDFLAG(IS_MAC)
   }
 
   if (parsed_config->hw_pref != HardwarePreference::kPreferHardware) {

@@ -346,10 +346,6 @@ class VIEWS_EXPORT Label : public View,
   bool GetCanProcessEventsWithinSubtree() const override;
   WordLookupClient* GetWordLookupClient() override;
 
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  void OnAccessibilityInitializing(ui::AXNodeData* data) override;
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-
   // ui::SimpleMenuModel::Delegate:
   void ExecuteCommand(int command_id, int event_flags) override;
 
@@ -495,18 +491,6 @@ class VIEWS_EXPORT Label : public View,
   void UpdateFullTextElideBehavior();
 
   void OnDisplayTextTruncation();
-
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  void MaybeRefreshAccessibleTextOffsets() const;
-
-  // Calculate widths for each grapheme and word starts and ends. Used for
-  // accessibility. Currently only on Windows when UIA is enabled.
-  bool RefreshAccessibleTextOffsetsIfNeeded() const;
-
-  // The string used to compute the text offsets for accessibility. This is used
-  // to determine if the offsets need to be recomputed.
-  mutable std::u16string ax_name_used_to_compute_offsets_;
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
 
   int text_context_;
   int text_style_;

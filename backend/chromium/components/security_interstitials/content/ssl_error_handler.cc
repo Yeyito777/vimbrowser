@@ -51,12 +51,7 @@
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
 #endif
 
-
-BASE_FEATURE(kMITMSoftwareInterstitial, base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
-
-BASE_FEATURE(kSSLCommonNameMismatchHandling, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Default delay in milliseconds before displaying the SSL interstitial.
 // This can be changed in tests.
@@ -138,14 +133,6 @@ WEB_CONTENTS_USER_DATA_KEY_IMPL(CommonNameMismatchRedirectObserver);
 void RecordUMA(SSLErrorHandler::UMAEvent event) {
   UMA_HISTOGRAM_ENUMERATION(kHistogram, event,
                             SSLErrorHandler::SSL_ERROR_HANDLER_EVENT_COUNT);
-}
-
-bool IsMITMSoftwareInterstitialEnabled() {
-  return base::FeatureList::IsEnabled(kMITMSoftwareInterstitial);
-}
-
-bool IsSSLCommonNameMismatchHandlingEnabled() {
-  return base::FeatureList::IsEnabled(kSSLCommonNameMismatchHandling);
 }
 
 // Configuration for SSLErrorHandler.
@@ -736,7 +723,7 @@ void SSLErrorHandler::StartHandlingError() {
   // - the only certificate error is CERT_STATUS_AUTHORITY_INVALID
   // - the certificate contains a string that indicates it was issued by a
   //   MITM software
-  if (IsMITMSoftwareInterstitialEnabled() && !delegate_->IsErrorOverridable() &&
+  if (!delegate_->IsErrorOverridable() &&
       IsOnlyCertError(net::CERT_STATUS_AUTHORITY_INVALID)) {
     const std::string found_mitm_software =
         GetConfig().MatchKnownMITMSoftware(ssl_info_.cert);
@@ -746,8 +733,7 @@ void SSLErrorHandler::StartHandlingError() {
     }
   }
 
-  if (IsSSLCommonNameMismatchHandlingEnabled() &&
-      cert_error_ == net::ERR_CERT_COMMON_NAME_INVALID &&
+  if (cert_error_ == net::ERR_CERT_COMMON_NAME_INVALID &&
       delegate_->IsErrorOverridable()) {
     std::vector<std::string> dns_names;
     ssl_info_.cert->GetSubjectAltName(&dns_names, nullptr);

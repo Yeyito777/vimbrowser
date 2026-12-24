@@ -71,11 +71,6 @@ const CPDF_Object* CPDF_Reference::FastGetDirect() const {
   return (obj && !obj->IsReference()) ? obj : nullptr;
 }
 
-void CPDF_Reference::SetRef(CPDF_IndirectObjectHolder* doc, uint32_t objnum) {
-  obj_list_ = doc;
-  ref_obj_num_ = objnum;
-}
-
 const CPDF_Object* CPDF_Reference::GetDirectInternal() const {
   return obj_list_ ? obj_list_->GetOrParseIndirectObjectInternal(ref_obj_num_)
                    : nullptr;

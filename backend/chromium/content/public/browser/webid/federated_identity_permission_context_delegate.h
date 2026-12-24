@@ -11,7 +11,6 @@
 #include "base/functional/callback_forward.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/observer_list.h"
-#include "base/types/optional_ref.h"
 #include "base/values.h"
 #include "content/public/browser/webid/identity_request_account.h"
 #include "third_party/blink/public/common/webid/login_status_account.h"
@@ -100,29 +99,11 @@ class FederatedIdentityPermissionContextDelegate {
   virtual std::optional<bool> GetIdpSigninStatus(
       const url::Origin& idp_origin) = 0;
 
-  // Returns the stored profile information for the passed-in
-  // `identity_provider`. If the signin status is false or no profile
-  // information was stored, returns an empty List. The consumer is responsible
-  // for checking validity of accounts.
-  virtual base::ListValue GetAccounts(const url::Origin& identity_provider) = 0;
-
   // Updates the IDP sign-in status. This could be called by
   //   1. IdpSigninStatus API
   //   2. fetching accounts response callback
-  virtual void SetIdpSigninStatus(
-      const url::Origin& idp_origin,
-      bool idp_signin_status,
-      base::optional_ref<const blink::common::webid::LoginStatusOptions>
-          options) = 0;
-
-  // Returns all origins that are registered as IDP.
-  virtual std::vector<GURL> GetRegisteredIdPs() = 0;
-
-  // Registers an IdP.
-  virtual void RegisterIdP(const GURL& url) = 0;
-
-  // Unregisters an IdP.
-  virtual void UnregisterIdP(const GURL& url) = 0;
+  virtual void SetIdpSigninStatus(const url::Origin& idp_origin,
+                                  bool idp_signin_status) = 0;
 
   // Updates internal state when an origin's "requires user mediation" status
   // changes.

@@ -33,7 +33,6 @@
 #include "ui/accessibility/accessibility_switches.h"
 #include "ui/accessibility/ax_mode_histogram_logger.h"
 #include "ui/accessibility/platform/ax_platform_node.h"
-#include "ui/events/base_event_utils.h"
 #include "ui/gfx/color_utils.h"
 
 namespace content {
@@ -41,18 +40,6 @@ namespace content {
 namespace {
 
 BrowserAccessibilityStateImpl* g_instance = nullptr;
-
-// Auto-disable accessibility if this many seconds elapse with user input
-// events but no accessibility API usage.
-constexpr int kAutoDisableAccessibilityTimeSecs = 30;
-
-// Minimum number of user input events with no accessibility API usage
-// before auto-disabling accessibility.
-constexpr int kAutoDisableAccessibilityEventCount = 3;
-
-// Updating Active/Inactive time on every accessibility api calls would not be
-// good for perf. Instead, delay the update task.
-constexpr int kOnAccessibilityUsageUpdateDelaySecs = 5;
 
 // Parameter values for --force-renderer-accessibility=[bundle-name].
 const char kAXModeBundleBasic[] = "basic";
@@ -264,22 +251,6 @@ ui::AXMode FilterAccessibilityModeInvariants(ui::AXMode mode) {
   return mode;
 }
 
-// Determines if the given `mode` contains flags that conflict
-// with the performance experiment. Certain AXMode flags are allowed because
-// they are either extra annotations or not relevant to web content (the
-// primary focus of the performance measurement).
-bool IsAXModeConflictingWithExperiment(ui::AXMode mode) {
-  // Remove the allowed flags from the 'mode'.
-  // If any flags remain after this operation, they are considered conflicting.
-  mode &=
-      ~ui::AXMode(ui::AXMode::kAnnotateMainNode | ui::AXMode::kFromPlatform |
-                  ui::AXMode::kLabelImages | ui::AXMode::kNativeAPIs);
-
-  // If 'mode' is not entirely cleared after removing allowed flags, then
-  // conflicting flags were present.
-  return !mode.is_mode_off();
-}
-
 }  // namespace
 
 // static
@@ -368,21 +339,11 @@ BrowserAccessibilityStateImpl::BrowserAccessibilityStateImpl()
     }
   }
 
-  if (::features::IsAccessibilityOnScreenAXModeEnabled()) {
-    initial_mode |= ui::kAXModeOnScreen;
-  }
-
   // Create an initial process-wide ScopedAccessibilityMode whether any flags
   // are enabled or not. Always creating a ScopedAccessibilityMode
   // (even if it holds a mode with all flags off) allows us to avoid null
   // checks elsewhere, thereby simplifying other logic.
   forced_accessibility_mode_ = CreateScopedModeForProcess(initial_mode);
-
-  // Configure the performance experiment if no command-line switches were used.
-  if (!disallow_changes && initial_mode.is_mode_off()) {
-    experiment_accessibility_mode_ =
-        ConfigureAccessibilityPerformanceExperiment();
-  }
 
   UMA_HISTOGRAM_BOOLEAN("Accessibility.ManuallyEnabled",
                         !initial_mode.is_mode_off());
@@ -429,41 +390,6 @@ void BrowserAccessibilityStateImpl::RefreshAssistiveTech() {
                                  : ui::AssistiveTech::kNone);
 }
 
-std::unique_ptr<ScopedAccessibilityMode>
-BrowserAccessibilityStateImpl::ConfigureAccessibilityPerformanceExperiment() {
-  if (!features::IsAccessibilityPerformanceMeasurementExperimentEnabled()) {
-    // This is the control group.
-    return nullptr;
-  }
-
-  // Checking the flag is what causes the study to be active, so we need to
-  // configure the AXModes based on which experiment arm we are in.
-
-  switch (features::GetAccessibilityPerformanceMeasurementExperimentGroup()) {
-    case features::AccessibilityPerformanceMeasurementExperimentGroup::
-        kAXModeComplete:
-      return CreateScopedModeForProcess(ui::kAXModeComplete);
-    case features::AccessibilityPerformanceMeasurementExperimentGroup::
-        kWebContentsOnly:
-      // TODO(accessibility): there seems to be a strange naming here.
-      // kWebContentsOnly helper function in ax_mode.h defines almost a
-      // kAXModeComplete. However, in experiment setup discussions, we wanted
-      // more likely kAXModeBasic, where only the real, AXMode, kWebContents
-      // is set. Which one is it?
-      return CreateScopedModeForProcess(ui::kAXModeBasic);
-    case features::AccessibilityPerformanceMeasurementExperimentGroup::
-        kAXModeCompleteNoInlineTextBoxes:
-      return CreateScopedModeForProcess(ui::kAXModeComplete &
-                                        ~ui::AXMode::kInlineTextBoxes);
-    case features::AccessibilityPerformanceMeasurementExperimentGroup::
-        kRendererSerializationOnly:
-      RenderAccessibilityHost::SetRendererSerializationExperimentEnabled(true);
-      return CreateScopedModeForProcess(ui::kAXModeComplete);
-  }
-
-  NOTREACHED();
-}
-
 void BrowserAccessibilityStateImpl::RefreshAssistiveTechIfNecessary(
     ui::AXMode new_mode) {
   // Platforms that use this default implementation have a perfect signal
@@ -491,26 +417,6 @@ bool BrowserAccessibilityStateImpl::IsPerformanceFilteringAllowed() {
   return performance_filtering_allowed_;
 }
 
-void BrowserAccessibilityStateImpl::UpdateAccessibilityActivityTask() {
-  if (!g_instance) {
-    // There can be a race on shutdown since this is posted as a delayed task.
-    return;
-  }
-  base::TimeTicks now = ui::EventTimeForNow();
-  accessibility_last_usage_time_ = now;
-  if (accessibility_active_start_time_.is_null()) {
-    accessibility_active_start_time_ = now;
-  }
-  // If accessibility was enabled but inactive until now, log the amount
-  // of time between now and the last API usage.
-  if (!accessibility_inactive_start_time_.is_null()) {
-    base::UmaHistogramLongTimes("Accessibility.InactiveTime",
-                                now - accessibility_inactive_start_time_);
-    accessibility_inactive_start_time_ = base::TimeTicks();
-  }
-  accessibility_update_task_pending_ = false;
-}
-
 ui::AXMode BrowserAccessibilityStateImpl::GetAccessibilityMode() {
   return scoped_modes_for_process_.accessibility_mode();
 }
@@ -520,88 +426,6 @@ ui::AXMode BrowserAccessibilityStateImpl::GetAccessibilityModeForBrowserContext(
   return FilterAccessibilityModeInvariants(
       GetAccessibilityMode() |
       ModeCollectionForTarget::GetAccessibilityMode(browser_context));
-}
-
-bool BrowserAccessibilityStateImpl::ShouldBlockAutoDisable() {
-  // This condition should only occur if a known assistive tech is active.
-  // * If the assistive tech is actually still active, it indicates an error
-  // with the heuristic, and we should notify a histogram so that we can
-  // gather data and improve the heuristic's logic, as well as block the auto
-  // disable from occurring.
-  // * If the assistive tech is no longer active, then it has been unloaded
-  // and it is fine to auto-disable.
-  // Reaching here should be a rare case, and therefore we call the 'slow'
-  // code (uses system calls on Windows/Linux) to update the running active
-  // assistive tech state, before we make a determination.
-  return ActiveAssistiveTech() != ui::AssistiveTech::kNone;
-}
-
-void BrowserAccessibilityStateImpl::OnUserInputEvent() {
-  // No need to do anything if accessibility is off, or if it was forced on.
-  if (GetAccessibilityMode().is_mode_off() || !allow_ax_mode_changes_) {
-    return;
-  }
-
-  // If we get at least kAutoDisableAccessibilityEventCount user input
-  // events, more than kAutoDisableAccessibilityTimeSecs apart, with
-  // no accessibility API usage in-between disable accessibility.
-  // (See also OnAccessibilityApiUsage()).
-  // TODO(accessibility) This heuristic will possibly be removed because it's
-  // easy for user input events to occur without causing any changes to the
-  // a11y tree, or firing any events that an assistive tech would process.
-  // However, we should also consider whether to use this heuristic in addition
-  // to the focus/load complete one. Some categories of AT don't listen to focus
-  // or load complete either e.g. Select to Speak. It may not be necessary for
-  // Select-To-Speak to block auto disable if the disabling is lazy, e.g. on
-  // next page load and just for this WebContents.
-  base::TimeTicks now = ui::EventTimeForNow();
-  user_input_event_count_++;
-  if (user_input_event_count_ == 1) {
-    first_user_input_event_time_ = now;
-    return;
-  }
-
-  if (user_input_event_count_ < kAutoDisableAccessibilityEventCount) {
-    return;
-  }
-
-  if (ShouldBlockAutoDisable()) {
-    base::UmaHistogramEnumeration(
-        "Accessibility.AutoDisabled.BlockedAfter.UserInput",
-        ActiveAssistiveTech());
-    return;
-  }
-
-  if (now - first_user_input_event_time_ >
-      base::Seconds(kAutoDisableAccessibilityTimeSecs)) {
-    if (!accessibility_active_start_time_.is_null()) {
-      base::UmaHistogramLongTimes(
-          "Accessibility.ActiveTime",
-          accessibility_last_usage_time_ - accessibility_active_start_time_);
-
-      // This will help track the time accessibility spends enabled, but
-      // inactive.
-      if (!features::IsAutoDisableAccessibilityEnabled()) {
-        accessibility_inactive_start_time_ = accessibility_last_usage_time_;
-      }
-
-      accessibility_active_start_time_ = base::TimeTicks();
-    }
-
-    // Check if the feature to auto-disable accessibility is even enabled.
-    if (features::IsAutoDisableAccessibilityEnabled()) {
-      base::UmaHistogramCounts1000("Accessibility.AutoDisabled.EventCount",
-                                   user_input_event_count_);
-      DCHECK(!accessibility_enabled_time_.is_null());
-      base::UmaHistogramLongTimes("Accessibility.AutoDisabled.EnabledTime",
-                                  now - accessibility_enabled_time_);
-
-      accessibility_disabled_time_ = now;
-
-      // TODO(accessibility) Reimplement by making a11y dormant as opposed to
-      // turning off flags, which leads to thrashing.
-    }
-  }
 }
 
 void BrowserAccessibilityStateImpl::SetAXModeChangeAllowed(bool allowed) {
@@ -624,11 +448,6 @@ void BrowserAccessibilityStateImpl::SetActivationFromPlatformEnabled(
 
 bool BrowserAccessibilityStateImpl::IsActivationFromPlatformEnabled() {
   return activation_from_platform_enabled_;
-}
-
-bool BrowserAccessibilityStateImpl::
-    IsAccessibilityPerformanceMeasurementExperimentActive() const {
-  return experiment_accessibility_mode_.get();
 }
 
 void BrowserAccessibilityStateImpl::NotifyWebContentsPreferencesChanged()
@@ -655,24 +474,6 @@ void BrowserAccessibilityStateImpl::EnableAXModeFromPlatform(
   if (old_mode != new_mode) {
     platform_ax_mode_ =
         CreateScopedModeForProcess(new_mode | ui::AXMode::kFromPlatform);
-  }
-
-  // If AXMode::kWebContent is being requested, turn off auto-disable.
-  // TODO(accessibility) Re-work the auto-disable feature.
-  // Platform accessibility API usage affects auto-disable.
-  // See OnUserInputEvent for how this is used to disable accessibility.
-  user_input_event_count_ = 0;
-
-  // See comment above kOnAccessibilityUsageUpdateDelaySecs for why we post a
-  // delayed task.
-  if (!accessibility_update_task_pending_) {
-    accessibility_update_task_pending_ = true;
-    GetUIThreadTaskRunner({})->PostDelayedTask(
-        FROM_HERE,
-        base::BindOnce(
-            &BrowserAccessibilityStateImpl::UpdateAccessibilityActivityTask,
-            base::Unretained(this)),
-        base::Seconds(kOnAccessibilityUsageUpdateDelaySecs));
   }
 }
 
@@ -708,8 +509,6 @@ void BrowserAccessibilityStateImpl::OnHTMLAttributesUsed() {
 }
 
 void BrowserAccessibilityStateImpl::OnActionFromAssistiveTech() {
-  // See OnUserInputEvent for how this is used to disable accessibility.
-  user_input_event_count_ = 0;
   if (has_recently_checked_for_screen_reader_) {
     return;
   }
@@ -803,32 +602,7 @@ void BrowserAccessibilityStateImpl::OnWebContentsHidden(
   // place because screen readers may lose their "point of regard" if the
   // accessibility tree is destroyed and rebuilt; and because functional and
   // fast accessibility is required to serve users of screen readers.
-  if (ax_platform_.IsScreenReaderActive() ||
-      !base::FeatureList::IsEnabled(
-          features::kProgressiveAccessibilityPhase2)) {
-    return;
-  }
-
-  // Add `web_contents` to the list of the last five hidden WCs.
-  CHECK(!std::ranges::contains(last_hidden_, web_contents));
-  last_hidden_.push_back(web_contents);
-
-  // Create the disabler for this WebContents. The provided callback will be run
-  // if `web_contents` is destroyed before the disabler's `Schedule()` method is
-  // called. This is the period in which the WebContents is in this instance's
-  // `last_hidden_` collection. `Unretained` is safe here because this instance
-  // outlives all WebContents.
-  AccessibilityDisabler::CreateForWebContents(
-      web_contents,
-      base::BindOnce(
-          &BrowserAccessibilityStateImpl::OnDisablerDestroyedForWebContents,
-          base::Unretained(this)));
-
-  // If there was a sixth, schedule it for dropping 5m after it was hidden.
-  if (last_hidden_.size() > kMaxPreservedWebContents) {
-    AccessibilityDisabler::Schedule(last_hidden_.front().get());
-    last_hidden_.pop_front();
-  }
+  return;
 }
 
 void BrowserAccessibilityStateImpl::OnDisablerDestroyedForWebContents(
@@ -837,39 +611,9 @@ void BrowserAccessibilityStateImpl::OnDisablerDestroyedForWebContents(
   CHECK(std::erase(last_hidden_, web_contents));
 }
 
-void BrowserAccessibilityStateImpl::OnInputEvent(
-    const RenderWidgetHost& widget,
-    const blink::WebInputEvent& event,
-    InputEventSource source) {
-  // |this| observer cares about user input events (specifically keyboard,
-  // mouse & touch events) to decide if the accessibility APIs can be disabled.
-  if (event.GetType() == blink::WebInputEvent::Type::kMouseDown ||
-      event.GetType() == blink::WebInputEvent::Type::kGestureTapDown ||
-      event.GetType() == blink::WebInputEvent::Type::kTouchStart ||
-      event.GetType() == blink::WebInputEvent::Type::kRawKeyDown ||
-      event.GetType() == blink::WebInputEvent::Type::kKeyDown) {
-    OnUserInputEvent();
-  }
-}
-
 std::unique_ptr<ScopedAccessibilityMode>
 BrowserAccessibilityStateImpl::CreateScopedModeForProcess(ui::AXMode mode) {
-  auto scoped_mode_for_process = scoped_modes_for_process_.Add(mode);
-  if (IsAccessibilityPerformanceMeasurementExperimentActive() &&
-      IsAXModeConflictingWithExperiment(mode)) {
-    // A new mode is being added while the performance experiment is
-    // running, which indicates that user is turning on accessibility features.
-    // The experiment is stopped by posting a task to avoid
-    // synchronous destruction, which could be problematic if an accessibility
-    // service is currently in a callstack that's using the accessibility tree
-    // that this class might modify or destroy during cleanup.
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &BrowserAccessibilityStateImpl::ExitPerformanceExperiment,
-            base::Unretained(this)));
-  }
-  return scoped_mode_for_process;
+  return scoped_modes_for_process_.Add(mode);
 }
 
 void BrowserAccessibilityStateImpl::ApplyAccessibilityModeToWebContents(
@@ -949,17 +693,6 @@ void BrowserAccessibilityStateImpl::OnModeChanged(ui::AXMode old_mode,
 
   // Handle additions to the process's mode flags.
   if (const auto additions = new_mode & ~old_mode; !additions.is_mode_off()) {
-    // Keep track of the total time accessibility is enabled, and the time
-    // it was previously disabled.
-    if (old_mode.is_mode_off()) {
-      base::TimeTicks now = ui::EventTimeForNow();
-      accessibility_enabled_time_ = now;
-      if (!accessibility_disabled_time_.is_null()) {
-        base::UmaHistogramLongTimes("Accessibility.AutoDisabled.DisabledTime",
-                                    now - accessibility_disabled_time_);
-      }
-    }
-
     // Broadcast the new mode flags, if any, to the AXModeObservers.
     ax_platform_.NotifyModeAdded(additions);
   }
@@ -984,25 +717,10 @@ BrowserAccessibilityStateImpl::CreateScopedModeForBrowserContext(
     ui::AXMode mode) {
   // kFromPlatform is only permissible for process-wide scopers.
   CHECK(!mode.has_mode(ui::AXMode::kFromPlatform));
-  auto scoped_mode = ModeCollectionForTarget::Add(
+  return ModeCollectionForTarget::Add(
       browser_context,
       &BrowserAccessibilityStateImpl::OnModeChangedForBrowserContext, this,
       mode);
-  if (IsAccessibilityPerformanceMeasurementExperimentActive() &&
-      IsAXModeConflictingWithExperiment(mode)) {
-    // A new mode is being added while the performance experiment is
-    // running, which indicates that user is turning on accessibility features.
-    // The experiment is stopped by posting a task to avoid
-    // synchronous destruction, which could be problematic if an accessibility
-    // service is currently in a callstack that's using the accessibility tree
-    // that this class might modify or destroy during cleanup.
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &BrowserAccessibilityStateImpl::ExitPerformanceExperiment,
-            base::Unretained(this)));
-  }
-  return scoped_mode;
 }
 
 void BrowserAccessibilityStateImpl::OnModeChangedForBrowserContext(
@@ -1033,24 +751,9 @@ BrowserAccessibilityStateImpl::CreateScopedModeForWebContents(
   CHECK(!web_contents->IsNeverComposited());
   // kFromPlatform is only permissible for process-wide scopers.
   CHECK(!mode.has_mode(ui::AXMode::kFromPlatform));
-  auto scoped_mode = ModeCollectionForTarget::Add(
+  return ModeCollectionForTarget::Add(
       web_contents, &BrowserAccessibilityStateImpl::OnModeChangedForWebContents,
       this, mode);
-  if (IsAccessibilityPerformanceMeasurementExperimentActive() &&
-      IsAXModeConflictingWithExperiment(mode)) {
-    // A new mode is being added while the performance experiment is
-    // running, which indicates that user is turning on accessibility features.
-    // The experiment is stopped by posting a task to avoid
-    // synchronous destruction, which could be problematic if an accessibility
-    // service is currently in a callstack that's using the accessibility tree
-    // that this class might modify or destroy during cleanup.
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &BrowserAccessibilityStateImpl::ExitPerformanceExperiment,
-            base::Unretained(this)));
-  }
-  return scoped_mode;
 }
 
 void BrowserAccessibilityStateImpl::OnModeChangedForWebContents(
@@ -1073,31 +776,6 @@ void BrowserAccessibilityStateImpl::OnModeChangedForWebContents(
 void BrowserAccessibilityStateImpl::OnFocusChangedInPage(
     const FocusedNodeDetails& details) {
   focus_changed_callbacks_.Notify(details);
-}
-
-void BrowserAccessibilityStateImpl::ExitPerformanceExperiment() {
-  experiment_accessibility_mode_.reset();
-  if (features::GetAccessibilityPerformanceMeasurementExperimentGroup() !=
-      features::AccessibilityPerformanceMeasurementExperimentGroup::
-          kRendererSerializationOnly) {
-    return;
-  }
-  RenderAccessibilityHost::SetRendererSerializationExperimentEnabled(false);
-  if (BrowserAccessibilityState::GetInstance()->GetAccessibilityMode().has_mode(
-          ui::AXMode::kWebContents)) {
-    // If this experiment variant was discarding incoming accessibility
-    // events,
-    // and the accessibility mode still includes `ui::AXMode::kWebContents`
-    // after the experiment shutdown, force a reset on all WebContents.
-    // This ensures they rebuild the full accessibility tree.
-    std::ranges::for_each(WebContentsImpl::GetAllWebContents(),
-                          [](WebContentsImpl* web_contents) {
-                            if (!web_contents->IsBeingDestroyed() &&
-                                !web_contents->IsNeverComposited()) {
-                              web_contents->ResetAccessibility();
-                            }
-                          });
-  }
 }
 
 }  // namespace content

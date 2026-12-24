@@ -30,7 +30,6 @@ constexpr wchar_t kStrViewerVariation[] = L"Full";
 constexpr wchar_t kStrPlatform[] = L"WIN";
 constexpr wchar_t kStrLanguage[] = L"ENU";
 constexpr int kNumViewerVersion = 8;
-constexpr int kNumViewerVersionXfa = 11;
 constexpr int kNumFormsVersion = 7;
 
 }  // namespace
@@ -155,12 +154,7 @@ CJS_Result CJS_App::set_viewer_variation(CJS_Runtime* pRuntime,
 }
 
 CJS_Result CJS_App::get_viewer_version(CJS_Runtime* pRuntime) {
-  CPDF_Document::Extension* context =
-      pRuntime->GetFormFillEnv()->GetDocExtension();
-  int version = context && context->ContainsExtensionForm()
-                    ? kNumViewerVersionXfa
-                    : kNumViewerVersion;
-  return CJS_Result::Success(pRuntime->NewNumber(version));
+  return CJS_Result::Success(pRuntime->NewNumber(kNumViewerVersion));
 }
 
 CJS_Result CJS_App::set_viewer_version(CJS_Runtime* pRuntime,
@@ -169,13 +163,6 @@ CJS_Result CJS_App::set_viewer_version(CJS_Runtime* pRuntime,
 }
 
 CJS_Result CJS_App::get_platform(CJS_Runtime* pRuntime) {
-  CPDFSDK_FormFillEnvironment* pFormFillEnv = pRuntime->GetFormFillEnv();
-  if (pFormFillEnv) {
-    WideString platform = pFormFillEnv->GetPlatform();
-    if (!platform.IsEmpty()) {
-      return CJS_Result::Success(pRuntime->NewString(platform.AsStringView()));
-    }
-  }
   return CJS_Result::Success(pRuntime->NewString(kStrPlatform));
 }
 
@@ -185,13 +172,6 @@ CJS_Result CJS_App::set_platform(CJS_Runtime* pRuntime,
 }
 
 CJS_Result CJS_App::get_language(CJS_Runtime* pRuntime) {
-  CPDFSDK_FormFillEnvironment* pFormFillEnv = pRuntime->GetFormFillEnv();
-  if (pFormFillEnv) {
-    WideString language = pFormFillEnv->GetLanguage();
-    if (!language.IsEmpty()) {
-      return CJS_Result::Success(pRuntime->NewString(language.AsStringView()));
-    }
-  }
   return CJS_Result::Success(pRuntime->NewString(kStrLanguage));
 }
 

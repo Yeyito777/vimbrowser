@@ -31,77 +31,6 @@
 
 namespace {
 
-#if defined(PDF_USE_SKIA)
-void ConvertBuffer_Rgb2ArgbPremul(
-    pdfium::span<uint8_t> dest_buf,
-    int dest_pitch,
-    int width,
-    int height,
-    const RetainPtr<const CFX_DIBBase>& src_bitmap,
-    int src_left,
-    int src_top) {
-  for (int row = 0; row < height; ++row) {
-    auto dest_span = fxcrt::reinterpret_span<FX_BGRA_STRUCT<uint8_t>>(
-        dest_buf.subspan(Fx2DSizeOrDie(row, dest_pitch)));
-    auto src_span =
-        src_bitmap->GetScanlineAs<FX_BGR_STRUCT<uint8_t>>(src_top + row)
-            .subspan(static_cast<size_t>(src_left));
-    for (auto [input, output] : fxcrt::Zip(src_span, dest_span)) {
-      output.blue = input.blue;
-      output.green = input.green;
-      output.red = input.red;
-      output.alpha = 255;
-    }
-  }
-}
-
-void ConvertBuffer_ArgbPremulToRgb(
-    pdfium::span<uint8_t> dest_buf,
-    int dest_pitch,
-    int width,
-    int height,
-    const RetainPtr<const CFX_DIBBase>& src_bitmap,
-    int src_left,
-    int src_top) {
-  for (int row = 0; row < height; ++row) {
-    auto dest_span = fxcrt::reinterpret_span<FX_BGR_STRUCT<uint8_t>>(
-        dest_buf.subspan(Fx2DSizeOrDie(row, dest_pitch)));
-    auto src_span =
-        src_bitmap->GetScanlineAs<FX_BGRA_STRUCT<uint8_t>>(src_top + row)
-            .subspan(static_cast<size_t>(src_left));
-    for (auto [input, output] : fxcrt::Zip(src_span, dest_span)) {
-      auto unpremultiplied_input = UnPreMultiplyColor(input);
-      output.blue = unpremultiplied_input.blue;
-      output.green = unpremultiplied_input.green;
-      output.red = unpremultiplied_input.red;
-    }
-  }
-}
-
-void ConvertBuffer_ArgbPremul(pdfium::span<uint8_t> dest_buf,
-                              int dest_pitch,
-                              int width,
-                              int height,
-                              const RetainPtr<const CFX_DIBBase>& src_bitmap,
-                              int src_left,
-                              int src_top) {
-  switch (src_bitmap->GetBPP()) {
-    case 8:
-      // TODO(crbug.com/42271020): Determine if this ever happens.
-      NOTREACHED();
-    case 24:
-      ConvertBuffer_Rgb2ArgbPremul(dest_buf, dest_pitch, width, height,
-                                   src_bitmap, src_left, src_top);
-      break;
-    case 32:
-      // TODO(crbug.com/42271020): Determine if this ever happens.
-      NOTREACHED();
-    default:
-      NOTREACHED();
-  }
-}
-#endif  // default(PDF_USE_SKIA)
-
 void ConvertBuffer_1bppMask2Gray(pdfium::span<uint8_t> dest_buf,
                                  int dest_pitch,
                                  int width,
@@ -447,10 +376,6 @@ void ConvertBuffer_8bppMask(pdfium::span<uint8_t> dest_buf,
       break;
     case 24:
     case 32:
-#if defined(PDF_USE_SKIA)
-      // TODO(crbug.com/42271020): Determine if this ever happens.
-      CHECK_NE(pSrcBitmap->GetFormat(), FXDIB_Format::kBgraPremul);
-#endif
       ConvertBuffer_Rgb2Gray(dest_buf, dest_pitch, width, height, pSrcBitmap,
                              src_left, src_top);
       break;
@@ -491,13 +416,6 @@ void ConvertBuffer_Rgb(FXDIB_Format dest_format,
                                    pSrcBitmap, src_left, src_top);
       break;
     case 32:
-#if defined(PDF_USE_SKIA)
-      if (pSrcBitmap->GetFormat() == FXDIB_Format::kBgraPremul) {
-        ConvertBuffer_ArgbPremulToRgb(dest_buf, dest_pitch, width, height,
-                                      pSrcBitmap, src_left, src_top);
-        break;
-      }
-#endif
       ConvertBuffer_32bppRgb2Rgb24(dest_buf, dest_pitch, width, height,
                                    pSrcBitmap, src_left, src_top);
       break;
@@ -526,10 +444,6 @@ void ConvertBuffer_Argb(FXDIB_Format dest_format,
       break;
     case 24:
     case 32:
-#if defined(PDF_USE_SKIA)
-      // TODO(crbug.com/42271020): Determine if this ever happens.
-      CHECK_NE(pSrcBitmap->GetFormat(), FXDIB_Format::kBgraPremul);
-#endif
       ConvertBuffer_Rgb2Rgb32(dest_buf, dest_pitch, width, height, pSrcBitmap,
                               src_left, src_top);
       break;
@@ -547,16 +461,6 @@ CFX_DIBBase::~CFX_DIBBase() = default;
 bool CFX_DIBBase::SkipToScanline(int line, PauseIndicatorIface* pPause) const {
   return false;
 }
-
-size_t CFX_DIBBase::GetEstimatedImageMemoryBurden() const {
-  return GetRequiredPaletteSize() * sizeof(uint32_t);
-}
-
-#if BUILDFLAG(IS_WIN) || defined(PDF_USE_SKIA)
-RetainPtr<const CFX_DIBitmap> CFX_DIBBase::RealizeIfNeeded() const {
-  return Realize();
-}
-#endif
 
 RetainPtr<CFX_DIBitmap> CFX_DIBBase::Realize() const {
   return ClipToInternal(nullptr);
@@ -845,122 +749,6 @@ RetainPtr<CFX_DIBitmap> CFX_DIBBase::CloneAlphaMask() const {
   return pMask;
 }
 
-RetainPtr<CFX_DIBitmap> CFX_DIBBase::FlipImage(bool bXFlip, bool bYFlip) const {
-  auto pFlipped = pdfium::MakeRetain<CFX_DIBitmap>();
-  if (!pFlipped->Create(GetWidth(), GetHeight(), GetFormat())) {
-    return nullptr;
-  }
-
-  pFlipped->SetPalette(GetPaletteSpan());
-  const int bytes_per_pixel = GetBPP() / 8;
-  if (!bXFlip) {
-    for (int row = 0; row < GetHeight(); ++row) {
-      UNSAFE_TODO({
-        const uint8_t* src_scan = GetScanline(row).data();
-        uint8_t* dest_scan =
-            pFlipped->GetWritableScanline(bYFlip ? GetHeight() - row - 1 : row)
-                .data();
-        FXSYS_memcpy(dest_scan, src_scan, GetPitch());
-      });
-    }
-    return pFlipped;
-  }
-
-  if (GetBPP() == 1) {
-    for (int row = 0; row < GetHeight(); ++row) {
-      UNSAFE_TODO({
-        const uint8_t* src_scan = GetScanline(row).data();
-        uint8_t* dest_scan =
-            pFlipped->GetWritableScanline(bYFlip ? GetHeight() - row - 1 : row)
-                .data();
-        FXSYS_memset(dest_scan, 0, GetPitch());
-        for (int col = 0; col < GetWidth(); ++col) {
-          if (src_scan[col / 8] & (1 << (7 - col % 8))) {
-            int dest_col = GetWidth() - col - 1;
-            dest_scan[dest_col / 8] |= (1 << (7 - dest_col % 8));
-          }
-        }
-      });
-    }
-    return pFlipped;
-  }
-
-  if (bytes_per_pixel == 1) {
-    for (int row = 0; row < GetHeight(); ++row) {
-      UNSAFE_TODO({
-        const uint8_t* src_scan = GetScanline(row).data();
-        uint8_t* dest_scan =
-            pFlipped->GetWritableScanline(bYFlip ? GetHeight() - row - 1 : row)
-                .data();
-        dest_scan += (GetWidth() - 1) * bytes_per_pixel;
-        for (int col = 0; col < GetWidth(); ++col) {
-          *dest_scan = *src_scan;
-          --dest_scan;
-          ++src_scan;
-        }
-      });
-    }
-    return pFlipped;
-  }
-
-  if (bytes_per_pixel == 3) {
-    for (int row = 0; row < GetHeight(); ++row) {
-      UNSAFE_TODO({
-        const uint8_t* src_scan = GetScanline(row).data();
-        uint8_t* dest_scan =
-            pFlipped->GetWritableScanline(bYFlip ? GetHeight() - row - 1 : row)
-                .data();
-        dest_scan += (GetWidth() - 1) * bytes_per_pixel;
-        for (int col = 0; col < GetWidth(); ++col) {
-          FXSYS_memcpy(dest_scan, src_scan, 3);
-          dest_scan -= 3;
-          src_scan += 3;
-        }
-      });
-    }
-    return pFlipped;
-  }
-
-  CHECK_EQ(bytes_per_pixel, 4);
-  for (int row = 0; row < GetHeight(); ++row) {
-    UNSAFE_TODO({
-      const uint8_t* src_scan = GetScanline(row).data();
-      uint8_t* dest_scan =
-          pFlipped->GetWritableScanline(bYFlip ? GetHeight() - row - 1 : row)
-              .data();
-      dest_scan += (GetWidth() - 1) * bytes_per_pixel;
-      for (int col = 0; col < GetWidth(); ++col) {
-        const auto* src_scan32 = reinterpret_cast<const uint32_t*>(src_scan);
-        uint32_t* dest_scan32 = reinterpret_cast<uint32_t*>(dest_scan);
-        *dest_scan32 = *src_scan32;
-        dest_scan -= 4;
-        src_scan += 4;
-      }
-    });
-  }
-  return pFlipped;
-}
-
-RetainPtr<CFX_DIBitmap> CFX_DIBBase::ConvertTo(FXDIB_Format dest_format) const {
-  CHECK(dest_format == FXDIB_Format::kBgr ||
-        dest_format == FXDIB_Format::k8bppRgb);
-  CHECK_NE(dest_format, GetFormat());
-
-  auto pClone = pdfium::MakeRetain<CFX_DIBitmap>();
-  if (!pClone->Create(GetWidth(), GetHeight(), dest_format)) {
-    return nullptr;
-  }
-
-  RetainPtr<const CFX_DIBBase> holder(this);
-  DataVector<uint32_t> pal_8bpp =
-      ConvertBuffer(dest_format, pClone->GetWritableBuffer(),
-                    pClone->GetPitch(), GetWidth(), GetHeight(), holder, 0, 0);
-  if (!pal_8bpp.empty()) {
-    pClone->TakePalette(std::move(pal_8bpp));
-  }
-  return pClone;
-}
-
 RetainPtr<CFX_DIBitmap> CFX_DIBBase::SwapXY(bool bXFlip, bool bYFlip) const {
   FX_RECT dest_clip(0, 0, GetHeight(), GetWidth());
   if (dest_clip.IsEmpty()) {
@@ -1164,12 +952,5 @@ DataVector<uint32_t> CFX_DIBBase::ConvertBuffer(
                          pSrcBitmap, src_left, src_top);
       return {};
     }
-#if defined(PDF_USE_SKIA)
-    case FXDIB_Format::kBgraPremul: {
-      ConvertBuffer_ArgbPremul(dest_buf, dest_pitch, width, height, pSrcBitmap,
-                               src_left, src_top);
-      return {};
-    }
-#endif
   }
 }

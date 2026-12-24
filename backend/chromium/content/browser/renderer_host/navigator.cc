@@ -287,9 +287,7 @@ void Navigator::DidNavigate(
       (was_on_initial_empty_document ||
        old_frame_origin.IsSameOriginWith(params.origin) ||
        old_frame_host->HasStickyUserActivation() ||
-       client->AllowNonActivatedCrossOriginPaintHolding() ||
-       !base::FeatureList::IsEnabled(
-           features::kLimitCrossOriginNonActivatedPaintHolding));
+       client->AllowNonActivatedCrossOriginPaintHolding());
 
   // Only allow subframe paint holding for same origin.
   const bool allow_subframe_paint_holding =
@@ -345,13 +343,10 @@ void Navigator::DidNavigate(
   // proxies, including the proxy created in DidNavigateFrame() to replace the
   // old frame in cross-process navigation cases. Note that the origin-related
   // bits are set separately, through `SetLastCommittedOrigin()`.
-  if (!was_within_same_document ||
-      !::features::IsEnforceSameDocumentOriginInvariantsEnabled()) {
-    render_frame_host->browsing_context_state()->SetInsecureRequestPolicy(
-        params.insecure_request_policy);
-    render_frame_host->browsing_context_state()->SetInsecureNavigationsSet(
-        params.insecure_navigations_set);
-  }
+  render_frame_host->browsing_context_state()->SetInsecureRequestPolicy(
+      params.insecure_request_policy);
+  render_frame_host->browsing_context_state()->SetInsecureNavigationsSet(
+      params.insecure_navigations_set);
 
   // If the committing URL requires the SiteInstance's site to be assigned,
   // that site assignment should've already happened at ReadyToCommit time. We
@@ -814,8 +809,6 @@ void Navigator::OnBeginNavigation(
     scoped_refptr<PrefetchedSignedExchangeCache>
         prefetched_signed_exchange_cache,
     int initiator_process_id,
-    mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-        renderer_cancellation_listener,
     mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
         deferred_commit_resume_listener) {
   TRACE_EVENT0("navigation", "Navigator::OnBeginNavigation");
@@ -878,7 +871,6 @@ void Navigator::OnBeginNavigation(
           controller_.GetEntryCount(), override_user_agent,
           std::move(blob_url_loader_factory), std::move(navigation_client),
           std::move(prefetched_signed_exchange_cache),
-          std::move(renderer_cancellation_listener),
           std::move(deferred_commit_resume_listener)));
   NavigationRequest* navigation_request = frame_tree_node->navigation_request();
 

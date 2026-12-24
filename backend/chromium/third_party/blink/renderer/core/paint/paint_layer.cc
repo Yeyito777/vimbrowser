@@ -512,8 +512,7 @@ void PaintLayer::UpdateHasVisibleContent() {
 
   const LayoutObject& object = GetLayoutObject();
   if (object.StyleRef().Visibility() == EVisibility::kVisible ||
-      (object.StyleRef().HasReferenceFilter() &&
-       RuntimeEnabledFeatures::SvgFilterPaintsForHiddenContentEnabled())) {
+      object.StyleRef().HasReferenceFilter()) {
     has_visible_content_ = true;
   } else {
     // layer may be hidden but still have some visible content, check for this
@@ -526,8 +525,7 @@ void PaintLayer::UpdateHasVisibleContent() {
         continue;
       }
       if (r->StyleRef().Visibility() == EVisibility::kVisible ||
-          (r->StyleRef().HasReferenceFilter() &&
-           RuntimeEnabledFeatures::SvgFilterPaintsForHiddenContentEnabled())) {
+          (r->StyleRef().HasReferenceFilter())) {
         has_visible_content_ = true;
         break;
       }
@@ -629,12 +627,6 @@ PaintLayer* PaintLayer::ContainingLayer() const {
 }
 
 PaintLayer::PaintingContainerType PaintLayer::GetPaintingContainerType() const {
-  if (!RuntimeEnabledFeatures::StackingContextIsNotStackedEnabled()) {
-    if (IsReplacedNormalFlowStackingContext()) {
-      return PaintingContainerType::kParent;
-    }
-  }
-
   if (GetLayoutObject().IsStacked()) {
     return PaintingContainerType::kStackingContext;
   }
@@ -1530,12 +1522,8 @@ PaintLayer* PaintLayer::HitTestLayer(
                                         layer_fragments, temp_result,
                                         recursion_data.location,
                                         inside_fragment_foreground_rect) &&
-          IsHitCandidateForDepthOrder(
-              this, false, z_offset_for_contents_ptr,
-              RuntimeEnabledFeatures::
-                      HitTestContainerTransformStateForPreserve3dEnabled()
-                  ? container_transform_state
-                  : local_transform_state) &&
+          IsHitCandidateForDepthOrder(this, false, z_offset_for_contents_ptr,
+                                      container_transform_state) &&
           IsHitCandidateForStopNode(GetLayoutObject(), stop_node)) {
         if (result.GetHitTestRequest().ListBased())
           result.Append(temp_result);
@@ -1574,12 +1562,8 @@ PaintLayer* PaintLayer::HitTestLayer(
                                   recursion_data.location,
                                   HitTestPhase::kSelfBlockBackground,
                                   inside_fragment_background_rect) &&
-        IsHitCandidateForDepthOrder(
-            this, false, z_offset_for_contents_ptr,
-            RuntimeEnabledFeatures::
-                    HitTestContainerTransformStateForPreserve3dEnabled()
-                ? container_transform_state
-                : local_transform_state) &&
+        IsHitCandidateForDepthOrder(this, false, z_offset_for_contents_ptr,
+                                    container_transform_state) &&
         IsHitCandidateForStopNode(GetLayoutObject(), stop_node)) {
       if (result.GetHitTestRequest().ListBased())
         result.Append(temp_result);
@@ -1821,10 +1805,6 @@ bool PaintLayer::HitTestFragmentWithPhase(
 }
 
 bool PaintLayer::IsReplacedNormalFlowStackingContext() const {
-  if (!RuntimeEnabledFeatures::StackingContextIsNotStackedEnabled()) {
-    return GetLayoutObject().IsSVGForeignObject();
-  }
-
   return GetLayoutObject().IsReplacedNormalFlowStackingContext(
       GetLayoutObject().StyleRef());
 }
@@ -1992,12 +1972,7 @@ std::optional<gfx::SizeF> PaintLayer::FilterViewport() const {
 
 gfx::RectF PaintLayer::BackdropFilterReferenceBox() const {
   if (const auto* layout_inline = DynamicTo<LayoutInline>(GetLayoutObject())) {
-    if (RuntimeEnabledFeatures::
-            PaintOffsetTranslationForBackdropFilterWithInlineElementEnabled()) {
-      return gfx::RectF(layout_inline->PhysicalLinesBoundingBox());
-    }
-    return gfx::RectF(
-        gfx::SizeF(layout_inline->PhysicalLinesBoundingBox().size));
+    return gfx::RectF(layout_inline->PhysicalLinesBoundingBox());
   }
   return gfx::RectF(GetLayoutBox()->PhysicalBorderBoxRect());
 }

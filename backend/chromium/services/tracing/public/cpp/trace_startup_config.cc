@@ -60,8 +60,6 @@ TraceStartupConfig::TraceStartupConfig() {
       command_line->GetSwitchValueASCII(switches::kTraceStartupOwner);
   if (value == "devtools") {
     session_owner_ = SessionOwner::kDevToolsTracingHandler;
-  } else if (value == "system") {
-    session_owner_ = SessionOwner::kSystemTracing;
   }
 
   if (EnableFromCommandLine()) {
@@ -297,9 +295,7 @@ bool TraceStartupConfig::EnableFromPerfettoConfigFile() {
     DLOG(WARNING) << "Failed to parse perfetto config file.";
     return false;
   }
-  if (AdaptPerfettoConfigForChrome(&*config)) {
-    DLOG(WARNING) << "Failed to adapt perfetto config file.";
-  }
+  AdaptPerfettoConfigForChrome(&*config);
   perfetto_config_ = *config;
   is_enabled_ = true;
   return true;

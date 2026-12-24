@@ -14,7 +14,6 @@
 #include "components/content_settings/core/browser/permission_settings_registry.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "components/prefs/pref_service.h"
 #include "components/site_isolation/pref_names.h"
@@ -109,10 +108,6 @@ void RemoveEmbedderCookieData(
   host_content_settings_map->ClearSettingsForOneTypeWithPredicate(
       ContentSettingsType::CLIENT_HINTS, base::Time(), base::Time::Max(),
       website_settings_filter);
-
-  host_content_settings_map->ClearSettingsForOneTypeWithPredicate(
-      ContentSettingsType::REDUCED_ACCEPT_LANGUAGE, base::Time(),
-      base::Time::Max(), website_settings_filter);
 
   // Clear the safebrowsing cookies only if time period is for "all time".  It
   // doesn't make sense to apply the time period of deleting in the last X

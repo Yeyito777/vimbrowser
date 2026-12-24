@@ -57,7 +57,6 @@
 #include "net/quic/quic_chromium_connection_helper.h"
 #include "net/quic/quic_chromium_packet_writer.h"
 #include "net/quic/quic_crypto_client_stream_factory.h"
-#include "net/quic/quic_server_info.h"
 #include "net/quic/quic_session_pool.h"
 #include "net/socket/datagram_client_socket.h"
 #include "net/spdy/multiplexed_session_creation_initiator.h"
@@ -70,7 +69,6 @@
 #include "net/third_party/quiche/src/quiche/quic/core/quic_stream_priority.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_types.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_utils.h"
-#include "net/third_party/quiche/src/quiche/quic/platform/api/quic_flags.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/websockets/websocket_quic_spdy_stream.h"
 #include "third_party/boringssl/src/include/openssl/ssl.h"
@@ -81,13 +79,6 @@
 namespace net {
 
 namespace features {
-
-// This feature caused an issue that was fixed by https://crrev.com/c/7071963.
-// It's suffixed with V2 to ensure that code without the fix cannot enable
-// the feature.
-BASE_FEATURE(kQuicRegisterConnectionClosePayload,
-             "kQuicRegisterConnectionClosePayloadV2",
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace features
 
@@ -509,8 +500,6 @@ int QuicChromiumClientSession::Handle::RequestStream(
     return ERR_CONNECTION_CLOSED;
   }
 
-  requires_confirmation |= session_->gquic_zero_rtt_disabled();
-
   // std::make_unique does not work because the StreamRequest constructor
   // is private.
   stream_request_ = base::WrapUnique(
@@ -788,8 +777,7 @@ void QuicChromiumClientSession::PortMigrationValidationResultDelegate::
 void QuicChromiumClientSession::PortMigrationValidationResultDelegate::
     OnPathValidationFailure(
         std::unique_ptr<quic::QuicPathValidationContext> context) {
-  session_->connection()->OnPathValidationFailureAtClient(
-      /*is_multi_port=*/false, *context);
+  session_->connection()->OnPathValidationFailureAtClient(*context);
   // Note that socket, packet writer, and packet reader in |context| will be
   // discarded.
   auto* chrome_context =
@@ -816,8 +804,7 @@ void QuicChromiumClientSession::ServerPreferredAddressValidationResultDelegate::
 void QuicChromiumClientSession::ServerPreferredAddressValidationResultDelegate::
     OnPathValidationFailure(
         std::unique_ptr<quic::QuicPathValidationContext> context) {
-  session_->connection()->OnPathValidationFailureAtClient(
-      /*is_multi_port=*/false, *context);
+  session_->connection()->OnPathValidationFailureAtClient(*context);
   // Note that socket, packet writer, and packet reader in |context| will be
   // discarded.
   auto* chrome_context =
@@ -876,11 +863,8 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     const quic::QuicClock* clock,
     TransportSecurityState* transport_security_state,
     SSLConfigService* ssl_config_service,
-    std::unique_ptr<QuicServerInfo> server_info,
     QuicSessionAliasKey session_alias_key,
     bool require_confirmation,
-    quic::QuicTime::Delta retransmittable_on_wire_timeout,
-    int multi_port_probing_interval,
     int yield_after_packets,
     quic::QuicTime::Delta yield_after_duration,
     int cert_verify_flags,
@@ -893,8 +877,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     base::SequencedTaskRunner* task_runner,
     std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
     const ConnectionEndpointMetadata& metadata,
-    bool enable_origin_frame,
-    bool allow_server_preferred_address,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     const NetLogWithSource& net_log)
     : quic::QuicSpdyClientSessionBase(connection,
@@ -912,8 +894,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
       session_pool_(session_pool),
       transport_security_state_(transport_security_state),
       ssl_config_service_(ssl_config_service),
-      server_info_(std::move(server_info)),
-      enable_origin_frame_(enable_origin_frame),
       task_runner_(task_runner),
       net_log_(NetLogWithSource::Make(net_log.net_log(),
                                       NetLogSourceType::QUIC_SESSION)),
@@ -926,7 +906,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
       path_validation_writer_delegate_(this, task_runner_),
       ech_config_list_(metadata.ech_config_list),
       trust_anchor_ids_(metadata.trust_anchor_ids),
-      allow_server_preferred_address_(allow_server_preferred_address),
       session_creation_initiator_(session_creation_initiator) {
   auto* socket_raw = socket.get();
   packet_readers_.push_back(std::make_unique<QuicChromiumPacketReader>(
@@ -956,16 +935,8 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     connection->SetMaxPacketLength(connection->max_packet_length() -
                                    kAdditionalOverheadForIPv6);
   }
-  if (multi_port_probing_interval > 0) {
-    connection->SetMultiPortProbingInterval(
-        quic::QuicTime::Delta::FromSeconds(multi_port_probing_interval));
-  }
   connect_timing_.domain_lookup_start = dns_resolution_start_time;
   connect_timing_.domain_lookup_end = dns_resolution_end_time;
-  if (!retransmittable_on_wire_timeout.IsZero()) {
-    connection->set_initial_retransmittable_on_wire_timeout(
-        retransmittable_on_wire_timeout);
-  }
 }
 
 QuicChromiumClientSession::~QuicChromiumClientSession() {
@@ -1018,9 +989,6 @@ QuicChromiumClientSession::~QuicChromiumClientSession() {
   base::UmaHistogramSparse("Net.QuicSession.ClientSideMtu", stats.egress_mtu);
   base::UmaHistogramSparse("Net.QuicSession.ServerSideMtu", stats.ingress_mtu);
 
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicSession.MtuProbesSent",
-                          connection()->mtu_probe_count());
-
   if (stats.packets_sent >= 100) {
     // Used to monitor for regressions that effect large uploads.
     UMA_HISTOGRAM_COUNTS_1000(
@@ -1051,21 +1019,6 @@ QuicChromiumClientSession::~QuicChromiumClientSession() {
 void QuicChromiumClientSession::Initialize() {
   set_max_inbound_header_list_size(kQuicMaxHeaderListSize);
   quic::QuicSpdyClientSessionBase::Initialize();
-}
-
-size_t QuicChromiumClientSession::WriteHeadersOnHeadersStream(
-    quic::QuicStreamId id,
-    quiche::HttpHeaderBlock headers,
-    bool fin,
-    const spdy::SpdyStreamPrecedence& precedence,
-    quiche::QuicheReferenceCountedPointer<quic::QuicAckListenerInterface>
-        ack_listener) {
-  const int weight =
-      spdy::Spdy3PriorityToHttp2Weight(precedence.spdy3_priority());
-  return WriteHeadersOnHeadersStreamImpl(id, std::move(headers), fin,
-                                         /* parent_stream_id = */ 0, weight,
-                                         /* exclusive = */ false,
-                                         std::move(ack_listener));
 }
 
 void QuicChromiumClientSession::OnHttp3GoAway(uint64_t id) {
@@ -1104,9 +1057,6 @@ void QuicChromiumClientSession::OnAcceptChFrameReceivedViaAlps(
 }
 
 void QuicChromiumClientSession::OnOriginFrame(const quic::OriginFrame& frame) {
-  if (!enable_origin_frame_) {
-    return;
-  }
   // The max size of an origin in ASCII serializaion can be 64kB. Choose a
   // relatively small limit on total number of received origins.
   static constexpr uint32_t kMaxOriginCount = 20;
@@ -1293,7 +1243,6 @@ bool QuicChromiumClientSession::GetSSLInfo(SSLInfo* ssl_info) const {
   ssl_info->signed_certificate_timestamps = cert_verify_result_->scts;
   ssl_info->ct_policy_compliance = cert_verify_result_->policy_compliance;
 
-  DCHECK(connection()->version().IsIetfQuic());
   const auto& crypto_params = crypto_stream_->crypto_negotiated_params();
   uint16_t cipher_suite = crypto_params.cipher_suite;
   int ssl_connection_status = 0;
@@ -1344,10 +1293,6 @@ int QuicChromiumClientSession::CryptoConnect(CompletionOnceCallback callback) {
 
   callback_ = std::move(callback);
   return ERR_IO_PENDING;
-}
-
-int QuicChromiumClientSession::GetNumSentClientHellos() const {
-  return crypto_stream_->num_sent_client_hellos();
 }
 
 bool QuicChromiumClientSession::CanPool(
@@ -1535,9 +1480,6 @@ quic::QuicSSLConfig QuicChromiumClientSession::GetSSLConfig() const {
 
 void QuicChromiumClientSession::OnConfigNegotiated() {
   connection_migration_disabled_ = config()->DisableConnectionMigration();
-  if (config()->HasReceivedConnectionOptions()) {
-    received_connection_options_ = config()->ReceivedConnectionOptions();
-  }
   QuicSession::OnConfigNegotiated();
 }
 
@@ -1574,40 +1516,6 @@ void QuicChromiumClientSession::OnTlsHandshakeComplete() {
   OnCryptoHandshakeComplete();
   LogZeroRttStats();
   quic::QuicSpdySession::OnTlsHandshakeComplete();
-}
-
-void QuicChromiumClientSession::RegisterQuicConnectionClosePayload() {
-  if (!base::FeatureList::IsEnabled(
-          features::kQuicRegisterConnectionClosePayload)) {
-    return;
-  }
-  // Cannot serialize ConnectionClosePacket before handshake is confirmed.
-  if (!connection()->IsHandshakeConfirmed()) {
-    return;
-  }
-  std::unique_ptr<quic::SerializedPacket> connection_close_packet =
-      connection()->SerializeLargePacketNumberConnectionClosePacket(
-          quic::QUIC_CLIENT_LOST_NETWORK_ACCESS,
-          "App loses network access on Android");
-  auto payload = UNSAFE_TODO(
-      base::span<uint8_t>((uint8_t*)connection_close_packet->encrypted_buffer,
-                          connection_close_packet->encrypted_length));
-  static_cast<QuicChromiumPacketWriter*>(connection()->writer())
-      ->RegisterQuicConnectionClosePayload(payload);
-}
-
-void QuicChromiumClientSession::UnregisterQuicConnectionClosePayload() {
-  if (!base::FeatureList::IsEnabled(
-          features::kQuicRegisterConnectionClosePayload)) {
-    return;
-  }
-  static_cast<QuicChromiumPacketWriter*>(connection()->writer())
-      ->UnregisterQuicConnectionClosePayload();
-}
-
-void QuicChromiumClientSession::OnTlsHandshakeConfirmed() {
-  RegisterQuicConnectionClosePayload();
-  quic::QuicSpdySession::OnTlsHandshakeConfirmed();
 }
 
 void QuicChromiumClientSession::OnNewEncryptionKeyAvailable(
@@ -1677,31 +1585,6 @@ void QuicChromiumClientSession::LogZeroRttStats() {
   });
 }
 
-void QuicChromiumClientSession::OnCryptoHandshakeMessageSent(
-    const quic::CryptoHandshakeMessage& message) {
-  logger_->OnCryptoHandshakeMessageSent(message);
-}
-
-void QuicChromiumClientSession::OnCryptoHandshakeMessageReceived(
-    const quic::CryptoHandshakeMessage& message) {
-  logger_->OnCryptoHandshakeMessageReceived(message);
-  if (message.tag() == quic::kREJ) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Net.QuicSession.RejectLength",
-                                message.GetSerialized().length(), 1000, 10000,
-                                50);
-    std::string_view proof;
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.RejectHasProof",
-                          message.GetStringPiece(quic::kPROF, &proof));
-  }
-}
-
-void QuicChromiumClientSession::OnGoAway(const quic::QuicGoAwayFrame& frame) {
-  quic::QuicSession::OnGoAway(frame);
-  NotifyFactoryOfSessionGoingAway();
-  port_migration_detected_ =
-      frame.error_code == quic::QUIC_ERROR_MIGRATING_PORT;
-}
-
 void QuicChromiumClientSession::OnConnectionClosed(
     const quic::QuicConnectionCloseFrame& frame,
     quic::ConnectionCloseSource source) {
@@ -1715,42 +1598,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
     UMA_HISTOGRAM_COUNTS_1000(
         "Net.QuicSession.NumForwardProgressMadeAfterPathDegrading",
         connection()->GetStats().num_forward_progress_after_path_degrading);
-  }
-  if (const quic::QuicConnection::MultiPortStats* multi_port_stats =
-          connection()->multi_port_stats()) {
-    UMA_HISTOGRAM_COUNTS_1000("Net.QuicMultiPort.NumProbeAttempts",
-                              multi_port_stats->num_client_probing_attempts);
-    UMA_HISTOGRAM_COUNTS_1000("Net.QuicMultiPort.NumSuccessfulProbes",
-                              multi_port_stats->num_successful_probes);
-    UMA_HISTOGRAM_COUNTS_1000(
-        "Net.QuicMultiPort.NumMultiPortFailureWhenPathNotDegrading",
-        multi_port_stats
-            ->num_multi_port_probe_failures_when_path_not_degrading);
-    size_t total_multi_port_probe_failures =
-        multi_port_stats
-            ->num_multi_port_probe_failures_when_path_not_degrading +
-        multi_port_stats->num_multi_port_probe_failures_when_path_degrading;
-    uint64_t srtt_ms =
-        multi_port_stats->rtt_stats.smoothed_rtt().ToMilliseconds();
-    if (connection()->GetStats().num_path_degrading > 0 &&
-        total_multi_port_probe_failures > 0 && srtt_ms > 0) {
-      base::UmaHistogramSparse(
-          "Net.QuicMultiPort.AltPortRttWhenPathDegradingVsGeneral",
-          static_cast<int>(
-              multi_port_stats->rtt_stats_when_default_path_degrading
-                  .smoothed_rtt()
-                  .ToMilliseconds() *
-              100 / srtt_ms));
-      UMA_HISTOGRAM_COUNTS_1000(
-          "Net.QuicMultiPort.NumMultiPortFailureWhenPathDegrading",
-          multi_port_stats->num_multi_port_probe_failures_when_path_degrading);
-      base::UmaHistogramPercentage(
-          "Net.QuicMultiPort.AltPortFailureWhenPathDegradingVsGeneral",
-          static_cast<int>(
-              multi_port_stats
-                  ->num_multi_port_probe_failures_when_path_degrading *
-              100 / total_multi_port_probe_failures));
-    }
   }
 
   RecordConnectionCloseErrorCode(frame, source, session_key_.host(),
@@ -1822,7 +1669,7 @@ void QuicChromiumClientSession::OnConnectionClosed(
           connection()
               ->sent_packet_manager()
               .unacked_packets()
-              .GetLastInFlightPacketSentTime();
+              .GetLastInFlightPacketSentTime(quic::APPLICATION_DATA);
       const quic::QuicTime handshake_completion_time =
           connection()->GetStats().handshake_completion_time;
       if (last_in_flight_packet_sent_time.IsInitialized() &&
@@ -1906,16 +1753,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
   }
 
   if (OneRttKeysAvailable()) {
-    // QUIC connections should not timeout while there are open streams,
-    // since PING frames are sent to prevent timeouts. If, however, the
-    // connection timed out with open streams then QUIC traffic has become
-    // blackholed. Alternatively, if too many retransmission timeouts occur
-    // then QUIC traffic has become blackholed.
-    if (session_pool_ && (error == quic::QUIC_TOO_MANY_RTOS ||
-                          (error == quic::QUIC_NETWORK_IDLE_TIMEOUT &&
-                           GetNumActiveStreams() > 0))) {
-      session_pool_->OnBlackholeAfterHandshakeConfirmed(this);
-    }
     UMA_HISTOGRAM_COUNTS_100(
         "Net.QuicSession.CryptoRetransmitCount.HandshakeConfirmed",
         connection()->GetStats().crypto_retransmit_count);
@@ -1937,7 +1774,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
         session_creation_initiator_);
 
     // KeyUpdates are used in TLS, but we no longer support pre-TLS QUIC.
-    DCHECK(connection()->version().IsIetfQuic());
     base::UmaHistogramCounts100("Net.QuicSession.KeyUpdate.PerConnection2",
                                 connection()->GetStats().key_update_count);
     base::UmaHistogramCounts100(
@@ -2000,7 +1836,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
     std::move(callback_).Run(ERR_QUIC_PROTOCOL_ERROR);
   }
 
-  UnregisterQuicConnectionClosePayload();
 
   bool socket_found_in_writer = false;
   for (auto& packet_reader : packet_readers_) {
@@ -2200,17 +2035,11 @@ void QuicChromiumClientSession::OnPathDegrading() {
     return;
   }
 
-  if (!session_pool_ || connection()->multi_port_stats()) {
+  if (!session_pool_) {
     return;
   }
 
   MaybeMigrateToDifferentPortOnPathDegrading();
-}
-
-void QuicChromiumClientSession::SendRetireConnectionId(
-    uint64_t sequence_number) {
-  RegisterQuicConnectionClosePayload();
-  quic::QuicSpdySession::SendRetireConnectionId(sequence_number);
 }
 
 void QuicChromiumClientSession::OnKeyUpdate(quic::KeyUpdateReason reason) {
@@ -2221,26 +2050,6 @@ void QuicChromiumClientSession::OnKeyUpdate(quic::KeyUpdateReason reason) {
   base::UmaHistogramEnumeration("Net.QuicSession.KeyUpdate.Reason", reason);
 
   last_key_update_reason_ = reason;
-}
-
-void QuicChromiumClientSession::OnProofValid(
-    const quic::QuicCryptoClientConfig::CachedState& cached) {
-  DCHECK(cached.proof_valid());
-
-  if (!server_info_) {
-    return;
-  }
-
-  QuicServerInfo::State* state = server_info_->mutable_state();
-
-  state->server_config = cached.server_config();
-  state->source_address_token = cached.source_address_token();
-  state->cert_sct = cached.cert_sct();
-  state->chlo_hash = cached.chlo_hash();
-  state->server_config_sig = cached.signature();
-  state->certs = cached.certs();
-
-  server_info_->Persist();
 }
 
 static std::vector<std::vector<uint8_t>> ServerTrustAnchorIDs(SSL* ssl) {
@@ -2531,84 +2340,6 @@ void QuicChromiumClientSession::MaybeMigrateToDifferentPortOnPathDegrading() {
   net_log_.EndEvent(NetLogEventType::QUIC_PORT_MIGRATION_TRIGGERED);
 }
 
-void QuicChromiumClientSession::CreateContextForMultiPortPath(
-    std::unique_ptr<quic::MultiPortPathContextObserver> context_observer) {
-  // Create and configure the probing socket.
-  std::unique_ptr<DatagramClientSocket> probing_socket =
-      session_pool_->CreateSocket(net_log_.net_log(), net_log_.source());
-  if (base::FeatureList::IsEnabled(net::features::kAsyncMultiPortPath)) {
-    DatagramClientSocket* probing_socket_ptr = probing_socket.get();
-    CompletionOnceCallback configure_callback = base::BindOnce(
-        &QuicChromiumClientSession::FinishCreateContextForMultiPortPath,
-        weak_factory_.GetWeakPtr(), std::move(context_observer),
-        std::move(probing_socket));
-    session_pool_->ConnectAndConfigureSocket(
-        std::move(configure_callback), probing_socket_ptr,
-        ToIPEndPoint(peer_address()), session_key_.socket_tag());
-    return;
-  }
-
-  if (session_pool_->ConfigureSocket(
-          probing_socket.get(), ToIPEndPoint(peer_address()),
-          session_key_.socket_tag()) != OK) {
-    return;
-  }
-
-  FinishCreateContextForMultiPortPath(std::move(context_observer),
-                                      std::move(probing_socket), OK);
-}
-
-void QuicChromiumClientSession::FinishCreateContextForMultiPortPath(
-    std::unique_ptr<quic::MultiPortPathContextObserver> context_observer,
-    std::unique_ptr<DatagramClientSocket> probing_socket,
-    int rv) {
-  if (rv != OK) {
-    context_observer->OnMultiPortPathContextAvailable(nullptr);
-    return;
-  }
-  // Create new packet writer and reader on the probing socket.
-  auto probing_writer = std::make_unique<QuicChromiumPacketWriter>(
-      probing_socket.get(), task_runner_);
-  auto probing_reader = std::make_unique<QuicChromiumPacketReader>(
-      std::move(probing_socket), clock_, this, yield_after_packets_,
-      yield_after_duration_, net_log_);
-
-  probing_reader->StartReading();
-  path_validation_writer_delegate_.set_peer_address(peer_address());
-  probing_writer->set_delegate(&path_validation_writer_delegate_);
-  IPEndPoint local_address;
-  probing_reader->socket()->GetLocalAddress(&local_address);
-  context_observer->OnMultiPortPathContextAvailable(
-      std::make_unique<QuicChromiumPathValidationContext>(
-          ToQuicSocketAddress(local_address), peer_address(),
-          std::move(probing_writer), std::move(probing_reader)));
-}
-
-void QuicChromiumClientSession::MigrateToMultiPortPath(
-    std::unique_ptr<quic::QuicPathValidationContext> context) {
-  DCHECK_NE(nullptr, context);
-  auto* chrome_context =
-      static_cast<QuicChromiumPathValidationContext*>(context.get());
-  std::unique_ptr<QuicChromiumPacketWriter> owned_writer =
-      chrome_context->ReleaseWriter();
-  // Remove |this| as the old packet writer's delegate. Write error on old
-  // writers will be ignored.
-  // Set |this| to listen on socket write events on the packet writer
-  // that was used for probing.
-  static_cast<QuicChromiumPacketWriter*>(connection()->writer())
-      ->set_delegate(nullptr);
-  owned_writer->set_delegate(this);
-
-  if (!MigrateToSocket(
-          chrome_context->self_address(), chrome_context->peer_address(),
-          chrome_context->ReleaseReader(), std::move(owned_writer))) {
-    LogMigrateToSocketStatus(false);
-    return;
-  }
-  LogMigrateToSocketStatus(true);
-  num_migrations_++;
-}
-
 void QuicChromiumClientSession::StartProbing(
     const quic::QuicSocketAddress& peer_address) {
   // Check if probing manager is probing the same path.
@@ -2754,13 +2485,6 @@ base::DictValue QuicChromiumClientSession::GetInfoAsValue(
   dict.Set("aliases", std::move(alias_list));
 
   return dict;
-}
-
-bool QuicChromiumClientSession::gquic_zero_rtt_disabled() const {
-  if (!session_pool_) {
-    return false;
-  }
-  return session_pool_->gquic_zero_rtt_disabled();
 }
 
 std::unique_ptr<QuicChromiumClientSession::Handle>
@@ -2934,14 +2658,8 @@ bool QuicChromiumClientSession::MigrateToSocket(
   DVLOG(1) << "Force blocking the packet writer";
   writer_moved->set_force_write_blocked(true);
 
-  // UnregisterQuicConnectionClosePayload must be called before MigratePath, and
-  // RegisterQuicConnectionClosePayload must be called after. MigratePath
-  // replaces the packet writer, and these unregister/register methods operate
-  // on the current writer.
-  UnregisterQuicConnectionClosePayload();
   int rv = MigratePath(self_address, peer_address, writer_moved.release(),
                        /*owns_writer=*/true);
-  RegisterQuicConnectionClosePayload();
   if (!rv) {
     LogMigrationFailure(connection_id(), "No unused server connection ID");
     DVLOG(1) << "MigratePath fails as there is no CID available";
@@ -2980,9 +2698,6 @@ void QuicChromiumClientSession::OnServerPreferredAddressAvailable(
           connection_id(),
           "Ignored server preferred address received via proxied connection");
     });
-    return;
-  }
-  if (!allow_server_preferred_address_) {
     return;
   }
 

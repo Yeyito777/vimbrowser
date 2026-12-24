@@ -32,7 +32,6 @@ mojom("mojom") {
     "media_player.mojom",
     "media_service.mojom",
     "output_protection.mojom",
-    "provision_fetcher.mojom",
     "video_decode_perf_history.mojom",
     "video_decode_stats_recorder.mojom",
     "video_decoder.mojom",
@@ -54,7 +53,6 @@ mojom("mojom") {
     ":encryption_pattern",
     ":media_log",
     ":media_types",
-    ":video_encode",
     "//gpu/ipc/common:interfaces",
     "//mojo/public/mojom/base",
     "//sandbox/policy/mojom",
@@ -75,7 +73,10 @@ mojom("mojom") {
   if (is_mac) {
     # TODO(xhwang): Ideally media should not worry about sandbox. Find a way to
     # remove this dependency.
-    public_deps += [ "//sandbox/mac/mojom" ]
+    public_deps += [
+      ":video_encode",
+      "//sandbox/mac/mojom",
+    ]
   }
 
   enabled_features = []
@@ -247,10 +248,6 @@ mojom("mojom") {
           mojom = "media.mojom.HdcpVersion"
           cpp = "::media::HdcpVersion"
         },
-        {
-          mojom = "media.mojom.OverlayInfo"
-          cpp = "::media::OverlayInfo"
-        },
       ]
       traits_headers = [ "//media/base/ipc/media_param_traits_macros.h" ]
       traits_public_deps = [ "//media/base/ipc" ]
@@ -261,24 +258,9 @@ mojom("mojom") {
           mojom = "media.mojom.CdmCapability"
           cpp = "::media::CdmCapability"
         },
-        {
-          mojom = "media.mojom.CdmCapabilityQueryStatus"
-          cpp = "::media::CdmCapabilityQueryStatus"
-        },
       ]
       traits_headers = [ "cdm_capability_mojom_traits.h" ]
       traits_sources = [ "cdm_capability_mojom_traits.cc" ]
-      traits_public_deps = [ "//media" ]
-    },
-    {
-      types = [
-        {
-          mojom = "media.mojom.KeySystemCapability"
-          cpp = "::media::KeySystemCapability"
-        },
-      ]
-      traits_headers = [ "key_system_capability_mojom_traits.h" ]
-      traits_sources = [ "key_system_capability_mojom_traits.cc" ]
       traits_public_deps = [ "//media" ]
     },
   ]
@@ -344,10 +326,6 @@ mojom("media_types") {
         {
           mojom = "media.mojom.FullscreenVideoStatus"
           cpp = "::blink::WebFullscreenVideoStatus"
-        },
-        {
-          mojom = "media.mojom.MediaContainerName"
-          cpp = "::media::container_names::MediaContainerName"
         },
         {
           mojom = "media.mojom.MediaContentType"
@@ -633,98 +611,101 @@ mojom("media_log") {
   public_deps = [ ":media_types" ]
 }
 
-mojom("video_encode") {
-  sources = [
-    "video_encode_accelerator.mojom",
-    "video_encoder_info.mojom",
-  ]
+# vimbrowser: only macOS has an accelerated video encoder.
+if (is_mac) {
+  mojom("video_encode") {
+    sources = [
+      "video_encode_accelerator.mojom",
+      "video_encoder_info.mojom",
+    ]
 
-  public_deps = [
-    ":media_log",
-    ":media_types",
-    "//mojo/public/mojom/base",
-    "//ui/gfx/geometry/mojom",
-    "//ui/gfx/mojom",
-    "//ui/gfx/mojom:hdr_metadata",
-  ]
+    public_deps = [
+      ":media_log",
+      ":media_types",
+      "//mojo/public/mojom/base",
+      "//ui/gfx/geometry/mojom",
+      "//ui/gfx/mojom",
+      "//ui/gfx/mojom:hdr_metadata",
+    ]
 
-  cpp_typemaps = [
-    {
-      types = [
-        {
-          mojom = "media.mojom.VideoEncoderInfo"
-          cpp = "::media::VideoEncoderInfo"
-        },
-      ]
-      traits_headers = [ "video_encoder_info_mojom_traits.h" ]
-      traits_sources = [ "video_encoder_info_mojom_traits.cc" ]
-      traits_public_deps = [
-        "//base",
-        "//media",
-        "//media/base/ipc",
-        "//ui/gfx/geometry/mojom:mojom_traits",
-      ]
-    },
-    {
-      types = [
-        {
-          mojom = "media.mojom.BitstreamBufferMetadata"
-          cpp = "::media::BitstreamBufferMetadata"
-        },
-        {
-          mojom = "media.mojom.VideoBitrateAllocation"
-          cpp = "::media::VideoBitrateAllocation"
-        },
-        {
-          mojom = "media.mojom.VideoEncodeOptions"
-          cpp = "::media::VideoEncoder::EncodeOptions"
-        },
-        {
-          mojom = "media.mojom.VideoEncodeAcceleratorConfig"
-          cpp = "::media::VideoEncodeAccelerator::Config"
-        },
-        {
-          mojom = "media.mojom.SpatialLayer"
-          cpp = "::media::VideoEncodeAccelerator::Config::SpatialLayer"
-        },
-        {
-          mojom = "media.mojom.VariableBitrate"
-          cpp = "::media::Bitrate"
-        },
-        {
-          mojom = "media.mojom.ConstantBitrate"
-          cpp = "::media::Bitrate"
-        },
-        {
-          mojom = "media.mojom.Bitrate"
-          cpp = "::media::Bitrate"
-        },
-        {
-          mojom = "media.mojom.VideoEncodeAcceleratorSupportedProfile"
-          cpp = "::media::VideoEncodeAccelerator::SupportedProfile"
-        },
-        {
-          mojom = "media.mojom.Vp8Metadata"
-          cpp = "::media::Vp8Metadata"
-        },
-        {
-          mojom = "media.mojom.Vp9Metadata"
-          cpp = "::media::Vp9Metadata"
-        },
-      ]
-      traits_headers = [ "video_encode_accelerator_mojom_traits.h" ]
-      traits_sources = [ "video_encode_accelerator_mojom_traits.cc" ]
-      traits_public_deps = [
-        "//base",
-        "//media",
-        "//media/base/ipc",
-        "//ui/gfx/geometry/mojom:mojom_traits",
-      ]
-    },
-  ]
-  export_class_attribute_blink = "BLINK_PLATFORM_EXPORT"
-  export_define_blink = "BLINK_PLATFORM_IMPLEMENTATION=1"
-  export_header_blink = "third_party/blink/public/platform/web_common.h"
+    cpp_typemaps = [
+      {
+        types = [
+          {
+            mojom = "media.mojom.VideoEncoderInfo"
+            cpp = "::media::VideoEncoderInfo"
+          },
+        ]
+        traits_headers = [ "video_encoder_info_mojom_traits.h" ]
+        traits_sources = [ "video_encoder_info_mojom_traits.cc" ]
+        traits_public_deps = [
+          "//base",
+          "//media",
+          "//media/base/ipc",
+          "//ui/gfx/geometry/mojom:mojom_traits",
+        ]
+      },
+      {
+        types = [
+          {
+            mojom = "media.mojom.BitstreamBufferMetadata"
+            cpp = "::media::BitstreamBufferMetadata"
+          },
+          {
+            mojom = "media.mojom.VideoBitrateAllocation"
+            cpp = "::media::VideoBitrateAllocation"
+          },
+          {
+            mojom = "media.mojom.VideoEncodeOptions"
+            cpp = "::media::VideoEncoder::EncodeOptions"
+          },
+          {
+            mojom = "media.mojom.VideoEncodeAcceleratorConfig"
+            cpp = "::media::VideoEncodeAccelerator::Config"
+          },
+          {
+            mojom = "media.mojom.SpatialLayer"
+            cpp = "::media::VideoEncodeAccelerator::Config::SpatialLayer"
+          },
+          {
+            mojom = "media.mojom.VariableBitrate"
+            cpp = "::media::Bitrate"
+          },
+          {
+            mojom = "media.mojom.ConstantBitrate"
+            cpp = "::media::Bitrate"
+          },
+          {
+            mojom = "media.mojom.Bitrate"
+            cpp = "::media::Bitrate"
+          },
+          {
+            mojom = "media.mojom.VideoEncodeAcceleratorSupportedProfile"
+            cpp = "::media::VideoEncodeAccelerator::SupportedProfile"
+          },
+          {
+            mojom = "media.mojom.Vp8Metadata"
+            cpp = "::media::Vp8Metadata"
+          },
+          {
+            mojom = "media.mojom.Vp9Metadata"
+            cpp = "::media::Vp9Metadata"
+          },
+        ]
+        traits_headers = [ "video_encode_accelerator_mojom_traits.h" ]
+        traits_sources = [ "video_encode_accelerator_mojom_traits.cc" ]
+        traits_public_deps = [
+          "//base",
+          "//media",
+          "//media/base/ipc",
+          "//ui/gfx/geometry/mojom:mojom_traits",
+        ]
+      },
+    ]
+    export_class_attribute_blink = "BLINK_PLATFORM_EXPORT"
+    export_define_blink = "BLINK_PLATFORM_IMPLEMENTATION=1"
+    export_header_blink = "third_party/blink/public/platform/web_common.h"
+  }
 }
 
 source_set("shared_mojom_traits") {

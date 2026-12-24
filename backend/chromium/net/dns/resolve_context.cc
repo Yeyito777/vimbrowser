@@ -44,8 +44,8 @@ namespace {
 const base::TimeDelta kMinFallbackPeriod = base::Milliseconds(10);
 
 // Default maximum fallback period between queries, even with exponential
-// backoff. (Can be overridden by field trial.)
-const base::TimeDelta kDefaultMaxFallbackPeriod = base::Seconds(5);
+// backoff.
+const base::TimeDelta kMaxFallbackPeriod = base::Seconds(5);
 
 // Maximum RTT that will fit in the RTT histograms.
 const base::TimeDelta kRttMax = base::Seconds(30);
@@ -55,20 +55,6 @@ const size_t kRttBucketCount = 350;
 const int kRttPercentile = 99;
 // Number of samples to seed the histogram with.
 const base::HistogramBase::Count32 kNumSeeds = 2;
-
-base::TimeDelta GetDefaultFallbackPeriod(const DnsConfig& config) {
-  NetworkChangeNotifier::ConnectionType type =
-      NetworkChangeNotifier::GetConnectionType();
-  return GetTimeDeltaForConnectionTypeFromFieldTrialOrDefault(
-      "AsyncDnsInitialTimeoutMsByConnectionType", config.fallback_period, type);
-}
-
-base::TimeDelta GetMaxFallbackPeriod() {
-  NetworkChangeNotifier::ConnectionType type =
-      NetworkChangeNotifier::GetConnectionType();
-  return GetTimeDeltaForConnectionTypeFromFieldTrialOrDefault(
-      "AsyncDnsMaxTimeoutMsByConnectionType", kDefaultMaxFallbackPeriod, type);
-}
 
 class RttBuckets : public base::BucketRanges {
  public:
@@ -125,9 +111,7 @@ ResolveContext::ResolveContext(URLRequestContext* url_request_context,
                                bool enable_caching)
     : url_request_context_(url_request_context),
       host_cache_(CreateHostCache(enable_caching)),
-      isolation_info_(IsolationInfo::CreateTransient(/*nonce=*/std::nullopt)) {
-  max_fallback_period_ = GetMaxFallbackPeriod();
-}
+      isolation_info_(IsolationInfo::CreateTransient(/*nonce=*/std::nullopt)) {}
 
 ResolveContext::~ResolveContext() = default;
 
@@ -296,9 +280,9 @@ base::TimeDelta ResolveContext::NextClassicFallbackPeriod(
     size_t classic_server_index,
     int attempt,
     const DnsSession* session) {
-  if (!IsCurrentSession(session))
-    return std::min(GetDefaultFallbackPeriod(session->config()),
-                    max_fallback_period_);
+  if (!IsCurrentSession(session)) {
+    return std::min(session->config().fallback_period, kMaxFallbackPeriod);
+  }
 
   return NextFallbackPeriodHelper(
       GetServerStats(classic_server_index, false /* is _doh_server */),
@@ -308,9 +292,9 @@ base::TimeDelta ResolveContext::NextClassicFallbackPeriod(
 base::TimeDelta ResolveContext::NextDohFallbackPeriod(
     size_t doh_server_index,
     const DnsSession* session) {
-  if (!IsCurrentSession(session))
-    return std::min(GetDefaultFallbackPeriod(session->config()),
-                    max_fallback_period_);
+  if (!IsCurrentSession(session)) {
+    return std::min(session->config().fallback_period, kMaxFallbackPeriod);
+  }
 
   return NextFallbackPeriodHelper(
       GetServerStats(doh_server_index, true /* is _doh_server */),
@@ -320,7 +304,7 @@ base::TimeDelta ResolveContext::NextDohFallbackPeriod(
 base::TimeDelta ResolveContext::ClassicTransactionTimeout(
     const DnsSession* session) {
   if (!IsCurrentSession(session))
-    return features::kDnsMinTransactionTimeout.Get();
+    return base::Seconds(12);
 
   // Should not need to call if there are no classic servers configured.
   DCHECK(!classic_server_stats_.empty());
@@ -338,7 +322,7 @@ base::TimeDelta ResolveContext::SecureTransactionTimeout(
   DCHECK_EQ(secure_dns_mode, SecureDnsMode::kSecure);
 
   if (!IsCurrentSession(session))
-    return features::kDnsMinTransactionTimeout.Get();
+    return base::Seconds(12);
 
   // Should not need to call if there are no DoH servers configured.
   DCHECK(!doh_server_stats_.empty());
@@ -380,7 +364,6 @@ void ResolveContext::InvalidateCachesAndPerSessionData(
   classic_server_stats_.clear();
   doh_server_stats_.clear();
   initial_fallback_period_ = base::TimeDelta();
-  max_fallback_period_ = GetMaxFallbackPeriod();
 
   if (!new_session) {
     NotifyDohStatusObserversOfSessionChanged();
@@ -389,8 +372,7 @@ void ResolveContext::InvalidateCachesAndPerSessionData(
 
   current_session_ = new_session->GetWeakPtr();
 
-  initial_fallback_period_ =
-      GetDefaultFallbackPeriod(current_session_->config());
+  initial_fallback_period_ = current_session_->config().fallback_period;
 
   for (size_t i = 0; i < new_session->config().nameservers.size(); ++i) {
     classic_server_stats_.emplace_back(
@@ -484,7 +466,7 @@ base::TimeDelta ResolveContext::NextFallbackPeriodHelper(
     int num_backoffs) {
   // Respect initial fallback period (from config or field trial) if it exceeds
   // max.
-  if (initial_fallback_period_ > max_fallback_period_)
+  if (initial_fallback_period_ > kMaxFallbackPeriod)
     return initial_fallback_period_;
 
   static_assert(std::numeric_limits<base::HistogramBase::Count32>::is_signed,
@@ -506,15 +488,15 @@ base::TimeDelta ResolveContext::NextFallbackPeriodHelper(
 
   fallback_period = std::max(fallback_period, kMinFallbackPeriod);
 
-  return std::min(fallback_period * (1 << num_backoffs), max_fallback_period_);
+  return std::min(fallback_period * (1 << num_backoffs), kMaxFallbackPeriod);
 }
 
 template <typename Iterator>
 base::TimeDelta ResolveContext::TransactionTimeoutHelper(
     Iterator server_stats_begin,
     Iterator server_stats_end) {
-  DCHECK_GE(features::kDnsMinTransactionTimeout.Get(), base::TimeDelta());
-  DCHECK_GE(features::kDnsTransactionTimeoutMultiplier.Get(), 0.0);
+  DCHECK_GE(base::Seconds(12), base::TimeDelta());
+  DCHECK_GE(7.5, 0.0);
 
   // Expect at least one configured server.
   DCHECK(server_stats_begin != server_stats_end);
@@ -530,9 +512,9 @@ base::TimeDelta ResolveContext::TransactionTimeoutHelper(
   DCHECK_GE(shortest_fallback_period, base::TimeDelta());
   base::TimeDelta ratio_based_timeout =
       shortest_fallback_period *
-      features::kDnsTransactionTimeoutMultiplier.Get();
+      7.5;
 
-  return std::max(features::kDnsMinTransactionTimeout.Get(),
+  return std::max(base::Seconds(12),
                   ratio_based_timeout);
 }
 
@@ -660,15 +642,6 @@ void ResolveContext::EmitDohAutoupgradeSuccessMetrics() {
             "."),
         status);
   }
-}
-
-bool ResolveContext::IsDohFallbackProbeEnabled() const {
-  if (!current_session_) {
-    return false;
-  }
-  return current_session_->config().secure_dns_mode ==
-             SecureDnsMode::kAutomatic &&
-         current_session_->config().should_perform_doh_fallback_upgrade;
 }
 
 // static

@@ -16,29 +16,16 @@
 #include <vector>
 
 #include "base/check_op.h"
-#include "base/feature_list.h"
-#include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/byte_conversions.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/strings/string_split.h"
 #include "build/build_config.h"
 #include "net/dns/public/dns_protocol.h"
 #include "net/dns/public/doh_provider_entry.h"
 #include "net/dns/public/util.h"
 #include "net/third_party/uri_template/uri_template.h"
 
-#if BUILDFLAG(IS_POSIX)
 #include <net/if.h>
 #include <netinet/in.h>
-#if !BUILDFLAG(IS_ANDROID)
 #include <ifaddrs.h>
-#endif  // !BUILDFLAG(IS_ANDROID)
-#endif  // BUILDFLAG(IS_POSIX)
-
-#if BUILDFLAG(IS_ANDROID)
-#include "net/android/network_library.h"
-#endif
 
 namespace net {
 namespace {
@@ -51,13 +38,7 @@ DohProviderEntry::List GetDohProviderEntriesFromNameservers(
   for (const auto& server : dns_servers) {
     for (const net::DohProviderEntry* entry : providers) {
       // DoH servers should only be added once.
-      // Note: Check whether the provider is enabled *after* we've determined
-      // that the IP addresses match so that if we are doing experimentation via
-      // Finch, the experiment only includes possible users of the
-      // corresponding DoH provider (since the client will be included in the
-      // experiment if the provider feature flag is checked).
       if (entry->ip_addresses.contains(server.address()) &&
-          base::FeatureList::IsEnabled(entry->feature.get()) &&
           !std::ranges::contains(entries, entry)) {
         entries.push_back(entry);
       }
@@ -73,41 +54,6 @@ std::string GetURLFromTemplateWithoutParameters(const string& server_template) {
   std::unordered_map<string, string> parameters;
   uri_template::Expand(server_template, parameters, &url_string);
   return url_string;
-}
-
-namespace {
-
-bool GetTimeDeltaForConnectionTypeFromFieldTrial(
-    const char* field_trial,
-    NetworkChangeNotifier::ConnectionType type,
-    base::TimeDelta* out) {
-  std::string group = base::FieldTrialList::FindFullName(field_trial);
-  if (group.empty())
-    return false;
-  std::vector<std::string_view> group_parts = base::SplitStringPiece(
-      group, ":", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-  if (type < 0)
-    return false;
-  size_t type_size = static_cast<size_t>(type);
-  if (type_size >= group_parts.size())
-    return false;
-  int64_t ms;
-  if (!base::StringToInt64(group_parts[type_size], &ms))
-    return false;
-  *out = base::Milliseconds(ms);
-  return true;
-}
-
-}  // namespace
-
-base::TimeDelta GetTimeDeltaForConnectionTypeFromFieldTrialOrDefault(
-    const char* field_trial,
-    base::TimeDelta default_delta,
-    NetworkChangeNotifier::ConnectionType type) {
-  base::TimeDelta out;
-  if (!GetTimeDeltaForConnectionTypeFromFieldTrial(field_trial, type, &out))
-    out = default_delta;
-  return out;
 }
 
 std::array<uint8_t, 2> CreateNamePointer(uint16_t offset) {
@@ -147,27 +93,6 @@ DnsQueryType AddressFamilyToDnsQueryType(AddressFamily address_family) {
     default:
       NOTREACHED();
   }
-}
-
-std::vector<DnsOverHttpsServerConfig> GetDohUpgradeServersFromDotHostname(
-    const std::string& dot_server) {
-  std::vector<DnsOverHttpsServerConfig> doh_servers;
-
-  if (dot_server.empty())
-    return doh_servers;
-
-  for (const net::DohProviderEntry* entry : DohProviderEntry::GetList()) {
-    // Note: Check whether the provider is enabled *after* we've determined that
-    // the hostnames match so that if we are doing experimentation via Finch,
-    // the experiment only includes possible users of the corresponding DoH
-    // provider (since the client will be included in the experiment if the
-    // provider feature flag is checked).
-    if (entry->dns_over_tls_hostnames.contains(dot_server) &&
-        base::FeatureList::IsEnabled(entry->feature.get())) {
-      doh_servers.push_back(entry->doh_server_config);
-    }
-  }
-  return doh_servers;
 }
 
 std::vector<DnsOverHttpsServerConfig> GetDohUpgradeServersFromNameservers(

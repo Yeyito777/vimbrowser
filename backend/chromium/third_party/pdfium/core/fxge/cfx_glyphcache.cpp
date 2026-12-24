@@ -21,24 +21,6 @@
 #include "core/fxge/cfx_substfont.h"
 #include "core/fxge/fx_font.h"
 
-#if defined(PDF_USE_SKIA)
-#include "third_party/skia/include/core/SkFontMgr.h"         // nogncheck
-#include "third_party/skia/include/core/SkStream.h"          // nogncheck
-#include "third_party/skia/include/core/SkTypeface.h"        // nogncheck
-#include "third_party/skia/include/ports/SkFontMgr_empty.h"  // nogncheck
-
-#if defined(PDF_ENABLE_FONTATIONS)
-#include "third_party/skia/include/ports/SkFontMgr_Fontations.h"  // nogncheck
-#endif  // defined(PDF_ENABLE_FONTATIONS)
-
-#if BUILDFLAG(IS_WIN)
-#include "third_party/skia/include/ports/SkTypeface_win.h"  // nogncheck
-#elif BUILDFLAG(IS_APPLE)
-#include "third_party/skia/include/ports/SkFontMgr_mac_ct.h"  // nogncheck
-#endif  // BUILDFLAG(IS_WIN)
-
-#endif  // PDF_USE_SKIA
-
 #if BUILDFLAG(IS_APPLE)
 #include "core/fxge/cfx_textrenderoptions.h"
 #endif
@@ -178,8 +160,7 @@ const CFX_GlyphBitmap* CFX_GlyphCache::LoadGlyphBitmap(
   auto FaceGlyphsKey = ByteString(ByteStringView(keygen.span()));
 
 #if BUILDFLAG(IS_APPLE)
-  const bool bDoLookUp =
-      !text_options->native_text || CFX_DefaultRenderDevice::UseSkiaRenderer();
+  const bool bDoLookUp = !text_options->native_text;
 #else
   const bool bDoLookUp = true;
 #endif
@@ -189,8 +170,6 @@ const CFX_GlyphBitmap* CFX_GlyphCache::LoadGlyphBitmap(
   }
 
 #if BUILDFLAG(IS_APPLE)
-  DCHECK(!CFX_DefaultRenderDevice::UseSkiaRenderer());
-
   auto it = size_map_.find(FaceGlyphsKey);
   if (it != size_map_.end()) {
     SizeGlyphCache& size_glyph_cache = it->second;
@@ -221,79 +200,6 @@ int CFX_GlyphCache::GetGlyphWidth(const CFX_Font* font,
   width_map_[key] = font->GetGlyphWidthImpl(glyph_index, dest_width, weight);
   return width_map_[key];
 }
-
-#if defined(PDF_USE_SKIA)
-
-#if defined(PDF_USE_SKIA_CUSTOM_FONT_MANAGER)
-extern sk_sp<SkFontMgr> pdfium_skia_custom_font_manager();
-#endif  // defined(PDF_USE_SKIA_CUSTOM_FONT_MANAGER)
-
-namespace {
-
-// A singleton SkFontMgr which can be used to decode raw font data or
-// otherwise get access to system fonts.
-
-SkFontMgr* g_fontmgr = nullptr;
-
-CFX_GlyphCache::FontBackend g_font_backend =
-    CFX_GlyphCache::FontBackend::kFreeType;
-
-sk_sp<SkFontMgr> CreateSkiaFontManager() {
-#if defined(PDF_USE_SKIA_CUSTOM_FONT_MANAGER)
-  return pdfium_skia_custom_font_manager();
-#else  // defined(PDF_USE_SKIA_CUSTOM_FONT_MANAGER)
-#if defined(PDF_ENABLE_FONTATIONS)
-  if (g_font_backend == CFX_GlyphCache::FontBackend::kFontations) {
-    // This is a SkFontMgr which will use Fontations to decode font data.
-    return SkFontMgr_New_Fontations_Empty();
-  }
-#endif  // defined(PDF_ENABLE_FONTATIONS)
-  // This is a SkFontMgr which will use FreeType to decode font data.
-  return SkFontMgr_New_Custom_Empty();
-#endif  // defined(PDF_USE_SKIA_CUSTOM_FONT_MANAGER)
-}
-
-}  // namespace
-
-// static
-void CFX_GlyphCache::InitializeGlobals(FontBackend backend) {
-  CHECK(!g_fontmgr);
-  g_font_backend = backend;
-#if BUILDFLAG(IS_WIN)
-  g_fontmgr = SkFontMgr_New_DirectWrite().release();
-#elif BUILDFLAG(IS_APPLE)
-  g_fontmgr = SkFontMgr_New_CoreText(nullptr).release();
-#else
-  // This is a SkFontMgr which will use FreeType to decode font data.
-  g_fontmgr = CreateSkiaFontManager().release();
-#endif
-}
-
-// static
-void CFX_GlyphCache::DestroyGlobals() {
-  CHECK(g_fontmgr);
-  delete g_fontmgr;
-  g_fontmgr = nullptr;
-}
-
-SkTypeface* CFX_GlyphCache::GetSkTypeface(const CFX_Font* font) {
-  if (!typeface_ && g_fontmgr) {
-    pdfium::span<const uint8_t> span = font->GetFontSpan();
-    typeface_ = g_fontmgr->makeFromStream(
-        std::make_unique<SkMemoryStream>(span.data(), span.size()));
-  }
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-  // If DirectWrite or CoreText didn't work, try a fallback font manager.
-  if (!typeface_) {
-    sk_sp<SkFontMgr> freetype_mgr = CreateSkiaFontManager();
-    pdfium::span<const uint8_t> span = font->GetFontSpan();
-    typeface_ = freetype_mgr->makeFromStream(
-        std::make_unique<SkMemoryStream>(span.data(), span.size()));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-  return typeface_.get();
-}
-#endif  // defined(PDF_USE_SKIA)
 
 CFX_GlyphBitmap* CFX_GlyphCache::LookUpGlyphBitmap(
     const CFX_Font* font,

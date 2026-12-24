@@ -141,7 +141,7 @@ void VideoDecodePerfHistory::GetPerfInfo(mojom::PredictionFeaturesPtr features,
   VideoDecodeStatsDB::VideoDescKey video_key =
       VideoDecodeStatsDB::VideoDescKey::MakeBucketedKey(
           features->profile, features->video_size, features->frames_per_sec,
-          features->key_system, features->use_hw_secure_codecs);
+          features->key_system);
 
   db_->GetDecodeStats(
       video_key, base::BindOnce(&VideoDecodePerfHistory::OnGotStatsForRequest,
@@ -161,13 +161,10 @@ void VideoDecodePerfHistory::AssessStats(
   // this will be janky.
 
   // No stats? Lets be optimistic for clear content, but pessimistic for
-  // encrypted content that uses sw secure codecs in regards to power
+  // encrypted content, which uses software codecs, in regards to power
   // efficiency. An empty key system means that it is clear content.
   if (!stats || stats->frames_decoded == 0) {
-    bool is_encrypted = !key.key_system.empty();
-    bool is_hw_secure = key.use_hw_secure_codecs;
-    bool is_sw_secure_decode = is_encrypted && !is_hw_secure;
-    *is_power_efficient = !is_sw_secure_decode;
+    *is_power_efficient = key.key_system.empty();
     *is_smooth = true;
     return;
   }
@@ -260,7 +257,7 @@ void VideoDecodePerfHistory::SavePerfRecord(mojom::PredictionFeatures features,
   VideoDecodeStatsDB::VideoDescKey video_key =
       VideoDecodeStatsDB::VideoDescKey::MakeBucketedKey(
           features.profile, features.video_size, features.frames_per_sec,
-          features.key_system, features.use_hw_secure_codecs);
+          features.key_system);
   VideoDecodeStatsDB::DecodeStatsEntry new_stats(
       targets.frames_decoded, targets.frames_dropped,
       targets.frames_power_efficient);

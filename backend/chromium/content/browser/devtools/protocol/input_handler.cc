@@ -1607,13 +1607,6 @@ void InputHandler::DispatchTouchEvent(
     std::optional<int> modifiers,
     std::optional<double> timestamp,
     std::unique_ptr<DispatchTouchEventCallback> callback) {
-  if (base::FeatureList::IsEnabled(features::kSyntheticPointerActions)) {
-    DispatchSyntheticPointerActionTouch(
-        event_type, std::move(touch_points), std::move(modifiers),
-        std::move(timestamp), std::move(callback));
-    return;
-  }
-
   DispatchWebTouchEvent(event_type, std::move(touch_points),
                         std::move(modifiers), std::move(timestamp),
                         std::move(callback));

@@ -146,8 +146,6 @@ bool IsGoogleSearchSubdomainUrl(const GURL& url) {
 
 }  // namespace
 
-BASE_FEATURE(kIsViewerGoogleSearchUrl, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Global functions -----------------------------------------------------------
 
 const char kGoogleHomepageURL[] = "https://www.google.com/";
@@ -276,9 +274,7 @@ bool IsGoogleSearchUrl(const GURL& url) {
   bool is_home_page_base = IsPathHomePageBase(path);
   bool is_search_url =
       is_home_page_base || path == "/search" || path == "/imgres";
-  if (base::FeatureList::IsEnabled(kIsViewerGoogleSearchUrl)) {
-    is_search_url |= path == "/viewer" || base::StartsWith(path, "/viewer/");
-  }
+  is_search_url |= path == "/viewer" || base::StartsWith(path, "/viewer/");
   if (!is_search_url) {
     return false;
   }

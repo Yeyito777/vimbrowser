@@ -43,8 +43,6 @@ namespace network_time {
 class NetworkTimeTracker;
 }
 
-BASE_DECLARE_FEATURE(kMITMSoftwareInterstitial);
-
 // This class is responsible for deciding what type of interstitial to display
 // for an SSL validation error and actually displaying it. The display of the
 // interstitial might be delayed by a few seconds while trying to determine the

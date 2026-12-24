@@ -177,9 +177,7 @@ void SurfaceSavedFrame::RequestCopyOfOutput(
   }
 
   // DispatchCopyDoneCallback early if that feature is enabled.
-  if ((features::ShouldAckCOREarlyForViewTransition() &&
-       directive_.delay_layer_tree_view_deletion()) ||
-      copy_request_count_ == 0) {
+  if (directive_.delay_layer_tree_view_deletion() || copy_request_count_ == 0) {
     DispatchCopyDoneCallback();
   }
 
@@ -303,8 +301,7 @@ void SurfaceSavedFrame::NotifyCopyOfOutputComplete(
   // for this result.
   --copy_request_count_;
   // Callback is run already when ShouldAckCOREarlyForViewTransition is enabled
-  if (!(features::ShouldAckCOREarlyForViewTransition() &&
-        directive_.delay_layer_tree_view_deletion()) &&
+  if (!directive_.delay_layer_tree_view_deletion() &&
       copy_request_count_ == 0) {
     DispatchCopyDoneCallback();
   }

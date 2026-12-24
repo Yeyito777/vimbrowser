@@ -81,7 +81,7 @@ void SetIdpSigninStatus(content::BrowserContext* context,
     return;
   }
   delegate->SetIdpSigninStatus(
-      origin, status == blink::mojom::IdpSigninStatus::kSignedIn, std::nullopt);
+      origin, status == blink::mojom::IdpSigninStatus::kSignedIn);
 }
 
 std::optional<std::string> ComputeConsoleMessageForHttpResponseCode(
@@ -136,11 +136,11 @@ void UpdateIdpSigninStatusForAccountsEndpointResponse(
     // FedCmIdpSigninStatusMode::METRICS_ONLY mode in order to better emulate
     // FedCmIdpSigninStatusMode::ENABLED behavior.
     if (!does_idp_have_failing_signin_status) {
-      permission_delegate->SetIdpSigninStatus(idp_origin, true, std::nullopt);
+      permission_delegate->SetIdpSigninStatus(idp_origin, true);
     }
   } else {
     // Ensures that we only fetch accounts unconditionally once.
-    permission_delegate->SetIdpSigninStatus(idp_origin, false, std::nullopt);
+    permission_delegate->SetIdpSigninStatus(idp_origin, false);
   }
 }
 

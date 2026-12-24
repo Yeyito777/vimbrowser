@@ -26,9 +26,6 @@ namespace base {
 class SingleThreadTaskRunner;
 }
 
-// Killswitch for the rules set by the "ProxyOverrideRules" policy.
-PROXY_CONFIG_EXPORT BASE_DECLARE_FEATURE(kEnableProxyOverrideRules);
-
 // A net::ProxyConfigService implementation that applies preference proxy
 // settings (pushed from PrefProxyConfigTrackerImpl) as overrides to the proxy
 // configuration determined by a baseline delegate ProxyConfigService on

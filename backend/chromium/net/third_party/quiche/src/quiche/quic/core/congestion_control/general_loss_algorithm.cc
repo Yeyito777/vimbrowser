@@ -34,11 +34,14 @@ QuicTime::Delta GetMaxRtt(const RttStats& rtt_stats) {
 }  // namespace
 
 // Uses nack counts to decide when packets are lost.
-LossDetectionInterface::DetectionStats GeneralLossAlgorithm::DetectLosses(
-    const QuicUnackedPacketMap& unacked_packets, QuicTime time,
-    const RttStats& rtt_stats, QuicPacketNumber largest_newly_acked,
-    const AckedPacketVector& packets_acked, LostPacketVector* packets_lost) {
-  DetectionStats detection_stats;
+LossDetectionStats GeneralLossAlgorithm::DetectLosses(
+    const QuicUnackedPacketMap& unacked_packets,
+    QuicTime time,
+    const RttStats& rtt_stats,
+    QuicPacketNumber largest_newly_acked,
+    const AckedPacketVector& packets_acked,
+    LostPacketVector* packets_lost) {
+  LossDetectionStats detection_stats;
 
   loss_detection_timeout_ = QuicTime::Zero();
   if (!packets_acked.empty() && least_in_flight_.IsInitialized() &&
@@ -91,10 +94,6 @@ LossDetectionInterface::DetectionStats GeneralLossAlgorithm::DetectLosses(
       continue;
     }
 
-    if (parent_ != nullptr && largest_newly_acked != packet_number) {
-      parent_->OnReorderingDetected();
-    }
-
     if (largest_newly_acked - packet_number >
         detection_stats.sent_packets_max_sequence_reordering) {
       detection_stats.sent_packets_max_sequence_reordering =
@@ -102,13 +101,7 @@ LossDetectionInterface::DetectionStats GeneralLossAlgorithm::DetectLosses(
     }
 
     // Packet threshold loss detection.
-    // Skip packet threshold loss detection if largest_newly_acked is a runt.
-    const bool skip_packet_threshold_detection =
-        !use_packet_threshold_for_runt_packets_ &&
-        it->bytes_sent >
-            unacked_packets.GetTransmissionInfo(largest_newly_acked).bytes_sent;
-    if (!skip_packet_threshold_detection &&
-        largest_newly_acked - packet_number >= reordering_threshold_) {
+    if (largest_newly_acked - packet_number >= reordering_threshold_) {
       packets_lost->push_back(LostPacket(packet_number, it->bytes_sent));
       detection_stats.total_loss_detection_response_time +=
           DetectionResponseTime(max_rtt, it->sent_time, time);
@@ -116,11 +109,12 @@ LossDetectionInterface::DetectionStats GeneralLossAlgorithm::DetectLosses(
     }
 
     // Time threshold loss detection.
-    const QuicTime::Delta loss_delay = max_rtt + (max_rtt >> reordering_shift_);
+    const QuicTime::Delta loss_delay =
+        max_rtt + (max_rtt >> kDefaultLossDelayShift);
     QuicTime when_lost = it->sent_time + loss_delay;
     if (time < when_lost) {
       if (time >=
-          it->sent_time + max_rtt + (max_rtt >> (reordering_shift_ + 1))) {
+          it->sent_time + max_rtt + (max_rtt >> (kDefaultLossDelayShift + 1))) {
         ++detection_stats.sent_packets_num_borderline_time_reorderings;
       }
       loss_detection_timeout_ = when_lost;
@@ -150,32 +144,14 @@ void GeneralLossAlgorithm::SpuriousLossDetected(
     const QuicUnackedPacketMap& unacked_packets, const RttStats& rtt_stats,
     QuicTime ack_receive_time, QuicPacketNumber packet_number,
     QuicPacketNumber previous_largest_acked) {
-  if (use_adaptive_time_threshold_ && reordering_shift_ > 0) {
-    // Increase reordering fraction such that the packet would not have been
-    // declared lost.
-    QuicTime::Delta time_needed =
-        ack_receive_time -
-        unacked_packets.GetTransmissionInfo(packet_number).sent_time;
-    QuicTime::Delta max_rtt =
-        std::max(rtt_stats.previous_srtt(), rtt_stats.latest_rtt());
-    while (max_rtt + (max_rtt >> reordering_shift_) < time_needed &&
-           reordering_shift_ > 0) {
-      --reordering_shift_;
-    }
-  }
-
-  if (use_adaptive_reordering_threshold_) {
-    QUICHE_DCHECK_LT(packet_number, previous_largest_acked);
-    // Increase reordering_threshold_ such that packet_number would not have
-    // been declared lost.
-    reordering_threshold_ = std::max(
-        reordering_threshold_, previous_largest_acked - packet_number + 1);
-  }
+  QUICHE_DCHECK_LT(packet_number, previous_largest_acked);
+  // Increase reordering_threshold_ such that packet_number would not have
+  // been declared lost.
+  reordering_threshold_ = std::max(reordering_threshold_,
+                                   previous_largest_acked - packet_number + 1);
 }
 
-void GeneralLossAlgorithm::Initialize(PacketNumberSpace packet_number_space,
-                                      LossDetectionInterface* parent) {
-  parent_ = parent;
+void GeneralLossAlgorithm::Initialize(PacketNumberSpace packet_number_space) {
   if (packet_number_space_ < NUM_PACKET_NUMBER_SPACES) {
     QUIC_BUG(quic_bug_10430_2) << "Cannot switch packet_number_space";
     return;

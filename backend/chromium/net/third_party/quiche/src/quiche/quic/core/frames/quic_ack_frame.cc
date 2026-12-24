@@ -32,13 +32,7 @@ std::ostream& operator<<(std::ostream& os, const QuicAckFrame& ack_frame) {
   os << "{ largest_acked: " << LargestAcked(ack_frame)
      << ", ack_delay_time: " << ack_frame.ack_delay_time.ToMicroseconds()
      << ", packets: [ " << ack_frame.packets << " ]"
-     << ", received_packets: [ ";
-  for (const std::pair<QuicPacketNumber, QuicTime>& p :
-       ack_frame.received_packet_times) {
-    os << p.first << " at " << p.second.ToDebuggingValue() << " ";
-  }
-  os << " ]";
-  os << ", ecn_counters_populated: " << ack_frame.ecn_counters.has_value();
+     << ", ecn_counters_populated: " << ack_frame.ecn_counters.has_value();
   if (ack_frame.ecn_counters.has_value()) {
     os << ", ect_0_count: " << ack_frame.ecn_counters->ect0
        << ", ect_1_count: " << ack_frame.ecn_counters->ect1
@@ -52,7 +46,6 @@ std::ostream& operator<<(std::ostream& os, const QuicAckFrame& ack_frame) {
 void QuicAckFrame::Clear() {
   largest_acked.Clear();
   ack_delay_time = QuicTime::Delta::Infinite();
-  received_packet_times.clear();
   packets.Clear();
 }
 
@@ -72,15 +65,6 @@ void PacketNumberQueue::Add(QuicPacketNumber packet_number) {
   }
   packet_number_intervals_.AddOptimizedForAppend(packet_number,
                                                  packet_number + 1);
-}
-
-void PacketNumberQueue::AddRange(QuicPacketNumber lower,
-                                 QuicPacketNumber higher) {
-  if (!lower.IsInitialized() || !higher.IsInitialized() || lower >= higher) {
-    return;
-  }
-
-  packet_number_intervals_.AddOptimizedForAppend(lower, higher);
 }
 
 bool PacketNumberQueue::RemoveUpTo(QuicPacketNumber higher) {
@@ -119,14 +103,6 @@ QuicPacketNumber PacketNumberQueue::Min() const {
 QuicPacketNumber PacketNumberQueue::Max() const {
   QUICHE_DCHECK(!Empty());
   return packet_number_intervals_.rbegin()->max() - 1;
-}
-
-QuicPacketCount PacketNumberQueue::NumPacketsSlow() const {
-  QuicPacketCount n_packets = 0;
-  for (const auto& interval : packet_number_intervals_) {
-    n_packets += interval.Length();
-  }
-  return n_packets;
 }
 
 size_t PacketNumberQueue::NumIntervals() const {

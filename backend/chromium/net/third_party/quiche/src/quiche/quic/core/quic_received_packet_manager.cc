@@ -44,34 +44,15 @@ QuicReceivedPacketManager::QuicReceivedPacketManager(QuicConnectionStats* stats)
     : ack_frame_updated_(false),
       max_ack_ranges_(0),
       time_largest_observed_(QuicTime::Zero()),
-      save_timestamps_(false),
-      save_timestamps_for_in_order_packets_(false),
       stats_(stats),
       num_retransmittable_packets_received_since_last_ack_sent_(0),
-      min_received_before_ack_decimation_(kMinReceivedBeforeAckDecimation),
       ack_decimation_delay_(GetQuicFlag(quic_ack_decimation_delay)),
-      unlimited_ack_decimation_(false),
-      one_immediate_ack_(false),
       local_max_ack_delay_(
           QuicTime::Delta::FromMilliseconds(GetDefaultDelayedAckTimeMs())),
       ack_timeout_(QuicTime::Zero()),
-      time_of_previous_received_packet_(QuicTime::Zero()),
       was_last_packet_missing_(false) {}
 
 QuicReceivedPacketManager::~QuicReceivedPacketManager() {}
-
-void QuicReceivedPacketManager::SetFromConfig(const QuicConfig& config,
-                                              Perspective perspective) {
-  if (config.HasClientSentConnectionOption(kAKD3, perspective)) {
-    ack_decimation_delay_ = kShortAckDecimationDelay;
-  }
-  if (config.HasClientSentConnectionOption(kAKDU, perspective)) {
-    unlimited_ack_decimation_ = true;
-  }
-  if (config.HasClientSentConnectionOption(k1ACK, perspective)) {
-    one_immediate_ack_ = true;
-  }
-}
 
 void QuicReceivedPacketManager::RecordPacketReceived(
     const QuicPacketHeader& header, QuicTime receipt_time,
@@ -80,18 +61,11 @@ void QuicReceivedPacketManager::RecordPacketReceived(
   QUICHE_DCHECK(IsAwaitingPacket(packet_number))
       << " packet_number:" << packet_number;
   was_last_packet_missing_ = IsMissing(packet_number);
-  if (!ack_frame_updated_) {
-    ack_frame_.received_packet_times.clear();
-  }
   ack_frame_updated_ = true;
-  ack_now_ = false;
 
-  // Whether |packet_number| is received out of order.
-  bool packet_reordered = false;
   if (LargestAcked(ack_frame_).IsInitialized() &&
       LargestAcked(ack_frame_) > packet_number) {
     // Record how out of order stats.
-    packet_reordered = true;
     ++stats_->packets_reordered;
     stats_->max_sequence_reordering =
         std::max(stats_->max_sequence_reordering,
@@ -108,23 +82,6 @@ void QuicReceivedPacketManager::RecordPacketReceived(
   }
   ack_frame_.packets.Add(packet_number);
   MaybeTrimAckRanges();
-
-  if (save_timestamps_) {
-    // The timestamp format only handles packets in time order.
-    if (save_timestamps_for_in_order_packets_ && packet_reordered) {
-      QUIC_DLOG(WARNING) << "Not saving receive timestamp for packet "
-                         << packet_number;
-    } else if (!ack_frame_.received_packet_times.empty() &&
-               ack_frame_.received_packet_times.back().second > receipt_time) {
-      QUIC_LOG(WARNING)
-          << "Receive time went backwards from: "
-          << ack_frame_.received_packet_times.back().second.ToDebuggingValue()
-          << " to " << receipt_time.ToDebuggingValue();
-    } else {
-      ack_frame_.received_packet_times.push_back(
-          std::make_pair(packet_number, receipt_time));
-    }
-  }
 
   if (ecn == ECN_CE && !last_packet_was_ce_marked_) {
     changed_to_ce_marked_ = true;
@@ -202,17 +159,6 @@ const QuicFrame QuicReceivedPacketManager::GetUpdatedAckFrame(
         << " num_iterations:" << num_iterations;
     ack_frame_.packets.RemoveSmallestInterval();
   }
-  // Clear all packet times if any are too far from largest observed.
-  // It's expected this is extremely rare.
-  for (auto it = ack_frame_.received_packet_times.begin();
-       it != ack_frame_.received_packet_times.end();) {
-    if (LargestAcked(ack_frame_) - it->first >=
-        std::numeric_limits<uint8_t>::max()) {
-      it = ack_frame_.received_packet_times.erase(it);
-    } else {
-      ++it;
-    }
-  }
 
 #if QUIC_FRAME_DEBUG
   QuicFrame frame = QuicFrame(&ack_frame_);
@@ -249,9 +195,8 @@ void QuicReceivedPacketManager::DontWaitForPacketsBefore(
 QuicTime::Delta QuicReceivedPacketManager::GetMaxAckDelay(
     QuicPacketNumber last_received_packet_number,
     const RttStats& rtt_stats) const {
-  if (AckFrequencyFrameReceived() ||
-      last_received_packet_number < PeerFirstSendingPacketNumber() +
-                                        min_received_before_ack_decimation_) {
+  if (last_received_packet_number <
+      PeerFirstSendingPacketNumber() + kMinReceivedBeforeAckDecimation) {
     return local_max_ack_delay_;
   }
 
@@ -264,14 +209,11 @@ QuicTime::Delta QuicReceivedPacketManager::GetMaxAckDelay(
 
 void QuicReceivedPacketManager::MaybeEnableAckDecimation(
     QuicPacketNumber last_received_packet_number) {
-  QUICHE_DCHECK(!AckFrequencyFrameReceived());
   if (last_received_packet_number <
-      PeerFirstSendingPacketNumber() + min_received_before_ack_decimation_) {
+      PeerFirstSendingPacketNumber() + kMinReceivedBeforeAckDecimation) {
     return;
   }
-  ack_frequency_ = unlimited_ack_decimation_
-                       ? std::numeric_limits<size_t>::max()
-                       : kMaxRetransmittablePacketsBeforeAck;
+  ack_frequency_ = kMaxRetransmittablePacketsBeforeAck;
 }
 
 void QuicReceivedPacketManager::MaybeUpdateAckTimeout(
@@ -284,37 +226,12 @@ void QuicReceivedPacketManager::MaybeUpdateAckTimeout(
     return;
   }
 
-  if (ack_now_) {
-    // An IMMEDIATE_ACK frame arrived. Send an ack immediately.
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 2, 7);
+  if (was_last_packet_missing_ && last_sent_largest_acked_.IsInitialized() &&
+      last_received_packet_number < last_sent_largest_acked_) {
+    // Ack immediately if an ACK frame was sent with a larger
+    // largest acked than the newly received packet number.
     ack_timeout_ = now;
     return;
-  }
-
-  if (GetQuicReloadableFlag(quic_fix_gap_filling_ack_logic)) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_fix_gap_filling_ack_logic);
-    if (reordering_threshold_ > 0 && was_last_packet_missing_ &&
-        last_sent_largest_acked_.IsInitialized() &&
-        last_sent_largest_acked_ >= QuicPacketNumber(reordering_threshold_) &&
-        (last_received_packet_number <=
-         last_sent_largest_acked_ - reordering_threshold_)) {
-      if (reordering_threshold_ > 1) {
-        QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 7, 7);
-      }
-      // Ack immediately if the received packet number is less than or equal to
-      // largest acked - reordering threshold.
-      ack_timeout_ = now;
-      return;
-    }
-  } else {
-    if (reordering_threshold_ > 0 && was_last_packet_missing_ &&
-        last_sent_largest_acked_.IsInitialized() &&
-        last_received_packet_number < last_sent_largest_acked_) {
-      // Ack immediately if an ACK frame was sent with a larger
-      // largest acked than the newly received packet number.
-      ack_timeout_ = now;
-      return;
-    }
   }
 
   if (changed_to_ce_marked_) {
@@ -329,38 +246,17 @@ void QuicReceivedPacketManager::MaybeUpdateAckTimeout(
 
   ++num_retransmittable_packets_received_since_last_ack_sent_;
 
-  if (!AckFrequencyFrameReceived()) {
-    MaybeEnableAckDecimation(last_received_packet_number);
-  }
+  MaybeEnableAckDecimation(last_received_packet_number);
   if (num_retransmittable_packets_received_since_last_ack_sent_ >=
       ack_frequency_) {
     ack_timeout_ = now;
     return;
   }
 
-  if (reordering_threshold_ == 1) {
-    // Default behavior, not updated by ACK_FREQUENCY.
-    if (HasNewMissingPackets()) {
-      ack_timeout_ = now;
-      return;
-    }
-  } else {
-    if (ack_frame_.packets.NumIntervals() == max_ack_ranges_ &&
-        (!last_sent_largest_acked_.IsInitialized() ||
-         last_sent_largest_acked_ < ack_frame_.packets.begin()->max() - 1)) {
-      // If the lowest ACK range has not yet been reported, and might be trimmed
-      // on the next packet arrival, send an ACK.
-      // This is an extreme case; it would be unsurprising if it never happened
-      // in production.
-      QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 6, 7);
-      ack_timeout_ = now;
-      return;
-    }
-    if (ReorderingExceedsThreshold()) {
-      QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 5, 7);
-      ack_timeout_ = now;
-      return;
-    }
+  // Default behavior, not updated by ACK_FREQUENCY.
+  if (HasNewMissingPackets()) {
+    ack_timeout_ = now;
+    return;
   }
 
   const QuicTime updated_ack_time = std::max(
@@ -390,58 +286,8 @@ bool QuicReceivedPacketManager::HasMissingPackets() const {
 }
 
 bool QuicReceivedPacketManager::HasNewMissingPackets() const {
-  if (one_immediate_ack_) {
-    return HasMissingPackets() && ack_frame_.packets.LastIntervalLength() == 1;
-  }
   return HasMissingPackets() &&
          ack_frame_.packets.LastIntervalLength() <= kMaxPacketsAfterNewMissing;
-}
-
-bool QuicReceivedPacketManager::ReorderingExceedsThreshold() const {
-  if (reordering_threshold_ <= 1) {  // flag is not enabled, or there is no
-                                     // threshold.
-    return false;
-  }
-  // Cannot get here unless an ACK_FREQUENCY frame was received.
-  QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 4, 7);
-  if (!HasMissingPackets() ||
-      GetLargestObserved() < QuicPacketNumber(reordering_threshold_)) {
-    return false;
-  }
-  // Find the next missing packet.
-  QuicPacketNumber smallest_unreported_missing;
-  if (last_sent_largest_acked_.IsInitialized() &&
-      last_sent_largest_acked_ >= QuicPacketNumber(reordering_threshold_)) {
-    smallest_unreported_missing =
-        last_sent_largest_acked_ - reordering_threshold_ + 1;
-  }
-  // All ACK ranges before peer_least_packet_awaiting_ack_ have already been
-  // deleted, so this is the lowest packet number that has receive state.
-  if (peer_least_packet_awaiting_ack_.IsInitialized() &&
-      (!smallest_unreported_missing.IsInitialized() ||
-       smallest_unreported_missing < peer_least_packet_awaiting_ack_)) {
-    smallest_unreported_missing = peer_least_packet_awaiting_ack_;
-  }
-  if (smallest_unreported_missing.IsInitialized()) {
-    auto it = ack_frame_.packets.LowerBound(smallest_unreported_missing);
-    if (it == ack_frame_.packets.end()) {
-      QUIC_BUG(quic_bug_764939479)
-          << "Checking reordering with improper ACK state";
-      return false;
-    }
-    if (it->Contains(smallest_unreported_missing)) {
-      smallest_unreported_missing = it->max();
-    }
-  } else {
-    // No ACK has been sent. Since HasMissingPackets() is true, there must be at
-    // least two ranges. Per RFC9000, ignore the range from zero to the first
-    // observed packet. Smallest_unreported_missing is therefore the max of the
-    // first range.
-    QUICHE_DCHECK(ack_frame_.packets.NumIntervals() > 1);
-    smallest_unreported_missing = ack_frame_.packets.begin()->max();
-  }
-  return smallest_unreported_missing <=
-         (GetLargestObserved() - reordering_threshold_);
 }
 
 bool QuicReceivedPacketManager::ack_frame_updated() const {
@@ -463,18 +309,6 @@ QuicPacketNumber QuicReceivedPacketManager::PeerFirstSendingPacketNumber()
 
 bool QuicReceivedPacketManager::IsAckFrameEmpty() const {
   return ack_frame_.packets.Empty();
-}
-
-void QuicReceivedPacketManager::OnAckFrequencyFrame(
-    const QuicAckFrequencyFrame& frame) {
-  if (frame.sequence_number < next_ack_frequency_frame_sequence_number_) {
-    // Ignore old ACK_FREQUENCY frames.
-    return;
-  }
-  next_ack_frequency_frame_sequence_number_ = frame.sequence_number + 1;
-  ack_frequency_ = frame.ack_eliciting_threshold + 1;
-  local_max_ack_delay_ = frame.requested_max_ack_delay;
-  reordering_threshold_ = frame.reordering_threshold;
 }
 
 }  // namespace quic

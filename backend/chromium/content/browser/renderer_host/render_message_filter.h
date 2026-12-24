@@ -29,8 +29,6 @@ class RenderMessageFilter : public mojom::RenderMessageFilter {
   mojom::FrameRoutingInfoPtr AllocateNewRoutingInfo();
 
   // mojom::RenderMessageFilter:
-  void GenerateSingleFrameRoutingInfo(
-      GenerateSingleFrameRoutingInfoCallback callback) override;
   void GenerateFrameRoutingInfos(
       GenerateFrameRoutingInfosCallback callback) override;
 

@@ -93,6 +93,7 @@ _NAMED_TYPE_INFO = {
   },
   'ResetStatus': {
     'type': 'GLenum',
+    'validator': True,
     'is_complete': True,
     'valid': [
       'GL_GUILTY_CONTEXT_RESET',

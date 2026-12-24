@@ -67,7 +67,6 @@ class CertVerifyResult;
 class DatagramClientSocket;
 struct ConnectionEndpointMetadata;
 class QuicCryptoClientStreamFactory;
-class QuicServerInfo;
 class QuicSessionPool;
 class SSLConfigService;
 class SSLInfo;
@@ -488,11 +487,8 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       const quic::QuicClock* clock,
       TransportSecurityState* transport_security_state,
       SSLConfigService* ssl_config_service,
-      std::unique_ptr<QuicServerInfo> server_info,
       QuicSessionAliasKey session_alias_key,
       bool require_confirmation,
-      quic::QuicTime::Delta retransmittable_on_wire_timeout,
-      int multi_port_probing_interval,
       int yield_after_packets,
       quic::QuicTime::Delta yield_after_duration,
       int cert_verify_flags,
@@ -505,8 +501,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       base::SequencedTaskRunner* task_runner,
       std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
       const ConnectionEndpointMetadata& metadata,
-      bool enable_origin_frame,
-      bool allow_server_preferred_address,
       MultiplexedSessionCreationInitiator session_creation_initiator,
       const NetLogWithSource& net_log);
 
@@ -565,13 +559,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   void OnProbeFailed(const quic::QuicSocketAddress& peer_address);
 
   // quic::QuicSpdySession methods:
-  size_t WriteHeadersOnHeadersStream(
-      quic::QuicStreamId id,
-      quiche::HttpHeaderBlock headers,
-      bool fin,
-      const spdy::SpdyStreamPrecedence& precedence,
-      quiche::QuicheReferenceCountedPointer<quic::QuicAckListenerInterface>
-          ack_listener) override;
   void OnHttp3GoAway(uint64_t id) override;
   void OnAcceptChFrameReceivedViaAlps(
       const quic::AcceptChFrame& frame) override;
@@ -583,22 +570,14 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   quic::QuicCryptoClientStream* GetMutableCryptoStream() override;
   void SetDefaultEncryptionLevel(quic::EncryptionLevel level) override;
   void OnTlsHandshakeComplete() override;
-  void OnTlsHandshakeConfirmed() override;
   void OnNewEncryptionKeyAvailable(
       quic::EncryptionLevel level,
       std::unique_ptr<quic::QuicEncrypter> encrypter) override;
-  void OnCryptoHandshakeMessageSent(
-      const quic::CryptoHandshakeMessage& message) override;
-  void OnCryptoHandshakeMessageReceived(
-      const quic::CryptoHandshakeMessage& message) override;
-  void OnGoAway(const quic::QuicGoAwayFrame& frame) override;
   void OnCanCreateNewOutgoingStream(bool unidirectional) override;
   quic::QuicSSLConfig GetSSLConfig() const override;
   void OnConfigNegotiated() override;
 
   // QuicSpdyClientSessionBase methods:
-  void OnProofValid(
-      const quic::QuicCryptoClientConfig::CachedState& cached) override;
   void OnProofVerifyDetailsAvailable(
       const quic::ProofVerifyDetails& verify_details) override;
 
@@ -608,13 +587,7 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   void OnSuccessfulVersionNegotiation(
       const quic::ParsedQuicVersion& version) override;
   void OnPathDegrading() override;
-  void SendRetireConnectionId(uint64_t sequence_number) override;
   void OnKeyUpdate(quic::KeyUpdateReason reason) override;
-  void CreateContextForMultiPortPath(
-      std::unique_ptr<quic::MultiPortPathContextObserver> context_observer)
-      override;
-  void MigrateToMultiPortPath(
-      std::unique_ptr<quic::QuicPathValidationContext> context) override;
 
   // QuicChromiumPacketReader::Visitor methods:
   bool OnReadError(int result, const DatagramClientSocket* socket) override;
@@ -628,13 +601,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   bool GetSSLInfo(SSLInfo* ssl_info) const override;
   std::string_view GetAcceptChViaAlps(
       const url::SchemeHostPort& scheme_host_port) const override;
-
-  // Helper for CreateContextForMultiPortPath. Gets the result of
-  // ConnectAndConfigureSocket and uses it to create the multiport path context.
-  void FinishCreateContextForMultiPortPath(
-      std::unique_ptr<quic::MultiPortPathContextObserver> context_observer,
-      std::unique_ptr<DatagramClientSocket> probing_socket,
-      int rv);
 
   // Performs a crypto handshake with the server.
   int CryptoConnect(CompletionOnceCallback callback);
@@ -663,17 +629,9 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
 
   const NetLogWithSource& net_log() const { return net_log_; }
 
-  // Returns true if the stream factory disables gQUIC 0-RTT.
-  bool gquic_zero_rtt_disabled() const;
-
   // Returns a Handle to this session. Virtual for testing.
   virtual std::unique_ptr<QuicChromiumClientSession::Handle> CreateHandle(
       url::SchemeHostPort destination);
-
-  // Returns the number of client hello messages that have been sent on the
-  // crypto stream. If the handshake has completed then this is one greater
-  // than the number of round-trips needed for the handshake.
-  int GetNumSentClientHellos() const;
 
   // Returns true if |hostname| may be pooled onto this session.
   // |other_session_key| specifies the seession key associated with |hostname|
@@ -742,10 +700,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   }
 
   void SetGoingAwayForTesting(bool going_away) { going_away_ = going_away; }
-
-  quic::QuicTagVector& received_connection_options() {
-    return received_connection_options_;
-  }
 
  protected:
   // quic::QuicSession methods:
@@ -827,30 +781,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       StreamRequest* stream_request);
 #endif  // BUILDFLAG(ENABLE_WEBSOCKETS)
 
-  // Register a QUIC connection close payload to the Android system service.
-  // The payload will be registered with the socket currently used by the QUIC
-  // connection. If the app loses network access, the system server will destroy
-  // the registered socket and send the registered UDP payload to the server.
-  // This method must be called when:
-  // 1. the QUIC connection is established.
-  // 2. the QUIC connection has migrated to a new path and started using a new
-  //    socket.
-  // 3. the QUIC connection retires sever connection ID
-  virtual void RegisterQuicConnectionClosePayload();
-
-  // Unregister the payload associated with the socket currently used by the
-  // QUIC connection.
-  // This method is a no-op if the socket and the payload were not previously
-  // registered by RegisterQuicConnectionClosePayload
-  // This method must be called when:
-  // 1. the QUIC connection is closed
-  // 2. the QUIC connection will migrate to a new path and stop using the
-  //    socket currently in use.
-  // Note: Unregistration is not required when only the connection ID is
-  // updated. As long as the connection continues to use the same socket,
-  // registering a new payload replace the previously registered one.
-  virtual void UnregisterQuicConnectionClosePayload();
-
   const QuicSessionAliasKey session_alias_key_;
   QuicSessionKey session_key_;
   bool require_confirmation_;
@@ -867,11 +797,9 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   std::vector<std::unique_ptr<QuicChromiumPacketReader>> packet_readers_;
   raw_ptr<TransportSecurityState> transport_security_state_;
   raw_ptr<SSLConfigService> ssl_config_service_;
-  std::unique_ptr<QuicServerInfo> server_info_;
   std::unique_ptr<CertVerifyResult> cert_verify_result_;
   bool pkp_bypassed_ = false;
   bool is_fatal_cert_error_ = false;
-  const bool enable_origin_frame_;
   HandleSet handles_;
   StreamRequestQueue stream_requests_;
   std::vector<CompletionOnceCallback> waiting_for_confirmation_callbacks_;
@@ -918,14 +846,9 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   // by the server in DNS.
   std::vector<std::vector<uint8_t>> trust_anchor_ids_;
 
-  const bool allow_server_preferred_address_;
-
   const MultiplexedSessionCreationInitiator session_creation_initiator_;
 
-  quic::QuicTagVector received_connection_options_;
-
   bool connection_migration_disabled_ = false;
-
 
   // If the server supports MTCs, this is set to true in
   // OnProofVerifyDetailsAvailable. A server is considered to support MTCs if
@@ -940,10 +863,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
 };
 
 namespace features {
-
-// When enabled, QuicChromiumClientSession registers and unregisters QUIC
-// connection close payloads with the Android system service.
-NET_EXPORT BASE_DECLARE_FEATURE(kQuicRegisterConnectionClosePayload);
 
 }  // namespace features
 

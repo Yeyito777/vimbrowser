@@ -2211,10 +2211,6 @@ CJS_Result CJS_Field::get_type(CJS_Runtime* pRuntime) {
       return CJS_Result::Success(pRuntime->NewString("text"));
     case FormFieldType::kSignature:
       return CJS_Result::Success(pRuntime->NewString("signature"));
-#ifdef PDF_ENABLE_XFA
-    default:
-      return CJS_Result::Success(pRuntime->NewString("unknown"));
-#endif
   }
 }
 
@@ -2381,11 +2377,6 @@ CJS_Result CJS_Field::browseForFileToSubmit(
 
   if ((pFormField->GetFieldFlags() & pdfium::form_flags::kTextFileSelect) &&
       (pFormField->GetFieldType() == FormFieldType::kTextField)) {
-    WideString wsFileName = form_fill_env_->JS_fieldBrowse();
-    if (!wsFileName.IsEmpty()) {
-      pFormField->SetValue(wsFileName, NotificationOption::kDoNotNotify);
-      UpdateFormField(form_fill_env_.Get(), pFormField, true);
-    }
     return CJS_Result::Success();
   }
   return CJS_Result::Failure(JSMessage::kObjectTypeError);
@@ -2701,7 +2692,7 @@ CJS_Result CJS_Field::setFocus(CJS_Runtime* pRuntime,
   if (nCount == 1) {
     pWidget = pForm->GetWidget(pFormField->GetControl(0));
   } else {
-    IPDF_Page* pPage = form_fill_env_->GetCurrentPage();
+    CPDF_Page* pPage = form_fill_env_->GetCurrentPage();
     if (!pPage) {
       return CJS_Result::Failure(JSMessage::kBadObjectError);
     }

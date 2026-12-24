@@ -8,16 +8,17 @@
 #include "base/memory/ptr_util.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
-#include "base/task/single_thread_task_runner.h"
 #include "components/crash/core/common/crash_key.h"
 #include "gpu/command_buffer/common/shm_count.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
-#include "third_party/skia/include/gpu/graphite/PrecompileContext.h"
 
 namespace gpu {
 
 namespace {
+
+constexpr size_t kMaxPendingRecordings = 100;
+
 // This is emitted to UMA - values should not be reordered, only appended!
 // LINT.IfChange(InsertRecordingStatusUma)
 enum class InsertRecordingStatusUma {
@@ -56,48 +57,22 @@ InsertRecordingStatusUma InsertRecordingStatusUma(
   NOTREACHED();
 }
 
-struct RecordingContext {
-  skgpu::graphite::GpuFinishedProc old_finished_proc;
-  skgpu::graphite::GpuFinishedContext old_context;
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner;
-};
-
 struct AsyncReadContext {
   GraphiteSharedContext::SkImageReadPixelsCallback old_callback;
   SkImage::ReadPixelsContext old_context;
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner;
 };
 
-void* CreateAsyncReadContextThreadSafe(
+void* CreateAsyncReadContext(
     GraphiteSharedContext::SkImageReadPixelsCallback old_callback,
-    SkImage::ReadPixelsContext old_callbackContext,
-    bool is_thread_safe) {
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      is_thread_safe && base::SingleThreadTaskRunner::HasCurrentDefault()
-          ? base::SingleThreadTaskRunner::GetCurrentDefault()
-          : nullptr;
-
-  // Wrapped the old callback with a new thread safe callback.
-  return new AsyncReadContext(std::move(old_callback), old_callbackContext,
-                              std::move(task_runner));
+    SkImage::ReadPixelsContext old_callbackContext) {
+  return new AsyncReadContext(std::move(old_callback), old_callbackContext);
 }
 
-static void ReadPixelsCallbackThreadSafe(
+static void ReadPixelsCallback(
     void* ctx,
     std::unique_ptr<const SkSurface::AsyncReadResult> async_result) {
   auto context = base::WrapUnique(static_cast<AsyncReadContext*>(ctx));
   if (!context->old_callback) {
-    return;
-  }
-
-  // Ensure callbacks are called on the original thread if only one
-  // graphite::Context is created and is shared by multiple threads.
-  base::SingleThreadTaskRunner* task_runner = context->task_runner.get();
-  if (task_runner && !task_runner->BelongsToCurrentThread()) {
-    task_runner->PostTask(
-        FROM_HERE,
-        base::BindOnce(std::move(context->old_callback), context->old_context,
-                       std::move(async_result)));
     return;
   }
 
@@ -107,110 +82,31 @@ static void ReadPixelsCallbackThreadSafe(
 
 }  // namespace
 
-// Helper class used by subclasses to acquire |lock_| if it exists.
-// Recursive lock is permitted for locking will be skipped upon reentance.
-class SCOPED_LOCKABLE GraphiteSharedContext::AutoLock {
-  STACK_ALLOCATED();
- public:
-  explicit AutoLock(const GraphiteSharedContext* context)
-      EXCLUSIVE_LOCK_FUNCTION(context->lock_);
-
-  AutoLock(AutoLock&) = delete;
-  AutoLock& operator=(AutoLock&) = delete;
-
-  ~AutoLock() UNLOCK_FUNCTION();
-
- private:
-  std::optional<base::AutoLockMaybe> auto_lock_;
-  const GraphiteSharedContext* context_;
-};
-
-// |context->locked_thread_id_| reflects the thread where |lock_| is acquired.
-// It should only be changed from Invalid to Current, or Current to Invalid.
-// It is accessed with `memory_order_relaxed` as writing to |locked_thread_id_|
-// is guarded by |context->lock_|.
-//
-// The logic of detecting recursive lock with
-// "current_thread_id == locked_thread_id_":
-// - There is no concurrent write hazard for |locked_thread_id|.
-// - If Thread1 holds |lock_| and it tries to re-acquire |lock_| after
-//   re-entering GraphiteSharedContext, |locked_thread_id_| can be read back
-//   safely now as no one can write to |locked_thread_id_| when |lock_| is held
-//   by Thread1. It is determined a recursive lock if the current thread id is
-//   |locked_thread_id_|. Locking should be skipped here to avoid a deadlock.
-// - If Thread1 has held |lock_| and is writing to |locked_thread_id_| while
-//   Thread2 is trying to read it, it means Thread1 changes the id between
-//   kInvalidThreadId and Thread1::Id() so neither of them matches the current
-//   Thread2 id. Thread2 can proceed to acquire the lock.
-//
-
-GraphiteSharedContext::AutoLock::AutoLock(const GraphiteSharedContext* context)
-    : context_(context) {
-  base::PlatformThreadId current_thread_id = base::PlatformThread::CurrentId();
-
-  if (!context->lock_ || current_thread_id == context->locked_thread_id_.load(
-                                                  std::memory_order_relaxed)) {
-    // Skip if is_thread_safe is disabled or it's a recursive lock.
-  } else {
-    auto_lock_.emplace(&context->lock_.value());
-
-    // |locked_thread_id_| must be kInvalid after the lock is acquired.
-    CHECK_EQ(context_->locked_thread_id_.load(std::memory_order_relaxed),
-             base::kInvalidThreadId);
-    context_->locked_thread_id_.store(current_thread_id,
-                                      std::memory_order_relaxed);
-  }
-}
-
-GraphiteSharedContext::AutoLock::~AutoLock() {
-  if (auto_lock_.has_value()) {
-    CHECK_EQ(context_->locked_thread_id_.load(std::memory_order_relaxed),
-             base::PlatformThread::CurrentId());
-    context_->locked_thread_id_.store(base::kInvalidThreadId,
-                                      std::memory_order_relaxed);
-  }
-}
-
 GraphiteSharedContext::GraphiteSharedContext(
     std::unique_ptr<skgpu::graphite::Context> graphite_context,
     GpuProcessShmCount* use_shader_cache_shm_count,
-    bool is_thread_safe,
-    size_t max_pending_recordings,
     FlushCallback backend_flush_callback,
     MarkContextLostCallback mark_context_lost_callback)
     : graphite_context_(std::move(graphite_context)),
       use_shader_cache_shm_count_(use_shader_cache_shm_count),
-      max_pending_recordings_(max_pending_recordings),
       backend_flush_callback_(std::move(backend_flush_callback)),
       mark_context_lost_callback_(std::move(mark_context_lost_callback)) {
   DCHECK(graphite_context_);
-  if (is_thread_safe) {
-    lock_.emplace();
-  }
 }
 
 GraphiteSharedContext::~GraphiteSharedContext() = default;
 
 skgpu::BackendApi GraphiteSharedContext::backend() const {
-  AutoLock auto_lock(this);
   return graphite_context_->backend();
 }
 
 std::unique_ptr<skgpu::graphite::Recorder> GraphiteSharedContext::makeRecorder(
     const skgpu::graphite::RecorderOptions& options) {
-  AutoLock auto_lock(this);
   return graphite_context_->makeRecorder(options);
-}
-
-std::unique_ptr<skgpu::graphite::PrecompileContext>
-GraphiteSharedContext::makePrecompileContext() {
-  AutoLock auto_lock(this);
-  return graphite_context_->makePrecompileContext();
 }
 
 bool GraphiteSharedContext::insertRecording(
     const skgpu::graphite::InsertRecordingInfo& info) {
-  AutoLock auto_lock(this);
   if (!InsertRecordingImpl(info)) {
     return false;
   }
@@ -218,7 +114,7 @@ bool GraphiteSharedContext::insertRecording(
   num_pending_recordings_++;
 
   // Force submitting if there are too many pending recordings.
-  if (num_pending_recordings_ >= max_pending_recordings_) {
+  if (num_pending_recordings_ >= kMaxPendingRecordings) {
     SubmitAndFlushBackendImpl(skgpu::graphite::SyncToCpu::kNo);
   }
 
@@ -227,41 +123,10 @@ bool GraphiteSharedContext::insertRecording(
 
 bool GraphiteSharedContext::InsertRecordingImpl(
     const skgpu::graphite::InsertRecordingInfo& info) {
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      IsThreadSafe() && base::SingleThreadTaskRunner::HasCurrentDefault()
-          ? base::SingleThreadTaskRunner::GetCurrentDefault()
-          : nullptr;
-
-  const skgpu::graphite::InsertRecordingInfo* info_ptr = &info;
-
-  // Ensure fFinishedProc is called on the original thread if there is only one
-  // graphite::Context.
-  std::optional<skgpu::graphite::InsertRecordingInfo> info_copy;
-  if (info.fFinishedProc && task_runner) {
-    info_copy = info;
-    info_copy->fFinishedContext = new RecordingContext{
-        info.fFinishedProc, info.fFinishedContext, std::move(task_runner)};
-
-    info_copy->fFinishedProc = [](void* ctx, skgpu::CallbackResult result) {
-      auto context = base::WrapUnique(static_cast<RecordingContext*>(ctx));
-      DCHECK(context->old_finished_proc);
-      base::SingleThreadTaskRunner* task_runner = context->task_runner.get();
-      if (task_runner && !task_runner->BelongsToCurrentThread()) {
-        task_runner->PostTask(FROM_HERE,
-                              base::BindOnce(context->old_finished_proc,
-                                             context->old_context, result));
-        return;
-      }
-      context->old_finished_proc(context->old_context, result);
-    };
-
-    info_ptr = &info_copy.value();
-  }
-
-  auto insert_status = graphite_context_->insertRecording(*info_ptr);
+  auto insert_status = graphite_context_->insertRecording(info);
 
   const bool simulating_insert_failure =
-      info_ptr->fSimulatedStatus != skgpu::graphite::InsertStatus::kSuccess;
+      info.fSimulatedStatus != skgpu::graphite::InsertStatus::kSuccess;
 
   // Crash, log, or emit UMA only if we're not simulating a failure for testing.
   if (!simulating_insert_failure) {
@@ -306,7 +171,6 @@ bool GraphiteSharedContext::InsertRecordingImpl(
 }
 
 void GraphiteSharedContext::submit(skgpu::graphite::SyncToCpu syncToCpu) {
-  AutoLock auto_lock(this);
   CHECK(SubmitImpl(syncToCpu));
 }
 
@@ -318,7 +182,6 @@ bool GraphiteSharedContext::SubmitImpl(skgpu::graphite::SyncToCpu syncToCpu) {
 
 void GraphiteSharedContext::submitAndFlushBackend(
     skgpu::graphite::SyncToCpu syncToCpu) {
-  AutoLock auto_lock(this);
   SubmitAndFlushBackendImpl(syncToCpu);
 }
 
@@ -332,7 +195,6 @@ void GraphiteSharedContext::SubmitAndFlushBackendImpl(
 }
 
 bool GraphiteSharedContext::hasUnfinishedGpuWork() const {
-  AutoLock auto_lock(this);
   return graphite_context_->hasUnfinishedGpuWork();
 }
 
@@ -344,13 +206,12 @@ void GraphiteSharedContext::asyncRescaleAndReadPixels(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   return graphite_context_->asyncRescaleAndReadPixels(
       src, dstImageInfo, srcRect, rescaleGamma, rescaleMode,
-      &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      &ReadPixelsCallback, new_callbackContext);
 }
 
 void GraphiteSharedContext::asyncRescaleAndReadPixels(
@@ -361,13 +222,12 @@ void GraphiteSharedContext::asyncRescaleAndReadPixels(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   return graphite_context_->asyncRescaleAndReadPixels(
       src, dstImageInfo, srcRect, rescaleGamma, rescaleMode,
-      &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      &ReadPixelsCallback, new_callbackContext);
 }
 
 bool GraphiteSharedContext::asyncRescaleAndReadPixelsAndSubmit(
@@ -378,13 +238,12 @@ bool GraphiteSharedContext::asyncRescaleAndReadPixelsAndSubmit(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   graphite_context_->asyncRescaleAndReadPixels(
       src, dstImageInfo, srcRect, rescaleGamma, rescaleMode,
-      &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      &ReadPixelsCallback, new_callbackContext);
 
   return SubmitImpl(skgpu::graphite::SyncToCpu::kYes);
 }
@@ -397,13 +256,12 @@ bool GraphiteSharedContext::asyncRescaleAndReadPixelsAndSubmit(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   graphite_context_->asyncRescaleAndReadPixels(
       src, dstImageInfo, srcRect, rescaleGamma, rescaleMode,
-      &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      &ReadPixelsCallback, new_callbackContext);
 
   return SubmitImpl(skgpu::graphite::SyncToCpu::kYes);
 }
@@ -418,13 +276,12 @@ void GraphiteSharedContext::asyncRescaleAndReadPixelsYUV420(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   return graphite_context_->asyncRescaleAndReadPixelsYUV420(
       src, yuvColorSpace, dstColorSpace, srcRect, dstSize, rescaleGamma,
-      rescaleMode, &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      rescaleMode, &ReadPixelsCallback, new_callbackContext);
 }
 
 void GraphiteSharedContext::asyncRescaleAndReadPixelsYUV420(
@@ -437,13 +294,12 @@ void GraphiteSharedContext::asyncRescaleAndReadPixelsYUV420(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   return graphite_context_->asyncRescaleAndReadPixelsYUV420(
       src, yuvColorSpace, dstColorSpace, srcRect, dstSize, rescaleGamma,
-      rescaleMode, &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      rescaleMode, &ReadPixelsCallback, new_callbackContext);
 }
 
 void GraphiteSharedContext::asyncRescaleAndReadPixelsYUVA420(
@@ -456,13 +312,12 @@ void GraphiteSharedContext::asyncRescaleAndReadPixelsYUVA420(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   return graphite_context_->asyncRescaleAndReadPixelsYUVA420(
       src, yuvColorSpace, dstColorSpace, srcRect, dstSize, rescaleGamma,
-      rescaleMode, &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      rescaleMode, &ReadPixelsCallback, new_callbackContext);
 }
 
 void GraphiteSharedContext::asyncRescaleAndReadPixelsYUVA420(
@@ -475,80 +330,66 @@ void GraphiteSharedContext::asyncRescaleAndReadPixelsYUVA420(
     SkImage::RescaleMode rescaleMode,
     SkImageReadPixelsCallback callback,
     SkImage::ReadPixelsContext callbackContext) {
-  AutoLock auto_lock(this);
-  auto* new_callbackContext = CreateAsyncReadContextThreadSafe(
-      std::move(callback), callbackContext, IsThreadSafe());
+  auto* new_callbackContext =
+      CreateAsyncReadContext(std::move(callback), callbackContext);
 
   return graphite_context_->asyncRescaleAndReadPixelsYUVA420(
       src, yuvColorSpace, dstColorSpace, srcRect, dstSize, rescaleGamma,
-      rescaleMode, &ReadPixelsCallbackThreadSafe, new_callbackContext);
+      rescaleMode, &ReadPixelsCallback, new_callbackContext);
 }
 
 void GraphiteSharedContext::checkAsyncWorkCompletion() {
-  AutoLock auto_lock(this);
   return graphite_context_->checkAsyncWorkCompletion();
 }
 
 void GraphiteSharedContext::deleteBackendTexture(
     const skgpu::graphite::BackendTexture& texture) {
-  AutoLock auto_lock(this);
   return graphite_context_->deleteBackendTexture(texture);
 }
 
 void GraphiteSharedContext::freeGpuResources() {
-  AutoLock auto_lock(this);
   return graphite_context_->freeGpuResources();
 }
 
 void GraphiteSharedContext::performDeferredCleanup(
     std::chrono::milliseconds msNotUsed) {
-  AutoLock auto_lock(this);
   return graphite_context_->performDeferredCleanup(msNotUsed);
 }
 
 size_t GraphiteSharedContext::currentBudgetedBytes() const {
-  AutoLock auto_lock(this);
   return graphite_context_->currentBudgetedBytes();
 }
 
 size_t GraphiteSharedContext::currentPurgeableBytes() const {
-  AutoLock auto_lock(this);
   return graphite_context_->currentPurgeableBytes();
 }
 
 size_t GraphiteSharedContext::maxBudgetedBytes() const {
-  AutoLock auto_lock(this);
   return graphite_context_->maxBudgetedBytes();
 }
 
 void GraphiteSharedContext::setMaxBudgetedBytes(size_t bytes) {
-  AutoLock auto_lock(this);
   return graphite_context_->setMaxBudgetedBytes(bytes);
 }
 
 void GraphiteSharedContext::dumpMemoryStatistics(
     SkTraceMemoryDump* traceMemoryDump) const {
-  AutoLock auto_lock(this);
   return graphite_context_->dumpMemoryStatistics(traceMemoryDump);
 }
 
 bool GraphiteSharedContext::isDeviceLost() const {
-  AutoLock auto_lock(this);
   return graphite_context_->isDeviceLost();
 }
 
 int GraphiteSharedContext::maxTextureSize() const {
-  AutoLock auto_lock(this);
   return graphite_context_->maxTextureSize();
 }
 
 bool GraphiteSharedContext::supportsProtectedContent() const {
-  AutoLock auto_lock(this);
   return graphite_context_->supportsProtectedContent();
 }
 
 skgpu::GpuStatsFlags GraphiteSharedContext::supportedGpuStats() const {
-  AutoLock auto_lock(this);
   return graphite_context_->supportedGpuStats();
 }
 

@@ -94,19 +94,7 @@ struct NET_EXPORT HttpNetworkSessionParams {
   // attempt to preserve active streams by marking all sessions as going
   // away, rather than explicitly closing them. Streams may still fail due
   // to a generated TCP reset.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_IOS)
-  bool spdy_go_away_on_ip_change = true;
-#else
   bool spdy_go_away_on_ip_change = false;
-#endif
-  // HTTP/2 connection settings.
-  // Unknown settings will still be sent to the server.
-  // Might contain unknown setting identifiers from a predefined set that
-  // servers are supposed to ignore, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  // The same setting will be sent on every connection to prevent the retry
-  // logic from hiding broken servers.
-  spdy::SettingsMap http2_settings;
   // If true, a setting parameter with reserved identifier will be sent in every
   // initial SETTINGS frame, see
   // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
@@ -137,9 +125,6 @@ struct NET_EXPORT HttpNetworkSessionParams {
 
   // Enables QUIC support.
   bool enable_quic = true;
-
-  // If non-empty, QUIC will only be spoken to hosts in this list.
-  base::flat_set<std::string> quic_host_allowlist;
 
   bool key_auth_cache_server_entries_by_network_anonymization_key = false;
 

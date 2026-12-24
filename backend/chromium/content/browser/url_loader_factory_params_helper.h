@@ -108,15 +108,6 @@ class URLLoaderFactoryParamsHelper {
       const network::mojom::EarlyHints& early_hints,
       mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer);
 
-  // Called when the main frame navigation finishes, this should update the
-  // recently accessed origin set.
-  static CONTENT_EXPORT void OnMainFrameNavigation(url::Origin origin);
-
-  // Returns if the main frame origin from the `IsolationInfo` is recently
-  // accessed from any tab in the current BrowserContext.
-  static CONTENT_EXPORT bool IsMainFrameOriginRecentlyAccessed(
-      const net::IsolationInfo& isolation_info);
-
  private:
   // Only static methods.
   URLLoaderFactoryParamsHelper() = delete;

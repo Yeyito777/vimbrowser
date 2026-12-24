@@ -128,8 +128,9 @@ void ForEachSupportedPseudo(const Element* element, Functor& func) {
         kPseudoIdScrollMarkerGroupBefore, kPseudoIdScrollMarkerGroupAfter,
         kPseudoIdScrollButtonBlockStart, kPseudoIdScrollButtonInlineStart,
         kPseudoIdScrollButtonInlineEnd, kPseudoIdScrollButtonBlockEnd}) {
-    if (!PseudoElement::IsWebExposed(pseudo_id, element))
+    if (!PseudoElement::IsWebExposed(pseudo_id)) {
       continue;
+    }
     if (PseudoElement* pseudo_element = element->GetPseudoElement(pseudo_id))
       func(pseudo_element);
   }
@@ -2898,8 +2899,7 @@ void InspectorDOMAgent::PseudoElementCreated(PseudoElement* pseudo_element) {
   Element* parent = pseudo_element->ParentOrShadowHostElement();
   if (!parent)
     return;
-  if (!PseudoElement::IsWebExposed(pseudo_element->GetPseudoIdForStyling(),
-                                   parent)) {
+  if (!PseudoElement::IsWebExposed(pseudo_element->GetPseudoIdForStyling())) {
     return;
   }
   int parent_id = BoundNodeId(parent);

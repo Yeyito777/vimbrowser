@@ -11,12 +11,7 @@
 #include <iterator>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fxcrt/numerics/safe_math.h"
-
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-#endif
 
 namespace {
 
@@ -217,11 +212,7 @@ const std::array<FX_CharsetUnicodes, 8> kFX_CharsetUnicodes = {{
 }};
 
 FX_CodePage FX_GetACP() {
-#if BUILDFLAG(IS_WIN)
-  return static_cast<FX_CodePage>(GetACP());
-#else
   return FX_CodePage::kDefANSI;
-#endif
 }
 
 FX_CodePage FX_GetCodePageFromCharset(FX_Charset charset) {
@@ -244,45 +235,6 @@ FX_Charset FX_GetCharsetFromCodePage(FX_CodePage codepage) {
   return FX_Charset::kANSI;
 }
 
-FX_Charset FX_GetCharsetFromInt(int value) {
-  switch (value) {
-    case static_cast<int>(FX_Charset::kANSI):
-    case static_cast<int>(FX_Charset::kDefault):
-    case static_cast<int>(FX_Charset::kSymbol):
-    case static_cast<int>(FX_Charset::kMAC_Roman):
-    case static_cast<int>(FX_Charset::kMAC_ShiftJIS):
-    case static_cast<int>(FX_Charset::kMAC_Korean):
-    case static_cast<int>(FX_Charset::kMAC_ChineseSimplified):
-    case static_cast<int>(FX_Charset::kMAC_ChineseTraditional):
-    case static_cast<int>(FX_Charset::kMAC_Hebrew):
-    case static_cast<int>(FX_Charset::kMAC_Arabic):
-    case static_cast<int>(FX_Charset::kMAC_Greek):
-    case static_cast<int>(FX_Charset::kMAC_Turkish):
-    case static_cast<int>(FX_Charset::kMAC_Thai):
-    case static_cast<int>(FX_Charset::kMAC_EasternEuropean):
-    case static_cast<int>(FX_Charset::kMAC_Cyrillic):
-    case static_cast<int>(FX_Charset::kShiftJIS):
-    case static_cast<int>(FX_Charset::kHangul):
-    case static_cast<int>(FX_Charset::kJohab):
-    case static_cast<int>(FX_Charset::kChineseSimplified):
-    case static_cast<int>(FX_Charset::kChineseTraditional):
-    case static_cast<int>(FX_Charset::kMSWin_Greek):
-    case static_cast<int>(FX_Charset::kMSWin_Turkish):
-    case static_cast<int>(FX_Charset::kMSWin_Vietnamese):
-    case static_cast<int>(FX_Charset::kMSWin_Hebrew):
-    case static_cast<int>(FX_Charset::kMSWin_Arabic):
-    case static_cast<int>(FX_Charset::kMSWin_Baltic):
-    case static_cast<int>(FX_Charset::kMSWin_Cyrillic):
-    case static_cast<int>(FX_Charset::kThai):
-    case static_cast<int>(FX_Charset::kMSWin_EasternEuropean):
-    case static_cast<int>(FX_Charset::kUS):
-    case static_cast<int>(FX_Charset::kOEM):
-      return static_cast<FX_Charset>(value);
-    default:
-      return FX_Charset::kANSI;
-  }
-}
-
 bool FX_CharSetIsCJK(FX_Charset uCharset) {
   return (uCharset == FX_Charset::kChineseSimplified) ||
          (uCharset == FX_Charset::kChineseTraditional) ||
@@ -293,13 +245,6 @@ bool FX_CharSetIsCJK(FX_Charset uCharset) {
 size_t FX_WideCharToMultiByte(FX_CodePage codepage,
                               WideStringView wstr,
                               pdfium::span<char> buf) {
-#if BUILDFLAG(IS_WIN)
-  int input_len = pdfium::checked_cast<int>(wstr.GetLength());
-  int output_len = pdfium::checked_cast<int>(buf.size());
-  return WideCharToMultiByte(static_cast<UINT>(codepage), 0,
-                             wstr.unterminated_c_str(), input_len, buf.data(),
-                             output_len, nullptr, nullptr);
-#else
   size_t len = 0;
   for (size_t i = 0; i < wstr.GetLength(); i++) {
     if (wstr[i] < 0x100) {
@@ -310,19 +255,11 @@ size_t FX_WideCharToMultiByte(FX_CodePage codepage,
     }
   }
   return len;
-#endif
 }
 
 size_t FX_MultiByteToWideChar(FX_CodePage codepage,
                               ByteStringView bstr,
                               pdfium::span<wchar_t> buf) {
-#if BUILDFLAG(IS_WIN)
-  const int input_len = pdfium::checked_cast<int>(bstr.GetLength());
-  const int output_len = pdfium::checked_cast<int>(buf.size());
-  return MultiByteToWideChar(static_cast<UINT>(codepage), 0,
-                             bstr.unterminated_c_str(), input_len, buf.data(),
-                             output_len);
-#else
   size_t wlen = 0;
   for (size_t i = 0; i < bstr.GetLength(); i++) {
     if (wlen < buf.size()) {
@@ -331,5 +268,4 @@ size_t FX_MultiByteToWideChar(FX_CodePage codepage,
     wlen++;
   }
   return wlen;
-#endif
 }

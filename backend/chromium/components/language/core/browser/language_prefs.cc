@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -139,6 +140,17 @@ void ResetLanguagePrefs(PrefService* prefs) {
 std::string GetFirstLanguage(std::string_view language_list) {
   auto end = language_list.find(",");
   return std::string(language_list.substr(0, end));
+}
+
+std::string GetLanguagesWithMaxCount(const std::string& language_list) {
+  constexpr size_t kMaxLanguages = 10;
+  std::vector<std::string> languages = base::SplitString(
+      language_list, ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
+  if (languages.size() <= kMaxLanguages) {
+    return language_list;
+  }
+  languages.resize(kMaxLanguages);
+  return base::JoinString(languages, ",");
 }
 
 }  // namespace language

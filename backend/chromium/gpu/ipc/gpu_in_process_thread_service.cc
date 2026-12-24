@@ -26,7 +26,6 @@ GpuInProcessThreadService::GpuInProcessThreadService(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     Scheduler* scheduler,
     SyncPointManager* sync_point_manager,
-    gl::GLSurfaceFormat share_group_surface_format,
     const GpuFeatureInfo& gpu_feature_info,
     const GpuPreferences& gpu_preferences,
     SharedImageManager* shared_image_manager,
@@ -34,7 +33,6 @@ GpuInProcessThreadService::GpuInProcessThreadService(
     : CommandBufferTaskExecutor(gpu_preferences,
                                 gpu_feature_info,
                                 sync_point_manager,
-                                share_group_surface_format,
                                 shared_image_manager,
                                 program_cache),
       delegate_(delegate),
@@ -42,10 +40,6 @@ GpuInProcessThreadService::GpuInProcessThreadService(
       scheduler_(scheduler) {}
 
 GpuInProcessThreadService::~GpuInProcessThreadService() = default;
-
-bool GpuInProcessThreadService::ForceVirtualizedGLContexts() const {
-  return false;
-}
 
 std::unique_ptr<SingleTaskSequence>
 GpuInProcessThreadService::CreateSequence() {
@@ -69,10 +63,6 @@ void GpuInProcessThreadService::PostNonNestableToClient(
 scoped_refptr<SharedContextState>
 GpuInProcessThreadService::GetSharedContextState() {
   return delegate_->GetSharedContextState();
-}
-
-scoped_refptr<gl::GLShareGroup> GpuInProcessThreadService::GetShareGroup() {
-  return delegate_->GetShareGroup();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>

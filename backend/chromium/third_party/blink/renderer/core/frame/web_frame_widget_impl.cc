@@ -848,9 +848,7 @@ WebInputEventResult WebFrameWidgetImpl::HandleKeyEvent(
     if (event.GetType() == WebInputEvent::Type::kRawKeyDown) {
       suppress_next_keypress_event_ = true;
     }
-    return RuntimeEnabledFeatures::PagePopupCopyPasteEnabled()
-               ? result
-               : WebInputEventResult::kHandledSystem;
+    return result;
   }
 
   auto* frame = DynamicTo<LocalFrame>(FocusedCoreFrame());
@@ -3903,7 +3901,7 @@ void WebFrameWidgetImpl::SetEditableSelectionOffsets(int32_t start,
 void WebFrameWidgetImpl::ExecuteEditCommand(const String& command,
                                             const String& value) {
   scoped_refptr<WebPagePopupImpl> page_popup = View()->GetPagePopup();
-  if (RuntimeEnabledFeatures::PagePopupCopyPasteEnabled() && page_popup) {
+  if (page_popup) {
     page_popup->ExecuteEditCommand(command, value);
     return;
   }

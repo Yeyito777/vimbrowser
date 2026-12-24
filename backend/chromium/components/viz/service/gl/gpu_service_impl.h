@@ -23,11 +23,9 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
-#include "components/viz/service/display_embedder/compositor_gpu_thread.h"
 #include "components/viz/service/gl/exit_code.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/shm_count.h"
-#include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #include "gpu/command_buffer/service/sequence_id.h"
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_preferences.h"
@@ -140,18 +138,15 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void SetChannelDiskCacheHandle(
       int32_t client_id,
       const gpu::GpuDiskCacheHandle& handle) override;
-  void SetChannelPersistentCachePendingBackend(
-      int32_t client_id,
-      const gpu::GpuDiskCacheHandle& handle,
-      persistent_cache::PendingBackend pending_backend) override;
   void OnDiskCacheHandleDestoyed(
       const gpu::GpuDiskCacheHandle& handle) override;
   void CloseChannel(int32_t client_id) override;
 
-
+#if BUILDFLAG(IS_MAC)
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           vea_provider_receiver) override;
+#endif  // BUILDFLAG(IS_MAC)
 
   void GetVideoMemoryUsageStats(
       GetVideoMemoryUsageStatsCallback callback) override;
@@ -159,7 +154,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
                   const std::string& key,
                   const std::string& data) override;
-  void WakeUpGpu() override;
   void GpuSwitched() override;
   void DisplayAdded() override;
   void DisplayRemoved() override;
@@ -220,7 +214,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void SetMjpegDecodeAcceleratorBeginFrameCB(
       std::optional<base::RepeatingClosure> cb);
 
-
   bool is_initialized() const { return !!gpu_host_; }
 
   media::MediaGpuChannelManager* media_gpu_channel_manager() {
@@ -231,16 +224,8 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
     return gpu_channel_manager_.get();
   }
 
-  CompositorGpuThread* compositor_gpu_thread() {
-    return compositor_gpu_thread_.get();
-  }
-
   gpu::SharedImageManager* shared_image_manager() {
     return gpu_channel_manager_->shared_image_manager();
-  }
-
-  gl::GLShareGroup* share_group() {
-    return gpu_channel_manager_->share_group();
   }
 
   gpu::raster::GrShaderCache* gr_shader_cache() {
@@ -255,11 +240,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 
   scoped_refptr<base::SingleThreadTaskRunner>& main_runner() {
     return main_runner_;
-  }
-
-  scoped_refptr<base::SingleThreadTaskRunner> compositor_gpu_task_runner() {
-    return compositor_gpu_thread() ? compositor_gpu_thread()->task_runner()
-                                   : main_runner_;
   }
 
   gpu::GpuWatchdogThread* watchdog_thread() { return watchdog_thread_.get(); }
@@ -297,7 +277,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   gpu::DawnContextProvider* dawn_context_provider() const { return nullptr; }
 #endif
 
-
   using PriorityChangedCallback =
       base::RepeatingCallback<void(base::Process::Priority /*priority*/)>;
   void SetPriorityChangedCallback(PriorityChangedCallback);
@@ -325,14 +304,11 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   gpu::Scheduler* CreateScheduler(gpu::SyncPointManager* sync_point_manager);
   base::WaitableEvent* CreateShutdownEvent();
 
-
   void OnBackgroundedOnMainThread();
   void OnForegroundedOnMainThread();
 
   void OnBackgroundCleanupGpuMainThread();
-  void OnBackgroundCleanupCompositorGpuThread();
 
-  void WakeUpGpuOnMainThread();
 
   // Update overlay info and HDR status on the GPU process and send the updated
   // info back to the browser process if there is a change.
@@ -360,7 +336,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   scoped_refptr<base::SingleThreadTaskRunner> main_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> io_runner_;
 
-
   // Do not change the class member order here. watchdog_thread_ should be the
   // last one to be destroyed before main_runner_ and io_runner_.
   std::unique_ptr<gpu::GpuWatchdogThread> watchdog_thread_;
@@ -374,7 +349,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   const gpu::GpuFeatureInfo gpu_feature_info_;
 
   const gpu::GpuDriverBugWorkarounds gpu_driver_bug_workarounds_;
-
 
   // What we would have gotten if we haven't fallen back to SwiftShader or
   // pure software (in the viz case).
@@ -391,7 +365,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   std::unique_ptr<media::MediaGpuChannelManager> media_gpu_channel_manager_;
 
   // Display compositor gpu thread.
-  std::unique_ptr<CompositorGpuThread> compositor_gpu_thread_;
 
   // Toggle gpu service on begin frame source which is used in main thread.
   RequestBeginFrameForGpuServiceCB request_begin_frame_for_gpu_service_cb_;
@@ -422,8 +395,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider_;
 #endif
 
-  gpu::GpuPersistentCacheCollection persistent_caches_;
-
   // An event that will be signalled when we shutdown. On some platforms it
   // comes from external sources.
   std::unique_ptr<base::WaitableEvent> owned_shutdown_event_;
@@ -444,13 +415,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   PriorityChangedCallback priority_changed_callback_;
 
   std::string shader_prefix_key_;
-
-  // This is flag is controlled by the finch experiment
-  // ClearGrShaderDiskCacheOnInvalidPrefix. Earlier this flag was assigned in
-  // ::LoadedBlob() instead of the constructor which was causing users to fall
-  // out of the finch experiment as ::LoadedBlob() is not called in the next
-  // browser start after the disk cache is cleared.
-  const bool clear_shader_cache_;
 
   base::WeakPtr<GpuServiceImpl> weak_ptr_;
   base::WeakPtrFactory<GpuServiceImpl> weak_ptr_factory_{this};

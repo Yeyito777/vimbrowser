@@ -29,7 +29,7 @@ class QuicUnackedPacketMapPeer;
 // 3) Track sent time of packets to provide RTT measurements from acks.
 class QUICHE_EXPORT QuicUnackedPacketMap {
  public:
-  QuicUnackedPacketMap(Perspective perspective);
+  QuicUnackedPacketMap();
   QuicUnackedPacketMap(const QuicUnackedPacketMap&) = delete;
   QuicUnackedPacketMap& operator=(const QuicUnackedPacketMap&) = delete;
   ~QuicUnackedPacketMap();
@@ -41,12 +41,10 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // Any retransmittible_frames in |mutable_packet| are swapped from
   // |mutable_packet| into the QuicTransmissionInfo.
   void AddSentPacket(SerializedPacket* mutable_packet,
-                     TransmissionType transmission_type, QuicTime sent_time,
-                     bool set_in_flight, bool measure_rtt,
-                     QuicEcnCodepoint ecn_codepoint);
-
-  const QuicTransmissionInfo& AddDispatcherSentPacket(
-      const DispatcherSentPacket& packet);
+                     TransmissionType transmission_type,
+                     QuicTime sent_time,
+                     bool set_in_flight,
+                     bool measure_rtt);
 
   // Returns true if the packet |packet_number| is unacked.
   bool IsUnacked(QuicPacketNumber packet_number) const;
@@ -92,10 +90,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // if all frames of this packet are either non-retransmittable or have been
   // acked.
   bool HasRetransmittableFrames(const QuicTransmissionInfo& info) const;
-
-  // Returns true if there are any unacked packets which have retransmittable
-  // frames.
-  bool HasUnackedRetransmittableFrames() const;
 
   // Returns true if there are no packets present in the unacked packet map.
   bool empty() const { return unacked_packets_.empty(); }
@@ -144,21 +138,9 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   QuicTransmissionInfo* GetMutableTransmissionInfo(
       QuicPacketNumber packet_number);
 
-  // Returns the time that the last unacked packet was sent.
-  QuicTime GetLastInFlightPacketSentTime() const;
-
-  // Returns the time that the last unacked crypto packet was sent.
-  QuicTime GetLastCryptoPacketSentTime() const;
-
-  // Returns the number of unacked packets.
-  size_t GetNumUnackedPacketsDebugOnly() const;
-
   // Returns true if there are multiple packets in flight.
   // TODO(fayang): Remove this method and use packets_in_flight_ instead.
   bool HasMultipleInFlightPackets() const;
-
-  // Returns true if there are any pending crypto packets.
-  bool HasPendingCryptoPackets() const;
 
   // Returns true if there is any unacked non-crypto stream data.
   bool HasUnackedStreamData() const {
@@ -220,21 +202,9 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   QuicPacketNumber GetLargestAckedOfPacketNumberSpace(
       PacketNumberSpace packet_number_space) const;
 
-  // Returns largest sent retransmittable packet number of
-  // |packet_number_space|.
-  QuicPacketNumber GetLargestSentRetransmittableOfPacketNumberSpace(
-      PacketNumberSpace packet_number_space) const;
-
-  // Returns largest sent packet number of |encryption_level|.
-  QuicPacketNumber GetLargestSentPacketOfPacketNumberSpace(
-      EncryptionLevel encryption_level) const;
-
   // Returns last in flight packet sent time of |packet_number_space|.
   QuicTime GetLastInFlightPacketSentTime(
       PacketNumberSpace packet_number_space) const;
-
-  // Returns TransmissionInfo of the first in flight packet.
-  const QuicTransmissionInfo* GetFirstInFlightTransmissionInfo() const;
 
   // Returns TransmissionInfo of first in flight packet in
   // |packet_number_space|.
@@ -243,19 +213,11 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
 
   void SetSessionNotifier(SessionNotifierInterface* session_notifier);
 
-  void EnableMultiplePacketNumberSpacesSupport();
-
   // Returns a bitfield of retransmittable frames of last packet in
   // unacked_packets_. For example, if the packet contains STREAM_FRAME, content
   // & (1 << STREAM_FRAME) would be set. Returns max uint32_t if
   // unacked_packets_ is empty.
   int32_t GetLastPacketContent() const;
-
-  Perspective perspective() const { return perspective_; }
-
-  bool supports_multiple_packet_number_spaces() const {
-    return supports_multiple_packet_number_spaces_;
-  }
 
   void ReserveInitialCapacity(size_t initial_capacity);
 
@@ -268,8 +230,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
         ", bytes_in_flight: ", bytes_in_flight_,
         ", packets_in_flight: ", packets_in_flight_, "}");
   }
-
-  void ReduceMemoryUsage() { unacked_packets_.shrink_to_fit(); }
 
  private:
   friend class test::QuicUnackedPacketMapPeer;
@@ -290,8 +250,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // Returns true if the packet no longer has a purpose in the map.
   bool IsPacketUseless(QuicPacketNumber packet_number,
                        const QuicTransmissionInfo& info) const;
-
-  const Perspective perspective_;
 
   QuicPacketNumber largest_sent_packet_;
   // The largest sent packet we expect to receive an ack for per packet number
@@ -324,13 +282,8 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
       bytes_in_flight_per_packet_number_space_[NUM_PACKET_NUMBER_SPACES];
   QuicPacketCount packets_in_flight_;
 
-  // Time that the last inflight packet was sent.
-  QuicTime last_inflight_packet_sent_time_;
   // Time that the last in flight packet was sent per packet number space.
   QuicTime last_inflight_packets_sent_time_[NUM_PACKET_NUMBER_SPACES];
-
-  // Time that the last unacked crypto packet was sent.
-  QuicTime last_crypto_packet_sent_time_;
 
   // Aggregates acked stream data across multiple acked sent packets to save CPU
   // by reducing the number of calls to the session notifier.
@@ -339,11 +292,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // Receives notifications of frames being retransmitted or acknowledged.
   SessionNotifierInterface* session_notifier_;
 
-  // If true, supports multiple packet number spaces.
-  bool supports_multiple_packet_number_spaces_;
-
-  // Latched value of the quic_simple_inflight_time flag.
-  bool simple_inflight_time_;
 };
 
 }  // namespace quic

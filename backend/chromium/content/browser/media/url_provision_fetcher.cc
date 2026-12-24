@@ -45,10 +45,6 @@ void URLProvisionFetcher::Retrieve(
     media::ProvisionFetcher::ResponseCB response_cb) {
   // For testing, don't actually do provisioning if the feature is enabled,
   // just indicate that the request failed.
-  if (base::FeatureList::IsEnabled(media::kFailUrlProvisionFetcherForTesting)) {
-    std::move(response_cb).Run(false, std::string());
-    return;
-  }
 
   response_cb_ = std::move(response_cb);
 

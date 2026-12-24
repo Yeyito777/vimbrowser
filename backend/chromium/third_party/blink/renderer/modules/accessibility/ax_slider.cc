@@ -68,10 +68,7 @@ AccessibilityOrientation AXSlider::Orientation() const {
       return kAccessibilityOrientationHorizontal;
 
     case AppearanceValue::kSliderVertical:
-      return RuntimeEnabledFeatures::
-                     NonStandardAppearanceValueSliderVerticalEnabled()
-                 ? kAccessibilityOrientationVertical
-                 : kAccessibilityOrientationHorizontal;
+      return kAccessibilityOrientationVertical;
     case AppearanceValue::kSliderThumbVertical:
     case AppearanceValue::kMediaVolumeSlider:
       return kAccessibilityOrientationVertical;

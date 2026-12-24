@@ -22,7 +22,6 @@
 #include "net/http/http_response_info.h"
 #include "net/storage_access_api/status.h"
 #include "net/url_request/url_request.h"
-#include "services/network/ad_heuristic_cookie_overrides.h"
 #include "services/network/chunked_data_pipe_upload_data_stream.h"
 #include "services/network/cookie_manager.h"
 #include "services/network/cookie_settings.h"
@@ -355,8 +354,7 @@ std::unique_ptr<net::UploadDataStream> CreateUploadDataStream(
 net::CookieSettingOverrides CalculateCookieSettingOverrides(
     net::CookieSettingOverrides factory_overrides,
     net::CookieSettingOverrides devtools_overrides,
-    const ResourceRequest& request,
-    bool emit_metrics) {
+    const ResourceRequest& request) {
   net::CookieSettingOverrides overrides(factory_overrides);
   if (request.is_outermost_main_frame &&
       network::cors::IsCorsEnabledRequestMode(request.mode)) {
@@ -364,8 +362,6 @@ net::CookieSettingOverrides CalculateCookieSettingOverrides(
         net::CookieSettingOverride::kTopLevelStorageAccessGrantEligible);
   }
 
-  AddAdsHeuristicCookieSettingOverrides(request.is_ad_tagged, overrides,
-                                        emit_metrics);
   // Only apply the DevTools overrides if the request is from devtools enabled
   // context.
   if (request.devtools_request_id.has_value()) {
@@ -535,8 +531,7 @@ void ConfigureUrlRequest(const ResourceRequest& request,
   // `url_request.storage_access_status()`.
   url_request.cookie_setting_overrides() = CalculateCookieSettingOverrides(
       factory_params.cookie_setting_overrides,
-      factory_params.devtools_cookie_setting_overrides, request,
-      /*emit_metrics=*/true);
+      factory_params.devtools_cookie_setting_overrides, request);
   url_request.SetLoadFlags(request.load_flags);
   SetRequestCredentials(request.url, factory_params.client_security_state,
                         request.mode, request.credentials_mode,
@@ -564,24 +559,6 @@ void ConfigureUrlRequest(const ResourceRequest& request,
     url_request.set_socket_tag(request.socket_tag);
   }
 
-  if (base::FeatureList::IsEnabled(features::kSendSameSiteLaxForFedCM) &&
-      (request.destination == mojom::RequestDestination::kWebIdentity ||
-       request.destination == mojom::RequestDestination::kEmailVerification)) {
-    // This check is enforced by CorsURLLoaderFactory::IsValidRequest.
-    CHECK(request.redirect_mode == mojom::RedirectMode::kError ||
-          request.credentials_mode == mojom::CredentialsMode::kOmit);
-    url_request.set_ignore_unsafe_method_for_same_site_lax(true);
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kAllowUnsafeRedirectSchemesForManualMode)) {
-    // Allow unsafe redirect schemes for fetch() with redirect: "manual".
-    // We identify fetch() by checking for empty destination (per fetch spec).
-    // Navigations also use kManual but have non-empty destinations.
-    url_request.set_treat_all_redirects_as_safe(
-        request.redirect_mode == mojom::RedirectMode::kManual &&
-        request.destination == mojom::RequestDestination::kEmpty);
-  }
 }
 
 void SetRequestCredentials(

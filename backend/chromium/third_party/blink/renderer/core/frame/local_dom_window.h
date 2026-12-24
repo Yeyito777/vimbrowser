@@ -364,7 +364,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   // Custom elements
   CustomElementRegistry* customElements(ScriptState*) const;
   CustomElementRegistry* customElements() const;
-  CustomElementRegistry* MaybeCustomElements() const;
 
   void SetModulator(Modulator*);
 

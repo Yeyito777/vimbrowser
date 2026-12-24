@@ -110,25 +110,23 @@ GURL GURLWithNSURL(NSURL* url) {
   // to pass to GURL. For example, 'about:blank#hash' becomes
   // 'about:blank%23hash' in absoluteString, but remains 'about:blank#hash' in
   // dataRepresentation.
-  if (base::FeatureList::IsEnabled(features::kUseNSURLDataForGURLConversion)) {
-    NSData* data = [url dataRepresentation];
-    if (data && data.length > 0) {
-      std::string_view data_url_string(
-          reinterpret_cast<const char*>(data.bytes), data.length);
-      bool mismatch = standard_url_string != data_url_string;
-      // TODO(crbug.com/474953367): Consider removing these histograms after
-      // evaluation.
-      UMA_HISTOGRAM_BOOLEAN("Net.Apple.NSURL.DataMismatch", mismatch);
-      if (mismatch) {
-        Scheme scheme = SchemeForURL(url);
-        UMA_HISTOGRAM_ENUMERATION("Net.Apple.NSURL.DataMismatch.Scheme",
-                                  scheme);
+  NSData* data = [url dataRepresentation];
+  if (data && data.length > 0) {
+    std::string_view data_url_string(
+        reinterpret_cast<const char*>(data.bytes), data.length);
+    bool mismatch = standard_url_string != data_url_string;
+    // TODO(crbug.com/474953367): Consider removing these histograms after
+    // evaluation.
+    UMA_HISTOGRAM_BOOLEAN("Net.Apple.NSURL.DataMismatch", mismatch);
+    if (mismatch) {
+      Scheme scheme = SchemeForURL(url);
+      UMA_HISTOGRAM_ENUMERATION("Net.Apple.NSURL.DataMismatch.Scheme",
+                                scheme);
 
-        // For "about:" scheme, use the data representation to avoid the
-        // encoding issue.
-        if (scheme == Scheme::kAbout) {
-          return GURL(data_url_string);
-        }
+      // For "about:" scheme, use the data representation to avoid the
+      // encoding issue.
+      if (scheme == Scheme::kAbout) {
+        return GURL(data_url_string);
       }
     }
   }

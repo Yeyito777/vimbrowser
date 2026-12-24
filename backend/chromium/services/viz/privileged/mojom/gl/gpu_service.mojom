@@ -4,8 +4,6 @@
 
 module viz.mojom;
 
-import "components/persistent_cache/mojom/persistent_cache.mojom";
-import "gpu/ipc/common/device_perf_info.mojom";
 import "gpu/ipc/common/gpu_disk_cache_type.mojom";
 import "gpu/ipc/common/gpu_feature_info.mojom";
 import "gpu/ipc/common/gpu_info.mojom";
@@ -13,12 +11,14 @@ import "gpu/ipc/common/memory_stats.mojom";
 import "gpu/ipc/common/shared_image_capabilities.mojom";
 import "gpu/ipc/common/surface_handle.mojom";
 import "gpu/ipc/common/sync_token.mojom";
-import "media/mojo/mojom/video_encode_accelerator.mojom";
 import "mojo/public/mojom/base/byte_string.mojom";
 import "mojo/public/mojom/base/process_id.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/buffer_types.mojom";
 import "ui/gl/mojom/gpu_preference.mojom";
+
+[EnableIf=is_mac]
+import "media/mojo/mojom/video_encode_accelerator.mojom";
 
 [EnableIf=is_chromeos]
 import "chromeos/ash/experiences/arc/mojom/protected_buffer_manager.mojom";
@@ -74,12 +74,6 @@ interface GpuService {
   SetChannelDiskCacheHandle(
       int32 client_id, gpu.mojom.GpuDiskCacheHandle cache_handle);
 
-  // Sets the persistent cache pending backend for the given channel.
-  SetChannelPersistentCachePendingBackend(
-      int32 client_id,
-      gpu.mojom.GpuDiskCacheHandle cache_handle,
-      persistent_cache.mojom.PendingReadWriteBackend pending_backend);
-
   // Called by the browser when the last reference to a GPU disk cache handle
   // is gone. Results in the GPU process purging the in memory copy.
   OnDiskCacheHandleDestoyed(gpu.mojom.GpuDiskCacheHandle cache_handle);
@@ -115,6 +109,7 @@ interface GpuService {
   UnregisterDCOMPSurfaceHandle(mojo_base.mojom.UnguessableToken token);
 
   // Creates a VideoEncodeAcceleratorProvider and binds it to |vea_provider|.
+  [EnableIf=is_mac]
   CreateVideoEncodeAcceleratorProvider(
       pending_receiver<media.mojom.VideoEncodeAcceleratorProvider> vea_provider);
 
@@ -133,9 +128,6 @@ interface GpuService {
   LoadedBlob(gpu.mojom.GpuDiskCacheHandle cache_handle,
              mojo_base.mojom.ByteString key,
              mojo_base.mojom.ByteString data);
-
-  // Tells GPU to wake up the GPU because we're about to draw.
-  WakeUpGpu();
 
   // Tells GPU that host has seen a GPU switch. This can happen when the display
   // is reconfigured, for example.

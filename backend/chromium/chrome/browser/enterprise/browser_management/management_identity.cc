@@ -24,14 +24,6 @@ std::optional<std::string> GetAccountManagerIdentity(Profile* profile) {
   }
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  if (base::FeatureList::IsEnabled(
-          features::kEnterpriseManagementDisclaimerUsesCustomLabel)) {
-    std::string custom_management_label =
-        profile->GetPrefs()->GetString(prefs::kEnterpriseCustomLabelForProfile);
-    if (!custom_management_label.empty()) {
-      return custom_management_label;
-    }
-  }
 #endif
 
   // vimbrowser: a profile has no signed-in account whose domain could tell.

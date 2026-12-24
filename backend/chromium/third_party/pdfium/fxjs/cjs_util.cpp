@@ -13,7 +13,6 @@
 #include <string>
 #include <vector>
 
-#include "build/build_config.h"
 #include "core/fxcrt/check_op.h"
 #include "core/fxcrt/compiler_specific.h"
 #include "core/fxcrt/fx_extension.h"
@@ -27,10 +26,6 @@
 #include "fxjs/js_define.h"
 #include "fxjs/js_resources.h"
 #include "v8/include/v8-date.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include <ctype.h>
-#endif
 
 namespace {
 
@@ -53,11 +48,7 @@ const TbConvert kTbConvertTable[] = {
     {L"ddd", L"%a"},  {L"dd", L"%d"},  {L"yyyy", L"%Y"}, {L"yy", L"%y"},
     {L"HH", L"%H"},   {L"hh", L"%I"},  {L"MM", L"%M"},   {L"ss", L"%S"},
     {L"TT", L"%p"},
-#if BUILDFLAG(IS_WIN)
-    {L"tt", L"%p"},   {L"h", L"%#I"},
-#else
     {L"tt", L"%P"},   {L"h", L"%l"},
-#endif
 };
 
 enum CaseMode { kPreserveCase, kUpperCase, kLowerCase };

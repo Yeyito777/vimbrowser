@@ -1118,20 +1118,13 @@ bool ShouldWaitForDebuggerInWindowOpen() {
   return false;
 }
 
-DevtoolsOverriddenOutputParams ApplyEmulationOverrides(
-    DevToolsAgentHostImpl* agent_host,
-    net::HttpRequestHeaders* headers) {
-  DevtoolsOverriddenOutputParams output_params;
+bool ApplyEmulationOverrides(DevToolsAgentHostImpl* agent_host,
+                             net::HttpRequestHeaders* headers) {
+  bool user_agent_overridden = false;
   for (auto* emulation : protocol::EmulationHandler::ForAgentHost(agent_host)) {
-    bool ua_overridden = false;
-    bool accept_language_overridden = false;
-    emulation->ApplyOverrides(headers, &ua_overridden,
-                              &accept_language_overridden);
-
-    output_params.user_agent_overridden |= ua_overridden;
-    output_params.accept_language_overridden |= accept_language_overridden;
+    user_agent_overridden |= emulation->ApplyOverrides(headers);
   }
-  return output_params;
+  return user_agent_overridden;
 }
 
 namespace {
@@ -1144,7 +1137,6 @@ void ApplyNetworkRequestOverrides(
     std::optional<std::vector<net::SourceStreamType>>*
         devtools_accepted_stream_types,
     bool* devtools_user_agent_overridden,
-    bool* devtools_accept_language_overridden,
     GURL* referrer_override) {
   for (auto* network : protocol::NetworkHandler::ForAgentHost(agent_host)) {
     if (!network->enabled()) {
@@ -1157,14 +1149,9 @@ void ApplyNetworkRequestOverrides(
                             devtools_accepted_stream_types, referrer_override);
   }
 
-  DevtoolsOverriddenOutputParams output_params =
-      ApplyEmulationOverrides(agent_host, headers);
+  bool user_agent_overridden = ApplyEmulationOverrides(agent_host, headers);
   if (devtools_user_agent_overridden) {
-    *devtools_user_agent_overridden = output_params.user_agent_overridden;
-  }
-  if (devtools_accept_language_overridden) {
-    *devtools_accept_language_overridden =
-        output_params.accept_language_overridden;
+    *devtools_user_agent_overridden = user_agent_overridden;
   }
 }
 
@@ -1177,10 +1164,8 @@ void ApplyNetworkRequestOverrides(
     std::optional<std::vector<net::SourceStreamType>>*
         devtools_accepted_stream_types,
     bool* devtools_user_agent_overridden,
-    bool* devtools_accept_language_overridden,
     GURL* referrer_override) {
   *devtools_user_agent_overridden = false;
-  *devtools_accept_language_overridden = false;
   bool disable_cache = false;
   DevToolsAgentHostImpl* agent_host =
       RenderFrameDevToolsAgentHost::GetFor(frame_tree_node);
@@ -1192,8 +1177,7 @@ void ApplyNetworkRequestOverrides(
   ApplyNetworkRequestOverrides(
       agent_host, &headers, &disable_cache, report_raw_headers,
       &begin_params->skip_service_worker, devtools_accepted_stream_types,
-      devtools_user_agent_overridden, devtools_accept_language_overridden,
-      referrer_override);
+      devtools_user_agent_overridden, referrer_override);
   if (disable_cache) {
     begin_params->load_flags &=
         ~(net::LOAD_VALIDATE_CACHE | net::LOAD_SKIP_CACHE_VALIDATION |
@@ -1556,20 +1540,6 @@ std::unique_ptr<protocol::Array<protocol::String>> BuildExclusionReasons(
         protocol::Audits::CookieExclusionReasonEnum::ExcludeThirdPartyPhaseout);
   }
 
-  if (base::FeatureList::IsEnabled(net::features::kEnablePortBoundCookies) &&
-      status.HasExclusionReason(
-          net::CookieInclusionStatus::ExclusionReason::EXCLUDE_PORT_MISMATCH)) {
-    exclusion_reasons->push_back(
-        protocol::Audits::CookieExclusionReasonEnum::ExcludePortMismatch);
-  }
-
-  if (base::FeatureList::IsEnabled(net::features::kEnableSchemeBoundCookies) &&
-      status.HasExclusionReason(net::CookieInclusionStatus::ExclusionReason::
-                                    EXCLUDE_SCHEME_MISMATCH)) {
-    exclusion_reasons->push_back(
-        protocol::Audits::CookieExclusionReasonEnum::ExcludeSchemeMismatch);
-  }
-
   return exclusion_reasons;
 }
 
@@ -1645,18 +1615,6 @@ std::unique_ptr<protocol::Array<protocol::String>> BuildWarningReasons(
              net::CookieInclusionStatus::ExemptionReason::k3PCDHeuristics) {
     warning_reasons->push_back(protocol::Audits::CookieWarningReasonEnum::
                                    WarnThirdPartyCookieHeuristic);
-  }
-
-  // This warning only affects cookies when the corresponding feature is
-  // enabled, therefore we should only create an issue for it then.
-  if (base::FeatureList::IsEnabled(
-          net::features::kCookieSameSiteConsidersRedirectChain) &&
-      status.HasWarningReason(
-          net::CookieInclusionStatus::WarningReason::
-              WARN_CROSS_SITE_REDIRECT_DOWNGRADE_CHANGES_INCLUSION)) {
-    warning_reasons->push_back(
-        protocol::Audits::CookieWarningReasonEnum::
-            WarnCrossSiteRedirectDowngradeChangesInclusion);
   }
 
   return warning_reasons;
@@ -2107,7 +2065,7 @@ void OnWorkerMainScriptRequestWillBeSent(
   ApplyNetworkRequestOverrides(owner_host, &request.headers, &disable_cache,
                                nullptr, &request.skip_service_worker,
                                &request.devtools_accepted_stream_types, nullptr,
-                               nullptr, nullptr);
+                               nullptr);
   if (disable_cache) {
     request.load_flags &=
         ~(net::LOAD_VALIDATE_CACHE | net::LOAD_SKIP_CACHE_VALIDATION |

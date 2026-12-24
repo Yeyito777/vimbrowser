@@ -133,8 +133,7 @@ void HidConnectionMac::InputReportCallback(void* context,
 void HidConnectionMac::GetFeatureReportAsync(uint8_t report_id,
                                              ReadCallback callback) {
   CFIndex report_size = device_info()->max_feature_report_size();
-  if (!base::FeatureList::IsEnabled(features::kHidReportRequestExactLength) ||
-      report_id != 0) {
+  if (report_id != 0) {
     ++report_size;
   }
   auto buffer = base::MakeRefCounted<base::RefCountedBytes>(report_size);

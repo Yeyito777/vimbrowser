@@ -25,7 +25,6 @@
 #include "absl/strings/string_view.h"
 #include "absl/types/span.h"
 #include "quiche/quic/core/frames/quic_connection_close_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/frames/quic_rst_stream_frame.h"
 #include "quiche/quic/core/frames/quic_stream_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
@@ -88,8 +87,6 @@ class QUICHE_EXPORT PendingStream
   // If the final offset violates flow control, the connection will be closed.
   void OnRstStreamFrame(const QuicRstStreamFrame& frame);
 
-  void OnResetStreamAtFrame(const QuicResetStreamAtFrame& frame);
-
   void OnWindowUpdateFrame(const QuicWindowUpdateFrame& frame);
 
   void OnStopSending(QuicResetStreamError stop_sending_error_code);
@@ -111,10 +108,6 @@ class QUICHE_EXPORT PendingStream
   void StopReading();
 
   QuicTime creation_time() const { return creation_time_; }
-
-  std::optional<QuicResetStreamAtFrame> buffered_reset_stream_at() const {
-    return buffered_reset_stream_at_;
-  }
 
  private:
   friend class QuicStream;
@@ -151,8 +144,6 @@ class QUICHE_EXPORT PendingStream
   // The time when this pending stream is created.
   const QuicTime creation_time_;
 
-  // When RESET_STREAM_AT arrives,buffer it for when reliable_size is consumed.
-  std::optional<QuicResetStreamAtFrame> buffered_reset_stream_at_;
 };
 
 class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
@@ -186,18 +177,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // interface.
   void Reset(QuicRstStreamErrorCode error);
 
-  // Record the current offset as the reliable size to be delivered if a partial
-  // reset is called. Returns false if a RST_STREAM or RESET_STREAM_AT has
-  // already been sent, the stream is receive-only, or the connection does not
-  // support RESET_STREAM_AT.
-  bool SetReliableSize();
-
-  // Send a RESET_STREAM_AT with a reliable size that had earlier been set by
-  // SetReliableSize(). Does not send STOP_SENDING and does not close the read
-  // side. Will trigger QUIC_BUG if reliable_size_ is zero.
-  void PartialResetWriteSide(QuicResetStreamError error);
-  // TODO(rch): Delete this function once Envoy has migrated to
-  // PartialResetWriteSide.
   void ResetWriteSide(QuicResetStreamError error);
   // Reset() sends both RESET_STREAM and STOP_SENDING; this allows the caller to
   // send only STOP_SENDING.
@@ -222,9 +201,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // Called by the session when the endpoint receives a RST_STREAM from the
   // peer.
   virtual void OnStreamReset(const QuicRstStreamFrame& frame);
-  // Called by the session when the endpoint receives a RESET_STREAM_AT from the
-  // peer.
-  virtual void OnResetStreamAtFrame(const QuicResetStreamAtFrame& frame);
 
   // Called by the session when the endpoint receives or sends a connection
   // close, and should immediately close the stream.
@@ -349,9 +325,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
       quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
           ack_listener);
 
-  // Adds random padding after the fin is consumed for this stream.
-  void AddRandomPaddingAfterFin();
-
   // Write |data_length| of data starts at |offset| from send buffer.
   bool WriteStreamData(QuicStreamOffset offset, QuicByteCount data_length,
                        QuicDataWriter* writer);
@@ -384,10 +357,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
                                     QuicByteCount data_length, bool fin,
                                     TransmissionType type);
 
-  // Sets deadline of this stream to be now + |ttl|, returns true if the setting
-  // succeeds.
-  bool MaybeSetTtl(QuicTime::Delta ttl);
-
   // Commits data into the stream write buffer, and potentially sends it over
   // the wire.  This method has all-or-nothing semantics: if the write buffer is
   // not full, all of the memslices in |span| are moved into it; otherwise,
@@ -395,7 +364,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // similar to `WriteOrBufferData()` in terms of buffering.
   QuicConsumedData WriteMemSlices(absl::Span<quiche::QuicheMemSlice> span,
                                   bool fin, bool buffer_uncondtionally = false);
-  QuicConsumedData WriteMemSlice(quiche::QuicheMemSlice span, bool fin);
 
   // Returns true if any stream data is lost (including fin) and needs to be
   // retransmitted.
@@ -478,17 +446,11 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // this virtual so that subclasses can implement their own logics.
   virtual void OnDeadlinePassed();
 
-  // Called to set fin_sent_. This is only used by Google QUIC while body is
-  // empty.
-  void SetFinSent();
-
   // Send STOP_SENDING if it hasn't been sent yet.
   void MaybeSendStopSending(QuicResetStreamError error);
 
   // Send RESET_STREAM if it hasn't been sent yet.
   void MaybeSendRstStream(QuicResetStreamError error);
-  // Send RESET_STREAM_AT if neither it nor RESET_STREAM has been sent yet.
-  void MaybeSendResetStreamAt(QuicResetStreamError error);
 
   // Convenience wrappers for two methods above.
   void MaybeSendRstStream(QuicRstStreamErrorCode error) {
@@ -536,13 +498,7 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // RFC 9000.
   virtual void OnWriteSideInDataRecvdState() {}
 
-  // Return the current stream-level flow control send window in bytes.
-  std::optional<QuicByteCount> GetSendWindow() const;
-  std::optional<QuicByteCount> GetReceiveWindow() const;
-
-  bool notify_ack_listener_earlier() const {
-    return notify_ack_listener_earlier_;
-  }
+  bool notify_ack_listener_earlier() const { return true; }
 
  private:
   friend class test::QuicStreamPeer;
@@ -569,10 +525,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
 
   // Returns true if deadline_ has passed.
   bool HasDeadlinePassed() const;
-
-  // If we've received a RST_STREAM_AT and have processed all remaining data,
-  // then process buffered_reset_stream_at_.
-  void MaybeCloseStreamWithBufferedReset();
 
   QuicStreamSequencer sequencer_;
   // Pointer to the owning QuicSession object.
@@ -622,13 +574,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // before being moved to this QuicStream.
   const QuicTime::Delta pending_duration_;
 
-  // When RESET_STREAM_AT arrives,buffer it for when reliable_size is consumed.
-  std::optional<QuicResetStreamAtFrame> buffered_reset_stream_at_;
-
-  // If the stream is reset, outgoing data up to reliable_size_will be
-  // delivered (and acknowledged) before the write side of the stream is closed.
-  QuicStreamOffset reliable_size_;
-
   // Indicates whether this stream is bidirectional, read unidirectional or
   // write unidirectional.
   const StreamType type_;
@@ -641,9 +586,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   bool write_side_closed_ : 1;
   // True if OnWriteSideInDataRecvdState() has already been called.
   bool write_side_data_recvd_state_notified_ : 1;
-
-  const bool notify_ack_listener_earlier_ : 1 =
-      GetQuicReloadableFlag(quic_notify_ack_listener_earlier);
 
   // True if the subclass has written a FIN with WriteOrBufferData, but it was
   // buffered in queued_data_ rather than being sent to the session.
@@ -658,11 +600,10 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // StreamFrame with the FIN set.
   bool fin_received_ : 1;
 
-  // True if an RST_STREAM or RESET_STREAM_AT has been sent to the session.
-  // In combination with fin_sent_, used to ensure that a FIN, RST_STREAM, or
-  // RESET_STREAM_AT is always sent to terminate the stream.
+  // True if an RST_STREAM has been sent to the session.
+  // In combination with fin_sent_, used to ensure that a FIN or RST_STREAM is
+  // always sent to terminate the stream.
   bool rst_sent_ : 1;
-  bool rst_stream_at_sent_ : 1;
   // True if this stream has received a RST_STREAM frame.
   bool rst_received_ : 1;
 

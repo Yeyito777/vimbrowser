@@ -138,7 +138,6 @@
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
-#include "pdf/pdf_features.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
@@ -512,8 +511,7 @@ void ChromeBrowserMainParts::PreProfileInit() {
           "RegisterVimbrowserProfileServices()");
 
 #if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(features::kViewsJSAppModalDialog) ||
-      headless::IsHeadlessMode()) {
+  if (headless::IsHeadlessMode()) {
     InstallChromeJavaScriptAppModalDialogViewFactory();
   } else {
     InstallChromeJavaScriptAppModalDialogViewCocoaFactory();

@@ -6,9 +6,6 @@
 
 #include "base/feature_list.h"
 #include "build/build_config.h"
-#include "content/browser/media/capture/pip_screen_capture_coordinator.h"
-#include "content/browser/renderer_host/media/media_stream_manager.h"
-#include "content/browser/renderer_host/media/video_capture_manager.h"
 #include "content/common/features.h"
 #include "content/public/common/content_features.h"
 
@@ -37,8 +34,7 @@ webrtc::DesktopCaptureOptions CreateDesktopCaptureOptions() {
   // Enabling IO surface capturer means that we will be using the
   // CGDisplayStreamCreate() API. This is marked as deprecated from macOS 14
   // (Sonoma), only use it if it's available.
-  if (base::FeatureList::IsEnabled(features::kIOSurfaceCapturer) &&
-      CGDisplayStreamCreateIsAvailable()) {
+  if (CGDisplayStreamCreateIsAvailable()) {
     options.set_allow_iosurface(true);
   }
 #endif
@@ -63,34 +59,6 @@ bool CanUsePipeWire() {
 
 bool ShouldEnumerateCurrentProcessWindows() {
   return true;
-}
-
-void OpenNativeScreenCapturePicker(
-    content::DesktopMediaID::Type type,
-    base::OnceCallback<void(DesktopMediaID::Id)> created_callback,
-    base::OnceCallback<void(webrtc::DesktopCapturer::Source)> picker_callback,
-    base::OnceCallback<void()> cancel_callback,
-    base::OnceCallback<void()> error_callback) {
-  content::MediaStreamManager::GetInstance()
-      ->video_capture_manager()
-      ->OpenNativeScreenCapturePicker(
-          type, std::move(created_callback), std::move(picker_callback),
-          std::move(cancel_callback), std::move(error_callback));
-}
-
-void CloseNativeScreenCapturePicker(DesktopMediaID source_id) {
-  content::MediaStreamManager::GetInstance()
-      ->video_capture_manager()
-      ->CloseNativeScreenCapturePicker(source_id);
-}
-
-std::optional<DesktopMediaID::Id> GetPipWindowToExcludeFromScreenCapture(
-    DesktopMediaID::Id desktop_id) {
-  if (auto* coordinator = content::PipScreenCaptureCoordinator::GetInstance()) {
-    return coordinator->GetPipWindowToExcludeFromScreenCapture(desktop_id);
-  }
-
-  return std::nullopt;
 }
 
 }  // namespace content::desktop_capture

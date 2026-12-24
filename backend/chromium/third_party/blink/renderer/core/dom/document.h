@@ -2095,7 +2095,6 @@ class CORE_EXPORT Document : public ContainerNode,
   CustomElementRegistry* EffectiveGlobalCustomElementRegistry() const;
 
   void SetScopedCustomElementRegistryUsed() {
-    DCHECK(RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled());
     scoped_custom_element_registry_used_ = true;
   }
   bool ScopedCustomElementRegistryUsed() const {

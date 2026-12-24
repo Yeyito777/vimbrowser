@@ -14,7 +14,6 @@
 #include "base/compiler_specific.h"
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "storage/browser/file_system/file_system_backend.h"
 #include "storage/browser/file_system/file_system_quota_util.h"
 #include "storage/browser/file_system/sandbox_file_system_backend_delegate.h"
@@ -44,25 +43,18 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackend
                   OpenFileSystemMode mode,
                   ResolveURLCallback callback) override;
   AsyncFileUtil* GetAsyncFileUtil(FileSystemType type) override;
-  WatcherManager* GetWatcherManager(FileSystemType type) override;
-  CopyOrMoveFileValidatorFactory* GetCopyOrMoveFileValidatorFactory(
-      FileSystemType type,
-      base::File::Error* error_code) override;
   std::unique_ptr<FileSystemOperation> CreateFileSystemOperation(
       OperationType type,
       const FileSystemURL& url,
       FileSystemContext* context,
       base::File::Error* error_code) const override;
   bool SupportsStreaming(const FileSystemURL& url) const override;
-  bool HasInplaceCopyImplementation(FileSystemType type) const override;
   std::unique_ptr<FileStreamReader> CreateFileStreamReader(
       const FileSystemURL& url,
       int64_t offset,
       int64_t max_bytes_to_read,
       const base::Time& expected_modification_time,
-      FileSystemContext* context,
-      file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-          file_access) const override;
+      FileSystemContext* context) const override;
   std::unique_ptr<FileStreamWriter> CreateFileStreamWriter(
       const FileSystemURL& url,
       int64_t offset,

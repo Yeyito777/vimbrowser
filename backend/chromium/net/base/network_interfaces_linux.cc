@@ -220,9 +220,7 @@ bool GetNetworkList(NetworkInterfaceList* networks, int policy) {
 #if BUILDFLAG(IS_LINUX)
   // If NetworkChangeNotifier already maintains a map owner in this process, use
   // it.
-  if (base::FeatureList::IsEnabled(features::kAddressTrackerLinuxIsProxied)) {
-    map_owner = NetworkChangeNotifier::GetAddressMapOwner();
-  }
+  map_owner = NetworkChangeNotifier::GetAddressMapOwner();
 #endif  // BUILDFLAG(IS_LINUX)
   if (!map_owner) {
     // If there is no existing map_owner, create an AddressTrackerLinux and

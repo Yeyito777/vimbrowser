@@ -28,7 +28,6 @@
 #include "components/download/database/in_progress/download_entry.h"
 #include "components/download/public/common/download_create_info.h"
 #include "components/download/public/common/download_danger_type.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_file.h"
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item_factory.h"
@@ -182,9 +181,7 @@ class DownloadItemFactoryImpl : public download::DownloadItemFactory {
       download::DownloadInterruptReason interrupt_reason,
       bool opened,
       base::Time last_access_time,
-      bool transient,
-      const std::vector<download::DownloadItem::ReceivedSlice>& received_slices)
-      override {
+      bool transient) override {
     // For history download only as history don't have auto resumption count
     // saved.
     int auto_resume_count = download::DownloadItemImpl::kMaxAutoResumeAttempts;
@@ -196,8 +193,8 @@ class DownloadItemFactoryImpl : public download::DownloadItemFactory {
         start_time, end_time, etag, last_modified, received_bytes, total_bytes,
         auto_resume_count, hash, state, danger_type, interrupt_reason,
         false /* paused */, false /* allow_metered */, opened, last_access_time,
-        transient, received_slices, download::kInvalidRange,
-        download::kInvalidRange, nullptr /* download_entry */);
+        transient, download::kInvalidRange, download::kInvalidRange,
+        nullptr /* download_entry */);
   }
 
   download::DownloadItemImpl* CreateActiveItem(
@@ -789,12 +786,6 @@ void DownloadManagerImpl::CreateNewDownloadItemToStart(
   OnDownloadStarted(download, std::move(on_started));
 }
 
-void DownloadManagerImpl::BindWakeLockProvider(
-    mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  GetDeviceService().BindWakeLockProvider(std::move(receiver));
-}
-
 download::QuarantineConnectionCallback
 DownloadManagerImpl::GetQuarantineConnectionCallback() {
   if (!delegate_)
@@ -819,10 +810,8 @@ void DownloadManagerImpl::StartDownload(
     download::DownloadUrlParameters::OnStartedCallback on_started) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(info);
-  in_progress_manager_->StartDownload(
-      std::move(info), std::move(stream),
-      download::URLLoaderFactoryProvider::GetNullPtr(), base::DoNothing(),
-      std::move(on_started));
+  in_progress_manager_->StartDownload(std::move(info), std::move(stream),
+                                      base::DoNothing(), std::move(on_started));
 }
 
 void DownloadManagerImpl::CheckForHistoryFilesRemoval() {
@@ -1065,8 +1054,7 @@ download::DownloadItem* DownloadManagerImpl::CreateDownloadItem(
     download::DownloadInterruptReason interrupt_reason,
     bool opened,
     base::Time last_access_time,
-    bool transient,
-    const std::vector<download::DownloadItem::ReceivedSlice>& received_slices) {
+    bool transient) {
   // Retrieve the in-progress download if it exists. Notice that this also
   // removes it from |in_progress_downloads_|.
   auto in_progress_download = RetrieveInProgressDownload(id);
@@ -1089,7 +1077,7 @@ download::DownloadItem* DownloadManagerImpl::CreateDownloadItem(
       tab_url, tab_refererr_url, request_initiator, mime_type,
       original_mime_type, start_time, end_time, etag, last_modified,
       received_bytes, total_bytes, hash, state, danger_type, interrupt_reason,
-      opened, last_access_time, transient, received_slices));
+      opened, last_access_time, transient));
   if (in_progress_download) {
     // If a download is in both history DB and in-progress DB, we should
     // be able to remove the in-progress entry if the following 2 conditions
@@ -1406,9 +1394,8 @@ void DownloadManagerImpl::BeginResourceDownloadOnChecksComplete(
     pending_url_loader_factory =
         std::make_unique<network::WrapperPendingSharedURLLoaderFactory>(
             CreateFileSystemURLLoaderFactory(
-                rfh->GetProcess()->GetDeprecatedID(), rfh->GetFrameTreeNodeId(),
+                rfh->GetProcess()->GetDeprecatedID(),
                 storage_partition->GetFileSystemContext(),
-                storage_partition->GetPartitionDomain(),
                 static_cast<RenderFrameHostImpl*>(rfh)->GetStorageKey()));
   } else if (params->url().SchemeIs(url::kDataScheme)) {
     pending_url_loader_factory =

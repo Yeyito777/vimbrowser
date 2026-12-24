@@ -8,10 +8,11 @@
 
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
+#include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
+#include "base/strings/string_view_util.h"
 #include "media/base/container_names.h"
 #include "media/base/media_switches.h"
 #include "media/base/supported_types.h"
@@ -70,16 +71,6 @@ static int64_t AVIOSeekOperation(void* opaque, int64_t offset, int whence) {
       NOTREACHED();
   }
   return new_offset;
-}
-
-static void LogContainer(bool is_local_file,
-                         container_names::MediaContainerName container) {
-  base::UmaHistogramSparse("Media.DetectedContainer",
-                           std::to_underlying(container));
-  if (is_local_file) {
-    base::UmaHistogramSparse("Media.DetectedContainer.Local",
-                             std::to_underlying(container));
-  }
 }
 
 static const char* GetAllowedDemuxers() {
@@ -145,7 +136,7 @@ FFmpegGlue::FFmpegGlue(FFmpegURLProtocol* protocol) {
   format_context_->format_whitelist = av_strdup(GetAllowedDemuxers());
 }
 
-bool FFmpegGlue::OpenContext(bool is_local_file) {
+bool FFmpegGlue::OpenContext() {
   DCHECK(!open_called_) << "OpenContext() shouldn't be called twice.";
 
   // If avformat_open_input() is called we have to take a slightly different
@@ -168,9 +159,9 @@ bool FFmpegGlue::OpenContext(bool is_local_file) {
     av_dict_free(&options);
   }
 
-  // If FFmpeg can't identify the file, read the first 8k and attempt to guess
-  // at the container type ourselves. This way we can track emergent formats.
-  // Only try on AVERROR_INVALIDDATA to avoid running after I/O errors.
+  // If FFmpeg can't identify the file, read the first 8k to see whether it is
+  // an HLS playlist. Only try on AVERROR_INVALIDDATA to avoid running after I/O
+  // errors.
   if (ret == AVERROR_INVALIDDATA) {
     std::vector<uint8_t> buffer(8192);
 
@@ -180,14 +171,12 @@ bool FFmpegGlue::OpenContext(bool is_local_file) {
 
     const int num_read =
         AVIOReadOperation(avio_context_->opaque, buffer.data(), buffer.size());
-    if (num_read < container_names::kMinimumContainerSize)
+    if (num_read <= 0) {
       return false;
+    }
 
-    container_ = container_names::DetermineContainer(buffer.data(), num_read);
-    LogContainer(is_local_file, container_);
-
-    detected_hls_ =
-        container_ == container_names::MediaContainerName::kContainerHLS;
+    detected_hls_ = container_names::IsHlsPlaylist(base::as_string_view(
+        base::span(buffer).first(base::checked_cast<size_t>(num_read))));
     return false;
   } else if (ret < 0) {
     return false;
@@ -209,15 +198,10 @@ bool FFmpegGlue::OpenContext(bool is_local_file) {
     container_ = container_names::MediaContainerName::kContainerAAC;
   } else if (format_name == "mp3") {
     container_ = container_names::MediaContainerName::kContainerMP3;
-  } else if (format_name == "amr") {
-    container_ = container_names::MediaContainerName::kContainerAMR;
-  } else if (format_name == "avi") {
-    container_ = container_names::MediaContainerName::kContainerAVI;
   }
 
   // For a successfully opened file, we will get a container we've compiled in.
   CHECK_NE(container_, container_names::MediaContainerName::kContainerUnknown);
-  LogContainer(is_local_file, container_);
 
   return true;
 }

@@ -49,25 +49,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<
     return input.is_r16f_supported;
   }
 
-  static bool disable_r8_shared_images(
-      const gpu::SharedImageCapabilities& input) {
-    return input.disable_r8_shared_images;
-  }
-
-  static bool disable_webgpu_shared_images(
-      const gpu::SharedImageCapabilities& input) {
-    return input.disable_webgpu_shared_images;
-  }
-
-  static bool disable_one_component_textures(
-      const gpu::SharedImageCapabilities& input) {
-    return input.disable_one_component_textures;
-  }
-
-  static bool shared_image_d3d(const gpu::SharedImageCapabilities& input) {
-    return input.shared_image_d3d;
-  }
-
   static bool shared_image_swap_chain(
       const gpu::SharedImageCapabilities& input) {
     return input.shared_image_swap_chain;

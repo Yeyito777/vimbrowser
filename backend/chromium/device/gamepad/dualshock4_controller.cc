@@ -14,7 +14,6 @@
 #include "device/gamepad/gamepad_data_fetcher.h"
 #include "device/gamepad/gamepad_id_list.h"
 #include "device/gamepad/hid_writer.h"
-#include "device/gamepad/public/cpp/gamepad_features.h"
 
 namespace device {
 

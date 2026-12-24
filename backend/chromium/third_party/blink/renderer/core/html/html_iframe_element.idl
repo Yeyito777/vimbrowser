@@ -56,7 +56,7 @@
 
     // Iframes credentialless
     // https://github.com/WICG/anonymous-iframe
-    [CEReactions, Reflect, RuntimeEnabled=AnonymousIframe] attribute boolean credentialless;
+    [CEReactions, Reflect] attribute boolean credentialless;
 
     // obsolete members
     // https://html.spec.whatwg.org/C/#HTMLIFrameElement-partial

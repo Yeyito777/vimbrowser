@@ -156,9 +156,6 @@ MediaMetadataSanitizer::SanitizeAndConvertToMojo(const MediaMetadata* metadata,
       break;
     }
   }
-  if (!RuntimeEnabledFeatures::MediaSessionChapterInformationEnabled()) {
-    return mojo_metadata;
-  }
 
   for (const ChapterInformation* chapter : metadata->chapterInfo()) {
     media_session::mojom::blink::ChapterInformationPtr mojo_chapter =

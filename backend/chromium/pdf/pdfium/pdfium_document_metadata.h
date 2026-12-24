@@ -17,8 +17,7 @@ namespace chrome_pdf {
 DocumentMetadata GetPDFiumDocumentMetadata(FPDF_DOCUMENT doc,
                                            size_t size_bytes,
                                            size_t page_count,
-                                           bool linearized,
-                                           bool has_attachments);
+                                           bool linearized);
 
 }  // namespace chrome_pdf
 

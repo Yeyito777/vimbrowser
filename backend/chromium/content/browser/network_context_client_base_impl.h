@@ -15,7 +15,6 @@ void NetworkContextOnFileUploadRequested(
     network::OriginatingProcessId process_id,
     bool async,
     const std::vector<base::FilePath>& file_paths,
-    const GURL& destination_url,
     network::mojom::NetworkContextClient::OnFileUploadRequestedCallback
         callback);
 

@@ -47,7 +47,6 @@ class CPDF_DIB final : public CFX_DIBBase {
   // CFX_DIBBase:
   pdfium::span<const uint8_t> GetScanline(int line) const override;
   bool SkipToScanline(int line, PauseIndicatorIface* pPause) const override;
-  size_t GetEstimatedImageMemoryBurden() const override;
 
   RetainPtr<CPDF_ColorSpace> GetColorSpace() const { return color_space_; }
   uint32_t GetMatteColor() const { return matte_color_; }

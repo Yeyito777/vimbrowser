@@ -11,8 +11,6 @@
 #include "ui/gl/gl_export.h"
 
 namespace gl {
-class GLStateRestorer;
-
 class GL_EXPORT ScopedFramebufferBinder {
  public:
   explicit ScopedFramebufferBinder(unsigned int fbo);
@@ -23,30 +21,7 @@ class GL_EXPORT ScopedFramebufferBinder {
   ~ScopedFramebufferBinder();
 
  private:
-  // Whenever possible we prefer to use the current GLContext's
-  // GLStateRestorer to maximize driver compabitility.
-  raw_ptr<GLStateRestorer> state_restorer_;
-
-  // Failing that we use GL calls to save and restore state.
   int old_fbo_;
-};
-
-class GL_EXPORT ScopedActiveTexture {
- public:
-  ScopedActiveTexture(unsigned int texture);
-
-  ScopedActiveTexture(const ScopedActiveTexture&) = delete;
-  ScopedActiveTexture& operator=(const ScopedActiveTexture&) = delete;
-
-  ~ScopedActiveTexture();
-
- private:
-  // Whenever possible we prefer to use the current GLContext's
-  // GLStateRestorer to maximize driver compabitility.
-  raw_ptr<GLStateRestorer> state_restorer_;
-
-  // Failing that we use GL calls to save and restore state.
-  int old_texture_;
 };
 
 class GL_EXPORT ScopedTextureBinder {
@@ -59,31 +34,8 @@ class GL_EXPORT ScopedTextureBinder {
   ~ScopedTextureBinder();
 
  private:
-  // Whenever possible we prefer to use the current GLContext's
-  // GLStateRestorer to maximize driver compabitility.
-  raw_ptr<GLStateRestorer> state_restorer_;
-
-  // Failing that we use GL calls to save and restore state.
   int target_;
   int old_id_;
-};
-
-class GL_EXPORT ScopedUseProgram {
- public:
-  ScopedUseProgram(unsigned int program);
-
-  ScopedUseProgram(const ScopedUseProgram&) = delete;
-  ScopedUseProgram& operator=(const ScopedUseProgram&) = delete;
-
-  ~ScopedUseProgram();
-
- private:
-  // Whenever possible we prefer to use the current GLContext's
-  // GLStateRestorer to maximize driver compabitility.
-  raw_ptr<GLStateRestorer> state_restorer_;
-
-  // Failing that we use GL calls to save and restore state.
-  int old_program_;
 };
 
 class GL_EXPORT ScopedVertexAttribArray {
@@ -101,11 +53,6 @@ class GL_EXPORT ScopedVertexAttribArray {
   ~ScopedVertexAttribArray();
 
  private:
-  // Whenever possible we prefer to use the current GLContext's
-  // GLStateRestorer to maximize driver compabitility.
-  raw_ptr<GLStateRestorer> state_restorer_;
-
-  // Failing that we use GL calls to save and restore state.
   int buffer_;
   int enabled_;
   int index_;
@@ -126,26 +73,8 @@ class GL_EXPORT ScopedBufferBinder {
   ~ScopedBufferBinder();
 
  private:
-  // Whenever possible we prefer to use the current GLContext's
-  // GLStateRestorer to maximize driver compabitility.
-  raw_ptr<GLStateRestorer> state_restorer_;
-
-  // Failing that we use GL calls to save and restore state.
   int target_;
   int old_id_;
-};
-
-class GL_EXPORT ScopedViewport {
- public:
-  ScopedViewport(int x, int y, int width, int height);
-
-  ScopedViewport(const ScopedViewport&) = delete;
-  ScopedViewport& operator=(const ScopedViewport&) = delete;
-
-  ~ScopedViewport();
-
- private:
-  std::array<int, 4> data_ = {};
 };
 
 class GL_EXPORT ScopedVertexAttribPointer {

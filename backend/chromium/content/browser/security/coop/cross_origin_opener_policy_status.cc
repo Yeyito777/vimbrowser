@@ -421,9 +421,7 @@ void CrossOriginOpenerPolicyStatus::SanitizeCoopHeaders(
   if (coop == network::CrossOriginOpenerPolicy())
     return;
 
-  if (base::FeatureList::IsEnabled(
-          network::features::kCrossOriginOpenerPolicy) &&
-      // https://html.spec.whatwg.org/multipage#the-cross-origin-opener-policy-header
+  if (// https://html.spec.whatwg.org/multipage#the-cross-origin-opener-policy-header
       // ```
       // 1. If reservedEnvironment is a non-secure context, then return
       //    "unsafe-none".

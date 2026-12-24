@@ -19,7 +19,7 @@
 
 namespace mojo {
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 template <>
 struct StructTraits<media::mojom::ColorPlaneLayoutDataView,
                     media::ColorPlaneLayout> {
@@ -32,7 +32,7 @@ struct StructTraits<media::mojom::ColorPlaneLayoutDataView,
   static bool Read(media::mojom::ColorPlaneLayoutDataView data,
                    media::ColorPlaneLayout* out);
 };
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 template <>
 struct StructTraits<media::mojom::VideoFrameDataView,
@@ -81,7 +81,6 @@ struct StructTraits<media::mojom::VideoFrameDataView,
       const scoped_refptr<media::VideoFrame>& input) {
     return input->hdr_metadata();
   }
-
 
   static media::mojom::VideoFrameDataPtr data(
       const scoped_refptr<media::VideoFrame>& input);

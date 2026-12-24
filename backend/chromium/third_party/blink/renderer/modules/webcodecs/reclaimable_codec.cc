@@ -130,12 +130,7 @@ void ReclaimableCodec::SimulateLifecycleStateForTesting(
 
 void ReclaimableCodec::SimulateCodecReclaimedForTesting() {
   auto* message = "Codec reclaimed for testing.";
-  if (RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
-    OnCodecReclaimed(MakeGarbageCollected<QuotaExceededError>(message));
-  } else {
-    OnCodecReclaimed(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kQuotaExceededError, message));
-  }
+  OnCodecReclaimed(MakeGarbageCollected<QuotaExceededError>(message));
 }
 
 void ReclaimableCodec::SimulateActivityTimerFiredForTesting() {
@@ -190,12 +185,7 @@ void ReclaimableCodec::OnActivityTimerFired(TimerBase*) {
   if (is_inactive && last_tick_was_inactive_) {
     activity_timer_.Stop();
     auto* message = "Codec reclaimed due to inactivity.";
-    if (RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
-      OnCodecReclaimed(MakeGarbageCollected<QuotaExceededError>(message));
-    } else {
-      OnCodecReclaimed(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kQuotaExceededError, message));
-    }
+    OnCodecReclaimed(MakeGarbageCollected<QuotaExceededError>(message));
   }
 
   last_tick_was_inactive_ = time_inactive >= (inactivity_threshold_ / 2);

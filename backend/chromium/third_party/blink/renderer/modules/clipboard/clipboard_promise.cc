@@ -232,9 +232,7 @@ void ClipboardPromise::RejectFromReadOrDecodeFailure() {
   }
   ScriptState::Scope scope(GetScriptState());
   String exception_text =
-      RuntimeEnabledFeatures::ClipboardItemWithDOMStringSupportEnabled()
-          ? "Failed to read or decode ClipboardItemData for type "
-          : "Failed to read or decode Blob for clipboard item type ";
+      "Failed to read or decode ClipboardItemData for type ";
   script_promise_resolver_->RejectWithDOMException(
       DOMExceptionCode::kDataError,
       StrCat({exception_text,
@@ -391,10 +389,8 @@ void ClipboardPromise::ResolveRead() {
     items.emplace_back(item.first, promise);
   }
   HeapVector<Member<ClipboardItem>> clipboard_items = {
-      RuntimeEnabledFeatures::ClipboardItemGetTypeCounterEnabled()
-          ? MakeGarbageCollected<ClipboardItem>(
-                items, GetLocalFrame()->GetSystemClipboard()->SequenceNumber())
-          : MakeGarbageCollected<ClipboardItem>(items)};
+      MakeGarbageCollected<ClipboardItem>(
+          items, GetLocalFrame()->GetSystemClipboard()->SequenceNumber())};
   script_promise_resolver_->DowncastTo<IDLSequence<ClipboardItem>>()->Resolve(
       clipboard_items);
 }
@@ -544,14 +540,6 @@ void ClipboardPromise::WriteClipboardItemData(
   wtf_size_t clipboard_item_index = 0;
   CHECK_EQ(write_clipboard_item_types_.size(), clipboard_item_list->size());
   for (const auto& clipboard_item_data : *clipboard_item_list) {
-    if (!RuntimeEnabledFeatures::ClipboardItemWithDOMStringSupportEnabled() &&
-        !clipboard_item_data->IsBlob()) {
-      script_promise_resolver_->RejectWithDOMException(
-          DOMExceptionCode::kNotAllowedError,
-          "DOMString is not supported in ClipboardItem");
-      return;
-    }
-
     const String& type = write_clipboard_item_types_[clipboard_item_index];
     if (clipboard_item_data->IsBlob()) {
       const String& type_with_args = clipboard_item_data->GetAsBlob()->type();

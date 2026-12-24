@@ -86,9 +86,6 @@ class AXRelationCache {
   // positioned element to reduce noise for AT.
   void UpdateCSSAnchorFor(Node* positioned_node);
 
-  // Return the positioned object anchored to |anchor|.
-  AXObject* GetPositionedObjectForAnchor(const AXObject* anchor);
-
   // Return the anchor for |positioned_obj|.
   AXObject* GetAnchorForPositionedObject(const AXObject* positioned_obj);
 
@@ -326,7 +323,6 @@ class AXRelationCache {
   HashMap<AXID, AXID> aria_owned_child_to_owner_mapping_;
 
   // Maps for AXID of CSS anchors and AXID of the related positioned item.
-  HashMap<AXID, AXID> anchor_to_positioned_obj_mapping_;
   HashMap<AXID, AXID> positioned_obj_to_anchor_mapping_;
 
   // Reverse relation maps from an ID (the ID attribute of a DOM element) to the

@@ -150,10 +150,8 @@ const AtomicString& FrameLoadRequest::CleanNavigationTarget(
     const AtomicString& target) const {
   if (ContainsNewLineAndLessThan(target)) {
     LogDanglingMarkupHistogram(origin_window_, target);
-    if (RuntimeEnabledFeatures::RemoveDanglingMarkupInTargetEnabled()) {
-      DEFINE_STATIC_LOCAL(const AtomicString, blank, ("_blank"));
-      return blank;
-    }
+    DEFINE_STATIC_LOCAL(const AtomicString, blank, ("_blank"));
+    return blank;
   }
   return target;
 }

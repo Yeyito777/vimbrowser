@@ -53,19 +53,13 @@ ScopedProfileKeepAlive::ScopedProfileKeepAlive(Profile* profile,
 
 ScopedProfileKeepAlive::~ScopedProfileKeepAlive() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (!base::FeatureList::IsEnabled(features::kDestroyProfileOnBrowserClose)) {
-    // Decrementing the refcount won't cause Profile destruction in this
-    // configuration, so we don't need to post a task.
-    RemoveKeepAliveOnUIThread(profile_, origin_);
-  } else {
-    // The object that owns ScopedProfileKeepAlive might be owned by Profile,
-    // in which case triggering ~Profile() from here causes UAF bugs. Post
-    // RemoveKeepAlive() to a task to avoid this.
-    content::GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ScopedProfileKeepAlive::RemoveKeepAliveOnUIThread,
-                       profile_, origin_));
-  }
+  // The object that owns ScopedProfileKeepAlive might be owned by Profile,
+  // in which case triggering ~Profile() from here causes UAF bugs. Post
+  // RemoveKeepAlive() to a task to avoid this.
+  content::GetUIThreadTaskRunner({})->PostTask(
+      FROM_HERE,
+      base::BindOnce(&ScopedProfileKeepAlive::RemoveKeepAliveOnUIThread,
+                     profile_, origin_));
 }
 
 ScopedProfileKeepAlive::ScopedProfileKeepAlive() = default;

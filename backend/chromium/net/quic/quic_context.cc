@@ -24,18 +24,12 @@ const int32_t kQuicStreamMaxRecvWindowSize = 6 * 1024 * 1024;    // 6 MB
 // Set the maximum number of undecryptable packets the connection will store.
 const int32_t kMaxUndecryptablePackets = 100;
 
-base::TimeDelta GetQuicHandshakeTimeout(const QuicParams& params) {
-  if (base::FeatureList::IsEnabled(features::kExtendQuicHandshakeTimeout)) {
-    return features::kQuicHandshakeTimeout.Get();
-  }
-  return params.max_time_before_crypto_handshake;
+base::TimeDelta GetQuicHandshakeTimeout() {
+  return base::Seconds(quic::kMaxTimeForCryptoHandshakeSecs);
 }
 
-base::TimeDelta GetMaxIdleTimeBeforeCryptoHandshake(const QuicParams& params) {
-  if (base::FeatureList::IsEnabled(features::kExtendQuicHandshakeTimeout)) {
-    return features::kMaxIdleTimeBeforeCryptoHandshake.Get();
-  }
-  return params.max_idle_time_before_crypto_handshake;
+base::TimeDelta GetMaxIdleTimeBeforeCryptoHandshake() {
+  return base::Seconds(quic::kInitialIdleTimeoutSecs);
 }
 
 }  // namespace
@@ -85,17 +79,14 @@ quic::QuicConfig InitializeQuicConfig(const QuicParams& params) {
           params.idle_connection_timeout.InMicroseconds()));
   config.set_max_time_before_crypto_handshake(
       quic::QuicTime::Delta::FromMicroseconds(
-          GetQuicHandshakeTimeout(params).InMicroseconds()));
+          GetQuicHandshakeTimeout().InMicroseconds()));
   config.set_max_idle_time_before_crypto_handshake(
       quic::QuicTime::Delta::FromMicroseconds(
-          GetMaxIdleTimeBeforeCryptoHandshake(params).InMicroseconds()));
-  config.SetConnectionOptionsToSend(params.connection_options);
-  config.SetClientConnectionOptions(params.client_connection_options);
+          GetMaxIdleTimeBeforeCryptoHandshake().InMicroseconds()));
   config.set_max_undecryptable_packets(kMaxUndecryptablePackets);
   config.SetInitialSessionFlowControlWindowToSend(
       kQuicSessionMaxRecvWindowSize);
   config.SetInitialStreamFlowControlWindowToSend(kQuicStreamMaxRecvWindowSize);
-  config.SetBytesForConnectionIdToSend(0);
   return config;
 }
 

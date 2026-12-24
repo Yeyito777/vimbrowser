@@ -23,7 +23,6 @@ namespace content {
 class WebContents;
 
 namespace webid {
-enum class FederatedLoginResult;
 }  // namespace webid
 
 // The client metadata that will be used to display a FedCM dialog. This data is
@@ -66,9 +65,6 @@ struct CONTENT_EXPORT IdentityProviderMetadata {
   GURL brand_icon_url;
   GURL idp_login_url;
   std::string requested_label;
-  // For registered IdPs, the type is used to only show the accounts when the
-  // RP is compatible.
-  std::vector<std::string> types;
   // The token formats that are supported.
   // The URL of the configuration endpoint. This is stored in
   // IdentityProviderMetadata so that the UI code can pass it along when an
@@ -312,22 +308,9 @@ class CONTENT_EXPORT IdentityRequestDialogController {
   // Closes the modal dialog.
   virtual void CloseModalDialog();
 
-  // Informs the controller that the flow has completed.
-  virtual void OnFlowCompleted(webid::FederatedLoginResult result);
-
   // When called on an object corresponding to the popup opened by
   // ShowModalDialog, returns the web contents for the original RP page.
   virtual WebContents* GetRpWebContents();
-
-  // Request the user's permission to register an origin as an identity
-  // provider. Calls the callback with a response of whether the request was
-  // accepted or not.
-  virtual void RequestIdPRegistrationPermision(
-      const url::Origin& origin,
-      base::OnceCallback<void(bool accepted)> callback);
-
-  // Notifies when the autofill data source is ready to be queried.
-  virtual void NotifyAutofillSourceReadyForTesting();
 
   // Whether UI has been shown or not.
   virtual bool DidShowUi() const;

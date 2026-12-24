@@ -142,8 +142,7 @@ class TracingHandler : public DevToolsDomainHandler, public Tracing::Backend {
       bool proto_format);
   void AttemptAdoptStartupSession(bool return_as_stream,
                                   bool gzip_compression,
-                                  bool proto_format,
-                                  perfetto::BackendType tracing_backend);
+                                  bool proto_format);
 
   // Adds an additional process to tracing configuration, if tracing is active.
   void AddProcessToFilter(base::ProcessId pid);

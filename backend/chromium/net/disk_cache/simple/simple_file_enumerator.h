@@ -14,12 +14,8 @@
 #include "net/base/net_export.h"
 #include "net/disk_cache/disk_cache.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <dirent.h>
 #include <sys/types.h>
-#else
-#include "base/files/file_enumerator.h"
-#endif
 
 namespace disk_cache {
 
@@ -41,16 +37,12 @@ class NET_EXPORT SimpleFileEnumerator final {
   std::optional<Entry> Next();
 
  private:
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   struct DirCloser {
     void operator()(DIR* dir) { closedir(dir); }
   };
   const base::FilePath path_;
   std::unique_ptr<DIR, DirCloser> dir_;
   bool has_error_ = false;
-#else
-  base::FileEnumerator enumerator_;
-#endif
 };
 
 }  // namespace disk_cache

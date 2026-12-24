@@ -148,8 +148,7 @@ CSSAtRuleID CssAtRuleID(StringView name) {
     return CSSAtRuleID::kCSSAtRuleRightBottom;
   }
 
-  if (RuntimeEnabledFeatures::CSSFunctionsEnabled() &&
-      EqualIgnoringAsciiCase(name, "function")) {
+  if (EqualIgnoringAsciiCase(name, "function")) {
     return CSSAtRuleID::kCSSAtRuleFunction;
   }
   if (RuntimeEnabledFeatures::CSSMixinsEnabled()) {

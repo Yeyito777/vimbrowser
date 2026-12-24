@@ -209,8 +209,6 @@ void MojoVideoDecoderService::Construct(
 
   decoder_ = mojo_media_client_->CreateVideoDecoder(
       task_runner, media_log_.get(), std::move(command_buffer_id),
-      base::BindRepeating(
-          &MojoVideoDecoderService::OnDecoderRequestedOverlayInfo, weak_this_),
       target_color_space);
 }
 
@@ -479,29 +477,6 @@ void MojoVideoDecoderService::OnDecoderWaiting(WaitingReason reason) {
   TRACE_EVENT1("media", "MojoVideoDecoderService::OnDecoderWaiting", "reason",
                static_cast<int>(reason));
   client_->OnWaiting(reason);
-}
-
-void MojoVideoDecoderService::OnOverlayInfoChanged(
-    const OverlayInfo& overlay_info) {
-  DVLOG(2) << __func__;
-  DCHECK(client_);
-  DCHECK(decoder_);
-  DCHECK(provide_overlay_info_cb_);
-  TRACE_EVENT0("media", "MojoVideoDecoderService::OnOverlayInfoChanged");
-  provide_overlay_info_cb_.Run(overlay_info);
-}
-
-void MojoVideoDecoderService::OnDecoderRequestedOverlayInfo(
-    ProvideOverlayInfoCB provide_overlay_info_cb) {
-  DVLOG(2) << __func__;
-  DCHECK(client_);
-  DCHECK(decoder_);
-  DCHECK(!provide_overlay_info_cb_);
-  TRACE_EVENT0("media",
-               "MojoVideoDecoderService::OnDecoderRequestedOverlayInfo");
-
-  provide_overlay_info_cb_ = std::move(provide_overlay_info_cb);
-  client_->RequestOverlayInfo();
 }
 
 }  // namespace media

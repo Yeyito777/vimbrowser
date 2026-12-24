@@ -10,7 +10,6 @@
 
 #include "base/compiler_specific.h"
 #include "build/build_config.h"
-#include "components/policy/core/common/features.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/policy/policy_constants.h"
 #include "components/strings/grit/components_strings.h"

@@ -15,12 +15,12 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/unguessable_token.h"
+#include "build/build_config.h"
 #include "gpu/command_buffer/client/gles2_interface.h"
 #include "gpu/command_buffer/common/capabilities.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/ipc/common/gpu_channel.mojom.h"
 #include "media/base/media_export.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/base/video_decoder.h"
 #include "media/base/video_types.h"
@@ -86,8 +86,6 @@ class MEDIA_EXPORT GpuVideoAcceleratorFactories {
 
   // Return whether GPU decoding is enabled.
   virtual bool IsGpuVideoDecodeAcceleratorEnabled() = 0;
-  // Return whether GPU encoding is enabled.
-  virtual bool IsGpuVideoEncodeAcceleratorEnabled() = 0;
 
   // Return the channel token, or an empty token if the channel is unusable.
   // |cb| could be called re-entrantly. This function is not thread safe.
@@ -137,8 +135,7 @@ class MEDIA_EXPORT GpuVideoAcceleratorFactories {
   virtual void NotifyDecoderSupportKnown(base::OnceClosure callback) = 0;
 
   virtual std::unique_ptr<media::VideoDecoder> CreateVideoDecoder(
-      MediaLog* media_log,
-      RequestOverlayInfoCB request_overlay_info_cb) = 0;
+      MediaLog* media_log) = 0;
 
   // Returns the supported video decoder configs. It is required that all
   // clients check IsDecoderSupportKnown() before calling this method.
@@ -146,6 +143,10 @@ class MEDIA_EXPORT GpuVideoAcceleratorFactories {
   // May be called on any thread.
   virtual std::optional<SupportedVideoDecoderConfigs>
   GetSupportedVideoDecoderConfigs() = 0;
+
+#if BUILDFLAG(IS_MAC)
+  // Return whether GPU encoding is enabled.
+  virtual bool IsGpuVideoEncodeAcceleratorEnabled() = 0;
 
   // Returns the supported codec profiles of video encode accelerator.
   // Returns nullopt if GpuVideoAcceleratorFactories don't know the VEA
@@ -176,6 +177,7 @@ class MEDIA_EXPORT GpuVideoAcceleratorFactories {
 
   virtual std::unique_ptr<VideoEncodeAccelerator>
   CreateVideoEncodeAccelerator() = 0;
+#endif  // BUILDFLAG(IS_MAC)
 
   // |for_media_stream| specifies webrtc use case of media streams.
   virtual bool ShouldUseMappableSharedImagesForVideoFrames(

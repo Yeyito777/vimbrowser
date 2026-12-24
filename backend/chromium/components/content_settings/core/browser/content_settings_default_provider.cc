@@ -29,7 +29,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_change_registrar.h"
@@ -417,24 +416,9 @@ void DefaultProvider::MigrateGeolocationDefaultValue() {
 
   auto* info = PermissionSettingsRegistry::GetInstance()->Get(
       ContentSettingsType::GEOLOCATION_WITH_OPTIONS);
-  // Migrate when the feature gets enabled the first time.
-  if (base::FeatureList::IsEnabled(
-          features::kApproximateGeolocationPermission) &&
-      !prefs_->GetBoolean(kGeolocationMigrateDefaultValue)) {
-    auto content_setting = ValueToContentSetting(
-        default_settings_.at(ContentSettingsType::GEOLOCATION));
-    auto geolocation_setting =
-        GeolocationSetting{ToPermissionOption(content_setting),
-                           ToPermissionOption(content_setting)};
-    ChangeSetting(ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
-                  info->delegate().ToValue(geolocation_setting));
-    prefs_->SetBoolean(kGeolocationMigrateDefaultValue, true);
-  }
 
   // Migrate back when the feature is disabled the first time.
-  if (!base::FeatureList::IsEnabled(
-          features::kApproximateGeolocationPermission) &&
-      prefs_->GetBoolean(kGeolocationMigrateDefaultValue)) {
+  if (prefs_->GetBoolean(kGeolocationMigrateDefaultValue)) {
     auto geolocation_setting =
         std::get<GeolocationSetting>(ValueToPermissionSetting(
             info, default_settings_.at(
@@ -448,11 +432,6 @@ void DefaultProvider::MigrateGeolocationDefaultValue() {
 
 void DefaultProvider::MigrateLocalNetworkAccessDefaultValue() {
   if (is_off_the_record_) {
-    return;
-  }
-  // If LNA isn't turned on at all, don't try to migrate anything.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
     return;
   }
 
@@ -497,12 +476,9 @@ void DefaultProvider::MigrateSensorsDefaultValue() {
   // option. But if the feature flag for the allow/ask/block model is disabled,
   // migrate back `ask` to `block`.
   ContentSetting current_setting = ValueToContentSetting(it_setting->second);
-  if (!base::FeatureList::IsEnabled(
-          ::features::kSensorsAllowAskBlockPermissionModel)) {
-    if (current_setting == CONTENT_SETTING_ASK) {
-      ChangeSetting(ContentSettingsType::SENSORS,
-                    ContentSettingToValue(CONTENT_SETTING_BLOCK));
-    }
+  if (current_setting == CONTENT_SETTING_ASK) {
+    ChangeSetting(ContentSettingsType::SENSORS,
+                  ContentSettingToValue(CONTENT_SETTING_BLOCK));
   }
 }
 

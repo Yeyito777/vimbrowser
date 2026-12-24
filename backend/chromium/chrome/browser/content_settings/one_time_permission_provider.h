@@ -17,7 +17,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
-#include "components/permissions/permission_uma_util.h"
 
 class OneTimePermissionsTracker;
 
@@ -77,10 +76,6 @@ class OneTimePermissionProvider
       std::optional<ContentSetting> setting_to_match) override;
   void SetClockForTesting(const base::Clock* clock) override;
 
-  void ExpireWebsiteSetting(const ContentSettingsPattern& primary_pattern,
-                            const ContentSettingsPattern& secondary_pattern,
-                            ContentSettingsType content_settings_type) override;
-
   // PowerSuspendObserver:
   void OnSuspend() override;
 
@@ -104,11 +99,8 @@ class OneTimePermissionProvider
   void DeleteEntriesAndNotify(
       const std::vector<ContentSettingEntry>& entries_to_delete);
 
-  // Deletes the matching entries and records matching UMA events.
-  void DeleteEntriesMatchingGURL(
-      ContentSettingsType content_setting_type,
-      const GURL& origin_gurl,
-      permissions::OneTimePermissionEvent trigger_event);
+  void DeleteEntriesMatchingGURL(ContentSettingsType content_setting_type,
+                                 const GURL& origin_gurl);
 
   content_settings::OriginValueMap value_map_;
   raw_ptr<OneTimePermissionsTracker> one_time_permissions_tracker_ = nullptr;

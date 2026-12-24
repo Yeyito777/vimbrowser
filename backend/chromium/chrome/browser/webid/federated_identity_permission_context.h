@@ -20,12 +20,7 @@ namespace content {
 class BrowserContext;
 }  // namespace content
 
-namespace blink::common::webid {
-struct LoginStatusOptions;
-}  // namespace blink::common::webid
-
 class FederatedIdentityAccountKeyedPermissionContext;
-class FederatedIdentityIdentityProviderRegistrationContext;
 class FederatedIdentityIdentityProviderSigninStatusContext;
 class GoogleLoginStatusWatcher;
 
@@ -81,15 +76,8 @@ class FederatedIdentityPermissionContext
       const std::string& account_id) override;
   std::optional<bool> GetIdpSigninStatus(
       const url::Origin& idp_origin) override;
-  base::ListValue GetAccounts(const url::Origin& identity_provider) override;
-  void SetIdpSigninStatus(
-      const url::Origin& idp_origin,
-      bool idp_signin_status,
-      base::optional_ref<const blink::common::webid::LoginStatusOptions>)
-      override;
-  std::vector<GURL> GetRegisteredIdPs() override;
-  void RegisterIdP(const GURL& url) override;
-  void UnregisterIdP(const GURL& url) override;
+  void SetIdpSigninStatus(const url::Origin& idp_origin,
+                          bool idp_signin_status) override;
   void OnSetRequiresUserMediation(const url::Origin& relying_party,
                                   base::OnceClosure callback) override;
 
@@ -124,8 +112,6 @@ class FederatedIdentityPermissionContext
       sharing_context_;
   std::unique_ptr<FederatedIdentityIdentityProviderSigninStatusContext>
       idp_signin_context_;
-  std::unique_ptr<FederatedIdentityIdentityProviderRegistrationContext>
-      idp_registration_context_;
 
   base::ObserverList<IdpSigninStatusObserver> idp_signin_status_observer_list_;
   std::unique_ptr<GoogleLoginStatusWatcher> google_login_status_watcher_;

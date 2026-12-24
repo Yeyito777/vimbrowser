@@ -135,10 +135,6 @@ class MODULES_EXPORT AudioNode : public EventTarget,
   // Returns true if the specified AudioParam was connected.
   bool DisconnectFromOutputIfConnected(unsigned output_index, AudioParam&);
 
-  // Any derived node may implement this method to handle the destination
-  // connection.
-  virtual void ConnectToDestinationReady() {}
-
   Member<BaseAudioContext> context_;
   scoped_refptr<DeferredTaskHandler> deferred_task_handler_;
   scoped_refptr<AudioHandler> handler_;

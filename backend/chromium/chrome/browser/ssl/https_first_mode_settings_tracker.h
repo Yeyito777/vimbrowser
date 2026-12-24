@@ -13,7 +13,6 @@
 #include "base/scoped_observation.h"
 #include "base/task/task_traits.h"
 #include "chrome/browser/profiles/profile_keyed_service_factory.h"
-#include "chrome/browser/ssl/daily_navigation_counter.h"
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/site_engagement/content/site_engagement_score.h"
@@ -64,23 +63,8 @@ class HttpsFirstModeService : public KeyedService {
   HttpsFirstModeService(const HttpsFirstModeService&) = delete;
   HttpsFirstModeService& operator=(const HttpsFirstModeService&) = delete;
 
-  // Runs Typically Secure User and Site Engagement heuristics after the service
-  // is created.
+  // Runs the Site Engagement heuristic after the service is created.
   void AfterStartup();
-
-  // Returns true if the Typically Secure Heuristic enabled HTTPS-First Mode
-  // in this profile. Does not update the recorded fallback events list.
-  bool IsInterstitialEnabledByTypicallySecureUserHeuristic() const;
-  // Records an HTTPS-Upgrade fallback event if the Typically Secure heuristic
-  // isn't yet enabled and evicts old fallback events.
-  void RecordHttpsUpgradeFallbackEvent();
-  // Updates HTTPS-Upgrade fallback events and enables HTTPS-First Balanced Mode
-  // if the user typically visits secure sites.
-  // The first invocation of this method will almost always be a no-op in
-  // browser tests because the method checks that the clock is sufficiently
-  // advanced, and tests can't change the clock before getting here. Therefore,
-  // browser tests need to call this method explicitly.
-  void CheckUserIsTypicallySecureAndMaybeEnableHttpsFirstBalancedMode();
 
   // Gets the list of engaged sites from Site Engagement service and determines
   // whether HTTPS-First Mode should be enabled on each site. Calls
@@ -94,26 +78,11 @@ class HttpsFirstModeService : public KeyedService {
   // selection.
   bool UpdatePrefs(const HttpsFirstModeSetting& selection);
 
-  // Increment recent navigation count and maybe save the counts to a pref.
-  void IncrementRecentNavigationCount();
-  // Returns the number of navigations counted recently in a rolling window.
-  size_t GetRecentNavigationCount() const;
-
   // Sets the clock for use in tests.
   void SetClockForTesting(base::Clock* clock);
-  // Returns the current number of fallback entries recorded.
-  size_t GetFallbackEntryCountForTesting() const;
 
  private:
   void OnHttpsFirstModePrefChanged();
-  // HTTPS-Upgrade fallback events are stored in a pref. This method extracts
-  // the fallback events, deletes old events, adds a new event if
-  // `add_new_entry` is true. Returns true if the heuristic indicates that
-  // HFM can be auto-enabled, but this function doesn't auto-enable it.
-  bool UpdateFallbackEntries(bool add_new_entry);
-  // Returns true if the user is considered typically secure. Does not
-  // auto-enable HFM pref, but updates the fallback events, evicting old ones.
-  bool IsUserTypicallySecure();
 
   // Called after getting the engaged sites list from Site Engagement service.
   // Calls `done_callback` before returning.
@@ -122,20 +91,9 @@ class HttpsFirstModeService : public KeyedService {
       const std::vector<site_engagement::mojom::SiteEngagementDetails>&
           details);
 
-  // If true, will not clear the HTTP allowlist when the HFM pref changes next
-  // time. Will be set to false again upon pref change.
-  // The HFM pref can be changed by the UI setting or the Typically Secure User
-  // heuristic. We only need to clear the allowlist if the UI setting is. The
-  // pref observer has no way of knowing how the pref was changed, so we use
-  // this bool to tell it to clear or keep the allowlist.
-  bool keep_http_allowlist_on_next_pref_change_ = false;
-
   raw_ptr<Profile> profile_;
   PrefChangeRegistrar pref_change_registrar_;
   raw_ptr<base::Clock> clock_;
-
-  base::DictValue navigation_counts_dict_;
-  std::unique_ptr<DailyNavigationCounter> navigation_counter_;
 
   base::WeakPtrFactory<HttpsFirstModeService> weak_factory_{this};
 };

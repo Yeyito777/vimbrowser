@@ -24,9 +24,7 @@
 #include "net/base/ip_address_util.h"
 #include "net/base/sys_addrinfo.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <net/if.h>
-#endif
 
 namespace net {
 

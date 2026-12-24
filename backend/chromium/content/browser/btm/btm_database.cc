@@ -37,10 +37,6 @@ namespace content {
 
 namespace {
 
-// NOTE: This is flag is intended for local testing and debugging only.
-BASE_FEATURE(kDisableExclusiveLockingOnDipsDatabase,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 constexpr char kTimerLastFiredKey[] = "timer_last_fired";
 
 std::optional<base::Time> ColumnOptionalTime(sql::Statement& statement,
@@ -96,14 +92,10 @@ void BindTimesOrNull(sql::Statement& statement,
 
 BtmDatabase::BtmDatabase(const std::optional<base::FilePath>& db_path)
     : db_path_(db_path.value_or(base::FilePath())) {
-  DCHECK(base::FeatureList::IsEnabled(features::kBtm));
-
-  sql::DatabaseOptions db_options =
-      sql::DatabaseOptions()
-          .set_wal_mode(true)
-          .set_cache_size(32)
-          .set_exclusive_locking(!base::FeatureList::IsEnabled(
-              kDisableExclusiveLockingOnDipsDatabase));
+  sql::DatabaseOptions db_options = sql::DatabaseOptions()
+                                        .set_wal_mode(true)
+                                        .set_cache_size(32)
+                                        .set_exclusive_locking(true);
 
   db_ = std::make_unique<sql::Database>(db_options, sql::Database::Tag("DIPS"));
 
@@ -622,8 +614,7 @@ size_t BtmDatabase::ClearExpiredRows() {
   DCHECK(db_->IsSQLValid(kClearAllExpiredBouncesTableSql));
   sql::Statement bounces_statement(
       db_->GetCachedStatement(SQL_FROM_HERE, kClearAllExpiredBouncesTableSql));
-  bounces_statement.BindTime(
-      0, clock_->Now() - features::kBtmInteractionTtl.Get());
+  bounces_statement.BindTime(0, clock_->Now() - base::Days(45));
   if (!bounces_statement.Run()) {
     return 0;
   }
@@ -1259,8 +1250,7 @@ bool BtmDatabase::SetTimerLastFired(base::Time time) {
 }
 
 bool BtmDatabase::IsNullOrExpired(std::optional<base::Time> time) {
-  return !time.has_value() ||
-         time.value() + features::kBtmInteractionTtl.Get() < clock_->Now();
+  return !time.has_value() || time.value() + base::Days(45) < clock_->Now();
 }
 
 }  // namespace content

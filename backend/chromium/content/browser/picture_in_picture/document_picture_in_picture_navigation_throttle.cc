@@ -25,10 +25,6 @@ void DocumentPictureInPictureNavigationThrottle::MaybeCreateAndAdd(
     return;
   }
   // Allow a command-line flag to opt-out of navigation throttling.
-  if (base::FeatureList::IsEnabled(
-          media::kDocumentPictureInPictureNavigation)) {
-    return;
-  }
   registry.AddThrottle(
       std::make_unique<DocumentPictureInPictureNavigationThrottle>(
           base::PassKey<DocumentPictureInPictureNavigationThrottle>(),

@@ -106,25 +106,10 @@ GpuRasterBufferProvider::GpuRasterBufferProvider(
       max_tile_size_(max_tile_size),
       pending_raster_queries_(pending_raster_queries),
       raster_metric_probability_(raster_metric_probability),
-      is_using_dmsaa_(
-          base::FeatureList::IsEnabled(features::kUseDMSAAForTiles)) {
+      is_using_dmsaa_(BUILDFLAG(IS_LINUX)) {
   DCHECK(pending_raster_queries);
   DCHECK(compositor_context_provider);
   CHECK(worker_context_provider);
-
-#if BUILDFLAG(IS_ANDROID)
-  {
-    std::optional<viz::RasterContextProvider::ScopedRasterContextLock> lock;
-    lock.emplace(worker_context_provider);
-    auto is_using_vulkan =
-        worker_context_provider->ContextCapabilities().using_vulkan_context;
-
-    // On Android, DMSAA on vulkan backend launch is controlled by
-    // kUseDMSAAForTiles.
-    is_using_dmsaa_ = !is_using_vulkan ||
-                      base::FeatureList::IsEnabled(features::kUseDMSAAForTiles);
-  }
-#endif
 }
 
 GpuRasterBufferProvider::~GpuRasterBufferProvider() = default;
@@ -304,8 +289,7 @@ void GpuRasterBufferProvider::RasterBufferImpl::RasterizeSource(
       backing_->color_space(), playback_settings.hdr_headroom,
       backing_->shared_image()->mailbox().name);
 
-  gfx::Vector2dF recording_to_raster_scale = transform.scale();
-  recording_to_raster_scale.InvScale(raster_source->recording_scale_factor());
+  const gfx::Vector2dF& recording_to_raster_scale = transform.scale();
   gfx::Size content_size = raster_source->GetContentSize(transform.scale());
 
   // TODO(enne): could skip the clear on new textures, as the service side has

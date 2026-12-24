@@ -191,7 +191,6 @@ class PrefetchedNavigationLoaderInterceptor
         request.url, request.trusted_params->isolation_info.site_for_cookies(),
         *request.trusted_params->isolation_info.top_frame_origin(),
         request.storage_access_api_status, std::move(match_options),
-        request.is_ad_tagged,
         /*apply_devtools_overrides=*/false,
         /*force_disable_third_party_cookies=*/false,
         base::BindOnce(&PrefetchedNavigationLoaderInterceptor::OnGetCookies,

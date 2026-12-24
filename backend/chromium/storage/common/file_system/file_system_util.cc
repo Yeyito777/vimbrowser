@@ -26,7 +26,6 @@ const char kPersistentDir[] = "/persistent";
 const char kTemporaryDir[] = "/temporary";
 const char kIsolatedDir[] = "/isolated";
 const char kExternalDir[] = "/external";
-const char kTestDir[] = "/test";
 
 const base::FilePath::CharType VirtualPath::kRoot[] = FILE_PATH_LITERAL("/");
 const base::FilePath::CharType VirtualPath::kSeparator = FILE_PATH_LITERAL('/');
@@ -159,7 +158,6 @@ bool ParseFileSystemSchemeURL(const GURL& url,
       {kFileSystemTypeTemporary, kTemporaryDir},
       {kFileSystemTypeIsolated, kIsolatedDir},
       {kFileSystemTypeExternal, kExternalDir},
-      {kFileSystemTypeTest, kTestDir},
   };
 
   // A path of the inner_url contains only mount type part (e.g. "/temporary").
@@ -223,10 +221,7 @@ GURL GetFileSystemRootURI(const GURL& origin_url, FileSystemType type) {
     case kFileSystemTypeIsolated:
       url += without_leading_slash(kIsolatedDir);
       return GURL(url + "/");
-    case kFileSystemTypeTest:
-      url += without_leading_slash(kTestDir);
-      return GURL(url + "/");
-      // Internal types are always pointed via isolated or external URLs.
+      // Internal types are always pointed via isolated URLs.
     default:
       NOTREACHED();
   }
@@ -249,40 +244,10 @@ std::string GetFileSystemTypeString(FileSystemType type) {
       return "Isolated";
     case kFileSystemTypeExternal:
       return "External";
-    case kFileSystemTypeTest:
-      return "Test";
     case kFileSystemTypeLocal:
       return "Local";
     case kFileSystemTypeDragged:
       return "Dragged";
-    case kFileSystemTypeLocalMedia:
-      return "LocalMedia";
-    case kFileSystemTypeDeviceMedia:
-      return "DeviceMedia";
-    case kFileSystemTypeSyncable:
-    case kFileSystemTypeSyncableForInternalSync:
-      return "Syncable";
-    case kFileSystemTypeLocalForPlatformApp:
-      return "LocalForPlatformApp";
-    case kFileSystemTypeForTransientFile:
-      return "TransientFile";
-    case kFileSystemTypeProvided:
-      return "Provided";
-    case kFileSystemTypeDeviceMediaAsFileStorage:
-      return "DeviceMediaStorage";
-    case kFileSystemTypeArcContent:
-      return "ArcContent";
-    case kFileSystemTypeArcDocumentsProvider:
-      return "ArcDocumentsProvider";
-    case kFileSystemTypeDriveFs:
-      return "DriveFs";
-    case kFileSystemTypeSmbFs:
-      return "SmbFs";
-    case kFileSystemTypeFuseBox:
-      return "FuseBox";
-    case kFileSystemInternalTypeEnumStart:
-    case kFileSystemInternalTypeEnumEnd:
-      NOTREACHED();
     case kFileSystemTypeUnknown:
       return "Unknown";
   }
@@ -303,28 +268,6 @@ base::FilePath StringToFilePath(const std::string& file_path_string) {
 #endif
 }
 
-bool GetFileSystemPublicType(const std::string& type_string,
-                             blink::WebFileSystemType* type) {
-  DCHECK(type);
-  if (type_string == "Temporary") {
-    *type = blink::kWebFileSystemTypeTemporary;
-    return true;
-  }
-  if (type_string == "Persistent") {
-    *type = blink::kWebFileSystemTypePersistent;
-    return true;
-  }
-  if (type_string == "Isolated") {
-    *type = blink::kWebFileSystemTypeIsolated;
-    return true;
-  }
-  if (type_string == "External") {
-    *type = blink::kWebFileSystemTypeExternal;
-    return true;
-  }
-  NOTREACHED();
-}
-
 std::string GetIsolatedFileSystemName(const GURL& origin_url,
                                       const std::string& filesystem_id) {
   std::string name(
@@ -332,41 +275,6 @@ std::string GetIsolatedFileSystemName(const GURL& origin_url,
   name.append("_");
   name.append(filesystem_id);
   return name;
-}
-
-bool CrackIsolatedFileSystemName(const std::string& filesystem_name,
-                                 std::string* filesystem_id) {
-  DCHECK(filesystem_id);
-
-  // |filesystem_name| is of the form {origin}:isolated_{filesystem_id}.
-  std::string start_token(":");
-  start_token =
-      start_token.append(GetFileSystemTypeString(kFileSystemTypeIsolated))
-          .append("_");
-  // WebKit uses different case in its constant for isolated file system
-  // names, so we do a case insensitive compare by converting both strings
-  // to uppercase.
-  // TODO(benwells): Remove this when WebKit uses the same constant.
-  start_token = base::ToUpperASCII(start_token);
-  std::string filesystem_name_upper = base::ToUpperASCII(filesystem_name);
-  size_t pos = filesystem_name_upper.find(start_token);
-  if (pos == std::string::npos)
-    return false;
-  if (pos == 0)
-    return false;
-
-  *filesystem_id =
-      filesystem_name.substr(pos + start_token.length(), std::string::npos);
-  if (filesystem_id->empty())
-    return false;
-
-  return true;
-}
-
-bool ValidateIsolatedFileSystemId(const std::string& filesystem_id) {
-  const size_t kExpectedFileSystemIdSize = 32;
-  return (filesystem_id.size() == kExpectedFileSystemIdSize) &&
-         base::ContainsOnlyChars(filesystem_id, "ABCDEF0123456789");
 }
 
 std::string GetIsolatedFileSystemRootURIString(
@@ -385,17 +293,6 @@ std::string GetIsolatedFileSystemRootURIString(
     root.append(base::EscapePath(optional_root_name));
     root.append("/");
   }
-  return root;
-}
-
-std::string GetExternalFileSystemRootURIString(const GURL& origin_url,
-                                               const std::string& mount_name) {
-  std::string root =
-      GetFileSystemRootURI(origin_url, kFileSystemTypeExternal).spec();
-  if (base::FilePath::FromUTF8Unsafe(mount_name).ReferencesParent())
-    return std::string();
-  root.append(base::EscapePath(mount_name));
-  root.append("/");
   return root;
 }
 

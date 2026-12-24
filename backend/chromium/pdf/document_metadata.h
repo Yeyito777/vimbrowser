@@ -60,10 +60,6 @@ struct DocumentMetadata {
   // PDF" of the ISO 32000-1:2008 spec).
   bool linearized = false;
 
-  // Whether the document contains file attachments (see section 12.5.6.15 "File
-  // Attachment Annotations" of the ISO 32000-1:2008 spec).
-  bool has_attachments = false;
-
   // The type of form contained in the document.
   FormType form_type = FormType::kNone;
 

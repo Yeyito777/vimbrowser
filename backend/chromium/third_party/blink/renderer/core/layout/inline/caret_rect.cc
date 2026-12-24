@@ -393,19 +393,17 @@ PhysicalRect ComputeLocalCaretRectByBoxSide(
 
 CaretShape GetCaretShapeFromComputedStyle(const ComputedStyle& style) {
   CaretShape caret_shape = CaretShape::kBar;
-  if (RuntimeEnabledFeatures::CSSCaretShapeEnabled()) {
-    switch (style.CaretShape()) {
-      case ECaretShape::kAuto:
-      case ECaretShape::kBar:
-        caret_shape = CaretShape::kBar;
-        break;
-      case ECaretShape::kBlock:
-        caret_shape = CaretShape::kBlock;
-        break;
-      case ECaretShape::kUnderscore:
-        caret_shape = CaretShape::kUnderscore;
-        break;
-    }
+  switch (style.CaretShape()) {
+    case ECaretShape::kAuto:
+    case ECaretShape::kBar:
+      caret_shape = CaretShape::kBar;
+      break;
+    case ECaretShape::kBlock:
+      caret_shape = CaretShape::kBlock;
+      break;
+    case ECaretShape::kUnderscore:
+      caret_shape = CaretShape::kUnderscore;
+      break;
   }
   return caret_shape;
 }

@@ -27,7 +27,6 @@
 #include "net/base/request_priority.h"
 #include "net/nqe/effective_connection_type.h"
 #include "services/network/is_browser_initiated.h"
-#include "services/network/resource_scheduler/resource_scheduler_params_manager.h"
 
 namespace base {
 class TickClock;
@@ -142,9 +141,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ResourceScheduler final {
   // Returns true if the timer that dispatches long queued requests is running.
   bool IsLongQueuedRequestsDispatchTimerRunning() const;
 
-  void SetResourceSchedulerParamsManagerForTests(
-      const ResourceSchedulerParamsManager& resource_scheduler_params_manager);
-
   // Dispatch requests that have been queued for too long to network.
   void DispatchLongQueuedRequestsForTesting();
 
@@ -183,11 +179,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ResourceScheduler final {
 
   // Timer to dispatch requests that may have been queued for too long.
   base::OneShotTimer long_queued_requests_dispatch_timer_;
-
-  // Duration after which the timer to dispatch queued requests should fire.
-  const base::TimeDelta queued_requests_dispatch_periodicity_;
-
-  ResourceSchedulerParamsManager resource_scheduler_params_manager_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };

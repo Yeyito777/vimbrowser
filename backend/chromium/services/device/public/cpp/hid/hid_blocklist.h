@@ -12,13 +12,6 @@
 
 namespace device {
 
-// Feature used to configure entries in the HID blocklist which can be deployed
-// using a server configuration.
-BASE_DECLARE_FEATURE(kWebHidBlocklist);
-
-// Dynamic additions to the HID blocklist.
-extern const base::FeatureParam<std::string> kWebHidBlocklistAdditions;
-
 class HidBlocklist final {
  public:
   enum ReportType {
@@ -85,41 +78,11 @@ class HidBlocklist final {
 
   static base::span<const VendorProduct> GetKnownSecurityKeysForTesting();
 
-  // Returns the number of dynamic blocklist entries.
-  size_t GetDynamicEntryCountForTest() const { return dynamic_entries_.size(); }
-
-  // Reloads the blocklist for testing purposes.
-  void ResetToDefaultValuesForTest();
-
  private:
   // Friend NoDestructor to permit access to the private constructor.
   friend class base::NoDestructor<HidBlocklist>;
 
   HidBlocklist();
-
-  // Populates the blocklist with values set via a Finch experiment which allows
-  // the set of blocked devices to be updated without shipping new executable
-  // versions.
-  //
-  // The variation string must be a comma-separated list of blocklist rules,
-  // where each rule is composed of six properties of the form:
-  //
-  //     vendor_id:product_id:usage_page:usage:report_id:report_type
-  //
-  // Each property may be empty, indicating that the rule should match any value
-  // for that property. When vendor_id, product_id, usage_page, or usage are
-  // specified, they must be a 16-bit integer written as exactly 4 hexadecimal
-  // digits. When report_id is specified, it must be an 8-bit integer written as
-  // exactly 2 hexadecimal digits. When report_type is specified, it must be a
-  // single character I, O, or F.
-  //
-  // Invalid entries in the comma-separated list will be ignored.
-  //
-  // Example:
-  //     "::f1d0:::, 1234:5678::::, abcd:0001:::01:I"
-  void PopulateWithServerProvidedValues();
-
-  std::vector<Entry> dynamic_entries_;
 };
 
 }  // namespace device

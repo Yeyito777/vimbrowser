@@ -132,11 +132,8 @@ void NetworkServiceDevToolsObserver::OnLocalNetworkRequest(
   auto cors_error_status =
       protocol::Network::CorsErrorStatus::Create()
           .SetCorsError(
-              base::FeatureList::IsEnabled(
-                  network::features::kLocalNetworkAccessChecks)
-                  ? protocol::Network::CorsErrorEnum::
-                        LocalNetworkAccessPermissionDenied
-                  : protocol::Network::CorsErrorEnum::InsecureLocalNetwork)
+              protocol::Network::CorsErrorEnum::
+                        LocalNetworkAccessPermissionDenied)
           .SetFailedParameter("")
           .Build();
   std::unique_ptr<protocol::Audits::AffectedRequest> affected_request =

@@ -30,16 +30,8 @@ class MEDIA_EXPORT KeySystems {
   // out of date. Calls the `done_cb` when done.
   virtual void UpdateIfNeeded(base::OnceClosure done_cb) = 0;
 
-  // Gets the base key system name, e.g. "org.chromium.foo".
-  virtual std::string GetBaseKeySystemName(
-      const std::string& key_system) const = 0;
-
   // Returns whether |key_system| is a supported key system.
   virtual bool IsSupportedKeySystem(const std::string& key_system) const = 0;
-
-  // Whether the base key system name should be used for CDM creation.
-  virtual bool ShouldUseBaseKeySystemName(
-      const std::string& key_system) const = 0;
 
   // Returns whether AesDecryptor can be used for the given |key_system|.
   virtual bool CanUseAesDecryptor(const std::string& key_system) const = 0;
@@ -63,22 +55,10 @@ class MEDIA_EXPORT KeySystems {
       const std::vector<std::string>& codecs) const = 0;
 
   // Returns the configuration rule for supporting a robustness requirement.
-  // If `hw_secure_requirement` is true, then the key system already has a HW
-  // secure requirement, if false then it already has a requirement to disallow
-  // HW secure; if null then there is no HW secure requirement to apply. This
-  // does not imply that `requested_robustness` should be ignored, both rules
-  // must be applied.
-  // TODO(crbug.com/40179944): Refactor this and remove the
-  // `hw_secure_requirement` argument.
   virtual EmeConfig::Rule GetRobustnessConfigRule(
       const std::string& key_system,
       EmeMediaType media_type,
-      const std::string& requested_robustness,
-      const bool* hw_secure_requirement) const = 0;
-
-  // Returns the support |key_system| provides for persistent-license sessions.
-  virtual EmeConfig::Rule GetPersistentLicenseSessionSupport(
-      const std::string& key_system) const = 0;
+      const std::string& requested_robustness) const = 0;
 
   // Returns the support |key_system| provides for persistent state.
   virtual EmeFeatureSupport GetPersistentStateSupport(
@@ -89,12 +69,10 @@ class MEDIA_EXPORT KeySystems {
       const std::string& key_system) const = 0;
 };
 
-// Returns a name for `key_system` for UMA logging. When `use_hw_secure_codecs`
-// is specified (non-nullopt), names with robustness will be returned for
-// supported key systems.
-MEDIA_EXPORT std::string GetKeySystemNameForUMA(
-    const std::string& key_system,
-    std::optional<bool> use_hw_secure_codecs = std::nullopt);
+// Returns a name for `key_system` for UMA logging. With `with_robustness`, the
+// name says that the key system is software secure if it has robustness levels.
+MEDIA_EXPORT std::string GetKeySystemNameForUMA(const std::string& key_system,
+                                                bool with_robustness = false);
 
 // Returns an int mapping to `key_system` suitable for UKM reporting. CdmConfig
 // is not needed here because we can report CdmConfig fields in UKM directly.

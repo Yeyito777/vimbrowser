@@ -13,12 +13,10 @@
 
 #include "core/fpdfapi/parser/cpdf_array.h"
 #include "core/fpdfapi/parser/cpdf_dictionary.h"
-#include "core/fpdfapi/parser/cpdf_linearized_header.h"
 #include "core/fpdfapi/parser/cpdf_name.h"
 #include "core/fpdfapi/parser/cpdf_null.h"
 #include "core/fpdfapi/parser/cpdf_number.h"
 #include "core/fpdfapi/parser/cpdf_parser.h"
-#include "core/fpdfapi/parser/cpdf_read_validator.h"
 #include "core/fpdfapi/parser/cpdf_reference.h"
 #include "core/fpdfapi/parser/cpdf_stream.h"
 #include "core/fpdfapi/parser/cpdf_stream_acc.h"
@@ -181,13 +179,7 @@ CPDF_Document::CPDF_Document(std::unique_ptr<RenderDataIface> pRenderData,
   doc_page_->SetDocument(this);
 }
 
-CPDF_Document::~CPDF_Document() {
-  // Be absolutely certain that |extension_| is null before destroying
-  // the extension, to avoid re-entering it while being destroyed. clang
-  // seems to already do this for us, but the C++ standards seem to
-  // indicate the opposite.
-  extension_.reset();
-}
+CPDF_Document::~CPDF_Document() = default;
 
 // static
 bool CPDF_Document::IsValidPageObject(const CPDF_Object* obj) {
@@ -223,36 +215,8 @@ CPDF_Parser::Error CPDF_Document::LoadDoc(
       parser_->StartParse(std::move(pFileAccess), password));
 }
 
-CPDF_Parser::Error CPDF_Document::LoadLinearizedDoc(
-    RetainPtr<CPDF_ReadValidator> validator,
-    const ByteString& password) {
-  if (!parser_) {
-    SetParser(std::make_unique<CPDF_Parser>(this));
-  }
-
-  return HandleLoadResult(
-      parser_->StartLinearizedParse(std::move(validator), password));
-}
-
 void CPDF_Document::LoadPages() {
-  const CPDF_LinearizedHeader* linearized_header =
-      parser_->GetLinearizedHeader();
-  if (!linearized_header) {
-    page_list_.resize(RetrievePageCount());
-    return;
-  }
-
-  uint32_t objnum = linearized_header->GetFirstPageObjNum();
-  if (!IsValidPageObject(GetOrParseIndirectObject(objnum).Get())) {
-    page_list_.resize(RetrievePageCount());
-    return;
-  }
-
-  uint32_t first_page_num = linearized_header->GetFirstPageNo();
-  uint32_t page_count = linearized_header->GetPageCount();
-  DCHECK(first_page_num < page_count);
-  page_list_.resize(page_count);
-  page_list_[first_page_num] = objnum;
+  page_list_.resize(RetrievePageCount());
 }
 
 RetainPtr<CPDF_Dictionary> CPDF_Document::TraversePDFPages(int iPage,
@@ -355,10 +319,6 @@ RetainPtr<CPDF_Dictionary> CPDF_Document::GetMutablePagesDict() {
       const_cast<CPDF_Dictionary*>(this->GetPagesDict().Get()));
 }
 
-bool CPDF_Document::IsPageLoaded(int iPage) const {
-  return !!page_list_[iPage];
-}
-
 RetainPtr<const CPDF_Dictionary> CPDF_Document::GetPageDictionary(int iPage) {
   if (!fxcrt::IndexInBounds(page_list_, iPage)) {
     return nullptr;
@@ -391,10 +351,6 @@ RetainPtr<const CPDF_Dictionary> CPDF_Document::GetPageDictionary(int iPage) {
 RetainPtr<CPDF_Dictionary> CPDF_Document::GetMutablePageDictionary(int iPage) {
   return pdfium::WrapRetain(
       const_cast<CPDF_Dictionary*>(GetPageDictionary(iPage).Get()));
-}
-
-void CPDF_Document::SetPageObjNum(int iPage, uint32_t objNum) {
-  page_list_[iPage] = objNum;
 }
 
 JBig2_DocumentContext* CPDF_Document::GetOrCreateCodecContext() {
@@ -485,119 +441,6 @@ void CPDF_Document::MaybePurgeImage(uint32_t objnum) {
   doc_page_->MaybePurgeImage(objnum);
 }
 
-void CPDF_Document::CreateNewDoc() {
-  DCHECK(!root_dict_);
-  DCHECK(!info_dict_);
-  root_dict_ = NewIndirect<CPDF_Dictionary>();
-  root_dict_->SetNewFor<CPDF_Name>("Type", "Catalog");
-
-  auto pPages = NewIndirect<CPDF_Dictionary>();
-  pPages->SetNewFor<CPDF_Name>("Type", "Pages");
-  pPages->SetNewFor<CPDF_Number>("Count", 0);
-  pPages->SetNewFor<CPDF_Array>("Kids");
-  root_dict_->SetNewFor<CPDF_Reference>("Pages", this, pPages->GetObjNum());
-  info_dict_ = NewIndirect<CPDF_Dictionary>();
-}
-
-RetainPtr<CPDF_Dictionary> CPDF_Document::CreateNewPage(int iPage) {
-  auto dict = NewIndirect<CPDF_Dictionary>();
-  dict->SetNewFor<CPDF_Name>("Type", "Page");
-  uint32_t dwObjNum = dict->GetObjNum();
-  if (!InsertNewPage(iPage, dict)) {
-    DeleteIndirectObject(dwObjNum);
-    return nullptr;
-  }
-  return dict;
-}
-
-bool CPDF_Document::InsertDeletePDFPage(
-    RetainPtr<CPDF_Dictionary> pages_dict,
-    int pages_to_go,
-    RetainPtr<CPDF_Dictionary> page_dict,
-    bool is_insert,
-    std::set<RetainPtr<CPDF_Dictionary>>* visited) {
-  RetainPtr<CPDF_Array> kids_list = pages_dict->GetMutableArrayFor("Kids");
-  if (!kids_list) {
-    return false;
-  }
-
-  for (size_t i = 0; i < kids_list->size(); i++) {
-    RetainPtr<CPDF_Dictionary> kid_dict = kids_list->GetMutableDictAt(i);
-    NodeType kid_type = GetNodeType(kid_dict);
-    if (kid_type == NodeType::kLeaf) {
-      if (pages_to_go != 0) {
-        pages_to_go--;
-        continue;
-      }
-      if (is_insert) {
-        kids_list->InsertNewAt<CPDF_Reference>(i, this, page_dict->GetObjNum());
-        page_dict->SetNewFor<CPDF_Reference>("Parent", this,
-                                             pages_dict->GetObjNum());
-      } else {
-        kids_list->RemoveAt(i);
-      }
-      pages_dict->SetNewFor<CPDF_Number>(
-          "Count", pages_dict->GetIntegerFor("Count") + (is_insert ? 1 : -1));
-      ResetTraversal();
-      break;
-    }
-
-    CHECK_EQ(kid_type, NodeType::kBranch);
-    int page_count = kid_dict->GetIntegerFor("Count");
-    if (pages_to_go >= page_count) {
-      pages_to_go -= page_count;
-      continue;
-    }
-    if (pdfium::Contains(*visited, kid_dict)) {
-      return false;
-    }
-
-    ScopedSetInsertion insertion(visited, kid_dict);
-    if (!InsertDeletePDFPage(std::move(kid_dict), pages_to_go, page_dict,
-                             is_insert, visited)) {
-      return false;
-    }
-    pages_dict->SetNewFor<CPDF_Number>(
-        "Count", pages_dict->GetIntegerFor("Count") + (is_insert ? 1 : -1));
-    break;
-  }
-  return true;
-}
-
-bool CPDF_Document::InsertNewPage(int iPage,
-                                  RetainPtr<CPDF_Dictionary> pPageDict) {
-  RetainPtr<CPDF_Dictionary> pRoot = GetMutableRoot();
-  if (!pRoot) {
-    return false;
-  }
-
-  RetainPtr<CPDF_Dictionary> pPages = pRoot->GetMutableDictFor("Pages");
-  if (!pPages) {
-    return false;
-  }
-
-  int nPages = GetPageCount();
-  if (iPage < 0 || iPage > nPages) {
-    return false;
-  }
-
-  if (iPage == nPages) {
-    RetainPtr<CPDF_Array> pPagesList = pPages->GetOrCreateArrayFor("Kids");
-    pPagesList->AppendNew<CPDF_Reference>(this, pPageDict->GetObjNum());
-    pPages->SetNewFor<CPDF_Number>("Count", nPages + 1);
-    pPageDict->SetNewFor<CPDF_Reference>("Parent", this, pPages->GetObjNum());
-    ResetTraversal();
-  } else {
-    std::set<RetainPtr<CPDF_Dictionary>> stack = {pPages};
-    if (!InsertDeletePDFPage(std::move(pPages), iPage, pPageDict, true,
-                             &stack)) {
-      return false;
-    }
-  }
-  page_list_.insert(page_list_.begin() + iPage, pPageDict->GetObjNum());
-  return true;
-}
-
 RetainPtr<CPDF_Dictionary> CPDF_Document::GetInfo() {
   if (info_dict_) {
     return info_dict_;
@@ -615,148 +458,6 @@ RetainPtr<CPDF_Dictionary> CPDF_Document::GetInfo() {
   auto ref = pdfium::MakeRetain<CPDF_Reference>(this, info_obj_num);
   info_dict_ = ToDictionary(ref->GetMutableDirect());
   return info_dict_;
-}
-
-RetainPtr<const CPDF_Array> CPDF_Document::GetFileIdentifier() const {
-  return parser_ ? parser_->GetIDArray() : nullptr;
-}
-
-uint32_t CPDF_Document::DeletePage(int iPage) {
-  RetainPtr<CPDF_Dictionary> pPages = GetMutablePagesDict();
-  if (!pPages) {
-    return 0;
-  }
-
-  int nPages = pPages->GetIntegerFor("Count");
-  if (iPage < 0 || iPage >= nPages) {
-    return 0;
-  }
-
-  RetainPtr<const CPDF_Dictionary> page_dict = GetPageDictionary(iPage);
-  if (!page_dict) {
-    return 0;
-  }
-
-  std::set<RetainPtr<CPDF_Dictionary>> stack = {pPages};
-  if (!InsertDeletePDFPage(std::move(pPages), iPage, nullptr, false, &stack)) {
-    return 0;
-  }
-
-  page_list_.erase(page_list_.begin() + iPage);
-  return page_dict->GetObjNum();
-}
-
-void CPDF_Document::SetPageToNullObject(uint32_t page_obj_num) {
-  if (!page_obj_num || page_list_.empty()) {
-    return;
-  }
-
-  // Load all pages so `page_list_` has all the object numbers.
-  for (size_t i = 0; i < page_list_.size(); ++i) {
-    GetPageDictionary(i);
-  }
-
-  if (pdfium::Contains(page_list_, page_obj_num)) {
-    return;
-  }
-
-  // If `page_dict` is no longer in the page tree, replace it with an object of
-  // type null.
-  //
-  // Delete the object first from this container, so the conditional in the
-  // replacement call always evaluates to true.
-  DeleteIndirectObject(page_obj_num);
-  const bool replaced = ReplaceIndirectObjectIfHigherGeneration(
-      page_obj_num, pdfium::MakeRetain<CPDF_Null>());
-  CHECK(replaced);
-}
-
-void CPDF_Document::SetRootForTesting(RetainPtr<CPDF_Dictionary> root) {
-  root_dict_ = std::move(root);
-}
-
-bool CPDF_Document::MovePages(pdfium::span<const int> page_indices,
-                              int dest_page_index) {
-  const CPDF_Dictionary* pages = GetPagesDict();
-  const int num_pages_signed = pages ? pages->GetIntegerFor("Count") : 0;
-  if (num_pages_signed <= 0) {
-    return false;
-  }
-  const size_t num_pages = num_pages_signed;
-
-  // Check the number of pages is in range.
-  if (page_indices.empty() || page_indices.size() > num_pages) {
-    return false;
-  }
-
-  // Check that destination page index is in range.
-  if (dest_page_index < 0 ||
-      static_cast<size_t>(dest_page_index) > num_pages - page_indices.size()) {
-    return false;
-  }
-
-  // Check for if XFA is enabled.
-  Extension* extension = GetExtension();
-  if (extension && extension->ContainsExtensionFullForm()) {
-    // Don't manipulate XFA-full PDFs.
-    return false;
-  }
-
-  // Check for duplicate and out-of-range page indices
-  std::set<int> unique_page_indices;
-  // Store the pages that need to be moved. They'll be deleted then reinserted.
-  std::vector<RetainPtr<CPDF_Dictionary>> pages_to_move;
-  pages_to_move.reserve(page_indices.size());
-  // Store the page indices that will be deleted (and moved).
-  std::vector<int> page_indices_to_delete;
-  page_indices_to_delete.reserve(page_indices.size());
-  for (const int page_index : page_indices) {
-    bool inserted = unique_page_indices.insert(page_index).second;
-    if (!inserted) {
-      // Duplicate page index found
-      return false;
-    }
-    RetainPtr<CPDF_Dictionary> page = GetMutablePageDictionary(page_index);
-    if (!page) {
-      // Page not found, index might be out of range.
-      return false;
-    }
-    pages_to_move.push_back(std::move(page));
-    page_indices_to_delete.push_back(page_index);
-  }
-
-  // Sort the page indices to be deleted in descending order.
-  std::sort(page_indices_to_delete.begin(), page_indices_to_delete.end(),
-            std::greater<int>());
-  // Delete the pages in descending order.
-  if (extension) {
-    for (int page_index : page_indices_to_delete) {
-      extension->DeletePage(page_index);
-    }
-  } else {
-    for (int page_index : page_indices_to_delete) {
-      DeletePage(page_index);
-    }
-  }
-
-  // Insert the deleted pages back into the document at the destination page
-  // index.
-  for (size_t i = 0; i < pages_to_move.size(); ++i) {
-    if (!InsertNewPage(i + dest_page_index, pages_to_move[i])) {
-      // Fail in an indeterminate state.
-      return false;
-    }
-  }
-
-  if (extension) {
-    extension->PagesInserted(dest_page_index, pages_to_move.size());
-  }
-
-  return true;
-}
-
-void CPDF_Document::ResizePageListForTesting(size_t size) {
-  page_list_.resize(size);
 }
 
 CPDF_Document::StockFontClearer::StockFontClearer(

@@ -43,8 +43,6 @@ class CPDF_StreamAcc final : public Retainable {
   ByteString GetImageDecoder() const { return image_decoder_; }
   DataVector<uint8_t> DetachData();
 
-  int GetLength1ForTest() const;
-
  private:
   explicit CPDF_StreamAcc(RetainPtr<const CPDF_Stream> pStream);
   ~CPDF_StreamAcc() override;

@@ -38,11 +38,4 @@ bool MediaTraceIsEnabled() {
   return enable_decode_traces;
 }
 
-bool IsOpenH264SoftwareEncoderEnabled() {
-#if BUILDFLAG(ENABLE_OPENH264)
-  return base::FeatureList::IsEnabled(media::kOpenH264SoftwareEncoder);
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_OPENH264)
-}
 }  // namespace media

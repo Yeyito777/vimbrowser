@@ -38,8 +38,7 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowed(
       feature == media_feature_names::kStuckMediaFeature ||
       feature == media_feature_names::kSnappedMediaFeature ||
       feature == media_feature_names::kScrollableMediaFeature ||
-      (feature == media_feature_names::kScrolledMediaFeature &&
-       RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled()) ||
+      (feature == media_feature_names::kScrolledMediaFeature) ||
       (CSSVariableParser::IsValidVariableName(feature) &&
        !RuntimeEnabledFeatures::CSSCustomMediaEnabled())) {
     return false;
@@ -438,8 +437,7 @@ const ConditionalExpNode* MediaQueryParser::ConsumeFeature(
     stream.Restore(start);
   }
 
-  if (feature_set.SupportsStyleRange() &&
-      RuntimeEnabledFeatures::CSSContainerStyleQueriesRangeEnabled()) {
+  if (feature_set.SupportsStyleRange()) {
     // A feature set must either support regular ranges *or* style ranges.
     return ConsumeStyleFeatureRange(stream);
   }

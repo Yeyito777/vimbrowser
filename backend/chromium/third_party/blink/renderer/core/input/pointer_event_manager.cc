@@ -668,10 +668,7 @@ WebInputEventResult PointerEventManager::HandlePointerEvent(
     if (!is_secure_context) {
       UseCounter::Count(frame_->GetDocument(),
                         WebFeature::kPointerRawUpdateEventsInInsecureContext);
-      if (RuntimeEnabledFeatures::
-              PointerRawUpdateOnlyInSecureContextEnabled()) {
-        return WebInputEventResult::kHandledSystem;
-      }
+      return WebInputEventResult::kHandledSystem;
     }
 
     // If the page has pointer lock active and the event was from
@@ -1136,8 +1133,7 @@ WebInputEventResult PointerEventManager::SendMousePointerEvent(
                         WebFeature::kPointerRawUpdateEventsInInsecureContext);
     }
 
-    if (!RuntimeEnabledFeatures::PointerRawUpdateOnlyInSecureContextEnabled() ||
-        is_secure_context) {
+    if (is_secure_context) {
       DispatchPointerEvent(
           effective_target,
           pointer_event_factory_->CreatePointerRawUpdateEvent(pointer_event));

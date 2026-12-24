@@ -127,14 +127,6 @@ void UtilitySandboxedProcessLauncherDelegate::SetZygote(
 #if BUILDFLAG(IS_MAC)
 std::optional<base::mac::ProcessRequirement>
 UtilitySandboxedProcessLauncherDelegate::GetProcessRequirement() {
-  if (sandbox_type_ == sandbox::mojom::Sandbox::kNetwork &&
-      base::FeatureList::IsEnabled(
-          features::kValidateNetworkServiceProcessIdentity)) {
-    return base::mac::ProcessRequirement::Builder()
-        .SignedWithSameIdentity()
-        .Build();
-  }
-
   return std::nullopt;
 }
 #endif  // BUILDFLAG(IS_MAC)

@@ -10,9 +10,7 @@
 #include <string>
 
 #include "base/memory/raw_ptr.h"
-#include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
-#include "base/time/time.h"
 #include "content/browser/btm/btm_bounce_detector.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
@@ -21,7 +19,6 @@ class GURL;
 
 namespace content {
 
-class BtmServiceImpl;
 class WebContents;
 
 class RedirectHeuristicTabHelper
@@ -44,10 +41,6 @@ class RedirectHeuristicTabHelper
   // chain. This may create a storage access grant for any site in the redirect
   // chain on the last committed site, if it meets the criteria.
   void CreateAllRedirectHeuristicGrants(const GURL& first_party_url);
-  void CreateRedirectHeuristicGrant(const GURL& url,
-                                    const GURL& first_party_url,
-                                    base::TimeDelta grant_duration,
-                                    bool has_interaction);
 
   // Start WebContentsObserver overrides:
   void WebContentsDestroyed() override;
@@ -56,12 +49,10 @@ class RedirectHeuristicTabHelper
   void OnNavigationCommitted(NavigationHandle* navigation_handle) override;
 
   raw_ptr<RedirectChainDetector> detector_;
-  raw_ptr<BtmServiceImpl> dips_service_;
 
   base::ScopedObservation<RedirectChainDetector,
                           RedirectChainDetector::Observer>
       obs_{this};
-  base::WeakPtrFactory<RedirectHeuristicTabHelper> weak_factory_{this};
   WEB_CONTENTS_USER_DATA_KEY_DECL();
 };
 

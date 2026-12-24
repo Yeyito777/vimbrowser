@@ -28,7 +28,6 @@
 #include "ui/aura/host_frame_rate_throttler.h"
 #include "ui/aura/native_window_occlusion_tracker.h"
 #include "ui/aura/scoped_keyboard_hook.h"
-#include "ui/aura/scoped_simple_keyboard_hook.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_event_dispatcher.h"
 #include "ui/aura/window_targeter.h"
@@ -347,10 +346,6 @@ gfx::Rect WindowTreeHost::GetBoundsInAcceleratedWidgetPixelCoordinates() {
 
 std::unique_ptr<ScopedKeyboardHook> WindowTreeHost::CaptureSystemKeyEvents(
     std::optional<base::flat_set<ui::DomCode>> dom_codes) {
-  // TODO(joedow): Remove the simple hook class/logic once this flag is removed.
-  if (!base::FeatureList::IsEnabled(features::kSystemKeyboardLock))
-    return std::make_unique<ScopedSimpleKeyboardHook>(std::move(dom_codes));
-
   if (CaptureSystemKeyEventsImpl(std::move(dom_codes)))
     return std::make_unique<ScopedKeyboardHook>(weak_factory_.GetWeakPtr());
   return nullptr;
@@ -525,7 +520,6 @@ void WindowTreeHost::OnAcceleratedWidgetMadeVisible(bool value) {
 }
 
 void WindowTreeHost::CreateCompositor(bool force_software_compositor,
-                                      bool use_external_begin_frame_control,
                                       size_t memory_limit_when_visible_mb) {
   Env* env = Env::GetInstance();
   ui::ContextFactory* context_factory = env->context_factory();
@@ -533,9 +527,7 @@ void WindowTreeHost::CreateCompositor(bool force_software_compositor,
   compositor_ = std::make_unique<ui::Compositor>(
       context_factory->AllocateFrameSinkId(), context_factory,
       base::SingleThreadTaskRunner::GetCurrentDefault(),
-      features::IsPixelCanvasRecordingEnabled(),
-      use_external_begin_frame_control, force_software_compositor,
-      memory_limit_when_visible_mb);
+      force_software_compositor, memory_limit_when_visible_mb);
   compositor_->AddObserver(this);
   if (!dispatcher()) {
     window()->Init(ui::LAYER_NOT_DRAWN);

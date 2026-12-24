@@ -197,12 +197,6 @@ class CFX_FloatRect {
   void Intersect(const CFX_FloatRect& other_rect);
   void Union(const CFX_FloatRect& other_rect);
 
-  // These may be better at rounding than ToFxRect() and friends.
-  //
-  // Returned rect has bounds rounded up/down such that it is contained in the
-  // original.
-  FX_RECT GetInnerRect() const;
-
   // Returned rect has bounds rounded up/down such that the original is
   // contained in it.
   FX_RECT GetOuterRect() const;
@@ -462,12 +456,8 @@ class CFX_Matrix {
 
   void Concat(const CFX_Matrix& right) { *this *= right; }
   void Translate(float x, float y);
-  void TranslatePrepend(float x, float y);
   void Translate(int32_t x, int32_t y) {
     Translate(static_cast<float>(x), static_cast<float>(y));
-  }
-  void TranslatePrepend(int32_t x, int32_t y) {
-    TranslatePrepend(static_cast<float>(x), static_cast<float>(y));
   }
 
   void Scale(float sx, float sy);

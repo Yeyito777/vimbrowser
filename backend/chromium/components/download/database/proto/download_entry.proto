@@ -15,13 +15,6 @@ message HttpRequestHeader {
   optional string value = 2;
 }
 
-// Slice information for parallel downloading.
-message ReceivedSlice {
-  optional int64 offset = 1;
-  optional int64 received_bytes = 2;
-  optional bool finished = 3;
-}
-
 // Stores various in-progress metadata related to a download.
 message DownloadEntry {
   optional string guid = 1;
@@ -69,7 +62,7 @@ message InProgressInfo {
   optional int64 received_bytes = 15;
   optional int64 start_time = 16;
   optional int64 end_time = 17;
-  repeated ReceivedSlice received_slices = 18;
+  reserved 18;
   optional string hash = 19;
   optional bool transient = 20;
   optional int32 state = 21;

@@ -18,8 +18,6 @@ component("webrtc") {
     "constants.h",
     "helpers.cc",
     "helpers.h",
-    "webrtc_features.cc",
-    "webrtc_features.h",
   ]
 
   defines = [ "IS_MEDIA_WEBRTC_IMPL" ]

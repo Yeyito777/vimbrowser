@@ -2029,10 +2029,6 @@ CustomElementRegistry* LocalDOMWindow::customElements() const {
   return custom_elements_.Get();
 }
 
-CustomElementRegistry* LocalDOMWindow::MaybeCustomElements() const {
-  return custom_elements_.Get();
-}
-
 External* LocalDOMWindow::external() {
   if (!external_)
     external_ = MakeGarbageCollected<External>();
@@ -2061,8 +2057,7 @@ void LocalDOMWindow::AddedEventListener(
 
   document()->AddListenerTypeIfNeeded(event_type, *this);
   document()->DidAddEventListeners(/*count*/ 1);
-  if (registered_listener.Capture() &&
-      RuntimeEnabledFeatures::SkipEventCaptureEnabled()) {
+  if (registered_listener.Capture()) {
     document()->SetHasCaptureListener();
   }
 

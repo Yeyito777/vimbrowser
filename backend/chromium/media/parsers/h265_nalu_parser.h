@@ -140,17 +140,8 @@ class MEDIA_EXPORT H265NaluParser {
   // again, instead of any NALU-type specific parse functions below.
   Result AdvanceToNextNALU(H265NALU* nalu);
 
-  // The return value of this method changes for every successful call to
-  // AdvanceToNextNALU().
-  // This returns the subsample information for the last NALU that was output
-  // from AdvanceToNextNALU().
-  std::vector<SubsampleEntry> GetCurrentSubsamples();
-
  protected:
   H264BitReader br_;
-
-  // Cached value of kExtendedVideoBitstreamValidation feature.
-  const bool validate_extended_bitstream_;
 
  private:
   // Move the stream pointer to the beginning of the next NALU,
@@ -170,13 +161,6 @@ class MEDIA_EXPORT H265NaluParser {
   // TODO(crbug.com/441571721): Refactor `encrypted_ranges_` to use better types
   // to avoid unsafe_buffer_usage.
   Ranges<const uint8_t*> encrypted_ranges_;
-
-  // This contains the range of the previous NALU found in
-  // AdvanceToNextNalu(). Holds exactly one range.
-  //
-  // TODO(crbug.com/441571721): Refactor `previous_nalu_range_` to use better
-  // types to avoid unsafe_buffer_usage.
-  Ranges<const uint8_t*> previous_nalu_range_;
 };
 
 }  // namespace media

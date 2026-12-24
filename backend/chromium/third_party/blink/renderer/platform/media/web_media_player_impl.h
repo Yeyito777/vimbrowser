@@ -31,11 +31,9 @@
 #include "media/base/encryption_scheme.h"
 #include "media/base/media_player_logging_id.h"
 #include "media/base/media_tracks.h"
-#include "media/base/overlay_info.h"
 #include "media/base/picture_in_picture_events_info.h"
 #include "media/base/pipeline_impl.h"
 #include "media/base/renderer_factory.h"
-#include "media/base/routing_token_callback.h"
 #include "media/filters/demuxer_manager.h"
 #include "media/renderers/paint_canvas_video_renderer.h"
 #include "services/media_session/public/cpp/media_position.h"
@@ -121,7 +119,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       scoped_refptr<base::SingleThreadTaskRunner>
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
-      media::RequestRoutingTokenCallback request_routing_token_cb,
       bool embedded_media_experience_enabled,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
@@ -217,7 +214,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   uint64_t VideoDecodedByteCount() const override;
 
   void SetVolumeMultiplier(double multiplier) override;
-  void SetPersistentState(bool persistent) override;
   void SuspendForFrameClosed() override;
 
   void SetShouldPauseWhenFrameIsHidden(
@@ -304,20 +300,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   friend class WebMediaPlayerImplTest;
   friend class WebMediaPlayerImplBackgroundBehaviorTest;
 
-  void EnableOverlay();
-  void DisableOverlay();
-
-  // Do we have overlay information?  For CVV, this is a surface id.  For
-  // AndroidOverlay, this is the routing token.
-  bool HaveOverlayInfo();
-
-  // Send OverlayInfo to the decoder.
-  //
-  // If we've requested but not yet received the surface id or routing token, or
-  // if there's no decoder-provided callback to send the overlay info, then this
-  // call will do nothing.
-  void MaybeSendOverlayInfoToDecoder();
-
   void OnPipelineSuspended();
   void OnBeforePipelineResume();
   void OnPipelineResumed();
@@ -390,14 +372,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Called when the data source is downloading or paused.
   void NotifyDownloading(bool is_downloading);
 
-  // Called by RenderFrameImpl with the overlay routing token, if we request it.
-  void OnOverlayRoutingToken(const base::UnguessableToken& token);
-
-  // Called by GpuVideoDecoder on Android to request a surface to render to (if
-  // necessary).
-  void OnOverlayInfoRequested(
-      media::ProvideOverlayInfoCB provide_overlay_info_cb);
-
   std::unique_ptr<media::Renderer> CreateRenderer();
 
   // Finishes starting the pipeline due to a call to load().
@@ -460,10 +434,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       const base::trace_event::MemoryDumpArgs& args,
       base::trace_event::ProcessMemoryDump* pmd);
 
-  // Called during OnHidden() when we want a suspended player to enter the
-  // paused state after some idle timeout.
-  void ScheduleIdlePauseTimer();
-
   // Returns |true| before HaveFutureData whenever there has been loading
   // progress and we have not been resumed for at least kLoadingToIdleTimeout
   // since then.
@@ -490,10 +460,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Returns true if the player is in streaming mode, meaning that the source
   // or the demuxer doesn't support timeline or seeking.
   bool IsStreaming() const;
-
-  // Return whether |pipeline_metadata_| is compatible with an overlay. This
-  // is intended for android.
-  bool DoesOverlaySupportMetadata() const;
 
   // Whether the playback should be paused when hidden. Uses metadata so has
   // meaning only after the pipeline has started, otherwise returns false.
@@ -688,7 +654,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // changes.
   bool should_notify_time_changed_ = false;
 
-  bool overlay_enabled_ = false;
+  bool is_fullscreen_ = false;
 
   // Cors and Caching flags set during `Load` and used while creating demuxers.
   CorsMode cors_mode_ = kCorsModeUnspecified;
@@ -778,22 +744,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   std::unique_ptr<media::RendererFactory> renderer_factory_;
 
-  // For canceling AndroidOverlay routing token requests.
-  base::CancelableOnceCallback<void(const base::UnguessableToken&)>
-      token_available_cb_;
-
-  // If overlay info is requested before we have it, then the request is saved
-  // and satisfied once the overlay info is available. If the decoder does not
-  // require restart to change surfaces, this is callback is kept until cleared
-  // by the decoder.
-  media::ProvideOverlayInfoCB provide_overlay_info_cb_;
-
-  // On Android an overlay surface means using
-  // SurfaceView instead of SurfaceTexture.
-
-  // Allow overlays for all video on android.
-  bool always_enable_overlays_ = false;
-
   // Suppresses calls to OnPipelineError() after destruction / shutdown has been
   // started; prevents us from spuriously logging errors that are transient or
   // unimportant.
@@ -801,10 +751,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Stores the current position state of the media.
   media_session::MediaPosition media_position_state_;
-
-  // Called sometime after the media is suspended in a playing state in
-  // OnFrameHidden(), causing the state to change to paused.
-  base::OneShotTimer background_pause_timer_;
 
   // Records pipeline statistics for describing media capabilities.
   std::unique_ptr<VideoDecodeStatsReporter> video_decode_stats_reporter_;
@@ -839,37 +785,10 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Pipeline media duration overridden by tests.
   std::optional<base::TimeDelta> pipeline_media_duration_for_test_;
 
-  // Whether the video requires a user gesture to resume after it was paused in
-  // the background. Affects the value of ShouldPausePlaybackWhenHidden().
-  bool video_locked_when_paused_when_hidden_ = false;
-
   // Whether embedded media experience is currently enabled.
   bool embedded_media_experience_enabled_ = false;
 
   CreateSurfaceLayerBridgeCB create_bridge_callback_;
-
-  enum class OverlayMode {
-    // All overlays are turned off.
-    kNoOverlays,
-
-    // Use AndroidOverlay for overlays.
-    kUseAndroidOverlay,
-  };
-
-  OverlayMode overlay_mode_ = OverlayMode::kNoOverlays;
-
-  // Optional callback to request the routing token for AndroidOverlay.
-  media::RequestRoutingTokenCallback request_routing_token_cb_;
-
-  // If |overlay_routing_token_is_pending_| is false, then
-  // |overlay_routing_token_| contains the routing token we should send, if any.
-  // Otherwise, |overlay_routing_token_| is undefined.  We set the flag while
-  // we have a request for the token that hasn't been answered yet; i.e., it
-  // means that we don't know what, if any, token we should be using.
-  bool overlay_routing_token_is_pending_ = false;
-  media::OverlayInfo::RoutingToken overlay_routing_token_;
-
-  media::OverlayInfo overlay_info_;
 
   base::CancelableOnceClosure update_background_status_cb_;
 

@@ -18,7 +18,6 @@
 #include "quiche/http2/core/http2_frame_decoder_adapter.h"
 #include "quiche/quic/core/http/http_frames.h"
 #include "quiche/quic/core/http/quic_header_list.h"
-#include "quiche/quic/core/http/quic_headers_stream.h"
 #include "quiche/quic/core/http/quic_receive_control_stream.h"
 #include "quiche/quic/core/http/quic_send_control_stream.h"
 #include "quiche/quic/core/http/quic_spdy_stream.h"
@@ -184,23 +183,6 @@ class QUICHE_EXPORT QuicSpdySession
   void OnEncoderStreamError(QuicErrorCode error_code,
                             absl::string_view error_message) override;
 
-  // Called by |headers_stream_| when headers with a priority have been
-  // received for a stream.  This method will only be called for server streams.
-  virtual void OnStreamHeadersPriority(
-      QuicStreamId stream_id, const spdy::SpdyStreamPrecedence& precedence);
-
-  // Called by |headers_stream_| when headers have been completely received
-  // for a stream.  |fin| will be true if the fin flag was set in the headers
-  // frame.
-  virtual void OnStreamHeaderList(QuicStreamId stream_id, bool fin,
-                                  size_t frame_len,
-                                  const QuicHeaderList& header_list);
-
-  // Called by |headers_stream_| when a PRIORITY frame has been received for a
-  // stream. This method will only be called for server streams.
-  virtual void OnPriorityFrame(QuicStreamId stream_id,
-                               const spdy::SpdyStreamPrecedence& precedence);
-
   // Called when an HTTP/3 PRIORITY_UPDATE frame has been received for a request
   // stream.  Returns false and closes connection if |stream_id| is invalid.
   bool OnPriorityUpdateForRequestStream(QuicStreamId stream_id,
@@ -221,24 +203,6 @@ class QUICHE_EXPORT QuicSpdySession
                                    QuicByteCount /*payload_length*/) {}
   virtual void OnUnknownFramePayload(QuicStreamId /*stream_id*/,
                                      absl::string_view /*payload*/) {}
-
-  // Sends contents of |iov| to h2_deframer_, returns number of bytes processed.
-  size_t ProcessHeaderData(const struct iovec& iov);
-
-  // Writes |headers| for the stream |id| to the dedicated headers stream.
-  // If |fin| is true, then no more data will be sent for the stream |id|.
-  // If provided, |ack_notifier_delegate| will be registered to be notified when
-  // we have seen ACKs for all packets resulting from this call.
-  virtual size_t WriteHeadersOnHeadersStream(
-      QuicStreamId id, quiche::HttpHeaderBlock headers, bool fin,
-      const spdy::SpdyStreamPrecedence& precedence,
-      quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
-          ack_listener);
-
-  // Writes an HTTP/2 PRIORITY frame the to peer. Returns the size in bytes of
-  // the resulting PRIORITY frame.
-  size_t WritePriority(QuicStreamId stream_id, QuicStreamId parent_stream_id,
-                       int weight, bool exclusive);
 
   // Writes an HTTP/3 PRIORITY_UPDATE frame to the peer.
   void WriteHttp3PriorityUpdate(QuicStreamId stream_id,
@@ -263,9 +227,6 @@ class QUICHE_EXPORT QuicSpdySession
 
   QpackEncoder* qpack_encoder();
   QpackDecoder* qpack_decoder();
-  QuicHeadersStream* headers_stream() { return headers_stream_; }
-
-  const QuicHeadersStream* headers_stream() const { return headers_stream_; }
 
   // Called when the control stream receives HTTP/3 SETTINGS.
   // Returns false in case of 0-RTT if received settings are incompatible with
@@ -284,10 +245,6 @@ class QUICHE_EXPORT QuicSpdySession
   // case of 0-RTT) or with previously received value (in case of ALPS).
   // Also closes the connection on error.
   bool OnSetting(uint64_t id, uint64_t value);
-
-  // Return true if this session wants to release headers stream's buffer
-  // aggressively.
-  virtual bool ShouldReleaseHeadersStreamSequencerBuffer();
 
   void CloseConnectionWithDetails(QuicErrorCode error,
                                   const std::string& details);
@@ -318,9 +275,6 @@ class QUICHE_EXPORT QuicSpdySession
     max_inbound_header_list_size_ = max_inbound_header_list_size;
   }
 
-  // Must not be called after Initialize().
-  void set_allow_extended_connect(bool allow_extended_connect);
-
   size_t max_outbound_header_list_size() const {
     return max_outbound_header_list_size_;
   }
@@ -333,12 +287,6 @@ class QUICHE_EXPORT QuicSpdySession
 
   // Returns true if the session has active request streams.
   bool HasActiveRequestStreams() const;
-
-  // Called when the size of the compressed frame payload is available.
-  void OnCompressedFrameSize(size_t frame_len);
-
-  // Called when the complete list of headers is available.
-  void OnHeaderList(const QuicHeaderList& header_list);
 
   // Initialze HTTP/3 unidirectional streams if |unidirectional| is true and
   // those streams are not initialized yet.
@@ -357,7 +305,6 @@ class QUICHE_EXPORT QuicSpdySession
   // When using IETF QUIC, return whether an HTTP/3 GOAWAY frame has been
   // received or sent.
   bool goaway_received() const;
-  bool goaway_sent() const;
   std::optional<uint64_t> last_received_http3_goaway_id() {
     return last_received_http3_goaway_id_;
   }
@@ -439,12 +386,7 @@ class QUICHE_EXPORT QuicSpdySession
   // correctly parse requests or (2) when multiple versions of HTTP Datagrams
   // are supported to ensure we know which one is used. The HTTP Datagram check
   // will be removed once we drop support for draft04.
-  bool ShouldBufferRequestsUntilSettings() {
-    return version().IsIetfQuic() && perspective() == Perspective::IS_SERVER &&
-           (ShouldNegotiateWebTransport() ||
-            LocalHttpDatagramSupport() == HttpDatagramSupport::kRfcAndDraft04 ||
-            force_buffer_requests_until_settings_);
-  }
+  bool ShouldBufferRequestsUntilSettings() { return false; }
 
   // Returns if the incoming bidirectional streams should process data.  This is
   // usually true, but in certain cases we would want to wait until the settings
@@ -529,18 +471,8 @@ class QUICHE_EXPORT QuicSpdySession
   QuicStream* ProcessReadUnidirectionalPendingStream(
       PendingStream* pending) override;
 
-  size_t WriteHeadersOnHeadersStreamImpl(
-      QuicStreamId id, quiche::HttpHeaderBlock headers, bool fin,
-      QuicStreamId parent_stream_id, int weight, bool exclusive,
-      quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
-          ack_listener);
-
   void OnNewEncryptionKeyAvailable(
       EncryptionLevel level, std::unique_ptr<QuicEncrypter> encrypter) override;
-
-  // Sets the maximum size of the header compression table spdy_framer_ is
-  // willing to use to encode header blocks.
-  void UpdateHeaderEncoderTableSize(uint32_t value);
 
   bool IsConnected() { return connection()->connected(); }
 
@@ -553,8 +485,6 @@ class QUICHE_EXPORT QuicSpdySession
   // Initializes HTTP/3 unidirectional streams if not yet initialzed.
   virtual void MaybeInitializeHttp3UnidirectionalStreams();
 
-  // QuicConnectionVisitorInterface methods.
-  void BeforeConnectionCloseSent() override;
   void MaybeBundleOpportunistically() override;
 
   // Called whenever a datagram is dequeued or dropped from datagram_queue().
@@ -592,8 +522,6 @@ class QUICHE_EXPORT QuicSpdySession
  private:
   friend class test::QuicSpdySessionPeer;
 
-  class SpdyFramerVisitor;
-
   // Proxies OnDatagramProcessed() calls to the session.
   class QUICHE_EXPORT DatagramObserver : public QuicDatagramQueue::Observer {
    public:
@@ -608,16 +536,6 @@ class QUICHE_EXPORT QuicSpdySession
     WebTransportSessionId session_id;
     QuicStreamId stream_id;
   };
-
-  // The following methods are called by the SimpleVisitor.
-
-  // Called when a HEADERS frame has been received.
-  void OnHeaders(spdy::SpdyStreamId stream_id, bool has_priority,
-                 const spdy::SpdyStreamPrecedence& precedence, bool fin);
-
-  // Called when a PRIORITY frame has been received.
-  void OnPriority(spdy::SpdyStreamId stream_id,
-                  const spdy::SpdyStreamPrecedence& precedence);
 
   void CloseConnectionOnDuplicateHttp3UnidirectionalStreams(
       absl::string_view type);
@@ -639,8 +557,6 @@ class QUICHE_EXPORT QuicSpdySession
   QuicStreamId GetStreamIdForHttp3Goaway(bool immediate) const;
 
   std::unique_ptr<QpackDecoder> qpack_decoder_;
-  http2::Http2DecoderAdapter h2_deframer_;
-  bool fin_;
   // Whether the SETTINGS frame has been received on the control stream.
   bool settings_received_ = false;
 
@@ -664,16 +580,8 @@ class QUICHE_EXPORT QuicSpdySession
   int32_t destruction_indicator_;
   HuffmanEncoding huffman_encoding_ = HuffmanEncoding::kEnabled;
 
-  // Data about the stream whose headers are being processed.
-  QuicStreamId stream_id_;
-
-  // Pointer to the header stream in stream_map_.
-  QuicHeadersStream* headers_stream_;
-
   // Not owned by the session.
   Http3DebugVisitor* debug_visitor_;
-
-  size_t frame_len_;
 
   // Maximum dynamic table capacity as defined at
   // https://quicwg.org/base-drafts/draft-ietf-quic-qpack.html#maximum-dynamic-table-capacity
@@ -711,7 +619,6 @@ class QUICHE_EXPORT QuicSpdySession
   // TODO(b/148616439): Honor this field when sending headers.
   size_t max_outbound_header_list_size_;
 
-  std::unique_ptr<SpdyFramerVisitor> spdy_framer_visitor_;
   QpackSendStream* qpack_decoder_send_stream_;
 
   // The identifier in the most recently sent GOAWAY frame.  Unset if no GOAWAY
@@ -726,8 +633,6 @@ class QUICHE_EXPORT QuicSpdySession
   // Limited to kMaxUnassociatedWebTransportStreams; when the list is full,
   // oldest streams are evicated first.
   std::list<BufferedWebTransportStream> buffered_streams_;
-
-  spdy::SpdyFramer spdy_framer_;
 
   // Priority values received in PRIORITY_UPDATE frames for streams that are not
   // open yet.

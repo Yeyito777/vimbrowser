@@ -89,6 +89,10 @@ void ResetLanguagePrefs(PrefService* prefs);
 // Given a comma separated list of locales, return the first.
 std::string GetFirstLanguage(std::string_view language_list);
 
+// Given a comma separated list of locales, returns at most the first ten: the
+// Accept-Language header and navigator.languages hold no more than that.
+std::string GetLanguagesWithMaxCount(const std::string& language_list);
+
 }  // namespace language
 
 #endif  // COMPONENTS_LANGUAGE_CORE_BROWSER_LANGUAGE_PREFS_H_

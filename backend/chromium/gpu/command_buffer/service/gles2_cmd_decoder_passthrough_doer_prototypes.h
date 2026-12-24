@@ -62,10 +62,6 @@ error::Error DoClearColor(GLclampf red,
                           GLclampf alpha);
 error::Error DoClearDepthf(GLclampf depth);
 error::Error DoClearStencil(GLint s);
-error::Error DoClientWaitSync(GLuint sync,
-                              GLbitfield flags,
-                              GLuint64 timeout,
-                              GLenum* result);
 error::Error DoColorMask(GLboolean red,
                          GLboolean green,
                          GLboolean blue,
@@ -153,7 +149,6 @@ error::Error DoDeleteProgram(GLuint program);
 error::Error DoDeleteRenderbuffers(GLsizei n,
                                    const volatile GLuint* renderbuffers);
 error::Error DoDeleteSamplers(GLsizei n, const volatile GLuint* samplers);
-error::Error DoDeleteSync(GLuint sync);
 error::Error DoDeleteShader(GLuint shader);
 error::Error DoDeleteTextures(GLsizei n, const volatile GLuint* textures);
 error::Error DoDeleteTransformFeedbacks(GLsizei n, const volatile GLuint* ids);
@@ -170,12 +165,8 @@ error::Error DoDrawElements(GLenum mode,
                             const void* indices);
 error::Error DoEnable(GLenum cap);
 error::Error DoEnableVertexAttribArray(GLuint index);
-error::Error DoFenceSync(GLenum condition, GLbitfield flags, GLuint client_id);
 error::Error DoFinish();
 error::Error DoFlush();
-error::Error DoFlushMappedBufferRange(GLenum target,
-                                      GLintptr offset,
-                                      GLsizeiptr size);
 error::Error DoFramebufferParameteri(GLenum target, GLenum pname, GLint param);
 error::Error DoFramebufferRenderbuffer(GLenum target,
                                        GLenum attachment,
@@ -231,10 +222,6 @@ error::Error DoGetActiveUniformsiv(GLuint program,
                                    const GLuint* indices,
                                    GLenum pname,
                                    GLint* params);
-error::Error DoGetAttachedShaders(GLuint program,
-                                  GLsizei maxcount,
-                                  GLsizei* count,
-                                  GLuint* shaders);
 error::Error DoGetAttribLocation(GLuint program,
                                  const char* name,
                                  GLint* result);
@@ -242,11 +229,6 @@ error::Error DoGetBooleanv(GLenum pname,
                            GLsizei bufsize,
                            GLsizei* length,
                            GLboolean* params);
-error::Error DoGetBufferParameteri64v(GLenum target,
-                                      GLenum pname,
-                                      GLsizei bufsize,
-                                      GLsizei* length,
-                                      GLint64* params);
 error::Error DoGetBufferParameteriv(GLenum target,
                                     GLenum pname,
                                     GLsizei bufsize,
@@ -322,13 +304,7 @@ error::Error DoGetShaderPrecisionFormat(GLenum shadertype,
                                         GLint* range,
                                         GLint* precision,
                                         int32_t* success);
-error::Error DoGetShaderSource(GLuint shader, std::string* source);
 error::Error DoGetString(GLenum name, uint32_t bucket_id);
-error::Error DoGetSynciv(GLuint sync,
-                         GLenum pname,
-                         GLsizei bufsize,
-                         GLsizei* length,
-                         GLint* values);
 error::Error DoGetTexParameterfv(GLenum target,
                                  GLenum pname,
                                  GLsizei bufsize,
@@ -414,7 +390,6 @@ error::Error DoIsProgram(GLuint program, uint32_t* result);
 error::Error DoIsRenderbuffer(GLuint renderbuffer, uint32_t* result);
 error::Error DoIsSampler(GLuint sampler, uint32_t* result);
 error::Error DoIsShader(GLuint shader, uint32_t* result);
-error::Error DoIsSync(GLuint sync, uint32_t* result);
 error::Error DoIsTexture(GLuint texture, uint32_t* result);
 error::Error DoIsTransformFeedback(GLuint transformfeedback, uint32_t* result);
 error::Error DoLineWidth(GLfloat width);
@@ -425,34 +400,6 @@ error::Error DoPauseTransformFeedback();
 error::Error DoPixelStorei(GLenum pname, GLint param);
 error::Error DoPolygonOffset(GLfloat factor, GLfloat units);
 error::Error DoReadBuffer(GLenum src);
-error::Error DoWritePixelsYUVINTERNAL(GLuint src_width,
-                                      GLuint src_height,
-                                      GLuint src_row_bytes_plane1,
-                                      GLuint src_row_bytes_plane2,
-                                      GLuint src_row_bytes_plane3,
-                                      GLuint src_row_bytes_plane4,
-                                      GLuint src_yuv_plane_config,
-                                      GLuint src_yuv_subsampling,
-                                      GLuint src_yuv_datatype,
-                                      GLint shm_id,
-                                      GLuint shm_offset,
-                                      GLuint pixels_offset_plane1,
-                                      GLuint pixels_offset_plane2,
-                                      GLuint pixels_offset_plane3,
-                                      GLuint pixels_offset_plane4);
-error::Error DoReadbackARGBImagePixelsINTERNAL(GLint src_x,
-                                               GLint src_y,
-                                               GLint plane_index,
-                                               GLuint dst_width,
-                                               GLuint dst_height,
-                                               GLuint row_bytes,
-                                               GLuint dst_sk_color_type,
-                                               GLuint dst_sk_alpha_type,
-                                               GLint shm_id,
-                                               GLuint shm_offset,
-                                               GLuint color_space_offset,
-                                               GLuint pixels_offset,
-                                               GLuint mailbox_offset);
 error::Error DoReadPixels(GLint x,
                           GLint y,
                           GLsizei width,
@@ -479,7 +426,6 @@ error::Error DoReadPixelsAsync(GLint x,
                                uint32_t pixels_shm_offset,
                                uint32_t result_shm_id,
                                uint32_t result_shm_offset);
-error::Error DoReleaseShaderCompiler();
 error::Error DoRenderbufferStorage(GLenum target,
                                    GLenum internalformat,
                                    GLsizei width,
@@ -487,19 +433,8 @@ error::Error DoRenderbufferStorage(GLenum target,
 error::Error DoResumeTransformFeedback();
 error::Error DoSampleCoverage(GLclampf value, GLboolean invert);
 error::Error DoSamplerParameterf(GLuint sampler, GLenum pname, GLfloat param);
-error::Error DoSamplerParameterfv(GLuint sampler,
-                                  GLenum pname,
-                                  const volatile GLfloat* params);
 error::Error DoSamplerParameteri(GLuint sampler, GLenum pname, GLint param);
-error::Error DoSamplerParameteriv(GLuint sampler,
-                                  GLenum pname,
-                                  const volatile GLint* params);
 error::Error DoScissor(GLint x, GLint y, GLsizei width, GLsizei height);
-error::Error DoShaderBinary(GLsizei n,
-                            const GLuint* shaders,
-                            GLenum binaryformat,
-                            const void* binary,
-                            GLsizei length);
 error::Error DoShaderSource(GLuint shader,
                             GLsizei count,
                             const char** str,
@@ -538,13 +473,7 @@ error::Error DoTexImage3D(GLenum target,
                           GLsizei image_size,
                           const void* pixels);
 error::Error DoTexParameterf(GLenum target, GLenum pname, GLfloat param);
-error::Error DoTexParameterfv(GLenum target,
-                              GLenum pname,
-                              const volatile GLfloat* params);
 error::Error DoTexParameteri(GLenum target, GLenum pname, GLint param);
-error::Error DoTexParameteriv(GLenum target,
-                              GLenum pname,
-                              const volatile GLint* params);
 error::Error DoTexStorage3D(GLenum target,
                             GLsizei levels,
                             GLenum internalFormat,
@@ -706,7 +635,6 @@ error::Error DoVertexAttribPointer(GLuint indx,
                                    GLsizei stride,
                                    const void* ptr);
 error::Error DoViewport(GLint x, GLint y, GLsizei width, GLsizei height);
-error::Error DoWaitSync(GLuint sync, GLbitfield flags, GLuint64 timeout);
 error::Error DoBlitFramebufferCHROMIUM(GLint srcX0,
                                        GLint srcY0,
                                        GLint srcX1,
@@ -759,20 +687,12 @@ error::Error DoBeginTransformFeedback(GLenum primitivemode);
 error::Error DoEndQueryEXT(GLenum target, uint32_t submit_count);
 error::Error DoEndTransformFeedback();
 error::Error DoSetDisjointValueSyncCHROMIUM(DisjointValueSync* sync);
-error::Error DoInsertEventMarkerEXT(GLsizei length, const char* marker);
 error::Error DoPushGroupMarkerEXT(GLsizei length, const char* marker);
-error::Error DoPopGroupMarkerEXT();
 error::Error DoGenVertexArraysOES(GLsizei n, volatile GLuint* arrays);
 error::Error DoDeleteVertexArraysOES(GLsizei n, const volatile GLuint* arrays);
 error::Error DoIsVertexArrayOES(GLuint array, uint32_t* result);
 error::Error DoBindVertexArrayOES(GLuint array);
 error::Error DoSwapBuffers(uint64_t swap_id, GLbitfield flags);
-error::Error DoGetMaxValueInBufferCHROMIUM(GLuint buffer_id,
-                                           GLsizei count,
-                                           GLenum type,
-                                           GLuint offset,
-                                           uint32_t* result);
-error::Error DoEnableFeatureCHROMIUM(const char* feature);
 error::Error DoMapBufferRange(GLenum target,
                               GLintptr offset,
                               GLsizeiptr size,
@@ -846,9 +766,6 @@ error::Error DoDrawElementsInstancedBaseVertexBaseInstanceANGLE(
     GLint basevertices,
     GLuint baseinstances);
 error::Error DoVertexAttribDivisorANGLE(GLuint index, GLuint divisor);
-error::Error DoBindUniformLocationCHROMIUM(GLuint program,
-                                           GLint location,
-                                           const char* name);
 error::Error DoTraceBeginCHROMIUM(const char* category_name,
                                   const char* trace_name);
 error::Error DoTraceEndCHROMIUM();
@@ -862,7 +779,6 @@ error::Error DoWaitSyncTokenCHROMIUM(CommandBufferNamespace namespace_id,
                                      GLuint64 release_count);
 error::Error DoDrawBuffersEXT(GLsizei count, const volatile GLenum* bufs);
 
-error::Error DoFlushDriverCachesCHROMIUM();
 error::Error DoMatrixLoadfCHROMIUM(GLenum matrixMode,
                                    const volatile GLfloat* m);
 error::Error DoMatrixLoadIdentityCHROMIUM(GLenum matrixMode);
@@ -968,24 +884,7 @@ error::Error DoProgramPathFragmentInputGenCHROMIUM(GLuint program,
                                                    const GLfloat* coeffs,
                                                    GLsizei coeffsBufsize);
 error::Error DoCoverageModulationCHROMIUM(GLenum components);
-error::Error DoBlendBarrierKHR();
-error::Error DoBindFragDataLocationIndexedEXT(GLuint program,
-                                              GLuint colorNumber,
-                                              GLuint index,
-                                              const char* name);
-error::Error DoBindFragDataLocationEXT(GLuint program,
-                                       GLuint colorNumber,
-                                       const char* name);
-error::Error DoGetFragDataIndexEXT(GLuint program,
-                                   const char* name,
-                                   GLint* index);
 
-error::Error DoWindowRectanglesEXT(GLenum mode,
-                                   GLsizei n,
-                                   const volatile GLint* box);
-error::Error DoCreateGpuFenceINTERNAL(GLuint gpu_fence_id);
-error::Error DoWaitGpuFenceCHROMIUM(GLuint gpu_fence_id);
-error::Error DoDestroyGpuFenceCHROMIUM(GLuint gpu_fence_id);
 error::Error DoSetReadbackBufferShadowAllocationINTERNAL(GLuint buffer_id,
                                                          GLuint shm_id,
                                                          GLuint shm_offset,
@@ -1012,13 +911,6 @@ error::Error DoConvertYUVAMailboxesToTextureINTERNAL(
     GLenum subsampling,
     const volatile GLbyte* mailboxes_in);
 
-error::Error DoCopySharedImageINTERNAL(GLint xoffset,
-                                       GLint yoffset,
-                                       GLint x,
-                                       GLint y,
-                                       GLsizei width,
-                                       GLsizei height,
-                                       const volatile GLbyte* mailboxes);
 error::Error DoCopySharedImageToTextureINTERNAL(
     GLuint texture,
     GLenum target,
@@ -1047,11 +939,6 @@ error::Error DoColorMaskiOES(GLuint buf,
                              GLboolean green,
                              GLboolean blue,
                              GLboolean alpha);
-error::Error DoIsEnablediOES(GLenum target, GLuint index, uint32_t* result);
-error::Error DoFramebufferMemorylessPixelLocalStorageANGLE(
-    GLint plane,
-    GLenum internalformat,
-    GLbitfield usage);
 error::Error DoFramebufferTexturePixelLocalStorageANGLE(GLint plane,
                                                         GLuint backingtexture,
                                                         GLint level,
@@ -1070,7 +957,6 @@ error::Error DoBeginPixelLocalStorageANGLE(GLsizei n,
                                            const volatile GLenum* loadops);
 error::Error DoEndPixelLocalStorageANGLE(GLsizei n,
                                          const volatile GLenum* storeops);
-error::Error DoEndPixelLocalStorageImplicitANGLE();
 error::Error DoPixelLocalStorageBarrierANGLE();
 error::Error DoFramebufferPixelLocalStorageInterruptANGLE();
 error::Error DoFramebufferPixelLocalStorageRestoreANGLE();

@@ -11,8 +11,6 @@ namespace net {
 inline constexpr char kNetInfoProxySettings[] = "proxySettings";
 inline constexpr char kNetInfoBadProxies[] = "badProxies";
 inline constexpr char kNetInfoHostResolver[] = "hostResolverInfo";
-inline constexpr char kNetInfoDohProvidersDisabledDueToFeature[] =
-    "dohProvidersDisabledDueToFeature";
 inline constexpr char kNetInfoSocketPool[] = "socketPoolInfo";
 inline constexpr char kNetInfoQuic[] = "quicInfo";
 inline constexpr char kNetInfoSpdySessions[] = "spdySessionInfo";

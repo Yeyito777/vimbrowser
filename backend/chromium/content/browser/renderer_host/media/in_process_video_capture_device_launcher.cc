@@ -17,8 +17,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "content/browser/media/capture/native_screen_capture_picker.h"
-#include "content/browser/media/capture/pip_screen_capture_coordinator_proxy.h"
 #include "content/browser/renderer_host/media/in_process_launched_video_capture_device.h"
 #include "content/browser/renderer_host/media/video_capture_controller.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -47,7 +45,6 @@
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/media/capture/capture_util_mac.h"
 #include "content/browser/media/capture/desktop_capture_device_mac.h"
-#include "content/browser/media/capture/pip_screen_capture_coordinator_impl.h"
 #include "content/browser/media/capture/views_widget_video_capture_device_mac.h"
 #endif
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
@@ -64,12 +61,6 @@ namespace {
 // value should be based on the logical capacity of the capture pipeline, and
 // not on hardware performance.
 const int kMaxNumberOfBuffers = media::kVideoCaptureDefaultMaxBufferPoolSize;
-
-#if BUILDFLAG(IS_MAC)
-// If this feature is enabled, ScreenCaptureKit will be used for screen
-// capturing.
-BASE_FEATURE(kScreenCaptureKitMacScreen, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 void IncrementDesktopCaptureCounters(const DesktopMediaID& device_id) {
   switch (device_id.type) {
@@ -151,31 +142,16 @@ void ReportDesktopCaptureImplementationAndType(
 }
 
 DesktopCaptureImplementation CreatePlatformDependentVideoCaptureDevice(
-    NativeScreenCapturePicker* picker,
     const DesktopMediaID& desktop_id,
-    std::unique_ptr<PipScreenCaptureCoordinatorProxy>
-        pip_screen_capture_coordinator_proxy,
     std::unique_ptr<media::VideoCaptureDevice>& device_out,
     media::VideoCaptureDeviceClient* device_client) {
   DCHECK_EQ(device_out.get(), nullptr);
 #if BUILDFLAG(IS_MAC)
-  // Use ScreenCaptureKit with picker if specified. `desktop_id` for the picker
-  // is not compatible with the other implementations.
-  if (picker) {
-    device_out = picker->CreateDevice(desktop_id);
-    if (device_out) {
-      return kNativeMacOSPickerCaptureDevice;
-    }
-    return kNoImplementation;
-  }
-
   // Prefer using ScreenCaptureKit. After that try DesktopCaptureDeviceMac, and
   // if both fail, use the generic DesktopCaptureDevice.
   if (desktop_id.type == DesktopMediaID::TYPE_WINDOW ||
-      (desktop_id.type == DesktopMediaID::TYPE_SCREEN &&
-       base::FeatureList::IsEnabled(kScreenCaptureKitMacScreen))) {
-    device_out = CreateScreenCaptureKitDeviceMac(
-        desktop_id, std::move(pip_screen_capture_coordinator_proxy));
+      desktop_id.type == DesktopMediaID::TYPE_SCREEN) {
+    device_out = CreateScreenCaptureKitDeviceMac(desktop_id);
     if (device_out) {
       return kScreenCaptureKitDeviceMac;
     }
@@ -194,11 +170,9 @@ DesktopCaptureImplementation CreatePlatformDependentVideoCaptureDevice(
 }  // anonymous namespace
 
 InProcessVideoCaptureDeviceLauncher::InProcessVideoCaptureDeviceLauncher(
-    scoped_refptr<base::SingleThreadTaskRunner> device_task_runner,
-    NativeScreenCapturePicker* picker)
+    scoped_refptr<base::SingleThreadTaskRunner> device_task_runner)
     : device_task_runner_(std::move(device_task_runner)),
-      state_(State::READY_TO_LAUNCH),
-      native_screen_capture_picker_(picker) {}
+      state_(State::READY_TO_LAUNCH) {}
 
 InProcessVideoCaptureDeviceLauncher::~InProcessVideoCaptureDeviceLauncher() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
@@ -458,45 +432,10 @@ void InProcessVideoCaptureDeviceLauncher::DoStartDesktopCaptureOnDeviceThread(
   DCHECK(device_task_runner_->BelongsToCurrentThread());
   DCHECK(!desktop_id.is_null());
 
-#if BUILDFLAG(IS_MAC)
-  // TODO(crbug.com/445202459): Refactor the calling code to avoid
-  // jumping to the device-thread before jumping to the UIThread here.
-  GetUIThreadTaskRunner({})->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce([]() -> std::unique_ptr<PipScreenCaptureCoordinatorProxy> {
-        DCHECK_CURRENTLY_ON(BrowserThread::UI);
-        if (auto* coordinator =
-                PipScreenCaptureCoordinatorImpl::GetInstance()) {
-          return coordinator->CreateProxy();
-        }
-        return nullptr;
-      }),
-      base::BindOnce(&InProcessVideoCaptureDeviceLauncher::
-                         OnPipScreenCaptureCoordinatorProxyCreated,
-                     weak_factory_.GetWeakPtr(), desktop_id, params,
-                     std::move(device_client), std::move(result_callback)));
-#else
-  OnPipScreenCaptureCoordinatorProxyCreated(
-      desktop_id, params, std::move(device_client), std::move(result_callback),
-      nullptr);
-#endif
-}
-
-void InProcessVideoCaptureDeviceLauncher::
-    OnPipScreenCaptureCoordinatorProxyCreated(
-        const DesktopMediaID& desktop_id,
-        const media::VideoCaptureParams& params,
-        std::unique_ptr<media::VideoCaptureDeviceClient> device_client,
-        ReceiveDeviceCallback result_callback,
-        std::unique_ptr<PipScreenCaptureCoordinatorProxy>
-            pip_screen_capture_coordinator_proxy) {
-  DCHECK(device_task_runner_->BelongsToCurrentThread());
   std::unique_ptr<media::VideoCaptureDevice> video_capture_device;
   DesktopCaptureImplementation implementation =
       CreatePlatformDependentVideoCaptureDevice(
-          native_screen_capture_picker_, desktop_id,
-          std::move(pip_screen_capture_coordinator_proxy), video_capture_device,
-          device_client.get());
+          desktop_id, video_capture_device, device_client.get());
   std::ostringstream string_stream;
   string_stream << "InProcessVideoCaptureDeviceLauncher::"
                    "DoStartDesktopCaptureOnDeviceThread: implementation = "

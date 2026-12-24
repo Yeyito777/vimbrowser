@@ -35,10 +35,6 @@ namespace url {
 class Origin;
 }  // namespace url
 
-namespace features {
-extern const base::Feature NET_EXPORT kNetworkErrorLogging;
-}  // namespace features
-
 namespace net {
 
 class NET_EXPORT NetworkErrorLoggingService {

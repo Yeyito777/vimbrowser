@@ -28,8 +28,6 @@ class QUICHE_EXPORT CubicBytes {
   CubicBytes(const CubicBytes&) = delete;
   CubicBytes& operator=(const CubicBytes&) = delete;
 
-  void SetNumConnections(int num_connections);
-
   // Call after a timeout to reset the cubic state.
   void ResetCubicState();
 

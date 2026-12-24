@@ -19,10 +19,6 @@
 #include "ui/views/views_export.h"
 #include "ui/views/widget/widget_observer.h"
 
-namespace ui {
-class TouchSelectionMagnifierAura;
-}
-
 namespace views {
 
 // Responsible for displaying selection handles and menu elements relevant in a
@@ -43,7 +39,6 @@ class VIEWS_EXPORT TouchSelectionControllerImpl
 
   // TouchSelectionController:
   void SelectionChanged() override;
-  void ToggleQuickMenu() override;
 
   void ShowQuickMenuImmediatelyForTesting();
 
@@ -102,12 +97,6 @@ class VIEWS_EXPORT TouchSelectionControllerImpl
   // coordinates.
   gfx::Rect GetQuickMenuAnchorRect() const;
 
-  // Shows the touch selection magnifier (if there is one) at the focus bound.
-  void ShowMagnifier(const gfx::SelectionBound& focus_bound_in_screen);
-
-  // Hides the touch selection magnifier.
-  void HideMagnifier();
-
   // Creates widgets for the selection handles and cursor handle.
   void CreateHandleWidgets();
 
@@ -142,14 +131,6 @@ class VIEWS_EXPORT TouchSelectionControllerImpl
   std::unique_ptr<Widget> selection_handle_2_widget_;
   std::unique_ptr<Widget> cursor_handle_widget_;
 
-  // Magnifier which is shown when touch dragging to adjust the selection.
-  std::unique_ptr<ui::TouchSelectionMagnifierAura> touch_selection_magnifier_;
-
-  // Whether to enable toggling the menu by tapping the cursor or cursor handle.
-  // If enabled, the menu defaults to being hidden when the cursor handle is
-  // initially created.
-  bool toggle_menu_enabled_ = false;
-
   // Whether the quick menu has been requested to be shown.
   bool quick_menu_requested_ = false;
 
@@ -169,11 +150,6 @@ class VIEWS_EXPORT TouchSelectionControllerImpl
   // Selection bounds, clipped to client view's boundaries.
   gfx::SelectionBound selection_bound_1_clipped_;
   gfx::SelectionBound selection_bound_2_clipped_;
-
-  // Used to track whether the client is selection dragging. If the client's
-  // selection dragging state changes, then the handles need to be updated on
-  // the next selection change notification.
-  bool is_client_selection_dragging_ = false;
 };
 
 }  // namespace views

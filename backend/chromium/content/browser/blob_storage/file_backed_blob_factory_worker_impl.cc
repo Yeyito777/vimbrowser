@@ -7,7 +7,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_process_host.h"
-#include "url/gurl.h"
 
 namespace content {
 
@@ -22,13 +21,8 @@ FileBackedBlobFactoryWorkerImpl::FileBackedBlobFactoryWorkerImpl(
 }
 
 void FileBackedBlobFactoryWorkerImpl::BindReceiver(
-    mojo::PendingReceiver<blink::mojom::FileBackedBlobFactory> receiver,
-    const GURL& url) {
-  receiver_.Add(this, std::move(receiver), {url});
-}
-
-GURL FileBackedBlobFactoryWorkerImpl::GetCurrentUrl() {
-  return receiver_.current_context().url;
+    mojo::PendingReceiver<blink::mojom::FileBackedBlobFactory> receiver) {
+  receiver_.Add(this, std::move(receiver));
 }
 
 mojo::ReportBadMessageCallback

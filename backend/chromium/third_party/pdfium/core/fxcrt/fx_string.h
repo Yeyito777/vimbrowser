@@ -29,9 +29,8 @@ int32_t StringToInt(WideStringView wsStr);
 
 float StringToFloat(ByteStringView str);
 float StringToFloat(WideStringView wsStr);
-
-double StringToDouble(ByteStringView str);
 double StringToDouble(WideStringView wsStr);
+
 
 namespace fxcrt {
 

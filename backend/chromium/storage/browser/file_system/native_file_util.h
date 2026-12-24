@@ -32,15 +32,9 @@ namespace storage {
 // inherit from FileSystemFileUtil.
 class COMPONENT_EXPORT(STORAGE_BROWSER) NativeFileUtil {
  public:
-  enum CopyOrMoveMode { COPY_NOSYNC, COPY_SYNC, MOVE };
-
   NativeFileUtil() = delete;
   NativeFileUtil(const NativeFileUtil&) = delete;
   NativeFileUtil& operator=(const NativeFileUtil&) = delete;
-
-  static CopyOrMoveMode CopyOrMoveModeForDestination(
-      const FileSystemURL& dest_url,
-      bool copy);
 
   static base::File CreateOrOpen(const base::FilePath& path,
                                  uint32_t file_flags);
@@ -59,11 +53,10 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) NativeFileUtil {
   static base::File::Error Truncate(const base::FilePath& path, int64_t length);
   static bool PathExists(const base::FilePath& path);
   static bool DirectoryExists(const base::FilePath& path);
-  static base::File::Error CopyOrMoveFile(
+  static base::File::Error MoveFile(
       const base::FilePath& src_path,
       const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      CopyOrMoveMode mode);
+      FileSystemOperation::CopyOrMoveOptionSet options);
   static base::File::Error DeleteFile(const base::FilePath& path);
   static base::File::Error DeleteDirectory(const base::FilePath& path);
 };

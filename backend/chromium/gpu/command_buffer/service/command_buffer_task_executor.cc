@@ -17,13 +17,11 @@ CommandBufferTaskExecutor::CommandBufferTaskExecutor(
     const GpuPreferences& gpu_preferences,
     const GpuFeatureInfo& gpu_feature_info,
     SyncPointManager* sync_point_manager,
-    gl::GLSurfaceFormat share_group_surface_format,
     SharedImageManager* shared_image_manager,
     gles2::ProgramCache* program_cache)
     : gpu_preferences_(gpu_preferences),
       gpu_feature_info_(gpu_feature_info),
       sync_point_manager_(sync_point_manager),
-      share_group_surface_format_(share_group_surface_format),
       program_cache_(program_cache),
       shared_image_manager_(shared_image_manager) {
   DCHECK(shared_image_manager_);
@@ -43,11 +41,9 @@ gles2::ProgramCache* CommandBufferTaskExecutor::program_cache() {
   if (!program_cache_ &&
       gl::g_current_gl_driver->ext.b_GL_OES_get_program_binary &&
       !gpu_preferences().disable_gpu_program_cache) {
-    bool disable_disk_cache =
-        gpu_preferences_.disable_gpu_shader_disk_cache ||
-        gpu_feature_info_.IsWorkaroundEnabled(gpu::DISABLE_PROGRAM_DISK_CACHE);
     owned_program_cache_ = std::make_unique<gles2::PassthroughProgramCache>(
-        gpu_preferences_.gpu_program_cache_size, disable_disk_cache);
+        gpu_preferences_.gpu_program_cache_size,
+        gpu_preferences_.disable_gpu_shader_disk_cache);
     program_cache_ = owned_program_cache_.get();
   }
   return program_cache_;

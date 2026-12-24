@@ -6,14 +6,12 @@
 
 #include <stdint.h>
 
-#include <string>
+#include <algorithm>
+#include <optional>
 #include <utility>
 
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/field_trial.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/supports_user_data.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -30,7 +28,7 @@
 #include "net/log/net_log_util.h"
 #include "net/nqe/effective_connection_type_observer.h"
 #include "net/nqe/network_quality_estimator.h"
-#include "net/nqe/peer_to_peer_connections_count_observer.h"
+#include "net/nqe/network_quality_estimator_params.h"
 #include "net/url_request/url_request.h"
 #include "net/url_request/url_request_context.h"
 #include "services/network/public/cpp/features.h"
@@ -61,7 +59,6 @@ enum class RequestStartTrigger {
   REQUEST_REPRIORITIZED,
   LONG_QUEUED_REQUESTS_TIMER_FIRED,
   EFFECTIVE_CONNECTION_TYPE_CHANGED,
-  PEER_TO_PEER_CONNECTIONS_COUNT_CHANGED,
 };
 
 const char* RequestStartTriggerString(RequestStartTrigger trigger) {
@@ -84,17 +81,62 @@ const char* RequestStartTriggerString(RequestStartTrigger trigger) {
       return "LONG_QUEUED_REQUESTS_TIMER_FIRED";
     case RequestStartTrigger::EFFECTIVE_CONNECTION_TYPE_CHANGED:
       return "EFFECTIVE_CONNECTION_TYPE_CHANGED";
-    case RequestStartTrigger::PEER_TO_PEER_CONNECTIONS_COUNT_CHANGED:
-      return "PEER_TO_PEER_CONNECTIONS_COUNT_CHANGED";
   }
 }
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetworkServiceTaskSchedulerResourceScheduler.Get()) {
-    return net::GetTaskRunner(priority);
+  return net::GetTaskRunner(priority);
+}
+
+// Limits that depend on the network quality.
+struct ParamsForNetworkQuality {
+  // The maximum number of delayable requests allowed to be in-flight at any
+  // point in time (across all hosts).
+  size_t max_delayable_requests = 10;
+
+  // The weight of a non-delayable request when counting the effective number
+  // of non-delayable requests in-flight.
+  double non_delayable_weight = 0.0;
+
+  // True if requests to servers that support prioritization (e.g.,
+  // H2/SPDY/QUIC) should be delayed similar to other HTTP 1.1 requests.
+  bool delay_requests_on_multiplexed_connections = false;
+
+  // The maximum duration for which a request is queued after which the request
+  // is dispatched to the network.
+  std::optional<base::TimeDelta> max_queuing_time;
+};
+
+ParamsForNetworkQuality GetParamsForEffectiveConnectionType(
+    net::EffectiveConnectionType effective_connection_type) {
+  // Value by which the typical HTTP RTT is multiplied to get the maximum
+  // queuing duration.
+  static constexpr int kHttpRttMultiplierForQueuingDuration = 30;
+  static constexpr base::TimeDelta kLowerBoundQueuingDuration =
+      base::Seconds(15);
+  static constexpr base::TimeDelta kUpperBoundQueuingDuration =
+      base::Seconds(120);
+
+  ParamsForNetworkQuality params;
+  if (effective_connection_type >= net::EFFECTIVE_CONNECTION_TYPE_SLOW_2G &&
+      effective_connection_type <= net::EFFECTIVE_CONNECTION_TYPE_3G) {
+    params.max_delayable_requests = 8;
+    params.non_delayable_weight = 3.0;
+    params.delay_requests_on_multiplexed_connections = true;
   }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+
+  // The typical RTT is zero when the type is UNKNOWN or OFFLINE. Requests that
+  // are queued for too long must still be unthrottled then.
+  const base::TimeDelta http_rtt =
+      net::NetworkQualityEstimatorParams::GetDefaultTypicalHttpRtt(
+          effective_connection_type);
+  params.max_queuing_time =
+      http_rtt.is_zero()
+          ? kUpperBoundQueuingDuration
+          : std::clamp(http_rtt * kHttpRttMultiplierForQueuingDuration,
+                       kLowerBoundQueuingDuration, kUpperBoundQueuingDuration);
+  return params;
 }
 
 }  // namespace
@@ -107,40 +149,12 @@ static const size_t kMaxNumDelayableRequestsPerHostPerClient = 6;
 // The priority level below which resources are considered to be delayable.
 static const net::RequestPriority kDelayablePriorityThreshold = net::MEDIUM;
 
-// Returns the duration after which the timer to dispatch queued requests should
-// fire.
-base::TimeDelta GetQueuedRequestsDispatchPeriodicity() {
-  // This primarily affects two types of requests:
-  // (i) Requests that have been queued for too long, and firing of timer may
-  // result in some of those requests being dispatched to the network.
-  // Such requests need to be queued for at least 15 seconds before they can be
-  // dispatched.
-  // (ii) Requests that were throttled proactively in anticipation of arrival
-  // of higher priority requests. These requests need to be unthrottled after
-  // their queuing duration expires. The queuing duration is a function of HTTP
-  // RTT and can be of the order of 100 milliseconds.
-  //
-  // Note that the timer is active and fires periodically only if
-  // there is at least one queued request.
-
-  // When kProactivelyThrottleLowPriorityRequests is not enabled, it's
-  // sufficient to choose a longer periodicity (implying that timer will be
-  // fired less frequently) since the requests are queued for at least 15
-  // seconds anyways. Firing the timer a bit later is not going to delay the
-  // dispatch of the request by a significant amount.
-  if (!base::FeatureList::IsEnabled(
-          features::kProactivelyThrottleLowPriorityRequests)) {
-    return base::Seconds(5);
-  }
-
-  // Choosing 100 milliseconds as the checking interval ensurs that the
-  // queue is not checked too frequently. The interval is also not too long, so
-  // we do not expect too many requests to go on the network at the
-  // same time.
-  return base::Milliseconds(base::GetFieldTrialParamByFeatureAsInt(
-      features::kProactivelyThrottleLowPriorityRequests,
-      "queued_requests_dispatch_periodicity_ms", 100));
-}
+// Duration after which the timer to dispatch queued requests should fire. The
+// requests are queued for at least 15 seconds, so that firing the timer a bit
+// later does not delay their dispatch by a significant amount. The timer is
+// active only if there is at least one queued request.
+static constexpr base::TimeDelta kQueuedRequestsDispatchPeriodicity =
+    base::Seconds(5);
 
 // static
 ResourceScheduler::ClientId ResourceScheduler::ClientId::Create() {
@@ -402,19 +416,15 @@ void ResourceScheduler::RequestQueue::Erase(
 }
 
 // Each client represents a tab.
-class ResourceScheduler::Client
-    : public net::EffectiveConnectionTypeObserver,
-      public net::PeerToPeerConnectionsCountObserver {
+class ResourceScheduler::Client : public net::EffectiveConnectionTypeObserver {
  public:
   Client(IsBrowserInitiated is_browser_initiated,
          net::NetworkQualityEstimator* network_quality_estimator,
-         ResourceScheduler* resource_scheduler,
          const base::TickClock* tick_clock)
       : is_browser_initiated_(is_browser_initiated),
         in_flight_delayable_count_(0),
         num_skipped_scans_due_to_scheduled_start_(0),
         network_quality_estimator_(network_quality_estimator),
-        resource_scheduler_(resource_scheduler),
         tick_clock_(tick_clock) {
     DCHECK(tick_clock_);
 
@@ -423,7 +433,6 @@ class ResourceScheduler::Client
           network_quality_estimator_->GetEffectiveConnectionType();
       UpdateParamsForNetworkQuality();
       network_quality_estimator_->AddEffectiveConnectionTypeObserver(this);
-      network_quality_estimator_->AddPeerToPeerConnectionsCountObserver(this);
     }
   }
 
@@ -431,8 +440,6 @@ class ResourceScheduler::Client
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     if (network_quality_estimator_) {
       network_quality_estimator_->RemoveEffectiveConnectionTypeObserver(this);
-      network_quality_estimator_->RemovePeerToPeerConnectionsCountObserver(
-          this);
     }
   }
 
@@ -457,8 +464,6 @@ class ResourceScheduler::Client
       pending_requests_.Erase(request);
       DCHECK(!in_flight_requests_.contains(request));
     } else {
-      if (!RequestAttributesAreSet(request->attributes(), kAttributeDelayable))
-        last_non_delayable_request_end_ = tick_clock_->NowTicks();
       EraseInFlightRequest(request);
 
       // Removing this request may have freed up another to load.
@@ -472,7 +477,7 @@ class ResourceScheduler::Client
 
     // First start any pending requests so that they will be moved into
     // in_flight_requests_. This may exceed the limits
-    // kDefaultMaxNumDelayableRequestsPerClient and
+    // |max_delayable_requests| and
     // kMaxNumDelayableRequestsPerHostPerClient, so this method must not do
     // anything that depends on those limits before calling
     // ClearInFlightRequests() below.
@@ -519,18 +524,6 @@ class ResourceScheduler::Client
     }
   }
 
-  // Updates the params based on the current network quality estimate.
-  void UpdateParamsForNetworkQuality() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    params_for_network_quality_ =
-        resource_scheduler_->resource_scheduler_params_manager_
-            .GetParamsForEffectiveConnectionType(
-                network_quality_estimator_
-                    ? effective_connection_type_
-                    : net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN);
-  }
-
   void OnLongQueuedRequestsDispatchTimerFired() {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     LoadAnyStartablePendingRequests(
@@ -548,6 +541,14 @@ class ResourceScheduler::Client
   }
 
  private:
+  // Updates the params based on the current network quality estimate.
+  void UpdateParamsForNetworkQuality() {
+    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+
+    params_for_network_quality_ =
+        GetParamsForEffectiveConnectionType(effective_connection_type_);
+  }
+
   enum ShouldStartReqResult {
     DO_NOT_START_REQUEST_AND_STOP_SEARCHING,
     DO_NOT_START_REQUEST_AND_KEEP_SEARCHING,
@@ -567,49 +568,6 @@ class ResourceScheduler::Client
     // Change in network quality may allow |this| to dispatch more requests.
     LoadAnyStartablePendingRequests(
         RequestStartTrigger::EFFECTIVE_CONNECTION_TYPE_CHANGED);
-  }
-
-  // net::PeerToPeerConnectionsCountObserver:
-  void OnPeerToPeerConnectionsCountChange(uint32_t count) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    if (p2p_connections_count_ == count)
-      return;
-
-    if (p2p_connections_count_ > 0 && count == 0) {
-      // If the count of P2P connections went down to 0, start a timer. When the
-      // timer fires, the queued browser-initiated requests would be dispatched.
-      p2p_connections_count_end_timestamp_ = tick_clock_->NowTicks();
-      p2p_connections_count_ended_timer_.Stop();
-      p2p_connections_count_ended_timer_.Start(
-          FROM_HERE,
-          resource_scheduler_->resource_scheduler_params_manager_
-              .TimeToPauseHeavyBrowserInitiatedRequestsAfterEndOfP2PConnections(),
-          this,
-          &ResourceScheduler::Client::OnP2PConnectionsCountEndedTimerFired);
-    }
-
-    p2p_connections_count_ = count;
-
-    if (p2p_connections_count_ > 0 &&
-        !p2p_connections_count_active_timestamp_.has_value()) {
-      p2p_connections_count_active_timestamp_ = base::TimeTicks::Now();
-    }
-
-    if (p2p_connections_count_ == 0 &&
-        p2p_connections_count_active_timestamp_.has_value()) {
-      p2p_connections_count_active_timestamp_ = std::nullopt;
-    }
-
-    LoadAnyStartablePendingRequests(
-        RequestStartTrigger::PEER_TO_PEER_CONNECTIONS_COUNT_CHANGED);
-  }
-
-  void OnP2PConnectionsCountEndedTimerFired() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    LoadAnyStartablePendingRequests(
-        RequestStartTrigger::PEER_TO_PEER_CONNECTIONS_COUNT_CHANGED);
   }
 
   void InsertInFlightRequest(ScheduledResourceRequestImpl* request) {
@@ -754,7 +712,6 @@ class ResourceScheduler::Client
   void StartRequest(ScheduledResourceRequestImpl* request,
                     StartMode start_mode,
                     RequestStartTrigger trigger) {
-    const base::TimeTicks ticks_now = tick_clock_->NowTicks();
     // Only log on requests that were blocked by the ResourceScheduler.
     if (start_mode == START_ASYNC) {
       DCHECK_NE(RequestStartTrigger::NONE, trigger);
@@ -763,100 +720,8 @@ class ResourceScheduler::Client
           RequestStartTriggerString(trigger));
     }
 
-    // Update the start time of the non-delayble request.
-    if (!RequestAttributesAreSet(request->attributes(), kAttributeDelayable))
-      last_non_delayable_request_start_ = ticks_now;
-
     InsertInFlightRequest(request);
     request->Start(start_mode);
-  }
-
-  // Returns true if |request| should be throttled to avoid network contention
-  // with active P2P connections.
-  bool ShouldThrottleBrowserInitiatedRequestDueToP2PConnections(
-      const ScheduledResourceRequestImpl& request) const {
-    DCHECK(is_browser_initiated_);
-
-    if (!base::FeatureList::IsEnabled(
-            features::kPauseBrowserInitiatedHeavyTrafficForP2P)) {
-      return false;
-    }
-
-    if (p2p_connections_count_ == 0) {
-      // If the current count of P2P connections is 0, then check when was the
-      // last time when there was an active P2P connection. If that timestamp is
-      // recent, it's a heuristic indication that a new P2P connection may
-      // start soon. To avoid network contention for that connection, keep
-      // throttling browser-initiated requests.
-      if (!p2p_connections_count_end_timestamp_.has_value())
-        return false;
-
-      bool p2p_connections_ended_long_back =
-          (tick_clock_->NowTicks() -
-           p2p_connections_count_end_timestamp_.value()) >=
-          resource_scheduler_->resource_scheduler_params_manager_
-              .TimeToPauseHeavyBrowserInitiatedRequestsAfterEndOfP2PConnections();
-      if (p2p_connections_ended_long_back)
-        return false;
-
-      // If there are no currently active P2P connections, and the last
-      // connection ended recently, then |p2p_connections_count_ended_timer_|
-      // must be running. When |p2p_connections_count_ended_timer_| fires,
-      // queued browser-initiated requests would be dispatched.
-      DCHECK(p2p_connections_count_ended_timer_.IsRunning());
-    }
-
-    // Only throttle when effective connection type is between Slow2G and 3G.
-    if (effective_connection_type_ <= net::EFFECTIVE_CONNECTION_TYPE_OFFLINE ||
-        effective_connection_type_ >= net::EFFECTIVE_CONNECTION_TYPE_4G) {
-      return false;
-    }
-
-    if (request.url_request()->priority() == net::HIGHEST)
-      return false;
-
-    if (p2p_connections_count_ > 0) {
-      base::TimeDelta time_since_p2p_connections_active =
-          tick_clock_->NowTicks() -
-          p2p_connections_count_active_timestamp_.value();
-
-      std::optional<base::TimeDelta> max_wait_time_p2p_connections =
-          resource_scheduler_->resource_scheduler_params_manager_
-              .max_wait_time_p2p_connections();
-
-      if (time_since_p2p_connections_active >
-          max_wait_time_p2p_connections.value()) {
-        return false;
-      }
-    }
-
-    // Check other request specific constraints.
-    const net::NetworkTrafficAnnotationTag& traffic_annotation =
-        request.url_request()->traffic_annotation();
-    const int32_t unique_id_hash_code = traffic_annotation.unique_id_hash_code;
-
-    if (!resource_scheduler_->resource_scheduler_params_manager_
-             .CanThrottleNetworkTrafficAnnotationHash(unique_id_hash_code)) {
-      return false;
-    }
-
-    return true;
-  }
-
-  // Records metrics on browser initiated requests. Called when the request is
-  // dispatched to the network.
-  void RecordMetricsForBrowserInitiatedRequestsOnNetworkDispatch(
-      const ScheduledResourceRequestImpl& request) const {
-    const net::NetworkTrafficAnnotationTag& traffic_annotation =
-        request.url_request()->traffic_annotation();
-    const int32_t unique_id_hash_code = traffic_annotation.unique_id_hash_code;
-
-    // Metrics are recorded only for browser initiated requests that are
-    // eligible for throttling.
-    if (!resource_scheduler_->resource_scheduler_params_manager_
-             .CanThrottleNetworkTrafficAnnotationHash(unique_id_hash_code)) {
-      return;
-    }
   }
 
   // ShouldStartRequest is the main scheduling algorithm.
@@ -880,20 +745,13 @@ class ResourceScheduler::Client
   //   * Low priority requests are delayable.
   //   * Never exceed 10 delayable requests in flight per client.
   //   * Never exceed 6 delayable requests for a given host.
-  //   * Browser-issued requests on low-speed connections may be delayed while
-  //     there are active P2P connections
+  //   * Browser-issued requests are issued immediately.
   //   * Requests delayed beyond a configured timeout may be unblocked.
 
   ShouldStartReqResult ShouldStartRequest(
       ScheduledResourceRequestImpl* request) const {
     // Browser requests are treated differently since they are not user-facing.
     if (is_browser_initiated_) {
-      if (ShouldThrottleBrowserInitiatedRequestDueToP2PConnections(*request)) {
-        return DO_NOT_START_REQUEST_AND_KEEP_SEARCHING;
-      }
-
-      RecordMetricsForBrowserInitiatedRequestsOnNetworkDispatch(*request);
-
       return START_REQUEST;
     }
 
@@ -949,54 +807,7 @@ class ResourceScheduler::Client
       return DO_NOT_START_REQUEST_AND_KEEP_SEARCHING;
     }
 
-    if (IsNonDelayableRequestAnticipated()) {
-      return DO_NOT_START_REQUEST_AND_STOP_SEARCHING;
-    }
-
     return START_REQUEST;
-  }
-
-  // Returns true if a non-delayable request is expected to arrive soon.
-  bool IsNonDelayableRequestAnticipated() const {
-    std::optional<double> http_rtt_multiplier =
-        params_for_network_quality_
-            .http_rtt_multiplier_for_proactive_throttling;
-
-    if (!http_rtt_multiplier.has_value())
-      return false;
-
-    if (http_rtt_multiplier <= 0)
-      return false;
-
-    // Currently, the heuristic for predicting the arrival of a non-delayable
-    // request makes a prediction only if a non-delayable request has started
-    // previously in this resource scheduler client.
-    if (!last_non_delayable_request_start_.has_value())
-      return false;
-
-    std::optional<base::TimeDelta> http_rtt =
-        network_quality_estimator_->GetHttpRTT();
-    if (!http_rtt.has_value())
-      return false;
-
-    base::TimeDelta threshold_for_proactive_throttling =
-        http_rtt.value() * http_rtt_multiplier.value();
-    base::TimeDelta time_since_last_non_delayable_request_start =
-        tick_clock_->NowTicks() - last_non_delayable_request_start_.value();
-
-    if (time_since_last_non_delayable_request_start >=
-        threshold_for_proactive_throttling) {
-      // Last non-delayable request started more than
-      // |threshold_for_proactive_throttling| back. The algorithm estimates that
-      // by this time any non-delayable that were triggered by requests that
-      // started long time back would have arrived at resource scheduler by now.
-      //
-      // On the other hand, if the last non-delayable request started recently,
-      // then it's likely that the parsing of the response from that recently
-      // started request would trigger additional non-delayable requests.
-      return false;
-    }
-    return true;
   }
 
   // It is common for a burst of messages to come from the renderer which
@@ -1079,41 +890,14 @@ class ResourceScheduler::Client
 
   // Resource scheduling params computed for the current network quality.
   // These are recomputed every time an |OnNavigate| event is triggered.
-  ResourceSchedulerParamsManager::ParamsForNetworkQuality
-      params_for_network_quality_;
-
-  // A pointer to the resource scheduler which contains the resource scheduling
-  // configuration.
-  raw_ptr<ResourceScheduler> resource_scheduler_;
+  ParamsForNetworkQuality params_for_network_quality_;
 
   // Guaranteed to be non-null.
   raw_ptr<const base::TickClock> tick_clock_;
 
-  // Time when the last non-delayble request started in this client.
-  std::optional<base::TimeTicks> last_non_delayable_request_start_;
-
-  // Time when the last non-delayble request ended in this client.
-  std::optional<base::TimeTicks> last_non_delayable_request_end_;
-
   // Current estimated value of the effective connection type.
   net::EffectiveConnectionType effective_connection_type_ =
       net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN;
-
-  // Current count of active peer to peer connections.
-  uint32_t p2p_connections_count_ = 0u;
-
-  // Earliest timestamp since when there is at least one active peer to peer
-  // connection. Set to current timestamp when |p2p_connections_count_|
-  // changes from 0 to a non-zero value. Reset to null when
-  // |p2p_connections_count_| becomes 0.
-  std::optional<base::TimeTicks> p2p_connections_count_active_timestamp_;
-
-  // Earliest timestamp since when the count of active peer to peer
-  // connection counts dropped from a non-zero value to zero. Set to current
-  // timestamp when |p2p_connections_count_| changes from a non-zero value to 0.
-  std::optional<base::TimeTicks> p2p_connections_count_end_timestamp_;
-
-  base::OneShotTimer p2p_connections_count_ended_timer_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 
@@ -1122,9 +906,7 @@ class ResourceScheduler::Client
 
 ResourceScheduler::ResourceScheduler(const base::TickClock* tick_clock)
     : tick_clock_(tick_clock ? tick_clock
-                             : base::DefaultTickClock::GetInstance()),
-      queued_requests_dispatch_periodicity_(
-          GetQueuedRequestsDispatchPeriodicity()) {
+                             : base::DefaultTickClock::GetInstance()) {
   DCHECK(tick_clock_);
 
   StartLongQueuedRequestsDispatchTimerIfNeeded();
@@ -1189,7 +971,7 @@ void ResourceScheduler::OnClientCreated(
   DCHECK(!client_map_.contains(client_id));
 
   client_map_[client_id] = std::make_unique<Client>(
-      is_browser_initiated, network_quality_estimator, this, tick_clock_);
+      is_browser_initiated, network_quality_estimator, tick_clock_);
 }
 
 void ResourceScheduler::OnClientDeleted(ClientId client_id) {
@@ -1240,7 +1022,7 @@ void ResourceScheduler::StartLongQueuedRequestsDispatchTimerIfNeeded() {
     return;
 
   long_queued_requests_dispatch_timer_.Start(
-      FROM_HERE, queued_requests_dispatch_periodicity_, this,
+      FROM_HERE, kQueuedRequestsDispatchPeriodicity, this,
       &ResourceScheduler::OnLongQueuedRequestsDispatchTimerFired);
 }
 
@@ -1295,15 +1077,6 @@ void ResourceScheduler::ReprioritizeRequest(net::URLRequest* request,
 bool ResourceScheduler::IsLongQueuedRequestsDispatchTimerRunning() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return long_queued_requests_dispatch_timer_.IsRunning();
-}
-
-void ResourceScheduler::SetResourceSchedulerParamsManagerForTests(
-    const ResourceSchedulerParamsManager& resource_scheduler_params_manager) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  resource_scheduler_params_manager_.Reset(resource_scheduler_params_manager);
-  for (const auto& pair : client_map_) {
-    pair.second->UpdateParamsForNetworkQuality();
-  }
 }
 
 void ResourceScheduler::DispatchLongQueuedRequestsForTesting() {

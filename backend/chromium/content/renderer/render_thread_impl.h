@@ -407,8 +407,12 @@ class CONTENT_EXPORT RenderThreadImpl
 
   std::unique_ptr<media::MojoCodecFactory> CreateMediaMojoCodecFactory(
       scoped_refptr<viz::ContextProviderCommandBuffer> context_provider,
-      bool enable_video_decode_accelerator,
-      bool enable_video_encode_accelerator);
+      bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+  );
 
   mojom::RenderMessageFilter* render_message_filter();
   void RequestNewItemsForFrameRoutingCache();
@@ -541,7 +545,6 @@ class CONTENT_EXPORT RenderThreadImpl
   // Keep track of it we have requested items or not as we do not want to fire
   // off only one asynchronous request.
   bool cached_items_requested_ = false;
-  bool use_cached_routing_table_ = false;
 
   blink::mojom::PerformanceTier cpu_performance_tier_ =
       blink::mojom::PerformanceTier::kUnknown;

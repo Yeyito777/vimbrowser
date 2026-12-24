@@ -197,13 +197,6 @@ void HostFrameSinkManager::CreateRootCompositorFrameSink(
   display_hit_test_query_[frame_sink_id] = std::make_unique<HitTestQuery>();
 }
 
-#if BUILDFLAG(IS_MAC)
-void HostFrameSinkManager::CreateCompositorDisplayLink(
-    mojom::CompositorDisplayLinkParamsPtr params) {
-  frame_sink_manager_->CreateCompositorDisplayLink(std::move(params));
-}
-#endif
-
 void HostFrameSinkManager::CreateCompositorFrameSink(
     const FrameSinkId& frame_sink_id,
     mojo::PendingReceiver<mojom::CompositorFrameSink> receiver,
@@ -303,11 +296,6 @@ void HostFrameSinkManager::UnregisterFrameSinkHierarchy(
 
   frame_sink_manager_->UnregisterFrameSinkHierarchy(parent_frame_sink_id,
                                                     child_frame_sink_id);
-}
-
-void HostFrameSinkManager::AddVideoDetectorObserver(
-    mojo::PendingRemote<mojom::VideoDetectorObserver> observer) {
-  frame_sink_manager_->AddVideoDetectorObserver(std::move(observer));
 }
 
 void HostFrameSinkManager::CreateVideoCapturer(

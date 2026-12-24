@@ -13,7 +13,6 @@
 #include "base/types/optional_ref.h"
 #include "base/types/optional_util.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/content_settings/core/common/features.h"
 #include "content/browser/permissions/permission_util.h"
 #include "content/public/browser/permission_result.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
@@ -155,17 +154,7 @@ std::optional<PermissionResult> PermissionOverrides::Get(
   if (!status) {
     return std::nullopt;
   }
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kApproximateGeolocationPermission) &&
-      permission == blink::PermissionType::GEOLOCATION) {
-    return PermissionResult(
-        *status, PermissionStatusSource::UNSPECIFIED,
-        GeolocationSetting{
-            .approximate = PermissionUtil::ToPermissionOption(*status),
-            .precise = PermissionUtil::ToPermissionOption(*status)});
-  } else {
-    return PermissionResult(*status, PermissionStatusSource::UNSPECIFIED);
-  }
+  return PermissionResult(*status, PermissionStatusSource::UNSPECIFIED);
 }
 
 std::vector<ContentSettingPatternSource>

@@ -34,10 +34,6 @@ StoredPage::~StoredPage() {
     ClearAllObservers();
 }
 
-void StoredPage::SetDelegate(Delegate* delegate) {
-  delegate_ = delegate;
-}
-
 void StoredPage::ClearAllObservers() {
   DCHECK(!cleared_observers_);
   cleared_observers_ = true;
@@ -63,8 +59,6 @@ void StoredPage::ActiveFrameCountIsZero(
   for (auto iter = render_view_hosts_.begin();
        iter != render_view_hosts_.end();) {
     if ((*iter)->site_instance_group() == site_instance_group) {
-      if (delegate_)
-        delegate_->RenderViewHostNoLongerStored(&*(*iter));
       iter = render_view_hosts_.erase(iter);
     } else {
       ++iter;

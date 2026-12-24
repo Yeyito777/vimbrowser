@@ -333,10 +333,7 @@ void PrefetchStreamingURLLoader::OnStartServing() {
   // Once the prefetch is served, stop the timeout timer.
   timeout_timer_.Stop();
 
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchBumpNetworkPriorityAfterBeingServed)) {
-    SetPriority(net::RequestPriority::HIGHEST, /*intra_priority_value=*/0);
-  }
+  SetPriority(net::RequestPriority::HIGHEST, /*intra_priority_value=*/0);
 
   used_for_serving_ = true;
 }

@@ -87,10 +87,6 @@ void CPWL_Edit::SetAlignFormatVerticalCenter() {
   edit_impl_->Paint();
 }
 
-bool CPWL_Edit::CanSelectAll() const {
-  return GetSelectWordRange() != edit_impl_->GetWholeWordRange();
-}
-
 void CPWL_Edit::OnCreated() {
   SetFontSize(GetCreationParams()->fFontSize);
   edit_impl_->SetFontMap(GetFontMap());
@@ -312,11 +308,6 @@ void CPWL_Edit::SetLimitChar(int32_t nLimitChar) {
 
 CFX_FloatRect CPWL_Edit::GetFocusRect() const {
   return CFX_FloatRect();
-}
-
-bool CPWL_Edit::IsVScrollBarVisible() const {
-  CPWL_ScrollBar* pScroll = GetVScrollBar();
-  return pScroll && pScroll->IsVisible();
 }
 
 bool CPWL_Edit::OnKeyDown(FWL_VKEYCODE nKeyCode, Mask<FWL_EVENTFLAG> nFlag) {

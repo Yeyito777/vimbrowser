@@ -72,8 +72,6 @@ void PlatformAuthPolicyObserver::OnPrefChanged() {
   // 1 == Enabled
   const bool enabled =
 #if BUILDFLAG(IS_MAC)
-      base::FeatureList::IsEnabled(
-          enterprise_auth::kEnableExtensibleEnterpriseSSO) &&
       policy::ManagementServiceFactory::GetForPlatform()->IsManaged() &&
 #endif
       pref_change_registrar_.prefs()->GetInteger(GetPrefName()) != 0;

@@ -19,11 +19,9 @@
 #include "components/permissions/permission_decision.h"
 #include "components/permissions/permission_prompt_decision.h"
 #include "components/permissions/permission_request_data.h"
-#include "components/permissions/permission_request_enums.h"
 #include "components/permissions/request_type.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "content/public/browser/global_routing_id.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/gurl.h"
 
 namespace content {
@@ -167,10 +165,6 @@ class PermissionRequest {
   // element.
   bool IsGeolocationElementInitiated() const;
 
-  // Returns if a request can be auto-granted heuristically. No prompt will be
-  // shown for the request.
-  bool IsEligibleForHeuristicAutoGrant() const;
-
   // Returns the position of the element that caused the prompt to open.
   std::optional<gfx::Rect> GetAnchorElementPosition() const;
 
@@ -192,11 +186,6 @@ class PermissionRequest {
   // be able to distinguish between an active refusal or an implicit refusal.
   void Cancelled(bool is_final_decision = true);
 
-  // Used to record UMA for whether requests are associated with a user gesture.
-  // To keep things simple this metric is only recorded for the most popular
-  // request types.
-  PermissionRequestGestureType GetGestureType() const;
-
   virtual const std::vector<std::string>& GetRequestedAudioCaptureDeviceIds()
       const;
   virtual const std::vector<std::string>& GetRequestedVideoCaptureDeviceIds()
@@ -206,11 +195,6 @@ class PermissionRequest {
   // this permission request.
   ContentSettingsType GetContentSettingsType() const;
 
-  // Whether the source frame that is the origin of this permission request has
-  // a permission on status change event listener subscribed.
-  bool IsSourceSubscribedToPermissionChangeEvent(
-      content::PermissionController* controller) const;
-
   void set_requesting_frame_id(content::GlobalRenderFrameHostId id) {
     data_->id.set_global_render_frame_host_id(id);
   }
@@ -218,12 +202,6 @@ class PermissionRequest {
   const content::GlobalRenderFrameHostId& get_requesting_frame_id() const {
     return data_->id.global_render_frame_host_id();
   }
-
-  void set_ukm_source_id(ukm::SourceId ukm_source_id) {
-    ukm_source_id_ = ukm_source_id;
-  }
-
-  ukm::SourceId get_ukm_source_id() const { return ukm_source_id_; }
 
   // Permission name text fragment which can be used in permission prompts to
   // identify the permission being requested.
@@ -253,8 +231,6 @@ class PermissionRequest {
   base::OnceClosure request_finished_callback_;
 
   const bool uses_automatic_embargo_ = true;
-
-  ukm::SourceId ukm_source_id_ = ukm::kInvalidSourceId;
 
   base::WeakPtrFactory<PermissionRequest> weak_factory_{this};
 };

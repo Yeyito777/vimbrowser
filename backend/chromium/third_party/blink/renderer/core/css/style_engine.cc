@@ -4050,7 +4050,9 @@ void StyleEngine::ClearEnsuredDescendantStyles(Element& root) {
 
 void StyleEngine::RebuildLayoutTreeForTraversalRootAncestors(
     Element* parent,
-    Element* container_parent) {
+    Element* size_container) {
+  Element* container_parent =
+      size_container ? size_container->GetReattachParent() : nullptr;
   bool is_container_ancestor = false;
 
   for (auto* ancestor = parent; ancestor;
@@ -4059,7 +4061,7 @@ void StyleEngine::RebuildLayoutTreeForTraversalRootAncestors(
       is_container_ancestor = true;
     }
     if (is_container_ancestor) {
-      ancestor->RebuildLayoutTreeForSizeContainerAncestor();
+      ancestor->RebuildLayoutTreeForSizeContainerAncestor(*size_container);
     } else {
       ancestor->RebuildLayoutTreeForTraversalRootAncestor();
     }
@@ -4086,10 +4088,8 @@ void StyleEngine::RebuildLayoutTree(Element* size_container) {
       root_element.RebuildLayoutTree(whitespace_attacher);
     }
 
-    Element* container_parent =
-        size_container ? size_container->GetReattachParent() : nullptr;
     RebuildLayoutTreeForTraversalRootAncestors(root_element.GetReattachParent(),
-                                               container_parent);
+                                               size_container);
     layout_tree_rebuild_root_.Clear();
     propagate_to_root = IsA<HTMLHtmlElement>(root_element) ||
                         IsA<HTMLBodyElement>(root_element);
@@ -4116,8 +4116,7 @@ void StyleEngine::ReattachContainerSubtree(Element& container) {
 
   base::AutoReset<bool> rebuild_scope(&in_layout_tree_rebuild_, true);
   container.ReattachLayoutTreeChildren(base::PassKey<StyleEngine>());
-  RebuildLayoutTreeForTraversalRootAncestors(&container,
-                                             container.GetReattachParent());
+  RebuildLayoutTreeForTraversalRootAncestors(&container, &container);
   layout_tree_rebuild_root_.Clear();
 }
 
@@ -4532,11 +4531,8 @@ void StyleEngine::UpdateColorSchemeBackground(bool color_scheme_changed) {
         mojom::blink::ColorScheme::kLight;
     if (auto* root_element = GetDocument().documentElement()) {
       if (const ComputedStyle* style = root_element->GetComputedStyle()) {
-        root_color_scheme = style->UsedColorScheme();
-        if (RuntimeEnabledFeatures::
-                AboutBlankPageRespectsDarkModeOnUserActionEnabled()) {
-          root_color_scheme = AdjustAboutBlankColorScheme(root_color_scheme);
-        }
+        root_color_scheme =
+            AdjustAboutBlankColorScheme(style->UsedColorScheme());
       } else if (SupportsDarkColorScheme()) {
         root_color_scheme = mojom::blink::ColorScheme::kDark;
       }

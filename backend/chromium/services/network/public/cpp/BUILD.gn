@@ -10,13 +10,11 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")  # TODO(crbug.com/397934758)
 
-_is_directory_transfer_required = is_fuchsia
 buildflag_header("buildflags") {
   header = "network_service_buildflags.h"
   flags = [
     "IS_CT_SUPPORTED=$is_ct_supported",
     "IS_P2P_ENABLED=$is_p2p_enabled",
-    "IS_DIRECTORY_TRANSFER_REQUIRED=$_is_directory_transfer_required",
   ]
 }
 
@@ -57,12 +55,8 @@ component("cpp") {
   output_name = "network_cpp"
 
   sources = [
-    "avail_language_header_parser.cc",
-    "avail_language_header_parser.h",
     "constants.cc",
     "constants.h",
-    "content_language_parser.cc",
-    "content_language_parser.h",
     "cookie_encryption_provider_impl.cc",
     "cookie_encryption_provider_impl.h",
     "cors/cors.cc",
@@ -408,8 +402,6 @@ component("web_platform") {
     "permissions_policy/permissions_policy_features_bitset.cc",
     "permissions_policy/permissions_policy_features_bitset.h",
     "permissions_policy/permissions_policy_features_generated.h",
-    "permissions_policy/permissions_policy_features_internal.cc",
-    "permissions_policy/permissions_policy_features_internal.h",
     "permissions_policy/permissions_policy_mojom_traits.cc",
     "permissions_policy/permissions_policy_mojom_traits.h",
   ]
@@ -617,11 +609,6 @@ component("cpp_base") {
       "network_interface_change_listener_mojom_traits.h",
     ]
   }
-
-  # TODO(crbug.com/40915226): Remove the need to ignore this warning.
-  if (is_win && is_component_build) {
-    ldflags = [ "/IGNORE:4217" ]
-  }
 }
 
 if (is_p2p_enabled) {
@@ -676,13 +663,5 @@ fuzzer_test("client_hints_fuzzer") {
     ":cpp",
     "//base",
     "//base:i18n",
-  ]
-}
-
-fuzzer_test("avail_language_header_fuzzer") {
-  sources = [ "avail_language_header_fuzzer.cc" ]
-  deps = [
-    ":cpp",
-    "//services/network/public/mojom:url_loader_base",
   ]
 }

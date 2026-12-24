@@ -86,10 +86,7 @@ bool MapKeyCodeForScroll(int key_code,
     // Match FF behavior in the sense that Ctrl+home/end are the only Ctrl
     // key combinations which affect scrolling.
 #if BUILDFLAG(IS_MAC)
-    if (RuntimeEnabledFeatures::MacDisableCtrlHomeEndEnabled() ||
-        (key_code != VKEY_HOME && key_code != VKEY_END)) {
-      return false;
-    }
+    return false;
 #else
     if (key_code != VKEY_HOME && key_code != VKEY_END)
       return false;

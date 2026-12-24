@@ -27,8 +27,7 @@ CPDF_StructElement::Kid::~Kid() = default;
 CPDF_StructElement::CPDF_StructElement(const CPDF_StructTree* pTree,
                                        RetainPtr<const CPDF_Dictionary> dict)
     : tree_(pTree),
-      dict_(std::move(dict)),
-      type_(tree_->GetRoleMapNameFor(dict_->GetNameFor("S").AsStringView())) {
+      dict_(std::move(dict)) {
   LoadKids();
 }
 
@@ -48,14 +47,6 @@ WideString CPDF_StructElement::GetAltText() const {
   return dict_->GetUnicodeTextFor("Alt");
 }
 
-WideString CPDF_StructElement::GetActualText() const {
-  return dict_->GetUnicodeTextFor("ActualText");
-}
-
-WideString CPDF_StructElement::GetExpansion() const {
-  return dict_->GetUnicodeTextFor("E");
-}
-
 WideString CPDF_StructElement::GetTitle() const {
   return dict_->GetUnicodeTextFor("T");
 }
@@ -66,18 +57,6 @@ std::optional<WideString> CPDF_StructElement::GetID() const {
     return std::nullopt;
   }
   return obj->GetUnicodeText();
-}
-
-std::optional<WideString> CPDF_StructElement::GetLang() const {
-  RetainPtr<const CPDF_Object> obj = dict_->GetObjectFor("Lang");
-  if (!obj || !obj->IsString()) {
-    return std::nullopt;
-  }
-  return obj->GetUnicodeText();
-}
-
-RetainPtr<const CPDF_Object> CPDF_StructElement::GetA() const {
-  return dict_->GetObjectFor("A");
 }
 
 RetainPtr<const CPDF_Object> CPDF_StructElement::GetK() const {
@@ -91,13 +70,6 @@ size_t CPDF_StructElement::CountKids() const {
 CPDF_StructElement* CPDF_StructElement::GetKidIfElement(size_t index) const {
   return kids_[index].type_ == Kid::kElement ? kids_[index].element_.Get()
                                              : nullptr;
-}
-
-int CPDF_StructElement::GetKidContentId(size_t index) const {
-  return kids_[index].type_ == Kid::kStreamContent ||
-                 kids_[index].type_ == Kid::kPageContent
-             ? kids_[index].content_id_
-             : -1;
 }
 
 bool CPDF_StructElement::UpdateKidIfElement(const CPDF_Dictionary* dict,

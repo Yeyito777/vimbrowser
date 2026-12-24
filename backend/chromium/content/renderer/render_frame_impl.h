@@ -56,7 +56,6 @@
 #include "content/renderer/local_resource_url_loader_factory.h"
 #include "content/renderer/media/media_factory.h"
 #include "content/renderer/navigation_client.h"
-#include "media/base/routing_token_callback.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
@@ -491,13 +490,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void DidMatchCSS(
       const std::vector<blink::WebString>& newly_matching_selectors,
       const std::vector<blink::WebString>& stopped_matching_selectors) override;
-  bool ShouldReportDetailedMessageForSourceAndSeverity(
-      blink::mojom::ConsoleMessageLevel log_level,
-      const blink::WebString& source) override;
-  void DidAddMessageToConsole(const blink::WebConsoleMessage& message,
-                              const blink::WebString& source_name,
-                              unsigned source_line,
-                              const blink::WebString& stack_trace) override;
   void BeginNavigation(std::unique_ptr<blink::WebNavigationInfo> info) override;
   void DidCreateDocumentLoader(
       blink::WebDocumentLoader* document_loader) override;
@@ -732,10 +724,6 @@ class CONTENT_EXPORT RenderFrameImpl
                            AccessibilityMessagesQueueWhileSwappedOut);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest, LocalChildFrameWasShown);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest, ZoomLimit);
-  FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest,
-                           TestOverlayRoutingTokenSendsLater);
-  FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest,
-                           TestOverlayRoutingTokenSendsNow);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest, SendUpdateCancelsPending);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplMojoJsDeathTest,
                            EnabledBindingsTampered);
@@ -795,7 +783,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void UpdateSubresourceLoaderFactories(
       std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
           subresource_loader_factories) override;
-  void SetWantErrorMessageStackTrace() override;
   void Unload(
       bool is_loading,
       blink::mojom::FrameReplicationStatePtr replicated_frame_state,
@@ -952,8 +939,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   void RegisterMojoInterfaces();
 
-  // Send |callback| our AndroidOverlay routing token.
-  void RequestOverlayRoutingToken(media::RoutingTokenCallback callback);
 
   void BindWebUIReceiver(mojo::PendingReceiver<mojom::WebUI> receiver);
 
@@ -1293,11 +1278,7 @@ class CONTENT_EXPORT RenderFrameImpl
   // Note that using RenderDocument means that all cross-document navigations
   // will use a provisional RenderFrameImpl: as such, all cross-document
   // navigations with RenderDocument will ignore cancellation after
-  // READY_TO_COMMIT. To handle this, all renderer-initiated navigations will
-  // not enter the READY_TO_COMMIT stage until the task that initiated the
-  // navigation finishes, to ensure that no renderer-initiated navigation
-  // cancellation can take place after READY_TO_COMMIT. For more details, see
-  // RendererCancellationThrottle.
+  // READY_TO_COMMIT.
   std::unique_ptr<NavigationClient> navigation_client_impl_;
 
   // Creates various media clients.
@@ -1376,19 +1357,12 @@ class CONTENT_EXPORT RenderFrameImpl
   // The storage key which |pending_storage_info_| is associated with.
   blink::StorageKey original_storage_key_;
 
-  // AndroidOverlay routing token from the browser, if we have one yet.
-  std::optional<base::UnguessableToken> overlay_routing_token_;
-
   // Used for devtools instrumentation and trace-ability. This token is
   // used to tag calls and requests in order to attribute them to the context
   // frame.
   // |devtools_frame_token_| is only defined by the browser and is never
   // sent back from the renderer in the control calls.
   base::UnguessableToken devtools_frame_token_;
-
-  // True if the frame host wants stack traces on JavaScript console messages of
-  // kError severity.
-  bool want_error_message_stack_trace_ = false;
 
   // Used for tracking a frame's main frame document intersection and
   // replicating it to the browser when it changes.

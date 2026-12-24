@@ -49,16 +49,6 @@ struct VideoEncoderInfo;
 class VideoFrame;
 }
 
-namespace video_track_recorder {
-#if BUILDFLAG(IS_ANDROID)
-const int kVEAEncoderMinResolutionWidth = 176;
-const int kVEAEncoderMinResolutionHeight = 144;
-#else
-const int kVEAEncoderMinResolutionWidth = 640;
-const int kVEAEncoderMinResolutionHeight = 480;
-#endif
-}  // namespace video_track_recorder
-
 namespace blink {
 
 class MediaStreamVideoTrack;
@@ -346,11 +336,13 @@ class MODULES_EXPORT VideoTrackRecorderImpl : public VideoTrackRecorder {
  private:
   friend class VideoTrackRecorderTest;
 
+#if BUILDFLAG(IS_MAC)
   // Structure to store incoming MediaStream sink calls.
   struct MediaStreamFrame {
     scoped_refptr<media::VideoFrame> video_frame;
     base::TimeTicks estimated_capture_time;
   };
+#endif  // BUILDFLAG(IS_MAC)
 
   void OnVideoFrame(bool allow_vea_encoder,
                     scoped_refptr<media::VideoFrame> video_frame,
@@ -358,7 +350,9 @@ class MODULES_EXPORT VideoTrackRecorderImpl : public VideoTrackRecorder {
   void ProcessOneVideoFrame(bool allow_vea_encoder,
                             scoped_refptr<media::VideoFrame> video_frame,
                             base::TimeTicks capture_time);
+#if BUILDFLAG(IS_MAC)
   void OnEncoderSupportKnown();
+#endif  // BUILDFLAG(IS_MAC)
   void InitializeEncoder(uint32_t bits_per_second,
                          bool allow_vea_encoder,
                          media::VideoFrame::StorageType frame_storage_type,
@@ -368,7 +362,9 @@ class MODULES_EXPORT VideoTrackRecorderImpl : public VideoTrackRecorder {
       CodecProfile codec_profile,
       bool is_screencast,
       bool create_vea_encoder);
+#if BUILDFLAG(IS_MAC)
   void OnHardwareEncoderError(media::EncoderStatus error_status);
+#endif  // BUILDFLAG(IS_MAC)
 
   void ConnectToTrack(const VideoCaptureDeliverFrameCB& callback);
   void DisconnectFromTrack();
@@ -388,10 +384,12 @@ class MODULES_EXPORT VideoTrackRecorderImpl : public VideoTrackRecorder {
   const size_t frame_buffer_pool_limit_;
   bool should_pause_encoder_on_initialization_
       GUARDED_BY_CONTEXT(main_sequence_checker_) = false;
+#if BUILDFLAG(IS_MAC)
   Vector<MediaStreamFrame> incoming_frame_queue_
       GUARDED_BY_CONTEXT(main_sequence_checker_);
   bool encoder_support_known_ GUARDED_BY_CONTEXT(main_sequence_checker_) =
       false;
+#endif  // BUILDFLAG(IS_MAC)
   size_t num_video_transformation_changes_ = 0;
   std::optional<media::VideoTransformation> last_transformation_ = std::nullopt;
   base::WeakPtrFactory<VideoTrackRecorderImpl> weak_factory_{this};

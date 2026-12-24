@@ -4,66 +4,18 @@
 
 #include "chrome/browser/net/secure_dns_util.h"
 
-#include <algorithm>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "base/check.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
 #include "chrome/browser/net/dns_probe_runner.h"
-#include "components/country_codes/country_codes.h"
 #include "net/dns/public/dns_config_overrides.h"
 #include "net/dns/public/dns_over_https_config.h"
-#include "net/dns/public/doh_provider_entry.h"
 #include "net/dns/public/secure_dns_mode.h"
 
 namespace chrome_browser_net::secure_dns {
-
-namespace {
-
-bool EntryIsForCountry(const net::DohProviderEntry* entry,
-                       country_codes::CountryId country_id) {
-  if (entry->display_globally) {
-    return true;
-  }
-  const auto& countries = entry->display_countries;
-  bool matches = std::ranges::any_of(
-      countries, [country_id](const std::string& country_code) {
-        return country_codes::CountryId(country_code) == country_id;
-      });
-  if (matches) {
-    DCHECK(!entry->ui_name.empty());
-    DCHECK(!entry->privacy_policy.empty());
-  }
-  return matches;
-}
-
-}  // namespace
-
-net::DohProviderEntry::List ProvidersForCountry(
-    const net::DohProviderEntry::List& providers,
-    country_codes::CountryId country_id) {
-  net::DohProviderEntry::List local_providers;
-  std::ranges::copy_if(providers, std::back_inserter(local_providers),
-                       [country_id](const net::DohProviderEntry* entry) {
-                         return EntryIsForCountry(entry, country_id);
-                       });
-  return local_providers;
-}
-
-net::DohProviderEntry::List SelectEnabledProviders(
-    const net::DohProviderEntry::List& providers) {
-  net::DohProviderEntry::List enabled_providers;
-  std::ranges::copy_if(
-      providers, std::back_inserter(enabled_providers),
-      [](const net::DohProviderEntry* entry) {
-        return base::FeatureList::IsEnabled(entry->feature.get());
-      });
-  return enabled_providers;
-}
 
 void UpdateValidationHistogram(bool valid) {
   UMA_HISTOGRAM_BOOLEAN("Net.DNS.UI.ValidationAttemptSuccess", valid);

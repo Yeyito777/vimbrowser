@@ -11,14 +11,4 @@ bool IsClearKey(const std::string& key_system) {
   return key_system == kClearKeyKeySystem;
 }
 
-bool IsSubKeySystemOf(const std::string& key_system, const std::string& base) {
-  std::string prefix = base + '.';
-  return key_system.substr(0, prefix.size()) == prefix;
-}
-
-bool IsExternalClearKey(const std::string& key_system) {
-  return key_system == kExternalClearKeyKeySystem ||
-         IsSubKeySystemOf(key_system, kExternalClearKeyKeySystem);
-}
-
 }  // namespace media

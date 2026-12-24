@@ -41,8 +41,7 @@ RecyclableCompositorMac::RecyclableCompositorMac(
     : accelerated_widget_mac_(new ui::AcceleratedWidgetMac()),
       compositor_(context_factory->AllocateFrameSinkId(),
                   context_factory,
-                  GetCompositorTaskRunner(),
-                  features::IsPixelCanvasRecordingEnabled()) {
+                  GetCompositorTaskRunner()) {
   compositor_.SetAcceleratedWidget(
       accelerated_widget_mac_->accelerated_widget());
   Suspend();

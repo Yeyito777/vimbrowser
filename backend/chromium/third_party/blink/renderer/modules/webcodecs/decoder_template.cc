@@ -390,9 +390,7 @@ void DecoderTemplate<Traits>::ContinueConfigureWithGpuFactories(
   // some platforms, providing the next config may allow the decoder to elide
   // costly reinitialization work.
   auto eos_buffer =
-      base::FeatureList::IsEnabled(media::kWebCodecsDecoderFlushOptimizations)
-          ? media::DecoderBuffer::CreateEOSBuffer(*request->media_config)
-          : media::DecoderBuffer::CreateEOSBuffer();
+      media::DecoderBuffer::CreateEOSBuffer(*request->media_config);
 
   // Processing continues in OnFlushDone().
   decoder()->Decode(

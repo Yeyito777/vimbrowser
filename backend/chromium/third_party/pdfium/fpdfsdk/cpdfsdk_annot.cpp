@@ -20,10 +20,6 @@ CPDFSDK_BAAnnot* CPDFSDK_Annot::AsBAAnnot() {
   return nullptr;
 }
 
-CPDFXFA_Widget* CPDFSDK_Annot::AsXFAWidget() {
-  return nullptr;
-}
-
 // static
 void CPDFSDK_Annot::OnMouseEnter(ObservedPtr<CPDFSDK_Annot>& pAnnot,
                                  Mask<FWL_EVENTFLAG> nFlags) {
@@ -112,30 +108,12 @@ bool CPDFSDK_Annot::OnKillFocus(ObservedPtr<CPDFSDK_Annot>& pAnnot,
   return pAnnot->GetUnsafeInputHandlers()->OnKillFocus(nFlags);
 }
 
-IPDF_Page* CPDFSDK_Annot::GetXFAPage() {
-#ifdef PDF_ENABLE_XFA
-  return page_view_->GetXFAPage();
-#else
-  return nullptr;
-#endif
-}
-
 int CPDFSDK_Annot::GetLayoutOrder() const {
   return 5;
 }
 
 CPDF_Annot* CPDFSDK_Annot::GetPDFAnnot() const {
   return nullptr;
-}
-
-IPDF_Page* CPDFSDK_Annot::GetPage() {
-#ifdef PDF_ENABLE_XFA
-  IPDF_Page* pXFAPage = GetXFAPage();
-  if (pXFAPage) {
-    return pXFAPage;
-  }
-#endif  // PDF_ENABLE_XFA
-  return GetPDFPage();
 }
 
 CPDF_Page* CPDFSDK_Annot::GetPDFPage() {

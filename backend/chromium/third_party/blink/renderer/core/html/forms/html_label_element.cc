@@ -152,24 +152,8 @@ bool HTMLLabelElement::IsInteractiveContent() const {
   return true;
 }
 
-bool HTMLLabelElement::IsInInteractiveContent(Node* node) const {
-  DCHECK(!RuntimeEnabledFeatures::
-             LabelInteractiveContentCheckBeforeHandlerEnabled());
-  if (!node || !IsShadowIncludingInclusiveAncestorOf(*node))
-    return false;
-  while (node && this != node) {
-    auto* html_element = DynamicTo<HTMLElement>(node);
-    if (html_element && html_element->IsInteractiveContent())
-      return true;
-    node = node->ParentOrShadowHostNode();
-  }
-  return false;
-}
-
 bool HTMLLabelElement::IsInInteractiveContent(Event& evt) const {
-  DCHECK(RuntimeEnabledFeatures::
-             LabelInteractiveContentCheckBeforeHandlerEnabled() &&
-         evt.HasEventPath());
+  DCHECK(evt.HasEventPath());
   for (auto& context : evt.GetEventPath().NodeEventContexts()) {
     Node& node = context.GetNode();
     if (&node == this) {
@@ -201,10 +185,7 @@ void HTMLLabelElement::DefaultEventHandlerInternal(Event& evt) {
       if (element->IsShadowIncludingInclusiveAncestorOf(*target_node))
         return;
 
-      if (RuntimeEnabledFeatures::
-                  LabelInteractiveContentCheckBeforeHandlerEnabled()
-              ? IsInInteractiveContent(evt)
-              : IsInInteractiveContent(target_node)) {
+      if (IsInInteractiveContent(evt)) {
         return;
       }
     }

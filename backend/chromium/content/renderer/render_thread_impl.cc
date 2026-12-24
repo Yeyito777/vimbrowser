@@ -118,6 +118,7 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/clients/mojo_codec_factory.h"
 #include "media/mojo/clients/mojo_gpu_video_accelerator_factories.h"
+#include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/renderers/default_decoder_factory.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
@@ -193,11 +194,6 @@
 #include <malloc.h>
 #endif
 
-#if BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
-#include "media/mojo/clients/mojo_codec_factory_mojo_decoder.h"
-#include "media/mojo/mojom/interface_factory.mojom.h"
-#endif
-
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
 #include "base/test/clang_profiling.h"
@@ -236,12 +232,6 @@ static_assert(static_cast<v8::MemoryPressureLevel>(
                   base::MEMORY_PRESSURE_LEVEL_CRITICAL) ==
                   v8::MemoryPressureLevel::kCritical,
               "critical level not align");
-
-// Feature to migrate the Media thread to a SequencedTaskRunner backed from
-// the base::ThreadPool. Does not currently work on Fuchsia due to FIDL
-// requiring thread affinity.
-BASE_FEATURE(kUseThreadPoolForMediaTaskRunner,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Updates the crash key for whether this renderer is foregrounded.
 void UpdateForegroundCrashKey(bool foreground) {
@@ -556,11 +546,7 @@ void RenderThreadImpl::Init() {
   UpdateForegroundCrashKey(
       /*foreground=*/!blink::kLaunchingProcessIsBackgrounded);
 
-  use_cached_routing_table_ =
-      base::FeatureList::IsEnabled(features::kFrameRoutingCache);
-  if (use_cached_routing_table_) {
-    RequestNewItemsForFrameRoutingCache();
-  }
+  RequestNewItemsForFrameRoutingCache();
 
   blink::WebV8Features::InitializeMojoJSAllowedProtectedMemory();
 }
@@ -642,20 +628,6 @@ bool RenderThreadImpl::GenerateFrameRoutingID(
     base::UnguessableToken& devtools_frame_token,
     blink::DocumentToken& document_token,
     std::unique_ptr<base::UnguessableToken>& sandbox_origin_token) {
-  if (!use_cached_routing_table_) {
-    mojom::FrameRoutingInfoPtr info;
-    if (!render_message_filter()->GenerateSingleFrameRoutingInfo(&info)) {
-      return false;
-    }
-    routing_id = info->routing_id;
-    frame_token = info->frame_token;
-    devtools_frame_token = info->devtools_frame_token;
-    document_token = info->document_token;
-    sandbox_origin_token =
-        std::make_unique<base::UnguessableToken>(info->sandbox_origin_token);
-    return true;
-  }
-
   // If table is empty force a synchronous fetch.
   if (cached_frame_routing_.empty()) {
     std::vector<mojom::FrameRoutingInfoPtr> infos;
@@ -796,34 +768,15 @@ void RenderThreadImpl::RegisterSchemes() {
       chrome_scheme);
   WebSecurityPolicy::RegisterURLSchemeAsWebUI(chrome_scheme);
 
-  // Service workers for chrome://
-  if (base::FeatureList::IsEnabled(
-          features::kEnableServiceWorkersForChromeScheme)) {
-    WebSecurityPolicy::RegisterURLSchemeAsAllowingServiceWorkers(chrome_scheme);
-  }
-
   WebString chrome_untrusted_scheme(
       WebString::FromASCII(kChromeUIUntrustedScheme));
 
-  // chrome-untrusted:
-  // Service workers for chrome-untrusted://
-  if (base::FeatureList::IsEnabled(
-          features::kEnableServiceWorkersForChromeUntrusted)) {
-    WebSecurityPolicy::RegisterURLSchemeAsAllowingServiceWorkers(
-        chrome_untrusted_scheme);
-  }
   WebSecurityPolicy::RegisterURLSchemeAsNotAllowingJavascriptURLs(
       chrome_untrusted_scheme);
   WebSecurityPolicy::RegisterURLSchemeAsSupportingFetchAPI(
       chrome_untrusted_scheme);
   WebSecurityPolicy::RegisterURLSchemeAsAllowingWasmEvalCSP(
       chrome_untrusted_scheme);
-
-  if (base::FeatureList::IsEnabled(features::kWebUICodeCache)) {
-    WebSecurityPolicy::RegisterURLSchemeAsCodeCacheWithHashing(chrome_scheme);
-    WebSecurityPolicy::RegisterURLSchemeAsCodeCacheWithHashing(
-        chrome_untrusted_scheme);
-  }
 
   // devtools:
   WebString devtools_scheme(WebString::FromASCII(kChromeDevToolsScheme));
@@ -900,15 +853,13 @@ media::GpuVideoAcceleratorFactories* RenderThreadImpl::GetGpuFactories() {
            .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_DECODE] ==
        gpu::kGpuFeatureStatusEnabled);
 
+#if BUILDFLAG(IS_MAC)
   const bool enable_video_encode_accelerator =
-#if BUILDFLAG(IS_LINUX)
-      base::FeatureList::IsEnabled(media::kAcceleratedVideoEncodeLinux) &&
-#else
       !cmd_line->HasSwitch(switches::kDisableAcceleratedVideoEncode) &&
-#endif  // BUILDFLAG(IS_LINUX)
       (gpu_channel_host->gpu_feature_info()
            .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_ENCODE] ==
        gpu::kGpuFeatureStatusEnabled);
+#endif  // BUILDFLAG(IS_MAC)
 
   const bool enable_gpu_memory_buffers =
       !is_gpu_compositing_disabled_ &&
@@ -917,15 +868,23 @@ media::GpuVideoAcceleratorFactories* RenderThreadImpl::GetGpuFactories() {
   bool enable_video_gpu_memory_buffers = enable_gpu_memory_buffers;
 
   auto codec_factory = CreateMediaMojoCodecFactory(
-      media_context_provider, enable_video_decode_accelerator,
-      enable_video_encode_accelerator);
+      media_context_provider, enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+  );
   gpu_factories_.push_back(media::MojoGpuVideoAcceleratorFactories::Create(
       std::move(gpu_channel_host),
       base::SingleThreadTaskRunner::GetCurrentDefault(),
       GetMediaSequencedTaskRunner(), std::move(media_context_provider),
       std::move(codec_factory), enable_video_gpu_memory_buffers,
-      enable_media_stream_gpu_memory_buffers, enable_video_decode_accelerator,
-      enable_video_encode_accelerator));
+      enable_media_stream_gpu_memory_buffers, enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+      ));
 
   gpu_factories_.back()->SetRenderingColorSpace(rendering_color_space_);
   return gpu_factories_.back().get();
@@ -1132,28 +1091,6 @@ void RenderThreadImpl::SetProcessState(
 
   bool was_backgrounded = IsBackgrounded(process_priority_);
   bool is_backgrounded = IsBackgrounded(process_priority);
-
-  if (base::FeatureList::IsEnabled(features::kRestrictThreadPoolInBackground)) {
-    if (process_priority == base::Process::Priority::kUserBlocking) {
-      restrict_thread_pool_.reset();
-    } else if (!restrict_thread_pool_) {
-      restrict_thread_pool_.emplace();
-    }
-  }
-  if (base::FeatureList::IsEnabled(
-          features::kIsolatesPriorityUseProcessPriority)) {
-    if (visible_state == mojom::RenderProcessVisibleState::kHidden &&
-        base::FeatureList::IsEnabled(
-            features::kIsolatesPriorityBestEffortWhenHidden)) {
-      blink::WebV8Features::SetIsolatePriority(
-          base::Process::Priority::kBestEffort);
-    } else if (!process_priority_.has_value() ||
-               *process_priority_ != process_priority ||
-               base::FeatureList::IsEnabled(
-                   features::kIsolatesPriorityBestEffortWhenHidden)) {
-      blink::WebV8Features::SetIsolatePriority(process_priority);
-    }
-  }
 
   if (!process_priority_.has_value() || is_backgrounded != was_backgrounded) {
     if (is_backgrounded) {
@@ -1369,16 +1306,6 @@ void RenderThreadImpl::PurgeResourceCache(PurgeResourceCacheCallback callback) {
 scoped_refptr<base::SequencedTaskRunner>
 RenderThreadImpl::GetMediaSequencedTaskRunner() {
   DCHECK(main_thread_runner()->BelongsToCurrentThread());
-  if (base::FeatureList::IsEnabled(kUseThreadPoolForMediaTaskRunner)) {
-    if (!media_task_runner_) {
-      media_task_runner_ =
-          base::ThreadPool::CreateSequencedTaskRunner(base::TaskTraits{
-              base::WithBaseSyncPrimitives(), base::MayBlock(),
-              base::InheritThreadType(),
-              base::MaxThreadType(base::ThreadType::kPresentation)});
-    }
-    return media_task_runner_;
-  }
   if (!media_thread_) {
     media_thread_ = std::make_unique<base::Thread>("Media");
     base::Thread::Options options;
@@ -1446,21 +1373,15 @@ bool RenderThreadImpl::RendererIsHidden() const {
 }
 
 void RenderThreadImpl::OnRendererHidden() {
-  if (!base::FeatureList::IsEnabled(
-          features::kIsolatesPriorityUseProcessPriority)) {
-    blink::WebV8Features::SetIsolatePriority(
-        base::Process::Priority::kBestEffort);
-  }
+  blink::WebV8Features::SetIsolatePriority(
+      base::Process::Priority::kBestEffort);
 
   blink_isolates_pressure_listener_.OnRendererHidden();
 }
 
 void RenderThreadImpl::OnRendererVisible() {
-  if (!base::FeatureList::IsEnabled(
-          features::kIsolatesPriorityUseProcessPriority)) {
-    blink::WebV8Features::SetIsolatePriority(
-        base::Process::Priority::kUserBlocking);
-  }
+  blink::WebV8Features::SetIsolatePriority(
+      base::Process::Priority::kUserBlocking);
   blink_isolates_pressure_listener_.OnRendererVisible();
 }
 
@@ -1525,27 +1446,28 @@ gfx::ColorSpace RenderThreadImpl::GetRenderingColorSpace() {
 std::unique_ptr<media::MojoCodecFactory>
 RenderThreadImpl::CreateMediaMojoCodecFactory(
     scoped_refptr<viz::ContextProviderCommandBuffer> context_provider,
-    bool enable_video_decode_accelerator,
-    bool enable_video_encode_accelerator) {
+    bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+    ,
+    bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+) {
+#if BUILDFLAG(IS_MAC)
   mojo::PendingRemote<media::mojom::VideoEncodeAcceleratorProvider>
       vea_provider;
   gpu_->CreateVideoEncodeAcceleratorProvider(
       vea_provider.InitWithNewPipeAndPassReceiver());
+#endif  // BUILDFLAG(IS_MAC)
 
-#if BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
   mojo::PendingRemote<media::mojom::InterfaceFactory> interface_factory;
   BindHostReceiver(interface_factory.InitWithNewPipeAndPassReceiver());
-  return std::make_unique<media::MojoCodecFactoryMojoDecoder>(
+  return std::make_unique<media::MojoCodecFactory>(
       GetMediaSequencedTaskRunner(), context_provider,
-      enable_video_decode_accelerator, enable_video_encode_accelerator,
-      std::move(vea_provider), std::move(interface_factory));
-#else
-  return std::make_unique<media::MojoCodecFactoryDefault>(
-      GetMediaSequencedTaskRunner(), context_provider,
-      enable_video_decode_accelerator, enable_video_encode_accelerator,
-      std::move(vea_provider));
-#endif
+      enable_video_decode_accelerator,
+#if BUILDFLAG(IS_MAC)
+      enable_video_encode_accelerator, std::move(vea_provider),
+#endif  // BUILDFLAG(IS_MAC)
+      std::move(interface_factory));
 }
-
 
 }  // namespace content

@@ -34,8 +34,6 @@ VideoDecodeStatsReporter::VideoDecodeStatsReporter(
       codec_profile_(codec_profile),
       natural_size_(media::GetSizeBucket(natural_size)),
       key_system_(cdm_config ? cdm_config->key_system : ""),
-      use_hw_secure_codecs_(cdm_config ? cdm_config->use_hw_secure_codecs
-                                       : false),
       tick_clock_(tick_clock),
       stats_cb_timer_(tick_clock_) {
   DCHECK(recorder_remote_.is_bound());
@@ -134,8 +132,7 @@ void VideoDecodeStatsReporter::StartNewRecord(
   DVLOG(2) << __func__ << " "
            << " profile:" << codec_profile_
            << " size:" << natural_size_.ToString()
-           << " fps:" << last_observed_fps_ << " key_system:" << key_system_
-           << " use_hw_secure_codecs:" << use_hw_secure_codecs_;
+           << " fps:" << last_observed_fps_ << " key_system:" << key_system_;
 
   // Size and frame rate should always be bucketed.
   DCHECK(natural_size_ == media::GetSizeBucket(natural_size_));
@@ -152,10 +149,8 @@ void VideoDecodeStatsReporter::StartNewRecord(
   frames_decoded_power_efficient_offset_ =
       frames_decoded_power_efficient_offset;
 
-  bool use_hw_secure_codecs = use_hw_secure_codecs_;
   auto features = media::mojom::blink::PredictionFeatures::New(
-      codec_profile_, natural_size_, last_observed_fps_, key_system_,
-      use_hw_secure_codecs);
+      codec_profile_, natural_size_, last_observed_fps_, key_system_);
 
   recorder_remote_->StartNewRecord(std::move(features));
 }

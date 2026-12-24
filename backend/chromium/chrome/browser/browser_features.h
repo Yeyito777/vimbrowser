@@ -14,10 +14,6 @@
 #define CHROME_BROWSER_BROWSER_FEATURES_H_
 
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
-#include "build/branding_buildflags.h"
-#include "build/build_config.h"
-#include "build/chromeos_buildflags.h"
 
 namespace features {
 
@@ -29,29 +25,8 @@ namespace features {
 // alongside the definition of their values in the .cc file.
 
 BASE_DECLARE_FEATURE(kCertificateTransparencyAskBeforeEnabling);
-BASE_DECLARE_FEATURE(kCertVerificationNetworkTime);
-BASE_DECLARE_FEATURE(kClearUserDataUponProfileDestruction);
-
-#if BUILDFLAG(IS_LINUX)
-BASE_DECLARE_FEATURE(kDbusSecretPortal);
-#endif
-
-BASE_DECLARE_FEATURE(kDestroyProfileOnBrowserClose);
-
 BASE_DECLARE_FEATURE(kRestartNetworkServiceUnsandboxedForFailedLaunch);
 
-#if BUILDFLAG(IS_LINUX)
-BASE_DECLARE_FEATURE(kSecretPortalKeyProviderUseForEncryption);
-#endif
-
-BASE_DECLARE_FEATURE(kTriggerNetworkDataMigration);
-
-// WARNING: do not add new entries here. If a feature is only used in one
-// translation unit it should be inlined in that translation unit. If a
-// feature is referenced in multiple places, it should be scoped to that
-// module, e.g.
-// //chrome/browser/<foo_module>/features.h
-//
 }  // namespace features
 
 #endif  // CHROME_BROWSER_BROWSER_FEATURES_H_

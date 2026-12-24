@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 [
-    RuntimeEnabled=HTMLInterestForAttribute,
     Exposed=Window
 ] interface InterestEvent : Event {
     constructor(DOMString type, optional InterestEventInit eventInitDict = {});

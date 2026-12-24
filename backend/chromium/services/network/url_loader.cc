@@ -84,7 +84,6 @@
 #include "net/url_request/url_request_context.h"
 #include "net/url_request/url_request_context_getter.h"
 #include "services/network/accept_ch_frame_interceptor.h"
-#include "services/network/ad_heuristic_cookie_overrides.h"
 #include "services/network/cookie_settings.h"
 #include "services/network/devtools_durable_msg_writer.h"
 #include "services/network/file_opener_for_upload.h"
@@ -135,14 +134,9 @@ namespace network {
 
 namespace {
 
-BASE_FEATURE(kDelayedCookieNotification, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Cannot use 0, because this means "default" in
 // mojo::core::Core::CreateDataPipe
 constexpr size_t kBlockedBodyAllocationSize = 1;
-
-// Size to allocate for `discard_buffer_`.
-constexpr size_t kDiscardBufferSize = 128 * 1024;
 
 constexpr char kActivateStorageAccessHeader[] = "activate-storage-access";
 
@@ -254,17 +248,6 @@ int32_t PopulateOptions(int32_t initial_options,
                         bool has_devtools_request_id) {
   int32_t options = initial_options;
 
-  if (options & mojom::kURLLoadOptionReadAndDiscardBody) {
-    CHECK(!(options & mojom::kURLLoadOptionSniffMimeType))
-        << "options ReadAndDiscardBody and SniffMimeType cannot be used "
-           "together";
-    if (is_orb_enabled) {
-      // TODO(ricea): Make ReadAndDiscardBody and ORB work together.
-      LOG(WARNING) << "Disabling ReadAndDiscardBody because ORB is enabled";
-      options &= ~mojom::kURLLoadOptionReadAndDiscardBody;
-    }
-  }
-
   if (has_devtools_request_id) {
     options |= mojom::kURLLoadOptionSendSSLInfoWithResponse |
                mojom::kURLLoadOptionSendSSLInfoForCertificateError;
@@ -275,10 +258,7 @@ int32_t PopulateOptions(int32_t initial_options,
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetworkServiceTaskSchedulerURLLoader.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 // Shared Storage is not supported. Keep its cross-site write header away from
@@ -388,9 +368,7 @@ URLLoader::URLLoader(
       has_fetch_streaming_upload_body_(
           url_loader_util::HasFetchStreamingUploadBody(request)),
       accept_ch_frame_interceptor_(AcceptCHFrameInterceptor::MaybeCreate(
-          std::move(accept_ch_frame_observer),
-          request.trusted_params ? request.trusted_params->enabled_client_hints
-                                 : std::nullopt)),
+          std::move(accept_ch_frame_observer))),
       allow_cookies_from_browser_(
           request.trusted_params &&
           request.trusted_params->allow_cookies_from_browser),
@@ -405,13 +383,6 @@ URLLoader::URLLoader(
       permissions_policy_(request.permissions_policy),
       durable_message_writer_(std::move(maybe_durable_message_writer)) {
   DCHECK(delete_callback_);
-
-  if (options_ & mojom::kURLLoadOptionReadAndDiscardBody) {
-    if (!factory_params_->is_orb_enabled) {
-      discard_buffer_ =
-          base::MakeRefCounted<net::IOBufferWithSize>(kDiscardBufferSize);
-    }
-  }
 
   mojom::TrustedURLLoaderHeaderClient* url_loader_header_client =
       context.GetUrlLoaderHeaderClient();
@@ -992,8 +963,7 @@ void URLLoader::OnResponseStarted(net::URLRequest* url_request, int net_error) {
   // critical path for loading. Additionally, cookie observers for navigations
   // now outlive the NavigationRequest.
   bool delay_cookie_call =
-      url_request_->isolation_info().IsMainFrameRequest() &&
-      base::FeatureList::IsEnabled(kDelayedCookieNotification);
+      false;
   ReportFlaggedResponseCookies(!delay_cookie_call);
 
   if (net_error != net::OK) {
@@ -1015,7 +985,7 @@ void URLLoader::OnResponseStarted(net::URLRequest* url_request, int net_error) {
     upload_progress_tracker_ = nullptr;
   }
 
-  if (!(options_ & mojom::kURLLoadOptionReadAndDiscardBody)) {
+  {
     MojoCreateDataPipeOptions options;
     options.struct_size = sizeof(MojoCreateDataPipeOptions);
     options.flags = MOJO_CREATE_DATA_PIPE_FLAG_NONE;
@@ -1116,9 +1086,6 @@ void URLLoader::OnResponseStarted(net::URLRequest* url_request, int net_error) {
   // Figure out if we need to sniff (for MIME type detection or for Opaque
   // Response Blocking / ORB).
   if (factory_params_->is_orb_enabled) {
-    // TODO(ricea): Make ORB and ReadAndDiscardBody work together if necessary.
-    CHECK(!(options_ & mojom::kURLLoadOptionReadAndDiscardBody))
-        << "ORB is incompatible with the ReadAndDiscardBody option";
     orb_analyzer_ = orb::ResponseAnalyzer::Create(&*per_factory_orb_state_);
     is_more_orb_sniffing_needed_ = true;
     auto decision =
@@ -1154,18 +1121,6 @@ void URLLoader::ReadMore() {
   // Once the MIME type is sniffed, all data is sent as soon as it is read from
   // the network.
   DCHECK(consumer_handle_.is_valid() || !pending_write_);
-
-  // TODO(ricea): Refactor this method and DidRead() to reduce duplication.
-  if (options_ & mojom::kURLLoadOptionReadAndDiscardBody) {
-    url_read_state_ = URLReadState::kURLReadInProgress;
-    int bytes_read =
-        url_request_->Read(discard_buffer_.get(), discard_buffer_->size());
-    if (bytes_read != net::ERR_IO_PENDING) {
-      DidRead(bytes_read, /*completed_synchronously=*/true);
-      // `this` may have been deleted.
-    }
-    return;
-  }
 
   if (!pending_write_.get()) {
     // TODO: we should use the abstractions in MojoAsyncResourceHandler.
@@ -1709,7 +1664,7 @@ void URLLoader::SetRawRequestHeadersAndNotify(
           url_request_->isolation_info().top_frame_origin().value_or(
               url::Origin()),
           url_request_->site_for_cookies(), std::move(reported_cookies),
-          devtools_request_id(), url_request_->ad_tagged(),
+          devtools_request_id(),
           url_request_->cookie_setting_overrides()));
     }
   }
@@ -1891,8 +1846,7 @@ void URLLoader::CompleteBlockedResponse(
     // The response headers and body shouldn't yet be sent to the
     // URLLoaderClient.
     CHECK(response_);
-    CHECK(consumer_handle_.is_valid() ||
-          (options_ & mojom::kURLLoadOptionReadAndDiscardBody));
+    CHECK(consumer_handle_.is_valid());
   }
 
   // Tell the URLLoaderClient that the response has been completed.
@@ -2038,7 +1992,7 @@ void URLLoader::ReportFlaggedResponseCookies(bool call_cookie_observer) {
         url_request_->isolation_info().top_frame_origin().value_or(
             url::Origin()),
         url_request_->site_for_cookies(), std::move(reported_cookies),
-        devtools_request_id(), url_request_->ad_tagged(),
+        devtools_request_id(),
         url_request_->cookie_setting_overrides()));
     if (call_cookie_observer) {
       cookie_observer_->OnCookiesAccessed(std::move(cookie_access_details_));
@@ -2121,8 +2075,7 @@ bool URLLoader::ShouldForceIgnoreSiteForCookies(
 }
 
 bool URLLoader::ShouldSendTransferSizeUpdated() const {
-  return devtools_request_id() || url_request_->ad_tagged() ||
-         !base::FeatureList::IsEnabled(features::kReduceTransferSizeUpdatedIPC);
+  return devtools_request_id() || url_request_->ad_tagged();
 }
 
 bool URLLoader::ShouldSetLoadWithStorageAccess() const {

@@ -13,7 +13,6 @@
 #include "base/compiler_specific.h"
 #include "base/strings/span_printf.h"
 #include "url/url_canon_internal.h"
-#include "url/url_features.h"
 
 namespace url {
 

@@ -730,8 +730,7 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
   // TODO(b/221220344): Support dynamically setting the BeginFrameSource per VRR
   // state changes.
   const cc::LayerTreeSettings& settings = LayerTreeHost()->GetSettings();
-  if (settings.disable_frame_rate_limit ||
-      settings.enable_variable_refresh_rate) {
+  if (settings.disable_frame_rate_limit) {
     params.embedder_params->use_begin_frame_presentation_feedback =
         base::FeatureList::IsEnabled(
             features::kUseBeginFramePresentationFeedback);

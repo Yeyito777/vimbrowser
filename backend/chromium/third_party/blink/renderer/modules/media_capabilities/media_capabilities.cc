@@ -121,8 +121,7 @@ bool UseGpuFactoriesForPowerEfficient(
   if (key_system_access)
     return false;
 
-  return base::FeatureList::IsEnabled(
-      media::kMediaCapabilitiesQueryGpuFactories);
+  return true;
 }
 
 // Utility function that will create a MediaCapabilitiesDecodingInfo object with
@@ -1327,14 +1326,12 @@ void MediaCapabilities::GetPerfInfo(
 
   const VideoConfiguration* video_config = decoding_config->video();
   String key_system = "";
-  bool use_hw_secure_codecs = false;
 
   if (access) {
     // Use the internal/base key system to keep the perf database simple, e.g.
     // different key system names may share the same internal/base key system
     // and the same CDM implementation, and hence the same performance.
     key_system = access->GetInternalKeySystem();
-    use_hw_secure_codecs = access->UseHardwareSecureCodecs();
   }
 
   if (!EnsurePerfHistoryService(execution_context)) {
@@ -1353,7 +1350,7 @@ void MediaCapabilities::GetPerfInfo(
       media::mojom::blink::PredictionFeatures::New(
           video_profile,
           gfx::Size(video_config->width(), video_config->height()),
-          video_config->framerate(), key_system, use_hw_secure_codecs);
+          video_config->framerate(), key_system);
 
   decode_history_service_->GetPerfInfo(
       std::move(features), BindOnce(&MediaCapabilities::OnPerfHistoryInfo,

@@ -20,7 +20,6 @@ source_set("manager") {
     "//base",
     "//components/content_settings/core/common",
     "//components/content_settings/core/common:content_settings_enums",
-    "//components/content_settings/core/common:features",
     "//components/tpcd/metadata/common",
     "//net",
     "//url",

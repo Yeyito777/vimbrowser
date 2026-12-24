@@ -108,10 +108,6 @@ void BinaryBuffer::AppendString(const ByteString& str) {
   AppendSpan(str.unsigned_span());
 }
 
-void BinaryBuffer::AppendUint8(uint8_t value) {
-  AppendSpan(pdfium::span_from_ref(value));
-}
-
 void BinaryBuffer::AppendUint16(uint16_t value) {
   AppendSpan(pdfium::as_bytes(pdfium::span_from_ref(value)));
 }

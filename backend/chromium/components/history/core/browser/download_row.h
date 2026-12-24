@@ -13,7 +13,6 @@
 #include "base/files/file_path.h"
 #include "base/time/time.h"
 #include "components/history/core/browser/download_constants.h"
-#include "components/history/core/browser/download_slice_info.h"
 #include "components/history/core/browser/download_types.h"
 #include "url/gurl.h"
 
@@ -129,10 +128,6 @@ struct DownloadRow {
 
   // The id of the web app that created this download.
   std::string by_web_app_id;
-
-  // Data slices that have been downloaded so far. The slices must be ordered
-  // by their offset.
-  std::vector<DownloadSliceInfo> download_slice_info;
 };
 
 }  // namespace history

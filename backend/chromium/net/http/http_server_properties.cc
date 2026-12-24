@@ -88,34 +88,6 @@ bool HttpServerProperties::ServerInfoMapKey::operator<(
          std::tie(other.server, other.network_anonymization_key);
 }
 
-HttpServerProperties::QuicServerInfoMapKey::QuicServerInfoMapKey(
-    const quic::QuicServerId& server_id,
-    PrivacyMode privacy_mode,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    bool use_network_anonymization_key)
-    : server_id(server_id),
-      privacy_mode(privacy_mode),
-      network_anonymization_key(use_network_anonymization_key
-                                    ? network_anonymization_key
-                                    : NetworkAnonymizationKey()) {}
-
-HttpServerProperties::QuicServerInfoMapKey::~QuicServerInfoMapKey() = default;
-
-bool HttpServerProperties::QuicServerInfoMapKey::operator<(
-    const QuicServerInfoMapKey& other) const {
-  return std::tie(server_id, privacy_mode, network_anonymization_key) <
-         std::tie(other.server_id, other.privacy_mode,
-                  other.network_anonymization_key);
-}
-
-// Used in tests.
-bool HttpServerProperties::QuicServerInfoMapKey::operator==(
-    const QuicServerInfoMapKey& other) const {
-  return std::tie(server_id, privacy_mode, network_anonymization_key) ==
-         std::tie(other.server_id, other.privacy_mode,
-                  other.network_anonymization_key);
-}
-
 HttpServerProperties::ServerInfoMap::ServerInfoMap()
     : base::LRUCache<ServerInfoMapKey, ServerInfo>(kMaxServerInfoEntries) {}
 
@@ -151,7 +123,6 @@ HttpServerProperties::HttpServerProperties(
                     std::move(pref_delegate),
                     base::BindOnce(&HttpServerProperties::OnPrefsLoaded,
                                    base::Unretained(this)),
-                    kDefaultMaxQuicServerEntries,
                     net_log,
                     tick_clock_)
               : nullptr),
@@ -159,9 +130,7 @@ HttpServerProperties::HttpServerProperties(
                                    this,
                                    tick_clock_),
       canonical_suffixes_({".ggpht.com", ".c.youtube.com", ".googlevideo.com",
-                           ".googleusercontent.com", ".gvt1.com"}),
-      quic_server_info_map_(kDefaultMaxQuicServerEntries),
-      max_server_configs_stored_in_properties_(kDefaultMaxQuicServerEntries) {}
+                           ".googleusercontent.com", ".gvt1.com"}) {}
 
 HttpServerProperties::~HttpServerProperties() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -184,8 +153,6 @@ void HttpServerProperties::Clear(base::OnceClosure callback) {
   broken_alternative_services_.Clear();
   canonical_alt_svc_map_.clear();
   last_local_address_when_quic_worked_ = IPAddress();
-  quic_server_info_map_.Clear();
-  canonical_server_info_map_.clear();
 
   if (properties_manager_) {
     // Stop waiting for initial settings.
@@ -491,100 +458,6 @@ const ServerNetworkStats* HttpServerProperties::GetServerNetworkStats(
     const NetworkAnonymizationKey& network_anonymization_key) {
   return GetServerNetworkStatsInternal(NormalizeSchemeHostPort(server),
                                        network_anonymization_key);
-}
-
-void HttpServerProperties::SetQuicServerInfo(
-    const quic::QuicServerId& server_id,
-    PrivacyMode privacy_mode,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    const std::string& server_info) {
-  QuicServerInfoMapKey key = CreateQuicServerInfoKey(server_id, privacy_mode,
-                                                     network_anonymization_key);
-  auto it = quic_server_info_map_.Peek(key);
-  bool changed =
-      (it == quic_server_info_map_.end() || it->second != server_info);
-  quic_server_info_map_.Put(key, server_info);
-  UpdateCanonicalServerInfoMap(key);
-  if (changed)
-    MaybeQueueWriteProperties();
-}
-
-const std::string* HttpServerProperties::GetQuicServerInfo(
-    const quic::QuicServerId& server_id,
-    PrivacyMode privacy_mode,
-    const NetworkAnonymizationKey& network_anonymization_key) {
-  QuicServerInfoMapKey key = CreateQuicServerInfoKey(server_id, privacy_mode,
-                                                     network_anonymization_key);
-  auto it = quic_server_info_map_.Get(key);
-  if (it != quic_server_info_map_.end()) {
-    // Since |canonical_server_info_map_| should always map to the most
-    // recent host, update it with the one that became MRU in
-    // |quic_server_info_map_|.
-    UpdateCanonicalServerInfoMap(key);
-    return &it->second;
-  }
-
-  // If the exact match for |server_id| wasn't found, check
-  // |canonical_server_info_map_| whether there is server info for a host with
-  // the same canonical host suffix.
-  auto canonical_itr = GetCanonicalServerInfoHost(key);
-  if (canonical_itr == canonical_server_info_map_.end())
-    return nullptr;
-
-  // When search in |quic_server_info_map_|, do not change the MRU order.
-  it = quic_server_info_map_.Peek(CreateQuicServerInfoKey(
-      canonical_itr->second, privacy_mode, network_anonymization_key));
-  if (it != quic_server_info_map_.end())
-    return &it->second;
-
-  return nullptr;
-}
-
-const HttpServerProperties::QuicServerInfoMap&
-HttpServerProperties::quic_server_info_map() const {
-  return quic_server_info_map_;
-}
-
-size_t HttpServerProperties::max_server_configs_stored_in_properties() const {
-  return max_server_configs_stored_in_properties_;
-}
-
-void HttpServerProperties::SetMaxServerConfigsStoredInProperties(
-    size_t max_server_configs_stored_in_properties) {
-  // Do nothing if the new size is the same as the old one.
-  if (max_server_configs_stored_in_properties_ ==
-      max_server_configs_stored_in_properties) {
-    return;
-  }
-
-  max_server_configs_stored_in_properties_ =
-      max_server_configs_stored_in_properties;
-
-  // LRUCache doesn't allow the capacity of the cache to be changed. Thus
-  // create a new map with the new size and add current elements and swap the
-  // new map.
-  quic_server_info_map_.ShrinkToSize(max_server_configs_stored_in_properties_);
-  QuicServerInfoMap temp_map(max_server_configs_stored_in_properties_);
-  // Update the |canonical_server_info_map_| as well, so it stays in sync with
-  // |quic_server_info_map_|.
-  canonical_server_info_map_ = QuicCanonicalMap();
-  for (const auto& [key, server_info] : base::Reversed(quic_server_info_map_)) {
-    temp_map.Put(key, server_info);
-    UpdateCanonicalServerInfoMap(key);
-  }
-
-  quic_server_info_map_.Swap(temp_map);
-  if (properties_manager_) {
-    properties_manager_->set_max_server_configs_stored_in_properties(
-        max_server_configs_stored_in_properties);
-  }
-}
-
-void HttpServerProperties::SetBrokenAlternativeServicesDelayParams(
-    std::optional<base::TimeDelta> initial_delay,
-    std::optional<bool> exponential_backoff_on_initial_delay) {
-  broken_alternative_services_.SetDelayParams(
-      initial_delay, exponential_backoff_on_initial_delay);
 }
 
 bool HttpServerProperties::IsInitialized() const {
@@ -915,16 +788,6 @@ const ServerNetworkStats* HttpServerProperties::GetServerNetworkStatsInternal(
   return &server_info->second.server_network_stats.value();
 }
 
-HttpServerProperties::QuicServerInfoMapKey
-HttpServerProperties::CreateQuicServerInfoKey(
-    const quic::QuicServerId& server_id,
-    PrivacyMode privacy_mode,
-    const NetworkAnonymizationKey& network_anonymization_key) const {
-  return QuicServerInfoMapKey(server_id, privacy_mode,
-                              network_anonymization_key,
-                              use_network_anonymization_key_);
-}
-
 HttpServerProperties::ServerInfoMapKey
 HttpServerProperties::CreateServerInfoKey(
     const url::SchemeHostPort& server,
@@ -988,20 +851,6 @@ HttpServerProperties::GetCanonicalAltSvcHost(
       CreateServerInfoKey(canonical_server, network_anonymization_key));
 }
 
-HttpServerProperties::QuicCanonicalMap::const_iterator
-HttpServerProperties::GetCanonicalServerInfoHost(
-    const QuicServerInfoMapKey& key) const {
-  const std::string* canonical_suffix =
-      GetCanonicalSuffix(key.server_id.host());
-  if (canonical_suffix == nullptr)
-    return canonical_server_info_map_.end();
-
-  quic::QuicServerId canonical_server_id(*canonical_suffix,
-                                         key.server_id.port());
-  return canonical_server_info_map_.find(CreateQuicServerInfoKey(
-      canonical_server_id, key.privacy_mode, key.network_anonymization_key));
-}
-
 void HttpServerProperties::RemoveAltSvcCanonicalHost(
     const url::SchemeHostPort& server,
     const NetworkAnonymizationKey& network_anonymization_key) {
@@ -1010,18 +859,6 @@ void HttpServerProperties::RemoveAltSvcCanonicalHost(
     return;
 
   canonical_alt_svc_map_.erase(canonical->first);
-}
-
-void HttpServerProperties::UpdateCanonicalServerInfoMap(
-    const QuicServerInfoMapKey& key) {
-  const std::string* suffix = GetCanonicalSuffix(key.server_id.host());
-  if (!suffix)
-    return;
-  quic::QuicServerId canonical_server(*suffix, key.server_id.port());
-
-  canonical_server_info_map_[CreateQuicServerInfoKey(
-      canonical_server, key.privacy_mode, key.network_anonymization_key)] =
-      key.server_id;
 }
 
 const std::string* HttpServerProperties::GetCanonicalSuffix(
@@ -1040,7 +877,6 @@ const std::string* HttpServerProperties::GetCanonicalSuffix(
 void HttpServerProperties::OnPrefsLoaded(
     std::unique_ptr<ServerInfoMap> server_info_map,
     const IPAddress& last_local_address_when_quic_worked,
-    std::unique_ptr<QuicServerInfoMap> quic_server_info_map,
     std::unique_ptr<BrokenAlternativeServiceList>
         broken_alternative_service_list,
     std::unique_ptr<RecentlyBrokenAlternativeServices>
@@ -1054,7 +890,6 @@ void HttpServerProperties::OnPrefsLoaded(
   if (server_info_map) {
     OnServerInfoLoaded(std::move(server_info_map));
     OnLastLocalAddressWhenQuicWorkedLoaded(last_local_address_when_quic_worked);
-    OnQuicServerInfoMapLoaded(std::move(quic_server_info_map));
     if (recently_broken_alternative_services) {
       DCHECK(broken_alternative_service_list);
       OnBrokenAndRecentlyBrokenAlternativeServicesLoaded(
@@ -1143,28 +978,6 @@ void HttpServerProperties::OnLastLocalAddressWhenQuicWorkedLoaded(
   last_local_address_when_quic_worked_ = last_local_address_when_quic_worked;
 }
 
-void HttpServerProperties::OnQuicServerInfoMapLoaded(
-    std::unique_ptr<QuicServerInfoMap> quic_server_info_map) {
-  DCHECK_EQ(quic_server_info_map->max_size(), quic_server_info_map_.max_size());
-
-  // Add the entries from persisted data.
-  quic_server_info_map_.Swap(*quic_server_info_map);
-
-  // Add the entries from the memory cache.
-  for (const auto& [key, server_info] : base::Reversed(*quic_server_info_map)) {
-    if (quic_server_info_map_.Get(key) == quic_server_info_map_.end()) {
-      quic_server_info_map_.Put(key, server_info);
-    }
-  }
-
-  // Repopulate |canonical_server_info_map_| to stay in sync with
-  // |quic_server_info_map_|.
-  canonical_server_info_map_.clear();
-  for (const auto& [key, server_info] : base::Reversed(quic_server_info_map_)) {
-    UpdateCanonicalServerInfoMap(key);
-  }
-}
-
 void HttpServerProperties::OnBrokenAndRecentlyBrokenAlternativeServicesLoaded(
     std::unique_ptr<BrokenAlternativeServiceList>
         broken_alternative_service_list,
@@ -1223,7 +1036,7 @@ void HttpServerProperties::WriteProperties(base::OnceClosure callback) const {
       server_info_map_,
       base::BindRepeating(&HttpServerProperties::GetCanonicalSuffix,
                           base::Unretained(this)),
-      last_local_address_when_quic_worked_, quic_server_info_map_,
+      last_local_address_when_quic_worked_,
       broken_alternative_services_.broken_alternative_service_list(),
       broken_alternative_services_.recently_broken_alternative_services(),
       std::move(callback));

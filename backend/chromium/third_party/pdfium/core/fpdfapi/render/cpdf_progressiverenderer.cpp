@@ -6,7 +6,6 @@
 
 #include "core/fpdfapi/render/cpdf_progressiverenderer.h"
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_image.h"
 #include "core/fpdfapi/page/cpdf_imageobject.h"
 #include "core/fpdfapi/page/cpdf_pageimagecache.h"
@@ -73,34 +72,15 @@ void CPDF_ProgressiveRenderer::Continue(PauseIndicatorIface* pPause) {
       iter = current_layer_->GetObjectHolder()->begin();
     }
     int nObjsToGo = kStepLimit;
-    bool is_mask = false;
     while (iter != iterEnd) {
       CPDF_PageObject* pCurObj = iter->get();
       if (pCurObj->IsActive() && pCurObj->GetRect().left <= clip_rect_.right &&
           pCurObj->GetRect().right >= clip_rect_.left &&
           pCurObj->GetRect().bottom <= clip_rect_.top &&
           pCurObj->GetRect().top >= clip_rect_.bottom) {
-        if (options_->GetOptions().bBreakForMasks && pCurObj->IsImage() &&
-            pCurObj->AsImage()->GetImage()->IsMask()) {
-#if BUILDFLAG(IS_WIN)
-          if (device_->GetDeviceType() == DeviceType::kPrinter) {
-            last_object_rendered_ = iter;
-            render_status_->ProcessClipPath(pCurObj->clip_path(),
-                                            current_layer_->GetMatrix());
-            return;
-          }
-#endif
-          is_mask = true;
-        }
         if (render_status_->ContinueSingleObject(
                 pCurObj, current_layer_->GetMatrix(), pPause)) {
           return;
-        }
-        if (pCurObj->IsImage() && render_status_->GetRenderOptions()
-                                      .GetOptions()
-                                      .bLimitedImageCache) {
-          context_->GetPageCache()->CacheOptimization(
-              render_status_->GetRenderOptions().GetCacheSizeLimit());
         }
         if (pCurObj->IsForm() || pCurObj->IsShading()) {
           nObjsToGo = 0;
@@ -116,9 +96,6 @@ void CPDF_ProgressiveRenderer::Continue(PauseIndicatorIface* pPause) {
         nObjsToGo = kStepLimit;
       }
       ++iter;
-      if (is_mask && iter != iterEnd) {
-        return;
-      }
     }
     if (current_layer_->GetObjectHolder()->GetParseState() ==
         CPDF_PageObjectHolder::ParseState::kParsed) {
@@ -126,11 +103,9 @@ void CPDF_ProgressiveRenderer::Continue(PauseIndicatorIface* pPause) {
       device_->RestoreState(false);
       current_layer_ = nullptr;
       layer_index_++;
-      if (is_mask || (pPause && pPause->NeedToPauseNow())) {
+      if (pPause && pPause->NeedToPauseNow()) {
         return;
       }
-    } else if (is_mask) {
-      return;
     } else {
       current_layer_->GetObjectHolder()->ContinueParse(pPause);
       if (current_layer_->GetObjectHolder()->GetParseState() !=

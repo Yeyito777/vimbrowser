@@ -288,9 +288,7 @@ void SliderThumbElement::AdjustStyle(ComputedStyleBuilder& builder) {
   DCHECK(host);
   const ComputedStyle& host_style = host->ComputedStyleRef();
 
-  if (host_style.EffectiveAppearance() == AppearanceValue::kSliderVertical &&
-      RuntimeEnabledFeatures::
-          NonStandardAppearanceValueSliderVerticalEnabled()) {
+  if (host_style.EffectiveAppearance() == AppearanceValue::kSliderVertical) {
     builder.SetEffectiveAppearance(AppearanceValue::kSliderThumbVertical);
   } else if (host_style.EffectiveAppearance() ==
              AppearanceValue::kSliderHorizontal) {

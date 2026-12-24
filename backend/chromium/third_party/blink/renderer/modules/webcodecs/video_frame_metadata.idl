@@ -9,6 +9,5 @@ dictionary VideoFrameMetadata {
   [RuntimeEnabled="VideoFrameMetadataBackgroundBlur"]
   BackgroundBlur backgroundBlur;
 
-  [RuntimeEnabled="VideoFrameMetadataRtpTimestamp"]
   unsigned long rtpTimestamp;
 };

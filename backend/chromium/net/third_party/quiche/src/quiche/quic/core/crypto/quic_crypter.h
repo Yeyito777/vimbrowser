@@ -70,11 +70,6 @@ class QUICHE_EXPORT QuicCrypter {
   // packet number, even when retransmitting a lost packet.
   virtual bool SetIV(absl::string_view iv) = 0;
 
-  // Calls SetNoncePrefix or SetIV depending on whether |version| uses the
-  // Google QUIC crypto or IETF QUIC nonce construction.
-  virtual bool SetNoncePrefixOrIV(const ParsedQuicVersion& version,
-                                  absl::string_view nonce_prefix_or_iv);
-
   // Sets the key to use for header protection.
   virtual bool SetHeaderProtectionKey(absl::string_view key) = 0;
 

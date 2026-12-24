@@ -210,10 +210,6 @@ class QUICHE_EXPORT QuicWriteBlockedList
 
   StaticStreamCollection static_stream_collection_;
 
-  // Latched value of reloadable_flag_quic_priority_respect_incremental.
-  const bool respect_incremental_;
-  // Latched value of reloadable_flag_quic_disable_batch_write.
-  const bool disable_batch_write_;
 };
 
 }  // namespace quic

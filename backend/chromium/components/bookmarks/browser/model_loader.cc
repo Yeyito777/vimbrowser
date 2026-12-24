@@ -9,23 +9,19 @@
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
-#include "base/hash/hash.h"
 #include "base/json/json_reader.h"
 #include "base/json/json_string_value_serializer.h"
 #include "base/numerics/clamped_math.h"
 #include "base/synchronization/waitable_event.h"
-#include "base/task/bind_post_task.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
 #include "components/bookmarks/browser/bookmark_codec.h"
 #include "components/bookmarks/browser/bookmark_load_details.h"
 #include "components/bookmarks/browser/titled_url_index.h"
 #include "components/bookmarks/browser/url_index.h"
-#include "components/bookmarks/common/bookmark_features.h"
 #include "components/bookmarks/common/bookmark_metrics.h"
 #include "components/bookmarks/common/url_load_stats.h"
 #include "components/bookmarks/common/user_folder_load_stats.h"
-#include "components/os_crypt/async/common/encryptor.h"
 
 namespace bookmarks {
 
@@ -39,8 +35,6 @@ namespace {
 // kJSONParsingFailed and kBookmarkCodecDecodingFailed aren't possible return
 // values.
 base::expected<std::string, metrics::BookmarksFileLoadResult> ReadFile(
-    scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor,
     const base::FilePath& file_path,
     metrics::StorageFileForUma storage_file_for_uma) {
   const base::TimeTicks start_time = base::TimeTicks::Now();
@@ -53,22 +47,9 @@ base::expected<std::string, metrics::BookmarksFileLoadResult> ReadFile(
         metrics::BookmarksFileLoadResult::kContentLoadingFailed);
   }
 
-  if (!encryptor) {
-    metrics::RecordTimeToReadFile(storage_file_for_uma,
-                                  metrics::EncryptionTypeForUma::kClearText,
-                                  base::TimeTicks::Now() - start_time);
-    return json_string;
-  }
-
-  std::string decrypted_json_string;
-  if (!encryptor->data.DecryptString(json_string, &decrypted_json_string)) {
-    return base::unexpected(
-        metrics::BookmarksFileLoadResult::kDecryptionFailed);
-  }
   metrics::RecordTimeToReadFile(storage_file_for_uma,
-                                metrics::EncryptionTypeForUma::kEncrypted,
                                 base::TimeTicks::Now() - start_time);
-  return decrypted_json_string;
+  return json_string;
 }
 
 // Deserializes the given JSON string. Returns it in the form of a dictionary,
@@ -88,65 +69,9 @@ DeserializeStringToDict(std::string_view json_string) {
   return std::move(*root).TakeDict();
 }
 
-void ReadEncryptedDataAndVerifyHashOnBackgroundSequence(
-    size_t json_string_hash,
-    scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor,
-    const base::FilePath encrypted_file_path,
-    metrics::StorageFileForUma storage_file_for_uma,
-    base::OnceClosure save_bookmarks_to_secondary_file_callback) {
-  base::expected<std::string, metrics::BookmarksFileLoadResult>
-      encrypted_json_string =
-          ReadFile(encryptor, encrypted_file_path, storage_file_for_uma);
-  metrics::RecordBookmarksFileLoadResult(
-      storage_file_for_uma, metrics::EncryptionTypeForUma::kEncrypted,
-      encrypted_json_string.error_or(
-          metrics::BookmarksFileLoadResult::kSuccess));
-  bool file_matches = false;
-  if (encrypted_json_string.has_value()) {
-    const size_t encrypted_json_string_hash =
-        base::FastHash(encrypted_json_string.value());
-    file_matches = encrypted_json_string_hash == json_string_hash;
-    metrics::RecordEncryptedBookmarksFileMatchesResult(storage_file_for_uma,
-                                                       file_matches);
-  }
-  if (!file_matches) {
-    std::move(save_bookmarks_to_secondary_file_callback).Run();
-  }
-}
-
-void MaybeScheduleReadEncryptedDataAndVerifyHash(
-    std::string_view json_string,
-    const scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor,
-    const base::FilePath& encrypted_file_path,
-    metrics::StorageFileForUma storage_file_for_uma,
-    base::OnceClosure save_bookmarks_to_secondary_file_callback) {
-  if (!ShouldVerifyEncryptedBookmarksDataOnLoad()) {
-    return;
-  }
-  CHECK(encryptor);
-  CHECK(!encrypted_file_path.empty());
-  const size_t json_string_hash = base::FastHash(json_string);
-  // Validate the encrypted data on a different task in order not to impact the
-  // bookmarks load time.
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&ReadEncryptedDataAndVerifyHashOnBackgroundSequence,
-                     json_string_hash, encryptor, encrypted_file_path,
-                     storage_file_for_uma,
-                     std::move(save_bookmarks_to_secondary_file_callback)));
-}
-
 std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
-    const scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor,
     const base::FilePath& local_or_syncable_file_path,
-    const base::FilePath& encrypted_local_or_syncable_file_path,
-    const base::FilePath& account_file_path,
-    const base::FilePath& encrypted_account_file_path,
-    base::OnceClosure save_local_or_syncable_secondary_file_callback,
-    base::OnceClosure save_account_secondary_file_callback) {
+    const base::FilePath& account_file_path) {
   auto details = std::make_unique<BookmarkLoadDetails>();
 
   std::set<int64_t> ids_assigned_to_account_nodes;
@@ -174,15 +99,14 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
                                                      /*is_account_node=*/true);
 
     const base::expected<std::string, metrics::BookmarksFileLoadResult>
-        json_string = ReadFile(/*encryptor=*/nullptr, account_file_path,
-                               metrics::StorageFileForUma::kAccount);
+        json_string =
+            ReadFile(account_file_path, metrics::StorageFileForUma::kAccount);
     base::expected<base::DictValue, metrics::BookmarksFileLoadResult>
         root_dict = json_string.and_then(DeserializeStringToDict);
     BookmarkCodec codec;
     if (!root_dict.has_value()) {
       metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kAccount,
-          metrics::EncryptionTypeForUma::kClearText, root_dict.error());
+          metrics::StorageFileForUma::kAccount, root_dict.error());
     } else if (codec.Decode(*root_dict, /*already_assigned_ids=*/{},
                             account_bb_node.get(),
                             account_other_folder_node.get(),
@@ -212,12 +136,7 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
           metrics::StorageFileForUma::kAccount, codec.ids_reassigned());
       metrics::RecordBookmarksFileLoadResult(
           metrics::StorageFileForUma::kAccount,
-          metrics::EncryptionTypeForUma::kClearText,
           metrics::BookmarksFileLoadResult::kSuccess);
-      MaybeScheduleReadEncryptedDataAndVerifyHash(
-          json_string.value(), encryptor, encrypted_account_file_path,
-          metrics::StorageFileForUma::kAccount,
-          std::move(save_account_secondary_file_callback));
     } else {
       // In the failure case, it is still possible that sync metadata was
       // decoded, which includes legit scenarios like sync metadata indicating
@@ -225,7 +144,6 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
       details->set_account_sync_metadata_str(std::move(sync_metadata_str));
       metrics::RecordBookmarksFileLoadResult(
           metrics::StorageFileForUma::kAccount,
-          metrics::EncryptionTypeForUma::kClearText,
           metrics::BookmarksFileLoadResult::kBookmarkCodecDecodingFailed);
     }
   }
@@ -235,16 +153,14 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
     std::string sync_metadata_str;
     int64_t max_node_id = 0;
     const base::expected<std::string, metrics::BookmarksFileLoadResult>
-        json_string =
-            ReadFile(/*encryptor=*/nullptr, local_or_syncable_file_path,
-                     metrics::StorageFileForUma::kLocalOrSyncable);
+        json_string = ReadFile(local_or_syncable_file_path,
+                               metrics::StorageFileForUma::kLocalOrSyncable);
     base::expected<base::DictValue, metrics::BookmarksFileLoadResult>
         root_dict = json_string.and_then(DeserializeStringToDict);
     BookmarkCodec codec;
     if (!root_dict.has_value()) {
       metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kLocalOrSyncable,
-          metrics::EncryptionTypeForUma::kClearText, root_dict.error());
+          metrics::StorageFileForUma::kLocalOrSyncable, root_dict.error());
     } else if (codec.Decode(*root_dict,
                             std::move(ids_assigned_to_account_nodes),
                             details->bb_node(), details->other_folder_node(),
@@ -266,16 +182,10 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
           metrics::StorageFileForUma::kLocalOrSyncable, codec.ids_reassigned());
       metrics::RecordBookmarksFileLoadResult(
           metrics::StorageFileForUma::kLocalOrSyncable,
-          metrics::EncryptionTypeForUma::kClearText,
           metrics::BookmarksFileLoadResult::kSuccess);
-      MaybeScheduleReadEncryptedDataAndVerifyHash(
-          json_string.value(), encryptor, encrypted_local_or_syncable_file_path,
-          metrics::StorageFileForUma::kLocalOrSyncable,
-          std::move(save_local_or_syncable_secondary_file_callback));
     } else {
       metrics::RecordBookmarksFileLoadResult(
           metrics::StorageFileForUma::kLocalOrSyncable,
-          metrics::EncryptionTypeForUma::kClearText,
           metrics::BookmarksFileLoadResult::kBookmarkCodecDecodingFailed);
     }
   }
@@ -302,12 +212,9 @@ uint64_t GetFileSizeOrZero(const base::FilePath& file_path) {
   return base::GetFileSize(file_path).value_or(0);
 }
 
-void RecordLoadMetrics(
-    BookmarkLoadDetails* details,
-    const base::FilePath& local_or_syncable_file_path,
-    const base::FilePath& encrypted_local_or_syncable_file_path,
-    const base::FilePath& account_file_path,
-    const base::FilePath& encrypted_account_file_path) {
+void RecordLoadMetrics(BookmarkLoadDetails* details,
+                       const base::FilePath& local_or_syncable_file_path,
+                       const base::FilePath& account_file_path) {
   UrlLoadStats url_stats = details->url_index()->ComputeStats();
   metrics::RecordUrlLoadStatsOnProfileLoad(url_stats);
 
@@ -320,31 +227,11 @@ void RecordLoadMetrics(
       account_file_path.empty() ? 0U : GetFileSizeOrZero(account_file_path);
 
   if (local_or_syncable_file_size != 0) {
-    metrics::RecordFileSizeAtStartup(metrics::EncryptionTypeForUma::kClearText,
-                                     local_or_syncable_file_size);
+    metrics::RecordFileSizeAtStartup(local_or_syncable_file_size);
   }
 
   if (account_file_size != 0) {
-    metrics::RecordFileSizeAtStartup(metrics::EncryptionTypeForUma::kClearText,
-                                     account_file_size);
-  }
-
-  if (ShouldVerifyEncryptedBookmarksDataOnLoad()) {
-    const uint64_t encrypted_local_or_syncable_file_size =
-        GetFileSizeOrZero(encrypted_local_or_syncable_file_path);
-    if (encrypted_local_or_syncable_file_size != 0) {
-      metrics::RecordFileSizeAtStartup(
-          metrics::EncryptionTypeForUma::kEncrypted,
-          encrypted_local_or_syncable_file_size);
-    }
-
-    const uint64_t encrypted_account_file_size =
-        GetFileSizeOrZero(encrypted_account_file_path);
-    if (encrypted_account_file_size != 0) {
-      metrics::RecordFileSizeAtStartup(
-          metrics::EncryptionTypeForUma::kEncrypted,
-          encrypted_account_file_size);
-    }
+    metrics::RecordFileSizeAtStartup(account_file_size);
   }
 
   const uint64_t sum_file_size =
@@ -361,15 +248,9 @@ void RecordLoadMetrics(
 
 // static
 scoped_refptr<ModelLoader> ModelLoader::Create(
-    scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor,
     const base::FilePath& local_or_syncable_file_path,
-    const base::FilePath& encrypted_local_or_syncable_file_path,
     const base::FilePath& account_file_path,
-    const base::FilePath& encrypted_account_file_path,
     LoadManagedNodeCallback load_managed_node_callback,
-    base::OnceClosure save_local_or_syncable_secondary_file_callback,
-    base::OnceClosure save_account_secondary_file_callback,
     LoadCallback callback) {
   CHECK(!local_or_syncable_file_path.empty());
   // Note: base::MakeRefCounted is not available here, as ModelLoader's
@@ -379,23 +260,11 @@ scoped_refptr<ModelLoader> ModelLoader::Create(
       base::ThreadPool::CreateSequencedTaskRunner(
           {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
            base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN});
-  auto save_local_or_syncable_secondary_file_callback_on_main_sequence =
-      base::BindPostTaskToCurrentDefault(
-          std::move(save_local_or_syncable_secondary_file_callback));
-  auto save_account_secondary_file_callback_on_main_sequence =
-      base::BindPostTaskToCurrentDefault(
-          std::move(save_account_secondary_file_callback));
-
   model_loader->backend_task_runner_->PostTaskAndReplyWithResult(
       FROM_HERE,
-      base::BindOnce(
-          &ModelLoader::DoLoadOnBackgroundThread, model_loader, encryptor,
-          local_or_syncable_file_path, encrypted_local_or_syncable_file_path,
-          account_file_path, encrypted_account_file_path,
-          std::move(
-              save_local_or_syncable_secondary_file_callback_on_main_sequence),
-          std::move(save_account_secondary_file_callback_on_main_sequence),
-          std::move(load_managed_node_callback)),
+      base::BindOnce(&ModelLoader::DoLoadOnBackgroundThread, model_loader,
+                     local_or_syncable_file_path, account_file_path,
+                     std::move(load_managed_node_callback)),
       std::move(callback));
   return model_loader;
 }
@@ -411,21 +280,11 @@ ModelLoader::ModelLoader()
 ModelLoader::~ModelLoader() = default;
 
 std::unique_ptr<BookmarkLoadDetails> ModelLoader::DoLoadOnBackgroundThread(
-    const scoped_refptr<base::RefCountedData<const os_crypt_async::Encryptor>>
-        encryptor,
     const base::FilePath& local_or_syncable_file_path,
-    const base::FilePath& encrypted_local_or_syncable_file_path,
     const base::FilePath& account_file_path,
-    const base::FilePath& encrypted_account_file_path,
-    base::OnceClosure save_local_or_syncable_secondary_file_callback,
-    base::OnceClosure save_account_secondary_file_callback,
     LoadManagedNodeCallback load_managed_node_callback) {
   std::unique_ptr<BookmarkLoadDetails> details =
-      LoadBookmarks(encryptor, local_or_syncable_file_path,
-                    encrypted_local_or_syncable_file_path, account_file_path,
-                    encrypted_account_file_path,
-                    std::move(save_local_or_syncable_secondary_file_callback),
-                    std::move(save_account_secondary_file_callback));
+      LoadBookmarks(local_or_syncable_file_path, account_file_path);
   CHECK(details);
 
   details->PopulateNodeIdsForLocalOrSyncablePermanentNodes();
@@ -437,8 +296,7 @@ std::unique_ptr<BookmarkLoadDetails> ModelLoader::DoLoadOnBackgroundThread(
   details->CreateIndices();
 
   RecordLoadMetrics(details.get(), local_or_syncable_file_path,
-                    encrypted_local_or_syncable_file_path, account_file_path,
-                    encrypted_account_file_path);
+                    account_file_path);
 
   history_bookmark_model_ = details->url_index();
   loaded_signal_.Signal();

@@ -18,19 +18,13 @@ typedef struct _VAPictureH264 VAPictureH264;
 
 namespace media {
 
-class CdmContext;
 class H264Picture;
 
 class H264VaapiVideoDecoderDelegate : public H264Decoder::H264Accelerator,
                                       public VaapiVideoDecoderDelegate {
  public:
-  H264VaapiVideoDecoderDelegate(
-      VaapiDecodeSurfaceHandler* vaapi_dec,
-      scoped_refptr<VaapiWrapper> vaapi_wrapper,
-      ProtectedSessionUpdateCB on_protected_session_update_cb =
-          base::DoNothing(),
-      CdmContext* cdm_context = nullptr,
-      EncryptionScheme encryption_scheme = EncryptionScheme::kUnencrypted);
+  H264VaapiVideoDecoderDelegate(VaapiDecodeSurfaceHandler* vaapi_dec,
+                                scoped_refptr<VaapiWrapper> vaapi_wrapper);
 
   H264VaapiVideoDecoderDelegate(const H264VaapiVideoDecoderDelegate&) = delete;
   H264VaapiVideoDecoderDelegate& operator=(
@@ -40,10 +34,6 @@ class H264VaapiVideoDecoderDelegate : public H264Decoder::H264Accelerator,
 
   // H264Decoder::H264Accelerator implementation.
   scoped_refptr<H264Picture> CreateH264Picture() override;
-  void ProcessSPS(const H264SPS* sps,
-                  base::span<const uint8_t> sps_nalu_data) override;
-  void ProcessPPS(const H264PPS* pps,
-                  base::span<const uint8_t> pps_nalu_data) override;
   Status SubmitFrameMetadata(const H264SPS* sps,
                              const H264PPS* pps,
                              const H264DPB& dpb,
@@ -51,40 +41,21 @@ class H264VaapiVideoDecoderDelegate : public H264Decoder::H264Accelerator,
                              const H264Picture::Vector& ref_pic_listb0,
                              const H264Picture::Vector& ref_pic_listb1,
                              scoped_refptr<H264Picture> pic) override;
-  Status ParseEncryptedSliceHeader(
-      const std::vector<base::span<const uint8_t>>& data,
-      const std::vector<SubsampleEntry>& subsamples,
-      uint64_t secure_handle,
-      H264SliceHeader* slice_header_out) override;
   Status SubmitSlice(const H264PPS* pps,
                      const H264SliceHeader* slice_hdr,
                      const H264Picture::Vector& ref_pic_list0,
                      const H264Picture::Vector& ref_pic_list1,
                      scoped_refptr<H264Picture> pic,
                      const uint8_t* data,
-                     size_t size,
-                     const std::vector<SubsampleEntry>& subsamples) override;
+                     size_t size) override;
   Status SubmitDecode(scoped_refptr<H264Picture> pic) override;
   bool OutputPicture(scoped_refptr<H264Picture> pic) override;
   void Reset() override;
-  Status SetStream(base::span<const uint8_t> stream,
-                   const DecryptConfig* decrypt_config) override;
-
   bool RequiresRefLists() override;
 
  private:
   void FillVAPicture(VAPictureH264* va_pic, scoped_refptr<H264Picture> pic);
 
-
-  // We need to set this so we don't resubmit crypto params on decode.
-  bool full_sample_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-  // The most recent SPS and PPS, assumed to be active when samples are fully
-  // encrypted.
-  std::vector<uint8_t> last_sps_nalu_data_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-  std::vector<uint8_t> last_pps_nalu_data_
-      GUARDED_BY_CONTEXT(sequence_checker_);
 };
 
 }  // namespace media

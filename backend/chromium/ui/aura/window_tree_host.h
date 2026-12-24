@@ -321,7 +321,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   void OnAcceleratedWidgetMadeVisible(bool value);
 
   void CreateCompositor(bool force_software_compositor = false,
-                        bool use_external_begin_frame_control = false,
                         size_t memory_limit_when_visible_mb = 0);
 
   void InitCompositor();

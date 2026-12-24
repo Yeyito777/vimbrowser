@@ -29,18 +29,6 @@ class CPDFSDK_InteractiveForm;
 class CPDFSDK_PageView;
 struct CFFL_FieldAction;
 
-#ifdef PDF_ENABLE_XFA
-class CXFA_FFWidget;
-class CXFA_FFWidgetHandler;
-
-enum PDFSDK_XFAAActionType {
-  PDFSDK_XFA_Click = 0,
-  PDFSDK_XFA_Full,
-  PDFSDK_XFA_PreOpen,
-  PDFSDK_XFA_PostOpen
-};
-#endif  // PDF_ENABLE_XFA
-
 class CPDFSDK_Widget final : public CPDFSDK_BAAnnot {
  public:
   enum ValueChanged : bool { kValueUnchanged = false, kValueChanged = true };
@@ -105,17 +93,6 @@ class CPDFSDK_Widget final : public CPDFSDK_BAAnnot {
   void ClearSelection();
   void SetTopVisibleIndex(int index);
 
-#ifdef PDF_ENABLE_XFA
-  CXFA_FFWidget* GetMixXFAWidget() const;
-  bool HasXFAAAction(PDFSDK_XFAAActionType eXFAAAT) const;
-  bool OnXFAAAction(PDFSDK_XFAAActionType eXFAAAT,
-                    CFFL_FieldAction* data,
-                    const CPDFSDK_PageView* pPageView);
-  void Synchronize(bool bSynchronizeElse);
-  // TODO(thestig): Figure out if the parameter should be used or removed.
-  void ResetXFAAppearance(ValueChanged bValueChanged);
-#endif  // PDF_ENABLE_XFA
-
   void ResetAppearance(std::optional<WideString> sValue,
                        ValueChanged bValueChanged);
   void ResetFieldAppearance();
@@ -173,15 +150,6 @@ class CPDFSDK_Widget final : public CPDFSDK_BAAnnot {
   bool OnKillFocus(Mask<FWL_EVENTFLAG> nFlags) override;
 
   CFFL_InteractiveFormFiller* GetInteractiveFormFiller();
-
-#ifdef PDF_ENABLE_XFA
-  CXFA_FFWidgetHandler* GetXFAWidgetHandler() const;
-  CXFA_FFWidget* GetGroupMixXFAWidget() const;
-  WideString GetName() const;
-  bool HandleXFAAAction(CPDF_AAction::AActionType type,
-                        CFFL_FieldAction* data,
-                        CPDFSDK_FormFillEnvironment* pFormFillEnv);
-#endif  // PDF_ENABLE_XFA
 
   UnownedPtr<CPDFSDK_InteractiveForm> const interactive_form_;
   bool appearance_modified_ = false;

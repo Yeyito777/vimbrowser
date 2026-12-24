@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/peerconnection/video_codec_factory.h"
 
 #include "base/feature_list.h"
-#include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/strings/string_util.h"
 #include "base/task/sequenced_task_runner.h"
@@ -14,7 +13,6 @@
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/platform/peerconnection/rtc_video_decoder_factory.h"
-#include "third_party/blink/renderer/platform/peerconnection/rtc_video_encoder_factory.h"
 #include "third_party/blink/renderer/platform/peerconnection/stats_collecting_decoder.h"
 #include "third_party/blink/renderer/platform/peerconnection/stats_collecting_encoder.h"
 #include "third_party/blink/renderer/platform/peerconnection/webrtc_util.h"
@@ -25,6 +23,10 @@
 #include "third_party/webrtc/media/engine/internal_encoder_factory.h"
 #include "third_party/webrtc/media/engine/simulcast_encoder_adapter.h"
 #include "third_party/webrtc/modules/video_coding/codecs/h264/include/h264.h"
+
+#if BUILDFLAG(IS_MAC)
+#include "third_party/blink/renderer/platform/peerconnection/rtc_video_encoder_factory.h"
+#endif
 
 namespace blink {
 
@@ -216,14 +218,13 @@ class DecoderAdapter : public webrtc::VideoDecoderFactory {
 
 std::unique_ptr<webrtc::VideoEncoderFactory> CreateHWVideoEncoderFactory(
     media::GpuVideoAcceleratorFactories* gpu_factories) {
-  std::unique_ptr<webrtc::VideoEncoderFactory> encoder_factory;
-
+#if BUILDFLAG(IS_MAC)
   if (gpu_factories && gpu_factories->IsGpuVideoEncodeAcceleratorEnabled() &&
       Platform::Current()->IsWebRtcHWEncodingEnabled()) {
-    encoder_factory = std::make_unique<RTCVideoEncoderFactory>(gpu_factories);
+    return std::make_unique<RTCVideoEncoderFactory>(gpu_factories);
   }
-
-  return encoder_factory;
+#endif  // BUILDFLAG(IS_MAC)
+  return nullptr;
 }
 
 std::unique_ptr<webrtc::VideoEncoderFactory> CreateWebrtcVideoEncoderFactory(
@@ -250,40 +251,6 @@ std::unique_ptr<webrtc::VideoDecoderFactory> CreateWebrtcVideoDecoderFactory(
 
   return std::make_unique<DecoderAdapter>(std::move(decoder_factory),
                                           stats_callback);
-}
-
-std::unique_ptr<webrtc::VideoEncoderFactory>
-CreateWebrtcVideoEncoderFactoryForUmaLogging(
-    media::GpuVideoAcceleratorFactories* gpu_factories) {
-  if (gpu_factories && gpu_factories->IsGpuVideoEncodeAcceleratorEnabled() &&
-      Platform::Current()->IsWebRtcHWEncodingEnabled()) {
-    return std::make_unique<RTCVideoEncoderFactory>(
-        gpu_factories,
-        /*override_disabled_profiles=*/true);
-  }
-
-  // EncoderAdapter without HW encoder will always return powerEfficient=false
-  // when QueryCodecSupport() is called.
-  return std::make_unique<EncoderAdapter>(nullptr, base::DoNothing());
-}
-
-std::unique_ptr<webrtc::VideoDecoderFactory>
-CreateWebrtcVideoDecoderFactoryForUmaLogging(
-    media::GpuVideoAcceleratorFactories* gpu_factories,
-    const gfx::ColorSpace& render_color_space) {
-  const bool use_hw_decoding =
-      gpu_factories != nullptr &&
-      gpu_factories->IsGpuVideoDecodeAcceleratorEnabled() &&
-      Platform::Current()->IsWebRtcHWDecodingEnabled();
-
-  if (use_hw_decoding) {
-    return std::make_unique<RTCVideoDecoderFactory>(
-        gpu_factories, render_color_space, /*override_disabled_profiles=*/true);
-  }
-
-  // DecoderAdapter without HW decoder will always return powerEfficient=false
-  // when QueryCodecSupport() is called.
-  return std::make_unique<DecoderAdapter>(nullptr, base::DoNothing());
 }
 
 }  // namespace blink

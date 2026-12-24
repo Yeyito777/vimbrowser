@@ -126,9 +126,6 @@ class Layer::SubpixelPositionOffsetCache {
   gfx::Vector2dF GetSubpixelOffset(float device_scale_factor,
                                    const gfx::Point& origin,
                                    const gfx::Transform& tm) const {
-    if (has_explicit_subpixel_offset_)
-      return offset_;
-
     if (device_scale_factor <= 0)
       return gfx::Vector2dF();
 
@@ -165,15 +162,6 @@ class Layer::SubpixelPositionOffsetCache {
     return offset_;
   }
 
-  void SetExplicitSubpixelPositionOffset(const gfx::Vector2dF& offset) {
-    has_explicit_subpixel_offset_ = true;
-    offset_ = offset;
-  }
-
-  bool has_explicit_subpixel_offset() const {
-    return has_explicit_subpixel_offset_;
-  }
-
  private:
   // The subpixel offset value.
   mutable gfx::Vector2dF offset_;
@@ -183,9 +171,6 @@ class Layer::SubpixelPositionOffsetCache {
 
   // The offset of the layer from its parent for which |offset_| was computed.
   mutable gfx::PointF offset_from_parent_;
-
-  // True if the subpixel offset was computed and set by an external source.
-  bool has_explicit_subpixel_offset_ = false;
 };
 
 Layer::Layer(LayerType type)
@@ -299,8 +284,6 @@ std::unique_ptr<Layer> Layer::Clone() const {
 
   clone->SetTransform(GetTargetTransform());
   clone->SetBounds(bounds_);
-  if (subpixel_position_offset_->has_explicit_subpixel_offset())
-    clone->SetSubpixelPositionOffset(GetSubpixelOffset());
   clone->SetMasksToBounds(GetMasksToBounds());
   clone->SetOpacity(GetTargetOpacity());
   clone->SetVisible(GetTargetVisibility());
@@ -525,11 +508,6 @@ gfx::Transform Layer::GetTargetTransform() const {
 
 void Layer::SetBounds(const gfx::Rect& bounds) {
   GetAnimator()->SetBounds(bounds);
-}
-
-void Layer::SetSubpixelPositionOffset(const gfx::Vector2dF& offset) {
-  subpixel_position_offset_->SetExplicitSubpixelPositionOffset(offset);
-  RecomputePosition();
 }
 
 const gfx::Vector2dF Layer::GetSubpixelOffset() const {
@@ -1591,9 +1569,8 @@ scoped_refptr<cc::DisplayItemList> Layer::PaintContentsToDisplayList() {
   paint_region_.Clear();
   auto display_list = base::MakeRefCounted<cc::DisplayItemList>();
   if (delegate_) {
-    delegate_->OnPaintLayer(PaintContext(display_list.get(),
-                                         device_scale_factor_, invalidation,
-                                         GetCompositor()->is_pixel_canvas()));
+    delegate_->OnPaintLayer(
+        PaintContext(display_list.get(), device_scale_factor_, invalidation));
   }
   display_list->Finalize();
   // TODO(domlaskowski): Move mirror invalidation to Layer::SchedulePaint.
@@ -1731,10 +1708,7 @@ void Layer::SetTransformFromAnimation(const gfx::Transform& new_transform,
     return;
   cc_layer_->SetTransform(new_transform);
 
-  // Skip recomputing position if the subpixel offset does not need updating
-  // which is the case if an explicit offset is set.
-  if (!subpixel_position_offset_->has_explicit_subpixel_offset())
-    RecomputePosition();
+  RecomputePosition();
   if (delegate_)
     delegate_->OnLayerTransformed(old_transform, reason);
 }

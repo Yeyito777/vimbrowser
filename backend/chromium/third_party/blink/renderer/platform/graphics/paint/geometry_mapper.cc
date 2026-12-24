@@ -63,8 +63,7 @@ bool GeometryMapper::SourceToDestinationProjection(
   bool success = false;
   projection = SourceToDestinationProjectionInternal(source, destination,
                                                      extra_result, success);
-  return !RuntimeEnabledFeatures::GeometryMapperSingularTransformFixEnabled() ||
-         success;
+  return success;
 }
 
 // Returns flatten(destination_to_screen)^-1 * flatten(source_to_screen)

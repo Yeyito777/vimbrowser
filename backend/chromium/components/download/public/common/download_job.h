@@ -15,15 +15,13 @@ namespace download {
 
 class DownloadItem;
 
-// DownloadJob lives on UI thread and subclasses implement actual download logic
-// and interact with DownloadItem.
-// The base class is a friend class of DownloadItem.
+// DownloadJob lives on UI thread, starts and pauses the DownloadFile of a
+// DownloadItem and cancels its request.
 class COMPONENTS_DOWNLOAD_EXPORT DownloadJob {
  public:
   // Callback to cancel the download request.
   using CancelRequestCallback =
       base::OnceCallback<void(bool /* user_cancel */)>;
-  CancelRequestCallback cancel_request_callback;
 
   DownloadJob(DownloadItem* download_item,
               CancelRequestCallback cancel_request_callback);
@@ -31,47 +29,31 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadJob {
   DownloadJob(const DownloadJob&) = delete;
   DownloadJob& operator=(const DownloadJob&) = delete;
 
-  virtual ~DownloadJob();
+  ~DownloadJob();
 
   // Download operations.
   // TODO(qinmin): Remove the |callback| and |download_file_| parameter if
   // DownloadJob owns download file.
   void Start(DownloadFile* download_file_,
-             DownloadFile::InitializeCallback callback,
-             const DownloadItem::ReceivedSlices& received_slices);
+             DownloadFile::InitializeCallback callback);
 
-  virtual void Cancel(bool user_cancel);
-  virtual void Pause();
-  virtual void Resume(bool resume_request);
+  void Cancel(bool user_cancel);
+  void Pause();
+  void Resume(bool resume_request);
 
   bool is_paused() const { return is_paused_; }
 
-  // Returns whether the download is parallelizable. The download may not send
-  // parallel requests as it can be disabled through flags.
-  virtual bool IsParallelizable() const;
-
-  // Cancel a particular request starts from |offset|, while the download is not
-  // canceled. Used in parallel download.
-  // TODO(xingliu): Remove this function if download job owns download file.
-  virtual void CancelRequestWithOffset(int64_t offset);
-
- protected:
+ private:
   // Callback from file thread when we initialize the DownloadFile.
-  virtual void OnDownloadFileInitialized(
-      DownloadFile::InitializeCallback callback,
-      DownloadInterruptReason result,
-      int64_t bytes_wasted);
-
-  // Add an input stream to the download sink. Return false if we start to
-  // destroy download file.
-  bool AddInputStream(std::unique_ptr<InputStream> stream, int64_t offset);
+  void OnDownloadFileInitialized(DownloadFile::InitializeCallback callback,
+                                 DownloadInterruptReason result,
+                                 int64_t bytes_wasted);
 
   raw_ptr<DownloadItem> download_item_;
 
   // Callback to cancel the download, can be null.
   CancelRequestCallback cancel_request_callback_;
 
- private:
   // If the download progress is paused by the user.
   bool is_paused_;
 

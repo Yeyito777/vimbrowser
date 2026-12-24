@@ -19,6 +19,5 @@ source_set("pdf") {
     "//chrome/common",
     "//components/pdf/browser",
     "//components/tabs:public",
-    "//pdf:features",
   ]
 }

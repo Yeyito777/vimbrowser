@@ -355,8 +355,7 @@ InlineBoxState* InlineLayoutStateStack::OnBeginPlaceItems(
       // instead. This satisfies the CSS specification that a ::first-line
       // pseudo-element must behave like an inline-level element.
       // https://drafts.csswg.org/selectors-3/#first-line
-      if (RuntimeEnabledFeatures::FirstLineTextMetricsEnabled() &&
-          line_style.StyleType() == kPseudoIdFirstLine &&
+      if (line_style.StyleType() == kPseudoIdFirstLine &&
           node.Style().ComputedLineHeight() > line_style.ComputedLineHeight()) {
         InlineBoxState first_line_box_state;
         first_line_box_state.ResetStyle(node.Style(), node.IsSvgText(),

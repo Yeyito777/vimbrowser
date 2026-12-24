@@ -14,11 +14,10 @@
 namespace chrome {
 
 enum MessageBoxResult {
-  // User chose NO or CANCEL. If there's a checkbox, then the checkbox was
-  // unchecked.
+  // User chose NO or CANCEL.
   MESSAGE_BOX_RESULT_NO = 0,
 
-  // User chose YES or OK. If there's a checkbox, then the checkbox was checked.
+  // User chose YES or OK.
   MESSAGE_BOX_RESULT_YES = 1,
 
   // Message box was displayed asynchronously and is pending a real result,
@@ -53,16 +52,6 @@ void ShowWarningMessageBoxAsync(
 MessageBoxResult ShowWarningMessageBoxSync(gfx::NativeWindow parent,
                                            const std::u16string& title,
                                            const std::u16string& message);
-
-// As above, but shows the dialog box asynchronously with a checkbox.
-// |callback| will be invoked after the dialog is dismissed. It is invoked with
-// true if the checkbox is checked and false otherwise.
-void ShowWarningMessageBoxWithCheckboxAsync(
-    gfx::NativeWindow parent,
-    const std::u16string& title,
-    const std::u16string& message,
-    const std::u16string& checkbox_text,
-    base::OnceCallback<void(bool checked)> callback);
 
 // As above, but two buttons are displayed and the return value indicates which
 // is chosen.

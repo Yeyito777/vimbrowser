@@ -244,13 +244,4 @@ bool IsErrorCatastrophic(int sqlite_error_code) {
   NOTREACHED() << "SQLite returned unknown result code: " << sqlite_error_code;
 }
 
-std::string GetCorruptFileDiagnosticsInfo(
-    const base::FilePath& corrupted_file_path) {
-  std::string corrupted_file_info("Corrupted file: ");
-  corrupted_file_info +=
-      corrupted_file_path.DirName().BaseName().AsUTF8Unsafe() + "/" +
-      corrupted_file_path.BaseName().AsUTF8Unsafe() + "\n";
-  return corrupted_file_info;
-}
-
 }  // namespace sql

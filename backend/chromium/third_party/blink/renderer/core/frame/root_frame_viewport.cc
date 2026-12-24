@@ -365,8 +365,7 @@ ScrollOffset RootFrameViewport::ClampToUserScrollableOffset(
 }
 
 PhysicalOffset RootFrameViewport::LocalToScrollOriginOffset() const {
-  if (GetLayoutBox() &&
-      RuntimeEnabledFeatures::ScrollIntoViewRootFrameViewportBugFixEnabled()) {
+  if (GetLayoutBox()) {
     return LayoutViewport().LocalToScrollOriginOffset();
   }
   return PhysicalOffset::FromVector2dFFloor(LayoutViewport().GetScrollOffset());

@@ -10,10 +10,6 @@ CFX_XMLNode::CFX_XMLNode() = default;
 
 CFX_XMLNode::~CFX_XMLNode() = default;
 
-void CFX_XMLNode::InsertChildNode(CFX_XMLNode* pNode, int32_t index) {
-  InsertBefore(pNode, GetNthChild(index));
-}
-
 CFX_XMLNode* CFX_XMLNode::GetRoot() {
   CFX_XMLNode* pParent = this;
   while (pParent->GetParent()) {

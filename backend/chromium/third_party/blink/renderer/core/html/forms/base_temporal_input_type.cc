@@ -31,8 +31,8 @@
 #include "third_party/blink/renderer/core/html/forms/base_temporal_input_type.h"
 
 #include <limits>
+
 #include "third_party/blink/public/strings/grit/blink_strings.h"
-#include "third_party/blink/renderer/core/html/forms/chooser_only_temporal_input_type_view.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/multiple_fields_temporal_input_type_view.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
@@ -50,12 +50,8 @@ String BaseTemporalInputType::BadInputText() const {
 }
 
 InputTypeView* BaseTemporalInputType::CreateView() {
-  if (RuntimeEnabledFeatures::InputMultipleFieldsUIEnabled()) {
-    return MakeGarbageCollected<MultipleFieldsTemporalInputTypeView>(
-        GetElement(), *this);
-  }
-  return MakeGarbageCollected<ChooserOnlyTemporalInputTypeView>(GetElement(),
-                                                                *this);
+  return MakeGarbageCollected<MultipleFieldsTemporalInputTypeView>(GetElement(),
+                                                                   *this);
 }
 
 InputType::ValueMode BaseTemporalInputType::GetValueMode() const {

@@ -126,10 +126,8 @@ float Canvas::GetStringWidthF(std::u16string_view text,
   // Cache only if there is one single Font, and that Font is already
   // initialized (has a not-null PlatformFont). Otherwise SizeStringFloat()
   // might return a different value on subsequent calls.
-  const bool use_cache =
-      base::FeatureList::IsEnabled(features::kStringWidthCache) &&
-      text.length() <= kMaxStringWidthCacheStringLength &&
-      font_list.GetFonts().size() == 1 && platform_font_ref;
+  const bool use_cache = text.length() <= kMaxStringWidthCacheStringLength &&
+                         font_list.GetFonts().size() == 1 && platform_font_ref;
 
   if (use_cache) {
     const StringWidthCacheKey key(std::u16string(text), platform_font_ref);
@@ -585,13 +583,7 @@ void Canvas::DrawImageIntHelper(const ImageSkiaRep& image_rep,
   // canvas' rounding logic.
   // TOOD(crbug.com/41344902): Using image_scale_ isn't 100% accurate. It should
   // use the scale applied to the canvas instead (which isn't available now).
-  if (features::IsPixelCanvasRecordingEnabled()) {
-    shader_scale.postTranslate(
-        SkFloatToScalar(std::round(dest_x * image_scale_) / image_scale_),
-        SkFloatToScalar(std::round(dest_y * image_scale_) / image_scale_));
-  } else {
-    shader_scale.postTranslate(SkIntToScalar(dest_x), SkIntToScalar(dest_y));
-  }
+  shader_scale.postTranslate(SkIntToScalar(dest_x), SkIntToScalar(dest_y));
 
   cc::PaintFlags flags(original_flags);
   flags.setFilterQuality(filter ? cc::PaintFlags::FilterQuality::kLow

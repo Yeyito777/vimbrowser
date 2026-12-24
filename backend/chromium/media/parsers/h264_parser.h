@@ -390,14 +390,6 @@ struct MEDIA_EXPORT H264SliceHeader {
   // Size in bits of dec_ref_pic_marking() syntax element.
   size_t dec_ref_pic_marking_bit_size = 0;
   size_t pic_order_cnt_bit_size = 0;
-
-  // This is when we are using full sample encryption and only the portions
-  // needed for DPB management are filled in, the rest will already be known
-  // by the accelerator and we will not need to specify it.
-  bool full_sample_encryption = false;
-  // This is used by some accelerators to handle decoding after slice header
-  // parsing.
-  uint32_t full_sample_index = 0;
 };
 
 struct MEDIA_EXPORT H264SEIRecoveryPoint {
@@ -560,12 +552,6 @@ class MEDIA_EXPORT H264Parser {
   // Parse a SEI, returning it in |*sei|, provided and managed by the caller.
   Result ParseSEI(H264SEI* sei);
 
-  // The return value of this method changes for every successful call to
-  // AdvanceToNextNALU().
-  // This returns the subsample information for the last NALU that was output
-  // from AdvanceToNextNALU().
-  std::vector<SubsampleEntry> GetCurrentSubsamples();
-
  private:
   // Move the stream pointer to the beginning of the next NALU,
   // i.e. pointing at the next start code.
@@ -620,9 +606,6 @@ class MEDIA_EXPORT H264Parser {
   // This contains the range of the previous NALU found in
   // AdvanceToNextNalu(). Holds exactly one range.
   Ranges<const uint8_t*> previous_nalu_range_;
-
-  // Cached value of kExtendedVideoBitstreamValidation feature.
-  const bool validate_extended_bitstream_;
 };
 
 }  // namespace media

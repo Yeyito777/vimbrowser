@@ -43,8 +43,7 @@ FileSystemURL::FileSystemURL()
     : is_null_(true),
       is_valid_(false),
       mount_type_(kFileSystemTypeUnknown),
-      type_(kFileSystemTypeUnknown),
-      mount_option_(FlushPolicy::NO_FLUSH_ON_COMPLETION) {}
+      type_(kFileSystemTypeUnknown) {}
 
 FileSystemURL::FileSystemURL(const FileSystemURL&) = default;
 
@@ -83,84 +82,11 @@ FileSystemURL FileSystemURL::CreateSibling(
   return sibling;
 }
 
-// static
-FileSystemURL FileSystemURL::CreateForTest(const GURL& url) {
-  return FileSystemURL(
-      url, blink::StorageKey::CreateFirstParty(url::Origin::Create(url)));
-}
-
-// static
-FileSystemURL FileSystemURL::CreateForTest(const blink::StorageKey& storage_key,
-                                           FileSystemType mount_type,
-                                           const base::FilePath& virtual_path) {
-  return FileSystemURL(storage_key, mount_type, virtual_path);
-}
-
-// static
-FileSystemURL FileSystemURL::CreateForTest(
-    const blink::StorageKey& storage_key,
-    FileSystemType mount_type,
-    const base::FilePath& virtual_path,
-    const std::string& mount_filesystem_id,
-    FileSystemType cracked_type,
-    const base::FilePath& cracked_path,
-    const std::string& filesystem_id,
-    const FileSystemMountOption& mount_option) {
-  return FileSystemURL(storage_key, mount_type, virtual_path,
-                       mount_filesystem_id, cracked_type, cracked_path,
-                       filesystem_id, mount_option);
-}
-
-// static
-bool FileSystemURL::TypeImpliesPathIsReal(FileSystemType type) {
-  switch (type) {
-    // Public enum values, also exposed to JavaScript.
-    case kFileSystemTypeTemporary:
-    case kFileSystemTypePersistent:
-    case kFileSystemTypeIsolated:
-    case kFileSystemTypeExternal:
-      break;
-
-      // Everything else is a private (also known as internal) enum value.
-
-    case kFileSystemInternalTypeEnumStart:
-    case kFileSystemInternalTypeEnumEnd:
-      NOTREACHED();
-
-    case kFileSystemTypeLocal:
-    case kFileSystemTypeLocalMedia:
-    case kFileSystemTypeLocalForPlatformApp:
-    case kFileSystemTypeDriveFs:
-    case kFileSystemTypeSmbFs:
-    case kFileSystemTypeFuseBox:
-      return true;
-
-    case kFileSystemTypeUnknown:
-    case kFileSystemTypeTest:
-    case kFileSystemTypeDragged:
-    case kFileSystemTypeDeviceMedia:
-    case kFileSystemTypeSyncable:
-    case kFileSystemTypeSyncableForInternalSync:
-    case kFileSystemTypeForTransientFile:
-    case kFileSystemTypeProvided:
-    case kFileSystemTypeDeviceMediaAsFileStorage:
-    case kFileSystemTypeArcContent:
-    case kFileSystemTypeArcDocumentsProvider:
-      break;
-
-      // We don't use a "default:" case. Whenever `FileSystemType` gains a
-      // new enum value, raise a compiler error (with -Werror,-Wswitch) unless
-      // this switch statement is also updated.
-  }
-  return false;
-}
-
 FileSystemURL::FileSystemURL(const GURL& url,
                              const blink::StorageKey& storage_key)
     : is_null_(false),
       mount_type_(kFileSystemTypeUnknown),
-      type_(kFileSystemTypeUnknown),
-      mount_option_(FlushPolicy::NO_FLUSH_ON_COMPLETION) {
+      type_(kFileSystemTypeUnknown) {
   GURL origin_url;
   // URL should be able to be parsed and the parsed origin should match the
   // StorageKey's origin member.
@@ -181,8 +107,7 @@ FileSystemURL::FileSystemURL(const blink::StorageKey& storage_key,
       mount_type_(mount_type),
       virtual_path_(virtual_path.NormalizePathSeparators()),
       type_(mount_type),
-      path_(virtual_path.NormalizePathSeparators()),
-      mount_option_(FlushPolicy::NO_FLUSH_ON_COMPLETION) {}
+      path_(virtual_path.NormalizePathSeparators()) {}
 
 FileSystemURL::FileSystemURL(const blink::StorageKey& storage_key,
                              FileSystemType mount_type,
@@ -190,8 +115,7 @@ FileSystemURL::FileSystemURL(const blink::StorageKey& storage_key,
                              const std::string& mount_filesystem_id,
                              FileSystemType cracked_type,
                              const base::FilePath& cracked_path,
-                             const std::string& filesystem_id,
-                             const FileSystemMountOption& mount_option)
+                             const std::string& filesystem_id)
     : is_null_(false),
       is_valid_(true),
       storage_key_(storage_key),
@@ -200,8 +124,7 @@ FileSystemURL::FileSystemURL(const blink::StorageKey& storage_key,
       mount_filesystem_id_(mount_filesystem_id),
       type_(cracked_type),
       path_(cracked_path.NormalizePathSeparators()),
-      filesystem_id_(filesystem_id),
-      mount_option_(mount_option) {}
+      filesystem_id_(filesystem_id) {}
 
 GURL FileSystemURL::ToGURL() const {
   if (!is_valid_) {
@@ -239,7 +162,6 @@ std::string FileSystemURL::DebugString() const {
     case kFileSystemTypePersistent:
     case kFileSystemTypeExternal:
     case kFileSystemTypeIsolated:
-    case kFileSystemTypeTest:
       ss << "{ uri: ";
       ss << GetFileSystemRootURI(storage_key_.origin().GetURL(), mount_type_);
       break;

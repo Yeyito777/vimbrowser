@@ -62,8 +62,7 @@ void ParseHeader(std::string_view header_value,
             mojom::CrossOriginOpenerPolicyValue::kUnsafeNone;
       }
     }
-    if ((policy_item == kNoopenerAllowPopups) &&
-        base::FeatureList::IsEnabled(features::kCoopNoopenerAllowPopups)) {
+    if ((policy_item == kNoopenerAllowPopups)) {
       *value = mojom::CrossOriginOpenerPolicyValue::kNoopenerAllowPopups;
       if (soap_by_default_value) {
         *soap_by_default_value =
@@ -84,10 +83,6 @@ CrossOriginOpenerPolicy ParseCrossOriginOpenerPolicy(
     const net::HttpResponseHeaders& headers) {
   CrossOriginOpenerPolicy coop;
 
-  // This is the single line of code disabling COOP globally.
-  if (!base::FeatureList::IsEnabled(features::kCrossOriginOpenerPolicy))
-    return coop;
-
   coop.soap_by_default_value =
       mojom::CrossOriginOpenerPolicyValue::kSameOriginAllowPopups;
 
@@ -96,11 +91,6 @@ CrossOriginOpenerPolicy ParseCrossOriginOpenerPolicy(
           headers.GetNormalizedHeader(kCrossOriginOpenerPolicyHeader)) {
     ParseHeader(*header_value, &coop.value, &coop.soap_by_default_value,
                 &coop.reporting_endpoint);
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kCrossOriginOpenerPolicyByDefault)) {
-    coop.value = coop.soap_by_default_value;
   }
 
   // Parse Cross-Origin-Opener-Policy-Report-Only:

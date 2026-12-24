@@ -61,7 +61,6 @@ DateTimeChooserImpl::DateTimeChooserImpl(
       popup_(nullptr),
       parameters_(&parameters),
       locale_(Locale::Create(parameters.locale)) {
-  DCHECK(RuntimeEnabledFeatures::InputMultipleFieldsUIEnabled());
   DCHECK(frame_);
   DCHECK(client_);
   popup_ = frame_->View()->GetChromeClient()->OpenPagePopup(this);

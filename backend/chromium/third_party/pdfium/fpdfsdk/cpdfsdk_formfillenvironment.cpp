@@ -31,10 +31,6 @@
 #include "fxjs/ijs_event_context.h"
 #include "fxjs/ijs_runtime.h"
 
-#ifdef PDF_ENABLE_XFA
-#include "fpdfsdk/fpdfxfa/cpdfxfa_widget.h"
-#endif
-
 static_assert(FXCT_ARROW ==
                   static_cast<int>(IPWL_FillerNotify::CursorStyle::kArrow),
               "kArrow value mismatch");
@@ -84,15 +80,11 @@ CPDFSDK_FormFillEnvironment::~CPDFSDK_FormFillEnvironment() {
   // because any created form widgets hold a pointer to the environment.
   // Those widgets may call things like KillTimer() as they are shutdown.
   interactive_form_filler_.reset();
-
-  if (info_ && info_->Release) {
-    info_->Release(info_);
-  }
 }
 
 void CPDFSDK_FormFillEnvironment::InvalidateRect(CPDFSDK_Widget* widget,
                                                  const CFX_FloatRect& rect) {
-  IPDF_Page* pPage = widget->GetPage();
+  CPDF_Page* pPage = widget->GetPDFPage();
   if (!pPage) {
     return;
   }
@@ -115,7 +107,7 @@ void CPDFSDK_FormFillEnvironment::OutputSelectedRect(
     return;
   }
 
-  auto* pPage = FPDFPageFromIPDFPage(pFormField->GetSDKWidget()->GetPage());
+  auto* pPage = FPDFPageFromCPDFPage(pFormField->GetSDKWidget()->GetPDFPage());
   DCHECK(pPage);
 
   CFX_PointF ptA = pFormField->PWLtoFFL(CFX_PointF(rect.left, rect.bottom));
@@ -128,66 +120,17 @@ bool CPDFSDK_FormFillEnvironment::IsSelectionImplemented() const {
   return pInfo && pInfo->FFI_OutputSelectedRect;
 }
 
-#ifdef PDF_ENABLE_V8
 CPDFSDK_PageView* CPDFSDK_FormFillEnvironment::GetCurrentView() {
-  IPDF_Page* pPage = GetCurrentPage();
+  CPDF_Page* pPage = GetCurrentPage();
   return pPage ? GetOrCreatePageView(pPage) : nullptr;
 }
 
-IPDF_Page* CPDFSDK_FormFillEnvironment::GetCurrentPage() const {
+CPDF_Page* CPDFSDK_FormFillEnvironment::GetCurrentPage() const {
   if (info_ && info_->FFI_GetCurrentPage) {
-    return IPDFPageFromFPDFPage(info_->FFI_GetCurrentPage(
+    return CPDFPageFromFPDFPage(info_->FFI_GetCurrentPage(
         info_, FPDFDocumentFromCPDFDocument(cpdfdoc_)));
   }
   return nullptr;
-}
-
-WideString CPDFSDK_FormFillEnvironment::GetLanguage() {
-#ifdef PDF_ENABLE_XFA
-  if (!info_ || info_->version < 2 || !info_->FFI_GetLanguage) {
-    return WideString();
-  }
-
-  int nRequiredLen = info_->FFI_GetLanguage(info_, nullptr, 0);
-  if (nRequiredLen <= 0) {
-    return WideString();
-  }
-
-  DataVector<uint8_t> pBuff(nRequiredLen);
-  int nActualLen = info_->FFI_GetLanguage(info_, pBuff.data(), nRequiredLen);
-  if (nActualLen <= 0 || nActualLen > nRequiredLen) {
-    return WideString();
-  }
-
-  return WideString::FromUTF16LE(
-      pdfium::span(pBuff).first(static_cast<size_t>(nActualLen)));
-#else   // PDF_ENABLE_XFA
-  return WideString();
-#endif  // PDF_ENABLE_XFA
-}
-
-WideString CPDFSDK_FormFillEnvironment::GetPlatform() {
-#ifdef PDF_ENABLE_XFA
-  if (!info_ || info_->version < 2 || !info_->FFI_GetPlatform) {
-    return WideString();
-  }
-
-  int nRequiredLen = info_->FFI_GetPlatform(info_, nullptr, 0);
-  if (nRequiredLen <= 0) {
-    return WideString();
-  }
-
-  DataVector<uint8_t> pBuff(nRequiredLen);
-  int nActualLen = info_->FFI_GetPlatform(info_, pBuff.data(), nRequiredLen);
-  if (nActualLen <= 0 || nActualLen > nRequiredLen) {
-    return WideString();
-  }
-
-  return WideString::FromUTF16LE(
-      pdfium::span(pBuff).first(static_cast<size_t>(nActualLen)));
-#else   // PDF_ENABLE_XFA
-  return WideString();
-#endif  // PDF_ENABLE_XFA
 }
 
 int CPDFSDK_FormFillEnvironment::JS_appAlert(const WideString& Msg,
@@ -236,31 +179,6 @@ void CPDFSDK_FormFillEnvironment::JS_appBeep(int nType) {
   js_platform->app_beep(js_platform, nType);
 }
 
-WideString CPDFSDK_FormFillEnvironment::JS_fieldBrowse() {
-  IPDF_JSPLATFORM* js_platform = GetJSPlatform();
-  if (!js_platform || !js_platform->Field_browse) {
-    return WideString();
-  }
-
-  const int nRequiredLen = js_platform->Field_browse(js_platform, nullptr, 0);
-  if (nRequiredLen <= 0) {
-    return WideString();
-  }
-
-  DataVector<uint8_t> pBuff(nRequiredLen);
-  const int nActualLen =
-      js_platform->Field_browse(js_platform, pBuff.data(), nRequiredLen);
-  if (nActualLen <= 0 || nActualLen > nRequiredLen) {
-    return WideString();
-  }
-
-  // Don't include trailing NUL.
-  pBuff.resize(nActualLen - 1);
-
-  // Use FromDefANSI() per "local encoding" comment in fpdf_formfill.h.
-  return WideString::FromDefANSI(ByteStringView(pBuff));
-}
-
 void CPDFSDK_FormFillEnvironment::JS_docmailForm(
     pdfium::span<const uint8_t> mailData,
     FPDF_BOOL bUI,
@@ -286,23 +204,6 @@ void CPDFSDK_FormFillEnvironment::JS_docmailForm(
                         AsFPDFWideString(&bsMsg));
 }
 
-void CPDFSDK_FormFillEnvironment::JS_docprint(FPDF_BOOL bUI,
-                                              int nStart,
-                                              int nEnd,
-                                              FPDF_BOOL bSilent,
-                                              FPDF_BOOL bShrinkToFit,
-                                              FPDF_BOOL bPrintAsImage,
-                                              FPDF_BOOL bReverse,
-                                              FPDF_BOOL bAnnotations) {
-  IPDF_JSPLATFORM* js_platform = GetJSPlatform();
-  if (!js_platform || !js_platform->Doc_print) {
-    return;
-  }
-
-  js_platform->Doc_print(js_platform, bUI, nStart, nEnd, bSilent, bShrinkToFit,
-                         bPrintAsImage, bReverse, bAnnotations);
-}
-
 void CPDFSDK_FormFillEnvironment::JS_docgotoPage(int nPageNum) {
   IPDF_JSPLATFORM* js_platform = GetJSPlatform();
   if (!js_platform || !js_platform->Doc_gotoPage) {
@@ -315,7 +216,6 @@ void CPDFSDK_FormFillEnvironment::JS_docgotoPage(int nPageNum) {
 WideString CPDFSDK_FormFillEnvironment::JS_docGetFilePath() {
   return GetFilePath();
 }
-#endif  // PDF_ENABLE_V8
 
 WideString CPDFSDK_FormFillEnvironment::GetFilePath() const {
   IPDF_JSPLATFORM* js_platform = GetJSPlatform();
@@ -364,10 +264,10 @@ IJS_Runtime* CPDFSDK_FormFillEnvironment::GetIJSRuntime() {
   return ijs_runtime_.get();
 }
 
-void CPDFSDK_FormFillEnvironment::Invalidate(IPDF_Page* page,
+void CPDFSDK_FormFillEnvironment::Invalidate(CPDF_Page* page,
                                              const FX_RECT& rect) {
   if (info_ && info_->FFI_Invalidate) {
-    info_->FFI_Invalidate(info_, FPDFPageFromIPDFPage(page), rect.left,
+    info_->FFI_Invalidate(info_, FPDFPageFromCPDFPage(page), rect.left,
                           rect.top, rect.right, rect.bottom);
   }
 }
@@ -449,7 +349,7 @@ void CPDFSDK_FormFillEnvironment::DoURIAction(const ByteString& bsURI,
     return;
   }
 
-  if (info_->version >= 2 && info_->FFI_DoURIActionWithKeyboardModifier) {
+  if (info_->FFI_DoURIActionWithKeyboardModifier) {
     info_->FFI_DoURIActionWithKeyboardModifier(info_, bsURI.c_str(),
                                                modifiers.UncheckedValue());
     return;
@@ -469,178 +369,6 @@ void CPDFSDK_FormFillEnvironment::DoGoToAction(int nPageIndex,
   }
 }
 
-#ifdef PDF_ENABLE_XFA
-int CPDFSDK_FormFillEnvironment::GetPageViewCount() const {
-  return fxcrt::CollectionSize<int>(page_map_);
-}
-
-void CPDFSDK_FormFillEnvironment::DisplayCaret(IPDF_Page* page,
-                                               FPDF_BOOL bVisible,
-                                               double left,
-                                               double top,
-                                               double right,
-                                               double bottom) {
-  if (info_ && info_->version >= 2 && info_->FFI_DisplayCaret) {
-    info_->FFI_DisplayCaret(info_, FPDFPageFromIPDFPage(page), bVisible, left,
-                            top, right, bottom);
-  }
-}
-
-int CPDFSDK_FormFillEnvironment::GetCurrentPageIndex() const {
-  if (!info_ || info_->version < 2 || !info_->FFI_GetCurrentPageIndex) {
-    return -1;
-  }
-  return info_->FFI_GetCurrentPageIndex(info_,
-                                        FPDFDocumentFromCPDFDocument(cpdfdoc_));
-}
-
-void CPDFSDK_FormFillEnvironment::SetCurrentPage(int iCurPage) {
-  if (!info_ || info_->version < 2 || !info_->FFI_SetCurrentPage) {
-    return;
-  }
-  info_->FFI_SetCurrentPage(info_, FPDFDocumentFromCPDFDocument(cpdfdoc_),
-                            iCurPage);
-}
-
-void CPDFSDK_FormFillEnvironment::GotoURL(const WideString& wsURL) {
-  if (!info_ || info_->version < 2 || !info_->FFI_GotoURL) {
-    return;
-  }
-
-  ByteString bsTo = wsURL.ToUTF16LE();
-  info_->FFI_GotoURL(info_, FPDFDocumentFromCPDFDocument(cpdfdoc_),
-                     AsFPDFWideString(&bsTo));
-}
-
-FS_RECTF CPDFSDK_FormFillEnvironment::GetPageViewRect(IPDF_Page* page) {
-  FS_RECTF rect = {0.0f, 0.0f, 0.0f, 0.0f};
-  if (!info_ || info_->version < 2 || !info_->FFI_GetPageViewRect) {
-    return rect;
-  }
-
-  double left;
-  double top;
-  double right;
-  double bottom;
-  info_->FFI_GetPageViewRect(info_, FPDFPageFromIPDFPage(page), &left, &top,
-                             &right, &bottom);
-
-  rect.left = static_cast<float>(left);
-  rect.top = static_cast<float>(top);
-  rect.bottom = static_cast<float>(bottom);
-  rect.right = static_cast<float>(right);
-  return rect;
-}
-
-bool CPDFSDK_FormFillEnvironment::PopupMenu(IPDF_Page* page,
-                                            int menuFlag,
-                                            const CFX_PointF& pt) {
-  return info_ && info_->version >= 2 && info_->FFI_PopupMenu &&
-         info_->FFI_PopupMenu(info_, FPDFPageFromIPDFPage(page), nullptr,
-                              menuFlag, pt.x, pt.y);
-}
-
-void CPDFSDK_FormFillEnvironment::EmailTo(FPDF_FILEHANDLER* fileHandler,
-                                          FPDF_WIDESTRING pTo,
-                                          FPDF_WIDESTRING pSubject,
-                                          FPDF_WIDESTRING pCC,
-                                          FPDF_WIDESTRING pBcc,
-                                          FPDF_WIDESTRING pMsg) {
-  if (info_ && info_->version >= 2 && info_->FFI_EmailTo) {
-    info_->FFI_EmailTo(info_, fileHandler, pTo, pSubject, pCC, pBcc, pMsg);
-  }
-}
-
-void CPDFSDK_FormFillEnvironment::UploadTo(FPDF_FILEHANDLER* fileHandler,
-                                           int fileFlag,
-                                           FPDF_WIDESTRING uploadTo) {
-  if (info_ && info_->version >= 2 && info_->FFI_UploadTo) {
-    info_->FFI_UploadTo(info_, fileHandler, fileFlag, uploadTo);
-  }
-}
-
-FPDF_FILEHANDLER* CPDFSDK_FormFillEnvironment::OpenFile(int fileType,
-                                                        FPDF_WIDESTRING wsURL,
-                                                        const char* mode) {
-  if (info_ && info_->version >= 2 && info_->FFI_OpenFile) {
-    return info_->FFI_OpenFile(info_, fileType, wsURL, mode);
-  }
-  return nullptr;
-}
-
-RetainPtr<IFX_SeekableReadStream> CPDFSDK_FormFillEnvironment::DownloadFromURL(
-    const WideString& url) {
-  if (!info_ || info_->version < 2 || !info_->FFI_DownloadFromURL) {
-    return nullptr;
-  }
-
-  ByteString bstrURL = url.ToUTF16LE();
-  FPDF_FILEHANDLER* file_handler =
-      info_->FFI_DownloadFromURL(info_, AsFPDFWideString(&bstrURL));
-  if (!file_handler) {
-    return nullptr;
-  }
-
-  return MakeSeekableStream(file_handler);
-}
-
-WideString CPDFSDK_FormFillEnvironment::PostRequestURL(
-    const WideString& wsURL,
-    const WideString& wsData,
-    const WideString& wsContentType,
-    const WideString& wsEncode,
-    const WideString& wsHeader) {
-  if (!info_ || info_->version < 2 || !info_->FFI_PostRequestURL) {
-    return WideString();
-  }
-
-  ByteString bsURL = wsURL.ToUTF16LE();
-  ByteString bsData = wsData.ToUTF16LE();
-  ByteString bsContentType = wsContentType.ToUTF16LE();
-  ByteString bsEncode = wsEncode.ToUTF16LE();
-  ByteString bsHeader = wsHeader.ToUTF16LE();
-
-  FPDF_BSTR response;
-  FPDF_BStr_Init(&response);
-  info_->FFI_PostRequestURL(
-      info_, AsFPDFWideString(&bsURL), AsFPDFWideString(&bsData),
-      AsFPDFWideString(&bsContentType), AsFPDFWideString(&bsEncode),
-      AsFPDFWideString(&bsHeader), &response);
-
-  // SAFETY: required from FFI callback.
-  WideString wsRet = WideString::FromUTF16LE(UNSAFE_BUFFERS(
-      pdfium::span(reinterpret_cast<const uint8_t*>(response.str),
-                   static_cast<size_t>(response.len))));
-
-  FPDF_BStr_Clear(&response);
-  return wsRet;
-}
-
-FPDF_BOOL CPDFSDK_FormFillEnvironment::PutRequestURL(
-    const WideString& wsURL,
-    const WideString& wsData,
-    const WideString& wsEncode) {
-  if (!info_ || info_->version < 2 || !info_->FFI_PutRequestURL) {
-    return false;
-  }
-
-  ByteString bsURL = wsURL.ToUTF16LE();
-  ByteString bsData = wsData.ToUTF16LE();
-  ByteString bsEncode = wsEncode.ToUTF16LE();
-
-  return info_->FFI_PutRequestURL(info_, AsFPDFWideString(&bsURL),
-                                  AsFPDFWideString(&bsData),
-                                  AsFPDFWideString(&bsEncode));
-}
-
-void CPDFSDK_FormFillEnvironment::PageEvent(int iPageCount,
-                                            uint32_t dwEventType) const {
-  if (info_ && info_->version >= 2 && info_->FFI_PageEvent) {
-    info_->FFI_PageEvent(info_, iPageCount, dwEventType);
-  }
-}
-#endif  // PDF_ENABLE_XFA
-
 void CPDFSDK_FormFillEnvironment::ClearAllFocusedAnnots() {
   for (auto& it : page_map_) {
     if (it.second->IsValidSDKAnnot(GetFocusAnnot())) {
@@ -654,7 +382,7 @@ void CPDFSDK_FormFillEnvironment::ClearAllFocusedAnnots() {
 }
 
 CPDFSDK_PageView* CPDFSDK_FormFillEnvironment::GetOrCreatePageView(
-    IPDF_Page* pUnderlyingPage) {
+    CPDF_Page* pUnderlyingPage) {
   CPDFSDK_PageView* pExisting = GetPageView(pUnderlyingPage);
   if (pExisting) {
     return pExisting;
@@ -670,7 +398,7 @@ CPDFSDK_PageView* CPDFSDK_FormFillEnvironment::GetOrCreatePageView(
 }
 
 CPDFSDK_PageView* CPDFSDK_FormFillEnvironment::GetPageView(
-    IPDF_Page* pUnderlyingPage) {
+    CPDF_Page* pUnderlyingPage) {
   auto it = page_map_.find(pUnderlyingPage);
   return it != page_map_.end() ? it->second.get() : nullptr;
 }
@@ -680,7 +408,7 @@ CFX_Timer::HandlerIface* CPDFSDK_FormFillEnvironment::GetTimerHandler() {
 }
 
 CPDFSDK_PageView* CPDFSDK_FormFillEnvironment::GetPageViewAtIndex(int nIndex) {
-  IPDF_Page* pTempPage = GetPage(nIndex);
+  CPDF_Page* pTempPage = GetPage(nIndex);
   return pTempPage ? GetPageView(pTempPage) : nullptr;
 }
 
@@ -725,7 +453,7 @@ bool CPDFSDK_FormFillEnvironment::ProcOpenAction() {
   return true;
 }
 
-void CPDFSDK_FormFillEnvironment::RemovePageView(IPDF_Page* pUnderlyingPage) {
+void CPDFSDK_FormFillEnvironment::RemovePageView(CPDF_Page* pUnderlyingPage) {
   auto it = page_map_.find(pUnderlyingPage);
   if (it == page_map_.end()) {
     return;
@@ -754,11 +482,11 @@ void CPDFSDK_FormFillEnvironment::RemovePageView(IPDF_Page* pUnderlyingPage) {
   page_map_.erase(it);
 }
 
-IPDF_Page* CPDFSDK_FormFillEnvironment::GetPage(int nIndex) const {
+CPDF_Page* CPDFSDK_FormFillEnvironment::GetPage(int nIndex) const {
   if (!info_ || !info_->FFI_GetPage) {
     return nullptr;
   }
-  return IPDFPageFromFPDFPage(info_->FFI_GetPage(
+  return CPDFPageFromFPDFPage(info_->FFI_GetPage(
       info_, FPDFDocumentFromCPDFDocument(cpdfdoc_), nIndex));
 }
 
@@ -807,18 +535,6 @@ bool CPDFSDK_FormFillEnvironment::SetFocusAnnot(
     return false;
   }
 
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Widget* pXFAWidget = pAnnot->AsXFAWidget();
-  if (pXFAWidget && pXFAWidget->OnChangedFocus()) {
-    return false;
-  }
-
-  // `pAnnot` may be destroyed in `OnChangedFocus()`.
-  if (!pAnnot) {
-    return false;
-  }
-#endif  // PDF_ENABLE_XFA
-
   if (!CPDFSDK_Annot::OnSetFocus(pAnnot, {})) {
     return false;
   }
@@ -863,8 +579,7 @@ bool CPDFSDK_FormFillEnvironment::KillFocusAnnot(Mask<FWL_EVENTFLAG> nFlags) {
 }
 
 int CPDFSDK_FormFillEnvironment::GetPageCount() const {
-  CPDF_Document::Extension* pExtension = cpdfdoc_->GetExtension();
-  return pExtension ? pExtension->GetPageCount() : cpdfdoc_->GetPageCount();
+  return cpdfdoc_->GetPageCount();
 }
 
 bool CPDFSDK_FormFillEnvironment::HasPermissions(uint32_t flags) const {
@@ -873,12 +588,7 @@ bool CPDFSDK_FormFillEnvironment::HasPermissions(uint32_t flags) const {
 
 void CPDFSDK_FormFillEnvironment::SendOnFocusChange(
     ObservedPtr<CPDFSDK_Annot>& pAnnot) {
-  if (!info_ || info_->version < 2 || !info_->FFI_OnFocusChange) {
-    return;
-  }
-
-  // TODO(crbug.com/42270486): Handle XFA case.
-  if (pAnnot->AsXFAWidget()) {
+  if (!info_ || !info_->FFI_OnFocusChange) {
     return;
   }
 
@@ -887,7 +597,7 @@ void CPDFSDK_FormFillEnvironment::SendOnFocusChange(
     return;
   }
 
-  IPDF_Page* page = pAnnot->GetPage();
+  CPDF_Page* page = pAnnot->GetPDFPage();
   if (!page) {
     return;
   }

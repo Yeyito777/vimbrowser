@@ -19,12 +19,6 @@ QuicConnectionCloseFrame::QuicConnectionCloseFrame(
     QuicIetfTransportErrorCodes ietf_error, std::string error_phrase,
     uint64_t frame_type)
     : quic_error_code(error_code), error_details(error_phrase) {
-  if (!VersionIsIetfQuic(transport_version)) {
-    close_type = GOOGLE_QUIC_CONNECTION_CLOSE;
-    wire_error_code = error_code;
-    transport_close_frame_type = 0;
-    return;
-  }
   QuicErrorCodeToIetfMapping mapping =
       QuicErrorCodeToTransportErrorCode(error_code);
   if (ietf_error != NO_IETF_QUIC_ERROR) {

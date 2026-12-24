@@ -21,7 +21,6 @@
 #include "base/synchronization/waitable_event.h"
 #include "base/system/sys_info.h"
 #include "media/audio/audio_device_description.h"
-#include "media/audio/audio_features.h"
 #include "media/audio/cras/cras_input.h"
 #include "media/audio/cras/cras_unified.h"
 #include "media/base/channel_layout.h"

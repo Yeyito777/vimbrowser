@@ -167,10 +167,7 @@ std::string TransportParameterIdToString(
     case TransportParameters::kGoogleConnectionOptions:
       return "google_connection_options";
     case TransportParameters::kGoogleQuicVersion:
-      if (GetQuicRestartFlag(quic_stop_parsing_legacy_version_info)) {
-        return absl::StrCat("Unknown(", param_id, ")");
-      }
-      return "google-version";
+      return absl::StrCat("Unknown(", param_id, ")");
     case TransportParameters::kMinAckDelayDraft10:
       return "min_ack_delay_us";
     case TransportParameters::kVersionInformation:
@@ -254,7 +251,7 @@ bool TransportParameterIdIsKnown(
     case TransportParameters::kVersionInformation:
       return true;
     case TransportParameters::kGoogleQuicVersion:
-      return !GetQuicRestartFlag(quic_stop_parsing_legacy_version_info);
+      return false;
   }
   return false;
 }
@@ -368,38 +365,6 @@ std::string TransportParameters::PreferredAddress::ToString() const {
          "]";
 }
 
-TransportParameters::LegacyVersionInformation::LegacyVersionInformation()
-    : version(0) {}
-
-bool TransportParameters::LegacyVersionInformation::operator==(
-    const LegacyVersionInformation& rhs) const {
-  return version == rhs.version && supported_versions == rhs.supported_versions;
-}
-
-bool TransportParameters::LegacyVersionInformation::operator!=(
-    const LegacyVersionInformation& rhs) const {
-  return !(*this == rhs);
-}
-
-std::string TransportParameters::LegacyVersionInformation::ToString() const {
-  std::string rv =
-      absl::StrCat("legacy[version ", QuicVersionLabelToString(version));
-  if (!supported_versions.empty()) {
-    absl::StrAppend(&rv,
-                    " supported_versions " +
-                        QuicVersionLabelVectorToString(supported_versions));
-  }
-  absl::StrAppend(&rv, "]");
-  return rv;
-}
-
-std::ostream& operator<<(std::ostream& os,
-                         const TransportParameters::LegacyVersionInformation&
-                             legacy_version_information) {
-  os << legacy_version_information.ToString();
-  return os;
-}
-
 TransportParameters::VersionInformation::VersionInformation()
     : chosen_version(0) {}
 
@@ -443,9 +408,6 @@ std::string TransportParameters::ToString() const {
     rv += "Server";
   } else {
     rv += "Client";
-  }
-  if (legacy_version_information.has_value()) {
-    rv += " " + legacy_version_information->ToString();
   }
   if (version_information.has_value()) {
     rv += " " + version_information->ToString();
@@ -567,8 +529,7 @@ TransportParameters::TransportParameters()
 {}
 
 TransportParameters::TransportParameters(const TransportParameters& other)
-    : legacy_version_information(other.legacy_version_information),
-      version_information(other.version_information),
+    : version_information(other.version_information),
       original_destination_connection_id(
           other.original_destination_connection_id),
       max_idle_timeout_ms(other.max_idle_timeout_ms),
@@ -606,7 +567,6 @@ TransportParameters::TransportParameters(const TransportParameters& other)
 
 bool TransportParameters::operator==(const TransportParameters& rhs) const {
   if (!(perspective == rhs.perspective &&
-        legacy_version_information == rhs.legacy_version_information &&
         version_information == rhs.version_information &&
         original_destination_connection_id ==
             rhs.original_destination_connection_id &&
@@ -779,17 +739,7 @@ bool SerializeTransportParameters(const TransportParameters& in,
         << "Not serializing invalid transport parameters: " << error_details;
     return false;
   }
-  if (GetQuicRestartFlag(quic_stop_sending_legacy_version_info)) {
-    QUIC_RESTART_FLAG_COUNT_N(quic_stop_sending_legacy_version_info, 1, 4);
-  } else {
-    if (!in.legacy_version_information.has_value() ||
-        in.legacy_version_information->version == 0 ||
-        (in.perspective == Perspective::IS_SERVER &&
-         in.legacy_version_information->supported_versions.empty())) {
-      QUIC_BUG(missing versions) << "Refusing to serialize without versions";
-      return false;
-    }
-  }
+
   TransportParameters::ParameterMap custom_parameters = in.custom_parameters;
   for (const auto& kv : custom_parameters) {
     if (kv.first % 31 == 27) {
@@ -811,46 +761,29 @@ bool SerializeTransportParameters(const TransportParameters& in,
   static constexpr size_t kTypeAndValueLength = 2 * sizeof(uint64_t);
   static constexpr size_t kIntegerParameterLength =
       kTypeAndValueLength + sizeof(uint64_t);
-  static constexpr size_t kStatelessResetParameterLength =
-      kTypeAndValueLength + 16 /* stateless reset token length */;
   static constexpr size_t kConnectionIdParameterLength =
       kTypeAndValueLength + 255 /* maximum connection ID length */;
-  static constexpr size_t kPreferredAddressParameterLength =
-      kTypeAndValueLength + 4 /*IPv4 address */ + 2 /* IPv4 port */ +
-      16 /* IPv6 address */ + 1 /* Connection ID length */ +
-      255 /* maximum connection ID length */ + 16 /* stateless reset token */;
   static constexpr size_t kKnownTransportParamLength =
-      kConnectionIdParameterLength +      // original_destination_connection_id
-      kIntegerParameterLength +           // max_idle_timeout
-      kStatelessResetParameterLength +    // stateless_reset_token
-      kIntegerParameterLength +           // max_udp_payload_size
-      kIntegerParameterLength +           // initial_max_data
-      kIntegerParameterLength +           // initial_max_stream_data_bidi_local
-      kIntegerParameterLength +           // initial_max_stream_data_bidi_remote
-      kIntegerParameterLength +           // initial_max_stream_data_uni
-      kIntegerParameterLength +           // initial_max_streams_bidi
-      kIntegerParameterLength +           // initial_max_streams_uni
-      kIntegerParameterLength +           // ack_delay_exponent
-      kIntegerParameterLength +           // max_ack_delay
-      kIntegerParameterLength +           // min_ack_delay_us_draft10
-      kTypeAndValueLength +               // disable_active_migration
-      kPreferredAddressParameterLength +  // preferred_address
-      kIntegerParameterLength +           // active_connection_id_limit
-      kConnectionIdParameterLength +      // initial_source_connection_id
-      kConnectionIdParameterLength +      // retry_source_connection_id
-      kIntegerParameterLength +           // max_datagram_frame_size
-      kTypeAndValueLength +               // reliable_stream_reset
-      kIntegerParameterLength +           // initial_round_trip_time_us
-      kTypeAndValueLength +               // discard
-      kTypeAndValueLength +               // google_handshake_message
-      kTypeAndValueLength +               // debugging_sni
-      kTypeAndValueLength +               // google_connection_options
-      kTypeAndValueLength;                // google-version
+      kIntegerParameterLength +       // max_idle_timeout
+      kIntegerParameterLength +       // max_udp_payload_size
+      kIntegerParameterLength +       // initial_max_data
+      kIntegerParameterLength +       // initial_max_stream_data_bidi_local
+      kIntegerParameterLength +       // initial_max_stream_data_bidi_remote
+      kIntegerParameterLength +       // initial_max_stream_data_uni
+      kIntegerParameterLength +       // initial_max_streams_bidi
+      kIntegerParameterLength +       // initial_max_streams_uni
+      kIntegerParameterLength +       // ack_delay_exponent
+      kIntegerParameterLength +       // max_ack_delay
+      kIntegerParameterLength +       // min_ack_delay_us_draft10
+      kTypeAndValueLength +           // disable_active_migration
+      kIntegerParameterLength +       // active_connection_id_limit
+      kConnectionIdParameterLength +  // initial_source_connection_id
+      kIntegerParameterLength +       // max_datagram_frame_size
+      kTypeAndValueLength +           // reliable_stream_reset
+      kIntegerParameterLength;        // initial_round_trip_time_us
 
   std::vector<TransportParameters::TransportParameterId> parameter_ids = {
-      TransportParameters::kOriginalDestinationConnectionId,
       TransportParameters::kMaxIdleTimeout,
-      TransportParameters::kStatelessResetToken,
       TransportParameters::kMaxPacketSize,
       TransportParameters::kInitialMaxData,
       TransportParameters::kInitialMaxStreamDataBidiLocal,
@@ -864,33 +797,13 @@ bool SerializeTransportParameters(const TransportParameters& in,
       TransportParameters::kActiveConnectionIdLimit,
       TransportParameters::kMaxDatagramFrameSize,
       TransportParameters::kReliableStreamReset,
-      TransportParameters::kDiscard,
-      TransportParameters::kGoogleHandshakeMessage,
-      TransportParameters::kDebuggingSni,
       TransportParameters::kInitialRoundTripTime,
       TransportParameters::kDisableActiveMigration,
-      TransportParameters::kPreferredAddress,
       TransportParameters::kInitialSourceConnectionId,
-      TransportParameters::kRetrySourceConnectionId,
-      TransportParameters::kGoogleConnectionOptions,
-      TransportParameters::kGoogleQuicVersion,
       TransportParameters::kVersionInformation,
   };
 
   size_t max_transport_param_length = kKnownTransportParamLength;
-  // google_connection_options.
-  if (in.google_connection_options.has_value()) {
-    max_transport_param_length +=
-        in.google_connection_options->size() * sizeof(QuicTag);
-  }
-  // Google-specific version extension.
-  if (in.legacy_version_information.has_value()) {
-    max_transport_param_length +=
-        sizeof(in.legacy_version_information->version) +
-        1 /* versions length */ +
-        in.legacy_version_information->supported_versions.size() *
-            sizeof(QuicVersionLabel);
-  }
   // version_information.
   if (in.version_information.has_value()) {
     max_transport_param_length +=
@@ -898,18 +811,6 @@ bool SerializeTransportParameters(const TransportParameters& in,
         // Add one for the added GREASE version.
         (in.version_information->other_versions.size() + 1) *
             sizeof(QuicVersionLabel);
-  }
-  // discard.
-  if (in.discard_length >= 0) {
-    max_transport_param_length += in.discard_length;
-  }
-  // google_handshake_message.
-  if (in.google_handshake_message.has_value()) {
-    max_transport_param_length += in.google_handshake_message->length();
-  }
-  // debugging_sni.
-  if (in.debugging_sni.has_value()) {
-    max_transport_param_length += in.debugging_sni->length();
   }
 
   // Add a random GREASE transport parameter, as defined in the
@@ -949,49 +850,12 @@ bool SerializeTransportParameters(const TransportParameters& in,
 
   for (TransportParameters::TransportParameterId parameter_id : parameter_ids) {
     switch (parameter_id) {
-      // original_destination_connection_id
-      case TransportParameters::kOriginalDestinationConnectionId: {
-        if (in.original_destination_connection_id.has_value()) {
-          QUICHE_DCHECK_EQ(Perspective::IS_SERVER, in.perspective);
-          QuicConnectionId original_destination_connection_id =
-              *in.original_destination_connection_id;
-          if (!writer.WriteVarInt62(
-                  TransportParameters::kOriginalDestinationConnectionId) ||
-              !writer.WriteStringPieceVarInt62(absl::string_view(
-                  original_destination_connection_id.data(),
-                  original_destination_connection_id.length()))) {
-            QUIC_BUG(Failed to write original_destination_connection_id)
-                << "Failed to write original_destination_connection_id "
-                << original_destination_connection_id << " for " << in;
-            return false;
-          }
-        }
-      } break;
       // max_idle_timeout
       case TransportParameters::kMaxIdleTimeout: {
         if (!in.max_idle_timeout_ms.Write(&writer)) {
           QUIC_BUG(Failed to write idle_timeout)
               << "Failed to write idle_timeout for " << in;
           return false;
-        }
-      } break;
-      // stateless_reset_token
-      case TransportParameters::kStatelessResetToken: {
-        if (!in.stateless_reset_token.empty()) {
-          QUICHE_DCHECK_EQ(kStatelessResetTokenLength,
-                           in.stateless_reset_token.size());
-          QUICHE_DCHECK_EQ(Perspective::IS_SERVER, in.perspective);
-          if (!writer.WriteVarInt62(
-                  TransportParameters::kStatelessResetToken) ||
-              !writer.WriteStringPieceVarInt62(
-                  absl::string_view(reinterpret_cast<const char*>(
-                                        in.stateless_reset_token.data()),
-                                    in.stateless_reset_token.size()))) {
-            QUIC_BUG(Failed to write stateless_reset_token)
-                << "Failed to write stateless_reset_token of length "
-                << in.stateless_reset_token.size() << " for " << in;
-            return false;
-          }
         }
       } break;
       // max_udp_payload_size
@@ -1097,47 +961,6 @@ bool SerializeTransportParameters(const TransportParameters& in,
           return false;
         }
       } break;
-      // discard
-      case TransportParameters::kDiscard: {
-        if (in.discard_length >= 0) {
-          std::string discard_data(in.discard_length, '\0');
-          if (!writer.WriteVarInt62(TransportParameters::kDiscard) ||
-              !writer.WriteStringPieceVarInt62(discard_data)) {
-            QUIC_BUG(Failed to write discard_data)
-                << "Failed to write discard data of length: "
-                << in.discard_length << " for " << in;
-            return false;
-          }
-        }
-      } break;
-      // google_handshake_message
-      case TransportParameters::kGoogleHandshakeMessage: {
-        if (in.google_handshake_message.has_value()) {
-          if (!writer.WriteVarInt62(
-                  TransportParameters::kGoogleHandshakeMessage) ||
-              !writer.WriteStringPieceVarInt62(*in.google_handshake_message)) {
-            QUIC_BUG(Failed to write google_handshake_message)
-                << "Failed to write google_handshake_message: "
-                << *in.google_handshake_message << " for " << in;
-            return false;
-          }
-        }
-      } break;
-      // debugging_sni.
-      case TransportParameters::kDebuggingSni: {
-        if (in.debugging_sni.has_value()) {
-          QUICHE_DCHECK_EQ(Perspective::IS_CLIENT, in.perspective);
-          // Obfuscate the SNI before writing it to the transport parameters.
-          std::string obfuscated_sni = ObfuscateSni(*in.debugging_sni);
-          if (!writer.WriteVarInt62(TransportParameters::kDebuggingSni) ||
-              !writer.WriteStringPieceVarInt62(obfuscated_sni)) {
-            QUIC_BUG(failed_to_write_debugging_sni)
-                << "Failed to write debugging_sni: " << *in.debugging_sni
-                << " obfuscated to: " << obfuscated_sni << " for " << in;
-            return false;
-          }
-        }
-      } break;
       // initial_round_trip_time_us
       case TransportParameters::kInitialRoundTripTime: {
         if (!in.initial_round_trip_time_us.Write(&writer)) {
@@ -1170,50 +993,6 @@ bool SerializeTransportParameters(const TransportParameters& in,
           }
         }
       } break;
-      // preferred_address
-      case TransportParameters::kPreferredAddress: {
-        if (in.preferred_address) {
-          std::string v4_address_bytes =
-              in.preferred_address->ipv4_socket_address.host().ToPackedString();
-          std::string v6_address_bytes =
-              in.preferred_address->ipv6_socket_address.host().ToPackedString();
-          if (v4_address_bytes.length() != 4 ||
-              v6_address_bytes.length() != 16 ||
-              in.preferred_address->stateless_reset_token.size() !=
-                  kStatelessResetTokenLength) {
-            QUIC_BUG(quic_bug_10743_12)
-                << "Bad lengths " << *in.preferred_address;
-            return false;
-          }
-          const uint64_t preferred_address_length =
-              v4_address_bytes.length() + /* IPv4 port */ sizeof(uint16_t) +
-              v6_address_bytes.length() + /* IPv6 port */ sizeof(uint16_t) +
-              /* connection ID length byte */ sizeof(uint8_t) +
-              in.preferred_address->connection_id.length() +
-              in.preferred_address->stateless_reset_token.size();
-          if (!writer.WriteVarInt62(TransportParameters::kPreferredAddress) ||
-              !writer.WriteVarInt62(
-                  /* transport parameter length */ preferred_address_length) ||
-              !writer.WriteStringPiece(v4_address_bytes) ||
-              !writer.WriteUInt16(
-                  in.preferred_address->ipv4_socket_address.port()) ||
-              !writer.WriteStringPiece(v6_address_bytes) ||
-              !writer.WriteUInt16(
-                  in.preferred_address->ipv6_socket_address.port()) ||
-              !writer.WriteUInt8(
-                  in.preferred_address->connection_id.length()) ||
-              !writer.WriteBytes(
-                  in.preferred_address->connection_id.data(),
-                  in.preferred_address->connection_id.length()) ||
-              !writer.WriteBytes(
-                  in.preferred_address->stateless_reset_token.data(),
-                  in.preferred_address->stateless_reset_token.size())) {
-            QUIC_BUG(Failed to write preferred_address)
-                << "Failed to write preferred_address for " << in;
-            return false;
-          }
-        }
-      } break;
       // initial_source_connection_id
       case TransportParameters::kInitialSourceConnectionId: {
         if (in.initial_source_connection_id.has_value()) {
@@ -1228,97 +1007,6 @@ bool SerializeTransportParameters(const TransportParameters& in,
                 << "Failed to write initial_source_connection_id "
                 << initial_source_connection_id << " for " << in;
             return false;
-          }
-        }
-      } break;
-      // retry_source_connection_id
-      case TransportParameters::kRetrySourceConnectionId: {
-        if (in.retry_source_connection_id.has_value()) {
-          QUICHE_DCHECK_EQ(Perspective::IS_SERVER, in.perspective);
-          QuicConnectionId retry_source_connection_id =
-              *in.retry_source_connection_id;
-          if (!writer.WriteVarInt62(
-                  TransportParameters::kRetrySourceConnectionId) ||
-              !writer.WriteStringPieceVarInt62(
-                  absl::string_view(retry_source_connection_id.data(),
-                                    retry_source_connection_id.length()))) {
-            QUIC_BUG(Failed to write retry_source_connection_id)
-                << "Failed to write retry_source_connection_id "
-                << retry_source_connection_id << " for " << in;
-            return false;
-          }
-        }
-      } break;
-      // Google-specific connection options.
-      case TransportParameters::kGoogleConnectionOptions: {
-        if (in.google_connection_options.has_value()) {
-          static_assert(sizeof(in.google_connection_options->front()) == 4,
-                        "bad size");
-          uint64_t connection_options_length =
-              in.google_connection_options->size() * 4;
-          if (!writer.WriteVarInt62(
-                  TransportParameters::kGoogleConnectionOptions) ||
-              !writer.WriteVarInt62(
-                  /* transport parameter length */ connection_options_length)) {
-            QUIC_BUG(Failed to write google_connection_options)
-                << "Failed to write google_connection_options of length "
-                << connection_options_length << " for " << in;
-            return false;
-          }
-          for (const QuicTag& connection_option :
-               *in.google_connection_options) {
-            if (!writer.WriteTag(connection_option)) {
-              QUIC_BUG(Failed to write google_connection_option)
-                  << "Failed to write google_connection_option "
-                  << QuicTagToString(connection_option) << " for " << in;
-              return false;
-            }
-          }
-        }
-      } break;
-      // Google-specific version extension.
-      case TransportParameters::kGoogleQuicVersion: {
-        if (GetQuicRestartFlag(quic_stop_sending_legacy_version_info)) {
-          QUIC_RESTART_FLAG_COUNT_N(quic_stop_sending_legacy_version_info, 2,
-                                    4);
-          break;
-        }
-        if (!in.legacy_version_information.has_value()) {
-          break;
-        }
-        static_assert(sizeof(QuicVersionLabel) == sizeof(uint32_t),
-                      "bad length");
-        uint64_t google_version_length =
-            sizeof(in.legacy_version_information->version);
-        if (in.perspective == Perspective::IS_SERVER) {
-          google_version_length +=
-              /* versions length */ sizeof(uint8_t) +
-              sizeof(QuicVersionLabel) *
-                  in.legacy_version_information->supported_versions.size();
-        }
-        if (!writer.WriteVarInt62(TransportParameters::kGoogleQuicVersion) ||
-            !writer.WriteVarInt62(
-                /* transport parameter length */ google_version_length) ||
-            !writer.WriteUInt32(in.legacy_version_information->version)) {
-          QUIC_BUG(Failed to write Google version extension)
-              << "Failed to write Google version extension for " << in;
-          return false;
-        }
-        if (in.perspective == Perspective::IS_SERVER) {
-          if (!writer.WriteUInt8(
-                  sizeof(QuicVersionLabel) *
-                  in.legacy_version_information->supported_versions.size())) {
-            QUIC_BUG(Failed to write versions length)
-                << "Failed to write versions length for " << in;
-            return false;
-          }
-          for (QuicVersionLabel version_label :
-               in.legacy_version_information->supported_versions) {
-            if (!writer.WriteUInt32(version_label)) {
-              QUIC_BUG(Failed to write supported version)
-                  << "Failed to write supported version for " << in;
-              return false;
-            }
           }
         }
       } break;
@@ -1626,45 +1314,15 @@ bool ParseTransportParameters(ParsedQuicVersion version,
         }
       } break;
       case TransportParameters::kGoogleQuicVersion: {
-        if (GetQuicRestartFlag(quic_stop_parsing_legacy_version_info)) {
-          QUIC_RESTART_FLAG_COUNT_N(quic_stop_parsing_legacy_version_info, 3,
-                                    3);
-          if (out->custom_parameters.find(param_id) !=
-              out->custom_parameters.end()) {
-            *error_details = "Received a second unknown parameter" +
-                             TransportParameterIdToString(param_id);
-            return false;
-          }
-          out->custom_parameters[param_id] =
-              std::string(value_reader.ReadRemainingPayload());
-          break;
-        }
-        if (!out->legacy_version_information.has_value()) {
-          out->legacy_version_information =
-              TransportParameters::LegacyVersionInformation();
-        }
-        if (!value_reader.ReadUInt32(
-                &out->legacy_version_information->version)) {
-          *error_details = "Failed to read Google version extension version";
+        if (out->custom_parameters.find(param_id) !=
+            out->custom_parameters.end()) {
+          *error_details = "Received a second unknown parameter" +
+                           TransportParameterIdToString(param_id);
           return false;
         }
-        if (perspective == Perspective::IS_SERVER) {
-          uint8_t versions_length;
-          if (!value_reader.ReadUInt8(&versions_length)) {
-            *error_details = "Failed to parse Google supported versions length";
-            return false;
-          }
-          const uint8_t num_versions = versions_length / sizeof(uint32_t);
-          for (uint8_t i = 0; i < num_versions; ++i) {
-            QuicVersionLabel parsed_version;
-            if (!value_reader.ReadUInt32(&parsed_version)) {
-              *error_details = "Failed to parse Google supported version";
-              return false;
-            }
-            out->legacy_version_information->supported_versions.push_back(
-                parsed_version);
-          }
-        }
+        out->custom_parameters[param_id] =
+            std::string(value_reader.ReadRemainingPayload());
+        break;
       } break;
       case TransportParameters::kVersionInformation: {
         if (out->version_information.has_value()) {

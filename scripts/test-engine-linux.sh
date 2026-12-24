@@ -81,7 +81,7 @@ finish_checks() {
   parallel=0
 }
 private_display() {
-  run xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" "$@"
+  run scripts/private-display.sh "$@"
 }
 shell_test() {
   local name=$1
@@ -139,10 +139,12 @@ shell_tests=(
   color_scheme
   columns
   endless_layout
+  inline_container
   list_numbers
   tokenizer
   svg_image
   mutation
+  teardown
   text_breaking
   text_fragment
   media
@@ -154,6 +156,8 @@ shell_tests=(
   resources
   permission
   https_first
+  opaque_origin
+  navigate_abort
   google_login
   dialog_keys
   crash

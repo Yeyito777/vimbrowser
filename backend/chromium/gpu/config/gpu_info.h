@@ -37,6 +37,27 @@ namespace gpu {
 // These values are persistent to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 //
+// These values are persistent to logs. Entries should not be renumbered and
+// numeric values should never be reused.
+// This should match enum IntelGpuGeneration in
+//  \tools\metrics\histograms\metadata\gpu\enums.xml
+enum class IntelGpuGeneration {
+  kNonIntel = 0,
+  kUnknownIntel = 1,  // Intel GPU, but not one of the following generations.
+  kGen4 = 4,
+  kGen5 = 5,
+  kGen6 = 6,
+  kGen7 = 7,
+  kGen8 = 8,
+  kGen9 = 9,
+  kGen10 = 10,
+  kGen11 = 11,
+  kXe = 12,
+  kXe2 = 13,
+  kXe3 = 14,
+  kMaxValue = kXe3,
+};
+
 // LINT.IfChange(IntelGpuSeriesType)
 enum class IntelGpuSeriesType {
   kUnknown = 0,

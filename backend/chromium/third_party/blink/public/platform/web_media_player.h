@@ -149,9 +149,6 @@ class WebMediaPlayer {
     kFrameFrozen,
     // The player's frame is not rendered.
     kFrameHidden,
-    // The player has been backgrounded for too long and will be paused to save
-    // resources.
-    kSuspendedPlayerIdleTimeout,
     kEndOfPlayback,
     // HTMLMediaElement::pause() was called.
     kPauseCalled,
@@ -288,10 +285,6 @@ class WebMediaPlayer {
   // Output volume should be set to |player_volume| * |multiplier|. The range
   // of |multiplier| is [0, 1], where 1 indicates normal (non-ducked) playback.
   virtual void SetVolumeMultiplier(double multiplier) = 0;
-
-  // Set the player as the persistent video. Persistent video should hide its
-  // controls and go fullscreen.
-  virtual void SetPersistentState(bool persistent) {}
 
   // Suspends the player for the host frame closed.
   virtual void SuspendForFrameClosed() = 0;

@@ -1528,14 +1528,11 @@ CSSValue* ComputedStyleUtils::ValueForFont(const ComputedStyle& style) {
     return nullptr;
   }
 
-  if (RuntimeEnabledFeatures::FontLanguageOverrideEnabled()) {
-    CSSValue* language_override = ValueForFontLanguageOverride(style);
-    if (!base::ValuesEquivalent(
-            language_override,
-            static_cast<CSSValue*>(
-                CSSIdentifierValue::Create(CSSValueID::kNormal)))) {
-      return nullptr;
-    }
+  CSSValue* language_override = ValueForFontLanguageOverride(style);
+  if (!base::ValuesEquivalent(language_override,
+                              static_cast<CSSValue*>(CSSIdentifierValue::Create(
+                                  CSSValueID::kNormal)))) {
+    return nullptr;
   }
 
   FontDescription::Kerning kerning = style.GetFontDescription().GetKerning();
@@ -1546,8 +1543,7 @@ CSSValue* ComputedStyleUtils::ValueForFont(const ComputedStyle& style) {
 
   if (kerning != FontDescription::kAutoKerning ||
       optical_sizing != kAutoOpticalSizing ||
-      (RuntimeEnabledFeatures::CSSFontSizeAdjustEnabled() &&
-       style.GetFontDescription().HasSizeAdjust()) ||
+      style.GetFontDescription().HasSizeAdjust() ||
       variant_position != FontDescription::kNormalVariantPosition ||
       (variant_emoji != kNormalVariantEmoji)) {
     return nullptr;

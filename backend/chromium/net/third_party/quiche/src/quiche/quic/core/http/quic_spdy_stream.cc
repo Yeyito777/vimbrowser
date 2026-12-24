@@ -100,27 +100,15 @@ class QuicSpdyStream::HttpDecoderVisitor : public HttpDecoder::Visitor {
 
   bool OnHeadersFrameStart(QuicByteCount header_length,
                            QuicByteCount payload_length) override {
-    if (!VersionIsIetfQuic(stream_->transport_version())) {
-      CloseConnectionOnWrongFrame("Headers");
-      return false;
-    }
     return stream_->OnHeadersFrameStart(header_length, payload_length);
   }
 
   bool OnHeadersFramePayload(absl::string_view payload) override {
     QUICHE_DCHECK(!payload.empty());
-    if (!VersionIsIetfQuic(stream_->transport_version())) {
-      CloseConnectionOnWrongFrame("Headers");
-      return false;
-    }
     return stream_->OnHeadersFramePayload(payload);
   }
 
   bool OnHeadersFrameEnd() override {
-    if (!VersionIsIetfQuic(stream_->transport_version())) {
-      CloseConnectionOnWrongFrame("Headers");
-      return false;
-    }
     return stream_->OnHeadersFrameEnd();
   }
 
@@ -161,27 +149,15 @@ class QuicSpdyStream::HttpDecoderVisitor : public HttpDecoder::Visitor {
 
   bool OnMetadataFrameStart(QuicByteCount header_length,
                             QuicByteCount payload_length) override {
-    if (!VersionIsIetfQuic(stream_->transport_version())) {
-      CloseConnectionOnWrongFrame("Metadata");
-      return false;
-    }
     return stream_->OnMetadataFrameStart(header_length, payload_length);
   }
 
   bool OnMetadataFramePayload(absl::string_view payload) override {
     QUICHE_DCHECK(!payload.empty());
-    if (!VersionIsIetfQuic(stream_->transport_version())) {
-      CloseConnectionOnWrongFrame("Metadata");
-      return false;
-    }
     return stream_->OnMetadataFramePayload(payload);
   }
 
   bool OnMetadataFrameEnd() override {
-    if (!VersionIsIetfQuic(stream_->transport_version())) {
-      CloseConnectionOnWrongFrame("Metadata");
-      return false;
-    }
     return stream_->OnMetadataFrameEnd();
   }
 
@@ -207,10 +183,9 @@ class QuicSpdyStream::HttpDecoderVisitor : public HttpDecoder::Visitor {
   QuicSpdyStream* stream_;
 };
 
-#define ENDPOINT                                                   \
-  (session()->perspective() == Perspective::IS_SERVER ? "Server: " \
-                                                      : "Client:"  \
-                                                        " ")
+#define ENDPOINT \
+  ("Client:"     \
+   " ")
 
 QuicSpdyStream::QuicSpdyStream(QuicStreamId id, QuicSpdySession* spdy_session,
                                StreamType type)
@@ -233,15 +208,8 @@ QuicSpdyStream::QuicSpdyStream(QuicStreamId id, QuicSpdySession* spdy_session,
   QUICHE_DCHECK_EQ(transport_version(), spdy_session->transport_version());
   QUICHE_DCHECK(!QuicUtils::IsCryptoStreamId(transport_version(), id));
   QUICHE_DCHECK_EQ(0u, sequencer()->NumBytesConsumed());
-  // If headers are sent on the headers stream, then do not receive any
-  // callbacks from the sequencer until headers are complete.
-  if (!VersionIsIetfQuic(transport_version())) {
-    sequencer()->SetBlockedUntilFlush();
-  }
 
-  if (VersionIsIetfQuic(transport_version())) {
-    sequencer()->set_level_triggered(true);
-  }
+  sequencer()->set_level_triggered(true);
 
   spdy_session_->OnStreamCreated(this);
 }
@@ -266,15 +234,8 @@ QuicSpdyStream::QuicSpdyStream(PendingStream* pending,
   QUICHE_DCHECK_EQ(session()->connection(), spdy_session->connection());
   QUICHE_DCHECK_EQ(transport_version(), spdy_session->transport_version());
   QUICHE_DCHECK(!QuicUtils::IsCryptoStreamId(transport_version(), id()));
-  // If headers are sent on the headers stream, then do not receive any
-  // callbacks from the sequencer until headers are complete.
-  if (!VersionIsIetfQuic(transport_version())) {
-    sequencer()->SetBlockedUntilFlush();
-  }
 
-  if (VersionIsIetfQuic(transport_version())) {
-    sequencer()->set_level_triggered(true);
-  }
+  sequencer()->set_level_triggered(true);
 
   spdy_session_->OnStreamCreated(this);
 }
@@ -293,26 +254,10 @@ size_t QuicSpdyStream::WriteHeaders(
 
   MaybeProcessSentWebTransportHeaders(header_block);
 
-  if (web_transport_ != nullptr &&
-      spdy_session_->perspective() == Perspective::IS_SERVER &&
-      spdy_session_->SupportedWebTransportVersion() ==
-          WebTransportHttp3Version::kDraft02) {
-    header_block["sec-webtransport-http3-draft"] = "draft02";
-  }
-
   size_t bytes_written =
       WriteHeadersImpl(std::move(header_block), fin, std::move(ack_listener));
-  if (!VersionIsIetfQuic(transport_version()) && fin) {
-    // If HEADERS are sent on the headers stream, then |fin_sent_| needs to be
-    // set and write side needs to be closed without actually sending a FIN on
-    // this stream.
-    // TODO(rch): Add test to ensure fin_sent_ is set whenever a fin is sent.
-    SetFinSent();
-    CloseWriteSide();
-  }
 
-  if (web_transport_ != nullptr &&
-      session()->perspective() == Perspective::IS_CLIENT) {
+  if (web_transport_ != nullptr) {
     WriteGreaseCapsule();
     if (spdy_session_->http_datagram_support() ==
         HttpDatagramSupport::kDraft04) {
@@ -341,7 +286,7 @@ void QuicSpdyStream::WriteOrBufferBody(absl::string_view data, bool fin) {
   if (!AssertNotWebTransportDataStream("writing body data")) {
     return;
   }
-  if (!VersionIsIetfQuic(transport_version()) || data.empty()) {
+  if (data.empty()) {
     WriteOrBufferData(data, fin, nullptr);
     return;
   }
@@ -358,60 +303,8 @@ void QuicSpdyStream::WriteOrBufferBody(absl::string_view data, bool fin) {
   WriteOrBufferData(data, fin, nullptr);
 }
 
-size_t QuicSpdyStream::WriteTrailers(
-    HttpHeaderBlock trailer_block,
-    quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
-        ack_listener) {
-  if (fin_sent()) {
-    QUIC_BUG(quic_bug_10410_1)
-        << "Trailers cannot be sent after a FIN, on stream " << id();
-    return 0;
-  }
-
-  if (!VersionIsIetfQuic(transport_version())) {
-    // The header block must contain the final offset for this stream, as the
-    // trailers may be processed out of order at the peer.
-    const QuicStreamOffset final_offset =
-        stream_bytes_written() + BufferedDataBytes();
-    QUIC_DVLOG(1) << ENDPOINT << "Inserting trailer: (" << kFinalOffsetHeaderKey
-                  << ", " << final_offset << ")";
-    trailer_block.insert(
-        std::make_pair(kFinalOffsetHeaderKey, absl::StrCat(final_offset)));
-  }
-
-  // Write the trailing headers with a FIN, and close stream for writing:
-  // trailers are the last thing to be sent on a stream.
-  const bool kFin = true;
-  size_t bytes_written =
-      WriteHeadersImpl(std::move(trailer_block), kFin, std::move(ack_listener));
-
-  // If trailers are sent on the headers stream, then |fin_sent_| needs to be
-  // set without actually sending a FIN on this stream.
-  if (!VersionIsIetfQuic(transport_version())) {
-    SetFinSent();
-
-    // Also, write side of this stream needs to be closed.  However, only do
-    // this if there is no more buffered data, otherwise it will never be sent.
-    if (BufferedDataBytes() == 0) {
-      CloseWriteSide();
-    }
-  }
-
-  return bytes_written;
-}
-
-QuicConsumedData QuicSpdyStream::WritevBody(const struct iovec* iov, int count,
-                                            bool fin) {
-  quiche::QuicheMemSliceStorage storage(
-      iov, count,
-      session()->connection()->helper()->GetStreamSendBufferAllocator(),
-      GetQuicFlag(quic_send_buffer_max_data_slice_size));
-  return WriteBodySlices(storage.ToSpan(), fin);
-}
-
 bool QuicSpdyStream::WriteDataFrameHeader(QuicByteCount data_length,
                                           bool force_write) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   QUICHE_DCHECK_GT(data_length, 0u);
   quiche::QuicheBuffer header = HttpEncoder::SerializeDataFrameHeader(
       data_length,
@@ -443,28 +336,8 @@ bool QuicSpdyStream::WriteDataFrameHeader(QuicByteCount data_length,
   return true;
 }
 
-QuicConsumedData QuicSpdyStream::WriteBodySlices(
-    absl::Span<quiche::QuicheMemSlice> slices, bool fin) {
-  if (!VersionIsIetfQuic(transport_version()) || slices.empty()) {
-    return WriteMemSlices(slices, fin);
-  }
-
-  QuicConnection::ScopedPacketFlusher flusher(spdy_session_->connection());
-  const QuicByteCount data_size = MemSliceSpanTotalSize(slices);
-  if (!WriteDataFrameHeader(data_size, /*force_write=*/false)) {
-    return {0, false};
-  }
-
-  QUIC_DVLOG(1) << ENDPOINT << "Stream " << id()
-                << " is writing DATA frame payload of length " << data_size;
-  return WriteMemSlices(slices, fin);
-}
-
 size_t QuicSpdyStream::Readv(const struct iovec* iov, size_t iov_len) {
   QUICHE_DCHECK(FinishedReadingHeaders());
-  if (!VersionIsIetfQuic(transport_version())) {
-    return sequencer()->Readv(iov, iov_len);
-  }
   size_t bytes_read = 0;
   sequencer()->MarkConsumed(body_manager_.ReadBody(iov, iov_len, &bytes_read));
 
@@ -473,18 +346,11 @@ size_t QuicSpdyStream::Readv(const struct iovec* iov, size_t iov_len) {
 
 int QuicSpdyStream::GetReadableRegions(iovec* iov, size_t iov_len) const {
   QUICHE_DCHECK(FinishedReadingHeaders());
-  if (!VersionIsIetfQuic(transport_version())) {
-    return sequencer()->GetReadableRegions(iov, iov_len);
-  }
   return body_manager_.PeekBody(iov, iov_len);
 }
 
 void QuicSpdyStream::MarkConsumed(size_t num_bytes) {
   QUICHE_DCHECK(FinishedReadingHeaders());
-  if (!VersionIsIetfQuic(transport_version())) {
-    sequencer()->MarkConsumed(num_bytes);
-    return;
-  }
 
   sequencer()->MarkConsumed(body_manager_.OnBodyConsumed(num_bytes));
 }
@@ -497,37 +363,19 @@ bool QuicSpdyStream::IsDoneReading() const {
 }
 
 bool QuicSpdyStream::HasBytesToRead() const {
-  if (!VersionIsIetfQuic(transport_version())) {
-    return sequencer()->HasBytesToRead();
-  }
   return body_manager_.HasBytesToRead();
 }
 
 QuicByteCount QuicSpdyStream::ReadableBytes() const {
-  if (!VersionIsIetfQuic(transport_version())) {
-    return sequencer()->ReadableBytes();
-  }
   return body_manager_.ReadableBytes();
 }
 
 void QuicSpdyStream::MarkTrailersConsumed() { trailers_consumed_ = true; }
 
-uint64_t QuicSpdyStream::total_body_bytes_read() const {
-  if (VersionIsIetfQuic(transport_version())) {
-    return body_manager_.total_body_bytes_received();
-  }
-  return sequencer()->NumBytesConsumed();
-}
-
 void QuicSpdyStream::ConsumeHeaderList() {
   header_list_.Clear();
 
   if (!FinishedReadingHeaders()) {
-    return;
-  }
-
-  if (!VersionIsIetfQuic(transport_version())) {
-    sequencer()->SetUnblocked();
     return;
   }
 
@@ -543,35 +391,9 @@ void QuicSpdyStream::ConsumeHeaderList() {
   }
 }
 
-void QuicSpdyStream::OnStreamHeadersPriority(
-    const spdy::SpdyStreamPrecedence& precedence) {
-  QUICHE_DCHECK_EQ(Perspective::IS_SERVER,
-                   session()->connection()->perspective());
-  SetPriority(QuicStreamPriority(HttpStreamPriority{
-      precedence.spdy3_priority(), HttpStreamPriority::kDefaultIncremental}));
-}
-
 void QuicSpdyStream::OnStreamHeaderList(bool fin, size_t frame_len,
                                         const QuicHeaderList& header_list) {
-  if (!spdy_session()->user_agent_id().has_value()) {
-    std::string uaid;
-    for (const auto& kv : header_list) {
-      if (quiche::QuicheTextUtils::ToLower(kv.first) == kUserAgentHeaderName) {
-        uaid = kv.second;
-        break;
-      }
-    }
-    spdy_session()->SetUserAgentId(std::move(uaid));
-  }
-
-  // TODO(b/134706391): remove |fin| argument.
-  // When using Google QUIC, an empty header list indicates that the size limit
-  // has been exceeded.
-  // When using IETF QUIC, there is an explicit signal from
-  // QpackDecodedHeadersAccumulator.
-  if ((VersionIsIetfQuic(transport_version()) &&
-       header_list_size_limit_exceeded_) ||
-      (!VersionIsIetfQuic(transport_version()) && header_list.empty())) {
+  if (header_list_size_limit_exceeded_) {
     OnHeadersTooLarge();
     if (IsDoneReading()) {
       return;
@@ -631,10 +453,6 @@ void QuicSpdyStream::OnHeaderDecodingError(QuicErrorCode error_code,
 }
 
 void QuicSpdyStream::MaybeSendPriorityUpdateFrame() {
-  if (!VersionIsIetfQuic(transport_version()) ||
-      session()->perspective() != Perspective::IS_CLIENT) {
-    return;
-  }
   if (priority().type() != QuicPriorityType::kHttp) {
     return;
   }
@@ -654,9 +472,7 @@ void QuicSpdyStream::OnInitialHeadersComplete(
   // TODO(b/134706391): remove |fin| argument.
   headers_decompressed_ = true;
   header_list_ = header_list;
-  bool header_too_large = VersionIsIetfQuic(transport_version())
-                              ? header_list_size_limit_exceeded_
-                              : header_list.empty();
+  bool header_too_large = header_list_size_limit_exceeded_;
   if (!AreHeaderFieldValuesValid(header_list)) {
     OnInvalidHeaders();
     return;
@@ -668,11 +484,8 @@ void QuicSpdyStream::OnInitialHeadersComplete(
     QUICHE_DCHECK(!invalid_request_details().empty())
         << "ValidatedRequestHeaders() returns false without populating "
            "invalid_request_details_";
-    if (GetQuicReloadableFlag(quic_act_upon_invalid_header)) {
-      QUIC_RELOADABLE_FLAG_COUNT(quic_act_upon_invalid_header);
-      OnInvalidHeaders();
-      return;
-    }
+    OnInvalidHeaders();
+    return;
   }
   QUIC_CODE_COUNT_N(quic_validate_request_header, 2, 2);
 
@@ -680,22 +493,12 @@ void QuicSpdyStream::OnInitialHeadersComplete(
     MaybeProcessReceivedWebTransportHeaders();
   }
 
-  if (VersionIsIetfQuic(transport_version())) {
-    if (fin) {
-      OnStreamFrame(QuicStreamFrame(id(), /* fin = */ true,
-                                    highest_received_byte_offset(),
-                                    absl::string_view()));
-    }
-    return;
+  if (fin) {
+    OnStreamFrame(QuicStreamFrame(id(), /* fin = */ true,
+                                  highest_received_byte_offset(),
+                                  absl::string_view()));
   }
-
-  if (fin && !rst_sent()) {
-    OnStreamFrame(
-        QuicStreamFrame(id(), fin, /* offset = */ 0, absl::string_view()));
-  }
-  if (FinishedReadingHeaders()) {
-    sequencer()->SetUnblocked();
-  }
+  return;
 }
 
 bool QuicSpdyStream::CopyAndValidateTrailers(
@@ -709,24 +512,9 @@ void QuicSpdyStream::OnTrailingHeadersComplete(
     bool fin, size_t /*frame_len*/, const QuicHeaderList& header_list) {
   // TODO(b/134706391): remove |fin| argument.
   QUICHE_DCHECK(!trailers_decompressed_);
-  if (!VersionIsIetfQuic(transport_version()) && fin_received()) {
-    QUIC_DLOG(INFO) << ENDPOINT
-                    << "Received Trailers after FIN, on stream: " << id();
-    stream_delegate()->OnStreamError(QUIC_INVALID_HEADERS_STREAM_DATA,
-                                     "Trailers after fin");
-    return;
-  }
-
-  if (!VersionIsIetfQuic(transport_version()) && !fin) {
-    QUIC_DLOG(INFO) << ENDPOINT
-                    << "Trailers must have FIN set, on stream: " << id();
-    stream_delegate()->OnStreamError(QUIC_INVALID_HEADERS_STREAM_DATA,
-                                     "Fin missing from trailers");
-    return;
-  }
 
   size_t final_byte_offset = 0;
-  const bool expect_final_byte_offset = !VersionIsIetfQuic(transport_version());
+  const bool expect_final_byte_offset = false;
   if (!CopyAndValidateTrailers(header_list, expect_final_byte_offset,
                                &final_byte_offset, &received_trailers_)) {
     QUIC_DLOG(ERROR) << ENDPOINT << "Trailers for stream " << id()
@@ -737,27 +525,9 @@ void QuicSpdyStream::OnTrailingHeadersComplete(
   }
   trailers_decompressed_ = true;
   if (fin) {
-    const QuicStreamOffset offset = VersionIsIetfQuic(transport_version())
-                                        ? highest_received_byte_offset()
-                                        : final_byte_offset;
+    const QuicStreamOffset offset = highest_received_byte_offset();
     OnStreamFrame(QuicStreamFrame(id(), fin, offset, absl::string_view()));
   }
-}
-
-void QuicSpdyStream::RegisterMetadataVisitor(MetadataVisitor* visitor) {
-  metadata_visitor_ = visitor;
-}
-
-void QuicSpdyStream::UnregisterMetadataVisitor() {
-  metadata_visitor_ = nullptr;
-}
-
-void QuicSpdyStream::OnPriorityFrame(
-    const spdy::SpdyStreamPrecedence& precedence) {
-  QUICHE_DCHECK_EQ(Perspective::IS_SERVER,
-                   session()->connection()->perspective());
-  SetPriority(QuicStreamPriority(HttpStreamPriority{
-      precedence.spdy3_priority(), HttpStreamPriority::kDefaultIncremental}));
 }
 
 void QuicSpdyStream::OnStreamReset(const QuicRstStreamFrame& frame) {
@@ -772,29 +542,18 @@ void QuicSpdyStream::OnStreamReset(const QuicRstStreamFrame& frame) {
     return;
   }
 
-  if (VersionIsIetfQuic(transport_version()) && !fin_received() &&
-      spdy_session_->qpack_decoder()) {
+  if (!fin_received() && spdy_session_->qpack_decoder()) {
     spdy_session_->qpack_decoder()->OnStreamReset(id());
     qpack_decoded_headers_accumulator_.reset();
   }
 
-  if (VersionIsIetfQuic(transport_version()) ||
-      frame.error_code != QUIC_STREAM_NO_ERROR) {
-    QuicStream::OnStreamReset(frame);
-    return;
-  }
-
-  QUIC_DVLOG(1) << ENDPOINT
-                << "Received QUIC_STREAM_NO_ERROR, not discarding response";
-  set_rst_received(true);
-  MaybeIncreaseHighestReceivedOffset(frame.byte_offset);
-  set_stream_error(frame.error());
-  CloseWriteSide();
+  QuicStream::OnStreamReset(frame);
+  return;
 }
 
 void QuicSpdyStream::ResetWithError(QuicResetStreamError error) {
-  if (VersionIsIetfQuic(transport_version()) && !fin_received() &&
-      spdy_session_->qpack_decoder() && web_transport_data_ == nullptr) {
+  if (!fin_received() && spdy_session_->qpack_decoder() &&
+      web_transport_data_ == nullptr) {
     spdy_session_->qpack_decoder()->OnStreamReset(id());
     qpack_decoded_headers_accumulator_.reset();
   }
@@ -826,13 +585,6 @@ void QuicSpdyStream::OnWriteSideInDataRecvdState() {
 }
 
 void QuicSpdyStream::OnDataAvailable() {
-  if (!VersionIsIetfQuic(transport_version())) {
-    // Sequencer must be blocked until headers are consumed.
-    QUICHE_DCHECK(FinishedReadingHeaders());
-    HandleBodyAvailable();
-    return;
-  }
-
   if (web_transport_data_ != nullptr) {
     web_transport_data_->adapter.OnDataAvailable();
     return;
@@ -884,16 +636,11 @@ void QuicSpdyStream::OnDataAvailable() {
     }
   }
 
-  if (GetQuicReloadableFlag(quic_fin_before_completed_http_headers)) {
-    if (sequencer()->IsClosed() && !headers_decompressed_) {
-      QUIC_RELOADABLE_FLAG_COUNT_N(quic_fin_before_completed_http_headers, 1,
-                                   2);
-      OnUnrecoverableError(
-          QUIC_HTTP_INVALID_FRAME_SEQUENCE_ON_SPDY_STREAM,
-          "Received FIN before finishing receiving HTTP headers.");
-      return;
-    }
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_fin_before_completed_http_headers, 2, 2);
+  if (sequencer()->IsClosed() && !headers_decompressed_) {
+    OnUnrecoverableError(
+        QUIC_HTTP_INVALID_FRAME_SEQUENCE_ON_SPDY_STREAM,
+        "Received FIN before finishing receiving HTTP headers.");
+    return;
   }
   // Do not call HandleBodyAvailable() until headers are consumed.
   if (!FinishedReadingHeaders()) {
@@ -997,7 +744,6 @@ bool QuicSpdyStream::FinishedReadingTrailers() const {
 
 bool QuicSpdyStream::OnDataFrameStart(QuicByteCount header_length,
                                       QuicByteCount payload_length) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
 
   if (spdy_session_->debug_visitor()) {
     spdy_session_->debug_visitor()->OnDataFrameReceived(id(), payload_length);
@@ -1027,7 +773,6 @@ bool QuicSpdyStream::OnDataFrameStart(QuicByteCount header_length,
 }
 
 bool QuicSpdyStream::OnDataFramePayload(absl::string_view payload) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
 
   body_manager_.OnBody(payload);
 
@@ -1035,7 +780,6 @@ bool QuicSpdyStream::OnDataFramePayload(absl::string_view payload) {
 }
 
 bool QuicSpdyStream::OnDataFrameEnd() {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
 
   QUIC_DVLOG(1) << ENDPOINT
                 << "Reaches the end of a data frame. Total bytes received are "
@@ -1052,18 +796,6 @@ bool QuicSpdyStream::OnStreamFrameAcked(
       offset, data_length, fin_acked, ack_delay_time, receive_timestamp,
       newly_acked_length, is_retransmission);
 
-  if (!notify_ack_listener_earlier()) {
-    const QuicByteCount newly_acked_header_length =
-        GetNumFrameHeadersInInterval(offset, data_length);
-    QUICHE_DCHECK_LE(newly_acked_header_length, *newly_acked_length);
-    unacked_frame_headers_offsets_.Difference(offset, offset + data_length);
-    if (ack_listener_ != nullptr && new_data_acked) {
-      ack_listener_->OnPacketAcked(
-          *newly_acked_length - newly_acked_header_length, ack_delay_time);
-    }
-  } else {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_notify_ack_listener_earlier, 2, 3);
-  }
   return new_data_acked;
 }
 
@@ -1115,7 +847,6 @@ QuicByteCount QuicSpdyStream::GetNumFrameHeadersInInterval(
 
 bool QuicSpdyStream::OnHeadersFrameStart(QuicByteCount header_length,
                                          QuicByteCount payload_length) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
   QUICHE_DCHECK(!qpack_decoded_headers_accumulator_);
 
   if (spdy_session_->debug_visitor()) {
@@ -1150,7 +881,6 @@ bool QuicSpdyStream::OnHeadersFrameStart(QuicByteCount header_length,
 }
 
 bool QuicSpdyStream::OnHeadersFramePayload(absl::string_view payload) {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
 
   if (!qpack_decoded_headers_accumulator_) {
     QUIC_BUG(b215142466_OnHeadersFramePayload);
@@ -1171,7 +901,6 @@ bool QuicSpdyStream::OnHeadersFramePayload(absl::string_view payload) {
 }
 
 bool QuicSpdyStream::OnHeadersFrameEnd() {
-  QUICHE_DCHECK(VersionIsIetfQuic(transport_version()));
 
   if (!qpack_decoded_headers_accumulator_) {
     QUIC_BUG(b215142466_OnHeadersFrameEnd);
@@ -1349,13 +1078,6 @@ size_t QuicSpdyStream::WriteHeadersImpl(
     quiche::HttpHeaderBlock header_block, bool fin,
     quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
         ack_listener) {
-  if (!VersionIsIetfQuic(transport_version())) {
-    return spdy_session_->WriteHeadersOnHeadersStream(
-        id(), std::move(header_block), fin,
-        spdy::SpdyStreamPrecedence(priority().http().urgency),
-        std::move(ack_listener));
-  }
-
   // Encode header list.
   QuicByteCount encoder_stream_sent_byte_count;
   std::string encoded_headers =
@@ -1389,65 +1111,16 @@ size_t QuicSpdyStream::WriteHeadersImpl(
   return encoded_headers.size();
 }
 
-bool QuicSpdyStream::CanWriteNewBodyData(QuicByteCount write_size) const {
-  QUICHE_DCHECK_NE(0u, write_size);
-  if (!VersionIsIetfQuic(transport_version())) {
-    return CanWriteNewData();
-  }
-
-  return CanWriteNewDataAfterData(
-      HttpEncoder::GetDataFrameHeaderLength(write_size));
-}
-
 void QuicSpdyStream::MaybeProcessReceivedWebTransportHeaders() {
   if (!spdy_session_->SupportsWebTransport()) {
     return;
   }
-  if (session()->perspective() != Perspective::IS_SERVER) {
-    return;
-  }
-  QUICHE_DCHECK(IsValidWebTransportSessionId(id(), version()));
-
-  std::string method;
-  std::string protocol;
-  for (const auto& [header_name, header_value] : header_list_) {
-    if (header_name == ":method") {
-      if (!method.empty() || header_value.empty()) {
-        return;
-      }
-      method = header_value;
-    }
-    if (header_name == ":protocol") {
-      if (!protocol.empty() || header_value.empty()) {
-        return;
-      }
-      protocol = header_value;
-    }
-    if (header_name == "datagram-flow-id") {
-      QUIC_DLOG(ERROR) << ENDPOINT
-                       << "Rejecting WebTransport due to unexpected "
-                          "Datagram-Flow-Id header";
-      return;
-    }
-  }
-
-  if (method != "CONNECT" || protocol != "webtransport") {
-    return;
-  }
-
-  web_transport_ =
-      std::make_unique<WebTransportHttp3>(spdy_session_, this, id());
+  return;
 }
 
 void QuicSpdyStream::MaybeProcessSentWebTransportHeaders(
     quiche::HttpHeaderBlock& headers) {
   if (!spdy_session_->SupportsWebTransport()) {
-    return;
-  }
-  if (session()->perspective() != Perspective::IS_CLIENT) {
-    if (web_transport_ != nullptr) {
-      web_transport_->MaybeSetSubprotocolFromResponseHeaders(headers);
-    }
     return;
   }
   QUICHE_DCHECK(IsValidWebTransportSessionId(id(), version()));
@@ -1709,94 +1382,6 @@ void QuicSpdyStream::UnregisterHttp3DatagramVisitor() {
   datagram_visitor_ = nullptr;
 }
 
-void QuicSpdyStream::ReplaceHttp3DatagramVisitor(
-    Http3DatagramVisitor* visitor) {
-  QUIC_BUG_IF(h3 datagram unknown move, datagram_visitor_ == nullptr)
-      << "Attempted to move missing datagram visitor on HTTP/3 stream ID "
-      << id();
-  datagram_visitor_ = visitor;
-}
-
-void QuicSpdyStream::RegisterConnectIpVisitor(ConnectIpVisitor* visitor) {
-  if (visitor == nullptr) {
-    QUIC_BUG(null connect - ip visitor)
-        << ENDPOINT << "Null connect-ip visitor for stream ID " << id();
-    return;
-  }
-  QUIC_DLOG(INFO) << ENDPOINT
-                  << "Registering CONNECT-IP visitor with stream ID " << id();
-
-  if (connect_ip_visitor_ != nullptr) {
-    QUIC_BUG(connect - ip double registration)
-        << ENDPOINT << "Attempted to doubly register CONNECT-IP with stream ID "
-        << id();
-    return;
-  }
-  connect_ip_visitor_ = visitor;
-}
-
-void QuicSpdyStream::UnregisterConnectIpVisitor() {
-  if (connect_ip_visitor_ == nullptr) {
-    QUIC_BUG(connect - ip visitor empty during unregistration)
-        << ENDPOINT << "Cannot unregister CONNECT-IP visitor for stream ID "
-        << id();
-    return;
-  }
-  QUIC_DLOG(INFO) << ENDPOINT
-                  << "Unregistering CONNECT-IP visitor for stream ID " << id();
-  connect_ip_visitor_ = nullptr;
-}
-
-void QuicSpdyStream::ReplaceConnectIpVisitor(ConnectIpVisitor* visitor) {
-  QUIC_BUG_IF(connect - ip unknown move, connect_ip_visitor_ == nullptr)
-      << "Attempted to move missing CONNECT-IP visitor on HTTP/3 stream ID "
-      << id();
-  connect_ip_visitor_ = visitor;
-}
-
-void QuicSpdyStream::RegisterConnectUdpBindVisitor(
-    ConnectUdpBindVisitor* visitor) {
-  if (visitor == nullptr) {
-    QUIC_BUG(null connect - udp visitor)
-        << ENDPOINT << "Null connect-udp-bind visitor for stream ID " << id();
-    return;
-  }
-  QUIC_DLOG(INFO) << ENDPOINT
-                  << "Registering CONNECT-UDP-BIND visitor with stream ID "
-                  << id();
-
-  if (connect_udp_bind_visitor_ != nullptr) {
-    QUIC_BUG(connect - udp double registration)
-        << ENDPOINT
-        << "Attempted to doubly register CONNECT-UDP-BIND with stream ID "
-        << id();
-    return;
-  }
-  connect_udp_bind_visitor_ = visitor;
-}
-
-void QuicSpdyStream::UnregisterConnectUdpBindVisitor() {
-  if (connect_udp_bind_visitor_ == nullptr) {
-    QUIC_BUG(connect - udp visitor empty during unregistration)
-        << ENDPOINT
-        << "Cannot unregister CONNECT-UDP-BIND visitor for stream ID " << id();
-    return;
-  }
-  QUIC_DLOG(INFO) << ENDPOINT
-                  << "Unregistering CONNECT-UDP-BIND visitor for stream ID "
-                  << id();
-  connect_udp_bind_visitor_ = nullptr;
-}
-
-void QuicSpdyStream::ReplaceConnectUdpBindVisitor(
-    ConnectUdpBindVisitor* visitor) {
-  QUIC_BUG_IF(connect - udp unknown move, connect_udp_bind_visitor_ == nullptr)
-      << "Attempted to move missing CONNECT-UDP-BIND visitor on HTTP/3 stream "
-         "ID "
-      << id();
-  connect_udp_bind_visitor_ = visitor;
-}
-
 void QuicSpdyStream::SetMaxDatagramTimeInQueue(
     QuicTime::Delta max_time_in_queue) {
   spdy_session_->SetMaxDatagramTimeInQueueForStreamId(id(), max_time_in_queue);
@@ -1932,9 +1517,6 @@ void QuicSpdyStream::set_invalid_request_details(
 
 bool QuicSpdyStream::AreHeaderFieldValuesValid(
     const QuicHeaderList& header_list) const {
-  if (!VersionIsIetfQuic(transport_version())) {
-    return true;
-  }
   // According to https://www.rfc-editor.org/rfc/rfc9114.html#section-10.3
   // "[...] HTTP/3 can transport field values that are not valid. While most
   // values that can be encoded will not alter field parsing, carriage return
@@ -1956,12 +1538,7 @@ bool QuicSpdyStream::AreHeaderFieldValuesValid(
 
 void QuicSpdyStream::StopReading() {
   QuicStream::StopReading();
-  if (GetQuicReloadableFlag(quic_clear_body_manager_along_with_sequencer)) {
-    QUICHE_RELOADABLE_FLAG_COUNT(quic_clear_body_manager_along_with_sequencer);
-    body_manager_.Clear();
-  }
-  if (VersionIsIetfQuic(transport_version()) && !fin_received() &&
-      spdy_session_->qpack_decoder()) {
+  if (!fin_received() && spdy_session_->qpack_decoder()) {
     // Clean up Qpack decoding states.
     spdy_session_->qpack_decoder()->OnStreamReset(id());
     qpack_decoded_headers_accumulator_.reset();

@@ -33,12 +33,6 @@ namespace audio {
 
 namespace {
 
-// Requests data before reading in OutputController::OnMoreData, which may
-// reduce audio output latency but may increase the probability of audio
-// glitches.
-BASE_FEATURE(kAudioOutputControllerRequestBeforeRead,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Time in seconds between two successive measurements of audio power levels.
 constexpr base::TimeDelta kPowerMonitorLogInterval = base::Seconds(15);
 
@@ -177,8 +171,6 @@ OutputController::OutputController(
       power_monitor_(params.sample_rate(),
                      base::Milliseconds(std::to_underlying(
                          kPowerMeasurementTimeConstantMillis))),
-      request_before_read_(base::FeatureList::IsEnabled(
-          kAudioOutputControllerRequestBeforeRead)),
       will_monitor_audio_levels_(ShouldMonitorAudioLevels()) {
   DCHECK(audio_manager);
   DCHECK(handler_);
@@ -337,10 +329,8 @@ void OutputController::StartStream() {
   DCHECK(task_runner_->BelongsToCurrentThread());
   DCHECK(state_ == kCreated || state_ == kPaused);
 
-  if (!request_before_read_) {
-    // Ask for first packet.
-    sync_reader_->RequestMoreData(base::TimeDelta(), base::TimeTicks(), {});
-  }
+  // Ask for first packet.
+  sync_reader_->RequestMoreData(base::TimeDelta(), base::TimeTicks(), {});
 
   state_ = kPlaying;
   SendLogMessage(
@@ -459,10 +449,6 @@ int OutputController::OnMoreData(base::TimeDelta delay,
 
   stats_tracker_->OnMoreDataCalled(glitch_info);
 
-  if (request_before_read_) {
-    sync_reader_->RequestMoreData(delay, delay_timestamp, glitch_info);
-  }
-
   const bool received_data = sync_reader_->Read(dest);
 
   const base::TimeTicks reference_time = delay_timestamp + delay;
@@ -481,12 +467,10 @@ int OutputController::OnMoreData(base::TimeDelta delay,
 
   const int frames =
       dest->is_bitstream_format() ? dest->GetBitstreamFrames() : dest->frames();
-  if (!request_before_read_) {
-    delay += media::AudioTimestampHelper::FramesToTime(frames,
-                                                       params_.sample_rate());
+  delay +=
+      media::AudioTimestampHelper::FramesToTime(frames, params_.sample_rate());
 
-    sync_reader_->RequestMoreData(delay, delay_timestamp, glitch_info);
-  }
+  sync_reader_->RequestMoreData(delay, delay_timestamp, glitch_info);
 
 #if !BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
   constexpr bool is_bitstream = false;

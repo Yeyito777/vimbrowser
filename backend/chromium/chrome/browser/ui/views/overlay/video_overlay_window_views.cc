@@ -320,10 +320,7 @@ std::unique_ptr<VideoOverlayWindowViews> VideoOverlayWindowViews::Create(
 // Fade in animation is disabled for Document and Video Picture-in-Picture on
 // Windows. On Windows, resizable windows can not be translucent. See
 // crbug.com/425711450.
-  if (base::FeatureList::IsEnabled(
-          media::kPictureInPictureShowWindowAnimation)) {
-    params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
-  }
+  params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
 
 #if BUILDFLAG(IS_MAC)
   // On Mac, we override the default native widget with our own subclass, which
@@ -683,9 +680,7 @@ void VideoOverlayWindowViews::UpdateControlsVisibility(bool is_visible,
 
   // If the controls are becoming visible, and the title and scrim can be
   // hidden, stop the initial hide timer.
-  if ((wanted_visibility && can_hide_title_and_scrim) ||
-      base::FeatureList::IsEnabled(
-          media::kVideoPipForceTrustedForMediaPlaybackForTesting)) {
+  if (wanted_visibility && can_hide_title_and_scrim) {
     initial_title_hide_timer_.Stop();
   }
 
@@ -1315,15 +1310,10 @@ void VideoOverlayWindowViews::OnUpdateControlsBounds() {
       {bounds.width(), bounds.height() - (2 * top_controls_bounds.height())});
 
   // TODO(crbug.com/433972713): Set to default behavior once fix is confirmed.
-  if (base::FeatureList::IsEnabled(
-          media::kVideoPipDisplaySmoothnessOptimization)) {
-    title_view_->SetBoundsRect(
-        {top_controls_bounds.x(), top_controls_bounds.y(),
-         top_controls_bounds.width() - kOriginRightMargin,
-         kFaviconTopMargin + kFaviconSize.height()});
-  } else {
-    title_view_->SetSize(bounds.size());
-  }
+  title_view_->SetBoundsRect(
+      {top_controls_bounds.x(), top_controls_bounds.y(),
+       top_controls_bounds.width() - kOriginRightMargin,
+       kFaviconTopMargin + kFaviconSize.height()});
 
   playback_controls_container_view_->SetSize(bounds.size());
   vc_controls_container_view_->SetSize(bounds.size());
@@ -1480,17 +1470,12 @@ void VideoOverlayWindowViews::ShowInactive() {
 // Fade in animation is disabled for Document and Video Picture-in-Picture on
 // Windows. On Windows, resizable windows can not be translucent. See
 // crbug.com/425711450.
-  if (base::FeatureList::IsEnabled(
-          media::kPictureInPictureShowWindowAnimation)) {
-    if (!fade_animator_) {
-      fade_animator_ = std::make_unique<PictureInPictureWidgetFadeAnimator>();
-    }
-    fade_animator_->AnimateShowWindow(
-        this,
-        PictureInPictureWidgetFadeAnimator::WidgetShowType::kShowInactive);
-  } else {
-    views::Widget::ShowInactive();
+  if (!fade_animator_) {
+    fade_animator_ = std::make_unique<PictureInPictureWidgetFadeAnimator>();
   }
+  fade_animator_->AnimateShowWindow(
+      this,
+      PictureInPictureWidgetFadeAnimator::WidgetShowType::kShowInactive);
 
   views::Widget::SetVisibleOnAllWorkspaces(true);
 
@@ -1538,9 +1523,7 @@ gfx::Rect VideoOverlayWindowViews::GetBounds() {
     return gfx::Rect();
   }
 
-  return base::FeatureList::IsEnabled(media::kUseWindowBoundsForPip)
-             ? GetWindowBoundsInScreen()
-             : GetRestoredBounds();
+  return GetWindowBoundsInScreen();
 }
 
 void VideoOverlayWindowViews::UpdateNaturalSize(const gfx::Size& natural_size) {
@@ -1817,10 +1800,6 @@ bool VideoOverlayWindowViews::HasHighMediaEngagement(
 }
 
 bool VideoOverlayWindowViews::IsTrustedForMediaPlayback() const {
-  if (base::FeatureList::IsEnabled(
-          media::kVideoPipForceTrustedForMediaPlaybackForTesting)) {
-    return true;
-  }
 
   content::MediaSession* media_session =
       content::MediaSession::GetIfExists(GetController()->GetWebContents());

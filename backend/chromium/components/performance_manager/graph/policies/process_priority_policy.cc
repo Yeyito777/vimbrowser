@@ -4,7 +4,6 @@
 
 #include "components/performance_manager/graph/policies/process_priority_policy.h"
 
-#include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/render_process_host_proxy.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_process_host.h"

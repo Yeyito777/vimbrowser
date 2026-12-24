@@ -7,9 +7,9 @@ Give an earlier build with --control to also compare the position of every
 character with it at every width.
 
 Each text wraps at several widths. Lines must fit, and must not leave out a word
-that fits when the same words are measured on one line. The narrowest width must
-be that of the longest word. A paragraph that was resized or edited must end up
-exactly like a new one.
+that fits when the same words are measured on one line. Justified lines must fill
+the width with equal spaces. The narrowest width must be that of the longest word.
+A paragraph that was resized or edited must end up exactly like a new one.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -145,6 +145,14 @@ function checkLines(name, width, text, positions) {
         line.right - line.left > width + .5)
       errors.push(`${width}px: line ${i} is ${line.right - line.left}px wide: ${content}`);
     const next = found[i + 1];
+    if (CASES[name].style === 'justify' && next && content.includes(' ')) {
+      const spaces = positions.slice(line.start, line.end)
+                              .filter((_, k) => content[k] === ' ')
+                              .map(([left, right]) => right - left);
+      if (line.right - line.left < width - .5 || Math.max(...spaces) - Math.min(...spaces) > .5)
+        errors.push(`${width}px: justified line ${i} is ${line.right - line.left}px wide ` +
+                    `with spaces of ${spaces}px`);
+    }
     // Pieces from inside a word may have other shapes.
     if (next && (!line.start || text[line.start - 1] === ' ')) {
       const end = text.indexOf(' ', next.start);

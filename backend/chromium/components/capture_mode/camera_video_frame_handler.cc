@@ -62,10 +62,9 @@ bool IsGpuRasterizationSupported(ui::ContextFactory* context_factory) {
   }
 
   const auto& gpu_feature_info = provider->GetGpuFeatureInfo();
-  return features::IsUiGpuRasterizationEnabled() &&
-         gpu_feature_info
-                 .status_values[gpu::GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] ==
-             gpu::kGpuFeatureStatusEnabled;
+  return gpu_feature_info
+             .status_values[gpu::GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] ==
+         gpu::kGpuFeatureStatusEnabled;
 }
 #endif
 

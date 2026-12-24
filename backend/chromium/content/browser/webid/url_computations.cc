@@ -47,7 +47,7 @@ std::string ComputeUrlEncodedTokenPostData(
         "client_id=" + base::EscapeUrlEncodedData(client_id, /*use_plus=*/true);
   }
 
-  if (!webid::IsNonceInParamsEnabled() && !nonce.empty()) {
+  if (!nonce.empty()) {
     render_frame_host.AddMessageToConsole(
         blink::mojom::ConsoleMessageLevel::kWarning,
         "The 'nonce' parameter should be passed within the 'params' "
@@ -117,9 +117,6 @@ std::string ComputeUrlEncodedTokenPostData(
   if (!params_json.empty()) {
     query +=
         "&params=" + base::EscapeUrlEncodedData(params_json, /*use_plus=*/true);
-  }
-  if (IsIdPRegistrationEnabled() && type) {
-    query += "&type=" + base::EscapeUrlEncodedData(*type, /*use_plus=*/true);
   }
   return query;
 }

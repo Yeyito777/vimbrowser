@@ -1114,8 +1114,7 @@ StyleRuleImport* CSSParserImpl::ConsumeImportRule(
   //     <media-query-list>?
   StringView supports_string = g_null_atom;
   CSSSupportsParser::Result supported = CSSSupportsParser::Result::kSupported;
-  if (RuntimeEnabledFeatures::CSSSupportsForImportRulesEnabled() &&
-      stream.Peek().GetType() == kFunctionToken &&
+  if (stream.Peek().GetType() == kFunctionToken &&
       stream.Peek().FunctionId() == CSSValueID::kSupports) {
     {
       CSSParserTokenStream::BlockGuard guard(stream);
@@ -2145,10 +2144,9 @@ StyleRuleBase* CSSParserImpl::ConsumeScopeRule(
   CSSParserTokenStream::BlockGuard guard(stream);
 
   HeapVector<Member<StyleRuleBase>, 4> rules;
-  ConsumeBlockContents(
-      stream, StyleRule::kScope, CSSNestingType::kScope,
-      /*parent_rule_for_nesting=*/style_scope->RuleForNesting(),
-      /*nested_declarations_start_index=*/0, &rules);
+  ConsumeBlockContents(stream, StyleRule::kScope, CSSNestingType::kScope,
+                       /*parent_rule_for_nesting=*/nullptr,
+                       /*nested_declarations_start_index=*/0, &rules);
 
   if (observer_) {
     observer_->EndRuleBody(stream.Offset());

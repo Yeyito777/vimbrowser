@@ -244,11 +244,8 @@ class ReportingUploaderImpl : public ReportingUploader, URLRequest::Delegate {
     upload->request->SetExtraRequestHeaderByName(
         HttpRequestHeaders::kContentType, kUploadContentType, true);
 
-    if (base::FeatureList::IsEnabled(
-            net::features::kReportingApiCorsOriginHeader)) {
-      upload->request->SetExtraRequestHeaderByName(
-          HttpRequestHeaders::kOrigin, upload->report_origin.Serialize(), true);
-    }
+    upload->request->SetExtraRequestHeaderByName(
+        HttpRequestHeaders::kOrigin, upload->report_origin.Serialize(), true);
 
     upload->request->set_upload(ElementsUploadDataStream::CreateWithReader(
         std::move(upload->payload_reader)));

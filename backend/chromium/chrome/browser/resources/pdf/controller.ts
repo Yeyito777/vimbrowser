@@ -21,12 +21,6 @@ export interface MessageData {
   messageId?: string;
 }
 
-export interface SaveAttachmentMessageData {
-  type: string;
-  dataToSave: ArrayBuffer;
-  messageId: string;
-}
-
 interface SaveDataMessageData {
   dataToSave: ArrayBuffer;
   token: string;
@@ -103,12 +97,6 @@ export interface ContentController {
     bypassSaveFileForTesting?: boolean,
     editModeForTesting?: boolean,
   }|null>;
-
-  /**
-   * Requests that the attachment at a certain index be saved.
-   * @param index The index of the attachment to be saved.
-   */
-  saveAttachment(index: number): Promise<SaveAttachmentMessageData>;
 }
 
 /** Event types dispatched by the plugin controller. */
@@ -438,13 +426,6 @@ export class PluginController implements ContentController {
   releaseSaveInBlockBuffers() {
     this.postMessage_({
       type: 'releaseSaveInBlockBuffers',
-    });
-  }
-
-  saveAttachment(index: number): Promise<SaveAttachmentMessageData> {
-    return this.postMessageWithReply_({
-      type: 'saveAttachment',
-      attachmentIndex: index,
     });
   }
 

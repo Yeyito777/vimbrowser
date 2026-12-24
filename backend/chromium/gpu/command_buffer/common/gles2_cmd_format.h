@@ -39,7 +39,6 @@ enum class SharedIdNamespaces {
   kRenderbuffers,
   kTextures,
   kSamplers,
-  kSyncs,
   kNumSharedIdNamespaces
 };
 
@@ -48,7 +47,6 @@ enum class IdNamespaces {
   kQueries,
   kVertexArrays,
   kTransformFeedbacks,
-  kGpuFences,
   kNumIdNamespaces
 };
 
@@ -65,8 +63,6 @@ static_assert(static_cast<int>(SharedIdNamespaces::kTextures) == 3,
               "kTextures should equal 3");
 static_assert(static_cast<int>(SharedIdNamespaces::kSamplers) == 4,
               "kSamplers should equal 4");
-static_assert(static_cast<int>(SharedIdNamespaces::kSyncs) == 5,
-              "kProgramsAndShaders should equal 5");
 static_assert(static_cast<int>(IdNamespaces::kFramebuffers) == 0,
               "kFramebuffers should equal 0");
 static_assert(static_cast<int>(IdNamespaces::kQueries) == 1,
@@ -75,8 +71,6 @@ static_assert(static_cast<int>(IdNamespaces::kVertexArrays) == 2,
               "kVertexArrays should equal 2");
 static_assert(static_cast<int>(IdNamespaces::kTransformFeedbacks) == 3,
               "kTransformFeedbacks should equal 3");
-static_assert(static_cast<int>(IdNamespaces::kGpuFences) == 4,
-              "kGpuFences should equal 4");
 static_assert(kNumRangeIdNamespaces == 1,
               "kNumRangeIdNamespaces should equal 1");
 

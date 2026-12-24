@@ -38,7 +38,6 @@
 #include "chrome/browser/net/profile_network_context_service.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/notifications/platform_notification_service_impl.h"
-#include "chrome/browser/permissions/quiet_notification_permission_ui_state.h"
 #include "chrome/browser/platform_experience/prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
@@ -48,7 +47,6 @@
 #include "chrome/browser/profiles/chrome_version_service.h"
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/ui/browser_ui_prefs.h"
@@ -68,7 +66,6 @@
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
-#include "components/media_device_salt/media_device_id_salt.h"
 #include "components/metrics/cloned_install_detector.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
@@ -77,8 +74,6 @@
 #include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
-#include "components/permissions/permission_hats_trigger_helper.h"
-#include "components/permissions/pref_names.h"
 #include "components/policy/core/browser/url_list/url_blocklist_manager.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/policy/core/common/policy_pref_names.h"
@@ -111,7 +106,6 @@
 #include "content/public/common/buildflags.h"
 #include "net/http/http_server_properties_manager.h"
 #include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 
 #include "cef/libcef/browser/prefs/browser_prefs.h"
 
@@ -300,7 +294,9 @@ constexpr char kObsoleteAutofillableCredentialsProfileStoreLoginDatabase[] =
 constexpr char kObsoleteAutofillableCredentialsAccountStoreLoginDatabase[] =
     "password_manager.autofillable_credentials_account_store_login_database";
 
-
+// Deprecated 12/2026. History of answered permission prompts.
+constexpr char kPermissionActions[] =
+    "profile.content_settings.permission_actions";
 
 // Deprecated 09/2025.
 constexpr char kGaiaCookieLastListAccountsData[] =
@@ -498,6 +494,10 @@ constexpr char kOldSearchPrefetchCache[] = "prefetch.search_prefetch.cache";
 void RegisterProfilePrefsForMigration(
     user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterDictionaryPref(kOldSearchPrefetchCache);
+
+  // Deprecated 12/2026.
+  registry->RegisterDictionaryPref(kPermissionActions,
+                                   PrefRegistry::LOSSY_PREF);
 
   // Deprecated 01/2025.
   registry->RegisterBooleanPref(kCompactModeEnabled, false);
@@ -776,7 +776,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
       static_cast<int>(contextual_search::SearchContentSharingSettingsValue::kEnabled));
   enterprise_reporting::RegisterProfilePrefs(registry);
   DownloadPrefs::RegisterProfilePrefs(registry);
-  permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
   HostContentSettingsMap::RegisterProfilePrefs(registry);
   IncognitoModePrefs::RegisterProfilePrefs(registry);
   language::LanguagePrefs::RegisterProfilePrefs(registry);
@@ -784,12 +783,10 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   lookalikes::RegisterProfilePrefs(registry);
   media_prefs::RegisterUserPrefs(registry);
   MediaCaptureDevicesDispatcher::RegisterProfilePrefs(registry);
-  media_device_salt::MediaDeviceIDSalt::RegisterProfilePrefs(registry);
   MediaEngagementService::RegisterProfilePrefs(registry);
   MediaStorageIdSalt::RegisterProfilePrefs(registry);
   PageColorsController::RegisterProfilePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterProfilePrefs(registry);
-  permissions::RegisterProfilePrefs(registry);
   PermissionBubbleMediaAccessHandler::RegisterProfilePrefs(registry);
   PlatformNotificationServiceImpl::RegisterProfilePrefs(registry);
   policy::URLBlocklistManager::RegisterProfilePrefs(registry);
@@ -797,7 +794,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   prefetch::RegisterPredictionOptionsProfilePrefs(registry);
   PrefetchOriginDecider::RegisterPrefs(registry);
   PrefsTabHelper::RegisterProfilePrefs(registry, locale);
-  QuietNotificationPermissionUiState::RegisterProfilePrefs(registry);
   registry->RegisterBooleanPref(
       prefs::kPrivacySandboxRelatedWebsiteSetsEnabled, true,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
@@ -831,9 +827,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                              base::ListValue());
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-#if BUILDFLAG(ENABLE_RLZ)
-  ChromeRLZTrackerDelegate::RegisterProfilePrefs(registry);
-#endif
 
   UnifiedAutoplayConfig::RegisterProfilePrefs(registry);
 
@@ -1114,7 +1107,8 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
   profile_prefs->ClearPref(
       kObsoleteAutofillableCredentialsAccountStoreLoginDatabase);
 
-
+  // Added 12/2026.
+  profile_prefs->ClearPref(kPermissionActions);
 
   // Added 09/2025.
   PageColorsController::MigrateObsoleteProfilePrefs(profile_prefs);

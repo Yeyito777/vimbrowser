@@ -92,12 +92,6 @@ namespace raster {
 
 namespace {
 
-// TODO(crbug.com/40058879): Disable this work-around, once call-sites are
-// handling failures correctly.
-BASE_FEATURE(kDisableErrorHandlingForReadback,
-             "kDisableErrorHandlingForReadback",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const uint32_t kMaxTransferCacheEntrySizeForTransferBuffer = 1024;
 const size_t kMaxImmediateDeletedPaintCachePaths = 1024;
 constexpr size_t kMaxImmediateDeletedPaintCacheEffects = 10u;
@@ -1638,10 +1632,12 @@ bool RasterImplementation::ReadbackImagePixels(
     int plane_index,
     void* dst_pixels) {
   TRACE_EVENT0("gpu", "RasterImplementation::ReadbackImagePixels");
-  return ReadbackImagePixelsINTERNAL(
-             source_mailbox, dst_info, dst_row_bytes, src_x, src_y, plane_index,
-             base::OnceCallback<void(bool)>(), dst_pixels) ||
-         base::FeatureList::IsEnabled(kDisableErrorHandlingForReadback);
+  ReadbackImagePixelsINTERNAL(source_mailbox, dst_info, dst_row_bytes, src_x,
+                              src_y, plane_index,
+                              base::OnceCallback<void(bool)>(), dst_pixels);
+  // TODO(crbug.com/40058879): Return the result once call-sites are handling
+  // failures correctly.
+  return true;
 }
 
 void RasterImplementation::ReadbackYUVPixelsAsync(

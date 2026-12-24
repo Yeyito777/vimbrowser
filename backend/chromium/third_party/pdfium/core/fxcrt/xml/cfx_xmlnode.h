@@ -30,7 +30,6 @@ class CFX_XMLNode : public TreeNode<CFX_XMLNode> {
   virtual void Save(const RetainPtr<IFX_RetainableWriteStream>& pXMLStream) = 0;
 
   CFX_XMLNode* GetRoot();
-  void InsertChildNode(CFX_XMLNode* pNode, int32_t index);
 };
 
 #endif  // CORE_FXCRT_XML_CFX_XMLNODE_H_

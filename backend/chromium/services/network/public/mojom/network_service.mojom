@@ -40,9 +40,6 @@ import "url/mojom/origin.mojom";
 import "url/mojom/url.mojom";
 import "services/network/public/mojom/url_request.mojom";
 
-[EnableIf=is_android]
-import "mojo/public/mojom/base/application_state.mojom";
-
 // Values for configuring HTTP authentication that can only be set once.
 struct HttpAuthStaticParams {
   // File name the GSSAPI library to load. Only supported on platforms where an
@@ -213,16 +210,10 @@ interface NetworkService {
   // e.g. HTTPS (DNS type 65) will be allowed besides the traditional A and AAAA
   // queries when a request is being made via insecure DNS. Has no effect on
   // Secure DNS which always allows additional types.
-  //
-  // `fallback_doh_nameservers` may be used in AUTOMATIC mode if falling back to
-  // DoH is preferred to falling back to insecure DNS. If these nameservers are
-  // successfully upgraded to DoH, they are used in the order defined by
-  // `net::ResolveContext::GetDohIterator`.
   ConfigureStubHostResolver(bool insecure_dns_client_enabled,
                             SecureDnsMode secure_dns_mode,
                             DnsOverHttpsConfig dns_over_https_config,
-                            bool additional_dns_types_enabled,
-                            array<IPEndPoint> fallback_doh_nameservers);
+                            bool additional_dns_types_enabled);
 
   // Disables QUIC for the NetworkService. Affects all existing NetworkContexts,
   // and all new ones that are created. Once called, QUIC cannot be re-enabled.
@@ -279,14 +270,6 @@ interface NetworkService {
   // Send the encryption key to the network service to use for AES encryption.
   SetEncryptionKey(mojo_base.mojom.ByteString encryption_key);
 
-  // Called when there is a change in the current count of peer to peer
-  // connections that may require low latency.
-  OnPeerToPeerConnectionsCountChange(uint32 count);
-
-  // Called on state changes of the Android application.
-  [EnableIf=is_android]
-  OnApplicationStateChange(mojo_base.mojom.ApplicationState state);
-
   // Disables or enables CT Enforcement.
   [EnableIf=is_ct_supported]
   SetCtEnforcementEnabled(bool enabled) => ();
@@ -295,12 +278,6 @@ interface NetworkService {
   // timestamp that the pins list was considered fresh/current, in order to
   // ensure that key pinning is not enforced if the list is too out of date.
   UpdateKeyPinsList(PinList pin_list, mojo_base.mojom.Time update_time);
-
-  // Calls base::debug::DumpWithoutCrashing for the network process.
-  // TODO(http://crbug.com/934317): Remove this once done debugging renderer
-  // hangs.
-  [EnableIf=is_android]
-  DumpWithoutCrashing(mojo_base.mojom.Time dump_request_time);
 
   // Sets the global First-Party Sets data.
   //

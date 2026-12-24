@@ -24,10 +24,8 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "pdf/accessibility_structs.h"
 #include "pdf/buildflags.h"
-#include "pdf/document_attachment_info.h"
 #include "pdf/document_layout.h"
 #include "pdf/document_metadata.h"
 #include "pdf/loader/document_loader.h"
@@ -69,7 +67,6 @@ class Thumbnail;
 enum class AccessibilityScrollAlignment;
 struct AccessibilityActionData;
 struct AccessibilityFocusInfo;
-struct DocumentAttachmentInfo;
 struct DocumentMetadata;
 struct PageCharacterIndex;
 
@@ -77,23 +74,13 @@ namespace draw_utils {
 class ShadowMatrix;
 }  // namespace draw_utils
 
-enum class FontMappingMode {
-  // Do not perform font mapping.
-  kNoMapping,
-  // Perform font mapping in renderer processes using Blink/content APIs.
-  kBlink,
-};
-
 enum class DocumentPermission {
   kCopy,
   kCopyAccessible,
 };
 
 // Do one time initialization of the SDK.
-// If `enable_v8` is false, then PDFiumEngine will not be able to run
-// JavaScript.
-void InitializeSDK(bool enable_v8,
-                   FontMappingMode font_mapping_mode);
+void InitializeSDK();
 // Tells the SDK that we're shutting down.
 void ShutdownSDK();
 
@@ -157,9 +144,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   ~PDFiumEngine() override;
 
   PdfCaret* caret() { return caret_.get(); }
-
-  // Returns the FontMappingMode set during PDFium SDK initialization.
-  static FontMappingMode GetFontMappingMode();
 
   // Starts loading the document from `loader`. Follow-up requests (such as for
   // partial loading) will use `original_url`.
@@ -230,19 +214,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   virtual void SelectAll();
 
-  // Gets the list of DocumentAttachmentInfo from the document.
-  virtual const std::vector<DocumentAttachmentInfo>&
-  GetDocumentAttachmentInfoList() const;
-
-  // Gets the content of an attachment by the attachment's `index`. `index`
-  // must be in the range of [0, attachment_count-1), where `attachment_count`
-  // is the number of attachments embedded in the document.
-  // The caller of this method is responsible for checking whether the
-  // attachment is readable, attachment size is not 0 byte, and the return
-  // value's size matches the corresponding DocumentAttachmentInfo's
-  // `size_bytes`.
-  std::vector<uint8_t> GetAttachmentData(size_t index);
-
   // Gets metadata about the document.
   virtual const DocumentMetadata& GetDocumentMetadata() const;
 
@@ -285,9 +256,6 @@ class PDFiumEngine : public DocumentLoader::Client,
                                   uint32_t link_index,
                                   WindowOpenDisposition disposition);
 
-  // Set color / grayscale rendering modes.
-  virtual void SetGrayscale(bool grayscale);
-
   // Gets the size of the page in points for the page at `page_index`. Any
   // fractional portion of the size is retained in the result.  Returns
   // `std::nullopt` if the indicated page index is not available.
@@ -315,19 +283,12 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   bool has_focus() const { return has_focus_; }
 
-  // Returns the focus info of current focus item.
-  AccessibilityFocusInfo GetFocusInfo();
-
   // Returns whether the "/Marked" attribute in the "MarkInfo" dictionary in the
   // PDF's catalog is set to true. This should indicate whether the PDF includes
   // a tree of structural elements which describe the logical organization of
   // the document, e.g. into sections and headings, and describe special
   // elements, e.g. headings and table cells.
   virtual bool IsPDFDocTagged() const;
-
-  // Returns a copy of the structure tree which describes the logical
-  // organization of the PDF, if present.
-  std::unique_ptr<AccessibilityStructureElement> GetStructureTree() const;
 
   virtual uint32_t GetLoadedByteSize();
 
@@ -372,10 +333,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   bool PageIndexInBounds(int index) const override;
   void ScrollToChar(const PageCharacterIndex& index) override;
   void StartSelection(const PageCharacterIndex& index) override;
-
-#if defined(PDF_ENABLE_XFA)
-  void UpdatePageCount();
-#endif  // defined(PDF_ENABLE_XFA)
 
   void UnsupportedFeature(const std::string& feature);
 
@@ -853,10 +810,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   void OnFocusedAnnotationUpdated(FPDF_ANNOTATION annot, int page_index);
 
-  // Read the attachments' information inside the PDF document, and set
-  // `doc_attachment_info_list_`. To be called after the document is loaded.
-  void LoadDocumentAttachmentInfoList();
-
   // Fetches and populates the fields of `doc_metadata_`. To be called after the
   // document is loaded.
   void LoadDocumentMetadata();
@@ -1021,9 +974,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   // screen coordinates.
   std::vector<gfx::Rect> form_highlights_;
 
-  // Whether to render in grayscale or in color.
-  bool render_grayscale_ = false;
-
   // Whether to render PDF annotations.
   bool render_annots_ = true;
 
@@ -1083,9 +1033,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   // Map of page indices to pending thumbnail requests.
   base::flat_map<int, PendingThumbnail> pending_thumbnails_;
-
-  // A list of information of document attachments.
-  std::vector<DocumentAttachmentInfo> doc_attachment_info_list_;
 
   // Stores parsed document metadata.
   DocumentMetadata doc_metadata_;

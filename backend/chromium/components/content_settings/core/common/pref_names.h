@@ -208,19 +208,6 @@ inline constexpr char kManagedLoopbackNetworkAllowedForUrls[] =
 inline constexpr char kManagedLoopbackNetworkBlockedForUrls[] =
     "profile.managed_loopback_network_blocked_for_urls";
 
-// Boolean indicating whether the quiet UI is enabled for notification
-// permission requests. This and kEnableNotificationCPSS can't both be true
-// at the same time.
-inline constexpr char kEnableQuietNotificationPermissionUi[] =
-    "profile.content_settings.enable_quiet_permission_ui.notifications";
-
-// Boolean indicating whether the quiet UI is enabled for geolocation
-// permission requests. This and kEnableGeolocationCPSS can't both be true at
-// the same time.
-inline constexpr char kEnableQuietGeolocationPermissionUi[] =
-    "profile.content_settings.enable_quiet_permission_ui.geolocation";
-
-
 }  // namespace prefs
 
 #endif  // COMPONENTS_CONTENT_SETTINGS_CORE_COMMON_PREF_NAMES_H_

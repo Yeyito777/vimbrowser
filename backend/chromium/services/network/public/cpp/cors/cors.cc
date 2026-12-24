@@ -109,9 +109,7 @@ bool IsCorsSafelistedLowerCaseContentType(const std::string& value) {
 
   return *mime_type == "application/x-www-form-urlencoded" ||
          *mime_type == "multipart/form-data" || *mime_type == "text/plain" ||
-         (*mime_type == "message/ad-auction-trusted-signals-request" &&
-          base::FeatureList::IsEnabled(
-              features::kProtectedAudienceCorsSafelistKVv2Signals));
+         (*mime_type == "message/ad-auction-trusted-signals-request");
 }
 
 bool IsNoCorsSafelistedHeaderNameLowerCase(const std::string& lower_name) {

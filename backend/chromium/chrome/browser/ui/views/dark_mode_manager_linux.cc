@@ -94,13 +94,11 @@ void DarkModeManagerLinux::OnPortalRequestResult(uint32_t version) {
       kSettingsNamespace, kColorSchemeKey);
 
   // Read initial accent color preference.
-  if (base::FeatureList::IsEnabled(features::kUsePortalAccentColor)) {
-    dbus_utils::CallMethod<"ss", "v">(
-        settings_proxy_, kFreedesktopSettingsInterface, kReadMethod,
-        base::BindOnce(&DarkModeManagerLinux::OnReadAccentColor,
-                       weak_ptr_factory_.GetWeakPtr()),
-        kSettingsNamespace, kAccentColorKey);
-  }
+  dbus_utils::CallMethod<"ss", "v">(
+      settings_proxy_, kFreedesktopSettingsInterface, kReadMethod,
+      base::BindOnce(&DarkModeManagerLinux::OnReadAccentColor,
+                     weak_ptr_factory_.GetWeakPtr()),
+      kSettingsNamespace, kAccentColorKey);
 }
 
 void DarkModeManagerLinux::OnSignalConnected(const std::string& interface_name,
@@ -134,8 +132,7 @@ void DarkModeManagerLinux::OnPortalSettingChanged(
     SetColorScheme(FreedesktopColorSchemeToNativeThemeColorScheme(
                        static_cast<FreedesktopColorScheme>(*new_color_scheme)),
                    false);
-  } else if (key_changed == kAccentColorKey &&
-             base::FeatureList::IsEnabled(features::kUsePortalAccentColor)) {
+  } else if (key_changed == kAccentColorKey) {
     SetAccentColor(std::move(value_variant));
   }
 }

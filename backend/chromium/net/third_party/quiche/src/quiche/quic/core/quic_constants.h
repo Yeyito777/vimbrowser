@@ -79,7 +79,7 @@ inline constexpr QuicPacketCount kMaxInitialCongestionWindow = 200;
 inline constexpr QuicPacketCount kMinInitialCongestionWindow = 10;
 
 // Minimum size of initial flow control window, for both stream and session.
-// This is only enforced when version.IsIetfQuic() is false.
+// This is only enforced when true is false.
 inline constexpr QuicByteCount kMinimumFlowControlSendWindow =
     16 * 1024;  // 16 KB
 // Default size of initial flow control window, for both stream and session.
@@ -131,8 +131,6 @@ inline constexpr int kDefaultUnackedPacketsInitialCapacity = 64;
 
 // Signifies that the QuicPacket will contain version of the protocol.
 inline constexpr bool kIncludeVersion = true;
-// Signifies that the QuicPacket will include a diversification nonce.
-inline constexpr bool kIncludeDiversificationNonce = true;
 
 // Header key used to identify final offset on data stream when sending HTTP/2
 // trailing headers over QUIC.
@@ -222,11 +220,6 @@ inline constexpr int kUFloat16MantissaEffectiveBits =
 inline constexpr uint64_t kUFloat16MaxValue =  // 0x3FFC0000000
     ((UINT64_C(1) << kUFloat16MantissaEffectiveBits) - 1)
     << kUFloat16MaxExponent;
-
-// kDiversificationNonceSize is the size, in bytes, of the nonce that a server
-// may set in the packet header to ensure that its INITIAL keys are not
-// duplicated.
-inline constexpr size_t kDiversificationNonceSize = 32;
 
 // The largest gap in packets we'll accept without closing the connection.
 // This will likely have to be tuned.

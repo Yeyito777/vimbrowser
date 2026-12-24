@@ -97,7 +97,6 @@ ServiceWorkerMainResourceLoaderInterceptor::CreateForPrefetch(
     base::WeakPtr<ServiceWorkerMainResourceHandle> navigation_handle,
     scoped_refptr<network::SharedURLLoaderFactory> network_url_loader_factory) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(base::FeatureList::IsEnabled(features::kPrefetchServiceWorker));
 
   if (!ShouldCreateForNavigation(
           resource_request.url, resource_request.destination,
@@ -196,7 +195,6 @@ void ServiceWorkerMainResourceLoaderInterceptor::MaybeCreateLoader(
 
   if ((tentative_resource_request.destination ==
            network::mojom::RequestDestination::kSharedWorker &&
-       base::FeatureList::IsEnabled(kSharedWorkerBlobURLFix) &&
        GetContentClient()->browser()->AllowSharedWorkerBlobURLFix(
            browser_context)) ||
       tentative_resource_request.destination ==

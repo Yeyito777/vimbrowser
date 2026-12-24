@@ -17,10 +17,10 @@
 #include "base/trace_event/trace_event.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
+#include "media/base/cdm_context.h"
 #include "media/base/decoder_buffer.h"
 #include "media/base/demuxer_stream.h"
 #include "media/base/media_switches.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_types.h"
 #include "media/base/video_frame.h"
 #include "media/media_buildflags.h"
@@ -29,7 +29,6 @@
 #include "media/mojo/common/mojo_decoder_buffer_converter.h"
 #include "media/mojo/mojom/media_types.mojom.h"
 #include "media/video/gpu_video_accelerator_factories.h"
-#include "media/video/video_decode_accelerator.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
@@ -94,7 +93,6 @@ MojoVideoDecoder::MojoVideoDecoder(
     GpuVideoAcceleratorFactories* gpu_factories,
     MediaLog* media_log,
     mojo::PendingRemote<mojom::VideoDecoder> pending_remote_decoder,
-    RequestOverlayInfoCB request_overlay_info_cb,
     const gfx::ColorSpace& target_color_space)
     : task_runner_(task_runner),
       pending_remote_decoder_(std::move(pending_remote_decoder)),
@@ -103,7 +101,6 @@ MojoVideoDecoder::MojoVideoDecoder(
       timestamps_(128),
       writer_capacity_(
           GetDefaultDecoderBufferConverterCapacity(DemuxerStream::VIDEO)),
-      request_overlay_info_cb_(std::move(request_overlay_info_cb)),
       target_color_space_(target_color_space) {
   DVLOG(1) << __func__;
   DETACH_FROM_SEQUENCE(sequence_checker_);
@@ -112,8 +109,6 @@ MojoVideoDecoder::MojoVideoDecoder(
 
 MojoVideoDecoder::~MojoVideoDecoder() {
   DVLOG(1) << __func__;
-  if (request_overlay_info_cb_ && overlay_info_requested_)
-    request_overlay_info_cb_.Run(base::NullCallback());
 }
 
 bool MojoVideoDecoder::IsPlatformDecoder() const {
@@ -123,11 +118,7 @@ bool MojoVideoDecoder::IsPlatformDecoder() const {
 bool MojoVideoDecoder::SupportsDecryption() const {
   // Currently only the Android backends and specific ChromeOS configurations
   // support decryption.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-  return true;
-#else
   return false;
-#endif
 }
 
 VideoDecoderType MojoVideoDecoder::GetDecoderType() const {
@@ -431,26 +422,6 @@ void MojoVideoDecoder::OnWaiting(WaitingReason reason) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   waiting_cb_.Run(reason);
-}
-
-void MojoVideoDecoder::RequestOverlayInfo() {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(request_overlay_info_cb_);
-
-  overlay_info_requested_ = true;
-  request_overlay_info_cb_.Run(
-      base::BindPostTaskToCurrentDefault(base::BindRepeating(
-          &MojoVideoDecoder::OnOverlayInfoChanged, weak_this_)));
-}
-
-void MojoVideoDecoder::OnOverlayInfoChanged(const OverlayInfo& overlay_info) {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (has_connection_error_)
-    return;
-  remote_decoder_->OnOverlayInfoChanged(overlay_info);
 }
 
 void MojoVideoDecoder::Stop() {

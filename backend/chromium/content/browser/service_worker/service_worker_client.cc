@@ -1144,16 +1144,12 @@ void ServiceWorkerClient::InheritControllerFrom(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(GetClientType() ==
              blink::mojom::ServiceWorkerClientType::kDedicatedWorker ||
-         (base::FeatureList::IsEnabled(kSharedWorkerBlobURLFix) &&
-          GetClientType() ==
-              blink::mojom::ServiceWorkerClientType::kSharedWorker) ||
-         (base::FeatureList::IsEnabled(features::kServiceWorkerSrcdocSupport) &&
-          GetClientType() == blink::mojom::ServiceWorkerClientType::kWindow &&
+         (GetClientType() ==
+          blink::mojom::ServiceWorkerClientType::kSharedWorker) ||
+         (GetClientType() == blink::mojom::ServiceWorkerClientType::kWindow &&
           client_url.IsAboutSrcdoc()));
   // Only expect srcdoc url or blob url.
-  DCHECK(client_url.SchemeIsBlob() ||
-         (base::FeatureList::IsEnabled(features::kServiceWorkerSrcdocSupport) &&
-          client_url.IsAboutSrcdoc()));
+  DCHECK(client_url.SchemeIsBlob() || client_url.IsAboutSrcdoc());
   // origins of blob client_url and creator host should be the same or both
   // opaque.
   if (client_url.SchemeIsBlob()) {
@@ -1328,9 +1324,5 @@ ServiceWorkerClient::CreateNetworkURLLoaderFactory(
           /*devtools_cookie_overrides=*/std::nullopt,
           /*cookie_overrides=*/std::nullopt));
 }
-
-// If a blob URL is used for a SharedWorker script's URL, a controller will be
-// inherited.
-BASE_FEATURE(kSharedWorkerBlobURLFix, base::FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace content

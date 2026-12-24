@@ -28,7 +28,6 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
       std::string device_id_salt,
       url::Origin origin,
       std::string group_id_salt = std::string(),
-      bool has_focus = false,
       bool is_background = false,
       std::optional<ukm::SourceId> ukm_source_id = std::nullopt);
 
@@ -48,7 +47,6 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
   const std::optional<ukm::SourceId>& ukm_source_id() const {
     return ukm_source_id_;
   }
-  bool has_focus() const { return has_focus_; }
   bool is_background() const { return is_background_; }
 
   void set_device_id_salt(std::string salt) {
@@ -59,7 +57,6 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
     ukm_source_id_ = std::move(ukm_source_id);
   }
   void set_origin(url::Origin origin) { origin_ = std::move(origin); }
-  void set_has_focus(bool has_focus) { has_focus_ = has_focus; }
   void set_is_background(bool is_background) { is_background_ = is_background; }
 
  private:
@@ -69,7 +66,6 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
   url::Origin origin_;
   // ukm::SourceId of the main frame making the media device request.
   std::optional<ukm::SourceId> ukm_source_id_;
-  bool has_focus_;
   bool is_background_;
 };
 

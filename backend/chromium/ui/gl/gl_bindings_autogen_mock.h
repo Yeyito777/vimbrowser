@@ -117,10 +117,6 @@ static void GL_BINDING_CALL Mock_glBlitFramebufferNV(GLint srcX0,
                                                      GLint dstY1,
                                                      GLbitfield mask,
                                                      GLenum filter);
-static void GL_BINDING_CALL
-Mock_glBlobCacheCallbacksANGLE(GLSETBLOBPROCANGLE set,
-                               GLGETBLOBPROCANGLE get,
-                               const void* userData);
 static void GL_BINDING_CALL Mock_glBufferData(GLenum target,
                                               GLsizeiptr size,
                                               const void* data,
@@ -210,15 +206,6 @@ Mock_glCompressedTexImage2DRobustANGLE(GLenum target,
                                        GLsizei imageSize,
                                        GLsizei dataSize,
                                        const void* data);
-static void GL_BINDING_CALL Mock_glCompressedTexImage3D(GLenum target,
-                                                        GLint level,
-                                                        GLenum internalformat,
-                                                        GLsizei width,
-                                                        GLsizei height,
-                                                        GLsizei depth,
-                                                        GLint border,
-                                                        GLsizei imageSize,
-                                                        const void* data);
 static void GL_BINDING_CALL
 Mock_glCompressedTexImage3DRobustANGLE(GLenum target,
                                        GLint level,
@@ -250,17 +237,6 @@ Mock_glCompressedTexSubImage2DRobustANGLE(GLenum target,
                                           GLsizei imageSize,
                                           GLsizei dataSize,
                                           const void* data);
-static void GL_BINDING_CALL Mock_glCompressedTexSubImage3D(GLenum target,
-                                                           GLint level,
-                                                           GLint xoffset,
-                                                           GLint yoffset,
-                                                           GLint zoffset,
-                                                           GLsizei width,
-                                                           GLsizei height,
-                                                           GLsizei depth,
-                                                           GLenum format,
-                                                           GLsizei imageSize,
-                                                           const void* data);
 static void GL_BINDING_CALL
 Mock_glCompressedTexSubImage3DRobustANGLE(GLenum target,
                                           GLint level,
@@ -383,7 +359,6 @@ static void GL_BINDING_CALL Mock_glDepthRange(GLclampd zNear, GLclampd zFar);
 static void GL_BINDING_CALL Mock_glDepthRangef(GLclampf zNear, GLclampf zFar);
 static void GL_BINDING_CALL Mock_glDetachShader(GLuint program, GLuint shader);
 static void GL_BINDING_CALL Mock_glDisable(GLenum cap);
-static void GL_BINDING_CALL Mock_glDisableExtensionANGLE(const char* name);
 static void GL_BINDING_CALL Mock_glDisableVertexAttribArray(GLuint index);
 static void GL_BINDING_CALL Mock_glDisableiOES(GLenum target, GLuint index);
 static void GL_BINDING_CALL
@@ -455,15 +430,12 @@ static void GL_BINDING_CALL Mock_glDrawRangeElements(GLenum mode,
                                                      GLenum type,
                                                      const void* indices);
 static void GL_BINDING_CALL
-Mock_glEGLImageTargetRenderbufferStorageOES(GLenum target, GLeglImageOES image);
-static void GL_BINDING_CALL
 Mock_glEGLImageTargetTexture2DOES(GLenum target, GLeglImageOES image);
 static void GL_BINDING_CALL Mock_glEnable(GLenum cap);
 static void GL_BINDING_CALL Mock_glEnableVertexAttribArray(GLuint index);
 static void GL_BINDING_CALL Mock_glEnableiOES(GLenum target, GLuint index);
 static void GL_BINDING_CALL
 Mock_glEndPixelLocalStorageANGLE(GLsizei n, const GLenum* storeops);
-static void GL_BINDING_CALL Mock_glEndPixelLocalStorageImplicitANGLE();
 static void GL_BINDING_CALL Mock_glEndQuery(GLenum target);
 static void GL_BINDING_CALL Mock_glEndQueryEXT(GLenum target);
 static void GL_BINDING_CALL Mock_glEndTilingQCOM(GLbitfield preserveMask);
@@ -479,10 +451,6 @@ static void GL_BINDING_CALL Mock_glFlushMappedBufferRange(GLenum target,
 static void GL_BINDING_CALL Mock_glFlushMappedBufferRangeEXT(GLenum target,
                                                              GLintptr offset,
                                                              GLsizeiptr length);
-static void GL_BINDING_CALL
-Mock_glFramebufferMemorylessPixelLocalStorageANGLE(GLint plane,
-                                                   GLenum internalformat,
-                                                   GLbitfield usage);
 static void GL_BINDING_CALL Mock_glFramebufferParameteriMESA(GLenum target,
                                                              GLenum pname,
                                                              GLint param);
@@ -595,10 +563,6 @@ Mock_glGetActiveUniformsiv(GLuint program,
                            const GLuint* uniformIndices,
                            GLenum pname,
                            GLint* params);
-static void GL_BINDING_CALL Mock_glGetAttachedShaders(GLuint program,
-                                                      GLsizei maxcount,
-                                                      GLsizei* count,
-                                                      GLuint* shaders);
 static GLint GL_BINDING_CALL Mock_glGetAttribLocation(GLuint program,
                                                       const char* name);
 static void GL_BINDING_CALL Mock_glGetBooleanv(GLenum pname, GLboolean* params);
@@ -606,12 +570,6 @@ static void GL_BINDING_CALL Mock_glGetBooleanvRobustANGLE(GLenum pname,
                                                           GLsizei bufSize,
                                                           GLsizei* length,
                                                           GLboolean* data);
-static void GL_BINDING_CALL
-Mock_glGetBufferParameteri64vRobustANGLE(GLenum target,
-                                         GLenum pname,
-                                         GLsizei bufSize,
-                                         GLsizei* length,
-                                         GLint64* params);
 static void GL_BINDING_CALL Mock_glGetBufferParameteriv(GLenum target,
                                                         GLenum pname,
                                                         GLint* params);
@@ -621,11 +579,6 @@ Mock_glGetBufferParameterivRobustANGLE(GLenum target,
                                        GLsizei bufSize,
                                        GLsizei* length,
                                        GLint* params);
-static void GL_BINDING_CALL Mock_glGetBufferPointervRobustANGLE(GLenum target,
-                                                                GLenum pname,
-                                                                GLsizei bufSize,
-                                                                GLsizei* length,
-                                                                void** params);
 static GLuint GL_BINDING_CALL Mock_glGetDebugMessageLogKHR(GLuint count,
                                                            GLsizei bufSize,
                                                            GLenum* sources,
@@ -635,16 +588,11 @@ static GLuint GL_BINDING_CALL Mock_glGetDebugMessageLogKHR(GLuint count,
                                                            GLsizei* lengths,
                                                            char* messageLog);
 static GLenum GL_BINDING_CALL Mock_glGetError(void);
-static void GL_BINDING_CALL Mock_glGetFenceivNV(GLuint fence,
-                                                GLenum pname,
-                                                GLint* params);
 static void GL_BINDING_CALL Mock_glGetFloatv(GLenum pname, GLfloat* params);
 static void GL_BINDING_CALL Mock_glGetFloatvRobustANGLE(GLenum pname,
                                                         GLsizei bufSize,
                                                         GLsizei* length,
                                                         GLfloat* data);
-static GLint GL_BINDING_CALL Mock_glGetFragDataIndexEXT(GLuint program,
-                                                        const char* name);
 static GLint GL_BINDING_CALL Mock_glGetFragDataLocation(GLuint program,
                                                         const char* name);
 static void GL_BINDING_CALL
@@ -660,19 +608,11 @@ Mock_glGetFramebufferAttachmentParameterivRobustANGLE(GLenum target,
                                                       GLsizei* length,
                                                       GLint* params);
 static void GL_BINDING_CALL
-Mock_glGetFramebufferPixelLocalStorageParameterfvANGLE(GLint plane,
-                                                       GLenum pname,
-                                                       GLfloat* params);
-static void GL_BINDING_CALL
 Mock_glGetFramebufferPixelLocalStorageParameterfvRobustANGLE(GLint plane,
                                                              GLenum pname,
                                                              GLsizei bufSize,
                                                              GLsizei* length,
                                                              GLfloat* params);
-static void GL_BINDING_CALL
-Mock_glGetFramebufferPixelLocalStorageParameterivANGLE(GLint plane,
-                                                       GLenum pname,
-                                                       GLint* params);
 static void GL_BINDING_CALL
 Mock_glGetFramebufferPixelLocalStorageParameterivRobustANGLE(GLint plane,
                                                              GLenum pname,
@@ -681,9 +621,6 @@ Mock_glGetFramebufferPixelLocalStorageParameterivRobustANGLE(GLint plane,
                                                              GLint* params);
 static GLenum GL_BINDING_CALL Mock_glGetGraphicsResetStatusEXT(void);
 static GLenum GL_BINDING_CALL Mock_glGetGraphicsResetStatusKHR(void);
-static void GL_BINDING_CALL Mock_glGetInteger64i_v(GLenum target,
-                                                   GLuint index,
-                                                   GLint64* data);
 static void GL_BINDING_CALL Mock_glGetInteger64i_vRobustANGLE(GLenum target,
                                                               GLuint index,
                                                               GLsizei bufSize,
@@ -694,9 +631,6 @@ static void GL_BINDING_CALL Mock_glGetInteger64vRobustANGLE(GLenum pname,
                                                             GLsizei bufSize,
                                                             GLsizei* length,
                                                             GLint64* data);
-static void GL_BINDING_CALL Mock_glGetIntegeri_v(GLenum target,
-                                                 GLuint index,
-                                                 GLint* data);
 static void GL_BINDING_CALL Mock_glGetIntegeri_vRobustANGLE(GLenum target,
                                                             GLuint index,
                                                             GLsizei bufSize,
@@ -707,13 +641,6 @@ static void GL_BINDING_CALL Mock_glGetIntegervRobustANGLE(GLenum pname,
                                                           GLsizei bufSize,
                                                           GLsizei* length,
                                                           GLint* data);
-static void GL_BINDING_CALL
-Mock_glGetInternalformatSampleivNV(GLenum target,
-                                   GLenum internalformat,
-                                   GLsizei samples,
-                                   GLenum pname,
-                                   GLsizei bufSize,
-                                   GLint* params);
 static void GL_BINDING_CALL Mock_glGetInternalformativ(GLenum target,
                                                        GLenum internalformat,
                                                        GLenum pname,
@@ -726,21 +653,6 @@ Mock_glGetInternalformativRobustANGLE(GLenum target,
                                       GLsizei bufSize,
                                       GLsizei* length,
                                       GLint* params);
-static void GL_BINDING_CALL Mock_glGetMultisamplefvRobustANGLE(GLenum pname,
-                                                               GLuint index,
-                                                               GLsizei bufSize,
-                                                               GLsizei* length,
-                                                               GLfloat* val);
-static void GL_BINDING_CALL Mock_glGetObjectLabelKHR(GLenum identifier,
-                                                     GLuint name,
-                                                     GLsizei bufSize,
-                                                     GLsizei* length,
-                                                     char* label);
-static void GL_BINDING_CALL Mock_glGetObjectPtrLabelKHR(void* ptr,
-                                                        GLsizei bufSize,
-                                                        GLsizei* length,
-                                                        char* label);
-static void GL_BINDING_CALL Mock_glGetPointervKHR(GLenum pname, void** params);
 static void GL_BINDING_CALL Mock_glGetProgramBinary(GLuint program,
                                                     GLsizei bufSize,
                                                     GLsizei* length,
@@ -766,51 +678,21 @@ static void GL_BINDING_CALL Mock_glGetProgramivRobustANGLE(GLuint program,
 static void GL_BINDING_CALL Mock_glGetQueryObjecti64vEXT(GLuint id,
                                                          GLenum pname,
                                                          GLint64* params);
-static void GL_BINDING_CALL
-Mock_glGetQueryObjecti64vRobustANGLE(GLuint id,
-                                     GLenum pname,
-                                     GLsizei bufSize,
-                                     GLsizei* length,
-                                     GLint64* params);
-static void GL_BINDING_CALL Mock_glGetQueryObjectivEXT(GLuint id,
-                                                       GLenum pname,
-                                                       GLint* params);
-static void GL_BINDING_CALL Mock_glGetQueryObjectivRobustANGLE(GLuint id,
-                                                               GLenum pname,
-                                                               GLsizei bufSize,
-                                                               GLsizei* length,
-                                                               GLint* params);
 static void GL_BINDING_CALL Mock_glGetQueryObjectui64vEXT(GLuint id,
                                                           GLenum pname,
                                                           GLuint64* params);
-static void GL_BINDING_CALL
-Mock_glGetQueryObjectui64vRobustANGLE(GLuint id,
-                                      GLenum pname,
-                                      GLsizei bufSize,
-                                      GLsizei* length,
-                                      GLuint64* params);
 static void GL_BINDING_CALL Mock_glGetQueryObjectuiv(GLuint id,
                                                      GLenum pname,
                                                      GLuint* params);
 static void GL_BINDING_CALL Mock_glGetQueryObjectuivEXT(GLuint id,
                                                         GLenum pname,
                                                         GLuint* params);
-static void GL_BINDING_CALL Mock_glGetQueryObjectuivRobustANGLE(GLuint id,
-                                                                GLenum pname,
-                                                                GLsizei bufSize,
-                                                                GLsizei* length,
-                                                                GLuint* params);
 static void GL_BINDING_CALL Mock_glGetQueryiv(GLenum target,
                                               GLenum pname,
                                               GLint* params);
 static void GL_BINDING_CALL Mock_glGetQueryivEXT(GLenum target,
                                                  GLenum pname,
                                                  GLint* params);
-static void GL_BINDING_CALL Mock_glGetQueryivRobustANGLE(GLenum target,
-                                                         GLenum pname,
-                                                         GLsizei bufSize,
-                                                         GLsizei* length,
-                                                         GLint* params);
 static void GL_BINDING_CALL Mock_glGetRenderbufferParameteriv(GLenum target,
                                                               GLenum pname,
                                                               GLint* params);
@@ -820,18 +702,12 @@ Mock_glGetRenderbufferParameterivRobustANGLE(GLenum target,
                                              GLsizei bufSize,
                                              GLsizei* length,
                                              GLint* params);
-static void GL_BINDING_CALL Mock_glGetSamplerParameterfv(GLuint sampler,
-                                                         GLenum pname,
-                                                         GLfloat* params);
 static void GL_BINDING_CALL
 Mock_glGetSamplerParameterfvRobustANGLE(GLuint sampler,
                                         GLenum pname,
                                         GLsizei bufSize,
                                         GLsizei* length,
                                         GLfloat* params);
-static void GL_BINDING_CALL Mock_glGetSamplerParameteriv(GLuint sampler,
-                                                         GLenum pname,
-                                                         GLint* params);
 static void GL_BINDING_CALL
 Mock_glGetSamplerParameterivRobustANGLE(GLuint sampler,
                                         GLenum pname,
@@ -847,10 +723,6 @@ Mock_glGetShaderPrecisionFormat(GLenum shadertype,
                                 GLenum precisiontype,
                                 GLint* range,
                                 GLint* precision);
-static void GL_BINDING_CALL Mock_glGetShaderSource(GLuint shader,
-                                                   GLsizei bufsize,
-                                                   GLsizei* length,
-                                                   char* source);
 static void GL_BINDING_CALL Mock_glGetShaderiv(GLuint shader,
                                                GLenum pname,
                                                GLint* params);
@@ -862,36 +734,6 @@ static void GL_BINDING_CALL Mock_glGetShaderivRobustANGLE(GLuint shader,
 static const GLubyte* GL_BINDING_CALL Mock_glGetString(GLenum name);
 static const GLubyte* GL_BINDING_CALL Mock_glGetStringi(GLenum name,
                                                         GLuint index);
-static void GL_BINDING_CALL Mock_glGetSynciv(GLsync sync,
-                                             GLenum pname,
-                                             GLsizei bufSize,
-                                             GLsizei* length,
-                                             GLint* values);
-static void GL_BINDING_CALL Mock_glGetTexLevelParameterfvANGLE(GLenum target,
-                                                               GLint level,
-                                                               GLenum pname,
-                                                               GLfloat* params);
-static void GL_BINDING_CALL
-Mock_glGetTexLevelParameterfvRobustANGLE(GLenum target,
-                                         GLint level,
-                                         GLenum pname,
-                                         GLsizei bufSize,
-                                         GLsizei* length,
-                                         GLfloat* params);
-static void GL_BINDING_CALL Mock_glGetTexLevelParameterivANGLE(GLenum target,
-                                                               GLint level,
-                                                               GLenum pname,
-                                                               GLint* params);
-static void GL_BINDING_CALL
-Mock_glGetTexLevelParameterivRobustANGLE(GLenum target,
-                                         GLint level,
-                                         GLenum pname,
-                                         GLsizei bufSize,
-                                         GLsizei* length,
-                                         GLint* params);
-static void GL_BINDING_CALL Mock_glGetTexParameterfv(GLenum target,
-                                                     GLenum pname,
-                                                     GLfloat* params);
 static void GL_BINDING_CALL
 Mock_glGetTexParameterfvRobustANGLE(GLenum target,
                                     GLenum pname,
@@ -927,25 +769,16 @@ Mock_glGetUniformIndices(GLuint program,
                          GLuint* uniformIndices);
 static GLint GL_BINDING_CALL Mock_glGetUniformLocation(GLuint program,
                                                        const char* name);
-static void GL_BINDING_CALL Mock_glGetUniformfv(GLuint program,
-                                                GLint location,
-                                                GLfloat* params);
 static void GL_BINDING_CALL Mock_glGetUniformfvRobustANGLE(GLuint program,
                                                            GLint location,
                                                            GLsizei bufSize,
                                                            GLsizei* length,
                                                            GLfloat* params);
-static void GL_BINDING_CALL Mock_glGetUniformiv(GLuint program,
-                                                GLint location,
-                                                GLint* params);
 static void GL_BINDING_CALL Mock_glGetUniformivRobustANGLE(GLuint program,
                                                            GLint location,
                                                            GLsizei bufSize,
                                                            GLsizei* length,
                                                            GLint* params);
-static void GL_BINDING_CALL Mock_glGetUniformuiv(GLuint program,
-                                                 GLint location,
-                                                 GLuint* params);
 static void GL_BINDING_CALL Mock_glGetUniformuivRobustANGLE(GLuint program,
                                                             GLint location,
                                                             GLsizei bufSize,
@@ -972,9 +805,6 @@ Mock_glGetVertexAttribPointervRobustANGLE(GLuint index,
                                           GLsizei bufSize,
                                           GLsizei* length,
                                           void** pointer);
-static void GL_BINDING_CALL Mock_glGetVertexAttribfv(GLuint index,
-                                                     GLenum pname,
-                                                     GLfloat* params);
 static void GL_BINDING_CALL
 Mock_glGetVertexAttribfvRobustANGLE(GLuint index,
                                     GLenum pname,
@@ -994,26 +824,9 @@ static void GL_BINDING_CALL Mock_glImportMemoryFdEXT(GLuint memory,
                                                      GLuint64 size,
                                                      GLenum handleType,
                                                      GLint fd);
-static void GL_BINDING_CALL Mock_glImportMemoryWin32HandleEXT(GLuint memory,
-                                                              GLuint64 size,
-                                                              GLenum handleType,
-                                                              void* handle);
-static void GL_BINDING_CALL
-Mock_glImportMemoryZirconHandleANGLE(GLuint memory,
-                                     GLuint64 size,
-                                     GLenum handleType,
-                                     GLuint handle);
 static void GL_BINDING_CALL Mock_glImportSemaphoreFdEXT(GLuint semaphore,
                                                         GLenum handleType,
                                                         GLint fd);
-static void GL_BINDING_CALL
-Mock_glImportSemaphoreWin32HandleEXT(GLuint semaphore,
-                                     GLenum handleType,
-                                     void* handle);
-static void GL_BINDING_CALL
-Mock_glImportSemaphoreZirconHandleANGLE(GLuint semaphore,
-                                        GLenum handleType,
-                                        GLuint handle);
 static void GL_BINDING_CALL Mock_glInsertEventMarkerEXT(GLsizei length,
                                                         const char* marker);
 static void GL_BINDING_CALL
@@ -1028,16 +841,11 @@ Mock_glInvalidateSubFramebuffer(GLenum target,
                                 GLint y,
                                 GLint width,
                                 GLint height);
-static void GL_BINDING_CALL Mock_glInvalidateTextureANGLE(GLenum target);
 static GLboolean GL_BINDING_CALL Mock_glIsBuffer(GLuint buffer);
 static GLboolean GL_BINDING_CALL Mock_glIsEnabled(GLenum cap);
-static GLboolean GL_BINDING_CALL Mock_glIsEnablediOES(GLenum target,
-                                                      GLuint index);
 static GLboolean GL_BINDING_CALL Mock_glIsFenceNV(GLuint fence);
 static GLboolean GL_BINDING_CALL Mock_glIsFramebuffer(GLuint framebuffer);
 static GLboolean GL_BINDING_CALL Mock_glIsProgram(GLuint program);
-static GLboolean GL_BINDING_CALL Mock_glIsQuery(GLuint query);
-static GLboolean GL_BINDING_CALL Mock_glIsQueryEXT(GLuint query);
 static GLboolean GL_BINDING_CALL Mock_glIsRenderbuffer(GLuint renderbuffer);
 static GLboolean GL_BINDING_CALL Mock_glIsSampler(GLuint sampler);
 static GLboolean GL_BINDING_CALL Mock_glIsShader(GLuint shader);
@@ -1106,15 +914,11 @@ static void GL_BINDING_CALL Mock_glObjectLabelKHR(GLenum identifier,
                                                   GLuint name,
                                                   GLsizei length,
                                                   const char* label);
-static void GL_BINDING_CALL Mock_glObjectPtrLabelKHR(void* ptr,
-                                                     GLsizei length,
-                                                     const char* label);
 static void GL_BINDING_CALL Mock_glPatchParameteriOES(GLenum pname,
                                                       GLint value);
 static void GL_BINDING_CALL Mock_glPauseTransformFeedback(void);
 static void GL_BINDING_CALL Mock_glPixelLocalStorageBarrierANGLE();
 static void GL_BINDING_CALL Mock_glPixelStorei(GLenum pname, GLint param);
-static void GL_BINDING_CALL Mock_glPointParameteri(GLenum pname, GLint param);
 static void GL_BINDING_CALL Mock_glPolygonMode(GLenum face, GLenum mode);
 static void GL_BINDING_CALL Mock_glPolygonModeANGLE(GLenum face, GLenum mode);
 static void GL_BINDING_CALL Mock_glPolygonOffset(GLfloat factor, GLfloat units);
@@ -1123,7 +927,6 @@ static void GL_BINDING_CALL Mock_glPolygonOffsetClampEXT(GLfloat factor,
                                                          GLfloat clamp);
 static void GL_BINDING_CALL Mock_glPopDebugGroupKHR();
 static void GL_BINDING_CALL Mock_glPopGroupMarkerEXT(void);
-static void GL_BINDING_CALL Mock_glPrimitiveRestartIndex(GLuint index);
 static void GL_BINDING_CALL Mock_glProgramBinary(GLuint program,
                                                  GLenum binaryFormat,
                                                  const GLvoid* binary,
@@ -1162,7 +965,6 @@ static void GL_BINDING_CALL Mock_glReadPixelsRobustANGLE(GLint x,
                                                          GLsizei* columns,
                                                          GLsizei* rows,
                                                          void* pixels);
-static void GL_BINDING_CALL Mock_glReleaseShaderCompiler(void);
 static void GL_BINDING_CALL Mock_glReleaseTexturesANGLE(GLuint numTextures,
                                                         const GLuint* textures,
                                                         GLenum* layouts);
@@ -1208,35 +1010,17 @@ static void GL_BINDING_CALL Mock_glSampleCoverage(GLclampf value,
 static void GL_BINDING_CALL Mock_glSamplerParameterf(GLuint sampler,
                                                      GLenum pname,
                                                      GLfloat param);
-static void GL_BINDING_CALL Mock_glSamplerParameterfv(GLuint sampler,
-                                                      GLenum pname,
-                                                      const GLfloat* params);
-static void GL_BINDING_CALL
-Mock_glSamplerParameterfvRobustANGLE(GLuint sampler,
-                                     GLenum pname,
-                                     GLsizei bufSize,
-                                     const GLfloat* param);
 static void GL_BINDING_CALL Mock_glSamplerParameteri(GLuint sampler,
                                                      GLenum pname,
                                                      GLint param);
 static void GL_BINDING_CALL Mock_glSamplerParameteriv(GLuint sampler,
                                                       GLenum pname,
                                                       const GLint* params);
-static void GL_BINDING_CALL
-Mock_glSamplerParameterivRobustANGLE(GLuint sampler,
-                                     GLenum pname,
-                                     GLsizei bufSize,
-                                     const GLint* param);
 static void GL_BINDING_CALL Mock_glScissor(GLint x,
                                            GLint y,
                                            GLsizei width,
                                            GLsizei height);
 static void GL_BINDING_CALL Mock_glSetFenceNV(GLuint fence, GLenum condition);
-static void GL_BINDING_CALL Mock_glShaderBinary(GLsizei n,
-                                                const GLuint* shaders,
-                                                GLenum binaryformat,
-                                                const void* binary,
-                                                GLsizei length);
 static void GL_BINDING_CALL Mock_glShaderSource(GLuint shader,
                                                 GLsizei count,
                                                 const char* const* str,
@@ -1295,14 +1079,6 @@ static void GL_BINDING_CALL Mock_glTexImage2D(GLenum target,
                                               GLenum format,
                                               GLenum type,
                                               const void* pixels);
-static void GL_BINDING_CALL Mock_glTexImage2DExternalANGLE(GLenum target,
-                                                           GLint level,
-                                                           GLint internalformat,
-                                                           GLsizei width,
-                                                           GLsizei height,
-                                                           GLint border,
-                                                           GLenum format,
-                                                           GLenum type);
 static void GL_BINDING_CALL Mock_glTexImage2DRobustANGLE(GLenum target,
                                                          GLint level,
                                                          GLint internalformat,
@@ -1313,16 +1089,6 @@ static void GL_BINDING_CALL Mock_glTexImage2DRobustANGLE(GLenum target,
                                                          GLenum type,
                                                          GLsizei bufSize,
                                                          const void* pixels);
-static void GL_BINDING_CALL Mock_glTexImage3D(GLenum target,
-                                              GLint level,
-                                              GLint internalformat,
-                                              GLsizei width,
-                                              GLsizei height,
-                                              GLsizei depth,
-                                              GLint border,
-                                              GLenum format,
-                                              GLenum type,
-                                              const void* pixels);
 static void GL_BINDING_CALL Mock_glTexImage3DRobustANGLE(GLenum target,
                                                          GLint level,
                                                          GLint internalformat,
@@ -1340,22 +1106,12 @@ static void GL_BINDING_CALL Mock_glTexParameterf(GLenum target,
 static void GL_BINDING_CALL Mock_glTexParameterfv(GLenum target,
                                                   GLenum pname,
                                                   const GLfloat* params);
-static void GL_BINDING_CALL
-Mock_glTexParameterfvRobustANGLE(GLenum target,
-                                 GLenum pname,
-                                 GLsizei bufSize,
-                                 const GLfloat* params);
 static void GL_BINDING_CALL Mock_glTexParameteri(GLenum target,
                                                  GLenum pname,
                                                  GLint param);
 static void GL_BINDING_CALL Mock_glTexParameteriv(GLenum target,
                                                   GLenum pname,
                                                   const GLint* params);
-static void GL_BINDING_CALL
-Mock_glTexParameterivRobustANGLE(GLenum target,
-                                 GLenum pname,
-                                 GLsizei bufSize,
-                                 const GLint* params);
 static void GL_BINDING_CALL Mock_glTexStorage2D(GLenum target,
                                                 GLsizei levels,
                                                 GLenum internalformat,
@@ -1409,17 +1165,6 @@ static void GL_BINDING_CALL Mock_glTexSubImage2DRobustANGLE(GLenum target,
                                                             GLenum type,
                                                             GLsizei bufSize,
                                                             const void* pixels);
-static void GL_BINDING_CALL Mock_glTexSubImage3D(GLenum target,
-                                                 GLint level,
-                                                 GLint xoffset,
-                                                 GLint yoffset,
-                                                 GLint zoffset,
-                                                 GLsizei width,
-                                                 GLsizei height,
-                                                 GLsizei depth,
-                                                 GLenum format,
-                                                 GLenum type,
-                                                 const void* pixels);
 static void GL_BINDING_CALL Mock_glTexSubImage3DRobustANGLE(GLenum target,
                                                             GLint level,
                                                             GLint xoffset,

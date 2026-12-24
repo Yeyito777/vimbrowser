@@ -22,16 +22,6 @@
 
 #include <stddef.h>
 
-#if defined(_WIN32) && !defined(__WINDOWS__)
-#include <windows.h>
-#endif
-
-#ifdef PDF_ENABLE_XFA
-// PDF_USE_XFA is set in confirmation that this version of PDFium can support
-// XFA forms as requested by the PDF_ENABLE_XFA setting.
-#define PDF_USE_XFA
-#endif  // PDF_ENABLE_XFA
-
 // PDF object types
 #define FPDF_OBJECT_UNKNOWN 0
 #define FPDF_OBJECT_BOOLEAN 1
@@ -61,8 +51,6 @@ typedef enum {
 // PDF types - use incomplete types (never completed) to force API type safety.
 typedef struct fpdf_action_t__* FPDF_ACTION;
 typedef struct fpdf_annotation_t__* FPDF_ANNOTATION;
-typedef struct fpdf_attachment_t__* FPDF_ATTACHMENT;
-typedef struct fpdf_avail_t__* FPDF_AVAIL;
 typedef struct fpdf_bitmap_t__* FPDF_BITMAP;
 typedef struct fpdf_bookmark_t__* FPDF_BOOKMARK;
 typedef struct fpdf_clippath_t__* FPDF_CLIPPATH;
@@ -117,14 +105,6 @@ typedef const char* FPDF_BYTESTRING;
 // The public PDFium API always uses UTF-16LE encoded wide strings, each
 // character uses 2 bytes (except surrogation), with the low byte first.
 typedef const FPDF_WCHAR* FPDF_WIDESTRING;
-
-// Structure for persisting a string beyond the duration of a callback.
-// Note: although represented as a char*, string may be interpreted as
-// a UTF-16LE formated string. Used only by XFA callbacks.
-typedef struct FPDF_BSTR_ {
-  char* str;  // String buffer, manipulate only with FPDF_BStr_* methods.
-  int len;    // Length of the string, in bytes.
-} FPDF_BSTR;
 
 // For Windows programmers: In most cases it's OK to treat FPDF_WIDESTRING as a
 // Windows unicode string, however, special care needs to be taken if you
@@ -206,67 +186,25 @@ typedef int FPDF_OBJECT_TYPE;
 #if defined(COMPONENT_BUILD)
 // FPDF_EXPORT should be consistent with |export| in the pdfium_fuzzer
 // template in testing/fuzzers/BUILD.gn.
-#if defined(WIN32)
-#if defined(FPDF_IMPLEMENTATION)
-#define FPDF_EXPORT __declspec(dllexport)
-#else
-#define FPDF_EXPORT __declspec(dllimport)
-#endif  // defined(FPDF_IMPLEMENTATION)
-#else
 #if defined(FPDF_IMPLEMENTATION)
 #define FPDF_EXPORT __attribute__((visibility("default")))
 #else
 #define FPDF_EXPORT
 #endif  // defined(FPDF_IMPLEMENTATION)
-#endif  // defined(WIN32)
 #else
 #define FPDF_EXPORT
 #endif  // defined(COMPONENT_BUILD)
 
-#if defined(WIN32) && defined(FPDFSDK_EXPORTS)
-#define FPDF_CALLCONV __stdcall
-#else
 #define FPDF_CALLCONV
-#endif
 
 // Exported Functions
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// PDF renderer types - Experimental.
-// Selection of 2D graphics library to use for rendering to FPDF_BITMAPs.
-typedef enum {
-  // Anti-Grain Geometry - https://sourceforge.net/projects/agg/
-  FPDF_RENDERERTYPE_AGG = 0,
-  // Skia - https://skia.org/
-  FPDF_RENDERERTYPE_SKIA = 1,
-} FPDF_RENDERER_TYPE;
-
-// PDF font library types - Experimental.
-// Selection of font backend library to use.
-typedef enum {
-  // FreeType - https://freetype.org/
-  FPDF_FONTBACKENDTYPE_FREETYPE = 0,
-  // Fontations - https://github.com/googlefonts/fontations/
-  FPDF_FONTBACKENDTYPE_FONTATIONS = 1,
-} FPDF_FONT_BACKEND_TYPE;
-
 // Process-wide options for initializing the library.
 typedef struct FPDF_LIBRARY_CONFIG_ {
-  // Version number of the interface. Currently must be 2.
-  // Support for version 1 will be deprecated in the future.
-  int version;
-
-  // Array of paths to scan in place of the defaults when using built-in
-  // FXGE font loading code. The array is terminated by a NULL pointer.
-  // The Array may be NULL itself to use the default paths. May be ignored
-  // entirely depending upon the platform.
-  const char** m_pUserFontPaths;
-
-  // Version 2.
-
-  // Pointer to the v8::Isolate to use, or NULL to force PDFium to create one.
+  // Pointer to the v8::Isolate to use.
   void* m_pIsolate;
 
   // The embedder data slot to use in the v8::Isolate to store PDFium's
@@ -274,34 +212,6 @@ typedef struct FPDF_LIBRARY_CONFIG_ {
   // [0, |v8::Internals::kNumIsolateDataLots|). Note that 0 is fine for most
   // embedders.
   unsigned int m_v8EmbedderSlot;
-
-  // Version 3 - Experimental.
-
-  // Pointer to the V8::Platform to use.
-  void* m_pPlatform;
-
-  // Version 4 - Experimental.
-
-  // Explicit specification of 2D graphics rendering library to use.
-  // |m_RendererType| must be a valid value for |FPDF_LIBRARY_CONFIG| versions
-  // of this level or higher, or else the initialization will fail with an
-  // immediate crash.
-  // Note that use of a specified |FPDF_RENDERER_TYPE| value for which the
-  // corresponding 2D graphics rendering library is not included in the build
-  // will similarly fail with an immediate crash.
-  FPDF_RENDERER_TYPE m_RendererType;
-
-  // Version 5 - Experimental.
-
-  // Explicit specification of font library to use when |m_RendererType| is set
-  // to |FPDF_RENDERERTYPE_SKIA|.
-  // |m_FontLibraryType| must be a valid value for |FPDF_LIBRARY_CONFIG|
-  // versions of this level or higher, or else the initialization will fail with
-  // an immediate crash.
-  // Note that use of a specified |FPDF_FONT_BACKEND_TYPE| value for which the
-  // corresponding font library is not included in the build will similarly fail
-  // with an immediate crash.
-  FPDF_FONT_BACKEND_TYPE m_FontLibraryType;
 } FPDF_LIBRARY_CONFIG;
 
 // Function: FPDF_InitLibraryWithConfig
@@ -323,12 +233,6 @@ FPDF_InitLibraryWithConfig(const FPDF_LIBRARY_CONFIG* config);
 // Return value:
 //          None.
 // Comments:
-//          Convenience function to call FPDF_InitLibraryWithConfig() with a
-//          default configuration for backwards compatibility purposes. New
-//          code should call FPDF_InitLibraryWithConfig() instead. This will
-//          be deprecated in the future.
-FPDF_EXPORT void FPDF_CALLCONV FPDF_InitLibrary();
-
 // Function: FPDF_DestroyLibrary
 //          Release global resources allocated to the PDFium library by
 //          FPDF_InitLibrary() or FPDF_InitLibraryWithConfig().
@@ -351,43 +255,6 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_DestroyLibrary();
 // Function: FPDF_SetSandBoxPolicy
 //          Set the policy for the sandbox environment.
 // Parameters:
-//          policy -   The specified policy for setting, for example:
-//                     FPDF_POLICY_MACHINETIME_ACCESS.
-//          enable -   True to enable, false to disable the policy.
-// Return value:
-//          None.
-FPDF_EXPORT void FPDF_CALLCONV FPDF_SetSandBoxPolicy(FPDF_DWORD policy,
-                                                     FPDF_BOOL enable);
-
-#if defined(_WIN32)
-// Experimental API.
-// Function: FPDF_SetPrintMode
-//          Set printing mode when printing on Windows.
-// Parameters:
-//          mode - FPDF_PRINTMODE_EMF to output EMF (default)
-//                 FPDF_PRINTMODE_TEXTONLY to output text only (for charstream
-//                 devices)
-//                 FPDF_PRINTMODE_POSTSCRIPT2 to output level 2 PostScript into
-//                 EMF as a series of GDI comments.
-//                 FPDF_PRINTMODE_POSTSCRIPT3 to output level 3 PostScript into
-//                 EMF as a series of GDI comments.
-//                 FPDF_PRINTMODE_POSTSCRIPT2_PASSTHROUGH to output level 2
-//                 PostScript via ExtEscape() in PASSTHROUGH mode.
-//                 FPDF_PRINTMODE_POSTSCRIPT3_PASSTHROUGH to output level 3
-//                 PostScript via ExtEscape() in PASSTHROUGH mode.
-//                 FPDF_PRINTMODE_EMF_IMAGE_MASKS to output EMF, with more
-//                 efficient processing of documents containing image masks.
-//                 FPDF_PRINTMODE_POSTSCRIPT3_TYPE42 to output level 3
-//                 PostScript with embedded Type 42 fonts, when applicable, into
-//                 EMF as a series of GDI comments.
-//                 FPDF_PRINTMODE_POSTSCRIPT3_TYPE42_PASSTHROUGH to output level
-//                 3 PostScript with embedded Type 42 fonts, when applicable,
-//                 via ExtEscape() in PASSTHROUGH mode.
-// Return value:
-//          True if successful, false if unsuccessful (typically invalid input).
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_SetPrintMode(int mode);
-#endif  // defined(_WIN32)
-
 // Function: FPDF_LoadDocument
 //          Open and load a PDF document.
 // Parameters:
@@ -398,20 +265,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_SetPrintMode(int mode);
 // Return value:
 //          A handle to the loaded document, or NULL on failure.
 // Comments:
-//          Loaded document can be closed by FPDF_CloseDocument().
-//          If this function fails, you can use FPDF_GetLastError() to retrieve
-//          the reason why it failed.
-//
-//          The encoding for |file_path| is UTF-8.
-//
-//          The encoding for |password| can be either UTF-8 or Latin-1. PDFs,
-//          depending on the security handler revision, will only accept one or
-//          the other encoding. If |password|'s encoding and the PDF's expected
-//          encoding do not match, FPDF_LoadDocument() will automatically
-//          convert |password| to the other encoding.
-FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
-FPDF_LoadDocument(FPDF_STRING file_path, FPDF_BYTESTRING password);
-
 // Function: FPDF_LoadMemDocument
 //          Open and load a PDF document from memory.
 // Parameters:
@@ -430,12 +283,6 @@ FPDF_LoadDocument(FPDF_STRING file_path, FPDF_BYTESTRING password);
 //          See the comments for FPDF_LoadDocument() regarding the encoding for
 //          |password|.
 // Notes:
-//          If PDFium is built with the XFA module, the application should call
-//          FPDF_LoadXFA() function after the PDF document loaded to support XFA
-//          fields defined in the fpdfformfill.h file.
-FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
-FPDF_LoadMemDocument(const void* data_buf, int size, FPDF_BYTESTRING password);
-
 // Experimental API.
 // Function: FPDF_LoadMemDocument64
 //          Open and load a PDF document from memory.
@@ -454,10 +301,6 @@ FPDF_LoadMemDocument(const void* data_buf, int size, FPDF_BYTESTRING password);
 //
 //          See the comments for FPDF_LoadDocument() regarding the encoding for
 //          |password|.
-// Notes:
-//          If PDFium is built with the XFA module, the application should call
-//          FPDF_LoadXFA() function after the PDF document loaded to support XFA
-//          fields defined in the fpdfformfill.h file.
 FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
 FPDF_LoadMemDocument64(const void* data_buf,
                        size_t size,
@@ -485,86 +328,6 @@ typedef struct {
   void* m_Param;
 } FPDF_FILEACCESS;
 
-// Structure for file reading or writing (I/O).
-//
-// Note: This is a handler and should be implemented by callers,
-// and is only used from XFA.
-typedef struct FPDF_FILEHANDLER_ {
-  // User-defined data.
-  // Note: Callers can use this field to track controls.
-  void* clientData;
-
-  // Callback function to release the current file stream object.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  // Returns:
-  //       None.
-  void (*Release)(void* clientData);
-
-  // Callback function to retrieve the current file stream size.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  // Returns:
-  //       Size of file stream.
-  FPDF_DWORD (*GetSize)(void* clientData);
-
-  // Callback function to read data from the current file stream.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  //       offset       -  Offset position starts from the beginning of file
-  //                       stream. This parameter indicates reading position.
-  //       buffer       -  Memory buffer to store data which are read from
-  //                       file stream. This parameter should not be NULL.
-  //       size         -  Size of data which should be read from file stream,
-  //                       in bytes. The buffer indicated by |buffer| must be
-  //                       large enough to store specified data.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*ReadBlock)(void* clientData,
-                           FPDF_DWORD offset,
-                           void* buffer,
-                           FPDF_DWORD size);
-
-  // Callback function to write data into the current file stream.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  //       offset       -  Offset position starts from the beginning of file
-  //                       stream. This parameter indicates writing position.
-  //       buffer       -  Memory buffer contains data which is written into
-  //                       file stream. This parameter should not be NULL.
-  //       size         -  Size of data which should be written into file
-  //                       stream, in bytes.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*WriteBlock)(void* clientData,
-                            FPDF_DWORD offset,
-                            const void* buffer,
-                            FPDF_DWORD size);
-  // Callback function to flush all internal accessing buffers.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*Flush)(void* clientData);
-
-  // Callback function to change file size.
-  //
-  // Description:
-  //       This function is called under writing mode usually. Implementer
-  //       can determine whether to realize it based on application requests.
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  //       size         -  New size of file stream, in bytes.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*Truncate)(void* clientData, FPDF_DWORD size);
-} FPDF_FILEHANDLER;
-
 // Function: FPDF_LoadCustomDocument
 //          Load PDF document from a custom access descriptor.
 // Parameters:
@@ -582,12 +345,6 @@ typedef struct FPDF_FILEHANDLER_ {
 //          See the comments for FPDF_LoadDocument() regarding the encoding for
 //          |password|.
 // Notes:
-//          If PDFium is built with the XFA module, the application should call
-//          FPDF_LoadXFA() function after the PDF document loaded to support XFA
-//          fields defined in the fpdfformfill.h file.
-FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
-FPDF_LoadCustomDocument(FPDF_FILEACCESS* pFileAccess, FPDF_BYTESTRING password);
-
 // Function: FPDF_GetFileVersion
 //          Get the file version of the given PDF document.
 // Parameters:
@@ -609,10 +366,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_GetFileVersion(FPDF_DOCUMENT doc,
 #define FPDF_ERR_PASSWORD 4   // Password required or incorrect password.
 #define FPDF_ERR_SECURITY 5   // Unsupported security scheme.
 #define FPDF_ERR_PAGE 6       // Page not found or content error.
-#ifdef PDF_ENABLE_XFA
-#define FPDF_ERR_XFALOAD 7    // Load XFA error.
-#define FPDF_ERR_XFALAYOUT 8  // Layout XFA error.
-#endif  // PDF_ENABLE_XFA
 
 // Function: FPDF_GetLastError
 //          Get last error code when a function fails.
@@ -637,29 +390,10 @@ FPDF_EXPORT unsigned long FPDF_CALLCONV FPDF_GetLastError();
 //          reference table and the table had to be rebuild from other data
 //          within the document.
 // Comments:
-//          The return value can change over time as the PDF parser evolves.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDF_DocumentHasValidCrossReferenceTable(FPDF_DOCUMENT document);
-
 // Experimental API.
 // Function: FPDF_GetTrailerEnds
 //          Get the byte offsets of trailer ends.
 // Parameters:
-//          document    -   Handle to document. Returned by FPDF_LoadDocument().
-//          buffer      -   The address of a buffer that receives the
-//                          byte offsets.
-//          length      -   The size, in ints, of |buffer|.
-// Return value:
-//          Returns the number of ints in the buffer on success, 0 on error.
-//
-// |buffer| is an array of integers that describes the exact byte offsets of the
-// trailer ends in the document. If |length| is less than the returned length,
-// or |document| or |buffer| is NULL, |buffer| will not be modified.
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_GetTrailerEnds(FPDF_DOCUMENT document,
-                    unsigned int* buffer,
-                    unsigned long length);
-
 // Function: FPDF_GetDocPermissions
 //          Get file permission flags of the document.
 // Parameters:
@@ -674,15 +408,6 @@ FPDF_GetDocPermissions(FPDF_DOCUMENT document);
 // Function: FPDF_GetDocUserPermissions
 //          Get user file permission flags of the document.
 // Parameters:
-//          document    -   Handle to a document. Returned by FPDF_LoadDocument.
-// Return value:
-//          A 32-bit integer indicating permission flags. Please refer to the
-//          PDF Reference for detailed descriptions. If the document is not
-//          protected, 0xffffffff will be returned. Always returns user
-//          permissions, even if the document was unlocked by the owner.
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_GetDocUserPermissions(FPDF_DOCUMENT document);
-
 // Function: FPDF_GetSecurityHandlerRevision
 //          Get the revision for the security handler.
 // Parameters:
@@ -738,9 +463,6 @@ FPDF_EXPORT float FPDF_CALLCONV FPDF_GetPageWidthF(FPDF_PAGE page);
 //          Prefer FPDF_GetPageWidthF() above. This will be deprecated in the
 //          future.
 // Comments:
-//          Changing the rotation of |page| affects the return value.
-FPDF_EXPORT double FPDF_CALLCONV FPDF_GetPageWidth(FPDF_PAGE page);
-
 // Experimental API
 // Function: FPDF_GetPageHeightF
 //          Get page height.
@@ -764,9 +486,6 @@ FPDF_EXPORT float FPDF_CALLCONV FPDF_GetPageHeightF(FPDF_PAGE page);
 //          Prefer FPDF_GetPageHeightF() above. This will be deprecated in the
 //          future.
 // Comments:
-//          Changing the rotation of |page| affects the return value.
-FPDF_EXPORT double FPDF_CALLCONV FPDF_GetPageHeight(FPDF_PAGE page);
-
 // Experimental API.
 // Function: FPDF_GetPageBoundingBox
 //          Get the bounding box of the page. This is the intersection between
@@ -807,13 +526,6 @@ FPDF_GetPageSizeByIndexF(FPDF_DOCUMENT document,
 // Return value:
 //          Non-zero for success. 0 for error (document or page not found).
 // Note:
-//          Prefer FPDF_GetPageSizeByIndexF() above. This will be deprecated in
-//          the future.
-FPDF_EXPORT int FPDF_CALLCONV FPDF_GetPageSizeByIndex(FPDF_DOCUMENT document,
-                                                      int page_index,
-                                                      double* width,
-                                                      double* height);
-
 // Page rendering flags. They can be combined with bit-wise OR.
 //
 // Set if annotations are to be rendered.
@@ -821,77 +533,9 @@ FPDF_EXPORT int FPDF_CALLCONV FPDF_GetPageSizeByIndex(FPDF_DOCUMENT document,
 // Set if using text rendering optimized for LCD display. This flag will only
 // take effect if anti-aliasing is enabled for text.
 #define FPDF_LCD_TEXT 0x02
-// Don't use the native text output available on some platforms
-#define FPDF_NO_NATIVETEXT 0x04
-// Grayscale output.
-#define FPDF_GRAYSCALE 0x08
-// Obsolete, has no effect, retained for compatibility.
-#define FPDF_DEBUG_INFO 0x80
-// Obsolete, has no effect, retained for compatibility.
-#define FPDF_NO_CATCH 0x100
-// Limit image cache size.
-#define FPDF_RENDER_LIMITEDIMAGECACHE 0x200
-// Always use halftone for image stretching.
-#define FPDF_RENDER_FORCEHALFTONE 0x400
-// Render for printing.
-#define FPDF_PRINTING 0x800
-// Set to disable anti-aliasing on text. This flag will also disable LCD
-// optimization for text rendering.
-#define FPDF_RENDER_NO_SMOOTHTEXT 0x1000
-// Set to disable anti-aliasing on images.
-#define FPDF_RENDER_NO_SMOOTHIMAGE 0x2000
-// Set to disable anti-aliasing on paths.
-#define FPDF_RENDER_NO_SMOOTHPATH 0x4000
 // Set whether to render in a reverse Byte order, this flag is only used when
 // rendering to a bitmap.
 #define FPDF_REVERSE_BYTE_ORDER 0x10
-// Set whether fill paths need to be stroked. This flag is only used when
-// FPDF_COLORSCHEME is passed in, since with a single fill color for paths the
-// boundaries of adjacent fill paths are less visible.
-#define FPDF_CONVERT_FILL_TO_STROKE 0x20
-
-// Struct for color scheme.
-// Each should be a 32-bit value specifying the color, in 8888 ARGB format.
-typedef struct FPDF_COLORSCHEME_ {
-  FPDF_DWORD path_fill_color;
-  FPDF_DWORD path_stroke_color;
-  FPDF_DWORD text_fill_color;
-  FPDF_DWORD text_stroke_color;
-} FPDF_COLORSCHEME;
-
-#ifdef _WIN32
-// Function: FPDF_RenderPage
-//          Render contents of a page to a device (screen, bitmap, or printer).
-//          This function is only supported on Windows.
-// Parameters:
-//          dc          -   Handle to the device context.
-//          page        -   Handle to the page. Returned by FPDF_LoadPage.
-//          start_x     -   Left pixel position of the display area in
-//                          device coordinates.
-//          start_y     -   Top pixel position of the display area in device
-//                          coordinates.
-//          size_x      -   Horizontal size (in pixels) for displaying the page.
-//          size_y      -   Vertical size (in pixels) for displaying the page.
-//          rotate      -   Page orientation:
-//                            0 (normal)
-//                            1 (rotated 90 degrees clockwise)
-//                            2 (rotated 180 degrees)
-//                            3 (rotated 90 degrees counter-clockwise)
-//          flags       -   0 for normal display, or combination of flags
-//                          defined above.
-// Return value:
-//          Returns true if the page is rendered successfully, false otherwise.
-
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_RenderPage(HDC dc,
-                                                    FPDF_PAGE page,
-                                                    int start_x,
-                                                    int start_y,
-                                                    int size_x,
-                                                    int size_y,
-                                                    int rotate,
-                                                    int flags);
-#endif
-
 // Function: FPDF_RenderPageBitmap
 //          Render contents of a page to a device independent bitmap.
 // Parameters:
@@ -930,45 +574,6 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_RenderPageBitmap(FPDF_BITMAP bitmap,
 // Function: FPDF_RenderPageBitmapWithMatrix
 //          Render contents of a page to a device independent bitmap.
 // Parameters:
-//          bitmap      -   Handle to the device independent bitmap (as the
-//                          output buffer). The bitmap handle can be created
-//                          by FPDFBitmap_Create or retrieved by
-//                          FPDFImageObj_GetBitmap.
-//          page        -   Handle to the page. Returned by FPDF_LoadPage.
-//          matrix      -   The transform matrix, which must be invertible.
-//                          See PDF Reference 1.7, 4.2.2 Common Transformations.
-//          clipping    -   The rect to clip to in device coords.
-//          flags       -   0 for normal display, or combination of the Page
-//                          Rendering flags defined above. With the FPDF_ANNOT
-//                          flag, it renders all annotations that do not require
-//                          user-interaction, which are all annotations except
-//                          widget and popup annotations.
-// Return value:
-//          None. Note that behavior is undefined if det of |matrix| is 0.
-FPDF_EXPORT void FPDF_CALLCONV
-FPDF_RenderPageBitmapWithMatrix(FPDF_BITMAP bitmap,
-                                FPDF_PAGE page,
-                                const FS_MATRIX* matrix,
-                                const FS_RECTF* clipping,
-                                int flags);
-
-#if defined(PDF_USE_SKIA)
-// Experimental API.
-// Function: FPDF_RenderPageSkia
-//          Render contents of a page to a Skia SkCanvas.
-// Parameters:
-//          canvas      -   SkCanvas to render to.
-//          page        -   Handle to the page.
-//          size_x      -   Horizontal size (in pixels) for displaying the page.
-//          size_y      -   Vertical size (in pixels) for displaying the page.
-// Return value:
-//          None.
-FPDF_EXPORT void FPDF_CALLCONV FPDF_RenderPageSkia(FPDF_SKIA_CANVAS canvas,
-                                                   FPDF_PAGE page,
-                                                   int size_x,
-                                                   int size_y);
-#endif
-
 // Function: FPDF_ClosePage
 //          Close a loaded PDF page.
 // Parameters:
@@ -1087,27 +692,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_PageToDevice(FPDF_PAGE page,
 //          The created bitmap handle, or NULL if a parameter error or out of
 //          memory.
 // Comments:
-//          The bitmap always uses 4 bytes per pixel. The first byte is always
-//          double word aligned.
-//
-//          The byte order is BGRx (the last byte unused if no alpha channel) or
-//          BGRA.
-//
-//          The pixels in a horizontal line are stored side by side, with the
-//          left most pixel stored first (with lower memory address).
-//          Each line uses width * 4 bytes.
-//
-//          Lines are stored one after another, with the top most line stored
-//          first. There is no gap between adjacent lines.
-//
-//          This function allocates enough memory for holding all pixels in the
-//          bitmap, but it doesn't initialize the buffer. Applications can use
-//          FPDFBitmap_FillRect() to fill the bitmap using any color. If the OS
-//          allows it, this function can allocate up to 4 GB of memory.
-FPDF_EXPORT FPDF_BITMAP FPDF_CALLCONV FPDFBitmap_Create(int width,
-                                                        int height,
-                                                        int alpha);
-
 // More DIB formats
 // Unknown or unsupported format.
 // All of the colors are listed in order of LSB to MSB.
@@ -1217,33 +801,12 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFBitmap_FillRect(FPDF_BITMAP bitmap,
 // Return value:
 //          The pointer to the first byte of the bitmap buffer.
 // Comments:
-//          The stride may be more than width * number of bytes per pixel
-//
-//          Applications can use this function to get the bitmap buffer pointer,
-//          then manipulate any color and/or alpha values for any pixels in the
-//          bitmap.
-//
-//          Use FPDFBitmap_GetFormat() to find out the format of the data.
-FPDF_EXPORT void* FPDF_CALLCONV FPDFBitmap_GetBuffer(FPDF_BITMAP bitmap);
-
 // Function: FPDFBitmap_GetWidth
 //          Get width of a bitmap.
 // Parameters:
-//          bitmap      -   Handle to the bitmap. Returned by FPDFBitmap_Create
-//                          or FPDFImageObj_GetBitmap.
-// Return value:
-//          The width of the bitmap in pixels.
-FPDF_EXPORT int FPDF_CALLCONV FPDFBitmap_GetWidth(FPDF_BITMAP bitmap);
-
 // Function: FPDFBitmap_GetHeight
 //          Get height of a bitmap.
 // Parameters:
-//          bitmap      -   Handle to the bitmap. Returned by FPDFBitmap_Create
-//                          or FPDFImageObj_GetBitmap.
-// Return value:
-//          The height of the bitmap in pixels.
-FPDF_EXPORT int FPDF_CALLCONV FPDFBitmap_GetHeight(FPDF_BITMAP bitmap);
-
 // Function: FPDFBitmap_GetStride
 //          Get number of bytes for each line in the bitmap buffer.
 // Parameters:
@@ -1252,9 +815,6 @@ FPDF_EXPORT int FPDF_CALLCONV FPDFBitmap_GetHeight(FPDF_BITMAP bitmap);
 // Return value:
 //          The number of bytes for each line in the bitmap buffer.
 // Comments:
-//          The stride may be more than width * number of bytes per pixel.
-FPDF_EXPORT int FPDF_CALLCONV FPDFBitmap_GetStride(FPDF_BITMAP bitmap);
-
 // Function: FPDFBitmap_Destroy
 //          Destroy a bitmap and release all related buffers.
 // Parameters:
@@ -1270,92 +830,31 @@ FPDF_EXPORT void FPDF_CALLCONV FPDFBitmap_Destroy(FPDF_BITMAP bitmap);
 // Function: FPDF_VIEWERREF_GetPrintScaling
 //          Whether the PDF document prefers to be scaled or not.
 // Parameters:
-//          document    -   Handle to the loaded document.
-// Return value:
-//          None.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FPDF_VIEWERREF_GetPrintScaling(FPDF_DOCUMENT document);
-
 // Function: FPDF_VIEWERREF_GetNumCopies
 //          Returns the number of copies to be printed.
 // Parameters:
-//          document    -   Handle to the loaded document.
-// Return value:
-//          The number of copies to be printed.
-FPDF_EXPORT int FPDF_CALLCONV
-FPDF_VIEWERREF_GetNumCopies(FPDF_DOCUMENT document);
-
 // Function: FPDF_VIEWERREF_GetPrintPageRange
 //          Page numbers to initialize print dialog box when file is printed.
 // Parameters:
-//          document    -   Handle to the loaded document.
-// Return value:
-//          The print page range to be used for printing.
-FPDF_EXPORT FPDF_PAGERANGE FPDF_CALLCONV
-FPDF_VIEWERREF_GetPrintPageRange(FPDF_DOCUMENT document);
-
 // Experimental API.
 // Function: FPDF_VIEWERREF_GetPrintPageRangeCount
 //          Returns the number of elements in a FPDF_PAGERANGE.
 // Parameters:
-//          pagerange   -   Handle to the page range.
-// Return value:
-//          The number of elements in the page range. Returns 0 on error.
-FPDF_EXPORT size_t FPDF_CALLCONV
-FPDF_VIEWERREF_GetPrintPageRangeCount(FPDF_PAGERANGE pagerange);
-
 // Experimental API.
 // Function: FPDF_VIEWERREF_GetPrintPageRangeElement
 //          Returns an element from a FPDF_PAGERANGE.
 // Parameters:
-//          pagerange   -   Handle to the page range.
-//          index       -   Index of the element.
-// Return value:
-//          The value of the element in the page range at a given index.
-//          Returns -1 on error.
-FPDF_EXPORT int FPDF_CALLCONV
-FPDF_VIEWERREF_GetPrintPageRangeElement(FPDF_PAGERANGE pagerange, size_t index);
-
 // Function: FPDF_VIEWERREF_GetDuplex
 //          Returns the paper handling option to be used when printing from
 //          the print dialog.
 // Parameters:
-//          document    -   Handle to the loaded document.
-// Return value:
-//          The paper handling option to be used when printing.
-FPDF_EXPORT FPDF_DUPLEXTYPE FPDF_CALLCONV
-FPDF_VIEWERREF_GetDuplex(FPDF_DOCUMENT document);
-
 // Function: FPDF_VIEWERREF_GetName
 //          Gets the contents for a viewer ref, with a given key. The value must
 //          be of type "name".
 // Parameters:
-//          document    -   Handle to the loaded document.
-//          key         -   Name of the key in the viewer pref dictionary,
-//                          encoded in UTF-8.
-//          buffer      -   Caller-allocate buffer to receive the key, or NULL
-//                      -   to query the required length.
-//          length      -   Length of the buffer.
-// Return value:
-//          The number of bytes in the contents, including the NULL terminator.
-//          Thus if the return value is 0, then that indicates an error, such
-//          as when |document| is invalid. If |length| is less than the required
-//          length, or |buffer| is NULL, |buffer| will not be modified.
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_VIEWERREF_GetName(FPDF_DOCUMENT document,
-                       FPDF_BYTESTRING key,
-                       char* buffer,
-                       unsigned long length);
-
 // Function: FPDF_CountNamedDests
 //          Get the count of named destinations in the PDF document.
 // Parameters:
-//          document    -   Handle to a document
-// Return value:
-//          The count of named destinations.
-FPDF_EXPORT FPDF_DWORD FPDF_CALLCONV
-FPDF_CountNamedDests(FPDF_DOCUMENT document);
-
 // Function: FPDF_GetNamedDestByName
 //          Get a the destination handle for the given name.
 // Parameters:
@@ -1380,78 +879,18 @@ FPDF_GetNamedDestByName(FPDF_DOCUMENT document, FPDF_BYTESTRING name);
 //          The destination handle for a given index, or NULL if there is no
 //          named destination corresponding to |index|.
 // Comments:
-//          Call this function twice to get the name of the named destination:
-//            1) First time pass in |buffer| as NULL and get buflen.
-//            2) Second time pass in allocated |buffer| and buflen to retrieve
-//               |buffer|, which should be used as wchar_t*.
-//
-//         If buflen is not sufficiently large, it will be set to -1 upon
-//         return.
-FPDF_EXPORT FPDF_DEST FPDF_CALLCONV FPDF_GetNamedDest(FPDF_DOCUMENT document,
-                                                      int index,
-                                                      void* buffer,
-                                                      long* buflen);
-
 // Experimental API.
 // Function: FPDF_GetXFAPacketCount
 //          Get the number of valid packets in the XFA entry.
 // Parameters:
-//          document - Handle to the document.
-// Return value:
-//          The number of valid packets, or -1 on error.
-FPDF_EXPORT int FPDF_CALLCONV FPDF_GetXFAPacketCount(FPDF_DOCUMENT document);
-
 // Experimental API.
 // Function: FPDF_GetXFAPacketName
 //          Get the name of a packet in the XFA array.
 // Parameters:
-//          document - Handle to the document.
-//          index    - Index number of the packet. 0 for the first packet.
-//          buffer   - Buffer for holding the name of the XFA packet.
-//          buflen   - Length of |buffer| in bytes.
-// Return value:
-//          The length of the packet name in bytes, or 0 on error.
-//
-// |document| must be valid and |index| must be in the range [0, N), where N is
-// the value returned by FPDF_GetXFAPacketCount().
-// |buffer| is only modified if it is non-NULL and |buflen| is greater than or
-// equal to the length of the packet name. The packet name includes a
-// terminating NUL character. |buffer| is unmodified on error.
-FPDF_EXPORT unsigned long FPDF_CALLCONV FPDF_GetXFAPacketName(
-    FPDF_DOCUMENT document,
-    int index,
-    void* buffer,
-    unsigned long buflen);
-
 // Experimental API.
 // Function: FPDF_GetXFAPacketContent
 //          Get the content of a packet in the XFA array.
 // Parameters:
-//          document   - Handle to the document.
-//          index      - Index number of the packet. 0 for the first packet.
-//          buffer     - Buffer for holding the content of the XFA packet.
-//          buflen     - Length of |buffer| in bytes.
-//          out_buflen - Pointer to the variable that will receive the minimum
-//                       buffer size needed to contain the content of the XFA
-//                       packet.
-// Return value:
-//          Whether the operation succeeded or not.
-//
-// |document| must be valid and |index| must be in the range [0, N), where N is
-// the value returned by FPDF_GetXFAPacketCount(). |out_buflen| must not be
-// NULL. When the aforementioned arguments are valid, the operation succeeds,
-// and |out_buflen| receives the content size. |buffer| is only modified if
-// |buffer| is non-null and long enough to contain the content. Callers must
-// check both the return value and the input |buflen| is no less than the
-// returned |out_buflen| before using the data in |buffer|.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_GetXFAPacketContent(
-    FPDF_DOCUMENT document,
-    int index,
-    void* buffer,
-    unsigned long buflen,
-    unsigned long* out_buflen);
-
-#ifdef PDF_ENABLE_V8
 // Function: FPDF_GetRecommendedV8Flags
 //          Returns a space-separated string of command line flags that are
 //          recommended to be passed into V8 via V8::SetFlagsFromString()
@@ -1473,31 +912,6 @@ FPDF_EXPORT const char* FPDF_CALLCONV FPDF_GetRecommendedV8Flags();
 //          Pointer to a suitable v8::ArrayBuffer::Allocator, returned
 //          as void for C compatibility.
 // Notes:
-//          Use is optional, but allows external creation of isolates
-//          matching the ones PDFium will make when none is provided
-//          via |FPDF_LIBRARY_CONFIG::m_pIsolate|.
-//
-//          Can only be called when the library is in an uninitialized or
-//          destroyed state.
-FPDF_EXPORT void* FPDF_CALLCONV FPDF_GetArrayBufferAllocatorSharedInstance();
-#endif  // PDF_ENABLE_V8
-
-#ifdef PDF_ENABLE_XFA
-// Function: FPDF_BStr_Init
-//          Helper function to initialize a FPDF_BSTR.
-FPDF_EXPORT FPDF_RESULT FPDF_CALLCONV FPDF_BStr_Init(FPDF_BSTR* bstr);
-
-// Function: FPDF_BStr_Set
-//          Helper function to copy string data into the FPDF_BSTR.
-FPDF_EXPORT FPDF_RESULT FPDF_CALLCONV FPDF_BStr_Set(FPDF_BSTR* bstr,
-                                                    const char* cstr,
-                                                    int length);
-
-// Function: FPDF_BStr_Clear
-//          Helper function to clear a FPDF_BSTR.
-FPDF_EXPORT FPDF_RESULT FPDF_CALLCONV FPDF_BStr_Clear(FPDF_BSTR* bstr);
-#endif  // PDF_ENABLE_XFA
-
 #ifdef __cplusplus
 }
 #endif

@@ -41,8 +41,7 @@ LayoutVideo::~LayoutVideo() = default;
 bool LayoutVideo::IsReplacedNormalFlowStackingContext(
     const ComputedStyle& style) const {
   NOT_DESTROYED();
-  return RuntimeEnabledFeatures::StackingContextIsNotStackedEnabled() &&
-         style.GetPosition() == EPosition::kStatic &&
+  return style.GetPosition() == EPosition::kStatic &&
          VideoElement()->FastHasAttribute(html_names::kControlsAttr);
 }
 

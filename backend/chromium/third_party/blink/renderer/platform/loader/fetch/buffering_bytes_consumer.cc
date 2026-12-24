@@ -41,9 +41,7 @@ BufferingBytesConsumer::BufferingBytesConsumer(
     : bytes_consumer_(bytes_consumer),
       timer_(std::move(timer_task_runner),
              this,
-             &BufferingBytesConsumer::OnTimerFired),
-      is_limiting_total_buffer_size_(
-          RuntimeEnabledFeatures::BufferedBytesConsumerLimitSizeEnabled()) {
+             &BufferingBytesConsumer::OnTimerFired) {
   bytes_consumer_->SetClient(this);
   if (buffering_start_delay.is_zero()) {
     MaybeStartBuffering();
@@ -115,9 +113,8 @@ BytesConsumer::Result BufferingBytesConsumer::EndRead(size_t read_size) {
   offset_for_first_chunk_ += read_size;
 
   if (offset_for_first_chunk_ == first_chunk->size()) {
-    const bool was_waiting_for_capacity = is_limiting_total_buffer_size_ &&
-                                          !has_seen_end_of_data_ &&
-                                          total_buffer_size_ >= kMaxBufferSize;
+    const bool was_waiting_for_capacity =
+        !has_seen_end_of_data_ && total_buffer_size_ >= kMaxBufferSize;
     total_buffer_size_ -= first_chunk->size();
     offset_for_first_chunk_ = 0;
     // Actively clear the unused HeapVector at this point. This allows the GC to
@@ -221,8 +218,7 @@ void BufferingBytesConsumer::BufferData() {
     return;
 
   DCHECK(bytes_consumer_);
-  while (!is_limiting_total_buffer_size_ ||
-         total_buffer_size_ < kMaxBufferSize) {
+  while (total_buffer_size_ < kMaxBufferSize) {
     base::span<const char> p;
     auto result = bytes_consumer_->BeginRead(p);
     if (result == Result::kShouldWait)

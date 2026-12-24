@@ -11,7 +11,6 @@
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_display_manager.h"
 
-
 #if BUILDFLAG(ENABLE_VULKAN) &&  (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || 0)
 #include <vulkan/vulkan_core.h>
 #include "third_party/angle/src/gpu_info_util/SystemInfo.h"  // nogncheck
@@ -50,10 +49,6 @@ const char kANGLEImplementationOpenGLESNULLName[] = "gles-null";
 const char kANGLEImplementationVulkanNULLName[] = "vulkan-null";
 const char kANGLEImplementationMetalNULLName[] = "metal-null";
 
-// The command decoder names that can be passed to --use-cmd-decoder.
-const char kCmdDecoderValidatingName[] = "validating";
-const char kCmdDecoderPassthroughName[] = "passthrough";
-
 // Swap chain formats for direct composition SDR video overlays.
 const char kSwapChainFormatNV12[] = "nv12";
 const char kSwapChainFormatYUY2[] = "yuy2";
@@ -83,12 +78,6 @@ const char kEnableGPUServiceLogging[]       = "enable-gpu-service-logging";
 //  gl: Desktop GL renderer, ES2 and ES3.
 //  gles: GLES renderer, ES2 and ES3.
 const char kUseANGLE[]                      = "use-angle";
-
-// Use the Pass-through command decoder, skipping all validation and state
-// tracking. Switch lives in ui/gl because it affects the GL binding
-// initialization on platforms that would otherwise not default to using
-// EGL bindings.
-const char kUseCmdDecoder[] = "use-cmd-decoder";
 
 // ANGLE features are defined per-backend in third_party/angle/include/platform
 // Enables specified comma separated ANGLE features if found.
@@ -232,103 +221,8 @@ BASE_FEATURE(kDesktopPlaneRemovalForMFFullScreenLetterbox,
 BASE_FEATURE(kDirectCompositionUnlimitedOverlays,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Allow dual GPU rendering through EGL where supported, i.e., allow a WebGL
-// or WebGPU context to be on the high performance GPU if preferred and Chrome
-// internal rendering to be on the low power GPU.
-BASE_FEATURE(kEGLDualGPURendering,
-#if BUILDFLAG(IS_MAC)
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT);
-#endif
-
 // Allow overlay swapchain to use Intel video processor for super resolution.
 BASE_FEATURE(kIntelVpSuperResolution, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Default to using ANGLE's Metal backend.
-BASE_FEATURE(kDefaultANGLEMetal, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Default to using ANGLE's Vulkan backend.
-BASE_FEATURE(kDefaultANGLEVulkan,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Track current program's shaders at glUseProgram() call for crash report
-// purpose. Only effective on Windows because the attached shaders may only
-// be reliably retrieved with ANGLE backend.
-BASE_FEATURE(kTrackCurrentShaders, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enable sharing Vulkan device queue with ANGLE's Vulkan backend.
-BASE_FEATURE(kVulkanFromANGLE,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enable skipping the Vulkan blocklist.
-BASE_FEATURE(kSkipVulkanBlocklist,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsDefaultANGLEVulkan() {
-  // Check this first. The driver check below loads the Vulkan driver and
-  // creates an instance on it, which is wasted work when the feature is off.
-  if (!base::FeatureList::IsEnabled(kDefaultANGLEVulkan)) {
-    return false;
-  }
-
-  // Force on if DefaultANGLEVulkan feature is enabled from command line.
-  base::FeatureList* feature_list = base::FeatureList::GetInstance();
-  if (feature_list && feature_list->IsFeatureOverriddenFromCommandLine(
-                          features::kDefaultANGLEVulkan.name,
-                          base::FeatureList::OVERRIDE_ENABLE_FEATURE)) {
-    return true;
-  }
-
-#if defined(MEMORY_SANITIZER)
-  return false;
-#else
-#if BUILDFLAG(ENABLE_VULKAN) &&  (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || 0)
-  angle::SystemInfo system_info;
-  {
-    TRACE_EVENT("gpu,startup", "angle::GetSystemInfoVulkan");
-    if (!angle::GetSystemInfoVulkan(&system_info)) {
-      return false;
-    }
-  }
-
-  if (static_cast<size_t>(system_info.activeGPUIndex) >=
-      system_info.gpus.size()) {
-    return false;
-  }
-
-  const auto& active_gpu = system_info.gpus[system_info.activeGPUIndex];
-
-  // Vulkan 1.1 is ANGLE's minimum requirement, but drivers older than 1.3 are
-  // rarely reliable enough.
-  if (active_gpu.driverApiVersion < VK_VERSION_1_3) {
-    return false;
-  }
-
-  // If |dirverId| is 0, the driver lacks VK_KHR_driver_properties.
-  // Consider this driver too old to be usable.
-  if (active_gpu.driverId == 0)
-    return false;
-
-
-#if BUILDFLAG(IS_LINUX)
-  // AMDVLK driver is buggy, so disable Vulkan with AMDVLK for now.
-  // crbug.com/1340081
-  if (active_gpu.driverId == VK_DRIVER_ID_AMD_OPEN_SOURCE)
-    return false;
-#endif  // BUILDFLAG(IS_LINUX)
-
-  // The performance of MESA llvmpipe is really bad.
-  if (active_gpu.driverId == VK_DRIVER_ID_MESA_LLVMPIPE) {
-    return false;
-  }
-
-#endif  // BUILDFLAG(ENABLE_VULKAN) && (BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID))
-
-  return true;
-#endif  // !defined(MEMORY_SANITIZER)
-}
 
 // Use waitable swap chain on Windows to reduce display latency.
 BASE_FEATURE(kDXGIWaitableSwapChain, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -343,12 +237,10 @@ const base::FeatureParam<int> kDXGIWaitableSwapChainMaxQueuedFrames{
 // vblank.
 BASE_FEATURE(kDXGISwapChainPresentInterval0, base::FEATURE_DISABLED_BY_DEFAULT);
 
+// A WebGL or WebGPU context can be on the high performance GPU if preferred
+// while internal rendering is on the low power GPU.
 bool SupportsEGLDualGPURendering() {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  return base::FeatureList::IsEnabled(kEGLDualGPURendering);
-#else
-  return false;
-#endif  // IS_WIN || IS_MAC
+  return BUILDFLAG(IS_MAC);
 }
 
 }  // namespace features

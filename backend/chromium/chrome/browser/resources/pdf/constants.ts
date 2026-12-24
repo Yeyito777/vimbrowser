@@ -2,12 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-export interface Attachment {
-  name: string;
-  size: number;
-  readable: boolean;
-}
-
 export interface DocumentMetadata {
   author: string;
   canSerializeDocument: boolean;

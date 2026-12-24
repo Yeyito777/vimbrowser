@@ -29,17 +29,6 @@ namespace {
 // Surfaces and CompositorTimingHistory don't support more than 1 pending swap.
 const int kMaxPendingSubmitFrames = 1;
 
-bool IsEligibleToThrottleMainFrameRate() {
-  return true;
-}
-
-bool ShouldThrottleMainFrameRate(const SchedulerSettings& settings) {
-  if (!features::IsEligibleForThrottleMainFrameTo60Hz()) {
-    return false;
-  }
-  return base::FeatureList::IsEnabled(features::kThrottleMainFrameTo60Hz);
-}
-
 }  // namespace
 
 SchedulerStateMachine::SchedulerStateMachine(const SchedulerSettings& settings)
@@ -1439,21 +1428,8 @@ void SchedulerStateMachine::FrameIntervalUpdated(
   constexpr float kSlackFactor = .9;
   bool fast_vsync_interval =
       frame_interval < base::Hertz(120) * (1 / kSlackFactor);
-  if (fast_vsync_interval && IsEligibleToThrottleMainFrameRate()) {
+  if (fast_vsync_interval) {
     features::SetIsEligibleForThrottleMainFrameTo60Hz(true);
-  }
-  if (fast_vsync_interval && ShouldThrottleMainFrameRate(settings_)) {
-    // Here as well, use a slack factor, to make sure that small timing
-    // variations don't result in uneven pacing.
-    //
-    // Use interval / 2 rather than an actual interval as refresh rates are
-    // not necessarily 120: it could be something really close, or it could be
-    // 144Hz for instance.
-    main_frame_throttled_interval_ = kSlackFactor * frame_interval * 2;
-    TRACE_EVENT("cc", "ThrottleMainFrame", "interval",
-                main_frame_throttled_interval_);
-  } else {
-    main_frame_throttled_interval_ = base::TimeDelta();
   }
 }
 
@@ -1693,11 +1669,10 @@ void SchedulerStateMachine::SetShouldThrottleFrameRate(bool flag) {
 
 base::TimeDelta SchedulerStateMachine::MainFrameThrottledInterval() const {
   if (!throttle_frame_rate_) {
-    return main_frame_throttled_interval_;
+    return base::TimeDelta();
   }
   // The rate used while <link rel="expect" blocking="full-frame-rate"> applies.
-  auto throttled_interval =
-      std::max(base::Hertz(30), main_frame_throttled_interval_);
+  auto throttled_interval = base::Hertz(30);
   if (throttled_interval < unthrottled_frame_interval_) {
     return base::TimeDelta();
   }

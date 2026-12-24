@@ -381,7 +381,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // RenderFrameHost.
   std::unique_ptr<RenderFrameHostImpl> CreateSpeculativeRenderFrame(
       SiteInstanceImpl* instance,
-      bool for_early_commit,
       const scoped_refptr<BrowsingContextState>& browsing_context_state);
 
   // Helper method to create and initialize a `RenderFrameProxyHost`.
@@ -840,9 +839,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // staying in the same BrowsingInstance;
   // (2) Create proxies for the new RFH's SiteInstance's group in its own frame
   // tree.
-  // |recovering_without_early_commit| is true if we are reviving a crashed
-  // render frame by creating a proxy and committing later rather than doing an
-  // immediate commit.
   // |browsing_context_state| is the BrowsingContextState that is used in the
   // speculative RenderFrameHost for cross browsing-instance navigations.
   // TODO(https://crbug.com/40202433): Formalize an invariant that this function
@@ -850,7 +846,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   void CreateProxiesForNewRenderFrameHost(
       SiteInstanceGroup* old_group,
       SiteInstanceGroup* new_group,
-      bool recovering_without_early_commit,
       const scoped_refptr<BrowsingContextState>& browsing_context_state);
 
   // Traverse the opener chain and populate `opener_frame_trees` with
@@ -910,13 +905,10 @@ class CONTENT_EXPORT RenderFrameHostManager {
 
   // Create and initialize a speculative RenderFrameHost for an ongoing
   // navigation. It might be destroyed and re-created later if the navigation is
-  // redirected to a different SiteInstance. |recovering_without_early_commit|
-  // is true if we are reviving a crashed render frame by creating a proxy and
-  // committing later rather than doing an immediate commit.
+  // redirected to a different SiteInstance.
   bool CreateSpeculativeRenderFrameHost(
       SiteInstanceImpl* old_instance,
       SiteInstanceImpl* new_instance,
-      bool recovering_without_early_commit,
       const ProcessAllocationContext& process_allocation_context);
 
   // Initialization for RenderFrameHost uses the same sequence as InitRenderView

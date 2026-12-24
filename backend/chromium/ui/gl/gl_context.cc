@@ -33,9 +33,7 @@ namespace gl {
 
 namespace {
 
-
 constinit thread_local GLContext* current_context = nullptr;
-constinit thread_local GLContext* current_real_context = nullptr;
 
 }  // namespace
 
@@ -217,14 +215,6 @@ void GLContext::ReinitializeDynamicBindings() {
   InitializeDynamicBindings();
 }
 
-void GLContext::ForceReleaseVirtuallyCurrent() {
-  NOTREACHED();
-}
-
-void GLContext::DirtyVirtualContextState() {
-  current_virtual_context_ = nullptr;
-}
-
 GLDisplayEGL* GLContext::GetGLDisplayEGL() {
   return nullptr;
 }
@@ -254,7 +244,7 @@ const GLVersionInfo* GLContext::GetVersionInfo() {
   if (!version_info_) {
     version_info_ = GenerateGLVersionInfo();
 
-    // current_gl_ may be null for virtual contexts
+    // current_gl_ may not have been created yet
     if (current_gl_) {
       current_gl_->Version = version_info_.get();
     }
@@ -281,10 +271,6 @@ bool GLContext::LosesAllContextsOnContextLost() {
 
 GLContext* GLContext::GetCurrent() {
   return current_context;
-}
-
-GLContext* GLContext::GetRealCurrent() {
-  return current_real_context;
 }
 
 void GLContext::OnContextWillDestroy() {
@@ -328,14 +314,6 @@ void GLContext::SetDisabledGLExtensions(
   disabled_gl_extensions_ = disabled_extensions;
 }
 
-GLStateRestorer* GLContext::GetGLStateRestorer() {
-  return state_restorer_.get();
-}
-
-void GLContext::SetGLStateRestorer(GLStateRestorer* state_restorer) {
-  state_restorer_ = base::WrapUnique(state_restorer);
-}
-
 GLenum GLContext::CheckStickyGraphicsResetStatus() {
   GLenum status = CheckStickyGraphicsResetStatusImpl();
   if (status != GL_NO_ERROR) {
@@ -369,74 +347,6 @@ void GLContext::InitializeDynamicBindings() {
   }
 }
 
-bool GLContext::MakeVirtuallyCurrent(
-    GLContext* virtual_context, GLSurface* surface) {
-  if (!ForceGpuSwitchIfNeeded())
-    return false;
-  if (context_lost_)
-    return false;
-
-  bool switched_real_contexts = GLContext::GetRealCurrent() != this;
-  if (switched_real_contexts || !surface->IsCurrent()) {
-    GLSurface* current_surface = GLSurface::GetCurrent();
-    // MakeCurrent 'lite' path that avoids potentially expensive MakeCurrent()
-    // calls if the GLSurface uses the same underlying surface or renders to
-    // an FBO.
-    if (switched_real_contexts || !current_surface ||
-        !virtual_context->IsCurrent(surface)) {
-      if (!MakeCurrent(surface)) {
-        MarkContextLost();
-        return false;
-      }
-    }
-  }
-
-  DCHECK_EQ(this, GLContext::GetRealCurrent());
-  DCHECK(IsCurrent(NULL));
-  DCHECK(virtual_context->IsCurrent(surface));
-
-  if (switched_real_contexts || virtual_context != current_virtual_context_) {
-#if DCHECK_IS_ON()
-    GLenum error = glGetError();
-    // Accepting a context loss error here enables using debug mode to work on
-    // context loss handling in virtual context mode.
-    // There should be no other errors from the previous context leaking into
-    // the new context.
-    DCHECK(error == GL_NO_ERROR || error == GL_CONTEXT_LOST_KHR) <<
-        "GL error was: " << error;
-#endif
-
-    // Set all state that is different from the real state
-    if (virtual_context->GetGLStateRestorer()->IsInitialized()) {
-      GLStateRestorer* virtual_state = virtual_context->GetGLStateRestorer();
-      GLStateRestorer* current_state =
-          current_virtual_context_ && !current_virtual_context_->context_lost_
-              ? current_virtual_context_->GetGLStateRestorer()
-              : nullptr;
-      if (current_state)
-        current_state->PauseQueries();
-      virtual_state->ResumeQueries();
-
-      virtual_state->RestoreState(
-          (current_state && !switched_real_contexts) ? current_state : NULL);
-    }
-    current_virtual_context_ = virtual_context;
-  }
-
-  virtual_context->SetCurrent(surface);
-  if (!surface->OnMakeCurrent(virtual_context)) {
-    LOG(ERROR) << "Could not make GLSurface current.";
-    MarkContextLost();
-    return false;
-  }
-  return true;
-}
-
-void GLContext::OnReleaseVirtuallyCurrent(GLContext* virtual_context) {
-  if (current_virtual_context_ == virtual_context)
-    current_virtual_context_ = nullptr;
-}
-
 void GLContext::BindGLApi() {
   SetThreadLocalCurrentGL(GetCurrentGL());
 }
@@ -459,16 +369,7 @@ const gfx::ExtensionSet& GLContextReal::GetExtensions() {
   return extensions_;
 }
 
-GLContextReal::~GLContextReal() {
-  if (GetRealCurrent() == this) {
-    current_real_context = nullptr;
-  }
-}
-
-void GLContextReal::SetCurrent(GLSurface* surface) {
-  GLContext::SetCurrent(surface);
-  current_real_context = surface ? this : nullptr;
-}
+GLContextReal::~GLContextReal() = default;
 
 scoped_refptr<GLContext> InitializeGLContext(scoped_refptr<GLContext> context,
                                              GLSurface* compatible_surface,

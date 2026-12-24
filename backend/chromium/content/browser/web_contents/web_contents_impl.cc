@@ -45,6 +45,7 @@
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/to_string.h"
+#include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
@@ -54,7 +55,6 @@
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/input/cursor_manager.h"
-#include "components/input/features.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/input/switches.h"
 #include "components/url_formatter/url_formatter.h"
@@ -190,6 +190,7 @@
 #include "third_party/blink/public/mojom/page/draggable_region.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
+#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/ax_tree_combiner.h"
 #include "ui/accessibility/platform/browser_accessibility.h"
 #include "ui/accessibility/platform/browser_accessibility_manager.h"
@@ -207,11 +208,6 @@
 #include "ui/display/types/display_constants.h"
 #include "ui/events/base_event_utils.h"
 #include "ui/gfx/animation/animation.h"
-
-
-#include "ui/accessibility/accessibility_features.h"
-
-
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
@@ -1776,30 +1772,6 @@ WebUI* WebContentsImpl::GetWebUI() {
   return primary_frame_tree_.root()->current_frame_host()->web_ui();
 }
 
-void WebContentsImpl::SetAlwaysSendSubresourceNotifications() {
-  if (!base::FeatureList::IsEnabled(
-          features::kReduceSubresourceResponseStartedIPC)) {
-    return;
-  }
-
-  if (GetSendSubresourceNotification()) {
-    return;
-  }
-
-  // Updates all the renderers if the user allows certificate error or HTTP
-  // exception, but doesn't update renderers when all exceptions are revoked
-  // from all hosts since this causes superfluous IPCs.
-  for (WebContentsImpl* web_contents : GetAllWebContents()) {
-    DCHECK(!web_contents->GetSendSubresourceNotification());
-    web_contents->renderer_preferences_.send_subresource_notification = true;
-    web_contents->SyncRendererPrefs();
-  }
-}
-
-bool WebContentsImpl::GetSendSubresourceNotification() {
-  return GetRendererPrefs(GetRenderViewHost()).send_subresource_notification;
-}
-
 void WebContentsImpl::SetUserAgentOverride(
     const blink::UserAgentOverride& ua_override,
     bool override_in_new_tabs) {
@@ -2500,8 +2472,7 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   prefs.accelerated_2d_canvas_enabled =
       !command_line.HasSwitch(switches::kDisableAccelerated2dCanvas);
   prefs.canvas_2d_layers_enabled =
-      command_line.HasSwitch(switches::kEnableCanvas2DLayers) ||
-      base::FeatureList::IsEnabled(features::kEnableCanvas2DLayers);
+      command_line.HasSwitch(switches::kEnableCanvas2DLayers);
   prefs.antialiased_2d_canvas_disabled =
       command_line.HasSwitch(switches::kDisable2dCanvasAntialiasing);
   prefs.antialiased_clips_2d_canvas_enabled =
@@ -2529,11 +2500,10 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     NOTREACHED();
   }
 
-  prefs.dont_send_key_events_to_javascript =
-      base::FeatureList::IsEnabled(features::kDontSendKeyEventsToJavascript);
+  prefs.dont_send_key_events_to_javascript = false;
 
-// TODO(dtapuska): Enable barrel button selection drag support on Android.
-// crbug.com/758042
+  // TODO(dtapuska): Enable barrel button selection drag support on Android.
+  // crbug.com/758042
 
   prefs.enable_scroll_animator =
       command_line.HasSwitch(switches::kEnableSmoothScrolling) ||
@@ -2797,10 +2767,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   screen_orientation_provider_ =
       std::make_unique<ScreenOrientationProvider>(this);
 
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-  DateTimeChooser::CreateDateTimeChooser(this);
-#endif
-
   SchedulerLoopQuarantineWebContentsObserver::MaybeCreateForWebContents(this);
   RedirectChainDetector::CreateForWebContents(this);
   BtmWebContentsObserver::MaybeCreateForWebContents(this);
@@ -2827,15 +2793,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   // happens after RenderFrameHostManager::Init.
   NotifySwappedFromRenderManager(nullptr,
                                  GetRenderManager()->current_frame_host());
-
-  // Checks whether the associated ssl_manager has any certificate error or HTTP
-  // exceptions for any host and updates the renderer preferences.
-  if (base::FeatureList::IsEnabled(
-          features::kReduceSubresourceResponseStartedIPC) &&
-      GetController().ssl_manager()->HasAllowExceptionForAnyHost()) {
-    renderer_preferences_.send_subresource_notification = true;
-    SyncRendererPrefs();
-  }
 }
 
 void WebContentsImpl::OnWebContentsDestroyed(WebContentsImpl* web_contents) {
@@ -3875,23 +3832,18 @@ FrameTree* WebContentsImpl::CreateNewWindow(
         this, std::move(new_contents), params.target_url, params.disposition,
         *params.features, has_user_gesture, &was_blocked);
 
-    if (base::FeatureList::IsEnabled(features::kPwaNavigationCapturing)) {
-      // The delegate may delete |new_contents_impl| during AddNewContents().
-      // If that occurs and there isn't a replacement contents returned, exit.
-      // Otherwise, use the replacement web contents that was navigated in.
-      if (web_contents_navigated != nullptr && weak_new_contents) {
-        CHECK(web_contents_navigated == weak_new_contents.get());
-      }
+    // The delegate may delete |new_contents_impl| during AddNewContents().
+    // If that occurs and there isn't a replacement contents returned, exit.
+    // Otherwise, use the replacement web contents that was navigated in.
+    if (web_contents_navigated != nullptr && weak_new_contents) {
+      CHECK(web_contents_navigated == weak_new_contents.get());
+    }
 
-      if (!weak_new_contents) {
-        if (web_contents_navigated == nullptr) {
-          return nullptr;
-        }
-        contents_to_load =
-            static_cast<WebContentsImpl*>(web_contents_navigated);
+    if (!weak_new_contents) {
+      if (web_contents_navigated == nullptr) {
+        return nullptr;
       }
-    } else if (!weak_new_contents) {
-      return nullptr;
+      contents_to_load = static_cast<WebContentsImpl*>(web_contents_navigated);
     }
   }
 
@@ -4263,8 +4215,7 @@ bool WebContentsImpl::IsJavaScriptDialogShowing() const {
 bool WebContentsImpl::ShouldIgnoreUnresponsiveRenderer() {
   // Suppress unresponsive renderers if the command line asks for it.
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          input::switches::kDisableHangMonitor) ||
-      !base::FeatureList::IsEnabled(input::features::kRendererHangWatcher)) {
+          input::switches::kDisableHangMonitor)) {
     return true;
   }
 
@@ -4961,12 +4912,6 @@ void WebContentsImpl::SaveFrameWithHeaders(
   params->set_suggested_name(suggested_filename);
   params->set_download_source(download::DownloadSource::WEB_CONTENTS_API);
   params->set_isolation_info(rfhi.ComputeIsolationInfoForNavigation(url));
-
-  // TODO(crbug.com/382291442): Remove feature guarding once launched.
-  if (base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest)) {
-    params->set_permissions_policy(rfhi.GetPermissionsPolicy());
-  }
 
   FrameTreeNode* frame_tree_node = rfhi.frame_tree_node();
   FrameNavigationEntry* frame_navigation_entry =
@@ -7380,38 +7325,6 @@ void WebContentsImpl::RecursivelyConstructAXTree(
   }
 }
 
-void WebContentsImpl::ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
-                                              ui::AXNodeID node_id,
-                                              ax::mojom::Role role) {
-// The AXTreeFixing feature is not currently available on Android.
-  CHECK(features::IsAXTreeFixingEnabled());
-
-  GetPrimaryMainFrame()->ForEachRenderFrameHostImplWithAction(
-      [tree_id, node_id, role](RenderFrameHostImpl* rfhi) {
-        ui::BrowserAccessibilityManager* manager =
-            rfhi->browser_accessibility_manager();
-        if (!manager) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        ui::AXTree* tree = manager->ax_tree();
-        if (!tree || !tree->root()) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        ui::AXNode* node = manager->ax_tree()->GetFromId(node_id);
-        if (!node) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        // Update the node's role and stop iterating.
-        ui::AXNodeData new_data = node->data();
-        new_data.role = role;
-        node->SetData(new_data);
-        return RenderFrameHost::FrameIterationAction::kStop;
-      });
-}
-
 void WebContentsImpl::DidChangeLoadProgressForMainFrame(
     RenderFrameHostImpl* render_frame_host) {
   OPTIONAL_TRACE_EVENT0("content",
@@ -7817,10 +7730,6 @@ bool WebContentsImpl::DidAddMessageToConsole(
     const std::optional<std::u16string>& untrusted_stack_trace) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DidAddMessageToConsole",
                         "message", message);
-
-  observers_.NotifyObservers(&WebContentsObserver::OnDidAddMessageToConsole,
-                             source_frame, log_level, message, line_no,
-                             source_id, untrusted_stack_trace);
 
   if (!delegate_) {
     return false;

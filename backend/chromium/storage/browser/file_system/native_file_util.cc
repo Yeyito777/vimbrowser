@@ -16,56 +16,8 @@
 #include "build/chromeos_buildflags.h"
 #include "storage/browser/file_system/file_system_operation_context.h"
 #include "storage/browser/file_system/file_system_url.h"
-#include "storage/common/file_system/file_system_mount_option.h"
-
-
-
 
 namespace storage {
-namespace {
-
-// Copies a file |from| to |to|, and ensure the written content is synced to
-// the disk. This is essentially base::CopyFile followed by fsync().
-bool CopyFileAndSync(const base::FilePath& from, const base::FilePath& to) {
-  base::File infile(from, base::File::FLAG_OPEN | base::File::FLAG_READ);
-  if (!infile.IsValid()) {
-    return false;
-  }
-
-  base::File outfile(to,
-                     base::File::FLAG_CREATE_ALWAYS | base::File::FLAG_WRITE);
-  if (!outfile.IsValid()) {
-    return false;
-  }
-
-  const int kBufferSize = 32768;
-  std::vector<char> buffer(kBufferSize);
-
-  for (;;) {
-    std::optional<size_t> bytes_read =
-        infile.ReadAtCurrentPos(base::as_writable_byte_span(buffer));
-    if (!bytes_read.has_value()) {
-      return false;
-    }
-    if (bytes_read.value() == 0) {
-      break;
-    }
-    auto span_to_write = base::as_byte_span(buffer).first(bytes_read.value());
-    while (!span_to_write.empty()) {
-      std::optional<size_t> bytes_written_partial =
-          outfile.WriteAtCurrentPos(span_to_write);
-      if (!bytes_written_partial.has_value()) {
-        return false;
-      }
-      span_to_write = span_to_write.subspan(bytes_written_partial.value());
-    }
-  }
-
-  return outfile.Flush();
-}
-
-}  // namespace
-
 using base::PlatformFile;
 
 class NativeFileEnumerator : public FileSystemFileUtil::AbstractFileEnumerator {
@@ -109,18 +61,6 @@ base::Time NativeFileEnumerator::LastModifiedTime() {
 
 bool NativeFileEnumerator::IsDirectory() {
   return file_util_info_.IsDirectory();
-}
-
-NativeFileUtil::CopyOrMoveMode NativeFileUtil::CopyOrMoveModeForDestination(
-    const FileSystemURL& dest_url,
-    bool copy) {
-  if (copy) {
-    return dest_url.mount_option().flush_policy() ==
-                   FlushPolicy::FLUSH_ON_COMPLETION
-               ? COPY_SYNC
-               : COPY_NOSYNC;
-  }
-  return MOVE;
 }
 
 base::File NativeFileUtil::CreateOrOpen(const base::FilePath& path,
@@ -247,17 +187,14 @@ bool NativeFileUtil::DirectoryExists(const base::FilePath& path) {
   return base::DirectoryExists(path);
 }
 
-base::File::Error NativeFileUtil::CopyOrMoveFile(
+base::File::Error NativeFileUtil::MoveFile(
     const base::FilePath& src_path,
     const base::FilePath& dest_path,
-    FileSystemOperation::CopyOrMoveOptionSet options,
-    CopyOrMoveMode mode) {
+    FileSystemOperation::CopyOrMoveOptionSet options) {
   base::File::Info info;
   base::File::Error error = NativeFileUtil::GetFileInfo(src_path, &info);
   if (error != base::File::FILE_OK)
     return error;
-  if (info.is_directory && mode != MOVE)
-    return base::File::FILE_ERROR_NOT_A_FILE;
   bool src_is_directory = info.is_directory;
   base::Time last_modified = info.last_modified;
 
@@ -276,7 +213,7 @@ base::File::Error NativeFileUtil::CopyOrMoveFile(
       return base::File::FILE_ERROR_NOT_FOUND;
   }
 
-  // Cache permissions of dest file before copy/move overwrites the file.
+  // Cache permissions of dest file before the move overwrites the file.
   bool should_retain_file_permissions = false;
   int dest_mode;
   if (options.Has(FileSystemOperation::CopyOrMoveOption::
@@ -286,23 +223,12 @@ base::File::Error NativeFileUtil::CopyOrMoveFile(
         base::GetPosixFilePermissions(dest_path, &dest_mode);
   }
 
-  switch (mode) {
-    case COPY_NOSYNC:
-      if (!base::CopyFile(src_path, dest_path))
-        return base::File::FILE_ERROR_FAILED;
-      break;
-    case COPY_SYNC:
-      if (!CopyFileAndSync(src_path, dest_path))
-        return base::File::FILE_ERROR_FAILED;
-      break;
-    case MOVE:
-      if (!base::Move(src_path, dest_path))
-        return base::File::FILE_ERROR_FAILED;
-      break;
+  if (!base::Move(src_path, dest_path)) {
+    return base::File::FILE_ERROR_FAILED;
   }
 
   // Preserve the last modified time. Do not return error here even if
-  // the setting is failed, because the copy itself is successfully done.
+  // the setting is failed, because the move itself is successfully done.
   if (options.Has(
           FileSystemOperation::CopyOrMoveOption::kPreserveLastModified)) {
     base::TouchFile(dest_path, last_modified, last_modified);

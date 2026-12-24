@@ -13,16 +13,10 @@
 #include "media/base/media_switches.h"
 #include "services/audio/public/cpp/input_ipc.h"
 
-namespace {
-BASE_FEATURE(kDesktopMediaPickerCheckAudioPermissions,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-}  // namespace
-
 std::unique_ptr<AudioCapturePermissionCheckerMac>
 AudioCapturePermissionCheckerMac::MaybeCreate(
     base::RepeatingCallback<void(void)> callback) {
-  if (media::IsMacCatapSystemLoopbackCaptureSupported() &&
-      base::FeatureList::IsEnabled(kDesktopMediaPickerCheckAudioPermissions)) {
+  if (media::IsMacCatapSystemLoopbackCaptureSupported()) {
     return std::make_unique<AudioCapturePermissionCheckerMac>(callback);
   }
   return nullptr;

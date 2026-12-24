@@ -128,21 +128,6 @@ void DetermineLocalPath(DownloadItem* download,
                         const base::FilePath& virtual_path,
                         LocalPathCallback callback);
 
-// Finch parameter key value for number of bytes used for content validation
-// during resumption.
-constexpr char kDownloadContentValidationLengthFinchKey[] =
-    "download_validation_length";
-
-// Get the number of bytes to validate from finch configuration.
-int64_t GetDownloadValidationLengthConfig();
-
-// Finch parameter key value for the time to delete expired downloads in days.
-constexpr char kOverwrittenDownloadDeleteTimeFinchKey[] =
-    "overwritten_download_delete_days";
-
-// Finch parameter key value for the buffer size to write to the download file.
-constexpr char kDownloadFileBufferSizeFinchKey[] = "download_file_buffer_size";
-
 // Returns the time to delete expired downloads.
 COMPONENTS_DOWNLOAD_EXPORT base::TimeDelta GetExpiredDownloadDeleteTime();
 

@@ -42,11 +42,6 @@ namespace blink {
 
 namespace {
 
-bool CanReuseContent(const SVGResourceDocumentContent& content) {
-  // Don't reuse if loading failed.
-  return !content.ErrorOccurred();
-}
-
 bool AllowedRequestMode(const ResourceRequest& request) {
   // Same-origin
   if (request.GetMode() == network::mojom::blink::RequestMode::kSameOrigin) {
@@ -236,9 +231,7 @@ SVGResourceTarget* SVGResourceDocumentContent::GetResourceTarget(
     return nullptr;
   }
   auto* svg_target =
-      element_id.empty() &&
-              RuntimeEnabledFeatures::
-                  AllowSvgUseToReferenceExternalDocumentRootEnabled()
+      element_id.empty()
           ? DynamicTo<SVGSVGElement>(document->documentElement())
           : DynamicTo<SVGElement>(document->getElementById(element_id));
   if (!svg_target) {
@@ -287,31 +280,14 @@ SVGResourceDocumentContent* SVGResourceDocumentContent::Fetch(
   params.SetRequestDestination(network::mojom::RequestDestination::kImage);
 
   Page* page = document.GetPage();
-  auto& cache = page->GetSVGDocumentResourceTracker();
-  const SVGDocumentResourceTracker::CacheKey key =
-      SVGDocumentResourceTracker::MakeCacheKey(params);
-
-  if (!RuntimeEnabledFeatures::
-          SvgPartitionSVGDocumentResourcesInMemoryCacheEnabled()) {
-    auto* cached_content = cache.Get(key);
-    if (cached_content && CanReuseContent(*cached_content)) {
-      return cached_content;
-    }
-  }
-
   SVGDocumentResource* resource = SVGDocumentResource::Fetch(
       params, document.Fetcher(), page->GetAgentGroupScheduler());
   if (!resource) {
     return nullptr;
   }
 
-  if (RuntimeEnabledFeatures::
-          SvgPartitionSVGDocumentResourcesInMemoryCacheEnabled()) {
-    cache.AddResource(resource);
-    UseCounter::Count(document, WebFeature::kExternalSVGDocumentResources);
-  } else {
-    cache.Put(key, resource->GetContent());
-  }
+  page->GetSVGDocumentResourceTracker().AddResource(resource);
+  UseCounter::Count(document, WebFeature::kExternalSVGDocumentResources);
 
   return resource->GetContent();
 }

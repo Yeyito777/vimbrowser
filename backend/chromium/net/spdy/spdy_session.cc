@@ -1217,9 +1217,6 @@ void SpdySession::UpdateStreamPriority(SpdyStream* stream,
 
   DCHECK(IsStreamActive(stream_id));
 
-  if (base::FeatureList::IsEnabled(features::kAvoidH2Reprioritization))
-    return;
-
   auto updates = priority_dependency_state_.OnStreamUpdate(
       stream_id, ConvertRequestPriorityToSpdyPriority(new_priority));
   for (auto u : updates) {
@@ -1276,9 +1273,7 @@ LoadState SpdySession::GetLoadState() const {
 
 int SpdySession::GetRemoteEndpoint(IPEndPoint* endpoint) {
   int rv = GetPeerAddress(endpoint);
-  if (rv == ERR_SOCKET_NOT_CONNECTED &&
-      base::FeatureList::IsEnabled(
-          features::kDrainSpdySessionSynchronouslyOnRemoteEndpointDisconnect)) {
+  if (rv == ERR_SOCKET_NOT_CONNECTED) {
     // If the underlying socket is disconnected, proactively drain the session.
     // This ensures the session is immediately removed from the SpdySessionPool
     // before a caller (like HttpNetworkTransaction) can attempt to reuse it.

@@ -100,7 +100,6 @@ class WideString : public StringTemplate<wchar_t> {
   WideString Last(size_t count) const;
 
   void MakeLower();
-  void MakeUpper();
 
   // Trim a canonical set of characters from the widestring.
   void TrimWhitespace();
@@ -117,7 +116,6 @@ class WideString : public StringTemplate<wchar_t> {
     return AsStringView().EqualsASCIINoCase(that);
   }
 
-  ByteString ToASCII() const;
   ByteString ToLatin1() const;
   ByteString ToDefANSI() const;
   ByteString ToUTF8() const;
@@ -132,8 +130,6 @@ class WideString : public StringTemplate<wchar_t> {
   WideString EncodeEntities() const;
 
  protected:
-  intptr_t ReferenceCountForTesting() const;
-
   friend class WideString_Assign_Test;
   friend class WideString_ConcatInPlace_Test;
   friend class WideString_Construct_Test;
@@ -197,7 +193,6 @@ void PrintTo(const WideString& str, std::ostream* os);
 using WideString = fxcrt::WideString;
 
 uint32_t FX_HashCode_GetW(WideStringView str);
-uint32_t FX_HashCode_GetLoweredW(WideStringView str);
 
 namespace std {
 

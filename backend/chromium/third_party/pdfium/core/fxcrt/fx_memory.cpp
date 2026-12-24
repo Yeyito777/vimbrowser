@@ -17,14 +17,6 @@
 #include "core/fxcrt/check_op.h"
 #include "core/fxcrt/debug/alias.h"
 
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-#include <malloc.h>
-#endif
-
 namespace {
 
 #if DCHECK_IS_ON()
@@ -73,14 +65,6 @@ NOINLINE void FX_OutOfMemoryTerminate(size_t size) {
   static int make_this_function_aliased = 0xbd;
   pdfium::Alias(&make_this_function_aliased);
 
-#if BUILDFLAG(IS_WIN)
-  // The same custom Windows exception code used in Chromium and Breakpad.
-  static constexpr DWORD kOomExceptionCode = 0xe0000008;
-  ULONG_PTR exception_args[] = {size};
-  ::RaiseException(kOomExceptionCode, EXCEPTION_NONCONTINUABLE,
-                   std::size(exception_args), exception_args);
-#endif
-
   // Terminate cleanly.
   abort();
 }
@@ -92,13 +76,6 @@ void* FX_AlignedAlloc(size_t size, size_t alignment) {
   void* ptr = nullptr;
 #if defined(COMPILER_MSVC)
   ptr = _aligned_malloc(size, alignment);
-#elif BUILDFLAG(IS_ANDROID)
-  // Android technically supports posix_memalign(), but does not expose it in
-  // the current version of the library headers used by Chrome.  Luckily,
-  // memalign() on Android returns pointers which can safely be used with
-  // free(), so we can use it instead.  Issue filed to document this:
-  // http://code.google.com/p/android/issues/detail?id=35391
-  ptr = memalign(alignment, size);
 #else
   int ret = posix_memalign(&ptr, alignment, size);
   if (ret != 0) {

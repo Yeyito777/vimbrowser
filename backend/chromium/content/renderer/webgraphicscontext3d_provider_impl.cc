@@ -98,11 +98,6 @@ WebGraphicsContext3DProviderImpl::GetWebglPreferences() const {
     initialized = true;
     const base::CommandLine* command_line =
         base::CommandLine::ForCurrentProcess();
-    auto gpu_feature_info = GetGpuFeatureInfo();
-
-    if (gpu_feature_info.IsWorkaroundEnabled(MAX_MSAA_SAMPLE_COUNT_2))
-      prefs.msaa_sample_count = 2;
-
     if (command_line->HasSwitch(switches::kWebglMSAASampleCount)) {
       std::string sample_count =
           command_line->GetSwitchValueASCII(switches::kWebglMSAASampleCount);

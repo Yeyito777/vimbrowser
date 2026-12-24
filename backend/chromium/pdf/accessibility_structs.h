@@ -13,7 +13,6 @@
 #include "base/containers/fixed_flat_map.h"
 #include "base/memory/raw_ptr.h"
 #include "pdf/page_character_index.h"
-#include "pdf/pdf_accessibility_constants.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/rect.h"
@@ -74,13 +73,6 @@ enum class AccessibilityTextDirection {
   kMaxValue = kBottomToTop,
 };
 
-// A consecutive range of text run indices not associated with any structure
-// element, inclusive of both `start` and `end`.
-struct UnassociatedTextRunRange {
-  size_t start;
-  size_t end;
-};
-
 struct AccessibilityTextRunInfo {
   AccessibilityTextRunInfo();
   AccessibilityTextRunInfo(uint32_t start_index,
@@ -108,7 +100,6 @@ struct AccessibilityImageInfo {
   ~AccessibilityImageInfo();
 
   // Alternate text for the image provided by PDF.
-  // TODO(crbug.com/40707542): Remove in favor of AccessibilityStructureElement.
   std::string alt_text;
 
   // We anchor the image to a char index, this denotes the text run before
@@ -123,39 +114,6 @@ struct AccessibilityImageInfo {
   int32_t page_object_index;
 };
 
-// Represents a node in the PDF's structure tree. This tree represents the
-// logical organization of the text inside the PDF, e.g. when data is placed in
-// a table, or points are placed inside a bulleted list. This should result in
-// additional “structural nodes” to be added to the accessibility tree or
-// existing nodes to get new accessibility roles / attributes.
-struct AccessibilityStructureElement {
-  AccessibilityStructureElement();
-  AccessibilityStructureElement(const AccessibilityStructureElement&) = delete;
-  AccessibilityStructureElement& operator=(
-      const AccessibilityStructureElement&) = delete;
-  ~AccessibilityStructureElement();
-
-  // Trailing comments indicate corresponding PDF spec dictionary keys.
-  PdfTagType type = PdfTagType::kNone;  // /S
-  std::string language;                 // /Lang
-  std::string alt_text;                 // /Alt
-  std::string abbreviation_expansion;   // /E
-  std::string actual_text;              // /ActualText
-
-  std::vector<raw_ptr<AccessibilityTextRunInfo, VectorExperimental>>
-      associated_text_runs_if_available;
-  std::unique_ptr<AccessibilityImageInfo> associated_image_if_available;
-
-  // Only used on the node which is the root of a PDF page: ranges of text runs
-  // within a page that are not associated with a structured element. These text
-  // runs form "unstructured" text within a page that will need to be
-  // interleaved with structured content.
-  std::vector<UnassociatedTextRunRange> unassociated_text_run_ranges_for_page;
-
-  std::vector<std::unique_ptr<AccessibilityStructureElement>> children;
-  raw_ptr<AccessibilityStructureElement> parent = nullptr;
-};
-
 struct AccessibilityDocInfo {
   AccessibilityDocInfo();
   AccessibilityDocInfo(const AccessibilityDocInfo&) = delete;
@@ -166,8 +124,6 @@ struct AccessibilityDocInfo {
                          const AccessibilityDocInfo&) = default;
 
   uint32_t page_count = 0;
-  bool is_tagged = false;
-  std::unique_ptr<AccessibilityStructureElement> structure_tree_root;
   bool text_accessible = false;
   bool text_copyable = false;
 };

@@ -18,7 +18,6 @@
 #include "content/browser/browsing_data/clear_site_data_handler.h"
 #include "content/browser/network/network_service_process_tracker_win.h"
 #include "content/browser/ssl/ssl_manager.h"
-#include "content/browser/webrtc/webrtc_connections_observer.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -117,11 +116,6 @@ NetworkServiceClient::NetworkServiceClient()
   if (IsOutOfProcessNetworkService()) {
     net::CertDatabase::GetInstance()->AddObserver(this);
   }
-
-  webrtc_connections_observer_ =
-      std::make_unique<content::WebRtcConnectionsObserver>(base::BindRepeating(
-          &NetworkServiceClient::OnPeerToPeerConnectionsCountChange,
-          base::Unretained(this)));
 }
 
 NetworkServiceClient::~NetworkServiceClient() {
@@ -130,8 +124,7 @@ NetworkServiceClient::~NetworkServiceClient() {
 #if BUILDFLAG(IS_LINUX)
     bool remove_ncn_observers = true;
 #if BUILDFLAG(IS_LINUX)
-    remove_ncn_observers = base::FeatureList::IsEnabled(
-        net::features::kAddressTrackerLinuxIsProxied);
+    remove_ncn_observers = true;
 #endif  // BUILDFLAG(IS_LINUX)
     if (remove_ncn_observers) {
       net::NetworkChangeNotifier::RemoveConnectionTypeObserver(this);
@@ -148,10 +141,6 @@ void NetworkServiceClient::OnTrustStoreChanged() {
 
 void NetworkServiceClient::OnClientCertStoreChanged() {
   GetNetworkService()->OnClientCertStoreChanged();
-}
-
-void NetworkServiceClient::OnPeerToPeerConnectionsCountChange(uint32_t count) {
-  GetNetworkService()->OnPeerToPeerConnectionsCountChange(count);
 }
 
 
@@ -207,8 +196,7 @@ void NetworkServiceClient::OnNetworkServiceInitialized(
 #if BUILDFLAG(IS_LINUX)
   bool add_ncn_observers = true;
 #if BUILDFLAG(IS_LINUX)
-  add_ncn_observers = base::FeatureList::IsEnabled(
-      net::features::kAddressTrackerLinuxIsProxied);
+  add_ncn_observers = true;
 #endif  // BUILDFLAG(IS_LINUX)
   if (IsOutOfProcessNetworkService() && add_ncn_observers) {
     DCHECK(!net::NetworkChangeNotifier::CreateIfNeeded());

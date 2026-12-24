@@ -60,12 +60,15 @@ class MojoGpuVideoAcceleratorFactories
       std::unique_ptr<MojoCodecFactory> codec_factory,
       bool enable_video_gpu_memory_buffers,
       bool enable_media_stream_gpu_memory_buffers,
-      bool enable_video_decode_accelerator,
-      bool enable_video_encode_accelerator);
+      bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+  );
 
   // media::GpuVideoAcceleratorFactories implementation.
   bool IsGpuVideoDecodeAcceleratorEnabled() override;
-  bool IsGpuVideoEncodeAcceleratorEnabled() override;
   void GetChannelToken(
       gpu::mojom::GpuChannel::GetChannelTokenCallback cb) override;
   int32_t GetCommandBufferRouteId() override;
@@ -75,16 +78,18 @@ class MojoGpuVideoAcceleratorFactories
   bool IsDecoderSupportKnown() override;
   void NotifyDecoderSupportKnown(base::OnceClosure callback) override;
   std::unique_ptr<media::VideoDecoder> CreateVideoDecoder(
-      media::MediaLog* media_log,
-      media::RequestOverlayInfoCB request_overlay_info_cb) override;
-  std::optional<media::VideoEncodeAccelerator::SupportedProfiles>
-  GetVideoEncodeAcceleratorSupportedProfiles() override;
+      media::MediaLog* media_log) override;
   std::optional<media::SupportedVideoDecoderConfigs>
   GetSupportedVideoDecoderConfigs() override;
+#if BUILDFLAG(IS_MAC)
+  bool IsGpuVideoEncodeAcceleratorEnabled() override;
+  std::optional<media::VideoEncodeAccelerator::SupportedProfiles>
+  GetVideoEncodeAcceleratorSupportedProfiles() override;
   bool IsEncoderSupportKnown() override;
   void NotifyEncoderSupportKnown(base::OnceClosure callback) override;
   std::unique_ptr<media::VideoEncodeAccelerator> CreateVideoEncodeAccelerator()
       override;
+#endif  // BUILDFLAG(IS_MAC)
 
   bool ShouldUseMappableSharedImagesForVideoFrames(
       bool for_media_stream) const override;
@@ -134,8 +139,12 @@ class MojoGpuVideoAcceleratorFactories
       std::unique_ptr<MojoCodecFactory> codec_factory,
       bool enable_gpu_memory_buffer_video_frames_for_video,
       bool enable_gpu_memory_buffer_video_frames_for_media_stream,
-      bool enable_video_decode_accelerator,
-      bool enable_video_encode_accelerator);
+      bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+  );
 
   void BindOnTaskRunner();
 
@@ -171,7 +180,9 @@ class MojoGpuVideoAcceleratorFactories
   const bool enable_media_stream_gpu_memory_buffers_;
   // Whether video acceleration encoding/decoding should be enabled.
   const bool video_decode_accelerator_enabled_;
+#if BUILDFLAG(IS_MAC)
   const bool video_encode_accelerator_enabled_;
+#endif  // BUILDFLAG(IS_MAC)
 
   gfx::ColorSpace rendering_color_space_;
 

@@ -98,18 +98,8 @@ class InspectorIssue;
 
 namespace devtools_instrumentation {
 
-// Struct which holds output parameters for functions such as
-// `ApplyEmulationOverrides`.
-// TODO(robertlin): Make `ApplyNetworkRequestOverrides` use this struct as well.
-struct DevtoolsOverriddenOutputParams {
-  bool user_agent_overridden = false;
-  bool accept_language_overridden = false;
-};
-
 // If this function overrides the `User-Agent` header value, it sets
 // `devtools_user_agent_overridden` to true; otherwise, false. If
-// this function overrides the `Accept-Language` header, it sets
-// `devtools_accept_language_overridden` to true; otherwise, false. If
 // this function overrides the `Referrer` header, it sets `referrer_override` to
 // the new Referrer header value.
 void ApplyNetworkRequestOverrides(
@@ -119,16 +109,11 @@ void ApplyNetworkRequestOverrides(
     std::optional<std::vector<net::SourceStreamType>>*
         devtools_accepted_stream_types,
     bool* devtools_user_agent_overridden,
-    bool* devtools_accept_language_overridden,
     GURL* referrer_override);
 
-// If this function overrides the `User-Agent` header, it sets the returned
-// `user_agent_overridden` to true; otherwise, false. If this function overrides
-// the `Accept-Language` header, it sets the returned
-// `accept_language_overridden` to true; otherwise, false.
-DevtoolsOverriddenOutputParams ApplyEmulationOverrides(
-    DevToolsAgentHostImpl* agent_host,
-    net::HttpRequestHeaders* headers);
+// Returns whether this function overrides the `User-Agent` header.
+bool ApplyEmulationOverrides(DevToolsAgentHostImpl* agent_host,
+                             net::HttpRequestHeaders* headers);
 
 // Returns true if devtools want |*override_out| to be used.
 // (A true return and |*override_out| being nullopt means no user agent client

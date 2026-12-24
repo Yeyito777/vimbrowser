@@ -23,9 +23,7 @@
 #include "content/browser/renderer_host/navigation_request.h"
 #include "content/browser/renderer_host/navigation_throttle_runner.h"
 #include "content/browser/renderer_host/navigator_delegate.h"
-#include "content/browser/renderer_host/renderer_cancellation_throttle.h"
 #include "content/browser/renderer_host/subframe_history_navigation_throttle.h"
-#include "content/browser/webid/navigation_interceptor.h"
 #include "content/common/features.h"
 #include "content/public/browser/navigation_handle.h"
 
@@ -92,11 +90,6 @@ void NavigationThrottleRegistryImpl::RegisterNavigationThrottles() {
   // throttles handling pages with 407 errors that require extra authentication.
   HttpErrorNavigationThrottle::MaybeCreateAndAdd(*this);
 
-  // Wait for renderer-initiated navigation cancelation window to end. This will
-  // wait for the JS task that starts the navigation to finish, so add it close
-  // to the end to not delay running other throttles.
-  RendererCancellationThrottle::MaybeCreateAndAdd(*this);
-
   // Defer any cross-document subframe history navigations if there is an
   // associated main-frame same-document history navigation in progress, until
   // the main frame has had an opportunity to fire a navigate event in the
@@ -111,7 +104,6 @@ void NavigationThrottleRegistryImpl::RegisterNavigationThrottles() {
 
   // Maybe add a throttle to manage navigations from relying parties to FedCM
   // identity providers.
-  content::webid::NavigationInterceptor::MaybeCreateAndAdd(*this);
 
   // DO NOT ADD any throttles after this line.
 
@@ -143,8 +135,6 @@ void NavigationThrottleRegistryImpl::
 
   // Defer subframe navigation in bfcached page.
   BackForwardCacheSubframeNavigationThrottle::MaybeCreateAndAdd(*this);
-
-  RendererCancellationThrottle::MaybeCreateAndAdd(*this);
 
 #if !BUILDFLAG(IS_ANDROID)
   // Prevent cross-document navigations from document picture-in-picture
@@ -248,21 +238,13 @@ bool NavigationThrottleRegistryImpl::EraseThrottleForTesting(
 }
 
 bool NavigationThrottleRegistryImpl::IsHTTPOrHTTPS() {
-  static bool is_cache_enabled = base::FeatureList::IsEnabled(
-      features::kNavigationThrottleRegistryAttributeCache);
   // The cached properties are only safe to access at throttle registration
   // time, and not safe afterward because the URL could change (e.g., due to
   // redirects).
   CHECK_LE(navigation_request_->state(),
            NavigationRequest::NavigationState::WILL_START_REQUEST);
 
-  if (!is_cache_enabled) {
-    return GetNavigationHandle().GetURL().SchemeIsHTTPOrHTTPS();
-  }
-  if (!is_http_or_https_.has_value()) {
-    is_http_or_https_ = GetNavigationHandle().GetURL().SchemeIsHTTPOrHTTPS();
-  }
-  return *is_http_or_https_;
+  return GetNavigationHandle().GetURL().SchemeIsHTTPOrHTTPS();
 }
 
 void NavigationThrottleRegistryImpl::OnEventProcessed(

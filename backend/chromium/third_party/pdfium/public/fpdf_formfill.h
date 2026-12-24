@@ -50,15 +50,8 @@ extern "C" {
 #endif
 
 typedef struct _IPDF_JsPlatform {
-  // Version number of the interface. Currently must be 2.
-  int version;
-
-  // Version 1.
-
   // Method: app_alert
   //       Pop up a dialog to show warning or hint.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -80,8 +73,6 @@ typedef struct _IPDF_JsPlatform {
 
   // Method: app_beep
   //       Causes the system to play a sound.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -95,8 +86,6 @@ typedef struct _IPDF_JsPlatform {
   // Method: app_response
   //       Displays a dialog box containing a question and an entry field for
   //       the user to reply to the question.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -136,8 +125,6 @@ typedef struct _IPDF_JsPlatform {
 
   // Method: Doc_getFilePath
   //       Get the file path of the current document.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -161,8 +148,6 @@ typedef struct _IPDF_JsPlatform {
   // Method: Doc_mail
   //       Mails the data buffer as an attachment to all recipients, with or
   //       without user interaction.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -199,45 +184,8 @@ typedef struct _IPDF_JsPlatform {
                    FPDF_WIDESTRING BCC,
                    FPDF_WIDESTRING Msg);
 
-  // Method: Doc_print
-  //       Prints all or a specific number of pages of the document.
-  // Interface Version:
-  //       1
-  // Implementation Required:
-  //       yes
-  // Parameters:
-  //       pThis         -   Pointer to the interface structure itself.
-  //       bUI           -   If true, will cause a UI to be presented to the
-  //                         user to obtain printing information and confirm
-  //                         the action.
-  //       nStart        -   A 0-based index that defines the start of an
-  //                         inclusive range of pages.
-  //       nEnd          -   A 0-based index that defines the end of an
-  //                         inclusive page range.
-  //       bSilent       -   If true, suppresses the cancel dialog box while
-  //                         the document is printing. The default is false.
-  //       bShrinkToFit  -   If true, the page is shrunk (if necessary) to
-  //                         fit within the imageable area of the printed page.
-  //       bPrintAsImage -   If true, print pages as an image.
-  //       bReverse      -   If true, print from nEnd to nStart.
-  //       bAnnotations  -   If true (the default), annotations are
-  //                         printed.
-  // Return Value:
-  //       None.
-  void (*Doc_print)(struct _IPDF_JsPlatform* pThis,
-                    FPDF_BOOL bUI,
-                    int nStart,
-                    int nEnd,
-                    FPDF_BOOL bSilent,
-                    FPDF_BOOL bShrinkToFit,
-                    FPDF_BOOL bPrintAsImage,
-                    FPDF_BOOL bReverse,
-                    FPDF_BOOL bAnnotations);
-
   // Method: Doc_submitForm
   //       Send the form data to a specified URL.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -255,8 +203,6 @@ typedef struct _IPDF_JsPlatform {
 
   // Method: Doc_gotoPage
   //       Jump to a specified page.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -265,38 +211,6 @@ typedef struct _IPDF_JsPlatform {
   // Return Value:
   //       None.
   void (*Doc_gotoPage)(struct _IPDF_JsPlatform* pThis, int nPageNum);
-
-  // Method: Field_browse
-  //       Show a file selection dialog, and return the selected file path.
-  // Interface Version:
-  //       1
-  // Implementation Required:
-  //       yes
-  // Parameters:
-  //       pThis       -   Pointer to the interface structure itself.
-  //       filePath    -   Pointer to the data buffer to receive the file
-  //                       path. Can be NULL.
-  //       length      -   The length of the buffer, in bytes. Can be 0.
-  // Return Value:
-  //       Number of bytes the filePath consumes, including trailing zeros.
-  // Comments:
-  //       The filePath should always be provided in local encoding.
-  int (*Field_browse)(struct _IPDF_JsPlatform* pThis,
-                      void* filePath,
-                      int length);
-
-  // Pointer for embedder-specific data. Unused by PDFium, and despite
-  // its name, can be any data the embedder desires, though traditionally
-  // a FPDF_FORMFILLINFO interface.
-  void* m_pFormfillinfo;
-
-  // Version 2.
-
-  void* m_isolate;               // Unused in v3, retain for compatibility.
-  unsigned int m_v8EmbedderSlot; // Unused in v3, retain for compatibility.
-
-  // Version 3.
-  // Version 3 moves m_Isolate and m_v8EmbedderSlot to FPDF_LIBRARY_CONFIG.
 } IPDF_JSPLATFORM;
 
 // Flags for Cursor type
@@ -315,73 +229,9 @@ typedef struct _IPDF_JsPlatform {
 //          None.
 typedef void (*TimerCallback)(int idEvent);
 
-// Declares of a struct type to the local system time.
-typedef struct _FPDF_SYSTEMTIME {
-  unsigned short wYear;         // years since 1900
-  unsigned short wMonth;        // months since January - [0,11]
-  unsigned short wDayOfWeek;    // days since Sunday - [0,6]
-  unsigned short wDay;          // day of the month - [1,31]
-  unsigned short wHour;         // hours since midnight - [0,23]
-  unsigned short wMinute;       // minutes after the hour - [0,59]
-  unsigned short wSecond;       // seconds after the minute - [0,59]
-  unsigned short wMilliseconds; // milliseconds after the second - [0,999]
-} FPDF_SYSTEMTIME;
-
-#ifdef PDF_ENABLE_XFA
-
-// Pageview event flags
-#define FXFA_PAGEVIEWEVENT_POSTADDED 1    // After a new pageview is added.
-#define FXFA_PAGEVIEWEVENT_POSTREMOVED 3  // After a pageview is removed.
-
-// Definitions for Right Context Menu Features Of XFA Fields
-#define FXFA_MENU_COPY 1
-#define FXFA_MENU_CUT 2
-#define FXFA_MENU_SELECTALL 4
-#define FXFA_MENU_UNDO 8
-#define FXFA_MENU_REDO 16
-#define FXFA_MENU_PASTE 32
-
-// Definitions for File Type.
-#define FXFA_SAVEAS_XML 1
-#define FXFA_SAVEAS_XDP 2
-
-#endif  // PDF_ENABLE_XFA
-
 typedef struct _FPDF_FORMFILLINFO {
-  // Version number of the interface.
-  // Version 1 contains stable interfaces. Version 2 has additional
-  // experimental interfaces.
-  // When PDFium is built without the XFA module, version can be 1 or 2.
-  // With version 1, only stable interfaces are called. With version 2,
-  // additional experimental interfaces are also called.
-  // When PDFium is built with the XFA module, version must be 2.
-  // All the XFA related interfaces are experimental. If PDFium is built with
-  // the XFA module and version 1 then none of the XFA related interfaces
-  // would be called. When PDFium is built with XFA module then the version
-  // must be 2.
-  int version;
-
-  // Version 1.
-
-  // Method: Release
-  //       Give the implementation a chance to release any resources after the
-  //       interface is no longer used.
-  // Interface Version:
-  //       1
-  // Implementation Required:
-  //       No
-  // Comments:
-  //       Called by PDFium during the final cleanup process.
-  // Parameters:
-  //       pThis       -   Pointer to the interface structure itself
-  // Return Value:
-  //       None
-  void (*Release)(struct _FPDF_FORMFILLINFO* pThis);
-
   // Method: FFI_Invalidate
   //       Invalidate the client area within the specified rectangle.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -411,8 +261,6 @@ typedef struct _FPDF_FORMFILLINFO {
   // Method: FFI_OutputSelectedRect
   //       When the user selects text in form fields with the mouse, this
   //       callback function will be invoked with the selected areas.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       No
   // Parameters:
@@ -443,8 +291,6 @@ typedef struct _FPDF_FORMFILLINFO {
 
   // Method: FFI_SetCursor
   //       Set the Cursor shape.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -458,8 +304,6 @@ typedef struct _FPDF_FORMFILLINFO {
   //       This method installs a system timer. An interval value is specified,
   //       and every time that interval elapses, the system must call into the
   //       callback function with the timer ID as returned by this function.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -477,8 +321,6 @@ typedef struct _FPDF_FORMFILLINFO {
   // Method: FFI_KillTimer
   //       This method uninstalls a system timer, as set by an earlier call to
   //       FFI_SetTimer.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -488,24 +330,9 @@ typedef struct _FPDF_FORMFILLINFO {
   //       None.
   void (*FFI_KillTimer)(struct _FPDF_FORMFILLINFO* pThis, int nTimerID);
 
-  // Method: FFI_GetLocalTime
-  //       This method receives the current local time on the system.
-  // Interface Version:
-  //       1
-  // Implementation Required:
-  //       yes
-  // Parameters:
-  //       pThis       -   Pointer to the interface structure itself.
-  // Return value:
-  //       The local time. See FPDF_SYSTEMTIME above for details.
-  // Note: Unused.
-  FPDF_SYSTEMTIME (*FFI_GetLocalTime)(struct _FPDF_FORMFILLINFO* pThis);
-
   // Method: FFI_OnChange
   //       This method will be invoked to notify the implementation when the
   //       value of any FormField on the document had been changed.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       no
   // Parameters:
@@ -517,8 +344,6 @@ typedef struct _FPDF_FORMFILLINFO {
   // Method: FFI_GetPage
   //       This method receives the page handle associated with a specified
   //       page index.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -540,8 +365,6 @@ typedef struct _FPDF_FORMFILLINFO {
 
   // Method: FFI_GetCurrentPage
   //       This method receives the handle to the current page.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       Yes when V8 support is present, otherwise unused.
   // Parameters:
@@ -556,29 +379,8 @@ typedef struct _FPDF_FORMFILLINFO {
   FPDF_PAGE (*FFI_GetCurrentPage)(struct _FPDF_FORMFILLINFO* pThis,
                                   FPDF_DOCUMENT document);
 
-  // Method: FFI_GetRotation
-  //       This method receives currently rotation of the page view.
-  // Interface Version:
-  //       1
-  // Implementation Required:
-  //       yes
-  // Parameters:
-  //       pThis       -   Pointer to the interface structure itself.
-  //       page        -   Handle to page, as returned by FPDF_LoadPage().
-  // Return value:
-  //       A number to indicate the page rotation in 90 degree increments
-  //       in a clockwise direction:
-  //         0 - 0 degrees
-  //         1 - 90 degrees
-  //         2 - 180 degrees
-  //         3 - 270 degrees
-  // Note: Unused.
-  int (*FFI_GetRotation)(struct _FPDF_FORMFILLINFO* pThis, FPDF_PAGE page);
-
   // Method: FFI_ExecuteNamedAction
   //       This method will execute a named action.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       yes
   // Parameters:
@@ -595,8 +397,6 @@ typedef struct _FPDF_FORMFILLINFO {
                                  FPDF_BYTESTRING namedAction);
   // Method: FFI_SetTextFieldFocus
   //       Called when a text field is getting or losing focus.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       no
   // Parameters:
@@ -618,8 +418,6 @@ typedef struct _FPDF_FORMFILLINFO {
 
   // Method: FFI_DoURIAction
   //       Ask the implementation to navigate to a uniform resource identifier.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       No
   // Parameters:
@@ -640,8 +438,6 @@ typedef struct _FPDF_FORMFILLINFO {
 
   // Method: FFI_DoGoToAction
   //       This action changes the view to a specified destination.
-  // Interface Version:
-  //       1
   // Implementation Required:
   //       No
   // Parameters:
@@ -675,331 +471,8 @@ typedef struct _FPDF_FORMFILLINFO {
   // JavaScript will be prevented from executing while rendering the document.
   IPDF_JSPLATFORM* m_pJsPlatform;
 
-  // Version 2 - Experimental.
-
-  // Whether the XFA module is disabled when built with the XFA module.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  FPDF_BOOL xfa_disabled;
-
-  // Method: FFI_DisplayCaret
-  //       This method will show the caret at specified position.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       page            -   Handle to page. Returned by FPDF_LoadPage().
-  //       left            -   Left position of the client area in PDF page
-  //                           coordinates.
-  //       top             -   Top position of the client area in PDF page
-  //                           coordinates.
-  //       right           -   Right position of the client area in PDF page
-  //                           coordinates.
-  //       bottom          -   Bottom position of the client area in PDF page
-  //                           coordinates.
-  // Return value:
-  //       None.
-  void (*FFI_DisplayCaret)(struct _FPDF_FORMFILLINFO* pThis,
-                           FPDF_PAGE page,
-                           FPDF_BOOL bVisible,
-                           double left,
-                           double top,
-                           double right,
-                           double bottom);
-
-  // Method: FFI_GetCurrentPageIndex
-  //       This method will get the current page index.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       document        -   Handle to document from FPDF_LoadDocument().
-  // Return value:
-  //       The index of current page.
-  int (*FFI_GetCurrentPageIndex)(struct _FPDF_FORMFILLINFO* pThis,
-                                 FPDF_DOCUMENT document);
-
-  // Method: FFI_SetCurrentPage
-  //       This method will set the current page.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       document        -   Handle to document from FPDF_LoadDocument().
-  //       iCurPage        -   The index of the PDF page.
-  // Return value:
-  //       None.
-  void (*FFI_SetCurrentPage)(struct _FPDF_FORMFILLINFO* pThis,
-                             FPDF_DOCUMENT document,
-                             int iCurPage);
-
- // Method: FFI_GotoURL
- //       This method will navigate to the specified URL.
- // Interface Version:
- //       Ignored if |version| < 2.
- // Implementation Required:
- //       Required for XFA, otherwise set to NULL.
- // Parameters:
- //       pThis            -   Pointer to the interface structure itself.
- //       document         -   Handle to document from FPDF_LoadDocument().
- //       wsURL            -   The string value of the URL, in UTF-16LE format.
- // Return value:
- //       None.
-  void (*FFI_GotoURL)(struct _FPDF_FORMFILLINFO* pThis,
-                      FPDF_DOCUMENT document,
-                      FPDF_WIDESTRING wsURL);
-
-  // Method: FFI_GetPageViewRect
-  //       This method will get the current page view rectangle.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       page            -   Handle to page. Returned by FPDF_LoadPage().
-  //       left            -   The pointer to receive left position of the page
-  //                           view area in PDF page coordinates.
-  //       top             -   The pointer to receive top position of the page
-  //                           view area in PDF page coordinates.
-  //       right           -   The pointer to receive right position of the
-  //                           page view area in PDF page coordinates.
-  //       bottom          -   The pointer to receive bottom position of the
-  //                           page view area in PDF page coordinates.
-  // Return value:
-  //     None.
-  void (*FFI_GetPageViewRect)(struct _FPDF_FORMFILLINFO* pThis,
-                              FPDF_PAGE page,
-                              double* left,
-                              double* top,
-                              double* right,
-                              double* bottom);
-
-  // Method: FFI_PageEvent
-  //       This method fires when pages have been added to or deleted from
-  //       the XFA document.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       page_count      -   The number of pages to be added or deleted.
-  //       event_type      -   See FXFA_PAGEVIEWEVENT_* above.
-  // Return value:
-  //       None.
-  // Comments:
-  //       The pages to be added or deleted always start from the last page
-  //       of document. This means that if parameter page_count is 2 and
-  //       event type is FXFA_PAGEVIEWEVENT_POSTADDED, 2 new pages have been
-  //       appended to the tail of document; If page_count is 2 and
-  //       event type is FXFA_PAGEVIEWEVENT_POSTREMOVED, the last 2 pages
-  //       have been deleted.
-  void (*FFI_PageEvent)(struct _FPDF_FORMFILLINFO* pThis,
-                        int page_count,
-                        FPDF_DWORD event_type);
-
-  // Method: FFI_PopupMenu
-  //       This method will track the right context menu for XFA fields.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       page            -   Handle to page. Returned by FPDF_LoadPage().
-  //       hWidget         -   Always null, exists for compatibility.
-  //       menuFlag        -   The menu flags. Please refer to macro definition
-  //                           of FXFA_MENU_XXX and this can be one or a
-  //                           combination of these macros.
-  //       x               -   X position of the client area in PDF page
-  //                           coordinates.
-  //       y               -   Y position of the client area in PDF page
-  //                           coordinates.
-  // Return value:
-  //       TRUE indicates success; otherwise false.
-  FPDF_BOOL (*FFI_PopupMenu)(struct _FPDF_FORMFILLINFO* pThis,
-                             FPDF_PAGE page,
-                             FPDF_WIDGET hWidget,
-                             int menuFlag,
-                             float x,
-                             float y);
-
-  // Method: FFI_OpenFile
-  //       This method will open the specified file with the specified mode.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       fileFlag        -   The file flag. Please refer to macro definition
-  //                           of FXFA_SAVEAS_XXX and use one of these macros.
-  //       wsURL           -   The string value of the file URL, in UTF-16LE
-  //                           format.
-  //       mode            -   The mode for open file, e.g. "rb" or "wb".
-  // Return value:
-  //       The handle to FPDF_FILEHANDLER.
-  FPDF_FILEHANDLER* (*FFI_OpenFile)(struct _FPDF_FORMFILLINFO* pThis,
-                                    int fileFlag,
-                                    FPDF_WIDESTRING wsURL,
-                                    const char* mode);
-
-  // Method: FFI_EmailTo
-  //       This method will email the specified file stream to the specified
-  //       contact.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       pFileHandler    -   Handle to the FPDF_FILEHANDLER.
-  //       pTo             -   A semicolon-delimited list of recipients for the
-  //                           message,in UTF-16LE format.
-  //       pSubject        -   The subject of the message,in UTF-16LE format.
-  //       pCC             -   A semicolon-delimited list of CC recipients for
-  //                           the message,in UTF-16LE format.
-  //       pBcc            -   A semicolon-delimited list of BCC recipients for
-  //                           the message,in UTF-16LE format.
-  //       pMsg            -   Pointer to the data buffer to be sent.Can be
-  //                           NULL,in UTF-16LE format.
-  // Return value:
-  //       None.
-  void (*FFI_EmailTo)(struct _FPDF_FORMFILLINFO* pThis,
-                      FPDF_FILEHANDLER* fileHandler,
-                      FPDF_WIDESTRING pTo,
-                      FPDF_WIDESTRING pSubject,
-                      FPDF_WIDESTRING pCC,
-                      FPDF_WIDESTRING pBcc,
-                      FPDF_WIDESTRING pMsg);
-
-  // Method: FFI_UploadTo
-  //       This method will upload the specified file stream to the
-  //       specified URL.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       pFileHandler    -   Handle to the FPDF_FILEHANDLER.
-  //       fileFlag        -   The file flag. Please refer to macro definition
-  //                           of FXFA_SAVEAS_XXX and use one of these macros.
-  //       uploadTo        -   Pointer to the URL path, in UTF-16LE format.
-  // Return value:
-  //       None.
-  void (*FFI_UploadTo)(struct _FPDF_FORMFILLINFO* pThis,
-                       FPDF_FILEHANDLER* fileHandler,
-                       int fileFlag,
-                       FPDF_WIDESTRING uploadTo);
-
-  // Method: FFI_GetPlatform
-  //       This method will get the current platform.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       platform        -   Pointer to the data buffer to receive the
-  //                           platform,in UTF-16LE format. Can be NULL.
-  //       length          -   The length of the buffer in bytes. Can be
-  //                           0 to query the required size.
-  // Return value:
-  //       The length of the buffer, number of bytes.
-  int (*FFI_GetPlatform)(struct _FPDF_FORMFILLINFO* pThis,
-                         void* platform,
-                         int length);
-
-  // Method: FFI_GetLanguage
-  //       This method will get the current language.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       language        -   Pointer to the data buffer to receive the
-  //                           current language. Can be NULL.
-  //       length          -   The length of the buffer in bytes. Can be
-  //                           0 to query the required size.
-  // Return value:
-  //       The length of the buffer, number of bytes.
-  int (*FFI_GetLanguage)(struct _FPDF_FORMFILLINFO* pThis,
-                         void* language,
-                         int length);
-
-  // Method: FFI_DownloadFromURL
-  //       This method will download the specified file from the URL.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       URL             -   The string value of the file URL, in UTF-16LE
-  //                           format.
-  // Return value:
-  //       The handle to FPDF_FILEHANDLER.
-  FPDF_FILEHANDLER* (*FFI_DownloadFromURL)(struct _FPDF_FORMFILLINFO* pThis,
-                                           FPDF_WIDESTRING URL);
-  // Method: FFI_PostRequestURL
-  //       This method will post the request to the server URL.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       wsURL           -   The string value of the server URL, in UTF-16LE
-  //                           format.
-  //       wsData          -   The post data,in UTF-16LE format.
-  //       wsContentType   -   The content type of the request data, in
-  //                           UTF-16LE format.
-  //       wsEncode        -   The encode type, in UTF-16LE format.
-  //       wsHeader        -   The request header,in UTF-16LE format.
-  //       response        -   Pointer to the FPDF_BSTR to receive the response
-  //                           data from the server, in UTF-16LE format.
-  // Return value:
-  //       TRUE indicates success, otherwise FALSE.
-  FPDF_BOOL (*FFI_PostRequestURL)(struct _FPDF_FORMFILLINFO* pThis,
-                                  FPDF_WIDESTRING wsURL,
-                                  FPDF_WIDESTRING wsData,
-                                  FPDF_WIDESTRING wsContentType,
-                                  FPDF_WIDESTRING wsEncode,
-                                  FPDF_WIDESTRING wsHeader,
-                                  FPDF_BSTR* response);
-
-  // Method: FFI_PutRequestURL
-  //       This method will put the request to the server URL.
-  // Interface Version:
-  //       Ignored if |version| < 2.
-  // Implementation Required:
-  //       Required for XFA, otherwise set to NULL.
-  // Parameters:
-  //       pThis           -   Pointer to the interface structure itself.
-  //       wsURL           -   The string value of the server URL, in UTF-16LE
-  //                           format.
-  //       wsData          -   The put data, in UTF-16LE format.
-  //       wsEncode        -   The encode type, in UTR-16LE format.
-  // Return value:
-  //       TRUE indicates success, otherwise FALSE.
-  FPDF_BOOL (*FFI_PutRequestURL)(struct _FPDF_FORMFILLINFO* pThis,
-                                 FPDF_WIDESTRING wsURL,
-                                 FPDF_WIDESTRING wsData,
-                                 FPDF_WIDESTRING wsEncode);
-
   // Method: FFI_OnFocusChange
   //     Called when the focused annotation is updated.
-  // Interface Version:
-  //     Ignored if |version| < 2.
   // Implementation Required:
   //     No
   // Parameters:
@@ -1021,8 +494,6 @@ typedef struct _FPDF_FORMFILLINFO {
   // Method: FFI_DoURIActionWithKeyboardModifier
   //       Ask the implementation to navigate to a uniform resource identifier
   //       with the specified modifiers.
-  // Interface Version:
-  //       Ignored if |version| < 2.
   // Implementation Required:
   //       No
   // Parameters:
@@ -1213,18 +684,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnMouseMove(FPDF_FORMHANDLE hHandle,
 // Return Value:
 //       True indicates success; otherwise false.
 // Comments:
-//       For |delta_x| and |delta_y|, the caller must normalize
-//       platform-specific wheel deltas. e.g. On Windows, a delta value of 240
-//       for a WM_MOUSEWHEEL event normalizes to 2, since Windows defines
-//       WHEEL_DELTA as 120.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnMouseWheel(
-    FPDF_FORMHANDLE hHandle,
-    FPDF_PAGE page,
-    int modifier,
-    const FS_POINTF* page_coord,
-    int delta_x,
-    int delta_y);
-
 // Function: FORM_OnFocus
 //       This function focuses the form annotation at a given point. If the
 //       annotation at the point already has focus, nothing happens. If there
@@ -1269,13 +728,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnLButtonDown(FPDF_FORMHANDLE hHandle,
 // Function: FORM_OnRButtonDown
 //       Same as above, execpt for the right mouse button.
 // Comments:
-//       At the present time, has no effect except in XFA builds, but is
-//       included for the sake of symmetry.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnRButtonDown(FPDF_FORMHANDLE hHandle,
-                                                       FPDF_PAGE page,
-                                                       int modifier,
-                                                       double page_x,
-                                                       double page_y);
 // Function: FORM_OnLButtonUp
 //       Call this member function when the user releases the left
 //       mouse button.
@@ -1297,14 +749,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnLButtonUp(FPDF_FORMHANDLE hHandle,
 // Function: FORM_OnRButtonUp
 //       Same as above, execpt for the right mouse button.
 // Comments:
-//       At the present time, has no effect except in XFA builds, but is
-//       included for the sake of symmetry.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnRButtonUp(FPDF_FORMHANDLE hHandle,
-                                                     FPDF_PAGE page,
-                                                     int modifier,
-                                                     double page_x,
-                                                     double page_y);
-
 // Function: FORM_OnLButtonDoubleClick
 //       Call this member function when the user double clicks the
 //       left mouse button.
@@ -1431,17 +875,6 @@ FORM_GetSelectedText(FPDF_FORMHANDLE hHandle,
 //       the current caret position. After the insertion, the inserted text
 //       will be selected.
 // Parameters:
-//       hHandle     -   Handle to the form fill module, as returned by
-//                       FPDFDOC_InitFormFillEnvironment().
-//       page        -   Handle to the page, as Returned by FPDF_LoadPage().
-//       wsText      -   The text to be inserted, in UTF-16LE format.
-// Return Value:
-//       None.
-FPDF_EXPORT void FPDF_CALLCONV
-FORM_ReplaceAndKeepSelection(FPDF_FORMHANDLE hHandle,
-                             FPDF_PAGE page,
-                             FPDF_WIDESTRING wsText);
-
 // Function: FORM_ReplaceSelection
 //       Call this function to replace the selected text in a form
 //       text field or user-editable form combobox text field with another
@@ -1582,34 +1015,8 @@ FORM_SetFocusedAnnot(FPDF_FORMHANDLE handle, FPDF_ANNOTATION annot);
 #define FPDF_FORMFIELD_LISTBOX 5      // list box type.
 #define FPDF_FORMFIELD_TEXTFIELD 6    // text field type.
 #define FPDF_FORMFIELD_SIGNATURE 7    // text field type.
-#ifdef PDF_ENABLE_XFA
-#define FPDF_FORMFIELD_XFA 8              // Generic XFA type.
-#define FPDF_FORMFIELD_XFA_CHECKBOX 9     // XFA check box type.
-#define FPDF_FORMFIELD_XFA_COMBOBOX 10    // XFA combo box type.
-#define FPDF_FORMFIELD_XFA_IMAGEFIELD 11  // XFA image field type.
-#define FPDF_FORMFIELD_XFA_LISTBOX 12     // XFA list box type.
-#define FPDF_FORMFIELD_XFA_PUSHBUTTON 13  // XFA push button type.
-#define FPDF_FORMFIELD_XFA_SIGNATURE 14   // XFA signture field type.
-#define FPDF_FORMFIELD_XFA_TEXTFIELD 15   // XFA text field type.
-#endif                                    // PDF_ENABLE_XFA
 
-#ifdef PDF_ENABLE_XFA
-#define FPDF_FORMFIELD_COUNT 16
-#else  // PDF_ENABLE_XFA
 #define FPDF_FORMFIELD_COUNT 8
-#endif  // PDF_ENABLE_XFA
-
-#ifdef PDF_ENABLE_XFA
-#define IS_XFA_FORMFIELD(type)                  \
-  (((type) == FPDF_FORMFIELD_XFA) ||            \
-   ((type) == FPDF_FORMFIELD_XFA_CHECKBOX) ||   \
-   ((type) == FPDF_FORMFIELD_XFA_COMBOBOX) ||   \
-   ((type) == FPDF_FORMFIELD_XFA_IMAGEFIELD) || \
-   ((type) == FPDF_FORMFIELD_XFA_LISTBOX) ||    \
-   ((type) == FPDF_FORMFIELD_XFA_PUSHBUTTON) || \
-   ((type) == FPDF_FORMFIELD_XFA_SIGNATURE) ||  \
-   ((type) == FPDF_FORMFIELD_XFA_TEXTFIELD))
-#endif  // PDF_ENABLE_XFA
 
 // Function: FPDFPage_HasFormFieldAtPoint
 //     Get the form field type by point.
@@ -1693,11 +1100,6 @@ FPDF_SetFormFieldHighlightAlpha(FPDF_FORMHANDLE hHandle, unsigned char alpha);
 // Return Value:
 //       None.
 // Comments:
-//       Please refresh the client window to remove the highlight immediately
-//       if necessary.
-FPDF_EXPORT void FPDF_CALLCONV
-FPDF_RemoveFormFieldHighlight(FPDF_FORMHANDLE hHandle);
-
 // Function: FPDF_FFLDraw
 //       Render FormFields and popup window on a page to a device independent
 //       bitmap.
@@ -1743,18 +1145,6 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_FFLDraw(FPDF_FORMHANDLE hHandle,
                                             int rotate,
                                             int flags);
 
-#if defined(PDF_USE_SKIA)
-FPDF_EXPORT void FPDF_CALLCONV FPDF_FFLDrawSkia(FPDF_FORMHANDLE hHandle,
-                                                FPDF_SKIA_CANVAS canvas,
-                                                FPDF_PAGE page,
-                                                int start_x,
-                                                int start_y,
-                                                int size_x,
-                                                int size_y,
-                                                int rotate,
-                                                int flags);
-#endif
-
 // Experimental API
 // Function: FPDF_GetFormType
 //           Returns the type of form contained in the PDF document.
@@ -1781,18 +1171,6 @@ FPDF_EXPORT int FPDF_CALLCONV FPDF_GetFormType(FPDF_DOCUMENT document);
 //           TRUE if the operation succeeded.
 //           FALSE if the operation failed or widget is not a supported type.
 // Comments:
-//           Intended for use with listbox/combobox widget types. Comboboxes
-//           have at most a single value selected at a time which cannot be
-//           deselected. Deselect on a combobox is a no-op that returns false.
-//           Default implementation is a no-op that will return false for
-//           other types.
-//           Not currently supported for XFA forms - will return false.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_SetIndexSelected(FPDF_FORMHANDLE hHandle,
-                      FPDF_PAGE page,
-                      int index,
-                      FPDF_BOOL selected);
-
 // Experimental API
 // Function: FORM_IsIndexSelected
 //           Returns whether or not the value at |index| of the focused
@@ -1807,22 +1185,6 @@ FORM_SetIndexSelected(FPDF_FORMHANDLE hHandle,
 //           FALSE if value at |index| is not selected or widget is not a
 //           supported type.
 // Comments:
-//           Intended for use with listbox/combobox widget types. Default
-//           implementation is a no-op that will return false for other types.
-//           Not currently supported for XFA forms - will return false.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_IsIndexSelected(FPDF_FORMHANDLE hHandle, FPDF_PAGE page, int index);
-
-// Function: FPDF_LoadXFA
-//          If the document consists of XFA fields, call this method to
-//          attempt to load XFA fields.
-// Parameters:
-//          document     -   Handle to document from FPDF_LoadDocument().
-// Return Value:
-//          TRUE upon success, otherwise FALSE. If XFA support is not built
-//          into PDFium, performs no action and always returns FALSE.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_LoadXFA(FPDF_DOCUMENT document);
-
 #ifdef __cplusplus
 }
 #endif

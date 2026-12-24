@@ -23,7 +23,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/discardable_memory/public/mojom/discardable_shared_memory_manager.mojom.h"
-#include "components/persistent_cache/pending_backend.h"
 #include "components/viz/common/buildflags.h"
 #include "components/viz/host/viz_host_export.h"
 #include "components/viz/service/debugger/mojom/viz_debugger.mojom.h"
@@ -128,9 +127,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
     // Task runner corresponding to the main thread.
     scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner;
 
-    // Whether this GPU process is used for GPU info collection only.
-    bool info_collection_gpu_process = false;
-
     // Whether the GPU service is running in the host process.
     bool gpu_service_running_in_process = false;
   };
@@ -225,12 +221,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   void TerminateGpuProcess(const std::string& message);
 #endif  // BUILDFLAG(IS_OZONE)
 
-  void InitPersistentCache();
-  void SetChannelPersistentCachePendingBackend(
-      int client_id,
-      const gpu::GpuDiskCacheHandle& handle,
-      persistent_cache::PendingBackend pending_backend);
-
   std::string GetShaderPrefixKey();
 
   void LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
@@ -273,7 +263,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   void StoreBlobToDisk(const gpu::GpuDiskCacheHandle& handle,
                        const std::string& key,
                        const std::string& blob) override;
-  void ClearGrShaderDiskCache() override;
 
   // mojom::GpuLogging:
   void RecordLogMessage(int32_t severity,
@@ -284,11 +273,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
 #if BUILDFLAG(USE_VIZ_DEBUGGER)
   void LogFrame(base::Value frame_data) override;
 #endif
-
-  void ClearPersistentCaches(bool delete_cache_files);
-  void OnPersistentCacheFilesCreated(
-      gpu::GpuDiskCacheHandle handle,
-      persistent_cache::PendingBackend pending_backend);
 
   // Can be modified in tests by GpuHostImplTestApi.
   raw_ptr<Delegate> delegate_;
@@ -326,15 +310,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   base::flat_map<int, EstablishChannelCallback> channel_requests_;
 
   base::OneShotTimer shutdown_timeout_;
-
-  // Opened persistent cache files which have not been forwarded to the GPU
-  // process yet.
-  std::map<gpu::GpuDiskCacheHandle, persistent_cache::PendingBackend>
-      persistent_cache_files_;
-
-  // Signal that the GPU process is ready to accept persistent cache files. They
-  // should be forwarded as soon as they are loaded.
-  bool send_persistent_cache_files_to_service_ = false;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

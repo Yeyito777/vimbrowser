@@ -29,11 +29,6 @@ class ChromeBrowserMainPartsLinux : public ChromeBrowserMainPartsPosix {
   void PostMainMessageLoopRun() override;
 #endif
   void PreProfileInit() override;
-#if BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
-  // Only needed for native Linux, to set up the low-memory-monitor-based memory
-  // monitoring (which depends on D-Bus).
-  void PostBrowserStart() override;
-#endif
   void PostDestroyThreads() override;
 
  private:

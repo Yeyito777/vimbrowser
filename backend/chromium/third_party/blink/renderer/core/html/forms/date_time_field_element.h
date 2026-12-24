@@ -83,7 +83,6 @@ class DateTimeFieldElement : public HTMLSpanElement {
   virtual String Placeholder() const = 0;
   virtual void PopulateDateTimeFieldsState(DateTimeFieldsState&) = 0;
   void RemoveEventHandler() { field_owner_ = nullptr; }
-  void SetDisabled();
   virtual void SetEmptyValue(EventBehavior = kDispatchNoEvent) = 0;
   virtual void SetValueAsDate(const DateComponents&) = 0;
   virtual void SetValueAsDateTimeFieldsState(const DateTimeFieldsState&) = 0;

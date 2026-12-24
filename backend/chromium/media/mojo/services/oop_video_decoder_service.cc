@@ -212,15 +212,6 @@ void OOPVideoDecoderService::Reset(ResetCallback callback) {
   dst_video_decoder_remote_->Reset(std::move(callback));
 }
 
-void OOPVideoDecoderService::OnOverlayInfoChanged(
-    const OverlayInfo& overlay_info) {
-  // The client of the OOPVideoDecoderService is the OOPVideoDecoder which lives
-  // in the GPU process and is therefore up the trust gradient. The
-  // OOPVideoDecoder doesn't call OnOverlayInfoChanged(). Thus, it's appropriate
-  // to crash here via a NOTREACHED().
-  NOTREACHED();
-}
-
 void OOPVideoDecoderService::OnVideoFrameDecoded(
     const scoped_refptr<VideoFrame>& frame,
     bool can_read_without_stalling,
@@ -243,11 +234,6 @@ void OOPVideoDecoderService::OnWaiting(WaitingReason reason) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(video_decoder_client_remote_.is_bound());
   video_decoder_client_remote_->OnWaiting(reason);
-}
-
-void OOPVideoDecoderService::RequestOverlayInfo() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  NOTREACHED();
 }
 
 void OOPVideoDecoderService::AddLogRecord(const MediaLogRecord& event) {

@@ -16,37 +16,24 @@
 namespace features {
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcAllowWgcScreenCapturer);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcAllowWgcScreenZeroHz);
-
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcAllowInputVolumeAdjustment);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcApmDownmixCaptureAudioMethod);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-extern const base::FeatureParam<
-    ::webrtc::AudioProcessing::Config::Pipeline::DownmixMethod>
-    kWebRtcApmDownmixMethodParam;
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcAllowH265Send);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcAllowH265Receive);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcH265L1T2);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcH265L1T3);
 
 COMPONENT_EXPORT(MEDIA_WEBRTC)
-BASE_DECLARE_FEATURE(kWebRtcAV1HWEncode);
 
 // Returns whether the OpenH264 encoder is available in WebRTC based on
 // build flags and OpenH264SoftwareEncoder feature flag status.

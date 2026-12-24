@@ -21,8 +21,6 @@ namespace content {
 
 namespace {
 
-BASE_FEATURE(kReportStuckThrottle, base::FEATURE_DISABLED_BY_DEFAULT);
-
 NavigationThrottle::ThrottleCheckResult ExecuteNavigationEvent(
     NavigationThrottle* throttle,
     NavigationThrottleEvent event) {
@@ -208,13 +206,6 @@ void NavigationThrottleRunner::ProcessInternal() {
         next_index_ = i + 1;
         defer_start_time_ = base::Time::Now();
         event_process_execution_time_ += base::Time::Now() - start_time;
-        if (base::FeatureList::IsEnabled(kReportStuckThrottle)) {
-          report_stuck_throttle_timer_ = std::make_unique<base::OneShotTimer>();
-          report_stuck_throttle_timer_->Start(
-              FROM_HERE, base::Seconds(30),
-              base::BindOnce(&NavigationThrottleRunner::ReportStuckThrottle,
-                             weak_factory_.GetWeakPtr()));
-        }
         return;
     }
   }

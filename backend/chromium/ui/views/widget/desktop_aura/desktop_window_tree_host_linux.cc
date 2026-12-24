@@ -30,13 +30,8 @@
 #include "ui/platform_window/platform_window_init_properties.h"
 #include "ui/platform_window/wm/wm_move_resize_handler.h"
 #include "ui/views/views_delegate.h"
-#include "ui/views/widget/widget.h"
-
-#if BUILDFLAG(USE_ATK)
-#include "ui/accessibility/platform/atk_util_auralinux.h"
-#endif
-
 #include "ui/views/widget/desktop_aura/window_event_filter_linux.h"
+#include "ui/views/widget/widget.h"
 
 namespace views {
 namespace {
@@ -288,17 +283,6 @@ const ui::X11Extension* DesktopWindowTreeHostLinux::GetX11Extension() const {
   return platform_window() ? ui::GetX11Extension(*(platform_window()))
                            : nullptr;
 }
-
-#if BUILDFLAG(USE_ATK)
-bool DesktopWindowTreeHostLinux::OnAtkKeyEvent(AtkKeyEventStruct* atk_event,
-                                               bool transient) {
-  if (!transient && !IsActive() && !HasCapture()) {
-    return false;
-  }
-  return ui::AtkUtilAuraLinux::HandleAtkKeyEvent(atk_event) ==
-         ui::DiscardAtkKeyEvent::Discard;
-}
-#endif
 
 bool DesktopWindowTreeHostLinux::IsOverrideRedirect(
     const ui::X11Extension& x11_extension) const {

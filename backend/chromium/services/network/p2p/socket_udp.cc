@@ -167,8 +167,6 @@ SetTosArguments GetSetTosEnumForLogging(net::DiffServCodePoint dscp,
 
 namespace network {
 
-BASE_FEATURE(kP2PSocketSendRetry, base::FEATURE_ENABLED_BY_DEFAULT);
-
 P2PPendingPacket::P2PPendingPacket(
     const net::IPEndPoint& to,
     base::span<const uint8_t> content,
@@ -414,11 +412,6 @@ bool P2PSocketUdp::DoSend(P2PPendingPacket packet) {
   int64_t send_time_us = webrtc::TimeMicros();
   int64_t send_time_ms = send_time_us / 1000;
 
-  if (!net::IsPortAllowedForIpEndpoint(packet.to)) {
-    OnError();
-    return false;
-  }
-
   // The peer is considered not connected until the first incoming STUN
   // request/response. In that state the renderer is allowed to send only STUN
   // messages to that peer and they are throttled using the |throttler_|. This
@@ -530,10 +523,6 @@ void P2PSocketUdp::SendQueuedPackets() {
 }
 
 bool P2PSocketUdp::IsRetryableSendError(int socket_result_code) const {
-  if (!base::FeatureList::IsEnabled(kP2PSocketSendRetry)) {
-    return false;
-  }
-
   if (socket_result_code != net::ERR_NO_BUFFER_SPACE) {
     return false;
   }

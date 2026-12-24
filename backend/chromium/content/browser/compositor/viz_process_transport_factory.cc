@@ -45,16 +45,9 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/viz/privileged/mojom/compositing/display_private.mojom.h"
-#include "services/viz/privileged/mojom/compositing/external_begin_frame_controller.mojom.h"
 #include "services/viz/public/cpp/gpu/context_provider_command_buffer.h"
 #include "ui/base/ozone_buildflags.h"
 #include "ui/base/ui_base_features.h"
-
-
-#if BUILDFLAG(IS_MAC)
-#include "ui/compositor/display_link_mac_mojo.h"
-#include "ui/display/mac/display_link_mac.h"
-#endif
 
 namespace content {
 namespace {
@@ -170,23 +163,6 @@ void VizProcessTransportFactory::ConnectHostFrameSinkManager() {
 
 void VizProcessTransportFactory::CreateLayerTreeFrameSink(
     base::WeakPtr<ui::Compositor> compositor) {
-
-#if BUILDFLAG(IS_MAC)
-  // Create DisplayLinkMacMojo only after FrameSinkManager and display::Screen
-  // are available. FrameSinkManager is established in
-  // ConnectHostFrameSinkManager(), but display::Screen is not available in that
-  // function in Content Shell. (Note: display::Screen is available and not an
-  // issue there when running on Chrome.)
-  // CADisplayLink is not used in headless mode
-  // (use_external_begin_frame_control()).
-  if (!compositor->use_external_begin_frame_control() &&
-      !display_link_mac_mojo_ &&
-      ui::DisplayLinkMac::SupportsDisplayLinkMacInBrowser()) {
-    display_link_mac_mojo_ =
-        std::make_unique<ui::DisplayLinkMacMojo>(GetHostFrameSinkManager());
-  }
-#endif
-
   gpu_channel_establish_factory_->EstablishGpuChannel(
       base::BindOnce(&VizProcessTransportFactory::OnEstablishedGpuChannel,
                      weak_ptr_factory_.GetWeakPtr(), compositor));
@@ -304,12 +280,6 @@ void VizProcessTransportFactory::DisableGpuCompositing(
 void VizProcessTransportFactory::OnGpuProcessLost() {
   // Reconnect HostFrameSinkManager to new GPU process.
   ConnectHostFrameSinkManager();
-
-#if BUILDFLAG(IS_MAC)
-  if (display_link_mac_mojo_) {
-    display_link_mac_mojo_->OnGpuProcessLost(GetHostFrameSinkManager());
-  }
-#endif
 }
 
 void VizProcessTransportFactory::OnEstablishedGpuChannel(
@@ -373,17 +343,6 @@ void VizProcessTransportFactory::OnEstablishedGpuChannel(
       std::make_unique<HostDisplayClient>(compositor);
   root_params->display_client =
       compositor_data.display_client->GetBoundRemote(resize_task_runner_);
-  mojo::AssociatedRemote<viz::mojom::ExternalBeginFrameController>
-      external_begin_frame_controller;
-  if (compositor->use_external_begin_frame_control()) {
-    root_params->external_begin_frame_controller =
-        external_begin_frame_controller.BindNewEndpointAndPassReceiver();
-    if (auto* factory =
-            compositor->external_begin_frame_controler_client_factory()) {
-      root_params->external_begin_frame_controller_client =
-          factory->CreateExternalBeginFrameControllerClient();
-    }
-  }
 
   root_params->frame_sink_id = compositor->frame_sink_id();
 #if defined(GPU_SURFACE_HANDLE_IS_ACCELERATED_WINDOW)
@@ -416,11 +375,6 @@ void VizProcessTransportFactory::OnEstablishedGpuChannel(
           std::move(shared_image_interface), &params);
   compositor->SetLayerTreeFrameSink(std::move(frame_sink),
                                     std::move(display_private));
-  if (compositor->use_external_begin_frame_control()) {
-    compositor->SetExternalBeginFrameController(
-        std::move(external_begin_frame_controller));
-  }
-
 }
 
 gpu::ContextResult

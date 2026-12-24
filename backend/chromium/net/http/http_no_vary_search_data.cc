@@ -9,12 +9,8 @@
 #include <string_view>
 
 #include "base/containers/flat_set.h"
-#include "base/debug/crash_logging.h"
-#include "base/debug/dump_without_crashing.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/types/expected.h"
-#include "net/base/features.h"
 #include "net/base/pickle.h"
 #include "net/base/url_search_params.h"
 #include "net/base/url_search_params_view.h"
@@ -41,46 +37,7 @@ std::optional<std::vector<std::string>> ParseStringList(
   return keys;
 }
 
-// Extracts the "base URL" (everything before the query or fragment) from `url`.
-// It relies on the fact that GURL canonicalizes http(s) URLs to not contain '?'
-// or '#' before the start of the query. It's a lot faster than using
-// GURL::Replacements to do the same thing, as no allocations or copies are
-// needed.
-std::string_view ExtractBaseUrl(const GURL& url) {
-  const std::string_view view(url.possibly_invalid_spec());
-  size_t end_of_base = view.find_first_of("?#");
-  // This returns the whole of `view` if `end_of_base` is std::string::npos.
-  return view.substr(0, end_of_base);
-}
-
-std::optional<bool>& GetHttpNoVarySearchDataUseNewAreEquivalentOverride() {
-  static constinit std::optional<bool> override_value;
-  return override_value;
-}
-
-bool IsHttpNoVarySearchDataUseNewAreEquivalentEnabled() {
-  if (GetHttpNoVarySearchDataUseNewAreEquivalentOverride().has_value()) {
-    return *GetHttpNoVarySearchDataUseNewAreEquivalentOverride();
-  }
-
-  static const bool kEnabled = base::FeatureList::IsEnabled(
-      features::kHttpNoVarySearchDataUseNewAreEquivalent);
-
-  return kEnabled;
-}
-
 }  // namespace
-
-ScopedHttpNoVarySearchDataEquivalentImplementationOverrideForTesting::
-    ScopedHttpNoVarySearchDataEquivalentImplementationOverrideForTesting(
-        bool use_new_implementation) {
-  GetHttpNoVarySearchDataUseNewAreEquivalentOverride() = use_new_implementation;
-}
-
-ScopedHttpNoVarySearchDataEquivalentImplementationOverrideForTesting::
-    ~ScopedHttpNoVarySearchDataEquivalentImplementationOverrideForTesting() {
-  GetHttpNoVarySearchDataUseNewAreEquivalentOverride() = std::nullopt;
-}
 
 HttpNoVarySearchData::HttpNoVarySearchData() = default;
 HttpNoVarySearchData::HttpNoVarySearchData(const HttpNoVarySearchData&) =
@@ -112,11 +69,26 @@ void HttpNoVarySearchData::ApplyRulesToParams(ParamsType& params) const {
 bool HttpNoVarySearchData::AreEquivalent(const GURL& a, const GURL& b) const {
   CHECK(a.is_valid());
   CHECK(b.is_valid());
-  if (IsHttpNoVarySearchDataUseNewAreEquivalentEnabled()) {
-    return AreEquivalentNewImpl(a, b);
+
+  // Check urls without query and reference (fragment) for equality first.
+  GURL::Replacements replacements;
+  replacements.ClearRef();
+  replacements.ClearQuery();
+  if (a.ReplaceComponents(replacements) != b.ReplaceComponents(replacements)) {
+    return false;
   }
 
-  return AreEquivalentOldImpl(a, b);
+  // If equal, look at how HttpNoVarySearchData argument affects
+  // search params variance.
+  UrlSearchParams a_search_params(a);
+  UrlSearchParams b_search_params(b);
+  ApplyRulesToParams(a_search_params);
+  ApplyRulesToParams(b_search_params);
+
+  // Check Search Params for equality
+  // All search params, in order, need to have the same keys and the same
+  // values.
+  return a_search_params.params() == b_search_params.params();
 }
 
 std::string HttpNoVarySearchData::CanonicalizeQuery(const GURL& url) const {
@@ -178,16 +150,6 @@ bool HttpNoVarySearchData::operator==(const HttpNoVarySearchData& rhs) const =
 std::strong_ordering HttpNoVarySearchData::operator<=>(
     const HttpNoVarySearchData& rhs) const = default;
 
-bool HttpNoVarySearchData::AreEquivalentOldImplForTesting(const GURL& a,
-                                                          const GURL& b) const {
-  return AreEquivalentOldImpl(a, b);
-}
-
-bool HttpNoVarySearchData::AreEquivalentNewImplForTesting(const GURL& a,
-                                                          const GURL& b) const {
-  return AreEquivalentNewImpl(a, b);
-}
-
 // static
 base::expected<HttpNoVarySearchData, HttpNoVarySearchData::ParseErrorEnum>
 HttpNoVarySearchData::ParseNoVarySearchDictionary(
@@ -209,11 +171,6 @@ HttpNoVarySearchData::ParseNoVarySearchDictionary(
 
   UMA_HISTOGRAM_BOOLEAN("Net.HttpNoVarySearch.HasUnrecognizedKeys",
                         has_unrecognized_keys);
-  if (has_unrecognized_keys &&
-      !base::FeatureList::IsEnabled(
-          features::kNoVarySearchIgnoreUnrecognizedKeys)) {
-    return base::unexpected(ParseErrorEnum::kUnknownDictionaryKey);
-  }
 
   // Populate `vary_on_key_order` based on the `key-order` key.
   if (auto keyorder_it = dict.find(kKeyOrder); keyorder_it != dict.end()) {
@@ -271,45 +228,6 @@ HttpNoVarySearchData::ParseNoVarySearchDictionary(
   no_vary_search.vary_by_default_ = vary_by_default;
 
   return base::ok(no_vary_search);
-}
-
-bool HttpNoVarySearchData::AreEquivalentOldImpl(const GURL& a,
-                                                const GURL& b) const {
-  // Check urls without query and reference (fragment) for equality first.
-  GURL::Replacements replacements;
-  replacements.ClearRef();
-  replacements.ClearQuery();
-  if (a.ReplaceComponents(replacements) != b.ReplaceComponents(replacements)) {
-    return false;
-  }
-
-  // If equal, look at how HttpNoVarySearchData argument affects
-  // search params variance.
-  UrlSearchParams a_search_params(a);
-  UrlSearchParams b_search_params(b);
-  ApplyRulesToParams(a_search_params);
-  ApplyRulesToParams(b_search_params);
-
-  // Check Search Params for equality
-  // All search params, in order, need to have the same keys and the same
-  // values.
-  return a_search_params.params() == b_search_params.params();
-}
-
-bool HttpNoVarySearchData::AreEquivalentNewImpl(const GURL& a,
-                                                const GURL& b) const {
-  if (ExtractBaseUrl(a) != ExtractBaseUrl(b)) {
-    return false;
-  }
-
-  // If equal, look at how HttpNoVarySearchData argument affects
-  // search params variance.
-  UrlSearchParamsView a_search_params(a);
-  UrlSearchParamsView b_search_params(b);
-  ApplyRulesToParams(a_search_params);
-  ApplyRulesToParams(b_search_params);
-
-  return a_search_params == b_search_params;
 }
 
 // LINT.IfChange(Serialization)

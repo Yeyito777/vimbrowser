@@ -1558,8 +1558,7 @@ class ComputedStyle final : public ComputedStyleBase {
   // Use HasPaintedOutline() instead.
   bool HasOutline() const {
     if (OutlineWidth() <= 0) {
-      return OutlineStyleIsAuto() &&
-             RuntimeEnabledFeatures::OutlineDrawAutoStyleZeroWidthEnabled();
+      return OutlineStyleIsAuto();
     }
     return OutlineStyle() > EBorderStyle::kHidden;
   }

@@ -5,17 +5,6 @@
 import("//build/config/ui.gni")
 import("//testing/test.gni")
 
-component("display_features") {
-  output_name = "display_features"
-  sources = [
-    "display_features.cc",
-    "display_features.h",
-  ]
-  defines = [ "IS_DISPLAY_FEATURES_IMPL" ]
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  deps = [ "//base" ]
-}
-
 component("display") {
   sources = [
     "display.cc",
@@ -61,23 +50,15 @@ component("display") {
 
   if (is_mac) {
     sources += [
-      "mac/ca_display_link_mac.h",
-      "mac/ca_display_link_mac.mm",
-      "mac/ca_metal_display_link_mac.h",
-      "mac/ca_metal_display_link_mac.mm",
       "mac/cv_display_link_mac.h",
       "mac/cv_display_link_mac.mm",
       "mac/display_link_mac.h",
       "mac/display_link_mac.mm",
-      "mac/external_display_link_mac.h",
-      "mac/external_display_link_mac.mm",
       "mac/screen_mac.mm",
       "mac/screen_mac_headless.h",
       "mac/screen_mac_headless.mm",
       "mac/screen_utils_mac.h",
       "mac/screen_utils_mac.mm",
-      "mac/vsync_provider_mac.cc",
-      "mac/vsync_provider_mac.h",
     ]
   }
 
@@ -86,7 +67,6 @@ component("display") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    ":display_features",
     "//ui/display/types",
     "//ui/gfx",
     "//ui/gfx:color_space",

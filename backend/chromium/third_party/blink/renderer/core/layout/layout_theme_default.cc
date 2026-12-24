@@ -74,11 +74,8 @@ LayoutThemeDefault::~LayoutThemeDefault() = default;
 // Use the Windows style sheets to match their metrics.
 String LayoutThemeDefault::ExtraDefaultStyleSheet() {
   String extra_style_sheet = LayoutTheme::ExtraDefaultStyleSheet();
-  String multiple_fields_style_sheet =
-      RuntimeEnabledFeatures::InputMultipleFieldsUIEnabled()
-          ? UncompressResourceAsASCIIString(
-                IDR_UASTYLE_THEME_INPUT_MULTIPLE_FIELDS_CSS)
-          : String();
+  String multiple_fields_style_sheet = UncompressResourceAsASCIIString(
+      IDR_UASTYLE_THEME_INPUT_MULTIPLE_FIELDS_CSS);
   StringBuilder builder;
   builder.ReserveCapacity(extra_style_sheet.length() +
                           multiple_fields_style_sheet.length());

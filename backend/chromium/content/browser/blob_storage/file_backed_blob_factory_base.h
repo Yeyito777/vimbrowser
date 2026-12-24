@@ -11,7 +11,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "storage/browser/blob/blob_storage_context.h"
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
-#include "url/gurl.h"
 
 namespace content {
 
@@ -61,7 +60,6 @@ class CONTENT_EXPORT FileBackedBlobFactoryBase
   scoped_refptr<ChromeBlobStorageContext> blob_storage_context_;
 
  private:
-  virtual GURL GetCurrentUrl() = 0;
   virtual mojo::ReportBadMessageCallback GetBadMessageCallback() = 0;
 
   const int process_id_;

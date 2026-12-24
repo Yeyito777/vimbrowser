@@ -44,10 +44,7 @@ void StackTransientParentsBelowModalWindow(aura::Window* window) {
 ////////////////////////////////////////////////////////////////////////////////
 // FocusController, public:
 
-FocusController::FocusController(FocusRules* rules)
-    : rules_(rules),
-      focus_follows_cursor_(
-          base::FeatureList::IsEnabled(features::kFocusFollowsCursor)) {
+FocusController::FocusController(FocusRules* rules) : rules_(rules) {
   DCHECK(rules);
 }
 
@@ -144,10 +141,7 @@ aura::Window* FocusController::GetFocusedWindow() {
 void FocusController::OnKeyEvent(ui::KeyEvent* event) {}
 
 void FocusController::OnMouseEvent(ui::MouseEvent* event) {
-  if ((event->type() == ui::EventType::kMousePressed ||
-       (event->type() == ui::EventType::kMouseEntered &&
-        focus_follows_cursor_)) &&
-      !event->handled()) {
+  if ((event->type() == ui::EventType::kMousePressed) && !event->handled()) {
     WindowFocusedFromInputEvent(static_cast<aura::Window*>(event->target()),
                                 event);
   }

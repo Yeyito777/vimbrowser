@@ -158,7 +158,6 @@ void RecordNewDownloadStarted(
 
 void RecordDownloadCompleted(
     int64_t download_len,
-    bool is_parallelizable,
     net::NetworkChangeNotifier::ConnectionType connection_type,
     DownloadSource download_source) {
   RecordDownloadCountWithSource(COMPLETED_COUNT, download_source);
@@ -166,23 +165,13 @@ void RecordDownloadCompleted(
   download_len /= 1024;              // In Kilobytes
   UMA_HISTOGRAM_CUSTOM_COUNTS("Download.DownloadSize", download_len, 1, max,
                               256);
-  if (is_parallelizable) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Download.DownloadSize.Parallelizable",
-                                download_len, 1, max, 256);
-  }
 }
 
 void RecordDownloadInterrupted(DownloadInterruptReason reason,
                                int64_t received,
                                int64_t total,
-                               bool is_parallelizable,
-                               bool is_parallel_download_enabled,
                                DownloadSource download_source) {
   RecordDownloadCountWithSource(INTERRUPTED_COUNT, download_source);
-  if (is_parallelizable) {
-    RecordParallelizableDownloadCount(INTERRUPTED_COUNT,
-                                      is_parallel_download_enabled);
-  }
 
   std::vector<base::HistogramBase::Sample32> samples =
       base::CustomHistogram::ArrayToCustomEnumRanges(kAllInterruptReasonCodes);
@@ -195,21 +184,12 @@ void RecordDownloadInterrupted(DownloadInterruptReason reason,
       name, samples, base::HistogramBase::kUmaTargetedHistogramFlag);
   counter->Add(reason);
 
-  if (is_parallel_download_enabled) {
-    UMA_HISTOGRAM_CUSTOM_ENUMERATION(
-        "Download.InterruptedReason.ParallelDownload", reason, samples);
-  }
-
   int64_t delta_bytes = total - received;
   bool unknown_size = total <= 0;
 
   if (!unknown_size) {
     if (delta_bytes == 0) {
       RecordDownloadCountWithSource(INTERRUPTED_AT_END_COUNT, download_source);
-      if (is_parallelizable) {
-        RecordParallelizableDownloadCount(INTERRUPTED_AT_END_COUNT,
-                                          is_parallel_download_enabled);
-      }
     }
   }
 }
@@ -539,31 +519,6 @@ void RecordFileBandwidth(size_t length,
       "Download.BandwidthOverallBytesPerSecond2",
       CalculateBandwidthBytesPerSecond(length, elapsed_time), 1,
       200 * 1000 * 1000, 50);
-}
-
-void RecordParallelizableDownloadCount(DownloadCountTypes type,
-                                       bool is_parallel_download_enabled) {
-  std::string histogram_name = is_parallel_download_enabled
-                                   ? "Download.Counts.ParallelDownload"
-                                   : "Download.Counts.ParallelizableDownload";
-  base::UmaHistogramEnumeration(histogram_name, type,
-                                DOWNLOAD_COUNT_TYPES_LAST_ENTRY);
-}
-
-namespace {
-int g_parallel_download_creation_failure_count_ = 0;
-}
-
-void RecordParallelRequestCreationFailure(DownloadInterruptReason reason) {
-  // This used to log a metric; however there is a test that checks how many
-  // times that metric (and thus this method) was called. Ultimately that should
-  // be refactored; but for now instead of logging the metric, just increment
-  // a counter.
-  g_parallel_download_creation_failure_count_++;
-}
-
-int GetParallelRequestCreationFailureCountForTesting() {
-  return g_parallel_download_creation_failure_count_;
 }
 
 DownloadConnectionSecurity CheckDownloadConnectionSecurity(

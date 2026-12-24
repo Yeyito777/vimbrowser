@@ -182,10 +182,6 @@ bool CPDF_PSProc::Execute(CPDF_PSEngine* pEngine) {
   return true;
 }
 
-void CPDF_PSProc::AddOperatorForTesting(ByteStringView word) {
-  AddOperator(word);
-}
-
 void CPDF_PSProc::AddOperator(ByteStringView word) {
   const auto* pFound = std::ranges::lower_bound(kPsOpNames, word, std::less<>{},
                                                 &PDF_PSOpName::name);

@@ -55,6 +55,38 @@ def check_crashes():
     return fatal
 
 
+def check_saved():
+    """The old build runs a test once, unless it lost the browser."""
+    ran, tests = [], [{"id": f"/dom/{name}.html", "kind": "testharness"} for name in "abc"]
+
+    def run_batch(binary, batch, ip):
+        ran.append([test["id"][5] for test in batch])
+        return {test["id"]: {**result(a="PASS"), "images": [b"png"]} if test["id"][5] != "c" else
+                result("BROWSER-HUNG") for test in batch}
+
+    real, wpt.run_batch = wpt.run_batch, run_batch
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            wpt.WORKER.update(binaries={"old": "x"}, ip="", saved=Path(tmp))
+            first = wpt.run_old(tests[1:])
+            again = wpt.run_old(tests)
+            assert ran == [["b", "c"], ["a", "c"]], ran
+            assert not wpt.differing(first["/dom/b.html"], again["/dom/b.html"])
+            wpt.WORKER["saved"] = None
+            assert wpt.run_old(tests).keys() == again.keys() and ran[-1] == ["a", "b", "c"]
+    finally:
+        wpt.run_batch = real
+    first, second = wpt.reserve_network(), None
+    try:
+        address = wpt.server_ip(0)
+        second = wpt.reserve_network()
+        assert wpt.server_ip(0) != address
+    finally:
+        for lock in (first, second):
+            if lock:
+                lock.close()
+
+
 def check_report(crash):
     test = {"id": "/dom/a.html", "kind": "testharness"}
     key = wpt.digest(test["id"])
@@ -86,6 +118,13 @@ def check_report(crash):
         assert "Worse in every run: 1 tests, 1 results" in text
         assert [json.loads(x)["subtest"] for x in (out / "differences.jsonl").open()] == ["a"]
         assert (out / "crashes/000-new.txt").read_text().startswith("/dom/a.html (new) 1x")
+        # A crash that the old build has too does not count.
+        for builds, code in ((("new",), 1), (("old", "new"), 0)):
+            wpt.save(out / "chunks/one.json", {
+                "tests": 25, "crashes": [{**records[0], "build": b} for b in builds],
+                "checks": {"old": {}, "new": {}}, "differ": [],
+                "counts": {b: {"OK": 25} for b in wpt.BUILDS}})
+            assert wpt.report(out, removals, {}) == code
 
 
 def check_addresses():
@@ -100,6 +139,7 @@ def check_addresses():
 if __name__ == "__main__":
     check_classify()
     check_removals()
+    check_saved()
     check_report(check_crashes())
     check_addresses()
-    print("PASS retries, removals, crash grouping, report and addresses")
+    print("PASS retries, removals, saved results, crash grouping, report and addresses")

@@ -14,7 +14,6 @@
 #include "media/base/supported_types.h"
 #include "media/media_buildflags.h"
 #include "media/video/gpu_video_accelerator_factories.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/allow_discouraged_type.h"
 #include "third_party/blink/renderer/platform/peerconnection/rtc_video_encoder.h"
@@ -40,12 +39,6 @@ namespace {
 void FillScalabilityModes(
     webrtc::SdpVideoFormat& format,
     const media::VideoEncodeAccelerator::SupportedProfile& profile) {
-  bool disable_h265_l1t2 =
-      !base::FeatureList::IsEnabled(::features::kWebRtcH265L1T2);
-  bool disable_h265_l1t3 =
-      disable_h265_l1t2 ||
-      !base::FeatureList::IsEnabled(::features::kWebRtcH265L1T3);
-
   for (const media::SVCScalabilityMode& mode : profile.scalability_modes) {
     std::optional<webrtc::ScalabilityMode> scalability_mode =
         webrtc::ScalabilityModeFromString(media::GetScalabilityModeName(mode));
@@ -57,10 +50,8 @@ void FillScalabilityModes(
 
     if (profile.profile >= media::HEVCPROFILE_MIN &&
         profile.profile <= media::HEVCPROFILE_MAX) {
-      if ((scalability_mode == webrtc::ScalabilityMode::kL1T2 &&
-           disable_h265_l1t2) ||
-          (scalability_mode == webrtc::ScalabilityMode::kL1T3 &&
-           disable_h265_l1t3)) {
+      if (scalability_mode == webrtc::ScalabilityMode::kL1T2 ||
+          scalability_mode == webrtc::ScalabilityMode::kL1T3) {
         continue;
       }
     }
@@ -86,10 +77,6 @@ std::optional<webrtc::SdpVideoFormat> VEAToWebRTCFormat(
   }
   if (profile.profile >= media::H264PROFILE_MIN &&
       profile.profile <= media::H264PROFILE_MAX) {
-    if (!UseH264AcceleratedEncoderForWebRTC()) {
-      return std::nullopt;
-    }
-
     webrtc::H264Profile h264_profile;
     switch (profile.profile) {
       case media::H264PROFILE_BASELINE:
@@ -249,8 +236,7 @@ void InsertOrReplaceWithHigherLevelH265Format(
 #endif
 
 SupportedFormats GetSupportedFormatsInternal(
-    media::GpuVideoAcceleratorFactories* gpu_factories,
-    const std::vector<media::VideoCodecProfile>& disabled_profiles) {
+    media::GpuVideoAcceleratorFactories* gpu_factories) {
   SupportedFormats supported_formats;
   SupportedFormats low_priority_formats;
 
@@ -267,10 +253,6 @@ SupportedFormats GetSupportedFormatsInternal(
     if (profile.is_software_codec &&
         !media::MayHaveAndAllowSelectOSSoftwareEncoder(
             media::VideoCodecProfileToVideoCodec(profile.profile))) {
-      continue;
-    }
-
-    if (std::ranges::contains(disabled_profiles, profile.profile)) {
       continue;
     }
 
@@ -337,47 +319,9 @@ bool IsConstrainedH264(const webrtc::SdpVideoFormat& format) {
 }  // anonymous namespace
 
 RTCVideoEncoderFactory::RTCVideoEncoderFactory(
-    media::GpuVideoAcceleratorFactories* gpu_factories,
-    bool override_disabled_profiles)
-    : RTCVideoEncoderFactory(gpu_factories) {
-  if (override_disabled_profiles) {
-    disabled_profiles_.clear();
-  }
-}
-
-RTCVideoEncoderFactory::RTCVideoEncoderFactory(
     media::GpuVideoAcceleratorFactories* gpu_factories)
     : gpu_factories_(gpu_factories),
-      gpu_codec_support_waiter_(gpu_factories) {
-  if (!base::FeatureList::IsEnabled(::features::kWebRtcAV1HWEncode)) {
-    disabled_profiles_.emplace_back(media::AV1PROFILE_PROFILE_MAIN);
-    disabled_profiles_.emplace_back(media::AV1PROFILE_PROFILE_HIGH);
-    disabled_profiles_.emplace_back(media::AV1PROFILE_PROFILE_PRO);
-  }
-
-#if BUILDFLAG(RTC_USE_H265)
-  // We may not need to add check for media::kPlatformHEVCEncoderSupport here
-  // but it's added for consistency with other codecs like H264 and AV1.
-  if (
-#if BUILDFLAG(IS_APPLE)
-      !base::FeatureList::IsEnabled(media::kPlatformHEVCEncoderSupport) ||
-#endif  // BUILDFLAG(IS_APPLE)
-      !base::FeatureList::IsEnabled(::features::kWebRtcAllowH265Send)) {
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_MAIN);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_MAIN10);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_MAIN_STILL_PICTURE);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_REXT);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_HIGH_THROUGHPUT);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_MULTIVIEW_MAIN);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_SCALABLE_MAIN);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_3D_MAIN);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_SCREEN_EXTENDED);
-    disabled_profiles_.emplace_back(media::HEVCPROFILE_SCALABLE_REXT);
-    disabled_profiles_.emplace_back(
-        media::HEVCPROFILE_HIGH_THROUGHPUT_SCREEN_EXTENDED);
-  }
-#endif  // BUILDFLAG(RTC_USE_H265)
-}
+      gpu_codec_support_waiter_(gpu_factories) {}
 
 RTCVideoEncoderFactory::~RTCVideoEncoderFactory() = default;
 
@@ -399,7 +343,7 @@ std::unique_ptr<webrtc::VideoEncoder> RTCVideoEncoderFactory::Create(
   std::unique_ptr<webrtc::VideoEncoder> encoder;
   bool is_constrained_h264 = IsConstrainedH264(format);
   auto supported_formats =
-      GetSupportedFormatsInternal(gpu_factories_, disabled_profiles_);
+      GetSupportedFormatsInternal(gpu_factories_);
   if (!supported_formats.unknown) {
     for (size_t i = 0; i < supported_formats.sdp_formats.size(); ++i) {
       if (format.IsSameCodec(supported_formats.sdp_formats[i])) {
@@ -423,7 +367,7 @@ std::vector<webrtc::SdpVideoFormat>
 RTCVideoEncoderFactory::GetSupportedFormats() const {
   CheckAndWaitEncoderSupportStatusIfNeeded();
 
-  return GetSupportedFormatsInternal(gpu_factories_, disabled_profiles_)
+  return GetSupportedFormatsInternal(gpu_factories_)
       .sdp_formats;
 }
 
@@ -433,7 +377,7 @@ RTCVideoEncoderFactory::QueryCodecSupport(
     std::optional<std::string> scalability_mode) const {
   CheckAndWaitEncoderSupportStatusIfNeeded();
   SupportedFormats supported_formats =
-      GetSupportedFormatsInternal(gpu_factories_, disabled_profiles_);
+      GetSupportedFormatsInternal(gpu_factories_);
 
   for (size_t i = 0; i < supported_formats.sdp_formats.size(); ++i) {
     if (format.IsSameCodec(supported_formats.sdp_formats[i])) {

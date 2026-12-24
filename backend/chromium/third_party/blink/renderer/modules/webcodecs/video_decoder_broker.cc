@@ -130,9 +130,7 @@ class MediaVideoTaskWrapper {
     // automatic call to Initialize() after Flush() destroys the codec;
     // invalidating any unrendered output buffers.
     // See https://crbug.com/474398415
-    if (decoder_ && !decoder_factory_needs_update_ &&
-        base::FeatureList::IsEnabled(
-            media::kWebCodecsDecoderFlushOptimizations)) {
+    if (decoder_ && !decoder_factory_needs_update_) {
       selector_->PrependDecoder(std::move(decoder_));
     }
 
@@ -211,15 +209,6 @@ class MediaVideoTaskWrapper {
         std::move(external_decoder_factory));
   }
 
-  void OnRequestOverlayInfo(media::ProvideOverlayInfoCB overlay_info_cb) {
-    DVLOG(2) << __func__;
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    // Android overlays are not supported.
-    if (overlay_info_cb)
-      std::move(overlay_info_cb).Run(media::OverlayInfo());
-  }
-
   std::vector<std::unique_ptr<media::VideoDecoder>> OnCreateDecoders() {
     DVLOG(2) << __func__;
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -234,8 +223,6 @@ class MediaVideoTaskWrapper {
     if (decoder_factory_) {
       decoder_factory_->CreateVideoDecoders(
           media_task_runner_, gpu_factories_, media_log_.get(),
-          blink::BindRepeating(&MediaVideoTaskWrapper::OnRequestOverlayInfo,
-                               weak_factory_.GetWeakPtr()),
           target_color_space_, &video_decoders);
     }
 

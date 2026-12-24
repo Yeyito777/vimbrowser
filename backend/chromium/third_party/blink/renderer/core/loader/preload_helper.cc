@@ -609,19 +609,16 @@ void PreloadHelper::ModulePreloadIfNeeded(
   // destination), or "script" if it is in no state." [spec text]
   // Step 3. "If destination is not "style", "json", or script-like, then queue
   // a task on the networking task source to fire an event named error at the
-  // link element, and return." [spec text] Currently we only support
-  // as="script". The `ModulePreloadStyleJson` feature flag enables as="style"
-  // and as="json". More module types such as "text" and "image" may be
-  // supported in the future.
-  const bool allow_style_and_json =
-      RuntimeEnabledFeatures::ModulePreloadStyleJsonEnabled();
+  // link element, and return." [spec text] Currently we support
+  // as="script", as="style" and as="json". More module types such as "text" and
+  // "image" may be supported in the future.
   ModuleType module_type = ModuleType::kInvalid;
   if (params.as.empty() || params.as == "script") {
     module_type = ModuleType::kJavaScriptOrWasm;
-  } else if (allow_style_and_json && params.as == "style") {
+  } else if (params.as == "style") {
     UseCounter::Count(document, WebFeature::kLinkRelModulePreloadStyle);
     module_type = ModuleType::kCSS;
-  } else if (allow_style_and_json && params.as == "json") {
+  } else if (params.as == "json") {
     module_type = ModuleType::kJSON;
   } else {
     document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
@@ -651,12 +648,10 @@ void PreloadHelper::ModulePreloadIfNeeded(
       destination = network::mojom::RequestDestination::kScript;
       break;
     case ModuleType::kCSS:
-      CHECK(allow_style_and_json);
       context_type = mojom::blink::RequestContextType::STYLE;
       destination = network::mojom::RequestDestination::kStyle;
       break;
     case ModuleType::kJSON:
-      CHECK(allow_style_and_json);
       context_type = mojom::blink::RequestContextType::JSON;
       destination = network::mojom::RequestDestination::kJson;
       break;

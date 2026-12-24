@@ -12,8 +12,7 @@
 namespace chrome {
 
 MessageBoxResult ShowMessageBoxCocoa(std::u16string_view message,
-                                     MessageBoxType type,
-                                     std::u16string_view checkbox_text);
+                                     MessageBoxType type);
 
 }  // namespace chrome
 

@@ -107,33 +107,26 @@ bool ColorInputType::SupportsRequired() const {
 }
 
 String ColorInputType::SanitizeValue(const String& proposed_value) const {
-  if (RuntimeEnabledFeatures::ColorInputAcceptsCSSColorsEnabled()) {
-    // 'currentcolor' is resolved to black.
-    if (CssValueKeywordID(proposed_value) == CSSValueID::kCurrentcolor) {
-      return kBlackColorValue;
-    }
-
-    Color color;
-    // Handle most color formats (hex, rgb, hsl, etc.) and System Colors (e.g.
-    // "ActiveBorder").
-    if (CSSParser::ParseColor(color, proposed_value) ||
-        CSSParser::ParseSystemColor(color, proposed_value,
-                                    mojom::blink::ColorScheme::kLight,
-                                    /*color_provider=*/nullptr,
-                                    /*is_in_web_app_scope=*/false)) {
-      // If the input color has transparency, we drop the alpha channel (make
-      // it opaque). Convert to sRGB and serialize as #rrggbb.
-      return Color::FromRGBA32(color.MakeOpaque().Rgb())
-          .SerializeAsCanvasColor()
-          .LowerASCII();
-    }
-    return kFallbackColorValue;
+  // 'currentcolor' is resolved to black.
+  if (CssValueKeywordID(proposed_value) == CSSValueID::kCurrentcolor) {
+    return kBlackColorValue;
   }
 
-  if (!IsValidColorString(proposed_value)) {
-    return kFallbackColorValue;
+  Color color;
+  // Handle most color formats (hex, rgb, hsl, etc.) and System Colors (e.g.
+  // "ActiveBorder").
+  if (CSSParser::ParseColor(color, proposed_value) ||
+      CSSParser::ParseSystemColor(color, proposed_value,
+                                  mojom::blink::ColorScheme::kLight,
+                                  /*color_provider=*/nullptr,
+                                  /*is_in_web_app_scope=*/false)) {
+    // If the input color has transparency, we drop the alpha channel (make
+    // it opaque). Convert to sRGB and serialize as #rrggbb.
+    return Color::FromRGBA32(color.MakeOpaque().Rgb())
+        .SerializeAsCanvasColor()
+        .LowerASCII();
   }
-  return proposed_value.LowerASCII();
+  return kFallbackColorValue;
 }
 
 Color ColorInputType::ValueAsColor() const {

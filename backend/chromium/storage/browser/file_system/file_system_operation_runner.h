@@ -44,9 +44,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationRunner {
   using OpenFileCallback =
       base::OnceCallback<void(base::File file,
                               base::ScopedClosureRunner on_close_callback)>;
-  using ErrorBehavior = FileSystemOperation::ErrorBehavior;
-  using CopyFileProgressCallback =
-      FileSystemOperation::CopyFileProgressCallback;
   using CopyOrMoveOptionSet = FileSystemOperation::CopyOrMoveOptionSet;
   using GetMetadataField = FileSystemOperation::GetMetadataField;
   using GetMetadataFieldSet = FileSystemOperation::GetMetadataFieldSet;
@@ -87,25 +84,19 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationRunner {
   // |dest_url| as needed.
   // For |option| and |copy_or_move_hook_delegate|, see file_system_operation.h
   // for details.
-  OperationID Copy(
-      const FileSystemURL& src_url,
-      const FileSystemURL& dest_url,
-      CopyOrMoveOptionSet options,
-      ErrorBehavior error_behavior,
-      std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-      StatusCallback callback);
+  OperationID Copy(const FileSystemURL& src_url,
+                   const FileSystemURL& dest_url,
+                   CopyOrMoveOptionSet options,
+                   StatusCallback callback);
 
   // Moves a file or directory from |src_url| to |dest_url|. A new file
   // or directory is created at |dest_url| as needed.
   // For |option| and |copy_or_move_hook_delegate|, see file_system_operation.h
   // for details.
-  OperationID Move(
-      const FileSystemURL& src_url,
-      const FileSystemURL& dest_url,
-      CopyOrMoveOptionSet options,
-      ErrorBehavior error_behavior,
-      std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-      StatusCallback callback);
+  OperationID Move(const FileSystemURL& src_url,
+                   const FileSystemURL& dest_url,
+                   CopyOrMoveOptionSet options,
+                   StatusCallback callback);
 
   // Checks if a directory is present at |url|.
   OperationID DirectoryExists(const FileSystemURL& url,
@@ -182,20 +173,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationRunner {
   OperationID CreateSnapshotFile(const FileSystemURL& url,
                                  SnapshotFileCallback callback);
 
-  // Copies in a single file from a different filesystem.
-  //
-  // This returns:
-  // - File::FILE_ERROR_NOT_FOUND if |src_file_path|
-  //   or the parent directory of |dest_url| does not exist.
-  // - File::FILE_ERROR_INVALID_OPERATION if |dest_url| exists and
-  //   is not a file.
-  // - File::FILE_ERROR_FAILED if |dest_url| does not exist and
-  //   its parent path is a file.
-  //
-  OperationID CopyInForeignFile(const base::FilePath& src_local_disk_path,
-                                const FileSystemURL& dest_url,
-                                StatusCallback callback);
-
   // Removes a single file.
   //
   // This returns:
@@ -213,27 +190,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationRunner {
   //
   OperationID RemoveDirectory(const FileSystemURL& url,
                               StatusCallback callback);
-
-  // Copies a file from |src_url| to |dest_url|.
-  // This must be called for files that belong to the same filesystem
-  // (i.e. type() and origin() of the |src_url| and |dest_url| must match).
-  // For |option| and |progress_callback|, see file_system_operation.h for
-  // details.
-  //
-  // This returns:
-  // - File::FILE_ERROR_NOT_FOUND if |src_url|
-  //   or the parent directory of |dest_url| does not exist.
-  // - File::FILE_ERROR_NOT_A_FILE if |src_url| exists but is not a file.
-  // - File::FILE_ERROR_INVALID_OPERATION if |dest_url| exists and
-  //   is not a file.
-  // - File::FILE_ERROR_FAILED if |dest_url| does not exist and
-  //   its parent path is a file.
-  //
-  OperationID CopyFileLocal(const FileSystemURL& src_url,
-                            const FileSystemURL& dest_url,
-                            CopyOrMoveOptionSet options,
-                            const CopyFileProgressCallback& progress_callback,
-                            StatusCallback callback);
 
   // Moves a local file from |src_url| to |dest_url|.
   // This must be called for files that belong to the same filesystem

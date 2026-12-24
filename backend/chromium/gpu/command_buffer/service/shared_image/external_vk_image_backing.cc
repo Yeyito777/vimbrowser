@@ -60,7 +60,6 @@
 #endif
 #endif
 
-
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/surface_factory_ozone.h"
@@ -106,7 +105,7 @@ bool UseSeparateGLTexture(SharedContextState* context_state,
     return false;
   }
 
-  auto* gl_context = context_state->real_context();
+  auto* gl_context = context_state->context();
   const auto* version_info = gl_context->GetVersionInfo();
   const auto& ext = gl_context->GetCurrentGL()->Driver->ext;
   if (!ext.b_GL_EXT_texture_format_BGRA8888)

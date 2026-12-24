@@ -19,8 +19,7 @@ namespace content {
 namespace {
 
 bool IsFineGrainedThrottlingEnabled() {
-  return base::FeatureList::IsEnabled(
-      net::features::kWebTransportFineGrainedThrottling);
+  return false;
 }
 
 bool ShouldQueueHandshakeFailurePenalty() {

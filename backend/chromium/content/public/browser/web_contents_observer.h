@@ -766,18 +766,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // has changed.
   virtual void OnColorProviderChanged() {}
 
-  // Called when a message is added to the console of the WebContents. This is
-  // invoked before forwarding the message to the WebContents' delegate.
-  // |source_id| is a URL. |untrusted_stack_trace| is not present for most
-  // messages; only when requested in advance and only for exceptions.
-  virtual void OnDidAddMessageToConsole(
-      RenderFrameHost* source_frame,
-      blink::mojom::ConsoleMessageLevel log_level,
-      const std::u16string& message,
-      int32_t line_no,
-      const std::u16string& source_id,
-      const std::optional<std::u16string>& untrusted_stack_trace) {}
-
   // Invoked when media is playing or paused.  |id| is unique per player and per
   // RenderFrameHost.  There may be multiple players within a RenderFrameHost
   // and subsequently within a WebContents.  MediaStartedPlaying() will always

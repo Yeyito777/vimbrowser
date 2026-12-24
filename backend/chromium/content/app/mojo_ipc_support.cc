@@ -22,11 +22,6 @@ MojoIpcSupport::MojoIpcSupport(
     : io_thread_(std::move(io_thread)) {
   scoped_refptr<base::SingleThreadTaskRunner> mojo_ipc_task_runner =
       io_thread_->task_runner();
-  if (base::FeatureList::IsEnabled(features::kMojoDedicatedThread)) {
-    mojo_ipc_thread_.StartWithOptions(
-        base::Thread::Options(base::MessagePumpType::IO, 0));
-    mojo_ipc_task_runner = mojo_ipc_thread_.task_runner();
-  }
   mojo_ipc_support_ = std::make_unique<mojo::core::ScopedIPCSupport>(
       mojo_ipc_task_runner, mojo::core::ScopedIPCSupport::ShutdownPolicy::FAST);
 }

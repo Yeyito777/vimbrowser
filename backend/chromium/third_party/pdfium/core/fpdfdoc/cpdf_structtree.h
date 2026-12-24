@@ -31,7 +31,6 @@ class CPDF_StructTree {
   size_t CountTopElements() const { return kids_.size(); }
   CPDF_StructElement* GetTopElement(size_t i) const { return kids_[i].Get(); }
   uint32_t GetPageObjNum() const { return page_->GetObjNum(); }
-  ByteString GetRoleMapNameFor(ByteStringView type) const;
 
  private:
   using StructElementMap = std::map<RetainPtr<const CPDF_Dictionary>,
@@ -47,7 +46,6 @@ class CPDF_StructTree {
                        const RetainPtr<CPDF_StructElement>& pElement);
 
   RetainPtr<const CPDF_Dictionary> const tree_root_;
-  RetainPtr<const CPDF_Dictionary> const role_map_;
   RetainPtr<const CPDF_Dictionary> page_;
   std::vector<RetainPtr<CPDF_StructElement>> kids_;
 };

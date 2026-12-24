@@ -28,7 +28,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) RecursiveOperationDelegate {
  public:
   using StatusCallback = FileSystemOperation::StatusCallback;
   using FileEntryList = FileSystemOperation::FileEntryList;
-  using ErrorBehavior = FileSystemOperation::ErrorBehavior;
 
   RecursiveOperationDelegate(const RecursiveOperationDelegate&) = delete;
   RecursiveOperationDelegate& operator=(const RecursiveOperationDelegate&) =
@@ -111,16 +110,9 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) RecursiveOperationDelegate {
   // PostProcessDirectory(b2_dir)
   // PostProcessDirectory(a_dir)
   //
-  // `error_behavior` is to specify how this behaves when an operation have
-  // failed.
   // `callback` is fired with `base::File::FILE_OK` when every file/directory
   // under `root` is processed, or fired earlier when any suboperation fails.
-  //
-  // For `ERROR_BEHAVIOR_SKIP`, `callback` is fired at the end of the operation
-  // or when an unrecoverable error occurs. `callback` is called with the last
-  // error or `base::File::FILE_OK` if no error occurred.
   void StartRecursiveOperation(const FileSystemURL& root,
-                               ErrorBehavior error_behavior,
                                StatusCallback callback);
 
   FileSystemContext* file_system_context() { return file_system_context_; }
@@ -147,19 +139,15 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) RecursiveOperationDelegate {
   void DidProcessFile(const FileSystemURL& url, base::File::Error error);
   void ProcessSubDirectory();
   void DidPostProcessDirectory(base::File::Error error);
-  void SetPreviousError(base::File::Error error);
 
   // Called when all recursive operation is done (or an error occurs).
   void Done(base::File::Error error);
 
   raw_ptr<FileSystemContext, DanglingUntriaged> file_system_context_;
   StatusCallback callback_;
-  base::stack<FileSystemURL> pending_directories_;
   base::stack<base::queue<FileSystemURL>> pending_directory_stack_;
   base::queue<FileSystemURL> pending_files_;
   bool canceled_ = false;
-  ErrorBehavior error_behavior_ = ErrorBehavior::ERROR_BEHAVIOR_ABORT;
-  base::File::Error previous_error_ = base::File::FILE_OK;
 };
 
 }  // namespace storage

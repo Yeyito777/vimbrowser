@@ -110,9 +110,6 @@ bool DownloadItemImplDelegate::IsActiveNetworkMetered() const {
 
 void DownloadItemImplDelegate::ReportBytesWasted(DownloadItemImpl* download) {}
 
-void DownloadItemImplDelegate::BindWakeLockProvider(
-    mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver) {}
-
 QuarantineConnectionCallback
 DownloadItemImplDelegate::GetQuarantineConnectionCallback() {
   return base::NullCallback();

@@ -17,17 +17,14 @@
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
 #include "cc/base/features.h"
-#include "components/content_settings/core/common/features.h"
 #include "content/common/content_navigation_policy.h"
 #include "content/common/content_switches_internal.h"
 #include "content/common/features.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
 #include "device/base/features.h"
-#include "device/gamepad/public/cpp/gamepad_features.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
-#include "media/audio/audio_features.h"
 #include "media/base/media_switches.h"
 #include "net/base/features.h"
 #include "services/device/public/cpp/device_features.h"
@@ -40,7 +37,6 @@
 #include "third_party/blink/public/platform/web_runtime_features.h"
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/ui_base_features.h"
-#include "ui/events/blink/blink_features.h"
 #include "ui/gfx/switches.h"
 #include "ui/gl/gl_switches.h"
 #include "ui/native_theme/features/native_theme_features.h"
@@ -162,9 +158,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kFedCmErrorAttribute), kDefault},
           {wf::EnableFedCmNonStringToken,
            raw_ref(features::kFedCmNonStringToken), kDefault},
-          {wf::EnableGamepadMultitouch,
-           raw_ref(features::kEnableGamepadMultitouch)},
-
           {wf::EnableFencedFrames,
            raw_ref(features::kPrivacySandboxAdsAPIsOverride),
            kSetOnlyIfOverridden},
@@ -173,10 +166,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {wf::EnableForcedColors, raw_ref(features::kForcedColors)},
           {wf::EnableFractionalScrollOffsets,
            raw_ref(features::kFractionalScrollOffsets)},
-          {wf::EnableSensorExtraClasses,
-           raw_ref(features::kGenericSensorExtraClasses)},
-          {wf::EnableIntegrityPolicyScript,
-           raw_ref(network::features::kIntegrityPolicyScript)},
           {wf::EnableMediaEngagementBypassAutoplayPolicies,
            raw_ref(media::kMediaEngagementBypassAutoplayPolicies)},
           {wf::EnableSendBeaconThrowForBlobWithNonSimpleType,
@@ -223,13 +212,8 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            kSetOnlyIfOverridden},
           {"AllowURNsInIframes",
            raw_ref(features::kPrivacySandboxAdsAPIsM1Override)},
-          {"ApproximateGeolocationPermission",
-           raw_ref(
-               content_settings::features::kApproximateGeolocationPermission)},
           {"AndroidDownloadableFontsMatching",
            raw_ref(features::kAndroidDownloadableFontsMatching)},
-          {"CompressionDictionaryTransport",
-           raw_ref(network::features::kCompressionDictionaryTransport)},
           {"CookieStoreAPIMaxAge",
            raw_ref(blink::features::kCookieStoreAPIMaxAge)},
           {"DocumentPolicyIncludeJSCallStacksInCrashReports",
@@ -249,8 +233,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {"HstsTopLevelNavigationsOnly",
            raw_ref(net::features::kHstsTopLevelNavigationsOnly)},
           {"OriginIsolationHeader", raw_ref(features::kOriginIsolationHeader)},
-          {"ReduceAcceptLanguage",
-           raw_ref(network::features::kReduceAcceptLanguage)},
           {"RelatedWebsitePartitionAPI",
            raw_ref(net::features::kRelatedWebsitePartitionAPI)},
           {"SerialPortConnected", raw_ref(features::kSerialPortConnected)},
@@ -262,8 +244,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kTouchTextEditingRedesign)},
           {"TrustedTypesFromLiteral",
            raw_ref(features::kTrustedTypesFromLiteral)},
-          {"LocalNetworkAccessPermissionPolicy",
-           raw_ref(network::features::kLocalNetworkAccessChecks)},
           {"LocalNetworkAccessSplitPermissions",
            raw_ref(
                network::features::kLocalNetworkAccessChecksSplitPermissions)}};
@@ -273,6 +253,10 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           wf::EnableFeatureFromString(mapping.feature_enabler, enabled);
         });
   }
+
+  // vimbrowser: the network service always supports these.
+  wf::EnableFeatureFromString("CompressionDictionaryTransport", true);
+  wf::EnableFeatureFromString("LocalNetworkAccessPermissionPolicy", true);
 
   WebRuntimeFeatures::UpdateStatusFromBaseFeatures();
 }
@@ -381,8 +365,6 @@ void SetCustomizedRuntimeFeaturesFromCombinedArgs(
       content::IsBackForwardCacheEnabled());
 
   WebRuntimeFeatures::EnableLocalNetworkAccessWebRTC(
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
       base::FeatureList::IsEnabled(
           network::features::kLocalNetworkAccessChecksWebRTC));
 }

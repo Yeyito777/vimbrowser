@@ -169,6 +169,7 @@ _NAMED_TYPE_INFO = {
   },
   'CompressedTextureFormat': {
     'type': 'GLenum',
+    'validator': True,
     'valid': [
     ],
     'valid_es3': [
@@ -578,18 +579,6 @@ _NAMED_TYPE_INFO = {
       'GL_INT',
     ],
   },
-  'GetMaxIndexType': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_UNSIGNED_BYTE',
-      'GL_UNSIGNED_SHORT',
-      'GL_UNSIGNED_INT',
-    ],
-    'invalid': [
-      'GL_INT',
-    ],
-  },
   'Attachment': {
     'type': 'GLenum',
     'valid': [
@@ -616,15 +605,6 @@ _NAMED_TYPE_INFO = {
       'GL_STENCIL_EXT',
     ],
   },
-  'BackbufferAttachment': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_COLOR_EXT',
-      'GL_DEPTH_EXT',
-      'GL_STENCIL_EXT',
-    ],
-  },
   'BufferParameter': {
     'type': 'GLenum',
     'is_complete': True,
@@ -635,18 +615,6 @@ _NAMED_TYPE_INFO = {
     'valid_es3': [
       'GL_BUFFER_ACCESS_FLAGS',
       'GL_BUFFER_MAPPED',
-    ],
-    'invalid': [
-      'GL_PIXEL_PACK_BUFFER',
-    ],
-  },
-  'BufferParameter64': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_BUFFER_SIZE',
-      'GL_BUFFER_MAP_LENGTH',
-      'GL_BUFFER_MAP_OFFSET',
     ],
     'invalid': [
       'GL_PIXEL_PACK_BUFFER',
@@ -814,13 +782,6 @@ _NAMED_TYPE_INFO = {
       'GL_EXTENSIONS',
     ],
   },
-  'IndexedStringType': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_EXTENSIONS',
-    ],
-  },
 
   'TextureParameter': {
     'type': 'GLenum',
@@ -840,84 +801,6 @@ _NAMED_TYPE_INFO = {
       'GL_TEXTURE_MAX_LOD',
       'GL_TEXTURE_MIN_LOD',
       'GL_TEXTURE_WRAP_R',
-    ],
-  },
-  'TextureWrapMode': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_CLAMP_TO_EDGE',
-      'GL_MIRRORED_REPEAT',
-      'GL_REPEAT',
-    ],
-  },
-  'TextureMinFilterMode': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_NEAREST',
-      'GL_LINEAR',
-      'GL_NEAREST_MIPMAP_NEAREST',
-      'GL_LINEAR_MIPMAP_NEAREST',
-      'GL_NEAREST_MIPMAP_LINEAR',
-      'GL_LINEAR_MIPMAP_LINEAR',
-    ],
-  },
-  'TextureMagFilterMode': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_NEAREST',
-      'GL_LINEAR',
-    ],
-  },
-  'TextureCompareFunc': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_LEQUAL',
-      'GL_GEQUAL',
-      'GL_LESS',
-      'GL_GREATER',
-      'GL_EQUAL',
-      'GL_NOTEQUAL',
-      'GL_ALWAYS',
-      'GL_NEVER',
-    ],
-  },
-  'TextureCompareMode': {
-    'type': 'GLenum',
-    'valid': [
-      'GL_NONE',
-      'GL_COMPARE_REF_TO_TEXTURE',
-    ],
-  },
-  'TextureSrgbDecodeExt': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_DECODE_EXT',
-      'GL_SKIP_DECODE_EXT',
-    ],
-  },
-  'TextureSwizzle': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_RED',
-      'GL_GREEN',
-      'GL_BLUE',
-      'GL_ALPHA',
-      'GL_ZERO',
-      'GL_ONE',
-    ],
-  },
-  'TextureUsage': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_NONE',
-      'GL_FRAMEBUFFER_ATTACHMENT_ANGLE',
     ],
   },
   'VertexAttribute': {
@@ -1015,6 +898,7 @@ _NAMED_TYPE_INFO = {
   },
   'PixelType': {
     'type': 'GLenum',
+    'validator': True,
     'valid': [
       'GL_UNSIGNED_BYTE',
       'GL_UNSIGNED_SHORT_5_6_5',
@@ -1099,11 +983,6 @@ _NAMED_TYPE_INFO = {
       'GL_DEPTH32F_STENCIL8',
     ],
   },
-  'ShaderBinaryFormat': {
-    'type': 'GLenum',
-    'valid': [
-    ],
-  },
   'StencilOp': {
     'type': 'GLenum',
     'is_complete': True,
@@ -1120,6 +999,7 @@ _NAMED_TYPE_INFO = {
   },
   'TextureFormat': {
     'type': 'GLenum',
+    'validator': True,
     'valid': [
       'GL_ALPHA',
       'GL_LUMINANCE',
@@ -1144,6 +1024,7 @@ _NAMED_TYPE_INFO = {
   },
   'TextureInternalFormat': {
     'type': 'GLenum',
+    'validator': True,
     'valid': [
       'GL_ALPHA',
       'GL_LUMINANCE',
@@ -1214,97 +1095,9 @@ _NAMED_TYPE_INFO = {
       'GL_BGR',
     ],
   },
-  'TextureUnsizedInternalFormat': {
-    'type': 'GLenum',
-    'valid': [
-      'GL_ALPHA',
-      'GL_LUMINANCE',
-      'GL_LUMINANCE_ALPHA',
-      'GL_RGB',
-      'GL_RGBA',
-    ],
-  },
-  'TextureSizedColorRenderableInternalFormat': {
-    'type': 'GLenum',
-    'valid': [
-      'GL_R8',
-      'GL_R8UI',
-      'GL_R8I',
-      'GL_R16UI',
-      'GL_R16I',
-      'GL_R32UI',
-      'GL_R32I',
-      'GL_RG8',
-      'GL_RG8UI',
-      'GL_RG8I',
-      'GL_RG16UI',
-      'GL_RG16I',
-      'GL_RG32UI',
-      'GL_RG32I',
-      'GL_RGB8',
-      'GL_RGB565',
-      'GL_RGBA8',
-      'GL_SRGB8_ALPHA8',
-      'GL_RGB5_A1',
-      'GL_RGBA4',
-      'GL_RGB10_A2',
-      'GL_RGBA8UI',
-      'GL_RGBA8I',
-      'GL_RGB10_A2UI',
-      'GL_RGBA16UI',
-      'GL_RGBA16I',
-      'GL_RGBA32UI',
-      'GL_RGBA32I',
-    ],
-  },
-  'TextureDepthRenderableInternalFormat': {
-    'type': 'GLenum',
-    'valid': [],
-    'valid_es3': [
-      'GL_DEPTH_COMPONENT16',
-      'GL_DEPTH_COMPONENT24',
-      'GL_DEPTH_COMPONENT32F',
-      'GL_DEPTH24_STENCIL8',
-      'GL_DEPTH32F_STENCIL8',
-    ],
-  },
-  'TextureStencilRenderableInternalFormat': {
-    'type': 'GLenum',
-    'valid': [],
-    'valid_es3': [
-      'GL_STENCIL_INDEX8',
-      'GL_DEPTH24_STENCIL8',
-      'GL_DEPTH32F_STENCIL8',
-    ],
-  },
-  'TextureSizedTextureFilterableInternalFormat': {
-    'type': 'GLenum',
-    'valid': [
-      'GL_R8',
-      'GL_R8_SNORM',
-      'GL_R16F',
-      'GL_RG8',
-      'GL_RG8_SNORM',
-      'GL_RG16F',
-      'GL_RGB8',
-      'GL_SRGB8',
-      'GL_RGB565',
-      'GL_RGB8_SNORM',
-      'GL_R11F_G11F_B10F',
-      'GL_RGB9_E5',
-      'GL_RGB16F',
-      'GL_RGBA8',
-      'GL_SRGB8_ALPHA8',
-      'GL_RGBA8_SNORM',
-      'GL_RGB5_A1',
-      'GL_RGBA4',
-      'GL_RGB10_A2',
-      'GL_RGBA16F',
-      'GL_R16_EXT',
-    ],
-  },
   'TextureInternalFormatStorage': {
     'type': 'GLenum',
+    'validator': True,
     'valid': [
       'GL_RGB565',
       'GL_RGBA4',
@@ -1378,13 +1171,6 @@ _NAMED_TYPE_INFO = {
       'GL_ALPHA32F_EXT',
       'GL_LUMINANCE32F_EXT',
       'GL_LUMINANCE_ALPHA32F_EXT',
-    ],
-  },
-  'ImageInternalFormat': {
-    'type': 'GLenum',
-    'valid': [
-      'GL_RGB',
-      'GL_RGBA',
     ],
   },
   'UniformParameter': {
@@ -1469,7 +1255,6 @@ _NAMED_TYPE_INFO = {
   },
   'VertexAttribSize': {
     'type': 'GLint',
-    'validator': False,
     'valid': [
       '1',
       '2',
@@ -1488,57 +1273,6 @@ _NAMED_TYPE_INFO = {
       'GL_GUILTY_CONTEXT_RESET',
       'GL_INNOCENT_CONTEXT_RESET',
       'GL_UNKNOWN_CONTEXT_RESET',
-    ],
-  },
-  'SyncCondition': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_SYNC_GPU_COMMANDS_COMPLETE',
-    ],
-    'invalid': [
-      '0',
-    ],
-  },
-  'SyncFlags': {
-    'type': 'GLbitfield',
-    'is_complete': True,
-    'valid': [
-      '0',
-    ],
-    'invalid': [
-      '1',
-    ],
-  },
-  'SyncFlushFlags': {
-    'type': 'GLbitfield',
-    'valid': [
-      'GL_SYNC_FLUSH_COMMANDS_BIT',
-      '0',
-    ],
-    'invalid': [
-      '0xFFFFFFFF',
-    ],
-  },
-  'SyncParameter': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_SYNC_STATUS',  # This needs to be the 1st; all others are cached.
-      'GL_OBJECT_TYPE',
-      'GL_SYNC_CONDITION',
-      'GL_SYNC_FLAGS',
-    ],
-    'invalid': [
-      'GL_SYNC_FENCE',
-    ],
-  },
-  'WindowRectanglesMode': {
-    'type': 'GLenum',
-    'is_complete': True,
-    'valid': [
-      'GL_INCLUSIVE_EXT',
-      'GL_EXCLUSIVE_EXT',
     ],
   },
   'SharedImageAccessMode': {
@@ -1774,15 +1508,6 @@ _FUNCTION_INFO = {
       '0': '0.5f'
     },
   },
-  'ClientWaitSync': {
-    'type': 'Custom',
-    'data_transfer_methods': ['shm'],
-    'cmd_args': 'GLuint sync, GLbitfieldSyncFlushFlags flags, '
-                'GLuint64 timeout, GLenum* result',
-    'es3': True,
-    'result': ['GLenum'],
-    'trace_level': 2,
-  },
   'ClipControlEXT': {
     'extension_flag': 'ext_clip_control',
     'unit_test': False,
@@ -1814,15 +1539,6 @@ _FUNCTION_INFO = {
   'ClearStencil': {
     'type': 'StateSet',
     'state': 'ClearStencil',
-  },
-  'EnableFeatureCHROMIUM': {
-    'type': 'Custom',
-    'data_transfer_methods': ['shm'],
-    'decoder_func': 'DoEnableFeatureCHROMIUM',
-    'cmd_args': 'GLuint bucket_id, GLint* result',
-    'result': ['GLint'],
-    'extension': 'GL_CHROMIUM_enable_feature',
-    'pepper_interface': 'ChromiumEnableFeature',
   },
   'CompileShader': {'decoder_func': 'DoCompileShader', 'unit_test': False},
   'CompressedTexImage2D': {
@@ -1930,12 +1646,6 @@ _FUNCTION_INFO = {
     'unit_test': False,
     'extension': 'OES_draw_buffers_indexed',
   },
-  'BlendBarrierKHR': {
-    'gl_test_func': 'glBlendBarrierKHR',
-    'extension': 'KHR_blend_equation_advanced',
-    'extension_flag': 'blend_equation_advanced',
-    'client_test': False,
-  },
   'SampleCoverage': {'decoder_func': 'DoSampleCoverage'},
   'StencilFunc': {
     'type': 'StateSetFrontBack',
@@ -2016,12 +1726,6 @@ _FUNCTION_INFO = {
     'es3': True,
   },
   'DeleteShader': { 'type': 'Delete' },
-  'DeleteSync': {
-    'type': 'Delete',
-    'cmd_args': 'GLuint sync',
-    'resource_type': 'Sync',
-    'es3': True,
-  },
   'DeleteTextures': {
     'type': 'DELn',
     'resource_type': 'Texture',
@@ -2097,13 +1801,6 @@ _FUNCTION_INFO = {
     'impl_func': False,
     'unit_test': False,
   },
-  'FenceSync': {
-    'type': 'Create',
-    'client_test': False,
-    'decoder_func': 'DoFenceSync',
-    'es3': True,
-    'trace_level': 1,
-  },
   'Finish': {
     'impl_func': False,
     'client_test': False,
@@ -2114,12 +1811,6 @@ _FUNCTION_INFO = {
     'impl_func': False,
     'decoder_func': 'DoFlush',
     'trace_level': 1,
-  },
-  'FlushMappedBufferRange': {
-    'decoder_func': 'DoFlushMappedBufferRange',
-    'trace_level': 1,
-    'unit_test': False,
-    'es3': True,
   },
   'FramebufferRenderbuffer': {
     'decoder_func': 'DoFramebufferRenderbuffer',
@@ -2238,12 +1929,6 @@ _FUNCTION_INFO = {
     'result': ['SizedResult<GLint>'],
     'es3': True,
   },
-  'GetAttachedShaders': {
-    'type': 'Custom',
-    'data_transfer_methods': ['shm'],
-    'cmd_args': 'GLidProgram program, void* result, uint32_t result_size',
-    'result': ['SizedResult<GLuint>'],
-  },
   'GetAttribLocation': {
     'type': 'Custom',
     'data_transfer_methods': ['shm'],
@@ -2251,16 +1936,6 @@ _FUNCTION_INFO = {
         'GLidProgram program, uint32_t name_bucket_id, GLint* location',
     'result': ['GLint'],
     'error_return': -1,
-  },
-  'GetFragDataIndexEXT': {
-    'type': 'Custom',
-    'data_transfer_methods': ['shm'],
-    'cmd_args':
-        'GLidProgram program, uint32_t name_bucket_id, GLint* index',
-    'result': ['GLint'],
-    'error_return': -1,
-    'extension': 'EXT_blend_func_extended',
-    'extension_flag': 'ext_blend_func_extended',
   },
   'GetFragDataLocation': {
     'type': 'Custom',
@@ -2276,14 +1951,6 @@ _FUNCTION_INFO = {
     'result': ['SizedResult<GLboolean>'],
     'decoder_func': 'DoGetBooleanv',
     'gl_test_func': 'glGetIntegerv',
-  },
-  'GetBufferParameteri64v': {
-    'type': 'GETn',
-    'result': ['SizedResult<GLint64>'],
-    'decoder_func': 'DoGetBufferParameteri64v',
-    'expectation': False,
-    'shadowed': True,
-    'es3': True,
   },
   'GetBufferParameteriv': {
     'type': 'GETn',
@@ -2357,15 +2024,6 @@ _FUNCTION_INFO = {
         'GLenumInternalFormatParameter pname, GLint* params',
     'es3': True,
   },
-  'GetMaxValueInBufferCHROMIUM': {
-    'type': 'Is',
-    'decoder_func': 'DoGetMaxValueInBufferCHROMIUM',
-    'result': ['GLuint'],
-    'unit_test': False,
-    'client_test': False,
-    'extension': True,
-    'impl_func': False,
-  },
   'GetProgramiv': {
     'type': 'GETn',
     'decoder_func': 'DoGetProgramiv',
@@ -2430,28 +2088,10 @@ _FUNCTION_INFO = {
       'int32_t precision',
     ],
   },
-  'GetShaderSource': {
-    'type': 'STRn',
-    'get_len_func': 'DoGetShaderiv',
-    'get_len_enum': 'GL_SHADER_SOURCE_LENGTH',
-    'unit_test': False,
-    'client_test': False,
-  },
   'GetString': {
     'type': 'Custom',
     'client_test': False,
     'cmd_args': 'GLenumStringType name, uint32_t bucket_id',
-  },
-  'GetStringi': {
-    'type': 'NoCommand',
-    'es3': True,
-  },
-  'GetSynciv': {
-    'type': 'GETn',
-    'cmd_args': 'GLuint sync, GLenumSyncParameter pname, void* values',
-    'decoder_func': 'DoGetSynciv',
-    'result': ['SizedResult<GLint>'],
-    'es3': True,
   },
   'GetTexParameterfv': {
     'type': 'GETn',
@@ -2621,16 +2261,6 @@ _FUNCTION_INFO = {
     'impl_func': False,
     'expectation': False,
   },
-  'IsEnablediOES': {
-    'extension_flag': 'oes_draw_buffers_indexed',
-    'unit_test': False,
-    'extension': 'OES_draw_buffers_indexed',
-    'type': 'Is',
-    'decoder_func': 'DoIsEnablediOES',
-    'client_test': False,
-    'impl_func': False,
-    'expectation': False,
-  },
   'IsFramebuffer': {
     'type': 'Is',
     'decoder_func': 'DoIsFramebuffer',
@@ -2657,13 +2287,6 @@ _FUNCTION_INFO = {
     'expectation': False,
     'es3': True,
   },
-  'IsSync': {
-    'type': 'Is',
-    'cmd_args': 'GLuint sync',
-    'decoder_func': 'DoIsSync',
-    'expectation': False,
-    'es3': True,
-  },
   'IsTexture': {
     'type': 'Is',
     'decoder_func': 'DoIsTexture',
@@ -2684,23 +2307,6 @@ _FUNCTION_INFO = {
   'LinkProgram': {
     'decoder_func': 'DoLinkProgram',
     'impl_func':  False,
-    'trace_level': 1,
-  },
-  'MapBufferCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': "CHROMIUM_pixel_transfer_buffer_object",
-    'trace_level': 1,
-  },
-  'MapBufferSubDataCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': 'CHROMIUM_map_sub',
-    'pepper_interface': 'ChromiumMapSub',
-    'trace_level': 1,
-  },
-  'MapTexSubImage2DCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': "CHROMIUM_sub_image",
-    'pepper_interface': 'ChromiumMapSub',
     'trace_level': 1,
   },
   'MapBufferRange': {
@@ -2968,10 +2574,6 @@ _FUNCTION_INFO = {
     ],
     'trace_level': 1,
   },
-  'ReleaseShaderCompiler': {
-    'decoder_func': 'DoReleaseShaderCompiler',
-    'unit_test': False,
-  },
   'ResumeTransformFeedback': {
     'decoder_func': 'DoResumeTransformFeedback',
     'unit_test': False,
@@ -2984,34 +2586,12 @@ _FUNCTION_INFO = {
     'decoder_func': 'DoSamplerParameterf',
     'es3': True,
   },
-  'SamplerParameterfv': {
-    'type': 'PUT',
-    'data_value': 'GL_NEAREST',
-    'count': 1,
-    'gl_test_func': 'glSamplerParameterf',
-    'decoder_func': 'DoSamplerParameterfv',
-    'first_element_only': True,
-    'es3': True,
-  },
   'SamplerParameteri': {
     'valid_args': {
       '2': 'GL_NEAREST'
     },
     'decoder_func': 'DoSamplerParameteri',
     'es3': True,
-  },
-  'SamplerParameteriv': {
-    'type': 'PUT',
-    'data_value': 'GL_NEAREST',
-    'count': 1,
-    'gl_test_func': 'glSamplerParameteri',
-    'decoder_func': 'DoSamplerParameteriv',
-    'first_element_only': True,
-    'es3': True,
-  },
-  'ShaderBinary': {
-    'type': 'Custom',
-    'client_test': False,
   },
   'ShaderSource': {
     'type': 'PUTSTR',
@@ -3061,22 +2641,6 @@ _FUNCTION_INFO = {
     'valid_args': {
       '2': 'GL_NEAREST'
     },
-  },
-  'TexParameterfv': {
-    'type': 'PUT',
-    'data_value': 'GL_NEAREST',
-    'count': 1,
-    'decoder_func': 'DoTexParameterfv',
-    'gl_test_func': 'glTexParameterf',
-    'first_element_only': True,
-  },
-  'TexParameteriv': {
-    'type': 'PUT',
-    'data_value': 'GL_NEAREST',
-    'count': 1,
-    'decoder_func': 'DoTexParameteriv',
-    'gl_test_func': 'glTexParameteri',
-    'first_element_only': True,
   },
   'TexStorage3D': {
     'es3': True,
@@ -3278,26 +2842,9 @@ _FUNCTION_INFO = {
     'impl_func': False,
     'es3': True,
   },
-  'UnmapBufferCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': "CHROMIUM_pixel_transfer_buffer_object",
-    'trace_level': 1,
-  },
-  'UnmapBufferSubDataCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': 'CHROMIUM_map_sub',
-    'pepper_interface': 'ChromiumMapSub',
-    'trace_level': 1,
-  },
   'UnmapBuffer': {
     'type': 'Custom',
     'es3': True,
-    'trace_level': 1,
-  },
-  'UnmapTexSubImage2DCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': "CHROMIUM_sub_image",
-    'pepper_interface': 'ChromiumMapSub',
     'trace_level': 1,
   },
   'UseProgram': {
@@ -3365,15 +2912,6 @@ _FUNCTION_INFO = {
                 'GLenumVertexAttribType type, GLboolean normalized, '
                 'GLsizei stride, GLuint offset',
     'client_test': False,
-  },
-  'WaitSync': {
-    'type': 'Custom',
-    'cmd_args': 'GLuint sync, GLbitfieldSyncFlushFlags flags, '
-                'GLuint64 timeout',
-    'impl_func': False,
-    'client_test': False,
-    'es3': True,
-    'trace_level': 1,
   },
   'Scissor': {
     'type': 'StateSet',
@@ -3523,12 +3061,6 @@ _FUNCTION_INFO = {
     'unit_test': False,
     'es3': True,
   },
-  'FlushDriverCachesCHROMIUM': {
-    'decoder_func': 'DoFlushDriverCachesCHROMIUM',
-    'unit_test': False,
-    'extension': True,
-    'trace_level': 1,
-  },
   'GetQueryivEXT': {
     'type': 'NoCommand',
     'gl_test_func': 'glGetQueryiv',
@@ -3544,21 +3076,11 @@ _FUNCTION_INFO = {
     'gl_test_func': 'glQueryCounter',
     'extension': "disjoint_timer_query_EXT",
   },
-  'GetQueryObjectivEXT': {
-    'type': 'NoCommand',
-    'gl_test_func': 'glGetQueryObjectiv',
-    'extension': "disjoint_timer_query_EXT",
-  },
   'GetQueryObjectuivEXT': {
     'type': 'NoCommand',
     'gl_test_func': 'glGetQueryObjectuiv',
     'pepper_interface': 'Query',
     'extension': "occlusion_query_EXT",
-  },
-  'GetQueryObjecti64vEXT': {
-    'type': 'NoCommand',
-    'gl_test_func': 'glGetQueryObjecti64v',
-    'extension': "disjoint_timer_query_EXT",
   },
   'GetQueryObjectui64vEXT': {
     'type': 'NoCommand',
@@ -3573,46 +3095,11 @@ _FUNCTION_INFO = {
     'cmd_args': 'void* sync_data',
     'extension': True,
   },
-  'BindFragDataLocationEXT': {
-    'type': 'GLchar',
-    'data_transfer_methods': ['bucket'],
-    'needs_size': True,
-    'gl_test_func': 'DoBindFragDataLocationEXT',
-    'extension': 'EXT_blend_func_extended',
-    'extension_flag': 'ext_blend_func_extended',
-  },
-  'BindFragDataLocationIndexedEXT': {
-    'type': 'GLchar',
-    'data_transfer_methods': ['bucket'],
-    'needs_size': True,
-    'gl_test_func': 'DoBindFragDataLocationIndexedEXT',
-    'extension': 'EXT_blend_func_extended',
-    'extension_flag': 'ext_blend_func_extended',
-  },
-  'BindUniformLocationCHROMIUM': {
-    'type': 'GLchar',
-    'extension': 'CHROMIUM_bind_uniform_location',
-    'data_transfer_methods': ['bucket'],
-    'needs_size': True,
-    'gl_test_func': 'DoBindUniformLocationCHROMIUM',
-  },
-  'InsertEventMarkerEXT': {
-    'type': 'GLcharN',
-    'decoder_func': 'DoInsertEventMarkerEXT',
-    'expectation': False,
-    'extension': 'EXT_debug_marker',
-  },
   'PushGroupMarkerEXT': {
     'type': 'GLcharN',
     'decoder_func': 'DoPushGroupMarkerEXT',
     'expectation': False,
     'extension': 'EXT_debug_marker',
-  },
-  'PopGroupMarkerEXT': {
-    'decoder_func': 'DoPopGroupMarkerEXT',
-    'expectation': False,
-    'extension': 'EXT_debug_marker',
-    'impl_func': False,
   },
 
   'GenVertexArraysOES': {
@@ -3651,10 +3138,6 @@ _FUNCTION_INFO = {
     'decoder_func': 'DoIsVertexArrayOES',
     'unit_test': False,
     'pepper_interface': 'VertexArrayObject',
-  },
-  'ShallowFinishCHROMIUM': {
-    'type': 'NoCommand',
-    'extension': 'CHROMIUM_ordering_barrier',
   },
   'OrderingBarrierCHROMIUM': {
     'type': 'NoCommand',
@@ -3696,49 +3179,6 @@ _FUNCTION_INFO = {
     'unit_test': False,
     'extension': 'CHROMIUM_lose_context',
     'trace_level': 1,
-  },
-  'WindowRectanglesEXT': {
-    'type': 'PUTn',
-    'count': 4,
-    'decoder_func': 'DoWindowRectanglesEXT',
-    'unit_test': False,
-    'extension': 'EXT_window_rectangles',
-    'extension_flag': 'ext_window_rectangles',
-    'es3': True,
-  },
-  'CreateGpuFenceCHROMIUM': {
-    'type': 'NoCommand',
-    'impl_func': False,
-    'cmd_args': 'void',
-    'result': ['GLuint'],
-    'extension': 'CHROMIUM_gpu_fence',
-  },
-  'CreateGpuFenceINTERNAL': {
-    'type': 'Custom',
-    'cmd_args': 'GLuint gpu_fence_id',
-    'extension': 'CHROMIUM_gpu_fence',
-    'extension_flag': 'chromium_gpu_fence',
-    'internal': True,
-  },
-  'CreateClientGpuFenceCHROMIUM': {
-    'type': 'NoCommand',
-    'impl_func': False,
-    'cmd_args': 'ClientGpuFence source',
-    'result': ['GLuint'],
-    'extension': 'CHROMIUM_gpu_fence',
-    'extension_flag': 'chromium_gpu_fence',
-  },
-  'WaitGpuFenceCHROMIUM': {
-    'type': 'Custom',
-    'cmd_args': 'GLuint gpu_fence_id',
-    'extension': 'CHROMIUM_gpu_fence',
-    'extension_flag': 'chromium_gpu_fence',
-  },
-  'DestroyGpuFenceCHROMIUM': {
-    'type': 'Custom',
-    'cmd_args': 'GLuint gpu_fence_id',
-    'extension': 'CHROMIUM_gpu_fence',
-    'extension_flag': 'chromium_gpu_fence',
   },
   'InvalidateReadbackBufferShadowDataCHROMIUM': {
     'type': 'NoCommand',
@@ -3806,16 +3246,6 @@ _FUNCTION_INFO = {
   # from RasterImplementationGLES to be used with Passthrough Command Decoder.
   # Also, they have similar implementations to corresponding functions for
   # Raster Decoder.
-  'CopySharedImageINTERNAL': {
-    'decoder_func': 'DoCopySharedImageINTERNAL',
-    'extension': 'CHROMIUM_shared_image',
-    'internal': False,
-    'type': 'PUT',
-    'count': 32, #GL_MAILBOX_SIZE_CHROMIUM x2
-    'impl_func': True,
-    'unit_test': False,
-    'trace_level': 2,
-  },
   'CopySharedImageToTextureINTERNAL': {
     'decoder_func': 'DoCopySharedImageToTextureINTERNAL',
     'extension': 'CHROMIUM_shared_image',
@@ -3828,44 +3258,8 @@ _FUNCTION_INFO = {
   },
   # mailbox_offset refers to the offset in shared memory pointing to shared
   # image mailbox.
-  'ReadbackARGBImagePixelsINTERNAL': {
-    'type': 'Custom',
-    'extension': 'CHROMIUM_shared_image',
-    'impl_func': False,
-    'client_test': False,
-    'cmd_args':
-        'GLint src_x, GLint src_y, GLint plane_index, GLuint dst_width, '
-        'GLuint dst_height, GLuint row_bytes, GLuint dst_sk_color_type, '
-        'GLuint dst_sk_alpha_type, GLint shm_id, GLuint shm_offset, '
-        'GLuint color_space_offset, GLuint pixels_offset, '
-        'GLuint mailbox_offset',
-    'result': ['uint32_t'],
-    'trace_level': 2,
-  },
   # mailbox_offset refers to the offset in shared memory pointing to shared
   # image mailbox.
-  'WritePixelsYUVINTERNAL': {
-    'type': 'Custom',
-    'extension': 'CHROMIUM_shared_image',
-    'impl_func': False,
-    'client_test': False,
-    'cmd_args':
-        'GLuint src_width, GLuint src_height, GLuint src_row_bytes_plane1, '
-        'GLuint src_row_bytes_plane2, GLuint src_row_bytes_plane3, '
-        'GLuint src_row_bytes_plane4, GLuint src_yuv_plane_config, '
-        'GLuint src_yuv_subsampling, GLuint src_yuv_datatype, GLint shm_id, '
-        'GLuint shm_offset, GLuint pixels_offset_plane1, '
-        'GLuint pixels_offset_plane2, GLuint pixels_offset_plane3, '
-        'GLuint pixels_offset_plane4',
-    'trace_level': 2,
-  },
-  'FramebufferMemorylessPixelLocalStorageANGLE': {
-    'extension': 'ANGLE_shader_pixel_local_storage',
-    'extension_flag': 'angle_shader_pixel_local_storage',
-    'unit_test': False,
-    'es3': True,
-    'decoder_func': 'DoFramebufferMemorylessPixelLocalStorageANGLE',
-  },
   'FramebufferTexturePixelLocalStorageANGLE': {
     'extension': 'ANGLE_shader_pixel_local_storage',
     'extension_flag': 'angle_shader_pixel_local_storage',
@@ -3918,13 +3312,6 @@ _FUNCTION_INFO = {
     'unit_test': False,
     'es3': True,
     'decoder_func': 'DoEndPixelLocalStorageANGLE',
-  },
-  'EndPixelLocalStorageImplicitANGLE': {
-    'extension': 'ANGLE_shader_pixel_local_storage',
-    'extension_flag': 'angle_shader_pixel_local_storage',
-    'unit_test': False,
-    'es3': True,
-    'decoder_func': 'DoEndPixelLocalStorageImplicitANGLE',
   },
   'PixelLocalStorageBarrierANGLE': {
     'extension': 'ANGLE_shader_pixel_local_storage',
@@ -4056,12 +3443,6 @@ def main(argv):
   gen.WritePassthroughServiceImplementation(
     "gpu/command_buffer/service/" +
     "gles2_cmd_decoder_passthrough_handlers_autogen.cc")
-  gen.WriteServiceContextStateHeader(
-    "gpu/command_buffer/service/context_state_autogen.h")
-  gen.WriteServiceContextStateImpl(
-    "gpu/command_buffer/service/context_state_impl_autogen.h")
-  gen.WriteServiceContextStateTestHelpers(
-    "gpu/command_buffer/service/context_state_test_helpers_autogen.h")
   gen.WriteClientContextStateHeader(
     "gpu/command_buffer/client/client_context_state_autogen.h")
   gen.WriteClientContextStateImpl(

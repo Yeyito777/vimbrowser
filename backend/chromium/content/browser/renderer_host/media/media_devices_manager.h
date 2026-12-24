@@ -20,7 +20,6 @@
 #include "base/sequence_checker.h"
 #include "base/system/system_monitor.h"
 #include "base/thread_annotations.h"
-#include "base/timer/timer.h"
 #include "base/types/strong_alias.h"
 #include "build/build_config.h"
 #include "content/browser/media/media_devices_util.h"
@@ -55,10 +54,6 @@ using MediaDeviceEnumeration =
     std::array<blink::WebMediaDeviceInfoArray,
                static_cast<size_t>(MediaDeviceType::kNumMediaDeviceTypes)>;
 
-#if BUILDFLAG(IS_MAC)
-BASE_DECLARE_FEATURE(kReleaseVideoSourceProviderIfNotInUse);
-#endif
-
 // MediaDevicesManager is responsible for doing media-device enumerations.
 // In addition it implements caching for enumeration results and device
 // monitoring in order to keep caches consistent.
@@ -90,24 +85,6 @@ class CONTENT_EXPORT MediaDevicesManager
     kStopAudioAndVideo,  // Stop audio and video monitoring.
   };
 
-  // These constants are parameters that control how caching works.
-  // A spurious invalidation is one where a subsequent enumeration has the same
-  // result as before the invalidation. If a device class receives
-  // `kMaxSpuriousInvalidations` consecutive invalidations, the cache for that
-  // device class enters a relaxed mode, where the cache becomes less
-  // aggressive in trying to return the latest enumeration value.
-  // This situation has been observed in practice when issuing an enumeration
-  // causes some monitors to always report a new invalidation, even if the set
-  // of devices does not change. See crbug.com/325590346.
-  // In relaxed mode, cache entries have an expiration time
-  // (`kExpireTimeInRelaxedMode`). In this mode, new cached values are assumed
-  // valid until they expire and any invalidations received during this period
-  // are ignored. Effectively, this works as a rate limiter in relaxed
-  // mode and protects against a situation where a buggy device or device
-  // monitor continuously produces repeated invalidations.
-  static constexpr int kMaxSpuriousInvalidations = 5;
-  static constexpr base::TimeDelta kExpireTimeInRelaxedMode = base::Seconds(4);
-
   enum class PermissionDeniedState { kDenied, kNotDenied };
 
   using EnumerationCallback =
@@ -122,8 +99,6 @@ class CONTENT_EXPORT MediaDevicesManager
   using UIInputDeviceChangeCallback = base::RepeatingCallback<void(
       MediaDeviceType stream_type,
       const blink::WebMediaDeviceInfoArray& devices)>;
-
-  static bool IsRelaxedCacheFeatureEnabled();
 
   MediaDevicesManager(
       media::AudioSystem* audio_system,
@@ -258,10 +233,6 @@ class CONTENT_EXPORT MediaDevicesManager
     get_salt_and_origin_cb_ = std::move(callback);
   }
 
-#if BUILDFLAG(IS_MAC)
-  void UpdateVideoCaptureHostsEmptyState(bool empty);
-#endif
-
   // Implementation of video_capture::mojom::DevicesChangedObserver that
   // forwards a devices changed event to the global (process-local) instance of
   // base::DeviceMonitor.
@@ -277,7 +248,6 @@ class CONTENT_EXPORT MediaDevicesManager
     ~VideoCaptureDevicesChangedObserver() override;
 
     void EnsureConnectedToService();
-    void DisconnectVideoSourceProvider();
 
    private:
     // video_capture::mojom::DevicesChangedObserver implementation:
@@ -467,11 +437,6 @@ class CONTENT_EXPORT MediaDevicesManager
 
 #if BUILDFLAG(IS_MAC)
   void RegisterVideoCaptureDevicesChangedObserver();
-  void OnDisconnectVideoSourceProviderTimer();
-  void MaybeScheduleDisconnectVideoSourceProviderTimer();
-
-  bool is_video_capture_hosts_set_empty_ = true;
-  base::OneShotTimer disconnect_video_source_provider_timer_;
 #endif
 
   bool use_fake_devices_;

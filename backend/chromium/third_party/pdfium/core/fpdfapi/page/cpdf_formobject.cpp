@@ -45,7 +45,3 @@ void CPDF_FormObject::CalcBoundingBox() {
   SetRect(form_matrix_.TransformRect(form_->CalcBoundingBox()));
 }
 
-void CPDF_FormObject::SetFormMatrix(const CFX_Matrix& matrix) {
-  form_matrix_ = matrix;
-  CalcBoundingBox();
-}

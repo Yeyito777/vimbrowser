@@ -60,11 +60,7 @@ namespace {
 
 // HttpProxyConnectJobs will time out after this many seconds.  Note this is in
 // addition to the timeout for the transport socket.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-constexpr base::TimeDelta kHttpProxyConnectJobTunnelTimeout = base::Seconds(10);
-#else
 constexpr base::TimeDelta kHttpProxyConnectJobTunnelTimeout = base::Seconds(30);
-#endif
 
 class HttpProxyTimeoutExperiments {
  public:
@@ -140,10 +136,7 @@ GURL MakeProxyUrl(const HttpProxySocketParams& params) {
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpProxyConnectJob.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 }  // namespace
@@ -348,9 +341,6 @@ base::TimeDelta HttpProxyConnectJob::AlternateNestedConnectionTimeout(
 
   // On Android and iOS, a default proxy connection timeout is used instead of
   // the actual TCP/SSL timeouts of nested jobs.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  default_alternate_timeout = kHttpProxyConnectJobTunnelTimeout;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
   bool is_https = params.proxy_server().is_https();
 

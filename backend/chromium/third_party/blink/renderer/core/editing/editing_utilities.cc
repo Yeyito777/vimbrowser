@@ -235,8 +235,7 @@ static bool HasEditableLevel(const Node& node, EditableLevel editable_level) {
     // assigned, it should use the style of the shadow host and therefore be
     // skipped.
     // See https://issues.chromium.org/issues/392725745 for more details.
-    if (RuntimeEnabledFeatures::UseShadowHostStyleCheckEditableEnabled() &&
-        ancestor.IsChildOfShadowHost() && !ancestor.AssignedSlot()) {
+    if (ancestor.IsChildOfShadowHost() && !ancestor.AssignedSlot()) {
       continue;
     }
     if (const ComputedStyle* style =
@@ -258,11 +257,9 @@ static bool HasEditableLevel(const Node& node, EditableLevel editable_level) {
     // To prevent the invisible inert element being overlooked, the
     // inert attribute of the element is considered when style is not present.
     // See https://issues.chromium.org/issues/41490809.
-    if (RuntimeEnabledFeatures::InertElementNonEditableEnabled()) {
-      const Element* element = DynamicTo<Element>(ancestor);
-      if (element && element->IsInertRoot()) {
-        return false;
-      }
+    const Element* element = DynamicTo<Element>(ancestor);
+    if (element && element->IsInertRoot()) {
+      return false;
     }
   }
 
@@ -430,9 +427,7 @@ static PositionTemplate<Strategy> NextVisuallyDistinctCandidateAlgorithm(
   // Only skip non-editable content when explicitly requested via
   // kCanSkipOverEditingBoundary (used for caret navigation).
   const bool skip_non_editable =
-      rule == kCanSkipOverEditingBoundary &&
-      RuntimeEnabledFeatures::SkipNonEditableInAtomicMoveEnabled() &&
-      IsEditablePosition(position);
+      rule == kCanSkipOverEditingBoundary && IsEditablePosition(position);
   const EditingBoundaryCrossingRule boundary_rule =
       skip_non_editable ? kCanCrossEditingBoundary : rule;
   const PositionTemplate<Strategy> downstream_start =
@@ -525,9 +520,7 @@ PositionTemplate<Strategy> PreviousVisuallyDistinctCandidateAlgorithm(
   // Only skip non-editable content when explicitly requested via
   // kCanSkipOverEditingBoundary (used for caret navigation).
   const bool skip_non_editable =
-      rule == kCanSkipOverEditingBoundary &&
-      RuntimeEnabledFeatures::SkipNonEditableInAtomicMoveEnabled() &&
-      IsEditablePosition(position);
+      rule == kCanSkipOverEditingBoundary && IsEditablePosition(position);
   const EditingBoundaryCrossingRule boundary_rule =
       skip_non_editable ? kCanCrossEditingBoundary : rule;
   const PositionTemplate<Strategy> downstream_start =

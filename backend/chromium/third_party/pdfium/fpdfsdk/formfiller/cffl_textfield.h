@@ -44,9 +44,6 @@ class CFFL_TextField final : public CFFL_TextObject {
   void SavePWLWindowState(const CPDFSDK_PageView* pPageView) override;
   void RecreatePWLWindowFromSavedState(
       const CPDFSDK_PageView* pPageView) override;
-#ifdef PDF_ENABLE_XFA
-  bool IsFieldFull(const CPDFSDK_PageView* pPageView) override;
-#endif
 
   // CPWL_Wnd::ProviderIface:
   void OnSetFocusForEdit(CPWL_Edit* pEdit) override;

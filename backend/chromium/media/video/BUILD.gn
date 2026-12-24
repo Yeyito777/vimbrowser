@@ -24,20 +24,12 @@ source_set("video") {
     "mappable_shared_image_video_frame_pool.h",
     "offloading_video_encoder.cc",
     "offloading_video_encoder.h",
-    "picture.cc",
-    "picture.h",
     "renderable_mappable_shared_image_video_frame_pool.cc",
     "renderable_mappable_shared_image_video_frame_pool.h",
     "trace_util.cc",
     "trace_util.h",
-    "video_decode_accelerator.cc",
-    "video_decode_accelerator.h",
     "video_encode_accelerator.cc",
     "video_encode_accelerator.h",
-    "video_encode_accelerator_adapter.cc",
-    "video_encode_accelerator_adapter.h",
-    "video_encoder_fallback.cc",
-    "video_encoder_fallback.h",
     "video_encoder_info.cc",
     "video_encoder_info.h",
   ]
@@ -55,6 +47,16 @@ source_set("video") {
   ]
 
   configs += [ "//media:subcomponent_config" ]
+
+  # vimbrowser: Linux has no accelerated video encoder.
+  if (is_mac) {
+    sources += [
+      "video_encode_accelerator_adapter.cc",
+      "video_encode_accelerator_adapter.h",
+      "video_encoder_fallback.cc",
+      "video_encoder_fallback.h",
+    ]
+  }
 
   if (enable_libaom) {
     sources += [

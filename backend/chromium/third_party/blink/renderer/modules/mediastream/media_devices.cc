@@ -81,8 +81,6 @@ BASE_FEATURE(kEnumerateDevicesRequestAudioCapabilities,
 #endif
 );
 
-BASE_FEATURE(kDeviceChangeRequiresPermission, base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
 
 constexpr base::TimeDelta kEnumerateDevicesTimeout = base::Seconds(4);
@@ -1283,8 +1281,7 @@ void MediaDevices::OnDevicesChanged(
 }
 
 void MediaDevices::MaybeFireDeviceChangeEvent(bool has_permission) {
-  if (has_permission ||
-      !base::FeatureList::IsEnabled(kDeviceChangeRequiresPermission)) {
+  if (has_permission) {
     ScheduleDispatchEvent(Event::Create(event_type_names::kDevicechange));
   }
 }

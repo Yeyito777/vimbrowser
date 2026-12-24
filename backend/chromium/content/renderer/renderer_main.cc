@@ -40,7 +40,6 @@
 #include "content/public/common/main_function_params.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/public/renderer/render_thread.h"
-#include "content/renderer/memory_coordinator/renderer_memory_coordinator_policy.h"
 #include "content/renderer/render_process_impl.h"
 #include "content/renderer/render_thread_impl.h"
 #include "content/renderer/renderer_main_platform_delegate.h"
@@ -181,9 +180,6 @@ int RendererMain(MainFunctionParams parameters) {
   // is OK.
   InitializeWebRtcModuleBeforeSandbox();
 
-  RendererMemoryCoordinatorPolicy render_memory_coordinator_policy(
-      ChildMemoryCoordinator::Get());
-
   {
     content::ContentRendererClient* client = GetContentClient()->renderer();
     bool should_run_loop = true;
@@ -222,7 +218,7 @@ int RendererMain(MainFunctionParams parameters) {
     // platforms that require single-threaded sandbox initialization. In these
     // cases, startup tracing is initialized right after sandbox initialization.
     if (parameters.needs_startup_tracing_after_sandbox_init) {
-      tracing::InitTracingPostFeatureList(/*enable_consumer=*/false,
+      tracing::InitTracing(/*is_browser=*/false,
                                           /*will_trace_thread_restart=*/false);
       TRACE_EVENT_INSTANT1("startup", "RendererMain", TRACE_EVENT_SCOPE_THREAD,
                            "needs_startup_tracing_after_sandbox_init", true);

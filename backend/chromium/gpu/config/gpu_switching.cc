@@ -96,9 +96,6 @@ void InitializeSwitchableGPUs(
                             FORCE_HIGH_PERFORMANCE_GPU)) {
     gl::GLSurface::SetForcedGpuPreference(gl::GpuPreference::kHighPerformance);
     ForceDiscreteGPU();
-  } else if (std::ranges::contains(driver_bug_workarounds,
-                                   FORCE_LOW_POWER_GPU)) {
-    gl::GLSurface::SetForcedGpuPreference(gl::GpuPreference::kLowPower);
   }
 }
 

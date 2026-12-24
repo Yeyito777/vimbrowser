@@ -68,15 +68,10 @@
 #include "third_party/blink/public/web/web_view.h"
 #include "url/origin.h"
 
-
 #if BUILDFLAG(ENABLE_MOJO_CDM)
 #include "media/mojo/clients/mojo_cdm_factory.h"  // nogncheck
 #else
 #include "media/cdm/default_cdm_factory.h"
-#endif
-
-#if BUILDFLAG(IS_FUCHSIA) && BUILDFLAG(ENABLE_MOJO_CDM)
-#error "MojoCdm should be disabled for Fuchsia."
 #endif
 
 #if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) || BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
@@ -233,11 +228,8 @@ class LocalFrameDelegate
 
 namespace content {
 
-MediaFactory::MediaFactory(
-    RenderFrameImpl* render_frame,
-    media::RequestRoutingTokenCallback request_routing_token_cb)
-    : render_frame_(render_frame),
-      request_routing_token_cb_(std::move(request_routing_token_cb)) {}
+MediaFactory::MediaFactory(RenderFrameImpl* render_frame)
+    : render_frame_(render_frame) {}
 
 MediaFactory::~MediaFactory() {
   // Release the DecoderFactory to the media thread since it may still be in use
@@ -375,7 +367,6 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       std::move(compositor_worker_task_runner),
       render_thread->compositor_task_runner(),
       blink::Platform::Current()->VideoFrameCompositorTaskRunner(), initial_cdm,
-      request_routing_token_cb_,
       embedded_media_experience_enabled,
       base::BindOnce(&blink::WebSurfaceLayerBridge::Create,
                      parent_frame_sink_id),

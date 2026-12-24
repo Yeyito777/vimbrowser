@@ -5,38 +5,12 @@
 import("//build/buildflag_header.gni")
 import("//pdf/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
-import("//third_party/pdfium/pdfium.gni")
 import("//v8/gni/v8.gni")
-
-# These were removed. The arguments and build flags remain because Chrome code
-# outside //pdf still checks them.
-assert(!enable_pdf_ink2 && !enable_pdf_save_to_drive)
 
 # Generate a buildflag header for compile-time checking of PDF support.
 buildflag_header("buildflags") {
   header = "buildflags.h"
-  flags = [
-    "ENABLE_PDF_INK2=$enable_pdf_ink2",
-    "ENABLE_PDF_SAVE_TO_DRIVE=$enable_pdf_save_to_drive",
-    "ENABLE_PDF=$enable_pdf",
-  ]
-}
-
-source_set("pdf_accessibility_constants") {
-  public = [ "pdf_accessibility_constants.h" ]
-}
-
-source_set("pdf_accessibility_constants_helper") {
-  sources = [
-    "pdf_accessibility_constants_helper.cc",
-    "pdf_accessibility_constants_helper.h",
-  ]
-
-  public_deps = [
-    ":pdf_accessibility_constants",
-    "//base",
-    "//ui/accessibility:ax_enums_mojo",
-  ]
+  flags = [ "ENABLE_PDF=$enable_pdf" ]
 }
 
 if (enable_pdf) {
@@ -46,21 +20,6 @@ if (enable_pdf) {
 
   config("pdfium_includes") {
     include_dirs = [ "//third_party/pdfium" ]
-  }
-
-  source_set("features") {
-    sources = [ "pdf_features.cc" ]
-
-    configs += [ ":strict" ]
-
-    public = [ "pdf_features.h" ]
-
-    public_deps = [ ":buildflags" ]
-
-    deps = [
-      "//base",
-      "//build:chromeos_buildflags",
-    ]
   }
 
   source_set("pdf_skia_font_manager") {
@@ -80,8 +39,6 @@ if (enable_pdf) {
     sources = [
       "accessibility.cc",
       "accessibility.h",
-      "document_attachment_info.cc",
-      "document_attachment_info.h",
       "document_layout.cc",
       "document_layout.h",
       "document_metadata.cc",
@@ -168,12 +125,11 @@ if (enable_pdf) {
       ":accessibility",
       ":buildflags",
       ":content_restriction",
-      ":features",
-      ":pdf_accessibility_constants_helper",
       ":structs",
       "//base",
       "//base:i18n",
       "//build:chromeos_buildflags",
+      "//components/shared_highlighting/core/common",
       "//components/strings",
       "//gin",
       "//pdf/loader",
@@ -190,7 +146,7 @@ if (enable_pdf) {
       "//ui/gfx/range",
     ]
 
-    if (is_linux || is_chromeos) {
+    if (is_linux) {
       sources += [
         "pdfium/pdfium_font_helpers.cc",
         "pdfium/pdfium_font_helpers.h",
@@ -227,13 +183,11 @@ if (enable_pdf) {
     configs += [ ":strict" ]
 
     public_deps = [
-      ":pdf_accessibility_constants",
       ":structs",
       "//base",
     ]
 
     deps = [
-      ":pdf_accessibility_constants_helper",
       "//skia",
       "//ui/gfx/geometry",
     ]
@@ -267,7 +221,6 @@ if (enable_pdf) {
       ":accessibility",
       ":buildflags",
       ":content_restriction",
-      ":features",
       ":internal",
       "//base",
       "//base:i18n",

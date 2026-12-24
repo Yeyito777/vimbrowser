@@ -235,11 +235,6 @@ bool ContentRendererClient::IsSupportedBitstreamAudioCodec(
   }
 }
 
-bool ContentRendererClient::ShouldReportDetailedMessageForSource(
-    const std::u16string& source) {
-  return false;
-}
-
 std::unique_ptr<blink::WebContentSettingsClient>
 ContentRendererClient::CreateWorkerContentSettingsClient(
     RenderFrame* render_frame) {

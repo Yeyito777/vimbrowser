@@ -60,7 +60,6 @@ class CFX_V8 {
 
  protected:
   void SetIsolate(v8::Isolate* isolate) { isolate_ = isolate; }
-  void DisposeIsolate();
 
  private:
   UnownedPtr<v8::Isolate> isolate_;

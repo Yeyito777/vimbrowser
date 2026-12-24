@@ -140,7 +140,6 @@ void QuicProxyDatagramClientSocket::Close() {
   }
 
   connect_request_sent_ = false;
-  awaiting_connect_response_ = false;
 
   stream_handle_->Reset(quic::QUIC_STREAM_CANCELLED);
 }
@@ -330,14 +329,6 @@ int QuicProxyDatagramClientSocket::Write(
 void QuicProxyDatagramClientSocket::OnIOComplete(int result) {
   DCHECK_NE(STATE_DISCONNECTED, next_state_);
 
-  // If the client didn't wait for a connect response so that it could
-  // immediately start writing, get it ready to resume the full process of
-  // tunnel establishment.
-  if (awaiting_connect_response_) {
-    next_state_ = STATE_READ_REPLY;
-    awaiting_connect_response_ = false;
-  }
-
   int rv = DoLoop(result);
   if (rv != ERR_IO_PENDING) {
     // Connect() finished (successfully or unsuccessfully) but we may not have
@@ -505,18 +496,6 @@ int QuicProxyDatagramClientSocket::DoReadReply() {
           weak_factory_.GetWeakPtr()));
 
   if (rv == ERR_IO_PENDING) {
-    // If the feature is enabled, the stream supports H3 datagrams and we
-    // haven't received a response to the CONNECT-UDP request yet, bypass
-    // processing response headers and consider tunnel "established" so
-    // datagrams can be sent and traffic is not blocked.
-    if (base::FeatureList::IsEnabled(
-            net::features::kUseQuicProxiesWithoutWaitingForConnectResponse) &&
-        stream_handle_->SupportsH3Datagram()) {
-      next_state_ = STATE_CONNECT_COMPLETE;
-      awaiting_connect_response_ = true;
-      return OK;
-    }
-
     return ERR_IO_PENDING;
   }
   if (rv < 0) {

@@ -157,13 +157,11 @@ constexpr AltFontFamily kAltFontFamilies[] = {
     {"ForteMT", "Forte"},
 };
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || defined(OS_ASMJS)
+#if BUILDFLAG(IS_LINUX) || defined(OS_ASMJS)
 const char kNarrowFamily[] = "LiberationSansNarrow";
-#elif BUILDFLAG(IS_ANDROID)
-const char kNarrowFamily[] = "RobotoCondensed";
 #else
 const char kNarrowFamily[] = "ArialNarrow";
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || defined(OS_ASMJS)
+#endif  // BUILDFLAG(IS_LINUX) || defined(OS_ASMJS)
 
 ByteString TT_NormalizeName(ByteString norm) {
   norm.Remove(' ');
@@ -425,10 +423,6 @@ void CFX_FontMapper::SetSystemFontInfo(
 
   list_loaded_ = false;
   font_info_ = std::move(font_info);
-}
-
-std::unique_ptr<SystemFontInfoIface> CFX_FontMapper::TakeSystemFontInfo() {
-  return std::move(font_info_);
 }
 
 uint32_t CFX_FontMapper::GetChecksumFromTT(void* font_handle) {
@@ -713,7 +707,7 @@ RetainPtr<CFX_Face> CFX_FontMapper::FindSubstFace(const ByteString& name,
     if (!is_cjk) {
       if (!CheckSupportThirdPartFont(family, &pitch_family)) {
         is_italic = italic_angle != 0;
-        // When `skip_font_enumeration_` is true (version 2), CFX_FontMapper
+        // When `skip_font_enumeration_` is true, CFX_FontMapper
         // relies on `MapFont()` to handle font matching with the correct
         // weight. Don't reset weight here as it would break bold/light font
         // variants.
@@ -773,14 +767,12 @@ RetainPtr<CFX_Face> CFX_FontMapper::FindSubstFace(const ByteString& name,
   }
 
   if (Charset == FX_Charset::kSymbol) {
-#if !BUILDFLAG(IS_WIN)
     if (subst_name == "Symbol") {
       subst_font->family_ = "Chrome Symbol";
       subst_font->charset_ = FX_Charset::kSymbol;
       return UseInternalSubst(kSymbol, old_weight, italic_angle, pitch_family,
                               subst_font);
     }
-#endif
     return FindSubstFace(family, is_truetype,
                          flags & ~pdfium::kFontStyleSymbolic, weight,
                          italic_angle, FX_CodePage::kDefANSI, subst_font);
@@ -806,10 +798,6 @@ RetainPtr<CFX_Face> CFX_FontMapper::FindSubstFace(const ByteString& name,
                           italic_angle, Charset, subst_font);
 }
 
-size_t CFX_FontMapper::GetFaceSize() const {
-  return face_array_.size();
-}
-
 ByteString CFX_FontMapper::GetFaceName(size_t index) const {
   CHECK_LT(index, face_array_.size());
   return face_array_[index].name;
@@ -832,51 +820,6 @@ bool CFX_FontMapper::HasLocalizedFont(ByteStringView name) const {
   }
   return false;
 }
-
-#if BUILDFLAG(IS_WIN)
-std::optional<ByteString> CFX_FontMapper::InstalledFontNameStartingWith(
-    const ByteString& name) const {
-  for (const auto& thisname : installed_ttfonts_) {
-    if (thisname.First(name.GetLength()) == name) {
-      return thisname;
-    }
-  }
-  return std::nullopt;
-}
-
-std::optional<ByteString> CFX_FontMapper::LocalizedFontNameStartingWith(
-    const ByteString& name) const {
-  for (const auto& thispair : localized_ttfonts_) {
-    if (thispair.first.First(name.GetLength()) == name) {
-      return thispair.second;
-    }
-  }
-  return std::nullopt;
-}
-#endif  // BUILDFLAG(IS_WIN)
-
-#ifdef PDF_ENABLE_XFA
-FixedSizeDataVector<uint8_t> CFX_FontMapper::RawBytesForIndex(size_t index) {
-  CHECK_LT(index, face_array_.size());
-
-  void* font_handle = font_info_->MapFont(0, false, FX_Charset::kDefault, 0,
-                                          GetFaceName(index));
-  if (!font_handle) {
-    return FixedSizeDataVector<uint8_t>();
-  }
-  ScopedFontDeleter scoped_font(font_info_.get(), font_handle);
-  size_t required_size = font_info_->GetFontData(font_handle, 0, {});
-  if (required_size == 0) {
-    return FixedSizeDataVector<uint8_t>();
-  }
-  auto result = FixedSizeDataVector<uint8_t>::Uninit(required_size);
-  size_t actual_size = font_info_->GetFontData(font_handle, 0, result.span());
-  if (actual_size != required_size) {
-    return FixedSizeDataVector<uint8_t>();
-  }
-  return result;
-}
-#endif  // PDF_ENABLE_XFA
 
 RetainPtr<CFX_Face> CFX_FontMapper::GetCachedTTCFace(void* font_handle,
                                                      size_t ttc_size,

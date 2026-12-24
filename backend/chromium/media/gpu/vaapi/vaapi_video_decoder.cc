@@ -29,7 +29,6 @@
 #include "media/gpu/chromeos/dmabuf_video_frame_pool.h"
 #include "media/gpu/chromeos/native_pixmap_frame_resource.h"
 #include "media/gpu/chromeos/platform_video_frame_utils.h"
-#include "media/gpu/gpu_video_decode_accelerator_helpers.h"
 #include "media/gpu/macros.h"
 #include "media/gpu/vaapi/av1_vaapi_video_decoder_delegate.h"
 #include "media/gpu/vaapi/h264_vaapi_video_decoder_delegate.h"
@@ -65,17 +64,6 @@ std::optional<VideoPixelFormat> GetPixelFormatForBitDepth(uint8_t bit_depth) {
       kSupportedBitDepthAndVizFormats.at(bit_depth));
 }
 
-inline int RoundDownToEven(int x) {
-  DCHECK_GE(x, 0);
-  return x - (x % 2);
-}
-
-inline int RoundUpToEven(int x) {
-  DCHECK_GE(x, 0);
-  CHECK_LT(x, std::numeric_limits<int>::max());
-  return x + (x % 2);
-}
-
 }  // namespace
 
 VaapiVideoDecoder::DecodeTask::DecodeTask(scoped_refptr<DecoderBuffer> buffer,
@@ -101,13 +89,7 @@ std::unique_ptr<VideoDecoderMixin> VaapiVideoDecoder::Create(
 // static
 std::optional<SupportedVideoDecoderConfigs>
 VaapiVideoDecoder::GetSupportedConfigs() {
-  return ConvertFromSupportedProfiles(
-      VaapiWrapper::GetSupportedDecodeProfiles(),
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-      true /* allow_encrypted */);
-#else
-      false /* allow_encrypted */);
-#endif
+  return VaapiWrapper::GetSupportedDecoderConfigs();
 }
 
 VaapiVideoDecoder::VaapiVideoDecoder(
@@ -156,10 +138,10 @@ VaapiVideoDecoder::~VaapiVideoDecoder() {
 
 void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
                                    bool /*low_delay*/,
-                                   CdmContext* cdm_context,
+                                   CdmContext* /*cdm_context*/,
                                    InitCB init_cb,
                                    const PipelineOutputCB& output_cb,
-                                   const WaitingCB& waiting_cb) {
+                                   const WaitingCB& /*waiting_cb*/) {
   DVLOGF(2) << config.AsHumanReadableString();
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(config.IsValidConfig());
@@ -192,14 +174,6 @@ void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
     DCHECK(vaapi_wrapper_->HasOneRef());
     vaapi_wrapper_ = nullptr;
 
-    // |cdm_context_ref_| is reset after |decoder_| because we passed
-    // |cdm_context_ref_->GetCdmContext()| when creating the |decoder_|, so we
-    // don't want |decoder_| to have a dangling pointer. We also destroy
-    // |cdm_event_cb_registration_| before |cdm_context_ref_| so that we have a
-    // CDM at the moment of destroying the callback registration.
-    cdm_context_ref_ = nullptr;
-    transcryption_ = false;
-
     SetState(State::kUninitialized);
   }
   DCHECK(!current_decode_task_);
@@ -218,10 +192,7 @@ void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
   const VideoCodecProfile profile = config.profile();
   if (!IsConfiguredForTesting()) {
     auto vaapi_wrapper_or_error = VaapiWrapper::CreateForVideoCodec(
-        VaapiWrapper::kDecode,
-        profile,
-        transcryption_ ? EncryptionScheme::kUnencrypted
-                       : config.encryption_scheme(),
+        VaapiWrapper::kDecode, profile,
         base::BindRepeating(&ReportVaapiErrorToUMA,
                             "Media.VaapiVideoDecoder.VAAPIError"));
     UMA_HISTOGRAM_BOOLEAN("Media.VaapiVideoDecoder.VaapiWrapperCreationSuccess",
@@ -239,8 +210,6 @@ void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
   profile_ = profile;
   color_space_ = config.color_space_info();
   hdr_metadata_ = config.hdr_metadata();
-  encryption_scheme_ = transcryption_ ? EncryptionScheme::kUnencrypted
-                                      : config.encryption_scheme();
 
   if (!IsConfiguredForTesting()) {
     auto accel_status = CreateAcceleratedVideoDecoder();
@@ -255,22 +224,10 @@ void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
   aspect_ratio_ = config.aspect_ratio();
 
   output_cb_ = std::move(output_cb);
-  waiting_cb_ = std::move(waiting_cb);
   SetState(State::kWaitingForInput);
 
   // Notify client initialization was successful.
   std::move(init_cb).Run(DecoderStatus::Codes::kOk);
-}
-
-void VaapiVideoDecoder::OnCdmContextEvent(CdmContext::Event event) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (event != CdmContext::Event::kHasAdditionalUsableKey)
-    return;
-
-  // Invoke the callback we'd get for a protected session update because this is
-  // the same thing, it's a trigger that there are new keys, so if we were
-  // waiting for a key we should fetch them again.
-  ProtectedSessionUpdate(true);
 }
 
 void VaapiVideoDecoder::Decode(scoped_refptr<DecoderBuffer> buffer,
@@ -378,16 +335,6 @@ void VaapiVideoDecoder::HandleDecodeTask() {
       UMA_HISTOGRAM_BOOLEAN("Media.VaapiVideoDecoder.DecodeError", true);
       SetErrorState("error decoding stream");
       break;
-    case AcceleratedVideoDecoder::kTryAgain:
-      DVLOG(1) << "Decoder going into the waiting for protected state";
-      DCHECK_NE(encryption_scheme_, EncryptionScheme::kUnencrypted);
-      SetState(State::kWaitingForProtected);
-      // If we have lost our protected HW session, it should be recoverable, so
-      // indicate that we have lost our decoder state so it can be reloaded.
-      if (decoder_delegate_->HasInitiatedProtectedRecovery()) {
-        waiting_cb_.Run(WaitingReason::kDecoderStateLost);
-      }
-      break;
   }
 }
 
@@ -430,8 +377,7 @@ std::unique_ptr<VASurfaceHandle> VaapiVideoDecoder::CreateSurface() {
   auto iter = allocated_va_surfaces_.find(tracking_token);
   if (iter == allocated_va_surfaces_.end()) {
     std::unique_ptr<ScopedVASurface> va_surface =
-        vaapi_wrapper_->CreateVASurfaceForFrameResource(
-            *frame, cdm_context_ref_ || transcryption_);
+        vaapi_wrapper_->CreateVASurfaceForFrameResource(*frame);
     if (!va_surface || va_surface->id() == VA_INVALID_ID) {
       SetErrorState("failed to create VASurface from FrameResource");
       return nullptr;
@@ -532,32 +478,9 @@ void VaapiVideoDecoder::ApplyResolutionChange() {
          state_ == State::kWaitingForInput);
   DCHECK(output_frames_.empty());
   VLOGF(2);
-
-  if (cdm_context_ref_ && !transcryption_) {
-    // Get the screen resolutions so we can determine if we should pre-scale
-    // content during decoding to maximize use of overlay downscaling since
-    // protected content requires overlays currently.
-    // NOTE: Only use this for protected content as other requirements for using
-    // it are tied to protected content.
-  }
-  ApplyResolutionChangeWithScreenSizes(std::vector<gfx::Size>());
-}
-
-void VaapiVideoDecoder::ApplyResolutionChangeWithScreenSizes(
-    const std::vector<gfx::Size>& screen_resolutions) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(state_ == State::kChangingResolution ||
-         state_ == State::kWaitingForInput || state_ == State::kResetting ||
-         state_ == State::kError);
-  DCHECK(output_frames_.empty());
-  VLOGF(2);
-  // If we are not in the state for changing resolution, then skip doing it. For
-  // all the other states, those can occur because something happened after the
-  // async call to get the screen sizes in ApplyResolutionChange(), and in that
-  // case we will get another resolution change event when the decoder parses
-  // the resolution and notifies us.
-  if (state_ != State::kChangingResolution)
+  if (state_ != State::kChangingResolution) {
     return;
+  }
 
   const uint8_t bit_depth = decoder_->GetBitDepth();
   const std::optional<VideoPixelFormat> format =
@@ -583,81 +506,15 @@ void VaapiVideoDecoder::ApplyResolutionChangeWithScreenSizes(
     SetErrorState("|decoder_| returned an empty picture size");
     return;
   }
-  gfx::Rect output_visible_rect = decoder_visible_rect;
-  gfx::Size output_pic_size = decoder_pic_size;
   const auto format_fourcc = Fourcc::FromVideoPixelFormat(*format);
   CHECK(format_fourcc);
-  if (!screen_resolutions.empty()) {
-    // Ideally we would base this off visible size, but that can change
-    // midstream without forcing a config change, so we need to scale the
-    // overall decoded image and then apply that same relative scaling to the
-    // visible rect later.
-    CHECK(cdm_context_ref_);
-    gfx::Size max_desired_size;
-    const float pic_aspect = static_cast<float>(decoder_pic_size.width()) /
-                             decoder_pic_size.height();
-    for (const auto& screen : screen_resolutions) {
-      if (screen.IsEmpty())
-        continue;
-      int target_width;
-      int target_height;
-      const float screen_aspect =
-          static_cast<float>(screen.width()) / screen.height();
-      if (pic_aspect >= screen_aspect) {
-        // Constrain on width.
-        if (screen.width() < decoder_pic_size.width()) {
-          target_width = screen.width();
-          target_height =
-              base::checked_cast<int>(std::lround(target_width / pic_aspect));
-        } else {
-          target_width = decoder_pic_size.width();
-          target_height = decoder_pic_size.height();
-        }
-      } else {
-        // Constrain on height.
-        if (screen.height() < decoder_pic_size.height()) {
-          target_height = screen.height();
-          target_width =
-              base::checked_cast<int>(std::lround(target_height * pic_aspect));
-        } else {
-          target_height = decoder_pic_size.height();
-          target_width = decoder_pic_size.width();
-        }
-      }
-      if (target_width > max_desired_size.width() ||
-          target_height > max_desired_size.height()) {
-        max_desired_size.SetSize(target_width, target_height);
-      }
-    }
-    if (!max_desired_size.IsEmpty() &&
-        max_desired_size.width() < decoder_pic_size.width()) {
-      // Fix this so we are sure it's on a multiple of two to deal with
-      // subsampling.
-      max_desired_size.set_width(RoundUpToEven(max_desired_size.width()));
-      max_desired_size.set_height(RoundUpToEven(max_desired_size.height()));
-      const auto decode_to_output_scale_factor =
-          static_cast<float>(max_desired_size.width()) /
-          decoder_pic_size.width();
-      output_pic_size = max_desired_size;
-      output_visible_rect = ScaleToEnclosedRect(decoder_visible_rect,
-                                                decode_to_output_scale_factor);
-      // Make the dimensions even numbered to align with other requirements
-      // later in the pipeline.
-      output_visible_rect.set_width(
-          RoundDownToEven(output_visible_rect.width()));
-      output_visible_rect.set_height(
-          RoundDownToEven(output_visible_rect.height()));
-      CHECK(gfx::Rect(output_pic_size).Contains(output_visible_rect));
-    }
-  }
 
   if (profile_ != decoder_->GetProfile()) {
     // When a profile is changed, we need to re-initialize VaapiWrapper.
     profile_ = decoder_->GetProfile();
     auto new_vaapi_wrapper =
         VaapiWrapper::CreateForVideoCodec(
-            VaapiWrapper::kDecode,
-            profile_, encryption_scheme_,
+            VaapiWrapper::kDecode, profile_,
             base::BindRepeating(&ReportVaapiErrorToUMA,
                                 "Media.VaapiVideoDecoder.VAAPIError"))
             .value_or(nullptr);
@@ -677,36 +534,12 @@ void VaapiVideoDecoder::ApplyResolutionChangeWithScreenSizes(
   const gfx::Size decoder_natural_size =
       aspect_ratio_.GetNaturalSize(decoder_visible_rect);
 
-#if BUILDFLAG(IS_LINUX)
   std::optional<DmabufVideoFramePool::CreateFrameCB> allocator =
       base::BindRepeating(&AllocateCustomFrameProxy, weak_this_);
   std::vector<ImageProcessor::PixelLayoutCandidate> candidates = {
       {.fourcc = *format_fourcc,
        .size = decoder_pic_size,
        .modifier = gfx::NativePixmapHandle::kNoModifier}};
-#else
-  std::optional<DmabufVideoFramePool::CreateFrameCB> allocator = std::nullopt;
-
-  // TODO(b/203240043): We assume that the |dummy_frame|'s modifier matches the
-  // buffer returned by the video frame pool. We should create a test to make
-  // sure this assumption is never violated.
-  // TODO(b/203240043): Create a GMB directly instead of allocating a
-  // FrameResource.
-  scoped_refptr<FrameResource> dummy_frame = NativePixmapFrameResource::Create(
-      *format, decoder_pic_size, decoder_visible_rect, decoder_natural_size,
-      /*timestamp=*/base::TimeDelta(),
-      cdm_context_ref_ ? gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE
-                       : gfx::BufferUsage::SCANOUT_VDA_WRITE);
-  if (!dummy_frame) {
-    SetErrorState("failed to allocate a dummy buffer");
-    return;
-  }
-
-  std::vector<ImageProcessor::PixelLayoutCandidate> candidates = {
-      {.fourcc = *format_fourcc,
-       .size = decoder_pic_size,
-       .modifier = dummy_frame->layout().modifier()}};
-#endif  // BUILDFLAG(IS_LINUX)
 
   const size_t num_codec_reference_frames = decoder_->GetNumReferenceFrames();
   // Verify |num_codec_reference_frames| has a reasonable value. Anecdotally 16
@@ -716,8 +549,7 @@ void VaapiVideoDecoder::ApplyResolutionChangeWithScreenSizes(
 
   auto status_or_layout = client_->PickDecoderOutputFormat(
       candidates, decoder_visible_rect, decoder_natural_size,
-      output_visible_rect.size(), num_codec_reference_frames,
-      /*use_protected=*/!!cdm_context_ref_,
+      decoder_visible_rect.size(), num_codec_reference_frames,
       /*need_aux_frame_pool=*/true, std::move(allocator));
 
   if (!status_or_layout.has_value()) {
@@ -747,15 +579,14 @@ VaapiVideoDecoder::AllocateCustomFrameProxy(
     const gfx::Size& coded_size,
     const gfx::Rect& visible_rect,
     const gfx::Size& natural_size,
-    bool use_protected,
     bool use_linear_buffers,
     bool needs_detiling,
     base::TimeDelta timestamp) {
   if (!decoder)
     return CroStatus::Codes::kFailedToCreateVideoFrame;
-  return decoder->AllocateCustomFrame(
-      format, coded_size, visible_rect, natural_size, use_protected,
-      use_linear_buffers, needs_detiling, timestamp);
+  return decoder->AllocateCustomFrame(format, coded_size, visible_rect,
+                                      natural_size, use_linear_buffers,
+                                      needs_detiling, timestamp);
 }
 
 CroStatus::Or<scoped_refptr<FrameResource>>
@@ -763,7 +594,6 @@ VaapiVideoDecoder::AllocateCustomFrame(VideoPixelFormat format,
                                        const gfx::Size& coded_size,
                                        const gfx::Rect& visible_rect,
                                        const gfx::Size& natural_size,
-                                       bool /*use_protected*/,
                                        bool use_linear_buffers,
                                        bool needs_detiling,
                                        base::TimeDelta timestamp) {
@@ -839,13 +669,6 @@ bool VaapiVideoDecoder::IsPlatformDecoder() const {
   return true;
 }
 
-bool VaapiVideoDecoder::NeedsTranscryption() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(state_ == State::kWaitingForInput);
-
-  return transcryption_;
-}
-
 void VaapiVideoDecoder::ReleaseVideoFrame(VASurfaceID surface_id) {
   DVLOGF(4);
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -871,26 +694,6 @@ void VaapiVideoDecoder::NotifyFrameAvailable() {
         FROM_HERE,
         base::BindOnce(&VaapiVideoDecoder::HandleDecodeTask, weak_this_));
   }
-}
-
-void VaapiVideoDecoder::ProtectedSessionUpdate(bool success) {
-  DVLOGF(4);
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!success) {
-    SetErrorState("terminating decoding after failed protected update");
-    return;
-  }
-
-  // If we were waiting for a protected update, retry the current decode task.
-  if (state_ != State::kWaitingForProtected)
-    return;
-
-  DCHECK(current_decode_task_);
-  SetState(State::kDecoding);
-  decoder_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&VaapiVideoDecoder::HandleDecodeTask, weak_this_));
 }
 
 void VaapiVideoDecoder::Flush() {
@@ -971,14 +774,9 @@ VaapiStatus VaapiVideoDecoder::CreateAcceleratedVideoDecoder() {
          state_ == State::kChangingResolution ||
          state_ == State::kExpectingReset);
 
-  VaapiVideoDecoderDelegate::ProtectedSessionUpdateCB protected_update_cb =
-      base::BindPostTaskToCurrentDefault(base::BindRepeating(
-          &VaapiVideoDecoder::ProtectedSessionUpdate, weak_this_));
   if (profile_ >= H264PROFILE_MIN && profile_ <= H264PROFILE_MAX) {
-    auto accelerator = std::make_unique<H264VaapiVideoDecoderDelegate>(
-        this, vaapi_wrapper_, std::move(protected_update_cb),
-        cdm_context_ref_ ? cdm_context_ref_->GetCdmContext() : nullptr,
-        encryption_scheme_);
+    auto accelerator =
+        std::make_unique<H264VaapiVideoDecoderDelegate>(this, vaapi_wrapper_);
     decoder_delegate_ = accelerator.get();
 
     decoder_ = std::make_unique<H264Decoder>(std::move(accelerator), profile_,
@@ -991,10 +789,8 @@ VaapiStatus VaapiVideoDecoder::CreateAcceleratedVideoDecoder() {
     decoder_ =
         std::make_unique<VP8Decoder>(std::move(accelerator), color_space_);
   } else if (profile_ >= VP9PROFILE_MIN && profile_ <= VP9PROFILE_MAX) {
-    auto accelerator = std::make_unique<VP9VaapiVideoDecoderDelegate>(
-        this, vaapi_wrapper_, std::move(protected_update_cb),
-        cdm_context_ref_ ? cdm_context_ref_->GetCdmContext() : nullptr,
-        encryption_scheme_);
+    auto accelerator =
+        std::make_unique<VP9VaapiVideoDecoderDelegate>(this, vaapi_wrapper_);
     decoder_delegate_ = accelerator.get();
 
     decoder_ = std::make_unique<VP9Decoder>(std::move(accelerator), profile_,
@@ -1008,10 +804,8 @@ VaapiStatus VaapiVideoDecoder::CreateAcceleratedVideoDecoder() {
   }
 #if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
   else if (profile_ >= HEVCPROFILE_MIN && profile_ <= HEVCPROFILE_MAX) {
-    auto accelerator = std::make_unique<H265VaapiVideoDecoderDelegate>(
-        this, vaapi_wrapper_, std::move(protected_update_cb),
-        cdm_context_ref_ ? cdm_context_ref_->GetCdmContext() : nullptr,
-        encryption_scheme_);
+    auto accelerator =
+        std::make_unique<H265VaapiVideoDecoderDelegate>(this, vaapi_wrapper_);
     decoder_delegate_ = accelerator.get();
 
     decoder_ = std::make_unique<H265Decoder>(std::move(accelerator), profile_,
@@ -1019,10 +813,8 @@ VaapiStatus VaapiVideoDecoder::CreateAcceleratedVideoDecoder() {
   }
 #endif  // BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
   else if (profile_ >= AV1PROFILE_MIN && profile_ <= AV1PROFILE_MAX) {
-    auto accelerator = std::make_unique<AV1VaapiVideoDecoderDelegate>(
-        this, vaapi_wrapper_, std::move(protected_update_cb),
-        cdm_context_ref_ ? cdm_context_ref_->GetCdmContext() : nullptr,
-        encryption_scheme_);
+    auto accelerator =
+        std::make_unique<AV1VaapiVideoDecoderDelegate>(this, vaapi_wrapper_);
     decoder_delegate_ = accelerator.get();
 
     decoder_ = std::make_unique<AV1Decoder>(std::move(accelerator), profile_,
@@ -1061,9 +853,6 @@ void VaapiVideoDecoder::SetState(State state) {
       DCHECK(state_ == State::kUninitialized || state_ == State::kDecoding ||
              state_ == State::kResetting);
       break;
-    case State::kWaitingForProtected:
-      DCHECK(!!cdm_context_ref_);
-      [[fallthrough]];
     case State::kWaitingForOutput:
       DCHECK(current_decode_task_);
       DCHECK_EQ(state_, State::kDecoding);
@@ -1071,13 +860,11 @@ void VaapiVideoDecoder::SetState(State state) {
     case State::kDecoding:
       DCHECK(state_ == State::kWaitingForInput ||
              state_ == State::kWaitingForOutput ||
-             state_ == State::kChangingResolution ||
-             state_ == State::kWaitingForProtected);
+             state_ == State::kChangingResolution);
       break;
     case State::kResetting:
       DCHECK(state_ == State::kWaitingForInput ||
              state_ == State::kWaitingForOutput || state_ == State::kDecoding ||
-             state_ == State::kWaitingForProtected ||
              state_ == State::kChangingResolution ||
              state_ == State::kExpectingReset);
       ClearDecodeTaskQueue(DecoderStatus::Codes::kAborted);

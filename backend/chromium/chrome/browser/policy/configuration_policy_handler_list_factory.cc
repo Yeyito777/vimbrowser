@@ -191,9 +191,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kDisableScreenshots,
     prefs::kDisableScreenshots,
     base::Value::Type::BOOLEAN },
-  { key::kForcePermissionPolicyUnloadDefaultEnabled,
-    policy_prefs::kForcePermissionPolicyUnloadDefaultEnabled,
-    base::Value::Type::BOOLEAN},
   { key::kDisableSafeBrowsingProceedAnyway,
     prefs::kSafeBrowsingProceedAnywayDisabled,
     base::Value::Type::BOOLEAN },
@@ -529,11 +526,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kPdfLocalFileAccessAllowedForDomains,
     base::Value::Type::LIST},
 #endif  // BUILDFLAG(ENABLE_PDF)
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  { key::kRestrictPdfSaveToGoogleDriveAccountsToPattern,
-    prefs::kRestrictPdfSaveToGoogleDriveAccountsToPattern,
-    base::Value::Type::STRING },
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
   { key::kPrintHeaderFooter,
     prefs::kPrintHeaderFooter,
     base::Value::Type::BOOLEAN },
@@ -984,11 +976,11 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kSuppressDifferentOriginSubframeJSDialogs,
     base::Value::Type::BOOLEAN },
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
+#if BUILDFLAG(IS_CHROMEOS)
   { key::kPdfAnnotationsEnabled,
     prefs::kPdfAnnotationsEnabled,
     base::Value::Type::BOOLEAN },
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
+#endif  // BUILDFLAG(IS_CHROMEOS)
 
 
   { key::kCORSNonWildcardRequestHeadersSupport,
@@ -1110,9 +1102,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
 
   { key::kWebAudioOutputBufferingEnabled,
     prefs::kWebAudioOutputBufferingEnabled,
-    base::Value::Type::BOOLEAN },
-  { key::kReduceAcceptLanguageEnabled,
-    prefs::kReduceAcceptLanguageEnabled,
     base::Value::Type::BOOLEAN },
   { key::kBuiltInAIAPIsEnabled,
     policy_prefs::kBuiltInAIAPIsEnabled,

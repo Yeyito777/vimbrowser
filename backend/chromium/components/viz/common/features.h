@@ -18,20 +18,9 @@
 
 namespace features {
 
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kBackdropFilterMirrorEdgeMode);
-#if BUILDFLAG(IS_MAC)
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kVSyncAlignedPresent);
-#endif
-
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kAckCopyOutputRequestEarlyForViewTransition);
-
 // Whether an undamaged non-root render pass can be skipped instead of redrawn.
 inline constexpr bool kAllowUndamagedNonrootRenderPassToSkip =
     BUILDFLAG(IS_MAC);
-
-VIZ_COMMON_EXPORT bool IsVSyncAlignedPresentEnabled();
-VIZ_COMMON_EXPORT bool ShouldAckCOREarlyForViewTransition();
 
 }  // namespace features
 

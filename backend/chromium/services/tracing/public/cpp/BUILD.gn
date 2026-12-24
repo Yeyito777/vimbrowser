@@ -93,7 +93,6 @@ target(tracing_lib_type, "cpp") {
       "trace_startup_config.h",
       "traced_process_impl.cc",
       "traced_process_impl.h",
-      "tracing_features.cc",
       "tracing_features.h",
     ]
 
@@ -128,14 +127,5 @@ target(tracing_lib_type, "cpp") {
       deps += [ "//components/variations" ]
     }
 
-    # Add the SystemProducer implementations.
-    if (is_posix || is_fuchsia) {
-      deps += [ "//third_party/perfetto/include/perfetto/ext/ipc" ]
-
-      sources += [
-        "system_tracing_service.cc",
-        "system_tracing_service.h",
-      ]
-    }
   }  # !is_ios
 }

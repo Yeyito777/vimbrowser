@@ -129,21 +129,16 @@ class MEDIA_EXPORT AudioRendererImpl
   //  |      |
   //  |      V            Decoders reset
   //  +-  kFlushed <------------------ kFlushing
-  //      ^  | StartPlaying()             ^
-  //      |  |                            |
-  //      |  |                            | Flush()
-  //      |  `---------> kPlaying --------'
-  //      |               ^    |
-  //      |               |    |
-  //      |               |    V
-  //      `-------- kReinitializingSink
+  //         | StartPlaying()             ^
+  //         |                            |
+  //         |                            | Flush()
+  //         `---------> kPlaying --------'
   //
   enum State {
     kUninitialized,
     kInitializing,
     kFlushing,
     kFlushed,
-    kReinitializingSink,
     kPlaying
   };
 
@@ -153,10 +148,6 @@ class MEDIA_EXPORT AudioRendererImpl
                             OutputDeviceInfo output_device_info);
 
   void InitializeSink();
-
-  // Called when the channel count of the decoded buffer from the audio decoder
-  // has changed.
-  void OnSourceChannelCountChanged(OutputDeviceInfo /* output_device_info */);
 
   // Callback from the audio decoder delivering decoded audio samples.
   void DecodedAudioReady(AudioDecoderStream::ReadResult result);

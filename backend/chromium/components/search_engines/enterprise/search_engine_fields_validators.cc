@@ -116,8 +116,7 @@ bool ShortcutEqualsSearchAggregatorProviderKeyword(const std::string& shortcut,
                                                    const PolicyMap& policies,
                                                    PolicyErrorMap* errors) {
   // Early return if policy is disabled.
-  if (!base::FeatureList::GetInstance() ||
-      !base::FeatureList::IsEnabled(omnibox::kEnableSearchAggregatorPolicy)) {
+  if (!base::FeatureList::GetInstance()) {
     return false;
   }
 

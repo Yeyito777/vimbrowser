@@ -110,21 +110,18 @@ ScrollManager::ScrollChainResult ScrollManager::RecomputeScrollChain(
         result.chain.push_front(cur_node->GetDomNodeId());
         // If `cur_node` is scrollable, respect its overscroll-behavior to
         // determine whether the scroll should bubble to parent elements.
-        if (RuntimeEnabledFeatures::
-                RespectOverscrollBehaviorForScrollBubblingEnabled()) {
-          ScrollDirectionPhysical physical_direction = ToPhysicalDirection(
-              direction, cur_box->IsHorizontalWritingMode(),
-              cur_box->Style()->IsFlippedBlocksWritingMode());
-          bool is_vertical =
-              physical_direction == ScrollDirectionPhysical::kScrollUp ||
-              physical_direction == ScrollDirectionPhysical::kScrollDown;
-          EOverscrollBehavior behavior =
-              is_vertical ? cur_box->StyleRef().OverscrollBehaviorY()
-                          : cur_box->StyleRef().OverscrollBehaviorX();
-          if (behavior != EOverscrollBehavior::kAuto) {
-            result.can_bubble = false;
-            break;
-          }
+        ScrollDirectionPhysical physical_direction =
+            ToPhysicalDirection(direction, cur_box->IsHorizontalWritingMode(),
+                                cur_box->Style()->IsFlippedBlocksWritingMode());
+        bool is_vertical =
+            physical_direction == ScrollDirectionPhysical::kScrollUp ||
+            physical_direction == ScrollDirectionPhysical::kScrollDown;
+        EOverscrollBehavior behavior =
+            is_vertical ? cur_box->StyleRef().OverscrollBehaviorY()
+                        : cur_box->StyleRef().OverscrollBehaviorX();
+        if (behavior != EOverscrollBehavior::kAuto) {
+          result.can_bubble = false;
+          break;
         }
       }
 

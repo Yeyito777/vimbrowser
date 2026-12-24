@@ -114,7 +114,6 @@
 #include "services/network/public/cpp/features.h"
 #include "services/tracing/public/cpp/perfetto/perfetto_traced_process.h"
 #include "services/tracing/public/cpp/trace_startup.h"
-#include "services/tracing/public/cpp/tracing_features.h"
 #include "third_party/blink/public/common/origin_trials/trial_token_validator.h"
 #include "third_party/tflite/buildflags.h"
 #include "tools/v8_context_snapshot/buildflags.h"
@@ -261,7 +260,6 @@ pid_t LaunchZygoteHelper(base::CommandLine* cmd_line,
   // to the zygote/renderers.
   static const char* const kForwardSwitches[] = {
       switches::kAllowCommandLinePlugins,
-      switches::kClearKeyCdmPathForTesting,
       switches::kEnableLogging,  // Support, e.g., --enable-logging=stderr.
       // Need to tell the zygote that it is headless so that we don't try to use
       // the wrong type of main delegate.
@@ -392,11 +390,6 @@ mojo::ScopedMessagePipeHandle MaybeAcceptMojoInvitation() {
   return invitation.ExtractMessagePipe(0);
 }
 
-
-bool ShouldAllowSystemTracingConsumer() {
-// System tracing consumer support is currently only supported on ChromeOS.
-  return false;
-}
 
 void CreateChildThreadPool(const std::string& process_type) {
   // Thread pool should only be initialized once.
@@ -542,13 +535,13 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
   if (delegate->ShouldInitializePerfetto(invoked_in_child)) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     if (process_type == switches::kGpuProcess) {
-      tracing::InitTracingPostFeatureList(/*enable_consumer=*/false,
+      tracing::InitTracing(/*is_browser=*/false,
                                           /*will_trace_thread_restart=*/true);
     } else {
       main_params.needs_startup_tracing_after_sandbox_init = true;
     }
 #else
-    tracing::InitTracingPostFeatureList(/*enable_consumer=*/false,
+    tracing::InitTracing(/*is_browser=*/false,
                                         /*will_trace_thread_restart=*/false);
 #endif
   }
@@ -902,15 +895,15 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
               ContentMainDelegate::InvokedInChildProcess())) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
         if (process_type == switches::kGpuProcess) {
-          tracing::InitTracingPostFeatureList(
-              /*enable_consumer=*/false,
+          tracing::InitTracing(
+              /*is_browser=*/false,
               /*will_trace_thread_restart=*/true);
         } else {
           needs_startup_tracing_after_sandbox_init = true;
         }
 #else
-        tracing::InitTracingPostFeatureList(
-            /*enable_consumer=*/false,
+        tracing::InitTracing(
+            /*is_browser=*/false,
             /*will_trace_thread_restart=*/false);
 #endif
       }
@@ -1010,9 +1003,8 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
     // WebView may have already initialized perfetto, so check if we should do
     // it here.
     if (delegate_->ShouldInitializePerfetto(invoked_in_browser)) {
-      tracing::InitTracingPostFeatureList(
-          /*enable_consumer=*/true, /*will_trace_thread_restart=*/false,
-          base::BindRepeating(&ShouldAllowSystemTracingConsumer));
+      tracing::InitTracing(
+          /*is_browser=*/true, /*will_trace_thread_restart=*/false);
     }
 
     if (!delegate_->IsInitFeatureListEarly()) {

@@ -17,18 +17,10 @@
 #include "core/fxcrt/span_util.h"
 #include "core/fxge/dib/fx_dib.h"
 
-#if defined(PDF_USE_SKIA)
-#include "third_party/skia/include/core/SkRefCnt.h"  // nogncheck
-#endif
-
 class CFX_DIBitmap;
 class CFX_Matrix;
 class PauseIndicatorIface;
 struct FX_RECT;
-
-#if defined(PDF_USE_SKIA)
-class SkImage;
-#endif  // defined(PDF_USE_SKIA)
 
 // Base class for all Device-Independent Bitmaps.
 class CFX_DIBBase : public Retainable {
@@ -47,11 +39,6 @@ class CFX_DIBBase : public Retainable {
   // Note that the returned scanline includes unused space at the end, if any.
   virtual pdfium::span<const uint8_t> GetScanline(int line) const = 0;
   virtual bool SkipToScanline(int line, PauseIndicatorIface* pPause) const;
-  virtual size_t GetEstimatedImageMemoryBurden() const;
-#if BUILDFLAG(IS_WIN) || defined(PDF_USE_SKIA)
-  // Calls Realize() if needed. Otherwise, return `this`.
-  virtual RetainPtr<const CFX_DIBitmap> RealizeIfNeeded() const;
-#endif
 
   // Note that the returned scanline does not include unused space at the end,
   // if any.
@@ -88,9 +75,6 @@ class CFX_DIBBase : public Retainable {
 
   RetainPtr<CFX_DIBitmap> Realize() const;
   RetainPtr<CFX_DIBitmap> ClipTo(const FX_RECT& rect) const;
-  // `format` must be different from the existing format.
-  // Only supports `FXDIB_Format::kBgr` and `FXDIB_Format::k8bppRgb`.
-  RetainPtr<CFX_DIBitmap> ConvertTo(FXDIB_Format format) const;
   RetainPtr<CFX_DIBitmap> StretchTo(int dest_width,
                                     int dest_height,
                                     const FXDIB_ResampleOptions& options,
@@ -99,7 +83,6 @@ class CFX_DIBBase : public Retainable {
                                       int* left,
                                       int* top) const;
   RetainPtr<CFX_DIBitmap> SwapXY(bool bXFlip, bool bYFlip) const;
-  RetainPtr<CFX_DIBitmap> FlipImage(bool bXFlip, bool bYFlip) const;
 
   RetainPtr<CFX_DIBitmap> CloneAlphaMask() const;
 
@@ -114,20 +97,8 @@ class CFX_DIBBase : public Retainable {
                       const FX_RECT* clip_rect) const;
 
   bool IsPremultiplied() const {
-#if defined(PDF_USE_SKIA)
-    return GetFormat() == FXDIB_Format::kBgraPremul;
-#else
     return false;
-#endif
   }
-
-#if defined(PDF_USE_SKIA)
-  // Realizes an `SkImage` from this DIB.
-  //
-  // This may share the underlying pixels, in which case, this DIB should not be
-  // modified during the lifetime of the `SkImage`.
-  virtual sk_sp<SkImage> RealizeSkImage() const;
-#endif  // defined(PDF_USE_SKIA)
 
  protected:
   CFX_DIBBase();

@@ -25,8 +25,6 @@
 #include "third_party/libvpx/source/libvpx/vpx/vpx_codec.h"  // nogncheck
 #endif
 
-
-
 namespace media {
 
 namespace {
@@ -275,8 +273,7 @@ bool IsDecoderAACSupported(const AudioType& type) {
   if (type.profile != AudioCodecProfile::kXHE_AAC) {
     return true;
   }
-#if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && \
-    (BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN))
+#if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && BUILDFLAG(IS_MAC)
   return GetSupplementalDecoderAudioTypeCache()->IsProfileSupported(type);
 #else
   return false;
@@ -296,34 +293,23 @@ bool IsDecoderDolbyVisionProfileSupported(const VideoType& type) {
 
 bool IsDecoderDolbyAc3Eac3Supported(const AudioType& type) {
 #if BUILDFLAG(ENABLE_PLATFORM_AC3_EAC3_AUDIO)
-#if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && \
-    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC))
+#if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && BUILDFLAG(IS_MAC)
   return GetSupplementalDecoderAudioTypeCache()->IsProfileSupported(type);
 #else
   // Keep 'true' for other platforms as old code snippet.
   return true;
-#endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && (BUILDFLAG(IS_WIN) ||
-        // BUILDFLAG(IS_MAC))
+#endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && BUILDFLAG(IS_MAC)
 #else
   return false;
 #endif  // BUILDFLAG(ENABLE_PLATFORM_AC3_EAC3_AUDIO)
 }
 
 bool IsDecoderDolbyAc4Supported(const AudioType& type) {
-#if BUILDFLAG(ENABLE_PLATFORM_AC4_AUDIO) && \
-    BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && BUILDFLAG(IS_WIN)
-  return GetSupplementalDecoderAudioTypeCache()->IsProfileSupported(type);
-#else
   return false;
-#endif  // BUILDFLAG(ENABLE_PLATFORM_AC4_AUDIO) &&
-        // BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) && BUILDFLAG(IS_WIN)
 }
 
 bool IsEncoderH264BuiltInVideoType(const VideoType& type) {
-  if (!IsOpenH264SoftwareEncoderEnabled()) {
-    return false;
-  }
-
+#if BUILDFLAG(ENABLE_OPENH264)
   switch (type.profile) {
     case H264PROFILE_BASELINE:
     case H264PROFILE_MAIN:
@@ -343,6 +329,9 @@ bool IsEncoderH264BuiltInVideoType(const VideoType& type) {
     default:
       NOTREACHED();
   }
+#else
+  return false;
+#endif  // BUILDFLAG(ENABLE_OPENH264)
 }
 
 bool IsEncoderVp8BuiltInVideoType(const VideoType& type) {
@@ -372,20 +361,7 @@ bool IsEncoderVp9BuiltInVideoType(const VideoType& type) {
 }
 
 bool IsEncoderAv1BuiltInVideoType(const VideoType& type) {
-#if BUILDFLAG(ENABLE_LIBAOM)
-  switch (type.profile) {
-    case AV1PROFILE_PROFILE_MAIN:
-    case AV1PROFILE_PROFILE_HIGH:
-      return true;
-    case AV1PROFILE_PROFILE_PRO:
-      // We don't build libaom with high bit depth support.
-      return false;
-    default:
-      NOTREACHED();
-  }
-#else
   return false;
-#endif  // BUILDFLAG(ENABLE_LIBAOM)
 }
 
 }  // namespace
@@ -577,7 +553,7 @@ bool IsDecoderBuiltInVideoCodec(VideoCodec codec) {
 bool MayHaveAndAllowSelectOSSoftwareEncoder(VideoCodec codec) {
   // Allow OS software encoding when we don't have an equivalent
   // software encoder.
-  const bool kHasBundledH264Encoder = IsOpenH264SoftwareEncoderEnabled();
+  constexpr bool kHasBundledH264Encoder = BUILDFLAG(ENABLE_OPENH264);
   constexpr bool kHasOSSoftwareH264Encoder =
       BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID);
   constexpr bool kHasOSSoftwareHEVCEncoder =

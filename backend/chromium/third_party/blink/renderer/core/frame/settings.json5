@@ -387,15 +387,6 @@
       initial: false,
     },
 
-    {
-      name: "selectionStrategy",
-      initial: "SelectionStrategy::kCharacter",
-      type: "SelectionStrategy",
-      include_paths: [
-        "third_party/blink/renderer/core/editing/selection_strategy.h"
-      ],
-    },
-
     //////////////// Settings used by Android WebView below ////////////////
 
     // This quirk is to maintain compatibility with Android apps built on

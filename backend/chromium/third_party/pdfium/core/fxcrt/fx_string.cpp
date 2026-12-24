@@ -188,10 +188,6 @@ float StringToFloat(WideStringView wsStr) {
   return StringToFloatImpl<float>(wsStr);
 }
 
-double StringToDouble(ByteStringView strc) {
-  return StringToFloatImpl<double>(strc);
-}
-
 double StringToDouble(WideStringView wsStr) {
   return StringToFloatImpl<double>(wsStr);
 }

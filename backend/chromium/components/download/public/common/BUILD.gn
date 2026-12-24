@@ -18,8 +18,6 @@ component("public") {
     "download_danger_type.h",
     "download_destination_observer.cc",
     "download_destination_observer.h",
-    "download_features.cc",
-    "download_features.h",
     "download_file.cc",
     "download_file.h",
     "download_file_factory.h",
@@ -35,7 +33,6 @@ component("public") {
     "download_item_impl_delegate.h",
     "download_item_rename_handler.h",
     "download_job.h",
-    "download_job_factory.h",
     "download_path_reservation_tracker.h",
     "download_response_handler.h",
     "download_save_info.cc",
@@ -53,7 +50,6 @@ component("public") {
     "in_progress_download_manager.h",
     "input_stream.cc",
     "input_stream.h",
-    "parallel_download_configs.h",
     "quarantine_connection.h",
     "rate_estimator.h",
     "resume_mode.h",
@@ -62,7 +58,6 @@ component("public") {
     "stream_handle_input_stream.h",
     "url_download_handler_factory.h",
     "url_download_request_handle.h",
-    "url_loader_factory_provider.h",
   ]
 
   configs += [

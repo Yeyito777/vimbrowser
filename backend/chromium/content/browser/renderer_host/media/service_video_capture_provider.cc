@@ -102,12 +102,10 @@ ServiceVideoCaptureProvider::ServiceVideoCaptureProvider(
     base::RepeatingCallback<void(const std::string&)> emit_log_message_cb)
     : emit_log_message_cb_(std::move(emit_log_message_cb)),
       launcher_has_connected_to_source_provider_(false) {
-  if (features::IsVideoCaptureServiceEnabledForOutOfProcess()) {
-    service_process_observer_.emplace(
-        GetUIThreadTaskRunner({}),
-        base::BindRepeating(&ServiceVideoCaptureProvider::OnServiceStopped,
-                            weak_ptr_factory_.GetWeakPtr()));
-  }
+  service_process_observer_.emplace(
+      GetUIThreadTaskRunner({}),
+      base::BindRepeating(&ServiceVideoCaptureProvider::OnServiceStopped,
+                          weak_ptr_factory_.GetWeakPtr()));
 
   // Must register at the IO thread so that callbacks would be also
   // triggered on the IO thread.
@@ -139,20 +137,6 @@ ServiceVideoCaptureProvider::CreateDeviceLauncher() {
       base::BindRepeating(
           &ServiceVideoCaptureProvider::OnLauncherConnectingToSourceProvider,
           weak_ptr_factory_.GetWeakPtr()));
-}
-
-void ServiceVideoCaptureProvider::OpenNativeScreenCapturePicker(
-    DesktopMediaID::Type type,
-    base::OnceCallback<void(DesktopMediaID::Id)> created_callback,
-    base::OnceCallback<void(webrtc::DesktopCapturer::Source)> picker_callback,
-    base::OnceCallback<void()> cancel_callback,
-    base::OnceCallback<void()> error_callback) {
-  NOTREACHED();
-}
-
-void ServiceVideoCaptureProvider::CloseNativeScreenCapturePicker(
-    DesktopMediaID device_id) {
-  NOTREACHED();
 }
 
 void ServiceVideoCaptureProvider::OnServiceStopped() {

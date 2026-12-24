@@ -250,26 +250,22 @@ void ElementInnerTextCollector::ProcessLayoutText(const LayoutText& layout_text,
 
   // LayoutText::PlainText() gives the rendered text after the application
   // of white-space processing and text-transform rules
-  if (RuntimeEnabledFeatures::ElementInnerTextHandleFirstLineStyleEnabled()) {
-    const ComputedStyle* block_style = layout_text.Style();
-    const ComputedStyle* first_line_style = layout_text.FirstLineStyle();
+  const ComputedStyle* block_style = layout_text.Style();
+  const ComputedStyle* first_line_style = layout_text.FirstLineStyle();
 
-    // first_line_offset is the first character of the text that is not part of
-    // ::first_line
-    unsigned first_line_offset = 0;
-    if (block_style->TextTransform() != first_line_style->TextTransform()) {
-      first_line_offset = ProcessFirstLineAndGetOffset(layout_text);
-    }
-    const unsigned adjusted_offset =
-        first_line_offset ? first_line_offset : start_offset;
-    const String plain_text = layout_text.PlainText();
-    const unsigned text_length = plain_text.length();
-    if (adjusted_offset < text_length) {
-      result_.EmitText(StringView(plain_text, adjusted_offset,
-                                  text_length - adjusted_offset));
-    }
-  } else {
-    ProcessTextFromOffsetMapping(layout_text, text_node);
+  // first_line_offset is the first character of the text that is not part of
+  // ::first_line
+  unsigned first_line_offset = 0;
+  if (block_style->TextTransform() != first_line_style->TextTransform()) {
+    first_line_offset = ProcessFirstLineAndGetOffset(layout_text);
+  }
+  const unsigned adjusted_offset =
+      first_line_offset ? first_line_offset : start_offset;
+  const String plain_text = layout_text.PlainText();
+  const unsigned text_length = plain_text.length();
+  if (adjusted_offset < text_length) {
+    result_.EmitText(
+        StringView(plain_text, adjusted_offset, text_length - adjusted_offset));
   }
 }
 

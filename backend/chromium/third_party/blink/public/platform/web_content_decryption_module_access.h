@@ -26,7 +26,6 @@ class BLINK_PLATFORM_EXPORT WebContentDecryptionModuleAccess {
   virtual WebMediaKeySystemConfiguration GetConfiguration() = 0;
   virtual WebString GetRequestedKeySystem() = 0;
   virtual WebString GetInternalKeySystem() = 0;
-  virtual bool UseHardwareSecureCodecs() const = 0;
 };
 
 }  // namespace blink

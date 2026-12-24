@@ -11,7 +11,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/run_loop.h"
 #include "build/build_config.h"
 #include "content/browser/btm/btm_service_impl.h"
 #include "content/public/browser/browser_context.h"
@@ -22,9 +21,7 @@ class VideoDecodePerfHistory;
 class WebrtcVideoPerfHistory;
 }  // namespace media
 
-namespace storage {
-class ExternalMountPoints;
-}  // namespace storage
+namespace storage {}  // namespace storage
 
 namespace perfetto::protos::pbzero {
 class ChromeBrowserContext;
@@ -68,8 +65,6 @@ class CONTENT_EXPORT BrowserContextImpl {
 
   BrowsingDataRemoverImpl* GetBrowsingDataRemover();
 
-  storage::ExternalMountPoints* GetMountPoints();
-
   DownloadManager* GetDownloadManager();
   void SetDownloadManagerForTesting(
       std::unique_ptr<DownloadManager> download_manager);
@@ -97,12 +92,6 @@ class CONTENT_EXPORT BrowserContextImpl {
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> context) const;
 
   BtmServiceImpl* GetBtmService();
-  // If the BTM database file should be deleted, wait for it. Otherwise, return
-  // immediately.
-  //
-  // TODO: crbug.com/356624038 - delete this method when the BTM feature flag is
-  // removed.
-  void WaitForBtmCleanupForTesting();
 
  private:
   // Creates the media service for storing/retrieving WebRTC encoding and
@@ -110,13 +99,6 @@ class CONTENT_EXPORT BrowserContextImpl {
   // because all SiteInstances should have similar performance and stats are not
   // exposed to the web directly, so privacy is not compromised.
   std::unique_ptr<media::WebrtcVideoPerfHistory> CreateWebrtcVideoPerfHistory();
-
-  // Delete any existing BTM database file if BTM is disabled (because it's not
-  // possible for the user to clear it through the browser UI).
-  //
-  // TODO: crbug.com/356624038 - delete this method when the BTM feature flag is
-  // removed.
-  void MaybeCleanupBtm();
 
   // BrowserContextImpl is owned and build from BrowserContext constructor.
   // TODO(crbug.com/40169693): Invert the dependency. Make BrowserContext
@@ -142,18 +124,6 @@ class CONTENT_EXPORT BrowserContextImpl {
 
   // Manages BTM for all WebContentses using this browser context.
   std::unique_ptr<BtmServiceImpl> btm_service_;
-  // If BTM is disabled, any existing database file is asynchronously deleted
-  // when the BrowserContextImpl is created. This RunLoop allows tests to wait
-  // for the deletion to complete.
-  //
-  // TODO: crbug.com/356624038 - delete this when the BTM feature flag is
-  // removed.
-  base::RunLoop btm_cleanup_loop_;
-
-
-  // TODO: crbug.com/40169693 - BrowserContext and BrowserContextImpl both have
-  // WeakPtrFactories. Remove one once the inheritance is sorted out.
-  base::WeakPtrFactory<BrowserContextImpl> weak_factory_{this};
 };
 
 }  // namespace content

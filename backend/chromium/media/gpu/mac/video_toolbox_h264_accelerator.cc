@@ -20,9 +20,6 @@ namespace {
 
 constexpr size_t kNALUHeaderLength = 4;
 
-// Kill-switch: Remove after M145 is stable.
-BASE_FEATURE(kResetDecoderForNonIDR, base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 VideoToolboxH264Accelerator::VideoToolboxH264Accelerator(
@@ -128,8 +125,7 @@ VideoToolboxH264Accelerator::Status VideoToolboxH264Accelerator::SubmitSlice(
     const H264Picture::Vector& ref_pic_list1,
     scoped_refptr<H264Picture> pic,
     const uint8_t* data,
-    size_t size,
-    const std::vector<SubsampleEntry>& subsamples) {
+    size_t size) {
   DVLOG(3) << __func__;
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   slice_nalu_data_.push_back(UNSAFE_TODO(base::span(data, size)));
@@ -217,8 +213,7 @@ VideoToolboxH264Accelerator::Status VideoToolboxH264Accelerator::SubmitDecode(
     return Status::kFail;
   }
 
-  if (!pic->idr && first_decode_ &&
-      base::FeatureList::IsEnabled(kResetDecoderForNonIDR)) {
+  if (!pic->idr && first_decode_) {
     // Flag the sample if it's non-IDR and the first sample provided. This was
     // recommended by Apple to prevent corruption when seeking to SEI
     // recovery points. See https://crbug.com/451536366.

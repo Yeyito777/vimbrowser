@@ -126,19 +126,6 @@ EmeConfig::Rule GetPersistentStateConfigRule(
   return EmeConfig{.persistence = EmeConfigRuleState::kRequired};
 }
 
-bool IsPersistentSessionType(WebEncryptedMediaSessionType sessionType) {
-  switch (sessionType) {
-    case WebEncryptedMediaSessionType::kTemporary:
-      return false;
-    case WebEncryptedMediaSessionType::kPersistentLicense:
-      return true;
-    case WebEncryptedMediaSessionType::kUnknown:
-      break;
-  }
-
-  NOTREACHED();
-}
-
 bool IsSupportedMediaType(const std::string& container_mime_type,
                           const std::string& codecs,
                           bool use_aes_decryptor) {
@@ -196,24 +183,15 @@ struct KeySystemConfigSelector::SelectionRequest {
   SelectConfigCB cb;
   bool was_permission_requested = false;
   bool is_permission_granted = false;
-  bool was_hardware_secure_decryption_preferences_requested = false;
-  bool is_hardware_secure_decryption_allowed = true;
 };
 
 // Accumulates configuration rules to determine if a feature (additional
 // configuration rule) can be added to an accumulated configuration.
 class KeySystemConfigSelector::ConfigState {
  public:
-  ConfigState(bool was_permission_requested,
-              bool is_permission_granted,
-              bool was_hardware_secure_decryption_preferences_requested,
-              bool is_hardware_secure_decryption_allowed)
+  ConfigState(bool was_permission_requested, bool is_permission_granted)
       : was_permission_requested_(was_permission_requested),
-        is_permission_granted_(is_permission_granted),
-        was_hardware_secure_decryption_preferences_requested_(
-            was_hardware_secure_decryption_preferences_requested),
-        is_hardware_secure_decryption_allowed_(
-            is_hardware_secure_decryption_allowed) {}
+        is_permission_granted_(is_permission_granted) {}
 
   bool IsPermissionGranted() const { return is_permission_granted_; }
 
@@ -230,19 +208,6 @@ class KeySystemConfigSelector::ConfigState {
     return rules.identifier == EmeConfigRuleState::kRecommended;
   }
 
-  bool AreHwSecureCodecsRequired() const {
-    return rules.hw_secure_codecs == EmeConfigRuleState::kRequired;
-  }
-
-  bool AreHwSecureCodesNotAllowed() const {
-    return rules.hw_secure_codecs == EmeConfigRuleState::kNotAllowed;
-  }
-
-  bool IsHardwareSecureDecryptionAllowed() const {
-    return was_hardware_secure_decryption_preferences_requested_ &&
-           is_hardware_secure_decryption_allowed_;
-  }
-
   // Checks whether a rule is compatible with all previously added rules.
   bool IsRuleSupported(EmeConfig::Rule rule) const {
     bool result = true;
@@ -253,8 +218,7 @@ class KeySystemConfigSelector::ConfigState {
     }
 
     // SUPPORTED
-    if (rule->hw_secure_codecs == EmeConfigRuleState::kUnset &&
-        rule->persistence == EmeConfigRuleState::kUnset &&
+    if (rule->persistence == EmeConfigRuleState::kUnset &&
         rule->identifier == EmeConfigRuleState::kUnset) {
       return true;
     }
@@ -291,22 +255,6 @@ class KeySystemConfigSelector::ConfigState {
       result = result && rules.persistence != EmeConfigRuleState::kNotAllowed;
     }
 
-    // For hw_secure_codecs, if the rule we are evaluating is kNotAllowed,
-    // as long as our rules does not have a rule in place already
-    // that says hw_secure_codecs = kRequired, then we can proceed
-    // to evaluating the other rules.
-
-    /// If the rule we are evaluating is kRequired, then we have to
-    // evaluate whether our rules does not have a rule in place already
-    //  that says hw_secure_codecs = kNotAllowed. Then we can proceed to
-    //  evaluating the other rules.
-    if (rule->hw_secure_codecs == EmeConfigRuleState::kNotAllowed) {
-      result =
-          result && rules.hw_secure_codecs != EmeConfigRuleState::kRequired;
-    } else if (rule->hw_secure_codecs == EmeConfigRuleState::kRequired) {
-      result =
-          result && rules.hw_secure_codecs != EmeConfigRuleState::kNotAllowed;
-    }
     return result;
   }
 
@@ -320,13 +268,12 @@ class KeySystemConfigSelector::ConfigState {
     }
 
     // Rule does not require or prohibit anything, so can be skipped.
-    if (rule->hw_secure_codecs == EmeConfigRuleState::kUnset &&
-        rule->persistence == EmeConfigRuleState::kUnset &&
+    if (rule->persistence == EmeConfigRuleState::kUnset &&
         rule->identifier == EmeConfigRuleState::kUnset) {
       return;
     }
 
-    // In the three statements below, we first check if the rule is
+    // In the two statements below, we first check if the rule is
     // not specified. Then, as long as the rule we are adding to our rules
     // does not override a kNotAllowed or kRequired, or if the
     // collection of rules does not have anything associated, we should
@@ -343,13 +290,6 @@ class KeySystemConfigSelector::ConfigState {
         rules.persistence = rule->persistence;
       }
     }
-    if (rule->hw_secure_codecs != EmeConfigRuleState::kUnset) {
-      if (rule->hw_secure_codecs != EmeConfigRuleState::kRecommended &&
-          rules.hw_secure_codecs == EmeConfigRuleState::kUnset) {
-        rules.hw_secure_codecs = rule->hw_secure_codecs;
-      }
-    }
-    return;
   }
 
  private:
@@ -361,15 +301,6 @@ class KeySystemConfigSelector::ConfigState {
   // Whether permission to use a distinctive identifier has been granted.
   // (Not changed by adding rules.)
   bool is_permission_granted_;
-
-  // Whether hardware secure decryption preferences was requested. If set,
-  // |is_hardware_secure_decryption_preferences_allowed_| represents the final
-  // decision. (Not changed by adding rules.)
-  bool was_hardware_secure_decryption_preferences_requested_ = false;
-
-  // Whether hardware secure decryption is allowed. (Not changed by
-  // adding rules.)
-  bool is_hardware_secure_decryption_allowed_ = true;
 
   EmeConfig rules = EmeConfig();
 };
@@ -529,20 +460,8 @@ bool KeySystemConfigSelector::GetSupportedCapabilities(
         continue;
       requested_robustness_ascii = capability.robustness.Ascii();
     }
-    // Both of these should not be true.
-    DCHECK(!(proposed_config_state.AreHwSecureCodecsRequired() &&
-             proposed_config_state.AreHwSecureCodesNotAllowed()));
-    bool hw_secure_requirement;
-    bool* hw_secure_requirement_ptr = &hw_secure_requirement;
-    if (proposed_config_state.AreHwSecureCodecsRequired())
-      hw_secure_requirement = true;
-    else if (proposed_config_state.AreHwSecureCodesNotAllowed())
-      hw_secure_requirement = false;
-    else
-      hw_secure_requirement_ptr = nullptr;
     EmeConfig::Rule robustness_rule = key_systems_->GetRobustnessConfigRule(
-        key_system, media_type, requested_robustness_ascii,
-        hw_secure_requirement_ptr);
+        key_system, media_type, requested_robustness_ascii);
 
     // 3.13. If the user agent and implementation definitely support playback of
     //       encrypted media data for the combination of container, media types,
@@ -757,57 +676,12 @@ KeySystemConfigSelector::GetSupportedConfiguration(
 
   // 13. For each value in session types:
   for (size_t i = 0; i < session_types.size(); i++) {
-    // 13.1. Let session type be the value.
-    WebEncryptedMediaSessionType session_type = session_types[i];
-    if (session_type == WebEncryptedMediaSessionType::kUnknown) {
+    // Persistent sessions are not supported by any key system, so only
+    // "temporary" passes steps 13.1 to 13.4.
+    if (session_types[i] != WebEncryptedMediaSessionType::kTemporary) {
       DVLOG(2) << "Rejecting requested configuration because the session type "
-                  "was not recognized.";
+                  "is not supported.";
       return CONFIGURATION_NOT_SUPPORTED;
-    }
-
-    // 13.2. If accumulated configuration's persistentState value is
-    //       "not-allowed" and the Is persistent session type? algorithm
-    //       returns true for session type return NotSupported.
-    if (accumulated_configuration->persistent_state ==
-            EmeFeatureRequirement::kNotAllowed &&
-        IsPersistentSessionType(session_type)) {
-      DVLOG(2) << "Rejecting requested configuration because persistent state "
-                  "is not allowed.";
-      return CONFIGURATION_NOT_SUPPORTED;
-    }
-
-    // 13.3. If the implementation does not support session type in combination
-    //       with accumulated configuration and restrictions for other reasons,
-    //       return NotSupported.
-    EmeConfig::Rule session_type_rule = EmeConfig::UnsupportedRule();
-    switch (session_type) {
-      case WebEncryptedMediaSessionType::kUnknown:
-        NOTREACHED();
-      case WebEncryptedMediaSessionType::kTemporary:
-        session_type_rule = EmeConfig::SupportedRule();
-        break;
-      case WebEncryptedMediaSessionType::kPersistentLicense:
-        session_type_rule =
-            key_systems_->GetPersistentLicenseSessionSupport(key_system);
-        break;
-    }
-
-    if (!config_state->IsRuleSupported(session_type_rule)) {
-      DVLOG(2) << "Rejecting requested configuration because "
-               << "a required session type was not supported.";
-      return CONFIGURATION_NOT_SUPPORTED;
-    }
-    config_state->AddRule(session_type_rule);
-
-    // 13.4. If accumulated configuration's persistentState value is "optional"
-    //       and the result of running the Is persistent session type?
-    //       algorithm on session type is true, change accumulated
-    //       configuration's persistentState value to "required".
-    if (accumulated_configuration->persistent_state ==
-            EmeFeatureRequirement::kOptional &&
-        IsPersistentSessionType(session_type)) {
-      accumulated_configuration->persistent_state =
-          EmeFeatureRequirement::kRequired;
     }
   }
 
@@ -1067,10 +941,8 @@ void KeySystemConfigSelector::SelectConfigInternal(
     //        configuration, and origin.
     // 6.3.3. If supported configuration is not NotSupported, [initialize
     //        and return a new MediaKeySystemAccess object.]
-    ConfigState config_state(
-        request->was_permission_requested, request->is_permission_granted,
-        request->was_hardware_secure_decryption_preferences_requested,
-        request->is_hardware_secure_decryption_allowed);
+    ConfigState config_state(request->was_permission_requested,
+                             request->is_permission_granted);
     WebMediaKeySystemConfiguration accumulated_configuration;
     media::CdmConfig cdm_config;
     ConfigurationSupport support = GetSupportedConfiguration(
@@ -1092,11 +964,7 @@ void KeySystemConfigSelector::SelectConfigInternal(
                             weak_factory_.GetWeakPtr(), std::move(request)));
         return;
       case CONFIGURATION_SUPPORTED:
-        std::string key_system = request->key_system;
-        if (key_systems_->ShouldUseBaseKeySystemName(key_system)) {
-          key_system = key_systems_->GetBaseKeySystemName(key_system);
-        }
-        cdm_config.key_system = key_system;
+        cdm_config.key_system = request->key_system;
 
         cdm_config.allow_distinctive_identifier =
             (accumulated_configuration.distinctive_identifier ==
@@ -1104,8 +972,6 @@ void KeySystemConfigSelector::SelectConfigInternal(
         cdm_config.allow_persistent_state =
             (accumulated_configuration.persistent_state ==
              EmeFeatureRequirement::kRequired);
-        cdm_config.use_hw_secure_codecs =
-            config_state.AreHwSecureCodecsRequired();
 
         std::move(request->cb)
             .Run(Status::kSupported, &accumulated_configuration, &cdm_config);

@@ -293,10 +293,6 @@ bool ByteString::EqualNoCase(ByteStringView str) const {
   return true;
 }
 
-intptr_t ByteString::ReferenceCountForTesting() const {
-  return data_ ? data_->refs_ : 0;
-}
-
 ByteString ByteString::Substr(size_t offset) const {
   // Unsigned underflow is well-defined and out-of-range is handled by Substr().
   return Substr(offset, GetLength() - offset);
@@ -328,15 +324,6 @@ void ByteString::MakeLower() {
 
   ReallocBeforeWrite(data_->data_length_);
   FXSYS_strlwr(data_->string_);
-}
-
-void ByteString::MakeUpper() {
-  if (IsEmpty()) {
-    return;
-  }
-
-  ReallocBeforeWrite(data_->data_length_);
-  FXSYS_strupr(data_->string_);
 }
 
 int ByteString::Compare(ByteStringView str) const {
@@ -391,26 +378,3 @@ uint32_t FX_HashCode_GetA(ByteStringView str) {
   return dwHashCode;
 }
 
-uint32_t FX_HashCode_GetLoweredA(ByteStringView str) {
-  uint32_t dwHashCode = 0;
-  for (ByteStringView::UnsignedType c : str) {
-    dwHashCode = 31 * dwHashCode + tolower(c);
-  }
-  return dwHashCode;
-}
-
-uint32_t FX_HashCode_GetAsIfW(ByteStringView str) {
-  uint32_t dwHashCode = 0;
-  for (ByteStringView::UnsignedType c : str) {
-    dwHashCode = 1313 * dwHashCode + c;
-  }
-  return dwHashCode;
-}
-
-uint32_t FX_HashCode_GetLoweredAsIfW(ByteStringView str) {
-  uint32_t dwHashCode = 0;
-  for (ByteStringView::UnsignedType c : str) {
-    dwHashCode = 1313 * dwHashCode + FXSYS_towlower(c);
-  }
-  return dwHashCode;
-}

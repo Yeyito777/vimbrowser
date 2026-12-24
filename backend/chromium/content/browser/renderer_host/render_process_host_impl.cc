@@ -69,7 +69,6 @@
 #include "build/build_config.h"
 #include "cc/base/switches.h"
 #include "components/embedder_support/switches.h"
-#include "components/input/features.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
@@ -166,7 +165,6 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "media/mojo/services/webrtc_video_perf_history.h"
-#include "media/webrtc/webrtc_features.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/scoped_message_error_crash_key.h"
@@ -215,8 +213,6 @@
 #if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
 #include "content/browser/child_process_task_port_provider_mac.h"
 #endif
-
-#include "services/tracing/public/cpp/system_tracing_service.h"
 
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/os_metrics.h"
 
@@ -466,15 +462,8 @@ bool HasEnoughMemoryForAnotherMainFrame(RenderProcessHost* host,
   uint64_t size_per_top_level_frame =
       private_memory_footprint /
       std::max(main_frame_count, static_cast<size_t>(1));
-  uint64_t process_memory_limit = base::saturated_cast<uint64_t>(
-      features::kProcessPerSiteMainFrameTotalMemoryLimit.Get());
-
-  double frame_size_factor =
-      features::kProcessPerSiteMainFrameSiteScalingFactor.Get();
-  // Check that we have a factor of at least 1.
-  if (frame_size_factor < 1.0f) {
-    frame_size_factor = 1.0f;
-  }
+  constexpr uint64_t process_memory_limit = 2ull * 1024 * 1024 * 1024;
+  constexpr double frame_size_factor = 1.5;
 
   // estimated_size = PMF + (size_per_top_level_frame * factor)
   base::ClampedNumeric<uint64_t> estimated_size = size_per_top_level_frame;
@@ -532,8 +521,7 @@ bool IsBelowReuseResourceThresholds(RenderProcessHost* host,
       ProcessReusePolicy::kReusePendingOrCommittedSiteWithMainFrameThreshold) {
     // If a threshold is specified, don't reuse `host` if it already hosts more
     // main frames (including BFCached) than the threshold.
-    size_t main_frame_threshold = base::checked_cast<size_t>(
-        features::kProcessPerSiteMainFrameThreshold.Get());
+    constexpr size_t main_frame_threshold = 2;
     if (main_frame_count >= main_frame_threshold) {
       return false;
     }
@@ -636,8 +624,7 @@ bool IsEmptyRendererProcessesReuseAllowed() {
   if (RenderProcessHost::run_renderer_in_process()) {
     return false;
   }
-  return base::FeatureList::IsEnabled(
-      features::kTrackEmptyRendererProcessesForReuse);
+  return true;
 }
 
 class SiteProcessCountTracker : public base::SupportsUserData::Data,
@@ -2044,7 +2031,7 @@ void RenderProcessHostImpl::BindFileBackedBlobFactory(
         std::make_unique<FileBackedBlobFactoryWorkerImpl>(browser_context_,
                                                           GetDeprecatedID());
   }
-  file_backed_blob_factory_->BindReceiver(std::move(receiver), origin.GetURL());
+  file_backed_blob_factory_->BindReceiver(std::move(receiver));
 }
 
 void RenderProcessHostImpl::GetSandboxedFileSystemForBucket(
@@ -2702,16 +2689,6 @@ void RenderProcessHostImpl::RemoveObserver(
   observers_.RemoveObserver(observer);
 }
 
-void RenderProcessHostImpl::AddInternalObserver(
-    RenderProcessHostInternalObserver* observer) {
-  internal_observers_.AddObserver(observer);
-}
-
-void RenderProcessHostImpl::RemoveInternalObserver(
-    RenderProcessHostInternalObserver* observer) {
-  internal_observers_.RemoveObserver(observer);
-}
-
 void RenderProcessHostImpl::ShutdownForBadMessage(
     CrashReportMode crash_report_mode) {
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
@@ -2739,8 +2716,6 @@ void RenderProcessHostImpl::ShutdownForBadMessage(
       site_isolation_mode += "spp ";
     if (SiteIsolationPolicy::AreIsolatedOriginsEnabled())
       site_isolation_mode += "io ";
-    if (SiteIsolationPolicy::IsStrictOriginIsolationEnabled())
-      site_isolation_mode += "soi ";
     if (site_isolation_mode.empty())
       site_isolation_mode = "(none)";
 
@@ -2947,8 +2922,7 @@ bool RenderProcessHostImpl::IsSpareProcessKeptAtAllTimes() {
     return false;
   }
 
-  return base::FeatureList::IsEnabled(
-      features::kSpareRendererForSitePerProcess);
+  return true;
 }
 
 // static
@@ -3110,13 +3084,6 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
                                  "--disable-optimizing-compilers");
   }
 
-  if (features::IsTouchTextEditingRedesignEnabled()) {
-    command_line->AppendSwitchASCII(
-        blink::switches::kTouchTextSelectionStrategy,
-        blink::switches::kTouchTextSelectionStrategy_Direction);
-  }
-
-
   AppendCompositorCommandLineFlags(command_line);
 
   command_line->AppendSwitchASCII(switches::kRendererClientId,
@@ -3207,7 +3174,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kForceDisplayColorProfile,
       switches::kForceHighContrast,
       switches::kForceRasterColorProfile,
-      switches::kForceVideoOverlays,
       switches::kFullMemoryCrashReport,
       switches::kGaiaUrl,
       switches::kIPCConnectionTimeout,
@@ -3225,13 +3191,11 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kRemoteDebuggingPipe,
       switches::kRemoteDebuggingPort,
       switches::kRendererStartupDialog,
-      switches::kReportVp9AsAnUnsupportedMimeType,
       switches::kSkiaFontCacheLimitMb,
       switches::kSkiaResourceCacheLimitMb,
       switches::kTargetDeviceScaleForTesting,
       switches::kTestType,
       switches::kTouchEventFeatureDetection,
-      switches::kUseCmdDecoder,
       switches::kUseFakeUIForMediaStream,
       embedder_support::kUseMobileUserAgent,
       switches::kVideoCaptureUseGpuMemoryBuffer,
@@ -3266,7 +3230,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       blink::switches::kShowContentfulPaintRects,
       blink::switches::kShowLayoutShiftRegions,
       blink::switches::kShowPaintRects,
-      blink::switches::kTouchTextSelectionStrategy,
       blink::switches::kJavaScriptFlags,
       // Please keep these in alphabetical order. Compositor switches here
       // should also be added to
@@ -3288,7 +3251,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kBrowserControlsShowThreshold,
       switches::kRunAllCompositorStagesBeforeDraw,
 
-      network::switches::kForcePermissionPolicyUnloadDefaultEnabled,
       network::switches::kLocalNetworkAccessPermissionsPolicyDefaultEnabled,
 
       switches::kWebRtcMaxCaptureFramerate,
@@ -3398,27 +3360,6 @@ void RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken(
 }
 
 void RenderProcessHostImpl::InterruptJavaScriptIsolateAndCollectCallStack() {
-  blink::mojom::CallStackGenerator* js_interface =
-      GetJavaScriptCallStackGeneratorInterface();
-  js_interface->CollectJavaScriptCallStack(base::BindOnce(
-      &RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken,
-      instance_weak_factory_.GetWeakPtr()));
-  if (base::FeatureList::IsEnabled(
-          input::features::kUnresponsiveMultipleStackCollection)) {
-    for (size_t i = 1;
-         i < input::features::kUnresponsiveMultipleStackCollectionCount.Get();
-         i++) {
-      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(
-              &RenderProcessHostImpl::CollectDelayedJavaScriptCallStack,
-              instance_weak_factory_.GetWeakPtr()),
-          input::features::kUnresponsiveMultipleStackCollectionDelay.Get() * i);
-    }
-  }
-}
-
-void RenderProcessHostImpl::CollectDelayedJavaScriptCallStack() {
   blink::mojom::CallStackGenerator* js_interface =
       GetJavaScriptCallStackGeneratorInterface();
   js_interface->CollectJavaScriptCallStack(base::BindOnce(
@@ -4381,19 +4322,16 @@ bool RenderProcessHost::IsProcessLimitReached() {
     // This ensures that the experiment only measures the impact on affected
     // users, as the experiment is configured with "starts_active" set to false
     // (meaning it only collects data from users who reach this code).
-    if (base::FeatureList::IsEnabled(features::kRemoveRendererProcessLimit)) {
-      // This is used for tests. To avoid changing test behaviors, don't
-      // change the behavior when it is set.
-      if (g_max_renderer_count_override) {
-        return process_count >= g_max_renderer_count_override;
-      }
-      size_t sys_limit = GetPlatformProcessLimit();
-      if (sys_limit == kUnknownPlatformProcessLimit) {
-        return false;
-      }
-      return process_count >= sys_limit;
+    // This is used for tests. To avoid changing test behaviors, don't
+    // change the behavior when it is set.
+    if (g_max_renderer_count_override) {
+      return process_count >= g_max_renderer_count_override;
     }
-    return true;
+    size_t sys_limit = GetPlatformProcessLimit();
+    if (sys_limit == kUnknownPlatformProcessLimit) {
+      return false;
+    }
+    return process_count >= sys_limit;
   }
 
   return false;
@@ -4504,8 +4442,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
     }
     case ProcessReusePolicy::
         kReusePendingOrCommittedSiteWithMainFrameThreshold: {
-      CHECK(base::FeatureList::IsEnabled(
-          features::kProcessPerSiteUpToMainFrameThreshold));
       render_process_host = FindReusableProcessHostForSiteInstance(
           site_instance, process_reuse_policy);
       if (render_process_host) {
@@ -5015,10 +4951,7 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
       process_priority = base::Process::Priority::kUserBlocking;
     }
 #if BUILDFLAG(IS_MAC)
-    if (base::FeatureList::IsEnabled(
-            features::kMacAllowBackgroundingRenderProcesses)) {
-      child_process_launcher_->SetProcessPriority(process_priority);
-    }
+    child_process_launcher_->SetProcessPriority(process_priority);
 #else   // !BUILDFLAG(IS_MAC)
     child_process_launcher_->SetProcessPriority(process_priority);
 #endif  // BUILDFLAG(IS_MAC)
@@ -5028,8 +4961,6 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
   if (priority_state_changed || visibility_state_changed) {
     SendProcessStateToRenderer();
   }
-  for (auto& observer : internal_observers_)
-    observer.RenderProcessPriorityChanged(this);
 
   // Update the priority of the process running the controller service worker
   // when client's background state changed. We can make the service worker
@@ -5174,10 +5105,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
       GetProcess().Pid(),
       base::BindRepeating(&RenderProcessHostImpl::BindTracedProcess,
                           instance_weak_factory_.GetWeakPtr()));
-
-  system_tracing_service_ = std::make_unique<tracing::SystemTracingService>();
-  child_process_->EnableSystemTracingService(
-      system_tracing_service_->BindAndPassPendingRemote());
 }
 
 void RenderProcessHostImpl::OnProcessLaunchFailed(int error_code) {

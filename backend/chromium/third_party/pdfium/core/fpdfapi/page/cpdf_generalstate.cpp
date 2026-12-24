@@ -84,44 +84,6 @@ void CPDF_GeneralState::SetRenderIntent(const ByteString& ri) {
   ref_.GetPrivateCopy()->render_intent_ = RI_StringToId(ri);
 }
 
-ByteString CPDF_GeneralState::GetBlendMode() const {
-  switch (GetBlendType()) {
-    case BlendMode::kNormal:
-      return ByteString(pdfium::transparency::kNormal);
-    case BlendMode::kMultiply:
-      return ByteString(pdfium::transparency::kMultiply);
-    case BlendMode::kScreen:
-      return ByteString(pdfium::transparency::kScreen);
-    case BlendMode::kOverlay:
-      return ByteString(pdfium::transparency::kOverlay);
-    case BlendMode::kDarken:
-      return ByteString(pdfium::transparency::kDarken);
-    case BlendMode::kLighten:
-      return ByteString(pdfium::transparency::kLighten);
-    case BlendMode::kColorDodge:
-      return ByteString(pdfium::transparency::kColorDodge);
-    case BlendMode::kColorBurn:
-      return ByteString(pdfium::transparency::kColorBurn);
-    case BlendMode::kHardLight:
-      return ByteString(pdfium::transparency::kHardLight);
-    case BlendMode::kSoftLight:
-      return ByteString(pdfium::transparency::kSoftLight);
-    case BlendMode::kDifference:
-      return ByteString(pdfium::transparency::kDifference);
-    case BlendMode::kExclusion:
-      return ByteString(pdfium::transparency::kExclusion);
-    case BlendMode::kHue:
-      return ByteString(pdfium::transparency::kHue);
-    case BlendMode::kSaturation:
-      return ByteString(pdfium::transparency::kSaturation);
-    case BlendMode::kColor:
-      return ByteString(pdfium::transparency::kColor);
-    case BlendMode::kLuminosity:
-      return ByteString(pdfium::transparency::kLuminosity);
-  }
-  return ByteString(pdfium::transparency::kNormal);
-}
-
 BlendMode CPDF_GeneralState::GetBlendType() const {
   const StateData* pData = ref_.GetObject();
   return pData ? pData->blend_type_ : BlendMode::kNormal;
@@ -153,11 +115,6 @@ void CPDF_GeneralState::SetStrokeAlpha(float alpha) {
   if (GetStrokeAlpha() != alpha) {
     ref_.GetPrivateCopy()->stroke_alpha_ = alpha;
   }
-}
-
-RetainPtr<const CPDF_Dictionary> CPDF_GeneralState::GetSoftMask() const {
-  const StateData* pData = ref_.GetObject();
-  return pData ? pData->soft_mask_ : nullptr;
 }
 
 RetainPtr<CPDF_Dictionary> CPDF_GeneralState::GetMutableSoftMask() {
@@ -215,11 +172,6 @@ void CPDF_GeneralState::SetStrokeOP(bool op) {
   ref_.GetPrivateCopy()->stroke_op_ = op;
 }
 
-bool CPDF_GeneralState::GetStrokeOP() const {
-  const StateData* pData = ref_.GetObject();
-  return pData && pData->stroke_op_;
-}
-
 int CPDF_GeneralState::GetOPMode() const {
   return ref_.GetObject()->opmode_;
 }
@@ -265,22 +217,8 @@ void CPDF_GeneralState::SetTextKnockout(bool knockout) {
   ref_.GetPrivateCopy()->text_knockout_ = knockout;
 }
 
-void CPDF_GeneralState::SetGraphicsResourceNames(
-    std::vector<ByteString> names) {
-  ref_.GetPrivateCopy()->graphics_resource_names_ = std::move(names);
-}
-
 void CPDF_GeneralState::AppendGraphicsResourceName(ByteString name) {
   ref_.GetPrivateCopy()->graphics_resource_names_.push_back(std::move(name));
-}
-
-pdfium::span<const ByteString> CPDF_GeneralState::GetGraphicsResourceNames()
-    const {
-  const StateData* data = ref_.GetObject();
-  if (!data) {
-    return {};
-  }
-  return data->graphics_resource_names_;
 }
 
 CPDF_GeneralState::StateData::StateData() = default;

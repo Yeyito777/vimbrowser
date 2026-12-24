@@ -20,9 +20,6 @@ constexpr uint32_t kPDFPermissionBit10CopyAccessibleMask = 1 << 9;
 // The permissions for a given FPDF_DOCUMENT.
 class PDFiumPermissions final {
  public:
-  static PDFiumPermissions CreateForTesting(int permissions_handler_revision,
-                                            uint32_t permission_bits);
-
   explicit PDFiumPermissions(FPDF_DOCUMENT doc);
 
   bool HasPermission(DocumentPermission permission) const;

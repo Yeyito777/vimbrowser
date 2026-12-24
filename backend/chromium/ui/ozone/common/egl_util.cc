@@ -13,10 +13,6 @@
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_implementation.h"
 
-#if BUILDFLAG(USE_OPENGL_APITRACE)
-#include <stdlib.h>
-#endif
-
 #if BUILDFLAG(USE_STATIC_ANGLE)
 extern "C" {
 // The ANGLE internal eglGetProcAddress
@@ -78,45 +74,6 @@ bool LoadEGLGLES2Bindings(const base::FilePath& egl_library_path,
   }
 
   gl::SetGLGetProcAddressProc(get_proc_address);
-
-#if BUILDFLAG(USE_OPENGL_APITRACE)
-  constexpr char kTraceLibegl[] = "TRACE_LIBEGL";
-  constexpr char kTraceLibglesv2[] = "TRACE_LIBGLESV2";
-  constexpr char kTraceFile[] = "TRACE_FILE";
-
-  if (egl_library_path.BaseName().value() != kDefaultEglSoname) {
-    LOG(ERROR) << "Unsupported EGL library '"
-               << egl_library_path.BaseName().value()
-               << "'. egltrace may not work.";
-  }
-  if (gles_library_path.BaseName().value() != kDefaultGlesSoname) {
-    LOG(ERROR) << "Unsupported GLESv2 library '"
-               << gles_library_path.BaseName().value()
-               << "'. egltrace may not work.";
-  }
-
-  // Send correct library names to egttrace.
-  setenv(kTraceLibegl, egl_library_path.BaseName().value().c_str(),
-         /*overwrite=*/0);
-  setenv(kTraceLibglesv2, gles_library_path.BaseName().value().c_str(),
-         /*overwrite=*/0);
-  if (!getenv(kTraceFile)) {
-    LOG(ERROR) << "egltrace requires valid TRACE_FILE environment variable but "
-                  "none were found. Chrome will probably crash.";
-  }
-
-  LOG(WARNING) << "Loading egltrace.so with TRACE_LIBEGL="
-               << getenv(kTraceLibegl)
-               << " TRACE_LIBGLESV2=" << getenv(kTraceLibglesv2)
-               << " TRACE_FILE=" << getenv(kTraceFile);
-  const base::FilePath::CharType kDefaultTraceSoname[] =
-      FILE_PATH_LITERAL("egltrace.so");
-  base::NativeLibrary trace_library =
-      base::LoadNativeLibrary(base::FilePath(kDefaultTraceSoname), &error);
-  if (!trace_library)
-    LOG(ERROR) << error.ToString();
-  gl::AddGLNativeLibrary(trace_library);
-#endif
 
   gl::AddGLNativeLibrary(egl_library);
   gl::AddGLNativeLibrary(gles_library);

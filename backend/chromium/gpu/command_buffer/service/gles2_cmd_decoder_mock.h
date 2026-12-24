@@ -29,8 +29,6 @@ namespace gles2 {
 
 class ContextGroup;
 class ErrorState;
-class GpuFenceManager;
-struct ContextState;
 
 class MockGLES2Decoder : public GLES2Decoder {
  public:
@@ -62,7 +60,6 @@ class MockGLES2Decoder : public GLES2Decoder {
   MOCK_METHOD0(GetGLContext, gl::GLContext*());
   MOCK_METHOD0(GetContextGroup, ContextGroup*());
   MOCK_CONST_METHOD0(GetFeatureInfo, const FeatureInfo*());
-  MOCK_METHOD0(GetContextState, const ContextState*());
   MOCK_METHOD1(GetTranslator,
                scoped_refptr<ShaderTranslatorInterface>(unsigned int type));
   MOCK_METHOD0(GetCapabilities, Capabilities());
@@ -73,35 +70,12 @@ class MockGLES2Decoder : public GLES2Decoder {
   MOCK_METHOD0(PerformIdleWork, void());
   MOCK_CONST_METHOD0(HasPollingWork, bool());
   MOCK_METHOD0(PerformPollingWork, void());
-  MOCK_METHOD1(RestoreState, void(const ContextState* prev_state));
-  MOCK_CONST_METHOD0(RestoreActiveTexture, void());
-  MOCK_CONST_METHOD1(RestoreAllTextureUnitAndSamplerBindings,
-                     void(const ContextState* state));
-  MOCK_CONST_METHOD1(
-      RestoreActiveTextureUnitBinding, void(unsigned int target));
-  MOCK_METHOD0(RestoreAllExternalTextureBindingsIfNeeded, void());
-  MOCK_METHOD1(RestoreBufferBinding, void(unsigned int target));
-  MOCK_CONST_METHOD0(RestoreBufferBindings, void());
-  MOCK_CONST_METHOD0(RestoreFramebufferBindings, void());
-  MOCK_CONST_METHOD0(RestoreGlobalState, void());
-  MOCK_CONST_METHOD0(RestoreProgramBindings, void());
-  MOCK_METHOD0(RestoreRenderbufferBindings, void());
-  MOCK_METHOD1(RestoreTextureState, void(unsigned service_id));
-  MOCK_CONST_METHOD1(RestoreTextureUnitBindings, void(unsigned unit));
-  MOCK_METHOD1(RestoreVertexAttribArray, void(unsigned index));
-  MOCK_CONST_METHOD0(RestoreDeviceWindowRectangles, void());
-  MOCK_CONST_METHOD0(ClearAllAttributes, void());
-  MOCK_CONST_METHOD0(RestoreAllAttributes, void());
-  MOCK_METHOD0(GetQueryManager, gpu::QueryManager*());
   MOCK_METHOD2(SetQueryCallback, void(unsigned int, base::OnceClosure));
   MOCK_METHOD0(CancelAllQueries, void());
-  MOCK_METHOD0(GetGpuFenceManager, gpu::gles2::GpuFenceManager*());
   MOCK_METHOD0(GetFramebufferManager, gpu::gles2::FramebufferManager*());
   MOCK_METHOD0(
       GetTransformFeedbackManager, gpu::gles2::TransformFeedbackManager*());
   MOCK_METHOD0(GetVertexArrayManager, gpu::gles2::VertexArrayManager*());
-  MOCK_METHOD1(SetIgnoreCachedStateForTest, void(bool ignore));
-  MOCK_METHOD1(SetForceShaderNameHashingForTest, void(bool force));
   MOCK_METHOD1(SetAllowExit, void(bool allow));
   MOCK_METHOD4(DoCommands,
                error::Error(unsigned int num_commands,
@@ -147,8 +121,6 @@ class MockGLES2Decoder : public GLES2Decoder {
                     int height,
                     int depth));
   MOCK_METHOD0(GetErrorState, ErrorState *());
-  MOCK_CONST_METHOD2(BindFramebuffer,
-                     void(unsigned target, uint32_t service_id));
 
   MOCK_METHOD0(GetLogger, Logger*());
 

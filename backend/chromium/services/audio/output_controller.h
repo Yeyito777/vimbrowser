@@ -350,9 +350,6 @@ class OutputController : public media::AudioOutputStream::AudioSourceCallback,
   // being created due to device changes.
   std::optional<ErrorStatisticsTracker> stats_tracker_;
 
-  // Request and read data in the same OnMoreData call, to reduce latency.
-  const bool request_before_read_;
-
   // Indicates whether audio power level analysis will be performed.  If false,
   // ReadCurrentPowerAndClip() can not be called.
   const bool will_monitor_audio_levels_;

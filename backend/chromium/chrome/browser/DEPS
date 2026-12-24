@@ -129,7 +129,6 @@ include_rules = [
   "+components/feature_engagement",
   "+components/feed",
   "+components/feedback",
-  "+components/file_access",
   "+components/find_in_page",
   "+components/fingerprinting_protection_filter/browser",
   "+components/fingerprinting_protection_filter/common",
@@ -373,7 +372,6 @@ include_rules = [
   "+media/renderers",
   "+media/webrtc",  # For webrtc media switches.
   "+mojo/core/embedder",
-  "+pdf/pdf_features.h",
   "+remoting/host/chromeos/features.h",
   "+rlz",
   "+sandbox/mac",
@@ -523,9 +521,6 @@ specific_include_rules = {
     "+components/stylus_handwriting/win/features.h",
     "+mojo/core/embedder/features.h",
     "+sandbox/policy/features.h",
-  ],
-  r"dbus_memory_pressure_evaluator_linux(_unittest)?\.(cc|h)" : [
-    "+dbus",
   ],
   "permission_element_browsertest.cc": [
     "+chrome/browser/ui/views/permissions/embedded_permission_prompt_content_scrim_view.h",

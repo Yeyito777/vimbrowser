@@ -455,8 +455,7 @@ void DocumentAnimations::AddAnimationTrigger(AnimationTrigger& trigger) {
 
 void DocumentAnimations::UpdateCompositorAnimationTriggers(
     const PaintArtifactCompositor* paint_artifact_compositor) {
-  if (!RuntimeEnabledFeatures::AnimationTriggerEnabled() ||
-      !Platform::Current()->IsThreadedAnimationEnabled()) {
+  if (!Platform::Current()->IsThreadedAnimationEnabled()) {
     return;
   }
 

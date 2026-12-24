@@ -65,7 +65,6 @@ class GPU_GLES2_EXPORT WrappedSkImageBackingFactory
  private:
   scoped_refptr<SharedContextState> context_state_;
   const bool use_graphite_;
-  const bool is_drdc_enabled_;
   const bool graphite_supports_compressed_textures_;
 };
 

@@ -18,8 +18,6 @@
 #include "storage/browser/file_system/file_system_url.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 
-class GURL;
-
 namespace storage {
 
 namespace {
@@ -67,6 +65,11 @@ static base::LazyInstance<IsolatedContext>::Leaky g_isolated_context =
     LAZY_INSTANCE_INITIALIZER;
 
 }  // namespace
+
+IsolatedContext::MountPointInfo::MountPointInfo() = default;
+IsolatedContext::MountPointInfo::MountPointInfo(const std::string& name,
+                                                const base::FilePath& path)
+    : name(name), path(path) {}
 
 IsolatedContext::FileInfoSet::FileInfoSet() = default;
 IsolatedContext::FileInfoSet::~FileInfoSet() = default;
@@ -157,16 +160,12 @@ IsolatedContext::ScopedFSHandle& IsolatedContext::ScopedFSHandle::operator=(
 
 class IsolatedContext::Instance {
  public:
-  enum PathType { PLATFORM_PATH, VIRTUAL_PATH };
-
   // For a single-path isolated file system, which could be registered by
-  // IsolatedContext::RegisterFileSystemForPath() or
-  // IsolatedContext::RegisterFileSystemForVirtualPath().
+  // IsolatedContext::RegisterFileSystemForPath().
   // Most of isolated file system contexts should be of this type.
   Instance(FileSystemType type,
            const std::string& filesystem_id,
-           const MountPointInfo& file_info,
-           PathType path_type);
+           const MountPointInfo& file_info);
 
   // For a multi-paths isolated file system.  As of writing only file system
   // type which could have multi-paths is Dragged file system, and
@@ -198,7 +197,6 @@ class IsolatedContext::Instance {
 
   // For single-path instance.
   const MountPointInfo file_info_;
-  const PathType path_type_;
 
   // For multiple-path instance (e.g. dragged file system).
   const std::set<MountPointInfo> files_;
@@ -210,19 +208,17 @@ class IsolatedContext::Instance {
 
 IsolatedContext::Instance::Instance(FileSystemType type,
                                     const std::string& filesystem_id,
-                                    const MountPointInfo& file_info,
-                                    Instance::PathType path_type)
+                                    const MountPointInfo& file_info)
     : type_(type),
       filesystem_id_(filesystem_id),
       file_info_(file_info),
-      path_type_(path_type),
       ref_counts_(0) {
   DCHECK(IsSinglePathIsolatedFileSystem(type_));
 }
 
 IsolatedContext::Instance::Instance(FileSystemType type,
                                     const std::set<MountPointInfo>& files)
-    : type_(type), path_type_(PLATFORM_PATH), files_(files), ref_counts_(0) {
+    : type_(type), files_(files), ref_counts_(0) {
   DCHECK(!IsSinglePathIsolatedFileSystem(type_));
 }
 
@@ -231,17 +227,7 @@ IsolatedContext::Instance::~Instance() = default;
 bool IsolatedContext::Instance::ResolvePathForName(const std::string& name,
                                                    base::FilePath* path) const {
   if (IsSinglePathIsolatedFileSystem(type_)) {
-    switch (path_type_) {
-      case PLATFORM_PATH:
-        *path = file_info_.path;
-        break;
-      case VIRTUAL_PATH:
-        *path = base::FilePath();
-        break;
-      default:
-        NOTREACHED();
-    }
-
+    *path = file_info_.path;
     return file_info_.name == name;
   }
   auto found = files_.find(MountPointInfo(name, base::FilePath()));
@@ -260,11 +246,6 @@ bool IsolatedContext::Instance::IsSinglePathInstance() const {
 // static
 IsolatedContext* IsolatedContext::GetInstance() {
   return g_isolated_context.Pointer();
-}
-
-// static
-bool IsolatedContext::IsIsolatedType(FileSystemType type) {
-  return type == kFileSystemTypeIsolated || type == kFileSystemTypeExternal;
 }
 
 std::string IsolatedContext::RegisterDraggedFileSystem(
@@ -299,38 +280,10 @@ IsolatedContext::ScopedFSHandle IsolatedContext::RegisterFileSystemForPath(
     base::AutoLock locker(lock_);
     new_id = GetNewFileSystemId();
     instance_map_[new_id] = std::make_unique<Instance>(
-        type, filesystem_id, MountPointInfo(name, path),
-        Instance::PLATFORM_PATH);
+        type, filesystem_id, MountPointInfo(name, path));
     path_to_id_map_[path].insert(new_id);
   }
   return ScopedFSHandle(new_id);
-}
-
-std::string IsolatedContext::RegisterFileSystemForVirtualPath(
-    FileSystemType type,
-    const std::string& register_name,
-    const base::FilePath& cracked_path_prefix) {
-  base::AutoLock locker(lock_);
-  base::FilePath path(cracked_path_prefix.NormalizePathSeparators());
-  if (path.ReferencesParent())
-    return std::string();
-  std::string filesystem_id = GetNewFileSystemId();
-  instance_map_[filesystem_id] = std::make_unique<Instance>(
-      type,
-      std::string(),  // filesystem_id
-      MountPointInfo(register_name, cracked_path_prefix),
-      Instance::VIRTUAL_PATH);
-  path_to_id_map_[path].insert(filesystem_id);
-  return filesystem_id;
-}
-
-bool IsolatedContext::HandlesFileSystemMountType(FileSystemType type) const {
-  return type == kFileSystemTypeIsolated;
-}
-
-bool IsolatedContext::RevokeFileSystem(const std::string& filesystem_id) {
-  base::AutoLock locker(lock_);
-  return UnregisterFileSystem(filesystem_id);
 }
 
 bool IsolatedContext::GetRegisteredPath(const std::string& filesystem_id,
@@ -344,22 +297,17 @@ bool IsolatedContext::GetRegisteredPath(const std::string& filesystem_id,
   return true;
 }
 
-bool IsolatedContext::CrackVirtualPath(
-    const base::FilePath& virtual_path,
-    std::string* id_or_name,
-    FileSystemType* type,
-    std::string* cracked_id,
-    base::FilePath* path,
-    FileSystemMountOption* mount_option) const {
+bool IsolatedContext::CrackVirtualPath(const base::FilePath& virtual_path,
+                                       std::string* id_or_name,
+                                       FileSystemType* type,
+                                       std::string* cracked_id,
+                                       base::FilePath* path) const {
   DCHECK(id_or_name);
   DCHECK(path);
 
   // This should not contain any '..' references.
   if (virtual_path.ReferencesParent())
     return false;
-
-  // Set the default mount option.
-  *mount_option = FileSystemMountOption();
 
   // The virtual_path should comprise <id_or_name> and <relative_path> parts.
   std::vector<base::FilePath::StringType> components =
@@ -400,22 +348,6 @@ bool IsolatedContext::CrackVirtualPath(
     cracked_path = cracked_path.Append(*component_iter);
   *path = cracked_path;
   return true;
-}
-
-FileSystemURL IsolatedContext::CrackURL(
-    const GURL& url,
-    const blink::StorageKey& storage_key) const {
-  FileSystemURL filesystem_url = FileSystemURL(url, storage_key);
-  if (!filesystem_url.is_valid())
-    return FileSystemURL();
-  return CrackFileSystemURL(filesystem_url);
-}
-
-FileSystemURL IsolatedContext::CreateCrackedFileSystemURL(
-    const blink::StorageKey& storage_key,
-    FileSystemType type,
-    const base::FilePath& virtual_path) const {
-  return CrackFileSystemURL(FileSystemURL(storage_key, type, virtual_path));
 }
 
 void IsolatedContext::RevokeFileSystemByPath(const base::FilePath& path_in) {
@@ -473,19 +405,27 @@ IsolatedContext::IsolatedContext() = default;
 
 IsolatedContext::~IsolatedContext() = default;
 
+FileSystemURL IsolatedContext::CrackURL(
+    const GURL& url,
+    const blink::StorageKey& storage_key) const {
+  FileSystemURL filesystem_url = FileSystemURL(url, storage_key);
+  if (!filesystem_url.is_valid() ||
+      filesystem_url.type() != kFileSystemTypeIsolated) {
+    return FileSystemURL();
+  }
+  return CrackFileSystemURL(filesystem_url);
+}
+
 FileSystemURL IsolatedContext::CrackFileSystemURL(
     const FileSystemURL& url) const {
-  if (!HandlesFileSystemMountType(url.type()))
-    return FileSystemURL();
+  DCHECK_EQ(url.type(), kFileSystemTypeIsolated);
 
   std::string mount_name;
   std::string cracked_mount_name;
   FileSystemType cracked_type;
   base::FilePath cracked_path;
-  FileSystemMountOption cracked_mount_option;
   if (!CrackVirtualPath(url.path(), &mount_name, &cracked_type,
-                        &cracked_mount_name, &cracked_path,
-                        &cracked_mount_option)) {
+                        &cracked_mount_name, &cracked_path)) {
     return FileSystemURL();
   }
 
@@ -493,8 +433,7 @@ FileSystemURL IsolatedContext::CrackFileSystemURL(
       url.storage_key(), url.mount_type(), url.virtual_path(),
       !url.filesystem_id().empty() ? url.filesystem_id() : mount_name,
       cracked_type, cracked_path,
-      cracked_mount_name.empty() ? mount_name : cracked_mount_name,
-      cracked_mount_option);
+      cracked_mount_name.empty() ? mount_name : cracked_mount_name);
 }
 
 bool IsolatedContext::UnregisterFileSystem(const std::string& filesystem_id) {

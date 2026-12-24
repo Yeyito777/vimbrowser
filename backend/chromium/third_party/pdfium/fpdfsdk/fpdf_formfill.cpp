@@ -30,72 +30,6 @@
 #include "fpdfsdk/cpdfsdk_pageview.h"
 #include "public/fpdfview.h"
 
-#ifdef PDF_ENABLE_XFA
-#include "fpdfsdk/fpdfxfa/cpdfxfa_context.h"
-#include "fpdfsdk/fpdfxfa/cpdfxfa_page.h"
-#endif  // PDF_ENABLE_XFA
-
-#if defined(PDF_USE_SKIA)
-class SkCanvas;
-#endif  // defined(PDF_USE_SKIA)
-
-#ifdef PDF_ENABLE_XFA
-static_assert(static_cast<int>(AlertButton::kDefault) ==
-                  JSPLATFORM_ALERT_BUTTON_DEFAULT,
-              "Default alert button types must match");
-static_assert(static_cast<int>(AlertButton::kOK) == JSPLATFORM_ALERT_BUTTON_OK,
-              "OK alert button types must match");
-static_assert(static_cast<int>(AlertButton::kOKCancel) ==
-                  JSPLATFORM_ALERT_BUTTON_OKCANCEL,
-              "OKCancel alert button types must match");
-static_assert(static_cast<int>(AlertButton::kYesNo) ==
-                  JSPLATFORM_ALERT_BUTTON_YESNO,
-              "YesNo alert button types must match");
-static_assert(static_cast<int>(AlertButton::kYesNoCancel) ==
-                  JSPLATFORM_ALERT_BUTTON_YESNOCANCEL,
-              "YesNoCancel alert button types must match");
-
-static_assert(static_cast<int>(AlertIcon::kDefault) ==
-                  JSPLATFORM_ALERT_ICON_DEFAULT,
-              "Default alert icon types must match");
-static_assert(static_cast<int>(AlertIcon::kError) ==
-                  JSPLATFORM_ALERT_ICON_ERROR,
-              "Error alert icon types must match");
-static_assert(static_cast<int>(AlertIcon::kWarning) ==
-                  JSPLATFORM_ALERT_ICON_WARNING,
-              "Warning alert icon types must match");
-static_assert(static_cast<int>(AlertIcon::kQuestion) ==
-                  JSPLATFORM_ALERT_ICON_QUESTION,
-              "Question alert icon types must match");
-static_assert(static_cast<int>(AlertIcon::kStatus) ==
-                  JSPLATFORM_ALERT_ICON_STATUS,
-              "Status alert icon types must match");
-static_assert(static_cast<int>(AlertIcon::kAsterisk) ==
-                  JSPLATFORM_ALERT_ICON_ASTERISK,
-              "Asterisk alert icon types must match");
-
-static_assert(static_cast<int>(AlertReturn::kOK) == JSPLATFORM_ALERT_RETURN_OK,
-              "OK alert return types must match");
-static_assert(static_cast<int>(AlertReturn::kCancel) ==
-                  JSPLATFORM_ALERT_RETURN_CANCEL,
-              "Cancel alert return types must match");
-static_assert(static_cast<int>(AlertReturn::kNo) == JSPLATFORM_ALERT_RETURN_NO,
-              "No alert return types must match");
-static_assert(static_cast<int>(AlertReturn::kYes) ==
-                  JSPLATFORM_ALERT_RETURN_YES,
-              "Yes alert return types must match");
-
-static_assert(static_cast<int>(FormType::kNone) == FORMTYPE_NONE,
-              "None form types must match");
-static_assert(static_cast<int>(FormType::kAcroForm) == FORMTYPE_ACRO_FORM,
-              "AcroForm form types must match");
-static_assert(static_cast<int>(FormType::kXFAFull) == FORMTYPE_XFA_FULL,
-              "XFA full form types must match");
-static_assert(static_cast<int>(FormType::kXFAForeground) ==
-                  FORMTYPE_XFA_FOREGROUND,
-              "XFA foreground form types must match");
-#endif  // PDF_ENABLE_XFA
-
 static_assert(static_cast<int>(FormFieldType::kUnknown) ==
                   FPDF_FORMFIELD_UNKNOWN,
               "Unknown form field types must match");
@@ -120,31 +54,6 @@ static_assert(static_cast<int>(FormFieldType::kTextField) ==
 static_assert(static_cast<int>(FormFieldType::kSignature) ==
                   FPDF_FORMFIELD_SIGNATURE,
               "Signature form field types must match");
-#ifdef PDF_ENABLE_XFA
-static_assert(static_cast<int>(FormFieldType::kXFA) == FPDF_FORMFIELD_XFA,
-              "XFA form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_CheckBox) ==
-                  FPDF_FORMFIELD_XFA_CHECKBOX,
-              "XFA CheckBox form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_ComboBox) ==
-                  FPDF_FORMFIELD_XFA_COMBOBOX,
-              "XFA ComboBox form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_ImageField) ==
-                  FPDF_FORMFIELD_XFA_IMAGEFIELD,
-              "XFA ImageField form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_ListBox) ==
-                  FPDF_FORMFIELD_XFA_LISTBOX,
-              "XFA ListBox form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_PushButton) ==
-                  FPDF_FORMFIELD_XFA_PUSHBUTTON,
-              "XFA PushButton form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_Signature) ==
-                  FPDF_FORMFIELD_XFA_SIGNATURE,
-              "XFA Signature form field types must match");
-static_assert(static_cast<int>(FormFieldType::kXFA_TextField) ==
-                  FPDF_FORMFIELD_XFA_TEXTFIELD,
-              "XFA TextField form field types must match");
-#endif  // PDF_ENABLE_XFA
 static_assert(kFormFieldTypeCount == FPDF_FORMFIELD_COUNT,
               "Number of form field types must match");
 
@@ -168,7 +77,7 @@ namespace {
 
 CPDFSDK_PageView* FormHandleToPageView(FPDF_FORMHANDLE hHandle,
                                        FPDF_PAGE fpdf_page) {
-  IPDF_Page* pPage = IPDFPageFromFPDFPage(fpdf_page);
+  CPDF_Page* pPage = CPDFPageFromFPDFPage(fpdf_page);
   if (!pPage) {
     return nullptr;
   }
@@ -178,11 +87,7 @@ CPDFSDK_PageView* FormHandleToPageView(FPDF_FORMHANDLE hHandle,
   return pFormFillEnv ? pFormFillEnv->GetOrCreatePageView(pPage) : nullptr;
 }
 
-#if defined(PDF_USE_SKIA)
-using BitmapOrCanvas = std::variant<CFX_DIBitmap*, SkCanvas*>;
-#else
 using BitmapOrCanvas = std::variant<CFX_DIBitmap*>;
-#endif
 
 // `dest` must be non-null.
 void FFLCommon(FPDF_FORMHANDLE hHandle,
@@ -198,29 +103,17 @@ void FFLCommon(FPDF_FORMHANDLE hHandle,
     return;
   }
 
-  IPDF_Page* pPage = IPDFPageFromFPDFPage(fpdf_page);
+  CPDF_Page* pPage = CPDFPageFromFPDFPage(fpdf_page);
   if (!pPage) {
     return;
   }
 
   RetainPtr<CFX_DIBitmap> holder;
-#if defined(PDF_USE_SKIA)
-  SkCanvas* canvas = nullptr;
-#endif
 
   const bool dest_is_bitmap = std::holds_alternative<CFX_DIBitmap*>(dest);
   if (dest_is_bitmap) {
     holder.Reset(std::get<CFX_DIBitmap*>(dest));
     CHECK(holder);
-  } else {
-#if defined(PDF_USE_SKIA)
-    if (!CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-      return;
-    }
-
-    canvas = std::get<SkCanvas*>(dest);
-    CHECK(canvas);
-#endif
   }
 
   CPDF_Document* pPDFDoc = pPage->GetDocument();
@@ -235,12 +128,6 @@ void FFLCommon(FPDF_FORMHANDLE hHandle,
                                          !!(flags & FPDF_REVERSE_BYTE_ORDER))) {
       return;
     }
-  } else {
-#if defined(PDF_USE_SKIA)
-    if (!pDevice->AttachCanvas(*canvas)) {
-      return;
-    }
-#endif
   }
 
   {
@@ -250,35 +137,14 @@ void FFLCommon(FPDF_FORMHANDLE hHandle,
     CPDF_RenderOptions options;
     options.GetOptions().bClearType = !!(flags & FPDF_LCD_TEXT);
 
-    // Grayscale output
-    if (flags & FPDF_GRAYSCALE) {
-      options.SetColorMode(CPDF_RenderOptions::kGray);
-    }
-
     options.SetDrawAnnots(flags & FPDF_ANNOT);
     options.SetOCContext(
-        pdfium::MakeRetain<CPDF_OCContext>(pPDFDoc, CPDF_OCContext::kView));
+        pdfium::MakeRetain<CPDF_OCContext>(pPDFDoc));
 
     if (pPageView) {
       pPageView->PageView_OnDraw(pDevice.get(), matrix, &options, rect);
     }
   }
-}
-
-// Returns true if formfill version is correctly set. See |version| in
-// FPDF_FORMFILLINFO for details regarding correct version.
-bool CheckFormfillVersion(FPDF_FORMFILLINFO* formInfo) {
-  if (!formInfo || formInfo->version < 1 || formInfo->version > 2) {
-    return false;
-  }
-
-#ifdef PDF_ENABLE_XFA
-  if (formInfo->version != 2) {
-    return false;
-  }
-#endif  // PDF_ENABLE_XFA
-
-  return true;
 }
 
 }  // namespace
@@ -306,14 +172,6 @@ FPDFPage_HasFormFieldAtPoint(FPDF_FORMHANDLE hHandle,
     const CPDF_FormField* pFormField = pFormCtrl->GetField();
     return pFormField ? static_cast<int>(pFormField->GetFieldType()) : -1;
   }
-
-#ifdef PDF_ENABLE_XFA
-  const CPDFXFA_Page* pXFAPage = ToXFAPage(IPDFPageFromFPDFPage(page));
-  if (pXFAPage) {
-    return pXFAPage->HasFormFieldAtPoint(
-        CFX_PointF(static_cast<float>(page_x), static_cast<float>(page_y)));
-  }
-#endif  // PDF_ENABLE_XFA
 
   return -1;
 }
@@ -344,7 +202,7 @@ FPDFPage_FormFieldZOrderAtPoint(FPDF_FORMHANDLE hHandle,
 FPDF_EXPORT FPDF_FORMHANDLE FPDF_CALLCONV
 FPDFDOC_InitFormFillEnvironment(FPDF_DOCUMENT document,
                                 FPDF_FORMFILLINFO* formInfo) {
-  if (!CheckFormfillVersion(formInfo)) {
+  if (!formInfo) {
     return nullptr;
   }
 
@@ -353,32 +211,8 @@ FPDFDOC_InitFormFillEnvironment(FPDF_DOCUMENT document,
     return nullptr;
   }
 
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Context* context = nullptr;
-  if (!formInfo->xfa_disabled) {
-    if (!pDocument->GetExtension()) {
-      pDocument->SetExtension(std::make_unique<CPDFXFA_Context>(pDocument));
-    }
-
-    // If the CPDFXFA_Context has a FormFillEnvironment already then we've done
-    // this and can just return the old Env. Otherwise, we'll end up setting a
-    // new environment into the XFADocument and, that could get weird.
-    context = static_cast<CPDFXFA_Context*>(pDocument->GetExtension());
-    if (context->GetFormFillEnv()) {
-      return FPDFFormHandleFromCPDFSDKFormFillEnvironment(
-          context->GetFormFillEnv());
-    }
-  }
-#endif  // PDF_ENABLE_XFA
-
   auto pFormFillEnv =
       std::make_unique<CPDFSDK_FormFillEnvironment>(pDocument, formInfo);
-
-#ifdef PDF_ENABLE_XFA
-  if (context) {
-    context->SetFormFillEnv(pFormFillEnv.get());
-  }
-#endif  // PDF_ENABLE_XFA
 
   ReportUnsupportedXFA(pDocument);
 
@@ -396,19 +230,6 @@ FPDFDOC_ExitFormFillEnvironment(FPDF_FORMHANDLE hHandle) {
   // FPDFDOC_InitFormFillEnvironment() above.
   std::unique_ptr<CPDFSDK_FormFillEnvironment> pFormFillEnv(
       CPDFSDKFormFillEnvironmentFromFPDFFormHandle(hHandle));
-
-#ifdef PDF_ENABLE_XFA
-  // Reset the focused annotations and remove the SDK document from the
-  // XFA document.
-  pFormFillEnv->ClearAllFocusedAnnots();
-  // If the document was closed first, it's possible the XFA document
-  // is now a nullptr.
-  auto* context =
-      static_cast<CPDFXFA_Context*>(pFormFillEnv->GetDocExtension());
-  if (context) {
-    context->SetFormFillEnv(nullptr);
-  }
-#endif  // PDF_ENABLE_XFA
 }
 
 FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnMouseMove(FPDF_FORMHANDLE hHandle,
@@ -421,24 +242,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnMouseMove(FPDF_FORMHANDLE hHandle,
          pPageView->OnMouseMove(
              Mask<FWL_EVENTFLAG>::FromUnderlyingUnchecked(modifier),
              CFX_PointF(page_x, page_y));
-}
-
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_OnMouseWheel(FPDF_FORMHANDLE hHandle,
-                  FPDF_PAGE page,
-                  int modifier,
-                  const FS_POINTF* page_coord,
-                  int delta_x,
-                  int delta_y) {
-  if (!page_coord) {
-    return false;
-  }
-
-  CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
-  return pPageView &&
-         pPageView->OnMouseWheel(
-             Mask<FWL_EVENTFLAG>::FromUnderlyingUnchecked(modifier),
-             CFXPointFFromFSPointF(*page_coord), CFX_Vector(delta_x, delta_y));
 }
 
 FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnFocus(FPDF_FORMHANDLE hHandle,
@@ -458,10 +261,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnLButtonDown(FPDF_FORMHANDLE hHandle,
                                                        int modifier,
                                                        double page_x,
                                                        double page_y) {
-#ifdef PDF_ENABLE_CLICK_LOGGING
-  fprintf(stderr, "mousedown,left,%d,%d\n", static_cast<int>(round(page_x)),
-          static_cast<int>(round(page_y)));
-#endif  // PDF_ENABLE_CLICK_LOGGING
   CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
   return pPageView &&
          pPageView->OnLButtonDown(
@@ -474,10 +273,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnLButtonUp(FPDF_FORMHANDLE hHandle,
                                                      int modifier,
                                                      double page_x,
                                                      double page_y) {
-#ifdef PDF_ENABLE_CLICK_LOGGING
-  fprintf(stderr, "mouseup,left,%d,%d\n", static_cast<int>(round(page_x)),
-          static_cast<int>(round(page_y)));
-#endif  // PDF_ENABLE_CLICK_LOGGING
   CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
   return pPageView &&
          pPageView->OnLButtonUp(
@@ -491,45 +286,9 @@ FORM_OnLButtonDoubleClick(FPDF_FORMHANDLE hHandle,
                           int modifier,
                           double page_x,
                           double page_y) {
-#ifdef PDF_ENABLE_CLICK_LOGGING
-  fprintf(stderr, "mousedown,doubleleft,%d,%d\n",
-          static_cast<int>(round(page_x)), static_cast<int>(round(page_y)));
-#endif  // PDF_ENABLE_CLICK_LOGGING
   CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
   return pPageView &&
          pPageView->OnLButtonDblClk(
-             Mask<FWL_EVENTFLAG>::FromUnderlyingUnchecked(modifier),
-             CFX_PointF(page_x, page_y));
-}
-
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnRButtonDown(FPDF_FORMHANDLE hHandle,
-                                                       FPDF_PAGE page,
-                                                       int modifier,
-                                                       double page_x,
-                                                       double page_y) {
-#ifdef PDF_ENABLE_CLICK_LOGGING
-  fprintf(stderr, "mousedown,right,%d,%d\n", static_cast<int>(round(page_x)),
-          static_cast<int>(round(page_y)));
-#endif  // PDF_ENABLE_CLICK_LOGGING
-  CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
-  return pPageView &&
-         pPageView->OnRButtonDown(
-             Mask<FWL_EVENTFLAG>::FromUnderlyingUnchecked(modifier),
-             CFX_PointF(page_x, page_y));
-}
-
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnRButtonUp(FPDF_FORMHANDLE hHandle,
-                                                     FPDF_PAGE page,
-                                                     int modifier,
-                                                     double page_x,
-                                                     double page_y) {
-#ifdef PDF_ENABLE_CLICK_LOGGING
-  fprintf(stderr, "mouseup,right,%d,%d\n", static_cast<int>(round(page_x)),
-          static_cast<int>(round(page_y)));
-#endif  // PDF_ENABLE_CLICK_LOGGING
-  CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
-  return pPageView &&
-         pPageView->OnRButtonUp(
              Mask<FWL_EVENTFLAG>::FromUnderlyingUnchecked(modifier),
              CFX_PointF(page_x, page_y));
 }
@@ -590,19 +349,6 @@ FORM_GetSelectedText(FPDF_FORMHANDLE hHandle,
   return Utf16EncodeMaybeCopyAndReturnLength(
       pPageView->GetSelectedText(),
       UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
-}
-
-FPDF_EXPORT void FPDF_CALLCONV
-FORM_ReplaceAndKeepSelection(FPDF_FORMHANDLE hHandle,
-                             FPDF_PAGE page,
-                             FPDF_WIDESTRING wsText) {
-  CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
-  if (!pPageView) {
-    return;
-  }
-  // SAFETY: required from caller.
-  pPageView->ReplaceAndKeepSelection(
-      UNSAFE_BUFFERS(WideStringFromFPDFWideString(wsText)));
 }
 
 FPDF_EXPORT void FPDF_CALLCONV FORM_ReplaceSelection(FPDF_FORMHANDLE hHandle,
@@ -693,17 +439,12 @@ FORM_GetFocusedAnnot(FPDF_FORMHANDLE handle,
     return true;
   }
 
-  // TODO(crbug.com/42270486): Handle XFA case.
-  if (cpdfsdk_annot->AsXFAWidget()) {
-    return true;
-  }
-
   CPDFSDK_PageView* page_view = cpdfsdk_annot->GetPageView();
   if (!page_view->IsValid()) {
     return true;
   }
 
-  IPDF_Page* page = cpdfsdk_annot->GetPage();
+  CPDF_Page* page = cpdfsdk_annot->GetPDFPage();
   if (!page) {
     return true;
   }
@@ -762,33 +503,9 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_FFLDraw(FPDF_FORMHANDLE hHandle,
     return;
   }
 
-#if defined(PDF_USE_SKIA)
-  CFX_DIBitmap::ScopedPremultiplier scoped_premultiplier(
-      pdfium::WrapRetain(cbitmap));
-#endif
   FFLCommon(hHandle, page, cbitmap, start_x, start_y, size_x, size_y, rotate,
             flags);
 }
-
-#if defined(PDF_USE_SKIA)
-FPDF_EXPORT void FPDF_CALLCONV FPDF_FFLDrawSkia(FPDF_FORMHANDLE hHandle,
-                                                FPDF_SKIA_CANVAS canvas,
-                                                FPDF_PAGE page,
-                                                int start_x,
-                                                int start_y,
-                                                int size_x,
-                                                int size_y,
-                                                int rotate,
-                                                int flags) {
-  SkCanvas* sk_canvas = SkCanvasFromFPDFSkiaCanvas(canvas);
-  if (!sk_canvas) {
-    return;
-  }
-
-  FFLCommon(hHandle, page, sk_canvas, start_x, start_y, size_x, size_y, rotate,
-            flags);
-}
-#endif  // defined(PDF_USE_SKIA)
 
 FPDF_EXPORT void FPDF_CALLCONV
 FPDF_SetFormFieldHighlightColor(FPDF_FORMHANDLE hHandle,
@@ -820,13 +537,6 @@ FPDF_SetFormFieldHighlightAlpha(FPDF_FORMHANDLE hHandle, unsigned char alpha) {
   }
 }
 
-FPDF_EXPORT void FPDF_CALLCONV
-FPDF_RemoveFormFieldHighlight(FPDF_FORMHANDLE hHandle) {
-  if (CPDFSDK_InteractiveForm* pForm = FormHandleToInteractiveForm(hHandle)) {
-    pForm->RemoveAllHighLights();
-  }
-}
-
 FPDF_EXPORT void FPDF_CALLCONV FORM_OnAfterLoadPage(FPDF_PAGE page,
                                                     FPDF_FORMHANDLE hHandle) {
   if (CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page)) {
@@ -842,7 +552,7 @@ FPDF_EXPORT void FPDF_CALLCONV FORM_OnBeforeClosePage(FPDF_PAGE page,
     return;
   }
 
-  IPDF_Page* pPage = IPDFPageFromFPDFPage(page);
+  CPDF_Page* pPage = CPDFPageFromFPDFPage(page);
   if (!pPage) {
     return;
   }
@@ -903,7 +613,7 @@ FPDF_EXPORT void FPDF_CALLCONV FORM_DoPageAAction(FPDF_PAGE page,
     return;
   }
 
-  IPDF_Page* pPage = IPDFPageFromFPDFPage(page);
+  CPDF_Page* pPage = CPDFPageFromFPDFPage(page);
   CPDF_Page* pPDFPage = CPDFPageFromFPDFPage(page);
   if (!pPDFPage) {
     return;
@@ -922,17 +632,3 @@ FPDF_EXPORT void FPDF_CALLCONV FORM_DoPageAAction(FPDF_PAGE page,
   }
 }
 
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_SetIndexSelected(FPDF_FORMHANDLE hHandle,
-                      FPDF_PAGE page,
-                      int index,
-                      FPDF_BOOL selected) {
-  CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
-  return pPageView && pPageView->SetIndexSelected(index, selected);
-}
-
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_IsIndexSelected(FPDF_FORMHANDLE hHandle, FPDF_PAGE page, int index) {
-  CPDFSDK_PageView* pPageView = FormHandleToPageView(hHandle, page);
-  return pPageView && pPageView->IsIndexSelected(index);
-}

@@ -5,6 +5,7 @@
 // This file exposes services from the browser to renderer processes.
 
 // clang-format off
+#include "base/task/thread_pool.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 // clang-format on
 

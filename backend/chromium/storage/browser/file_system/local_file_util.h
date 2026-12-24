@@ -65,14 +65,10 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) LocalFileUtil
   base::File::Error Truncate(FileSystemOperationContext* context,
                              const FileSystemURL& url,
                              int64_t length) override;
-  base::File::Error CopyOrMoveFile(FileSystemOperationContext* context,
-                                   const FileSystemURL& src_url,
-                                   const FileSystemURL& dest_url,
-                                   CopyOrMoveOptionSet options,
-                                   bool copy) override;
-  base::File::Error CopyInForeignFile(FileSystemOperationContext* context,
-                                      const base::FilePath& src_file_path,
-                                      const FileSystemURL& dest_url) override;
+  base::File::Error MoveFile(FileSystemOperationContext* context,
+                             const FileSystemURL& src_url,
+                             const FileSystemURL& dest_url,
+                             CopyOrMoveOptionSet options) override;
   base::File::Error DeleteFile(FileSystemOperationContext* context,
                                const FileSystemURL& url) override;
   base::File::Error DeleteDirectory(FileSystemOperationContext* context,

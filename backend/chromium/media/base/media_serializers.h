@@ -256,7 +256,6 @@ struct MediaSerializer<CdmConfig> {
     FIELD_SERIALIZE("allow_distinctive_identifier",
                     value.allow_distinctive_identifier);
     FIELD_SERIALIZE("allow_persistent_state", value.allow_persistent_state);
-    FIELD_SERIALIZE("use_hw_secure_codecs", value.use_hw_secure_codecs);
     return base::Value(std::move(result));
   }
 };

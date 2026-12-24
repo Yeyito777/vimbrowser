@@ -498,8 +498,7 @@ bool OverscrollController::ProcessOverscroll(float delta_x,
   // The horizontal overscroll is used for history navigation. Enable it for
   // touchpad only if TouchpadOverscrollHistoryNavigation is enabled.
   if ((new_mode == OVERSCROLL_EAST || new_mode == OVERSCROLL_WEST) &&
-      is_touchpad &&
-      !OverscrollConfig::TouchpadOverscrollHistoryNavigationEnabled()) {
+      is_touchpad) {
     new_mode = OVERSCROLL_NONE;
   }
 

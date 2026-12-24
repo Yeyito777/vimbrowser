@@ -742,21 +742,12 @@ bool FillAV1SliceParameters(
 
 AV1VaapiVideoDecoderDelegate::AV1VaapiVideoDecoderDelegate(
     VaapiDecodeSurfaceHandler* const vaapi_dec,
-    scoped_refptr<VaapiWrapper> vaapi_wrapper,
-    ProtectedSessionUpdateCB on_protected_session_update_cb,
-    CdmContext* cdm_context,
-    EncryptionScheme encryption_scheme)
-    : VaapiVideoDecoderDelegate(vaapi_dec,
-                                std::move(vaapi_wrapper),
-                                std::move(on_protected_session_update_cb),
-                                cdm_context,
-                                encryption_scheme) {}
+    scoped_refptr<VaapiWrapper> vaapi_wrapper)
+    : VaapiVideoDecoderDelegate(vaapi_dec, std::move(vaapi_wrapper)) {}
 
 AV1VaapiVideoDecoderDelegate::~AV1VaapiVideoDecoderDelegate() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(!picture_params_);
-  DCHECK(!crypto_params_);
-  DCHECK(!protected_params_);
 }
 
 scoped_refptr<AV1Picture> AV1VaapiVideoDecoderDelegate::CreateAV1Picture(
@@ -839,8 +830,7 @@ DecodeStatus AV1VaapiVideoDecoderDelegate::SubmitDecode(
 
   // TODO(hiroh): Don't submit the entire coded data to the buffer. Instead,
   // only pass the data starting from the tile list OBU to reduce the size of
-  // the VA buffer. When this is changed, the encrypted subsample ranges must
-  // also be adjusted.
+  // the VA buffer.
   // Create VASliceData buffer |encoded_data| every frame so that decoding can
   // be more asynchronous than reusing the buffer.
   std::unique_ptr<ScopedVABuffer> encoded_data;
@@ -866,11 +856,6 @@ DecodeStatus AV1VaapiVideoDecoderDelegate::SubmitDecode(
   const auto* vaapi_pic = static_cast<const VaapiAV1Picture*>(&pic);
   const bool success = vaapi_wrapper_->MapAndCopyAndExecute(
       vaapi_pic->reconstruct_va_surface_id(), buffers);
-  if (!success && NeedsProtectedSessionRecovery())
-    return DecodeStatus::kTryAgain;
-
-  if (success && IsEncryptedSession())
-    ProtectedDecodedSucceeded();
 
   return success ? DecodeStatus::kOk : DecodeStatus::kFail;
 }
@@ -880,7 +865,5 @@ void AV1VaapiVideoDecoderDelegate::OnVAContextDestructionSoon() {
   // Destroy the member ScopedVABuffers below since they refer to a VAContextID
   // that will be destroyed soon.
   picture_params_.reset();
-  crypto_params_.reset();
-  protected_params_.reset();
 }
 }  // namespace media

@@ -41,9 +41,6 @@
 #endif  // BUILDFLAG(IS_OZONE)
 
 namespace {
-BASE_FEATURE(kRestartReadAccessForConcurrentReadWrite,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 base::TimeTicks g_last_reshape_failure = base::TimeTicks();
 
 NOINLINE void CheckForLoopFailuresBufferQueue() {
@@ -106,9 +103,7 @@ class SkiaOutputDeviceBufferQueue::OverlayData {
   void OnReuse() const {
     // This is a proxy check for single-buffered overlay.
     if (representation_->usage().Has(
-            gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE) &&
-        base::FeatureList::IsEnabled(
-            kRestartReadAccessForConcurrentReadWrite)) {
+            gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE)) {
       // If this is a single-buffered overlay, want to restart read access to
       // pick up any new write fences for this frame.
       scoped_read_access_.reset();
@@ -414,8 +409,7 @@ void SkiaOutputDeviceBufferQueue::DoFinishSwapBuffers(
 }
 
 void SkiaOutputDeviceBufferQueue::PostReleaseOverlays() {
-  if (!base::FeatureList::IsEnabled(::features::kDeferredOverlaysRelease) ||
-      reclaim_overlays_timer_.IsRunning() ||
+  if (reclaim_overlays_timer_.IsRunning() ||
       !base::SingleThreadTaskRunner::HasCurrentDefault()) {
     return;
   }

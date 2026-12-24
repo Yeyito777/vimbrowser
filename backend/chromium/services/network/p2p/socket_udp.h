@@ -37,11 +37,6 @@ class NetLog;
 
 namespace network {
 
-// Retries to send a packet after an `ERR_NO_BUFFER_SPACE` result. The retry is
-// on a timer that doubles its interval for each retry iteration until
-// `kMaxSendRetries`.
-COMPONENT_EXPORT(NETWORK_SERVICE) BASE_DECLARE_FEATURE(kP2PSocketSendRetry);
-
 class P2PMessageThrottler;
 class ThrottlingP2PNetworkInterceptor;
 

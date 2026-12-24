@@ -126,10 +126,7 @@ base::DictValue NetLogAltSvcParams(const AlternativeServiceInfo* alt_svc_info,
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpStreamFactoryJobController.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 }  // namespace
@@ -1391,10 +1388,6 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcInternal(
       return alternative_service_info;
     }
 
-    if (!IsQuicAllowedForHost(destination.GetHost())) {
-      continue;
-    }
-
     // Cache this entry if we don't have a non-broken Alt-Svc yet.
     if (first_alternative_service_info.protocol() == NextProto::kProtoUnknown) {
       first_alternative_service_info = alternative_service_info;
@@ -1498,18 +1491,6 @@ int HttpStreamFactory::JobController::ReconsiderProxyAfterError(Job* job,
 
   next_state_ = STATE_RESOLVE_PROXY_COMPLETE;
   return OK;
-}
-
-bool HttpStreamFactory::JobController::IsQuicAllowedForHost(
-    const std::string& host) {
-  const base::flat_set<std::string>& host_allowlist =
-      session_->params().quic_host_allowlist;
-  if (host_allowlist.empty()) {
-    return true;
-  }
-
-  std::string lowered_host = base::ToLowerASCII(host);
-  return host_allowlist.contains(lowered_host);
 }
 
 void HttpStreamFactory::JobController::NotifyOnStreamCreationAttempted(

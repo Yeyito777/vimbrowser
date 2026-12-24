@@ -148,11 +148,9 @@ void SetupInitialPrefsFromInstallPrefs(
       installer::initial_preferences::kDistroSuppressDefaultBrowserPromptPref,
       &out_prefs->suppress_default_browser_prompt_for_version);
 
-  if (base::FeatureList::IsEnabled(features::kBookmarksImportOnFirstRun)) {
-    const base::DictValue* bookmarks_dict = install_prefs.GetBookmarksBlock();
-    if (bookmarks_dict) {
-      out_prefs->import_bookmarks_dict = bookmarks_dict->Clone();
-    }
+  const base::DictValue* bookmarks_dict = install_prefs.GetBookmarksBlock();
+  if (bookmarks_dict) {
+    out_prefs->import_bookmarks_dict = bookmarks_dict->Clone();
   }
 
 #if BUILDFLAG(IS_MAC)

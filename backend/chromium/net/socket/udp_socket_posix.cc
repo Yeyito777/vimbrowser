@@ -131,7 +131,6 @@ uint32_t GetInterfaceForDestination(const IPAddress& destination_address) {
 }
 #endif  // BUILDFLAG(IS_MAC)
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 // Helper for IPv4 SSM. Sets sin_len on macOS, no-op on Linux.
 group_source_req CreateIPv4SourceGroupRequest(const IPAddress& group_address,
                                               const IPAddress& source_address,
@@ -191,7 +190,6 @@ group_source_req CreateSourceGroupRequest(const IPAddress& group_address,
   return CreateIPv6SourceGroupRequest(group_address, source_address,
                                       interface_index);
 }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 
 }  // namespace
 
@@ -264,7 +262,7 @@ int UDPSocketPosix::AdoptOpenedSocket(AddressFamily address_family,
 }
 
 int UDPSocketPosix::ConfigureOpenedSocket() {
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(CRONET_BUILD) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(CRONET_BUILD)
   // https://crbug.com/41271555: Guard against a file descriptor being closed
   // out from underneath the socket. The change_fdguard_np() and related APIs
   // are undocumented, except for comments in the Darwin kernel source code:
@@ -272,7 +270,7 @@ int UDPSocketPosix::ConfigureOpenedSocket() {
   guardid_t guardid = reinterpret_cast<guardid_t>(this);
   PCHECK(change_fdguard_np(socket_, nullptr, 0, &guardid,
                            GUARD_CLOSE | GUARD_DUP, nullptr) == 0);
-#endif  // BUILDFLAG(IS_APPLE) && !BUILDFLAG(CRONET_BUILD)
+#endif
   socket_hash_ = GetSocketFDHash(socket_);
   if (!base::SetNonBlocking(socket_)) {
     const int err = MapSystemError(errno);
@@ -313,7 +311,7 @@ void UDPSocketPosix::Close() {
   CHECK_EQ(socket_hash_, GetSocketFDHash(socket_));
   TRACE_EVENT("base", perfetto::StaticString{"CloseSocketUDP"});
 
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(CRONET_BUILD) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(CRONET_BUILD)
   // Attempt to clear errors on the socket so that they are not returned by
   // close(). This seems to be effective at clearing some, but not all,
   // EPROTOTYPE errors. See https://crbug.com/40732798.
@@ -1143,9 +1141,6 @@ int UDPSocketPosix::LeaveGroup(const IPAddress& group_address) const {
 int UDPSocketPosix::SetSourceGroupMembership(const IPAddress& group_address,
                                              const IPAddress& source_address,
                                              int option) const {
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS) || BUILDFLAG(IS_FUCHSIA)
-  return ERR_NOT_IMPLEMENTED;
-#else
   uint32_t interface_index = multicast_interface_;
 #if BUILDFLAG(IS_MAC)
   // macOS currently requires explicit interface index for IGMPv3/MLDv2.
@@ -1166,7 +1161,6 @@ int UDPSocketPosix::SetSourceGroupMembership(const IPAddress& group_address,
   int proto = group_address.IsIPv4() ? IPPROTO_IP : IPPROTO_IPV6;
   int rv = setsockopt(socket_, proto, option, &mreq, sizeof(mreq));
   return rv < 0 ? MapSystemError(errno) : OK;
-#endif
 }
 
 int UDPSocketPosix::JoinSourceGroup(const IPAddress& group_address,
@@ -1299,13 +1293,6 @@ int UDPSocketPosix::SetIOSNetworkServiceType(int ios_network_service_type) {
     return OK;
   }
   return OK;
-}
-
-void UDPSocketPosix::RegisterQuicConnectionClosePayload(
-    base::span<uint8_t> payload) {
-}
-
-void UDPSocketPosix::UnregisterQuicConnectionClosePayload() {
 }
 
 }  // namespace net

@@ -407,11 +407,6 @@ interface Frame {
   UpdateSubresourceLoaderFactories(
       blink.mojom.URLLoaderFactoryBundle subresource_loader_factories);
 
-  // Indicates that the frame host (browser) wants the |untrusted_stack_trace|
-  // parameter of DidAddMessageToConsole() filled in for Error messages if at
-  // all possible.
-  SetWantErrorMessageStackTrace();
-
   // Unload this RenderFrame and replace it by a RenderFrameProxy, so the frame
   // can navigate to a document rendered by a different process. The unload can
   // fail if the RenderFrame is currently detached (it was removed from the
@@ -680,19 +675,6 @@ struct CreateNewWindowReply {
   gfx.mojom.Rect? window_screen_rect;
 };
 
-// A per-navigation interface passed along with the BeginNavigation call, used
-// to listen to the end of the renderer-initiated navigation cancelation window
-// for that navigation. See comment below for more details.
-interface NavigationRendererCancellationListener {
-  // Called when the navigation cancellation window for a renderer-initiated
-  // navigation ended, as the JS task in which the navigation started had
-  // finished running. Renderer-initiated navigations need to wait for this
-  // message before they can commit, as those navigations can be canceled by
-  // script (e.g. through calling window.stop() or document.open()) that runs
-  // on the same task. See RendererCancellationThrottle for more details.
-  RendererCancellationWindowEnded();
-};
-
 // Implemented by the frame server (i.e. the browser process). For messages that
 // must be associated with the IPC channel.
 interface FrameHost {
@@ -703,7 +685,7 @@ interface FrameHost {
 
   // Asynchronously creates a child frame. A blink.mojom.LocalFrameToken must
   // be allocated first by calling
-  // `RenderMessageFilter::GenerateSingleFrameRoutingInfo`. Each of these
+  // `RenderMessageFilter::GenerateFrameRoutingInfos`. Each of these
   // messages will have a corresponding mojom::FrameHost::Detach API sent when
   // the frame is detached from the DOM.
   CreateChildFrame(blink.mojom.LocalFrameToken child_frame_token,
@@ -785,10 +767,6 @@ interface FrameHost {
   // NavigationStateKeepAlive is kept alive by LocalFrame's PolicyContainer.
   // TODO(crbug.com/40276805): |navigation_client| should not be
   // optional. Make it mandatory.
-  // |renderer_cancellation_listener| is a per-navigation interface used to
-  // listen to the end of the renderer-initiated navigation cancelation window
-  // for this navigation. See comment for NavigationRendererCancellationListener
-  // for more details.
   BeginNavigation(
       blink.mojom.CommonNavigationParams common_params,
       blink.mojom.BeginNavigationParams begin_params,
@@ -796,8 +774,6 @@ interface FrameHost {
       pending_associated_remote<NavigationClient>? navigation_client,
       pending_remote<blink.mojom.NavigationStateKeepAliveHandle>?
           initiator_navigation_state_keep_alive_handle,
-      pending_receiver<NavigationRendererCancellationListener>
-          renderer_cancellation_listener,
       pending_receiver<blink.mojom.NavigationResumeDeferredCommitListener>?
           resume_deferred_commit_listener);
 

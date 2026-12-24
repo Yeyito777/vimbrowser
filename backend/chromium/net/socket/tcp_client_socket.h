@@ -27,7 +27,6 @@
 
 // PowerMonitor doesn't get suspend mode signals on Android, so don't use it to
 // watch for suspend events.
-#if !BUILDFLAG(IS_ANDROID)
 // Define SOCKETS_OBSERVE_SUSPEND if sockets should watch for suspend events so
 // they can fail pending socket operations on suspend. Otherwise, connections
 // hang for varying lengths of time when leaving suspend mode before failing
@@ -36,7 +35,6 @@
 // reasons (experimentally, it doesn't seem to be the differences in the keep
 // alive settings it sets TCP sockets).
 #define TCP_CLIENT_SOCKET_OBSERVES_SUSPEND
-#endif
 
 namespace net {
 
@@ -165,8 +163,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   int DoConnect();
   int DoConnectComplete(int result);
 
-  void OnConnectAttemptTimeout();
-
   // Calls the connect method of |socket_|. Used in tests, to ensure a socket
   // never connects.
   virtual int ConnectInternal(const IPEndPoint& endpoint);
@@ -189,12 +185,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   // Emits histograms for the TCP connect attempt that just completed with
   // |result|.
   void EmitConnectAttemptHistograms(int result);
-
-  // Gets the timeout to use for the next TCP connect attempt. This is an
-  // experimentally controlled value based on the estimated transport round
-  // trip time. If no timeout is to be enforced, returns
-  // base::TimeDelta::Max().
-  base::TimeDelta GetConnectAttemptTimeout();
 
   std::unique_ptr<TCPSocket> socket_;
 
@@ -238,8 +228,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   // The NetworkQualityEstimator for the context this socket is associated with.
   // Can be nullptr.
   raw_ptr<NetworkQualityEstimator> network_quality_estimator_;
-
-  base::OneShotTimer connect_attempt_timer_;
 
   handles::NetworkHandle network_;
 

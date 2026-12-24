@@ -36,7 +36,7 @@ class CPDFSDK_InteractiveForm;
 class CPDFSDK_PageView;
 class IJS_EventContext;
 class IJS_Runtime;
-class IPDF_Page;
+class CPDF_Page;
 struct CFFL_FieldAction;
 
 // NOTE: |bsUTF16LE| must outlive the use of the result. Care must be taken
@@ -76,9 +76,9 @@ class CPDFSDK_FormFillEnvironment final
   void OnSetFieldInputFocus(const WideString& text) override;
   void OnCalculate(ObservedPtr<CPDFSDK_Annot>& pAnnot) override;
   void OnFormat(ObservedPtr<CPDFSDK_Annot>& pAnnot) override;
-  void Invalidate(IPDF_Page* page, const FX_RECT& rect) override;
-  CPDFSDK_PageView* GetOrCreatePageView(IPDF_Page* pUnderlyingPage) override;
-  CPDFSDK_PageView* GetPageView(IPDF_Page* pUnderlyingPage) override;
+  void Invalidate(CPDF_Page* page, const FX_RECT& rect) override;
+  CPDFSDK_PageView* GetOrCreatePageView(CPDF_Page* pUnderlyingPage) override;
+  CPDFSDK_PageView* GetPageView(CPDF_Page* pUnderlyingPage) override;
   CFX_Timer::HandlerIface* GetTimerHandler() override;
   CPDFSDK_Annot* GetFocusAnnot() const override;
   bool SetFocusAnnot(ObservedPtr<CPDFSDK_Annot>& pAnnot) override;
@@ -86,7 +86,7 @@ class CPDFSDK_FormFillEnvironment final
   void OnChange() override;
 
   CPDFSDK_PageView* GetPageViewAtIndex(int nIndex);
-  void RemovePageView(IPDF_Page* pUnderlyingPage);
+  void RemovePageView(CPDF_Page* pUnderlyingPage);
   void UpdateAllViews(CPDFSDK_Annot* pAnnot);
 
   bool KillFocusAnnot(Mask<FWL_EVENTFLAG> nFlags);
@@ -108,9 +108,6 @@ class CPDFSDK_FormFillEnvironment final
                     pdfium::span<float> fPosArray);
 
   CPDF_Document* GetPDFDocument() const { return cpdfdoc_; }
-  CPDF_Document::Extension* GetDocExtension() const {
-    return cpdfdoc_->GetExtension();
-  }
 
   bool IsJSPlatformPresent() const { return info_ && info_->m_pJsPlatform; }
   IPDF_JSPLATFORM* GetJSPlatform() const {
@@ -144,12 +141,8 @@ class CPDFSDK_FormFillEnvironment final
   bool DoActionSubmitForm(const CPDF_Action& action);
   void DoActionResetForm(const CPDF_Action& action);
 
-#ifdef PDF_ENABLE_V8
   CPDFSDK_PageView* GetCurrentView();
-  IPDF_Page* GetCurrentPage() const;
-
-  WideString GetLanguage();
-  WideString GetPlatform();
+  CPDF_Page* GetCurrentPage() const;
 
   int JS_appAlert(const WideString& Msg,
                   const WideString& Title,
@@ -162,7 +155,6 @@ class CPDFSDK_FormFillEnvironment final
                      FPDF_BOOL bPassword,
                      pdfium::span<uint8_t> response);
   void JS_appBeep(int nType);
-  WideString JS_fieldBrowse();
   void JS_docmailForm(pdfium::span<const uint8_t> mailData,
                       FPDF_BOOL bUI,
                       const WideString& To,
@@ -170,59 +162,8 @@ class CPDFSDK_FormFillEnvironment final
                       const WideString& CC,
                       const WideString& BCC,
                       const WideString& Msg);
-  void JS_docprint(FPDF_BOOL bUI,
-                   int nStart,
-                   int nEnd,
-                   FPDF_BOOL bSilent,
-                   FPDF_BOOL bShrinkToFit,
-                   FPDF_BOOL bPrintAsImage,
-                   FPDF_BOOL bReverse,
-                   FPDF_BOOL bAnnotations);
   void JS_docgotoPage(int nPageNum);
   WideString JS_docGetFilePath();
-
-#ifdef PDF_ENABLE_XFA
-  int GetPageViewCount() const;
-  void DisplayCaret(IPDF_Page* page,
-                    FPDF_BOOL bVisible,
-                    double left,
-                    double top,
-                    double right,
-                    double bottom);
-  int GetCurrentPageIndex() const;
-  void SetCurrentPage(int iCurPage);
-
-  // TODO(dsinclair): This should probably change to PDFium?
-  WideString FFI_GetAppName() const { return WideString::FromASCII("Acrobat"); }
-
-  void GotoURL(const WideString& wsURL);
-  FS_RECTF GetPageViewRect(IPDF_Page* page);
-  bool PopupMenu(IPDF_Page* page, int menuFlag, const CFX_PointF& pt);
-  void EmailTo(FPDF_FILEHANDLER* fileHandler,
-               FPDF_WIDESTRING pTo,
-               FPDF_WIDESTRING pSubject,
-               FPDF_WIDESTRING pCC,
-               FPDF_WIDESTRING pBcc,
-               FPDF_WIDESTRING pMsg);
-  void UploadTo(FPDF_FILEHANDLER* fileHandler,
-                int fileFlag,
-                FPDF_WIDESTRING uploadTo);
-  FPDF_FILEHANDLER* OpenFile(int fileType,
-                             FPDF_WIDESTRING wsURL,
-                             const char* mode);
-  RetainPtr<IFX_SeekableReadStream> DownloadFromURL(const WideString& url);
-  WideString PostRequestURL(const WideString& wsURL,
-                            const WideString& wsData,
-                            const WideString& wsContentType,
-                            const WideString& wsEncode,
-                            const WideString& wsHeader);
-  FPDF_BOOL PutRequestURL(const WideString& wsURL,
-                          const WideString& wsData,
-                          const WideString& wsEncode);
-
-  void PageEvent(int iPageCount, uint32_t dwEventType) const;
-#endif  // PDF_ENABLE_XFA
-#endif  // PDF_ENABLE_V8
 
   WideString GetFilePath() const;
   ByteString GetAppName() const { return ByteString(); }
@@ -248,7 +189,7 @@ class CPDFSDK_FormFillEnvironment final
  private:
   using RunScriptCallback = std::function<void(IJS_EventContext* context)>;
 
-  IPDF_Page* GetPage(int nIndex) const;
+  CPDF_Page* GetPage(int nIndex) const;
   void OnSetFieldInputFocusInternal(const WideString& text, bool bFocus);
   void SendOnFocusChange(ObservedPtr<CPDFSDK_Annot>& pAnnot);
 
@@ -278,7 +219,7 @@ class CPDFSDK_FormFillEnvironment final
   std::unique_ptr<IJS_Runtime> ijs_runtime_;
 
   // Iterator stability guarantees as provided by std::map<> required.
-  std::map<IPDF_Page*, std::unique_ptr<CPDFSDK_PageView>> page_map_;
+  std::map<CPDF_Page*, std::unique_ptr<CPDFSDK_PageView>> page_map_;
 
   std::unique_ptr<CPDFSDK_InteractiveForm> interactive_form_;
   ObservedPtr<CPDFSDK_Annot> focus_annot_;

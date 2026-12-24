@@ -1553,10 +1553,6 @@ BASE_FEATURE(kWebRtcUseMinMaxVEADimensions,
 BASE_FEATURE(kWebRtcAllowDataChannelRecordingInWebrtcInternals,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables small accelerated canvases for webview (crbug.com/1004304)
-BASE_FEATURE(kWebviewAccelerateSmallCanvases,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // WorkerThread termination respects the current thread termination request.
 BASE_FEATURE(kWorkerThreadRespectTermRequest, base::FEATURE_ENABLED_BY_DEFAULT);
 

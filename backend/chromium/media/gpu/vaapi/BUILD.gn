@@ -34,44 +34,20 @@ source_set("vaapi") {
     "av1_vaapi_video_decoder_delegate.h",
     "h264_vaapi_video_decoder_delegate.cc",
     "h264_vaapi_video_decoder_delegate.h",
-    "h264_vaapi_video_encoder_delegate.cc",
-    "h264_vaapi_video_encoder_delegate.h",
     "vaapi_decode_surface_handler.h",
     "vaapi_dmabuf_video_frame_mapper.cc",
     "vaapi_dmabuf_video_frame_mapper.h",
-    "vaapi_image_decoder.h",
     "vaapi_image_processor_backend.cc",
     "vaapi_image_processor_backend.h",
-    "vaapi_jpeg_decoder.h",
-    "vaapi_jpeg_encoder.h",
     "vaapi_video_decoder.cc",
     "vaapi_video_decoder.h",
     "vaapi_video_decoder_delegate.cc",
     "vaapi_video_decoder_delegate.h",
-    "vaapi_video_encode_accelerator.cc",
-    "vaapi_video_encode_accelerator.h",
-    "vaapi_video_encoder_delegate.cc",
-    "vaapi_video_encoder_delegate.h",
     "vp8_vaapi_video_decoder_delegate.cc",
     "vp8_vaapi_video_decoder_delegate.h",
-    "vp8_vaapi_video_encoder_delegate.cc",
-    "vp8_vaapi_video_encoder_delegate.h",
     "vp9_vaapi_video_decoder_delegate.cc",
     "vp9_vaapi_video_decoder_delegate.h",
-    "vp9_vaapi_video_encoder_delegate.cc",
-    "vp9_vaapi_video_encoder_delegate.h",
   ]
-  # vimbrowser: the AV1 hardware encoder uses libaom's rate controller, which
-  # pulls in all of libaom; without libaom there is no AV1 encoding at all.
-  if (enable_libaom) {
-    sources += [
-      "av1_vaapi_video_encoder_delegate.cc",
-      "av1_vaapi_video_encoder_delegate.h",
-    ]
-    deps = [ "//third_party/libaom:libaomrc" ]
-  } else {
-    deps = []
-  }
   if (enable_hevc_parser_and_hw_decoder) {
     sources += [
       "h265_vaapi_video_decoder_delegate.cc",
@@ -81,7 +57,7 @@ source_set("vaapi") {
 
   configs += [ "//build/config/linux/libva" ]
 
-  deps += [
+  deps = [
     ":common",
     ":vaapi_status",
     "//base",
@@ -93,7 +69,6 @@ source_set("vaapi") {
     "//media/gpu:video_frame_mapper_common",
     "//media/gpu/chromeos:common",
     "//mojo/public/cpp/bindings",
-    "//third_party/libvpx:libvpxrc",
     "//third_party/libyuv",
     "//ui/gfx",
     "//ui/gfx/geometry",

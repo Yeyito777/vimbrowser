@@ -958,10 +958,6 @@ CFX_PointF CPVT_VariableText::GetBTPoint() const {
   return CFX_PointF(plate_rect_.left, plate_rect_.top);
 }
 
-CFX_PointF CPVT_VariableText::GetETPoint() const {
-  return CFX_PointF(plate_rect_.right, plate_rect_.bottom);
-}
-
 CFX_PointF CPVT_VariableText::InToOut(const CFX_PointF& point) const {
   return CFX_PointF(point.x + GetBTPoint().x, GetBTPoint().y - point.y);
 }

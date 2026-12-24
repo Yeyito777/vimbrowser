@@ -477,8 +477,8 @@ NetworkQualityEstimatorParams::NetworkQualityEstimatorParams(
               "add_default_platform_observations",
               "true") == "true"),
       count_new_observations_received_compute_ect_(
-          features::kCountNewObservationsReceivedComputeEct.Get()),
-      observation_buffer_size_(features::kObservationBufferSize.Get()),
+          50),
+      observation_buffer_size_(300),
       socket_watchers_min_notification_interval_(
           base::Milliseconds(GetValueForVariationParam(
               params_,

@@ -134,7 +134,6 @@
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "storage/browser/blob/blob_url_registry.h"
 #include "storage/browser/quota/quota_client_type.h"
-#include "storage/browser/quota/quota_features.h"
 #include "storage/browser/quota/quota_manager.h"
 #include "storage/browser/quota/quota_manager_impl.h"
 #include "storage/browser/quota/quota_settings.h"
@@ -1069,8 +1068,7 @@ void StoragePartitionImpl::Initialize(
       GetContentClient()
           ->browser()
           ->GetOverrideValueForStaticStorageQuota(browser_context_)
-          .value_or(base::FeatureList::IsEnabled(
-              storage::features::kStaticStorageQuota));
+          .value_or(false);
 
   quota_context_ = base::MakeRefCounted<QuotaContext>(
       is_in_memory(), partition_path_,
@@ -1255,10 +1253,6 @@ const StoragePartitionConfig& StoragePartitionImpl::GetConfig() const {
 
 const base::FilePath& StoragePartitionImpl::GetPath() const {
   return partition_path_;
-}
-
-const std::string& StoragePartitionImpl::GetPartitionDomain() const {
-  return config_.partition_domain();
 }
 
 network::mojom::NetworkContext* StoragePartitionImpl::GetNetworkContext() {
@@ -1753,14 +1747,6 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
     network::mojom::TransportType transport_type,
     network::mojom::IPAddressSpace ip_address_space,
     OnLocalNetworkAccessPermissionRequiredCallback callback) {
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      !network::features::kLocalNetworkAccessChecksWarn.Get()) {
-    // If LNA checks are not enabled, just allow the request by default.
-    std::move(callback).Run(network::mojom::LocalNetworkAccessResult::kGranted);
-    return;
-  }
-
   if (url_loader_network_observers_.empty()) {
     std::move(callback).Run(network::mojom::LocalNetworkAccessResult::kDenied);
     return;
@@ -2139,7 +2125,7 @@ void StoragePartitionImpl::OnFileUploadRequested(
     const GURL& destination_url,
     OnFileUploadRequestedCallback callback) {
   NetworkContextOnFileUploadRequested(process_id, async, file_paths,
-                                      destination_url, std::move(callback));
+                                      std::move(callback));
 }
 
 void StoragePartitionImpl::OnCanSendReportingReports(
@@ -2482,15 +2468,7 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
     }
   }
 
-  if ((remove_mask_ & REMOVE_DATA_MASK_SHADER_CACHE) &&
-      // Old behavior: Always execute the code block below.
-      // New behavior: If kDisablePartialStorageCleanupForGPUDiskCache == true
-      // then consider the behavior of perform_storage_cleanup
-      // in executing the code. Note that the feature flag is only relevant
-      // when perform_storage_cleanup is false.
-      (!base::FeatureList::IsEnabled(
-           features::kDisablePartialStorageCleanupForGPUDiskCache) ||
-       perform_storage_cleanup)) {
+  if (remove_mask_ & REMOVE_DATA_MASK_SHADER_CACHE) {
     gpu::GpuDiskCacheFactory* gpu_cache_factory =
         GetGpuDiskCacheFactorySingleton();
     // May be null in tests where it is difficult to plumb through a test
@@ -2507,7 +2485,6 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
       }
     }
   }
-
 
   if (remove_mask_ & REMOVE_KEEPALIVE_LOADS_ATTEMPTING_RETRY &&
       keep_alive_url_loader_service) {
@@ -2868,9 +2845,7 @@ void StoragePartitionImpl::InitNetworkContext() {
       GetCorsExemptRequestedWithHeaderName());
   cors_exempt_header_list_ = context_params->cors_exempt_header_list;
 
-  if (base::FeatureList::IsEnabled(
-          network::features::kCompressionDictionaryTransport) &&
-      GetContentClient()->browser()->AllowCompressionDictionaryTransport(
+  if (GetContentClient()->browser()->AllowCompressionDictionaryTransport(
           browser_context_)) {
     context_params->shared_dictionary_enabled = true;
     if (!is_in_memory()) {
