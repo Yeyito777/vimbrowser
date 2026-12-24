@@ -51,7 +51,6 @@ typedef enum {
 // PDF types - use incomplete types (never completed) to force API type safety.
 typedef struct fpdf_action_t__* FPDF_ACTION;
 typedef struct fpdf_annotation_t__* FPDF_ANNOTATION;
-typedef struct fpdf_attachment_t__* FPDF_ATTACHMENT;
 typedef struct fpdf_bitmap_t__* FPDF_BITMAP;
 typedef struct fpdf_bookmark_t__* FPDF_BOOKMARK;
 typedef struct fpdf_clippath_t__* FPDF_CLIPPATH;
@@ -106,14 +105,6 @@ typedef const char* FPDF_BYTESTRING;
 // The public PDFium API always uses UTF-16LE encoded wide strings, each
 // character uses 2 bytes (except surrogation), with the low byte first.
 typedef const FPDF_WCHAR* FPDF_WIDESTRING;
-
-// Structure for persisting a string beyond the duration of a callback.
-// Note: although represented as a char*, string may be interpreted as
-// a UTF-16LE formated string. Used only by XFA callbacks.
-typedef struct FPDF_BSTR_ {
-  char* str;  // String buffer, manipulate only with FPDF_BStr_* methods.
-  int len;    // Length of the string, in bytes.
-} FPDF_BSTR;
 
 // For Windows programmers: In most cases it's OK to treat FPDF_WIDESTRING as a
 // Windows unicode string, however, special care needs to be taken if you
@@ -211,39 +202,9 @@ typedef int FPDF_OBJECT_TYPE;
 extern "C" {
 #endif
 
-// PDF renderer types - Experimental.
-// Selection of 2D graphics library to use for rendering to FPDF_BITMAPs.
-typedef enum {
-  // Anti-Grain Geometry - https://sourceforge.net/projects/agg/
-  FPDF_RENDERERTYPE_AGG = 0,
-  // Skia - https://skia.org/
-  FPDF_RENDERERTYPE_SKIA = 1,
-} FPDF_RENDERER_TYPE;
-
-// PDF font library types - Experimental.
-// Selection of font backend library to use.
-typedef enum {
-  // FreeType - https://freetype.org/
-  FPDF_FONTBACKENDTYPE_FREETYPE = 0,
-  // Fontations - https://github.com/googlefonts/fontations/
-  FPDF_FONTBACKENDTYPE_FONTATIONS = 1,
-} FPDF_FONT_BACKEND_TYPE;
-
 // Process-wide options for initializing the library.
 typedef struct FPDF_LIBRARY_CONFIG_ {
-  // Version number of the interface. Currently must be 2.
-  // Support for version 1 will be deprecated in the future.
-  int version;
-
-  // Array of paths to scan in place of the defaults when using built-in
-  // FXGE font loading code. The array is terminated by a NULL pointer.
-  // The Array may be NULL itself to use the default paths. May be ignored
-  // entirely depending upon the platform.
-  const char** m_pUserFontPaths;
-
-  // Version 2.
-
-  // Pointer to the v8::Isolate to use, or NULL to force PDFium to create one.
+  // Pointer to the v8::Isolate to use.
   void* m_pIsolate;
 
   // The embedder data slot to use in the v8::Isolate to store PDFium's
@@ -251,34 +212,6 @@ typedef struct FPDF_LIBRARY_CONFIG_ {
   // [0, |v8::Internals::kNumIsolateDataLots|). Note that 0 is fine for most
   // embedders.
   unsigned int m_v8EmbedderSlot;
-
-  // Version 3 - Experimental.
-
-  // Pointer to the V8::Platform to use.
-  void* m_pPlatform;
-
-  // Version 4 - Experimental.
-
-  // Explicit specification of 2D graphics rendering library to use.
-  // |m_RendererType| must be a valid value for |FPDF_LIBRARY_CONFIG| versions
-  // of this level or higher, or else the initialization will fail with an
-  // immediate crash.
-  // Note that use of a specified |FPDF_RENDERER_TYPE| value for which the
-  // corresponding 2D graphics rendering library is not included in the build
-  // will similarly fail with an immediate crash.
-  FPDF_RENDERER_TYPE m_RendererType;
-
-  // Version 5 - Experimental.
-
-  // Explicit specification of font library to use when |m_RendererType| is set
-  // to |FPDF_RENDERERTYPE_SKIA|.
-  // |m_FontLibraryType| must be a valid value for |FPDF_LIBRARY_CONFIG|
-  // versions of this level or higher, or else the initialization will fail with
-  // an immediate crash.
-  // Note that use of a specified |FPDF_FONT_BACKEND_TYPE| value for which the
-  // corresponding font library is not included in the build will similarly fail
-  // with an immediate crash.
-  FPDF_FONT_BACKEND_TYPE m_FontLibraryType;
 } FPDF_LIBRARY_CONFIG;
 
 // Function: FPDF_InitLibraryWithConfig
@@ -368,10 +301,6 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_DestroyLibrary();
 //
 //          See the comments for FPDF_LoadDocument() regarding the encoding for
 //          |password|.
-// Notes:
-//          If PDFium is built with the XFA module, the application should call
-//          FPDF_LoadXFA() function after the PDF document loaded to support XFA
-//          fields defined in the fpdfformfill.h file.
 FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
 FPDF_LoadMemDocument64(const void* data_buf,
                        size_t size,
@@ -398,86 +327,6 @@ typedef struct {
   // be used as the first parameter to the m_GetBlock callback.
   void* m_Param;
 } FPDF_FILEACCESS;
-
-// Structure for file reading or writing (I/O).
-//
-// Note: This is a handler and should be implemented by callers,
-// and is only used from XFA.
-typedef struct FPDF_FILEHANDLER_ {
-  // User-defined data.
-  // Note: Callers can use this field to track controls.
-  void* clientData;
-
-  // Callback function to release the current file stream object.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  // Returns:
-  //       None.
-  void (*Release)(void* clientData);
-
-  // Callback function to retrieve the current file stream size.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  // Returns:
-  //       Size of file stream.
-  FPDF_DWORD (*GetSize)(void* clientData);
-
-  // Callback function to read data from the current file stream.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  //       offset       -  Offset position starts from the beginning of file
-  //                       stream. This parameter indicates reading position.
-  //       buffer       -  Memory buffer to store data which are read from
-  //                       file stream. This parameter should not be NULL.
-  //       size         -  Size of data which should be read from file stream,
-  //                       in bytes. The buffer indicated by |buffer| must be
-  //                       large enough to store specified data.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*ReadBlock)(void* clientData,
-                           FPDF_DWORD offset,
-                           void* buffer,
-                           FPDF_DWORD size);
-
-  // Callback function to write data into the current file stream.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  //       offset       -  Offset position starts from the beginning of file
-  //                       stream. This parameter indicates writing position.
-  //       buffer       -  Memory buffer contains data which is written into
-  //                       file stream. This parameter should not be NULL.
-  //       size         -  Size of data which should be written into file
-  //                       stream, in bytes.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*WriteBlock)(void* clientData,
-                            FPDF_DWORD offset,
-                            const void* buffer,
-                            FPDF_DWORD size);
-  // Callback function to flush all internal accessing buffers.
-  //
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*Flush)(void* clientData);
-
-  // Callback function to change file size.
-  //
-  // Description:
-  //       This function is called under writing mode usually. Implementer
-  //       can determine whether to realize it based on application requests.
-  // Parameters:
-  //       clientData   -  Pointer to user-defined data.
-  //       size         -  New size of file stream, in bytes.
-  // Returns:
-  //       0 for success, other value for failure.
-  FPDF_RESULT (*Truncate)(void* clientData, FPDF_DWORD size);
-} FPDF_FILEHANDLER;
 
 // Function: FPDF_LoadCustomDocument
 //          Load PDF document from a custom access descriptor.
@@ -684,44 +533,9 @@ FPDF_GetPageSizeByIndexF(FPDF_DOCUMENT document,
 // Set if using text rendering optimized for LCD display. This flag will only
 // take effect if anti-aliasing is enabled for text.
 #define FPDF_LCD_TEXT 0x02
-// Don't use the native text output available on some platforms
-#define FPDF_NO_NATIVETEXT 0x04
-// Grayscale output.
-#define FPDF_GRAYSCALE 0x08
-// Obsolete, has no effect, retained for compatibility.
-#define FPDF_DEBUG_INFO 0x80
-// Obsolete, has no effect, retained for compatibility.
-#define FPDF_NO_CATCH 0x100
-// Limit image cache size.
-#define FPDF_RENDER_LIMITEDIMAGECACHE 0x200
-// Always use halftone for image stretching.
-#define FPDF_RENDER_FORCEHALFTONE 0x400
-// Render for printing.
-#define FPDF_PRINTING 0x800
-// Set to disable anti-aliasing on text. This flag will also disable LCD
-// optimization for text rendering.
-#define FPDF_RENDER_NO_SMOOTHTEXT 0x1000
-// Set to disable anti-aliasing on images.
-#define FPDF_RENDER_NO_SMOOTHIMAGE 0x2000
-// Set to disable anti-aliasing on paths.
-#define FPDF_RENDER_NO_SMOOTHPATH 0x4000
 // Set whether to render in a reverse Byte order, this flag is only used when
 // rendering to a bitmap.
 #define FPDF_REVERSE_BYTE_ORDER 0x10
-// Set whether fill paths need to be stroked. This flag is only used when
-// FPDF_COLORSCHEME is passed in, since with a single fill color for paths the
-// boundaries of adjacent fill paths are less visible.
-#define FPDF_CONVERT_FILL_TO_STROKE 0x20
-
-// Struct for color scheme.
-// Each should be a 32-bit value specifying the color, in 8888 ARGB format.
-typedef struct FPDF_COLORSCHEME_ {
-  FPDF_DWORD path_fill_color;
-  FPDF_DWORD path_stroke_color;
-  FPDF_DWORD text_fill_color;
-  FPDF_DWORD text_stroke_color;
-} FPDF_COLORSCHEME;
-
 // Function: FPDF_RenderPageBitmap
 //          Render contents of a page to a device independent bitmap.
 // Parameters:

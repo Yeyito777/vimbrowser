@@ -21,7 +21,7 @@ class PDFiumEngine;
 
 class PDFiumFormFiller : public FPDF_FORMFILLINFO, public IPDF_JSPLATFORM {
  public:
-  enum class ScriptOption { kNoJavaScript, kJavaScript, kJavaScriptAndXFA };
+  enum class ScriptOption { kNoJavaScript, kJavaScript };
 
   // NOTE: `script_option` is ignored when PDF_ENABLE_V8 is not defined.
   PDFiumFormFiller(PDFiumEngine* engine, ScriptOption script_option);
@@ -52,14 +52,12 @@ class PDFiumFormFiller : public FPDF_FORMFILLINFO, public IPDF_JSPLATFORM {
                            int elapse,
                            TimerCallback timer_func);
   static void Form_KillTimer(FPDF_FORMFILLINFO* param, int timer_id);
-  static FPDF_SYSTEMTIME Form_GetLocalTime(FPDF_FORMFILLINFO* param);
   static void Form_OnChange(FPDF_FORMFILLINFO* param);
   static FPDF_PAGE Form_GetPage(FPDF_FORMFILLINFO* param,
                                 FPDF_DOCUMENT document,
                                 int page_index);
   static FPDF_PAGE Form_GetCurrentPage(FPDF_FORMFILLINFO* param,
                                        FPDF_DOCUMENT document);
-  static int Form_GetRotation(FPDF_FORMFILLINFO* param, FPDF_PAGE page);
   static void Form_ExecuteNamedAction(FPDF_FORMFILLINFO* param,
                                       FPDF_BYTESTRING named_action);
   static void Form_SetTextFieldFocus(FPDF_FORMFILLINFO* param,
@@ -106,15 +104,6 @@ class PDFiumFormFiller : public FPDF_FORMFILLINFO, public IPDF_JSPLATFORM {
                         FPDF_WIDESTRING cc,
                         FPDF_WIDESTRING bcc,
                         FPDF_WIDESTRING message);
-  static void Form_Print(IPDF_JSPLATFORM* param,
-                         FPDF_BOOL ui,
-                         int start,
-                         int end,
-                         FPDF_BOOL silent,
-                         FPDF_BOOL shrink_to_fit,
-                         FPDF_BOOL print_as_image,
-                         FPDF_BOOL reverse,
-                         FPDF_BOOL annotations);
   static void Form_SubmitForm(IPDF_JSPLATFORM* param,
                               void* form_data,
                               int length,

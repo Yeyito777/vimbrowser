@@ -87,9 +87,6 @@ CFX_FillRenderOptions GetFillOptionsForDrawPathWithBlend(
       options.bRectAA) {
     fill_options.rect_aa = true;
   }
-  if (options.bNoPathSmooth) {
-    fill_options.aliased_path = true;
-  }
   if (path_obj->general_state().GetStrokeAdjust()) {
     fill_options.adjust_stroke = true;
   }
@@ -104,7 +101,6 @@ CFX_FillRenderOptions GetFillOptionsForDrawPathWithBlend(
 }
 
 CFX_FillRenderOptions GetFillOptionsForDrawTextPath(
-    const CPDF_RenderOptions::Options& options,
     const CPDF_TextObject* text_obj,
     bool is_stroke,
     bool is_fill) {
@@ -115,9 +111,6 @@ CFX_FillRenderOptions GetFillOptionsForDrawTextPath(
   }
   if (text_obj->general_state().GetStrokeAdjust()) {
     fill_options.adjust_stroke = true;
-  }
-  if (options.bNoTextSmooth) {
-    fill_options.aliased_path = true;
   }
 
   return fill_options;
@@ -130,9 +123,6 @@ FXDIB_Format GetFormatForLuminosity(bool is_luminosity) {
 #if BUILDFLAG(IS_APPLE)
   return FXDIB_Format::kBgrx;
 #else
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-    return FXDIB_Format::kBgrx;
-  }
   return FXDIB_Format::kBgr;
 #endif
 }
@@ -393,16 +383,6 @@ bool CPDF_RenderStatus::ProcessPath(CPDF_PathObject* path_obj,
     return true;
   }
 
-  // If the option to convert fill paths to stroke is enabled for forced color,
-  // set |fill_type| to FillType::kNoFill and |stroke| to true.
-  CPDF_RenderOptions::Options& options = options_.GetOptions();
-  if (options_.ColorModeIs(CPDF_RenderOptions::Type::kForcedColor) &&
-      options.bConvertFillToStroke &&
-      fill_type != CFX_FillRenderOptions::FillType::kNoFill) {
-    stroke = true;
-    fill_type = CFX_FillRenderOptions::FillType::kNoFill;
-  }
-
   uint32_t fill_argb = fill_type != CFX_FillRenderOptions::FillType::kNoFill
                            ? GetFillArgb(path_obj)
                            : 0;
@@ -415,8 +395,8 @@ bool CPDF_RenderStatus::ProcessPath(CPDF_PathObject* path_obj,
   return device_->DrawPath(
       *path_obj->path().GetObject(), &path_matrix,
       path_obj->graph_state().GetObject(), fill_argb, stroke_argb,
-      GetFillOptionsForDrawPathWithBlend(options, path_obj, fill_type, stroke,
-                                         type3_char_));
+      GetFillOptionsForDrawPathWithBlend(options_.GetOptions(), path_obj,
+                                         fill_type, stroke, type3_char_));
 }
 
 RetainPtr<CPDF_TransferFunc> CPDF_RenderStatus::GetTransferFunc(
@@ -458,8 +438,7 @@ FX_ARGB CPDF_RenderStatus::GetFillArgbForType3(CPDF_PageObject* pObj) const {
           pObj->general_state().GetTransferFunc()->TranslateColor(colorref);
     }
   }
-  return options_.TranslateObjectFillColor(
-      AlphaAndColorRefToArgb(alpha, colorref), pObj->GetType());
+  return AlphaAndColorRefToArgb(alpha, colorref);
 }
 
 FX_ARGB CPDF_RenderStatus::GetStrokeArgb(CPDF_PageObject* pObj) const {
@@ -490,8 +469,7 @@ FX_ARGB CPDF_RenderStatus::GetStrokeArgb(CPDF_PageObject* pObj) const {
           pObj->general_state().GetTransferFunc()->TranslateColor(colorref);
     }
   }
-  return options_.TranslateObjectStrokeColor(
-      AlphaAndColorRefToArgb(alpha, colorref), pObj->GetType());
+  return AlphaAndColorRefToArgb(alpha, colorref);
 }
 
 void CPDF_RenderStatus::ProcessClipPath(const CPDF_ClipPath& ClipPath,
@@ -550,11 +528,8 @@ void CPDF_RenderStatus::ProcessClipPath(const CPDF_ClipPath& ClipPath,
       continue;
     }
 
-    CFX_FillRenderOptions fill_options(CFX_FillRenderOptions::WindingOptions());
-    if (options_.GetOptions().bNoTextSmooth) {
-      fill_options.aliased_path = true;
-    }
-    device_->SetClip_PathFill(*pTextClippingPath, nullptr, fill_options);
+    device_->SetClip_PathFill(*pTextClippingPath, nullptr,
+                              CFX_FillRenderOptions::WindingOptions());
     pTextClippingPath.reset();
   }
 }
@@ -581,12 +556,9 @@ bool CPDF_RenderStatus::SelectClipPath(const CPDF_PathObject* path_obj,
                                        &path_matrix,
                                        path_obj->graph_state().GetObject());
   }
-  CFX_FillRenderOptions fill_options(path_obj->filltype());
-  if (options_.GetOptions().bNoPathSmooth) {
-    fill_options.aliased_path = true;
-  }
-  return device_->SetClip_PathFill(*path_obj->path().GetObject(), &path_matrix,
-                                   fill_options);
+  return device_->SetClip_PathFill(
+      *path_obj->path().GetObject(), &path_matrix,
+      CFX_FillRenderOptions(path_obj->filltype()));
 }
 
 bool CPDF_RenderStatus::ProcessTransparency(CPDF_PageObject* pPageObj,
@@ -870,8 +842,7 @@ bool CPDF_RenderStatus::ProcessText(CPDF_TextObject* textobj,
         pFont.Get(), font_size, text_matrix, pDeviceMatrix,
         textobj->graph_state().GetObject(), fill_argb, stroke_argb,
         clipping_path,
-        GetFillOptionsForDrawTextPath(options_.GetOptions(), textobj, is_stroke,
-                                      is_fill));
+        GetFillOptionsForDrawTextPath(textobj, is_stroke, is_fill));
   }
   text_matrix.Concat(mtObj2Device);
   return CPDF_TextRenderer::DrawNormalText(
@@ -1246,13 +1217,6 @@ void CPDF_RenderStatus::CompositeDIBitmap(
       NOTREACHED();
     } else {
       if (alpha != 1.0f) {
-        if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-          CFX_Matrix matrix = CFX_RenderDevice::GetFlipMatrix(
-              bitmap->GetWidth(), bitmap->GetHeight(), left, top);
-          device_->StartDIBits(std::move(bitmap), alpha, /*argb=*/0, matrix,
-                               FXDIB_ResampleOptions());
-          return;
-        }
         bitmap->MultiplyAlpha(alpha);
       }
       if (device_->SetDIBits(bitmap, left, top)) {

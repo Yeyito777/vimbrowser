@@ -18,7 +18,6 @@ source_set("fxcrt") {
     "../../third_party:fx_lcms2",
     "../../third_party:fx_libopenjpeg",
     "../../third_party:fx_tiff",
-    "../../xfa/*",
   ]
   sources = [
     "autonuller.h",

@@ -104,7 +104,6 @@ source_set("pdfium_public_headers_impl") {
     "public/cpp/fpdf_deleters.h",
     "public/cpp/fpdf_scopers.h",
     "public/fpdf_annot.h",
-    "public/fpdf_attachment.h",
     "public/fpdf_catalog.h",
     "public/fpdf_dataavail.h",
     "public/fpdf_doc.h",

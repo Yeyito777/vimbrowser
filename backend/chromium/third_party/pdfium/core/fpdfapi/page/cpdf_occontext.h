@@ -21,26 +21,22 @@ class CPDF_PageObject;
 
 class CPDF_OCContext final : public Retainable {
  public:
-  enum UsageType { kView = 0, kDesign, kPrint, kExport };
-
   CONSTRUCT_VIA_MAKE_RETAIN;
 
   bool CheckOCGDictVisible(const CPDF_Dictionary* pOCGDict) const;
   bool CheckPageObjectVisible(const CPDF_PageObject* pObj) const;
 
  private:
-  CPDF_OCContext(CPDF_Document* doc, UsageType eUsageType);
+  explicit CPDF_OCContext(CPDF_Document* doc);
   ~CPDF_OCContext() override;
 
-  bool LoadOCGStateFromConfig(ByteStringView config,
-                              const CPDF_Dictionary* pOCGDict) const;
+  bool LoadOCGStateFromConfig(const CPDF_Dictionary* pOCGDict) const;
   bool LoadOCGState(const CPDF_Dictionary* pOCGDict) const;
   bool GetOCGVisible(const CPDF_Dictionary* pOCGDict) const;
   bool GetOCGVE(const CPDF_Array* pExpression, int nLevel) const;
   bool LoadOCMDState(const CPDF_Dictionary* pOCMDDict) const;
 
   UnownedPtr<CPDF_Document> const document_;
-  const UsageType usage_type_;
   mutable std::map<RetainPtr<const CPDF_Dictionary>, bool, std::less<>>
       ogcstate_cache_;
 };

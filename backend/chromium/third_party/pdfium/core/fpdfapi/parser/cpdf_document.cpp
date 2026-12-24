@@ -441,119 +441,6 @@ void CPDF_Document::MaybePurgeImage(uint32_t objnum) {
   doc_page_->MaybePurgeImage(objnum);
 }
 
-void CPDF_Document::CreateNewDoc() {
-  DCHECK(!root_dict_);
-  DCHECK(!info_dict_);
-  root_dict_ = NewIndirect<CPDF_Dictionary>();
-  root_dict_->SetNewFor<CPDF_Name>("Type", "Catalog");
-
-  auto pPages = NewIndirect<CPDF_Dictionary>();
-  pPages->SetNewFor<CPDF_Name>("Type", "Pages");
-  pPages->SetNewFor<CPDF_Number>("Count", 0);
-  pPages->SetNewFor<CPDF_Array>("Kids");
-  root_dict_->SetNewFor<CPDF_Reference>("Pages", this, pPages->GetObjNum());
-  info_dict_ = NewIndirect<CPDF_Dictionary>();
-}
-
-RetainPtr<CPDF_Dictionary> CPDF_Document::CreateNewPage(int iPage) {
-  auto dict = NewIndirect<CPDF_Dictionary>();
-  dict->SetNewFor<CPDF_Name>("Type", "Page");
-  uint32_t dwObjNum = dict->GetObjNum();
-  if (!InsertNewPage(iPage, dict)) {
-    DeleteIndirectObject(dwObjNum);
-    return nullptr;
-  }
-  return dict;
-}
-
-bool CPDF_Document::InsertDeletePDFPage(
-    RetainPtr<CPDF_Dictionary> pages_dict,
-    int pages_to_go,
-    RetainPtr<CPDF_Dictionary> page_dict,
-    bool is_insert,
-    std::set<RetainPtr<CPDF_Dictionary>>* visited) {
-  RetainPtr<CPDF_Array> kids_list = pages_dict->GetMutableArrayFor("Kids");
-  if (!kids_list) {
-    return false;
-  }
-
-  for (size_t i = 0; i < kids_list->size(); i++) {
-    RetainPtr<CPDF_Dictionary> kid_dict = kids_list->GetMutableDictAt(i);
-    NodeType kid_type = GetNodeType(kid_dict);
-    if (kid_type == NodeType::kLeaf) {
-      if (pages_to_go != 0) {
-        pages_to_go--;
-        continue;
-      }
-      if (is_insert) {
-        kids_list->InsertNewAt<CPDF_Reference>(i, this, page_dict->GetObjNum());
-        page_dict->SetNewFor<CPDF_Reference>("Parent", this,
-                                             pages_dict->GetObjNum());
-      } else {
-        kids_list->RemoveAt(i);
-      }
-      pages_dict->SetNewFor<CPDF_Number>(
-          "Count", pages_dict->GetIntegerFor("Count") + (is_insert ? 1 : -1));
-      ResetTraversal();
-      break;
-    }
-
-    CHECK_EQ(kid_type, NodeType::kBranch);
-    int page_count = kid_dict->GetIntegerFor("Count");
-    if (pages_to_go >= page_count) {
-      pages_to_go -= page_count;
-      continue;
-    }
-    if (pdfium::Contains(*visited, kid_dict)) {
-      return false;
-    }
-
-    ScopedSetInsertion insertion(visited, kid_dict);
-    if (!InsertDeletePDFPage(std::move(kid_dict), pages_to_go, page_dict,
-                             is_insert, visited)) {
-      return false;
-    }
-    pages_dict->SetNewFor<CPDF_Number>(
-        "Count", pages_dict->GetIntegerFor("Count") + (is_insert ? 1 : -1));
-    break;
-  }
-  return true;
-}
-
-bool CPDF_Document::InsertNewPage(int iPage,
-                                  RetainPtr<CPDF_Dictionary> pPageDict) {
-  RetainPtr<CPDF_Dictionary> pRoot = GetMutableRoot();
-  if (!pRoot) {
-    return false;
-  }
-
-  RetainPtr<CPDF_Dictionary> pPages = pRoot->GetMutableDictFor("Pages");
-  if (!pPages) {
-    return false;
-  }
-
-  int nPages = GetPageCount();
-  if (iPage < 0 || iPage > nPages) {
-    return false;
-  }
-
-  if (iPage == nPages) {
-    RetainPtr<CPDF_Array> pPagesList = pPages->GetOrCreateArrayFor("Kids");
-    pPagesList->AppendNew<CPDF_Reference>(this, pPageDict->GetObjNum());
-    pPages->SetNewFor<CPDF_Number>("Count", nPages + 1);
-    pPageDict->SetNewFor<CPDF_Reference>("Parent", this, pPages->GetObjNum());
-    ResetTraversal();
-  } else {
-    std::set<RetainPtr<CPDF_Dictionary>> stack = {pPages};
-    if (!InsertDeletePDFPage(std::move(pPages), iPage, pPageDict, true,
-                             &stack)) {
-      return false;
-    }
-  }
-  page_list_.insert(page_list_.begin() + iPage, pPageDict->GetObjNum());
-  return true;
-}
-
 RetainPtr<CPDF_Dictionary> CPDF_Document::GetInfo() {
   if (info_dict_) {
     return info_dict_;
@@ -571,10 +458,6 @@ RetainPtr<CPDF_Dictionary> CPDF_Document::GetInfo() {
   auto ref = pdfium::MakeRetain<CPDF_Reference>(this, info_obj_num);
   info_dict_ = ToDictionary(ref->GetMutableDirect());
   return info_dict_;
-}
-
-void CPDF_Document::SetRootForTesting(RetainPtr<CPDF_Dictionary> root) {
-  root_dict_ = std::move(root);
 }
 
 CPDF_Document::StockFontClearer::StockFontClearer(

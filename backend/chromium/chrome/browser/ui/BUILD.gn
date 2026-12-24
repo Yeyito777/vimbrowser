@@ -1090,20 +1090,7 @@ static_library("ui") {
       # - c/b/ui/side_panel/read_anything/read_anything_untrusted_page_handler.cc
       # - c/b/ui/webui/print_preview/print_preview_ui.cc
       "//chrome/browser/pdf",
-
-      # TODO(crbug.com/340272378, crbug.com/372750819): Remove this dependency
-      # when "PdfOopif" feature gets enabled by default or the following files
-      # are built off of modularized GN targets:
-      # - c/b/ui/browser_commands.cc
-      # - c/b/ui/side_panel/read_anything/read_anything_untrusted_page_handler.cc
-      "//pdf:features",
     ]
-
-    if (enable_pdf_save_to_drive) {
-      deps += [ "//chrome/browser/ui/views/save_to_drive" ]
-      allow_circular_includes_from +=
-          [ "//chrome/browser/ui/views/save_to_drive:save_to_drive" ]
-    }
   }
 
   if (use_dbus) {

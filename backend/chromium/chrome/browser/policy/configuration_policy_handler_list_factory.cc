@@ -526,11 +526,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kPdfLocalFileAccessAllowedForDomains,
     base::Value::Type::LIST},
 #endif  // BUILDFLAG(ENABLE_PDF)
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  { key::kRestrictPdfSaveToGoogleDriveAccountsToPattern,
-    prefs::kRestrictPdfSaveToGoogleDriveAccountsToPattern,
-    base::Value::Type::STRING },
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
   { key::kPrintHeaderFooter,
     prefs::kPrintHeaderFooter,
     base::Value::Type::BOOLEAN },
@@ -981,11 +976,11 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kSuppressDifferentOriginSubframeJSDialogs,
     base::Value::Type::BOOLEAN },
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
+#if BUILDFLAG(IS_CHROMEOS)
   { key::kPdfAnnotationsEnabled,
     prefs::kPdfAnnotationsEnabled,
     base::Value::Type::BOOLEAN },
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
+#endif  // BUILDFLAG(IS_CHROMEOS)
 
 
   { key::kCORSNonWildcardRequestHeadersSupport,

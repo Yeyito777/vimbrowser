@@ -349,7 +349,6 @@
 #include "chrome/browser/pdf/pdf_content_loader.h"
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
 #include "components/pdf/common/constants.h"
-#include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)

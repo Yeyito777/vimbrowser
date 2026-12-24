@@ -59,25 +59,6 @@ bool DocHasXFA(const CPDF_Document* doc) {
   return form && form->GetArrayFor("XFA");
 }
 
-unsigned long GetStreamMaybeCopyAndReturnLengthImpl(
-    RetainPtr<const CPDF_Stream> stream,
-    pdfium::span<uint8_t> buffer,
-    bool decode) {
-  DCHECK(stream);
-  auto stream_acc = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
-  if (decode) {
-    stream_acc->LoadAllDataFiltered();
-  } else {
-    stream_acc->LoadAllDataRaw();
-  }
-
-  pdfium::span<const uint8_t> stream_data_span = stream_acc->GetSpan();
-  if (!buffer.empty() && buffer.size() <= stream_data_span.size()) {
-    fxcrt::Copy(stream_data_span, buffer);
-  }
-  return pdfium::checked_cast<unsigned long>(stream_data_span.size());
-}
-
 // TODO(tsepez): should be UNSAFE_BUFFER_USAGE.
 size_t FPDFWideStringLength(const unsigned short* str) {
   if (!str) {
@@ -197,13 +178,6 @@ unsigned long Utf16EncodeMaybeCopyAndReturnLength(
   pdfium::span<const char> encoded_text_span = encoded_text.span();
   fxcrt::try_spancpy(result_span, encoded_text_span);
   return pdfium::checked_cast<unsigned long>(encoded_text_span.size());
-}
-
-unsigned long DecodeStreamMaybeCopyAndReturnLength(
-    RetainPtr<const CPDF_Stream> stream,
-    pdfium::span<uint8_t> buffer) {
-  return GetStreamMaybeCopyAndReturnLengthImpl(std::move(stream), buffer,
-                                               /*decode=*/true);
 }
 
 FPDF_BOOL IsPDFSandboxPolicyEnabled(FPDF_DWORD policy) {
@@ -330,19 +304,5 @@ void ProcessParseError(CPDF_Parser::Error err) {
       break;
   }
   FXSYS_SetLastError(err_code);
-}
-
-void SetColorFromScheme(const FPDF_COLORSCHEME* pColorScheme,
-                        CPDF_RenderOptions* pRenderOptions) {
-  CPDF_RenderOptions::ColorScheme color_scheme;
-  color_scheme.path_fill_color =
-      static_cast<FX_ARGB>(pColorScheme->path_fill_color);
-  color_scheme.path_stroke_color =
-      static_cast<FX_ARGB>(pColorScheme->path_stroke_color);
-  color_scheme.text_fill_color =
-      static_cast<FX_ARGB>(pColorScheme->text_fill_color);
-  color_scheme.text_stroke_color =
-      static_cast<FX_ARGB>(pColorScheme->text_stroke_color);
-  pRenderOptions->SetColorScheme(color_scheme);
 }
 

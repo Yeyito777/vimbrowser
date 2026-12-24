@@ -2,10 +2,6 @@
 #  Use of this source code is governed by a BSD-style license that can be
 #  found in the LICENSE file.
 
-import("//pdf/features.gni")
-
-assert(enable_pdf_save_to_drive)
-
 source_set("save_to_drive") {
   sources = [
     "account_chooser_controller.cc",

@@ -2377,11 +2377,6 @@ CJS_Result CJS_Field::browseForFileToSubmit(
 
   if ((pFormField->GetFieldFlags() & pdfium::form_flags::kTextFileSelect) &&
       (pFormField->GetFieldType() == FormFieldType::kTextField)) {
-    WideString wsFileName = form_fill_env_->JS_fieldBrowse();
-    if (!wsFileName.IsEmpty()) {
-      pFormField->SetValue(wsFileName, NotificationOption::kDoNotNotify);
-      UpdateFormField(form_fill_env_.Get(), pFormField, true);
-    }
     return CJS_Result::Success();
   }
   return CJS_Result::Failure(JSMessage::kObjectTypeError);

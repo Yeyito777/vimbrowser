@@ -33,14 +33,8 @@ CFX_TextRenderOptions GetTextRenderOptionsHelper(
     text_options.font_is_cid = true;
   }
 
-  if (options.GetOptions().bNoTextSmooth) {
-    text_options.aliasing_type = CFX_TextRenderOptions::kAliasing;
-  } else if (options.GetOptions().bClearType) {
+  if (options.GetOptions().bClearType) {
     text_options.aliasing_type = CFX_TextRenderOptions::kLcd;
-  }
-
-  if (options.GetOptions().bNoNativeText) {
-    text_options.native_text = false;
   }
 
   return text_options;

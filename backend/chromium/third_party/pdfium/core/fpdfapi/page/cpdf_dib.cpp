@@ -1223,10 +1223,6 @@ bool CPDF_DIB::SkipToScanline(int line, PauseIndicatorIface* pPause) const {
   return decoder_ && decoder_->SkipToScanline(line, pPause);
 }
 
-size_t CPDF_DIB::GetEstimatedImageMemoryBurden() const {
-  return cached_bitmap_ ? cached_bitmap_->GetEstimatedImageMemoryBurden() : 0;
-}
-
 bool CPDF_DIB::TransMask() const {
   return load_mask_ && group_family_ == CPDF_ColorSpace::Family::kDeviceCMYK &&
          family_ == CPDF_ColorSpace::Family::kDeviceCMYK;

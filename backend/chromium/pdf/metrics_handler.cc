@@ -11,18 +11,6 @@
 
 namespace chrome_pdf {
 
-namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class PdfHasAttachment {
-  kNo = 0,
-  kYes = 1,
-  kMaxValue = kYes,
-};
-
-}  // namespace
-
 MetricsHandler::MetricsHandler() = default;
 
 MetricsHandler::~MetricsHandler() = default;
@@ -35,9 +23,6 @@ void MetricsHandler::RecordDocumentMetrics(const DocumentMetadata& metadata) {
   base::UmaHistogramEnumeration("PDF.Version", metadata.version);
   base::UmaHistogramCustomCounts("PDF.PageCount", metadata.page_count, 1,
                                  1000000, 50);
-  base::UmaHistogramEnumeration(
-      "PDF.HasAttachment", metadata.has_attachments ? PdfHasAttachment::kYes
-                                                    : PdfHasAttachment::kNo);
   base::UmaHistogramEnumeration("PDF.FormType", metadata.form_type);
 }
 

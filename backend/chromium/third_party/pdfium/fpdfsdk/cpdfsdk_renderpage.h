@@ -25,7 +25,6 @@ void CPDFSDK_RenderPageWithContext(CPDF_PageRenderContext* context,
                                    int size_y,
                                    int rotate,
                                    int flags,
-                                   const FPDF_COLORSCHEME* color_scheme,
                                    bool need_to_restore,
                                    CPDFSDK_PauseAdapter* pause);
 

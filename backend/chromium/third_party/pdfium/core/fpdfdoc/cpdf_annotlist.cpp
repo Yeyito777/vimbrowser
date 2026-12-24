@@ -239,42 +239,22 @@ bool CPDF_AnnotList::Contains(const CPDF_Annot* pAnnot) const {
   return it != annot_list_.end();
 }
 
-void CPDF_AnnotList::DisplayPass(CPDF_RenderContext* context,
-                                 bool bPrinting,
-                                 const CFX_Matrix& mtMatrix,
-                                 bool bWidgetPass) {
+void CPDF_AnnotList::DisplayAnnots(CPDF_RenderContext* context,
+                                   const CFX_Matrix& mtUser2Device) {
   CHECK(context);
   for (const auto& pAnnot : annot_list_) {
-    bool bWidget = pAnnot->GetSubtype() == CPDF_Annot::Subtype::WIDGET;
-    if ((bWidgetPass && !bWidget) || (!bWidgetPass && bWidget)) {
+    // The form fill environment draws the widgets.
+    if (pAnnot->GetSubtype() == CPDF_Annot::Subtype::WIDGET) {
       continue;
     }
 
     uint32_t annot_flags = pAnnot->GetFlags();
-    if (annot_flags & pdfium::annotation_flags::kHidden) {
+    if (annot_flags & (pdfium::annotation_flags::kHidden |
+                       pdfium::annotation_flags::kNoView)) {
       continue;
     }
 
-    if (bPrinting && (annot_flags & pdfium::annotation_flags::kPrint) == 0) {
-      continue;
-    }
-
-    if (!bPrinting && (annot_flags & pdfium::annotation_flags::kNoView)) {
-      continue;
-    }
-
-    pAnnot->DrawInContext(page_, context, mtMatrix,
+    pAnnot->DrawInContext(page_, context, mtUser2Device,
                           CPDF_Annot::AppearanceMode::kNormal);
-  }
-}
-
-void CPDF_AnnotList::DisplayAnnots(CPDF_RenderContext* context,
-                                   bool bPrinting,
-                                   const CFX_Matrix& mtUser2Device,
-                                   bool bShowWidget) {
-  CHECK(context);
-  DisplayPass(context, bPrinting, mtUser2Device, false);
-  if (bShowWidget) {
-    DisplayPass(context, bPrinting, mtUser2Device, true);
   }
 }

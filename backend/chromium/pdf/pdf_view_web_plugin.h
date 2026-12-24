@@ -485,7 +485,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void HandleReleaseSaveInBlockBuffers(const base::DictValue& /*message*/);
   void HandleRotateClockwiseMessage(const base::DictValue& /*message*/);
   void HandleRotateCounterclockwiseMessage(const base::DictValue& /*message*/);
-  void HandleSaveAttachmentMessage(const base::DictValue& message);
   void HandleSaveMessage(const base::DictValue& message);
   void HandleSelectAllMessage(const base::DictValue& /*message*/);
   void HandleSetBackgroundColorMessage(const base::DictValue& message);
@@ -589,9 +588,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   // Records metrics about the document metadata.
   void RecordDocumentMetrics();
-
-  // Sends the attachments data to the frontend.
-  void SendAttachments();
 
   // Sends the bookmarks data to the frontend.
   void SendBookmarks();

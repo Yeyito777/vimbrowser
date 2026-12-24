@@ -49,9 +49,7 @@
 #include "pdf/loader/document_loader.h"
 #include "pdf/loader/url_loader.h"
 #include "pdf/page_character_index.h"
-#include "pdf/pdf_accessibility_constants.h"
 #include "pdf/pdf_caret.h"
-#include "pdf/pdf_features.h"
 #include "pdf/pdf_transform.h"
 #include "pdf/pdf_utils/text_util.h"
 #include "pdf/pdfium/pdfium_api_string_buffer_adapter.h"
@@ -73,7 +71,6 @@
 #include "third_party/blink/public/common/input/web_touch_point.h"
 #include "third_party/pdfium/public/cpp/fpdf_scopers.h"
 #include "third_party/pdfium/public/fpdf_annot.h"
-#include "third_party/pdfium/public/fpdf_attachment.h"
 #include "third_party/pdfium/public/fpdf_catalog.h"
 #include "third_party/pdfium/public/fpdf_ext.h"
 #include "third_party/pdfium/public/fpdf_fwlevent.h"
@@ -142,7 +139,6 @@ constexpr base::TimeDelta kMaxProgressivePaintTime = base::Milliseconds(300);
 constexpr base::TimeDelta kMaxInitialProgressivePaintTime =
     base::Milliseconds(250);
 
-FontMappingMode g_font_mapping_mode = FontMappingMode::kNoMapping;
 
 template <class S>
 bool IsAboveOrDirectlyLeftOf(const S& lhs, const S& rhs) {
@@ -417,19 +413,6 @@ AdjustedPageTextData GetAdjustedPageTextData(PDFiumPage* page,
   return {std::move(adjusted_page_text), std::move(removed_indices)};
 }
 
-std::u16string GetAttachmentAttribute(FPDF_ATTACHMENT attachment,
-                                      FPDF_BYTESTRING field) {
-  return CallPDFiumWideStringBufferApi(
-      base::BindRepeating(&FPDFAttachment_GetStringValue, attachment, field),
-      /*check_expected_size=*/true);
-}
-
-std::u16string GetAttachmentName(FPDF_ATTACHMENT attachment) {
-  return CallPDFiumWideStringBufferApi(
-      base::BindRepeating(&FPDFAttachment_GetName, attachment),
-      /*check_expected_size=*/true);
-}
-
 std::string GetXYZParamsString(FPDF_DEST dest, PDFiumPage* page) {
   std::string xyz_params;
   FPDF_BOOL has_x_coord;
@@ -538,29 +521,15 @@ void CheckBitmapProperties(const SkBitmap& sk_bitmap, FPDF_BITMAP fpdf_bitmap) {
 
 }  // namespace
 
-void InitializeSDK(bool enable_v8,
-                   FontMappingMode font_mapping_mode) {
+void InitializeSDK() {
+  SetUpV8();
+
   FPDF_LIBRARY_CONFIG config;
-  config.version = 4;
-  config.m_pUserFontPaths = nullptr;
-  config.m_pIsolate = nullptr;
-  config.m_pPlatform = nullptr;
+  config.m_pIsolate = g_isolate_holder->isolate();
   config.m_v8EmbedderSlot = gin::kEmbedderPDFium;
-  config.m_RendererType = FPDF_RENDERERTYPE_AGG;
-
-  if (enable_v8) {
-    SetUpV8();
-    config.m_pIsolate = g_isolate_holder->isolate();
-    // NOTE: static_cast<> prior to assigning to (void*) is safer since it
-    // will manipulate the pointer value should gin::V8Platform someday have
-    // multiple base classes.
-    config.m_pPlatform = static_cast<v8::Platform*>(gin::V8Platform::Get());
-  }
-
   FPDF_InitLibraryWithConfig(&config);
 
 #if BUILDFLAG(IS_LINUX)
-  g_font_mapping_mode = font_mapping_mode;
   InitializeLinuxFontMapper();
 #endif
 
@@ -605,11 +574,6 @@ PDFiumEngine::~PDFiumEngine() {
   if (doc()) {
     FORM_DoDocumentAAction(form(), FPDFDOC_AACTION_WC);
   }
-}
-
-// static
-FontMappingMode PDFiumEngine::GetFontMappingMode() {
-  return g_font_mapping_mode;
 }
 
 void PDFiumEngine::PageOffsetUpdated(const gfx::Vector2d& page_offset) {
@@ -958,7 +922,6 @@ void PDFiumEngine::FinishLoadingDocument() {
     client_->Invalidate(GetPageScreenRect(visible_page));
   }
 
-  LoadDocumentAttachmentInfoList();
 
   LoadDocumentMetadata();
 
@@ -1196,26 +1159,6 @@ void PDFiumEngine::UpdateFocus(bool has_focus) {
 
 bool PDFiumEngine::IsPDFDocTagged() const {
   return FPDFCatalog_IsTagged(doc());
-}
-
-std::unique_ptr<AccessibilityStructureElement> PDFiumEngine::GetStructureTree()
-    const {
-  auto structure_tree_root = std::make_unique<AccessibilityStructureElement>();
-  structure_tree_root->type = PdfTagType::kDocument;
-  structure_tree_root->children.reserve(pages_.size());
-  structure_tree_root->language =
-      base::UTF16ToUTF8(CallPDFiumWideStringBufferApi(
-          base::BindRepeating(&FPDFCatalog_GetLanguage, doc()),
-          /*check_expected_size=*/true));
-
-  for (const std::unique_ptr<PDFiumPage>& page : pages_) {
-    auto page_structure = page->GetStructureTree();
-    if (page_structure) {
-      page_structure->parent = structure_tree_root.get();
-    }
-    structure_tree_root->children.push_back(std::move(page_structure));
-  }
-  return structure_tree_root;
 }
 
 uint32_t PDFiumEngine::GetLoadedByteSize() {
@@ -2396,29 +2339,6 @@ void PDFiumEngine::SelectAll() {
   }
 }
 
-const std::vector<DocumentAttachmentInfo>&
-PDFiumEngine::GetDocumentAttachmentInfoList() const {
-  DCHECK(document_loaded_);
-  return doc_attachment_info_list_;
-}
-
-std::vector<uint8_t> PDFiumEngine::GetAttachmentData(size_t index) {
-  CHECK_LT(index, doc_attachment_info_list_.size());
-  CHECK(doc_attachment_info_list_[index].is_readable);
-  unsigned long length_bytes = doc_attachment_info_list_[index].size_bytes;
-  CHECK_NE(length_bytes, 0u);
-
-  FPDF_ATTACHMENT attachment = FPDFDoc_GetAttachment(doc(), index);
-  std::vector<uint8_t> content_buf(length_bytes);
-  unsigned long data_size_bytes;
-  bool is_attachment_readable = FPDFAttachment_GetFile(
-      attachment, content_buf.data(), length_bytes, &data_size_bytes);
-  CHECK(is_attachment_readable);
-  CHECK_EQ(length_bytes, data_size_bytes);
-
-  return content_buf;
-}
-
 const DocumentMetadata& PDFiumEngine::GetDocumentMetadata() const {
   DCHECK(document_loaded_);
   return doc_metadata_;
@@ -2619,10 +2539,6 @@ int PDFiumEngine::GetMostVisiblePage() {
 
 gfx::Rect PDFiumEngine::GetPageContentsRect(int page_index) {
   return GetScreenRect(pages_[page_index]->rect());
-}
-
-void PDFiumEngine::SetGrayscale(bool grayscale) {
-  render_grayscale_ = grayscale;
 }
 
 void PDFiumEngine::HandleLongPress(const blink::WebTouchEvent& event) {
@@ -2830,10 +2746,6 @@ void PDFiumEngine::LoadForm() {
     document_->InitializeForm(&form_filler_);
   }
 
-  if (form_filler_.script_option() ==
-      PDFiumFormFiller::ScriptOption::kJavaScriptAndXFA) {
-    FPDF_LoadXFA(doc());
-  }
   FPDF_SetFormFieldHighlightColor(form(), FPDF_FORMFIELD_UNKNOWN,
                                   kFormHighlightColor);
   SetFormHighlight(true);
@@ -3259,9 +3171,6 @@ gfx::Rect PDFiumEngine::GetPDFiumRect(int page_index,
 
 int PDFiumEngine::GetRenderingFlags() const {
   int flags = FPDF_LCD_TEXT;
-  if (render_grayscale_) {
-    flags |= FPDF_GRAYSCALE;
-  }
   if (render_annots_) {
     flags |= FPDF_ANNOT;
   }
@@ -4114,39 +4023,6 @@ std::optional<Selection> PDFiumEngine::GetSelection() const {
   return selection;
 }
 
-void PDFiumEngine::LoadDocumentAttachmentInfoList() {
-  DCHECK(document_loaded_);
-
-  int attachment_count = FPDFDoc_GetAttachmentCount(doc());
-  if (attachment_count <= 0) {
-    return;
-  }
-
-  doc_attachment_info_list_.resize(attachment_count);
-  for (int i = 0; i < attachment_count; ++i) {
-    FPDF_ATTACHMENT attachment = FPDFDoc_GetAttachment(doc(), i);
-
-    if (!attachment) {
-      doc_attachment_info_list_[i].is_readable = false;
-      continue;
-    }
-
-    doc_attachment_info_list_[i].name = GetAttachmentName(attachment);
-    doc_attachment_info_list_[i].creation_date =
-        GetAttachmentAttribute(attachment, "CreationDate");
-    doc_attachment_info_list_[i].modified_date =
-        GetAttachmentAttribute(attachment, "ModDate");
-
-    unsigned long actual_length_bytes;
-    doc_attachment_info_list_[i].is_readable =
-        FPDFAttachment_GetFile(attachment, /*buffer=*/nullptr,
-                               /*buflen=*/0, &actual_length_bytes);
-    if (doc_attachment_info_list_[i].is_readable) {
-      doc_attachment_info_list_[i].size_bytes = actual_length_bytes;
-    }
-  }
-}
-
 void PDFiumEngine::LoadDocumentMetadata() {
   CHECK(document_loaded_);
 
@@ -4154,8 +4030,7 @@ void PDFiumEngine::LoadDocumentMetadata() {
       doc(),
       /*size_bytes=*/GetLoadedByteSize(),
       /*page_count=*/pages_.size(),
-      /*linearized=*/document_->IsLinearized(),
-      /*has_attachments=*/!doc_attachment_info_list_.empty());
+      /*linearized=*/document_->IsLinearized());
 }
 
 bool PDFiumEngine::HandleTabEvent(int modifiers) {

@@ -50,118 +50,50 @@ static_assert(FXFONT_EASTERNEUROPEAN_CHARSET ==
 static_assert(pdfium::kFontPitchFamilyFixed == FXFONT_FF_FIXEDPITCH);
 static_assert(pdfium::kFontPitchFamilyRoman == FXFONT_FF_ROMAN);
 static_assert(pdfium::kFontPitchFamilyScript == FXFONT_FF_SCRIPT);
-static_assert(offsetof(CFX_Font::CharsetFontMap, charset) ==
-              offsetof(FPDF_CharsetFontMap, charset));
-static_assert(offsetof(CFX_Font::CharsetFontMap, fontname) ==
-              offsetof(FPDF_CharsetFontMap, fontname));
-static_assert(sizeof(CFX_Font::CharsetFontMap) == sizeof(FPDF_CharsetFontMap));
-
 static_assert(FXFONT_FW_NORMAL == pdfium::kFontWeightNormal);
 static_assert(FXFONT_FW_BOLD == pdfium::kFontWeightBold);
 
+// Asks the embedder for one font at a time; it cannot list its fonts.
 class CFX_ExternalFontInfo final : public SystemFontInfoIface {
  public:
   explicit CFX_ExternalFontInfo(FPDF_SYSFONTINFO* pInfo) : info_(pInfo) {}
-  ~CFX_ExternalFontInfo() override {
-    if (info_->Release) {
-      info_->Release(info_);
-    }
-  }
+  ~CFX_ExternalFontInfo() override = default;
 
-  void EnumFontList(CFX_FontMapper* pMapper) override {
-    if (info_->EnumFonts) {
-      info_->EnumFonts(info_, pMapper);
-    }
-  }
+  void EnumFontList(CFX_FontMapper* pMapper) override {}
 
   void* MapFont(int weight,
                 bool bItalic,
                 FX_Charset charset,
                 int pitch_family,
                 const ByteString& face) override {
-    if (!info_->MapFont) {
-      return nullptr;
-    }
-
-    int iExact;
     return info_->MapFont(info_, weight, bItalic, static_cast<int>(charset),
-                          pitch_family, face.c_str(), &iExact);
+                          pitch_family, face.c_str());
   }
 
-  void* GetFont(const ByteString& family) override {
-    if (!info_->GetFont) {
-      return nullptr;
-    }
-    return info_->GetFont(info_, family.c_str());
-  }
+  void* GetFont(const ByteString& family) override { return nullptr; }
 
   size_t GetFontData(void* hFont,
                      uint32_t table,
                      pdfium::span<uint8_t> buffer) override {
-    if (!info_->GetFontData) {
-      return 0;
-    }
     return info_->GetFontData(info_, hFont, table, buffer.data(),
                               fxcrt::CollectionSize<unsigned long>(buffer));
   }
 
-  bool GetFaceName(void* hFont, ByteString* name) override {
-    if (!info_->GetFaceName) {
-      return false;
-    }
-    unsigned long size = info_->GetFaceName(info_, hFont, nullptr, 0);
-    if (size == 0) {
-      return false;
-    }
-    ByteString result;
-    auto result_span = result.GetBuffer(size);
-    size = info_->GetFaceName(info_, hFont, result_span.data(), size);
-    result.ReleaseBuffer(size);
-    *name = std::move(result);
-    return true;
-  }
+  bool GetFaceName(void* hFont, ByteString* name) override { return false; }
 
   bool GetFontCharset(void* hFont, FX_Charset* charset) override {
-    if (!info_->GetFontCharset) {
-      return false;
-    }
-
-    *charset = FX_GetCharsetFromInt(info_->GetFontCharset(info_, hFont));
-    return true;
+    return false;
   }
 
-  void DeleteFont(void* hFont) override {
-    if (info_->DeleteFont) {
-      info_->DeleteFont(info_, hFont);
-    }
-  }
+  void DeleteFont(void* hFont) override { info_->DeleteFont(info_, hFont); }
 
  private:
   UnownedPtr<FPDF_SYSFONTINFO> const info_;
 };
 
 FPDF_EXPORT void FPDF_CALLCONV
-FPDF_SetSystemFontInfo(FPDF_SYSFONTINFO* font_infoExt) {
+FPDF_SetSystemFontInfo(FPDF_SYSFONTINFO* font_info) {
   auto* mapper = CFX_GEModule::Get()->GetFontMgr()->GetBuiltinMapper();
-  if (!font_infoExt) {
-    std::unique_ptr<SystemFontInfoIface> info = mapper->TakeSystemFontInfo();
-    // Delete `info` when it goes out of scope here.
-    return;
-  }
-
-  if (font_infoExt->version != 1 && font_infoExt->version != 2) {
-    return;
-  }
-
-  mapper->SetSystemFontInfo(
-      std::make_unique<CFX_ExternalFontInfo>(font_infoExt));
-
-  // Version 1: Enable font enumeration via `EnumFonts()`.
-  // Version 2: Skip font enumeration, use per-request matching via `MapFont()`.
-  mapper->SetSkipFontEnumeration(font_infoExt->version == 2);
+  mapper->SetSystemFontInfo(std::make_unique<CFX_ExternalFontInfo>(font_info));
+  mapper->SetSkipFontEnumeration();
 }
-
-struct FPDF_SYSFONTINFO_DEFAULT final : public FPDF_SYSFONTINFO {
-  UnownedPtr<SystemFontInfoIface> font_info_;
-};
-

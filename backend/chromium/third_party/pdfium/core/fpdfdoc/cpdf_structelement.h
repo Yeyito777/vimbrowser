@@ -22,13 +22,10 @@ class CPDF_StructElement final : public Retainable {
  public:
   CONSTRUCT_VIA_MAKE_RETAIN;
 
-  ByteString GetType() const { return type_; }
   ByteString GetObjType() const;
   WideString GetAltText() const;
-  WideString GetActualText() const;
   WideString GetTitle() const;
   std::optional<WideString> GetID() const;
-  std::optional<WideString> GetLang() const;
   RetainPtr<const CPDF_Object> GetK() const;
 
   size_t CountKids() const;
@@ -69,7 +66,6 @@ class CPDF_StructElement final : public Retainable {
   UnownedPtr<const CPDF_StructTree> const tree_;
   RetainPtr<const CPDF_Dictionary> const dict_;
   UnownedPtr<CPDF_StructElement> parent_element_;
-  const ByteString type_;
   std::vector<Kid> kids_;
 };
 

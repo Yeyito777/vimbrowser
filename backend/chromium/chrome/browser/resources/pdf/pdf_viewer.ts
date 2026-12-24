@@ -17,7 +17,7 @@ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 import type {Bookmark} from './bookmark_type.js';
 import type {BrowserApi} from './browser_api.js';
 import {SaveRequestType} from './browser_api.js';
-import type {Attachment, DocumentMetadata, Point} from './constants.js';
+import type {DocumentMetadata, Point} from './constants.js';
 import {FittingType, FormFieldFocusType} from './constants.js';
 import type {MessageData, VimbrowserHintLink} from './controller.js';
 import {PluginController} from './controller.js';
@@ -133,7 +133,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       showErrorDialog: {type: Boolean},
       strings: {type: Object},
 
-      attachments_: {type: Array},
       bookmarks_: {type: Array},
       clockwiseRotations_: {type: Number},
 
@@ -168,7 +167,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   }
 
   beepCount: number = 0;
-  protected accessor attachments_: Attachment[] = [];
   protected accessor bookmarks_: Bookmark[] = [];
   private caretBrowsingEnabled_: boolean = false;
   protected accessor clockwiseRotations_: number = 0;
@@ -850,11 +848,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   handlePluginMessage(e: CustomEvent<MessageData>) {
     const data = e.detail;
     switch (data.type.toString()) {
-      case 'attachments':
-        const attachmentsData =
-            data as unknown as {attachmentsData: Attachment[]};
-        this.setAttachments_(attachmentsData.attachmentsData);
-        return;
       case 'beep':
         this.handleBeep_();
         return;
@@ -982,11 +975,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     this.maybeRenderTextDirectiveHighlights_(newUrl);
   }
 
-  /** Sets the document attachment data. */
-  private setAttachments_(attachments: Attachment[]) {
-    this.attachments_ = attachments;
-  }
-
   /** Sets the document bookmarks data. */
   private setBookmarks_(bookmarks: Bookmark[]) {
     this.bookmarks_ = bookmarks;
@@ -1008,46 +996,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       document.title = this.title_;
     }
 
-  }
-
-  /**
-   * An event handler for when the browser tells the PDF Viewer to perform a
-   * save on the attachment at a certain index. Callers of this function must
-   * be responsible for checking whether the attachment size is valid for
-   * downloading.
-   * @param e The event which contains the index of attachment to be downloaded.
-   */
-  protected async onSaveAttachment_(e: CustomEvent<number>) {
-    const index = e.detail;
-    assert(this.attachments_[index] !== undefined);
-    const size = this.attachments_[index].size;
-    assert(size !== -1);
-
-    let dataArray: ArrayBuffer[] = [];
-    // If the attachment size is 0, skip requesting the backend to fetch the
-    // attachment data.
-    if (size !== 0) {
-      assert(this.currentController);
-      const result = await this.currentController.saveAttachment(index);
-
-      // Cap the PDF attachment size at 100 MB. This cap should be kept in sync
-      // with and is also enforced in pdf/pdf_view_web_plugin.h.
-      const MAX_FILE_SIZE = 100 * 1000 * 1000;
-      const bufView = new Uint8Array(result.dataToSave);
-      assert(
-          bufView.length <= MAX_FILE_SIZE,
-          `File too large to be saved: ${bufView.length} bytes.`);
-      assert(
-          bufView.length === size,
-          `Received attachment size does not match its expected value: ${
-              size} bytes.`);
-
-      dataArray = [result.dataToSave];
-    }
-
-    const blob = new Blob(dataArray);
-    const fileName = this.attachments_[index].name;
-    this.downloadBlob_(blob, fileName);
   }
 
   private onSave_() {
@@ -1189,9 +1137,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
 declare global {
   interface HTMLElementTagNameMap {
     'pdf-viewer': PdfViewerElement;
-  }
-  interface Window {
-    showSaveFilePicker(opts: unknown): Promise<FileSystemFileHandle>;
   }
 }
 

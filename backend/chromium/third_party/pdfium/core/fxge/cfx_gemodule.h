@@ -12,7 +12,6 @@
 #include <memory>
 
 #include "build/build_config.h"
-#include "core/fxcrt/unowned_ptr_exclusion.h"
 
 #if BUILDFLAG(IS_APPLE)
 #include "core/fxcrt/span.h"
@@ -31,30 +30,26 @@ class CFX_GEModule {
     virtual void Init() = 0;
     virtual void Terminate() = 0;
 
+#if BUILDFLAG(IS_APPLE)
     virtual std::unique_ptr<SystemFontInfoIface>
     CreateDefaultSystemFontInfo() = 0;
-#if BUILDFLAG(IS_APPLE)
     virtual void* CreatePlatformFont(pdfium::span<const uint8_t> font_span) = 0;
 #endif
   };
 
-  static void Create(const char** pUserFontPaths);
+  static void Create();
   static void Destroy();
   static CFX_GEModule* Get();
 
   CFX_FontMgr* GetFontMgr() const { return font_mgr_.get(); }
   PlatformIface* GetPlatform() const { return platform_.get(); }
-  const char** GetUserFontPaths() const { return user_font_paths_; }
 
  private:
-  explicit CFX_GEModule(const char** pUserFontPaths);
+  CFX_GEModule();
   ~CFX_GEModule();
 
   std::unique_ptr<PlatformIface> const platform_;  // Must outlive `font_mgr_`.
   std::unique_ptr<CFX_FontMgr> const font_mgr_;
-
-  // Exclude because taken from public API.
-  UNOWNED_PTR_EXCLUSION const char** const user_font_paths_;
 };
 
 #endif  // CORE_FXGE_CFX_GEMODULE_H_

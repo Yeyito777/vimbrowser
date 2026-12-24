@@ -44,7 +44,6 @@ struct AccessibilityCharInfo;
 struct AccessibilityHighlightInfo;
 struct AccessibilityImageInfo;
 struct AccessibilityLinkInfo;
-struct AccessibilityStructureElement;
 struct AccessibilityTextFieldInfo;
 struct AccessibilityTextRunInfo;
 
@@ -82,10 +81,6 @@ class PDFiumPage {
 
   // Get all the chars from the page.
   std::vector<AccessibilityCharInfo> GetCharInfo();
-
-  // Returns a copy of the structure tree which describes the logical
-  // organization of the current PDF page, if present.
-  std::unique_ptr<AccessibilityStructureElement> GetStructureTree();
 
   // Gets all the text runs from the page.
   std::vector<AccessibilityTextRunInfo> GetTextRunInfo();
@@ -144,10 +139,9 @@ class PDFiumPage {
   std::vector<AccessibilityTextFieldInfo> GetTextFieldInfo();
 
   // Traverses the entire struct tree of the page recursively and extracts the
-  // text run type or the alt text from struct tree elements corresponding to
-  // the marked content IDs present in `marked_content_id_to_text_runs_map_` or
-  // `marked_content_id_to_images_map_` respectively.
-  void PopulateTextRunTypeAndImageAltText();
+  // alt text from struct tree elements corresponding to the marked content IDs
+  // present in `marked_content_id_to_images_map_`.
+  void PopulateImageAltText();
 
   enum Area {
     NONSELECTABLE_AREA,
@@ -291,21 +285,10 @@ class PDFiumPage {
   FRIEND_TEST_ALL_PREFIXES(PDFiumPageLinkTest, LinkGeneration);
   FRIEND_TEST_ALL_PREFIXES(PDFiumPageTextFieldTest, PopulateTextFields);
 
-  // Key: Marked content id for the text element as specified in the struct
-  //      tree.
-  // Value: A list of indices in the `text_runs_` vector.
-  using MarkedContentIdToTextRunInfoMap = std::map<int, std::vector<size_t>>;
-
   // Key: Marked content id for the image element as specified in the struct
   //      tree.
   // Value: Index of the image in the `images_` vector.
   using MarkedContentIdToImageMap = std::map<int, size_t>;
-
-  // Track which text run indices have been associated with a structured node in
-  // order to discover which text runs are unassociated with structured
-  // elements. This information is used to determine how to interleave
-  // structured and unstructured content in the final AXTree.
-  std::set<size_t> associated_text_run_indices_;
 
   struct Link {
     Link();
@@ -458,29 +441,11 @@ class PDFiumPage {
                                                   uint32_t chars_count);
 
   // Traverses a struct element and its sub-tree recursively and extracts the
-  // text run type or the alt text from struct elements corresponding to the
-  // marked content IDs present in `marked_content_id_to_text_runs_map_` or
-  // `marked_content_id_to_images_map_` respectively. Uses `visited_elements` to
+  // alt text from struct elements corresponding to the marked content IDs
+  // present in `marked_content_id_to_images_map_`. Uses `visited_elements` to
   // guard against malformed struct trees.
-  void PopulateTextRunTypeAndImageAltTextForStructElement(
+  void PopulateImageAltTextForStructElement(
       FPDF_STRUCTELEMENT current_element,
-      std::set<FPDF_STRUCTELEMENT>& visited_elements);
-
-  // Looks up marked content IDs from the structure element and associates the
-  // corresponding text runs and images with the provided tree node.
-  void AssociateMarkedContentWithStructureElement(
-      FPDF_STRUCTELEMENT element,
-      AccessibilityStructureElement* tree_node);
-
-  // Traverses a structure element and its subtree recursively and extracts all
-  // information, storing it in a corresponding hierarchy of
-  // `AccessibilityStructureElement`s. Also, extracts the text run type or the
-  // alt text from structure elements corresponding to the marked content IDs
-  // present in `marked_content_id_to_text_runs_map_` or
-  // `marked_content_id_to_images_map_` respectively. Uses `visited_elements` to
-  // guard against malformed structure trees.
-  std::unique_ptr<AccessibilityStructureElement> GetStructureSubtree(
-      FPDF_STRUCTELEMENT element,
       std::set<FPDF_STRUCTELEMENT>& visited_elements);
 
   bool PopulateFormFieldProperties(FPDF_ANNOTATION annot,
@@ -495,7 +460,6 @@ class PDFiumPage {
   int preventing_unload_count_ = 0;
   gfx::Rect rect_;
   bool calculated_text_runs_ = false;
-  MarkedContentIdToTextRunInfoMap marked_content_id_to_text_runs_map_;
   // Text runs are sorted by character index.
   std::vector<AccessibilityTextRunInfo> text_runs_;
   bool calculated_links_ = false;

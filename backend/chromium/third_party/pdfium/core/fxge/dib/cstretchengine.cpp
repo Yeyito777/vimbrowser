@@ -48,7 +48,7 @@ bool CStretchEngine::UseInterpolateBilinear(
     int dest_height,
     int src_width,
     int src_height) {
-  return !options.bInterpolateBilinear && !options.bNoSmoothing &&
+  return !options.bInterpolateBilinear &&
          abs(dest_width) != 0 &&
          abs(dest_height) / 8 <
              static_cast<long long>(src_width) * src_height / abs(dest_width);
@@ -99,7 +99,7 @@ bool CStretchEngine::WeightTable::CalculateWeights(
 
   weight_tables_size_bytes_ = dest_range * item_size_bytes_;
   weight_tables_.resize(weight_tables_size_bytes_);
-  if (options.bNoSmoothing || fabs(scale) < 1.0f) {
+  if (fabs(scale) < 1.0f) {
     for (int dest_pixel = dest_min; dest_pixel < dest_max; ++dest_pixel) {
       PixelWeight& pixel_weights = *GetPixelWeight(dest_pixel);
       double src_pos = dest_pixel * scale + scale / 2 + base;
@@ -225,15 +225,11 @@ CStretchEngine::CStretchEngine(ScanlineComposerIface* pDestBitmap,
   }
   inter_pitch_ = fxge::CalculatePitch32OrDie(dest_bpp_, dest_clip_.Width());
   extra_mask_pitch_ = fxge::CalculatePitch32OrDie(8, dest_clip_.Width());
-  if (options.bNoSmoothing) {
-    resample_options_.bNoSmoothing = true;
+  if (UseInterpolateBilinear(options, dest_width, dest_height, src_width_,
+                             src_height_)) {
+    resample_options_.bInterpolateBilinear = true;
   } else {
-    if (UseInterpolateBilinear(options, dest_width, dest_height, src_width_,
-                               src_height_)) {
-      resample_options_.bInterpolateBilinear = true;
-    } else {
-      resample_options_ = options;
-    }
+    resample_options_ = options;
   }
   double scale_x = static_cast<float>(src_width_) / dest_width_;
   double scale_y = static_cast<float>(src_height_) / dest_height_;

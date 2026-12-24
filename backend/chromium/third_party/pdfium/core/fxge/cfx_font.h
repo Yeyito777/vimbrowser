@@ -34,12 +34,6 @@ struct CFX_TextRenderOptions;
 
 class CFX_Font {
  public:
-  // This struct should be the same as FPDF_CharsetFontMap.
-  struct CharsetFontMap {
-    int charset;           // Character Set Enum value, see FX_Charset::kXXX.
-    const char* fontname;  // Name of default font to use with that charset.
-  };
-
   enum class FontType {
     kUnknown,
     kCIDTrueType,
@@ -51,7 +45,6 @@ class CFX_Font {
   static const char kDefaultAnsiFontName[];
   static const char kUniversalDefaultFontName[];
 
-  static pdfium::span<const CharsetFontMap> GetDefaultTTFMapSpan();
   static ByteString GetDefaultFontNameByCharset(FX_Charset nCharset);
   static FX_Charset GetCharSetFromUnicode(uint16_t word);
 

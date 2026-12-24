@@ -33,7 +33,6 @@ struct PluginResponseInfo {
   SkColor background_color = SK_ColorTRANSPARENT;
   bool full_frame = false;
   bool allow_javascript = false;
-  bool allow_xfa_forms = false;
   std::string coep_header;
 };
 

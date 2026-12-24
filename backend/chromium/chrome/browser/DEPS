@@ -373,7 +373,6 @@ include_rules = [
   "+media/renderers",
   "+media/webrtc",  # For webrtc media switches.
   "+mojo/core/embedder",
-  "+pdf/pdf_features.h",
   "+remoting/host/chromeos/features.h",
   "+rlz",
   "+sandbox/mac",

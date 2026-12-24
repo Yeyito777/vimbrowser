@@ -47,11 +47,6 @@ class CFX_RenderDevice {
 
   virtual ~CFX_RenderDevice();
 
-  static CFX_Matrix GetFlipMatrix(float width,
-                                  float height,
-                                  float left,
-                                  float top);
-
   void SaveState();
   void RestoreState(bool bKeepSaved);
 

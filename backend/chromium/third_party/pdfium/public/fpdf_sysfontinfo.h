@@ -46,54 +46,11 @@ extern "C" {
 // Interface: FPDF_SYSFONTINFO
 //          Interface for getting system font information and font mapping
 typedef struct _FPDF_SYSFONTINFO {
-  // Version number of the interface. Currently must be 1 or 2.
-  // Version 1: Traditional behavior - calls EnumFonts during initialization.
-  // Version 2: Per-request behavior - skips EnumFonts, relies on MapFont.
-  //            Experimental: Subject to change based on feedback.
-  int version;
-
-  // Method: Release
-  //          Give implementation a chance to release any data after the
-  //          interface is no longer used.
-  // Interface Version:
-  //          1 and 2
-  // Implementation Required:
-  //          No
-  // Parameters:
-  //          pThis       -   Pointer to the interface structure itself
-  // Return Value:
-  //          None
-  // Comments:
-  //          Called by PDFium during the final cleanup process.
-  void (*Release)(struct _FPDF_SYSFONTINFO* pThis);
-
-  // Method: EnumFonts
-  //          Enumerate all fonts installed on the system
-  // Interface Version:
-  //          1
-  // Implementation Required:
-  //          No
-  // Parameters:
-  //          pThis       -   Pointer to the interface structure itself
-  //          pMapper     -   An opaque pointer to internal font mapper, used
-  //                          when calling FPDF_AddInstalledFont().
-  // Return Value:
-  //          None
-  // Comments:
-  //          Implementations should call FPDF_AddInstalledFont() function for
-  //          each font found. Only TrueType/OpenType and Type1 fonts are
-  //          accepted by PDFium.
-  //          NOTE: This method will not be called when version is set to 2.
-  //          Version 2 relies entirely on MapFont() for per-request matching.
-  void (*EnumFonts)(struct _FPDF_SYSFONTINFO* pThis, void* pMapper);
-
   // Method: MapFont
   //          Use the system font mapper to get a font handle from requested
   //          parameters.
-  // Interface Version:
-  //          1 and 2
   // Implementation Required:
-  //          Required if GetFont method is not implemented.
+  //          Yes
   // Parameters:
   //          pThis       -   Pointer to the interface structure itself
   //          weight      -   Weight of the requested font. 400 is normal and
@@ -106,49 +63,25 @@ typedef struct _FPDF_SYSFONTINFO {
   //                          constants.
   //          face        -   Typeface name. Currently use system local encoding
   //                          only.
-  //          bExact      -   Obsolete: this parameter is now ignored.
   // Return Value:
   //          An opaque pointer for font handle, or NULL if system mapping is
   //          not supported.
   // Comments:
-  //          If the system supports native font mapper (like Windows),
-  //          implementation can implement this method to get a font handle.
-  //          Otherwise, PDFium will do the mapping and then call GetFont
-  //          method. Only TrueType/OpenType and Type1 fonts are accepted
-  //          by PDFium.
+  //          Only TrueType/OpenType and Type1 fonts are accepted by PDFium.
   void* (*MapFont)(struct _FPDF_SYSFONTINFO* pThis,
                    int weight,
                    FPDF_BOOL bItalic,
                    int charset,
                    int pitch_family,
-                   const char* face,
-                   FPDF_BOOL* bExact);
-
-  // Method: GetFont
-  //          Get a handle to a particular font by its internal ID
-  // Interface Version:
-  //          1 and 2
-  // Implementation Required:
-  //          Required if MapFont method is not implemented.
-  // Return Value:
-  //          An opaque pointer for font handle.
-  // Parameters:
-  //          pThis       -   Pointer to the interface structure itself
-  //          face        -   Typeface name in system local encoding.
-  // Comments:
-  //          If the system mapping not supported, PDFium will do the font
-  //          mapping and use this method to get a font handle.
-  void* (*GetFont)(struct _FPDF_SYSFONTINFO* pThis, const char* face);
+                   const char* face);
 
   // Method: GetFontData
   //          Get font data from a font
-  // Interface Version:
-  //          1 and 2
   // Implementation Required:
   //          Yes
   // Parameters:
   //          pThis       -   Pointer to the interface structure itself
-  //          hFont       -   Font handle returned by MapFont or GetFont method
+  //          hFont       -   Font handle returned by MapFont
   //          table       -   TrueType/OpenType table identifier (refer to
   //                          TrueType specification), or 0 for the whole file.
   //          buffer      -   The buffer receiving the font data. Can be NULL if
@@ -166,86 +99,18 @@ typedef struct _FPDF_SYSFONTINFO {
                                unsigned char* buffer,
                                unsigned long buf_size);
 
-  // Method: GetFaceName
-  //          Get face name from a font handle
-  // Interface Version:
-  //          1 and 2
-  // Implementation Required:
-  //          No
-  // Parameters:
-  //          pThis       -   Pointer to the interface structure itself
-  //          hFont       -   Font handle returned by MapFont or GetFont method
-  //          buffer      -   The buffer receiving the face name. Can be NULL if
-  //                          not provided
-  //          buf_size    -   Buffer size, can be zero if not provided
-  // Return Value:
-  //          Number of bytes needed, if buffer not provided or not large
-  //          enough, or number of bytes written into buffer otherwise.
-  unsigned long (*GetFaceName)(struct _FPDF_SYSFONTINFO* pThis,
-                               void* hFont,
-                               char* buffer,
-                               unsigned long buf_size);
-
-  // Method: GetFontCharset
-  //          Get character set information for a font handle
-  // Interface Version:
-  //          1 and 2
-  // Implementation Required:
-  //          No
-  // Parameters:
-  //          pThis       -   Pointer to the interface structure itself
-  //          hFont       -   Font handle returned by MapFont or GetFont method
-  // Return Value:
-  //          Character set identifier. See defined constants above.
-  int (*GetFontCharset)(struct _FPDF_SYSFONTINFO* pThis, void* hFont);
-
   // Method: DeleteFont
   //          Delete a font handle
-  // Interface Version:
-  //          1 and 2
   // Implementation Required:
   //          Yes
   // Parameters:
   //          pThis       -   Pointer to the interface structure itself
-  //          hFont       -   Font handle returned by MapFont or GetFont method
+  //          hFont       -   Font handle returned by MapFont
   // Return Value:
   //          None
   void (*DeleteFont)(struct _FPDF_SYSFONTINFO* pThis, void* hFont);
 } FPDF_SYSFONTINFO;
 
-// Struct: FPDF_CharsetFontMap
-//    Provides the name of a font to use for a given charset value.
-typedef struct FPDF_CharsetFontMap_ {
-  int charset;  // Character Set Enum value, see FXFONT_*_CHARSET above.
-  const char* fontname;  // Name of default font to use with that charset.
-} FPDF_CharsetFontMap;
-
-// Function: FPDF_GetDefaultTTFMap
-//    Returns a pointer to the default character set to TT Font name map. The
-//    map is an array of FPDF_CharsetFontMap structs, with its end indicated
-//    by a { -1, NULL } entry.
-// Parameters:
-//     None.
-// Return Value:
-//     Pointer to the Charset Font Map.
-// Note:
-// Experimental API.
-//
-// Function: FPDF_GetDefaultTTFMapCount
-//    Returns the number of entries in the default character set to TT Font name
-//    map.
-// Parameters:
-// Experimental API.
-//
-// Function: FPDF_GetDefaultTTFMapEntry
-//    Returns an entry in the default character set to TT Font name map.
-// Parameters:
-// Function: FPDF_AddInstalledFont
-//          Add a system font to the list in PDFium.
-// Comments:
-//          This function is only called during the system font list building
-//          process.
-// Parameters:
 // Function: FPDF_SetSystemFontInfo
 //          Set the system font info interface into PDFium
 // Parameters:
@@ -256,29 +121,9 @@ typedef struct FPDF_CharsetFontMap_ {
 //          Platform support implementation should implement required methods of
 //          FFDF_SYSFONTINFO interface, then call this function during PDFium
 //          initialization process.
-//
-//          Call this with NULL to tell PDFium to stop using a previously set
-//          |FPDF_SYSFONTINFO|.
 FPDF_EXPORT void FPDF_CALLCONV
 FPDF_SetSystemFontInfo(FPDF_SYSFONTINFO* font_info);
 
-// Function: FPDF_GetDefaultSystemFontInfo
-//          Get default system font info interface for current platform
-// Parameters:
-//          None
-// Return Value:
-//          Pointer to a FPDF_SYSFONTINFO structure describing the default
-//          interface, or NULL if the platform doesn't have a default interface.
-//          Application should call FPDF_FreeDefaultSystemFontInfo to free the
-//          returned pointer.
-// Comments:
-// Function: FPDF_FreeDefaultSystemFontInfo
-//           Free a default system font info interface
-// Parameters:
-//           font_info       -   Pointer to a FPDF_SYSFONTINFO structure
-// Return Value:
-//           None
-// Comments:
 #ifdef __cplusplus
 }
 #endif

@@ -114,7 +114,6 @@ void FFLCommon(FPDF_FORMHANDLE hHandle,
   if (dest_is_bitmap) {
     holder.Reset(std::get<CFX_DIBitmap*>(dest));
     CHECK(holder);
-  } else {
   }
 
   CPDF_Document* pPDFDoc = pPage->GetDocument();
@@ -129,7 +128,6 @@ void FFLCommon(FPDF_FORMHANDLE hHandle,
                                          !!(flags & FPDF_REVERSE_BYTE_ORDER))) {
       return;
     }
-  } else {
   }
 
   {
@@ -139,29 +137,14 @@ void FFLCommon(FPDF_FORMHANDLE hHandle,
     CPDF_RenderOptions options;
     options.GetOptions().bClearType = !!(flags & FPDF_LCD_TEXT);
 
-    // Grayscale output
-    if (flags & FPDF_GRAYSCALE) {
-      options.SetColorMode(CPDF_RenderOptions::kGray);
-    }
-
     options.SetDrawAnnots(flags & FPDF_ANNOT);
     options.SetOCContext(
-        pdfium::MakeRetain<CPDF_OCContext>(pPDFDoc, CPDF_OCContext::kView));
+        pdfium::MakeRetain<CPDF_OCContext>(pPDFDoc));
 
     if (pPageView) {
       pPageView->PageView_OnDraw(pDevice.get(), matrix, &options, rect);
     }
   }
-}
-
-// Returns true if formfill version is correctly set. See |version| in
-// FPDF_FORMFILLINFO for details regarding correct version.
-bool CheckFormfillVersion(FPDF_FORMFILLINFO* formInfo) {
-  if (!formInfo || formInfo->version < 1 || formInfo->version > 2) {
-    return false;
-  }
-
-  return true;
 }
 
 }  // namespace
@@ -219,7 +202,7 @@ FPDFPage_FormFieldZOrderAtPoint(FPDF_FORMHANDLE hHandle,
 FPDF_EXPORT FPDF_FORMHANDLE FPDF_CALLCONV
 FPDFDOC_InitFormFillEnvironment(FPDF_DOCUMENT document,
                                 FPDF_FORMFILLINFO* formInfo) {
-  if (!CheckFormfillVersion(formInfo)) {
+  if (!formInfo) {
     return nullptr;
   }
 

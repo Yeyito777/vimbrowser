@@ -66,10 +66,6 @@ AccessibilityImageInfo::AccessibilityImageInfo(
 
 AccessibilityImageInfo::~AccessibilityImageInfo() = default;
 
-AccessibilityStructureElement::AccessibilityStructureElement() = default;
-
-AccessibilityStructureElement::~AccessibilityStructureElement() = default;
-
 AccessibilityDocInfo::AccessibilityDocInfo() = default;
 
 AccessibilityDocInfo::~AccessibilityDocInfo() = default;

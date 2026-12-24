@@ -179,7 +179,6 @@ static_library("renderer") {
     deps += [
       "//components/pdf/common:viewer_bindings",
       "//components/pdf/renderer",
-      "//pdf:features",
     ]
   }
 

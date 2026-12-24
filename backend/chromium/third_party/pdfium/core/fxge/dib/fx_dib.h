@@ -106,8 +106,6 @@ struct FXDIB_ResampleOptions {
 
   bool bInterpolateBilinear = false;
   bool bHalftone = false;
-  bool bNoSmoothing = false;
-  bool bLossy = false;
 };
 
 // See PDF 1.7 spec, table 7.2 and 7.3. The enum values need to be in the same

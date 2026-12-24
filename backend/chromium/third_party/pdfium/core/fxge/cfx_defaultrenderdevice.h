@@ -36,9 +36,6 @@ class CFX_DefaultRenderDevice final : public CFX_RenderDevice {
 
   void Clear(uint32_t color);
 
-  // Runtime check to see if Skia is the renderer variant in use.
-  static bool UseSkiaRenderer();
-
  private:
   bool AttachImpl(RetainPtr<CFX_DIBitmap> pBitmap,
                   bool bRgbByteOrder,

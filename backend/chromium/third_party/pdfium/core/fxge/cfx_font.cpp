@@ -30,18 +30,21 @@
 
 namespace {
 
-const CFX_Font::CharsetFontMap kDefaultTTFMap[] = {
-    {static_cast<int>(FX_Charset::kANSI), CFX_Font::kDefaultAnsiFontName},
-    {static_cast<int>(FX_Charset::kChineseSimplified), "SimSun"},
-    {static_cast<int>(FX_Charset::kChineseTraditional), "MingLiU"},
-    {static_cast<int>(FX_Charset::kShiftJIS), "MS Gothic"},
-    {static_cast<int>(FX_Charset::kHangul), "Batang"},
-    {static_cast<int>(FX_Charset::kMSWin_Cyrillic), "Arial"},
-    {static_cast<int>(FX_Charset::kMSWin_EasternEuropean), "Arial"},
-    {static_cast<int>(FX_Charset::kMSWin_Arabic), "Arial"},
-    // TODO(crbug.com/348468114): Remove sentinel value when
-    // FPDF_GetDefaultTTFMap() gets removed.
-    {-1, nullptr}};
+struct CharsetFontMap {
+  FX_Charset charset;
+  const char* fontname;
+};
+
+constexpr CharsetFontMap kDefaultTTFMap[] = {
+    {FX_Charset::kANSI, CFX_Font::kDefaultAnsiFontName},
+    {FX_Charset::kChineseSimplified, "SimSun"},
+    {FX_Charset::kChineseTraditional, "MingLiU"},
+    {FX_Charset::kShiftJIS, "MS Gothic"},
+    {FX_Charset::kHangul, "Batang"},
+    {FX_Charset::kMSWin_Cyrillic, "Arial"},
+    {FX_Charset::kMSWin_EasternEuropean, "Arial"},
+    {FX_Charset::kMSWin_Arabic, "Arial"},
+};
 
 bool ShouldAppendStyle(const ByteString& style) {
   return !style.IsEmpty() && style != "Regular";
@@ -59,15 +62,9 @@ const char CFX_Font::kDefaultAnsiFontName[] = "Helvetica";
 const char CFX_Font::kUniversalDefaultFontName[] = "Arial Unicode MS";
 
 // static
-pdfium::span<const CFX_Font::CharsetFontMap> CFX_Font::GetDefaultTTFMapSpan() {
-  auto map_with_sentinel_value = pdfium::span(kDefaultTTFMap);
-  return map_with_sentinel_value.first(map_with_sentinel_value.size() - 1);
-}
-
-// static
 ByteString CFX_Font::GetDefaultFontNameByCharset(FX_Charset nCharset) {
-  for (const auto& entry : GetDefaultTTFMapSpan()) {
-    if (static_cast<int>(nCharset) == entry.charset) {
+  for (const auto& entry : kDefaultTTFMap) {
+    if (nCharset == entry.charset) {
       return entry.fontname;
     }
   }

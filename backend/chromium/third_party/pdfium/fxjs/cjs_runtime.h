@@ -63,7 +63,6 @@ class CJS_Runtime final : public IJS_Runtime,
   std::vector<std::unique_ptr<CJS_EventContext>> event_context_array_;
   ObservedPtr<CPDFSDK_FormFillEnvironment> form_fill_env_;
   bool blocking_ = false;
-  bool isolate_managed_ = false;
   std::set<FieldEvent> field_event_set_;
 };
 

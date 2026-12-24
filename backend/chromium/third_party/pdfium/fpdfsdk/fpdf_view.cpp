@@ -56,32 +56,9 @@
 #include "fxjs/ijs_runtime.h"
 #include "public/fpdf_formfill.h"
 
-#include "fxjs/cfx_v8_array_buffer_allocator.h"
-
 namespace {
 
 bool g_bLibraryInitialized = false;
-
-void SetRendererType(FPDF_RENDERER_TYPE public_type) {
-  // Internal definition of renderer types must stay updated with respect to
-  // the public definition, such that all public definitions can be mapped to
-  // an internal definition in `CFX_DefaultRenderDevice`. A public definition
-  // value might not be meaningful for a particular build configuration, which
-  // would mean use of that value is an error for that build.
-
-  // AGG is always present in a build. `FPDF_RENDERERTYPE_SKIA` is valid to use
-  // only if it is included in the build.
-  // AGG-only builds should always use `FPDF_RENDERERTYPE_AGG`.
-  CHECK_EQ(public_type, FPDF_RENDERERTYPE_AGG);
-}
-
-void ResetRendererType() {
-}
-
-struct XFAPacket {
-  ByteString name;
-  RetainPtr<const CPDF_Stream> data;
-};
 
 FPDF_DOCUMENT LoadDocumentImpl(RetainPtr<IFX_SeekableReadStream> pFileAccess,
                                FPDF_BYTESTRING password) {
@@ -115,18 +92,10 @@ FPDF_InitLibraryWithConfig(const FPDF_LIBRARY_CONFIG* config) {
 
   FX_InitializeMemoryAllocators();
   CFX_Timer::InitializeGlobals();
-  CFX_GEModule::Create(config ? config->m_pUserFontPaths : nullptr);
+  CFX_GEModule::Create();
   pdfium::InitializePageModule();
 
-  if (config && config->version >= 2) {
-    void* platform = config->version >= 3 ? config->m_pPlatform : nullptr;
-    IJS_Runtime::Initialize(config->m_v8EmbedderSlot, config->m_pIsolate,
-                            platform);
-  }
-
-  if (config && config->version >= 4) {
-    SetRendererType(config->m_RendererType);
-  }
+  IJS_Runtime::Initialize(config->m_v8EmbedderSlot, config->m_pIsolate);
 
   g_bLibraryInitialized = true;
 }
@@ -137,8 +106,6 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_DestroyLibrary() {
   }
 
   // Note: we teardown/destroy things in reverse order.
-  ResetRendererType();
-
   IJS_Runtime::Destroy();
 
   pdfium::DestroyPageModule();
@@ -172,10 +139,6 @@ FPDF_EXPORT int FPDF_CALLCONV FPDF_GetFormType(FPDF_DOCUMENT document) {
 
   bool bNeedsRendering = pRoot->GetBooleanFor("NeedsRendering", false);
   return bNeedsRendering ? FORMTYPE_XFA_FULL : FORMTYPE_XFA_FOREGROUND;
-}
-
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDF_LoadXFA(FPDF_DOCUMENT document) {
-  return false;
 }
 
 FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
@@ -332,8 +295,7 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_RenderPageBitmap(FPDF_BITMAP bitmap,
   context->device_ = std::move(device);
 
   CPDFSDK_RenderPageWithContext(context, pPage, start_x, start_y, size_x,
-                                size_y, rotate, flags, /*color_scheme=*/nullptr,
-                                /*need_to_restore=*/true,
+                                size_y, rotate, flags, /*need_to_restore=*/true,
                                 /*pause=*/nullptr);
 }
 

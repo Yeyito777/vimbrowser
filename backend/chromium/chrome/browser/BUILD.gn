@@ -1743,7 +1743,6 @@ static_library("browser") {
       "//chrome/browser/pdf:pdf_pref_names",
       "//chrome/browser/ui/pdf",
       "//media:media_buildflags",
-      "//pdf:features",
       "//services/network/public/mojom",
     ]
   }

@@ -204,15 +204,7 @@ void* MapFont(FPDF_SYSFONTINFO*,
               int italic,
               int charset,
               int pitch_family,
-              const char* face,
-              int* exact) {
-  // The code below is Blink-specific, return early in non-Blink mode to avoid
-  // crashing.
-  if (PDFiumEngine::GetFontMappingMode() != FontMappingMode::kBlink) {
-    DCHECK_EQ(PDFiumEngine::GetFontMappingMode(), FontMappingMode::kNoMapping);
-    return nullptr;
-  }
-
+              const char* face) {
   std::optional<blink::WebFontDescription> desc =
       PdfFontToBlinkFontMapping(weight, italic, charset, pitch_family, face);
   if (!desc.has_value()) {
@@ -227,33 +219,20 @@ unsigned long GetFontData(FPDF_SYSFONTINFO*,
                           unsigned int table,
                           unsigned char* buffer,
                           unsigned long buf_size) {
-  DCHECK_EQ(PDFiumEngine::GetFontMappingMode(), FontMappingMode::kBlink);
   return GetBlinkFontMapper().GetFontData(font_id, table, buffer, buf_size);
 }
 
 void DeleteFont(FPDF_SYSFONTINFO*, void* font_id) {
-  DCHECK_EQ(PDFiumEngine::GetFontMappingMode(), FontMappingMode::kBlink);
   GetBlinkFontMapper().DeleteFont(font_id);
 }
 
-FPDF_SYSFONTINFO g_font_info = {.version = 1,
-                                .Release = nullptr,
-                                .EnumFonts = nullptr,
-                                .MapFont = MapFont,
-                                .GetFont = nullptr,
+FPDF_SYSFONTINFO g_font_info = {.MapFont = MapFont,
                                 .GetFontData = GetFontData,
-                                .GetFaceName = nullptr,
-                                .GetFontCharset = nullptr,
                                 .DeleteFont = DeleteFont};
 
 }  // namespace
 
 void InitializeLinuxFontMapper() {
-  // Version 2 uses per-request font matching (MapFont called directly) instead
-  // of upfront enumeration (EnumFonts). This eliminates the expensive
-  // ListFamilies() IPC.
-  g_font_info.version = 2;
-
   FPDF_SetSystemFontInfo(&g_font_info);
 }
 

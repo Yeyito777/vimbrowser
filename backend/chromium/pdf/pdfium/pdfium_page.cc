@@ -28,8 +28,6 @@
 #include "pdf/accessibility_structs.h"
 #include "pdf/buildflags.h"
 #include "pdf/page_rotation.h"
-#include "pdf/pdf_accessibility_constants_helper.h"
-#include "pdf/pdf_features.h"
 #include "pdf/pdf_rect.h"
 #include "pdf/pdfium/pdfium_api_string_buffer_adapter.h"
 #include "pdf/pdfium/pdfium_api_wrappers.h"
@@ -368,38 +366,6 @@ gfx::RectF GetEffectiveCropBox(FPDF_PAGE page,
   return effective_crop_box;
 }
 
-// Groups consecutive unprocessed text run indices into ranges.
-std::vector<UnassociatedTextRunRange> FindUnassociatedTextRunRanges(
-    const std::vector<chrome_pdf::AccessibilityTextRunInfo>& text_runs,
-    const std::set<size_t>& processed_text_run_indices) {
-  std::vector<UnassociatedTextRunRange> ranges;
-
-  // Group consecutive unprocessed runs.
-  size_t i = 0;
-  while (i < text_runs.size()) {
-    // Skip processed indices.
-    if (processed_text_run_indices.contains(i)) {
-      ++i;
-      continue;
-    }
-
-    // Found start of an unprocessed range.
-    size_t range_start = i;
-    size_t range_end = i;
-
-    // Find end of consecutive unprocessed range.
-    while (range_end + 1 < text_runs.size() &&
-           !processed_text_run_indices.contains(range_end + 1)) {
-      ++range_end;
-    }
-
-    ranges.push_back({range_start, range_end});
-    i = range_end + 1;
-  }
-
-  return ranges;
-}
-
 }  // namespace
 
 PDFiumPage::LinkTarget::LinkTarget() : page(-1) {}
@@ -555,126 +521,6 @@ std::vector<AccessibilityCharInfo> PDFiumPage::GetCharInfo() {
     char_index = text_run_end;
   }
   return chars;
-}
-
-std::unique_ptr<AccessibilityStructureElement> PDFiumPage::GetStructureTree() {
-  ScopedFPDFStructTree structure_tree(FPDF_StructTree_GetForPage(GetPage()));
-  if (!structure_tree) {
-    return nullptr;
-  }
-
-  CalculateTextRuns();
-  CalculateImages();
-
-  auto tree_root = std::make_unique<AccessibilityStructureElement>();
-  tree_root->type = PdfTagType::kPart;
-  std::set<FPDF_STRUCTELEMENT> visited_elements;
-  int tree_children_count = FPDF_StructTree_CountChildren(structure_tree.get());
-  CHECK_GE(tree_children_count, 0);
-  tree_root->children.resize(tree_children_count);
-  for (int i = 0; i < tree_children_count; ++i) {
-    FPDF_STRUCTELEMENT tree_child =
-        FPDF_StructTree_GetChildAtIndex(structure_tree.get(), i);
-    tree_root->children[i] = GetStructureSubtree(tree_child, visited_elements);
-    if (tree_root->children[i]) {
-      tree_root->children[i]->parent = tree_root.get();
-    }
-  }
-
-  // After walking the full tree, calculated unassociated text run ranges.
-  tree_root->unassociated_text_run_ranges_for_page =
-      FindUnassociatedTextRunRanges(text_runs_, associated_text_run_indices_);
-
-  return tree_root;
-}
-
-void PDFiumPage::AssociateMarkedContentWithStructureElement(
-    FPDF_STRUCTELEMENT element,
-    AccessibilityStructureElement* tree_node) {
-  if (!base::FeatureList::IsEnabled(chrome_pdf::features::kPdfTags)) {
-    return;
-  }
-
-  int mcid_count = FPDF_StructElement_GetMarkedContentIdCount(element);
-  for (int mcid_index = 0; mcid_index < mcid_count; ++mcid_index) {
-    int marked_content_id =
-        FPDF_StructElement_GetMarkedContentIdAtIndex(element, mcid_index);
-    if (marked_content_id < 0) {
-      continue;
-    }
-
-    // Associate text runs for this MCID.
-    auto text_runs_iter =
-        marked_content_id_to_text_runs_map_.find(marked_content_id);
-    if (text_runs_iter != marked_content_id_to_text_runs_map_.end()) {
-      const std::vector<size_t>& text_run_indices = text_runs_iter->second;
-      for (size_t text_run_index : text_run_indices) {
-        tree_node->associated_text_runs_if_available.push_back(
-            &text_runs_[text_run_index]);
-
-        // Keep track of text runs that are associated with structured elements.
-        associated_text_run_indices_.insert(text_run_index);
-      }
-    }
-
-    // Associate image for this MCID.
-    auto image_iter = marked_content_id_to_images_map_.find(marked_content_id);
-    if (image_iter != marked_content_id_to_images_map_.end()) {
-      const Image& img = images_[image_iter->second];
-
-      auto accessibility_image = std::make_unique<AccessibilityImageInfo>();
-      accessibility_image->alt_text = img.alt_text;
-      // text_run_index is unused in structure tree mode (image positioning
-      // is determined by structure tree location, not text run proximity).
-      accessibility_image->text_run_index = 0;
-      accessibility_image->bounds = gfx::RectF(img.bounding_rect);
-      accessibility_image->page_object_index = img.page_object_index;
-
-      tree_node->associated_image_if_available = std::move(accessibility_image);
-    }
-  }
-}
-
-std::unique_ptr<AccessibilityStructureElement> PDFiumPage::GetStructureSubtree(
-    FPDF_STRUCTELEMENT element,
-    std::set<FPDF_STRUCTELEMENT>& visited_elements) {
-  CHECK(element);
-  bool inserted = visited_elements.insert(element).second;
-  if (!inserted) {
-    return nullptr;
-  }
-
-  auto tree_node = std::make_unique<AccessibilityStructureElement>();
-  tree_node->actual_text = base::UTF16ToUTF8(CallPDFiumWideStringBufferApi(
-      base::BindRepeating(&FPDF_StructElement_GetActualText, element),
-      /*check_expected_size=*/true));
-  std::string alt_text = base::UTF16ToUTF8(CallPDFiumWideStringBufferApi(
-      base::BindRepeating(&FPDF_StructElement_GetAltText, element),
-      /*check_expected_size=*/true));
-  tree_node->alt_text = alt_text;
-  std::string tag_type = base::UTF16ToUTF8(CallPDFiumWideStringBufferApi(
-      base::BindRepeating(&FPDF_StructElement_GetType, element),
-      /*check_expected_size=*/true));
-  tree_node->type = PdfTagTypeFromString(tag_type);
-  tree_node->language = base::UTF16ToUTF8(CallPDFiumWideStringBufferApi(
-      base::BindRepeating(&FPDF_StructElement_GetLang, element),
-      /*check_expected_size=*/true));
-
-  AssociateMarkedContentWithStructureElement(element, tree_node.get());
-
-  int children_count = FPDF_StructElement_CountChildren(element);
-  CHECK_GE(children_count, 0);
-  tree_node->children.resize(children_count);
-  for (int i = 0; i < children_count; ++i) {
-    FPDF_STRUCTELEMENT child = FPDF_StructElement_GetChildAtIndex(element, i);
-    if (child) {
-      tree_node->children[i] = GetStructureSubtree(child, visited_elements);
-      if (tree_node->children[i]) {
-        tree_node->children[i]->parent = tree_node.get();
-      }
-    }
-  }
-  return tree_node;
 }
 
 uint32_t PDFiumPage::GetCharUnicode(int char_index) {
@@ -1160,18 +1006,6 @@ void PDFiumPage::CalculateTextRuns() {
         CalculateTextRunInfoAt(char_index, char_count);
     CHECK_LE(char_index + text_run.len, char_count);
     text_runs_.push_back(text_run);
-    if (base::FeatureList::IsEnabled(chrome_pdf::features::kPdfTags)) {
-      FPDF_TEXTPAGE text_page = GetTextPage();
-      FPDF_PAGEOBJECT text_object =
-          FPDFText_GetTextObject(text_page, char_index);
-      int marked_content_id = FPDFPageObj_GetMarkedContentID(text_object);
-      if (marked_content_id >= 0) {
-        auto [iter, _] = marked_content_id_to_text_runs_map_.emplace(
-            marked_content_id, std::vector<size_t>());
-        CHECK_GT(text_runs_.size(), 0u);
-        iter->second.push_back(text_runs_.size() - 1);
-      }
-    }
     char_index += text_run.len;
   }
 }
@@ -1538,8 +1372,7 @@ void PDFiumPage::CalculateImages() {
   }
 }
 
-void PDFiumPage::PopulateTextRunTypeAndImageAltText() {
-  CalculateTextRuns();
+void PDFiumPage::PopulateImageAltText() {
   CalculateImages();
 
   ScopedFPDFStructTree struct_tree(FPDF_StructTree_GetForPage(GetPage()));
@@ -1547,8 +1380,7 @@ void PDFiumPage::PopulateTextRunTypeAndImageAltText() {
     return;
   }
 
-  if (marked_content_id_to_text_runs_map_.empty() &&
-      marked_content_id_to_images_map_.empty()) {
+  if (marked_content_id_to_images_map_.empty()) {
     return;
   }
 
@@ -1557,12 +1389,11 @@ void PDFiumPage::PopulateTextRunTypeAndImageAltText() {
   for (int i = 0; i < tree_children_count; ++i) {
     FPDF_STRUCTELEMENT current_element =
         FPDF_StructTree_GetChildAtIndex(struct_tree.get(), i);
-    PopulateTextRunTypeAndImageAltTextForStructElement(current_element,
-                                                       visited_elements);
+    PopulateImageAltTextForStructElement(current_element, visited_elements);
   }
 }
 
-void PDFiumPage::PopulateTextRunTypeAndImageAltTextForStructElement(
+void PDFiumPage::PopulateImageAltTextForStructElement(
     FPDF_STRUCTELEMENT current_element,
     std::set<FPDF_STRUCTELEMENT>& visited_elements) {
   if (!current_element) {
@@ -1595,7 +1426,7 @@ void PDFiumPage::PopulateTextRunTypeAndImageAltTextForStructElement(
   for (int i = 0; i < children_count; ++i) {
     FPDF_STRUCTELEMENT child =
         FPDF_StructElement_GetChildAtIndex(current_element, i);
-    PopulateTextRunTypeAndImageAltTextForStructElement(child, visited_elements);
+    PopulateImageAltTextForStructElement(child, visited_elements);
   }
 }
 

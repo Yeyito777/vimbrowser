@@ -76,8 +76,7 @@ PdfVersion GetDocumentVersion(FPDF_DOCUMENT doc) {
 DocumentMetadata GetPDFiumDocumentMetadata(FPDF_DOCUMENT doc,
                                            size_t size_bytes,
                                            size_t page_count,
-                                           bool linearized,
-                                           bool has_attachments) {
+                                           bool linearized) {
   CHECK(doc);
 
   DocumentMetadata doc_metadata;
@@ -86,7 +85,6 @@ DocumentMetadata GetPDFiumDocumentMetadata(FPDF_DOCUMENT doc,
   doc_metadata.size_bytes = size_bytes;
   doc_metadata.page_count = page_count;
   doc_metadata.linearized = linearized;
-  doc_metadata.has_attachments = has_attachments;
   doc_metadata.form_type = static_cast<FormType>(FPDF_GetFormType(doc));
 
   // Document information dictionary entries

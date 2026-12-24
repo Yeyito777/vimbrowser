@@ -39,7 +39,6 @@ class CFX_DIBBase : public Retainable {
   // Note that the returned scanline includes unused space at the end, if any.
   virtual pdfium::span<const uint8_t> GetScanline(int line) const = 0;
   virtual bool SkipToScanline(int line, PauseIndicatorIface* pPause) const;
-  virtual size_t GetEstimatedImageMemoryBurden() const;
 
   // Note that the returned scanline does not include unused space at the end,
   // if any.

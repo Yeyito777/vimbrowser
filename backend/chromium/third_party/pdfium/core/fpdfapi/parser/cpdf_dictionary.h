@@ -44,7 +44,6 @@ class CPDF_Dictionary final : public CPDF_Object {
 
   size_t size() const { return map_.size(); }
   RetainPtr<const CPDF_Object> GetObjectFor(ByteStringView key) const;
-  RetainPtr<CPDF_Object> GetMutableObjectFor(ByteStringView key);
 
   RetainPtr<const CPDF_Object> GetDirectObjectFor(ByteStringView key) const;
   RetainPtr<CPDF_Object> GetMutableDirectObjectFor(ByteStringView key);
