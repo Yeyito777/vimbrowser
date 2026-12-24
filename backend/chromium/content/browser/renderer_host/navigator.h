@@ -215,18 +215,6 @@ class CONTENT_EXPORT Navigator {
   void CancelNavigation(FrameTreeNode* frame_tree_node,
                         NavigationDiscardReason reason);
 
-  // Called to record the time it took to execute the beforeunload hook for the
-  // current navigation. See RenderFrameHostImpl::SendBeforeUnload() for details
-  // on `for_legacy`.
-  void LogBeforeUnloadTime(base::TimeTicks renderer_before_unload_start_time,
-                           base::TimeTicks renderer_before_unload_end_time,
-                           base::TimeTicks before_unload_sent_time,
-                           bool for_legacy);
-
-  // Called to record the time that the RenderFrameHost told the renderer to
-  // commit the current navigation.
-  void LogCommitNavigationSent();
-
   // Returns the NavigationController associated with this Navigator.
   NavigationControllerImpl& controller() { return controller_; }
   const NavigationControllerImpl& controller() const { return controller_; }
@@ -237,15 +225,6 @@ class CONTENT_EXPORT Navigator {
  private:
   friend class NavigatorTestWithBrowserSideNavigation;
 
-  // Holds data used to track browser side navigation metrics.
-  struct NavigationMetricsData;
-
-  void RecordNavigationMetrics(
-      const LoadCommittedDetails& details,
-      const mojom::DidCommitProvisionalLoadParams& params,
-      SiteInstance* site_instance,
-      const GURL& original_request_url);
-
   // Called when a renderer initiated navigation has started. Returns the
   // pending NavigationEntry to be used. Either null or a new one owned
   // NavigationController.
@@ -254,14 +233,6 @@ class CONTENT_EXPORT Navigator {
       FrameTreeNode* frame_tree_node,
       bool override_user_agent);
 
-  // Called to record the time it took to execute beforeunload handlers for
-  // renderer-inititated navigations. It records the time it took to execute
-  // beforeunload handlers in the renderer process before sending the
-  // BeginNavigation IPC.
-  void LogRendererInitiatedBeforeUnloadTime(
-      base::TimeTicks renderer_before_unload_start_time,
-      base::TimeTicks renderer_before_unload_end_time);
-
   // The NavigationController that will keep track of session history for all
   // RenderFrameHost objects using this Navigator.
   NavigationControllerImpl controller_;
@@ -269,9 +240,6 @@ class CONTENT_EXPORT Navigator {
   // Used to notify the object embedding this Navigator about navigation
   // events. Can be nullptr in tests.
   raw_ptr<NavigatorDelegate> delegate_;
-
-  // Tracks metrics for each navigation.
-  std::unique_ptr<Navigator::NavigationMetricsData> metrics_data_;
 
   // Called every time NavigateFromFrameProxy() is called.
   base::RepeatingClosure will_navigate_from_frame_proxy_callback_for_testing_;

@@ -6309,10 +6309,6 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
           "BeforeUnloadHandlerRegistered",
           on_before_unload_overhead_time);
     }
-
-    frame_tree_node_->navigator().LogBeforeUnloadTime(
-        renderer_before_unload_start_time, renderer_before_unload_end_time,
-        send_before_unload_start_time_, for_legacy);
   }
 
   bool showed_dialog = has_shown_beforeunload_dialog_;
@@ -11376,9 +11372,6 @@ void RenderFrameHostImpl::CommitNavigation(
         std::move(keep_alive_loader_factory),
         std::move(fetch_later_loader_factory), std::move(policy_container),
         *document_token, devtools_navigation_token);
-    navigation_request->frame_tree_node()
-        ->navigator()
-        .LogCommitNavigationSent();
   }
 }
 

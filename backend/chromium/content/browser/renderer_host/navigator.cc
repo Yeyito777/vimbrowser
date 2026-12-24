@@ -50,65 +50,13 @@
 #include "content/public/common/url_utils.h"
 #include "net/base/net_errors.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
-#include "third_party/blink/public/common/loader/inter_process_time_ticks_converter.h"
 #include "third_party/blink/public/common/navigation/navigation_policy.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "url/gurl.h"
 #include "url/url_util.h"
 
 namespace content {
-
-namespace {
-
-ukm::SourceId GetPageUkmSourceId(RenderFrameHost& rfh) {
-  return rfh.GetPageUkmSourceId();
-}
-
-}  // namespace
-
-struct Navigator::NavigationMetricsData {
-  NavigationMetricsData(base::TimeTicks start_time,
-                        GURL url,
-                        ukm::SourceId ukm_source_id,
-                        bool is_browser_initiated_before_unload)
-      : start_time_(start_time),
-        url_(url),
-        ukm_source_id_(ukm_source_id),
-        is_browser_initiated_before_unload_(
-            is_browser_initiated_before_unload) {}
-
-  base::TimeTicks start_time_;
-  GURL url_;
-  ukm::SourceId ukm_source_id_;
-  bool is_browser_initiated_before_unload_;
-
-  // Timestamps before_unload_(start|end)_ give the time it took to run
-  // beforeunloads dispatched from the browser process. For browser-initiated
-  // navigations this includes all frames (all beforeunload handlers on a page).
-  // For renderer-initiated navigations this just includes OOPIFs since local
-  // beforeunloads will have been run in the renderer before dispatching the
-  // navigation IPC.
-  std::optional<base::TimeTicks> before_unload_start_;
-  std::optional<base::TimeTicks> before_unload_end_;
-
-  // Time at which the browser process received a navigation request and
-  // dispatched beforeunloads to the renderer.
-  std::optional<base::TimeTicks> before_unload_sent_;
-
-  // Timestamps renderer_before_unload_(start|end)_ give the time it took to run
-  // beforeunloads for local frames in a renderer-initiated navigation, prior to
-  // notifying the browser process about the navigation.
-  std::optional<base::TimeTicks> renderer_before_unload_start_;
-  std::optional<base::TimeTicks> renderer_before_unload_end_;
-
-  // Time at which the browser process dispatched the CommitNavigation to the
-  // renderer.
-  std::optional<base::TimeTicks> commit_navigation_sent_;
-};
 
 Navigator::Navigator(
     BrowserContext* browser_context,
@@ -513,8 +461,6 @@ void Navigator::DidNavigate(
         final_site_instance->group());
   }
 
-  const GURL original_request_url = navigation_request->GetOriginalRequestURL();
-
   // Send notification about committed provisional loads. This notification is
   // different from the NAV_ENTRY_COMMITTED notification which doesn't include
   // the actual URL navigated to.
@@ -550,9 +496,6 @@ void Navigator::DidNavigate(
   // DidNavigateMainFramePostCommit / DidNavigateAnyFramePostCommit (only if
   // necessary, please).
 
-  // TODO(carlosk): Move this out.
-  RecordNavigationMetrics(details, params, site_instance, original_request_url);
-
   // Now that something has committed, we don't need to track whether the
   // initial page has been accessed.
   frame_tree.ResetHasAccessedInitialMainDocument();
@@ -583,11 +526,6 @@ void Navigator::Navigate(std::unique_ptr<NavigationRequest> request,
         NavigationDiscardReason::kNeverStarted);
     return;
   }
-
-  metrics_data_ = std::make_unique<NavigationMetricsData>(
-      request->common_params().navigation_start, request->common_params().url,
-      GetPageUkmSourceId(*frame_tree_node->current_frame_host()),
-      true /* is_browser_initiated_before_unload */);
 
   // Check if the BeforeUnload event needs to execute before assigning the
   // NavigationRequest to the FrameTreeNode. Assigning it to the FrameTreeNode
@@ -949,16 +887,6 @@ void Navigator::OnBeginNavigation(
           std::move(deferred_commit_resume_listener)));
   NavigationRequest* navigation_request = frame_tree_node->navigation_request();
 
-  metrics_data_ = std::make_unique<NavigationMetricsData>(
-      navigation_request->common_params().navigation_start,
-      navigation_request->common_params().url,
-      GetPageUkmSourceId(*frame_tree_node->current_frame_host()),
-      false /* is_browser_initiated_before_unload */);
-
-  LogRendererInitiatedBeforeUnloadTime(
-      navigation_request->begin_params().before_unload_start,
-      navigation_request->begin_params().before_unload_end);
-
   // This frame has already run beforeunload before it sent this IPC.  See if
   // any of its cross-process subframes also need to run beforeunload.  If so,
   // delay the navigation until beforeunload completion callbacks are invoked on
@@ -1010,208 +938,6 @@ void Navigator::CancelNavigation(FrameTreeNode* frame_tree_node,
   if (frame_tree_node->navigation_request())
     frame_tree_node->navigation_request()->set_net_error(net::ERR_ABORTED);
   frame_tree_node->ResetNavigationRequest(reason);
-  if (frame_tree_node->IsMainFrame())
-    metrics_data_.reset();
-}
-
-void Navigator::LogCommitNavigationSent() {
-  if (!metrics_data_) {
-    return;
-  }
-
-  metrics_data_->commit_navigation_sent_ = base::TimeTicks::Now();
-}
-
-void Navigator::LogBeforeUnloadTime(
-    base::TimeTicks renderer_before_unload_start_time,
-    base::TimeTicks renderer_before_unload_end_time,
-    base::TimeTicks before_unload_sent_time,
-    bool for_legacy) {
-  if (!metrics_data_) {
-    return;
-  }
-
-  // LogBeforeUnloadTime is called once for each cross-process frame. Once all
-  // beforeunloads complete, the timestamps in navigation_data will be the
-  // timestamps of the beforeunload that blocked the navigation the longest.
-  // `for_legacy` indicates this is being called as the result of a PostTask(),
-  // which did not go to the renderer so that the times do not need to be
-  // adjusted.
-  if (!base::TimeTicks::IsConsistentAcrossProcesses() && !for_legacy) {
-    // These timestamps come directly from the renderer so they might need to be
-    // converted to local time stamps.
-    blink::InterProcessTimeTicksConverter converter(
-        blink::LocalTimeTicks::FromTimeTicks(before_unload_sent_time),
-        blink::LocalTimeTicks::FromTimeTicks(base::TimeTicks::Now()),
-        blink::RemoteTimeTicks::FromTimeTicks(
-            renderer_before_unload_start_time),
-        blink::RemoteTimeTicks::FromTimeTicks(renderer_before_unload_end_time));
-    blink::LocalTimeTicks converted_renderer_before_unload_start =
-        converter.ToLocalTimeTicks(blink::RemoteTimeTicks::FromTimeTicks(
-            renderer_before_unload_start_time));
-    blink::LocalTimeTicks converted_renderer_before_unload_end =
-        converter.ToLocalTimeTicks(blink::RemoteTimeTicks::FromTimeTicks(
-            renderer_before_unload_end_time));
-    metrics_data_->before_unload_start_ =
-        converted_renderer_before_unload_start.ToTimeTicks();
-    metrics_data_->before_unload_end_ =
-        converted_renderer_before_unload_end.ToTimeTicks();
-  } else {
-    metrics_data_->before_unload_start_ = renderer_before_unload_start_time;
-    metrics_data_->before_unload_end_ = renderer_before_unload_end_time;
-  }
-  metrics_data_->before_unload_sent_ = before_unload_sent_time;
-}
-
-void Navigator::LogRendererInitiatedBeforeUnloadTime(
-    base::TimeTicks renderer_before_unload_start_time,
-    base::TimeTicks renderer_before_unload_end_time) {
-  DCHECK(metrics_data_);
-
-  if (renderer_before_unload_start_time == base::TimeTicks() ||
-      renderer_before_unload_end_time == base::TimeTicks())
-    return;
-
-  if (!base::TimeTicks::IsConsistentAcrossProcesses()) {
-    // These timestamps come directly from the renderer so they might need to be
-    // converted to local time stamps.
-    blink::InterProcessTimeTicksConverter converter(
-        blink::LocalTimeTicks::FromTimeTicks(base::TimeTicks()),
-        blink::LocalTimeTicks::FromTimeTicks(base::TimeTicks::Now()),
-        blink::RemoteTimeTicks::FromTimeTicks(
-            renderer_before_unload_start_time),
-        blink::RemoteTimeTicks::FromTimeTicks(renderer_before_unload_end_time));
-    blink::LocalTimeTicks converted_renderer_before_unload_start =
-        converter.ToLocalTimeTicks(blink::RemoteTimeTicks::FromTimeTicks(
-            renderer_before_unload_start_time));
-    blink::LocalTimeTicks converted_renderer_before_unload_end =
-        converter.ToLocalTimeTicks(blink::RemoteTimeTicks::FromTimeTicks(
-            renderer_before_unload_end_time));
-    metrics_data_->renderer_before_unload_start_ =
-        converted_renderer_before_unload_start.ToTimeTicks();
-    metrics_data_->renderer_before_unload_end_ =
-        converted_renderer_before_unload_end.ToTimeTicks();
-  } else {
-    metrics_data_->renderer_before_unload_start_ =
-        renderer_before_unload_start_time;
-    metrics_data_->renderer_before_unload_end_ =
-        renderer_before_unload_end_time;
-  }
-}
-
-void Navigator::RecordNavigationMetrics(
-    const LoadCommittedDetails& details,
-    const mojom::DidCommitProvisionalLoadParams& params,
-    SiteInstance* site_instance,
-    const GURL& original_request_url) {
-  DCHECK(site_instance->HasProcess());
-
-  if (!details.is_main_frame || !metrics_data_ ||
-      metrics_data_->url_ != original_request_url ||
-      metrics_data_->ukm_source_id_ == ukm::kInvalidSourceId) {
-    // The source ID will be invalid for prerendered pages. See
-    // `GetPageUkmSourceId()`.
-    metrics_data_.reset();
-    return;
-  }
-
-  ukm::builders::Unload builder(metrics_data_->ukm_source_id_);
-  base::TimeTicks first_before_unload_start_time;
-
-  if (metrics_data_->is_browser_initiated_before_unload_) {
-    if (metrics_data_->before_unload_start_ &&
-        metrics_data_->before_unload_end_) {
-      first_before_unload_start_time =
-          metrics_data_->before_unload_start_.value();
-      builder.SetBeforeUnloadDuration(
-          (metrics_data_->before_unload_end_.value() -
-           metrics_data_->before_unload_start_.value())
-              .InMilliseconds());
-    }
-  } else {
-    if (metrics_data_->renderer_before_unload_start_ &&
-        metrics_data_->renderer_before_unload_end_) {
-      first_before_unload_start_time =
-          metrics_data_->renderer_before_unload_start_.value();
-      base::TimeDelta before_unload_duration =
-          metrics_data_->renderer_before_unload_end_.value() -
-          metrics_data_->renderer_before_unload_start_.value();
-
-      // If we had to dispatch beforeunload handlers for OOPIFs from the
-      // browser, add those into the beforeunload duration as they contributed
-      // to the total beforeunload latency.
-      if (metrics_data_->before_unload_sent_) {
-        before_unload_duration += metrics_data_->before_unload_end_.value() -
-                                  metrics_data_->before_unload_start_.value();
-      }
-      builder.SetBeforeUnloadDuration(before_unload_duration.InMilliseconds());
-    }
-  }
-
-  // Records the queuing duration of the beforeunload sent from the browser to
-  // the frame that blocked the navigation the longest. This can happen in a
-  // renderer or browser initiated navigation and could mean a long queuing time
-  // blocked the navigation or a long beforeunload. Records nothing if none were
-  // sent.
-  if (metrics_data_->before_unload_sent_) {
-    builder.SetBeforeUnloadQueueingDuration(
-        (metrics_data_->before_unload_start_.value() -
-         metrics_data_->before_unload_sent_.value())
-            .InMilliseconds());
-  }
-
-  // If this is a same-process navigation and we have timestamps for unload
-  // durations, fill those metrics out as well.
-  if (params.unload_start && params.unload_end &&
-      params.commit_navigation_end && metrics_data_->commit_navigation_sent_) {
-    base::TimeTicks unload_start = params.unload_start.value();
-    base::TimeTicks unload_end = params.unload_end.value();
-    // Note: we expect `commit_navigation_end` to be later than `unload_end`.
-    // `unload_end` is recorded when the unload handlers finish running, which
-    // happens prior to the navigation committing and recording
-    // `commit_navigation_end` in this same-process case.
-    base::TimeTicks commit_navigation_end =
-        params.commit_navigation_end.value();
-
-    if (!base::TimeTicks::IsConsistentAcrossProcesses()) {
-      // These timestamps come directly from the renderer so they might need
-      // to be converted to local time stamps.
-      blink::InterProcessTimeTicksConverter converter(
-          blink::LocalTimeTicks::FromTimeTicks(first_before_unload_start_time),
-          blink::LocalTimeTicks::FromTimeTicks(base::TimeTicks::Now()),
-          blink::RemoteTimeTicks::FromTimeTicks(unload_start),
-          blink::RemoteTimeTicks::FromTimeTicks(commit_navigation_end));
-      blink::LocalTimeTicks converted_unload_start = converter.ToLocalTimeTicks(
-          blink::RemoteTimeTicks::FromTimeTicks(unload_start));
-      blink::LocalTimeTicks converted_unload_end = converter.ToLocalTimeTicks(
-          blink::RemoteTimeTicks::FromTimeTicks(unload_end));
-      blink::LocalTimeTicks converted_commit_navigation_end =
-          converter.ToLocalTimeTicks(
-              blink::RemoteTimeTicks::FromTimeTicks(commit_navigation_end));
-      unload_start = converted_unload_start.ToTimeTicks();
-      unload_end = converted_unload_end.ToTimeTicks();
-      commit_navigation_end = converted_commit_navigation_end.ToTimeTicks();
-    }
-    builder.SetUnloadDuration((unload_end - unload_start).InMilliseconds());
-    builder.SetUnloadQueueingDuration(
-        (unload_start - metrics_data_->commit_navigation_sent_.value())
-            .InMilliseconds());
-    if (metrics_data_->commit_navigation_sent_) {
-      builder.SetBeforeUnloadToCommit_SameProcess(
-          (commit_navigation_end - first_before_unload_start_time)
-              .InMilliseconds());
-    }
-  } else if (metrics_data_->commit_navigation_sent_) {
-    // The navigation is cross-process and we don't have unload timings as they
-    // are run in the old process and don't block the navigation.
-    builder.SetBeforeUnloadToCommit_CrossProcess(
-        (metrics_data_->commit_navigation_sent_.value() -
-         first_before_unload_start_time)
-            .InMilliseconds());
-  }
-
-  builder.Record(ukm::UkmRecorder::Get());
-  metrics_data_.reset();
 }
 
 NavigationEntryImpl*
