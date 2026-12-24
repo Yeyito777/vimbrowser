@@ -39,6 +39,13 @@ BLINK = "third_party/blink/renderer"
 JSON5 = f"{BLINK}/platform/runtime_enabled_features.json5"
 # The last revision with entries for the features that are always on.
 CONTROL = "6fc79cd5d4"
+# Members without a condition of their own that did nothing: they took, or were
+# used only by, something behind a feature that was off and is gone.
+UNUSED_MEMBERS = {
+    "TrustedTypePolicyOptions.createParserOptions": "DocumentPatching",
+    "VideoEncoderEncodeOptions.referenceBuffers": "WebCodecsVideoEncoderBuffers",
+    "VideoEncoderEncodeOptions.updateBuffer": "WebCodecsVideoEncoderBuffers",
+}
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
 
 STUBS = {
@@ -301,6 +308,7 @@ def exposure_worker(tree, platform, out):
                 for i, overload in enumerate(overloads):
                     add(f"{key} #{i}", overload.exposure)
     for x in db.dictionaries:
+        result[f"{x.identifier} dictionary"] = "true"
         for member in x.own_members:
             add(f"{x.identifier}.{member.identifier} dictionary",
                 member.exposure)
@@ -394,11 +402,30 @@ def compare_features(platform, control, new):
 
 
 def compare_exposure(control, new, fixed, defaults):
-    # Only constructs that no page could see may go.
+    # Only constructs that no page could see may go. A member's own condition
+    # leaves out its interface's, and a dictionary that is gone as a whole was
+    # seen only through the constructs that took it, which are checked here too.
+    def unseen(key):
+        owner, member, _ = re.fullmatch(r"(\w+)(\.\w*)?( .*)", key).groups()
+        if f"{owner} dictionary" in control:
+            return f"{owner} dictionary" not in new or bool(member) and (
+                defaults.get(UNUSED_MEMBERS.get(owner + member)) is False or
+                same_condition(control[key], "false", defaults))
+        # An interface's name on a global scope counts by that scope's own
+        # condition, the key with the scope's names, which is checked as well.
+        if re.search(r" exposed_constructs (None|#\d+) ", key) and any(
+                x.startswith(f"{owner}{member} exposed_constructs [")
+                or x.startswith(f"{owner}{member} exposed_constructs (")
+                for x in control):
+            return True
+        selector = key.rsplit(" ", 1)[1]
+        return any(same_condition(control[x], "false", defaults)
+                   for x in (key, f"{owner} {selector}"))
+
     problems = [f"construct added: {x}" for x in sorted(set(new) - set(control))]
     problems += [f"removed construct was exposed: {x}"
                  for x in sorted(set(control) - set(new))
-                 if not same_condition(control[x], "false", defaults)]
+                 if not unseen(x)]
     simpler = 0
     for key in sorted(set(control) & set(new)):
         simpler += control[key] != new[key]
