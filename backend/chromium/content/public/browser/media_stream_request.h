@@ -174,14 +174,6 @@ class MediaStreamUI {
   virtual void OnDeviceStopped(const std::string& label,
                                const DesktopMediaID& media_id) = 0;
 
-  // Called when Region Capture starts/stops, or when the cropped area changes.
-  // * A non-empty rect indicates the region which was cropped-to.
-  // * An empty rect indicates that Region Capture was employed,
-  //   but the cropped-to region ended up having zero pixels.
-  // * Nullopt indicates that cropping stopped.
-  virtual void OnRegionCaptureRectChanged(
-      const std::optional<gfx::Rect>& region_capture_rect) {}
-
   // Focuses the display surface represented by |media_id|.
   //
   // |is_from_microtask| and |is_from_timer| are used to distinguish:

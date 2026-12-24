@@ -3359,41 +3359,6 @@ void MediaStreamManager::OnCaptureConfigurationChanged(
   }
 }
 
-void MediaStreamManager::OnRegionCaptureRectChanged(
-    const base::UnguessableToken& session_id,
-    const std::optional<gfx::Rect>& region_capture_rect) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  for (const LabeledDeviceRequest& labeled_device_request : requests_) {
-    DeviceRequest* const device_request = labeled_device_request.second.get();
-    if (!device_request || !device_request->ui_proxy) {
-      continue;
-    }
-
-    for (const blink::mojom::StreamDevicesPtr& stream_devices_ptr :
-         labeled_device_request.second->stream_devices_set.stream_devices) {
-      const blink::mojom::StreamDevices& stream_devices = *stream_devices_ptr;
-
-      for (const std::optional<blink::MediaStreamDevice>* device_ptr : {
-               &stream_devices.audio_device,
-               &stream_devices.video_device,
-           }) {
-        if (!device_ptr->has_value()) {
-          continue;
-        }
-        const blink::MediaStreamDevice& device = device_ptr->value();
-        if (blink::IsVideoInputMediaType(device.type) &&
-            session_id == device.session_id()) {
-          // Note: |device_request->ui_proxy != nullptr| tested in external
-          // loop.
-          device_request->ui_proxy->OnRegionCaptureRectChanged(
-              region_capture_rect);
-        }
-      }
-    }
-  }
-}
-
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 void MediaStreamManager::SetCapturedDisplaySurfaceFocus(
     const std::string& label,

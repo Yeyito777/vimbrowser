@@ -64,9 +64,6 @@ class MediaStreamUIProxy::Core {
                                       const DesktopMediaID& new_media_id,
                                       bool captured_surface_control_active);
 
-  void OnRegionCaptureRectChanged(
-      const std::optional<gfx::Rect>& region_capture_rect);
-
   void SetFocus(const DesktopMediaID& media_id,
                 bool focus,
                 bool is_from_microtask,
@@ -208,14 +205,6 @@ void MediaStreamUIProxy::Core::OnDeviceStoppedForSourceChange(
     ui_->OnDeviceStoppedForSourceChange(label, old_media_id, new_media_id,
                                         captured_surface_control_active);
     ui_->OnDeviceStopped(label, old_media_id);
-  }
-}
-
-void MediaStreamUIProxy::Core::OnRegionCaptureRectChanged(
-    const std::optional<gfx::Rect>& region_capture_rec) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (ui_) {
-    ui_->OnRegionCaptureRectChanged(region_capture_rec);
   }
 }
 
@@ -426,15 +415,6 @@ void MediaStreamUIProxy::OnDeviceStoppedForSourceChange(
       FROM_HERE, base::BindOnce(&Core::OnDeviceStoppedForSourceChange,
                                 core_->GetWeakPtr(), label, old_media_id,
                                 new_media_id, captured_surface_control_active));
-}
-
-void MediaStreamUIProxy::OnRegionCaptureRectChanged(
-    const std::optional<gfx::Rect>& region_capture_rec) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE, base::BindOnce(&Core::OnRegionCaptureRectChanged,
-                                core_->GetWeakPtr(), region_capture_rec));
 }
 
 void MediaStreamUIProxy::SetFocus(const DesktopMediaID& media_id,

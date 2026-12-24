@@ -5,15 +5,6 @@
 #ifndef CHROME_BROWSER_UI_TABS_TAB_ENUMS_H_
 #define CHROME_BROWSER_UI_TABS_TAB_ENUMS_H_
 
-// The Service, UI, or Setting which muted the tab.
-enum class TabMutedReason {
-  kNone,                  // The tab has never been muted or unmuted.
-  kExtension,             // Mute state changed via extension API.
-  kAudioIndicator,        // Mute toggled via tab-strip audio icon.
-  kContentSetting,        // The sound content setting was set to BLOCK.
-  kContentSettingChrome,  // Mute toggled on chrome:// URL.
-};
-
 // A BitField used to specify what should happen when the tab is closed.
 enum TabCloseTypes {
   CLOSE_NONE = 0,

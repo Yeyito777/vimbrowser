@@ -8,8 +8,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/tabs/tab_enums.h"
-#include "chrome/browser/ui/tabs/tab_muted_utils.h"
 #include "chrome/common/pref_names.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/content_settings/core/common/content_settings.h"
@@ -112,32 +110,9 @@ void SoundContentSettingObserver::OnContentSettingChanged(
 void SoundContentSettingObserver::MuteOrUnmuteIfNecessary() {
   bool mute = GetCurrentContentSetting() == CONTENT_SETTING_BLOCK;
 
-  // We don't want to overwrite TabMutedReason with no change.
-  if (mute == web_contents()->IsAudioMuted())
-    return;
-
-  TabMutedReason reason = GetTabAudioMutedReason(web_contents());
-
-  // Do not override the decisions of an extension.
-  if (reason == TabMutedReason::kExtension) {
-    return;
+  if (mute != web_contents()->IsAudioMuted()) {
+    web_contents()->SetAudioMuted(mute);
   }
-
-  // Don't unmute a chrome:// URL if the tab has been explicitly muted on a
-  // chrome:// URL.
-  if (reason == TabMutedReason::kContentSettingChrome &&
-      web_contents()->GetLastCommittedURL().SchemeIs(
-          content::kChromeUIScheme)) {
-    return;
-  }
-
-  // Do not unmute if we're muted due to audio indicator.
-  if (!mute && reason == TabMutedReason::kAudioIndicator) {
-    return;
-  }
-
-  SetTabAudioMuted(web_contents(), mute, TabMutedReason::kContentSetting,
-                   std::string());
 }
 
 ContentSetting SoundContentSettingObserver::GetCurrentContentSetting() {
