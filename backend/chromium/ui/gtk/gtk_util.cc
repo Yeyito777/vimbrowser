@@ -7,12 +7,17 @@
 #include <locale.h>
 #include <stddef.h>
 
+#include <map>
 #include <memory>
+#include <string>
 #include <string_view>
+#include <utility>
 
 #include "base/compiler_specific.h"
 #include "base/environment.h"
 #include "base/functional/callback.h"
+#include "base/no_destructor.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_tokenizer.h"
 #include "base/strings/string_util.h"
@@ -538,7 +543,9 @@ SkColor GetBgColorFromStyleContext(GtkCssContext context) {
   return surface.GetAveragePixelValue(false);
 }
 
-SkColor GetFgColor(const std::string& css_selector) {
+namespace {
+
+SkColor ComputeFgColor(const std::string& css_selector) {
   auto context = GetStyleContextFromCss(css_selector);
   auto fg = GtkStyleContextGetColor(context);
   if (SkColorGetA(fg) == SK_AlphaOPAQUE) {
@@ -546,6 +553,97 @@ SkColor GetFgColor(const std::string& css_selector) {
   }
   return color_utils::GetResultingPaintColor(
       fg, GetBgColorFromStyleContext(context));
+}
+
+SkColor ComputeBgColor(const std::string& css_selector) {
+  return GetBgColorFromStyleContext(GetStyleContextFromCss(css_selector));
+}
+
+SkColor ComputeBorderColor(const std::string& css_selector) {
+  // Borders have the same issue as backgrounds, due to the
+  // border-image property.
+  auto context = GetStyleContextFromCss(css_selector);
+  gfx::Size size(24, 24);
+  CairoSurface surface(size);
+  gtk_render_frame(context, surface.cairo(), 0, 0, size.width(), size.height());
+  auto border = surface.GetAveragePixelValue(true);
+  if (SkColorGetA(border) == SK_AlphaOPAQUE) {
+    return border;
+  }
+  return color_utils::GetResultingPaintColor(
+      border, GetBgColorFromStyleContext(context));
+}
+
+SkColor ComputeSeparatorColor(const std::string& css_selector) {
+  auto context = GetStyleContextFromCss(css_selector);
+  bool horizontal = ContextHasClass(context, "horizontal");
+
+  int w = 1, h = 1;
+  if (GtkCheckVersion(4)) {
+    auto size = GetSeparatorSize(horizontal);
+    w = size.width();
+    h = size.height();
+  } else {
+    GtkStyleContextGet(context, "min-width", &w, "min-height", &h, nullptr);
+  }
+  auto border = GtkStyleContextGetBorder(context);
+  auto padding = GtkStyleContextGetPadding(context);
+  w += border.left() + padding.left() + padding.right() + border.right();
+  h += border.top() + padding.top() + padding.bottom() + border.bottom();
+
+  if (horizontal) {
+    w = 24;
+    h = std::max(h, 1);
+  } else {
+    DCHECK(ContextHasClass(context, "vertical"));
+    h = 24;
+    w = std::max(w, 1);
+  }
+
+  CairoSurface surface(gfx::Size(w, h));
+  gtk_render_background(context, surface.cairo(), 0, 0, w, h);
+  gtk_render_frame(context, surface.cairo(), 0, 0, w, h);
+  return surface.GetAveragePixelValue(false);
+}
+
+// The colors for one theme. Rendering the hundred or so that a color provider
+// asks for takes GTK 5 ms, and starting the browser makes seven providers.
+SkColor GetCachedColor(std::string_view kind,
+                       const std::string& css_selector,
+                       SkColor (*compute)(const std::string&)) {
+  struct Theme {
+    std::string name;
+    gboolean prefer_dark = FALSE;
+    float scale = 0;
+    bool operator==(const Theme&) const = default;
+  };
+  static base::NoDestructor<Theme> theme;
+  static base::NoDestructor<std::map<std::string, SkColor>> colors;
+
+  GtkSettings* settings = gtk_settings_get_default();
+  Theme current;
+  current.name = GetGtkSettingsStringProperty(settings, "gtk-theme-name");
+  g_object_get(settings, "gtk-application-prefer-dark-theme",
+               &current.prefer_dark, nullptr);
+  current.scale = GetDeviceScaleFactor();
+  if (*theme != current) {
+    *theme = std::move(current);
+    colors->clear();
+  }
+
+  std::string key = base::StrCat({kind, css_selector});
+  if (auto it = colors->find(key); it != colors->end()) {
+    return it->second;
+  }
+  const SkColor color = compute(css_selector);
+  colors->emplace(std::move(key), color);
+  return color;
+}
+
+}  // namespace
+
+SkColor GetFgColor(const std::string& css_selector) {
+  return GetCachedColor("fg ", css_selector, &ComputeFgColor);
 }
 
 ScopedCssProvider GetCssProvider(const std::string& css) {
@@ -579,22 +677,11 @@ void RenderBackground(const gfx::Size& size,
 }
 
 SkColor GetBgColor(const std::string& css_selector) {
-  return GetBgColorFromStyleContext(GetStyleContextFromCss(css_selector));
+  return GetCachedColor("bg ", css_selector, &ComputeBgColor);
 }
 
 SkColor GetBorderColor(const std::string& css_selector) {
-  // Borders have the same issue as backgrounds, due to the
-  // border-image property.
-  auto context = GetStyleContextFromCss(css_selector);
-  gfx::Size size(24, 24);
-  CairoSurface surface(size);
-  gtk_render_frame(context, surface.cairo(), 0, 0, size.width(), size.height());
-  auto border = surface.GetAveragePixelValue(true);
-  if (SkColorGetA(border) == SK_AlphaOPAQUE) {
-    return border;
-  }
-  return color_utils::GetResultingPaintColor(
-      border, GetBgColorFromStyleContext(context));
+  return GetCachedColor("border ", css_selector, &ComputeBorderColor);
 }
 
 bool ContextHasClass(GtkCssContext context, const std::string& style_class) {
@@ -607,35 +694,7 @@ bool ContextHasClass(GtkCssContext context, const std::string& style_class) {
 }
 
 SkColor GetSeparatorColor(const std::string& css_selector) {
-  auto context = GetStyleContextFromCss(css_selector);
-  bool horizontal = ContextHasClass(context, "horizontal");
-
-  int w = 1, h = 1;
-  if (GtkCheckVersion(4)) {
-    auto size = GetSeparatorSize(horizontal);
-    w = size.width();
-    h = size.height();
-  } else {
-    GtkStyleContextGet(context, "min-width", &w, "min-height", &h, nullptr);
-  }
-  auto border = GtkStyleContextGetBorder(context);
-  auto padding = GtkStyleContextGetPadding(context);
-  w += border.left() + padding.left() + padding.right() + border.right();
-  h += border.top() + padding.top() + padding.bottom() + border.bottom();
-
-  if (horizontal) {
-    w = 24;
-    h = std::max(h, 1);
-  } else {
-    DCHECK(ContextHasClass(context, "vertical"));
-    h = 24;
-    w = std::max(w, 1);
-  }
-
-  CairoSurface surface(gfx::Size(w, h));
-  gtk_render_background(context, surface.cairo(), 0, 0, w, h);
-  gtk_render_frame(context, surface.cairo(), 0, 0, w, h);
-  return surface.GetAveragePixelValue(false);
+  return GetCachedColor("separator ", css_selector, &ComputeSeparatorColor);
 }
 
 std::string GetGtkSettingsStringProperty(GtkSettings* settings,
