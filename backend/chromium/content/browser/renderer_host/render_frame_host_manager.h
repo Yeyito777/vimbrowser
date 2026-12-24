@@ -86,18 +86,6 @@ enum class GetFrameHostForNavigationFailed {
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 //
-// LINT.IfChange(DeferSpeculativeRFHAction)
-enum class DeferSpeculativeRFHAction {
-  kNotDeferred = 0,
-  kDeferredWithRenderProcessWarmUp = 1,
-  kDeferredWithoutRenderProcessWarmUp = 2,
-  kMaxValue = kDeferredWithoutRenderProcessWarmUp,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/navigation/enums.xml:DeferSpeculativeRFHAction)
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
 // Describes cases where calling `GetFrameHostForNavigation()` results in a
 // wasted speculative RenderFrameHost for the navigation (values starting with
 // kWasted) or not (values starting with kNotWasted).
@@ -380,7 +368,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
       const blink::FramePolicy& frame_policy,
       bool allow_paint_holding,
       const ViewTransitionCommitInfo& view_transition_commit_info,
-      const base::optional_ref<const GURL> navigation_request_url,
       bool is_backward_navigation);
 
   // Called when this frame's opener is changed to the frame specified by
@@ -1025,8 +1012,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // |allow_paint_holding| Indicates whether paint holding is allowed.
   // |view_transition_commit_info| Information about the ViewTransition state
   // for the navigation commit.
-  // `navigation_request_url` is a URL for the next new page's
-  // NavigationRequest's url.
   // `is_backward_navigation` Indicates whether the navigation is a backward
   // navigation.
   void CommitPending(
@@ -1035,7 +1020,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
       bool clear_proxies_on_commit,
       bool allow_paint_holding,
       const ViewTransitionCommitInfo& view_transition_commit_info,
-      const base::optional_ref<const GURL> navigation_request_url,
       bool is_backward_navigation);
 
   // Helper to call CommitPending() in all necessary cases.
@@ -1046,7 +1030,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
       bool clear_proxies_on_commit,
       bool allow_paint_holding,
       const ViewTransitionCommitInfo& view_transition_commit_info,
-      const base::optional_ref<const GURL> navigation_request_url,
       bool is_backward_navigation);
 
   // Runs the unload handler in the old RenderFrameHost, after the new
@@ -1055,7 +1038,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   void UnloadOldFrame(
       std::unique_ptr<RenderFrameHostImpl> old_render_frame_host,
       const ViewTransitionCommitInfo& view_transition_commit_info,
-      const base::optional_ref<const GURL> navigation_request_url,
       bool is_backward_navigation);
 
   // Discards a RenderFrameHost that was never made active (for active ones

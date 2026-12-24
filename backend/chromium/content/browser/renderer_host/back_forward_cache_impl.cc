@@ -697,24 +697,10 @@ BackForwardCacheImpl::~BackForwardCacheImpl() {
   Shutdown();
 }
 
-std::optional<int> GetFieldTrialParamByFeatureAsOptionalInt(
-    const base::Feature& feature,
-    const std::string& param_name) {
-  std::string value_as_string =
-      GetFieldTrialParamValueByFeature(feature, param_name);
-  int value_as_int = 0;
-  if (base::StringToInt(value_as_string, &value_as_int)) {
-    return std::optional<int>(value_as_int);
-  }
-  return std::optional<int>();
-}
-
 base::TimeDelta BackForwardCacheImpl::GetTimeToLiveInBackForwardCache(
     CacheControlNoStoreContext ccns_context) {
   // We use the following order of priority if multiple values exist:
   // - The embedder-supplied time to live.
-  // - The TTL set in `kBackForwardCacheTimeToLiveControl` takes precedence over
-  //   the default value.
   // - Infinite if kBackForwardCacheNoTimeEviction is enabled.
   // - Default value otherwise, kDefaultTimeToLiveInBackForwardCacheInSeconds or
   // kDefaultTimeForCacheControlNoStorePageToLiveInBackForwardCacheInSeconds
@@ -722,15 +708,6 @@ base::TimeDelta BackForwardCacheImpl::GetTimeToLiveInBackForwardCache(
   // or not.
   if (embedder_supplied_time_to_live_.has_value()) {
     return embedder_supplied_time_to_live_.value();
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kBackForwardCacheTimeToLiveControl)) {
-    std::optional<int> time_to_live = GetFieldTrialParamByFeatureAsOptionalInt(
-        features::kBackForwardCacheTimeToLiveControl, "time_to_live_seconds");
-    if (time_to_live.has_value()) {
-      return base::Seconds(time_to_live.value());
-    }
   }
 
   if (base::FeatureList::IsEnabled(kBackForwardCacheNoTimeEviction)) {
@@ -971,11 +948,6 @@ void BackForwardCacheImpl::PopulateReasonsForMainDocument(
     if (IsBackForwardCacheDisabledByCommandLine()) {
       result.No(BackForwardCacheMetrics::NotRestoredReason::
                     kBackForwardCacheDisabledByCommandLine);
-    }
-
-    if (!DeviceHasEnoughMemoryForBackForwardCache()) {
-      result.No(BackForwardCacheMetrics::NotRestoredReason::
-                    kBackForwardCacheDisabledByLowMemory);
     }
   }
 

@@ -5712,9 +5712,9 @@ void RenderFrameHostImpl::Detach() {
   StartPendingDeletionOnSubtree(PendingDeletionReason::kFrameDetach);
   frame_tree()->FrameUnloading(GetFrameTreeNodeForUnload());
 
-  // Some children with no unload handler may be eligible for immediate
-  // deletion. Cut the dead branches now.
-  PendingDeletionCheckCompletedOnSubtreeNowOrLater();  // Can delete |this|.
+  // Some children with no unload handler may be eligible for deletion. Cut the
+  // dead branches now. This is a performance optimization.
+  PendingDeletionCheckCompletedOnSubtree();  // Can delete |this|.
   //  |this| is potentially deleted. Do not add code after this.
 }
 
@@ -6289,9 +6289,9 @@ void RenderFrameHostImpl::Unload(RenderFrameProxyHost* proxy, bool is_loading) {
 
   StartPendingDeletionOnSubtree(PendingDeletionReason::kSwappedOut);
 
-  // Some children with no unload handler may be eligible for immediate
-  // deletion. Cut the dead branches now.
-  PendingDeletionCheckCompletedOnSubtreeNowOrLater();  // Can delete |this|.
+  // Some children with no unload handler may be eligible for deletion. Cut the
+  // dead branches now. This is a performance optimization.
+  PendingDeletionCheckCompletedOnSubtree();  // Can delete |this|.
   // |this| is potentially deleted. Do not add code after this.
 }
 
@@ -10927,27 +10927,6 @@ void RenderFrameHostImpl::PendingDeletionCheckCompletedOnSubtree() {
   return;
 }
 
-void RenderFrameHostImpl::PendingDeletionCheckCompletedOnSubtreeNowOrLater() {
-  if (base::FeatureList::IsEnabled(
-          features::kDelayRfhDestructionsOnUnloadAndDetach)) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
-        FROM_HERE,
-        base::BindOnce(
-            [](auto rfh) {
-              if (rfh) {
-                rfh->PendingDeletionCheckCompletedOnSubtree();
-              }
-            },
-            GetWeakPtr()),
-        features::kRfhDestructionsOnUnloadAndDetachTaskDelay.Get());
-  } else {
-    // Some children with no unload handler may be eligible for deletion. Cut
-    // the dead branches now. This is a performance optimization.
-    PendingDeletionCheckCompletedOnSubtree();
-    // |this| is potentially deleted. Do not add code after this.
-  }
-}
-
 void RenderFrameHostImpl::ResetNavigationsUsingSwappedOutRFH() {
   // Only delete the navigation owned by the swapped out RFH or those that
   // intend to use the swapped out RFH.
@@ -11028,8 +11007,7 @@ bool RenderFrameHostImpl::ShouldDispatchPagehideAndVisibilitychangeDuringCommit(
   DCHECK(is_main_frame());
   DCHECK_NE(old_frame_host, this);
   DCHECK_NE(old_frame_host->GetSiteInstance(), GetSiteInstance());
-  return GetContentClient()->browser()->ShouldDispatchPagehideDuringCommit(
-      GetSiteInstance()->GetBrowserContext(), dest_url_info.url);
+  return true;
 }
 
 bool RenderFrameHostImpl::is_initial_empty_document() const {

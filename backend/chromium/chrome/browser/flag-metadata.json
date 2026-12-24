@@ -2369,12 +2369,6 @@
     "expiry_milestone": 160
   },
   {
-    "name": "disable-process-reuse",
-    "owners": [
-      "yangsharon@google.com", "alexmos@google.com", "creis@google.com" ],
-    "expiry_milestone": 150
-  },
-  {
     "name": "disable-quick-answers-v2-translation",
     "owners": [ "croissant-eng@chromium.org" ],
     "expiry_milestone": 100

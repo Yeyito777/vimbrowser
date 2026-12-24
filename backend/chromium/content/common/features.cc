@@ -76,12 +76,6 @@ BASE_FEATURE_ENUM_PARAM(
     AvoidUnnecessaryBeforeUnloadCheckSyncMode::kWithSendBeforeUnload,
     &kAvoidUnnecessaryBeforeUnloadCheckSyncModeOption);
 
-// Enables controlling the time to live for pages in the BackForwardCache.
-// The time to live is defined by the param 'time_to_live_seconds'; if this
-// param is not specified then this feature is ignored and the default is used.
-BASE_FEATURE(kBackForwardCacheTimeToLiveControl,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // When enabled, the browser will schedule before unload tasks that continue
 // navigation network responses in a kHigh priority queue.
 // TODO(b/281094330): Run experiment on ChromeOS. Experiment was not run on
@@ -403,21 +397,6 @@ BASE_FEATURE(kLocalNetworkAccessForFencedFrameNavigations,
 BASE_FEATURE(kLocalNetworkAccessForFencedFrameNavigationsWarningOnly,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, allows the ProcessPerSiteUpToMainFrameThreshold feature to
-// reuse processes
-// even when DevTools was ever attached.
-// This allows developers to test the process sharing mode,
-// since DevTools normally disables it for the field trial participants.
-BASE_FEATURE(kMainFrameProcessReuseAllowDevToolsAttached,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled, allows the ProcessPerSiteUpToMainFrameThreshold feature to
-// reuse processes
-// even for IP and localhost pages.
-// These pages are common targets for devtools.
-BASE_FEATURE(kMainFrameProcessReuseAllowIPAndLocalhost,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // If this feature is enabled, media-device enumerations use a cache that is
 // invalidated upon notifications sent by base::SystemMonitor. If disabled, the
 // cache is considered invalid on every enumeration request.
@@ -441,10 +420,6 @@ BASE_FEATURE(kMojoDedicatedThread, base::FEATURE_DISABLED_BY_DEFAULT);
 // for the next same query. See https://crbug.com/424460302.
 BASE_FEATURE(kNavigationThrottleRegistryAttributeCache,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled, NavigationThrottleRunner2 is used instead of the original
-// NavigationThrottleRunner. See https://crbug.com/422003056.
-BASE_FEATURE(kNavigationThrottleRunner2, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // This feature enables Permissions Policy verification in the Browser process
 // in content/. Additionally only for //chrome Permissions Policy verification
@@ -495,13 +470,6 @@ BASE_FEATURE(kReloadHiddenTabsWithCrashedSubframes,
 
 BASE_FEATURE(kRendererCancellationThrottleImprovements,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled, allows a navigation to resume even if the renderer process for
-// its speculative RFH is killed. This only works for navigations that have not
-// yet received the response and picked the final RFH to commit in.
-BASE_FEATURE(kResumeNavigationWithSpeculativeRFHProcessGone,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 
 // Fix for scrolling to focused editable input fields after tapping to show the
 // on-screen keyboard (crbug.com/462636368).

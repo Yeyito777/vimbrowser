@@ -458,14 +458,7 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
   if (!is_new_site_instance) {
     return;
   }
-  if (base::FeatureList::IsEnabled(features::kDisableProcessReuse)) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kDisableProcessResuse);
-    return;
-  }
-  if (!base::FeatureList::IsEnabled(
-          features::kMainFrameProcessReuseAllowDevToolsAttached) &&
-      RenderFrameDevToolsAgentHost::WasEverAttachedToAnyFrame()) {
+  if (RenderFrameDevToolsAgentHost::WasEverAttachedToAnyFrame()) {
     RecordMainFrameProcessReuseBlockReason(
         MainFrameProcessReuseBlockReason::kDevToolsWasEverAttached);
     return;
@@ -480,13 +473,10 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
   // assumes that there is only one main frame per renderer process
   // (https://crbug.com/1449114). Localhost and IP based host names are a common
   // target for DevTools to attach to. Exclude localhost and IP based host name
-  // for process reuse to work around the problem, unless a field parameter
-  // explicitly allows it.
+  // for process reuse to work around the problem.
   const GURL& site_url = site_instance->GetSiteURL();
-  if (!base::FeatureList::IsEnabled(
-          features::kMainFrameProcessReuseAllowIPAndLocalhost) &&
-      (site_url.HostIsIPAddress() ||
-       net::IsLocalHostname(site_url.GetHost()))) {
+  if (site_url.HostIsIPAddress() ||
+      net::IsLocalHostname(site_url.GetHost())) {
     RecordMainFrameProcessReuseBlockReason(
         MainFrameProcessReuseBlockReason::kIsIpAddressOrLocalHost);
     return;
@@ -564,29 +554,6 @@ bool NavigationRequestUsesWebUI(NavigationRequest* request,
          (WebUIControllerFactoryRegistry::GetInstance()->UseWebUIForURL(
               browser_context, request->common_params().url) &&
           request->state() < NavigationRequest::CANCELING);
-}
-
-bool CanIntentionallyDeferSpeculativeRFHForRequest(
-    NavigationRequest* request,
-    BrowserContext* browser_context,
-    FrameTreeNode* frame_tree_node) {
-  return request->state() ==
-             NavigationRequest::NavigationRequest::NOT_STARTED &&
-         // We defer creation of the speculative RFH to allow the network
-         // request to be sent first. If the navigation doesn't go through the
-         // network, we shouldn't defer the creation of speculative RFH.
-         request->NeedsUrlLoader() &&
-         // If the navigation to a page with WebUI fails and the RFH
-         // creation is deferred, the browser will try to create a RFH
-         // and set a WebUI for the error page. This will cause the browser
-         // to crash since the error page does not need a WebUI.
-         !NavigationRequestUsesWebUI(request, browser_context) &&
-         // Do not defer the creation of the RFH if the previous renderer
-         // crashed or is not live (e.g. for initial RFHs), since we might need
-         // to do an early RFH swap, which requires the speculative RFH to be
-         // created before the network request is sent.
-         frame_tree_node->current_frame_host()->IsRenderFrameLive() &&
-         !frame_tree_node->current_frame_host()->must_be_replaced_for_crash();
 }
 
 void RecordWastedSpeculativeRFHCase(bool from_ad_click,
@@ -852,12 +819,11 @@ void RenderFrameHostManager::DidNavigateFrame(
     const blink::FramePolicy& frame_policy,
     bool allow_paint_holding,
     const ViewTransitionCommitInfo& view_transition_commit_info,
-    const base::optional_ref<const GURL> navigation_request_url,
     bool is_backward_navigation) {
   CommitPendingIfNecessary(render_frame_host, was_caused_by_user_gesture,
                            is_same_document_navigation, clear_proxies_on_commit,
                            allow_paint_holding, view_transition_commit_info,
-                           navigation_request_url, is_backward_navigation);
+                           is_backward_navigation);
 
   // Make sure any dynamic changes to this frame's sandbox flags and permissions
   // policy that were made prior to navigation take effect.  This should only
@@ -896,7 +862,6 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
     bool clear_proxies_on_commit,
     bool allow_paint_holding,
     const ViewTransitionCommitInfo& view_transition_commit_info,
-    const base::optional_ref<const GURL> navigation_request_url,
     bool is_backward_navigation) {
   if (!speculative_render_frame_host_) {
     // There's no speculative RenderFrameHost so it must be that the current
@@ -909,7 +874,7 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
     CommitPending(std::move(speculative_render_frame_host_),
                   std::move(stored_page_to_restore_), clear_proxies_on_commit,
                   allow_paint_holding, view_transition_commit_info,
-                  navigation_request_url, is_backward_navigation);
+                  is_backward_navigation);
 
     if (GetNavigationQueueingFeatureLevel() >=
         NavigationQueueingFeatureLevel::kAvoidRedundantCancellations) {
@@ -1135,7 +1100,6 @@ void RenderFrameHostManager::UpdateOpener(
 void RenderFrameHostManager::UnloadOldFrame(
     std::unique_ptr<RenderFrameHostImpl> old_render_frame_host,
     const ViewTransitionCommitInfo& view_transition_commit_info,
-    const base::optional_ref<const GURL> navigation_request_url,
     bool is_backward_navigation) {
   TRACE_EVENT1("navigation", "RenderFrameHostManager::UnloadOldFrame",
                "FrameTreeNode id", frame_tree_node_->frame_tree_node_id());
@@ -1235,7 +1199,7 @@ void RenderFrameHostManager::UnloadOldFrame(
           std::make_unique<BackForwardCacheImpl::Entry>(std::move(stored_page));
       // Ensures RenderViewHosts are not reused while they are in the cache.
       for (const auto& rvh : entry->render_view_hosts()) {
-        rvh->EnterBackForwardCache(navigation_request_url);
+        rvh->EnterBackForwardCache();
       }
       back_forward_cache.StoreEntry(std::move(entry));
       return;
@@ -1455,61 +1419,20 @@ void RenderFrameHostManager::DidCreateNavigationRequest(
     base::ElapsedTimer timer;
     BrowsingContextGroupSwap ignored_bcg_swap_info =
         BrowsingContextGroupSwap::CreateDefault();
-    BrowserContext* browser_context =
-        frame_tree_node_->navigator().controller().GetBrowserContext();
-    DeferSpeculativeRFHAction defer_action =
-        DeferSpeculativeRFHAction::kNotDeferred;
-    if (base::FeatureList::IsEnabled(features::kDeferSpeculativeRFHCreation) &&
-        CanIntentionallyDeferSpeculativeRFHForRequest(request, browser_context,
-                                                      frame_tree_node_)) {
-      // By skipping GetFrameHostForNavigation(), we are no longer calculating
-      // the site instance here.
-      // Traces showed that calculating the site instance will take 0.5ms even
-      // on a very powerful workstation in a release build.
-      // The GetFrameHostForNavigation() function will be called in
-      // NavigationRequest::OnStartChecksComplete after staring the URL loader.
-      if (features::kWarmupSpareProcessCreationWhenDeferRFH.Get() &&
-          RenderProcessHostImpl::IsSpareProcessKeptAtAllTimes()) {
-        // Since Android does not create a spare renderer by default, we choose
-        // to check IsSpareProcessKeptAtAllTimes() before warming up a renderer.
-        // Also we need to respect the spare renderer timeout value on Android
-        // so as not to accidentally create a permanent spare renderer.
-        // Otherwise the performance improvement might be caused by keeping a
-        // spare renderer rather than skipping the creation of the RFH.
-        std::optional<base::TimeDelta> timeout = std::nullopt;
-        // TODO(crbug.com/394973143): Move the timeout logic to
-        // SpareRenderProcessHostManagerImpl
-        if (base::FeatureList::IsEnabled(
-                features::kAndroidWarmUpSpareRendererWithTimeout)) {
-          timeout = base::Seconds(
-              features::kAndroidSpareRendererTimeoutSeconds.Get());
-        }
-        SpareRenderProcessHostManagerImpl::Get().WarmupSpare(browser_context,
-                                                             timeout);
-        defer_action =
-            DeferSpeculativeRFHAction::kDeferredWithRenderProcessWarmUp;
-      } else {
-        defer_action =
-            DeferSpeculativeRFHAction::kDeferredWithoutRenderProcessWarmUp;
-      }
-    } else {
-      auto result = GetFrameHostForNavigation(
-          request, &ignored_bcg_swap_info,
-          ProcessAllocationContext::CreateForNavigationRequest(
-              ProcessAllocationNavigationStage::kBeforeNetworkRequest,
-              request->GetNavigationId(), request->IsInOutermostMainFrame()));
-      if (result.has_value()) {
-        DCHECK(result.value());
-      } else if (result.error() ==
-                 GetFrameHostForNavigationFailed::kBlockedByPendingCommit) {
-        frame_tree_node_->render_manager()
-            ->speculative_frame_host()
-            ->RecordMetricsForBlockedGetFrameHostAttempt(
-                /* commit_attempt=*/false);
-      }
+    auto result = GetFrameHostForNavigation(
+        request, &ignored_bcg_swap_info,
+        ProcessAllocationContext::CreateForNavigationRequest(
+            ProcessAllocationNavigationStage::kBeforeNetworkRequest,
+            request->GetNavigationId(), request->IsInOutermostMainFrame()));
+    if (result.has_value()) {
+      DCHECK(result.value());
+    } else if (result.error() ==
+               GetFrameHostForNavigationFailed::kBlockedByPendingCommit) {
+      frame_tree_node_->render_manager()
+          ->speculative_frame_host()
+          ->RecordMetricsForBlockedGetFrameHostAttempt(
+              /* commit_attempt=*/false);
     }
-    base::UmaHistogramEnumeration("Navigation.DeferSpeculativeRFHAction",
-                                  defer_action);
     if (request->GetURL().SchemeIsHTTPOrHTTPS()) {
       base::UmaHistogramMicrosecondsTimes(
           "Navigation.GetFrameHostForNavigationTime"
@@ -1635,7 +1558,6 @@ void RenderFrameHostManager::PerformEarlyRenderFrameHostSwapIfNeeded(
       /*pending_stored_page=*/nullptr,
       request->browsing_context_group_swap().ShouldClearProxiesOnCommit(),
       /*allow_paint_holding=*/false, view_transition_commit_info,
-      /*navigation_request_url=*/request->GetURL(),
       /*is_backward_navigation=*/false);
   request->SetAssociatedRFHType(
       NavigationRequest::AssociatedRenderFrameHostType::CURRENT);
@@ -2474,31 +2396,18 @@ RenderFrameHostManager::SiteInstanceDescriptor::SiteInstanceDescriptor(
 }
 
 void RenderFrameHostManager::CleanupSpeculativeRfhForRenderProcessGone() {
-  // The speculative RFH will be always cleaned up. If the feature
-  // ResumeNavigationWithSpeculativeRFHProcessGone is enabled, we will
-  // resume the navigation if it has not received the network response
-  // yet. A new RFH will be created when the navigation calls
-  // GetFrameHostForNavigation in
-  // NavigationRequest::SelectFrameHostForOnResponseStarted.
-  // See crbug.com/453878130 for the experiment progress of the feature.
+  // The speculative RFH will be always cleaned up.
   if (frame_tree_node_->navigation_request()) {
     bool may_resume = frame_tree_node_->navigation_request()->state() <
                       NavigationRequest::NavigationState::WILL_PROCESS_RESPONSE;
     base::UmaHistogramBoolean("Navigation.SpeculativeRFHProcessGone.MayResume",
                               may_resume);
-    if (!may_resume ||
-        !base::FeatureList::IsEnabled(
-            features::kResumeNavigationWithSpeculativeRFHProcessGone)) {
-      // TODO(crbug.com/41268960): This might cancel an unrelated
-      // NavigationRequest. Maybe check if the navigation request uses the
-      // speculative RFH first?
-      frame_tree_node_->navigation_request()->set_net_error(net::ERR_ABORTED);
-      frame_tree_node_->ResetNavigationRequest(
-          NavigationDiscardReason::kRenderProcessGone);
-    } else {
-      frame_tree_node_->navigation_request()->SetAssociatedRFHType(
-          NavigationRequest::AssociatedRenderFrameHostType::NONE);
-    }
+    // TODO(crbug.com/41268960): This might cancel an unrelated
+    // NavigationRequest. Maybe check if the navigation request uses the
+    // speculative RFH first?
+    frame_tree_node_->navigation_request()->set_net_error(net::ERR_ABORTED);
+    frame_tree_node_->ResetNavigationRequest(
+        NavigationDiscardReason::kRenderProcessGone);
   }
   // It's possible that we are far enough into the navigation that
   // TransferNavigationRequestOwnership has already been called then the
@@ -3054,12 +2963,10 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
   if (!frame_tree_node_->IsOutermostMainFrame() &&
       !new_instance->HasProcess() && new_instance->RequiresDedicatedProcess() &&
       !new_instance->IsPdf()) {
-    // Also give the embedder and user-specifiable feature a chance to override
-    // this decision. Certain frames have different enough workloads so that
+    // Also give the embedder a chance to override this decision. Certain frames have different enough workloads so that
     // it's better to avoid placing a subframe into an existing process for
     // better performance isolation.  See https://crbug.com/899418.
-    if (!base::FeatureList::IsEnabled(features::kDisableProcessReuse) &&
-        GetContentClient()
+    if (GetContentClient()
             ->browser()
             ->ShouldEmbeddedFramesTryToReuseExistingProcess(
                 frame_tree_node_->GetParentOrOuterDocument()
@@ -4720,7 +4627,6 @@ void RenderFrameHostManager::CommitPending(
     bool clear_proxies_on_commit,
     bool allow_paint_holding,
     const ViewTransitionCommitInfo& view_transition_commit_info,
-    const base::optional_ref<const GURL> navigation_request_url,
     bool is_backward_navigation) {
   TRACE_EVENT1("navigation", "RenderFrameHostManager::CommitPending",
                "FrameTreeNode id", frame_tree_node_->frame_tree_node_id());
@@ -5052,7 +4958,7 @@ void RenderFrameHostManager::CommitPending(
   // This will unload it and schedule it for deletion when the unload ack
   // arrives (or immediately if the process isn't live).
   UnloadOldFrame(std::move(old_render_frame_host), view_transition_commit_info,
-                 navigation_request_url, is_backward_navigation);
+                 is_backward_navigation);
 
   // Since the new RenderFrameHost is now committed, there must be no proxies
   // for its SiteInstance. Delete any existing ones.

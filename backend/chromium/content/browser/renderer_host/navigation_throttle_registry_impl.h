@@ -122,7 +122,7 @@ class CONTENT_EXPORT NavigationThrottleRegistryImpl
   void ProcessNavigationEvent(NavigationThrottleEvent event);
 
   // Unblocks the NavigationRequest that was deferred by `resuming_throttle`.
-  // Once the NavigationThrottleRunner2 is enabled, multiple throttles may ask
+  // If throttles ever run in parallel, multiple throttles may ask
   // to defer the navigation for the same NavigationThrottleEvent. The
   // underlying NavigationRequest will be resumed after all the throttles that
   // deferred the navigation have unblocked the navigation.

@@ -163,14 +163,6 @@ BASE_FEATURE(kBackForwardCacheEntryTimeout, base::FEATURE_ENABLED_BY_DEFAULT);
 // means the low memory devices will activate neither the control group nor the
 // experimental group of the BackForwardCache field trial.
 
-// BackForwardCacheMemoryControls is enabled only on Android to disable
-// BackForwardCache for lower memory devices due to memory limitations.
-BASE_FEATURE(kBackForwardCacheMemoryControls,
-
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-
 // If enabled, makes battery saver request heavy align wake ups.
 BASE_FEATURE(kBatterySaverModeAlignWakeUps, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -191,42 +183,6 @@ BASE_FEATURE(kClearCrossSiteCrossBrowsingContextGroupWindowName,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kCompositeBGColorAnimation, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables deferring the creation of the speculative RFH when the navigation
-// starts. The creation of a speculative RFH consumes about 2ms and is blocking
-// the network request. With this feature the creation will be deferred until
-// the browser initializes the network request. The speculative RFH will be
-// created while the network service is sending the request in parallel.
-BASE_FEATURE(kDeferSpeculativeRFHCreation, base::FEATURE_DISABLED_BY_DEFAULT);
-// When enabled, the browser will create the render process if necessary even
-// if the speculative render frame host creation is deferred by feature
-// DeferSpeculativeRFHCreation.
-const base::FeatureParam<bool> kWarmupSpareProcessCreationWhenDeferRFH{
-    &kDeferSpeculativeRFHCreation, "warmup_spare_process", false};
-// When enabled, the browser will not try to create a speculative RFH after
-// loading starts for BFCache restore and prerender activation. The
-// `OnResponseStarted` function will be called immediately and the RFH will be
-// created there.
-const base::FeatureParam<bool> kCreateSpeculativeRFHFilterRestore{
-    &kDeferSpeculativeRFHCreation, "create_speculative_rfh_filter_restore",
-    false};
-// When enabled, the creation of the speculative RFH will be delayed for
-// a short time after the loading starts. The loading start functions are
-// critical for performance. We try not to interfere with it.
-// Zero or negative value will disable the delay and create the speculative
-// RFH instantly.
-const base::FeatureParam<int> kCreateSpeculativeRFHDelayMs{
-    &kDeferSpeculativeRFHCreation, "create_speculative_rfh_delay_ms", 0};
-
-// Delay the destructions of RenderFrameHostImpls during a navigation (on
-// Unload) or frame Detach, by delaying the call to
-// PendingDeletionCheckCompletedOnSubTree.
-BASE_FEATURE(kDelayRfhDestructionsOnUnloadAndDetach,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-const base::FeatureParam<base::TimeDelta>
-    kRfhDestructionsOnUnloadAndDetachTaskDelay{
-        &kDelayRfhDestructionsOnUnloadAndDetach, "task_delay",
-        base::TimeDelta()};
 
 // Whether DevTools Live Edit (Debugger.setScriptSource usage in CDP) is
 // enabled.
@@ -676,18 +632,6 @@ const base::FeatureParam<bool>
     kSkipIPCChannelPausingForNonGuestsInternalWebUiOnly{
         &kSkipIPCChannelPausingForNonGuests, "internal_webui_only", false};
 
-// When enabled, skip pagehide-in-commit when navigating to DSE.
-// (See: https://crbug.com/375385416)
-BASE_FEATURE(kSkipPagehideInCommitForDSENavigation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// A parameter to delay pagehide-in-commit.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kSkipPagehideInCommitForDSENavigationDelay,
-                   &kSkipPagehideInCommitForDSENavigation,
-                   "delay",
-                   base::Milliseconds(0));
-
 // Reuses RenderProcessHost up to a certain threshold. This mode ignores the
 // soft process limit and behaves just like a process-per-site policy for all
 // sites, with an additional restriction that a process may only be reused while
@@ -822,10 +766,6 @@ const base::FeatureParam<base::TimeDelta>
     kSiteIsolationForCrossOriginOpenerPolicyExpirationTimeoutParam{
         &kSiteIsolationForCrossOriginOpenerPolicy, "expiration_timeout",
         base::Days(7)};
-
-// When enabled, OOPIFs will not try to reuse compatible processes from
-// unrelated tabs.
-BASE_FEATURE(kDisableProcessReuse, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Controls whether SpareRenderProcessHostManager tries to always have a warm
 // spare renderer process around for the most recently requested BrowserContext.

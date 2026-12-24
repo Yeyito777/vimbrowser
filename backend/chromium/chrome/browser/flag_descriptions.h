@@ -1431,12 +1431,6 @@ inline constexpr char kDebugShortcutsName[] = "Debugging keyboard shortcuts";
 inline constexpr char kDebugShortcutsDescription[] =
     "Enables additional keyboard shortcuts that are useful for debugging Ash.";
 
-inline constexpr char kDisableProcessReuse[] = "Disable subframe process reuse";
-inline constexpr char kDisableProcessReuseDescription[] =
-    "Prevents out-of-process iframes from reusing compatible processes from "
-    "unrelated tabs. This is an experimental mode that will result in more "
-    "processes being created.";
-
 inline constexpr char kDisallowDocWrittenScriptsUiName[] =
     "Block scripts loaded via document.write";
 inline constexpr char kDisallowDocWrittenScriptsUiDescription[] =

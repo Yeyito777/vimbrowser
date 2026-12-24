@@ -21,11 +21,7 @@
 
 namespace content {
 
-// This is the original implementation of the NavigationThrottleRunner, and now
-// the essential interfaces are defined in the NavigationThrottleRunnerBase to
-// introduce an alternative runner, called NavigationThrottleRunner2, which will
-// eventually replace this class. See https://crbug.com/422003056 for more
-// information.
+// Runs the throttles registered with a NavigationThrottleRegistryBase in order.
 class CONTENT_EXPORT NavigationThrottleRunner
     : public NavigationThrottleRunnerBase {
   // Do not remove this macro!

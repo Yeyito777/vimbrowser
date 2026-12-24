@@ -3330,10 +3330,6 @@ const FeatureEntry kFeatureEntries[] = {
          network::switches::kUnsafelyTreatInsecureOriginAsSecure,
          "")},
 
-    {"disable-process-reuse", flag_descriptions::kDisableProcessReuse,
-     flag_descriptions::kDisableProcessReuseDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kDisableProcessReuse)},
-
 
     {"enable-headless-live-caption",
      flag_descriptions::kEnableHeadlessLiveCaptionName,
