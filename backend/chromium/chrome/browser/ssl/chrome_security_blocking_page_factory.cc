@@ -247,13 +247,6 @@ ChromeSecurityBlockingPageFactory::CreateHttpsOnlyModeBlockingPage(
     } else if (*url_type_param == "incognito") {
       interstitial_state.enabled_by_incognito = true;
     }
-  } else {
-    // HFM interstitial with Site Engagement heuristic is only shown if the
-    // feature flag is enabled, so update the relevant flag here.
-    interstitial_state.enabled_by_engagement_heuristic =
-        interstitial_state.enabled_by_engagement_heuristic &&
-        base::FeatureList::IsEnabled(
-            features::kHttpsFirstModeV2ForEngagedSites);
   }
 
   auto page =

@@ -280,12 +280,6 @@ void SSLConfigServiceManager::ConfigureSSLComplianceSettings(
     const StringPrefMember& key_exchange_compliance_pref,
     const StringPrefMember& tls13_cipher_compliance_pref,
     network::mojom::SSLConfig* config) {
-  if (base::FeatureList::IsEnabled(features::kCryptographyComplianceCnsa)) {
-    config->named_groups_preset = network::mojom::SSLNamedGroupsPreset::kCnsa2;
-    config->tls13_cipher_prefer_aes_256 = true;
-    return;
-  }
-
   if (key_exchange_compliance_pref.IsManaged()) {
     config->named_groups_preset =
         key_exchange_compliance_pref.GetValue() == kPrefStringValueCnsa2

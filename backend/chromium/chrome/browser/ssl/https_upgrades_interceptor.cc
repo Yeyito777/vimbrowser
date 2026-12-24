@@ -285,11 +285,9 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
       security_interstitials::https_only_mode::HttpInterstitialState>();
   interstitial_state_->enabled_by_pref = http_interstitial_enabled_by_pref_;
   auto* prefs = profile->GetPrefs();
-  if (base::FeatureList::IsEnabled(features::kHttpsFirstModeIncognito)) {
-    if (prefs && prefs->GetBoolean(prefs::kHttpsFirstModeIncognito) &&
-        profile->IsIncognitoProfile()) {
-      interstitial_state_->enabled_by_incognito = true;
-    }
+  if (prefs && prefs->GetBoolean(prefs::kHttpsFirstModeIncognito) &&
+      profile->IsIncognitoProfile()) {
+    interstitial_state_->enabled_by_incognito = true;
   }
   // StatefulSSLHostStateDelegate can be null during tests.
   if (state &&
@@ -350,15 +348,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
   // strict mode does not exempt these in order to ensure that Chrome shows the
   // HTTP interstitial before navigation to them.
   if (net::GetSuperdomain(tentative_resource_request.url.GetHost()).empty()) {
-    // Record this as a fallback event so that we don't auto-enable HFM due to
-    // the typically secure user heuristic and start showing interstitials on
-    // it.
-    HttpsFirstModeService* hfm_service =
-        HttpsFirstModeServiceFactory::GetForProfile(profile);
-    if (hfm_service) {
-      hfm_service->RecordHttpsUpgradeFallbackEvent();
-    }
-
     if (ShouldExemptNonUniqueHostnames(*interstitial_state_)) {
       RecordNavigationRequestSecurityLevel(
           NavigationRequestSecurityLevel::kSingleLabelHostname);
@@ -471,15 +460,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   // above (before the async HSTS check), a few tests fail. Once the underlying
   // test issues are determined we can freely re-order this exemption check.
   if (url.has_port() && url.IntPort() != GetHttpPortForTesting()) {
-    // Record this as a fallback event so that we don't auto-enable HFM due to
-    // the typically secure user heuristic and start showing interstitials on
-    // it.
-    HttpsFirstModeService* hfm_service =
-        HttpsFirstModeServiceFactory::GetForProfile(profile);
-    if (hfm_service) {
-      hfm_service->RecordHttpsUpgradeFallbackEvent();
-    }
-
     // Strict is true for HFM+SE if it applies to the hostname.
     if (!IsStrictInterstitialEnabled(*interstitial_state_)) {
       // All feature variations should record the navigation metric.
@@ -588,21 +568,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
     return;
   }
 
-  // Both HTTPS-First Mode and HTTPS-Upgrades are forms of upgrading all HTTP
-  // navigations to HTTPS, with HTTPS-First Mode additionally enabling the
-  // HTTP interstitial on fallback.
-  if (!base::FeatureList::IsEnabled(features::kHttpsUpgrades) &&
-      !IsInterstitialEnabled(*interstitial_state_)) {
-    // Don't upgrade the request and let the default loader continue, but record
-    // that the request *would have* upgraded, had upgrading been enabled.
-    RecordHttpsFirstModeNavigation(Event::kUpgradeNotAttempted,
-                                   *interstitial_state_);
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kInsecure);
-    std::move(callback).Run({});
-    return;
-  }
-
   if (state && state->IsHttpsEnforcedForUrl(url, storage_partition) &&
       !MustDisableSiteEngagementHeuristic(profile)) {
     RecordNavigationRequestSecurityLevel(
@@ -634,14 +599,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
         state->AllowHttpForHost(
             tab_helper->fallback_url().GetHost(),
             web_contents->GetPrimaryMainFrame()->GetStoragePartition());
-      }
-      // Also record this fallback event so that we can auto-enable HFM based on
-      // browsing patterns later on.
-      HttpsFirstModeService* hfm_service =
-          HttpsFirstModeServiceFactory::GetForProfile(profile);
-      // HttpsFirstModeService can be null in tests.
-      if (hfm_service) {
-        hfm_service->RecordHttpsUpgradeFallbackEvent();
       }
     }
 
@@ -772,14 +729,6 @@ bool HttpsUpgradesInterceptor::MaybeCreateLoaderForResponse(
           web_contents->GetPrimaryMainFrame()->GetStoragePartition());
     }
 
-    // Also record this fallback event so that we can auto-enable HFM based on
-    // browsing patterns later on.
-    HttpsFirstModeService* hfm_service =
-        HttpsFirstModeServiceFactory::GetForProfile(profile);
-    // HttpsFirstModeService can be null in tests.
-    if (hfm_service) {
-      hfm_service->RecordHttpsUpgradeFallbackEvent();
-    }
   }
 
   tab_helper->set_is_navigation_upgraded(false);

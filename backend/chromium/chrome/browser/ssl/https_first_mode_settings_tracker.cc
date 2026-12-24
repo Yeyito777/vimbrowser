@@ -33,78 +33,15 @@
 
 
 // Minimum score of an HTTPS origin to enable HFM on its hostname.
-const base::FeatureParam<int> kHttpsAddThreshold{
-    &features::kHttpsFirstModeV2ForEngagedSites, "https-add-threshold", 80};
+constexpr int kHttpsAddThreshold = 80;
 
 // Maximum score of an HTTP origin to enable HFM on its hostname.
-const base::FeatureParam<int> kHttpsRemoveThreshold{
-    &features::kHttpsFirstModeV2ForEngagedSites, "https-remove-threshold", 75};
+constexpr int kHttpsRemoveThreshold = 75;
 
 // If HTTPS score goes below kHttpsRemoveThreshold or HTTP score goes above
 // kHttpRemoveThreshold, disable HFM on this hostname.
-const base::FeatureParam<int> kHttpAddThreshold{
-    &features::kHttpsFirstModeV2ForEngagedSites, "http-add-threshold", 1};
-const base::FeatureParam<int> kHttpRemoveThreshold{
-    &features::kHttpsFirstModeV2ForEngagedSites, "http-remove-threshold", 5};
-
-// Parameters for Typically Secure User heuristic:
-
-// The rolling window size during which we check for HTTPS-Upgrades fallback
-// entries. If the number of fallback entries is smaller than
-// kMaxRecentFallbackEntryCount, we may automatically enable HTTPS-First Mode.
-const base::TimeDelta kFallbackEntriesRollingWindowSize = base::Days(7);
-
-// Maximum number of past HTTPS-Upgrade fallback events (i.e. would-be warnings)
-// to auto-enable HFM, including the current fallback event that's being added
-// to the events list.
-const size_t kMaxRecentFallbackEntryCount = 2;
-
-// Minimum age of the current browser profile to automatically enable HFM. This
-// prevents auto-enabling HFM immediately upon first launch.
-const base::TimeDelta kMinTypicallySecureProfileAge = base::Days(15);
-
-// We should observe HTTPS-Upgrade and HFM navigations at least for this long
-// before enabling HFM.
-const base::TimeDelta kMinTypicallySecureObservationTime = base::Days(7);
-
-// Minimum total score for a user to be considered typically secure. If the user
-// doesn't have at least this much engagement score over all sites, they might
-// not have used Chrome sufficiently for us to auto-enable HFM.
-const base::FeatureParam<int> kMinTotalEngagementPointsForTypicallySecureUser{
-    &features::kHttpsFirstModeV2ForTypicallySecureUsers,
-    "min-total-site-engagement-score", 50};
-
-// Rolling window size in days to count recent navigations. Navigations within
-// this window will be counted to be used for the Typically Secure heuristic.
-// Navigations older than this many days will be discarded from the count.
-const base::FeatureParam<int> kNavigationCounterRollingWindowSizeInDays{
-    &features::kHttpsFirstModeV2ForTypicallySecureUsers,
-    "navigation-counts-rolling-window-size-in-days", 15};
-
-// Minimum number of main frame navigations counted in this profile during a
-// rolling window of kNavigationCounterDefaultRollingWindowSizeInDays for a user
-// to be considered typically secure. If the user doesn't have at least this
-// many navigations counted, they might not have used Chrome sufficiently for us
-// to auto-enable HFM. A default value of 1500 is 100 navigations per day during
-// the 15 day rolling window.
-const base::FeatureParam<int> kMinRecentNavigationsForTypicallySecureUser{
-    &features::kHttpsFirstModeV2ForTypicallySecureUsers,
-    "min-recent-navigations", 1500};
-
-// The key for the fallback events in the base preference.
-constexpr char kFallbackEventsKey[] = "fallback_events";
-
-// The key for the start timestamp in the base preference. This is the time
-// when we started observing the profile with the Typically Secure User
-// heuristic.
-constexpr char kHeuristicStartTimestampKey[] = "heuristic_start_timestamp";
-
-// The key in each fallback event for the fallback event timestamp. A fallback
-// event is evicted from the list if this timestamp is older than
-// kFallbackEntriesRollingWindowSize.
-constexpr char kFallbackEventsPrefTimestampKey[] = "timestamp";
-
-constexpr int kNavigationCounterDefaultSaveInterval = 10;
+constexpr int kHttpAddThreshold = 1;
+constexpr int kHttpRemoveThreshold = 5;
 
 namespace {
 
@@ -154,17 +91,6 @@ std::unique_ptr<KeyedService> BuildService(content::BrowserContext* context) {
   return std::make_unique<HttpsFirstModeService>(profile, GetClock());
 }
 
-base::Time GetTimestamp(const base::DictValue& dict, const char* key) {
-  const auto* timestamp_string = dict.Find(key);
-  if (timestamp_string) {
-    const auto timestamp = base::ValueToTime(timestamp_string);
-    if (timestamp) {
-      return *timestamp;
-    }
-  }
-  return base::Time();
-}
-
 }  // namespace
 
 HttpsFirstModeService::HttpsFirstModeService(Profile* profile,
@@ -186,48 +112,13 @@ HttpsFirstModeService::HttpsFirstModeService(Profile* profile,
   base::UmaHistogramEnumeration(
       "Security.HttpsFirstMode.SettingEnabledAtStartup2", setting);
 
-  // Restore navigation counts from the pref to be used in the Typically Secure
-  // heuristic.
-  navigation_counts_dict_ =
-      profile_->GetPrefs()->GetDict(prefs::kHttpsUpgradeNavigations).Clone();
-  navigation_counter_ = std::make_unique<DailyNavigationCounter>(
-      &navigation_counts_dict_, clock_,
-      kNavigationCounterRollingWindowSizeInDays.Get(),
-      kNavigationCounterDefaultSaveInterval);
-
   content::GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
       ->PostTask(FROM_HERE, base::BindOnce(&HttpsFirstModeService::AfterStartup,
                                            weak_factory_.GetWeakPtr()));
 }
 
 void HttpsFirstModeService::AfterStartup() {
-  CheckUserIsTypicallySecureAndMaybeEnableHttpsFirstBalancedMode();
   MaybeEnableHttpsFirstModeForEngagedSites(base::OnceClosure());
-}
-
-void HttpsFirstModeService::
-    CheckUserIsTypicallySecureAndMaybeEnableHttpsFirstBalancedMode() {
-  if (MustDisableTypicallySecureUserHeuristic(profile_)) {
-    return;
-  }
-
-  // If HFM or the auto-enable prefs were previously set, do not modify them.
-  if (profile_->GetPrefs()->HasPrefPath(prefs::kHttpsOnlyModeEnabled) ||
-      profile_->GetPrefs()->HasPrefPath(prefs::kHttpsFirstBalancedMode) ||
-      profile_->GetPrefs()->HasPrefPath(prefs::kHttpsOnlyModeAutoEnabled)) {
-    return;
-  }
-  if (!IsUserTypicallySecure()) {
-    return;
-  }
-  // The prefs must be set in this order, as setting kHttpsFirstBalancedMode
-  // will cause kHttpsFirstBalancedModeEnabledByTypicallySecureHeuristic to be
-  // reset to false.
-  // TODO(crbug.com/349860796): Consider having the typically-secure heuristic
-  // turn on Balanced Mode instead.
-  keep_http_allowlist_on_next_pref_change_ = true;
-  profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, true);
-  profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeAutoEnabled, true);
 }
 
 HttpsFirstModeService::~HttpsFirstModeService() = default;
@@ -236,126 +127,15 @@ void HttpsFirstModeService::OnHttpsFirstModePrefChanged() {
   // Reset the HTTP allowlist and HTTPS enforcelist when the pref changes.
   // A user going from HTTPS-Upgrades to HTTPS-First Mode shouldn't inherit the
   // set of allowlisted sites (or vice versa).
-  if (!keep_http_allowlist_on_next_pref_change_) {
-    StatefulSSLHostStateDelegate* state =
-        static_cast<StatefulSSLHostStateDelegate*>(
-            profile_->GetSSLHostStateDelegate());
-    state->ClearHttpsOnlyModeAllowlist();
-    state->ClearHttpsEnforcelist();
-  }
-  keep_http_allowlist_on_next_pref_change_ = false;
+  StatefulSSLHostStateDelegate* state =
+      static_cast<StatefulSSLHostStateDelegate*>(
+          profile_->GetSSLHostStateDelegate());
+  state->ClearHttpsOnlyModeAllowlist();
+  state->ClearHttpsEnforcelist();
 
   // Since the user modified the UI pref, explicitly disable any automatic
   // HTTPS-First Mode heuristic.
   profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeAutoEnabled, false);
-}
-
-bool HttpsFirstModeService::
-    IsInterstitialEnabledByTypicallySecureUserHeuristic() const {
-  return !MustDisableTypicallySecureUserHeuristic(profile_) &&
-         profile_->GetPrefs()->GetBoolean(prefs::kHttpsOnlyModeAutoEnabled) &&
-         profile_->GetPrefs()->GetBoolean(prefs::kHttpsFirstBalancedMode);
-}
-
-void HttpsFirstModeService::RecordHttpsUpgradeFallbackEvent() {
-  UpdateFallbackEntries(/*add_new_entry=*/true);
-}
-
-bool HttpsFirstModeService::IsUserTypicallySecure() {
-  return UpdateFallbackEntries(/*add_new_entry=*/false);
-}
-
-bool HttpsFirstModeService::UpdateFallbackEntries(bool add_new_entry) {
-  if (!base::FeatureList::IsEnabled(
-          features::kHttpsFirstModeV2ForTypicallySecureUsers) ||
-      !IsBalancedModeAvailable()) {
-    // Normally we'd use MustDisableTypicallySecureUserHeuristic() here, but
-    // we want to record fallback entries even on enterprise devices. Otherwise,
-    // if an enterprise managed device becomes unmanaged, the heuristic would
-    // have zero fallback entries recorded. It would then try to enable the
-    // interstitial because the user would appear typically secure.
-    return false;
-  }
-  // Profile shouldn't be too new.
-  if ((clock_->Now() - profile_->GetCreationTime()) <
-      kMinTypicallySecureProfileAge) {
-    return false;
-  }
-  base::Time now = clock_->Now();
-  const base::DictValue& base_pref =
-      profile_->GetPrefs()->GetDict(prefs::kHttpsUpgradeFallbacks);
-
-  base::ListValue new_entries;
-  const base::ListValue* fallback_events =
-      base_pref.FindList(kFallbackEventsKey);
-  base::Time latest_fallback_timestamp;
-  if (fallback_events) {
-    for (const auto& event : *fallback_events) {
-      const base::DictValue* fallback_event = event.GetIfDict();
-      if (!fallback_event) {
-        continue;
-      }
-      auto* event_timestamp_string =
-          fallback_event->Find(kFallbackEventsPrefTimestampKey);
-      if (!event_timestamp_string) {
-        continue;
-      }
-      auto event_timestamp = base::ValueToTime(event_timestamp_string);
-      if (!event_timestamp.has_value()) {
-        // Invalid entry, ignore.
-        continue;
-      }
-      if (event_timestamp.value() > now) {
-        // Invalid timestamp, ignore.
-        continue;
-      }
-      if (event_timestamp.value() < now - kFallbackEntriesRollingWindowSize) {
-        // Old event, ignore.
-        continue;
-      }
-      new_entries.Append(fallback_event->Clone());
-      if (event_timestamp.value() > latest_fallback_timestamp) {
-        latest_fallback_timestamp = event_timestamp.value();
-      }
-    }
-  }
-
-  // Add the new fallback entry.
-  if (add_new_entry) {
-    base::DictValue new_event;
-    new_event.Set(kFallbackEventsPrefTimestampKey, base::TimeToValue(now));
-    new_entries.Append(std::move(new_event));
-  }
-
-  size_t recent_warning_count = new_entries.size();
-
-  base::Time heuristic_start_timestamp =
-      GetTimestamp(base_pref, kHeuristicStartTimestampKey);
-  if (heuristic_start_timestamp.is_null()) {
-    // This can happen in a new profile or if a previous version of Chrome
-    // wrote the pref but didn't have this value.
-    heuristic_start_timestamp = now;
-  }
-
-  auto* engagement_svc = site_engagement::SiteEngagementService::Get(profile_);
-  bool enable_https_first_mode =
-      ((now - heuristic_start_timestamp) >
-       kMinTypicallySecureObservationTime) &&
-      (recent_warning_count <= kMaxRecentFallbackEntryCount) &&
-      (engagement_svc->GetTotalEngagementPoints() >=
-       kMinTotalEngagementPointsForTypicallySecureUser.Get()) &&
-      (now - latest_fallback_timestamp > base::Days(1)) &&
-      (static_cast<int>(GetRecentNavigationCount()) >=
-       kMinRecentNavigationsForTypicallySecureUser.Get());
-
-  // Update the pref with the new fallback events.
-  base::DictValue new_base_pref;
-  new_base_pref.Set(kFallbackEventsKey, std::move(new_entries));
-  new_base_pref.Set(kHeuristicStartTimestampKey,
-                    base::TimeToValue(heuristic_start_timestamp));
-  profile_->GetPrefs()->SetDict(prefs::kHttpsUpgradeFallbacks,
-                                std::move(new_base_pref));
-  return enable_https_first_mode;
 }
 
 void HttpsFirstModeService::MaybeEnableHttpsFirstModeForEngagedSites(
@@ -371,19 +151,9 @@ void HttpsFirstModeService::MaybeEnableHttpsFirstModeForEngagedSites(
     }
     return;
   }
-  // Ideal parameter order is kHttpsAddThreshold > kHttpsRemoveThreshold >
-  // kHttpRemoveThreshold > kHttpAddThreshold.
-  if (!(kHttpsAddThreshold.Get() > kHttpsRemoveThreshold.Get() &&
-        kHttpsRemoveThreshold.Get() > kHttpRemoveThreshold.Get() &&
-        kHttpRemoveThreshold.Get() > kHttpAddThreshold.Get())) {
-    if (!done_callback.is_null()) {
-      std::move(done_callback).Run();
-    }
-    return;
-  }
   // Consider amending the SiteEngagementService API to take a callback so we
   // can exactly retrieve all the origins with score >= kHttpsAddThreshold.
-  DCHECK_GE(kHttpsAddThreshold.Get(),
+  DCHECK_GE(kHttpsAddThreshold,
             site_engagement::SiteEngagementScore::GetHighEngagementBoundary());
   base::ThreadPool::PostTaskAndReplyWithResult(
       FROM_HERE,
@@ -403,8 +173,6 @@ void HttpsFirstModeService::MaybeEnableHttpsFirstModeForEngagedSites(
 void HttpsFirstModeService::ProcessEngagedSitesList(
     base::OnceClosure done_callback,
     const std::vector<site_engagement::mojom::SiteEngagementDetails>& details) {
-  DCHECK(IsBalancedModeAvailable());
-
   StatefulSSLHostStateDelegate* state =
       static_cast<StatefulSSLHostStateDelegate*>(
           profile_->GetSSLHostStateDelegate());
@@ -441,9 +209,9 @@ void HttpsFirstModeService::ProcessEngagedSitesList(
         detail.total_score,
         site_engagement::SiteEngagementScore::GetHighEngagementBoundary());
     if (origin.SchemeIsCryptographic() && origin.port().empty() &&
-        detail.total_score >= kHttpsAddThreshold.Get() &&
+        detail.total_score >= kHttpsAddThreshold &&
         engagement_service->GetScore(GetHttpUrlFromHttps(origin)) <=
-            kHttpAddThreshold.Get() &&
+            kHttpAddThreshold &&
         !enabled_origins.contains(origin) &&
         !net::IsHostnameNonUnique(origin.host())) {
       state->SetHttpsEnforcementForHost(origin.GetHost(), /*enforced=*/true,
@@ -458,9 +226,9 @@ void HttpsFirstModeService::ProcessEngagedSitesList(
     DCHECK(origin.SchemeIsHTTPOrHTTPS());
     DCHECK(origin.port().empty());
     DCHECK(state->IsHttpsEnforcedForUrl(origin, partition));
-    if (engagement_service->GetScore(origin) <= kHttpsRemoveThreshold.Get() ||
+    if (engagement_service->GetScore(origin) <= kHttpsRemoveThreshold ||
         engagement_service->GetScore(GetHttpUrlFromHttps(origin)) >=
-            kHttpRemoveThreshold.Get() ||
+            kHttpRemoveThreshold ||
         net::IsHostnameNonUnique(origin.host())) {
       state->SetHttpsEnforcementForHost(origin.GetHost(), /*enforced=*/false,
                                         partition);
@@ -491,11 +259,6 @@ bool HttpsFirstModeService::UpdatePrefs(
     return false;
   }
 
-  if (!IsBalancedModeAvailable() &&
-      selection == HttpsFirstModeSetting::kEnabledBalanced) {
-    return false;
-  }
-
   // Update both HTTPS-First Mode preferences to match the selection.
   //
   // Note that the HttpsFirstModeSetting::kEnabledBalanced is not available by
@@ -506,60 +269,31 @@ bool HttpsFirstModeService::UpdatePrefs(
   // here instead of in HttpsFirstModeService::OnHttpsFirstModePrefChanged()
   // because this will fire the pref observer _twice_, so logging the histogram
   // in the pref observer would cause double counting.
-  if (IsBalancedModeAvailable()) {
-    switch (selection) {
-      case HttpsFirstModeSetting::kDisabled:
-        base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
-                                      HttpsFirstModeSetting::kDisabled);
-        profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, false);
-        profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, false);
-        break;
-      case HttpsFirstModeSetting::kEnabledBalanced:
-        base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
-                                      HttpsFirstModeSetting::kEnabledBalanced);
-        profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, false);
-        profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, true);
-        break;
-      case HttpsFirstModeSetting::kEnabledFull:
-        base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
-                                      HttpsFirstModeSetting::kEnabledFull);
-        profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, true);
-        profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, false);
-        break;
-    }
-  } else {
-    // TODO(crbug.com/349860796): Remove old settings path once Balanced Mode
-    // is launched.
-    base::UmaHistogramBoolean("Security.HttpsFirstMode.SettingChanged",
-                              selection == HttpsFirstModeSetting::kEnabledFull);
-    profile_->GetPrefs()->SetBoolean(
-        prefs::kHttpsOnlyModeEnabled,
-        selection == HttpsFirstModeSetting::kEnabledFull);
+  switch (selection) {
+    case HttpsFirstModeSetting::kDisabled:
+      base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
+                                    HttpsFirstModeSetting::kDisabled);
+      profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, false);
+      profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, false);
+      break;
+    case HttpsFirstModeSetting::kEnabledBalanced:
+      base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
+                                    HttpsFirstModeSetting::kEnabledBalanced);
+      profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, false);
+      profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, true);
+      break;
+    case HttpsFirstModeSetting::kEnabledFull:
+      base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
+                                    HttpsFirstModeSetting::kEnabledFull);
+      profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, true);
+      profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, false);
+      break;
   }
   return true;
 }
 
-void HttpsFirstModeService::IncrementRecentNavigationCount() {
-  if (navigation_counter_->Increment()) {
-    profile_->GetPrefs()->SetDict(prefs::kHttpsUpgradeNavigations,
-                                  navigation_counts_dict_.Clone());
-  }
-}
-
-size_t HttpsFirstModeService::GetRecentNavigationCount() const {
-  return navigation_counter_->GetTotal();
-}
-
 void HttpsFirstModeService::SetClockForTesting(base::Clock* clock) {
   clock_ = clock;
-}
-
-size_t HttpsFirstModeService::GetFallbackEntryCountForTesting() const {
-  const base::DictValue& base_pref =
-      profile_->GetPrefs()->GetDict(prefs::kHttpsUpgradeFallbacks);
-  const base::ListValue* fallback_events =
-      base_pref.FindList(kFallbackEventsKey);
-  return fallback_events ? fallback_events->size() : 0;
 }
 
 // static

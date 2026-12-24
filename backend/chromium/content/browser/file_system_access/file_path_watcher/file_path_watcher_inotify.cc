@@ -71,15 +71,10 @@ size_t RoundDownToNearestMultiple(size_t value, size_t multiple) {
 }
 
 size_t GetQuotaLimitFromSystemLimit(size_t system_limit) {
-  size_t nearest_bucket = RoundDownToNearestMultiple(
-      system_limit,
-      features::kFileSystemObserverQuotaLimitLinuxBucketSize.Get());
+  size_t nearest_bucket = RoundDownToNearestMultiple(system_limit, 100000);
 
-  size_t effective_system_limit = std::max(
-      nearest_bucket, features::kFileSystemObserverQuotaLimitLinuxMin.Get());
-
-  return features::kFileSystemObserverQuotaLimitLinuxPercent.Get() *
-         effective_system_limit;
+  // Watches are a system-wide resource, so leave a fifth of them to others.
+  return 0.8 * std::max<size_t>(nearest_bucket, 8192);
 }
 
 class InotifyReaderThreadDelegate final

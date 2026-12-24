@@ -58,20 +58,6 @@ void HttpsUpgradesNavigationThrottle::MaybeCreateAndAdd(
       interstitial_state =
           ComputeInterstitialState(handle.GetWebContents(), handle.GetURL());
 
-  HttpsFirstModeService* hfm_service =
-      HttpsFirstModeServiceFactory::GetForProfile(profile);
-  if (hfm_service) {
-    // Can be null in some cases, e.g. when using Ash sign-in profile.
-    hfm_service->IncrementRecentNavigationCount();
-  }
-
-  bool https_upgrades_enabled =
-      interstitial_state.enabled_by_pref ||
-      base::FeatureList::IsEnabled(features::kHttpsUpgrades);
-  if (!https_upgrades_enabled) {
-    return;
-  }
-
   // Ensure that the HttpsOnlyModeTabHelper has been created (this does nothing
   // if it has already been created for the WebContents). There are cases where
   // the tab helper won't get created by the initialization in

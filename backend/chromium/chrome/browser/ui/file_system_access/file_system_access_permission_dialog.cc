@@ -7,7 +7,6 @@
 #include "base/feature_list.h"
 #include "base/functional/callback_helpers.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
-#include "chrome/browser/file_system_access/file_system_access_features.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/file_system_access/file_system_access_ui_helpers.h"
@@ -31,30 +30,16 @@ using HandleType = content::FileSystemAccessPermissionContext::HandleType;
 int GetMessageText(const FileRequestData& file_request_data) {
   switch (file_request_data.access) {
     case AccessType::kRead:
-      if (base::FeatureList::IsEnabled(
-              features::kFileSystemAccessPersistentPermissions)) {
-        return file_request_data.handle_type == HandleType::kDirectory
-                   ? IDS_FILE_SYSTEM_ACCESS_READ_PERMISSION_DIRECTORY_TEXT
-                   : IDS_FILE_SYSTEM_ACCESS_READ_PERMISSION_FILE_TEXT;
-      } else {
-        return file_request_data.handle_type == HandleType::kDirectory
-                   ? IDS_FILE_SYSTEM_ACCESS_ORIGIN_SCOPED_READ_PERMISSION_DIRECTORY_TEXT
-                   : IDS_FILE_SYSTEM_ACCESS_ORIGIN_SCOPED_READ_PERMISSION_FILE_TEXT;
-      }
+      return file_request_data.handle_type == HandleType::kDirectory
+                 ? IDS_FILE_SYSTEM_ACCESS_READ_PERMISSION_DIRECTORY_TEXT
+                 : IDS_FILE_SYSTEM_ACCESS_READ_PERMISSION_FILE_TEXT;
     case AccessType::kWrite:
     case AccessType::kReadWrite:
       // Only difference between write and read-write access dialog is in button
       // label and dialog title.
-      if (base::FeatureList::IsEnabled(
-              features::kFileSystemAccessPersistentPermissions)) {
-        return file_request_data.handle_type == HandleType::kDirectory
-                   ? IDS_FILE_SYSTEM_ACCESS_WRITE_PERMISSION_DIRECTORY_TEXT
-                   : IDS_FILE_SYSTEM_ACCESS_WRITE_PERMISSION_FILE_TEXT;
-      } else {
-        return file_request_data.handle_type == HandleType::kDirectory
-                   ? IDS_FILE_SYSTEM_ACCESS_ORIGIN_SCOPED_WRITE_PERMISSION_DIRECTORY_TEXT
-                   : IDS_FILE_SYSTEM_ACCESS_ORIGIN_SCOPED_WRITE_PERMISSION_FILE_TEXT;
-      }
+      return file_request_data.handle_type == HandleType::kDirectory
+                 ? IDS_FILE_SYSTEM_ACCESS_WRITE_PERMISSION_DIRECTORY_TEXT
+                 : IDS_FILE_SYSTEM_ACCESS_WRITE_PERMISSION_FILE_TEXT;
   }
   NOTREACHED();
 }

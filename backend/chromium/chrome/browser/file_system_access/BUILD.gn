@@ -10,10 +10,8 @@ assert(is_win || is_mac || is_linux || is_chromeos)
 source_set("file_system_access") {
   sources = [
     "chrome_file_system_access_permission_context.h",
-    "file_system_access_features.h",
     "file_system_access_permission_context_factory.h",
     "file_system_access_permission_request_manager.h",
-    "file_system_access_tab_helper.h",
   ]
   public_deps = [
     "//base",
@@ -35,10 +33,8 @@ source_set("file_system_access") {
 source_set("impl") {
   sources = [
     "chrome_file_system_access_permission_context.cc",
-    "file_system_access_features.cc",
     "file_system_access_permission_context_factory.cc",
     "file_system_access_permission_request_manager.cc",
-    "file_system_access_tab_helper.cc",
   ]
   deps = [
     ":file_system_access",
