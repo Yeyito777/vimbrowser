@@ -1121,12 +1121,6 @@ void TestWebFrameWidgetHost::SetHasTouchEventConsumers(
 void TestWebFrameWidgetHost::IntrinsicSizingInfoChanged(
     mojom::blink::IntrinsicSizingInfoPtr sizing_info) {}
 
-void TestWebFrameWidgetHost::AutoscrollStart(const gfx::PointF& position) {}
-
-void TestWebFrameWidgetHost::AutoscrollFling(const gfx::Vector2dF& position) {}
-
-void TestWebFrameWidgetHost::AutoscrollEnd() {}
-
 void TestWebFrameWidgetHost::BindWidgetHost(
     mojo::PendingAssociatedReceiver<mojom::blink::WidgetHost> receiver,
     mojo::PendingAssociatedReceiver<mojom::blink::FrameWidgetHost>

@@ -38,9 +38,6 @@ class CORE_EXPORT AnimationFrameTimingMonitor final
  public:
   class Client {
    public:
-    virtual void ReportLongTaskTiming(base::TimeTicks start,
-                                      base::TimeTicks end,
-                                      ExecutionContext* context) = 0;
     virtual bool ShouldReportLongAnimationFrameTiming() const = 0;
     virtual bool RequestedMainFramePending() = 0;
   };
@@ -100,8 +97,6 @@ class CORE_EXPORT AnimationFrameTimingMonitor final
   }
   void Will(const probe::FrameRelatedTask& probe) { probe.CaptureStartTime(); }
   void Did(const probe::FrameRelatedTask& probe);
-  void Will(const probe::UserEntryPoint&);
-  void Did(const probe::UserEntryPoint&);
   void Will(const probe::InvokeEventHandler&);
   void Did(const probe::InvokeEventHandler&);
   void WillRunJavaScriptDialog();
@@ -151,7 +146,6 @@ class CORE_EXPORT AnimationFrameTimingMonitor final
   void ApplyTaskDuration(base::TimeDelta task_duration);
 
   std::optional<PendingScriptInfo> pending_script_info_;
-  HashMap<size_t, PendingScriptInfo> user_entry_points_;
   Client& client_;
 
   enum class State {

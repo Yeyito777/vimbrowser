@@ -732,9 +732,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
   const cc::LayerTreeSettings& settings = LayerTreeHost()->GetSettings();
   if (settings.disable_frame_rate_limit ||
       settings.enable_variable_refresh_rate) {
-    params.embedder_params->use_begin_frame_presentation_feedback =
-        base::FeatureList::IsEnabled(
-            features::kUseBeginFramePresentationFeedback);
     params.embedder_params->synthetic_begin_frame_source =
         CreateSyntheticBeginFrameSource();
   }
@@ -971,18 +968,6 @@ void WidgetBase::UpdateTooltipUnderCursor(const String& tooltip_text,
                                           TextDirection dir) {
   widget_host_->UpdateTooltipUnderCursor(
       tooltip_text.empty() ? "" : tooltip_text, ToBaseTextDirection(dir));
-}
-
-void WidgetBase::UpdateTooltipFromKeyboard(const String& tooltip_text,
-                                           TextDirection dir,
-                                           const gfx::Rect& bounds) {
-  widget_host_->UpdateTooltipFromKeyboard(
-      tooltip_text.empty() ? "" : tooltip_text, ToBaseTextDirection(dir),
-      BlinkSpaceToEnclosedDIPs(bounds));
-}
-
-void WidgetBase::ClearKeyboardTriggeredTooltip() {
-  widget_host_->ClearKeyboardTriggeredTooltip();
 }
 
 void WidgetBase::ShowVirtualKeyboard() {

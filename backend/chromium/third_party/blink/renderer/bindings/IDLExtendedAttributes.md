@@ -1266,14 +1266,6 @@ Summary: Interfaces and interface members with an `[InjectionMitigated]` attribu
 
 This attribute implements the core idea behind the [Securer Contexts explainer](https://github.com/mikewest/securer-contexts), and may be renamed as it works its way through the standards process.
 
-### [IsCodeLike]
-
-This implements the TC39 "Dynamic Code Brand Checks" proposal. By attaching
-the [IsCodeLike] attribute to a type, its instances will be treated as
-"code like" objects, as detailed in the spec.
-
-Standard: [TC39 Dynamic Code Brand Checks](https://github.com/tc39/proposal-dynamic-code-brand-checks)
-
 ## Discouraged Blink-specific IDL Extended Attributes
 
 These extended attributes are _discouraged_ - they are not deprecated, but they should be avoided and removed if possible.

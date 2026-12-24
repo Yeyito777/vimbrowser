@@ -51,9 +51,6 @@ bool CanResolveInlineCaretPositionBeforeFragment(const InlineCursor& cursor,
   if (affinity == TextAffinity::kDownstream) {
     return true;
   }
-  if (RuntimeEnabledFeatures::BidiCaretAffinityEnabled()) {
-    return false;
-  }
   InlineCursor current_line(cursor);
   current_line.MoveToContainingLine();
   // A fragment after line wrap must be the first logical leaf in its line.
@@ -71,9 +68,6 @@ bool CanResolveInlineCaretPositionAfterFragment(const InlineCursor& cursor,
                                                 TextAffinity affinity) {
   if (affinity == TextAffinity::kUpstream) {
     return true;
-  }
-  if (RuntimeEnabledFeatures::BidiCaretAffinityEnabled()) {
-    return false;
   }
   InlineCursor current_line(cursor);
   current_line.MoveToContainingLine();
@@ -222,9 +216,6 @@ InlineCaretPositionResolution TryResolveInlineCaretPositionWithFragment(
 }
 
 bool NeedsBidiAdjustment(const InlineCaretPosition& caret_position) {
-  if (RuntimeEnabledFeatures::BidiCaretAffinityEnabled()) {
-    return false;
-  }
   if (caret_position.IsNull()) {
     return false;
   }

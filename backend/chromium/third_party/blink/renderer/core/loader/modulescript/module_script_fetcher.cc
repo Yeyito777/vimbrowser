@@ -70,13 +70,6 @@ std::optional<ResolvedModuleType> ModuleScriptFetcher::WasModuleLoadSuccessful(
   // We use ResourceResponse::HttpContentType() instead of MimeType(), as
   // MimeType() may be rewritten by mime sniffer.
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kJavaScriptSourcePhaseImports) &&
-      expected_module_type == ModuleType::kJavaScriptOrWasm &&
-      MIMETypeRegistry::IsWasmMIMEType(response.HttpContentType())) {
-    return ResolvedModuleType::kWasm;
-  }
-
   if (expected_module_type == ModuleType::kJavaScriptOrWasm &&
       MIMETypeRegistry::IsSupportedJavaScriptMIMEType(
           response.HttpContentType())) {

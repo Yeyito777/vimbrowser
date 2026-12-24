@@ -12,9 +12,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/promise_all.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_function.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_navigate_event_init.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_navigation_defer_page_swap_handler.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_navigation_defer_page_swap_options.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_navigation_defer_page_swap_restore_callback.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_navigation_intercept_handler.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_navigation_intercept_options.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_navigation_intercept_precommit_handler.h"
@@ -39,7 +36,6 @@
 #include "third_party/blink/renderer/core/loader/progress_tracker.h"
 #include "third_party/blink/renderer/core/navigation_api/navigate_event_dispatch_params.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_api_method_tracker.h"
-#include "third_party/blink/renderer/core/navigation_api/navigation_defer_page_swap_controller.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_destination.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_precommit_controller.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_type_util.h"
@@ -134,8 +130,7 @@ NavigateEvent::NavigateEvent(ExecutionContext* context,
                 : ScriptValue(context->GetIsolate(),
                               v8::Undefined(context->GetIsolate()))),
       has_ua_visual_transition_(init->hasUAVisualTransition()),
-      source_element_(init->sourceElement()),
-      resume_after_deferred_commit_(context) {
+      source_element_(init->sourceElement()) {
   CHECK(IsA<LocalDOMWindow>(context));
   CHECK(!controller_ || controller_->signal() == signal_);
 }
@@ -244,93 +239,6 @@ void NavigateEvent::intercept(NavigationInterceptOptions* options,
   }
 }
 
-void NavigateEvent::deferPageSwap(NavigationDeferPageSwapOptions* options,
-                                  ExceptionState& exception_state) {
-  if (!PerformSharedChecks("defer", exception_state)) {
-    return;
-  }
-
-  if (!can_intercept_) {
-    exception_state.ThrowSecurityError(
-        "A navigation with URL '" + dispatch_params_->url.ElidedString() +
-        "' cannot be deferredf by in a window with origin '" +
-        DomWindow()->GetSecurityOrigin()->ToString() + "' and URL '" +
-        DomWindow()->Url().ElidedString() + "'.");
-    return;
-  }
-
-  if (!IsBeingDispatched()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "deferPageSwap() may only be called while the navigate event is being "
-        "dispatched.");
-    return;
-  }
-  if (destination_->sameDocument()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "deferPageSwap() may only be called for cross-document navigations.");
-    return;
-  }
-
-  deferred_commit_handler_list_.push_back(options->handler());
-}
-
-namespace {
-
-template <typename T>
-class DeferReaction final : public ThenCallable<T, DeferReaction<T>> {
- public:
-  explicit DeferReaction(NavigateEvent* navigate_event)
-      : navigate_event_(navigate_event) {}
-  void Trace(Visitor* visitor) const final {
-    ThenCallable<T, DeferReaction>::Trace(visitor);
-    visitor->Trace(navigate_event_);
-  }
-  void React(ScriptState*, ScriptValue) {
-    navigate_event_->ResumeDeferredCommit();
-  }
-  void React(ScriptState*, const HeapVector<ScriptValue>&) {
-    navigate_event_->ResumeDeferredCommit();
-  }
-
- private:
-  Member<NavigateEvent> navigate_event_;
-};
-
-}  // namespace
-
-void NavigateEvent::MaybeDeferCrossDocumentCommit(
-    ScriptState* script_state,
-    NavigateEventDispatchParams* params) {
-  if (deferred_commit_handler_list_.empty()) {
-    return;
-  }
-
-  CHECK(RuntimeEnabledFeatures::NavigateEventDeferCrossDocumentCommitEnabled());
-  params->resume_deferred_commit_listener =
-      resume_after_deferred_commit_.BindNewPipeAndPassReceiver(
-          DomWindow()->GetTaskRunner(TaskType::kDOMManipulation));
-
-  HeapVector<Member<V8NavigationDeferPageSwapHandler>> handler_list;
-  handler_list.swap(deferred_commit_handler_list_);
-
-  HeapVector<MemberScriptPromise<IDLAny>> defer_promise_list;
-  auto* controller =
-      MakeGarbageCollected<NavigationDeferPageSwapController>(this);
-  for (auto& handler : handler_list) {
-    ScriptPromise<IDLAny> result;
-    if (handler->Invoke(this, controller).To(&result)) {
-      defer_promise_list.push_back(result);
-    }
-  }
-
-  PromiseAll<IDLAny>::Create(script_state, defer_promise_list)
-      .Then(script_state,
-            MakeGarbageCollected<DeferReaction<IDLSequence<IDLAny>>>(this),
-            MakeGarbageCollected<DeferReaction<IDLAny>>(this));
-}
-
 void NavigateEvent::Redirect(const String& url_string,
                              NavigationNavigateOptions* options,
                              ExceptionState& exception_state) {
@@ -424,24 +332,6 @@ void NavigateEvent::AddHandlerDuringPrecommit(
   }
 
   navigation_action_handlers_list_.push_back(handler);
-}
-
-void NavigateEvent::AddDeferPageSwapRestoreCallback(
-    V8NavigationDeferPageSwapRestoreCallback* callback,
-    ExceptionState& exception_state) {
-  if (!PerformSharedChecks("addRestoreCallback", exception_state)) {
-    return;
-  }
-
-  if (intercept_state_ >= InterceptState::kIntercepted) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "navigation has already committed or intercepted.");
-    return;
-  }
-
-  NavigationApi* navigation = DomWindow()->navigation();
-  navigation->restore_callback_list_.push_back(callback);
 }
 
 void NavigateEvent::MaybeCommitImmediately(ScriptState* script_state) {
@@ -554,15 +444,6 @@ void NavigateEvent::React(ScriptState* script_state) {
       cache->HandleLoadStart(DomWindow()->document());
     }
   }
-}
-
-void NavigateEvent::ResumeDeferredCommit() {
-  if (!resume_after_deferred_commit_.is_bound()) {
-    return;
-  }
-
-  CHECK(RuntimeEnabledFeatures::NavigateEventDeferCrossDocumentCommitEnabled());
-  resume_after_deferred_commit_->ResumeDeferredCommit();
 }
 
 void NavigateEvent::ReactDone(ScriptState* script_state,
@@ -774,8 +655,6 @@ void NavigateEvent::Trace(Visitor* visitor) const {
   visitor->Trace(navigation_action_precommit_handlers_list_);
   visitor->Trace(navigation_action_promises_list_);
   visitor->Trace(navigation_action_handlers_list_);
-  visitor->Trace(deferred_commit_handler_list_);
-  visitor->Trace(resume_after_deferred_commit_);
 }
 
 }  // namespace blink

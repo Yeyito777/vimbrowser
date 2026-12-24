@@ -43,7 +43,6 @@ namespace blink {
 class CORE_EXPORT WindowOrWorkerGlobalScope {
  public:
   bool crossOriginIsolated();
-  String crossOriginEmbedderPolicy();
 
  protected:
   virtual ExecutionContext* GetExecutionContext() const = 0;

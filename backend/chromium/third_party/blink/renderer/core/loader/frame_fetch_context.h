@@ -89,21 +89,9 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
                       WebScopedVirtualTimePauser&,
                       ResourceType) override;
 
-  void FillInitiatorInfo(FetchInitiatorInfo& initiator_info) override;
-
   void AddResourceTiming(mojom::blink::ResourceTimingInfoPtr,
                          const AtomicString& initiator_type) override;
   bool AllowImage() const override;
-
-  void CheckGuardrailsPolicyForAssetSize(GuardrailPolicyAssetType asset_type,
-                                         size_t bytes,
-                                         const KURL& url) override;
-
-  void CheckGuardrailsPolicyForRequest(
-      ResourceType resource_type,
-      mojom::blink::RequestContextType request_context,
-      const ResourceResponse& response,
-      const KURL& url) override;
 
   void ModifyRequestForMixedContentUpgrade(ResourceRequest&) override;
 

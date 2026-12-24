@@ -109,48 +109,12 @@ bool ElementHasCarouselPseudoElement(const Element& element) {
 // focus order for carousel scroller and pseudo-elements is different
 // from usual DOM order, these functions here help to achieve the specced
 // order.
-// is_scroller_in_links_mode determines if scroll-marker-group property of the
-// scroller is set to `links` (vs `tabs`), as in links mode every
-// ::scroll-marker is a tab stop, so we should return the first/last (based on
-// `forward`) ::scroll-marker here.
-template <bool forward = true>
-Element* GetSelectedScrollMarkerFromScrollMarkerGroup(
-    const Element& current,
-    const bool scroller_in_links_mode) {
+Element* GetSelectedScrollMarkerFromScrollMarkerGroup(const Element& current) {
   if (auto* scroll_marker_group =
           DynamicTo<ScrollMarkerGroupPseudoElement>(current)) {
-    if (scroller_in_links_mode) {
-      return forward ? scroll_marker_group->First()
-                     : scroll_marker_group->Last();
-    }
     return scroll_marker_group->Selected();
   }
   return nullptr;
-}
-
-bool IsScrollerInMode(const Element& scroller,
-                      ScrollMarkerGroup::ScrollMarkerMode mode) {
-  std::optional<ScrollMarkerGroup::ScrollMarkerMode> scroller_mode =
-      scroller.ComputedStyleRef().ScrollMarkerGroupMode();
-  return scroller_mode.has_value() && scroller_mode.value() == mode &&
-         RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled();
-}
-
-bool IsScrollerInLinksMode(const Element& scroller) {
-  return IsScrollerInMode(scroller,
-                          ScrollMarkerGroup::ScrollMarkerMode::kLinks);
-}
-
-bool IsScrollMarkerFromScrollerInTabsMode(const Element& maybe_scroll_marker) {
-  auto* scroll_marker =
-      DynamicTo<ScrollMarkerPseudoElement>(maybe_scroll_marker);
-  if (!scroll_marker) {
-    return false;
-  }
-  Element* scroller = scroll_marker->ScrollMarkerGroup()->parentElement();
-  DCHECK(scroller);
-  return IsScrollerInMode(*scroller,
-                          ScrollMarkerGroup::ScrollMarkerMode::kTabs);
 }
 
 // Carousel pseudo-elements order.
@@ -184,11 +148,8 @@ Element* GetInCarouselOrder(const Element& scroller,
       continue;
     }
     if (PseudoElement* pseudo = scroller.GetPseudoElement(pseudo_id)) {
-      // If the scroll-marker-group mode of the scroller is `links`, every
-      // scroll marker is a tab stop.
       if (Element* scroll_marker =
-              GetSelectedScrollMarkerFromScrollMarkerGroup<forward>(
-                  *pseudo, IsScrollerInLinksMode(scroller))) {
+              GetSelectedScrollMarkerFromScrollMarkerGroup(*pseudo)) {
         return scroll_marker;
       }
       return pseudo;
@@ -232,15 +193,6 @@ Element* GetNextForCarouselPseudoInFocusOrder(
     if (auto* scroll_marker = DynamicTo<ScrollMarkerPseudoElement>(current)) {
       scroller = scroll_marker->ScrollMarkerGroup()->parentElement();
       pseudo_id = scroll_marker->ScrollMarkerGroup()->GetPseudoId();
-      // If the scroll-marker-group mode of the scroller is `links`, every
-      // scroll marker is a tab stop.
-      if (IsScrollerInLinksMode(*scroller)) {
-        if (auto* next_scroll_marker =
-                scroll_marker->GetLayoutObject()->NextSibling()) {
-          CHECK(next_scroll_marker->IsScrollMarker());
-          return To<Element>(next_scroll_marker->GetNode());
-        }
-      }
     }
     return GetNextInCarouselOrder(*scroller, pseudo_id);
   }
@@ -278,29 +230,8 @@ Element* GetPreviousForCarouselPseudoInFocusOrder(
     if (auto* scroll_marker = DynamicTo<ScrollMarkerPseudoElement>(current)) {
       scroller = scroll_marker->ScrollMarkerGroup()->parentElement();
       pseudo_id = scroll_marker->ScrollMarkerGroup()->GetPseudoId();
-      // If the scroll-marker-group mode of the scroller is `links`, every
-      // scroll marker is a tab stop.
-      if (IsScrollerInLinksMode(*scroller)) {
-        if (auto* prev_scroll_marker =
-                scroll_marker->GetLayoutObject()->PreviousSibling()) {
-          CHECK(prev_scroll_marker->IsScrollMarker());
-          return To<Element>(prev_scroll_marker->GetNode());
-        }
-      }
     }
     return GetPrevInCarouselOrder(*scroller, pseudo_id);
-  }
-  // In the `tabs` mode, the ::scroll-marker pseudo-element is a focus
-  // navigation scope owner for its associated originating element. This means
-  // that the backwards tab focus moves from the content to the scroll marker.
-  if (RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-    if (auto* scroll_marker = DynamicTo<ScrollMarkerPseudoElement>(
-            current.GetPseudoElement(kPseudoIdScrollMarker))) {
-      if (scroll_marker->IsSelected() &&
-          IsScrollMarkerFromScrollerInTabsMode(*scroll_marker)) {
-        return scroll_marker;
-      }
-    }
   }
   if (ElementHasCarouselPseudoElement(current)) {
     return GetPrevInCarouselOrder(current, kPseudoIdNone);
@@ -403,11 +334,6 @@ class FocusNavigation final {
                              *slot, owner_map);
     }
     return FocusNavigation(scoping_root_node, owner_map);
-  }
-
-  void SetScrollMarkerInfo(ScrollMarkerPseudoElement& scroll_marker) {
-    scroll_marker_ = &scroll_marker;
-    root_ = &scroll_marker_->UltimateOriginatingElement();
   }
 
   void SetReadingFlowInfo(const ContainerNode& reading_flow_container) {
@@ -541,12 +467,6 @@ class FocusNavigation final {
   }
 
   const Element* First() {
-    // For scroller in tabs mode, we should start from the ultimate originating
-    // element of ::scroll-marker.
-    if (scroll_marker_) {
-      DCHECK(IsScrollMarkerFromScrollerInTabsMode(*scroll_marker_));
-      return &scroll_marker_->UltimateOriginatingElement();
-    }
     if (reading_flow_first_element_) {
       return reading_flow_first_element_;
     }
@@ -574,9 +494,6 @@ class FocusNavigation final {
     if (IsReadingFlowScopeOwner(root_)) {
       return DynamicTo<Element>(*root_);
     }
-    if (scroll_marker_) {
-      return scroll_marker_;
-    }
     return FindOwner(*root_);
   }
 
@@ -593,9 +510,6 @@ class FocusNavigation final {
     if (auto* container =
             FocusController::ReadingFlowContainerOrDisplayContents(element)) {
       SetReadingFlowInfo(*container);
-    }
-    if (auto* scroll_marker = DynamicTo<ScrollMarkerPseudoElement>(element)) {
-      SetScrollMarkerInfo(*scroll_marker);
     }
   }
   FocusNavigation(ContainerNode& root,
@@ -671,9 +585,6 @@ class FocusNavigation final {
   ContainerNode* root_;
   HTMLSlotElement* slot_ = nullptr;
   FocusController::OwnerMap* owner_map_;
-  // This member is the focus navigation scope owner ::scroll-marker, if it
-  // exists.
-  ScrollMarkerPseudoElement* scroll_marker_ = nullptr;
   // This member is the reading-flow container if it is exists.
   const ContainerNode* reading_flow_container_ = nullptr;
   // These members are the first and last reading flow elements in
@@ -732,8 +643,6 @@ class ScopedFocusNavigation {
   static ScopedFocusNavigation OwnedByPopoverInvoker(
       const Element&,
       FocusController::OwnerMap&);
-  static ScopedFocusNavigation OwnedByScrollMarker(Element&,
-                                                   FocusController::OwnerMap&);
   static ScopedFocusNavigation OwnedByReadingFlow(const Element&,
                                                   FocusController::OwnerMap&);
   static HTMLSlotElement* FindFallbackScopeOwnerSlot(const Element&);
@@ -901,11 +810,6 @@ ScopedFocusNavigation ScopedFocusNavigation::OwnedByNonFocusableFocusScopeOwner(
   if (IsShadowHost(element)) {
     return ScopedFocusNavigation::OwnedByShadowHost(element, owner_map);
   }
-  if (auto* scroll_marker = DynamicTo<ScrollMarkerPseudoElement>(element)) {
-    if (IsScrollMarkerFromScrollerInTabsMode(*scroll_marker)) {
-      return ScopedFocusNavigation::OwnedByScrollMarker(element, owner_map);
-    }
-  }
   if (IsReadingFlowScopeOwner(&element)) {
     return ScopedFocusNavigation::OwnedByReadingFlow(element, owner_map);
   }
@@ -937,12 +841,6 @@ ScopedFocusNavigation ScopedFocusNavigation::OwnedByPopoverInvoker(
   }
   DCHECK(InvokerForOpenPopover(popover));
   return ScopedFocusNavigation(*popover, nullptr, owner_map);
-}
-
-ScopedFocusNavigation ScopedFocusNavigation::OwnedByScrollMarker(
-    Element& scroll_marker,
-    FocusController::OwnerMap& owner_map) {
-  return ScopedFocusNavigation(scroll_marker, nullptr, owner_map);
 }
 
 ScopedFocusNavigation ScopedFocusNavigation::OwnedByReadingFlow(
@@ -1067,18 +965,8 @@ inline bool IsNonKeyboardFocusableReadingFlowOwner(const Element& element) {
          !element.IsKeyboardFocusableSlow();
 }
 
-inline bool IsNonKeyboardFocusableScrollMarkerOwner(const Element& element) {
-  return IsScrollMarkerFromScrollerInTabsMode(element) &&
-         !element.IsKeyboardFocusableSlow();
-}
-
 inline bool IsKeyboardFocusableReadingFlowOwner(const Element& element) {
   return IsReadingFlowScopeOwner(&element) && element.IsKeyboardFocusableSlow();
-}
-
-inline bool IsKeyboardFocusableScrollMarkerOwner(const Element& element) {
-  return IsScrollMarkerFromScrollerInTabsMode(element) &&
-         element.IsKeyboardFocusableSlow();
 }
 
 inline bool IsKeyboardFocusableShadowHost(const Element& element) {
@@ -1090,8 +978,7 @@ inline bool IsKeyboardFocusableShadowHost(const Element& element) {
 inline bool IsNonFocusableFocusScopeOwner(Element& element) {
   return IsNonKeyboardFocusableShadowHost(element) ||
          IsA<HTMLSlotElement>(element) ||
-         IsNonKeyboardFocusableReadingFlowOwner(element) ||
-         IsNonKeyboardFocusableScrollMarkerOwner(element);
+         IsNonKeyboardFocusableReadingFlowOwner(element);
 }
 
 inline bool ShouldVisit(Element& element) {
@@ -1100,8 +987,7 @@ inline bool ShouldVisit(Element& element) {
       << "Keyboard focusable element with negative tabindex" << element;
   return element.IsKeyboardFocusableSlow() ||
          element.IsShadowHostWithDelegatesFocus() ||
-         IsNonFocusableFocusScopeOwner(element) ||
-         IsNonKeyboardFocusableScrollMarkerOwner(element);
+         IsNonFocusableFocusScopeOwner(element);
 }
 
 Element* ScopedFocusNavigation::FindElementWithExactTabIndex(
@@ -1331,20 +1217,6 @@ Element* FindFocusableElementRecursivelyBackward(
       return found;
     }
 
-    if (IsKeyboardFocusableScrollMarkerOwner(*found) &&
-        RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled() &&
-        found != scope.Owner()) {
-      ScopedFocusNavigation inner_scope =
-          ScopedFocusNavigation::OwnedByScrollMarker(
-              const_cast<Element&>(*found), owner_map);
-      Element* found_in_inner_focus_scope =
-          FindFocusableElementRecursivelyBackward(inner_scope, owner_map);
-      if (found_in_inner_focus_scope) {
-        return found_in_inner_focus_scope;
-      }
-      return found;
-    }
-
     // Now |found| is on a focusable reading flow owner. Find inside
     // container backwards. If any focusable element is found, return it,
     // otherwise return the container itself.
@@ -1457,13 +1329,6 @@ Element* FindFocusableElementAcrossFocusScopesForward(
       ScopedFocusNavigation inner_scope =
           ScopedFocusNavigation::OwnedByReadingFlow(*current, owner_map);
       found = FindFocusableElementRecursivelyForward(inner_scope, owner_map);
-    } else if (RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-      if (IsScrollMarkerFromScrollerInTabsMode(*current)) {
-        ScopedFocusNavigation inner_scope =
-            ScopedFocusNavigation::OwnedByScrollMarker(
-                const_cast<Element&>(*current), owner_map);
-        found = FindFocusableElementRecursivelyForward(inner_scope, owner_map);
-      }
     }
   }
   if (!found)
@@ -1988,12 +1853,6 @@ FocusController::FindScopeOwnerSlotOrScrollMarkerOrReadingFlowContainer(
   while (element) {
     if (HTMLSlotElement* slot_element = element->AssignedSlot()) {
       return slot_element;
-    }
-    if (auto* scroll_marker =
-            element->GetPseudoElement(kPseudoIdScrollMarker)) {
-      if (IsScrollMarkerFromScrollerInTabsMode(*scroll_marker)) {
-        return scroll_marker;
-      }
     }
     element = element->parentElement();
     if (element && IsReadingFlowScopeOwner(element)) {

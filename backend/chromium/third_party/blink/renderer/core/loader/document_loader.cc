@@ -1245,14 +1245,10 @@ void DocumentLoader::BodyLoadingFinished(
       // Note that we already checked for Timing-Allow-Origin, otherwise we
       // wouldn't have a resource_timing_info_for_parent_ in the first place
       // and we would resort to fallback timing.
-      if (!RuntimeEnabledFeatures::ResourceTimingUseCORSForBodySizesEnabled() ||
-          (IsSameOriginInitiator() &&
-           !document_load_timing_.HasCrossOriginRedirect())) {
-        resource_timing_info_for_parent_->encoded_body_size =
-            total_encoded_body_length;
-        resource_timing_info_for_parent_->decoded_body_size =
-            total_decoded_body_length;
-      }
+      resource_timing_info_for_parent_->encoded_body_size =
+          total_encoded_body_length;
+      resource_timing_info_for_parent_->decoded_body_size =
+          total_decoded_body_length;
 
       // Note that we currently lose timing info for empty documents,
       // which will be fixed with synchronous commit.

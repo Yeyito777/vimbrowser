@@ -1494,23 +1494,6 @@ WebFrameWidgetImpl::AllocateNewLayerTreeFrameSink() {
   return nullptr;
 }
 
-void WebFrameWidgetImpl::ReportLongTaskTiming(base::TimeTicks start_time,
-                                              base::TimeTicks end_time,
-                                              ExecutionContext* task_context) {
-  CHECK(local_root_);
-  CHECK(local_root_->GetFrame());
-  ForEachLocalFrameControlledByWidget(
-      local_root_->GetFrame(), [&](WebLocalFrameImpl* local_frame) {
-        CHECK(local_frame->GetFrame());
-        CHECK(local_frame->GetFrame()->DomWindow());
-        // Note: |task_context| could be the execution context of any same-agent
-        // frame.
-        DOMWindowPerformance::performance(*local_frame->GetFrame()->DomWindow())
-            ->ReportLongTask(start_time, end_time, task_context,
-                             /*has_multiple_contexts=*/false);
-      });
-}
-
 bool WebFrameWidgetImpl::ShouldReportLongAnimationFrameTiming() const {
   return widget_base_ && !IsHidden();
 }
@@ -1656,8 +1639,6 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
   // independently.
   // https://developer.mozilla.org/en-US/docs/Web/CSS/@media/display-mode
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  ui::mojom::blink::WindowShowState old_show_state = window_show_state_;
-  bool old_resizable = resizable_;
 #endif
   SetDisplayMode(visual_properties.display_mode);
   SetWindowShowState(visual_properties.window_show_state);
@@ -1710,15 +1691,6 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
           remote_frame->DidChangeVisibleViewportSize(visible_viewport_size);
         });
   }
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  if (old_show_state != window_show_state_) {
-    View()->OnWindowShowStateChanged(old_show_state, window_show_state_);
-  }
-  if (old_resizable != resizable_) {
-    View()->OnResizableChanged(resizable_);
-  }
-#endif  //  !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
   // All non-top-level Widgets (child local-root frames, GuestViews,
   // etc.) propagate and consume the page scale factor as "external", meaning
@@ -3116,18 +3088,6 @@ void WebFrameWidgetImpl::IntrinsicSizingInfoChanged(
       std::move(sizing_info));
 }
 
-void WebFrameWidgetImpl::AutoscrollStart(const gfx::PointF& position) {
-  GetAssociatedFrameWidgetHost()->AutoscrollStart(std::move(position));
-}
-
-void WebFrameWidgetImpl::AutoscrollFling(const gfx::Vector2dF& velocity) {
-  GetAssociatedFrameWidgetHost()->AutoscrollFling(std::move(velocity));
-}
-
-void WebFrameWidgetImpl::AutoscrollEnd() {
-  GetAssociatedFrameWidgetHost()->AutoscrollEnd();
-}
-
 void WebFrameWidgetImpl::PresentationCallbackForFirstVisuallyNonEmptyLayout(
     const viz::FrameTimingDetails& first_paint_details) {
   // |local_root_| may be null if the widget has shut down between when this
@@ -3595,16 +3555,6 @@ bool WebFrameWidgetImpl::HasFocus() {
 void WebFrameWidgetImpl::UpdateTooltipUnderCursor(const String& tooltip_text,
                                                   TextDirection dir) {
   widget_base_->UpdateTooltipUnderCursor(tooltip_text, dir);
-}
-
-void WebFrameWidgetImpl::UpdateTooltipFromKeyboard(const String& tooltip_text,
-                                                   TextDirection dir,
-                                                   const gfx::Rect& bounds) {
-  widget_base_->UpdateTooltipFromKeyboard(tooltip_text, dir, bounds);
-}
-
-void WebFrameWidgetImpl::ClearKeyboardTriggeredTooltip() {
-  widget_base_->ClearKeyboardTriggeredTooltip();
 }
 
 void WebFrameWidgetImpl::InjectScrollbarGestureScroll(
@@ -4388,34 +4338,8 @@ bool WebFrameWidgetImpl::UpdateScreenRects(
                                           window_screen_rect);
   }
 
-  // Check movement from the committed `WindowScreenRect()`, not `WindowRect()`,
-  // which may include pending updates from renderer-initiated moveTo|By calls.
-  if (widget_base_->WindowScreenRect().origin() !=
-      window_screen_rect.origin()) {
-    EnqueueMoveEvent();
-  }
-
   return device_emulator_ != nullptr;
 }
-
-void WebFrameWidgetImpl::EnqueueMoveEvent() {
-  if (!RuntimeEnabledFeatures::
-          DesktopPWAsAdditionalWindowingControlsEnabled()) {
-    return;
-  }
-
-  if (!local_root_ || !local_root_->GetFrame() || !ForTopMostMainFrame()) {
-    return;
-  }
-
-  Document* document = local_root_->GetFrame()->GetDocument();
-  if (!document || !document->IsActive()) {
-    return;
-  }
-
-  document->EnqueueMoveEvent();
-}
-
 
 void WebFrameWidgetImpl::OrientationChanged() {
   local_root_->SendOrientationChangeEvent();

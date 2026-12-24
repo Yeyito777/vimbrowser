@@ -37,7 +37,6 @@ interface mixin WindowEventHandlers {
   attribute EventHandler onlanguagechange;
   attribute EventHandler onmessage;
   attribute EventHandler onmessageerror;
-  [RuntimeEnabled=DesktopPWAsAdditionalWindowingControls] attribute EventHandler onmove;
   attribute EventHandler onoffline;
   attribute EventHandler ononline;
   attribute EventHandler onpagehide;
@@ -45,7 +44,6 @@ interface mixin WindowEventHandlers {
   attribute EventHandler onpopstate;
   attribute EventHandler onrejectionhandled;
   attribute EventHandler onstorage;
-  [RuntimeEnabled=TimeZoneChangeEvent] attribute EventHandler ontimezonechange;
   attribute EventHandler onunhandledrejection;
   attribute EventHandler onunload;
 };

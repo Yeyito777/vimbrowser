@@ -93,10 +93,6 @@ DocumentFragment* ParseHTMLFragment(const String& html,
                                     const FragmentParserConfig& config,
                                     FragmentParserOptions options,
                                     ExceptionState& exception_state);
-FragmentParserConfig GetFragmentParserConfig(Sanitizer::Mode mode,
-                                             const AtomicString& interface_name,
-                                             const AtomicString& property_name,
-                                             ContainerNode* context);
 
 DocumentFragment* CreateFragmentForTransformToFragment(
     const String&,

@@ -918,10 +918,6 @@ void StyleAdjuster::AdjustEffectiveTouchAction(
   inherited_action = AdjustTouchActionForElement(inherited_action, builder,
                                                  parent_style, element);
 
-  TouchAction enforced_by_policy = TouchAction::kNone;
-  if (element->GetDocument().IsVerticalScrollEnforced()) {
-    enforced_by_policy = TouchAction::kPanY;
-  }
   if (::features::IsSwipeToMoveCursorEnabled() &&
       IsEditableElement(element, builder)) {
     element_touch_action &= ~TouchAction::kInternalPanXScrolls;
@@ -937,8 +933,7 @@ void StyleAdjuster::AdjustEffectiveTouchAction(
   }
 
   // Apply the adjusted parent effective touch actions.
-  builder.SetEffectiveTouchAction((element_touch_action & inherited_action) |
-                                  enforced_by_policy);
+  builder.SetEffectiveTouchAction(element_touch_action & inherited_action);
 
   // Propagate touch action to child frames.
   if (auto* frame_owner = DynamicTo<HTMLFrameOwnerElement>(element)) {

@@ -319,8 +319,6 @@ class CORE_EXPORT HTMLElement : public Element {
   // pointerup events.
   static void HandlePopoverLightDismiss(const PointerEvent& event,
                                         const Node& node);
-  static void HandlePopoverLightDismissForClick(const Node& pointer_down_target,
-                                                const Node& pointer_up_target);
   void InvokePopover(Element& invoker);
   void SetPopoverFocusOnShow();
   // This hides all visible popovers up to, but not including,

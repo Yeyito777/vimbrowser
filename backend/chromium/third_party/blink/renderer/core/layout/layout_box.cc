@@ -1696,13 +1696,12 @@ PhysicalOffset LayoutBox::CalculateAutoscrollDirection(
   return PhysicalOffset::FromVector2dFRound(point - point_in_root_frame);
 }
 
-LayoutBox* LayoutBox::FindAutoscrollable(LayoutObject* layout_object,
-                                         bool is_middle_click_autoscroll) {
+LayoutBox* LayoutBox::FindAutoscrollable(LayoutObject* layout_object) {
   while (layout_object && !(layout_object->IsBox() &&
                             To<LayoutBox>(layout_object)->IsUserScrollable())) {
     // Do not start selection-based autoscroll when the node is inside a
     // fixed-position element.
-    if (!is_middle_click_autoscroll && layout_object->IsBox() &&
+    if (layout_object->IsBox() &&
         To<LayoutBox>(layout_object)->IsFixedToView()) {
       return nullptr;
     }

@@ -440,34 +440,6 @@ bool Component::ShouldTreatAsStandardURL() const {
   return *should_treat_as_standard_url_;
 }
 
-std::optional<String> Component::Generate(
-    const Vector<std::pair<String, String>>& groups,
-    bool should_treat_as_standard_url,
-    ExceptionState& exception_state) const {
-  std::string pattern_string = pattern_.GeneratePatternString();
-  auto callback =
-      GetEncodeCallback(pattern_string, type_, should_treat_as_standard_url);
-
-  std::unordered_map<std::string, std::string> groups_map;
-  for (auto&& [key, value] : groups) {
-    StringUtf8Adaptor utf8_key(key);
-    StringUtf8Adaptor utf8_value(value);
-
-    auto [it, inserted] = groups_map.insert(
-        std::make_pair(utf8_key.AsStringView(), utf8_value.AsStringView()));
-    // Not `inserted` means key names are duplicated, which should not happen.
-    CHECK(inserted);
-  }
-
-  base::expected<std::string, absl::Status> result =
-      pattern_.Generate(groups_map, callback);
-  if (!result.has_value()) {
-    exception_state.ThrowTypeError(String::FromUTF8(result.error().message()));
-    return std::nullopt;
-  }
-  return String::FromUTF8(result.value());
-}
-
 const std::vector<liburlpattern::Part>& Component::PartList() const {
   return pattern_.PartList();
 }

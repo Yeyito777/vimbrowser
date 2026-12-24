@@ -2251,15 +2251,6 @@ const HTMLElement* NearestTargetPopoverForInvoker(
           }
         }
 
-        // A select element whose picker is a popover.
-        if (auto* select = DynamicTo<HTMLSelectElement>(test_node)) {
-          if (auto* popover_picker = select->PopoverPickerElement()) {
-            if (RuntimeEnabledFeatures::LightDismissFromClickEnabled()) {
-              return popover_picker;
-            }
-          }
-        }
-
         // A customizable combobox whose picker is a popover.
         if (auto* input = DynamicTo<HTMLInputElement>(test_node)) {
           if (input->IsBaseAppearanceCombobox()) {
@@ -2426,7 +2417,6 @@ const HTMLElement* FindTopmostRelatedPopover(
 // static
 void HTMLElement::HandlePopoverLightDismiss(const PointerEvent& event,
                                             const Node& target_node) {
-  CHECK(!RuntimeEnabledFeatures::LightDismissFromClickEnabled());
   CHECK(event.isTrusted());
   auto& document = target_node.GetDocument();
   if (!document.TopmostPopoverOrHint()) {
@@ -2461,21 +2451,6 @@ void HTMLElement::HandlePopoverLightDismiss(const PointerEvent& event,
           ancestor_popover, document, HidePopoverFocusBehavior::kNone,
           HidePopoverTransitionBehavior::kFireEventsAndWaitForTransitions);
     }
-  }
-}
-
-// static
-void HTMLElement::HandlePopoverLightDismissForClick(
-    const Node& pointer_down_target,
-    const Node& pointer_up_target) {
-  CHECK(RuntimeEnabledFeatures::LightDismissFromClickEnabled());
-  auto* pointer_down_popover = FindTopmostRelatedPopover(pointer_down_target);
-  auto* pointer_up_popover = FindTopmostRelatedPopover(pointer_up_target);
-  if (pointer_down_popover == pointer_up_popover) {
-    HideAllPopoversUntil(
-        pointer_up_popover, pointer_down_target.GetDocument(),
-        HidePopoverFocusBehavior::kNone,
-        HidePopoverTransitionBehavior::kFireEventsAndWaitForTransitions);
   }
 }
 

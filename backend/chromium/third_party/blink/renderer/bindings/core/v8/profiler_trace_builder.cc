@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/profiler_trace_builder.h"
 #include "base/time/time.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_profiler_frame.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_profiler_marker.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_profiler_sample.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_profiler_stack.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_profiler_trace.h"
@@ -69,11 +68,6 @@ void ProfilerTraceBuilder::AddSample(
   sample->setTimestamp(relative_timestamp);
   if (std::optional<wtf_size_t> stack_id = GetOrInsertStackId(node)) {
     sample->setStackId(*stack_id);
-  }
-
-  if (std::optional<blink::V8ProfilerMarker> marker =
-          BlinkStateToMarker(embedder_state, state)) {
-    sample->setMarker(*marker);
   }
 
   samples_.push_back(sample);

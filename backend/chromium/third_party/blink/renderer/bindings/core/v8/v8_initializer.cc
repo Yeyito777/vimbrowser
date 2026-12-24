@@ -503,11 +503,10 @@ static bool ContentSecurityPolicyTrustedTypesCodeGenerationCheck(
 
 std::pair<bool, v8::MaybeLocal<v8::String>> TrustedTypesCodeGenerationCheck(
     v8::Local<v8::Context> context,
-    v8::Local<v8::Value> source,
-    bool is_code_like) {
+    v8::Local<v8::Value> source) {
   v8::Isolate* isolate = v8::Isolate::GetCurrent();
   // If the input is not a string or TrustedScript, pass it through.
-  if (!source->IsString() && !is_code_like &&
+  if (!source->IsString() &&
       !V8TrustedScript::HasInstance(isolate, source)) {
     return {true, v8::MaybeLocal<v8::String>()};
   }
@@ -528,11 +527,6 @@ std::pair<bool, v8::MaybeLocal<v8::String>> TrustedTypesCodeGenerationCheck(
     // The input was a string or TrustedScript but the conversion failed.
     // Block, just in case.
     return {false, v8::MaybeLocal<v8::String>()};
-  }
-
-  if (is_code_like && string_or_trusted_script->IsString()) {
-    string_or_trusted_script->Set(MakeGarbageCollected<TrustedScript>(
-        string_or_trusted_script->GetAsString()));
   }
 
   String stringified_source = TrustedTypesCheckForScript(
@@ -563,17 +557,13 @@ v8::ModifyCodeGenerationFromStringsResult
 V8Initializer::CodeGenerationCheckCallbackInMainThread(
     v8::Local<v8::Context> context,
     v8::Local<v8::Value> source,
-    bool is_code_like) {
+    bool /*is_code_like*/) {
   // The code generation callback should only be installed on "normal" JS
   // contexts, which in turn should always have an associated ExecutionContext.
   // If this invariant holds, we can simplify this code a little bit.
   // We're probing this invariant to ensure it won't cause issues in practice.
   // See also: Discussion on crrev.com/c/7207201.
   CHECK(ToExecutionContext(context), base::NotFatalUntil::M150);
-
-  // The TC39 "Dynamic Code Brand Check" feature is currently behind a flag.
-  if (!RuntimeEnabledFeatures::TrustedTypesUseCodeLikeEnabled())
-    is_code_like = false;
 
   // With Trusted Types, we always run the TT check first because of reporting,
   // and because a default policy might want to stringify or modify the original
@@ -582,7 +572,7 @@ V8Initializer::CodeGenerationCheckCallbackInMainThread(
   bool codegen_allowed_by_tt = false;
   v8::MaybeLocal<v8::String> stringified_source;
   std::tie(codegen_allowed_by_tt, stringified_source) =
-      TrustedTypesCodeGenerationCheck(context, source, is_code_like);
+      TrustedTypesCodeGenerationCheck(context, source);
 
   if (!codegen_allowed_by_tt) {
     return {false, v8::MaybeLocal<v8::String>()};

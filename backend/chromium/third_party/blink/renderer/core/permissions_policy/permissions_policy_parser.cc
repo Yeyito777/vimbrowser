@@ -792,11 +792,6 @@ void DisallowFeature(network::mojom::PermissionsPolicyFeature feature,
   DisallowFeatureIfNotPresent(feature, policy);
 }
 
-bool IsFeatureForMeasurementOnly(
-    network::mojom::PermissionsPolicyFeature feature) {
-  return feature == network::mojom::PermissionsPolicyFeature::kWebShare;
-}
-
 void AllowFeatureEverywhere(network::mojom::PermissionsPolicyFeature feature,
                             network::ParsedPermissionsPolicy& policy) {
   RemoveFeatureIfPresent(feature, policy);
@@ -808,8 +803,7 @@ const Vector<String> GetAvailableFeatures(ExecutionContext* execution_context) {
   bool is_isolated_context =
       execution_context && execution_context->IsIsolatedContext();
   for (const auto& feature : GetDefaultFeatureNameMap(is_isolated_context)) {
-    if (!DisabledByOriginTrial(feature.key, execution_context) &&
-        !IsFeatureForMeasurementOnly(feature.value)) {
+    if (!DisabledByOriginTrial(feature.key, execution_context)) {
       available_features.push_back(feature.key);
     }
   }

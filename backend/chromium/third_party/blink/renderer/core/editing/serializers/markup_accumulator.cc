@@ -69,10 +69,6 @@ bool MatchesDefaultNsDeclaration(const Attribute& attribute,
   if (!attribute.Prefix().empty()) {
     return false;
   }
-  if (RuntimeEnabledFeatures::
-          XMLSerializerConsistentDefaultNsDeclMatchingEnabled()) {
-    match_type = DefaultNsDeclarationMatchType::kBoth;
-  }
   if (match_type != DefaultNsDeclarationMatchType::kNamespaceUri &&
       attribute.LocalName() == g_xmlns_atom) {
     return true;

@@ -169,21 +169,7 @@ WebInputEventResult PointerEventManager::DispatchPointerEvent(
   }
 
   if (Node* target_node = target->ToNode()) {
-    if (RuntimeEnabledFeatures::LightDismissFromClickEnabled()) {
-      if (event_type == event_type_names::kPointerdown) {
-        pointer_event_factory_->SetPointerDownTarget(
-            pointer_event->pointerId(),
-            MakeGarbageCollected<PointerEventFactory::PointerTarget>(
-                target_node, pointer_event->clientX(),
-                pointer_event->clientY()));
-      } else if (event_type == event_type_names::kPointerup) {
-        pointer_event_factory_->SetPointerUpTarget(
-            pointer_event->pointerId(),
-            MakeGarbageCollected<PointerEventFactory::PointerTarget>(
-                target_node, pointer_event->clientX(),
-                pointer_event->clientY()));
-      }
-    } else if (event_type == event_type_names::kPointerdown ||
+    if (event_type == event_type_names::kPointerdown ||
                event_type == event_type_names::kPointerup) {
       // Per spec, run the popover light dismiss actions first, which will take
       // care of light dismissing popovers, including nested popovers. Then run
@@ -373,23 +359,18 @@ void PointerEventManager::HandlePointerInterruption(
 
     ReleasePointerCapture(pointer_event->pointerId());
 
-    if (RuntimeEnabledFeatures::SuppressPointerStreamAfterDragEnabled()) {
-      // Send the leave/out events and lostpointercapture if needed.
-      ProcessCaptureAndPositionOfPointerEvent(pointer_event, nullptr);
+    // TODO(crbug.com/452372355): Remove this branch of the `if` once the
+    // suppression feature flag is enabled by default.
+    // Send the leave/out events and lostpointercapture if needed.
+    // Note that for mouse due to the web compat we still don't send the
+    // boundary events and for now only send lostpointercapture if needed.
+    // Sending boundary events and possibly updating hover for mouse
+    // in this case may cause some of the existing pages to break.
+    if (web_pointer_event.pointer_type ==
+        WebPointerProperties::PointerType::kMouse) {
+      ProcessPendingPointerCapture(pointer_event);
     } else {
-      // TODO(crbug.com/452372355): Remove this branch of the `if` once the
-      // suppression feature flag is enabled by default.
-      // Send the leave/out events and lostpointercapture if needed.
-      // Note that for mouse due to the web compat we still don't send the
-      // boundary events and for now only send lostpointercapture if needed.
-      // Sending boundary events and possibly updating hover for mouse
-      // in this case may cause some of the existing pages to break.
-      if (web_pointer_event.pointer_type ==
-          WebPointerProperties::PointerType::kMouse) {
-        ProcessPendingPointerCapture(pointer_event);
-      } else {
-        ProcessCaptureAndPositionOfPointerEvent(pointer_event, nullptr);
-      }
+      ProcessCaptureAndPositionOfPointerEvent(pointer_event, nullptr);
     }
     RemovePointer(pointer_event);
   }
@@ -1230,11 +1211,7 @@ WebInputEventResult PointerEventManager::SendMousePointerEvent(
     ProcessPendingPointerCapture(pointer_event);
     mouse_event_manager_->DispatchMouseClickIfNeeded(
         mouse_target, captured_click_target, mouse_event,
-        pointer_event->pointerId(), pointer_event->pointerType(),
-        pointer_event_factory_->GetPointerDownTarget(
-            pointer_event->pointerId()),
-        pointer_event_factory_->GetPointerUpTarget(pointer_event->pointerId()));
-    pointer_event_factory_->RemovePointerTargets(pointer_event->pointerId());
+        pointer_event->pointerId(), pointer_event->pointerType());
   }
 
   // Send got/lostpointercapture rightaway if necessary.
@@ -1509,20 +1486,6 @@ PointerId PointerEventManager::GetPointerIdForTouchGesture(
 
 Element* PointerEventManager::CurrentTouchDownElement() {
   return touch_event_manager_->CurrentTouchDownElement();
-}
-
-PointerEventFactory::PointerTarget* PointerEventManager::GetPointerDownTarget(
-    PointerId pointer_id) const {
-  return pointer_event_factory_->GetPointerDownTarget(pointer_id);
-}
-
-PointerEventFactory::PointerTarget* PointerEventManager::GetPointerUpTarget(
-    PointerId pointer_id) const {
-  return pointer_event_factory_->GetPointerUpTarget(pointer_id);
-}
-
-void PointerEventManager::RemovePointerTargets(PointerId pointer_id) {
-  pointer_event_factory_->RemovePointerTargets(pointer_id);
 }
 
 }  // namespace blink

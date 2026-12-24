@@ -875,8 +875,7 @@ static bool ExecuteSelectAll(LocalFrame& frame,
           : SetSelectionBy::kSystem;
   frame.Selection().SelectAll(
       set_selection_by,
-      /* canonicalize_selection */ RuntimeEnabledFeatures::
-          RemoveVisibleSelectionInDOMSelectionEnabled());
+      /* canonicalize_selection */ false);
   return true;
 }
 

@@ -135,8 +135,6 @@ PerformanceEntry::EntryType PerformanceEntry::ToEntryTypeEnum(
   }
   if (entry_type == performance_entry_names::kVisibilityState)
     return kVisibilityState;
-  if (entry_type == performance_entry_names::kBackForwardCacheRestoration)
-    return kBackForwardCacheRestoration;
   if (entry_type == performance_entry_names::kSoftNavigation)
     return kSoftNavigation;
   if (entry_type == performance_entry_names::kLongAnimationFrame) {

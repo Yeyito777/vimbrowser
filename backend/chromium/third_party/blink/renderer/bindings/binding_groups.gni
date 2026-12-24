@@ -47,7 +47,6 @@ core_binding_groups = [
     "style_property_map_read_only",
     "style_sheet_list",
     "svg_string_list",
-    "trusted_parser_options",
   ],
   [
     "custom_element_form_associated_callback",
@@ -128,13 +127,11 @@ core_binding_groups = [
   [
     "fragment_directive",
     "character_data",
-    "css_pseudo_element",
     "selection",
     "selector_directive",
     "static_range",
     "touch",
     "touch_list",
-    "union_csspseudoelement_document_element_text",
     "union_document_element",
     "union_range_selection",
   ],
@@ -143,7 +140,6 @@ core_binding_groups = [
     "abort_signal",
     "character_bounds_update_event",
     "content_visibility_auto_state_change_event",
-    "email_verified_event",
     "event",
     "highlight_registry",
     "media_query_list_event",
@@ -272,7 +268,6 @@ core_binding_groups = [
     "radio_node_list",
     "toggle_event",
     "transition_event",
-    "union_csspseudoelement_element",
     "union_element_radionodelist",
     "union_element_text",
   ],
@@ -336,7 +331,6 @@ core_binding_groups = [
   [
     "mutation_callback",
     "create_html_callback",
-    "create_parser_options_callback",
     "create_script_callback",
     "create_url_callback",
     "custom_element_attribute_changed_callback",
@@ -361,13 +355,11 @@ core_binding_groups = [
     "xslt_processor",
   ],
   [
-    "navigation_defer_page_swap_handler",
     "html_object_element",
     "range",
   ],
   [
     "navigation_precommit_controller",
-    "navigation_defer_page_swap_controller",
   ],
   [
     "offscreen_canvas",
@@ -540,7 +532,6 @@ core_binding_groups = [
   ],
   [
     "track_event",
-    "back_forward_cache_restoration",
     "blob",
     "blob_callback",
     "data_transfer_item_list",
@@ -561,7 +552,6 @@ core_binding_groups = [
     "frame_request_callback",
     "function_string_callback",
     "mojo_watch_callback",
-    "navigation_defer_page_swap_restore_callback",
     "navigation_intercept_handler",
     "observer_callback",
     "reducer",
@@ -598,7 +588,6 @@ core_binding_groups = [
     "navigator_ua_data",
     "performance_timing",
     "permissions_policy_violation_report_body",
-    "preference_object",
     "readable_byte_stream_controller",
     "route",
     "trusted_type_policy",
@@ -761,14 +750,11 @@ modules_binding_groups = [
     "rtc_ice_candidate",
     "rtc_session_description",
     "text_decoder",
-    "track_default",
-    "track_default_list",
     "websocket_error",
   ],
   [
     "image_decoder",
     "accelerometer",
-    "ambient_light_sensor",
     "audio_data",
     "audio_encoder",
     "encoded_audio_chunk",
@@ -777,7 +763,6 @@ modules_binding_groups = [
     "gravity_sensor",
     "gyroscope",
     "linear_acceleration_sensor",
-    "magnetometer",
     "orientation_sensor",
     "relative_orientation_sensor",
     "sensor",
@@ -789,7 +774,6 @@ modules_binding_groups = [
     "crop_target",
     "media_stream_track_generator",
     "restriction_target",
-    "screen_capture_media_stream_track",
   ],
   [
     "media_recorder",
@@ -828,7 +812,6 @@ modules_binding_groups = [
   [
     "paint_callback",
     "audio_worklet_global_scope",
-    "canvas_filter",
     "dedicated_worker_global_scope",
     "offscreen_canvas",
     "shared_worker_global_scope",
@@ -876,7 +859,6 @@ modules_binding_groups = [
     "gamepad",
     "gamepad_event",
     "gamepad_haptic_actuator",
-    "gamepad_raw_input_change_event",
     "image_track_list",
     "media_key_session",
     "media_keys",
@@ -932,7 +914,6 @@ modules_binding_groups = [
   [
     "union_cssimagevalue_htmlcanvaselement_htmlimageelement_htmlvideoelement_imagebitmap_offscreencanvas_svgimageelement_videoframe",
     "canvas_capture_media_stream_track",
-    "union_canvasfilter_string",
     "video_frame_output_callback",
   ],
   [

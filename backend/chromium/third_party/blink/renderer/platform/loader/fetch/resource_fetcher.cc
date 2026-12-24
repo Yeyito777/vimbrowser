@@ -779,8 +779,7 @@ void ResourceFetcher::DidLoadResourceFromMemoryCache(
 
   // Only call ResourceLoadObserver callbacks when devtools is opened to get
   // maximum performance.
-  if (!(RuntimeEnabledFeatures::SkipCallbacksWhenDevToolsNotOpenEnabled() ||
-        (request.GetKnownTransparentPlaceholderImageIndex() != kNotFound)) ||
+  if (!((request.GetKnownTransparentPlaceholderImageIndex() != kNotFound)) ||
       resource_load_observer_->InterestedInAllRequests()) {
     resource_load_observer_->WillSendRequest(
         request, ResourceResponse() /* redirects */, resource->GetType(),
@@ -892,16 +891,6 @@ Resource* ResourceFetcher::CreateResourceForStaticData(
     // TODO(yhirano): Consider removing this.
     if (!IsSupportedMimeType(response.MimeType().Utf8())) {
       return nullptr;
-    }
-
-    if (data && data->size()) {
-      // For cases where size limit is violated, including the URL in the report
-      // would send the large data. Use an empty URL in the report for now. This
-      // needs to be resolved by the spec.
-      // TODO(crbug.com/475522251): update report URL once behavior is defined
-      // in spec.
-      Context().CheckGuardrailsPolicyForAssetSize(
-          GuardrailPolicyAssetType::kData, data->size(), NullUrl());
     }
   } else {
     ArchiveResource* archive_resource =
@@ -2462,10 +2451,6 @@ bool ResourceFetcher::StartLoad(
       resource_load_observer_->WillSendRequest(
           request, response, resource->GetType(), resource->Options(),
           render_blocking_behavior, resource);
-    }
-
-    if (RuntimeEnabledFeatures::ResourceTimingInitiatorEnabled()) {
-      context_->FillInitiatorInfo(resource->MutableOptions().initiator_info);
     }
 
     using QuotaType = decltype(inflight_keepalive_bytes_);

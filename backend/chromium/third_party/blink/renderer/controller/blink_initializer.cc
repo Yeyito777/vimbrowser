@@ -239,11 +239,6 @@ void BlinkInitializer::RegisterMemoryWatchers(Platform* platform) {
 }
 
 void BlinkInitializer::InitLocalFrame(LocalFrame& frame) const {
-  if (RuntimeEnabledFeatures::DisplayCutoutAPIEnabled()) {
-    frame.GetInterfaceRegistry()->AddAssociatedInterface(
-        BindRepeating(&DisplayCutoutClientImpl::BindMojoReceiver,
-                      WrapWeakPersistent(&frame)));
-  }
   frame.GetInterfaceRegistry()->AddAssociatedInterface(BindRepeating(
       &DevToolsFrontendImpl::BindMojoRequest, WrapWeakPersistent(&frame)));
 

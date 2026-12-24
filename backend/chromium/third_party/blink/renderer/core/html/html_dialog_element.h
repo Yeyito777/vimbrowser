@@ -95,9 +95,6 @@ class CORE_EXPORT HTMLDialogElement final : public HTMLElement {
   // pointerup events.
   static void HandleDialogLightDismiss(const PointerEvent& pointer_event,
                                        const Node& target_node);
-  static void HandleDialogLightDismissForClick(
-      const PointerEventFactory::PointerTarget& pointer_down_target,
-      const PointerEventFactory::PointerTarget& pointer_up_target);
 
   void CloseWatcherFiredCancel(Event*);
   void CloseWatcherFiredClose();

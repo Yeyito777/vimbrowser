@@ -86,9 +86,6 @@ class CORE_EXPORT DOMScheduler : public ScriptWrappable,
   ScriptPromise<IDLUndefined> yield(ScriptState*,
                                     ExceptionState&);
 
-  uint32_t asyncData(v8::Isolate*);
-  void setAsyncData(v8::Isolate*, uint32_t);
-
   void ContextDestroyed() override;
 
   void Trace(Visitor*) const override;

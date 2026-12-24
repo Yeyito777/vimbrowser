@@ -55,7 +55,6 @@
 #include "third_party/blink/renderer/core/dom/whitespace_attacher.h"
 #include "third_party/blink/renderer/core/html/parser/fragment_parser_options.h"
 #include "third_party/blink/renderer/core/html_names.h"
-#include "third_party/blink/renderer/core/scroll/scoped_scroll_promise_resolver.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_names.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_util.h"
@@ -96,7 +95,6 @@ class ContainerQueryEvaluator;
 class ContentData;
 class CSSPropertyName;
 class CSSPropertyValueSet;
-class CSSPseudoElement;
 class CSSStyleDeclaration;
 class CustomElementDefinition;
 class CustomElementRegistry;
@@ -153,7 +151,6 @@ class StylePropertyMapReadOnly;
 class StyleRecalcContext;
 class StyleScopeData;
 class TextVisitor;
-class TrustedParserOptions;
 class V8UnionBooleanOrScrollIntoViewOptions;
 class V8UnionKeyframeAnimationOptionsOrUnrestrictedDouble;
 class V8UnionStringLegacyNullToEmptyStringOrTrustedHTML;
@@ -394,7 +391,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // for more information.
   // This is only exposed as an implementation detail to AXRelationCache, which
   // computes aria-owns differently for element reflection.
-  bool HasAnyExplicitlySetAttrAssociatedElements() const;
   bool HasExplicitlySetAttrAssociatedElements(const QualifiedName& name) const;
   GCedHeapLinkedHashSet<WeakMember<Element>>* GetExplicitlySetElementsForAttr(
       const QualifiedName& name) const;
@@ -428,8 +424,6 @@ class CORE_EXPORT Element : public ContainerNode {
   FrozenArray<Element>* ariaLabelledByElements();
   void setAriaLabelledByElements(
       GCedHeapVector<Member<Element>>* given_elements);
-  FrozenArray<Element>* ariaOwnsElements();
-  void setAriaOwnsElements(GCedHeapVector<Member<Element>>* given_elements);
 
   // Call this to get the value of an attribute that is known not to be the
   // style attribute or one of the SVG animatable attributes.
@@ -586,8 +580,7 @@ class CORE_EXPORT Element : public ContainerNode {
   void scrollByForTesting(double x, double y);
   void scrollToForTesting(double x, double y);
 
-  bool ScrollTo(const ScrollToOptions*,
-                std::unique_ptr<ScopedScrollPromiseResolver> = nullptr);
+  bool ScrollTo(const ScrollToOptions*);
 
   // Returns the bounds of this Element, unclipped, in the coordinate space of
   // the local root's widget. That is, in the outermost main frame, this will
@@ -1032,8 +1025,7 @@ class CORE_EXPORT Element : public ContainerNode {
                                    bool clonable,
                                    const AtomicString& adopted_stylesheets,
                                    const AtomicString& reference_target,
-                                   const bool waiting_for_scoped_registry,
-                                   const Vector<AtomicString>& markers);
+                                   const bool waiting_for_scoped_registry);
 
   ShadowRoot& CreateUserAgentShadowRoot(
       SlotAssignmentMode = SlotAssignmentMode::kNamed);
@@ -1043,8 +1035,7 @@ class CORE_EXPORT Element : public ContainerNode {
                                        CustomElementRegistry*,
                                        bool serializable,
                                        bool clonable,
-                                       const AtomicString& reference_target,
-                                       const Vector<AtomicString>& markers);
+                                       const AtomicString& reference_target);
   // This version is for testing only, and allows easy attachment of a shadow
   // root, specifying only the type and none of the other arguments.
   ShadowRoot& AttachShadowRootForTesting(ShadowRootMode type);
@@ -1424,11 +1415,7 @@ class CORE_EXPORT Element : public ContainerNode {
   void setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
                      SetHTMLUnsafeOptions*,
                      ExceptionState&);
-  void setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
-                     TrustedParserOptions*,
-                     ExceptionState&);
   void setHTML(const String& html, SetHTMLOptions*, ExceptionState&);
-  void setHTML(const String& html, TrustedParserOptions*, ExceptionState&);
 
   void setPointerCapture(PointerId, ExceptionState&);
   void releasePointerCapture(PointerId, ExceptionState&);
@@ -1472,12 +1459,6 @@ class CORE_EXPORT Element : public ContainerNode {
       PseudoId,
       const AtomicString& pseudo_argument = g_null_atom) const;
   LayoutObject* PseudoElementLayoutObject(PseudoId) const;
-  CSSPseudoElement* pseudo(const AtomicString& type);
-
-  // Used to cache CSSPseudoElement objects.
-  CSSPseudoElement* EnsureCSSPseudoElement(PseudoId);
-  void CacheCSSPseudoElement(PseudoId, CSSPseudoElement&);
-  CSSPseudoElement* GetCSSPseudoElement(PseudoId) const;
 
   // Returns true if this element contains any ::scroll-button or
   // ::scroll-marker-group pseudos.
@@ -1650,12 +1631,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // Returns the list of part names, creating it if it doesn't exist.
   DOMTokenList& part();
 
-  // Returns the list of marker names if it has ever been created.
-  DOMTokenList* GetMarker() const;
-  // IDL method.
-  // Returns the list of marker names, creating it if it doesn't exist.
-  DOMTokenList& marker();
-
   bool HasPartNamesMap() const;
   const NamesMap* PartNamesMap() const;
 
@@ -1682,12 +1657,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // parent is one, return the nodes corresponding to its direct children
   // sorted in reading flow order.
   const HeapVector<Member<Node>> ReadingFlowChildren() const;
-
-  void setHeadingOffset(int);
-  int headingOffset() const;
-  void setHeadingReset(bool);
-  bool headingReset() const;
-  int GetComputedHeadingOffset(int max_offset);
 
   void setEditContext(EditContext* editContext, ExceptionState&);
   EditContext* editContext() const;
@@ -2142,14 +2111,10 @@ class CORE_EXPORT Element : public ContainerNode {
   // containment by modifying the box tree outside the container during layout.
   bool HasSiblingBoxPseudoElements() const;
 
-  bool ScrollLayoutBoxBy(const ScrollToOptions*,
-                         std::unique_ptr<ScopedScrollPromiseResolver>);
-  bool ScrollLayoutBoxTo(const ScrollToOptions*,
-                         std::unique_ptr<ScopedScrollPromiseResolver>);
-  bool ScrollFrameBy(const ScrollToOptions*,
-                     std::unique_ptr<ScopedScrollPromiseResolver>);
-  bool ScrollFrameTo(const ScrollToOptions*,
-                     std::unique_ptr<ScopedScrollPromiseResolver>);
+  bool ScrollLayoutBoxBy(const ScrollToOptions*);
+  bool ScrollLayoutBoxTo(const ScrollToOptions*);
+  bool ScrollFrameBy(const ScrollToOptions*);
+  bool ScrollFrameTo(const ScrollToOptions*);
 
   bool HasElementFlag(ElementFlags mask) const;
   void SetElementFlag(ElementFlags, bool value = true);
@@ -2386,8 +2351,7 @@ class CORE_EXPORT Element : public ContainerNode {
 
   ShadowRoot& CreateAndAttachShadowRoot(
       ShadowRootMode,
-      SlotAssignmentMode = SlotAssignmentMode::kNamed,
-      const Vector<AtomicString>& markers = Vector<AtomicString>());
+      SlotAssignmentMode = SlotAssignmentMode::kNamed);
 
   virtual void DidAddUserAgentShadowRoot(ShadowRoot&) {}
   virtual bool AlwaysCreateUserAgentShadowRoot() const { return false; }

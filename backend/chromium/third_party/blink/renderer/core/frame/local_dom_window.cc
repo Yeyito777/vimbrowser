@@ -135,7 +135,6 @@
 #include "third_party/blink/renderer/core/scheduler/scripted_idle_task_controller.h"
 #include "third_party/blink/renderer/core/scheduler/task_attribution_util.h"
 #include "third_party/blink/renderer/core/script/modulator.h"
-#include "third_party/blink/renderer/core/scroll/scoped_scroll_promise_resolver.h"
 #include "third_party/blink/renderer/core/scroll/scroll_types.h"
 #include "third_party/blink/renderer/core/scroll/scrollbar_theme.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
@@ -1303,13 +1302,6 @@ void LocalDOMWindow::DispatchMessageEventWithOriginCheck(
                       WebFeature::kCapabilityDelegationOfFullscreenRequest);
     fullscreen_request_token_.Activate();
   }
-  if (RuntimeEnabledFeatures::CapabilityDelegationDisplayCaptureRequestEnabled(
-          this) &&
-      event->delegatedCapability() ==
-          mojom::blink::DelegatedCapability::kDisplayCaptureRequest) {
-    // TODO(crbug.com/1412770): Add use counter.
-    display_capture_request_token_.Activate();
-  }
 
   event->SetShouldMeasureDataAccessBeforeOrigin();
 
@@ -1698,11 +1690,6 @@ void LocalDOMWindow::setStatus(const String& string) {
   status_ = string;
 }
 
-void LocalDOMWindow::setDefaultStatus(const String& string) {
-  DCHECK(RuntimeEnabledFeatures::WindowDefaultStatusEnabled());
-  default_status_ = string;
-}
-
 String LocalDOMWindow::origin() const {
   return GetSecurityOrigin()->ToString();
 }
@@ -1744,25 +1731,14 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollBy(ScriptState* script_state,
 ScriptPromise<ScrollResult> LocalDOMWindow::scrollBy(
     ScriptState* script_state,
     const ScrollToOptions* scroll_to_options) const {
-  ScriptPromiseResolver<ScrollResult>* resolver = nullptr;
-  if (script_state &&
-      RuntimeEnabledFeatures::ProgrammaticScrollPromiseEnabled()) {
-    resolver =
-        MakeGarbageCollected<ScriptPromiseResolver<ScrollResult>>(script_state);
-  }
-  ScriptPromise<ScrollResult> promise =
-      resolver ? resolver->Promise() : EmptyPromise();
-  auto scoped_resolver =
-      std::make_unique<ScopedScrollPromiseResolver>(resolver);
-
   if (!IsCurrentlyDisplayedInFrame()) {
-    return promise;
+    return EmptyPromise();
   }
 
   LocalFrameView* view = GetFrame()->View();
   Page* page = GetFrame()->GetPage();
   if (!view || !page) {
-    return promise;
+    return EmptyPromise();
   }
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
@@ -1800,10 +1776,9 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollBy(
           scroll_to_options->behavior().AsEnum());
   viewport->SetProgrammaticScrollOffset(
       viewport->ScrollPositionToOffset(new_scaled_position),
-      cc::ScrollSourceType::kRelativeScroll, scroll_behavior,
-      std::move(scoped_resolver));
+      cc::ScrollSourceType::kRelativeScroll, scroll_behavior);
 
-  return promise;
+  return EmptyPromise();
 }
 
 ScriptPromise<ScrollResult> LocalDOMWindow::scrollTo(ScriptState* script_state,
@@ -1818,25 +1793,14 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollTo(ScriptState* script_state,
 ScriptPromise<ScrollResult> LocalDOMWindow::scrollTo(
     ScriptState* script_state,
     const ScrollToOptions* scroll_to_options) const {
-  ScriptPromiseResolver<ScrollResult>* resolver = nullptr;
-  if (script_state &&
-      RuntimeEnabledFeatures::ProgrammaticScrollPromiseEnabled()) {
-    resolver =
-        MakeGarbageCollected<ScriptPromiseResolver<ScrollResult>>(script_state);
-  }
-  ScriptPromise<ScrollResult> promise =
-      resolver ? resolver->Promise() : EmptyPromise();
-  auto scoped_resolver =
-      std::make_unique<ScopedScrollPromiseResolver>(resolver);
-
   if (!IsCurrentlyDisplayedInFrame()) {
-    return promise;
+    return EmptyPromise();
   }
 
   LocalFrameView* view = GetFrame()->View();
   Page* page = GetFrame()->GetPage();
   if (!view || !page) {
-    return promise;
+    return EmptyPromise();
   }
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
@@ -1884,10 +1848,9 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollTo(
           scroll_to_options->behavior().AsEnum());
   viewport->SetProgrammaticScrollOffset(
       viewport->ScrollPositionToOffset(new_scaled_position),
-      cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior,
-      std::move(scoped_resolver));
+      cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior);
 
-  return promise;
+  return EmptyPromise();
 }
 
 void LocalDOMWindow::scrollByForTesting(double x, double y) const {
@@ -2500,10 +2463,6 @@ bool LocalDOMWindow::ConsumeFullscreenRequestToken() {
   return fullscreen_request_token_.ConsumeIfActive();
 }
 
-bool LocalDOMWindow::IsDisplayCaptureRequestTokenActive() const {
-  return display_capture_request_token_.IsActive();
-}
-
 bool LocalDOMWindow::ConsumeDisplayCaptureRequestToken() {
   return display_capture_request_token_.ConsumeIfActive();
 }
@@ -2561,69 +2520,6 @@ void LocalDOMWindow::SetIsPictureInPictureWindow() {
 
 net::StorageAccessApiStatus LocalDOMWindow::GetStorageAccessApiStatus() const {
   return storage_access_api_status_;
-}
-
-std::optional<mojom::blink::PolicyDisposition>
-LocalDOMWindow::GetGuardrailsPolicyState() const {
-  // Probe the policy lists to set disposition accordingly. IsFeatureEnabled
-  // assumes a value of |false| is stricter than |true|, but that's reversed for
-  // this configuration point.
-  const DocumentPolicy* enforced_policy =
-      GetSecurityContext().GetDocumentPolicy();
-  bool has_enforced_policy =
-      enforced_policy &&
-      enforced_policy
-          ->GetFeatureValue(
-              mojom::blink::DocumentPolicyFeature::kNetworkEfficiencyGuardrails)
-          .BoolValue();
-
-  const DocumentPolicy* report_only_policy =
-      GetSecurityContext().GetReportOnlyDocumentPolicy();
-  bool has_report_only_policy =
-      report_only_policy &&
-      report_only_policy
-          ->GetFeatureValue(
-              mojom::blink::DocumentPolicyFeature::kNetworkEfficiencyGuardrails)
-          .BoolValue();
-
-  if (!has_enforced_policy && !has_report_only_policy) {
-    return std::nullopt;
-  }
-
-  return has_enforced_policy ? mojom::blink::PolicyDisposition::kEnforce
-                             : mojom::blink::PolicyDisposition::kReport;
-}
-
-bool LocalDOMWindow::CheckGuardrailsPolicyForAssetSize(
-    GuardrailPolicyAssetType asset_type,
-    size_t bytes,
-    const KURL& url) const {
-  String message;
-  switch (asset_type) {
-    case GuardrailPolicyAssetType::kData:
-      if (bytes <= kGuardrailsLargeDataThresholdBytes) {
-        return false;
-      }
-      message = "large data URLs are disallowed by policy";
-      break;
-    case GuardrailPolicyAssetType::kImage:
-      if (bytes <= kGuardrailsLargeImageThresholdBytes) {
-        return false;
-      }
-      message = "large media is disallowed by policy";
-      break;
-  }
-
-  std::optional<mojom::blink::PolicyDisposition> disposition =
-      GetGuardrailsPolicyState();
-  if (disposition.has_value()) {
-    ReportDocumentPolicyViolation(
-        mojom::blink::DocumentPolicyFeature::kNetworkEfficiencyGuardrails,
-        disposition.value(), message, url);
-    return true;
-  }
-
-  return false;
 }
 
 void LocalDOMWindow::SetStorageAccessApiStatus(

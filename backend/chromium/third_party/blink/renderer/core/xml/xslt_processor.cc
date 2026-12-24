@@ -76,27 +76,12 @@ void AddXSLTConsoleWarning(Document& document, const String& message) {
 void XSLTProcessor::ReportXSLTDisabled(Document& document,
                                        ExceptionState* exception_state) {
   CHECK(!RuntimeEnabledFeatures::XSLTEnabled());
-  if (RuntimeEnabledFeatures::XSLTSpecialTrialEnabled()) {
-    // Special trial run of XSLT removal (pre-stable channels, via Finch).
-    AddXSLTConsoleWarning(
-        document,
-        "Usage of XSLTProcessor or XSLT Processing Instructions was detected. "
-        "These features have been deprecated by all browsers, and a special "
-        "early trial of complete removal is underway in this browser.\n"
-        "--> If you are a *user* experiencing a problem, please report the "
-        "issue directly to the operator of the website.\n"
-        "--> If you are a site owner, and you think this trial is causing an "
-        "unexpected issue, please report a bug at "
-        "https://issues.chromium.org/issues/"
-        "new?component=1456730&template=2210866");
-  } else {
-    // Normal case - XSLT is disabled.
-    AddXSLTConsoleWarning(
-        document,
-        "XSLTProcessor and XSLT Processing Instructions have been "
-        "removed in this browser. See "
-        "https://chromestatus.com/feature/4709671889534976.");
-  }
+  // Normal case - XSLT is disabled.
+  AddXSLTConsoleWarning(
+      document,
+      "XSLTProcessor and XSLT Processing Instructions have been "
+      "removed in this browser. See "
+      "https://chromestatus.com/feature/4709671889534976.");
   if (exception_state) {
     exception_state->ThrowDOMException(DOMExceptionCode::kNotSupportedError,
                                        "XSLT is disabled");

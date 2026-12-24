@@ -84,9 +84,6 @@
 #include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/page/validation_message_client_impl.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
-#include "third_party/blink/renderer/core/preferences/navigator_preferences.h"
-#include "third_party/blink/renderer/core/preferences/preference_manager.h"
-#include "third_party/blink/renderer/core/preferences/preference_overrides.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/scroll/scrollbar_theme.h"
 #include "third_party/blink/renderer/core/scroll/scrollbar_theme_overlay_mobile.h"
@@ -861,12 +858,6 @@ void Page::SetVisibilityState(
       main_frame_->DidChangeVisibilityState();
     }
 
-    // Ensure that autoscrolling ends whenever the page transitions to
-    // non-visible.
-    if (!is_visible) {
-      GetAutoscrollController().StopMiddleClickAutoscroll(
-          DynamicTo<LocalFrame>(GetFocusController().FocusedOrMainFrame()));
-    }
   }
 }
 
@@ -1100,13 +1091,6 @@ void Page::SettingsChanged(ChangeType change_type) {
         if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
           local_frame->GetDocument()->MediaQueryAffectingValueChanged(
               MediaValueChange::kOther);
-          if (RuntimeEnabledFeatures::WebPreferencesEnabled()) {
-            auto* navigator = local_frame->DomWindow()->navigator();
-            if (auto* preferences =
-                    NavigatorPreferences::preferences(*navigator)) {
-              preferences->PreferenceMaybeChanged();
-            }
-          }
         }
       }
       break;
@@ -1236,12 +1220,6 @@ void Page::InvalidateColorScheme() {
        frame = frame->Tree().TraverseNext()) {
     if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
       local_frame->GetDocument()->ColorSchemeChanged();
-      if (RuntimeEnabledFeatures::WebPreferencesEnabled()) {
-        auto* navigator = local_frame->DomWindow()->navigator();
-        if (auto* preferences = NavigatorPreferences::preferences(*navigator)) {
-          preferences->PreferenceMaybeChanged();
-        }
-      }
     }
   }
 }
@@ -1493,34 +1471,6 @@ void Page::SetMediaFeatureOverride(const AtomicString& media_feature,
 
 void Page::ClearMediaFeatureOverrides() {
   media_feature_overrides_.reset();
-  SettingsChanged(ChangeType::kMediaQuery);
-  SettingsChanged(ChangeType::kColorScheme);
-}
-
-void Page::SetPreferenceOverride(const AtomicString& media_feature,
-                                 const String& value) {
-  if (!preference_overrides_) {
-    if (value.empty()) {
-      return;
-    }
-    preference_overrides_ = std::make_unique<PreferenceOverrides>();
-  }
-
-  const Document* document = nullptr;
-  if (auto* local_frame = DynamicTo<LocalFrame>(MainFrame())) {
-    document = local_frame->GetDocument();
-  }
-
-  preference_overrides_->SetOverride(media_feature, value, document);
-  if (media_feature == "prefers-color-scheme") {
-    SettingsChanged(ChangeType::kColorScheme);
-  } else {
-    SettingsChanged(ChangeType::kMediaQuery);
-  }
-}
-
-void Page::ClearPreferenceOverrides() {
-  preference_overrides_.reset();
   SettingsChanged(ChangeType::kMediaQuery);
   SettingsChanged(ChangeType::kColorScheme);
 }

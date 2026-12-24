@@ -458,11 +458,6 @@ DOMHighResTimeStamp PerformanceResourceTiming::finalResponseHeadersStart()
       info_->allow_negative_values, CrossOriginIsolatedCapability());
 }
 
-AtomicString PerformanceResourceTiming::initiatorUrl() const {
-  return info_->initiator_url.IsValid() ? info_->initiator_url.GetString()
-                                        : g_empty_atom;
-}
-
 DOMHighResTimeStamp PerformanceResourceTiming::responseStart() const {
   if (!info_->allow_timing_details) {
     return 0.0;
@@ -522,9 +517,6 @@ void PerformanceResourceTiming::BuildJSONValue(V8ObjectBuilder& builder) const {
     builder.AddString("renderBlockingStatus",
                       renderBlockingStatus().AsStringView());
   }
-  if (RuntimeEnabledFeatures::ResourceTimingContentTypeEnabled()) {
-    builder.AddString("contentType", contentType());
-  }
   if (RuntimeEnabledFeatures::ResourceTimingContentEncodingEnabled()) {
     builder.AddString("contentEncoding", contentEncoding());
   }
@@ -536,9 +528,6 @@ void PerformanceResourceTiming::BuildJSONValue(V8ObjectBuilder& builder) const {
     builder.AddNumber("workerCacheLookupStart", workerCacheLookupStart());
     builder.AddString("workerMatchedSourceType", workerMatchedSourceType());
     builder.AddString("workerFinalSourceType", workerFinalSourceType());
-  }
-  if (RuntimeEnabledFeatures::ResourceTimingInitiatorEnabled()) {
-    builder.AddString("initiatorUrl", initiatorUrl());
   }
   builder.AddNumber("redirectStart", redirectStart());
   builder.AddNumber("redirectEnd", redirectEnd());

@@ -15,7 +15,6 @@
 #include "gpu/config/gpu_switches.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/webgpu_mailbox_texture.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/webgpu_resource_provider_cache.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "ui/gl/buildflags.h"
@@ -192,8 +191,7 @@ std::vector<wgpu::WGSLLanguageFeatureName> GatherWGSLLanguageFeatures() {
       .enableTesting = false,
   }};
   wgsl_control.enableExperimental =
-      wgsl_control.enableUnsafe ||
-      RuntimeEnabledFeatures::WebGPUExperimentalFeaturesEnabled();
+      wgsl_control.enableUnsafe;
 
   // Additionally populate the WGSL blocklist based on the Finch feature.
   std::vector<std::string> wgsl_unsafe_features_owned;

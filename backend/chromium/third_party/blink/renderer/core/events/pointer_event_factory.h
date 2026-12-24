@@ -113,27 +113,6 @@ class CORE_EXPORT PointerEventFactory
                        const gfx::PointF& position_in_screen,
                        WebInputEvent::Type event_type);
 
-  struct PointerTarget : public GarbageCollected<PointerTarget> {
-    PointerTarget(Node* node, double client_x, double client_y)
-        : node(node), client_x(client_x), client_y(client_y) {}
-    WeakMember<Node> node;
-    double client_x;
-    double client_y;
-
-    void Trace(Visitor* visitor) const { visitor->Trace(node); }
-  };
-
-  // The pointerdown and pointerup targets get cleared via RemovePointerTargets
-  // when the click event gets dispatched. RemovePointerTargets doesn't get
-  // called if the click event is not dispatched. Calling SetPointerDownTarget
-  // clears the pointerup target to prevent the element from a previous click
-  // from being used.
-  void SetPointerDownTarget(PointerId, PointerTarget*);
-  void SetPointerUpTarget(PointerId, PointerTarget*);
-  PointerTarget* GetPointerDownTarget(PointerId) const;
-  PointerTarget* GetPointerUpTarget(PointerId) const;
-  void RemovePointerTargets(PointerId);
-
   void Trace(Visitor*) const;
 
  private:
@@ -197,8 +176,6 @@ class CORE_EXPORT PointerEventFactory
     uint32_t unique_touch_event_id = 0;
     std::optional<gfx::PointF> last_position;
     std::optional<gfx::PointF> last_rawupdate_position;
-    Member<PointerTarget> pointer_down_target;
-    Member<PointerTarget> pointer_up_target;
 
     PointerAttributes() = default;
     PointerAttributes(IncomingId incoming_id,
@@ -214,13 +191,11 @@ class CORE_EXPORT PointerEventFactory
           last_position(last_position),
           last_rawupdate_position(last_rawupdate_position) {}
 
-    void Trace(Visitor*) const;
+    void Trace(Visitor*) const {}
   };
 
   void SaveRecentlyRemovedPointer(PointerId pointer_id,
                                   PointerAttributes* pointer_attributes);
-
-  PointerAttributes* GetPointerAttributesForId(PointerId id) const;
 
   // We use int64_t to cover the whole range for PointerId with no
   // deleted hash value.

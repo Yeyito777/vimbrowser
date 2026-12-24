@@ -269,32 +269,11 @@ void DedicatedWorkerGlobalScope::Initialize(
   InitContentSecurityPolicyFromVector(std::move(csp_list));
   BindContentSecurityPolicyToExecutionContext();
 
-  // The following is the Document-Policy part of "Initialize worker
-  // global scope's policy container"
-  // https://html.spec.whatwg.org/#initialize-worker-policy-container
-  //
-  // For workers delivered from network schemes we use the parsed DP from the
-  // response headers.
-  // TODO(crbug.com/450845903): For local schemes DP is inherited from the
-  // owner.
-  if (RuntimeEnabledFeatures::DocumentPolicyInDedicatedWorkerEnabled()) {
-    SecurityContextInit security_init(GetExecutionContext());
-    security_init.ApplyDocumentPolicy(
-        response_document_policy.policy,
-        String(response_document_policy.report_only_header));
-  }
-
   // This should be called after OriginTrialContext::AddTokens() to install
   // origin trial features in JavaScript's global object.
   // DedicatedWorkerGlobalScope inherits the outside's OriginTrialTokens in the
   // constructor instead of the response origin trial tokens.
   ScriptController()->PrepareForEvaluation();
-
-  // If profiling is enabled in dedicated workers, ensure that profiling
-  // metadata is available by tracking the execution context's lifetime.
-  if (RuntimeEnabledFeatures::ProfilerAPIForDedicatedWorkerEnabled()) {
-    ProfilerGroup::InitializeIfEnabled(GetExecutionContext());
-  }
 
   // Step 14.11. "If is shared is false and response's url's scheme is "data",
   // then set worker global scope's cross-origin isolated capability to false."

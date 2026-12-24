@@ -95,7 +95,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   }
 
   void UpdateSelectionForMouseDrag();
-  void StartMiddleClickAutoscroll(LayoutObject*);
 
   // TODO(nzolghadr): Some of the APIs in this class only forward the action
   // to the corresponding Manager class. We need to investigate whether it is
@@ -130,8 +129,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   // Return whether a mouse cursor update is currently pending.  Used for
   // testing.
   bool CursorUpdatePending();
-
-  bool IsHandlingKeyEvent() const;
 
   void SetResizingFrameSet(HTMLFrameSetElement*);
 

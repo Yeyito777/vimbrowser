@@ -72,11 +72,6 @@ interface PerformanceResourceTiming : PerformanceEntry {
     // See: https://github.com/abinpaul1/resource-timing/blob/explainer-resource-response-status/Explainers/Response_Status_Code.md
     readonly attribute short responseStatus;
 
-    // PerformanceResourceTiming#contentType
-    // See: https://github.com/abinpaul1/resource-timing/blob/explainer-content-type/Explainers/Content-Type.md
-    [RuntimeEnabled=ResourceTimingContentType]
-        readonly attribute DOMString contentType;
-
     // PerformanceResourceTiming#contentEncoding
     // see: https://github.com/guohuideng2024/resource-timing/blob/gh-pages/Explainers/Content_Encoding.md
     [RuntimeEnabled=ResourceTimingContentEncoding]
@@ -84,11 +79,6 @@ interface PerformanceResourceTiming : PerformanceEntry {
 
     readonly attribute DOMHighResTimeStamp finalResponseHeadersStart;
     readonly attribute DOMHighResTimeStamp firstInterimResponseStart;
-
-    // PerformanceResourceTiming#initiatorUrl
-    // see: https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/ResourceTimingInitiatorInfo/explainer.md
-    [RuntimeEnabled=ResourceTimingInitiator]
-    readonly attribute DOMString initiatorUrl;
 
     [CallWith=ScriptState, ImplementedAs=toJSONForBinding] object toJSON();
 };

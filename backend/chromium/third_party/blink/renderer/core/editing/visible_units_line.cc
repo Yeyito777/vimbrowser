@@ -93,10 +93,6 @@ static PositionWithAffinityTemplate<Strategy> EndPositionForLine(
       ComputeInlineAdjustedPosition(c);
 
   if (NGInlineFormattingContextOf(adjusted.GetPosition())) {
-    DCHECK((std::is_same<Ordering, VisualOrdering>::value) ||
-           !RuntimeEnabledFeatures::BidiCaretAffinityEnabled())
-        << "Logical line boundary for BidiCaretAffinity is not implemented yet";
-
     const InlineCaretPosition caret_position =
         ComputeInlineCaretPosition(adjusted);
     if (caret_position.IsNull()) {
@@ -132,10 +128,6 @@ PositionWithAffinityTemplate<Strategy> StartPositionForLine(
       ComputeInlineAdjustedPosition(c);
 
   if (NGInlineFormattingContextOf(adjusted.GetPosition())) {
-    DCHECK((std::is_same<Ordering, VisualOrdering>::value) ||
-           !RuntimeEnabledFeatures::BidiCaretAffinityEnabled())
-        << "Logical line boundary for BidiCaretAffinity is not implemented yet";
-
     const InlineCaretPosition caret_position =
         ComputeInlineCaretPosition(adjusted);
     if (caret_position.IsNull()) {

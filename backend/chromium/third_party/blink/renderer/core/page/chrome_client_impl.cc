@@ -244,33 +244,6 @@ void ChromeClientImpl::SetWindowRect(const gfx::Rect& requested_rect,
                                                   adjusted_rect);
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-void ChromeClientImpl::Minimize(LocalFrame&,
-                                WindowingControlsChangeCallback callback) {
-  DCHECK(web_view_);
-  web_view_->Minimize(std::move(callback));
-}
-
-void ChromeClientImpl::Maximize(LocalFrame&,
-                                WindowingControlsChangeCallback callback) {
-  DCHECK(web_view_);
-  web_view_->Maximize(std::move(callback));
-}
-
-void ChromeClientImpl::Restore(LocalFrame&,
-                               WindowingControlsChangeCallback callback) {
-  DCHECK(web_view_);
-  web_view_->Restore(std::move(callback));
-}
-
-void ChromeClientImpl::SetResizable(bool resizable,
-                                    LocalFrame& frame,
-                                    WindowingControlsChangeCallback callback) {
-  DCHECK(web_view_);
-  web_view_->SetResizable(resizable, std::move(callback));
-}
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
 gfx::Rect ChromeClientImpl::RootWindowRect(LocalFrame& frame) {
   // The WindowRect() for each WebFrameWidget will be the same rect of the top
   // level window.
@@ -720,27 +693,6 @@ void ChromeClientImpl::UpdateTooltipUnderCursor(LocalFrame& frame,
   }
 }
 
-void ChromeClientImpl::UpdateTooltipFromKeyboard(LocalFrame& frame,
-                                                 const String& tooltip_text,
-                                                 TextDirection dir,
-                                                 const gfx::Rect& bounds) {
-  if (!RuntimeEnabledFeatures::KeyboardAccessibleTooltipEnabled())
-    return;
-
-  WebLocalFrameImpl::FromFrame(frame)
-      ->LocalRootFrameWidget()
-      ->UpdateTooltipFromKeyboard(tooltip_text, dir, bounds);
-}
-
-void ChromeClientImpl::ClearKeyboardTriggeredTooltip(LocalFrame& frame) {
-  if (!RuntimeEnabledFeatures::KeyboardAccessibleTooltipEnabled())
-    return;
-
-  WebLocalFrameImpl::FromFrame(frame)
-      ->LocalRootFrameWidget()
-      ->ClearKeyboardTriggeredTooltip();
-}
-
 void ChromeClientImpl::DispatchViewportPropertiesDidChange(
     const ViewportDescription& description) const {
   DCHECK(web_view_);
@@ -874,29 +826,6 @@ void ChromeClientImpl::SetCursorForPlugin(const ui::Cursor& cursor,
 
 void ChromeClientImpl::SetCursorOverridden(bool overridden) {
   cursor_overridden_ = overridden;
-}
-
-void ChromeClientImpl::AutoscrollStart(const gfx::PointF& viewport_point,
-                                       LocalFrame* local_frame) {
-  // TODO(dcheng): Why is this null check necessary?
-  if (WebFrameWidgetImpl* widget =
-          WebLocalFrameImpl::FromFrame(local_frame)->LocalRootFrameWidget())
-    widget->AutoscrollStart(viewport_point);
-}
-
-void ChromeClientImpl::AutoscrollFling(const gfx::Vector2dF& velocity,
-                                       LocalFrame* local_frame) {
-  // TODO(dcheng): Why is this null check necessary?
-  if (WebFrameWidgetImpl* widget =
-          WebLocalFrameImpl::FromFrame(local_frame)->LocalRootFrameWidget())
-    widget->AutoscrollFling(velocity);
-}
-
-void ChromeClientImpl::AutoscrollEnd(LocalFrame* local_frame) {
-  // TODO(dcheng): Why is this null check necessary?
-  if (WebFrameWidgetImpl* widget =
-          WebLocalFrameImpl::FromFrame(local_frame)->LocalRootFrameWidget())
-    widget->AutoscrollEnd();
 }
 
 void ChromeClientImpl::AttachRootLayer(scoped_refptr<cc::Layer> root_layer,

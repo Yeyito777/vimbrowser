@@ -139,20 +139,6 @@ VisiblePositionTemplate<Strategy> VisiblePositionTemplate<Strategy>::Create(
     return VisiblePositionTemplate<Strategy>(downstream_position);
   }
 
-  if (RuntimeEnabledFeatures::BidiCaretAffinityEnabled() &&
-      NGInlineFormattingContextOf(deep_position)) {
-    // When not at a line wrap or bidi boundary, make sure to end up with
-    // |TextAffinity::Downstream| affinity.
-    const PositionWithAffinityTemplate<Strategy> upstream_position(
-        deep_position, TextAffinity::kUpstream);
-
-    if (AbsoluteCaretBoundsOf(downstream_position) !=
-        AbsoluteCaretBoundsOf(upstream_position)) {
-      return VisiblePositionTemplate<Strategy>(upstream_position);
-    }
-    return VisiblePositionTemplate<Strategy>(downstream_position);
-  }
-
   // When not at a line wrap, make sure to end up with
   // |TextAffinity::Downstream| affinity.
   const PositionWithAffinityTemplate<Strategy> upstream_position(

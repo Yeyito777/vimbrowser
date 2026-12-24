@@ -65,7 +65,6 @@ class CORE_EXPORT HTMLTemplateElement final : public HTMLElement {
   // or the content fragment for a "regular" template
   // element. This should only be used by HTMLConstructionSite.
   ContainerNode* InsertionTarget() const;
-  Node* InsertionNextChild() const;
 
   void SetOverrideInsertionTarget(ContainerNode& target) {
     CHECK(target.IsShadowRoot() || target.IsDocumentFragment());
@@ -74,22 +73,16 @@ class CORE_EXPORT HTMLTemplateElement final : public HTMLElement {
 
   bool IsShadowRootModeTemplate() const {
     return override_insertion_target_ &&
-           override_insertion_target_->IsShadowRoot() &&
-           !insertion_start_marker_;
+           override_insertion_target_->IsShadowRoot();
   }
-
-  bool BeginPatch(ContainerNode&);
 
  private:
   void CloneNonAttributePropertiesFrom(const Element&,
                                        NodeCloningData&) override;
   void DidMoveToNewDocument(Document& old_document) override;
-  void FinishParsingChildren() override;
   mutable Member<TemplateContentDocumentFragment> content_;
 
   Member<ContainerNode> override_insertion_target_;
-  Member<Node> insertion_start_marker_;
-  Member<Node> insertion_end_marker_;
 };
 
 }  // namespace blink

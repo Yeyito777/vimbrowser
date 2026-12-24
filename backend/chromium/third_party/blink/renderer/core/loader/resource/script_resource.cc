@@ -209,15 +209,7 @@ const ParkableString& ScriptResource::GetSourceText() {
   if (source_text_.IsNull() && Data()) {
     SCOPED_UMA_HISTOGRAM_TIMER_MICROS("Blink.Script.SourceTextTime");
     String source_text = DecodedText();
-    if (!(base::FeatureList::IsEnabled(
-              blink::features::kJavaScriptSourcePhaseImports) &&
-          MIMETypeRegistry::IsWasmMIMEType(GetResponse().HttpContentType()))) {
-      // It is possible for a Wasm resource to be used for classic JS
-      // script load and for a Wasm module load (via blink MemoryCache). When
-      // loaded as a Wasm module, the source is not decoded nor stored in a
-      // ParkableString and expects the shared buffer to not be cleared.
-      ClearData();
-    }
+    ClearData();
 
     SetDecodedSize(source_text.CharactersSizeInBytes());
     source_text_ = ParkableString(source_text.ReleaseImpl());
@@ -238,8 +230,6 @@ base::HeapArray<uint8_t> ScriptResource::GetWasmSource() {
   // Data is not cleared for Wasm resources.
   // TODO(https://crbug.com/425682456): Currently this assumption doesn't hold.
   CHECK(IsLoaded());
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kJavaScriptSourcePhaseImports));
   CHECK(MIMETypeRegistry::IsWasmMIMEType(GetResponse().HttpContentType()));
   CHECK(Data());
   auto data_array = base::HeapArray<uint8_t>::Uninit(Data()->size());
@@ -504,11 +494,7 @@ void ScriptResource::NotifyFinished() {
   if (!source_text_.IsNull() && Data()) {
     // Wait to call ClearData() here instead of in DidReceiveDecodedData() since
     // the integrity check requires Data() to not be null.
-    if (!(base::FeatureList::IsEnabled(
-              blink::features::kJavaScriptSourcePhaseImports) &&
-          MIMETypeRegistry::IsWasmMIMEType(GetResponse().HttpContentType()))) {
-      ClearData();
-    }
+    ClearData();
   }
 
   TextResource::NotifyFinished();

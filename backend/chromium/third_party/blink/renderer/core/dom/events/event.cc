@@ -22,7 +22,6 @@
 
 #include "third_party/blink/renderer/core/dom/events/event.h"
 
-#include "third_party/blink/renderer/core/dom/css_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/events/event_dispatcher.h"
 #include "third_party/blink/renderer/core/dom/events/event_path.h"
 #include "third_party/blink/renderer/core/dom/events/event_target.h"
@@ -419,47 +418,12 @@ DispatchEventResult Event::DispatchEvent(EventDispatcher& dispatcher) {
   return dispatcher.Dispatch();
 }
 
-void Event::SetPseudoElementTarget(PseudoElement* pseudo_element_target) {
-  if (!RuntimeEnabledFeatures::CSSPseudoElementInterfaceEnabled()) {
-    return;
-  }
-  pseudo_element_target_ = CSSPseudoElement::From(pseudo_element_target);
-}
-
 void Event::Trace(Visitor* visitor) const {
   visitor->Trace(current_target_);
   visitor->Trace(target_);
-  visitor->Trace(pseudo_element_target_);
   visitor->Trace(underlying_event_);
   visitor->Trace(event_path_);
   ScriptWrappable::Trace(visitor);
-}
-
-CSSPseudoElement* Event::pseudoTarget() const {
-  if (!RuntimeEnabledFeatures::CSSPseudoElementInterfaceEnabled()) {
-    return nullptr;
-  }
-  if (!pseudo_element_target_) {
-    return nullptr;
-  }
-
-  // Boundary events like mouseover/mouseout/pointerover/pointerout and
-  // related enter/leave events do not currently define a pseudoTarget.
-  // Return null for those event types.
-  if (IsMouseEvent() || IsPointerEvent()) {
-    if (type() == event_type_names::kMouseover ||
-        type() == event_type_names::kMouseout ||
-        type() == event_type_names::kMouseenter ||
-        type() == event_type_names::kMouseleave ||
-        type() == event_type_names::kPointerover ||
-        type() == event_type_names::kPointerout ||
-        type() == event_type_names::kPointerenter ||
-        type() == event_type_names::kPointerleave) {
-      return nullptr;
-    }
-  }
-
-  return pseudo_element_target_.Get();
 }
 
 }  // namespace blink

@@ -30,6 +30,4 @@
     Exposed=(Window,Worker)
 ] interface mixin WindowOrWorkerGlobalScope {
     readonly attribute boolean crossOriginIsolated;
-    [RuntimeEnabled=CoepReflection]
-        readonly attribute DOMString crossOriginEmbedderPolicy;
 };

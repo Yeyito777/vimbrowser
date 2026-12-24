@@ -133,17 +133,6 @@ class PLATFORM_EXPORT Gradient {
     cached_shader_.reset();
   }
 
-  void SetPremultipliedAlphaForInterpolation(bool premultiplied_alpha) {
-    PremultipliedAlpha color_interpolation =
-        premultiplied_alpha ? PremultipliedAlpha::kPremultiplied
-                            : PremultipliedAlpha::kUnpremultiplied;
-    if (color_interpolation == premultiplied_alpha_) {
-      return;
-    }
-    premultiplied_alpha_ = color_interpolation;
-    cached_shader_.reset();
-  }
-
   DarkModeFilter& EnsureDarkModeFilter();
 
  protected:

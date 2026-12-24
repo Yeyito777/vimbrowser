@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/dom/element_rare_data_vector.h"
 #include "third_party/blink/renderer/core/dom/first_letter_pseudo_element.h"
-#include "third_party/blink/renderer/core/dom/interest_hint_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_button_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_marker_group_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_marker_pseudo_element.h"
@@ -104,17 +103,6 @@ PseudoElement* PseudoElement::Create(Element* parent,
     }
   }
 
-  if (pseudo_id == kPseudoIdInterestHint) {
-    CHECK(RuntimeEnabledFeatures::HTMLInterestForInterestHintPseudoEnabled(
-        parent->GetDocument().GetExecutionContext()));
-    if (!parent->InterestForElement()) {
-      // The `::interest-hint` pseudo-element should only be created for
-      // elements with the `interestfor` attribute.
-      return nullptr;
-    }
-    return MakeGarbageCollected<InterestHintPseudoElement>(parent, pseudo_id);
-  }
-
   if (pseudo_id == kPseudoIdFirstLetter) {
     return MakeGarbageCollected<FirstLetterPseudoElement>(parent);
   } else if (IsTransitionPseudoElement(pseudo_id)) {
@@ -159,11 +147,6 @@ const QualifiedName& PseudoElementTagName(PseudoId pseudo_id) {
       DEFINE_STATIC_LOCAL(QualifiedName, picker_icon,
                           (AtomicString("::picker-icon")));
       return picker_icon;
-    }
-    case kPseudoIdInterestHint: {
-      DEFINE_STATIC_LOCAL(QualifiedName, interest_hint,
-                          (AtomicString("::interest-hint")));
-      return interest_hint;
     }
     case kPseudoIdBackdrop: {
       DEFINE_STATIC_LOCAL(QualifiedName, backdrop,
@@ -557,7 +540,6 @@ void PseudoElement::AttachLayoutTree(AttachContext& context) {
     case kPseudoIdBefore:
     case kPseudoIdAfter:
     case kPseudoIdPickerIcon:
-    case kPseudoIdInterestHint:
     case kPseudoIdScrollMarker:
       break;
     default: {
@@ -639,7 +621,6 @@ bool PseudoElement::CanGenerateContent() const {
     case kPseudoIdBefore:
     case kPseudoIdAfter:
     case kPseudoIdPickerIcon:
-    case kPseudoIdInterestHint:
     case kPseudoIdScrollMarker:
     case kPseudoIdScrollMarkerGroup:
     case kPseudoIdScrollButtonBlockStart:
@@ -707,8 +688,7 @@ bool PseudoElement::SupportsHitTesting(PseudoId pseudo_id) {
     case kPseudoIdBefore:
     case kPseudoIdAfter:
     case kPseudoIdMarker:
-      return RuntimeEnabledFeatures::PseudoElementsHitTestableEnabled();
-    case kPseudoIdInterestHint:
+      return false;
     case kPseudoIdScrollMarker:
     case kPseudoIdScrollMarkerGroupBefore:
     case kPseudoIdScrollMarkerGroupAfter:
@@ -786,7 +766,6 @@ bool PseudoElementLayoutObjectIsNeeded(PseudoId pseudo_id,
     case kPseudoIdBefore:
     case kPseudoIdAfter:
     case kPseudoIdPickerIcon:
-    case kPseudoIdInterestHint:
       return !pseudo_style.ContentPreventsBoxGeneration();
     case kPseudoIdScrollMarker:
     case kPseudoIdScrollButtonBlockStart:

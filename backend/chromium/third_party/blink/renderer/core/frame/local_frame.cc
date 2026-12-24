@@ -1766,9 +1766,6 @@ LocalFrame::LocalFrame(
     probe_sink_->AddInspectorIssueReporter(inspector_issue_reporter_);
     inspector_trace_events_ = MakeGarbageCollected<InspectorTraceEvents>();
     probe_sink_->AddInspectorTraceEvents(inspector_trace_events_);
-    if (RuntimeEnabledFeatures::AdTaggingEnabled()) {
-      ad_tracker_ = MakeGarbageCollected<AdTracker>(this);
-    }
   } else {
     // Inertness only needs to be updated if this frame might inherit the
     // inert state from a higher-level frame. If this is an OOPIF local root,
@@ -1786,8 +1783,7 @@ LocalFrame::LocalFrame(
         mojom::blink::FrameOcclusionState::kGuaranteedNotOccluded;
   }
 
-  DCHECK(ad_tracker_ ? RuntimeEnabledFeatures::AdTaggingEnabled()
-                     : !RuntimeEnabledFeatures::AdTaggingEnabled());
+  DCHECK(!ad_tracker_);
 
   // See SubresourceFilterAgent::Initialize for why we don't set this here for
   // fenced frames.

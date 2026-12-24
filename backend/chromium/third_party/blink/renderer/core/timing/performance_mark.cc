@@ -167,18 +167,6 @@ PerformanceMark::GetUseCounterMapping() {
   return *map;
 }
 
-// static
-std::optional<mojom::blink::WebFeature>
-PerformanceMark::GetWebFeatureForUserFeatureName(const String& feature_name) {
-  auto& feature_map = PerformanceMark::GetUseCounterMapping();
-  auto it = feature_map.find(feature_name);
-  if (it == feature_map.end()) {
-    return std::nullopt;
-  }
-
-  return it->value;
-}
-
 void PerformanceMark::Trace(Visitor* visitor) const {
   visitor->Trace(deserialized_detail_map_);
   PerformanceEntry::Trace(visitor);

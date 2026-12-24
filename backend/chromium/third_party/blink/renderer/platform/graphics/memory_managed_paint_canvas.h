@@ -25,8 +25,6 @@ class PLATFORM_EXPORT MemoryManagedPaintCanvas final
   explicit MemoryManagedPaintCanvas(const cc::RecordPaintCanvas&) = delete;
   ~MemoryManagedPaintCanvas() override;
 
-  std::unique_ptr<MemoryManagedPaintCanvas> CreateChildCanvas();
-
   cc::PaintRecord ReleaseAsRecord() override;
 
   void drawImage(const cc::PaintImage& image,

@@ -67,7 +67,6 @@
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_detector.h"
 #include "third_party/blink/renderer/core/scroll/mac_scrollbar_animator.h"
 #include "third_party/blink/renderer/core/scroll/programmatic_scroll_animator.h"
-#include "third_party/blink/renderer/core/scroll/scoped_scroll_promise_resolver.h"
 #include "third_party/blink/renderer/core/scroll/scroll_alignment.h"
 #include "third_party/blink/renderer/core/scroll/scroll_animator_base.h"
 #include "third_party/blink/renderer/core/scroll/scroll_into_view_util.h"
@@ -403,19 +402,10 @@ bool ScrollableArea::SetScrollOffsetInternal(
 bool ScrollableArea::SetProgrammaticScrollOffset(
     const ScrollOffset& offset,
     cc::ScrollSourceType source_type,
-    mojom::blink::ScrollBehavior behavior,
-    std::unique_ptr<ScopedScrollPromiseResolver> resolver) {
-  // If the last `promise_resolver_` is pending, it has been passed on to
-  // `ProgrammaticScrollAnimator` already and the `SetScrollOffsetInternal` call
-  // below "interrupts" the animator to resolve the pending promise.
-  promise_resolver_ = std::move(resolver);
-
-  if (!SetScrollOffsetInternal(offset, mojom::blink::ScrollType::kProgrammatic,
-                               source_type, behavior, false)) {
-    promise_resolver_ = nullptr;
-    return false;
-  }
-  return true;
+    mojom::blink::ScrollBehavior behavior) {
+  return SetScrollOffsetInternal(offset,
+                                 mojom::blink::ScrollType::kProgrammatic,
+                                 source_type, behavior, false);
 }
 
 const LayoutObject* ScrollableArea::GetScrollInitialTarget() const {
@@ -522,17 +512,13 @@ bool ScrollableArea::InitiateScrollAnimation(
   }
 
   ScrollCallback callback = ScrollCallback(blink::BindOnce(
-      [](WeakPersistent<ScrollableArea> area,
-         std::unique_ptr<ScopedScrollPromiseResolver> promise_resolver,
-         ScrollCompletionMode mode) {
+      [](WeakPersistent<ScrollableArea> area, ScrollCompletionMode mode) {
         if (area) {
           area->OnScrollFinished(/*enqueue_scrollend=*/mode ==
                                  ScrollCompletionMode::kFinished);
         }
-        // The promise in `promise_resolver` is implicitly resolved when this
-        // callback is destroyed.
       },
-      WrapWeakPersistent(this), std::move(promise_resolver_)));
+      WrapWeakPersistent(this)));
 
   // Enqueue scrollsnapchanging if necessary.
   if (auto* snap_container = GetSnapContainerData()) {

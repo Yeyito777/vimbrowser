@@ -29,7 +29,6 @@
     "TrustedTypePolicyFactory",
     "VideoTrackList",
     "ApplicationCache",
-    "MojoInterfaceInterceptor",
     "OffscreenCanvas",
     "EventSource",
     "Performance",
@@ -52,7 +51,6 @@
     "XMLHttpRequest",
     "XMLHttpRequestUpload",
     "CloseWatcher",
-    "PreferenceObject",
     "Route"
   ],
 }

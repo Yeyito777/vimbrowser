@@ -47,7 +47,6 @@ class EventTarget;
 class Node;
 class Element;
 class PseudoElement;
-class CSSPseudoElement;
 class ScriptState;
 
 class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
@@ -155,11 +154,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
   // This is the target that the event was dispatched to, without any
   // retargeting. Can be a pseudo-element. Shouldn't we web exposed.
   EventTarget* RawTarget() const { return target_.Get(); }
-
-  // Converts |pseudo_element_target| to its CSSPseudoElement wrapper via
-  // CSSPseudoElement::From() and stores it. Called while the pseudo is still
-  // connected (during event path construction), so From() won't crash.
-  void SetPseudoElementTarget(PseudoElement* pseudo_element_target);
 
   EventTarget* currentTarget() const;
   void SetCurrentTarget(EventTarget* current_target) {
@@ -354,12 +348,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
  protected:
   virtual void ReceivedTarget();
 
-  // Returns the CSSPseudoElement that this event originated from, if any.
-  // Returns null if the originating target is a real element or the feature
-  // is disabled. This accessor is protected: only specific event subclasses
-  // should expose it as a public web API.
-  CSSPseudoElement* pseudoTarget() const;
-
   void SetBubbles(bool bubble) { bubbles_ = bubble; }
 
   PassiveMode HandlingPassive() const { return handling_passive_; }
@@ -407,10 +395,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
 
   Member<EventTarget> current_target_;
   Member<EventTarget> target_;
-  // Set eagerly in SetPseudoElementTarget() while the pseudo is connected.
-  // Storing CSSPseudoElement directly avoids calling From() on a possibly
-  // disconnected pseudo later during dispatch.
-  Member<CSSPseudoElement> pseudo_element_target_;
   Member<const Event> underlying_event_;
   Member<EventPath> event_path_;
   // The monotonic platform time in seconds, for input events it is the

@@ -39,15 +39,11 @@ class PerformanceScriptTiming final : public PerformanceEntry {
 
   DOMHighResTimeStamp executionStart() const { return execution_start_; }
   DOMHighResTimeStamp forcedStyleAndLayoutDuration() const;
-  DOMHighResTimeStamp forcedStyleDuration() const;
-  DOMHighResTimeStamp forcedLayoutDuration() const;
   DOMHighResTimeStamp pauseDuration() const;
   LocalDOMWindow* window() const;
   String sourceURL() const;
   String sourceFunctionName() const;
   int32_t sourceCharPosition() const;
-  int32_t sourceLine() const;
-  int32_t sourceColumn() const;
   V8ScriptWindowAttribution windowAttribution() const;
   V8ScriptInvokerType invokerType() const;
   AtomicString invoker() const;

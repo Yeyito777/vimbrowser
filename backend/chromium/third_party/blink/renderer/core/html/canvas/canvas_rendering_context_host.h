@@ -107,8 +107,6 @@ class CORE_EXPORT CanvasRenderingContextHost
 
   virtual bool LowLatencyEnabled() const { return false; }
 
-  virtual void SetTransferToGPUTextureWasInvoked() {}
-
   // Required by template functions in WebGLRenderingContextBase
   int width() const { return Size().width(); }
   int height() const { return Size().height(); }
@@ -158,8 +156,6 @@ class CORE_EXPORT CanvasRenderingContextHost
   ~CanvasRenderingContextHost() override;
 
   scoped_refptr<StaticBitmapImage> CreateTransparentImage() const;
-
-  bool ContextHasOpenLayers(const CanvasRenderingContext*) const;
 
   Member<PlainTextPainter> plain_text_painter_;
   Member<UniqueFontSelector> unique_font_selector_;

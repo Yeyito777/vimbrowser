@@ -346,24 +346,6 @@ void EventHandler::UpdateSelectionForMouseDrag() {
   mouse_event_manager_->UpdateSelectionForMouseDrag();
 }
 
-void EventHandler::StartMiddleClickAutoscroll(LayoutObject* layout_object) {
-  DCHECK(RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled());
-  if (!layout_object->IsBox())
-    return;
-  AutoscrollController* controller = scroll_manager_->GetAutoscrollController();
-  if (!controller)
-    return;
-
-  LayoutBox* scrollable = LayoutBox::FindAutoscrollable(
-      layout_object, /*is_middle_click_autoscroll*/ true);
-
-  controller->StartMiddleClickAutoscroll(
-      layout_object->GetFrame(), scrollable,
-      LastKnownMousePositionInRootFrame(),
-      mouse_event_manager_->LastKnownMouseScreenPosition());
-  mouse_event_manager_->InvalidateClick();
-}
-
 void EventHandler::PerformHitTest(const HitTestLocation& location,
                                   HitTestResult& result,
                                   bool no_lifecycle_update) const {
@@ -447,7 +429,6 @@ HitTestResult EventHandler::HitTestResultAtLocation(
 }
 
 void EventHandler::StopAutoscroll() {
-  scroll_manager_->StopMiddleClickAutoscroll();
   scroll_manager_->StopAutoscroll();
 }
 
@@ -574,8 +555,6 @@ std::optional<ui::Cursor> EventHandler::SelectCursor(
 
   Page* page = frame_->GetPage();
   if (!page)
-    return std::nullopt;
-  if (scroll_manager_->MiddleClickAutoscrollInProgress())
     return std::nullopt;
 
   if (result.GetScrollbar() && !result.GetScrollbar()->IsCustomScrollbar()) {
@@ -942,22 +921,6 @@ WebInputEventResult EventHandler::HandleMousePressEvent(
   LocalFrame::NotifyUserActivation(
       frame_, mojom::blink::UserActivationNotificationType::kInteraction);
 
-  if (RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled()) {
-    // We store whether middle click autoscroll is in progress before calling
-    // stopAutoscroll() because it will set m_autoscrollType to NoAutoscroll on
-    // return.
-    bool is_middle_click_autoscroll_in_progress =
-        scroll_manager_->MiddleClickAutoscrollInProgress();
-    scroll_manager_->StopMiddleClickAutoscroll();
-    if (is_middle_click_autoscroll_in_progress) {
-      // We invalidate the click when exiting middle click auto scroll so that
-      // we don't inadvertently navigate away from the current page (e.g. the
-      // click was on a hyperlink). See <rdar://problem/6095023>.
-      mouse_event_manager_->InvalidateClick();
-      return WebInputEventResult::kHandledSuppressed;
-    }
-  }
-
   mouse_event_manager_->SetClickCount(mouse_event.click_count);
   mouse_event_manager_->SetMouseDownElement(mev.InnerPossiblyPseudoElement());
 
@@ -1101,14 +1064,6 @@ WebInputEventResult EventHandler::HandleMouseMoveOrLeaveEvent(
     if (last_scrollbar_under_mouse_ &&
         last_scrollbar_under_mouse_->PressedPart() != ScrollbarPart::kNoPart)
       last_scrollbar_under_mouse_->MouseUp(mouse_event);
-  }
-
-  if (RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled()) {
-    if (Page* page = frame_->GetPage()) {
-      page->GetAutoscrollController().HandleMouseMoveForMiddleClickAutoscroll(
-          frame_, mouse_event_manager_->LastKnownMouseScreenPosition(),
-          mouse_event.button == WebPointerProperties::Button::kMiddle);
-    }
   }
 
   if (frame_set_being_resized_) {
@@ -1257,15 +1212,6 @@ WebInputEventResult EventHandler::HandleMouseReleaseEvent(
 
   if (!mouse_event.FromTouch())
     frame_->Selection().SetCaretBlinkingSuspended(false);
-
-  if (RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled()) {
-    if (Page* page = frame_->GetPage()) {
-      page->GetAutoscrollController()
-          .HandleMouseReleaseForMiddleClickAutoscroll(
-              frame_,
-              mouse_event.button == WebPointerProperties::Button::kMiddle);
-    }
-  }
 
   mouse_event_manager_->ReleaseMousePress();
   mouse_event_manager_->SetLastKnownMousePosition(mouse_event);
@@ -2382,10 +2328,6 @@ void EventHandler::ScheduleCursorUpdate() {
 
 bool EventHandler::CursorUpdatePending() {
   return cursor_update_timer_.IsActive();
-}
-
-bool EventHandler::IsHandlingKeyEvent() const {
-  return keyboard_event_manager_->is_handling_key_event();
 }
 
 void EventHandler::SetResizingFrameSet(HTMLFrameSetElement* frame_set) {

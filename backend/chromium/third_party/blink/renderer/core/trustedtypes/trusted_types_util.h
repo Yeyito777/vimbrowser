@@ -35,8 +35,6 @@ enum class SpecificTrustedType {
   kScriptURL,
 };
 
-enum class MarkupInsertionMode { kFragment, kStream };
-
 // Perform Trusted Type checks, with the IDL union types as input. All of these
 // will call String& versions below to do the heavy lifting.
 [[nodiscard]] CORE_EXPORT String
@@ -106,14 +104,6 @@ TrustedTypesCheckForScriptURL(const String&,
                               const AtomicString& property_name,
                               ExceptionState&);
 
-[[nodiscard]] CORE_EXPORT std::optional<FragmentParserOptions>
-TrustedTypesCheckForParserOptions(FragmentParserOptions options,
-                                  MarkupInsertionMode insertion_mode,
-                                  const ExecutionContext*,
-                                  const AtomicString& interface_name,
-                                  const AtomicString& property_name,
-                                  ExceptionState&);
-
 // Functionally equivalent to TrustedTypesCheckForScript(const String&, ...),
 // but with setup & error handling suitable for the asynchronous execution
 // cases.
@@ -149,15 +139,6 @@ CORE_EXPORT bool RequireTrustedTypesCheck(const ExecutionContext*);
 // user-defined attribute/property, and thus must check against a list of known
 // event handlers.
 bool IsTrustedTypesEventHandlerAttribute(const QualifiedName&);
-
-// Return a string, if the passed-in script value is a literal. With "literal"
-// meaning it passes the checks for TrustedType's fromLiteral definition.
-//
-// If an error occurs, this will return a null-String.
-//
-// Spec:
-// https://w3c.github.io/trusted-types/dist/spec/#check-templatedness-algorithm
-String GetTrustedTypesLiteral(const ScriptValue&, ScriptState*);
 
 }  // namespace blink
 

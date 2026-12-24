@@ -103,7 +103,6 @@ class PLATFORM_EXPORT CanvasResourceProvider
 
     virtual void NotifyGpuContextLost() = 0;
     virtual void InitializeForRecording(cc::PaintCanvas* canvas) const = 0;
-    virtual bool TransferToGPUTextureWasInvoked() { return false; }
   };
 
   // These values are persisted to logs. Entries should not be renumbered and
@@ -577,24 +576,7 @@ class PLATFORM_EXPORT Canvas2DResourceProviderSharedImage
   void SetResourceRecyclingEnabled(bool value);
 
 #if BUILDFLAG(USE_DAWN)
-  // Returns the ClientSharedImage backing this CanvasResourceProvider, if one
-  // exists, after flushing the resource and signaling that an external write
-  // will occur on it. The caller should wait on `internal_access_sync_token`
-  // before writing the contents via WebGPU. A copy will be performed if either
-  // (a) the display compositor is reading the current resource or (b) the
-  // current resource does not support WebGPU usage. In these cases,
-  // `was_copy_performed` will be set to true.
-  scoped_refptr<gpu::ClientSharedImage>
-  GetBackingClientSharedImageForTransferToWebGPU(
-      gpu::SyncToken& internal_access_sync_token,
-      bool& was_copy_performed);
 
-  // Signals that the ongoing transfer of this resource to WebGPU has completed,
-  // passing the token that should be waited on to ensure that the service-side
-  // operations of the WebGPU write have completed. Ensures that the next read
-  // of this resource (whether via raster or the compositor) waits on this
-  // token.
-  void TransferBackFromWebGPU(const gpu::SyncToken& webgpu_write_sync_token);
 #endif
 };
 

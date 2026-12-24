@@ -840,11 +840,6 @@ void PaintLayerScrollableArea::DeregisterForAnimation() {
 
 bool PaintLayerScrollableArea::UserInputScrollable(
     ScrollbarOrientation orientation) const {
-  if (orientation == kVerticalScrollbar &&
-      GetLayoutBox()->GetDocument().IsVerticalScrollEnforced()) {
-    return false;
-  }
-
   if (IsA<LayoutView>(GetLayoutBox())) {
     Document& document = GetLayoutBox()->GetDocument();
     Element* fullscreen_element = Fullscreen::FullscreenElementFrom(document);
@@ -1952,13 +1947,6 @@ void PaintLayerScrollableArea::SetHasHorizontalScrollbar(bool has_scrollbar) {
 void PaintLayerScrollableArea::SetHasVerticalScrollbar(bool has_scrollbar) {
   if (IsVerticalScrollbarFrozen())
     return;
-
-  if (GetLayoutBox()->GetDocument().IsVerticalScrollEnforced()) {
-    // When the policy is enforced the contents of document cannot be scrolled.
-    // This would make rendering a scrollbar look strange
-    // (https://crbug.com/898151).
-    return;
-  }
 
   if (has_scrollbar == HasVerticalScrollbar())
     return;

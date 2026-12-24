@@ -15,7 +15,6 @@
 #include "third_party/blink/renderer/platform/wtf/wtf.h"
 
 #if !DCHECK_IS_ON()
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #endif
 
 namespace blink {
@@ -52,15 +51,10 @@ class PLATFORM_EXPORT ScriptForbiddenScope final {
 
   static bool IsScriptForbidden() {
 #if DCHECK_IS_ON()
-    bool extended_check = true;
-#else
-    bool extended_check =
-        RuntimeEnabledFeatures::BlinkLifecycleScriptForbiddenEnabled();
-#endif
-
-    if (extended_check && WillBeScriptForbidden()) {
+    if (WillBeScriptForbidden()) {
       return true;
     }
+#endif
     if (!MayNotBeMainThread()) [[likely]] {
       return g_main_thread_counter_ > 0;
     }

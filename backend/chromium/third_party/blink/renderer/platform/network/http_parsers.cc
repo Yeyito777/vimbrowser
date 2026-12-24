@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/resource_response.h"
 #include "third_party/blink/renderer/platform/network/header_field_tokenizer.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
@@ -722,27 +721,6 @@ static bool IsControlCharacter(UChar c) {
   return c < ' ' || c == 127;
 }
 
-// RFC 7234-compliant version of IsCacheHeaderSeparator that always uses
-// RFC 7234 separators regardless of feature flags. Used for metrics comparison.
-static bool RFC7234IsCacheHeaderSeparator(UChar c) {
-  // RFC 7234, Section 5.2: Cache-Control (uses token from RFC 7230)
-  // https://datatracker.ietf.org/doc/html/rfc7234#section-5.2
-  // RFC 7230, Section 3.2.6: Field Value Components - Tokens
-  // https://datatracker.ietf.org/doc/html/rfc7230#section-3.2.6
-  // Only comma, equals, quote, and whitespace are used as separators
-  // for Cache-Control parsing (not all RFC 7230 delimiters).
-  switch (c) {
-    case ',':
-    case '=':
-    case '"':
-    case ' ':
-    case '\t':
-      return true;
-    default:
-      return false;
-  }
-}
-
 // Generic Cache-Control header parser that can use different separator
 // functions. This eliminates code duplication between RFC 7234, RFC 2616,
 // and feature-flag-controlled parsing.
@@ -835,11 +813,7 @@ static void ParseCacheHeaderImpl(
 static void ParseCacheHeader(
     const String& header,
     Vector<std::pair<StringView, StringView>>& result) {
-  if (RuntimeEnabledFeatures::CacheControlRFC7234ParsingEnabled()) {
-    ParseCacheHeaderImpl(header, result, RFC7234IsCacheHeaderSeparator);
-  } else {
-    ParseCacheHeaderImpl(header, result, LegacyIsCacheHeaderSeparator);
-  }
+  ParseCacheHeaderImpl(header, result, LegacyIsCacheHeaderSeparator);
 }
 
 CacheControlHeader ParseCacheControlDirectives(
@@ -862,24 +836,6 @@ CacheControlHeader ParseCacheControlDirectives(
 
     Vector<std::pair<StringView, StringView>> directives;
     ParseCacheHeader(safe_cache_control_value, directives);
-
-    // Compare RFC 7234 vs legacy RFC 2616 parsing for metrics.
-    // TODO(hjanuschka): Remove after gathering sufficient metrics and
-    // completing deprecation process.
-    if (RuntimeEnabledFeatures::CacheControlRFC7234ParsingMetricsEnabled()) {
-      Vector<std::pair<StringView, StringView>> rfc7234_directives;
-      Vector<std::pair<StringView, StringView>> legacy_directives;
-      ParseCacheHeaderImpl(safe_cache_control_value, rfc7234_directives,
-                           RFC7234IsCacheHeaderSeparator);
-      ParseCacheHeaderImpl(safe_cache_control_value, legacy_directives,
-                           LegacyIsCacheHeaderSeparator);
-
-      bool parsing_differs = rfc7234_directives != legacy_directives;
-
-      // Report metrics: true if behavior would change, false otherwise.
-      UMA_HISTOGRAM_BOOLEAN("Blink.CacheControl.ParsingDifference",
-                            parsing_differs);
-    }
 
     wtf_size_t directives_size = directives.size();
     for (wtf_size_t i = 0; i < directives_size; ++i) {

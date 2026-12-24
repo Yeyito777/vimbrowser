@@ -327,7 +327,6 @@ class CORE_EXPORT EditContext final : public EventTarget,
   // This is used to guard against re-entrant calls to `FinishComposingText`
   // when editContext associations are changed during compositionend or
   // textformatupdate event dispatch.
-  bool finish_composing_in_progress_ = false;
 
   // Elements that are associated with this EditContext.
   HeapVector<Member<HTMLElement>> attached_elements_;

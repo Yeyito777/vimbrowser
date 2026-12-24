@@ -9,8 +9,4 @@ blink_core_sources_mojo = [
   "mojo_handle.h",
   "mojo_watcher.cc",
   "mojo_watcher.h",
-  "test/mojo_interface_interceptor.cc",
-  "test/mojo_interface_interceptor.h",
-  "test/mojo_interface_request_event.cc",
-  "test/mojo_interface_request_event.h",
 ]

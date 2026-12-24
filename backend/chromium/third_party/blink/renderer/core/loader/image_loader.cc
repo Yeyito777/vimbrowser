@@ -901,9 +901,7 @@ gfx::Size ImageLoader::AccessNaturalSize() const {
       element_->GetDocument().CountUse(
           WebFeature::kHTMLImageElementNaturalSizeDiffersForSvgImage);
     }
-    if (!RuntimeEnabledFeatures::HTMLImageElementActualNaturalSizeEnabled()) {
-      size = concrete_object_size;
-    }
+    size = concrete_object_size;
   }
   return size;
 }

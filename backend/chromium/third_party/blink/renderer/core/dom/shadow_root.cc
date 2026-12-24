@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/core/script/modulator.h"
 #include "third_party/blink/renderer/core/script/module_script.h"
 #include "third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h"
-#include "third_party/blink/renderer/core/trustedtypes/trusted_parser_options.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_names.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_util.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
@@ -97,18 +96,15 @@ struct SameSizeAsShadowRoot : public DocumentFragment,
                               public ElementRareDataField {
   Member<void*> member[2];
   unsigned flags[1];
-  Vector<AtomicString> markers;
 };
 
 ASSERT_SIZE(ShadowRoot, SameSizeAsShadowRoot);
 
 ShadowRoot::ShadowRoot(Document& document,
                        ShadowRootMode mode,
-                       SlotAssignmentMode assignment_mode,
-                       const Vector<AtomicString>& initial_markers)
+                       SlotAssignmentMode assignment_mode)
     : DocumentFragment(nullptr, kCreateShadowRoot),
       TreeScope(*this, document),
-      markers_(initial_markers),
       child_shadow_root_count_(0),
       mode_(static_cast<unsigned>(mode)),
       registered_with_parent_shadow_root_(false),
@@ -198,17 +194,6 @@ void ShadowRoot::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
       trusted_types_names::kSetHTMLUnsafe, exception_state);
 }
 
-void ShadowRoot::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
-                               TrustedParserOptions* options,
-                               ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
-  SetInnerHTMLInternal(
-      CheckHTML(html, trusted_types_names::kSetHTMLUnsafe, exception_state),
-      FragmentParserOptions(options), Sanitizer::Mode::kUnsafe,
-      FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
-      trusted_types_names::kSetHTMLUnsafe, exception_state);
-}
-
 void ShadowRoot::SetInnerHTMLInternal(
     const String& html,
     FragmentParserOptions options,
@@ -237,15 +222,6 @@ void ShadowRoot::SetInnerHTMLInternal(
 
 void ShadowRoot::setHTML(const String& html,
                          SetHTMLOptions* options,
-                         ExceptionState& exception_state) {
-  SetInnerHTMLInternal(
-      html, FragmentParserOptions(options), Sanitizer::Mode::kSafe,
-      FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
-      trusted_types_names::kSetHTML, exception_state);
-}
-
-void ShadowRoot::setHTML(const String& html,
-                         TrustedParserOptions* options,
                          ExceptionState& exception_state) {
   SetInnerHTMLInternal(
       html, FragmentParserOptions(options), Sanitizer::Mode::kSafe,
@@ -335,82 +311,6 @@ V8SlotAssignmentMode ShadowRoot::slotAssignment() const {
   return V8SlotAssignmentMode(IsManualSlotting()
                                   ? V8SlotAssignmentMode::Enum::kManual
                                   : V8SlotAssignmentMode::Enum::kNamed);
-}
-
-HeapVector<Member<CSSStyleSheet>>
-ShadowRoot::GetFetchedStyleSheetsFromModuleMap(
-    const AtomicString& shadowrootadoptedstylesheets_attribute_value) {
-  CHECK(RuntimeEnabledFeatures::ShadowRootAdoptedStyleSheetEnabled());
-
-  // Early exit if `domWindow` isn't available. This won't work in contexts such
-  // as `Document.parseHTMLUnsafe`. This is probably fine, as adopted
-  // stylesheets are cleared when moving between documents (so it wouldn't be
-  // able to render the adopted styles anyways). Also,
-  // `Document.parseHTMLUnsafe` cannot execute scripts, so this isn't a
-  // limitation compared to the imperative version.
-  // TODO(448174611): confirm this behavior is correct with the WHATWG.
-  LocalDOMWindow* window = GetDocument().domWindow();
-  if (!window) {
-    return {};
-  }
-
-  Modulator* modulator =
-      Modulator::From(ToScriptStateForMainWorld(window->GetFrame()));
-  v8::Isolate* isolate = modulator->GetScriptState()->GetIsolate();
-  CHECK(isolate);
-
-  // Several operations below require a HandleScope.
-  v8::HandleScope handle_scope(isolate);
-
-  HeapVector<Member<CSSStyleSheet>> sheets;
-  SpaceSplitString specifiers(shadowrootadoptedstylesheets_attribute_value);
-  sheets.ReserveInitialCapacity(specifiers.size());
-
-  for (const auto& specifier : specifiers) {
-    // Resolve the specifier to ensure import maps are accounted for.
-    const KURL resolved_url = modulator->ResolveModuleSpecifier(
-        specifier, window->BaseURL(), /*failure_reason=*/nullptr);
-    if (resolved_url.IsValid()) {
-      // Synchronously fetch dataURI's. These will be processed immediately and
-      // available synchronously per https://fetch.spec.whatwg.org/#data-urls.
-      // We don't need to do this for Blob URL's generated from a <style
-      // type="module"> because they have already been added to the module map.
-      // TODO(crbug.com/448174611) - should RequestContextType and
-      // RequestDestination be script or style?
-      if (resolved_url.ProtocolIsData()) {
-        ScriptFetchOptions options;
-        ModuleScriptFetchRequest module_request(
-            resolved_url, ModuleType::kCSS,
-            mojom::blink::RequestContextType::SCRIPT,
-            network::mojom::RequestDestination::kScript, options,
-            Referrer::ClientReferrerString(), TextPosition::MinimumPosition(),
-            ModuleImportPhase::kEvaluation);
-        modulator->FetchSingle(module_request, window->Fetcher(),
-                               ModuleGraphLevel::kTopLevelModuleFetch,
-                               ModuleScriptCustomFetchType::kNone, nullptr);
-      }
-
-      const ModuleScript* module_script =
-          modulator->GetFetchedModuleScript(resolved_url, ModuleType::kCSS);
-      if (module_script) {
-        CSSStyleSheet* sheet = V8CSSStyleSheet::ToWrappable(
-            isolate,
-            static_cast<const ValueWrapperSyntheticModuleScript*>(module_script)
-                ->GetExport(isolate));
-        CHECK_EQ(sheet->ConstructorDocument(), GetDocument());
-        sheets.push_back(*sheet);
-      }
-    }
-  }
-  return sheets;
-}
-
-void ShadowRoot::ProcessAdoptedStylesheetAttribute(
-    AtomicString value) {
-  CHECK(RuntimeEnabledFeatures::ShadowRootAdoptedStyleSheetEnabled());
-  if (!value.empty()) {
-    AppendAdoptedStyleSheets(GetFetchedStyleSheetsFromModuleMap(value));
-  }
 }
 
 void ShadowRoot::SetNeedsAssignmentRecalc() {

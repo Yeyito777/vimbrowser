@@ -240,12 +240,10 @@ class CORE_EXPORT HTMLCanvasElement final
 
   // CanvasResourceProvider::Delegate implementation
   void NotifyGpuContextLost() override;
-  bool TransferToGPUTextureWasInvoked() override;
 
   // CanvasRenderingContextHost implementation
   bool ShouldAccelerate2dContext() const override;
   bool LowLatencyEnabled() const override;
-  void SetTransferToGPUTextureWasInvoked() override;
   void SetNeedsCompositingUpdate() override;
 
   // ImageBitmapSource implementation

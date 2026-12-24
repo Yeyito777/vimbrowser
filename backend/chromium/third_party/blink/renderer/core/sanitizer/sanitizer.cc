@@ -956,22 +956,6 @@ void Sanitizer::Sanitize(Node* root, Mode safe) const {
   }
 }
 
-bool Sanitizer::SanitizeSingleNode(Node* node, Mode safe) const {
-  Action action = ActionForNode(node, node);
-  if (action == Action::kKeepElement) {
-    ProcessElement(To<Element>(node), safe);
-    return true;
-  }
-
-  return action == Action::kKeep;
-}
-
-bool Sanitizer::ShouldReplaceNodeWithChildren(Node* node) const {
-  return replace_elements_ && node->IsElementNode() &&
-         !IsA<HTMLTemplateElement>(node) &&
-         replace_elements_->Contains(To<Element>(node)->TagQName());
-}
-
 bool Sanitizer::setFrom(const SanitizerConfig* config,
                         bool allowCommentsAndDataAttributes) {
   // https://wicg.github.io/sanitizer-api/#configuration-set

@@ -47,16 +47,6 @@ void ScrollManager::StopAutoscroll() {
     controller->StopAutoscroll();
 }
 
-void ScrollManager::StopMiddleClickAutoscroll() {
-  if (AutoscrollController* controller = GetAutoscrollController())
-    controller->StopMiddleClickAutoscroll(frame_);
-}
-
-bool ScrollManager::MiddleClickAutoscrollInProgress() const {
-  return GetAutoscrollController() &&
-         GetAutoscrollController()->MiddleClickAutoscrollInProgress();
-}
-
 AutoscrollController* ScrollManager::GetAutoscrollController() const {
   if (Page* page = frame_->GetPage())
     return &page->GetAutoscrollController();

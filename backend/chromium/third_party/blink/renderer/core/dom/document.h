@@ -1472,7 +1472,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void SetContainsPlugins() { contains_plugins_ = true; }
   bool ContainsPlugins() const { return contains_plugins_; }
 
-  void EnqueueMoveEvent();
   void EnqueueResizeEvent();
   void EnqueueScrollEventForNode(Node*);
   void EnqueueScrollEndEventForNode(Node*);
@@ -1493,8 +1492,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void EnqueueScrollSnapChangingEvent(Node* target,
                                       Member<Node>& block_target,
                                       Member<Node>& inline_target);
-
-  void DispatchMediaQueryListEvents();
 
   void exitPointerLock();
   Element* PointerLockElement() const;
@@ -1552,8 +1549,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void DidAddPendingParserBlockingStylesheet();
   void DidLoadAllPendingParserBlockingStylesheets();
   void DidRemoveAllPendingStylesheets();
-  void NotifyParserPauseByUserTiming();
-  void NotifyParserResumeByUserTiming();
 
   bool InStyleRecalc() const;
 
@@ -1813,7 +1808,6 @@ class CORE_EXPORT Document : public ContainerNode,
     return slot_assignment_recalc_depth_ == 1;
   }
 
-  bool IsVerticalScrollEnforced() const { return is_vertical_scroll_enforced_; }
   bool IsFocusAllowed(FocusTrigger trigger) const;
 
   LazyLoadMediaObserver& EnsureLazyLoadMediaObserver();
@@ -2765,7 +2759,6 @@ class CORE_EXPORT Document : public ContainerNode,
   Member<ViewportData> viewport_data_;
 
   // This is set through permissions policy 'vertical-scroll'.
-  bool is_vertical_scroll_enforced_ = false;
 
   // The number of canvas elements on the document
   unsigned num_canvases_ = 0;

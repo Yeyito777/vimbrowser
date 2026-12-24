@@ -76,7 +76,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/integrity_metadata.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_request.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_response.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/known_ports.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/weborigin/reporting_disposition.h"
@@ -816,17 +815,9 @@ bool ContentSecurityPolicy::AllowFromSource(
               ? WebFeature::kScriptWithCSPBypassingSchemeParserInserted
               : WebFeature::kScriptWithCSPBypassingSchemeNotParserInserted);
 
-    // If we're running experimental features, bypass CSP only for
-    // non-parser-inserted resources whose scheme otherwise bypasses CSP. If
-    // we're not running experimental features, bypass CSP for all resources
-    // regardless of parser state. Once we have more data via the
-    // 'ScriptWithCSPBypassingScheme*' metrics, make a decision about what
-    // behavior to ship. https://crbug.com/653521
-    if ((parser_disposition == kNotParserInserted ||
-         !ExperimentalFeaturesEnabled()) &&
-        // The schemes where javascript:-URLs are blocked are usually
-        // privileged pages, so do not allow the CSP to be bypassed either.
-        !SchemeRegistry::ShouldTreatURLSchemeAsNotAllowingJavascriptURLs(
+    // The schemes where javascript:-URLs are blocked are usually
+    // privileged pages, so do not allow the CSP to be bypassed either.
+    if (!SchemeRegistry::ShouldTreatURLSchemeAsNotAllowingJavascriptURLs(
             delegate_->GetSecurityOrigin()->Protocol())) {
       return true;
     }
@@ -1361,11 +1352,6 @@ void ContentSecurityPolicy::ReportBlockedScriptExecutionToInspector(
     const String& directive_text) const {
   if (delegate_)
     delegate_->ReportBlockedScriptExecutionToInspector(directive_text);
-}
-
-bool ContentSecurityPolicy::ExperimentalFeaturesEnabled() const {
-  return RuntimeEnabledFeatures::
-      ExperimentalContentSecurityPolicyFeaturesEnabled();
 }
 
 // static
