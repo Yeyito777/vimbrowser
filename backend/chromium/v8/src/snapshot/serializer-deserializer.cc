@@ -13,8 +13,8 @@ namespace internal {
 namespace {
 DISABLE_CFI_PERF
 void IterateObjectCache(Isolate* isolate, std::vector<Tagged<Object>>* cache,
-                        Root root_id, RootVisitor* visitor) {
-  for (size_t i = 0;; ++i) {
+                        Root root_id, RootVisitor* visitor, size_t first = 0) {
+  for (size_t i = first;; ++i) {
     // Extend the array ready to get a value when deserializing.
     if (cache->size() <= i) cache->push_back(Smi::zero());
     // During deserialization, the visitor populates the object cache and
@@ -34,9 +34,10 @@ void IterateObjectCache(Isolate* isolate, std::vector<Tagged<Object>>* cache,
 //  - during normal GC to keep its content alive.
 //  - not during serialization. The context serializer adds to it explicitly.
 void SerializerDeserializer::IterateStartupObjectCache(Isolate* isolate,
-                                                       RootVisitor* visitor) {
+                                                       RootVisitor* visitor,
+                                                       size_t first) {
   IterateObjectCache(isolate, isolate->startup_object_cache(),
-                     Root::kStartupObjectCache, visitor);
+                     Root::kStartupObjectCache, visitor, first);
 }
 
 void SerializerDeserializer::IterateSharedHeapObjectCache(
