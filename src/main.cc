@@ -417,6 +417,9 @@ int main(int argc, char* argv[]) {
     std::cerr << "vimbrowser: " << sandbox.error << std::endl;
     return 1;
   }
+  if (!sandbox.warning.empty()) {
+    std::cerr << "vimbrowser: " << sandbox.warning << std::endl;
+  }
   if (const char* launch_cwd = std::getenv("VIMBROWSER_LAUNCH_CWD");
       !launch_cwd || !*launch_cwd) {
     std::error_code ec;
@@ -456,7 +459,7 @@ int main(int argc, char* argv[]) {
   setenv("VIMBROWSER_STATE_PATH", session.state_path.c_str(), 1);
   CefRefPtr<vimbrowser::App> app(
       new vimbrowser::App(std::move(session), config.disable_gpu,
-                          sandbox.enabled));
+                          sandbox.enabled, sandbox.warning));
 
   CefSettings settings;
   settings.no_sandbox = !sandbox.enabled;

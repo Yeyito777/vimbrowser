@@ -258,8 +258,9 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
 - native content blocking is enabled by default for known ad-auction,
   identity-sync, and analytics hosts; set `VIMBROWSER_CONTENT_BLOCKING=0` or
   pass `--disable-vimbrowser-content-blocking` for a diagnostic run without it
-- Chromium's sandbox is off by default on Linux and macOS; set `VIMBROWSER_SANDBOX=1` to run
-  web content in it (see `docs/engine.md`)
+- web content runs in Chromium's sandbox on Linux x64; on macOS set
+  `VIMBROWSER_SANDBOX=1` for it, and on either `0` turns it off. With Mesa's drivers
+  the GPU process stays outside of it (see `docs/engine.md`)
 - native network body capture/replay is off by default to keep normal browsing
   and benchmarks on the fast path; set `VIMBROWSER_NETWORK_CAPTURE=1` or pass
   `--enable-vimbrowser-network-capture` when you need IPC `network` diagnostics

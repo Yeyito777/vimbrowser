@@ -50,6 +50,8 @@ class BrowserWindow final : public CefWindowDelegate,
   explicit BrowserWindow(WindowSession session);
 
   void Create();
+  // A timeout of 0 keeps the message until the next one.
+  void SetStatusOutput(std::string message, int timeout_ms = 3000);
   void OnClientBrowserCreated(BrowserClient* client);
   void OnClientBeforeClose(BrowserClient* client);
   void OnClientLoadStart(BrowserClient* client, const std::string& url);
@@ -656,7 +658,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void FinishMuseScorePdfDownload(std::string output_path,
                                   std::string error);
   void RestyleView(CefRefPtr<CefView> view);
-  void SetStatusOutput(std::string message, int timeout_ms = 3000);
   void ClearStatusOutputForGeneration(uint64_t generation);
   void UpdateStatusBar();
   void UpdateA26Chrome();

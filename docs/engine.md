@@ -80,11 +80,15 @@ truncation, issuer replacement and lookups after the input buffer is gone.
 
 ## The sandbox
 
-`VIMBROWSER_SANDBOX=1` starts the engine in Chromium's sandbox. Without it, or
-with `0`, every process has the user's full rights: the shell has passed
-`no_sandbox` since its first commit. The browser does not start if a part of the
-sandbox is missing or if a switch such as `--no-sandbox` contradicts the choice.
-Chromium's fallback to a network process without a sandbox is off with it.
+Linux x64 runs the engine in Chromium's sandbox by default. macOS does with
+`VIMBROWSER_SANDBOX=1`. With `0` every process has the user's full rights. The
+browser does not start if a switch such as `--no-sandbox` contradicts the
+sandbox; set `0` to use one. Chromium's fallback to a network process without a
+sandbox is off with it.
+
+If the system lacks a part of the sandbox, the Linux default gives way: the
+browser starts without it and says why in the status bar and on standard error.
+With `VIMBROWSER_SANDBOX=1` it does not start then.
 
 ### Linux
 
@@ -113,7 +117,8 @@ Linux.
 
 `tests/engine_sandbox_test.py` reads the state of each process from `/proc` and
 makes system calls inside a live renderer, GPU process and storage service.
-The A26 phone runs as root and without a zygote, so it stays unsandboxed.
+The A26 phone runs as root and without a zygote, so the Linux arm64 build stays
+unsandboxed.
 
 ### macOS
 

@@ -8,10 +8,12 @@
 
 namespace vimbrowser {
 
-App::App(WindowSession session, bool disable_gpu, bool sandbox)
+App::App(WindowSession session, bool disable_gpu, bool sandbox,
+         std::string warning)
     : session_(std::make_unique<WindowSession>(std::move(session))),
       disable_gpu_(disable_gpu),
       sandbox_(sandbox),
+      warning_(std::move(warning)),
       a26_shell_(session_->a26_shell) {}
 
 void App::OnBeforeCommandLineProcessing(
@@ -66,6 +68,9 @@ void App::OnContextInitialized() {
   CefRefPtr<BrowserWindow> window(new BrowserWindow(std::move(*session_)));
   session_.reset();
   window->Create();
+  if (!warning_.empty()) {
+    window->SetStatusOutput(warning_, 0);
+  }
 }
 
 } // namespace vimbrowser
