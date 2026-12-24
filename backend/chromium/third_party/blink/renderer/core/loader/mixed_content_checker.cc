@@ -31,14 +31,12 @@
 #include <algorithm>
 #include <optional>
 
-#include "base/feature_list.h"
 #include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/ip_address_space_util.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/security_context/insecure_request_policy.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
@@ -879,9 +877,7 @@ bool MixedContentChecker::ShouldAutoupgrade(
     settings_restricts_mixed_content =
         fetch_client_settings_object->GetHttpsState() == HttpsState::kModern;
   }
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kMixedContentAutoupgrade) ||
-      !settings_restricts_mixed_content ||
+  if (!settings_restricts_mixed_content ||
       MixedContent::ContextTypeFromRequestContext(
           type, MixedContent::CheckModeForPlugin::kStrict) !=
           mojom::blink::MixedContentContextType::kOptionallyBlockable) {
