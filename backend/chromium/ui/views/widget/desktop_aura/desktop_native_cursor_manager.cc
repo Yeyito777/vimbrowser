@@ -74,43 +74,4 @@ void DesktopNativeCursorManager::SetVisibility(
   }
 }
 
-void DesktopNativeCursorManager::SetCursorSize(
-    ui::CursorSize cursor_size,
-    wm::NativeCursorManagerDelegate* delegate) {
-  NOTIMPLEMENTED();
-}
-
-void DesktopNativeCursorManager::SetLargeCursorSizeInDip(
-    int large_cursor_size_in_dip,
-    wm::NativeCursorManagerDelegate* delegate) {
-  NOTIMPLEMENTED();
-}
-
-void DesktopNativeCursorManager::SetMouseEventsEnabled(
-    bool enabled,
-    wm::NativeCursorManagerDelegate* delegate) {
-  TRACE_EVENT0("ui,input", "DesktopNativeCursorManager::SetMouseEventsEnabled");
-  delegate->CommitMouseEventsEnabled(enabled);
-
-  // TODO(erg): In the ash version, we set the last mouse location on Env. I'm
-  // not sure this concept makes sense on the desktop.
-
-  SetVisibility(delegate->IsCursorVisible(), delegate);
-
-  for (aura::WindowTreeHost* host : hosts_) {
-    host->dispatcher()->OnMouseEventsEnableStateChanged(enabled);
-  }
-}
-
-void DesktopNativeCursorManager::InitSystemCursorObservers(
-    wm::NativeCursorManagerDelegate* delegate) {
-  NOTREACHED();
-}
-
-void DesktopNativeCursorManager::SetCursorColor(
-    SkColor color,
-    wm::NativeCursorManagerDelegate* delegate) {
-  NOTIMPLEMENTED();
-}
-
 }  // namespace views

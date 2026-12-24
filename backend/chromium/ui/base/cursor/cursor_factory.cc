@@ -51,10 +51,6 @@ void CursorFactory::RemoveObserver(CursorFactoryObserver* observer) {
   observers_.RemoveObserver(observer);
 }
 
-void CursorFactory::NotifyObserversOnThemeLoaded() {
-  observers_.Notify(&CursorFactoryObserver::OnThemeLoaded);
-}
-
 scoped_refptr<PlatformCursor> CursorFactory::GetDefaultCursor(
     mojom::CursorType type) {
   NOTIMPLEMENTED();
@@ -81,16 +77,6 @@ scoped_refptr<PlatformCursor> CursorFactory::CreateImageCursor(
 
 std::optional<CursorData> CursorFactory::GetCursorData(mojom::CursorType type) {
   return std::nullopt;
-}
-
-scoped_refptr<PlatformCursor> CursorFactory::CreateAnimatedCursor(
-    mojom::CursorType type,
-    const std::vector<SkBitmap>& bitmaps,
-    const gfx::Point& hotspot,
-    float scale,
-    base::TimeDelta frame_delay) {
-  NOTIMPLEMENTED();
-  return nullptr;
 }
 
 void CursorFactory::ObserveThemeChanges() {

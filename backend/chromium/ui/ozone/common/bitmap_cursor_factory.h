@@ -32,12 +32,6 @@ class BitmapCursorFactory : public CursorFactory {
                                                   const SkBitmap& bitmap,
                                                   const gfx::Point& hotspot,
                                                   float scale) override;
-  scoped_refptr<PlatformCursor> CreateAnimatedCursor(
-      mojom::CursorType type,
-      const std::vector<SkBitmap>& bitmaps,
-      const gfx::Point& hotspot,
-      float scale,
-      base::TimeDelta frame_delay) override;
 
  private:
   std::map<mojom::CursorType, scoped_refptr<BitmapCursor>> default_cursors_;

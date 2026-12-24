@@ -17,12 +17,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/wm/core/native_cursor_manager_delegate.h"
 
-namespace ui {
-class KeyEvent;
-class TouchEvent;
-enum class CursorSize;
-}
-
 namespace wm {
 
 namespace internal {
@@ -46,9 +40,6 @@ class COMPONENT_EXPORT(UI_WM) CursorManager
 
   ~CursorManager() override;
 
-  // Resets the last visibility state, etc. Currently only called by tests.
-  static void ResetCursorVisibilityStateForTest();
-
   // Overridden from aura::client::CursorClient:
   void SetCursor(gfx::NativeCursor) override;
   gfx::NativeCursor GetCursor() const override;
@@ -56,15 +47,6 @@ class COMPONENT_EXPORT(UI_WM) CursorManager
   void ShowCursor() override;
   void HideCursor() override;
   bool IsCursorVisible() const override;
-  void SetCursorSize(ui::CursorSize cursor_size) override;
-  ui::CursorSize GetCursorSize() const override;
-  void SetLargeCursorSizeInDip(int large_cursor_size_in_dip) override;
-  int GetLargeCursorSizeInDip() const override;
-  void SetCursorColor(SkColor color) override;
-  SkColor GetCursorColor() const override;
-  void EnableMouseEvents() override;
-  void DisableMouseEvents() override;
-  bool IsMouseEventsEnabled() const override;
   void SetDisplay(const display::Display& display) override;
   const display::Display& GetDisplay() const override;
   void LockCursor() override;
@@ -72,33 +54,13 @@ class COMPONENT_EXPORT(UI_WM) CursorManager
   bool IsCursorLocked() const override;
   void AddObserver(aura::client::CursorClientObserver* observer) override;
   void RemoveObserver(aura::client::CursorClientObserver* observer) override;
-  bool ShouldHideCursorOnKeyEvent(const ui::KeyEvent& event) const override;
-  bool ShouldHideCursorOnTouchEvent(const ui::TouchEvent& event) const override;
-  gfx::Size GetSystemCursorSize() const override;
 
  private:
   // Overridden from NativeCursorManagerDelegate:
   void CommitCursor(gfx::NativeCursor cursor) override;
   void CommitVisibility(bool visible) override;
-  void CommitCursorSize(ui::CursorSize cursor_size) override;
-  void CommitLargeCursorSizeInDip(int large_cursor_size_in_dip) override;
-  void CommitCursorColor(SkColor color) override;
-  void CommitMouseEventsEnabled(bool enabled) override;
-  void CommitSystemCursorSize(const gfx::Size& cursor_size) override;
-  void CommitSystemCursorVisibility(bool visible) override;
 
   void SetCursorImpl(gfx::NativeCursor cursor, bool forced);
-  void UpdateSystemCursorVisibility(bool visible);
-
-  // Holds one LockCursor request if this object exists.
-  class ScopedCursorLock {
-   public:
-    explicit ScopedCursorLock(CursorManager* cursor_manager);
-    ~ScopedCursorLock();
-
-   private:
-    raw_ptr<CursorManager> cursor_manager_;
-  };
 
   std::unique_ptr<NativeCursorManager> delegate_;
 
@@ -117,9 +79,6 @@ class COMPONENT_EXPORT(UI_WM) CursorManager
 
   base::ObserverList<aura::client::CursorClientObserver>::
       UncheckedAndDanglingUntriaged observers_;
-
-  // This is used for lock cursor during system cursor is invisible.
-  std::optional<ScopedCursorLock> scoped_cursor_lock_;
 
   // This flag holds the cursor visibility state for the duration of the
   // process. Defaults to true. This flag helps ensure that when a

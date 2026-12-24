@@ -615,14 +615,10 @@ std::optional<ui::Cursor> EventHandler::SelectCursor(
       // one).
       CHECK(style_image->CachedImage());
 
-      // Compute the concrete object size in DIP based on the
-      // default cursor size obtained from the OS.
+      // Compute the concrete object size in DIP. There is no default cursor
+      // size to base it on.
       const gfx::SizeF size_in_css_pixels =
-          style_image->ImageSize(1,
-                                 gfx::SizeF(page->GetChromeClient()
-                                                .GetScreenInfos(*frame_)
-                                                .system_cursor_size),
-                                 kRespectImageOrientation);
+          style_image->ImageSize(1, gfx::SizeF(), kRespectImageOrientation);
 
       float scale = style_image->ImageScaleFactor();
       Image* image = style_image->CachedImage()->GetImage();

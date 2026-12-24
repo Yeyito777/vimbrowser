@@ -79,10 +79,6 @@ struct COMPONENT_EXPORT(DISPLAY_SHARED_MOJOM_TRAITS)
     return display.accelerometer_support();
   }
 
-  static const gfx::Size& maximum_cursor_size(const display::Display& display) {
-    return display.maximum_cursor_size();
-  }
-
   static const gfx::DisplayColorSpaces& color_spaces(
       const display::Display& display) {
     return display.GetColorSpaces();
