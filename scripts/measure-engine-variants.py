@@ -100,6 +100,32 @@ async function all(frames){const r={};for(const name in scenes)r[name]=await pai
 </script>"""
 
 
+# Short loops over strings that Blink has not seen before, and over ones it has.
+STRINGS = """<!doctype html><div id=box></div><script>
+function strings(count) {
+  const box = document.getElementById('box'), times = {};
+  const cases = {
+    'fresh attribute': i => box.setAttribute('data-x', 'value ' + i),
+    'known attribute': i => box.setAttribute('title', i & 1 ? 'one' : 'two'),
+    'fresh class': i => { box.className = 'c' + i; },
+    'text': i => { box.textContent = 'text ' + i; },
+    'read attribute': i => box.getAttribute('title').length,
+  };
+  let next = 0;
+  for (const [name, run] of Object.entries(cases)) {
+    const all = [];
+    for (let round = 0; round < 15; round++) {
+      const start = performance.now();
+      for (const end = next + count; next < end; next++) run(next);
+      all.push((performance.now() - start) * 1e6 / count);
+    }
+    times[name] = all.sort((a, b) => a - b)[7];
+  }
+  return times;
+}
+</script>"""
+
+
 class Files(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       ".mjs": "text/javascript", ".js": "text/javascript",
@@ -109,8 +135,9 @@ class Files(http.server.SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/paint":
-            data = PAINT.encode()
+        page = {"/paint": PAINT, "/strings": STRINGS}.get(self.path.split("?")[0])
+        if page:
+            data = page.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -231,6 +258,14 @@ def painting(binary, root, args):
             "cpu_s": cpu_seconds(browser) - cpu}
 
 
+def strings(binary, root, args):
+    with opened(binary, f"{root}/strings") as (browser, tab):
+        until(lambda: browser.js(tab, "typeof strings==='function'"), "the strings page", 30)
+        times = finish(browser, tab, "strings(200000)", 300)
+        return {"ns": statistics.geometric_mean(times.values())} | {
+            f"ns:{name}": value for name, value in times.items()}
+
+
 def startup(binary, root, args):
     result = collections.defaultdict(list)
     for _ in range(5):
@@ -331,7 +366,8 @@ def record_pages(binary):
     print(f"kept {len(kept)} pages")
 
 
-SUITES = {"startup": startup, "paint": painting, "pages": pages, "speedometer": speedometer,
+SUITES = {"startup": startup, "paint": painting, "strings": strings, "pages": pages,
+          "speedometer": speedometer,
           "jetstream2": functools.partial(jetstream, 2),
           "jetstream3": functools.partial(jetstream, 3)}
 
