@@ -25,8 +25,6 @@
 
 #define FX_IsOdd(a) ((a) & 1)
 
-float FXSYS_wcstof(WideStringView pwsStr, size_t* pUsedLen);
-
 inline bool FXSYS_iswlower(int32_t c) {
   return u_islower(c);
 }
@@ -112,13 +110,6 @@ inline int FXSYS_DecimalCharToInt(wchar_t c) {
 }
 
 void FXSYS_IntToTwoHexChars(uint8_t n, pdfium::span<char, 2u> buf);
-void FXSYS_IntToFourHexChars(uint16_t n, pdfium::span<char, 4u> buf);
-
-// Converts `unicode` to a UTF16-BE hex string. Writes the string into `buf` and
-// returns the portion of `buf` used to store the string. The returned span is
-// never empty.
-pdfium::span<const char> FXSYS_ToUTF16BE(uint32_t unicode,
-                                         pdfium::span<char, 8u> buf);
 
 // Strict order over floating types where NaNs may be present.
 // All NaNs are treated as equal to each other and greater than infinity.
@@ -138,10 +129,6 @@ bool FXSYS_SafeLT(const T& lhs, const T& rhs) {
   }
   return lhs < rhs;
 }
-
-// Override time/localtime functions for test consistency.
-void FXSYS_SetTimeFunction(time_t (*func)());
-void FXSYS_SetLocaltimeFunction(struct tm* (*func)(const time_t*));
 
 // Replacements for time/localtime that respect overrides.
 time_t FXSYS_time(time_t* tloc);

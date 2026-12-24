@@ -161,10 +161,6 @@ EOF
 # Linux and macOS share these settings. Both link against the reduced
 # desktop source tree. Keep Linux-only settings in the block above.
 # See docs/engine.md for the build graph and source filter checks.
-#
-# PDFium XFA forms: kPdfXfaSupport is FEATURE_DISABLED_BY_DEFAULT, so XFA is
-# compiled but never used. Ordinary PDF viewing/AcroForms/PDF JS are retained.
-pdf_enable_xfa=false
 # Dawn's Vulkan validation layers and SPIR-V validator are debugging aids.
 # (spirv-tools itself stays; SwiftShader needs it.)
 dawn_enable_vulkan_validation_layers=false

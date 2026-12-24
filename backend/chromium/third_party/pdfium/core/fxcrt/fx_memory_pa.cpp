@@ -9,11 +9,7 @@
 #include "core/fxcrt/compiler_specific.h"
 #include "core/fxcrt/fx_safe_types.h"
 
-#if defined(PDF_USE_PARTITION_ALLOC)
 #include "partition_alloc/partition_alloc.h"
-#else
-#error "File compiled under wrong build option."
-#endif
 
 namespace {
 

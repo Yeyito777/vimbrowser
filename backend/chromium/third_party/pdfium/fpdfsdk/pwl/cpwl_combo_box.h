@@ -53,7 +53,6 @@ class CPWL_ComboBox final : public CPWL_Wnd {
   int32_t GetSelect() const;
   void SetSelect(int32_t nItemIndex);
 
-  void SetEditSelection(int32_t nStartChar, int32_t nEndChar);
   void ClearSelection();
   void SelectAll();
   bool IsPopup() const;

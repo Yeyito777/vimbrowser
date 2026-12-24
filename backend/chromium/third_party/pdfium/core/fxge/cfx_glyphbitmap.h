@@ -18,7 +18,6 @@ class CFX_GlyphBitmap {
   CFX_GlyphBitmap& operator=(const CFX_GlyphBitmap&) = delete;
   ~CFX_GlyphBitmap();
 
-  RetainPtr<CFX_DIBitmap> GetWritableBitmap();
   RetainPtr<const CFX_DIBitmap> GetBitmap() const;
   int left() const { return left_; }
   int top() const { return top_; }

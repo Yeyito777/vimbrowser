@@ -37,11 +37,7 @@ const CFX_Font::CharsetFontMap kDefaultTTFMap[] = {
     {static_cast<int>(FX_Charset::kShiftJIS), "MS Gothic"},
     {static_cast<int>(FX_Charset::kHangul), "Batang"},
     {static_cast<int>(FX_Charset::kMSWin_Cyrillic), "Arial"},
-#if BUILDFLAG(IS_WIN)
-    {static_cast<int>(FX_Charset::kMSWin_EasternEuropean), "Tahoma"},
-#else
     {static_cast<int>(FX_Charset::kMSWin_EasternEuropean), "Arial"},
-#endif
     {static_cast<int>(FX_Charset::kMSWin_Arabic), "Arial"},
     // TODO(crbug.com/348468114): Remove sentinel value when
     // FPDF_GetDefaultTTFMap() gets removed.
@@ -146,37 +142,6 @@ int CFX_Font::GetSubstFontItalicAngle() const {
   return subst_font ? subst_font->italic_angle_ : 0;
 }
 
-std::vector<CharCodeAndIndex> CFX_Font::GetCharCodesAndIndices(
-    char32_t max_char) {
-  if (!face_) {
-    return {};
-  }
-  return face_->GetCharCodesAndIndices(max_char);
-}
-
-#ifdef PDF_ENABLE_XFA
-bool CFX_Font::LoadFromSpanStream(
-    const RetainPtr<CFX_ReadOnlySpanStream>& stream,
-    int face_index) {
-  object_tag_ = 0;
-  face_ = CFX_Face::NewFromSpanStream(CFX_GEModule::Get()->GetFontMgr(), stream,
-                                      face_index);
-  return !!face_;
-}
-
-#if !BUILDFLAG(IS_WIN)
-void CFX_Font::SetFaceFromFont(const CFX_Font& that) {
-  ClearGlyphCache();
-  object_tag_ = 0;
-  face_ = that.face_;
-}
-
-void CFX_Font::SetSubstFont(std::unique_ptr<CFX_SubstFont> subst) {
-  subst_font_ = std::move(subst);
-}
-#endif  // !BUILDFLAG(IS_WIN)
-#endif  // PDF_ENABLE_XFA
-
 CFX_Font::~CFX_Font() {
   font_data_ = {};  // font_data_ can't outive face_.
   face_.Reset();
@@ -231,10 +196,6 @@ void CFX_Font::LoadSubstFace(const ByteString& face_name,
   if (face_) {
     font_data_ = face_->GetData();
   }
-}
-
-bool CFX_Font::HasAnyGlyphs() const {
-  return face_ && face_->GetGlyphCount() > 0;
 }
 
 int CFX_Font::GetGlyphWidth(uint32_t glyph_index) const {
@@ -304,14 +265,6 @@ bool CFX_Font::IsBold() const {
 bool CFX_Font::IsFixedWidth() const {
   return face_ && face_->IsFixedWidth();
 }
-
-#if defined(PDF_USE_SKIA)
-bool CFX_Font::IsSubstFontBold() const {
-  CFX_SubstFont* subst_font = GetSubstFont();
-  return subst_font &&
-         subst_font->GetOriginalWeight() >= pdfium::kFontWeightBold;
-}
-#endif
 
 ByteString CFX_Font::GetPsName() const {
   if (!face_) {
@@ -393,10 +346,6 @@ RetainPtr<CFX_GlyphCache> CFX_Font::GetOrCreateGlyphCache() const {
   return glyph_cache_;
 }
 
-void CFX_Font::ClearGlyphCache() {
-  glyph_cache_ = nullptr;
-}
-
 std::unique_ptr<CFX_Path> CFX_Font::LoadGlyphPathImpl(uint32_t glyph_index,
                                                       int dest_width) const {
   if (!face_) {
@@ -423,9 +372,3 @@ const CFX_Path* CFX_Font::LoadGlyphPath(uint32_t glyph_index,
                                         int dest_width) const {
   return GetOrCreateGlyphCache()->LoadGlyphPath(this, glyph_index, dest_width);
 }
-
-#if defined(PDF_USE_SKIA)
-SkTypeface* CFX_Font::GetSkTypeface() const {
-  return GetOrCreateGlyphCache()->GetSkTypeface(this);
-}
-#endif

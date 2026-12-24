@@ -15,10 +15,6 @@ CFX_GlyphBitmap::CFX_GlyphBitmap(int left,
 
 CFX_GlyphBitmap::~CFX_GlyphBitmap() = default;
 
-RetainPtr<CFX_DIBitmap> CFX_GlyphBitmap::GetWritableBitmap() {
-  return bitmap_;
-}
-
 RetainPtr<const CFX_DIBitmap> CFX_GlyphBitmap::GetBitmap() const {
   return bitmap_;
 }

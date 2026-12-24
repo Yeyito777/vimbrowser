@@ -10,16 +10,11 @@
 
 #include <array>
 
-#include "build/build_config.h"
 #include "core/fxcrt/fx_string.h"
 #include "core/fxcrt/fx_system.h"
 
-#if BUILDFLAG(IS_WIN)
-#include <wincrypt.h>
-#else
 #include <sys/time.h>
 #include <unistd.h>
-#endif
 
 namespace {
 
@@ -27,49 +22,22 @@ constexpr uint32_t kTwistOffset = 456;
 constexpr uint32_t kUpperMask = 0x80000000;
 constexpr uint32_t kLowerMask = 0x7fffffff;
 
-#if BUILDFLAG(IS_WIN)
-bool GenerateSeedFromCryptoRandom(uint32_t* seed) {
-  HCRYPTPROV hCP = 0;
-  if (!::CryptAcquireContext(&hCP, nullptr, nullptr, PROV_RSA_FULL, 0) ||
-      !hCP) {
-    return false;
-  }
-  ::CryptGenRandom(hCP, sizeof(uint32_t), reinterpret_cast<uint8_t*>(seed));
-  ::CryptReleaseContext(hCP, 0);
-  return true;
-}
-#endif
-
 uint32_t GenerateSeedFromEnvironment() {
   char stack_marker;
   uintptr_t stack_address = reinterpret_cast<uintptr_t>(&stack_marker);
   uint32_t seed = ~static_cast<uint32_t>(stack_address >> 3);
-#if BUILDFLAG(IS_WIN)
-  SYSTEMTIME system_time;
-  GetSystemTime(&system_time);
-  seed ^= static_cast<uint32_t>(system_time.wSecond) * 1000000;
-  seed ^= static_cast<uint32_t>(system_time.wMilliseconds) * 1000;
-  seed ^= GetCurrentProcessId();
-#else
   struct timeval current_time;
   gettimeofday(&current_time, nullptr);
   seed ^= static_cast<uint32_t>(current_time.tv_sec) * 1000000;
   seed ^= static_cast<uint32_t>(current_time.tv_usec);
   seed ^= static_cast<uint32_t>(getpid());
-#endif
   return seed;
 }
 
 uint32_t GetNextGlobalSeed() {
   static uint32_t global_seed = []() -> uint32_t {
     uint32_t initial_seed;
-#if BUILDFLAG(IS_WIN)
-    if (!GenerateSeedFromCryptoRandom(&initial_seed)) {
-      initial_seed = GenerateSeedFromEnvironment();
-    }
-#else
     initial_seed = GenerateSeedFromEnvironment();
-#endif
     return initial_seed;
   }();
   return ++global_seed;

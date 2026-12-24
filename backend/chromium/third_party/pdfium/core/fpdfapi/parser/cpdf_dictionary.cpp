@@ -288,19 +288,6 @@ CPDF_Object* CPDF_Dictionary::SetForInternal(const ByteString& key,
   return pRet;
 }
 
-void CPDF_Dictionary::ConvertToIndirectObjectFor(
-    const ByteString& key,
-    CPDF_IndirectObjectHolder* pHolder) {
-  CHECK(!IsLocked());
-  auto it = map_.find(key);
-  if (it == map_.end() || it->second->IsReference()) {
-    return;
-  }
-
-  pHolder->AddIndirectObject(it->second);
-  it->second = it->second->MakeReference(pHolder);
-}
-
 RetainPtr<CPDF_Object> CPDF_Dictionary::RemoveFor(ByteStringView key) {
   CHECK(!IsLocked());
   auto it = map_.find(key);

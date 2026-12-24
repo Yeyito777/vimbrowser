@@ -77,7 +77,6 @@
 #include "third_party/pdfium/public/fpdf_catalog.h"
 #include "third_party/pdfium/public/fpdf_ext.h"
 #include "third_party/pdfium/public/fpdf_fwlevent.h"
-#include "third_party/pdfium/public/fpdf_ppo.h"
 #include "third_party/pdfium/public/fpdf_searchex.h"
 #include "third_party/pdfium/public/fpdfview.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -98,11 +97,7 @@
 #include "ui/gfx/geometry/vector2d_conversions.h"
 #include "v8/include/v8.h"
 
-#if defined(PDF_ENABLE_XFA)
-#include "gin/public/cppgc.h"
-#endif
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "pdf/pdfium/pdfium_font_linux.h"
 #endif
 
@@ -219,13 +214,9 @@ void FormatStringWithHyphens(std::u16string* text) {
 
 // Replace CR/LF with just LF on POSIX and Fuchsia.
 void FormatStringForOS(std::u16string* text) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   static constexpr char16_t kCr[] = {L'\r', L'\0'};
   static constexpr char16_t kBlank[] = {L'\0'};
   base::ReplaceChars(*text, kCr, kBlank, text);
-#else
-  NOTIMPLEMENTED();
-#endif
 }
 
 // Returns true if `ch` is a character to break on.
@@ -237,7 +228,6 @@ bool FindMultipleClickBoundary(bool is_double_click, uint32_t ch) {
   return is_double_click ? IsWordBoundary(ch) : ch == '\n';
 }
 
-#if defined(PDF_ENABLE_V8)
 gin::IsolateHolder* g_isolate_holder = nullptr;
 
 bool IsV8Initialized() {
@@ -245,9 +235,6 @@ bool IsV8Initialized() {
 }
 
 void SetUpV8() {
-#if defined(PDF_ENABLE_XFA)
-  gin::InitializeCppgcFromV8Platform();
-#endif
   if (!gin::IsolateHolder::Initialized()) {
     // TODO(crbug.com/40142415): V8 flags for the PDF Viewer need to be set up
     // as soon as the renderer process is created in the constructor of
@@ -268,14 +255,9 @@ void SetUpV8() {
 }
 
 void TearDownV8() {
-#if defined(PDF_ENABLE_XFA)
-  gin::MaybeShutdownCppgc();
-#endif
-
   delete g_isolate_holder;
   g_isolate_holder = nullptr;
 }
-#endif  // defined(PDF_ENABLE_V8)
 
 // Returns true if the given `area` and `form_type` combination from
 // PDFiumEngine::GetPointData() indicates it is a form text area.
@@ -435,19 +417,6 @@ AdjustedPageTextData GetAdjustedPageTextData(PDFiumPage* page,
   return {std::move(adjusted_page_text), std::move(removed_indices)};
 }
 
-FocusObjectType GetAnnotationFocusType(FPDF_ANNOTATION_SUBTYPE annot_type) {
-  switch (annot_type) {
-    case FPDF_ANNOT_LINK:
-      return FocusObjectType::kLink;
-    case FPDF_ANNOT_HIGHLIGHT:
-      return FocusObjectType::kHighlight;
-    case FPDF_ANNOT_WIDGET:
-      return FocusObjectType::kTextField;
-    default:
-      return FocusObjectType::kNone;
-  }
-}
-
 std::u16string GetAttachmentAttribute(FPDF_ATTACHMENT attachment,
                                       FPDF_BYTESTRING field) {
   return CallPDFiumWideStringBufferApi(
@@ -579,7 +548,6 @@ void InitializeSDK(bool enable_v8,
   config.m_v8EmbedderSlot = gin::kEmbedderPDFium;
   config.m_RendererType = FPDF_RENDERERTYPE_AGG;
 
-#if defined(PDF_ENABLE_V8)
   if (enable_v8) {
     SetUpV8();
     config.m_pIsolate = g_isolate_holder->isolate();
@@ -588,11 +556,10 @@ void InitializeSDK(bool enable_v8,
     // multiple base classes.
     config.m_pPlatform = static_cast<v8::Platform*>(gin::V8Platform::Get());
   }
-#endif  // defined(PDF_ENABLE_V8)
 
   FPDF_InitLibraryWithConfig(&config);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   g_font_mapping_mode = font_mapping_mode;
   InitializeLinuxFontMapper();
 #endif
@@ -602,11 +569,9 @@ void InitializeSDK(bool enable_v8,
 
 void ShutdownSDK() {
   FPDF_DestroyLibrary();
-#if defined(PDF_ENABLE_V8)
   if (IsV8Initialized()) {
     TearDownV8();
   }
-#endif  // defined(PDF_ENABLE_V8)
 }
 
 PDFiumEngine::PDFiumEngine(PDFiumEngineClient* client,
@@ -616,11 +581,9 @@ PDFiumEngine::PDFiumEngine(PDFiumEngineClient* client,
       mouse_down_state_(PDFiumPage::NONSELECTABLE_AREA,
                         PDFiumPage::LinkTarget()),
       engine_creation_time_(base::TimeTicks::Now()) {
-#if defined(PDF_ENABLE_V8)
   if (script_option != PDFiumFormFiller::ScriptOption::kNoJavaScript) {
     DCHECK(IsV8Initialized());
   }
-#endif  // defined(PDF_ENABLE_V8)
 
   IFSDK_PAUSE::version = 1;
   IFSDK_PAUSE::user = nullptr;
@@ -1231,41 +1194,6 @@ void PDFiumEngine::UpdateFocus(bool has_focus) {
   }
 }
 
-AccessibilityFocusInfo PDFiumEngine::GetFocusInfo() {
-  AccessibilityFocusInfo focus_info = {FocusObjectType::kNone, 0, 0};
-
-  switch (focus_element_type_) {
-    case FocusElementType::kNone: {
-      break;
-    }
-    case FocusElementType::kPage: {
-      int page_index = -1;
-      FPDF_ANNOTATION focused_annot = nullptr;
-      FPDF_BOOL ret = FORM_GetFocusedAnnot(form(), &page_index, &focused_annot);
-      DCHECK(ret);
-
-      if (PageIndexInBounds(page_index) && focused_annot) {
-        FocusObjectType type =
-            GetAnnotationFocusType(FPDFAnnot_GetSubtype(focused_annot));
-        int annot_index = FPDFPage_GetAnnotIndex(pages_[page_index]->GetPage(),
-                                                 focused_annot);
-        if (type != FocusObjectType::kNone && annot_index >= 0) {
-          focus_info.focused_object_type = type;
-          focus_info.focused_object_page_index = page_index;
-          focus_info.focused_annotation_index_in_page = annot_index;
-        }
-      }
-      FPDFPage_CloseAnnot(focused_annot);
-      break;
-    }
-    case FocusElementType::kDocument: {
-      focus_info.focused_object_type = FocusObjectType::kDocument;
-      break;
-    }
-  }
-  return focus_info;
-}
-
 bool PDFiumEngine::IsPDFDocTagged() const {
   return FPDFCatalog_IsTagged(doc());
 }
@@ -1793,17 +1721,6 @@ ui::mojom::CursorType PDFiumEngine::DetermineCursorType(PDFiumPage::Area area,
           return ui::mojom::CursorType::kHand;
         case FPDF_FORMFIELD_TEXTFIELD:
           return ui::mojom::CursorType::kIBeam;
-#if defined(PDF_ENABLE_XFA)
-        case FPDF_FORMFIELD_XFA_CHECKBOX:
-        case FPDF_FORMFIELD_XFA_COMBOBOX:
-        case FPDF_FORMFIELD_XFA_IMAGEFIELD:
-        case FPDF_FORMFIELD_XFA_LISTBOX:
-        case FPDF_FORMFIELD_XFA_PUSHBUTTON:
-        case FPDF_FORMFIELD_XFA_SIGNATURE:
-          return ui::mojom::CursorType::kHand;
-        case FPDF_FORMFIELD_XFA_TEXTFIELD:
-          return ui::mojom::CursorType::kIBeam;
-#endif
         default:
           return ui::mojom::CursorType::kPointer;
       }
@@ -3940,13 +3857,6 @@ void PDFiumEngine::SetMouseLeftButtonDown(bool is_mouse_left_button_down) {
 
 bool PDFiumEngine::IsAnnotationAnEditableFormTextArea(FPDF_ANNOTATION annot,
                                                       int form_type) const {
-#if defined(PDF_ENABLE_XFA)
-  if (IS_XFA_FORMFIELD(form_type)) {
-    return form_type == FPDF_FORMFIELD_XFA_TEXTFIELD ||
-           form_type == FPDF_FORMFIELD_XFA_COMBOBOX;
-  }
-#endif  // defined(PDF_ENABLE_XFA)
-
   if (!annot) {
     return false;
   }
@@ -4364,12 +4274,6 @@ void PDFiumEngine::UpdateFocusElementType(FocusElementType focus_element_type) {
     client_->DocumentFocusChanged(true);
   }
 }
-
-#if defined(PDF_ENABLE_XFA)
-void PDFiumEngine::UpdatePageCount() {
-  InvalidateAllPages();
-}
-#endif  // defined(PDF_ENABLE_XFA)
 
 void PDFiumEngine::UpdateLinkUnderCursor(const std::string& target_url) {
   client_->SetLinkUnderCursor(target_url);

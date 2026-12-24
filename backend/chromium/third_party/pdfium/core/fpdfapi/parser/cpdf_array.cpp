@@ -198,10 +198,6 @@ RetainPtr<const CPDF_Number> CPDF_Array::GetNumberAt(size_t index) const {
   return ToNumber(GetObjectAt(index));
 }
 
-RetainPtr<const CPDF_String> CPDF_Array::GetStringAt(size_t index) const {
-  return ToString(GetObjectAt(index));
-}
-
 void CPDF_Array::Clear() {
   CHECK(!IsLocked());
   objects_.clear();
@@ -231,10 +227,6 @@ void CPDF_Array::ConvertToIndirectObjectAt(size_t index,
 
 void CPDF_Array::SetAt(size_t index, RetainPtr<CPDF_Object> object) {
   (void)SetAtInternal(index, std::move(object));
-}
-
-void CPDF_Array::InsertAt(size_t index, RetainPtr<CPDF_Object> object) {
-  (void)InsertAtInternal(index, std::move(object));
 }
 
 void CPDF_Array::Append(RetainPtr<CPDF_Object> object) {

@@ -207,16 +207,3 @@ std::set<uint32_t> GetObjectsWithReferences(const CPDF_Document* document) {
   return results;
 }
 
-std::set<uint32_t> GetObjectsWithMultipleReferences(
-    const CPDF_Document* document) {
-  ObjectTreeTraverser traverser(document);
-  traverser.Traverse();
-
-  std::set<uint32_t> results;
-  for (const auto& it : traverser.referenced_objects()) {
-    if (it.second > 1) {
-      results.insert(it.first);
-    }
-  }
-  return results;
-}

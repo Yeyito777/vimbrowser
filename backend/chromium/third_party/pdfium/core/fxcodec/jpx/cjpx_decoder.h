@@ -49,8 +49,6 @@ class CJPX_Decoder {
       uint8_t resolution_levels_to_skip,
       bool strict_mode);
 
-  static void Sycc420ToRgbForTesting(opj_image_t* img);
-
   ~CJPX_Decoder();
 
   JpxImageInfo GetInfo() const;

@@ -79,13 +79,6 @@ uint32_t CPDF_ToUnicodeMap::ReverseLookup(wchar_t unicode) const {
   return it != reverse_map_.end() ? it->second : 0;
 }
 
-size_t CPDF_ToUnicodeMap::GetUnicodeCountByCharcodeForTesting(
-    uint32_t charcode) const {
-  return std::ranges::count_if(reverse_map_, [charcode](const auto& entry) {
-    return entry.second == charcode;
-  });
-}
-
 // static
 std::optional<uint32_t> CPDF_ToUnicodeMap::StringToCode(ByteStringView str) {
   size_t len = str.GetLength();

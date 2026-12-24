@@ -15,11 +15,9 @@
 #include "core/fxcrt/widestring.h"
 #include "public/fpdf_fwlevent.h"
 
-class CPDF_Page;
 class CPDFSDK_BAAnnot;
 class CPDFSDK_PageView;
-class CPDFXFA_Widget;
-class IPDF_Page;
+class CPDF_Page;
 
 class CPDFSDK_Annot : public Observable {
  public:
@@ -54,7 +52,6 @@ class CPDFSDK_Annot : public Observable {
   virtual ~CPDFSDK_Annot();
 
   virtual CPDFSDK_BAAnnot* AsBAAnnot();
-  virtual CPDFXFA_Widget* AsXFAWidget();
 
   // Never returns nullptr.
   virtual UnsafeInputHandlers* GetUnsafeInputHandlers() = 0;
@@ -120,10 +117,7 @@ class CPDFSDK_Annot : public Observable {
   static bool OnKillFocus(ObservedPtr<CPDFSDK_Annot>& pAnnot,
                           Mask<FWL_EVENTFLAG> nFlags);
 
-  // Three cases: PDF page only, XFA page only, or XFA page backed by PDF page.
-  IPDF_Page* GetPage();     // Returns XFA Page if possible, else PDF page.
-  CPDF_Page* GetPDFPage();  // Returns PDF page or nullptr.
-  IPDF_Page* GetXFAPage();  // Returns XFA page or nullptr.
+  CPDF_Page* GetPDFPage();
 
   // Never returns nullptr.
   CPDFSDK_PageView* GetPageView() const { return page_view_; }
@@ -134,9 +128,5 @@ class CPDFSDK_Annot : public Observable {
  private:
   UnownedPtr<CPDFSDK_PageView> const page_view_;
 };
-
-inline CPDFXFA_Widget* ToXFAWidget(CPDFSDK_Annot* pAnnot) {
-  return pAnnot ? pAnnot->AsXFAWidget() : nullptr;
-}
 
 #endif  // FPDFSDK_CPDFSDK_ANNOT_H_

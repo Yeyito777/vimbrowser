@@ -90,7 +90,6 @@ class ByteString : public StringTemplate<char> {
   ByteString Last(size_t count) const;
 
   void MakeLower();
-  void MakeUpper();
 
   // Remove a canonical set of characters from the string.
   void TrimWhitespace();
@@ -100,8 +99,6 @@ class ByteString : public StringTemplate<char> {
   uint32_t GetID() const { return AsStringView().GetID(); }
 
  protected:
-  intptr_t ReferenceCountForTesting() const;
-
   friend class ByteString_Assign_Test;
   friend class ByteString_Concat_Test;
   friend class ByteString_Construct_Test;
@@ -170,9 +167,6 @@ void PrintTo(const ByteString& str, std::ostream* os);
 using ByteString = fxcrt::ByteString;
 
 uint32_t FX_HashCode_GetA(ByteStringView str);
-uint32_t FX_HashCode_GetLoweredA(ByteStringView str);
-uint32_t FX_HashCode_GetAsIfW(ByteStringView str);
-uint32_t FX_HashCode_GetLoweredAsIfW(ByteStringView str);
 
 namespace std {
 

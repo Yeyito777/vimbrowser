@@ -562,19 +562,6 @@ bool WideString::operator<(const WideString& other) const {
   return Compare(other) < 0;
 }
 
-intptr_t WideString::ReferenceCountForTesting() const {
-  return data_ ? data_->refs_ : 0;
-}
-
-ByteString WideString::ToASCII() const {
-  ByteString result;
-  result.Reserve(GetLength());
-  for (wchar_t wc : *this) {
-    result.InsertAtBack(static_cast<char>(wc & 0x7f));
-  }
-  return result;
-}
-
 ByteString WideString::ToLatin1() const {
   ByteString result;
   result.Reserve(GetLength());
@@ -690,15 +677,6 @@ void WideString::MakeLower() {
 
   ReallocBeforeWrite(data_->data_length_);
   FXSYS_wcslwr(data_->string_);
-}
-
-void WideString::MakeUpper() {
-  if (IsEmpty()) {
-    return;
-  }
-
-  ReallocBeforeWrite(data_->data_length_);
-  FXSYS_wcsupr(data_->string_);
 }
 
 // static
@@ -872,10 +850,3 @@ uint32_t FX_HashCode_GetW(WideStringView str) {
   return dwHashCode;
 }
 
-uint32_t FX_HashCode_GetLoweredW(WideStringView str) {
-  uint32_t dwHashCode = 0;
-  for (wchar_t c : str) {  // match FXSYS_towlower() arg type.
-    dwHashCode = 1313 * dwHashCode + FXSYS_towlower(c);
-  }
-  return dwHashCode;
-}

@@ -18,29 +18,4 @@ class CPDF_Document;
 // of object numbers.
 std::set<uint32_t> GetObjectsWithReferences(const CPDF_Document* document);
 
-// Same as GetObjectsWithReferences(), but only returns the objects with
-// multiple references. References that would create a cycle are ignored.
-//
-// In this example, where (A) is the root node:
-//
-//     A -> B
-//     A -> C
-//     B -> D
-//     C -> D
-//
-// GetObjectsWithMultipleReferences() returns {D}, since both (B) and (C)
-// references to (D), and there are no cycles.
-//
-// In this example, where (A) is the root node:
-//
-//     A -> B
-//     B -> C
-//     C -> B
-//
-// GetObjectsWithMultipleReferences() returns {}, even though both (A) and (C)
-// references (B). Since (B) -> (C) -> (B) creates a cycle, the (C) -> (B)
-// reference does not count.
-std::set<uint32_t> GetObjectsWithMultipleReferences(
-    const CPDF_Document* document);
-
 #endif  // CORE_FPDFAPI_PARSER_OBJECT_TREE_TRAVERSAL_UTIL_H_

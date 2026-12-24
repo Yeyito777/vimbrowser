@@ -313,12 +313,6 @@ WideString CPDF_FormField::GetAlternateName() const {
   return pObj ? pObj->GetUnicodeText() : WideString();
 }
 
-WideString CPDF_FormField::GetMappingName() const {
-  RetainPtr<const CPDF_Object> pObj =
-      GetFieldAttrInternal(pdfium::form_fields::kTM);
-  return pObj ? pObj->GetUnicodeText() : WideString();
-}
-
 uint32_t CPDF_FormField::GetFieldFlags() const {
   RetainPtr<const CPDF_Object> pObj =
       GetFieldAttrInternal(pdfium::form_fields::kFf);

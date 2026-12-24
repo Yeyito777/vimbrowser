@@ -13,17 +13,12 @@
 #include <stdlib.h>
 #include <wchar.h>
 
-#include "build/build_config.h"
 #include "core/fxcrt/compiler_specific.h"
 #include "core/fxcrt/fx_types.h"
 
-#if defined(_MSC_VER) && _MSC_VER < 1900
-#error Sorry, VC++ 2015 or later is required to compile PDFium.
-#endif  // defined(_MSC_VER) && _MSC_VER < 1900
-
-#if defined(__wasm__) && defined(PDF_ENABLE_V8)
+#if defined(__wasm__)
 #error Cannot compile v8 with wasm.
-#endif  // PDF_ENABLE_V8
+#endif  // defined(__wasm__)
 
 
 #ifdef __cplusplus
@@ -50,9 +45,7 @@ extern "C" {
 
 char* FXSYS_itoa(int value, char* str, int radix);
 char* FXSYS_strlwr(char* str);
-char* FXSYS_strupr(char* str);
 wchar_t* FXSYS_wcslwr(wchar_t* str);
-wchar_t* FXSYS_wcsupr(wchar_t* str);
 void FXSYS_SetLastError(uint32_t err);
 uint32_t FXSYS_GetLastError();
 #define FXSYS_wcsftime wcsftime
@@ -72,7 +65,6 @@ float FXSYS_sqrt2(float a, float b);
 // view equivalent.
 int FXSYS_stricmp(const char* str1, const char* str2);
 int FXSYS_wcsicmp(const wchar_t* str1, const wchar_t* str2);
-int32_t FXSYS_atoi(const char* str);
 int32_t FXSYS_wtoi(const wchar_t* str);
 uint32_t FXSYS_atoui(const char* str);
 int64_t FXSYS_atoi64(const char* str);

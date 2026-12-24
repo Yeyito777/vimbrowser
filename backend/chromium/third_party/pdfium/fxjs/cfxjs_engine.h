@@ -39,12 +39,6 @@ enum FXJSOBJTYPE {
 
 class CFXJS_PerIsolateData {
  public:
-  // Hook for XFA's data, when present.
-  class ExtensionIface {
-   public:
-    virtual ~ExtensionIface() = default;
-  };
-
   ~CFXJS_PerIsolateData();
 
   static void SetUp(v8::Isolate* pIsolate);
@@ -54,10 +48,6 @@ class CFXJS_PerIsolateData {
   CFXJS_ObjDefinition* ObjDefinitionForID(uint32_t id) const;
   uint32_t AssignIDForObjDefinition(std::unique_ptr<CFXJS_ObjDefinition> pDefn);
   V8TemplateMap* GetDynamicObjsMap() { return dynamic_objs_map_.get(); }
-  ExtensionIface* GetExtension() { return extension_.get(); }
-  void SetExtension(std::unique_ptr<ExtensionIface> extension) {
-    extension_ = std::move(extension);
-  }
 
  private:
   explicit CFXJS_PerIsolateData(v8::Isolate* pIsolate);
@@ -65,7 +55,6 @@ class CFXJS_PerIsolateData {
   const wchar_t* const tag_;  // Raw, always a literal.
   std::vector<std::unique_ptr<CFXJS_ObjDefinition>> object_defn_array_;
   std::unique_ptr<V8TemplateMap> dynamic_objs_map_;
-  std::unique_ptr<ExtensionIface> extension_;
 };
 
 class CFXJS_PerObjectData {

@@ -67,7 +67,6 @@ class CPDF_Array final : public CPDF_Object {
   RetainPtr<CPDF_Array> GetMutableArrayAt(size_t index);
   RetainPtr<const CPDF_Array> GetArrayAt(size_t index) const;
   RetainPtr<const CPDF_Number> GetNumberAt(size_t index) const;
-  RetainPtr<const CPDF_String> GetStringAt(size_t index) const;
 
   CFX_FloatRect GetRect() const;
   CFX_Matrix GetMatrix() const;
@@ -136,12 +135,6 @@ class CPDF_Array final : public CPDF_Object {
   void SetAt(size_t index, RetainPtr<CPDF_Object> object);
   void SetAt(size_t index, RetainPtr<CPDF_Stream> stream) = delete;
 
-  // Inserts non-null `object` at `index` and shifts by one position all of the
-  // objects beyond it like std::vector::insert(), if `index` is less than or
-  // equal to the current array size. Otherwise, `index` is out of bounds,
-  // and `object` is not stored.
-  void InsertAt(size_t index, RetainPtr<CPDF_Object> object);
-  void InsertAt(size_t index, RetainPtr<CPDF_Stream> stream) = delete;
 
   void Clear();
   void RemoveAt(size_t index);

@@ -23,10 +23,6 @@
 #include "core/fxcrt/compiler_specific.h"
 #include "core/fxcrt/fixed_size_data_vector.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "core/fxge/win32/cfx_psfonttracker.h"
-#endif
-
 namespace {
 
 const int kMaxOutputs = 16;
@@ -67,15 +63,6 @@ RetainPtr<CPDF_TransferFunc> CPDF_DocRenderData::GetTransferFunc(
   transfer_func_map_[obj].Reset(func.Get());
   return func;
 }
-
-#if BUILDFLAG(IS_WIN)
-CFX_PSFontTracker* CPDF_DocRenderData::GetPSFontTracker() {
-  if (!psfont_tracker_) {
-    psfont_tracker_ = std::make_unique<CFX_PSFontTracker>();
-  }
-  return psfont_tracker_.get();
-}
-#endif
 
 RetainPtr<CPDF_TransferFunc> CPDF_DocRenderData::CreateTransferFunc(
     RetainPtr<const CPDF_Object> pObj) const {

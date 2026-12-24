@@ -75,11 +75,6 @@ const CPDF_FormObject* CPDF_PageObject::AsForm() const {
   return nullptr;
 }
 
-pdfium::span<const ByteString> CPDF_PageObject::GetGraphicsResourceNames()
-    const {
-  return general_state().GetGraphicsResourceNames();
-}
-
 void CPDF_PageObject::SetDefaultStates() {
   graphic_states_.SetDefaultStates();
 }
@@ -92,22 +87,6 @@ void CPDF_PageObject::CopyData(const CPDF_PageObject* pSrc) {
 
 void CPDF_PageObject::InitializeOriginalMatrix(const CFX_Matrix& matrix) {
   original_matrix_ = matrix;
-}
-
-void CPDF_PageObject::SetIsActive(bool value) {
-  if (is_active_ != value) {
-    is_active_ = value;
-    dirty_ = true;
-  }
-}
-
-void CPDF_PageObject::TransformClipPath(const CFX_Matrix& matrix) {
-  CPDF_ClipPath& clip_path = mutable_clip_path();
-  if (!clip_path.HasRef()) {
-    return;
-  }
-  clip_path.Transform(matrix);
-  SetDirty(true);
 }
 
 FX_RECT CPDF_PageObject::GetBBox() const {

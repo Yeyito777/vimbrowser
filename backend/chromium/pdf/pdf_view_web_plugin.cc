@@ -270,10 +270,6 @@ bool PdfViewWebPlugin::Initialize(blink::WebPluginContainer* container) {
   return InitializeCommon();
 }
 
-bool PdfViewWebPlugin::InitializeForTesting() {
-  return InitializeCommon();
-}
-
 bool PdfViewWebPlugin::InitializeCommon() {
   // Allow the plugin to handle touch events.
   client_->RequestTouchEventType(
@@ -2272,12 +2268,6 @@ void PdfViewWebPlugin::SendLoadingProgress(double percentage) {
 void PdfViewWebPlugin::HandleReleaseSaveInBlockBuffers(
     const base::DictValue& /*message*/) {
   ReleaseBuffer(save_data_buffer_);
-}
-
-void PdfViewWebPlugin::SendThumbnailForTesting(base::DictValue reply,
-                                               int page_index,
-                                               Thumbnail thumbnail) {
-  SendThumbnail(std::move(reply), page_index, std::move(thumbnail));
 }
 
 void PdfViewWebPlugin::SendThumbnail(base::DictValue reply,

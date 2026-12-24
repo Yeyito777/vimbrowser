@@ -73,22 +73,6 @@ void CPDF_ContentMarks::EnsureMarkDataExists() {
   }
 }
 
-size_t CPDF_ContentMarks::FindFirstDifference(
-    const CPDF_ContentMarks* other) const {
-  if (mark_data_ == other->mark_data_) {
-    return CountItems();
-  }
-
-  size_t min_len = std::min(CountItems(), other->CountItems());
-
-  for (size_t i = 0; i < min_len; ++i) {
-    if (GetItem(i) != other->GetItem(i)) {
-      return i;
-    }
-  }
-  return min_len;
-}
-
 CPDF_ContentMarks::MarkData::MarkData() = default;
 
 CPDF_ContentMarks::MarkData::MarkData(const MarkData& src)

@@ -126,7 +126,6 @@ class PaintAggregator {
 
   gfx::Rect ScrollPaintRect(const gfx::Rect& paint_rect,
                             const gfx::Vector2d& amount) const;
-  void InvalidateScrollRect();
 
   // Internal method used by InvalidateRect. If `check_scroll` is true, then the
   // method checks if there's a pending scroll and if so also invalidates `rect`

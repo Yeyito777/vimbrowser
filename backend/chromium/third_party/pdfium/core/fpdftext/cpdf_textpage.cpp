@@ -156,12 +156,6 @@ bool IsNormalCharacter(const CPDF_TextPage::CharInfo& char_info) {
                                   : char_info.char_code() != 0;
 }
 
-bool IsRectIntersect(const CFX_FloatRect& rect1, const CFX_FloatRect& rect2) {
-  CFX_FloatRect rect = rect1;
-  rect.Intersect(rect2);
-  return !rect.IsEmpty();
-}
-
 bool IsRightToLeft(const CPDF_TextObject& text_obj) {
   RetainPtr<const CPDF_Font> font = text_obj.GetFont();
   const size_t nItems = text_obj.CountItems();
@@ -522,53 +516,6 @@ int CPDF_TextPage::GetIndexAtPos(const CFX_PointF& point,
   return pos < nCount ? pos : NearPos;
 }
 
-WideString CPDF_TextPage::GetTextByPredicate(
-    const std::function<bool(const CharInfo&)>& predicate) const {
-  float posy = 0;
-  bool IsContainPreChar = false;
-  bool IsAddLineFeed = false;
-  WideString strText;
-  for (const auto& charinfo : char_list_) {
-    if (predicate(charinfo)) {
-      if (fabs(posy - charinfo.origin().y) > 0 && !IsContainPreChar &&
-          IsAddLineFeed) {
-        posy = charinfo.origin().y;
-        if (!strText.IsEmpty()) {
-          strText += L"\r\n";
-        }
-      }
-      IsContainPreChar = true;
-      IsAddLineFeed = false;
-      if (charinfo.unicode()) {
-        strText += charinfo.unicode();
-      }
-    } else if (charinfo.unicode() == L' ') {
-      if (IsContainPreChar) {
-        strText += L' ';
-        IsContainPreChar = false;
-        IsAddLineFeed = false;
-      }
-    } else {
-      IsContainPreChar = false;
-      IsAddLineFeed = true;
-    }
-  }
-  return strText;
-}
-
-WideString CPDF_TextPage::GetTextByRect(const CFX_FloatRect& rect) const {
-  return GetTextByPredicate([&rect](const CharInfo& charinfo) {
-    return IsRectIntersect(rect, charinfo.char_box());
-  });
-}
-
-WideString CPDF_TextPage::GetTextByObject(
-    const CPDF_TextObject* pTextObj) const {
-  return GetTextByPredicate([pTextObj](const CharInfo& charinfo) {
-    return charinfo.text_object() == pTextObj;
-  });
-}
-
 const CPDF_TextPage::CharInfo& CPDF_TextPage::GetCharInfo(size_t index) const {
   CHECK_LT(index, char_list_.size());
   return char_list_[index];
@@ -577,11 +524,6 @@ const CPDF_TextPage::CharInfo& CPDF_TextPage::GetCharInfo(size_t index) const {
 CPDF_TextPage::CharInfo& CPDF_TextPage::GetCharInfo(size_t index) {
   CHECK_LT(index, char_list_.size());
   return char_list_[index];
-}
-
-float CPDF_TextPage::GetCharFontSize(size_t index) const {
-  CHECK_LT(index, char_list_.size());
-  return GetFontSize(char_list_[index].text_object());
 }
 
 CFX_FloatRect CPDF_TextPage::GetCharLooseBounds(size_t index) const {
@@ -633,15 +575,6 @@ WideString CPDF_TextPage::GetPageText(int start, int count) const {
   int text_count = text_last - text_start + 1;
 
   return WideString(text_buf_.AsStringView().Substr(text_start, text_count));
-}
-
-int CPDF_TextPage::CountRects(int start, int nCount) {
-  if (start < 0) {
-    return -1;
-  }
-
-  sel_rects_ = GetRectArray(start, nCount);
-  return fxcrt::CollectionSize<int>(sel_rects_);
 }
 
 bool CPDF_TextPage::GetRect(int rectIndex, CFX_FloatRect* pRect) const {

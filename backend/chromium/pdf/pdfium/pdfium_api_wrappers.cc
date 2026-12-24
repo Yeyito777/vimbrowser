@@ -43,10 +43,6 @@ FS_RECTF& FsRectFFromPdfRect(PdfRect& rect) {
   return reinterpret_cast<FS_RECTF&>(rect);
 }
 
-ScopedFPDFDocument LoadPdfData(base::span<const uint8_t> pdf_data) {
-  return LoadPdfDataWithPassword(pdf_data, std::string());
-}
-
 ScopedFPDFDocument LoadPdfDataWithPassword(base::span<const uint8_t> pdf_data,
                                            const std::string& password) {
   return ScopedFPDFDocument(FPDF_LoadMemDocument64(
@@ -77,37 +73,6 @@ std::optional<PdfRect> GetPageObjectBounds(FPDF_PAGEOBJECT page_object) {
     return std::nullopt;
   }
   return rect;
-}
-
-std::u16string GetPageObjectMarkName(FPDF_PAGEOBJECTMARK mark) {
-  // FPDFPageObjMark_GetName() naturally handles null `mark` inputs, so no
-  // explicit check.
-
-  std::u16string name;
-  // NOLINT used below because this is required by the PDFium API interaction.
-  unsigned long buflen_bytes = 0;  // NOLINT(runtime/int)
-  if (!FPDFPageObjMark_GetName(mark, nullptr, 0, &buflen_bytes)) {
-    return name;
-  }
-
-  // PDFium should never return an odd number of bytes for 16-bit chars.
-  static_assert(sizeof(FPDF_WCHAR) == sizeof(char16_t));
-  CHECK_EQ(buflen_bytes % 2, 0u);
-
-  // Number of characters, including the NUL.
-  const size_t expected_size = base::checked_cast<size_t>(buflen_bytes / 2);
-  PDFiumAPIStringBufferAdapter adapter(&name, expected_size,
-                                       /*check_expected_size=*/true);
-  unsigned long actual_buflen_bytes = 0;  // NOLINT(runtime/int)
-  bool result =
-      FPDFPageObjMark_GetName(mark, static_cast<FPDF_WCHAR*>(adapter.GetData()),
-                              buflen_bytes, &actual_buflen_bytes);
-  CHECK(result);
-
-  // Reuse `expected_size`, as `actual_buflen_bytes` divided by 2 is equal.
-  CHECK_EQ(actual_buflen_bytes, buflen_bytes);
-  adapter.Close(expected_size);
-  return name;
 }
 
 std::optional<PdfRect> GetTextCharBox(FPDF_TEXTPAGE text_page, int index) {

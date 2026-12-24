@@ -98,10 +98,8 @@ class CFX_CTTGSUBTable {
                                                uint32_t glyphnum) const;
   int GetCoverageIndex(const CoverageFormat& coverage, uint32_t g) const;
 
-  uint8_t GetUInt8(pdfium::span<const uint8_t>& p) const;
   int16_t GetInt16(pdfium::span<const uint8_t>& p) const;
   uint16_t GetUInt16(pdfium::span<const uint8_t>& p) const;
-  int32_t GetInt32(pdfium::span<const uint8_t>& p) const;
   uint32_t GetUInt32(pdfium::span<const uint8_t>& p) const;
 
   std::set<uint32_t> feature_set_;

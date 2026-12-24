@@ -24,7 +24,6 @@
 #include "core/fpdfdoc/cpdf_bookmarktree.h"
 #include "core/fpdfdoc/cpdf_dest.h"
 #include "core/fpdfdoc/cpdf_linklist.h"
-#include "core/fpdfdoc/cpdf_pagelabel.h"
 #include "core/fxcrt/check.h"
 #include "core/fxcrt/compiler_specific.h"
 #include "core/fxcrt/containers/contains.h"
@@ -126,15 +125,6 @@ FPDFBookmark_GetTitle(FPDF_BOOKMARK bookmark,
       title, UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
 }
 
-FPDF_EXPORT int FPDF_CALLCONV FPDFBookmark_GetCount(FPDF_BOOKMARK bookmark) {
-  if (!bookmark) {
-    return 0;
-  }
-  CPDF_Bookmark cBookmark(
-      pdfium::WrapRetain(CPDFDictionaryFromFPDFBookmark(bookmark)));
-  return cBookmark.GetCount();
-}
-
 FPDF_EXPORT FPDF_BOOKMARK FPDF_CALLCONV
 FPDFBookmark_Find(FPDF_DOCUMENT document, FPDF_WIDESTRING title) {
   CPDF_Document* doc = CPDFDocumentFromFPDFDocument(document);
@@ -227,20 +217,6 @@ FPDF_EXPORT FPDF_DEST FPDF_CALLCONV FPDFAction_GetDest(FPDF_DOCUMENT document,
   }
   CPDF_Action cAction(pdfium::WrapRetain(CPDFDictionaryFromFPDFAction(action)));
   return FPDFDestFromCPDFArray(cAction.GetDest(doc).GetArray());
-}
-
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDFAction_GetFilePath(FPDF_ACTION action, void* buffer, unsigned long buflen) {
-  unsigned long type = FPDFAction_GetType(action);
-  if (type != PDFACTION_REMOTEGOTO && type != PDFACTION_EMBEDDEDGOTO &&
-      type != PDFACTION_LAUNCH) {
-    return 0;
-  }
-  CPDF_Action cAction(pdfium::WrapRetain(CPDFDictionaryFromFPDFAction(action)));
-  ByteString path = cAction.GetFilePath().ToUTF8();
-  // SAFETY: required from caller.
-  return NulTerminateMaybeCopyAndReturnLength(
-      path, UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
 }
 
 FPDF_EXPORT unsigned long FPDF_CALLCONV
@@ -424,21 +400,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFLink_Enumerate(FPDF_PAGE page,
   return false;
 }
 
-FPDF_EXPORT FPDF_ANNOTATION FPDF_CALLCONV
-FPDFLink_GetAnnot(FPDF_PAGE page, FPDF_LINK link_annot) {
-  CPDF_Page* pPage = CPDFPageFromFPDFPage(page);
-  RetainPtr<CPDF_Dictionary> pAnnotDict(CPDFDictionaryFromFPDFLink(link_annot));
-  if (!pPage || !pAnnotDict) {
-    return nullptr;
-  }
-
-  auto pAnnotContext = std::make_unique<CPDF_AnnotContext>(
-      std::move(pAnnotDict), IPDFPageFromFPDFPage(page));
-
-  // Caller takes the ownership of the object.
-  return FPDFAnnotationFromCPDFAnnotContext(pAnnotContext.release());
-}
-
 FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FPDFLink_GetAnnotRect(FPDF_LINK link_annot,
                                                           FS_RECTF* rect) {
   if (!link_annot || !rect) {
@@ -479,63 +440,6 @@ FPDFLink_GetQuadPoints(FPDF_LINK link_annot,
                               static_cast<size_t>(quad_index), quad_points);
 }
 
-FPDF_EXPORT FPDF_ACTION FPDF_CALLCONV FPDF_GetPageAAction(FPDF_PAGE page,
-                                                          int aa_type) {
-  CPDF_Page* pdf_page = CPDFPageFromFPDFPage(page);
-  if (!pdf_page) {
-    return nullptr;
-  }
-
-  CPDF_AAction aa(pdf_page->GetDict()->GetDictFor(pdfium::form_fields::kAA));
-  CPDF_AAction::AActionType type;
-  if (aa_type == FPDFPAGE_AACTION_OPEN) {
-    type = CPDF_AAction::kOpenPage;
-  } else if (aa_type == FPDFPAGE_AACTION_CLOSE) {
-    type = CPDF_AAction::kClosePage;
-  } else {
-    return nullptr;
-  }
-
-  if (!aa.ActionExist(type)) {
-    return nullptr;
-  }
-
-  CPDF_Action action = aa.GetAction(type);
-  return FPDFActionFromCPDFDictionary(action.GetDict());
-}
-
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_GetFileIdentifier(FPDF_DOCUMENT document,
-                       FPDF_FILEIDTYPE id_type,
-                       void* buffer,
-                       unsigned long buflen) {
-  CPDF_Document* doc = CPDFDocumentFromFPDFDocument(document);
-  if (!doc) {
-    return 0;
-  }
-
-  // Check if |id_type| is valid.
-  if (id_type != FILEIDTYPE_PERMANENT && id_type != FILEIDTYPE_CHANGING) {
-    return 0;
-  }
-
-  RetainPtr<const CPDF_Array> pFileId = doc->GetFileIdentifier();
-  if (!pFileId) {
-    return 0;
-  }
-
-  size_t nIndex = id_type == FILEIDTYPE_PERMANENT ? 0 : 1;
-  RetainPtr<const CPDF_String> pValue =
-      ToString(pFileId->GetDirectObjectAt(nIndex));
-  if (!pValue) {
-    return 0;
-  }
-
-  // SAFETY: required from caller.
-  return NulTerminateMaybeCopyAndReturnLength(
-      pValue->GetString(), UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
-}
-
 FPDF_EXPORT unsigned long FPDF_CALLCONV FPDF_GetMetaText(FPDF_DOCUMENT document,
                                                          FPDF_BYTESTRING tag,
                                                          void* buffer,
@@ -559,22 +463,3 @@ FPDF_EXPORT unsigned long FPDF_CALLCONV FPDF_GetMetaText(FPDF_DOCUMENT document,
       UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
 }
 
-FPDF_EXPORT unsigned long FPDF_CALLCONV
-FPDF_GetPageLabel(FPDF_DOCUMENT document,
-                  int page_index,
-                  void* buffer,
-                  unsigned long buflen) {
-  if (page_index < 0) {
-    return 0;
-  }
-
-  // CPDF_PageLabel can deal with NULL |document|.
-  CPDF_PageLabel label(CPDFDocumentFromFPDFDocument(document));
-  std::optional<WideString> str = label.GetLabel(page_index);
-  if (!str.has_value()) {
-    return 0;
-  }
-  // SAFETY: required from caller.
-  return Utf16EncodeMaybeCopyAndReturnLength(
-      str.value(), UNSAFE_BUFFERS(SpanFromFPDFApiArgs(buffer, buflen)));
-}

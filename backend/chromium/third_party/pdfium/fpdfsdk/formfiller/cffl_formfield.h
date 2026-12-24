@@ -113,9 +113,6 @@ class CFFL_FormField : public CPWL_Wnd::ProviderIface,
       const CPDFSDK_PageView* pPageView);
   virtual bool IsDataChanged(const CPDFSDK_PageView* pPageView);
   virtual void SaveData(const CPDFSDK_PageView* pPageView);
-#ifdef PDF_ENABLE_XFA
-  virtual bool IsFieldFull(const CPDFSDK_PageView* pPageView);
-#endif  // PDF_ENABLE_XFA
 
   CFX_Matrix GetCurMatrix();
   CFX_FloatRect GetFocusBox(const CPDFSDK_PageView* pPageView);

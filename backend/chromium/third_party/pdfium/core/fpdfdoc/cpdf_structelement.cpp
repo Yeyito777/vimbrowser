@@ -52,10 +52,6 @@ WideString CPDF_StructElement::GetActualText() const {
   return dict_->GetUnicodeTextFor("ActualText");
 }
 
-WideString CPDF_StructElement::GetExpansion() const {
-  return dict_->GetUnicodeTextFor("E");
-}
-
 WideString CPDF_StructElement::GetTitle() const {
   return dict_->GetUnicodeTextFor("T");
 }
@@ -76,10 +72,6 @@ std::optional<WideString> CPDF_StructElement::GetLang() const {
   return obj->GetUnicodeText();
 }
 
-RetainPtr<const CPDF_Object> CPDF_StructElement::GetA() const {
-  return dict_->GetObjectFor("A");
-}
-
 RetainPtr<const CPDF_Object> CPDF_StructElement::GetK() const {
   return dict_->GetObjectFor("K");
 }
@@ -91,13 +83,6 @@ size_t CPDF_StructElement::CountKids() const {
 CPDF_StructElement* CPDF_StructElement::GetKidIfElement(size_t index) const {
   return kids_[index].type_ == Kid::kElement ? kids_[index].element_.Get()
                                              : nullptr;
-}
-
-int CPDF_StructElement::GetKidContentId(size_t index) const {
-  return kids_[index].type_ == Kid::kStreamContent ||
-                 kids_[index].type_ == Kid::kPageContent
-             ? kids_[index].content_id_
-             : -1;
 }
 
 bool CPDF_StructElement::UpdateKidIfElement(const CPDF_Dictionary* dict,

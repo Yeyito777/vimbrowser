@@ -226,8 +226,9 @@ DISPLAY=:2 ./vimbrowser --disable-gpu --profile-dir="$HOME/.runtime/vimbrowser-d
    After each miss I scanned the whole tree for the same class of bug
    (all grit includes, all GN typemaps, all WebUI resource lists). No others.
 3. **Dead or developer-only code via GN args** (Linux):
-   - `pdf_enable_xfa=false`: `kPdfXfaSupport` is off by default, so XFA was
-     dead code (−633 compiles). PDF viewing, AcroForms and PDF JS are kept.
+   - XFA forms: `kPdfXfaSupport` is off by default, so XFA was dead code
+     (−633 compiles). PDFium has no build switch for it any more. PDF
+     viewing, AcroForms and PDF JS are kept.
    - Dawn Vulkan validation layers and SPIR-V validation: debugging aids
      (−345).
    - Official-Chrome parity: no ANGLE WebGPU backend, no frame capture, no

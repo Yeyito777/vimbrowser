@@ -2,9 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("../../pdfium.gni")
-import("../../testing/test.gni")
-
 source_set("fpdfdoc") {
   sources = [
     "cpdf_aaction.cpp",
@@ -53,8 +50,6 @@ source_set("fpdfdoc") {
     "cpdf_nametree.h",
     "cpdf_numbertree.cpp",
     "cpdf_numbertree.h",
-    "cpdf_pagelabel.cpp",
-    "cpdf_pagelabel.h",
     "cpdf_structelement.cpp",
     "cpdf_structelement.h",
     "cpdf_structtree.cpp",

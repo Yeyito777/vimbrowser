@@ -12,7 +12,6 @@
 #include <optional>
 #include <vector>
 
-#include "build/build_config.h"
 #include "core/fxcrt/bytestring.h"
 #include "core/fxcrt/cfx_read_only_span_stream.h"
 #include "core/fxcrt/fx_coordinates.h"
@@ -56,13 +55,6 @@ class CFX_Face final : public Retainable, public Observable {
                                  pdfium::span<const uint8_t> data,
                                  uint32_t face_index);
 
-#if defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-  static RetainPtr<CFX_Face> NewFromSpanStream(
-      CFX_FontMgr* font_mgr,
-      const RetainPtr<CFX_ReadOnlySpanStream>& font_stream,
-      uint32_t face_index);
-#endif  // defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-
   bool HasGlyphNames() const;
   bool IsTtOt() const;
   bool IsFixedWidth() const;
@@ -83,7 +75,6 @@ class CFX_Face final : public Retainable, public Observable {
   // it is large enough to hold the data.
   size_t GetSfntTable(uint32_t table, pdfium::span<uint8_t> buffer);
 
-  int GetGlyphCount() const;
   // TODO(crbug.com/42271048): Can this method be private?
   FX_RECT GetGlyphBBox() const;
   std::optional<FX_RECT> GetFontGlyphBBox(uint32_t glyph_index);
@@ -109,9 +100,6 @@ class CFX_Face final : public Retainable, public Observable {
 
   FX_RECT GetCharBBox(uint32_t code, int glyph_index);
 
-  std::vector<CharCodeAndIndex> GetCharCodesAndIndices(char32_t max_char);
-
-  CharMap GetCurrentCharMap() const;
   std::optional<fxge::FontEncoding> GetCurrentCharMapEncoding() const;
   CharMapId GetCharMapIdByIndex(size_t index) const;
   int GetCharMapPlatformIdByIndex(size_t index) const;
@@ -124,20 +112,6 @@ class CFX_Face final : public Retainable, public Observable {
   void SetCharMap(CharMap map);
   void SetCharMapByIndex(size_t index);
   bool SelectCharMap(fxge::FontEncoding encoding);
-
-#if defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-  // Returns enum FontStyle values.
-  uint32_t GetFontStyle();
-
-  std::optional<std::array<uint32_t, 2>> GetOs2CodePageRange();
-#endif
-
-#if defined(PDF_ENABLE_XFA)
-  bool IsScalable() const;
-  int GetNumFaces() const;
-  std::optional<std::array<uint32_t, 4>> GetOs2UnicodeRange();
-#endif
-
 
   bool HasFaceRec() const { return !!GetRec(); }
 
@@ -152,10 +126,6 @@ class CFX_Face final : public Retainable, public Observable {
   void AdjustVariationParams(int glyph_index, int dest_width, int weight);
 
   pdfium::span<const FT_CharMap> GetCharMaps() const;
-
-#if BUILDFLAG(IS_ANDROID) || defined(PDF_ENABLE_XFA)
-  std::optional<std::array<uint8_t, 2>> GetOs2Panose();
-#endif
 
   // `owned_font_stream_` must outlive `rec_`.
   RetainPtr<CFX_ReadOnlySpanStream> owned_font_stream_;

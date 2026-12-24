@@ -154,12 +154,6 @@ int CFX_CTTGSUBTable::GetCoverageIndex(const CoverageFormat& coverage,
   return -1;
 }
 
-uint8_t CFX_CTTGSUBTable::GetUInt8(pdfium::span<const uint8_t>& p) const {
-  uint8_t ret = p.front();
-  p = p.subspan<1u>();
-  return ret;
-}
-
 int16_t CFX_CTTGSUBTable::GetInt16(pdfium::span<const uint8_t>& p) const {
   uint16_t ret = fxcrt::GetUInt16MSBFirst(p.first<2u>());
   p = p.subspan<2u>();
@@ -170,12 +164,6 @@ uint16_t CFX_CTTGSUBTable::GetUInt16(pdfium::span<const uint8_t>& p) const {
   uint16_t ret = fxcrt::GetUInt16MSBFirst(p.first<2u>());
   p = p.subspan<2u>();
   return ret;
-}
-
-int32_t CFX_CTTGSUBTable::GetInt32(pdfium::span<const uint8_t>& p) const {
-  uint32_t ret = fxcrt::GetUInt32MSBFirst(p.first<4u>());
-  p = p.subspan<4u>();
-  return static_cast<int32_t>(ret);
 }
 
 uint32_t CFX_CTTGSUBTable::GetUInt32(pdfium::span<const uint8_t>& p) const {

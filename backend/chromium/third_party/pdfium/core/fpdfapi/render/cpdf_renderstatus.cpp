@@ -71,10 +71,6 @@
 #include "core/fxge/text_char_pos.h"
 #include "core/fxge/text_glyph_pos.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "core/fpdfapi/render/cpdf_scaledrenderbuffer.h"
-#endif
-
 namespace {
 
 constexpr int kRenderMaxRecursionDepth = 64;
@@ -181,9 +177,6 @@ CPDF_RenderStatus::~CPDF_RenderStatus() = default;
 
 void CPDF_RenderStatus::Initialize(const CPDF_RenderStatus* pParentStatus,
                                    const CPDF_GraphicStates* pInitialStates) {
-#if BUILDFLAG(IS_WIN)
-  print_ = device_->GetDeviceType() == DeviceType::kPrinter;
-#endif
   page_resource_.Reset(context_->GetPageResources());
   if (pInitialStates && !type3_char_) {
     initial_states_ = *pInitialStates;
@@ -325,21 +318,6 @@ void CPDF_RenderStatus::ProcessObjectNoClip(CPDF_PageObject* pObj,
   }
 }
 
-bool CPDF_RenderStatus::DrawObjWithBlend(CPDF_PageObject* pObj,
-                                         const CFX_Matrix& mtObj2Device) {
-  switch (pObj->GetType()) {
-    case CPDF_PageObject::Type::kPath:
-      return ProcessPath(pObj->AsPath(), mtObj2Device);
-    case CPDF_PageObject::Type::kImage:
-      return ProcessImage(pObj->AsImage(), mtObj2Device);
-    case CPDF_PageObject::Type::kForm:
-      return ProcessForm(pObj->AsForm(), mtObj2Device);
-    case CPDF_PageObject::Type::kText:
-    case CPDF_PageObject::Type::kShading:
-      return false;
-  }
-}
-
 void CPDF_RenderStatus::DrawObjWithBackground(CPDF_PageObject* pObj,
                                               const CFX_Matrix& mtObj2Device) {
   FX_RECT rect = GetObjectClippedRect(pObj, mtObj2Device);
@@ -354,19 +332,7 @@ void CPDF_RenderStatus::DrawObjWithBackground(CPDF_PageObject* pObj,
     return;
   }
 
-#if BUILDFLAG(IS_WIN)
-  CPDF_ScaledRenderBuffer buffer(device_, rect);
-  int res = (pObj->IsImage() && IsPrint()) ? 0 : 300;
-  if (!buffer.Initialize(context_, pObj, options_, res)) {
-    return;
-  }
-
-  DrawObjWithBackgroundToDevice(pObj, mtObj2Device, buffer.GetDevice(),
-                                buffer.GetMatrix());
-  buffer.OutputToDevice();
-#else
   NOTREACHED();
-#endif
 }
 
 void CPDF_RenderStatus::DrawObjWithBackgroundToDevice(
@@ -654,12 +620,6 @@ bool CPDF_RenderStatus::ProcessTransparency(CPDF_PageObject* pPageObj,
       !bTextClip && !bGroupTransparent && initial_alpha == 1.0f) {
     return false;
   }
-#if BUILDFLAG(IS_WIN)
-  if (IsPrint()) {
-    DrawObjWithBackground(pPageObj, mtObj2Device);
-    return true;
-  }
-#endif
   FX_RECT rect = pPageObj->GetTransformedBBox(mtObj2Device);
   rect.Intersect(device_->GetClipBox());
   if (rect.IsEmpty()) {
@@ -929,11 +889,6 @@ bool CPDF_RenderStatus::ProcessType3Text(CPDF_TextObject* textobj,
 
   FX_ARGB fill_argb = GetFillArgbForType3(textobj);
   int fill_alpha = FXARGB_A(fill_argb);
-#if BUILDFLAG(IS_WIN)
-  if (IsPrint() && fill_alpha < 255) {
-    return false;
-  }
-#endif
 
   CFX_Matrix text_matrix = textobj->GetTextMatrix();
   CFX_Matrix char_matrix = pType3Font->GetFontMatrix();
@@ -1034,21 +989,6 @@ bool CPDF_RenderStatus::ProcessType3Text(CPDF_TextObject* textobj,
         device_->SetDIBits(bitmap_device.GetBitmap(), rect.left, rect.top);
       }
     } else if (pType3Char->GetBitmap()) {
-#if BUILDFLAG(IS_WIN)
-      if (IsPrint()) {
-        CFX_Matrix image_matrix = pType3Char->matrix() * matrix;
-        CPDF_ImageRenderer renderer(this);
-        if (renderer.Start(pType3Char->GetBitmap(), fill_argb, image_matrix,
-                           FXDIB_ResampleOptions(), false)) {
-          renderer.Continue(nullptr);
-        }
-        if (!renderer.GetResult()) {
-          return false;
-        }
-        continue;
-      }
-#endif
-
       CPDF_Document* doc = pType3Font->GetDocument();
       RetainPtr<CPDF_Type3Cache> pCache =
           CPDF_DocRenderData::FromDocument(doc)->GetCachedType3(pType3Font);
@@ -1303,18 +1243,7 @@ void CPDF_RenderStatus::CompositeDIBitmap(
 
   if (blend_mode == BlendMode::kNormal) {
     if (bitmap->IsMaskFormat()) {
-#if BUILDFLAG(IS_WIN)
-      FX_ARGB fill_argb = options_.TranslateColor(mask_argb);
-      if (alpha != 1.0f) {
-        auto& bgra = reinterpret_cast<FX_BGRA_STRUCT<uint8_t>&>(fill_argb);
-        bgra.alpha *= FXSYS_roundf(alpha * 255) / 255;
-      }
-      if (device_->SetBitMask(bitmap, left, top, fill_argb)) {
-        return;
-      }
-#else
       NOTREACHED();
-#endif
     } else {
       if (alpha != 1.0f) {
         if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
@@ -1362,12 +1291,7 @@ void CPDF_RenderStatus::CompositeDIBitmap(
       left = std::min(left, 0);
       top = std::min(top, 0);
       if (bitmap->IsMaskFormat()) {
-#if BUILDFLAG(IS_WIN)
-        pClone->CompositeMask(0, 0, pClone->GetWidth(), pClone->GetHeight(),
-                              bitmap, mask_argb, left, top, blend_mode);
-#else
         NOTREACHED();
-#endif
       } else {
         pClone->CompositeBitmap(0, 0, pClone->GetWidth(), pClone->GetHeight(),
                                 bitmap, left, top, blend_mode);
@@ -1397,12 +1321,7 @@ void CPDF_RenderStatus::CompositeDIBitmap(
   const int width = bitmap->GetWidth();
   const int height = bitmap->GetHeight();
   if (bitmap->IsMaskFormat()) {
-#if BUILDFLAG(IS_WIN)
-    backdrop->CompositeMask(left - bbox.left, top - bbox.top, width, height,
-                            std::move(bitmap), mask_argb, 0, 0, blend_mode);
-#else
     NOTREACHED();
-#endif
   } else {
     backdrop->CompositeBitmap(left - bbox.left, top - bbox.top, width, height,
                               std::move(bitmap), 0, 0, blend_mode);
@@ -1568,10 +1487,5 @@ FX_ARGB CPDF_RenderStatus::GetBackgroundColor(
 }
 
 FXDIB_Format CPDF_RenderStatus::GetCompatibleArgbFormat() const {
-#if defined(PDF_USE_SKIA)
-  if (device_->GetDeviceCaps(FXDC_RENDER_CAPS) & FXRC_PREMULTIPLIED_ALPHA) {
-    return FXDIB_Format::kBgraPremul;
-  }
-#endif
   return FXDIB_Format::kBgra;
 }

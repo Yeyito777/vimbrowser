@@ -77,11 +77,6 @@ void CPDF_Image::FinishInitialization() {
   width_ = pStreamDict->GetIntegerFor("Width");
 }
 
-void CPDF_Image::ConvertStreamToIndirectObject() {
-  CHECK(stream_->IsInline());
-  document_->AddIndirectObject(stream_);
-}
-
 RetainPtr<const CPDF_Dictionary> CPDF_Image::GetDict() const {
   return stream_ ? stream_->GetDict() : nullptr;
 }
@@ -92,94 +87,6 @@ RetainPtr<const CPDF_Stream> CPDF_Image::GetStream() const {
 
 RetainPtr<const CPDF_Dictionary> CPDF_Image::GetOC() const {
   return oc_;
-}
-
-RetainPtr<CPDF_Dictionary> CPDF_Image::InitJPEG(
-    pdfium::span<uint8_t> src_span) {
-  std::optional<JpegModule::ImageInfo> info_opt =
-      JpegModule::LoadInfo(src_span);
-  if (!info_opt.has_value()) {
-    return nullptr;
-  }
-
-  const JpegModule::ImageInfo& info = info_opt.value();
-  if (!IsValidJpegComponent(info.num_components) ||
-      !IsValidJpegBitsPerComponent(info.bits_per_components)) {
-    return nullptr;
-  }
-
-  RetainPtr<CPDF_Dictionary> dict =
-      CreateXObjectImageDict(info.width, info.height);
-  const char* csname = nullptr;
-  if (info.num_components == 1) {
-    csname = "DeviceGray";
-  } else if (info.num_components == 3) {
-    csname = "DeviceRGB";
-  } else if (info.num_components == 4) {
-    csname = "DeviceCMYK";
-    auto pDecode = dict->SetNewFor<CPDF_Array>("Decode");
-    for (int n = 0; n < 4; n++) {
-      pDecode->AppendNew<CPDF_Number>(1);
-      pDecode->AppendNew<CPDF_Number>(0);
-    }
-  }
-  dict->SetNewFor<CPDF_Name>("ColorSpace", csname);
-  dict->SetNewFor<CPDF_Number>("BitsPerComponent", info.bits_per_components);
-  dict->SetNewFor<CPDF_Name>("Filter", "DCTDecode");
-  if (!info.color_transform) {
-    auto pParms =
-        dict->SetNewFor<CPDF_Dictionary>(pdfium::stream::kDecodeParms);
-    pParms->SetNewFor<CPDF_Number>("ColorTransform", 0);
-  }
-  is_mask_ = false;
-  width_ = info.width;
-  height_ = info.height;
-  return dict;
-}
-
-void CPDF_Image::SetJpegImage(RetainPtr<IFX_SeekableReadStream> pFile) {
-  uint32_t size = pdfium::checked_cast<uint32_t>(pFile->GetSize());
-  if (!size) {
-    return;
-  }
-
-  uint32_t dwEstimateSize = std::min(size, 8192U);
-  DataVector<uint8_t> data(dwEstimateSize);
-  if (!pFile->ReadBlockAtOffset(data, 0)) {
-    return;
-  }
-
-  RetainPtr<CPDF_Dictionary> dict = InitJPEG(data);
-  if (!dict && size > dwEstimateSize) {
-    data.resize(size);
-    if (pFile->ReadBlockAtOffset(data, 0)) {
-      dict = InitJPEG(data);
-    }
-  }
-  if (!dict) {
-    return;
-  }
-
-  stream_ = pdfium::MakeRetain<CPDF_Stream>(std::move(pFile), std::move(dict));
-}
-
-void CPDF_Image::SetJpegImageInline(RetainPtr<IFX_SeekableReadStream> pFile) {
-  uint32_t size = pdfium::checked_cast<uint32_t>(pFile->GetSize());
-  if (!size) {
-    return;
-  }
-
-  DataVector<uint8_t> data(size);
-  if (!pFile->ReadBlockAtOffset(data, 0)) {
-    return;
-  }
-
-  RetainPtr<CPDF_Dictionary> dict = InitJPEG(data);
-  if (!dict) {
-    return;
-  }
-
-  stream_ = pdfium::MakeRetain<CPDF_Stream>(std::move(data), std::move(dict));
 }
 
 void CPDF_Image::SetImage(const RetainPtr<CFX_DIBitmap>& pBitmap) {
@@ -317,11 +224,6 @@ void CPDF_Image::SetImage(const RetainPtr<CFX_DIBitmap>& pBitmap) {
   is_mask_ = pBitmap->IsMaskFormat();
   width_ = BitmapWidth;
   height_ = BitmapHeight;
-}
-
-void CPDF_Image::ResetCache(CPDF_Page* pPage) {
-  RetainPtr<CPDF_Image> pHolder(this);
-  pPage->GetPageImageCache()->ResetBitmapForImage(std::move(pHolder));
 }
 
 void CPDF_Image::WillBeDestroyed() {

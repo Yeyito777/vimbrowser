@@ -12,7 +12,6 @@
 #include <memory>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_dib.h"
 #include "core/fpdfapi/page/cpdf_docpagedata.h"
 #include "core/fpdfapi/page/cpdf_image.h"
@@ -41,10 +40,6 @@
 #include "core/fxge/dib/cfx_dibbase.h"
 #include "core/fxge/dib/cfx_dibitmap.h"
 #include "core/fxge/dib/cfx_imagestretcher.h"
-
-#if BUILDFLAG(IS_WIN)
-#include "core/fxge/dib/cfx_imagetransformer.h"
-#endif
 
 namespace {
 
@@ -130,13 +125,6 @@ bool CPDF_ImageRenderer::StartRenderDIBBase() {
     resample_options_.bHalftone = true;
   }
 
-#if BUILDFLAG(IS_WIN)
-  if (render_status_->GetRenderDevice()->GetDeviceType() ==
-      DeviceType::kPrinter) {
-    HandleFilters();
-  }
-#endif
-
   if (GetRenderOptions().GetOptions().bNoImageSmooth) {
     resample_options_.bNoSmoothing = true;
   } else if (image_object_->GetImage()->IsInterpol()) {
@@ -220,34 +208,6 @@ bool CPDF_ImageRenderer::Start(RetainPtr<CFX_DIBBase> pDIBBase,
   return StartDIBBase();
 }
 
-#if BUILDFLAG(IS_WIN)
-bool CPDF_ImageRenderer::IsPrinting() const {
-  if (!render_status_->IsPrint()) {
-    return false;
-  }
-
-  // Make sure the assumption that no printer device supports blend mode holds.
-  CHECK(
-      !(render_status_->GetRenderDevice()->GetRenderCaps() & FXRC_BLEND_MODE));
-  return true;
-}
-
-void CPDF_ImageRenderer::HandleFilters() {
-  std::optional<DecoderArray> decoder_array =
-      GetDecoderArray(image_object_->GetImage()->GetStream()->GetDict());
-  if (!decoder_array.has_value()) {
-    return;
-  }
-
-  for (const auto& decoder : decoder_array.value()) {
-    if (decoder.first == "DCTDecode" || decoder.first == "JPXDecode") {
-      resample_options_.bLossy = true;
-      return;
-    }
-  }
-}
-#endif  // BUILDFLAG(IS_WIN)
-
 FX_RECT CPDF_ImageRenderer::GetDrawRect() const {
   FX_RECT rect = image_matrix_.GetUnitRect().GetOuterRect();
   rect.Intersect(render_status_->GetRenderDevice()->GetClipBox());
@@ -321,13 +281,6 @@ const CPDF_RenderOptions& CPDF_ImageRenderer::GetRenderOptions() const {
 }
 
 bool CPDF_ImageRenderer::DrawPatternImage() {
-#if BUILDFLAG(IS_WIN)
-  if (IsPrinting()) {
-    result_ = false;
-    return false;
-  }
-#endif
-
   FX_RECT rect = GetDrawRect();
   if (rect.IsEmpty()) {
     return false;
@@ -369,13 +322,6 @@ bool CPDF_ImageRenderer::DrawPatternImage() {
 }
 
 bool CPDF_ImageRenderer::DrawMaskedImage() {
-#if BUILDFLAG(IS_WIN)
-  if (IsPrinting()) {
-    result_ = false;
-    return false;
-  }
-#endif
-
   FX_RECT rect = GetDrawRect();
   if (rect.IsEmpty()) {
     return false;
@@ -401,14 +347,6 @@ bool CPDF_ImageRenderer::DrawMaskedImage() {
     return true;
   }
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-      render_status_->GetRenderDevice()->SetBitsWithMask(
-          bitmap_device.GetBitmap(), mask_bitmap, rect.left, rect.top, alpha_,
-          blend_type_)) {
-    return false;
-  }
-#endif
   bitmap_device.GetBitmap()->MultiplyAlphaMask(std::move(mask_bitmap));
   bitmap_device.GetBitmap()->MultiplyAlpha(alpha_);
   render_status_->GetRenderDevice()->SetDIBitsWithBlend(
@@ -444,92 +382,10 @@ bool CPDF_ImageRenderer::StartDIBBase() {
     return false;
   }
 
-#if BUILDFLAG(IS_WIN)
-  if (result.result == RenderDeviceDriverIface::Result::kNotSupported) {
-    return StartDIBBaseFallback();
-  }
-#endif
-
   CHECK_EQ(result.result, RenderDeviceDriverIface::Result::kFailure);
   result_ = false;
   return false;
 }
-
-#if BUILDFLAG(IS_WIN)
-bool CPDF_ImageRenderer::StartDIBBaseFallback() {
-  if ((fabs(image_matrix_.b) >= 0.5f || image_matrix_.a == 0) ||
-      (fabs(image_matrix_.c) >= 0.5f || image_matrix_.d == 0)) {
-    if (IsPrinting()) {
-      result_ = false;
-      return false;
-    }
-
-    std::optional<FX_RECT> image_rect = GetUnitRect();
-    if (!image_rect.has_value()) {
-      return false;
-    }
-
-    FX_RECT clip_box = render_status_->GetRenderDevice()->GetClipBox();
-    clip_box.Intersect(image_rect.value());
-    mode_ = Mode::kTransform;
-    transformer_ = std::make_unique<CFX_ImageTransformer>(
-        dibbase_, image_matrix_, resample_options_, &clip_box);
-    return true;
-  }
-
-  std::optional<FX_RECT> image_rect = GetUnitRect();
-  if (!image_rect.has_value()) {
-    return false;
-  }
-
-  int dest_left;
-  int dest_top;
-  int dest_width;
-  int dest_height;
-  if (!GetDimensionsFromUnitRect(image_rect.value(), &dest_left, &dest_top,
-                                 &dest_width, &dest_height)) {
-    return false;
-  }
-
-  if (dibbase_->IsOpaqueImage() && alpha_ == 1.0f) {
-    if (render_status_->GetRenderDevice()->StretchDIBitsWithFlagsAndBlend(
-            dibbase_, dest_left, dest_top, dest_width, dest_height,
-            resample_options_, blend_type_)) {
-      return false;
-    }
-  }
-  if (dibbase_->IsMaskFormat()) {
-    if (alpha_ != 1.0f) {
-      fill_argb_ = FXARGB_MUL_ALPHA(fill_argb_, FXSYS_roundf(alpha_ * 255));
-    }
-    if (render_status_->GetRenderDevice()->StretchBitMaskWithFlags(
-            dibbase_, dest_left, dest_top, dest_width, dest_height, fill_argb_,
-            resample_options_)) {
-      return false;
-    }
-  }
-
-  if (IsPrinting()) {
-    result_ = false;
-    return true;
-  }
-
-  FX_RECT clip_box = render_status_->GetRenderDevice()->GetClipBox();
-  FX_RECT dest_rect = clip_box;
-  dest_rect.Intersect(image_rect.value());
-  FX_RECT dest_clip(
-      dest_rect.left - image_rect->left, dest_rect.top - image_rect->top,
-      dest_rect.right - image_rect->left, dest_rect.bottom - image_rect->top);
-  RetainPtr<CFX_DIBitmap> stretched = dibbase_->StretchTo(
-      dest_width, dest_height, resample_options_, &dest_clip);
-  if (stretched) {
-    render_status_->CompositeDIBitmap(std::move(stretched), dest_rect.left,
-                                      dest_rect.top, fill_argb_, alpha_,
-                                      blend_type_, CPDF_Transparency());
-  }
-  return false;
-}
-#endif  // BUILDFLAG(IS_WIN)
 
 bool CPDF_ImageRenderer::StartBitmapAlpha() {
   if (dibbase_->IsOpaqueImage()) {
@@ -591,10 +447,6 @@ bool CPDF_ImageRenderer::Continue(PauseIndicatorIface* pPause) {
       return ContinueDefault(pPause);
     case Mode::kBlend:
       return ContinueBlend(pPause);
-#if BUILDFLAG(IS_WIN)
-    case Mode::kTransform:
-      return ContinueTransform(pPause);
-#endif
   }
 }
 
@@ -618,34 +470,6 @@ bool CPDF_ImageRenderer::ContinueBlend(PauseIndicatorIface* pPause) {
   return render_status_->GetRenderDevice()->ContinueDIBits(continuation_.get(),
                                                            pPause);
 }
-
-#if BUILDFLAG(IS_WIN)
-bool CPDF_ImageRenderer::ContinueTransform(PauseIndicatorIface* pPause) {
-  if (transformer_->Continue(pPause)) {
-    return true;
-  }
-
-  RetainPtr<CFX_DIBitmap> bitmap = transformer_->DetachBitmap();
-  if (!bitmap) {
-    return false;
-  }
-
-  if (bitmap->IsMaskFormat()) {
-    if (alpha_ != 1.0f) {
-      fill_argb_ = FXARGB_MUL_ALPHA(fill_argb_, FXSYS_roundf(alpha_ * 255));
-    }
-    result_ = render_status_->GetRenderDevice()->SetBitMask(
-        std::move(bitmap), transformer_->result().left,
-        transformer_->result().top, fill_argb_);
-  } else {
-    bitmap->MultiplyAlpha(alpha_);
-    result_ = render_status_->GetRenderDevice()->SetDIBitsWithBlend(
-        std::move(bitmap), transformer_->result().left,
-        transformer_->result().top, blend_type_);
-  }
-  return false;
-}
-#endif  // BUILDFLAG(IS_WIN)
 
 std::optional<FX_RECT> CPDF_ImageRenderer::GetUnitRect() const {
   CFX_FloatRect image_rect_f = image_matrix_.GetUnitRect();

@@ -23,10 +23,6 @@ class CFX_GraphState {
   void Emplace();
 
   void SetLineDash(std::vector<float> dashes, float phase);
-  void SetLineDashPhase(float phase);
-  std::vector<float> GetLineDashArray() const;
-  size_t GetLineDashSize() const;
-  float GetLineDashPhase() const;
 
   float GetLineWidth() const;
   void SetLineWidth(float width);
@@ -34,7 +30,6 @@ class CFX_GraphState {
   CFX_GraphStateData::LineCap GetLineCap() const;
   void SetLineCap(CFX_GraphStateData::LineCap cap);
 
-  CFX_GraphStateData::LineJoin GetLineJoin() const;
   void SetLineJoin(CFX_GraphStateData::LineJoin join);
 
   float GetMiterLimit() const;

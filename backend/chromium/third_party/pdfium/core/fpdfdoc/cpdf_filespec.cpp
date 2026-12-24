@@ -24,7 +24,7 @@
 
 namespace {
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 WideString ChangeSlashToPlatform(WideStringView str) {
   WideString result;
   for (auto wch : str) {
@@ -52,7 +52,7 @@ WideString ChangeSlashToPDF(WideStringView str) {
   }
   return result;
 }
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
 }  // namespace
 
@@ -73,25 +73,6 @@ WideString CPDF_FileSpec::DecodeFileName(const WideString& filepath) {
     return ChangeSlashToPlatform(view.Substr(1));
   }
   return ChangeSlashToPlatform(view);
-#elif BUILDFLAG(IS_WIN)
-  WideStringView view = filepath.AsStringView();
-  if (view[0] != L'/') {
-    return ChangeSlashToPlatform(view);
-  }
-  if (view[1] == L'/') {
-    return ChangeSlashToPlatform(view.Substr(1));
-  }
-  if (view[2] == L'/') {
-    WideString result;
-    result += view[1];
-    result += L':';
-    result += ChangeSlashToPlatform(view.Substr(2));
-    return result;
-  }
-  WideString result;
-  result += L'\\';
-  result += ChangeSlashToPlatform(view);
-  return result;
 #else
   return filepath;
 #endif
@@ -166,34 +147,11 @@ RetainPtr<const CPDF_Dictionary> CPDF_FileSpec::GetParamsDict() const {
   return pStream ? pStream->GetDict()->GetDictFor("Params") : nullptr;
 }
 
-RetainPtr<CPDF_Dictionary> CPDF_FileSpec::GetMutableParamsDict() {
-  return pdfium::WrapRetain(
-      const_cast<CPDF_Dictionary*>(GetParamsDict().Get()));
-}
-
 WideString CPDF_FileSpec::EncodeFileName(const WideString& filepath) {
   if (filepath.IsEmpty()) {
     return WideString();
   }
-#if BUILDFLAG(IS_WIN)
-  WideStringView view = filepath.AsStringView();
-  if (view[1] == L':') {
-    WideString result(L'/');
-    result += view[0];
-    if (view[2] != L'\\') {
-      result += L'/';
-    }
-    result += ChangeSlashToPDF(view.Substr(2));
-    return result;
-  }
-  if (view[0] == L'\\' && view[1] == L'\\') {
-    return ChangeSlashToPDF(view.Substr(1));
-  }
-  if (view[0] == L'\\') {
-    return L'/' + ChangeSlashToPDF(view);
-  }
-  return ChangeSlashToPDF(view);
-#elif BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   WideStringView view = filepath.AsStringView();
   if (view.First(sizeof("Mac") - 1).EqualsASCII("Mac")) {
     return L'/' + ChangeSlashToPDF(view);

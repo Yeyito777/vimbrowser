@@ -37,36 +37,6 @@ CFX_XMLNode* CFX_XMLElement::Clone(CFX_XMLDocument* doc) {
   return node;
 }
 
-WideString CFX_XMLElement::GetLocalTagName() const {
-  auto pos = name_.Find(L':');
-  return pos.has_value() ? name_.Last(name_.GetLength() - pos.value() - 1)
-                         : name_;
-}
-
-WideString CFX_XMLElement::GetNamespacePrefix() const {
-  auto pos = name_.Find(L':');
-  return pos.has_value() ? name_.First(pos.value()) : WideString();
-}
-
-WideString CFX_XMLElement::GetNamespaceURI() const {
-  WideString attr(L"xmlns");
-  WideString wsPrefix = GetNamespacePrefix();
-  if (!wsPrefix.IsEmpty()) {
-    attr += L":";
-    attr += wsPrefix;
-  }
-  const CFX_XMLNode* pNode = this;
-  while (pNode && pNode->GetType() == Type::kElement) {
-    auto* pElement = static_cast<const CFX_XMLElement*>(pNode);
-    if (!pElement->HasAttribute(attr)) {
-      pNode = pNode->GetParent();
-      continue;
-    }
-    return pElement->GetAttribute(attr);
-  }
-  return WideString();
-}
-
 WideString CFX_XMLElement::GetTextData() const {
   WideString buffer;
   for (CFX_XMLNode* pChild = GetFirstChild(); pChild;
@@ -109,30 +79,6 @@ void CFX_XMLElement::Save(
   pXMLStream->WriteString(">\n");
 }
 
-CFX_XMLElement* CFX_XMLElement::GetFirstChildNamed(WideStringView name) const {
-  return GetNthChildNamed(name, 0);
-}
-
-CFX_XMLElement* CFX_XMLElement::GetNthChildNamed(WideStringView name,
-                                                 size_t idx) const {
-  for (auto* child = GetFirstChild(); child; child = child->GetNextSibling()) {
-    CFX_XMLElement* elem = ToXMLElement(child);
-    if (!elem || elem->name_ != name) {
-      continue;
-    }
-    if (idx == 0) {
-      return elem;
-    }
-
-    --idx;
-  }
-  return nullptr;
-}
-
-bool CFX_XMLElement::HasAttribute(const WideString& name) const {
-  return attrs_.find(name) != attrs_.end();
-}
-
 WideString CFX_XMLElement::GetAttribute(const WideString& name) const {
   auto it = attrs_.find(name);
   return it != attrs_.end() ? it->second : WideString();
@@ -141,10 +87,6 @@ WideString CFX_XMLElement::GetAttribute(const WideString& name) const {
 void CFX_XMLElement::SetAttribute(const WideString& name,
                                   const WideString& value) {
   attrs_[name] = value;
-}
-
-void CFX_XMLElement::RemoveAttribute(const WideString& name) {
-  attrs_.erase(name);
 }
 
 WideString CFX_XMLElement::AttributeToString(const WideString& name,

@@ -28,9 +28,6 @@ namespace chrome_pdf {
 const FS_RECTF& FsRectFFromPdfRect(const PdfRect& rect);
 FS_RECTF& FsRectFFromPdfRect(PdfRect& rect);
 
-// Same as LoadPdfDataWithPassword(), but without a password.
-ScopedFPDFDocument LoadPdfData(base::span<const uint8_t> pdf_data);
-
 // Wrapper around FPDF_LoadMemDocument64(). `password` can be empty, but it
 // cannot be a string_view, since it needs to be null-terminated.
 ScopedFPDFDocument LoadPdfDataWithPassword(base::span<const uint8_t> pdf_data,
@@ -47,10 +44,6 @@ std::optional<PdfRect> GetPageBoundingBox(FPDF_PAGE page);
 // Wrapper around FPDFPageObj_GetBounds(). Returns the bounds for `page_object`,
 // or std::nullopt on failure.
 std::optional<PdfRect> GetPageObjectBounds(FPDF_PAGEOBJECT page_object);
-
-// Wrapper around FPDFPageObjMark_GetName().
-// Returns the name of `mark`, or an empty string on failure.
-std::u16string GetPageObjectMarkName(FPDF_PAGEOBJECTMARK mark);
 
 // Wrapper around FPDFText_GetCharBox(). Returns the bounds for text at `index`
 // in `text_page`, or std::nullopt on failure.

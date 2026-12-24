@@ -25,13 +25,6 @@ class CPDF_ViewerPreferences {
   ~CPDF_ViewerPreferences();
 
   bool IsDirectionR2L() const;
-  bool PrintScaling() const;
-  int32_t NumCopies() const;
-  RetainPtr<const CPDF_Array> PrintPageRange() const;
-  ByteString Duplex() const;
-
-  // Gets the entry for `key`.
-  std::optional<ByteString> GenericName(ByteStringView key) const;
 
  private:
   RetainPtr<const CPDF_Dictionary> GetViewerPreferences() const;

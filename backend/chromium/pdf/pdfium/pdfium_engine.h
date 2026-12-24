@@ -24,7 +24,6 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "pdf/accessibility_structs.h"
 #include "pdf/buildflags.h"
 #include "pdf/document_attachment_info.h"
@@ -315,9 +314,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   bool has_focus() const { return has_focus_; }
 
-  // Returns the focus info of current focus item.
-  AccessibilityFocusInfo GetFocusInfo();
-
   // Returns whether the "/Marked" attribute in the "MarkInfo" dictionary in the
   // PDF's catalog is set to true. This should indicate whether the PDF includes
   // a tree of structural elements which describe the logical organization of
@@ -372,10 +368,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   bool PageIndexInBounds(int index) const override;
   void ScrollToChar(const PageCharacterIndex& index) override;
   void StartSelection(const PageCharacterIndex& index) override;
-
-#if defined(PDF_ENABLE_XFA)
-  void UpdatePageCount();
-#endif  // defined(PDF_ENABLE_XFA)
 
   void UnsupportedFeature(const std::string& feature);
 
