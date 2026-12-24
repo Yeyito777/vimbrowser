@@ -6957,7 +6957,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
     return;
   }
 
-  // Prefetch, topics, keepalive and fetchLater requests go through the browser
+  // Prefetch, keepalive and fetchLater requests go through the browser
   // process and share one bundle per document. Update it in place, so that
   // deferred requests follow as well. A document that is still committing has
   // its own bundle.
@@ -8341,14 +8341,6 @@ void RenderFrameHostImpl::DidChangeIframeAttributes(
           attributes->parsed_csp_attribute->header->header_value)) {
     bad_message::ReceivedBadMessage(GetProcess(),
                                     bad_message::RFH_CSP_ATTRIBUTE);
-    return;
-  }
-
-  if (attributes->browsing_topics &&
-      !base::FeatureList::IsEnabled(network::features::kBrowsingTopics)) {
-    bad_message::ReceivedBadMessage(
-        GetProcess(),
-        bad_message::RFH_RECEIVED_INVALID_BROWSING_TOPICS_ATTRIBUTE);
     return;
   }
 
@@ -10674,7 +10666,7 @@ void RenderFrameHostImpl::CommitNavigation(
   } else {
     // Set up the subresource loader factory that will pass requests from the
     // renderer to the originally intended network service endpoint. To save
-    // memory, this is intentionally shared for prefetch, topics, and
+    // memory, this is intentionally shared for prefetch and
     // keep-alive.
     scoped_refptr<blink::URLLoaderFactoryBundle>
         subresource_proxying_factory_bundle;
@@ -10691,7 +10683,7 @@ void RenderFrameHostImpl::CommitNavigation(
     }
 
     // Set up the subresource loader factory to be passed to the renderer. It is
-    // used to proxy relevant subresoruce requests (e.g. prefetch, topics)
+    // used to proxy relevant subresoruce requests (e.g. prefetch)
     // through the browser process.
     mojo::PendingRemote<network::mojom::URLLoaderFactory>
         subresource_proxying_loader_factory_for_renderer;
@@ -10730,11 +10722,6 @@ void RenderFrameHostImpl::CommitNavigation(
     // https://docs.google.com/document/d/1ZzxMMBvpqn8VZBZKnb7Go8TWjnrGcXuLS_USwVVRUvY/edit
     // Note that this loader does not depend on
     // `subresource_proxying_loader_factory_for_renderer`.
-    //
-    // TODO(crbug.com/40266418): consolidate with
-    // `subresource_proxying_loader_factory_for_renderer` so that requests can
-    // be properly handled when both keepalive and browsing_topics are
-    // specified.
     mojo::PendingRemote<network::mojom::URLLoaderFactory>
         keep_alive_loader_factory;
     if (subresource_proxying_factory_bundle &&

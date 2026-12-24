@@ -11,7 +11,6 @@
 #include "base/memory/ref_counted.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/frame_tree_node_id.h"
-#include "content/public/browser/weak_document_ptr.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
@@ -29,9 +28,7 @@ class RenderFrameHostImpl;
 // A URLLoaderFactory that can be passed to a renderer to intercept subresource
 // requests.
 //
-// The renderer uses it for:
-// - Prefetch requests including <link rel="prefetch">
-// - Topics requests including fetch(<url>, {browsingTopics: true})
+// The renderer uses it for prefetch requests including <link rel="prefetch">.
 class CONTENT_EXPORT SubresourceProxyingURLLoaderService final
     : public network::mojom::URLLoaderFactory {
  public:
@@ -43,9 +40,6 @@ class CONTENT_EXPORT SubresourceProxyingURLLoaderService final
                 base::WeakPtr<RenderFrameHostImpl> render_frame_host,
                 scoped_refptr<PrefetchedSignedExchangeCache>
                     prefetched_signed_exchange_cache);
-
-    // Set `document` to `committed_document`.
-    void OnDidCommitNavigation(WeakDocumentPtr committed_document);
 
     const FrameTreeNodeId frame_tree_node_id;
     scoped_refptr<network::SharedURLLoaderFactory> factory;
@@ -61,11 +55,6 @@ class CONTENT_EXPORT SubresourceProxyingURLLoaderService final
     // fetched with.
     std::map<base::UnguessableToken, net::IsolationInfo>
         prefetch_isolation_infos;
-
-    // Upon NavigationRequest::DidCommitNavigation(), `document` will be set to
-    // the document that this `BindContext` is associated with. It will become
-    // null whenever the document navigates away.
-    WeakDocumentPtr document;
 
     // This must be the last member.
     base::WeakPtrFactory<SubresourceProxyingURLLoaderService::BindContext>
@@ -111,21 +100,9 @@ class CONTENT_EXPORT SubresourceProxyingURLLoaderService final
   void Clone(mojo::PendingReceiver<network::mojom::URLLoaderFactory> receiver)
       override;
 
-  void CreateSubresourceProxyingLoaderAndStart(
-      mojo::PendingReceiver<network::mojom::URLLoader> receiver,
-      int32_t request_id,
-      uint32_t options,
-      const network::ResourceRequest& resource_request_in,
-      mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation);
-
   mojo::ReceiverSet<network::mojom::URLLoaderFactory,
                     scoped_refptr<BindContext>>
       loader_factory_receivers_;
-
-  mojo::ReceiverSet<network::mojom::URLLoader,
-                    std::unique_ptr<network::mojom::URLLoader>>
-      subresource_proxying_loader_receivers_;
 
   std::unique_ptr<PrefetchURLLoaderServiceContext>
       prefetch_url_loader_service_context_;

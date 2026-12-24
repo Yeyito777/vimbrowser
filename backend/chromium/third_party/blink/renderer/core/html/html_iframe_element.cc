@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/core/css/style_change_reason.h"
 #include "third_party/blink/renderer/core/dom/element.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
-#include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/html/client_hints_util.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
@@ -280,41 +279,6 @@ void HTMLIFrameElement::ParseAttribute(
       should_call_did_change_attributes = true;
       UseCounter::Count(GetDocument(), WebFeature::kIFrameCSPAttribute);
     }
-  } else if (name == html_names::kBrowsingtopicsAttr) {
-    if (GetExecutionContext() &&
-        RuntimeEnabledFeatures::TopicsAPIEnabled(GetExecutionContext()) &&
-        GetExecutionContext()->IsSecureContext()) {
-      bool old_browsing_topics = !params.old_value.IsNull();
-      bool new_browsing_topics = !params.new_value.IsNull();
-
-      if (new_browsing_topics) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kIframeBrowsingTopicsAttribute);
-        Deprecation::CountDeprecation(GetExecutionContext(),
-                                      WebFeature::kTopicsAPIAll);
-      }
-
-      if (new_browsing_topics != old_browsing_topics) {
-        should_call_did_change_attributes = true;
-      }
-    }
-  } else if (name == html_names::kAdauctionheadersAttr &&
-             GetExecutionContext()) {
-    if (!GetExecutionContext()->IsSecureContext()) {
-      GetDocument().AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-          mojom::blink::ConsoleMessageSource::kOther,
-          mojom::blink::ConsoleMessageLevel::kError,
-          String("adAuctionHeaders: Protected Audience APIs "
-                 "are only available in secure contexts.")));
-    } else {
-      if (params.new_value.IsNull() != params.old_value.IsNull()) {
-        should_call_did_change_attributes = true;
-      }
-      if (!params.new_value.IsNull()) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kSharedStorageAPI_Iframe_Attribute);
-      }
-    }
   } else if (name == html_names::kCredentiallessAttr &&
              RuntimeEnabledFeatures::AnonymousIframeEnabled()) {
     bool new_value = !value.IsNull();
@@ -546,17 +510,6 @@ void HTMLIFrameElement::DidChangeAttributes() {
   auto attributes = mojom::blink::IframeAttributes::New();
   attributes->parsed_csp_attribute = csp.empty() ? nullptr : std::move(csp[0]);
   attributes->credentialless = credentialless_;
-
-  if (RuntimeEnabledFeatures::TopicsAPIEnabled(GetExecutionContext()) &&
-      GetExecutionContext()->IsSecureContext()) {
-    attributes->browsing_topics =
-        FastHasAttribute(html_names::kBrowsingtopicsAttr);
-  }
-
-  if (GetExecutionContext()->IsSecureContext()) {
-    attributes->ad_auction_headers =
-        FastHasAttribute(html_names::kAdauctionheadersAttr);
-  }
 
   attributes->id = ConvertToReportValue(id_);
   attributes->name = ConvertToReportValue(name_);

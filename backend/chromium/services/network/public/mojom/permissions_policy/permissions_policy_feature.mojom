@@ -171,13 +171,7 @@ enum PermissionsPolicyFeature {
   // Client Hint for Sec-CH-UA-WoW64.
   kClientHintUAWoW64 = 95,
 
-  // "browsing-topics" permissions policy that controls the use of Topics API.
-  // https://github.com/jkarlin/topics
-  kBrowsingTopics = 97,
-
-  // "interest-cohort" permissions policy that controls the use of Topics API.
-  // https://github.com/jkarlin/topics
-  kBrowsingTopicsBackwardCompatible = 98,
+  // 97 and 98 were the Topics features.
 
   // Client Hint for Save-Data.
   kClientHintSaveData = 99,

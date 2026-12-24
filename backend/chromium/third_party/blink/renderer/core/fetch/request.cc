@@ -164,8 +164,6 @@ FetchRequestData* CreateCopyOfFetchRequestDataForFetch(
   request->SetFetchPriorityHint(original->FetchPriorityHint());
   request->SetPriority(original->Priority());
   request->SetKeepalive(original->Keepalive());
-  request->SetBrowsingTopics(original->BrowsingTopics());
-  request->SetAdAuctionHeaders(original->AdAuctionHeaders());
   request->SetIsHistoryNavigation(original->IsHistoryNavigation());
   request->SetIsReloadNavigation(original->IsReloadNavigation());
   if (original->URLLoaderFactory()) {
@@ -201,8 +199,7 @@ static bool AreAnyMembersPresent(const RequestInit* init) {
          init->hasReferrer() || init->hasReferrerPolicy() || init->hasMode() ||
          init->hasTargetAddressSpace() || init->hasCredentials() ||
          init->hasCache() || init->hasRedirect() || init->hasIntegrity() ||
-         init->hasKeepalive() || init->hasBrowsingTopics() ||
-         init->hasAdAuctionHeaders() || init->hasPriority() ||
+         init->hasKeepalive() || init->hasPriority() ||
          init->hasSignal() || init->hasDuplex() ||
          init->hasRetryOptions();
 }
@@ -683,36 +680,6 @@ Request* Request::CreateRequestWithRequestOrString(
     options.retry_only_if_server_unreached =
         retry_options->retryOnlyIfServerUnreached();
     request->SetRetryOptions(options);
-  }
-
-  if (init->hasBrowsingTopics()) {
-    if (!execution_context->IsSecureContext()) {
-      exception_state.ThrowTypeError(
-          "browsingTopics: Topics operations are only available in secure "
-          "contexts.");
-      return nullptr;
-    }
-
-    request->SetBrowsingTopics(init->browsingTopics());
-
-    if (init->browsingTopics()) {
-      UseCounter::Count(execution_context,
-                        mojom::blink::WebFeature::kTopicsAPIFetch);
-      Deprecation::CountDeprecation(execution_context,
-                                    mojom::blink::WebFeature::kTopicsAPIAll);
-    }
-  }
-
-  if (init->hasAdAuctionHeaders()) {
-    if (!execution_context->IsSecureContext()) {
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kNotAllowedError,
-          "adAuctionHeaders: ad auction operations are only available in "
-          "secure contexts.");
-      return nullptr;
-    }
-
-    request->SetAdAuctionHeaders(init->adAuctionHeaders());
   }
 
   // "If |init|'s method member is present, let |method| be it and run these
