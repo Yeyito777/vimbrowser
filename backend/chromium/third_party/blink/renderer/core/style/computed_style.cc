@@ -354,6 +354,14 @@ bool ComputedStyle::NeedsReattachLayoutTree(const Element& element,
       new_style->IsInternalOverscrollAreaAuto()) {
     return true;
   }
+  if (old_style->HasEffectiveAppearance() !=
+          new_style->HasEffectiveAppearance() &&
+      IsA<HTMLProgressElement>(element)) {
+    // HTMLProgressElement::CreateLayoutObject creates different LayoutObjects
+    // based on appearance.
+    return true;
+  }
+
   // LayoutObject tree structure for <legend> depends on whether it's a
   // rendered legend or not.
   if (IsA<HTMLLegendElement>(element) &&
