@@ -157,13 +157,6 @@ class CONTENT_EXPORT BtmRedirectContext {
     return *redirects_.at(index);
   }
 
-  std::optional<std::pair<size_t, BtmRedirect*>> GetRedirectInfoFromChain(
-      const std::string& site) const;
-
-  // Return whether `site` had a user activation or authentication interaction
-  // in the current redirect context.
-  bool SiteHadUserActivationOrAuthn(const std::string& site) const;
-
   // Return all sites that had an interaction in the current redirect context.
   std::set<std::string> AllSitesWithUserActivationOrAuthn() const;
 
@@ -563,9 +556,6 @@ class CONTENT_EXPORT BtmWebContentsObserver
 };
 
 namespace btm {
-
-ukm::SourceId GetRedirectSourceId(NavigationHandle* navigation_handle,
-                                  size_t index);
 
 CONTENT_EXPORT bool IsOrWasInPrimaryPage(RenderFrameHost& render_frame_host);
 
