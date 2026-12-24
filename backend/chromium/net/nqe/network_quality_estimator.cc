@@ -1027,30 +1027,6 @@ void NetworkQualityEstimator::RemoveEffectiveConnectionTypeObserver(
   effective_connection_type_observer_list_.RemoveObserver(observer);
 }
 
-void NetworkQualityEstimator::AddPeerToPeerConnectionsCountObserver(
-    PeerToPeerConnectionsCountObserver* observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(observer);
-  peer_to_peer_type_observer_list_.AddObserver(observer);
-
-  // Notify the `observer` on the next message pump since `observer` may not
-  // be completely set up for receiving the callbacks.
-  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&NetworkQualityEstimator::
-                         NotifyPeerToPeerConnectionsCountObserverIfPresent,
-                     weak_ptr_factory_.GetWeakPtr(),
-                     // This is safe as |handle| is checked against a map to
-                     // verify it hasn't been removed before dereferencing.
-                     base::UnsafeDangling(observer)));
-}
-
-void NetworkQualityEstimator::RemovePeerToPeerConnectionsCountObserver(
-    PeerToPeerConnectionsCountObserver* observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  peer_to_peer_type_observer_list_.RemoveObserver(observer);
-}
-
 void NetworkQualityEstimator::AddRTTAndThroughputEstimatesObserver(
     RTTAndThroughputEstimatesObserver* observer) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -1449,15 +1425,6 @@ void NetworkQualityEstimator::NotifyEffectiveConnectionTypeObserverIfPresent(
   observer->OnEffectiveConnectionTypeChanged(effective_connection_type_);
 }
 
-void NetworkQualityEstimator::NotifyPeerToPeerConnectionsCountObserverIfPresent(
-    MayBeDangling<PeerToPeerConnectionsCountObserver> observer) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!peer_to_peer_type_observer_list_.HasObserver(observer))
-    return;
-  observer->OnPeerToPeerConnectionsCountChange(p2p_connections_count_);
-}
-
 void NetworkQualityEstimator::NotifyRTTAndThroughputEstimatesObserverIfPresent(
     RTTAndThroughputEstimatesObserver* observer) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -1608,25 +1575,6 @@ void NetworkQualityEstimator::RecordSpdyPingLatency(
                           current_network_id_.signal_strength,
                           NETWORK_QUALITY_OBSERVATION_SOURCE_H2_PINGS);
   AddAndNotifyObserversOfRTT(observation);
-}
-
-void NetworkQualityEstimator::OnPeerToPeerConnectionsCountChange(
-    uint32_t count) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (p2p_connections_count_ == count)
-    return;
-
-  p2p_connections_count_ = count;
-
-  for (auto& observer : peer_to_peer_type_observer_list_) {
-    observer.OnPeerToPeerConnectionsCountChange(p2p_connections_count_);
-  }
-}
-
-uint32_t NetworkQualityEstimator::GetPeerToPeerConnectionsCountChange() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return p2p_connections_count_;
 }
 
 }  // namespace net

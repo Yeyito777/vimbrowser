@@ -18,7 +18,6 @@
 #include "content/browser/browsing_data/clear_site_data_handler.h"
 #include "content/browser/network/network_service_process_tracker_win.h"
 #include "content/browser/ssl/ssl_manager.h"
-#include "content/browser/webrtc/webrtc_connections_observer.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -117,11 +116,6 @@ NetworkServiceClient::NetworkServiceClient()
   if (IsOutOfProcessNetworkService()) {
     net::CertDatabase::GetInstance()->AddObserver(this);
   }
-
-  webrtc_connections_observer_ =
-      std::make_unique<content::WebRtcConnectionsObserver>(base::BindRepeating(
-          &NetworkServiceClient::OnPeerToPeerConnectionsCountChange,
-          base::Unretained(this)));
 }
 
 NetworkServiceClient::~NetworkServiceClient() {
@@ -148,10 +142,6 @@ void NetworkServiceClient::OnTrustStoreChanged() {
 
 void NetworkServiceClient::OnClientCertStoreChanged() {
   GetNetworkService()->OnClientCertStoreChanged();
-}
-
-void NetworkServiceClient::OnPeerToPeerConnectionsCountChange(uint32_t count) {
-  GetNetworkService()->OnPeerToPeerConnectionsCountChange(count);
 }
 
 

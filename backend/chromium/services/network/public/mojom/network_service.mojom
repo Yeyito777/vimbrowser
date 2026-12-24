@@ -279,10 +279,6 @@ interface NetworkService {
   // Send the encryption key to the network service to use for AES encryption.
   SetEncryptionKey(mojo_base.mojom.ByteString encryption_key);
 
-  // Called when there is a change in the current count of peer to peer
-  // connections that may require low latency.
-  OnPeerToPeerConnectionsCountChange(uint32 count);
-
   // Called on state changes of the Android application.
   [EnableIf=is_android]
   OnApplicationStateChange(mojo_base.mojom.ApplicationState state);

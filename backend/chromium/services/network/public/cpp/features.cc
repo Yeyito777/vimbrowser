@@ -37,38 +37,6 @@ BASE_FEATURE(kNetworkErrorLogging, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kReporting, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Based on the field trial parameters, this feature will override the value of
-// the maximum number of delayable requests allowed in flight. The number of
-// delayable requests allowed in flight will be based on the network's
-// effective connection type ranges and the
-// corresponding number of delayable requests in flight specified in the
-// experiment configuration. Based on field trial parameters, this experiment
-// may also throttle delayable requests based on the number of non-delayable
-// requests in-flight times a weighting factor.
-BASE_FEATURE(kThrottleDelayable, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When kPriorityRequestsDelayableOnSlowConnections is enabled, HTTP
-// requests fetched from a SPDY/QUIC/H2 proxies can be delayed by the
-// ResourceScheduler just as HTTP/1.1 resources are. However, requests from such
-// servers are not subject to kMaxNumDelayableRequestsPerHostPerClient limit.
-BASE_FEATURE(kDelayRequestsOnMultiplexedConnections,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When kPauseBrowserInitiatedHeavyTrafficForP2P is enabled, then a subset of
-// the browser initiated traffic may be paused if there is at least one active
-// P2P connection and the network is estimated to be congested. This feature is
-// intended to throttle only the browser initiated traffic that is expected to
-// be heavy (has large request/response sizes) when real time content might be
-// streaming over an active P2P connection.
-BASE_FEATURE(kPauseBrowserInitiatedHeavyTrafficForP2P,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When kProactivelyThrottleLowPriorityRequests is enabled,
-// resource scheduler proactively throttles low priority requests to avoid
-// network contention with high priority requests that may arrive soon.
-BASE_FEATURE(kProactivelyThrottleLowPriorityRequests,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables Cross-Origin Opener Policy (COOP).
 // https://gist.github.com/annevk/6f2dd8c79c77123f39797f6bdac43f3e
 // https://html.spec.whatwg.org/C/#cross-origin-opener-policy
