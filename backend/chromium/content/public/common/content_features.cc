@@ -1042,14 +1042,6 @@ BASE_FEATURE(kWebOtpBackendAuto, base::FEATURE_DISABLED_BY_DEFAULT);
 // Enables code caching for scripts used on WebUI pages.
 BASE_FEATURE(kWebUICodeCache, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables build-time generated resource-bundled code caches for WebUI pages.
-// See crbug.com/375509504 for details.
-BASE_FEATURE(kWebUIBundledCodeCache, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables populating the WebUI URL to code cache resource map.
-const base::FeatureParam<bool> kWebUIBundledCodeCacheGenerateResourceMap{
-    &kWebUIBundledCodeCache, "WebUIBundledCodeCacheGenerateResourceMap", true};
-
 // Reports WebUI Javascript errors to the crash server on all desktop platforms.
 // Previously, this was only supported on ChromeOS and Linux.
 // Intentionally enabled by default and will be used as a kill switch in case
