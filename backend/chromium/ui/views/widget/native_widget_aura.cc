@@ -15,10 +15,8 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
 #include "base/notimplemented.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/uuid.h"
 #include "build/build_config.h"
 #include "ui/aura/client/aura_constants.h"
 #include "ui/aura/client/capture_client.h"
@@ -246,25 +244,6 @@ void NativeWidgetAura::InitNativeWidget(Widget::InitParams params) {
   window_->SetProperty(aura::client::kShowStateKey, params.show_state);
   window_->SetProperty(aura::client::kRemoveStandardFrame,
                        params.remove_standard_frame);
-
-  int desk_index;
-  // Set workspace property of this window created with a specified workspace
-  // in InitParams. The desk index can be kActiveWorkspace=-1, representing
-  // an active desk. If the window is visible on all workspaces, it belongs on
-  // the active desk.
-  if (params.visible_on_all_workspaces) {
-    window_->SetProperty(aura::client::kWindowWorkspaceKey,
-                         aura::client::kWindowWorkspaceVisibleOnAllWorkspaces);
-  } else if (const base::Uuid& desk_uuid =
-                 base::Uuid::ParseLowercase(params.workspace);
-             desk_uuid.is_valid()) {
-    window_->SetProperty(aura::client::kDeskUuidKey,
-                         desk_uuid.AsLowercaseString());
-  } else if (base::StringToInt(params.workspace, &desk_index)) {
-    // `params.workspace` used to be the desk index, it now stores the desk
-    // Uuid. We still check to see if it is the index for compatibility.
-    window_->SetProperty(aura::client::kWindowWorkspaceKey, desk_index);
-  }
 
   if (params.type == Widget::InitParams::TYPE_BUBBLE) {
     wm::SetHideOnDeactivate(window_, true);
@@ -793,12 +772,7 @@ ui::ZOrderLevel NativeWidgetAura::GetZOrderLevel() const {
   return ui::ZOrderLevel::kNormal;
 }
 
-void NativeWidgetAura::SetVisibleOnAllWorkspaces(bool always_visible) {
-  window_->SetProperty(
-      aura::client::kWindowWorkspaceKey,
-      always_visible ? aura::client::kWindowWorkspaceVisibleOnAllWorkspaces
-                     : aura::client::kWindowWorkspaceUnassignedWorkspace);
-}
+void NativeWidgetAura::SetVisibleOnAllWorkspaces(bool always_visible) {}
 
 void NativeWidgetAura::Maximize() {
   if (window_) {

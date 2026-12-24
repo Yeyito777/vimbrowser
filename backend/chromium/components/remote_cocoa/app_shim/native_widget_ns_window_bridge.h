@@ -373,10 +373,6 @@ class REMOTE_COCOA_APP_SHIM_EXPORT NativeWidgetNSWindowBridge
   // the clients.
   void CheckAndNotifyZoomedStateChanged();
 
-  // Check if the window's "visible on all workspaces" state has changed. If
-  // changes happen, notify the host.
-  void CheckAndNotifyAllWorkspacesStateChanged();
-
   // Notify descendants of a visibility change.
   void NotifyVisibilityChangeDown();
 
@@ -393,9 +389,6 @@ class REMOTE_COCOA_APP_SHIM_EXPORT NativeWidgetNSWindowBridge
 
   // Returns true if capture exists and is currently active.
   bool HasCapture();
-
-  // Returns true if window restoration data exists from session restore.
-  bool HasWindowRestorationData();
 
   // Restores the initial collection behavior after temporarily changing it in
   // `MoveToActiveFullscreenSpace()`.
@@ -465,10 +458,6 @@ class REMOTE_COCOA_APP_SHIM_EXPORT NativeWidgetNSWindowBridge
   // state changes.
   bool window_zoomed_ = false;
 
-  // Stores the value last read from -[NSWindow collectionBehavior], to detect
-  // "visible on all spaces" state changes.
-  bool visible_on_all_spaces_ = false;
-
   // If true, the window is either visible, or wants to be visible but is
   // currently hidden due to having a hidden parent.
   bool wants_to_be_visible_ = false;
@@ -483,7 +472,6 @@ class REMOTE_COCOA_APP_SHIM_EXPORT NativeWidgetNSWindowBridge
 
   // The window's saved state, which is applied and cleared on the first call to
   // SetVisibilityState().
-  remote_cocoa::mojom::StateRestorationDataPtr pending_restoration_data_;
 
   // Manages immersive mode when in fullscreen.
   std::unique_ptr<ImmersiveModeControllerCocoa> immersive_mode_controller_;

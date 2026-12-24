@@ -137,12 +137,6 @@ COMPONENT_EXPORT(UI_BASE_X)
 bool HasWMSpecProperty(const base::flat_set<x11::Atom>& properties,
                        x11::Atom atom);
 
-static const int32_t kAllDesktops = -1;
-// Queries the desktop |window| is on, kAllDesktops if sticky. Returns false if
-// property not found.
-COMPONENT_EXPORT(UI_BASE_X)
-bool GetWindowDesktop(x11::Window window, int32_t* desktop);
-
 enum WindowManagerName {
   WM_OTHER,    // We were able to obtain the WM's name, but there is
                // no corresponding entry in this enum.

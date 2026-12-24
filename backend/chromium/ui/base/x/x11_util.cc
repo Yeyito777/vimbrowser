@@ -348,11 +348,6 @@ bool HasWMSpecProperty(const base::flat_set<x11::Atom>& properties,
   return properties.find(atom) != properties.end();
 }
 
-bool GetWindowDesktop(x11::Window window, int32_t* desktop) {
-  return x11::Connection::Get()->GetPropertyAs(
-      window, x11::GetAtom("_NET_WM_DESKTOP"), desktop);
-}
-
 WindowManagerName GuessWindowManager() {
   std::string name = x11::Connection::Get()->GetWmName();
   if (name.empty()) {

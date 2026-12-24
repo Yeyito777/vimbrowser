@@ -189,13 +189,6 @@ interface NativeWidgetNSWindowHost {
                            bool is_content_first_responder,
                            bool full_keyboard_access_enabled);
 
-  // Called when the blob of data that represents the NSWindow's restorable
-  // state has changed.
-  OnWindowStateRestorationDataChanged(array<uint8> data);
-
-  // Called when the window's "visible on all workspaces" state has changed.
-  OnVisibleOnAllWorkspacesChanged(bool visible);
-
   // Called when a sheet modal is shown.
   OnSheetModalShown();
 
