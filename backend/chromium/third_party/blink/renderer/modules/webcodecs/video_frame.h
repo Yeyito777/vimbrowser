@@ -155,7 +155,6 @@ class MODULES_EXPORT VideoFrame final : public ScriptWrappable,
                    const VideoFrameLayout& dest_layout);
 
   // ImageBitmapSource implementation
-  static constexpr uint64_t kCpuEfficientFrameSize = 320u * 240u;
   ImageBitmapSourceStatus CheckUsability() const override;
   ScriptPromise<ImageBitmap> CreateImageBitmap(
       ScriptState*,

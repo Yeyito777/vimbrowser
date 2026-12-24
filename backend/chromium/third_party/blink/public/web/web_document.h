@@ -67,8 +67,6 @@ class WebElementCollection;
 class WebLocalFrame;
 class WebURL;
 
-using WebStyleSheetKey = WebString;
-
 // An enumeration used to enumerate usage of APIs that may prevent a document
 // from entering the back forward cache. |kAllow| means usage of the API will
 // not restrict the back forward cache. |kPossiblyDisallow| means usage of the

@@ -67,9 +67,6 @@ class PLATFORM_EXPORT CanvasResource
       const gpu::SyncToken& sync_token,
       bool is_lost)>;
 
-  using LastUnrefCallback = base::OnceCallback<void(
-      scoped_refptr<blink::CanvasResource> canvas_resource)>;
-
   virtual ~CanvasResource();
 
   static void OnPlaceholderReleasedResource(

@@ -42,11 +42,6 @@ inline constexpr char kChromeUIMemoryPressureCriticalURL[] =
     "chrome://memory-pressure-critical/";
 inline constexpr char kChromeUIMemoryPressureModerateURL[] =
     "chrome://memory-pressure-moderate/";
-inline constexpr char kChromeUINetworkErrorsListingURL[] =
-    "chrome://network-errors/";
-inline constexpr char kChromeUINetworkErrorURL[] = "chrome://network-error/";
-inline constexpr char kChromeUIProcessInternalsURL[] =
-    "chrome://process-internals/";
 
 inline constexpr char kChromeUICrashRustURL[] = "chrome://crash/rust";
 
@@ -65,8 +60,6 @@ inline constexpr char kChromeUICrashRustOverflowURL[] =
 inline constexpr char kChromeUICrashDcheckURL[] = "chrome://crash/dcheck";
 #endif
 
-// Full about URLs (including schemes).
-inline constexpr char kChromeUIResourcesURL[] = "chrome://resources/";
 inline constexpr char kChromeUIShorthangURL[] = "chrome://shorthang/";
 
 // Returns whether the given url is either a debugging url handled in the

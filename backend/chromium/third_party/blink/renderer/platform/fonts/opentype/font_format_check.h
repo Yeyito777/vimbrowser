@@ -39,9 +39,6 @@ class PLATFORM_EXPORT FontFormatCheck {
 
   static VariableFontSubType ProbeVariableFont(sk_sp<SkTypeface>);
 
-  // hb-common.h: typedef uint32_t hb_tag_t;
-  using TableTagsVector = Vector<uint32_t>;
-
  private:
   rust::Box<font_format_check::FontFormatInfo> format_info_;
 };
