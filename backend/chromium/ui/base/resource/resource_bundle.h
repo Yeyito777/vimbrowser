@@ -103,61 +103,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
     DO_NOT_LOAD_COMMON_RESOURCES
   };
 
-  // Delegate class that allows interception of pack file loading and resource
-  // requests. The methods of this class may be called on multiple threads.
-  // TODO(crbug.com/40730080): The interface and usage model of this class are
-  // clunky; it would be good to clean them up.
-  class Delegate {
-   public:
-    // Called before a resource pack file is loaded. Return the full path for
-    // the pack file to continue loading or an empty value to cancel loading.
-    // |pack_path| will contain the complete default path for the pack file if
-    // known or just the pack file name otherwise.
-    virtual base::FilePath GetPathForResourcePack(
-        const base::FilePath& pack_path,
-        ResourceScaleFactor scale_factor) = 0;
-
-    // Return an image resource or an empty value to attempt retrieval of the
-    // default resource.
-    virtual gfx::Image GetImageNamed(int resource_id) = 0;
-
-    // Return an image resource or an empty value to attempt retrieval of the
-    // default resource.
-    virtual gfx::Image GetNativeImageNamed(int resource_id) = 0;
-
-    // Returns true if LoadDataResourceBytes would return non-null data for the
-    // specified |resource_id|.
-    virtual bool HasDataResource(int resource_id) const = 0;
-
-    // Return a ref counted memory resource or null to attempt retrieval of the
-    // default resource.
-    virtual base::RefCountedMemory* LoadDataResourceBytes(
-        int resource_id,
-        ResourceScaleFactor scale_factor) = 0;
-
-    // Supports intercepting of ResourceBundle::LoadDataResourceString(): Return
-    // a populated std::optional instance to override the value that
-    // ResourceBundle::LoadDataResourceString() would return by default, or an
-    // empty std::optional instance to pass through to the default behavior of
-    // ResourceBundle::LoadDataResourceString().
-    virtual std::optional<std::string> LoadDataResourceString(
-        int resource_id) = 0;
-
-    // Retrieve a raw data resource. Return true if a resource was provided or
-    // false to attempt retrieval of the default resource.
-    virtual bool GetRawDataResource(int resource_id,
-                                    ResourceScaleFactor scale_factor,
-                                    std::string_view* value) const = 0;
-
-    // Retrieve a localized string. Return true if a string was provided or
-    // false to attempt retrieval of the default string.
-    virtual bool GetLocalizedString(int message_id,
-                                    std::u16string* value) const = 0;
-
-   protected:
-    virtual ~Delegate() = default;
-  };
-
   // RAII object for tests that wraps SwapSharedInstanceForTesting() to swap out
   // (and then back in) the current shared instance and, on Android, also the
   // Android global locale packs.
@@ -173,8 +118,8 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
 
   using LottieData = std::vector<uint8_t>;
 
-  // Initialize the ResourceBundle for this process. Does not take ownership of
-  // the |delegate| value. Returns the language selected or an empty string if
+  // Initialize the ResourceBundle for this process. Returns the language
+  // selected or an empty string if
   // no candidate bundle file could be determined, or crashes the process if a
   // candidate could not be loaded (e.g., file not found or corrupted).  NOTE:
   // Mac ignores this and always loads up resources for the language defined by
@@ -183,11 +128,10 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // TODO(sergeyu): This method also loads common resources (i.e. chrome.pak).
   // There is no way to specify which resource files are loaded, i.e. names of
   // the files are hardcoded in ResourceBundle. Fix it to allow to specify which
-  // files are loaded (e.g. add a new method in Delegate).
+  // files are loaded.
   // |load_resources| controls whether or not LoadCommonResources is called.
   static std::string InitSharedInstanceWithLocale(
       const std::string& pref_locale,
-      Delegate* delegate,
       LoadResources load_resources);
 
   // Initialize the ResourceBundle using given data pack path for testing.
@@ -213,7 +157,7 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   static ResourceBundle& GetSharedInstance();
 
   // Exposed for testing, otherwise use GetSharedInstance().
-  explicit ResourceBundle(Delegate* delegate);
+  ResourceBundle();
   ~ResourceBundle();
 
   ResourceBundle(const ResourceBundle&) = delete;
@@ -230,10 +174,10 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // Registers additional data pack files with this ResourceBundle.  When
   // looking for a DataResource, we will search these files after searching the
   // main module. |path| should be the complete path to the pack file if known
-  // or just the pack file name otherwise (the delegate may optionally override
-  // this value). |scale_factor| is the scale of images in this resource pak
-  // relative to the images in the 1x resource pak. This method is not thread
-  // safe! You should call it immediately after calling InitSharedInstance.
+  // or just the pack file name otherwise. |scale_factor| is the scale of images
+  // in this resource pak relative to the images in the 1x resource pak. This
+  // method is not thread safe! You should call it immediately after calling
+  // InitSharedInstance.
   void AddDataPackFromPath(const base::FilePath& path,
                            ResourceScaleFactor scale_factor);
 
@@ -367,7 +311,7 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   using IdToStringMap = std::unordered_map<int, std::u16string>;
 
   // Shared initialization.
-  static void InitSharedInstance(Delegate* delegate);
+  static void InitSharedInstance();
 
   // Free skia_images_.
   void FreeImages();
@@ -456,10 +400,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // than the overriding. This is okay, because the font list doesn't need to be
   // overridden by variations.
   std::u16string GetLocalizedStringImpl(int resource_id) const;
-
-  // This pointer is guaranteed to outlive the ResourceBundle instance and may
-  // be null.
-  raw_ptr<Delegate> delegate_;
 
   // Protects |locale_resources_data_|.
   std::unique_ptr<base::Lock> locale_resources_data_lock_;

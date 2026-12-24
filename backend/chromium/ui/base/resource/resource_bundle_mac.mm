@@ -90,36 +90,30 @@ gfx::Image& ResourceBundle::GetNativeImageNamed(int resource_id) {
   if (auto found = images_.find(resource_id); found != images_.end())
     return found->second;
 
-  gfx::Image image;
-  if (delegate_)
-    image = delegate_->GetNativeImageNamed(resource_id);
-
-  if (image.IsEmpty()) {
-    NSImage* ns_image;
-    for (const auto& resource_handle : resource_handles_) {
-      scoped_refptr<base::RefCountedStaticMemory> data(
-          resource_handle->GetStaticMemory(
-              base::checked_cast<uint16_t>(resource_id)));
-      if (!data.get())
-        continue;
-
-      NSData* ns_data = [[NSData alloc] initWithBytes:data->front()
-                                               length:data->size()];
-      if (!ns_image) {
-        ns_image = [[NSImage alloc] initWithData:ns_data];
-      } else {
-        NSImageRep* image_rep = [NSBitmapImageRep imageRepWithData:ns_data];
-        if (image_rep)
-          [ns_image addRepresentation:image_rep];
-      }
+  NSImage* ns_image;
+  for (const auto& resource_handle : resource_handles_) {
+    scoped_refptr<base::RefCountedStaticMemory> data(
+        resource_handle->GetStaticMemory(
+            base::checked_cast<uint16_t>(resource_id)));
+    if (!data.get()) {
+      continue;
     }
 
-    CHECK(ns_image) << "Unable to load image with id " << resource_id;
-
-    image = gfx::Image(ns_image);
+    NSData* ns_data = [[NSData alloc] initWithBytes:data->front()
+                                             length:data->size()];
+    if (!ns_image) {
+      ns_image = [[NSImage alloc] initWithData:ns_data];
+    } else {
+      NSImageRep* image_rep = [NSBitmapImageRep imageRepWithData:ns_data];
+      if (image_rep) {
+        [ns_image addRepresentation:image_rep];
+      }
+    }
   }
 
-  auto inserted = images_.emplace(resource_id, image);
+  CHECK(ns_image) << "Unable to load image with id " << resource_id;
+
+  auto inserted = images_.emplace(resource_id, gfx::Image(ns_image));
   DCHECK(inserted.second);
   return inserted.first->second;
 }
