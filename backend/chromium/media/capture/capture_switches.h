@@ -23,12 +23,6 @@ namespace features {
 
 CAPTURE_EXPORT BASE_DECLARE_FEATURE(kExcludePipFromScreenCapture);
 
-
-#if defined(WEBRTC_USE_PIPEWIRE)
-CAPTURE_EXPORT BASE_DECLARE_FEATURE(kWebRtcPipeWireCamera);
-#endif  // defined(WEBRTC_USE_PIPEWIRE)
-
-
 }  // namespace features
 
 #endif  // MEDIA_CAPTURE_CAPTURE_SWITCHES_H_

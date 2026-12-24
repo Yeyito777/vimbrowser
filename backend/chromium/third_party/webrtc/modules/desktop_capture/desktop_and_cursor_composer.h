@@ -14,7 +14,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "modules/desktop_capture/desktop_capture_metadata.h"
 #include "modules/desktop_capture/desktop_capture_options.h"
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_capturer.h"
@@ -62,10 +61,6 @@ class RTC_EXPORT DesktopAndCursorComposer
   bool FocusOnSelectedSource() override;
   bool IsOccluded(const DesktopVector& pos) override;
   void SetMaxFrameRate(uint32_t max_frame_rate) override;
-#if defined(WEBRTC_USE_GIO)
-  DesktopCaptureMetadata GetMetadata() override;
-#endif  // defined(WEBRTC_USE_GIO)
-
   // MouseCursorMonitor::Callback interface.
   void OnMouseCursor(MouseCursor* cursor) override;
   void OnMouseCursorPosition(const DesktopVector& position) override;

@@ -32,8 +32,7 @@ enum class VideoCaptureApi {
   ANDROID_API2_LIMITED = 10,
   FUCHSIA_CAMERA3 = 11,
   VIRTUAL_DEVICE = 12,
-  WEBRTC_LINUX_PIPEWIRE_SINGLE_PLANE = 13,
-  kMaxValue = WEBRTC_LINUX_PIPEWIRE_SINGLE_PLANE,
+  kMaxValue = VIRTUAL_DEVICE,
 };
 
 // Represents capture device's support for different controls.

@@ -37,12 +37,4 @@ namespace features {
 
 BASE_FEATURE(kExcludePipFromScreenCapture, base::FEATURE_DISABLED_BY_DEFAULT);
 
-
-#if defined(WEBRTC_USE_PIPEWIRE)
-// Controls whether the PipeWire support for cameras is enabled on the
-// Wayland display server.
-BASE_FEATURE(kWebRtcPipeWireCamera, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // defined(WEBRTC_USE_PIPEWIRE)
-
-
 }  // namespace features

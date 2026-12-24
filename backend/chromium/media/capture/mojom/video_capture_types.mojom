@@ -87,7 +87,6 @@ enum VideoCaptureApi {
   FUCHSIA_CAMERA3,
   VIRTUAL_DEVICE,
   UNKNOWN,
-  WEBRTC_LINUX_PIPEWIRE_SINGLE_PLANE,
 };
 
 enum VideoCaptureTransportType {

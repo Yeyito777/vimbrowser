@@ -15,7 +15,6 @@
 #include <memory>
 #include <utility>
 
-#include "modules/desktop_capture/desktop_capture_metadata.h"
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_capturer.h"
 #include "modules/desktop_capture/desktop_frame.h"
@@ -216,12 +215,6 @@ bool DesktopAndCursorComposer::FocusOnSelectedSource() {
 bool DesktopAndCursorComposer::IsOccluded(const DesktopVector& pos) {
   return desktop_capturer_->IsOccluded(pos);
 }
-
-#if defined(WEBRTC_USE_GIO)
-DesktopCaptureMetadata DesktopAndCursorComposer::GetMetadata() {
-  return desktop_capturer_->GetMetadata();
-}
-#endif  // defined(WEBRTC_USE_GIO)
 
 void DesktopAndCursorComposer::OnFrameCaptureStart() {
   callback_->OnFrameCaptureStart();
